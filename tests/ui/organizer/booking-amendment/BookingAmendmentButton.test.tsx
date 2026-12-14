@@ -5,7 +5,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import BookingAmendmentButton from '@/components/organizer/booking-amendment/BookingAmendmentButton';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 // Card #646 §1, test plan G1/G2: the button is disabled with the explanation.
+
+const wrapper = await intlWrapper('nl');
 
 const LOCKED = 'De reis is vertrokken; boekingen kunnen niet meer gewijzigd worden';
 
@@ -16,6 +20,7 @@ function renderButton(trip: Record<string, string>, bookingStatus = 'confirmed')
       booking={{ booking_status: bookingStatus, trip: { end_date: '2099-12-31', ...trip } }}
       onOpen={onOpen}
     />,
+    { wrapper },
   );
   return { onOpen, button: screen.getByRole('button', { name: 'Boeking wijzigen' }) };
 }

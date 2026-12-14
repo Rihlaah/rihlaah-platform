@@ -8,6 +8,7 @@ import {
   type WizardContext,
   type WizardPerson,
 } from '@/lib/booking-amendment/amendment-wizard-persons';
+import { useAmendmentText } from '@/hooks/useAmendmentText';
 
 import { FieldLabel, SelectInput } from './WizardControls';
 
@@ -21,6 +22,7 @@ interface StepProps {
 }
 
 function RoomSelect({ state, context, dispatch, person }: StepProps & { person: WizardPerson }) {
+  const { translate, locale } = useAmendmentText();
   const id = `amendment-room-${person.key}`;
   const roomTypes = activeOffer(state, context).room_types;
   return (
@@ -34,11 +36,14 @@ function RoomSelect({ state, context, dispatch, person }: StepProps & { person: 
         }
       >
         <option value="" disabled>
-          Kies een kamertype
+          {translate('roomsStep.chooseRoomType')}
         </option>
         {roomTypes.map((roomType) => (
           <option key={roomType.id} value={roomType.id}>
-            {roomType.room_type} — {formatEuro(roomType.price_per_person)} p.p.
+            {translate('roomsStep.roomTypePrice', {
+              roomType: roomType.room_type,
+              price: formatEuro(roomType.price_per_person, locale),
+            })}
           </option>
         ))}
       </SelectInput>
@@ -48,14 +53,13 @@ function RoomSelect({ state, context, dispatch, person }: StepProps & { person: 
 
 /** Card #646 step 2 — Kamers: a room type per person with a room place (current prices shown). */
 export default function RoomsStep(props: StepProps) {
+  const { translate } = useAmendmentText();
   const persons = remainingPersons(props.state, props.context);
   const withoutPlace = persons.filter((person) => person.roomPlaces <= 0);
   return (
     <div className="space-y-4" data-testid="amendment-step-rooms">
       {props.state.tripId && (
-        <p className="text-sm text-gray-600">
-          De kamertypes van de nieuwe reis met dezelfde naam zijn alvast gekozen.
-        </p>
+        <p className="text-sm text-gray-600">{translate('roomsStep.suggestion')}</p>
       )}
       {persons
         .filter((person) => person.roomPlaces > 0)
@@ -64,7 +68,7 @@ export default function RoomsStep(props: StepProps) {
         ))}
       {withoutPlace.map((person) => (
         <p key={person.key} className="text-sm text-gray-600">
-          {person.name}: geen kamerplaats
+          {translate('roomsStep.noRoomPlace', { name: person.name })}
         </p>
       ))}
     </div>

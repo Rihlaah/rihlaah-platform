@@ -11,6 +11,7 @@ import {
   parseEuroInput,
   toCents,
 } from '@/lib/booking-amendment/amendment-money-input';
+import { useAmendmentText } from '@/hooks/useAmendmentText';
 
 import RefundSplitFields from './RefundSplitFields';
 import { WizardNotice } from './WizardControls';
@@ -24,12 +25,7 @@ interface CreditChoiceProps {
   onChange: (form: CreditForm) => void;
 }
 
-const OPTIONS: Array<{ type: CreditType; label: string }> = [
-  { type: 'full', label: 'Volledig terugbetalen' },
-  { type: 'partial', label: 'Deels terugbetalen' },
-  { type: 'none', label: 'Niet terugbetalen' },
-  { type: 'keep', label: 'Tegoed laten staan' },
-];
+const OPTION_TYPES: CreditType[] = ['full', 'partial', 'none', 'keep'];
 
 function stillToSplit(form: CreditForm, credit: number): number | null {
   const online = parseEuroInput(form.online);
@@ -41,39 +37,42 @@ function stillToSplit(form: CreditForm, credit: number): number | null {
 }
 
 function SplitSummary({ form, context }: Pick<CreditChoiceProps, 'form' | 'context'>) {
+  const { translate, locale } = useAmendmentText();
   if (form.type === 'partial') {
+    const retained = Math.max(retainedAmount(form, context.credit), 0);
     return (
       <p className="text-sm text-gray-700" data-testid="amendment-retained">
-        Wijzigingskosten (ingehouden):{' '}
-        {formatEuro(Math.max(retainedAmount(form, context.credit), 0))}
+        {translate('credit.retained', { amount: formatEuro(retained, locale) })}
       </p>
     );
   }
   const left = stillToSplit(form, context.credit);
   return left === null ? null : (
-    <p className="text-sm text-gray-700">Nog te verdelen: {formatEuro(left)}</p>
+    <p className="text-sm text-gray-700">
+      {translate('credit.stillToSplit', { amount: formatEuro(left, locale) })}
+    </p>
   );
 }
 
 function OptionHint({ type, credit }: { type: CreditType; credit: number }) {
+  const { translate, locale } = useAmendmentText();
   if (type === 'none') {
-    return (
-      <span className="text-sm text-gray-600"> — {formatEuro(credit)} wordt wijzigingskosten</span>
-    );
-  }
-  if (type === 'keep') {
     return (
       <span className="text-sm text-gray-600">
         {' '}
-        — de boeking houdt een tegoed (later terug te betalen)
+        — {translate('credit.hintNone', { amount: formatEuro(credit, locale) })}
       </span>
     );
+  }
+  if (type === 'keep') {
+    return <span className="text-sm text-gray-600"> — {translate('credit.hintKeep')}</span>;
   }
   return null;
 }
 
 /** Card #646 §8: what happens with a credit after the change (B19). */
 export default function CreditChoice({ form, context, problem, onChange }: CreditChoiceProps) {
+  const { translate, locale } = useAmendmentText();
   const showSplit = form.type === 'full' || form.type === 'partial';
   return (
     <fieldset
@@ -81,18 +80,18 @@ export default function CreditChoice({ form, context, problem, onChange }: Credi
       data-testid="amendment-credit-choice"
     >
       <legend className="px-1 font-medium text-gray-900">
-        Tegoed: {formatEuro(context.credit)}
+        {translate('credit.heading', { amount: formatEuro(context.credit, locale) })}
       </legend>
-      {OPTIONS.map((option) => (
-        <label key={option.type} className="flex items-center gap-2">
+      {OPTION_TYPES.map((type) => (
+        <label key={type} className="flex items-center gap-2">
           <input
             type="radio"
             name="amendment-credit"
-            checked={form.type === option.type}
-            onChange={() => onChange(defaultCreditForm(option.type, context))}
+            checked={form.type === type}
+            onChange={() => onChange(defaultCreditForm(type, context))}
           />
-          {option.label}
-          <OptionHint type={option.type} credit={context.credit} />
+          {translate(`credit.${type}`)}
+          <OptionHint type={type} credit={context.credit} />
         </label>
       ))}
       {showSplit && (

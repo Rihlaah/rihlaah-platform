@@ -9,10 +9,12 @@ import {
   remainingPersons,
   type WizardContext,
 } from '@/lib/booking-amendment/amendment-wizard-persons';
+import { useAmendmentText } from '@/hooks/useAmendmentText';
 
 import AmendmentPersonForm, { type PersonFormValues } from './AmendmentPersonForm';
 import { WizardButton } from './WizardControls';
 
+import type { AmendmentText } from '@/lib/booking-amendment/amendment-text';
 import type { WizardAction, WizardState } from '@/lib/booking-amendment/amendment-wizard-state';
 import type { AmendmentOptionPerson } from '@/lib/services/booking/amendment/amendment-options';
 
@@ -24,21 +26,28 @@ interface StepProps {
 
 type OpenForm = { kind: 'add' } | { kind: 'replace'; id: string } | null;
 
-function personStatus(state: WizardState, person: AmendmentOptionPerson): string | null {
+function personStatus(
+  state: WizardState,
+  person: AmendmentOptionPerson,
+  translate: AmendmentText['translate'],
+): string | null {
   const replacement = state.replaced[person.booking_pilgrim_id];
   if (state.removed[person.booking_pilgrim_id]) {
-    return 'Wordt verwijderd';
+    return translate('personsStep.toBeRemoved');
   }
   return replacement
-    ? `Wordt vervangen door ${fullName(replacement.first_name, replacement.last_name)}`
+    ? translate('personsStep.toBeReplaced', {
+        name: fullName(replacement.first_name, replacement.last_name),
+      })
     : null;
 }
 
 function PersonRow(props: StepProps & { person: AmendmentOptionPerson; onReplace: () => void }) {
   const { state, person, dispatch } = props;
+  const { translate } = useAmendmentText();
   const id = person.booking_pilgrim_id;
   const name = fullName(person.first_name, person.last_name);
-  const status = personStatus(state, person);
+  const status = personStatus(state, person, translate);
   const undo = () =>
     dispatch(
       state.removed[id]
@@ -53,49 +62,79 @@ function PersonRow(props: StepProps & { person: AmendmentOptionPerson; onReplace
       <div>
         <span className="font-medium text-gray-900">{name}</span>
         {person.type === 'main' && (
-          <span className="ml-2 rounded bg-gray-100 px-2 py-0.5 text-xs">Hoofdboeker</span>
+          <span className="ms-2 rounded bg-gray-100 px-2 py-0.5 text-xs">
+            {translate('personsStep.mainBooker')}
+          </span>
         )}
         {status && <p className="text-sm text-gray-600">{status}</p>}
       </div>
       <div className="flex gap-3">
         {status ? (
-          <WizardButton variant="link" onClick={undo} aria-label={`Ongedaan maken ${name}`}>
-            Ongedaan maken
-          </WizardButton>
+          <UndoButton name={name} onUndo={undo} />
         ) : (
-          <>
-            <WizardButton variant="link" onClick={props.onReplace} aria-label={`Vervangen ${name}`}>
-              Vervangen
-            </WizardButton>
-            <WizardButton
-              variant="danger"
-              onClick={() => dispatch({ type: 'removePerson', bookingPilgrimId: id })}
-              aria-label={`Verwijderen ${name}`}
-            >
-              Verwijderen
-            </WizardButton>
-          </>
+          <ChangeButtons
+            name={name}
+            onReplace={props.onReplace}
+            onRemove={() => dispatch({ type: 'removePerson', bookingPilgrimId: id })}
+          />
         )}
       </div>
     </li>
   );
 }
 
+function UndoButton({ name, onUndo }: { name: string; onUndo: () => void }) {
+  const { translate } = useAmendmentText();
+  return (
+    <WizardButton
+      variant="link"
+      onClick={onUndo}
+      aria-label={translate('personsStep.undoFor', { name })}
+    >
+      {translate('personsStep.undo')}
+    </WizardButton>
+  );
+}
+
+function ChangeButtons(props: { name: string; onReplace: () => void; onRemove: () => void }) {
+  const { translate } = useAmendmentText();
+  const { name } = props;
+  return (
+    <>
+      <WizardButton
+        variant="link"
+        onClick={props.onReplace}
+        aria-label={translate('personsStep.replaceFor', { name })}
+      >
+        {translate('personsStep.replace')}
+      </WizardButton>
+      <WizardButton
+        variant="danger"
+        onClick={props.onRemove}
+        aria-label={translate('personsStep.removeFor', { name })}
+      >
+        {translate('personsStep.remove')}
+      </WizardButton>
+    </>
+  );
+}
+
 function AddedRows({ state, dispatch }: Pick<StepProps, 'state' | 'dispatch'>) {
+  const { translate } = useAmendmentText();
   return state.added.map((person) => {
     const name = fullName(person.first_name, person.last_name);
     return (
       <li key={person.client_ref} className="flex items-center justify-between py-2">
         <div>
           <span className="font-medium text-gray-900">{name}</span>
-          <p className="text-sm text-gray-600">Wordt toegevoegd</p>
+          <p className="text-sm text-gray-600">{translate('personsStep.toBeAdded')}</p>
         </div>
         <WizardButton
           variant="danger"
           onClick={() => dispatch({ type: 'removeAdded', clientRef: person.client_ref })}
-          aria-label={`Verwijderen ${name}`}
+          aria-label={translate('personsStep.removeFor', { name })}
         >
-          Verwijderen
+          {translate('personsStep.remove')}
         </WizardButton>
       </li>
     );
@@ -103,6 +142,7 @@ function AddedRows({ state, dispatch }: Pick<StepProps, 'state' | 'dispatch'>) {
 }
 
 function MainBookerChoice({ state, context, dispatch }: StepProps) {
+  const { translate } = useAmendmentText();
   if (!mainBookerMustChange(state, context.base)) {
     return null;
   }
@@ -111,8 +151,10 @@ function MainBookerChoice({ state, context, dispatch }: StepProps) {
       className="rounded-lg border border-yellow-300 bg-yellow-50 p-4"
       data-testid="amendment-main-booker"
     >
-      <legend className="px-1 font-medium text-gray-900">Nieuwe hoofdboeker</legend>
-      <p className="mb-2 text-sm text-gray-700">De hoofdboeker heeft een e-mailadres nodig.</p>
+      <legend className="px-1 font-medium text-gray-900">
+        {translate('personsStep.newMainBooker')}
+      </legend>
+      <p className="mb-2 text-sm text-gray-700">{translate('personsStep.mainBookerNeedsEmail')}</p>
       {remainingPersons(state, context).map((person) => (
         <label key={person.key} className="flex items-center gap-2 py-1">
           <input
@@ -123,7 +165,9 @@ function MainBookerChoice({ state, context, dispatch }: StepProps) {
             onChange={() => dispatch({ type: 'setMainBooker', key: person.key })}
           />
           {person.name}
-          {!person.email && <span className="text-sm text-gray-500">(geen e-mailadres)</span>}
+          {!person.email && (
+            <span className="text-sm text-gray-500">{translate('personsStep.noEmail')}</span>
+          )}
         </label>
       ))}
     </fieldset>
@@ -132,6 +176,7 @@ function MainBookerChoice({ state, context, dispatch }: StepProps) {
 
 function PersonFormFor(props: StepProps & { open: OpenForm; close: () => void }) {
   const { open, dispatch, close } = props;
+  const { translate } = useAmendmentText();
   if (!open) {
     return null;
   }
@@ -143,7 +188,7 @@ function PersonFormFor(props: StepProps & { open: OpenForm; close: () => void })
     const types = activeOffer(props.state, props.context).person_types;
     return (
       <AmendmentPersonForm
-        title="Persoon toevoegen"
+        title={translate('personsStep.addPerson')}
         personTypes={types}
         onSave={save}
         onCancel={close}
@@ -156,7 +201,7 @@ function PersonFormFor(props: StepProps & { open: OpenForm; close: () => void })
   };
   return (
     <AmendmentPersonForm
-      title="Persoon vervangen"
+      title={translate('personsStep.replacePerson')}
       personTypes={null}
       onSave={save}
       onCancel={close}
@@ -166,6 +211,7 @@ function PersonFormFor(props: StepProps & { open: OpenForm; close: () => void })
 
 /** Card #646 step 1 — Personen: replace, remove and add persons; a new main booker when needed. */
 export default function PersonsStep(props: StepProps) {
+  const { translate } = useAmendmentText();
   const [open, setOpen] = useState<OpenForm>(null);
   return (
     <div className="space-y-4" data-testid="amendment-step-persons">
@@ -182,7 +228,9 @@ export default function PersonsStep(props: StepProps) {
       </ul>
       <PersonFormFor {...props} open={open} close={() => setOpen(null)} />
       {!open && (
-        <WizardButton onClick={() => setOpen({ kind: 'add' })}>Persoon toevoegen</WizardButton>
+        <WizardButton onClick={() => setOpen({ kind: 'add' })}>
+          {translate('personsStep.addPerson')}
+        </WizardButton>
       )}
       <MainBookerChoice {...props} />
     </div>

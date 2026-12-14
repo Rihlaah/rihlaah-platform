@@ -1,67 +1,84 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { formatEuro } from '@/lib/booking-amendment/amendment-money-input';
-import { bookingRowPaymentStatusLabel } from '@/lib/utils/payment-labels';
+import { bookingRowPaymentStatusKey } from '@/lib/utils/booking-label-keys';
+import { useAmendmentText } from '@/hooks/useAmendmentText';
 
 import { WizardButton, WizardNotice } from './WizardControls';
 
 import type { ConfirmedAmendment } from '@/hooks/useBookingAmendmentWizard';
 import type { AmendmentRefundSummary } from '@/lib/booking-amendment/amendment-apply-outcome';
+import type { AmendmentText } from '@/lib/booking-amendment/amendment-text';
 
-function pendingSuffix(pending: boolean): string {
-  return pending ? ' (in behandeling)' : '';
-}
-
-function refundSummaryLines(refund: AmendmentRefundSummary): string[] {
+function refundSummaryLines(refund: AmendmentRefundSummary, text: AmendmentText): string[] {
+  const { translate, locale } = text;
+  const onlineKey = refund.refundsPending ? 'result.refundOnlinePending' : 'result.refundOnline';
   return [
     refund.onlineRefunded > 0
-      ? `Online terugbetaald: ${formatEuro(refund.onlineRefunded)}${pendingSuffix(refund.refundsPending)}`
+      ? translate(onlineKey, { amount: formatEuro(refund.onlineRefunded, locale) })
       : '',
     refund.cashRefunded > 0
-      ? `Contant / per overboeking terugbetaald: ${formatEuro(refund.cashRefunded)}`
+      ? translate('result.refundCash', { amount: formatEuro(refund.cashRefunded, locale) })
       : '',
-    refund.retained > 0 ? `Ingehouden als wijzigingskosten: ${formatEuro(refund.retained)}` : '',
+    refund.retained > 0
+      ? translate('result.refundRetained', { amount: formatEuro(refund.retained, locale) })
+      : '',
   ].filter(Boolean);
 }
 
-function chosenRefundLines(result: ConfirmedAmendment): string[] {
+function chosenRefundLines(result: ConfirmedAmendment, text: AmendmentText): string[] {
   const choice = result.creditChoice;
   if (result.credit > 0 && choice.type === 'keep') {
-    return [`Het tegoed van ${formatEuro(result.credit)} blijft staan.`];
+    return [
+      text.translate('result.creditStays', { amount: formatEuro(result.credit, text.locale) }),
+    ];
   }
-  return refundSummaryLines({
-    onlineRefunded: choice.online_amount,
-    cashRefunded: choice.cash_amount,
-    retained: choice.retained_amount,
-    refundsPending: false,
-  });
+  return refundSummaryLines(
+    {
+      onlineRefunded: choice.online_amount,
+      cashRefunded: choice.cash_amount,
+      retained: choice.retained_amount,
+      refundsPending: false,
+    },
+    text,
+  );
 }
 
-function refundLines(result: ConfirmedAmendment): string[] {
-  return result.refund ? refundSummaryLines(result.refund) : chosenRefundLines(result);
+function refundLines(result: ConfirmedAmendment, text: AmendmentText): string[] {
+  return result.refund ? refundSummaryLines(result.refund, text) : chosenRefundLines(result, text);
 }
 
-function balanceText(balance: number | null): string | null {
+function balanceText(balance: number | null, text: AmendmentText): string | null {
   if (balance === null || balance === 0) {
     return null;
   }
   return balance > 0
-    ? `Nog te betalen ${formatEuro(balance)}`
-    : `Tegoed ${formatEuro(Math.abs(balance))}`;
+    ? text.translate('result.toPay', { amount: formatEuro(balance, text.locale) })
+    : text.translate('result.creditOf', { amount: formatEuro(Math.abs(balance), text.locale) });
 }
 
-function paymentLinkText(result: ConfirmedAmendment): string {
+function paymentLinkText(result: ConfirmedAmendment, text: AmendmentText): string {
   return result.paymentLinkAmount === null
-    ? 'Betaallink verstuurd'
-    : `Betaallink verstuurd (${formatEuro(result.paymentLinkAmount)})`;
+    ? text.translate('result.paymentLinkSent')
+    : text.translate('result.paymentLinkSentAmount', {
+        amount: formatEuro(result.paymentLinkAmount, text.locale),
+      });
 }
 
 function SentLines({ result }: { result: ConfirmedAmendment }) {
+  const text = useAmendmentText();
+  const { translate } = text;
   return (
     <ul className="list-inside list-disc text-gray-700">
-      {result.paymentLinkSent && <li>{paymentLinkText(result)}</li>}
-      {result.completionLinkSent && <li>Invullink verstuurd</li>}
-      {result.mailSent ? <li>Mail verstuurd</li> : <li>Er is geen mail verstuurd</li>}
+      {result.paymentLinkSent && <li>{paymentLinkText(result, text)}</li>}
+      {result.completionLinkSent && <li>{translate('result.completionLinkSent')}</li>}
+      {result.mailSent ? (
+        <li>{translate('result.mailSent')}</li>
+      ) : (
+        <li>{translate('result.noMail')}</li>
+      )}
     </ul>
   );
 }
@@ -74,34 +91,13 @@ export default function AmendmentResult({
   result: ConfirmedAmendment;
   onClose: () => void;
 }) {
-  const total = result.newTotal ?? result.previewTotal;
-  const balance = balanceText(result.balance);
+  const text = useAmendmentText();
+  const { translate } = text;
   return (
     <div className="space-y-4" data-testid="amendment-result">
-      <WizardNotice tone="success">De wijziging is bevestigd.</WizardNotice>
-      <dl className="space-y-1">
-        <div className="flex justify-between">
-          <dt className="text-gray-700">Nieuw totaal</dt>
-          <dd className="font-semibold" data-testid="amendment-result-total">
-            {formatEuro(total)}
-          </dd>
-        </div>
-        {balance && (
-          <div className="flex justify-between">
-            <dt className="text-gray-700">Openstaand</dt>
-            <dd data-testid="amendment-result-balance">{balance}</dd>
-          </div>
-        )}
-        {result.paymentStatus && (
-          <div className="flex justify-between">
-            <dt className="text-gray-700">Betaalstatus</dt>
-            <dd data-testid="amendment-result-status">
-              {bookingRowPaymentStatusLabel(result.paymentStatus)}
-            </dd>
-          </div>
-        )}
-      </dl>
-      {refundLines(result).map((line) => (
+      <WizardNotice tone="success">{translate('result.confirmed')}</WizardNotice>
+      <ResultTotals result={result} />
+      {refundLines(result, text).map((line) => (
         <p key={line} className="text-gray-800">
           {line}
         </p>
@@ -109,9 +105,43 @@ export default function AmendmentResult({
       <SentLines result={result} />
       <div className="flex justify-end">
         <WizardButton variant="primary" onClick={onClose}>
-          Sluiten
+          {translate('result.close')}
         </WizardButton>
       </div>
     </div>
+  );
+}
+
+function ResultTotals({ result }: { result: ConfirmedAmendment }) {
+  const text = useAmendmentText();
+  const { translate, locale } = text;
+  const translateBookings = useTranslations('bookings');
+  const total = result.newTotal ?? result.previewTotal;
+  const balance = balanceText(result.balance, text);
+  return (
+    <dl className="space-y-1">
+      <div className="flex justify-between">
+        <dt className="text-gray-700">{translate('overview.newTotal')}</dt>
+        <dd className="font-semibold" data-testid="amendment-result-total">
+          <bdi>{formatEuro(total, locale)}</bdi>
+        </dd>
+      </div>
+      {balance && (
+        <div className="flex justify-between">
+          <dt className="text-gray-700">{translate('overview.outstanding')}</dt>
+          <dd data-testid="amendment-result-balance">
+            <bdi>{balance}</bdi>
+          </dd>
+        </div>
+      )}
+      {result.paymentStatus && (
+        <div className="flex justify-between">
+          <dt className="text-gray-700">{translate('result.paymentStatus')}</dt>
+          <dd data-testid="amendment-result-status">
+            {translateBookings(bookingRowPaymentStatusKey(result.paymentStatus))}
+          </dd>
+        </div>
+      )}
+    </dl>
   );
 }
