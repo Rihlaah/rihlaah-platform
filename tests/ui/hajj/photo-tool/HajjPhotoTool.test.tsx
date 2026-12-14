@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HajjPhotoTool from '@/components/hajj/photo-tool/HajjPhotoTool';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import type * as DownloadFileModule from '@/lib/hajj-photo/download-file';
 
 // Card #683: "Deze foto gebruiken" saves the file on the device and hands it to the caller (public
@@ -47,7 +49,9 @@ async function pressUse() {
 describe('HajjPhotoTool "Deze foto gebruiken"', () => {
   it('saves the file on the device and hands it over by default (public page)', async () => {
     const onReady = vi.fn();
-    render(<HajjPhotoTool kind="pasfoto" onReady={onReady} />);
+    render(<HajjPhotoTool kind="pasfoto" onReady={onReady} />, {
+      wrapper: await intlWrapper('nl'),
+    });
 
     await pressUse();
 
@@ -64,7 +68,9 @@ describe('HajjPhotoTool "Deze foto gebruiken"', () => {
       calls.push('onReady');
     });
     mocks.downloadFile.mockImplementation(() => calls.push('download'));
-    render(<HajjPhotoTool kind="pasfoto" onReady={onReady} />);
+    render(<HajjPhotoTool kind="pasfoto" onReady={onReady} />, {
+      wrapper: await intlWrapper('nl'),
+    });
 
     await pressUse();
 
@@ -73,7 +79,9 @@ describe('HajjPhotoTool "Deze foto gebruiken"', () => {
 
   it('still saves the file on the device when the hand-over returns false', async () => {
     const onReady = vi.fn().mockResolvedValue(false);
-    render(<HajjPhotoTool kind="pasfoto" onReady={onReady} />);
+    render(<HajjPhotoTool kind="pasfoto" onReady={onReady} />, {
+      wrapper: await intlWrapper('nl'),
+    });
 
     await pressUse();
 
@@ -82,7 +90,9 @@ describe('HajjPhotoTool "Deze foto gebruiken"', () => {
 
   it('only hands the file over when saving on the device is switched off', async () => {
     const onReady = vi.fn();
-    render(<HajjPhotoTool kind="pasfoto" onReady={onReady} downloadOnUse={false} />);
+    render(<HajjPhotoTool kind="pasfoto" onReady={onReady} downloadOnUse={false} />, {
+      wrapper: await intlWrapper('nl'),
+    });
 
     await pressUse();
 
@@ -90,8 +100,10 @@ describe('HajjPhotoTool "Deze foto gebruiken"', () => {
     expect(onReady).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps "Opslaan op mijn apparaat" hidden when the caller asks for that', () => {
-    render(<HajjPhotoTool kind="pasfoto" onReady={vi.fn()} showDownload={false} />);
+  it('keeps "Opslaan op mijn apparaat" hidden when the caller asks for that', async () => {
+    render(<HajjPhotoTool kind="pasfoto" onReady={vi.fn()} showDownload={false} />, {
+      wrapper: await intlWrapper('nl'),
+    });
 
     expect(
       screen.queryByRole('link', { name: 'Opslaan op mijn apparaat' }),
