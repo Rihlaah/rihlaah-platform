@@ -1,8 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { DEFAULT_PERSON_TYPES, type PersonTypeConfig } from '@/lib/types/person-type';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
 
 import type {
   BookingPilgrim,
@@ -10,6 +12,12 @@ import type {
 } from '@/app/booking/complete-profile/CompleteProfilePilgrimCard';
 
 import CompleteProfileForm from '@/app/booking/complete-profile/CompleteProfileForm';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 /**
  * Card #240 slice P4: the complete-profile form is driven by the booking's
@@ -174,6 +182,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
       />,
+      { wrapper },
     );
 
     expect(headerLabels()).toEqual([
@@ -193,6 +202,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
       />,
+      { wrapper },
     );
 
     const kzbControl = roomRowControl('Sara Klein');
@@ -213,6 +223,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
       />,
+      { wrapper },
     );
 
     const mainControl = roomRowControl('Amina Booker');
@@ -234,6 +245,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
       />,
+      { wrapper },
     );
 
     const mainControl = roomRowControl('Amina Booker') as HTMLElement;
@@ -253,6 +265,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
       />,
+      { wrapper },
     );
 
     const kzbCard = pilgrimCard('Pelgrim 3 (Kind (zonder bed))');
@@ -287,6 +300,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
       />,
+      { wrapper },
     );
 
     const kmbCard = pilgrimCard('Pelgrim 2 (Kind (met bed))');
@@ -328,6 +342,7 @@ describe('CompleteProfileForm with a legacy booking (DEFAULT_PERSON_TYPES)', () 
         organization={ORGANIZATION}
         personTypes={DEFAULT_PERSON_TYPES}
       />,
+      { wrapper },
     );
 
     expect(headerLabels()).toEqual([

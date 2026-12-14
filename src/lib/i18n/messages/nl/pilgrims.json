@@ -156,5 +156,47 @@
       "downloadFailed": "Het document kon niet worden gedownload. Probeer het later opnieuw.",
       "downloadFailedTitle": "Downloaden mislukt"
     }
+  },
+  "passportPhoto": {
+    "cropper": {
+      "groupLabel": "Pasfoto bijsnijden",
+      "instruction": "Sleep de foto en zoom in tot het gezicht binnen de lijnen valt.",
+      "imageAlt": "Foto om bij te snijden",
+      "zoom": "Zoom",
+      "chooseOther": "Andere foto kiezen",
+      "crop": "Bijsnijden",
+      "busy": "Bezig…"
+    },
+    "preview": {
+      "groupLabel": "Voorbeeld pasfoto",
+      "imageAlt": "Voorbeeld van de pasfoto",
+      "result": "{size} x {size} pixels, JPEG, {kilobytes} KB",
+      "recrop": "Opnieuw bijsnijden",
+      "use": "Deze foto gebruiken"
+    },
+    "guidelines": {
+      "title": "Richtlijnen voor de pasfoto",
+      "exampleAlt": "Voorbeeld pasfoto: correct, te donker, onscherp en gezicht niet gecentreerd",
+      "item1": "Het volledige hoofd en de bovenkant van de schouders zijn zichtbaar. Het gezicht staat centraal en vult 70–80% van de foto.",
+      "item2": "Kijk recht in de camera en houd het hoofd recht.",
+      "item3": "Gebruik een effen witte achtergrond, zonder personen of voorwerpen.",
+      "item4": "Zorg voor goede belichting, zonder schaduwen op het gezicht of de achtergrond.",
+      "item5": "De foto is maximaal 6 maanden oud.",
+      "item6": "Hoofddeksels zijn niet toegestaan, behalve om religieuze redenen. Een hoofddoek is toegestaan, mits het gezicht van kin tot voorhoofd volledig zichtbaar is.",
+      "tipLabel": "Tip:",
+      "tip": "Laat iemand anders de foto maken tegen een witte muur, in plaats van een selfie te nemen."
+    },
+    "messages": {
+      "hint": "JPG, PNG of HEIC, minimaal 400 x 400 pixels",
+      "sourceTooLarge": "Deze foto is te groot (maximaal 25 MB). Kies een kleinere foto.",
+      "sourceTooSmall": "Deze foto is te klein. Kies een foto van minimaal 400 x 400 pixels.",
+      "unsupported": "Dit bestandstype wordt niet ondersteund. Kies een JPG, PNG of HEIC foto.",
+      "unreadable": "Deze foto kon niet worden geopend. Kies een andere foto.",
+      "doesNotFit": "Deze foto kan niet worden omgezet naar een pasfoto tussen 5 en 100 KB. Kies een andere foto.",
+      "notJpeg": "Een pasfoto moet een JPEG-afbeelding zijn.",
+      "wrongDimensions": "Een pasfoto moet precies 200 x 200 pixels zijn.",
+      "tooSmallFile": "Een pasfoto moet minimaal 5 KB zijn.",
+      "tooLargeFile": "Een pasfoto mag maximaal 100 KB zijn."
+    }
   }
 }
