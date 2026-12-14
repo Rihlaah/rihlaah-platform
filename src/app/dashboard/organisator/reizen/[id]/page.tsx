@@ -7361,16 +7361,18 @@ function TripDetailContent() {
                         <p className="font-semibold text-gray-900">
                           {translate('modals.deleteAccommodation.cityLine', {
                             number: index + 1,
-                            city:
+                            city: isolate(
                               accommodation.city ||
-                              translate('modals.deleteAccommodation.notFilled'),
+                                translate('modals.deleteAccommodation.notFilled'),
+                            ),
                           })}
                         </p>
                         <p className="text-sm text-gray-600">
                           {translate('modals.deleteAccommodation.hotelLine', {
-                            hotel:
+                            hotel: isolate(
                               accommodation.hotel_name ||
-                              translate('modals.deleteAccommodation.notFilled'),
+                                translate('modals.deleteAccommodation.notFilled'),
+                            ),
                           })}
                         </p>
                       </div>

@@ -112,6 +112,14 @@ function useTripDateRange(trip: TripCardProps['trip']): string {
   return formatDateRangeText(range, locale, translateCommon);
 }
 
+function TripName({ name }: { name: string }) {
+  return (
+    <h3 className="mb-1 text-base font-semibold text-gray-800">
+      <bdi>{name}</bdi>
+    </h3>
+  );
+}
+
 export default function TripCard({
   trip,
   showLocation: _showLocation = true,
@@ -128,9 +136,7 @@ export default function TripCard({
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex-1">
-          <h3 className="mb-1 text-base font-semibold text-gray-800">
-            <bdi>{trip.trip_name}</bdi>
-          </h3>
+          <TripName name={trip.trip_name} />
           <p className="text-base text-gray-600">{dateRange}</p>
         </div>
 

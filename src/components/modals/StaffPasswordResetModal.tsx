@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import { useLeftToRight } from '@/hooks/useMoney';
 
 import type { StaffPasswordReset } from '@/hooks/useStaffPasswordReset';
 
@@ -18,11 +19,12 @@ export default function StaffPasswordResetModal({
   personLabel,
 }: StaffPasswordResetModalProps) {
   const translate = useTranslations('auth.staffReset');
+  const isolate = useLeftToRight();
   return (
     <ConfirmationModal
       isOpen={reset.isOpen}
       title={translate('title')}
-      message={translate('message', { person: personLabel })}
+      message={translate('message', { person: isolate(personLabel) })}
       confirmButtonText={translate('send')}
       onConfirm={() => void reset.confirm()}
       onCancel={reset.close}

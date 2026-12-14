@@ -2263,7 +2263,7 @@ export default function NieuweReisPage() {
                   formData.terugvlucht[0]?.departure_airport ||
                   translateTimeline('airportFallback'),
                 from: lastCityHotelName
-                  ? translateTimeline('fromHotel', { hotel: lastCityHotelName })
+                  ? translateTimeline('fromHotel', { hotel: isolate(lastCityHotelName) })
                   : '',
               })}
             </label>

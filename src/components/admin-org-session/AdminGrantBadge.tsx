@@ -1,5 +1,7 @@
 import { useTranslations } from 'next-intl';
 
+import { useLeftToRight } from '@/hooks/useMoney';
+
 import type { AdminGrantSummary } from '@/lib/types';
 
 interface AdminGrantBadgeProps {
@@ -9,12 +11,13 @@ interface AdminGrantBadgeProps {
 
 export default function AdminGrantBadge({ adminGrant, onEndActAs }: AdminGrantBadgeProps) {
   const translate = useTranslations('navigation.adminGrant');
+  const isolate = useLeftToRight();
   return (
     <span
       title={translate('hint')}
       className="inline-flex items-center gap-2 rounded-full bg-gray-100 py-1 ps-3 pe-1 text-xs font-medium text-gray-700"
     >
-      <span>{translate('label', { company: adminGrant.companyName })}</span>
+      <span>{translate('label', { company: isolate(adminGrant.companyName) })}</span>
       <button
         type="button"
         onClick={onEndActAs}
