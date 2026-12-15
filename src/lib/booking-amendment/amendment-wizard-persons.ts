@@ -1,3 +1,5 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
+
 import { extraKey, type WizardState } from './amendment-wizard-state';
 
 import type {
@@ -16,7 +18,12 @@ export interface WizardContext {
   base: AmendmentOptions;
   /** Options of the chosen target trip; null while loading or without trip change. */
   target: AmendmentOptions | null;
+  /** Name shown for a person without a first and last name; Dutch when the screen gives none. */
+  unknownName?: string;
 }
+
+// Card #703: the Dutch default comes from the catalog; the wizard passes its own language's label.
+export const UNKNOWN_PERSON_NAME = dutchText('bookings.amend')('unknownName');
 
 export interface WizardPerson {
   key: string;
@@ -35,8 +42,12 @@ export function activeOffer(state: WizardState, context: WizardContext): Amendme
   return state.tripId && context.target ? context.target : context.base;
 }
 
-export function fullName(first: string | null, last: string | null): string {
-  return [first, last].filter(Boolean).join(' ').trim() || 'Onbekend';
+export function fullName(
+  first: string | null,
+  last: string | null,
+  unknownName: string = UNKNOWN_PERSON_NAME,
+): string {
+  return [first, last].filter(Boolean).join(' ').trim() || unknownName;
 }
 
 export function mainBookerId(base: AmendmentOptions): string | null {
@@ -49,14 +60,18 @@ export function mainBookerMustChange(state: WizardState, base: AmendmentOptions)
   return Boolean(id && (state.removed[id] || state.replaced[id]));
 }
 
-function existingPerson(state: WizardState, person: AmendmentOptionPerson): WizardPerson {
+function existingPerson(
+  state: WizardState,
+  person: AmendmentOptionPerson,
+  unknownName?: string,
+): WizardPerson {
   const replacement = state.replaced[person.booking_pilgrim_id];
   const source = replacement ?? person;
   return {
     key: person.booking_pilgrim_id,
     bookingPilgrimId: person.booking_pilgrim_id,
     clientRef: null,
-    name: fullName(source.first_name, source.last_name),
+    name: fullName(source.first_name, source.last_name, unknownName),
     email: source.email?.trim() || null,
     roomPlaces: person.room_places,
     isNew: false,
@@ -73,12 +88,12 @@ export function remainingPersons(state: WizardState, context: WizardContext): Wi
   const offer = activeOffer(state, context);
   const existing = context.base.persons
     .filter((person) => !state.removed[person.booking_pilgrim_id])
-    .map((person) => existingPerson(state, person));
+    .map((person) => existingPerson(state, person, context.unknownName));
   const added = state.added.map((person) => ({
     key: person.client_ref,
     bookingPilgrimId: null,
     clientRef: person.client_ref,
-    name: fullName(person.first_name, person.last_name),
+    name: fullName(person.first_name, person.last_name, context.unknownName),
     email: person.email.trim() || null,
     roomPlaces: addedRoomPlaces(person.person_type_label, offer),
     isNew: true,

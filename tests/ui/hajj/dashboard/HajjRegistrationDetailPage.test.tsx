@@ -1,11 +1,19 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 import HajjRegistrationDetailPage from '@/components/hajj/dashboard/HajjRegistrationDetailPage';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import type { HajjRegistrationDetail } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // Card #683: one registration: facts, and the two documents of the main booker behind the secure
 // document flow.
@@ -75,7 +83,7 @@ afterEach(() => {
 
 describe('HajjRegistrationDetailPage', () => {
   it('shows the registration and the main booker', () => {
-    render(<HajjRegistrationDetailPage registrationId="reg-1" />);
+    render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
 
     expect(mocks.query).toHaveBeenCalledWith('reg-1');
     expect(screen.getByRole('heading', { name: 'HAJ-2027-05-0001' })).toBeInTheDocument();
@@ -97,7 +105,7 @@ describe('HajjRegistrationDetailPage', () => {
   });
 
   it('links back to the list of the same season', () => {
-    render(<HajjRegistrationDetailPage registrationId="reg-1" />);
+    render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
 
     expect(screen.getByRole('link', { name: 'Terug naar aanmeldingen' })).toHaveAttribute(
       'href',
@@ -106,7 +114,7 @@ describe('HajjRegistrationDetailPage', () => {
   });
 
   it('offers viewing and downloading for both documents', () => {
-    render(<HajjRegistrationDetailPage registrationId="reg-1" />);
+    render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
 
     expect(screen.getByRole('button', { name: 'Bekijken pasfoto' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Downloaden pasfoto' })).toBeInTheDocument();
@@ -121,7 +129,7 @@ describe('HajjRegistrationDetailPage', () => {
       vi.fn(() => ({})),
     );
     vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() });
-    render(<HajjRegistrationDetailPage registrationId="reg-1" />);
+    render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
 
     await userEvent.click(screen.getByRole('button', { name: 'Bekijken paspoortkopie' }));
 
@@ -144,7 +152,7 @@ describe('HajjRegistrationDetailPage', () => {
       },
     });
 
-    render(<HajjRegistrationDetailPage registrationId="reg-1" />);
+    render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
 
     expect(screen.getByText('Niet aangeleverd')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Bekijken pasfoto' })).not.toBeInTheDocument();
@@ -155,7 +163,7 @@ describe('HajjRegistrationDetailPage', () => {
   it('falls back to the contact details without a main booker', () => {
     loaded({ ...DETAIL, mainBooker: null });
 
-    render(<HajjRegistrationDetailPage registrationId="reg-1" />);
+    render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
 
     expect(screen.getByText('c@example.com')).toBeInTheDocument();
     expect(screen.getAllByText('Niet aangeleverd')).toHaveLength(2);
@@ -169,19 +177,19 @@ describe('HajjRegistrationDetailPage', () => {
       error: new HajjDashboardHttpError(404),
     });
 
-    expect(() => render(<HajjRegistrationDetailPage registrationId="reg-1" />)).toThrow(
-      'NEXT_NOT_FOUND',
-    );
+    expect(() =>
+      render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper }),
+    ).toThrow('NEXT_NOT_FOUND');
   });
 
   it('shows loading and error states', () => {
     mocks.query.mockReturnValue({ data: undefined, isPending: true, error: null });
-    const { unmount } = render(<HajjRegistrationDetailPage registrationId="reg-1" />);
+    const { unmount } = render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
     expect(screen.getByRole('status', { name: 'Laden' })).toBeInTheDocument();
     unmount();
 
     mocks.query.mockReturnValue({ data: undefined, isPending: false, error: new Error('x') });
-    render(<HajjRegistrationDetailPage registrationId="reg-1" />);
+    render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
     expect(screen.getByRole('alert')).toBeInTheDocument();
   });
 });

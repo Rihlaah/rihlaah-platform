@@ -2,8 +2,10 @@ import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
 import { headers } from 'next/headers';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
+import { isLanguageChoiceOffered } from '@/lib/i18n/server/language-choice';
 import { readCspNonce } from '@/lib/security/csp-nonce';
 import {
   authorizeBookingResult,
@@ -297,26 +299,35 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 export default async function BookingCancelPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const bookingId = params.booking_id;
+  const showLanguageSwitcher = await isLanguageChoiceOffered();
 
-  if (!bookingId) {
-    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
-  }
+  const data = bookingId ? await fetchBookingData(bookingId, resultQueryOf(params)) : null;
 
-  const data = await fetchBookingData(bookingId, resultQueryOf(params));
-
-  if (!data) {
-    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+  if (!bookingId || !data) {
+    return (
+      <BookingNotFound
+        organization={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+        showLanguageSwitcher={showLanguageSwitcher}
+      />
+    );
   }
 
   if (resolveBookingResultState(data.booking) === 'paid') {
-    return <AlreadyPaidCancelContent data={data} bookingUrl={await successUrlFor(data, params)} />;
+    return (
+      <AlreadyPaidCancelContent
+        data={data}
+        bookingUrl={await successUrlFor(data, params)}
+        showLanguageSwitcher={showLanguageSwitcher}
+      />
+    );
   }
 
   const CustomCancelTemplate = resolveCustomCancelTemplate(data.checkoutTemplate);
   const pageContent = CustomCancelTemplate ? (
     <CelebrityHolidaysHadjCancelContent data={data} Component={CustomCancelTemplate} />
   ) : (
-    <BasicCancelContent data={data} />
+    <BasicCancelContent data={data} showLanguageSwitcher={showLanguageSwitcher} />
   );
 
   return (
@@ -471,7 +482,15 @@ function buildRetryForm(data: LoadedBookingData, buttonColor: string | null): Re
 
 // The branded frame of the basic template, shared by the failed and the
 // already-paid state of this page.
-function BasicCancelFrame({ data, children }: { data: LoadedBookingData; children: ReactNode }) {
+function BasicCancelFrame({
+  data,
+  showLanguageSwitcher,
+  children,
+}: {
+  data: LoadedBookingData;
+  showLanguageSwitcher: boolean;
+  children: ReactNode;
+}) {
   const { organization, orgSettings } = data;
   const branding = extractBranding(orgSettings);
 
@@ -490,6 +509,7 @@ function BasicCancelFrame({ data, children }: { data: LoadedBookingData; childre
           phone: organization.phone || null,
         }}
         maxWidth="max-w-2xl"
+        showLanguageSwitcher={showLanguageSwitcher}
       >
         {children}
       </PublicPageLayout>
@@ -501,13 +521,15 @@ function BasicCancelFrame({ data, children }: { data: LoadedBookingData; childre
 function AlreadyPaidCancelContent({
   data,
   bookingUrl,
+  showLanguageSwitcher,
 }: {
   data: LoadedBookingData;
   bookingUrl: string;
+  showLanguageSwitcher: boolean;
 }) {
   const branding = extractBranding(data.orgSettings);
   return (
-    <BasicCancelFrame data={data}>
+    <BasicCancelFrame data={data} showLanguageSwitcher={showLanguageSwitcher}>
       <AlreadyPaidContent
         bookingUrl={bookingUrl}
         organizationEmail={data.organization.email || null}
@@ -519,12 +541,18 @@ function AlreadyPaidCancelContent({
   );
 }
 
-export function BasicCancelContent({ data }: { data: LoadedBookingData }) {
+export function BasicCancelContent({
+  data,
+  showLanguageSwitcher = false,
+}: {
+  data: LoadedBookingData;
+  showLanguageSwitcher?: boolean;
+}) {
   const { organization, trip, orgSettings } = data;
   const branding = extractBranding(orgSettings);
 
   return (
-    <BasicCancelFrame data={data}>
+    <BasicCancelFrame data={data} showLanguageSwitcher={showLanguageSwitcher}>
       <CancelContent
         organizationEmail={organization.email || null}
         organizationPhone={organization.phone || null}
@@ -554,16 +582,16 @@ function CancelContent({
   backgroundColor,
   retryForm,
 }: CancelContentProps) {
+  const translate = useTranslations('public.result');
   return (
     <div className="p-12 text-center" style={{ backgroundColor: secondaryColor }}>
       <div className="mb-8 rounded-2xl bg-[#FFEEED] p-8">
-        <h1 className="mb-4 text-2xl font-bold text-gray-800">Betaling niet gelukt</h1>
-        <p className="mb-4 text-gray-700">Probeer het opnieuw. Uw boeking is nog niet voltooid.</p>
+        <h1 className="mb-4 text-2xl font-bold text-gray-800">{translate('cancel.title')}</h1>
+        <p className="mb-4 text-gray-700">{translate('cancel.body')}</p>
         <div className="text-gray-700">
-          <p className="mb-2 font-bold">Let op!</p>
+          <p className="mb-2 font-bold">{translate('cancel.noticeTitle')}</p>
           <p>
-            Uw plek is <strong>nog niet gegarandeerd</strong> totdat de betaling succesvol is
-            afgerond.
+            {translate.rich('cancel.notice', { strong: (chunks) => <strong>{chunks}</strong> })}
           </p>
         </div>
       </div>
@@ -573,9 +601,9 @@ function CancelContent({
       {(organizationEmail || organizationPhone) && (
         <div className="mb-8 text-gray-600">
           <p>
-            Hulp nodig? U kunt ons{' '}
-            <ContactMethods email={organizationEmail} phone={organizationPhone} />. Wij helpen u
-            graag verder.
+            {translate.rich('cancel.help', {
+              contact: () => <ContactMethods email={organizationEmail} phone={organizationPhone} />,
+            })}
           </p>
         </div>
       )}
@@ -585,7 +613,7 @@ function CancelContent({
         className="block w-full rounded-xl border-2 border-gray-800 py-4 text-center text-lg font-bold transition hover:brightness-95"
         style={{ backgroundColor, color: '#000000' }}
       >
-        Terug naar reisinformatie
+        {translate('backToTrip')}
       </Link>
     </div>
   );

@@ -1,9 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_PERSON_TYPES, type PersonTypeConfig } from '@/lib/types/person-type';
 
+import { intlRenderers } from '../../stubs/intl-render';
+
 import BookingSummary from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingSummary';
+
+const { render } = intlRenderers();
 
 vi.mock('@/lib/actions/validate-discount', () => ({
   validateDiscountCode: vi.fn(async () => ({ valid: false })),

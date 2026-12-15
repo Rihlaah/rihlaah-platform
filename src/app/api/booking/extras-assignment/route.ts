@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 
 import { z } from 'zod';
 
-import { validateBody } from '@/lib/helpers/api-validation';
-import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { saveBookingExtrasAssignments } from '@/lib/services/booking/booking-extras-service';
+import { getRequestBookingErrors } from '@/lib/services/booking/request-booking-errors';
 
 import type { NextRequest } from 'next/server';
 
@@ -27,15 +27,20 @@ const saveExtrasAssignmentSchema = z.object({
 
 // Card #612: the main booker's completion token is the only credential; it is
 // validated server-side and the RPCs run with the service-role client.
+// Card #703: the refusals are in the language of the request (the profile page sends it).
 export async function POST(req: NextRequest) {
+  const { mapError } = await getRequestBookingErrors();
   try {
-    const validation = validateBody(saveExtrasAssignmentSchema, await req.json());
+    const validation = await validateBodyInRequestLanguage(
+      saveExtrasAssignmentSchema,
+      await req.json(),
+    );
     if (!validation.success) {
       return validation.response;
     }
     await saveBookingExtrasAssignments(validation.data);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return mapBookingErrorToResponse(error, 'extras-assignment');
+    return mapError(error, 'extras-assignment');
   }
 }

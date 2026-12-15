@@ -1,3 +1,7 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
 interface HajjPartnerNamesFieldProps {
   names: string[];
   errors?: string[];
@@ -11,26 +15,28 @@ export default function HajjPartnerNamesField({
   errors,
   onChange,
 }: HajjPartnerNamesFieldProps) {
+  const translate = useTranslations('hajj.seasonForm.partners');
+  const common = useTranslations('common');
   const rename = (index: number, value: string) =>
     onChange(names.map((name, position) => (position === index ? value : name)));
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm font-medium text-gray-700">Namen van de Saoedische partner(s)</p>
+      <p className="text-sm font-medium text-gray-700">{translate('title')}</p>
       {names.map((name, index) => (
         <div key={index} className="flex gap-2">
           <input
-            aria-label={`Partner ${index + 1}`}
+            aria-label={translate('partner', { number: index + 1 })}
             value={name}
             onChange={(event) => rename(index, event.target.value)}
             className="w-full rounded-lg border border-gray-300 px-3 py-2"
           />
           <button
             type="button"
-            aria-label={`Verwijder partner ${index + 1}`}
+            aria-label={translate('remove', { number: index + 1 })}
             onClick={() => onChange(names.filter((_, position) => position !== index))}
             className={BUTTON_CLASS}
           >
-            Verwijderen
+            {common('actions.delete')}
           </button>
         </div>
       ))}
@@ -44,7 +50,7 @@ export default function HajjPartnerNamesField({
         onClick={() => onChange([...names, ''])}
         className={`${BUTTON_CLASS} self-start`}
       >
-        Partner toevoegen
+        {translate('add')}
       </button>
     </div>
   );

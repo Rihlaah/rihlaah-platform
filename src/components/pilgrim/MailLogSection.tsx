@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { supabase } from '@/lib/supabase/client';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
@@ -17,9 +18,10 @@ interface MailLogSectionProps {
   organizationId: string;
 }
 
-const MAIL_LOG_COLUMNS = ['Onderwerp', 'Datum', 'Tijd'] as const;
+const MAIL_LOG_COLUMNS = ['subject', 'date', 'time'] as const;
 
 function MailLogTableHeader() {
+  const translate = useTranslations('pilgrims.mailLog.columns');
   return (
     <thead className="bg-gray-50">
       <tr>
@@ -27,9 +29,9 @@ function MailLogTableHeader() {
           <th
             key={column}
             scope="col"
-            className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+            className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
           >
-            {column}
+            {translate(column)}
           </th>
         ))}
       </tr>
@@ -38,6 +40,7 @@ function MailLogTableHeader() {
 }
 
 function MailLogTable({ mailLogs }: { mailLogs: MailLogEntry[] }) {
+  const translate = useTranslations('pilgrims.mailLog');
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full divide-y divide-gray-200">
@@ -46,7 +49,7 @@ function MailLogTable({ mailLogs }: { mailLogs: MailLogEntry[] }) {
           {mailLogs.length === 0 ? (
             <tr>
               <td colSpan={3} className="px-6 py-4 text-center whitespace-nowrap text-gray-500">
-                Geen e-mails gevonden voor deze pelgrim.
+                {translate('empty')}
               </td>
             </tr>
           ) : (
@@ -69,6 +72,8 @@ function MailLogTable({ mailLogs }: { mailLogs: MailLogEntry[] }) {
 }
 
 export default function MailLogSection({ email, organizationId }: MailLogSectionProps) {
+  const translate = useTranslations('pilgrims.mailLog');
+  const translateCommon = useTranslations('common');
   const [mailLogs, setMailLogs] = useState<MailLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -85,13 +90,13 @@ export default function MailLogSection({ email, organizationId }: MailLogSection
         });
 
         if (rpcError) {
-          setError('Kon mail logs niet ophalen');
+          setError(translate('loadFailed'));
           return;
         }
 
         setMailLogs(data || []);
       } catch {
-        setError('Er is een fout opgetreden bij het ophalen van mail logs');
+        setError(translate('loadError'));
       } finally {
         setLoading(false);
       }
@@ -100,16 +105,16 @@ export default function MailLogSection({ email, organizationId }: MailLogSection
     if (email && organizationId) {
       fetchMailLogs();
     }
-  }, [email, organizationId]);
+  }, [email, organizationId, translate]);
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">
-      <h2 className="mb-4 text-xl font-semibold text-gray-800">Mail log</h2>
+      <h2 className="mb-4 text-xl font-semibold text-gray-800">{translate('title')}</h2>
 
       {loading && (
         <div className="py-8 text-center">
           <div className="inline-block h-6 w-6 animate-spin rounded-full border-b-2 border-yellow-400"></div>
-          <p className="mt-2 text-gray-500">Laden...</p>
+          <p className="mt-2 text-gray-500">{translateCommon('status.loading')}</p>
         </div>
       )}
 

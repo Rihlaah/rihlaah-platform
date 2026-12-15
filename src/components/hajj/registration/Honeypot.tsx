@@ -8,7 +8,7 @@ export default function Honeypot({
   onChange: (value: string) => void;
 }) {
   return (
-    <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
+    <div aria-hidden="true" className="absolute -start-[10000px] h-px w-px overflow-hidden">
       <label htmlFor="hajj-website">Website</label>
       <input
         id="hajj-website"

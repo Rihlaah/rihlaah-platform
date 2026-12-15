@@ -6,6 +6,7 @@ import { type RefundCreditForm, retryRefundForm } from '@/lib/booking-refund/ref
 import { refundRowsOf } from '@/lib/booking-refund/refund-status';
 import { resolveBookingBalance, summarizeBalance } from '@/lib/utils/booking-balance-summary';
 import SectionTitle from '@/components/layout/SectionTitle';
+import { useRefundText } from '@/hooks/useRefundText';
 
 import { WizardButton } from '../booking-amendment/WizardControls';
 import RefundCreditModal from './RefundCreditModal';
@@ -43,6 +44,7 @@ interface ModalRequest {
  * its statuses and the refund modal. Refetching after a refund is done by the mutation.
  */
 export default function BookingRefundCard({ booking }: { booking: RefundableBooking }) {
+  const { translate } = useRefundText();
   const [request, setRequest] = useState<ModalRequest | null>(null);
   const payments = booking.payments ?? [];
   const credit = creditOf(booking);
@@ -55,14 +57,14 @@ export default function BookingRefundCard({ booking }: { booking: RefundableBook
       {(canRefund || hasRefunds) && (
         <div className="mb-6 rounded-xl bg-white p-6 shadow-sm" data-testid="booking-refund-card">
           <div className="mb-4 flex items-center justify-between">
-            <SectionTitle title="Terugbetalingen" className="mb-0" />
+            <SectionTitle title={translate('title')} className="mb-0" />
             {canRefund && (
               <WizardButton
                 variant="primary"
                 data-testid="refund-credit-button"
                 onClick={() => open()}
               >
-                Terugbetalen
+                {translate('button')}
               </WizardButton>
             )}
           </div>

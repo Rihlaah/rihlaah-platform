@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import {
   roomAvailabilityService,
@@ -10,6 +11,7 @@ import {
   tripService,
   unassignedPilgrimReasonsService,
 } from '@/lib/database';
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { supabase } from '@/lib/supabase/client';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
@@ -38,10 +40,19 @@ export interface PendingRoomChanges {
   roomTypeCounts: unknown[];
 }
 
+/**
+ * `reason` is the text as stored (Dutch, written when the room was removed or the matcher ran).
+ * `reasonCode` marks a reason this screen generates itself: the UI shows it in the reader's
+ * language instead of `reason`.
+ */
 export interface UnassignedPilgrimWithReason {
   pilgrim: Pilgrim;
   reason: string;
+  reasonCode?: 'not_assigned';
 }
+
+// Card #703: the Dutch default comes from the nl catalog.
+export const NOT_ASSIGNED_REASON = dutchText('trips.rooms.unassigned')('fallbackReason');
 
 export interface ManualRemovalEntry {
   pilgrimId: string;
@@ -195,7 +206,7 @@ export function buildCombinedReasons({
     if (manualRemoval) {
       combinedReasons.push({ pilgrim, reason: manualRemoval.reason });
     } else if (hasExistingAssignments) {
-      combinedReasons.push({ pilgrim, reason: 'Niet toegewezen' });
+      combinedReasons.push({ pilgrim, reason: NOT_ASSIGNED_REASON, reasonCode: 'not_assigned' });
     }
   }
 
@@ -352,6 +363,7 @@ export function useRoomManagement(): {
   state: RoomManagementState;
   handlers: RoomManagementHandlers;
 } {
+  const translate = useTranslations('trips.rooms.errors');
   const params = useParams();
   const router = useRouter();
   const tripId = params.id as string;
@@ -406,11 +418,11 @@ export function useRoomManagement(): {
           onUnassignedLoaded: setUnassignedPilgrims,
         });
       } catch {
-        setError('Er is een fout opgetreden bij het laden van de kamerindeling');
+        setError(translate('loadAllocation'));
         return { unassigned: [], manualRemovalLog: [], enrichedData: [] };
       }
     },
-    [accommodationId, tripId, trip?.pilgrims],
+    [accommodationId, tripId, trip?.pilgrims, translate],
   );
 
   const loadRoomTypeCounts = useCallback(async () => {
@@ -419,9 +431,9 @@ export function useRoomManagement(): {
       setRoomTypeCounts(countsData);
       setRoomTypes(buildRoomTypesFromCounts(countsData));
     } catch {
-      setError('Er is een fout opgetreden bij het laden van de kamerbeschikbaarheid');
+      setError(translate('loadAvailability'));
     }
-  }, [accommodationId]);
+  }, [accommodationId, translate]);
 
   const loadData = useCallback(async () => {
     try {
@@ -433,7 +445,7 @@ export function useRoomManagement(): {
 
       const accommodationData = tripData.accommodations?.find((acc) => acc.id === accommodationId);
       if (!accommodationData) {
-        setError('Accommodatie niet gevonden');
+        setError(translate('accommodationNotFound'));
         return;
       }
       setAccommodation(accommodationData);
@@ -469,11 +481,11 @@ export function useRoomManagement(): {
 
       setUnassignedPilgrimsWithReasons(combinedReasons);
     } catch {
-      setError('Er is een fout opgetreden bij het laden van de gegevens');
+      setError(translate('loadData'));
     } finally {
       setLoading(false);
     }
-  }, [tripId, accommodationId]);
+  }, [tripId, accommodationId, translate]);
 
   useEffect(() => {
     if (user) {
@@ -495,7 +507,7 @@ export function useRoomManagement(): {
 
   const handleEditAvailability = () => {
     if (trip?.status === 'archived') {
-      setError('Kamerbeschikbaarheid van gearchiveerde reizen kan niet worden bewerkt');
+      setError(translate('archivedAvailability'));
       return;
     }
     setRoomTypes(buildRoomTypesFromCounts(roomTypeCounts));
@@ -504,12 +516,12 @@ export function useRoomManagement(): {
 
   const handleSaveAvailability = async () => {
     if (trip?.status === 'archived') {
-      setError('Kamerbeschikbaarheid van gearchiveerde reizen kan niet worden bewerkt');
+      setError(translate('archivedAvailability'));
       setEditingAvailability(false);
       return;
     }
     if (hasRoomTypeWithoutPlaces(roomTypes)) {
-      setError('Vul voor elk kamertype de capaciteit in (minimaal 1).');
+      setError(translate('capacityRequired'));
       return;
     }
     setIsSavingAvailability(true);
@@ -526,12 +538,7 @@ export function useRoomManagement(): {
       await loadRoomTypeCounts();
       setShowConfirmationModal(true);
     } catch (err: unknown) {
-      setError(
-        resolveErrorMessage(
-          err,
-          'Er is een fout opgetreden bij het opslaan van de kamerbeschikbaarheid',
-        ),
-      );
+      setError(resolveErrorMessage(err, translate('saveAvailability')));
     } finally {
       setIsSavingAvailability(false);
     }
@@ -554,11 +561,11 @@ export function useRoomManagement(): {
 
   const handleStartRoomAssignment = async () => {
     if (!user?.id) {
-      setError('Gebruiker niet gevonden');
+      setError(translate('userNotFound'));
       return;
     }
     if (trip?.status === 'archived') {
-      setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
+      setError(translate('archivedAllocation'));
       return;
     }
     setIsAssigningRooms(true);
@@ -574,12 +581,10 @@ export function useRoomManagement(): {
         // Reload everything: the run stored fresh Dutch reasons per unplaced pilgrim.
         await loadData();
       } else {
-        setError(`Automatische kamerindeling mislukt: ${result.errors.join(', ')}`);
+        setError(translate('autoFailed', { errors: result.errors.join(', ') }));
       }
     } catch (err: unknown) {
-      setError(
-        resolveErrorMessage(err, 'Er is een fout opgetreden bij de automatische kamerindeling'),
-      );
+      setError(resolveErrorMessage(err, translate('autoError')));
     } finally {
       setIsAssigningRooms(false);
     }
@@ -601,9 +606,7 @@ export function useRoomManagement(): {
       setShowRoomRemovalModal(false);
       setShowConfirmationModal(true);
     } catch (err: unknown) {
-      setError(
-        resolveErrorMessage(err, 'Er is een fout opgetreden bij het verwijderen van de kamers'),
-      );
+      setError(resolveErrorMessage(err, translate('removeRooms')));
     } finally {
       setIsConfirmingRemoval(false);
     }
@@ -626,7 +629,7 @@ export function useRoomManagement(): {
       setAvailableAccommodations(accommodations as AccommodationOption[]);
       setShowCopyModal(true);
     } catch {
-      setError('Fout bij het laden van accommodaties');
+      setError(translate('loadAccommodations'));
     } finally {
       setLoading(false);
     }
@@ -634,7 +637,7 @@ export function useRoomManagement(): {
 
   const handleCopyRoomData = async () => {
     if (!selectedSourceAccommodation) {
-      setError('Selecteer een accommodatie om van te kopiëren');
+      setError(translate('selectSource'));
       return;
     }
     try {
@@ -647,7 +650,7 @@ export function useRoomManagement(): {
       setShowCopyConfirmationModal(false);
       setSelectedSourceAccommodation('');
     } catch (err: unknown) {
-      setError('Fout bij het kopiëren van kamerdata: ' + resolveErrorMessage(err, ''));
+      setError(translate('copyFailed', { detail: resolveErrorMessage(err, '') }));
     } finally {
       setCopying(false);
     }
@@ -655,7 +658,7 @@ export function useRoomManagement(): {
 
   const handleConfirmCopy = () => {
     if (!selectedSourceAccommodation) {
-      setError('Selecteer een accommodatie om van te kopiëren');
+      setError(translate('selectSource'));
       return;
     }
     setShowCopyModal(false);

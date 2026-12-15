@@ -2,6 +2,10 @@ import * as React from 'react';
 
 import { Link, Section, Text } from '@react-email/components';
 
+import { directedStyles } from '@/lib/email/directed-styles';
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+
+import { directionAttributes, richTagsFor } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -21,11 +25,38 @@ interface ProfileCompletionReminderEmailProps {
 
   // Branding
   branding: EmailBranding;
+
+  // Card #703: the recipient's language; without one the e-mail stays Dutch.
+  language?: EmailLanguage;
+}
+
+interface LanguageProps {
+  language: EmailLanguage;
 }
 
 // ============================================
 // Helper Functions
 // ============================================
+
+const URGENT_THRESHOLD_HOURS = 24;
+const WARNING_THRESHOLD_HOURS = 48;
+
+type UrgencyLevel = 'Urgent' | 'Warning' | 'Plain';
+
+const urgencyLevelOf = (expiresInHours: number): UrgencyLevel => {
+  if (expiresInHours < URGENT_THRESHOLD_HOURS) {
+    return 'Urgent';
+  }
+  return expiresInHours < WARNING_THRESHOLD_HOURS ? 'Warning' : 'Plain';
+};
+
+/** The subject line of the reminder (the inbox subject). */
+export const profileReminderSubject = (
+  expiresInHours: number,
+  bookingNumber: string,
+  language: EmailLanguage,
+): string =>
+  language.translate(`profileReminder.subject${urgencyLevelOf(expiresInHours)}`, { bookingNumber });
 
 /**
  * Determine email subject and visual title based on hours until expiration
@@ -34,48 +65,29 @@ interface ProfileCompletionReminderEmailProps {
 export const getUrgencyInfo = (
   expiresInHours: number,
   bookingNumber: string,
+  language: EmailLanguage = DUTCH_EMAIL_LANGUAGE,
 ): { subject: string; headerTitle: string; urgencyText: string; isUrgent: boolean } => {
-  if (expiresInHours < 24) {
-    return {
-      subject: 'Urgent: We hebben je gegevens nodig voor je boeking!', // Inbox onderwerp
-      headerTitle: 'Urgent: Nog minder dan 24 uur', // Mail titel (beige blok)
-      urgencyText: 'Nog minder dan 24 uur',
-      isUrgent: true,
-    };
-  } else if (expiresInHours < 48) {
-    return {
-      subject: 'Actie vereist: Link verloopt binnen 2 dagen', // Inbox onderwerp
-      headerTitle: 'Actie vereist', // Mail titel (beige blok)
-      urgencyText: 'Link verloopt binnen 2 dagen',
-      isUrgent: true,
-    };
-  } else {
-    return {
-      // Dit is het onderwerp voor in de inbox (Gmail/Outlook lijst):
-      subject: `Herinnering: We hebben je gegevens nodig voor boeking ${bookingNumber}`,
-
-      // Dit is de titel IN de mail zelf (het beige blok):
-      headerTitle: 'Herinnering',
-
-      urgencyText:
-        'Om alles goed en op tijd voor je te kunnen voorbereiden, zouden we het fijn vinden als je dit zo snel mogelijk kunt aanvullen',
-      isUrgent: false,
-    };
-  }
+  const level = urgencyLevelOf(expiresInHours);
+  return {
+    subject: profileReminderSubject(expiresInHours, bookingNumber, language),
+    headerTitle: language.translate(`profileReminder.header${level}`),
+    urgencyText: language.translate(`profileReminder.urgency${level}`),
+    isUrgent: level !== 'Plain',
+  };
 };
-
-// ============================================
-// Profile Completion Reminder Email Component
-// ============================================
 
 // ============================================
 // Sub-components
 // ============================================
 
-const UrgencyMessage = ({ urgencyInfo }: { urgencyInfo: ReturnType<typeof getUrgencyInfo> }) => {
+const UrgencyMessage = ({
+  urgencyInfo,
+  language,
+}: { urgencyInfo: ReturnType<typeof getUrgencyInfo> } & LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
   if (urgencyInfo.isUrgent) {
     return (
-      <Section style={styles.urgentBox}>
+      <Section style={styles.urgentBox} {...directionAttributes(language)}>
         <Text style={styles.urgentText}>⚠️ {urgencyInfo.urgencyText}</Text>
       </Section>
     );
@@ -84,20 +96,31 @@ const UrgencyMessage = ({ urgencyInfo }: { urgencyInfo: ReturnType<typeof getUrg
   return <Text style={styles.paragraph}>{urgencyInfo.urgencyText}.</Text>;
 };
 
-const CompletionChecklist = () => (
-  <Section style={styles.section}>
-    <Text style={styles.sectionTitle}>Wat moet je nog invullen?</Text>
-    <Text style={styles.listItem}>• Persoonsgegevens aanvullen</Text>
-    <Text style={styles.listItem}>• Paspoorten uploaden</Text>
-    <Text style={styles.listItem}>• Kamertype voor iedere pelgrim selecteren</Text>
-  </Section>
-);
+const CompletionChecklist = ({ language }: LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  const { translate } = language;
+  return (
+    <Section style={styles.section} {...directionAttributes(language)}>
+      <Text style={styles.sectionTitle}>{translate('profileReminder.checklistTitle')}</Text>
+      {[1, 2, 3].map((number) => (
+        <Text key={number} style={styles.listItem}>
+          {translate(`profileReminder.checklist${number}`)}
+        </Text>
+      ))}
+    </Section>
+  );
+};
 
-const ExpirationWarning = ({ expiresInHours }: { expiresInHours: number }) => (
-  <Section style={styles.warningSection}>
-    <Text style={styles.warningText}>
-      Let op: Deze link verloopt binnen {Math.ceil(expiresInHours)} uur. Vul je gegevens zo snel
-      mogelijk in, zodat wij tijdig je reis kunnen voorbereiden.
+const ExpirationWarning = ({
+  expiresInHours,
+  language,
+}: { expiresInHours: number } & LanguageProps) => (
+  <Section
+    style={directedStyles(baseStyles, language).warningSection}
+    {...directionAttributes(language)}
+  >
+    <Text style={baseStyles.warningText}>
+      {language.translate('profileReminder.expiration', { hours: Math.ceil(expiresInHours) })}
     </Text>
   </Section>
 );
@@ -105,24 +128,34 @@ const ExpirationWarning = ({ expiresInHours }: { expiresInHours: number }) => (
 const ProfileContactHelpSection = ({
   companyEmail,
   companyPhone,
+  language,
 }: {
   companyEmail: string;
   companyPhone: string;
-}) => (
-  <Section style={styles.section}>
-    <Text style={styles.paragraph}>
-      Heb je vragen of loop je tegen problemen aan? Neem dan contact met ons op via{' '}
-      <Link href={`mailto:${companyEmail}`} style={styles.link}>
-        {companyEmail}
-      </Link>{' '}
-      of bel{' '}
-      <Link href={`tel:${companyPhone}`} style={styles.link}>
-        {companyPhone}
-      </Link>
-      .
-    </Text>
-  </Section>
-);
+} & LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  return (
+    <Section style={styles.section} {...directionAttributes(language)}>
+      <Text style={styles.paragraph}>
+        {language.translate.rich('profileReminder.help', {
+          companyEmail,
+          companyPhone,
+          emailLink: (chunks) => (
+            <Link href={`mailto:${companyEmail}`} style={styles.link}>
+              {chunks}
+            </Link>
+          ),
+          phoneLink: (chunks) => (
+            <Link href={`tel:${companyPhone}`} style={styles.link}>
+              {chunks}
+            </Link>
+          ),
+          ...richTagsFor(language),
+        })}
+      </Text>
+    </Section>
+  );
+};
 
 // ============================================
 // Profile Completion Reminder Email Component
@@ -134,39 +167,44 @@ export const ProfileCompletionReminderEmail = ({
   completionLink,
   expiresInHours,
   branding,
+  language = DUTCH_EMAIL_LANGUAGE,
 }: ProfileCompletionReminderEmailProps) => {
-  const urgencyInfo = getUrgencyInfo(expiresInHours, bookingNumber);
+  const urgencyInfo = getUrgencyInfo(expiresInHours, bookingNumber, language);
+  const { translate } = language;
+  const styles = directedStyles(baseStyles, language);
 
   const previewText = urgencyInfo.isUrgent
-    ? `URGENT: Je link verloopt binnen ${Math.ceil(expiresInHours)} uur`
-    : `Herinnering: Vul je gegevens in voor je boeking ${bookingNumber}`;
+    ? translate('profileReminder.previewUrgent', { hours: Math.ceil(expiresInHours) })
+    : translate('profileReminder.previewPlain', { bookingNumber });
 
   return (
     <EmailLayout
       previewText={previewText}
       headerTitle={urgencyInfo.headerTitle}
       branding={branding}
-      cta={{ text: 'Gegevens invullen', link: completionLink }}
+      language={language}
+      cta={{ text: translate('profileReminder.cta'), link: completionLink }}
     >
-      <Section style={styles.section}>
-        <Text style={styles.greeting}>Beste {customerName},</Text>
-        <Text style={styles.paragraph}>Wil je je profielgegevens nog even aanvullen?</Text>
-        <UrgencyMessage urgencyInfo={urgencyInfo} />
+      <Section style={styles.section} {...directionAttributes(language)}>
+        <Text style={styles.greeting}>{translate('common.greeting', { name: customerName })}</Text>
+        <Text style={styles.paragraph}>{translate('profileReminder.intro')}</Text>
+        <UrgencyMessage urgencyInfo={urgencyInfo} language={language} />
       </Section>
 
-      <CompletionChecklist />
+      <CompletionChecklist language={language} />
 
-      <Section style={styles.section}>
-        <Text style={styles.paragraph}>
-          Klik op de knop hieronder om direct naar het invulformulier te gaan.
-        </Text>
+      <Section style={styles.section} {...directionAttributes(language)}>
+        <Text style={styles.paragraph}>{translate('profileReminder.formPrompt')}</Text>
       </Section>
 
-      {urgencyInfo.isUrgent && <ExpirationWarning expiresInHours={expiresInHours} />}
+      {urgencyInfo.isUrgent && (
+        <ExpirationWarning expiresInHours={expiresInHours} language={language} />
+      )}
 
       <ProfileContactHelpSection
         companyEmail={branding.companyEmail}
         companyPhone={branding.companyPhone}
+        language={language}
       />
     </EmailLayout>
   );
@@ -176,7 +214,7 @@ export const ProfileCompletionReminderEmail = ({
 // Styles
 // ============================================
 
-const styles = {
+const baseStyles = {
   section: {
     padding: '0 0 20px 0',
   },

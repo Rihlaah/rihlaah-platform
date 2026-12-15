@@ -1,22 +1,21 @@
 'use client';
 
 import { formatEuro } from '@/lib/booking-amendment/amendment-money-input';
+import { localizeRefundMessage, type RefundText } from '@/lib/booking-refund/refund-text';
+import { useRefundText } from '@/hooks/useRefundText';
 
 import { WizardButton, WizardNotice } from '../booking-amendment/WizardControls';
 
 import type { RefundModalOutcome } from '@/hooks/useRefundCreditForm';
 import type { RefundCreditResult } from '@/lib/booking-refund/refund-credit-response';
 
-function resultLines(result: RefundCreditResult): string[] {
-  const pending = result.refunds_pending ? ' (in behandeling)' : '';
+function resultLines(result: RefundCreditResult, { translate, locale }: RefundText): string[] {
+  const onlineKey = result.refunds_pending ? 'result.onlinePending' : 'result.online';
+  const amount = (value: number) => ({ amount: formatEuro(value, locale) });
   return [
-    result.online_refunded > 0
-      ? `Online terugbetaald: ${formatEuro(result.online_refunded)}${pending}`
-      : '',
-    result.cash_refunded > 0
-      ? `Contant / per overboeking geregistreerd: ${formatEuro(result.cash_refunded)}`
-      : '',
-    result.retained > 0 ? `Ingehouden als wijzigingskosten: ${formatEuro(result.retained)}` : '',
+    result.online_refunded > 0 ? translate(onlineKey, amount(result.online_refunded)) : '',
+    result.cash_refunded > 0 ? translate('result.cash', amount(result.cash_refunded)) : '',
+    result.retained > 0 ? translate('result.retained', amount(result.retained)) : '',
   ].filter(Boolean);
 }
 
@@ -28,26 +27,29 @@ export default function RefundCreditResultPanel({
   outcome: RefundModalOutcome;
   onClose: () => void;
 }) {
+  const text = useRefundText();
+  const { translate } = text;
   const isPartial = outcome.kind === 'partial';
   return (
     <div className="space-y-4" data-testid="refund-credit-result">
       {isPartial ? (
         <WizardNotice tone="error" testId="refund-credit-partial">
-          {outcome.message} De terugbetaling is maar gedeeltelijk gelukt; de rest van het tegoed
-          staat nog open.
+          {translate('result.partial', { message: localizeRefundMessage(outcome.message, text) })}
         </WizardNotice>
       ) : (
-        <WizardNotice tone="success">De terugbetaling is verwerkt.</WizardNotice>
+        <WizardNotice tone="success">{translate('result.processed')}</WizardNotice>
       )}
-      {isPartial && <p className="text-sm font-medium text-gray-800">Dit is wel gelukt:</p>}
+      {isPartial && (
+        <p className="text-sm font-medium text-gray-800">{translate('result.succeeded')}</p>
+      )}
       <ul className="list-inside list-disc text-gray-800">
-        {resultLines(outcome.result).map((line) => (
+        {resultLines(outcome.result, text).map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
       <div className="flex justify-end">
         <WizardButton variant="primary" onClick={onClose}>
-          Sluiten
+          {translate('result.close')}
         </WizardButton>
       </div>
     </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { arrivalDateOf, arrivalDayOffset, type FlightEnds } from '@/lib/utils/flight-dates';
 import { formatDayOffset } from '@/lib/utils/time-zone/flight-timing';
 import PlaceTime from '@/components/time-zone/PlaceTime';
@@ -16,6 +18,7 @@ interface FlightEndTimeProps {
  * that lands on another day than it departed ("+1 dag", contract 2.6).
  */
 export default function FlightEndTime({ flight, end, className }: FlightEndTimeProps) {
+  const translate = useTranslations('trips.timeZone');
   if (end === 'departure') {
     return (
       <PlaceTime
@@ -37,10 +40,10 @@ export default function FlightEndTime({ flight, end, className }: FlightEndTimeP
       />
       {dayOffset !== 0 ? (
         <sup
-          className="ml-0.5 text-xs font-semibold text-yellow-700"
+          className="ms-0.5 text-xs font-semibold text-yellow-700"
           data-testid="flight-day-offset"
         >
-          {formatDayOffset(dayOffset)}
+          <bdi>{formatDayOffset(dayOffset, translate)}</bdi>
         </sup>
       ) : null}
     </span>

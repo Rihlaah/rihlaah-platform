@@ -1,6 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+
+import { dutchText } from '@/lib/i18n/dutch-text';
 
 import { FormErrorBanner, PrimaryButton } from '../AuthFormParts';
 
@@ -8,8 +11,7 @@ import type { Enrollment } from '@/lib/services/auth/flows/mfa-client';
 
 // Card #691 / GoTrue: turning 2FA on ends the sessions without 2FA, also the
 // one of the Rihlaah app. Said plainly, before the user starts.
-export const SESSIONS_WARNING =
-  'Let op: zodra je tweestapsverificatie aanzet, worden je andere sessies zonder 2FA beëindigd. Gebruik je Rihlaah ook als begeleider in de app, dan word je daar uitgelogd en moet je opnieuw inloggen in de app. Dit geldt ook elke keer dat je op het platform met een code inlogt. In de app log je gewoon in met je wachtwoord; de app vraagt geen code.';
+export const SESSIONS_WARNING = dutchText('profile')('twoFactor.sessionsWarning');
 
 const CODE_LENGTH = 6;
 const INPUT_CLASS =
@@ -24,24 +26,27 @@ interface EnrollmentPanelProps {
 }
 
 function EnrollmentInstructions({ enrollment }: { enrollment: Enrollment }) {
+  const translate = useTranslations('profile.twoFactor');
   return (
     <>
       <p
         role="note"
         className="rounded-md border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-gray-800"
       >
-        {SESSIONS_WARNING}
+        {translate('sessionsWarning')}
       </p>
-      <ol className="list-decimal space-y-1 pl-5 text-sm text-gray-700">
-        <li>Open een authenticator-app, zoals Google Authenticator of Microsoft Authenticator.</li>
-        <li>Scan de QR-code, of vul de sleutel hieronder in.</li>
-        <li>Vul de code van 6 cijfers in die de app laat zien.</li>
+      <ol className="list-decimal space-y-1 ps-5 text-sm text-gray-700">
+        <li>{translate('steps.install')}</li>
+        <li>{translate('steps.scan')}</li>
+        <li>{translate('steps.enterCode')}</li>
       </ol>
       {/* eslint-disable-next-line @next/next/no-img-element -- a data URI from GoTrue */}
-      <img src={enrollment.qrCode} alt="QR-code voor je authenticator-app" className="h-48 w-48" />
+      <img src={enrollment.qrCode} alt={translate('qrAlt')} className="h-48 w-48" />
       <p className="text-sm text-gray-700">
-        Lukt scannen niet? Vul deze sleutel in:{' '}
-        <code className="font-mono font-semibold break-all">{enrollment.secret}</code>
+        {translate('manualKey')}{' '}
+        <code dir="ltr" className="font-mono font-semibold break-all">
+          {enrollment.secret}
+        </code>
       </p>
     </>
   );
@@ -55,6 +60,8 @@ interface CodeFormProps {
 }
 
 function EnrollmentCodeForm({ busy, error, onSubmit, onCancel }: CodeFormProps) {
+  const translate = useTranslations('profile.twoFactor');
+  const translateCommon = useTranslations('common');
   const [code, setCode] = useState('');
   return (
     <form
@@ -67,11 +74,12 @@ function EnrollmentCodeForm({ busy, error, onSubmit, onCancel }: CodeFormProps) 
       {error && <FormErrorBanner message={error} />}
       <div>
         <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="enroll-code">
-          Code uit je authenticator-app
+          {translate('codeLabel')}
         </label>
         <input
           id="enroll-code"
           type="text"
+          dir="ltr"
           inputMode="numeric"
           autoComplete="one-time-code"
           value={code}
@@ -81,10 +89,10 @@ function EnrollmentCodeForm({ busy, error, onSubmit, onCancel }: CodeFormProps) 
         />
       </div>
       <PrimaryButton disabled={busy || code.length !== CODE_LENGTH}>
-        {busy ? 'Bezig...' : 'Bevestigen'}
+        {busy ? translateCommon('status.busy') : translateCommon('actions.confirm')}
       </PrimaryButton>
       <button type="button" onClick={onCancel} disabled={busy} className="text-sm underline">
-        Annuleren
+        {translateCommon('actions.cancel')}
       </button>
     </form>
   );

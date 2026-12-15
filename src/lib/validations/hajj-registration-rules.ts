@@ -1,5 +1,9 @@
-import { type HajjRegistrationInput, hajjRegistrationSchema } from './hajj-registration.schema';
+import {
+  createHajjRegistrationSchema,
+  type HajjRegistrationInput,
+} from './hajj-registration.schema';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { HajjDocumentRequirement } from '@/lib/types/hajj';
 import type { z } from 'zod';
 
@@ -29,15 +33,17 @@ export function maxCompanionsOf(rules: Pick<HajjRegistrationRules, 'maxPersons'>
   return Math.max(rules.maxPersons - 1, 0);
 }
 
-function companionIssues(count: number, rules: HajjRegistrationRules): HajjFieldIssue[] {
+function companionIssues(
+  count: number,
+  rules: HajjRegistrationRules,
+  translate: Translate,
+): HajjFieldIssue[] {
   const maximum = maxCompanionsOf(rules);
   if (count <= maximum) {
     return [];
   }
   const message =
-    maximum === 0
-      ? 'Voor dit seizoen meldt u alleen uzelf aan.'
-      : `U kunt met maximaal ${maximum} medereizigers aanmelden.`;
+    maximum === 0 ? translate('companionNone') : translate('companionMaximum', { maximum });
   return [{ path: 'companion_count', message }];
 }
 
@@ -46,12 +52,13 @@ function documentIssue(input: {
   path: string | null | undefined;
   field: 'passport_path' | 'photo_path';
   missingMessage: string;
+  hiddenMessage: string;
 }): HajjFieldIssue[] {
   if (input.requirement === 'required' && !input.path) {
     return [{ path: input.field, message: input.missingMessage }];
   }
   if (input.requirement === 'hidden' && input.path) {
-    return [{ path: input.field, message: 'Dit document wordt niet gevraagd.' }];
+    return [{ path: input.field, message: input.hiddenMessage }];
   }
   return [];
 }
@@ -60,20 +67,24 @@ function documentIssue(input: {
 export function registrationRuleIssues(
   input: HajjRuleFields,
   rules: HajjRegistrationRules,
+  translate: Translate,
 ): HajjFieldIssue[] {
+  const hiddenMessage = translate('documentNotAsked');
   return [
-    ...companionIssues(input.companion_count, rules),
+    ...companionIssues(input.companion_count, rules, translate),
     ...documentIssue({
       requirement: rules.photoRequirement,
       path: input.photo_path,
       field: 'photo_path',
-      missingMessage: 'Voeg uw pasfoto toe.',
+      missingMessage: translate('photoMissing'),
+      hiddenMessage,
     }),
     ...documentIssue({
       requirement: rules.passportCopyRequirement,
       path: input.passport_path,
       field: 'passport_path',
-      missingMessage: 'Voeg de foto van uw paspoort toe.',
+      missingMessage: translate('passportMissing'),
+      hiddenMessage,
     }),
   ];
 }
@@ -99,11 +110,12 @@ export type HajjRegistrationParseResult =
 export function parseHajjRegistration(
   body: unknown,
   rules: HajjRegistrationRules,
+  translate: Translate,
 ): HajjRegistrationParseResult {
-  const parsed = hajjRegistrationSchema.safeParse(body);
+  const parsed = createHajjRegistrationSchema(translate).safeParse(body);
   if (!parsed.success) {
     return { success: false, issues: zodIssuesToFieldIssues(parsed.error) };
   }
-  const issues = registrationRuleIssues(parsed.data, rules);
+  const issues = registrationRuleIssues(parsed.data, rules, translate);
   return issues.length ? { success: false, issues } : { success: true, data: parsed.data };
 }

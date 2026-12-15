@@ -90,6 +90,7 @@ describe('POST /api/organizer/hajj/seasons', () => {
       authHeader: 'Bearer token',
       organizationId: 'org-1',
       input: BODY,
+      translate: expect.any(Function),
     });
   });
 
@@ -106,14 +107,17 @@ describe('POST /api/organizer/hajj/seasons', () => {
 
   it('answers 422 on the field of a unique violation', async () => {
     mocks.createHajjSeason.mockRejectedValue(
-      new HajjSeasonConflictError('hijriYear', 'Deze organisatie heeft al een seizoen.'),
+      new HajjSeasonConflictError(
+        'hijriYear',
+        'Deze organisatie heeft al een seizoen voor dit Hijri-jaar.',
+      ),
     );
 
     const response = await create(request('/api/organizer/hajj/seasons', 'POST', BODY));
 
     expect(response.status).toBe(422);
     expect((await response.json()).fields).toEqual({
-      hijriYear: ['Deze organisatie heeft al een seizoen.'],
+      hijriYear: ['Deze organisatie heeft al een seizoen voor dit Hijri-jaar.'],
     });
   });
 
@@ -168,6 +172,7 @@ describe('/api/organizer/hajj/seasons/[id]', () => {
       organizationId: 'org-1',
       seasonId: SEASON_ID,
       input: BODY,
+      translate: expect.any(Function),
     });
 
     mocks.updateHajjSeason.mockRejectedValueOnce(new HajjSeasonPermissionError());

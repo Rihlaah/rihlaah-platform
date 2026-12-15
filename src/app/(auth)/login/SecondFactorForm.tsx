@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import CaptchaChallenge from '@/components/auth/CaptchaChallenge';
 
 import { isCodeComplete } from './secondFactorState';
@@ -7,7 +9,7 @@ import { isCodeComplete } from './secondFactorState';
 import type { SecondFactorKind } from './loginTypes';
 import type { CaptchaChallenge as CaptchaChallengeState } from '@/hooks/useCaptchaChallenge';
 
-// Card #691: the code step of the sign-in. Dutch, neutral, one field.
+// Card #691: the code step of the sign-in. Neutral text, one field.
 
 const INPUT_CLASS =
   'w-full rounded-md border border-gray-300 bg-white px-4 py-3 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none';
@@ -16,22 +18,10 @@ const LINK_BUTTON_CLASS =
 const SUBMIT_CLASS =
   'text-on-brand w-full rounded-md bg-yellow-400 px-4 py-3 font-bold transition-colors hover:bg-yellow-500 focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50';
 
-const KIND_TEXT: Record<
-  SecondFactorKind,
-  { label: string; hint: string; switchLabel: string; placeholder: string }
-> = {
-  code: {
-    label: 'Code uit je authenticator-app',
-    hint: 'Open je authenticator-app en vul de code van 6 cijfers in.',
-    switchLabel: 'Gebruik een herstelcode',
-    placeholder: '000000',
-  },
-  recovery: {
-    label: 'Herstelcode',
-    hint: 'Vul één van je herstelcodes in. Een herstelcode werkt maar één keer en zet tweestapsverificatie uit.',
-    switchLabel: 'Gebruik de code uit je app',
-    placeholder: 'XXXXX-XXXXX',
-  },
+// The placeholders show the shape of a code, not words: they are not translated.
+const CODE_PLACEHOLDERS: Record<SecondFactorKind, string> = {
+  code: '000000',
+  recovery: 'XXXXX-XXXXX',
 };
 
 interface SecondFactorFormProps {
@@ -64,18 +54,19 @@ interface CodeFieldProps {
 }
 
 function SecondFactorCodeField({ kind, code, onCodeChange }: CodeFieldProps) {
-  const text = KIND_TEXT[kind];
+  const translate = useTranslations(`auth.secondFactor.${kind}`);
   return (
     <div>
       <label htmlFor="second-factor-code" className="mb-1 block text-sm font-medium text-gray-700">
-        {text.label}
+        {translate('label')}
       </label>
       <input
         id="second-factor-code"
         type="text"
+        dir="ltr"
         value={code}
         onChange={(event) => onCodeChange(event.target.value)}
-        placeholder={text.placeholder}
+        placeholder={CODE_PLACEHOLDERS[kind]}
         autoComplete="one-time-code"
         inputMode={kind === 'code' ? 'numeric' : 'text'}
         autoFocus
@@ -83,7 +74,7 @@ function SecondFactorCodeField({ kind, code, onCodeChange }: CodeFieldProps) {
         className={INPUT_CLASS}
       />
       <p id="second-factor-hint" className="mt-2 text-sm text-gray-600">
-        {text.hint}
+        {translate('hint')}
       </p>
     </div>
   );
@@ -91,6 +82,7 @@ function SecondFactorCodeField({ kind, code, onCodeChange }: CodeFieldProps) {
 
 export function SecondFactorForm(props: SecondFactorFormProps) {
   const { kind, code, error, loading, captcha, onCodeChange, onSubmit, onSwitch, onCancel } = props;
+  const translate = useTranslations('auth');
   return (
     <form onSubmit={onSubmit} className="space-y-6">
       {error && <ErrorAlert message={error} />}
@@ -101,31 +93,30 @@ export function SecondFactorForm(props: SecondFactorFormProps) {
         disabled={loading || !isCodeComplete(kind, code) || !captcha.canSubmit}
         className={SUBMIT_CLASS}
       >
-        {loading ? 'Controleren...' : 'Inloggen'}
+        {loading ? translate('secondFactor.checking') : translate('login.submit')}
       </button>
       <div className="flex flex-col items-center gap-3">
         <button type="button" onClick={onSwitch} className={LINK_BUTTON_CLASS}>
-          {KIND_TEXT[kind].switchLabel}
+          {translate(`secondFactor.${kind}.switch`)}
         </button>
         <button type="button" onClick={onCancel} className={LINK_BUTTON_CLASS}>
-          Terug naar inloggen
+          {translate('login.backToLogin')}
         </button>
       </div>
     </form>
   );
 }
 
-export const RECOVERY_CODE_USED_TEXT =
-  'Je hebt een herstelcode gebruikt. Tweestapsverificatie is nu uitgezet voor je account. Je kunt het opnieuw instellen bij Mijn profiel, onder Tweestapsverificatie.';
-
 export function RecoveryCodeUsedNotice(props: { onContinue: () => void; loading: boolean }) {
+  const translate = useTranslations('auth.secondFactor');
+  const translateCommon = useTranslations('common.actions');
   return (
     <div className="space-y-6">
       <p
         role="status"
         className="text-lg-custom rounded-md border border-yellow-300 bg-yellow-50 px-4 py-3 text-gray-800"
       >
-        {RECOVERY_CODE_USED_TEXT}
+        {translate('recoveryUsed')}
       </p>
       <button
         type="button"
@@ -133,7 +124,7 @@ export function RecoveryCodeUsedNotice(props: { onContinue: () => void; loading:
         disabled={props.loading}
         className={SUBMIT_CLASS}
       >
-        Doorgaan
+        {translateCommon('continue')}
       </button>
     </div>
   );

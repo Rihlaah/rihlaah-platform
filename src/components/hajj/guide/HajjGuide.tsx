@@ -25,6 +25,7 @@ import { registerStepViewOf } from '@/lib/services/hajj/register-step-view';
 import { trackHajjStepView } from '@/lib/services/hajj-analytics/hajj-tracker';
 import { FOCUS_RING, PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
 import { SECTION_TITLE } from '@/lib/utils/hajj-landing-styles';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { useGuideProgress } from '@/hooks/useGuideProgress';
 import { useOpenStepViewOnLoad } from '@/hooks/useOpenStepViewOnLoad';
 
@@ -348,10 +349,12 @@ function GuideTop({ props, progress, currentStep, onChoose, onOpenDrawer }: Guid
 function GuideIntro({ title, intro }: { title: string; intro: string }) {
   return (
     <div className="mb-6 max-w-[760px]">
-      <h2 id="guide-title" className={SECTION_TITLE}>
+      <h2 id="guide-title" dir="auto" className={SECTION_TITLE}>
         {title}
       </h2>
-      <p className="mt-5">{intro}</p>
+      <p dir="auto" className="mt-5">
+        {intro}
+      </p>
     </div>
   );
 }
@@ -364,14 +367,16 @@ interface StepListToggleProps {
 
 // Phones: "Stap 4 van 11 · title" opens the step list (the drawer).
 function StepListToggle({ currentStep, stepCount, onOpen }: StepListToggleProps) {
+  const copy = useHajjCopy();
   return (
     <button
       type="button"
       onClick={onOpen}
-      className={`${FOCUS_RING} mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-gray-100/50 bg-white px-4 text-left text-[16px] font-bold text-[var(--hajj-ink)] shadow-sm lg:hidden [[data-hajj-skin=celebrity]_&]:rounded-[10px] [[data-hajj-skin=celebrity]_&]:border-0 [[data-hajj-skin=celebrity]_&]:border-r-[8px] [[data-hajj-skin=celebrity]_&]:border-[var(--hajj-accent)] [[data-hajj-skin=celebrity]_&]:text-[15px] [[data-hajj-skin=celebrity]_&]:shadow-[4px_4px_60px_4px_rgba(0,0,0,0.08)]`}
+      className={`${FOCUS_RING} mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-gray-100/50 bg-white px-4 text-start text-[16px] font-bold text-[var(--hajj-ink)] shadow-sm lg:hidden [[data-hajj-skin=celebrity]_&]:rounded-[10px] [[data-hajj-skin=celebrity]_&]:border-0 [[data-hajj-skin=celebrity]_&]:border-r-[8px] [[data-hajj-skin=celebrity]_&]:border-[var(--hajj-accent)] [[data-hajj-skin=celebrity]_&]:text-[15px] [[data-hajj-skin=celebrity]_&]:shadow-[4px_4px_60px_4px_rgba(0,0,0,0.08)]`}
     >
       <span className="truncate">
-        Stap {currentStep.number} van {stepCount} · {currentStep.title}
+        {copy('guide.progress.step', { number: currentStep.number, count: stepCount })} ·{' '}
+        <span dir="auto">{currentStep.title}</span>
       </span>
       <span aria-hidden="true" className="text-[var(--hajj-accent-dark)]">
         ▾

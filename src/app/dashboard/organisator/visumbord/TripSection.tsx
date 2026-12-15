@@ -1,6 +1,7 @@
 'use client';
 
 import { isTripUrgent } from '@/lib/visa/visa-board-logic';
+import { useVisaText } from '@/hooks/useVisaText';
 
 import BulkActionBar from './BulkActionBar';
 import TripSectionHeader from './TripSectionHeader';
@@ -46,8 +47,9 @@ export default function TripSection({
   onToggle,
   actions,
 }: TripSectionProps) {
+  const { translate } = useVisaText();
   const isUrgent = isTripUrgent(trip);
-  const urgentClass = isUrgent ? 'border-l-4 border-amber-400' : '';
+  const urgentClass = isUrgent ? 'border-s-4 border-amber-400' : '';
 
   return (
     <section
@@ -67,7 +69,7 @@ export default function TripSection({
             <TripBoard trip={visibleTrip} actions={actions} />
           ) : (
             <p className="rounded-lg bg-gray-50 p-6 text-center text-sm text-gray-500">
-              Geen pelgrims gevonden
+              {translate('noPilgrims')}
             </p>
           )}
         </div>

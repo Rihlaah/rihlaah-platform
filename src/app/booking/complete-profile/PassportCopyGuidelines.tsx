@@ -3,45 +3,43 @@
 // Card #615: how to photograph the passport copy so the Saudi visa platform can read it.
 import { useState } from 'react';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
+
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 const EXAMPLE_SRC = '/images/booking/paspoortfoto-voorbeeld.webp';
-const EXAMPLE_ALT =
-  'Voorbeeld paspoortfoto: goed (recht van boven, alles zichtbaar) en fout (schuin, reflectie, duim in beeld)';
 const EXAMPLE_WIDTH = 1400;
 const EXAMPLE_HEIGHT = 467;
 
-const GUIDELINES: readonly React.ReactNode[] = [
-  <>
-    Fotografeer je <strong>opengeslagen paspoort</strong>, zodat de{' '}
-    <strong>pagina met je foto en gegevens helemaal zichtbaar</strong> is (alle hoeken). De pagina
-    erboven mag er ook op.
-  </>,
-  <>
-    De <strong>twee regels met &lt;&lt;&lt; onderaan</strong> moeten volledig en scherp te zien
-    zijn.
-  </>,
-  <>
-    Leg het paspoort plat en fotografeer <strong>recht van boven</strong>, niet schuin. Houd de
-    camera dichtbij, zodat het paspoort het beeld zoveel mogelijk vult.
-  </>,
-  <>
-    <strong>Geen flits en geen lichtvlek of reflectie</strong>; gebruik daglicht.
-  </>,
-  <>
-    Alle tekst en je pasfoto moeten <strong>scherp en leesbaar</strong> zijn.
-  </>,
-  <>Geen vingers, hoesje of andere voorwerpen over de pagina.</>,
-  <>
-    Stuur een <strong>originele foto in kleur</strong>: geen screenshot of foto die via WhatsApp is
-    doorgestuurd.
-  </>,
-];
+// The machine-readable lines of a passport start with this mark.
+const MACHINE_LINE_MARK = '<<<';
+
+const GUIDELINE_KEYS = [
+  'openPassport',
+  'machineLines',
+  'flat',
+  'noGlare',
+  'sharp',
+  'nothingOver',
+  'original',
+] as const;
+
+function GuidelineItem({ itemKey }: { itemKey: (typeof GUIDELINE_KEYS)[number] }) {
+  const translate = useTranslations('public.completeProfile.guidelines.items');
+  const locale = useAppLocale();
+  return translate.rich(itemKey, {
+    strong: (chunks) => <strong>{chunks}</strong>,
+    chevrons: isolateLeftToRight(MACHINE_LINE_MARK, locale),
+  });
+}
 
 function ExampleImage({ className }: { className?: string }) {
+  const translate = useTranslations('public.completeProfile.guidelines');
   return (
     <Image
       src={EXAMPLE_SRC}
-      alt={EXAMPLE_ALT}
+      alt={translate('exampleAlt')}
       width={EXAMPLE_WIDTH}
       height={EXAMPLE_HEIGHT}
       loading="lazy"
@@ -52,11 +50,13 @@ function ExampleImage({ className }: { className?: string }) {
 }
 
 function EnlargedExample({ onClose }: { onClose: () => void }) {
+  const translate = useTranslations('public.completeProfile.guidelines');
+  const translateActions = useTranslations('common.actions');
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Voorbeeld paspoortfoto"
+      aria-label={translate('enlargedLabel')}
       className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4"
       style={{ backgroundColor: 'rgba(0, 0, 0, 0.85)' }}
     >
@@ -65,7 +65,7 @@ function EnlargedExample({ onClose }: { onClose: () => void }) {
         onClick={onClose}
         className="mb-3 self-end rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-900"
       >
-        Sluiten
+        {translateActions('close')}
       </button>
       <div className="max-h-full max-w-full overflow-auto">
         <ExampleImage className="h-auto w-[900px] max-w-none" />
@@ -75,6 +75,7 @@ function EnlargedExample({ onClose }: { onClose: () => void }) {
 }
 
 export default function PassportCopyGuidelines() {
+  const translate = useTranslations('public.completeProfile.guidelines');
   const [enlarged, setEnlarged] = useState(false);
   return (
     <details
@@ -89,11 +90,11 @@ export default function PassportCopyGuidelines() {
             d="M10 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm.9 12.4H9.1V9h1.8v4.9Zm0-6.3H9.1V5.8h1.8v1.8Z"
           />
         </svg>
-        Zo maak je een goede paspoortfoto
+        {translate('title')}
         <svg
           aria-hidden="true"
           viewBox="0 0 20 20"
-          className="ml-auto h-5 w-5 shrink-0 text-amber-600 transition-transform group-open:rotate-180"
+          className="ms-auto h-5 w-5 shrink-0 text-amber-600 transition-transform group-open:rotate-180"
         >
           <path
             fill="currentColor"
@@ -101,22 +102,21 @@ export default function PassportCopyGuidelines() {
           />
         </svg>
       </summary>
-      <p className="mt-2">
-        Deze foto wordt gebruikt voor je visumaanvraag en moet automatisch gelezen kunnen worden.
-        Let op:
-      </p>
+      <p className="mt-2">{translate('intro')}</p>
       <button
         type="button"
         onClick={() => setEnlarged(true)}
-        aria-label="Vergroot voorbeeldafbeelding"
+        aria-label={translate('enlarge')}
         className="mt-3 block w-full cursor-zoom-in"
       >
         <ExampleImage className="h-auto w-full rounded-md" />
       </button>
-      <p className="mt-1 text-xs text-gray-500 lg:hidden">Tik op de afbeelding om te vergroten.</p>
-      <ul className="mt-3 list-disc space-y-1 pl-5">
-        {GUIDELINES.map((line, index) => (
-          <li key={index}>{line}</li>
+      <p className="mt-1 text-xs text-gray-500 lg:hidden">{translate('tapToEnlarge')}</p>
+      <ul className="mt-3 list-disc space-y-1 ps-5">
+        {GUIDELINE_KEYS.map((itemKey) => (
+          <li key={itemKey}>
+            <GuidelineItem itemKey={itemKey} />
+          </li>
         ))}
       </ul>
       {enlarged && <EnlargedExample onClose={() => setEnlarged(false)} />}

@@ -1,4 +1,5 @@
 import { hajjCallerOf, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { hajjSeasonErrorResponse } from '@/lib/services/hajj-seasons/hajj-season-http';
 import { publishHajjSeason } from '@/lib/services/hajj-seasons/hajj-season-service';
 
@@ -9,11 +10,12 @@ interface RouteContext {
 }
 
 export async function POST(request: NextRequest, { params }: RouteContext) {
+  const translate = await getRequestTranslator('hajj');
   try {
     const { id } = await params;
     const season = await publishHajjSeason({ ...hajjCallerOf(request), seasonId: id });
     return hajjJson({ season });
   } catch (error: unknown) {
-    return hajjSeasonErrorResponse(error);
+    return hajjSeasonErrorResponse(error, translate);
   }
 }

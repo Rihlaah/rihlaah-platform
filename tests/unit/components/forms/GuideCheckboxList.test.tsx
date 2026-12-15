@@ -1,7 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import GuideCheckboxList from '@/components/forms/GuideCheckboxList';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const GUIDES = [
   { id: 'g-1', first_name: 'Amina', last_name: 'Bakker' },
@@ -10,7 +18,9 @@ const GUIDES = [
 
 describe('GuideCheckboxList', () => {
   it('checks the selected guides', () => {
-    render(<GuideCheckboxList guides={GUIDES} selectedIds={['g-2']} onChange={vi.fn()} />);
+    render(<GuideCheckboxList guides={GUIDES} selectedIds={['g-2']} onChange={vi.fn()} />, {
+      wrapper,
+    });
 
     expect(screen.getByRole('checkbox', { name: 'Amina Bakker' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Yusuf Demir' })).toBeChecked();
@@ -18,7 +28,9 @@ describe('GuideCheckboxList', () => {
 
   it('adds a second guide to the selection', () => {
     const onChange = vi.fn();
-    render(<GuideCheckboxList guides={GUIDES} selectedIds={['g-2']} onChange={onChange} />);
+    render(<GuideCheckboxList guides={GUIDES} selectedIds={['g-2']} onChange={onChange} />, {
+      wrapper,
+    });
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Amina Bakker' }));
 
@@ -27,7 +39,9 @@ describe('GuideCheckboxList', () => {
 
   it('removes a guide from the selection', () => {
     const onChange = vi.fn();
-    render(<GuideCheckboxList guides={GUIDES} selectedIds={['g-1', 'g-2']} onChange={onChange} />);
+    render(<GuideCheckboxList guides={GUIDES} selectedIds={['g-1', 'g-2']} onChange={onChange} />, {
+      wrapper,
+    });
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Amina Bakker' }));
 
@@ -35,7 +49,7 @@ describe('GuideCheckboxList', () => {
   });
 
   it('says so when the organisation has no guides', () => {
-    render(<GuideCheckboxList guides={[]} selectedIds={[]} onChange={vi.fn()} />);
+    render(<GuideCheckboxList guides={[]} selectedIds={[]} onChange={vi.fn()} />, { wrapper });
 
     expect(
       screen.getByText('Er zijn nog geen begeleiders in deze organisatie'),

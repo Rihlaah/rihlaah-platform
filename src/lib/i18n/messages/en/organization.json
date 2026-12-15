@@ -1,0 +1,212 @@
+{
+  "defaultLanguage": {
+    "title": "Language",
+    "description": "The language of emails and public pages for people whose language we do not know yet.",
+    "label": "Default language",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Default language saved",
+    "saveFailed": "The default language could not be saved. Please try again."
+  },
+  "detailsSaved": "Organisation details saved",
+  "payments": {
+    "banner": {
+      "goToOrganization": "Go to My organisation",
+      "stripeNotReady": "You cannot receive online payments yet. Finish your Stripe connection.",
+      "mollieNotReady": "You cannot receive online payments yet. Finish your Mollie connection."
+    },
+    "stripe": {
+      "authorizing": "Connecting your Stripe account...",
+      "checking": "Checking the Stripe status...",
+      "ready": "Stripe connected (ready for bookings)",
+      "incompleteTitle": "Stripe connection not finished",
+      "continue": "Continue with Stripe",
+      "connectPrompt": "Connect your Stripe account to receive payments.",
+      "connect": "Connect with Stripe",
+      "connecting": "Connecting...",
+      "errors": {
+        "failed": "Connecting with Stripe failed. Try again.",
+        "session": "Sign in and try connecting with Stripe again."
+      }
+    },
+    "mollie": {
+      "genericError": "An error occurred with Mollie",
+      "notSignedIn": "Not signed in",
+      "status": {
+        "notConnected": "Not connected",
+        "disconnected": "Connection lost, connect again",
+        "needsData": "Mollie still needs information",
+        "inReview": "Mollie is checking your information",
+        "connected": "Mollie is connected and active ✔"
+      },
+      "dashboardLink": "Go to the Mollie dashboard",
+      "reconnect": "Connect again",
+      "linkedWith": "Connected with: {name}",
+      "accountFallback": "Mollie account",
+      "profileId": "Profile ID: {id}",
+      "methodsLabel": "Payment methods at Mollie",
+      "methods": {
+        "ideal": "iDEAL | Wero",
+        "bancontact": "Bancontact",
+        "creditcard": "Credit card"
+      },
+      "methodStatus": "{method}: {status}",
+      "badge": {
+        "active": "Active",
+        "pending": "Pending",
+        "rejected": "Rejected",
+        "inactive": "Not active"
+      },
+      "actions": {
+        "connect": "Connect existing Mollie account",
+        "connecting": "Connecting...",
+        "activate": "Activate payment methods",
+        "refresh": "Refresh status",
+        "busy": "Working...",
+        "disconnect": "Disconnect",
+        "confirmDisconnect": "Are you sure? Confirm disconnecting"
+      },
+      "reasons": {
+        "denied": "You declined the connection in Mollie.",
+        "state": "The connection has expired or is invalid. Try again.",
+        "exchange": "Mollie did not grant access. Try again.",
+        "no_profile": "Your Mollie account does not have a website profile yet. You need one to receive payments. Open the Mollie dashboard and go to Settings > Website profiles. Create a profile there (a valid website URL is enough). Then click \"Connect existing Mollie account\" again.",
+        "user": "Sign in with the same account you used to start the connection.",
+        "fallback": "Connecting with Mollie failed. Try again."
+      }
+    }
+  },
+  "page": {
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "sections": {
+      "details": "Organisation details",
+      "contact": "Contact person",
+      "billing": "Billing details",
+      "subscription": "Subscription plan",
+      "planDetails": "Plan details",
+      "organizers": "Organizers"
+    },
+    "fields": {
+      "companyName": "Company name",
+      "email": "Email address",
+      "phone": "Phone",
+      "mobile": "Mobile",
+      "address": "Address",
+      "postalCode": "Postal code",
+      "city": "City",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "iban": "IBAN",
+      "vatNumber": "VAT number",
+      "cocNumber": "Chamber of Commerce number"
+    },
+    "plan": {
+      "current": "Current plan",
+      "loading": "Loading the plan...",
+      "none": "No plan found",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "notAvailable": "Not available",
+      "unlimited": "Unlimited",
+      "yes": "Yes",
+      "no": "No",
+      "maxOrganizers": "Maximum organizers",
+      "maxTrips": "Maximum active trips",
+      "emailSupport": "Email support",
+      "support247": "24/7 support",
+      "change": "Do you want to change your current plan? Contact your account manager."
+    },
+    "supportLevels": {
+      "none": "None",
+      "email": "Email",
+      "priority": "Priority",
+      "phone": "By phone"
+    },
+    "entityStatus": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "pending": "Awaiting",
+      "invited": "Invited",
+      "expired": "Expired",
+      "cancelled": "Cancelled",
+      "trial": "Trial",
+      "unknown": "Unknown"
+    },
+    "organizers": {
+      "addTitle": "Add a new organizer",
+      "emailPlaceholder": "Email",
+      "statusLabel": "Organizer status",
+      "statusActive": "Active",
+      "statusInactive": "Inactive",
+      "statusPending": "Pending",
+      "cancel": "Cancel",
+      "add": "Add",
+      "adding": "Adding...",
+      "status": "Status",
+      "activation": "Activation",
+      "activeCountUnlimited": "Active organizers: {current} (unlimited)",
+      "activeCount": "Active organizers: {current}/{max}",
+      "limitReached": "The maximum number of organizers ({max}) for this subscription has been reached.",
+      "empty": "No organizers found"
+    },
+    "noOrganization": "No organisation is linked to your account.",
+    "errors": {
+      "notSignedIn": "Not signed in",
+      "stripeLinkFailed": "Linking the Stripe account failed",
+      "stripeLinkError": "An error occurred while connecting Stripe",
+      "stripeStatusError": "An error occurred while loading the Stripe status",
+      "noOrganization": "No organisation found",
+      "noStripeUrl": "No Stripe URL received",
+      "stripeConnectError": "An error occurred while connecting to Stripe",
+      "stripeOnboardUrl": "Could not load the Stripe onboarding URL",
+      "saveFailed": "An error occurred while saving the changes",
+      "limitCheck": "Could not check the limit",
+      "limitReached": "The maximum number of organizers for this subscription has been reached.",
+      "addFailed": "An error occurred while adding the organizer. Please try again later.",
+      "addUnknown": "An unknown error occurred while adding the organizer",
+      "rateLimited": "Too many attempts. Try again in 15 minutes."
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "weather": {
+      "row": "{temperature}°C {city}",
+      "loadingRow": "Loading... {city}",
+      "mekka": "Mecca",
+      "medina": "Medina"
+    },
+    "alerts": {
+      "title": "Alerts ({count})",
+      "all": "All alerts",
+      "financial": "Financial",
+      "operational": "Operational",
+      "documentation": "Documentation",
+      "paymentFailed": "Failed payment"
+    },
+    "trips": {
+      "activeTitle": "Active trips",
+      "activeEmpty": "No active trips found",
+      "upcomingTitle": "Upcoming trips",
+      "upcomingEmpty": "No upcoming trips found"
+    },
+    "hijri": {
+      "date": "{day} {month} {year} AH",
+      "months": {
+        "1": "Muharram",
+        "2": "Safar",
+        "3": "Rabi al-Awwal",
+        "4": "Rabi al-Thani",
+        "5": "Jumada al-Awwal",
+        "6": "Jumada al-Thani",
+        "7": "Rajab",
+        "8": "Shaban",
+        "9": "Ramadan",
+        "10": "Shawwal",
+        "11": "Dhu al-Qadah",
+        "12": "Dhu al-Hijjah"
+      }
+    }
+  }
+}

@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 
 import { hajjCallerOf, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import {
   hajjSeasonErrorResponse,
   readJsonBody,
+  seasonValidationTranslator,
 } from '@/lib/services/hajj-seasons/hajj-season-http';
 import { createHajjSeason, listHajjSeasons } from '@/lib/services/hajj-seasons/hajj-season-service';
 
@@ -15,24 +17,27 @@ import type { NextRequest } from 'next/server';
 const HTTP_CREATED = 201;
 
 export async function GET(request: NextRequest) {
+  const translate = await getRequestTranslator('hajj');
   try {
     return hajjJson({ seasons: await listHajjSeasons(hajjCallerOf(request)) });
   } catch (error: unknown) {
-    return hajjSeasonErrorResponse(error);
+    return hajjSeasonErrorResponse(error, translate);
   }
 }
 
 export async function POST(request: NextRequest) {
+  const translate = await getRequestTranslator('hajj');
   try {
     const season = await createHajjSeason({
       ...hajjCallerOf(request),
       input: await readJsonBody(request),
+      translate: seasonValidationTranslator(translate),
     });
     return NextResponse.json(
       { season },
       { status: HTTP_CREATED, headers: { 'Cache-Control': 'no-store' } },
     );
   } catch (error: unknown) {
-    return hajjSeasonErrorResponse(error);
+    return hajjSeasonErrorResponse(error, translate);
   }
 }

@@ -1,8 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
-import { DOCUMENT_UPLOAD_HINT, pickPreparedFile } from '@/lib/utils/prepare-upload-file';
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
+import { translatePilgrimMessage } from '@/lib/i18n/pilgrim-messages';
+import { pickPreparedFile } from '@/lib/utils/prepare-upload-file';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import PassportCopyGuidelines from './PassportCopyGuidelines';
 import { DateField, TextField } from './ProfileFormFields';
@@ -26,25 +30,28 @@ export interface PassportSectionProps {
   onChange: (field: PassportField, value: PassportFormValues[PassportField]) => void;
 }
 
-function renderPassportUploadLabel(values: PassportFormValues) {
+function PassportUploadLabel({ values }: { values: PassportFormValues }) {
+  const translate = useTranslations('public.completeProfile.passport');
+  const locale = useAppLocale();
+  const fileName = values.passportFile ? isolateLeftToRight(values.passportFile.name, locale) : '';
   if (values.passportUploading && values.passportFile) {
     return (
       <span className="block max-w-[180px] truncate" title={values.passportFile.name}>
-        Uploaden… {values.passportFile.name}
+        {translate('uploading', { name: fileName })}
       </span>
     );
   }
   if (values.passportDocumentUrl) {
-    return '✓ Document geüpload';
+    return translate('uploaded');
   }
   if (values.passportFile) {
     return (
       <span className="block max-w-[180px] truncate" title={values.passportFile.name}>
-        ✓ {values.passportFile.name}
+        {translate('chosen', { name: fileName })}
       </span>
     );
   }
-  return 'Bestand kiezen';
+  return translate('chooseFile');
 }
 
 export default function PassportSection({
@@ -53,19 +60,22 @@ export default function PassportSection({
   settings,
   onChange,
 }: PassportSectionProps) {
+  const translate = useTranslations('public.completeProfile.passport');
+  const translateField = useTranslations('pilgrims.new.fields');
   return (
     <div>
-      <h3 className="mb-4 text-lg font-semibold text-gray-900">Paspoort</h3>
+      <h3 className="mb-4 text-lg font-semibold text-gray-900">{translate('heading')}</h3>
       <div className="space-y-4">
         <TextField
-          label="Paspoortnummer *"
+          label={translateField('passportNumber')}
           value={values.passportNumber || ''}
           onChange={(val) => onChange('passportNumber', val)}
           settings={settings}
+          direction="ltr"
           required
         />
         <DateField
-          label="Vervaldatum *"
+          label={translate('expiry')}
           value={values.passportExpiry || ''}
           onChange={(val) => onChange('passportExpiry', val)}
           settings={settings}
@@ -97,10 +107,13 @@ async function selectPassportFile(
 }
 
 function PassportUploadField({ pilgrimId, values, settings, onChange }: PassportSectionProps) {
+  const translate = useTranslations('public.completeProfile.passport');
+  const translateDocuments = useTranslations('pilgrims.documents');
+  const translateMessage = useTranslations('pilgrims.messages');
   const [conversionError, setConversionError] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-      <label className="text-base font-medium text-gray-700 lg:pt-3">Kopie paspoort *</label>
+      <label className="text-base font-medium text-gray-700 lg:pt-3">{translate('copy')}</label>
       <div className="relative">
         <input
           type="file"
@@ -124,12 +137,12 @@ function PassportUploadField({ pilgrimId, values, settings, onChange }: Passport
             e.currentTarget.style.backgroundColor = 'transparent';
           }}
         >
-          {renderPassportUploadLabel(values)}
+          <PassportUploadLabel values={values} />
         </label>
-        <p className="mt-1 text-xs text-gray-500">{DOCUMENT_UPLOAD_HINT}</p>
+        <p className="mt-1 text-xs text-gray-500">{translateDocuments('uploadHint')}</p>
         {conversionError && (
           <p className="mt-1 text-sm text-red-600" role="alert">
-            {conversionError}
+            {translatePilgrimMessage(conversionError, translateMessage)}
           </p>
         )}
       </div>

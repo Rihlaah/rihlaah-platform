@@ -1,8 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { intlWrapper } from '../../stubs/intl-wrapper';
 
 import SelectOrganizationPage from '@/app/(auth)/select-organization/page';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // The page renders Logo, which loads a Google font via next/font/google --
 // that loader has no jsdom equivalent, so it's stubbed (see ForgotPasswordPage.test.tsx).
@@ -94,7 +102,7 @@ describe('SelectOrganizationPage', () => {
       expiresAt: '2026-10-01T01:00:00Z',
     });
 
-    render(<SelectOrganizationPage />);
+    render(<SelectOrganizationPage />, { wrapper });
 
     await waitFor(() => expect(screen.getByText('Umrah Travel')).toBeInTheDocument());
     expect(endAdminGrantMock).toHaveBeenCalled();
@@ -106,13 +114,13 @@ describe('SelectOrganizationPage', () => {
       new AdminOrgSessionRequestError(403, 'Forbidden'),
     );
 
-    render(<SelectOrganizationPage />);
+    render(<SelectOrganizationPage />, { wrapper });
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/dashboard'));
   });
 
   it('filters the organization list case-insensitively on company name', async () => {
-    render(<SelectOrganizationPage />);
+    render(<SelectOrganizationPage />, { wrapper });
     await waitFor(() => expect(screen.getByText('Umrah Travel')).toBeInTheDocument());
 
     const user = userEvent.setup();
@@ -131,7 +139,7 @@ describe('SelectOrganizationPage', () => {
       expiresAt: '2026-10-01T01:00:00Z',
     });
 
-    render(<SelectOrganizationPage />);
+    render(<SelectOrganizationPage />, { wrapper });
     await waitFor(() => expect(screen.getByText('Umrah Travel')).toBeInTheDocument());
 
     const user = userEvent.setup();
@@ -148,7 +156,7 @@ describe('SelectOrganizationPage', () => {
     const { AdminOrgSessionRequestError } = await import('@/lib/admin-org-session/client');
     startAdminGrantMock.mockRejectedValue(new AdminOrgSessionRequestError(403, 'Forbidden'));
 
-    render(<SelectOrganizationPage />);
+    render(<SelectOrganizationPage />, { wrapper });
     await waitFor(() => expect(screen.getByText('Umrah Travel')).toBeInTheDocument());
 
     const user = userEvent.setup();
@@ -174,7 +182,7 @@ describe('SelectOrganizationPage', () => {
       );
       getAssuranceMock.mockResolvedValue(NO_FACTOR);
 
-      render(<SelectOrganizationPage />);
+      render(<SelectOrganizationPage />, { wrapper });
 
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('beheer-app'));
       expect(screen.getByRole('alert')).toHaveTextContent('tweestapsverificatie');
@@ -186,7 +194,7 @@ describe('SelectOrganizationPage', () => {
       startAdminGrantMock.mockRejectedValue(new AdminOrgSessionRequestError(403, 'Forbidden'));
       getAssuranceMock.mockResolvedValue(NO_FACTOR);
 
-      render(<SelectOrganizationPage />);
+      render(<SelectOrganizationPage />, { wrapper });
       await waitFor(() => expect(screen.getByText('Umrah Travel')).toBeInTheDocument());
       const user = userEvent.setup();
       await user.click(screen.getByText('Umrah Travel'));
@@ -205,7 +213,7 @@ describe('SelectOrganizationPage', () => {
         error: null,
       });
 
-      render(<SelectOrganizationPage />);
+      render(<SelectOrganizationPage />, { wrapper });
 
       await waitFor(() =>
         expect(screen.getByRole('alert')).toHaveTextContent('Log opnieuw in met je 2FA-code'),

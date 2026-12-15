@@ -2,7 +2,11 @@ import * as React from 'react';
 
 import { Section, Text } from '@react-email/components';
 
+import { directedStyles } from '@/lib/email/directed-styles';
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+
 import { AppDownloadBadges, resolveEmailAssetsBaseUrl } from './AppDownloadBadges';
+import { directionAttributes, richTagsFor } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -15,52 +19,72 @@ interface AccountActivationReminderEmailProps {
   loginLink: string;
   daysUntilTrip: number;
   branding: EmailBranding;
+  // Card #703: the recipient's language; without one the e-mail stays Dutch.
+  language?: EmailLanguage;
+}
+
+interface LanguageProps {
+  language: EmailLanguage;
+}
+
+/** The subject line, also used as the preview text. */
+export function activationReminderSubject(params: {
+  tripName: string;
+  daysUntilTrip: number;
+  language: EmailLanguage;
+}): string {
+  const { tripName, daysUntilTrip, language } = params;
+  if (daysUntilTrip <= 0) {
+    return language.translate('activationReminder.subjectToday', { tripName });
+  }
+  if (daysUntilTrip === 1) {
+    return language.translate('activationReminder.subjectTomorrow', { tripName });
+  }
+  return language.translate('activationReminder.subjectDays', { tripName, count: daysUntilTrip });
 }
 
 // ============================================
 // Sub-components
 // ============================================
 
+const urgencyKey = (daysUntilTrip: number): string => {
+  if (daysUntilTrip <= 0) {
+    return 'today';
+  }
+  return daysUntilTrip === 1 ? 'tomorrow' : 'days';
+};
+
 const UrgencyMessage = ({
   tripName,
   daysUntilTrip,
+  language,
 }: {
   tripName: string;
   daysUntilTrip: number;
-}) => {
-  if (daysUntilTrip <= 0) {
-    return (
-      <Text style={styles.paragraph}>
-        Je reis <strong>{tripName}</strong> begint vandaag! Log nu in om begeleiding en realtime
-        updates te ontvangen.
-      </Text>
-    );
-  }
-  if (daysUntilTrip === 1) {
-    return (
-      <Text style={styles.paragraph}>
-        Je reis <strong>{tripName}</strong> begint morgen. Log vandaag nog in zodat je begeleiding
-        en updates kunt ontvangen tijdens je reis.
-      </Text>
-    );
-  }
+} & LanguageProps) => (
+  <Text style={directedStyles(baseStyles, language).paragraph}>
+    {language.translate.rich(`activationReminder.${urgencyKey(daysUntilTrip)}`, {
+      tripName,
+      count: daysUntilTrip,
+      ...richTagsFor(language),
+    })}
+  </Text>
+);
+
+const WhyLoginSection = ({ language }: LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  const { translate } = language;
   return (
-    <Text style={styles.paragraph}>
-      Je reis <strong>{tripName}</strong> begint over <strong>{daysUntilTrip} dagen</strong>. We
-      zien dat je nog niet bent ingelogd in de app. Log in zodat je niets mist.
-    </Text>
+    <Section style={styles.reasonsSection} {...directionAttributes(language)}>
+      <Text style={styles.reasonsTitle}>{translate('activationReminder.whyTitle')}</Text>
+      {[1, 2, 3, 4].map((number) => (
+        <Text key={number} style={styles.listItem}>
+          {translate(`activationReminder.why${number}`)}
+        </Text>
+      ))}
+    </Section>
   );
 };
-
-const WhyLoginSection = () => (
-  <Section style={styles.reasonsSection}>
-    <Text style={styles.reasonsTitle}>Waarom inloggen belangrijk is:</Text>
-    <Text style={styles.listItem}>• Ontvang realtime updates over je reis</Text>
-    <Text style={styles.listItem}>• Bekijk je reisschema en belangrijke documenten</Text>
-    <Text style={styles.listItem}>• Blijf in contact met je reisbegeleider</Text>
-    <Text style={styles.listItem}>• Ontvang begeleiding onderweg</Text>
-  </Section>
-);
 
 // ============================================
 // Account Activation Reminder Email Component
@@ -72,35 +96,33 @@ export const AccountActivationReminderEmail = ({
   loginLink,
   daysUntilTrip,
   branding,
+  language = DUTCH_EMAIL_LANGUAGE,
 }: AccountActivationReminderEmailProps) => {
-  const previewText =
-    daysUntilTrip <= 1
-      ? `Log in voor je ${tripName} reis — je vertrekt ${daysUntilTrip === 0 ? 'vandaag' : 'morgen'}!`
-      : `Log in voor je ${tripName} reis — nog ${daysUntilTrip} dagen`;
-
+  const { translate } = language;
   return (
     <EmailLayout
-      previewText={previewText}
-      headerTitle="Log in voor je reis"
+      previewText={activationReminderSubject({ tripName, daysUntilTrip, language })}
+      headerTitle={translate('activationReminder.headerTitle')}
       branding={branding}
-      cta={{ text: 'Inloggen', link: loginLink }}
+      language={language}
+      cta={{ text: translate('activationReminder.cta'), link: loginLink }}
     >
-      <Section style={styles.section}>
-        <Text style={styles.greeting}>Beste {firstName},</Text>
-        <UrgencyMessage tripName={tripName} daysUntilTrip={daysUntilTrip} />
+      <Section style={baseStyles.section}>
+        <Text style={baseStyles.greeting}>{translate('common.greeting', { name: firstName })}</Text>
+        <UrgencyMessage tripName={tripName} daysUntilTrip={daysUntilTrip} language={language} />
       </Section>
 
       <AppDownloadBadges
         assetBaseUrl={resolveEmailAssetsBaseUrl()}
-        title="Heb je de Rihlaah app al gedownload?"
+        title={translate('activationReminder.badgesTitle')}
+        language={language}
       />
 
-      <WhyLoginSection />
+      <WhyLoginSection language={language} />
 
-      <Section style={styles.section}>
-        <Text style={styles.paragraph}>
-          Gebruik de knop hieronder om direct in te loggen met het e-mailadres waarop je deze mail
-          hebt ontvangen.
+      <Section style={baseStyles.section}>
+        <Text style={directedStyles(baseStyles, language).paragraph}>
+          {translate('activationReminder.closing')}
         </Text>
       </Section>
     </EmailLayout>
@@ -111,7 +133,7 @@ export const AccountActivationReminderEmail = ({
 // Styles
 // ============================================
 
-const styles = {
+const baseStyles = {
   section: {
     padding: '0 0 20px 0',
   },

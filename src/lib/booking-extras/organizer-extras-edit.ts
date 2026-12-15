@@ -12,6 +12,7 @@ import type {
   ExtraQuantities,
 } from '@/lib/booking-extras/extras-assignment';
 
+export const EXTRAS_SAVED_MESSAGE = 'De verdeling van de extra’s is opgeslagen.';
 export const EXTRAS_FALLBACK_ERROR = 'Opslaan van de extra’s is mislukt. Probeer het opnieuw.';
 
 /** The organiser edits until the trip's start date (Europe/Amsterdam); the backend enforces it too. */

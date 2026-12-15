@@ -1,3 +1,6 @@
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+import { formatCalendarDate, formatCurrency } from '@/lib/i18n/format';
+
 /**
  * Pure diff between the two frozen booking snapshots of one amendment
  * (`booking_amendments.before_snapshot` / `after_snapshot`, DECISIONS B32).
@@ -56,23 +59,13 @@ export interface AmendmentDiff {
 
 const NOT_PRESENT = '-';
 const ISO_DATE_LENGTH = 10;
-const MONTHS_NL = [
-  'januari',
-  'februari',
-  'maart',
-  'april',
-  'mei',
-  'juni',
-  'juli',
-  'augustus',
-  'september',
-  'oktober',
-  'november',
-  'december',
-];
 
-export function formatEuro(amount: number): string {
-  return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(amount);
+// Card #703: the fixed words of the table (labels, "Onbekend", dates, amounts)
+// are written in the language of the recipient; without one they stay Dutch.
+// Names, room types and extras are typed by people and stay as typed.
+
+export function formatEuro(amount: number, language: EmailLanguage = DUTCH_EMAIL_LANGUAGE): string {
+  return formatCurrency(amount, language.locale);
 }
 
 function toNumber(value: number | string | null | undefined): number {
@@ -80,30 +73,38 @@ function toNumber(value: number | string | null | undefined): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function personName(pilgrim: SnapshotPilgrim): string {
+function personName(pilgrim: SnapshotPilgrim, language: EmailLanguage): string {
   const name = [pilgrim.first_name, pilgrim.last_name].filter(Boolean).join(' ').trim();
-  return name || 'Onbekend';
+  return name || language.translate('bookingAmendment.unknownPerson');
 }
 
-function formatDay(isoDate: string): string {
-  const [year, month, day] = isoDate.slice(0, ISO_DATE_LENGTH).split('-').map(Number);
-  const monthName = MONTHS_NL[(month ?? 1) - 1];
-  return `${day} ${monthName} ${year}`;
+function formatDay(isoDate: string, language: EmailLanguage): string {
+  return formatCalendarDate(isoDate.slice(0, ISO_DATE_LENGTH), language.locale);
 }
 
-function describeTrip(booking: SnapshotBooking): string {
-  const name = booking.trip_name || 'Reis';
+function describeTrip(booking: SnapshotBooking, language: EmailLanguage): string {
+  const name = booking.trip_name || language.translate('common.fallbackTripName');
   const { trip_start_date: start, trip_end_date: end } = booking;
   if (!start || !end) {
     return name;
   }
-  return `${name} (${formatDay(start)} - ${formatDay(end)})`;
+  return language.translate('bookingAmendment.tripDescription', {
+    name,
+    start: formatDay(start, language),
+    end: formatDay(end, language),
+  });
 }
 
-function diffTrip(before: SnapshotBooking, after: SnapshotBooking): AmendmentDiff['tripChange'] {
+function diffTrip(
+  before: SnapshotBooking,
+  after: SnapshotBooking,
+  language: EmailLanguage,
+): AmendmentDiff['tripChange'] {
   const changed =
     Boolean(before.trip_id) && Boolean(after.trip_id) && before.trip_id !== after.trip_id;
-  return changed ? { from: describeTrip(before), to: describeTrip(after) } : null;
+  return changed
+    ? { from: describeTrip(before, language), to: describeTrip(after, language) }
+    : null;
 }
 
 function mapById(pilgrims: SnapshotPilgrim[] | null | undefined): Map<string, SnapshotPilgrim> {
@@ -119,23 +120,27 @@ interface PersonContext {
   after: Map<string, SnapshotPilgrim>;
 }
 
-function diffPersons({ before, after }: PersonContext): AmendmentDiffRow[] {
+function diffPersons(
+  { before, after }: PersonContext,
+  language: EmailLanguage,
+): AmendmentDiffRow[] {
+  const { translate } = language;
   const rows: AmendmentDiffRow[] = [];
   for (const [id, pilgrim] of after) {
     const previous = before.get(id);
     if (!previous) {
       rows.push({
         category: 'person',
-        label: 'Persoon toegevoegd',
+        label: translate('bookingAmendment.personAdded'),
         was: NOT_PRESENT,
-        now: personName(pilgrim),
+        now: personName(pilgrim, language),
       });
-    } else if (personName(previous) !== personName(pilgrim)) {
+    } else if (personName(previous, language) !== personName(pilgrim, language)) {
       rows.push({
         category: 'person',
-        label: 'Persoon vervangen',
-        was: personName(previous),
-        now: personName(pilgrim),
+        label: translate('bookingAmendment.personReplaced'),
+        was: personName(previous, language),
+        now: personName(pilgrim, language),
       });
     }
   }
@@ -143,8 +148,8 @@ function diffPersons({ before, after }: PersonContext): AmendmentDiffRow[] {
     if (!after.has(id)) {
       rows.push({
         category: 'person',
-        label: 'Persoon verwijderd',
-        was: personName(pilgrim),
+        label: translate('bookingAmendment.personRemoved'),
+        was: personName(pilgrim, language),
         now: NOT_PRESENT,
       });
     }
@@ -152,17 +157,17 @@ function diffPersons({ before, after }: PersonContext): AmendmentDiffRow[] {
   return rows;
 }
 
-function diffRooms({ before, after }: PersonContext): AmendmentDiffRow[] {
+function diffRooms({ before, after }: PersonContext, language: EmailLanguage): AmendmentDiffRow[] {
   const rows: AmendmentDiffRow[] = [];
   const ids = new Set([...before.keys(), ...after.keys()]);
   for (const id of ids) {
     const previous = before.get(id);
     const current = after.get(id);
     if (roomOf(previous) !== roomOf(current)) {
-      const subject = personName((current ?? previous) as SnapshotPilgrim);
+      const subject = personName((current ?? previous) as SnapshotPilgrim, language);
       rows.push({
         category: 'room',
-        label: `Kamer ${subject}`,
+        label: language.translate('bookingAmendment.roomLabel', { name: subject }),
         was: roomOf(previous),
         now: roomOf(current),
       });
@@ -196,7 +201,11 @@ function describeQuantity(quantity: number): string {
   return quantity > 0 ? `${quantity}x` : NOT_PRESENT;
 }
 
-function diffExtras(before: AmendmentSnapshot, after: AmendmentSnapshot): AmendmentDiffRow[] {
+function diffExtras(
+  before: AmendmentSnapshot,
+  after: AmendmentSnapshot,
+  language: EmailLanguage,
+): AmendmentDiffRow[] {
   const oldQuantities = quantitiesByPersonAndCode(before);
   const newQuantities = quantitiesByPersonAndCode(after);
   const names = new Map([...extraNames(before), ...extraNames(after)]);
@@ -208,10 +217,15 @@ function diffExtras(before: AmendmentSnapshot, after: AmendmentSnapshot): Amendm
     const now = newQuantities.get(key) ?? 0;
     if (was !== now) {
       const subject =
-        id && people.has(id) ? personName(people.get(id) as SnapshotPilgrim) : 'Niet toegewezen';
+        id && people.has(id)
+          ? personName(people.get(id) as SnapshotPilgrim, language)
+          : language.translate('bookingAmendment.unassigned');
       rows.push({
         category: 'extra',
-        label: `${names.get(code) ?? code} - ${subject}`,
+        label: language.translate('bookingAmendment.extraLabel', {
+          extra: names.get(code) ?? code,
+          person: subject,
+        }),
         was: describeQuantity(was),
         now: describeQuantity(now),
       });
@@ -220,47 +234,61 @@ function diffExtras(before: AmendmentSnapshot, after: AmendmentSnapshot): Amendm
   return rows;
 }
 
-function describeDiscount(booking: SnapshotBooking): string {
+function describeDiscount(booking: SnapshotBooking, language: EmailLanguage): string {
   const amount = toNumber(booking.discount_amount);
   if (amount <= 0) {
     return NOT_PRESENT;
   }
-  const code = booking.discount_code ? ` (${booking.discount_code})` : '';
-  return `-${formatEuro(amount)}${code}`;
+  return language.translate('bookingAmendment.discountValue', {
+    amount: formatEuro(amount, language),
+    withCode: booking.discount_code ? 'yes' : 'no',
+    code: booking.discount_code ?? '',
+  });
 }
 
-function diffDiscount(before: SnapshotBooking, after: SnapshotBooking): AmendmentDiffRow[] {
-  const was = describeDiscount(before);
-  const now = describeDiscount(after);
-  return was === now ? [] : [{ category: 'discount', label: 'Korting', was, now }];
+function diffDiscount(
+  before: SnapshotBooking,
+  after: SnapshotBooking,
+  language: EmailLanguage,
+): AmendmentDiffRow[] {
+  const was = describeDiscount(before, language);
+  const now = describeDiscount(after, language);
+  const label = language.translate('bookingAmendment.discountLabel');
+  return was === now ? [] : [{ category: 'discount', label, was, now }];
 }
 
-function diffFee(before: SnapshotBooking, after: SnapshotBooking): AmendmentDiffRow[] {
+function diffFee(
+  before: SnapshotBooking,
+  after: SnapshotBooking,
+  language: EmailLanguage,
+): AmendmentDiffRow[] {
   const was = toNumber(before.amendment_fees_amount);
   const now = toNumber(after.amendment_fees_amount);
   if (was === now) {
     return [];
   }
+  const label = language.translate('bookingAmendment.feeLabel');
   return [
-    { category: 'fee', label: 'Wijzigingskosten', was: formatEuro(was), now: formatEuro(now) },
+    { category: 'fee', label, was: formatEuro(was, language), now: formatEuro(now, language) },
   ];
 }
 
 export function diffAmendmentSnapshots(
   before: AmendmentSnapshot,
   after: AmendmentSnapshot,
+  language: EmailLanguage = DUTCH_EMAIL_LANGUAGE,
 ): AmendmentDiff {
   const oldBooking = before.booking ?? {};
   const newBooking = after.booking ?? {};
   const people = { before: mapById(before.pilgrims), after: mapById(after.pilgrims) };
   return {
-    tripChange: diffTrip(oldBooking, newBooking),
+    tripChange: diffTrip(oldBooking, newBooking, language),
     rows: [
-      ...diffPersons(people),
-      ...diffRooms(people),
-      ...diffExtras(before, after),
-      ...diffDiscount(oldBooking, newBooking),
-      ...diffFee(oldBooking, newBooking),
+      ...diffPersons(people, language),
+      ...diffRooms(people, language),
+      ...diffExtras(before, after, language),
+      ...diffDiscount(oldBooking, newBooking, language),
+      ...diffFee(oldBooking, newBooking, language),
     ],
     total: { from: toNumber(oldBooking.total_amount), to: toNumber(newBooking.total_amount) },
   };

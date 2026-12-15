@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import {
@@ -35,12 +36,15 @@ function alertUnhandled(routeName: string, error: unknown): void {
   });
 }
 
-export function mollieConnectErrorResponse(error: unknown, routeName: string): NextResponse {
+export async function mollieConnectErrorResponse(
+  error: unknown,
+  routeName: string,
+): Promise<NextResponse> {
   if (error instanceof OrganizerAuthError) {
-    return apiError(API_ERRORS.UNAUTHORIZED, HTTP_UNAUTHORIZED);
+    return apiError(await serverMessage('access.unauthorized'), HTTP_UNAUTHORIZED);
   }
   if (error instanceof OrganizerForbiddenError) {
-    return apiError(API_ERRORS.UNAUTHORIZED, HTTP_FORBIDDEN);
+    return apiError(await serverMessage('access.unauthorized'), HTTP_FORBIDDEN);
   }
   if (error instanceof MollieConnectError) {
     return NextResponse.json(
@@ -55,7 +59,10 @@ export function mollieConnectErrorResponse(error: unknown, routeName: string): N
     );
   }
   alertUnhandled(routeName, error);
-  const message = error instanceof PaymentConfigError ? API_ERRORS.CONFIG : API_ERRORS.INTERNAL;
+  const message =
+    error instanceof PaymentConfigError
+      ? await serverMessage('errors.serverConfiguration')
+      : await serverMessage('errors.internal');
   return apiError(message, HTTP_INTERNAL_SERVER_ERROR);
 }
 

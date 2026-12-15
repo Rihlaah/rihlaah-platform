@@ -37,6 +37,13 @@ describe.each(PROCESS_TIME_ZONES)(
   },
 );
 
+describe('a numeric trip date in Arabic (card #703)', () => {
+  it('is one left-to-right run, so the year does not move to the front', () => {
+    expect(formatBookingDateNumeric('2027-01-13', 'ar')).toBe('\u206613/01/2027\u2069');
+    expect(formatBookingDateNumeric('2027-01-13', 'en')).toBe('13/01/2027');
+  });
+});
+
 describe('trip date texts without a date', () => {
   it('shows nothing for an empty date', () => {
     expect(formatBookingDateNumeric(null)).toBe('');

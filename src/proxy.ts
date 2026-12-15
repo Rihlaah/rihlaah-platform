@@ -13,12 +13,15 @@ import {
   resolvePlatformAccess,
 } from '@/lib/auth/platform-access';
 import { isBrowserCallbackPath, POST_LOGIN_QUERY_PARAM } from '@/lib/auth/post-login-path';
+import { isUnreachableError, WEB_ACCESS_DENIED_NOTICE } from '@/lib/auth/session-guard';
+import { htmlLanguageAttributes, proxyLocaleOf, proxyTranslator } from '@/lib/i18n/proxy-messages';
 import {
-  isUnreachableError,
-  SERVER_UNREACHABLE_MESSAGE,
-  SESSION_EXPIRED_MESSAGE,
-  WEB_ACCESS_DENIED_NOTICE,
-} from '@/lib/auth/session-guard';
+  PUBLIC_PAGE_CONTEXT_HEADER,
+  type PublicPageContext,
+  publicPageContextOf,
+  publicPageContextOfReferer,
+  serializePublicPageContext,
+} from '@/lib/i18n/public-page-context';
 import {
   isPosthogProxyPath,
   posthogProxyRequestHeaders,
@@ -106,10 +109,32 @@ function forwardBookingOrgSlug(request: NextRequest, pathname: string) {
   }
 }
 
+// Card #703: the organisation context of a public page, for the request
+// locale (custom templates stay Dutch). Always set or removed here, so a
+// browser cannot send its own.
+function publicPageContextOfRequest(request: NextRequest, url: URL): PublicPageContext | null {
+  const pageContext = publicPageContextOf(url.pathname, url.searchParams);
+  if (pageContext || !isApiRoute(url.pathname)) {
+    return pageContext;
+  }
+  // An API call carries no page: the page that made it names the organisation.
+  return publicPageContextOfReferer(request.headers.get('referer'), request.headers.get('host'));
+}
+
+function forwardPublicPageContext(request: NextRequest, url: URL) {
+  const context = publicPageContextOfRequest(request, url);
+  if (context) {
+    request.headers.set(PUBLIC_PAGE_CONTEXT_HEADER, serializePublicPageContext(context));
+  } else {
+    request.headers.delete(PUBLIC_PAGE_CONTEXT_HEADER);
+  }
+}
+
 function bookingRewrite(request: NextRequest, pathname: string) {
   const url = request.nextUrl.clone();
   url.pathname = pathname;
   forwardBookingOrgSlug(request, pathname);
+  forwardPublicPageContext(request, url);
   return NextResponse.rewrite(url, { request: { headers: request.headers } });
 }
 
@@ -172,7 +197,8 @@ function refuseCrossSiteRequest(request: NextRequest): NextResponse | null {
   if (decision.allowed) {
     return null;
   }
-  const body = { code: decision.code, error: 'Dit verzoek is geweigerd.' };
+  const translate = proxyTranslator(proxyLocaleOf(request), 'common.server.proxy');
+  const body = { code: decision.code, error: translate('refused') };
   return NextResponse.json(body, { status: 403 });
 }
 
@@ -187,13 +213,16 @@ function createLoginRedirect(request: NextRequest, params?: Record<string, strin
 
 function handleAuthServerUnreachable(request: NextRequest) {
   const headers = { 'Retry-After': '5' };
+  const locale = proxyLocaleOf(request);
+  const message = proxyTranslator(locale, 'auth.session')('serverUnreachable');
   if (request.nextUrl.pathname.startsWith('/api/')) {
     return NextResponse.json(
-      { code: 'SERVER_UNREACHABLE', error: SERVER_UNREACHABLE_MESSAGE },
+      { code: 'SERVER_UNREACHABLE', error: message },
       { status: 503, headers },
     );
   }
-  const page = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Server niet bereikbaar</title></head><body><p>${SERVER_UNREACHABLE_MESSAGE}</p><p><a href="${request.nextUrl.pathname}">Opnieuw proberen</a></p></body></html>`;
+  const translate = proxyTranslator(locale, 'common.server.proxy');
+  const page = `<!doctype html><html ${htmlLanguageAttributes(locale)}><head><meta charset="utf-8"><title>${translate('unreachableTitle')}</title></head><body><p>${message}</p><p><a href="${request.nextUrl.pathname}">${translate('retry')}</a></p></body></html>`;
   return new NextResponse(page, {
     status: 503,
     headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
@@ -221,10 +250,8 @@ function handleUnauthenticated(request: NextRequest) {
     return createCallbackLoginRedirect(request);
   }
   if (request.nextUrl.pathname.startsWith('/api/')) {
-    return NextResponse.json(
-      { code: 'SESSION_EXPIRED', error: SESSION_EXPIRED_MESSAGE },
-      { status: 401 },
-    );
+    const error = proxyTranslator(proxyLocaleOf(request), 'auth.session')('expired');
+    return NextResponse.json({ code: 'SESSION_EXPIRED', error }, { status: 401 });
   }
   return createLoginRedirect(request, { next: request.nextUrl.pathname });
 }
@@ -404,7 +431,8 @@ function handleAccountCheckFailed({ request, responseRef }: AuthenticatedRequest
 // and see the login form's own "use the mobile app" message.
 async function handleNoWebRole({ request, supabase, responseRef }: AuthenticatedRequest) {
   if (isApiRoute(request.nextUrl.pathname)) {
-    const body = { code: 'WEB_ACCESS_DENIED', error: 'Geen toegang.' };
+    const translate = proxyTranslator(proxyLocaleOf(request), 'common.server.proxy');
+    const body = { code: 'WEB_ACCESS_DENIED', error: translate('noAccess') };
     return withSessionCookies(NextResponse.json(body, { status: 403 }), responseRef.current);
   }
   await supabase.auth.signOut({ scope: 'local' });
@@ -565,6 +593,7 @@ export async function proxy(request: NextRequest) {
   // these headers, and Next.js reads the nonce off the request while server
   // rendering to stamp it onto the inline scripts it emits.
   forwardBookingOrgSlug(request, request.nextUrl.pathname);
+  forwardPublicPageContext(request, request.nextUrl);
   request.headers.set('x-nonce', nonce);
   request.headers.set('Content-Security-Policy', contentSecurityPolicy);
 

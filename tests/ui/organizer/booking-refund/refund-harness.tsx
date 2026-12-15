@@ -8,6 +8,8 @@ import { vi } from 'vitest';
 import BookingRefundCard from '@/components/organizer/booking-refund/BookingRefundCard';
 import { useBooking } from '@/hooks/queries/useBookings';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 export const BOOKING_ID = '00000000-0000-4000-8000-000000000648';
 export const REFUND_URL_PART = '/functions/v1/booking-refund-credit';
 
@@ -98,6 +100,9 @@ function Page() {
   return booking ? <BookingRefundCard booking={booking} /> : <p>laden</p>;
 }
 
+// Card #703: the refund modal reads its labels from the catalogs.
+const intlProvider = await intlWrapper('nl');
+
 export function renderRefundPage() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -106,6 +111,7 @@ export function renderRefundPage() {
     <QueryClientProvider client={queryClient}>
       <Page />
     </QueryClientProvider>,
+    { wrapper: intlProvider },
   );
   return userEvent.setup();
 }

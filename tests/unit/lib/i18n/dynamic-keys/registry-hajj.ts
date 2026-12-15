@@ -1,0 +1,244 @@
+import {
+  keysOf,
+  literalKeysIn,
+  matchesIn,
+  numberOf,
+  positions,
+  propertyValuesOf,
+  unionOf,
+  valuesOf,
+} from './domains';
+import { type Exemption, type Lookup, lookup, under } from './registry';
+
+// Card #703: the dynamic lookups of the Hajj dashboard, seasons, analytics and public page.
+
+const CSV = 'src/lib/services/hajj-export/hajj-registrations-csv.ts';
+const DOCUMENT_ADD = 'src/lib/services/hajj-document-add/add-document-responses.ts';
+const API_RESPONSES = 'src/lib/services/hajj-registration/hajj-api-responses.ts';
+const DEFAULT_CONTENT = 'src/lib/services/hajj/default-season-content.ts';
+const DEFAULT_STEPS = 'src/lib/services/hajj/default-season-steps.ts';
+const SEASON_HTTP = 'src/lib/services/hajj-seasons/hajj-season-http.ts';
+const HAJJ_PUBLIC_UI = ['src/components/hajj', 'src/app/(public)/hajj'];
+
+export const HAJJ_LOOKUPS: Lookup[] = [
+  lookup(
+    'src/app/api/organizer/hajj/registrations/export/route.ts',
+    'translate(`csv.${key}`)',
+    under('csv.', [...literalKeysIn(CSV), ...under('headers.', valuesOf(CSV, 'HEADER_KEYS'))]),
+  ),
+  lookup(
+    'src/app/api/organizer/hajj/registrations/[id]/documents/route.ts',
+    'translate(`api.document.${key}`)',
+    under('api.document.', [
+      ...literalKeysIn(DOCUMENT_ADD),
+      ...propertyValuesOf(DOCUMENT_ADD, 'REFUSALS', 'messageKey'),
+    ]),
+    'hajj',
+  ),
+  lookup(
+    'src/app/api/public/hajj/[org]/[season]/registrations/route.ts',
+    'translate(`validation.${key}`)',
+    under('validation.', [
+      ...literalKeysIn('src/lib/validations/hajj-registration.schema.ts'),
+      ...literalKeysIn('src/lib/validations/hajj-registration-rules.ts'),
+    ]),
+    'hajj.public',
+  ),
+  lookup(
+    SEASON_HTTP,
+    'translate(`seasonForm.validation.${key}`)',
+    under('seasonForm.validation.', literalKeysIn('src/lib/validations/hajj-season.schema.ts')),
+    'hajj',
+  ),
+  lookup(
+    SEASON_HTTP,
+    'translate(`seasonForm.api.${key}`)',
+    ['seasonForm.api.conflictHijriYear', 'seasonForm.api.conflictLabel'],
+    'hajj',
+  ),
+  lookup(
+    CSV,
+    'translate(`headers.${key}`)',
+    under('headers.', valuesOf(CSV, 'HEADER_KEYS')),
+    'hajj.csv',
+  ),
+  lookup(
+    API_RESPONSES,
+    'translate(`api.${messageKey}`)',
+    under('api.', propertyValuesOf(API_RESPONSES, 'RESPONSES', 'messageKey')),
+    'hajj.public',
+  ),
+  lookup(
+    DOCUMENT_ADD,
+    'translate(refusal.messageKey)',
+    propertyValuesOf(DOCUMENT_ADD, 'REFUSALS', 'messageKey'),
+    'hajj.api.document',
+  ),
+  lookup(
+    'src/lib/helpers/hajj-dashboard-api.ts',
+    'translate(`api.${key}`)',
+    under('api.', literalKeysIn('src/lib/helpers/hajj-dashboard-api.ts', 'say')),
+    'hajj',
+  ),
+  lookup(
+    'src/lib/helpers/hajj-dashboard-api.ts',
+    'DUTCH(key)',
+    literalKeysIn('src/lib/helpers/hajj-dashboard-api.ts', 'say'),
+    'hajj.api',
+  ),
+  lookup(
+    DEFAULT_CONTENT,
+    'text(`content.faq.${position}.answer`)',
+    faqKeys('answer'),
+    'hajj.public.defaults',
+  ),
+  lookup(
+    DEFAULT_CONTENT,
+    'text(`content.faq.${position}.question`)',
+    faqKeys('question'),
+    'hajj.public.defaults',
+  ),
+  lookup(
+    DEFAULT_CONTENT,
+    'text(`content.phases.${position}`)',
+    under('content.phases.', positions(numberOf(DEFAULT_CONTENT, 'PHASE_COUNT'))),
+    'hajj.public.defaults',
+  ),
+  lookup(
+    DEFAULT_CONTENT,
+    'text(`content.trust.items.${position}.${field}`)',
+    positions(numberOf(DEFAULT_CONTENT, 'TRUST_ITEM_COUNT')).flatMap((position) =>
+      ['title', 'subtitle', 'text'].map((field) => `content.trust.items.${position}.${field}`),
+    ),
+    'hajj.public.defaults',
+  ),
+  lookup(
+    'src/lib/services/hajj/default-season-placeholders.ts',
+    'translate(key)',
+    [...literalKeysIn(DEFAULT_CONTENT, 'text'), ...literalKeysIn(DEFAULT_STEPS, 'text')],
+    'hajj.public.defaults',
+  ),
+  lookup(
+    DEFAULT_STEPS,
+    'text(`steps.${key}.${path}`)',
+    propertyValuesOf(DEFAULT_STEPS, 'STEP_STRUCTURE', 'key').flatMap((key) =>
+      ['title', 'intro'].map((field) => `steps.${key}.${field}`),
+    ),
+    'hajj.public.defaults',
+  ),
+  lookup(
+    'src/components/hajj/analytics/AnalyticsDevices.tsx',
+    'translate(`names.${row.key}`)',
+    under('names.', keysOf('src/components/hajj/analytics/AnalyticsDevices.tsx', 'DEVICE_ICONS')),
+  ),
+  lookup(
+    'src/components/hajj/analytics/AnalyticsSources.tsx',
+    'translate(`names.${row.key}`)',
+    under('names.', keysOf('src/components/hajj/analytics/AnalyticsSources.tsx', 'SOURCE_ICONS')),
+  ),
+  lookup(
+    'src/components/hajj/analytics/AnalyticsFunnel.tsx',
+    'translate(row.key)',
+    keysOf('src/components/hajj/analytics/AnalyticsFunnel.tsx', 'STEP_ICONS'),
+  ),
+  lookup('src/components/hajj/analytics/AnalyticsFilterBar.tsx', 'translate(key)', [
+    'today',
+    '7days',
+    '30days',
+    'season',
+    'custom',
+  ]),
+  lookup(
+    'src/components/hajj/dashboard/HajjDocumentsBlock.tsx',
+    'translate(kind)',
+    valuesOf('src/components/hajj/dashboard/HajjDocumentsBlock.tsx', 'KINDS'),
+  ),
+  lookup(
+    'src/components/hajj/dashboard/HajjDocumentsBlock.tsx',
+    'translate(addedKind)',
+    valuesOf('src/components/hajj/dashboard/HajjDocumentsBlock.tsx', 'KINDS'),
+  ),
+  lookup(
+    'src/components/hajj/dashboard/HajjRegistrationFacts.tsx',
+    'translate(GENDER_KEYS[main.gender])',
+    valuesOf('src/components/hajj/dashboard/HajjRegistrationFacts.tsx', 'GENDER_KEYS'),
+  ),
+  lookup(
+    'src/components/hajj/seasons/HajjSeasonPublishPanel.tsx',
+    'translate(`${action}.button`)',
+    actionKeys('button'),
+  ),
+  lookup(
+    'src/components/hajj/seasons/HajjSeasonPublishPanel.tsx',
+    'translate(`${action}.confirm`)',
+    actionKeys('confirm'),
+  ),
+  lookup(
+    'src/components/hajj/seasons/HajjSeasonPublishPanel.tsx',
+    'translate(`${action}.message`)',
+    actionKeys('message'),
+  ),
+  lookup(
+    'src/components/hajj/seasons/HajjSeasonPublishPanel.tsx',
+    'translate(`${action}.title`)',
+    actionKeys('title'),
+  ),
+  lookup(
+    'src/components/hajj/seasons/HajjSeasonRow.tsx',
+    'translate(`status.${season.status}`)',
+    under(
+      'status.',
+      unionOf('src/lib/services/hajj-seasons/hajj-season-types.ts', 'HajjSeasonStatus'),
+    ),
+  ),
+  lookup(
+    'src/components/hajj/seasons/HajjSeasonRulesFields.tsx',
+    'translate(`requirements.${value}`)',
+    under(
+      'requirements.',
+      valuesOf('src/lib/validations/hajj-season.schema.ts', 'HAJJ_SEASON_REQUIREMENTS'),
+    ),
+  ),
+  lookup(
+    'src/components/hajj/seasons/HajjSectionNav.tsx',
+    'translate(tab.labelKey)',
+    propertyValuesOf('src/components/hajj/seasons/HajjSectionNav.tsx', 'TABS', 'labelKey'),
+  ),
+  lookup('src/components/hajj/shell/HajjCopy.tsx', 'translate(key)', hajjCopyKeys(), 'hajj.public'),
+  lookup(
+    'src/components/layout/HajjNavDropdown.tsx',
+    'translate(labelKey)',
+    propertyValuesOf('src/components/layout/HajjNavDropdown.tsx', 'ITEMS', 'labelKey'),
+  ),
+  lookup('src/hooks/useHajjFailureText.ts', 'translate(fallback)', [...hajjFailureFallbacks()]),
+];
+
+function faqKeys(field: string): string[] {
+  const count = numberOf(DEFAULT_CONTENT, 'FAQ_ITEM_COUNT');
+  return positions(count).map((position) => `content.faq.${position}.${field}`);
+}
+
+function actionKeys(part: string): string[] {
+  return unionOf('src/hooks/queries/useHajjSeasons.ts', 'HajjSeasonStatusAction').map(
+    (action) => `${action}.${part}`,
+  );
+}
+
+function hajjCopyKeys(): string[] {
+  return [
+    ...matchesIn(HAJJ_PUBLIC_UI, /\bcopy\(\s*'([\w.]+)'/g),
+    ...matchesIn(HAJJ_PUBLIC_UI, /<HajjText\s+id="([\w.]+)"/g),
+  ];
+}
+
+function hajjFailureFallbacks(): string[] {
+  return [
+    'staleUpload',
+    ...unionOf(
+      'src/lib/services/hajj-registration-form/registration-api-client.ts',
+      'HajjFailureFallback',
+    ),
+  ];
+}
+
+export const HAJJ_EXEMPTIONS: Exemption[] = [];

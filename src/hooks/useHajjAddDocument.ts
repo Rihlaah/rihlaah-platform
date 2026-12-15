@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -16,7 +17,6 @@ import type { HajjDocumentKind } from '@/lib/repositories/secure-document-reposi
 export type AddDocumentStatus =
   { state: 'idle' } | { state: 'uploading' } | { state: 'error'; message: string };
 
-const GENERAL_FAILURE = 'Het toevoegen is niet gelukt. Probeer het opnieuw.';
 const IDLE: AddDocumentStatus = { state: 'idle' };
 
 async function sendDocument(registrationId: string, kind: HajjDocumentKind, file: File) {
@@ -29,6 +29,7 @@ async function sendDocument(registrationId: string, kind: HajjDocumentKind, file
 
 export function useHajjAddDocument(registrationId: string, kind: HajjDocumentKind) {
   const queryClient = useQueryClient();
+  const generalFailure = useTranslations('hajj.dashboard.documents')('addFailed');
   const [status, setStatus] = useState<AddDocumentStatus>(IDLE);
 
   const add = useCallback(
@@ -36,10 +37,10 @@ export function useHajjAddDocument(registrationId: string, kind: HajjDocumentKin
       setStatus({ state: 'uploading' });
       const result = await sendDocument(registrationId, kind, file);
       void queryClient.invalidateQueries({ queryKey: queryKeys.hajjDashboard.root });
-      setStatus(result.ok ? IDLE : { state: 'error', message: result.message ?? GENERAL_FAILURE });
+      setStatus(result.ok ? IDLE : { state: 'error', message: result.message ?? generalFailure });
       return result.ok;
     },
-    [queryClient, registrationId, kind],
+    [queryClient, registrationId, kind, generalFailure],
   );
 
   const reset = useCallback(() => setStatus(IDLE), []);

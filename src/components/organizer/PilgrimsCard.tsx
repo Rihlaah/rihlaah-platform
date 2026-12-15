@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import SectionTitle from '@/components/layout/SectionTitle';
 
@@ -56,37 +58,42 @@ export function describeRoomType(
 }
 
 export default function PilgrimsCard({ pilgrims, personTypes, onPilgrimClick }: PilgrimsCardProps) {
+  const translate = useTranslations('pilgrims');
+  const roomTypeText = (pilgrim: BookingPilgrimRow) => {
+    const description = describeRoomType(pilgrim, personTypes);
+    return description === NO_ROOM_PLACE_LABEL ? translate('roomCard.noRoomPlace') : description;
+  };
   const columns: Column<BookingPilgrimRow>[] = [
     {
-      header: 'Voornaam',
+      header: translate('list.columns.firstName'),
       render: (pilgrim) => pilgrim.first_name ?? '-',
       className: 'text-left',
     },
     {
-      header: 'Achternaam',
+      header: translate('list.columns.lastName'),
       render: (pilgrim) => pilgrim.last_name ?? '-',
       className: 'text-left',
     },
     {
-      header: 'E-mailadres',
-      render: (pilgrim) => pilgrim.pilgrim?.email ?? pilgrim.email ?? '-',
+      header: translate('list.columns.email'),
+      render: (pilgrim) => <bdi>{pilgrim.pilgrim?.email ?? pilgrim.email ?? '-'}</bdi>,
       className: 'text-left',
     },
     {
-      header: 'Kamertype',
-      render: (pilgrim) => describeRoomType(pilgrim, personTypes),
+      header: translate('roomCard.roomType'),
+      render: roomTypeText,
       className: 'text-left',
     },
   ];
 
   return (
     <div className="mb-6 rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Pelgrims" className="mb-4" />
+      <SectionTitle title={translate('roomCard.title')} className="mb-4" />
       {pilgrims && pilgrims.length > 0 ? (
         <DashboardTable
           columns={columns}
           data={pilgrims}
-          scrollRegionLabel="Pelgrims"
+          scrollRegionLabel={translate('roomCard.title')}
           onRowClick={(pilgrim) => {
             if (pilgrim.pilgrim_id) {
               onPilgrimClick(pilgrim.pilgrim_id);
@@ -94,7 +101,7 @@ export default function PilgrimsCard({ pilgrims, personTypes, onPilgrimClick }: 
           }}
         />
       ) : (
-        <div className="py-4 text-gray-900">Geen pelgrims gevonden</div>
+        <div className="py-4 text-gray-900">{translate('roomCard.empty')}</div>
       )}
     </div>
   );

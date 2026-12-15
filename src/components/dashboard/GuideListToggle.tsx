@@ -1,6 +1,14 @@
-export const GUIDE_LIST_TOGGLE_LABEL = 'Toon in pelgrimslijst van begeleider';
-export const GUIDE_LIST_TOGGLE_EXPLANATION =
-  'Als dit aan staat, ziet de begeleider in de app bij elke pelgrim of deze extra is geboekt. Op reisniveau kunt u de instelling van de organisatie overschrijven.';
+'use client';
+
+import { useTranslations } from 'next-intl';
+
+import { dutchText } from '@/lib/i18n/dutch-text';
+
+// Card #703: the Dutch text stays exported for screens that are not translated
+// yet; the components below show it in the active language.
+const dutchGuideList = dutchText('trips.guideListToggle');
+export const GUIDE_LIST_TOGGLE_LABEL = dutchGuideList('label');
+export const GUIDE_LIST_TOGGLE_EXPLANATION = dutchGuideList('explanation');
 
 interface GuideListToggleProps {
   extraName: string;
@@ -9,21 +17,26 @@ interface GuideListToggleProps {
 }
 
 export function GuideListToggle({ extraName, checked, onChange }: GuideListToggleProps) {
+  const translate = useTranslations('trips.guideListToggle');
   return (
     <input
       type="checkbox"
       checked={checked}
       onChange={(event) => onChange(event.target.checked)}
-      aria-label={`${GUIDE_LIST_TOGGLE_LABEL}: ${extraName || 'extra'}`}
+      aria-label={`${translate('label')}: ${extraName || translate('extraFallback')}`}
       className="h-4 w-4 cursor-pointer accent-yellow-400"
     />
   );
 }
 
 export function GuideListExplanation() {
-  return <p className="text-sm text-gray-500">{GUIDE_LIST_TOGGLE_EXPLANATION}</p>;
+  const translate = useTranslations('trips.guideListToggle');
+  return <p className="text-sm text-gray-500">{translate('explanation')}</p>;
 }
 
 export function GuideListReadValue({ value }: { value: boolean | undefined }) {
-  return <span className="text-gray-600">{value === true ? 'Ja' : 'Nee'}</span>;
+  const translate = useTranslations('trips.guideListToggle');
+  return (
+    <span className="text-gray-600">{value === true ? translate('yes') : translate('no')}</span>
+  );
 }

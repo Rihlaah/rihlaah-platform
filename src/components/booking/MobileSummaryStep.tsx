@@ -2,20 +2,22 @@
 
 import React from 'react';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
 import { ChevronLeft, Loader2, TriangleAlert } from 'lucide-react';
 
 import { COUNTRIES } from '@/lib/constants/countries';
-import { CONFIRM_AND_PAY_LABEL } from '@/lib/utils/booking-price-confirmation';
+import { countryLabel } from '@/lib/i18n/country-names';
 import { resolveFormSurfaceColor } from '@/lib/utils/form-surface-color';
-import { ONLINE_PAYMENT_LABEL } from '@/lib/utils/payment-method-options';
 import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
 import OnlinePaymentUnavailableNotice from '@/components/booking/OnlinePaymentUnavailableNotice';
 import TermsHint from '@/components/booking/TermsHint';
 import SearchableSelect from '@/components/forms/SearchableSelect';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { PaymentProviders } from '@/components/booking/DesktopBookingView';
 import type { EventType } from '@/hooks/useBookingAnalytics';
+import type { Translate } from '@/lib/i18n/translate';
 import type { PriceConfirmation } from '@/lib/utils/booking-price-confirmation';
 
 // ---------------------------------------------------------------------------
@@ -97,28 +99,28 @@ interface PaymentMethodConfig {
 // ---------------------------------------------------------------------------
 
 function BackButton({ onClick }: { onClick: () => void }) {
+  const translate = useTranslations('public.booking');
   return (
     <div className="mb-4 px-4">
       <button
         onClick={onClick}
         className="flex items-center text-sm font-medium text-gray-600 hover:text-gray-900"
       >
-        <ChevronLeft className="mr-1 h-4 w-4" />
-        Terug naar overzicht
+        <ChevronLeft className="me-1 h-4 w-4 rtl:rotate-180" />
+        {translate('backToOverview')}
       </button>
     </div>
   );
 }
 
 function WarningBlock() {
+  const translate = useTranslations('public.booking.form');
   return (
     <div className="mb-8 flex items-start gap-3 rounded-xl bg-[#F9F4E8] p-4">
       <TriangleAlert className="mt-0.5 h-6 w-6 shrink-0 text-[#B89B5F]" />
       <div>
-        <p className="mb-0.5 text-sm font-bold text-gray-900">Let op!</p>
-        <p className="text-xs leading-relaxed text-gray-700">
-          De gegevens moeten overeenkomen met de gegevens op uw paspoort!
-        </p>
+        <p className="mb-0.5 text-sm font-bold text-gray-900">{translate('passportNoticeTitle')}</p>
+        <p className="text-xs leading-relaxed text-gray-700">{translate('passportNotice')}</p>
       </div>
     </div>
   );
@@ -142,7 +144,7 @@ function RadioCircle({ checked, buttonColor }: { checked: boolean; buttonColor: 
 
   return (
     <div
-      className={`mr-2 flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors ${checked ? '' : 'border-gray-300'}`}
+      className={`me-2 flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors ${checked ? '' : 'border-gray-300'}`}
       style={checked ? { borderColor: color } : {}}
     >
       {checked && <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />}
@@ -187,7 +189,7 @@ function PaymentRadioCircle({
 
   return (
     <div
-      className={`mr-3 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${checked ? '' : 'border-gray-300'}`}
+      className={`me-3 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${checked ? '' : 'border-gray-300'}`}
       style={checked ? { borderColor: color } : {}}
     >
       {checked && <div className="h-3 w-3 rounded-full" style={{ backgroundColor: color }} />}
@@ -296,35 +298,39 @@ function isCashAvailable(providers: PaymentProviders): boolean {
   return !!(providers.cash || providers.contant_betaling || providers.contante_betaling);
 }
 
-function buildPaymentMethods(providers: PaymentProviders): PaymentMethodConfig[] {
+// `translate` reads the whole `public` catalog.
+function buildPaymentMethods(
+  providers: PaymentProviders,
+  translate: Translate,
+): PaymentMethodConfig[] {
   return [
     {
       value: 'online',
-      label: ONLINE_PAYMENT_LABEL,
+      label: translate('paymentMethods.online'),
       isAvailable: !!providers.online,
       icon: <></>,
     },
     {
       value: 'ideal',
-      label: 'iDEAL',
+      label: translate('paymentMethods.ideal'),
       isAvailable: isIdealAvailable(providers),
       icon: <IdealIcon />,
     },
     {
       value: 'bancontact',
-      label: 'Bancontact',
+      label: translate('paymentMethods.bancontact'),
       isAvailable: isBancontactAvailable(providers),
       icon: <BancontactIcon />,
     },
     {
       value: 'creditcard',
-      label: 'Credit-/Debetkaarten',
+      label: translate('paymentMethods.cards'),
       isAvailable: isCreditCardAvailable(providers),
       icon: <CreditCardIcons />,
     },
     {
       value: 'cash',
-      label: 'Contant betalen',
+      label: translate('booking.mobile.cash'),
       isAvailable: isCashAvailable(providers),
       icon: <></>,
     },
@@ -344,11 +350,16 @@ function PaymentMethodSection({
   onSelectMethod: (method: string) => void;
   validationError?: string;
 }) {
-  const methods = buildPaymentMethods(paymentProviders).filter((method) => method.isAvailable);
+  const translate = useTranslations('public');
+  const methods = buildPaymentMethods(paymentProviders, translate).filter(
+    (method) => method.isAvailable,
+  );
 
   return (
     <div className="mx-4 mt-8 rounded-[32px] border border-gray-100 bg-white p-6 shadow-sm">
-      <h3 className="mb-6 text-xl font-bold text-gray-900">Betaalmethode</h3>
+      <h3 className="mb-6 text-xl font-bold text-gray-900">
+        {translate('booking.payment.methodsTitle')}
+      </h3>
       {methods.length === 0 && <OnlinePaymentUnavailableNotice className="text-sm text-gray-700" />}
       <div className="space-y-4">
         {methods.map((method) => (
@@ -420,23 +431,17 @@ function TermsCheckbox({
 }
 
 function TermsText() {
+  const translate = useTranslations('public.booking.mobile');
+  const link = (chunks: React.ReactNode) => (
+    <a href="#" className="font-medium text-gray-900 underline">
+      {chunks}
+    </a>
+  );
   return (
     <span className="text-sm leading-snug text-gray-600">
-      Ik ga akkoord met de{' '}
-      <a href="#" className="font-medium text-gray-900 underline">
-        algemene voorwaarden
-      </a>{' '}
-      en het{' '}
-      <a href="#" className="font-medium text-gray-900 underline">
-        privacybeleid
-      </a>
-      .
+      {translate.rich('termsAndPrivacy', { terms: link, privacy: link })}
     </span>
   );
-}
-
-function submitLabel(confirmationRequired: boolean | undefined): string {
-  return confirmationRequired ? CONFIRM_AND_PAY_LABEL : 'Boeken';
 }
 
 function SubmitButton({
@@ -452,6 +457,7 @@ function SubmitButton({
   onClick: (e: React.FormEvent) => void;
   confirmationRequired?: boolean;
 }) {
+  const translate = useTranslations('public.booking');
   const isDisabled = isSubmitting || !isFormValid;
 
   return (
@@ -465,11 +471,11 @@ function SubmitButton({
       >
         {isSubmitting ? (
           <>
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            Bezig met verwerken...
+            <Loader2 className="me-2 h-5 w-5 animate-spin" />
+            {translate('mobile.processing')}
           </>
         ) : (
-          submitLabel(confirmationRequired)
+          translate(confirmationRequired ? 'payment.confirmAndPay' : 'payment.book')
         )}
       </button>
     </div>
@@ -487,6 +493,7 @@ function SubmitErrorNotice({
   onDismiss: () => void;
   confirmationRequired?: boolean;
 }) {
+  const translate = useTranslations('public.booking.payment');
   if (!submitError) {
     return null;
   }
@@ -496,7 +503,7 @@ function SubmitErrorNotice({
       message={submitError}
       onRetry={() => onRetry({ preventDefault: () => {} } as React.FormEvent)}
       onDismiss={onDismiss}
-      retryLabel={confirmationRequired ? CONFIRM_AND_PAY_LABEL : undefined}
+      retryLabel={confirmationRequired ? translate('confirmAndPay') : undefined}
     />
   );
 }
@@ -631,6 +638,7 @@ function AanhefField({
   trackEvent: MobileSummaryStepProps['trackEvent'];
   hasTrackedFormInteraction: React.MutableRefObject<boolean>;
 }) {
+  const translate = useTranslations('public.booking.form');
   const handleSelect = (type: 'heer' | 'mevrouw') => {
     setAanhef(type);
     trackFirstInteraction('aanhef', trackEvent, hasTrackedFormInteraction);
@@ -638,7 +646,7 @@ function AanhefField({
 
   return (
     <div className="grid grid-cols-[30%_70%] items-center gap-4">
-      <label className="text-sm font-bold text-gray-700">Aanhef</label>
+      <label className="text-sm font-bold text-gray-700">{translate('fields.salutation')}</label>
       <div className="flex gap-4">
         {(['heer', 'mevrouw'] as const).map((type) => (
           <RadioOption
@@ -647,7 +655,7 @@ function AanhefField({
             value={type}
             checked={aanhef === type}
             onChange={() => handleSelect(type)}
-            label={type === 'heer' ? 'De heer' : 'Mevrouw'}
+            label={translate(type === 'heer' ? 'salutationMr' : 'salutationMrs')}
             buttonColor={buttonColor}
           />
         ))}
@@ -673,6 +681,8 @@ function CountryField({
   validationErrors: Record<string, string>;
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
 }) {
+  const translate = useTranslations('public.booking.form');
+  const locale = useAppLocale();
   const handleChange = (val: string | string[]) => {
     setLand(typeof val === 'string' ? val : val[0] || '');
     if (validationErrors.land) {
@@ -683,7 +693,7 @@ function CountryField({
   return (
     <>
       <div className="grid grid-cols-[30%_70%] items-center gap-4">
-        <label className="text-sm font-bold text-gray-700">Land</label>
+        <label className="text-sm font-bold text-gray-700">{translate('fields.country')}</label>
         <div
           className={`relative w-full rounded-lg ${validationErrors.land ? 'ring-2 ring-red-500' : ''}`}
           style={{ backgroundColor: resolveFormSurfaceColor(headerBackgroundColor, '#F3F1EC') }}
@@ -692,7 +702,8 @@ function CountryField({
             options={COUNTRIES}
             value={land}
             onChange={handleChange}
-            placeholder="Selecteer uw land"
+            getOptionLabel={(country) => countryLabel(country, locale)}
+            placeholder={translate('placeholders.country')}
             className="w-full border-none bg-transparent p-3 text-sm shadow-none outline-none placeholder:text-gray-400"
             style={{ minHeight: '44px' }}
           />
@@ -786,11 +797,13 @@ function FormCard(props: MobileSummaryStepProps) {
 }
 
 function FormCardHeader() {
+  const mobileTranslate = useTranslations('public.booking.mobile');
+  const translate = useTranslations('public.booking.form');
   return (
     <>
-      <h2 className="mb-6 text-2xl font-bold text-gray-900">Voer uw gegevens in</h2>
+      <h2 className="mb-6 text-2xl font-bold text-gray-900">{mobileTranslate('formTitle')}</h2>
       <WarningBlock />
-      <h3 className="mb-6 font-bold text-gray-900">Gegevens hoofdboeker</h3>
+      <h3 className="mb-6 font-bold text-gray-900">{translate('title')}</h3>
     </>
   );
 }
@@ -853,12 +866,13 @@ function PersonalInfoFields({
     headerBackgroundColor,
     buttonColor,
   } = fieldProps;
+  const translate = useTranslations('public.booking.form');
   return (
     <>
       <TrackedTextField
-        label="Voornaam"
+        label={translate('fields.firstName')}
         type="text"
-        placeholder="Voer uw voornaam in"
+        placeholder={translate('placeholders.firstName')}
         value={first_name}
         onChange={tracked('first_name', setFirstName)}
         error={validationErrors.first_name}
@@ -866,9 +880,9 @@ function PersonalInfoFields({
         buttonColor={buttonColor}
       />
       <TrackedTextField
-        label="Achternaam"
+        label={translate('fields.lastName')}
         type="text"
-        placeholder="Voer uw achternaam in"
+        placeholder={translate('placeholders.lastName')}
         value={last_name}
         onChange={tracked('last_name', setLastName)}
         error={validationErrors.last_name}
@@ -889,30 +903,32 @@ function AddressFields({
 }) {
   const { address, setAddress, postal_code, handlePostalCodeChange, city, setCity } = fieldProps;
   const { validationErrors, headerBackgroundColor } = fieldProps;
+  const translate = useTranslations('public.booking.form');
   return (
     <>
       <TrackedTextField
-        label="Adres"
+        label={translate('fields.address')}
         type="text"
-        placeholder="Voer uw adres in"
+        placeholder={translate('placeholders.address')}
         value={address}
         onChange={tracked('address', setAddress)}
         error={validationErrors.address}
         headerBackgroundColor={headerBackgroundColor}
       />
       <TrackedTextField
-        label="Postcode"
+        label={translate('fields.postalCode')}
         type="text"
-        placeholder="Voer uw postcode in"
+        placeholder={translate('placeholders.postalCode')}
+        dir="ltr"
         value={postal_code}
         onChange={handlePostalCodeChange}
         error={validationErrors.postal_code}
         headerBackgroundColor={headerBackgroundColor}
       />
       <TrackedTextField
-        label="Stad"
+        label={translate('fields.city')}
         type="text"
-        placeholder="Voer uw stad in"
+        placeholder={translate('placeholders.city')}
         value={city}
         onChange={simple('city', setCity)}
         error={validationErrors.city}
@@ -929,11 +945,13 @@ function BirthdateField({
   fieldProps: MobileSummaryStepProps;
   headerBg: string;
 }) {
+  const translate = useTranslations('public.booking');
   return (
     <TrackedTextField
-      label="Geboortedatum"
+      label={translate('form.fields.dateOfBirth')}
       type="text"
-      placeholder="dd-mm-jjjj"
+      dir="ltr"
+      placeholder={translate('mobile.birthdatePlaceholder')}
       value={fieldProps.date_of_birth}
       onChange={fieldProps.handleBirthdateChange}
       maxLength={10}
@@ -954,22 +972,23 @@ function ContactFields({
 }) {
   const { phone, setPhone, emailadres, setEmailadres } = fieldProps;
   const { validationErrors, headerBackgroundColor } = fieldProps;
+  const translate = useTranslations('public.booking.form');
   return (
     <>
       <BirthdateField fieldProps={fieldProps} headerBg={headerBackgroundColor} />
       <TrackedTextField
-        label="Telefoon"
+        label={translate('fields.phone')}
         type="tel"
-        placeholder="Voer uw telefoonnummer in"
+        placeholder={translate('placeholders.phone')}
         value={phone}
         onChange={simple('phone', setPhone)}
         error={validationErrors.phone}
         headerBackgroundColor={headerBackgroundColor}
       />
       <TrackedTextField
-        label="E-mailadres"
+        label={translate('fields.email')}
         type="email"
-        placeholder="Voer uw e-mailadres in"
+        placeholder={translate('placeholders.email')}
         value={emailadres}
         onChange={tracked('emailadres', setEmailadres)}
         error={validationErrors.emailadres}
@@ -993,9 +1012,11 @@ function TrackedTextField({
   headerBackgroundColor,
   buttonColor,
   maxLength,
+  dir,
 }: {
   label: string;
   type: string;
+  dir?: 'ltr' | 'auto';
   placeholder: string;
   value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -1008,6 +1029,7 @@ function TrackedTextField({
     <FormField label={label} error={error}>
       <input
         type={type}
+        dir={dir ?? (type === 'email' || type === 'tel' ? 'ltr' : 'auto')}
         value={value}
         onChange={onChange}
         placeholder={placeholder}

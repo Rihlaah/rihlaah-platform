@@ -1,9 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import TermsHint from '@/components/booking/TermsHint';
 
+import { intlRenderers } from '../../stubs/intl-render';
+
 import { BookButton } from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
+
+const { render } = intlRenderers();
 
 const HINT = 'Ga akkoord met de algemene voorwaarden om te boeken';
 

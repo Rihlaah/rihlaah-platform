@@ -1,4 +1,5 @@
 import { hajjCallerOf, hajjErrorResponse } from '@/lib/helpers/hajj-dashboard-api';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { addDocumentResponse } from '@/lib/services/hajj-document-add/add-document-responses';
 import { addHajjRegistrationDocument } from '@/lib/services/hajj-document-add/add-document-service';
@@ -58,6 +59,7 @@ function withoutPaths(error: unknown): unknown {
 
 export async function POST(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
+  const translate = await getRequestTranslator('hajj');
   try {
     const outcome = await addHajjRegistrationDocument({
       ...hajjCallerOf(request),
@@ -67,12 +69,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (outcome.kind === 'storage_failed') {
       reportFailure(outcome.kind);
     }
-    return addDocumentResponse(outcome);
+    return addDocumentResponse(outcome, (key) => translate(`api.document.${key}`));
   } catch (error: unknown) {
     if (isExpectedRefusal(error)) {
-      return hajjErrorResponse(error);
+      return hajjErrorResponse(error, translate);
     }
     reportFailure('exception');
-    return hajjErrorResponse(withoutPaths(error));
+    return hajjErrorResponse(withoutPaths(error), translate);
   }
 }

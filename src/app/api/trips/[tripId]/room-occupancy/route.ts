@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import { getRoomOccupancyForTrip } from '@/lib/services/trip/trip-room-occupancy-service';
 
@@ -21,7 +22,7 @@ export async function GET(
       return NextResponse.json({
         accommodations: [],
         success: true,
-        message: 'No accommodations found for this trip',
+        message: await serverMessage('messages.noAccommodations'),
       });
     }
 
@@ -40,8 +41,11 @@ export async function GET(
     );
   } catch (error) {
     if (error instanceof TripNotFoundOrForbidden) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      return NextResponse.json({ error: await serverMessage('errors.notFound') }, { status: 404 });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'room-occupancy' });
+    return apiError(await serverMessage('errors.internal'), 500, {
+      error: error,
+      context: 'room-occupancy',
+    });
   }
 }

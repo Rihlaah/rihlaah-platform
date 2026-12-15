@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import {
   activateAccount,
@@ -62,6 +63,7 @@ function useInitialValidation(tokenRef: React.RefObject<string | null>) {
 export function useActivationFlow(): ActivationFlow {
   const tokenRef = useRef<string | null>(null);
   const busyRef = useRef(false);
+  const translate = useTranslations('auth');
   const { state, setState } = useInitialValidation(tokenRef);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -92,9 +94,9 @@ export function useActivationFlow(): ActivationFlow {
       run(async (token) => {
         const result = await activateAccount(token, password);
         setWeakProblems(weakPasswordProblems(result));
-        return transitionAfterActivation(state, result);
+        return transitionAfterActivation(state, result, translate);
       }),
-    [run, state],
+    [run, state, translate],
   );
 
   const requestNewLink = useCallback(
@@ -102,11 +104,11 @@ export function useActivationFlow(): ActivationFlow {
       run(async (token) => {
         const sentToken = captcha.token;
         const result = await resendActivationByToken(token, sentToken);
-        const transition = transitionAfterResend(state, result);
+        const transition = transitionAfterResend(state, result, translate);
         const shownByWidget = !result.ok && captcha.settle(result, sentToken) && captcha.enabled;
         return shownByWidget ? { ...transition, error: null } : transition;
       }),
-    [run, state, captcha],
+    [run, state, captcha, translate],
   );
 
   return { state, error, busy, weakProblems, submitPassword, requestNewLink, captcha };

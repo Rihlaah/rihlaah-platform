@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 
 import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
 import {
   invalidTimeZoneResponse,
@@ -49,37 +51,41 @@ export async function PUT(
     await assertTripOwnership(tripId);
     const input = await request.json();
 
+    const translate = await getRequestTranslator('trips.apiMessages');
     if (!input.time || !input.name || !input.date) {
-      return NextResponse.json({ error: 'Tijd, naam en datum zijn verplicht' }, { status: 400 });
+      return NextResponse.json({ error: translate('activityFieldsRequired') }, { status: 400 });
     }
 
     const activity = await updateActivity({ tripId, activityId, input });
     return NextResponse.json({
       success: true,
       activity,
-      message: 'Activiteit succesvol bijgewerkt',
+      message: translate('activityUpdated'),
     });
   } catch (error) {
-    return mapUpdateError(error, tripId);
+    return await mapUpdateError(error, tripId);
   }
 }
 
-function mapUpdateError(error: unknown, tripId: string | undefined): NextResponse {
+async function mapUpdateError(error: unknown, tripId: string | undefined): Promise<NextResponse> {
   if (error instanceof TripNotFoundOrForbidden) {
-    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    return NextResponse.json({ error: await serverMessage('errors.notFound') }, { status: 404 });
   }
   if (error instanceof Error && error.message === 'TRIP_ARCHIVED') {
-    return tripArchivedResponse();
+    return await tripArchivedResponse();
   }
   if (isInvalidTimeZoneError(error)) {
     return invalidTimeZoneResponse();
   }
   if (error instanceof Error && error.message === 'ACTIVITY_NOT_FOUND') {
-    return NextResponse.json({ error: 'Activity not found' }, { status: 404 });
+    return NextResponse.json(
+      { error: await serverMessage('errors.activityNotFound') },
+      { status: 404 },
+    );
   }
   return reportIfUnhandled({
     response: NextResponse.json(
-      { error: 'Internal server error' },
+      { error: await serverMessage('errors.internal') },
       { status: HTTP_INTERNAL_SERVER_ERROR },
     ),
     eventKey: 'api.trips.schedule.update.unhandled',
@@ -99,17 +105,18 @@ export async function DELETE(
     await assertTripOwnership(tripId);
 
     await deleteActivity({ tripId, activityId });
-    return NextResponse.json({ success: true, message: 'Activiteit succesvol verwijderd' });
+    const translate = await getRequestTranslator('trips.apiMessages');
+    return NextResponse.json({ success: true, message: translate('activityDeleted') });
   } catch (error) {
     if (error instanceof TripNotFoundOrForbidden) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      return NextResponse.json({ error: await serverMessage('errors.notFound') }, { status: 404 });
     }
     if (error instanceof Error && error.message === 'TRIP_ARCHIVED') {
-      return tripArchivedResponse();
+      return await tripArchivedResponse();
     }
     return reportIfUnhandled({
       response: NextResponse.json(
-        { error: 'Internal server error' },
+        { error: await serverMessage('errors.internal') },
         { status: HTTP_INTERNAL_SERVER_ERROR },
       ),
       eventKey: 'api.trips.schedule.delete.unhandled',

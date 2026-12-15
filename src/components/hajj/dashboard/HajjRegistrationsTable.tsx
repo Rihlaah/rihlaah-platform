@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { hajjRegistrationDashboardPath } from '@/lib/utils/hajj-dashboard-paths';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { HajjRegistrationListRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 
 interface HajjRegistrationsTableProps {
@@ -18,65 +20,82 @@ const LESSER_COLUMN = 'hidden md:table-cell';
 const EMAIL_MAX_WIDTH = 'block max-w-[10rem] truncate';
 const NAME_MAX_WIDTH = 'block max-w-[6rem] truncate md:max-w-[10rem]';
 
-function yesNo(value: boolean): string {
-  return value ? 'Ja' : 'Nee';
+function identityColumns(translate: Translate): Column<HajjRegistrationListRow>[] {
+  return [
+    {
+      header: translate('registrationNumber'),
+      render: (row) => (
+        <Link
+          href={hajjRegistrationDashboardPath(row.id)}
+          onClick={(event) => event.stopPropagation()}
+          className="font-medium text-gray-900 underline decoration-yellow-400 underline-offset-2"
+        >
+          <bdi>{row.registrationNumber}</bdi>
+        </Link>
+      ),
+    },
+    {
+      header: translate('name'),
+      render: (row) => (
+        <span className={`mx-auto ${NAME_MAX_WIDTH}`} title={row.name}>
+          {row.name}
+        </span>
+      ),
+    },
+    {
+      header: translate('email'),
+      render: (row) => (
+        <span className={`mx-auto ${EMAIL_MAX_WIDTH}`} title={row.email}>
+          <bdi>{row.email}</bdi>
+        </span>
+      ),
+      className: LESSER_COLUMN,
+    },
+  ];
 }
 
-const COLUMNS: Column<HajjRegistrationListRow>[] = [
-  {
-    header: 'Aanmeldnummer',
-    render: (row) => (
-      <Link
-        href={hajjRegistrationDashboardPath(row.id)}
-        onClick={(event) => event.stopPropagation()}
-        className="font-medium text-gray-900 underline decoration-yellow-400 underline-offset-2"
-      >
-        {row.registrationNumber}
-      </Link>
-    ),
-  },
-  {
-    header: 'Naam',
-    render: (row) => (
-      <span className={`mx-auto ${NAME_MAX_WIDTH}`} title={row.name}>
-        {row.name}
-      </span>
-    ),
-  },
-  {
-    header: 'E-mail',
-    render: (row) => (
-      <span className={`mx-auto ${EMAIL_MAX_WIDTH}`} title={row.email}>
-        {row.email}
-      </span>
-    ),
-    className: LESSER_COLUMN,
-  },
-  { header: 'Telefoon', render: (row) => row.phone, className: LESSER_COLUMN },
-  { header: 'Medereizigers', render: (row) => row.companionCount, className: LESSER_COLUMN },
-  { header: 'Pasfoto', render: (row) => yesNo(row.hasPhoto), className: LESSER_COLUMN },
-  {
-    header: 'Paspoortkopie',
-    render: (row) => yesNo(row.hasPassportCopy),
-    className: LESSER_COLUMN,
-  },
-  {
-    header: 'Aangemeld op',
-    render: (row) => <LocalDateTime value={row.createdAt} />,
-    className: LESSER_COLUMN,
-  },
-];
+function detailColumns(translate: Translate): Column<HajjRegistrationListRow>[] {
+  const yesNo = (value: boolean) => (value ? translate('yes') : translate('no'));
+  return [
+    {
+      header: translate('phone'),
+      render: (row) => <bdi>{row.phone}</bdi>,
+      className: LESSER_COLUMN,
+    },
+    {
+      header: translate('companions'),
+      render: (row) => row.companionCount,
+      className: LESSER_COLUMN,
+    },
+    { header: translate('photo'), render: (row) => yesNo(row.hasPhoto), className: LESSER_COLUMN },
+    {
+      header: translate('passportCopy'),
+      render: (row) => yesNo(row.hasPassportCopy),
+      className: LESSER_COLUMN,
+    },
+    {
+      header: translate('createdAt'),
+      render: (row) => <LocalDateTime value={row.createdAt} />,
+      className: LESSER_COLUMN,
+    },
+  ];
+}
+
+function columnsFor(translate: Translate): Column<HajjRegistrationListRow>[] {
+  return [...identityColumns(translate), ...detailColumns(translate)];
+}
 
 export default function HajjRegistrationsTable({ rows }: HajjRegistrationsTableProps) {
   const router = useRouter();
+  const translate = useTranslations('hajj.dashboard.table');
   return (
     <DashboardTable
       maskRows
       data={rows}
-      columns={COLUMNS}
+      columns={columnsFor(translate)}
       onRowClick={(row) => router.push(hajjRegistrationDashboardPath(row.id))}
       getRowId={(row) => row.id}
-      scrollRegionLabel="Aanmeldingen"
+      scrollRegionLabel={translate('label')}
       compact
     />
   );

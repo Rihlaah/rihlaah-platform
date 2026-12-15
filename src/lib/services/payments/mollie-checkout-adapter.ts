@@ -7,6 +7,7 @@ import { PaymentConfigError } from './types';
 
 import type { MollieAmount } from './mollie/amount';
 import type { MollieTokenDeps } from './mollie/token';
+import type { MollieLocale } from './provider-locale';
 import type { CheckoutOutcome, PaymentStatusSnapshot } from './types';
 
 // The Mollie path of the payment seam (plan v3 §2.3): creates a payment on
@@ -37,6 +38,8 @@ export interface MollieCheckoutInput {
   customerEmail: string | null;
   returnBaseUrl: string;
   paymentId: string;
+  // The language of the hosted checkout (card #703); Dutch when not given.
+  paymentLocale?: MollieLocale;
 }
 
 export interface MollieAdapterDeps extends MollieTokenDeps {
@@ -52,7 +55,7 @@ interface MolliePaymentRequest {
   method?: string;
   profileId: string | null;
   metadata: Record<string, string>;
-  locale: 'nl_NL';
+  locale: MollieLocale;
   testmode: boolean;
 }
 
@@ -130,7 +133,7 @@ function buildMolliePaymentRequest(input: MollieCheckoutInput): MolliePaymentReq
     method: toMollieMethod(input.booking.payment_provider) ?? undefined,
     profileId: input.organization.mollie_profile_id,
     metadata: buildPaymentMetadata(input),
-    locale: 'nl_NL',
+    locale: input.paymentLocale ?? 'nl_NL',
     testmode: isMollieTestMode(),
   };
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { TriangleAlert } from 'lucide-react';
 
@@ -23,7 +24,7 @@ interface ConfirmationModalProps {
 
 function ConfirmationErrorNotice({ message }: { message: string }) {
   return (
-    <div className="mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-left">
+    <div className="mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-start">
       <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
       <p className="text-red-800">{message}</p>
     </div>
@@ -43,6 +44,7 @@ function ConfirmationTextInput({
   confirmationText,
   showInputError,
 }: ConfirmationTextInputProps) {
+  const translate = useTranslations('common.confirmation');
   const borderClass = showInputError
     ? 'border-red-500 bg-red-50'
     : 'border-gray-300 focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500';
@@ -53,12 +55,12 @@ function ConfirmationTextInput({
         type="text"
         value={inputValue}
         onChange={(e) => onInputChange(e.target.value)}
-        placeholder={`Typ "${confirmationText}" om te bevestigen`}
+        placeholder={translate('typePrompt', { text: confirmationText })}
         className={`text-lg-custom w-full rounded-lg border p-3 text-center ${borderClass}`}
       />
       {showInputError && (
         <p className="text-lg-custom mt-2 text-red-500">
-          Voer exact &quot;{confirmationText}&quot; in om te bevestigen
+          {translate('mismatch', { text: confirmationText })}
         </p>
       )}
     </div>
@@ -84,12 +86,13 @@ function ConfirmationActions({
   confirmButtonText,
   destructive,
 }: ConfirmationActionsProps) {
+  const translate = useTranslations('common.status');
   const confirmClass = destructive
     ? 'bg-red-600 text-white hover:bg-red-700'
     : 'bg-yellow-500 text-white hover:bg-yellow-600';
 
   return (
-    <div className="flex justify-center space-x-4">
+    <div className="flex justify-center gap-4">
       <button
         onClick={onCancel}
         disabled={isLoading}
@@ -102,7 +105,7 @@ function ConfirmationActions({
         disabled={isConfirmDisabled}
         className={`min-w-[140px] rounded-lg px-8 py-3 font-medium transition-colors disabled:opacity-50 ${confirmClass}`}
       >
-        {isLoading ? 'Bezig...' : confirmButtonText}
+        {isLoading ? translate('busy') : confirmButtonText}
       </button>
     </div>
   );
@@ -252,8 +255,8 @@ export default function ConfirmationModal({
   isOpen,
   title,
   message,
-  confirmButtonText = 'Bevestigen',
-  cancelButtonText = 'Annuleren',
+  confirmButtonText,
+  cancelButtonText,
   onConfirm,
   onCancel,
   isLoading = false,
@@ -262,6 +265,7 @@ export default function ConfirmationModal({
   destructive = false,
   errorMessage = null,
 }: ConfirmationModalProps) {
+  const translate = useTranslations('common.actions');
   const state = useConfirmationModalState({
     requireTextInput,
     confirmationText,
@@ -274,8 +278,8 @@ export default function ConfirmationModal({
     isOpen,
     title,
     message,
-    confirmButtonText,
-    cancelButtonText,
+    confirmButtonText: confirmButtonText ?? translate('confirm'),
+    cancelButtonText: cancelButtonText ?? translate('cancel'),
     onConfirm,
     onCancel,
     isLoading,

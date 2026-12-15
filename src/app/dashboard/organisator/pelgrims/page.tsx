@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { mapPersonTypeLabelToDependentLabel } from '@/lib/utils/dependent-pilgrim-label';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -72,9 +73,10 @@ function PilgrimAvatar({ pilgrim }: { pilgrim: Pilgrim }) {
 }
 
 function DependentBadge({ personTypeLabel }: { personTypeLabel: string | null | undefined }) {
+  const translate = useTranslations('pilgrims.dependent');
   return (
     <span className="inline-flex rounded-full bg-amber-100 px-2 text-xs leading-5 font-semibold text-amber-800">
-      {mapPersonTypeLabelToDependentLabel(personTypeLabel)}
+      {translate(mapPersonTypeLabelToDependentLabel(personTypeLabel))}
     </span>
   );
 }
@@ -89,7 +91,7 @@ function PilgrimEmailCell({ pilgrim }: { pilgrim: PilgrimWithTrips }) {
     return <DependentBadge personTypeLabel={pilgrim.dependent_person_type_label} />;
   }
 
-  return <>{pilgrim.email}</>;
+  return <bdi>{pilgrim.email}</bdi>;
 }
 
 function renderTripPilgrimCell(pilgrim: PilgrimWithTrips) {
@@ -100,13 +102,17 @@ function renderTripPilgrimCell(pilgrim: PilgrimWithTrips) {
 
   if (activeTrips.length > 0) {
     return activeTrips.map((tripEntry, idx) => (
-      <div key={idx}>{tripEntry.trips?.trip_name || '-'}</div>
+      <div key={idx}>
+        <bdi>{tripEntry.trips?.trip_name || '-'}</bdi>
+      </div>
     ));
   }
   return '-';
 }
 
 export default function PelgrimsPage() {
+  const translate = useTranslations('pilgrims.list');
+  const translateCommon = useTranslations('common');
   const { data: user } = useCurrentUser();
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
@@ -160,32 +166,37 @@ export default function PelgrimsPage() {
       render: (pilgrim) => <PilgrimAvatar pilgrim={pilgrim} />,
     },
     {
-      header: 'Voornaam',
-      render: (pilgrim) => <span className="font-medium">{pilgrim.first_name}</span>,
+      header: translate('columns.firstName'),
+      render: (pilgrim) => (
+        <span className="font-medium">
+          <bdi>{pilgrim.first_name}</bdi>
+        </span>
+      ),
       className: LONG_TEXT_COLUMN_CLASS,
       sortable: true,
       field: 'first_name',
     },
     {
-      header: 'Achternaam',
+      header: translate('columns.lastName'),
       render: (pilgrim) => pilgrim.last_name,
       className: LONG_TEXT_COLUMN_CLASS,
       sortable: true,
       field: 'last_name',
     },
     {
-      header: 'E-mailadres',
+      header: translate('columns.email'),
       render: (pilgrim) => <PilgrimEmailCell pilgrim={pilgrim} />,
       sortable: true,
       field: 'email',
     },
     {
-      header: 'Mobiel',
-      render: (pilgrim) => pilgrim.mobile || '-',
+      header: translate('columns.mobile'),
+      render: (pilgrim) => (pilgrim.mobile ? <bdi>{pilgrim.mobile}</bdi> : '-'),
     },
     {
-      header: 'Reizen',
+      header: translate('columns.trips'),
       render: renderTripPilgrimCell,
+      className: LONG_TEXT_COLUMN_CLASS,
       sortable: true,
       field: 'reizen',
     },
@@ -221,9 +232,7 @@ export default function PelgrimsPage() {
         <OrganizerHeader currentPage="pelgrims" />
         <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-            <p className="text-red-800">
-              Er is een fout opgetreden bij het ophalen van de pelgrims.
-            </p>
+            <p className="text-red-800">{translate('loadFailed')}</p>
           </div>
         </div>
       </div>
@@ -237,12 +246,15 @@ export default function PelgrimsPage() {
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <PageTitle title="Pelgrims" subtitle={`${totalCount} pelgrims`} />
+            <PageTitle
+              title={translate('title')}
+              subtitle={translate('count', { count: totalCount })}
+            />
           </div>
 
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <div className="relative">
-              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+              <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3">
                 <svg
                   className="h-5 w-5 text-gray-400"
                   fill="none"
@@ -259,10 +271,10 @@ export default function PelgrimsPage() {
               </div>
               <input
                 type="text"
-                placeholder="Zoeken"
+                placeholder={translate('searchPlaceholder')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="block w-full rounded-lg border border-gray-300 py-2 pr-3 pl-10 focus:border-transparent focus:ring-2 focus:ring-yellow-400 sm:w-64"
+                className="block w-full rounded-lg border border-gray-300 py-2 ps-10 pe-3 focus:border-transparent focus:ring-2 focus:ring-yellow-400 sm:w-64"
               />
             </div>
 
@@ -271,7 +283,7 @@ export default function PelgrimsPage() {
               onClick={() => router.push('/dashboard/organisator/pelgrims/nieuw')}
               className="text-on-brand rounded-lg bg-yellow-400 px-6 py-2 font-medium transition-colors hover:bg-yellow-500"
             >
-              Nieuwe pelgrim toevoegen
+              {translate('addNew')}
             </button>
           </div>
         </div>
@@ -291,10 +303,10 @@ export default function PelgrimsPage() {
           <div className="py-12 text-center">
             {searchTerm.trim() ? (
               <p className="text-base text-gray-500">
-                Geen pelgrims gevonden voor &ldquo;{searchTerm}&rdquo;
+                {translate('noResultsFor', { term: searchTerm })}
               </p>
             ) : (
-              <p className="text-base text-gray-500">Geen pelgrims gevonden</p>
+              <p className="text-base text-gray-500">{translate('noResults')}</p>
             )}
           </div>
         )}
@@ -307,10 +319,13 @@ export default function PelgrimsPage() {
               disabled={page === 0}
               className={paginationButtonClass(page === 0)}
             >
-              Vorige
+              {translateCommon('pagination.previous')}
             </button>
             <span className="font-medium text-gray-700">
-              Pagina {page + 1} van {Math.ceil(totalCount / PAGE_SIZE)}
+              {translate('pageOf', {
+                page: page + 1,
+                total: Math.ceil(totalCount / PAGE_SIZE),
+              })}
             </span>
             <button
               type="button"
@@ -318,7 +333,7 @@ export default function PelgrimsPage() {
               disabled={(page + 1) * PAGE_SIZE >= totalCount}
               className={paginationButtonClass((page + 1) * PAGE_SIZE >= totalCount)}
             >
-              Volgende
+              {translateCommon('pagination.next')}
             </button>
           </div>
         )}

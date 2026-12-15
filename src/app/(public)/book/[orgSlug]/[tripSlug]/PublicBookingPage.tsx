@@ -5,6 +5,9 @@ import { notFound } from 'next/navigation';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
 import { todayInTimeZone } from '@/lib/helpers/trip-archive';
+import { formatCalendarDate, formatNumber } from '@/lib/i18n/format';
+import { type EnabledLocale } from '@/lib/i18n/locale-registry';
+import { getAppLocale } from '@/lib/i18n/server/app-locale';
 import { readCspNonce } from '@/lib/security/csp-nonce';
 import { isBookingPageOpen } from '@/lib/services/booking/booking-page-open';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
@@ -270,21 +273,9 @@ async function loadTripBySlug(
 
 const findTripBySlug = cache(loadTripBySlug);
 
-function formatDutchDate(dateString: string | null): string {
-  if (!dateString) {
-    return '';
-  }
-
-  try {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('nl-NL', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  } catch {
-    return dateString;
-  }
+// Card #703: in the language of the request (Dutch on a custom-template page).
+function formatTripDate(dateString: string | null, locale: EnabledLocale): string {
+  return dateString ? formatCalendarDate(dateString, locale) : '';
 }
 
 function calculateDurationDays(start_date: string, end_date: string): number {
@@ -387,16 +378,13 @@ function deduplicateExtras(extras: ExtraConfig[]): ExtraConfig[] {
   });
 }
 
-function formatMinPrice(roomtypes: GroupedRoomType[]): string {
+function formatMinPrice(roomtypes: GroupedRoomType[], locale: EnabledLocale): string {
   const minPrice =
     roomtypes.length > 0
       ? Math.min(...roomtypes.map((roomType) => roomType.price_per_person || 0))
       : 0;
 
-  return new Intl.NumberFormat('nl-NL', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(minPrice);
+  return formatNumber(minPrice, locale, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
 async function loadOrganizationData(organizationId: string): Promise<OrganizationData | null> {
@@ -693,21 +681,22 @@ function resolveExtrasConfig(
   return deduplicateExtras(rawExtras as ExtraConfig[]);
 }
 
-function computeTripDateInfo(trip: TripRecord) {
+function computeTripDateInfo(trip: TripRecord, locale: EnabledLocale) {
   return {
-    formattedStartDate: formatDutchDate(trip.start_date),
-    formattedEndDate: formatDutchDate(trip.end_date),
+    formattedStartDate: formatTripDate(trip.start_date, locale),
+    formattedEndDate: formatTripDate(trip.end_date, locale),
     durationDays: calculateDurationDays(trip.start_date, trip.end_date),
   };
 }
 
-function computePriceInfo(roomtypes: GroupedRoomType[]) {
+function computePriceInfo(roomtypes: GroupedRoomType[], locale: EnabledLocale) {
   const minPrice =
     roomtypes.length > 0 ? Math.min(...roomtypes.map((rt) => rt.price_per_person || 0)) : 0;
-  return { minPrice, formattedPrice: formatMinPrice(roomtypes) };
+  return { minPrice, formattedPrice: formatMinPrice(roomtypes, locale) };
 }
 
 function buildBookingViewProps(params: {
+  locale: EnabledLocale;
   trip: TripRecord;
   organization: OrganizationRecord;
   tripSlug: string;
@@ -725,8 +714,8 @@ function buildBookingViewProps(params: {
 
   return {
     trip,
-    ...computeTripDateInfo(trip),
-    ...computePriceInfo(roomtypes),
+    ...computeTripDateInfo(trip, params.locale),
+    ...computePriceInfo(roomtypes, params.locale),
     headerImageUrl: branding.headerImageUrl,
     secondaryColor: branding.secondaryColor,
     textColor: branding.textColor,
@@ -841,6 +830,7 @@ function BookingPageLayout({
         }}
         maxWidth="max-w-7xl"
         useWhiteCard={false}
+        showLanguageSwitcher
       >
         <div className="block lg:hidden">
           <MobileBookingView {...bookingViewProps} />
@@ -897,6 +887,7 @@ function buildCustomTemplateProps(params: {
 }
 
 function buildViewPropsFromBookingData(params: {
+  locale: EnabledLocale;
   trip: TripRecord;
   organization: OrganizationRecord;
   tripSlug: string;
@@ -908,6 +899,7 @@ function buildViewPropsFromBookingData(params: {
 }) {
   const { bookingData } = params;
   return buildBookingViewProps({
+    locale: params.locale,
     trip: params.trip,
     organization: params.organization,
     tripSlug: params.tripSlug,
@@ -1068,6 +1060,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
   }
 
   const bookingViewProps = buildViewPropsFromBookingData({
+    locale: await getAppLocale(),
     trip,
     organization,
     tripSlug,

@@ -1,0 +1,567 @@
+{
+  "layout": {
+    "logoAlt": "{name} logo",
+    "terms": "General terms and conditions",
+    "privacy": "Privacy policy",
+    "contact": "Contact"
+  },
+  "notFound": {
+    "title": "Page not found.",
+    "body": "Something went wrong. The page you are trying to visit does not exist (anymore). Go back to the page you came from, or contact your travel organisation.",
+    "goToWebsite": "Go to the website",
+    "imageAlt": "Page not found"
+  },
+  "contact": {
+    "byEmail": "email us at",
+    "byPhone": "call us on",
+    "or": "or"
+  },
+  "returnPoller": {
+    "checking": "Checking the status",
+    "noConfirmation": "No confirmation received yet",
+    "viewBookingStatus": "View the status of your booking",
+    "questionsEmailAndPhone": "Questions? Contact your travel organisation via <emailLink>{email}</emailLink> or <phoneLink>{phone}</phoneLink>.",
+    "questionsEmail": "Questions? Contact your travel organisation via <emailLink>{email}</emailLink>.",
+    "questionsPhone": "Questions? Contact your travel organisation via <phoneLink>{phone}</phoneLink>."
+  },
+  "paymentMethods": {
+    "full": "Paid in full",
+    "deposit": "Deposit",
+    "cash": "Pay cash at the office",
+    "online": "Pay online",
+    "ideal": "iDEAL",
+    "bancontact": "Bancontact",
+    "creditCard": "Credit card",
+    "cards": "Credit and debit cards",
+    "sofort": "Sofort",
+    "giropay": "Giropay",
+    "eps": "EPS",
+    "p24": "Przelewy24",
+    "sepaDebit": "SEPA Direct Debit",
+    "unknown": "Unknown"
+  },
+  "clientErrors": {
+    "unknown": "Unknown error",
+    "updatePaymentMethod": "Could not update the payment method",
+    "startPayment": "Could not start the payment",
+    "noCheckoutUrl": "No checkout link received",
+    "generic": "Something went wrong"
+  },
+  "notices": {
+    "pendingBooking": {
+      "text": "You still have an open booking for this trip.",
+      "finish": "Complete booking",
+      "startNew": "Start a new booking",
+      "error": "Something went wrong. Try again later."
+    },
+    "errorAlert": {
+      "retry": "Try again",
+      "dismiss": "Close"
+    },
+    "termsHint": "Accept the general terms and conditions to book",
+    "processing": {
+      "title": "Processing your payment…",
+      "body": "We are waiting for confirmation from your payment provider. This usually takes a few seconds."
+    },
+    "alreadyPaid": {
+      "title": "Your booking has already been paid.",
+      "nothingToDo": "You do not need to do anything else.",
+      "questions": "Questions? You can <contact></contact>.",
+      "toBooking": "Go to your booking"
+    },
+    "cancelled": {
+      "title": "This booking has been cancelled",
+      "refund": "Did you pay for this booking? Then the travel organisation will contact you about the refund.",
+      "questions": "For questions you can <contact></contact>"
+    }
+  },
+  "retry": {
+    "title": "Payment method",
+    "amountDue": "Amount due: {amount}",
+    "submitting": "Processing...",
+    "payAgain": "Pay again"
+  },
+  "booking": {
+    "hero": {
+      "coverAlt": "Cover photo",
+      "noImage": "No image",
+      "soldOut": "Sold out",
+      "defaultPromotion": "Unique trip",
+      "priceFrom": "from p.p.",
+      "dateRange": "{start} to {end}",
+      "duration": "({count, plural, one {{count} day} other {{count} days}})",
+      "priceValue": "€{price}"
+    },
+    "tabs": {
+      "label": "Tabs",
+      "booking": "Prices and booking",
+      "info": "Trip information",
+      "faq": "Frequently asked questions"
+    },
+    "backToOverview": "Back to overview",
+    "faq": {
+      "title": "Frequently asked questions",
+      "questionFallback": "Question {number}",
+      "noAnswer": "No answer available.",
+      "empty": "No frequently asked questions available."
+    },
+    "info": {
+      "title": "Trip information",
+      "empty": "No additional information available."
+    },
+    "timeline": {
+      "title": "This is what your trip looks like",
+      "dateUnavailable": "Date not available",
+      "noDate": "No date available",
+      "outbound": "Outbound flight",
+      "return": "Return flight",
+      "flightAlt": "Flight",
+      "stayAlt": "Stay",
+      "stayIn": "Stay at {hotel}",
+      "nights": "{count, plural, one {{count} night} other {{count} nights}}",
+      "transportAlt": "Transport",
+      "tripFromTo": "Trip from {from} to {to}",
+      "startFallback": "Start",
+      "endFallback": "End",
+      "umrahAlt": "Umrah",
+      "umrahActivity": "Performing the Umrah",
+      "unknownCity": "City unknown",
+      "regionLabel": "Trip schedule"
+    },
+    "priceRule": {
+      "fixed": "Fixed price €{amount}",
+      "discount": "€{amount} discount"
+    },
+    "persons": {
+      "title": "1. Number of people"
+    },
+    "counter": {
+      "increase": "Increase the number of {name}",
+      "decrease": "Decrease the number of {name}"
+    },
+    "rooms": {
+      "title": "2. Room selection",
+      "photoAlt": "Room photo",
+      "roomFallback": "room",
+      "price": "€{price}",
+      "perPerson": "Per person"
+    },
+    "extras": {
+      "title": "3. Extras",
+      "photoAlt": "Extra photo",
+      "perBooking": "Per booking",
+      "perPerson": "Per person",
+      "price": "€{price}"
+    },
+    "form": {
+      "title": "Main booker details",
+      "passportNoticeTitle": "Please note!",
+      "passportNotice": "The details must match the details on your passport!",
+      "salutationMr": "Mr",
+      "salutationMrs": "Ms",
+      "fields": {
+        "salutation": "Title",
+        "firstName": "First name",
+        "lastName": "Last name",
+        "address": "Address",
+        "postalCode": "Postal code",
+        "city": "City",
+        "country": "Country",
+        "dateOfBirth": "Date of birth",
+        "phone": "Phone",
+        "email": "Email address"
+      },
+      "placeholders": {
+        "firstName": "Enter your first name",
+        "lastName": "Enter your last name",
+        "address": "Enter your address",
+        "postalCode": "Enter your postal code",
+        "city": "Enter your city",
+        "country": "Select your country",
+        "phone": "Enter your phone number",
+        "email": "Enter your email address"
+      }
+    },
+    "validation": {
+      "required": "{field} is required",
+      "invalidEmail": "Invalid email address format",
+      "termsRequired": "You must agree to the terms and conditions",
+      "postalCodeNl": "The postal code must have the format 1234 AB (Netherlands)",
+      "postalCodeBe": "The postal code must have the format 1234 (Belgium)",
+      "invalidPhone": "Enter a valid phone number (for example +31 6 12345678)."
+    },
+    "payment": {
+      "methodsTitle": "Payment method",
+      "privacy": "Your personal data will be used to process your order, to improve your experience on this site and for other purposes as described in our <privacy>privacy policy</privacy>.",
+      "terms": "I agree to the <terms>terms and conditions</terms>.",
+      "book": "Book",
+      "processing": "Processing...",
+      "confirmAndPay": "Confirm and pay",
+      "cashLogoAlt": "Cash payment"
+    },
+    "priceConfirmation": {
+      "priceChanged": "The price of this trip has changed. The new total is € {total}. Please check your booking and confirm again.",
+      "discountRemoved": "Discount code {code} is no longer valid. The new total is € {total}.",
+      "discountRemovedWithoutCode": "The discount code is no longer valid. The new total is € {total}.",
+      "createFailed": "Could not create the booking"
+    },
+    "flow": {
+      "selectPersonsFirst": "First select the number of people you want to book for.",
+      "personsMismatch": "The number of people does not match your choice. Adjust the number of people first.",
+      "selectPaymentMethod": "Select a payment method",
+      "dataMissing": "Booking failed: data is missing",
+      "checkoutFailed": "Starting the payment failed. Please try again.",
+      "bookingFailed": "An error occurred while booking. Please try again.",
+      "checkoutInitFailed": "Error starting the checkout",
+      "noCheckoutUrl": "No checkout URL received"
+    },
+    "summary": {
+      "title": "Booking summary",
+      "tripDates": "Trip dates",
+      "daysLabel": "Number of days:",
+      "outbound": "Outbound:",
+      "inbound": "Return:",
+      "persons": "People",
+      "rooms": "Rooms",
+      "extras": "Extras",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "total": "Total",
+      "deposit": "Deposit ({percentage}%)",
+      "payInFull": "Pay in full",
+      "apply": "Apply",
+      "codePlaceholder": "Discount code",
+      "haveCode": "Do you have a discount code?",
+      "continue": "Continue to your details",
+      "finalize": "Complete booking",
+      "dateUnavailable": "Date not available",
+      "title2": "Your booking",
+      "overview": "Booking overview",
+      "travelerCount": "Number of travellers",
+      "roomChoice": "Room choice",
+      "paymentOverview": "Payment overview",
+      "columnProduct": "Product",
+      "columnQuantity": "Quantity",
+      "payNow": "To pay now:",
+      "extraLine": "Extra - {name}",
+      "roomlessLine": "{name} (in the parents' room)",
+      "discountLine": "{label}: {quantity} × {amount}",
+      "roomFallback": "Room"
+    },
+    "discount": {
+      "applied": "Discount applied: {amount}",
+      "appliedShort": "Discount applied",
+      "enterCode": "Enter a discount code",
+      "stillInvalid": "The code is no longer valid for this amount",
+      "notValid": "Code not valid",
+      "revalidateFailed": "The discount could not be validated again. Check the code again.",
+      "validationFailed": "An error occurred while validating the code."
+    },
+    "mobile": {
+      "more": "More",
+      "less": "Less",
+      "perPerson": "p.p.",
+      "perBooking": "per booking",
+      "defaultPromotion": "Best deal!",
+      "formTitle": "Enter your details",
+      "processing": "Processing...",
+      "termsAndPrivacy": "I agree to the <terms>terms and conditions</terms> and the <privacy>privacy policy</privacy>.",
+      "birthdatePlaceholder": "dd-mm-yyyy",
+      "cash": "Pay cash",
+      "mobileField": "Mobile",
+      "invalidBirthdate": "Enter a valid date of birth (dd-mm-yyyy)",
+      "invalidPostalCode": "Enter a valid Dutch postal code (1234AB)",
+      "termsRequired": "You must agree to the terms",
+      "choosePayment": "Choose a payment method",
+      "checkFields": "Check the highlighted fields",
+      "minOneRoomPerson": "There must be at least 1 traveller with their own room place.",
+      "maxPlaces": "You can select at most {places, plural, one {{places} place} other {{places} places}} for {persons, plural, one {{persons} person} other {{persons} people}}.",
+      "unexpectedError": "An unexpected error occurred. Please try again.",
+      "checkoutInitFailed": "Error starting the payment",
+      "noPaymentUrl": "No payment URL received",
+      "noTripInfo": "No trip information available."
+    },
+    "personTypes": {
+      "adult": {
+        "name": "Adults",
+        "description": "From 12 years",
+        "singular": "Adult"
+      },
+      "child": {
+        "name": "Children",
+        "description": "2 to 11 years",
+        "singular": "Child"
+      },
+      "infant": {
+        "name": "Babies",
+        "description": "0 to 1 year",
+        "singular": "Baby"
+      }
+    }
+  },
+  "result": {
+    "success": {
+      "cashTitle": "Thank you for your booking!",
+      "cashBody": "We have received your booking. You pay cash at the office. You will receive a booking confirmation by e-mail within a few minutes.",
+      "paidTitle": "Thank you! Your booking has been completed successfully.",
+      "paidBody": "We have received your payment and your booking is confirmed. You will receive a booking confirmation by e-mail within a few minutes.",
+      "noEmail": "No e-mail received? Check your spam folder.",
+      "noEmailContact": "No e-mail received? Check your spam folder or contact <mail>{email}</mail>.",
+      "overviewTitle": "Booking overview",
+      "bookingNumber": "Booking number:",
+      "trip": "Trip:",
+      "dates": "Travel dates:",
+      "travelers": "Number of travellers:",
+      "total": "Total amount:",
+      "paid": "Paid:",
+      "outstanding": "Outstanding:",
+      "paymentMethod": "Payment method:",
+      "stepOne": "Step 1: Check your details in the confirmation e-mail.",
+      "stepTwo": "Step 2: You will receive an e-mail to fill in your details and those of your fellow travellers.",
+      "stepThree": "Step 3: A few days before departure you will receive an e-mail with a link to create an account in our pilgrim app.",
+      "questions": "For questions you can reach us <contact></contact>"
+    },
+    "backToTrip": "Back to trip information",
+    "cancel": {
+      "title": "Payment failed",
+      "body": "Please try again. Your booking has not been completed yet.",
+      "noticeTitle": "Please note!",
+      "notice": "Your place is <strong>not guaranteed yet</strong> until the payment has been completed successfully.",
+      "help": "Need help? You can reach us <contact></contact>. We are happy to help."
+    }
+  },
+  "pay": {
+    "closeButton": "Close",
+    "pay": "Pay",
+    "payAgain": "Pay again",
+    "processing": "Processing...",
+    "notConfigured": "Supabase URL not configured",
+    "errors": {
+      "fallback": "The payment could not be started. Please try again.",
+      "linkExpired": "This payment link is no longer valid. Please contact the travel organisation.",
+      "amendmentInProgress": "This booking is being changed right now. Please try again in a few minutes.",
+      "amountExceedsOpen": "This amount is higher than what is still outstanding. Please contact the travel organisation."
+    },
+    "blocked": {
+      "cancelledTitle": "Payment not possible",
+      "cancelledMessage": "This booking has been cancelled. You can no longer make a payment for it.",
+      "expiredTitle": "Payment link no longer valid",
+      "alreadyPaidTitle": "Payment already made",
+      "alreadyPaidMessage": "This booking has already been paid in full. There is no outstanding balance left.",
+      "overpaidTitle": "Outstanding balance changed",
+      "overpaidMessage": "The amount of this payment link ({linkAmount}) is higher than the current outstanding balance ({openAmount}).",
+      "overpaidExtra": "Request a new payment link for the correct remaining amount."
+    },
+    "success": {
+      "title": "Thank you for your payment!",
+      "received": "We have received your payment in good order.",
+      "closing": "Now it is up to us to make it an unforgettable trip. See you soon!",
+      "paidAmount": "Amount paid"
+    },
+    "bookingNumber": "Booking number",
+    "form": {
+      "title": "Payment request from {organization}",
+      "description": "Description",
+      "trip": "Trip",
+      "amountDue": "Amount to pay"
+    },
+    "failedNotice": "Payment failed. Please try again.",
+    "refreshPage": "Refresh the page",
+    "contact": {
+      "needHelp": "Need help?",
+      "contactOrganisation": "Please contact your travel organisation.",
+      "email": "E-mail: {email}",
+      "phone": "Phone: {phone}"
+    }
+  },
+  "apiMessages": {
+    "mainBookerRequired": "Fill in the first name, last name, e-mail address and salutation of the main booker.",
+    "placesMismatch": "The number of selected room places ({selected}) does not match the number of places needed for the travellers entered ({needed}). Adjust your room choice.",
+    "chooseRoom": "Choose at least one room.",
+    "extraUnavailable": "A selected extra is no longer available. Adjust your choice.",
+    "openBooking": "There is already an open booking for this e-mail address and this trip.",
+    "stripeUnavailable": "Starting the payment did not work. Please try again in a moment.",
+    "paymentNotCreated": "The payment could not be created. Please try again.",
+    "saveFailedReference": "The details could not be saved. Please try again later or contact your travel organisation and mention error code {reference}.",
+    "rateLimitedRetry": "Too many requests. Please try again in {seconds, plural, one {{seconds} second} other {{seconds} seconds}}.",
+    "paymentInProgress": "A payment is already in progress for this booking. Please contact the travel organisation.",
+    "checkoutInProgress": "The payment is already being started. Please try again in a few seconds."
+  },
+  "passportUpdate": {
+    "title": "Update passport details",
+    "intro": "For {name}. Enter the details of the new passport and upload a copy.",
+    "invalidLink": {
+      "title": "Invalid link",
+      "message": "This link is not (or no longer) valid. Please contact your travel organisation."
+    },
+    "revoked": {
+      "title": "Link replaced",
+      "message": "This link has been replaced by a newer link. Please use the link from the most recent e-mail."
+    },
+    "used": {
+      "title": "Link already used",
+      "message": "Your passport details have already been updated through this link."
+    },
+    "expired": {
+      "title": "Link expired",
+      "message": "This link has expired. Please contact your travel organisation for a new link."
+    },
+    "submit": "Save details",
+    "success": "Thank you! Your passport details have been updated.",
+    "missingFields": "Enter the passport number and the expiry date and upload a copy of your passport.",
+    "genericError": "Something went wrong. Please try again later.",
+    "insufficient": {
+      "heading": "This passport is not valid for long enough:",
+      "trip": "{trip}: valid until at least {date}",
+      "newLinkSent": "We have sent you an e-mail with a new link to try again.",
+      "noNewLink": "This link cannot be used again. Please contact your travel organisation for a new link."
+    },
+    "api": {
+      "fileRequired": "A copy of the passport is required",
+      "invalidLink": "Invalid link",
+      "numberRequired": "Passport number is required",
+      "numberTooLong": "Passport number is too long",
+      "invalidDate": "Invalid date format (YYYY-MM-DD)"
+    }
+  },
+  "completeProfile": {
+    "api": {
+      "fileTypeNotAllowed": "Only PDF files and images are allowed",
+      "invalidLink": "Invalid or expired link",
+      "linkExpired": "The link has expired",
+      "noFile": "No file was uploaded",
+      "personsOutOfScope": "This link does not apply to all the travellers entered.",
+      "personsCountMismatch": "The number of travellers entered does not match this link. Reload the page.",
+      "tokenUnusable": "This link has expired or has already been used. Please contact your travel organisation.",
+      "pilgrimCountMismatch": "The number of travellers does not match your booking. Refresh the page and try again.",
+      "roomTypeMismatch": "The room type does not match your booking. Please contact your travel organisation."
+    },
+    "fields": {
+      "emergencyName": "Name *",
+      "medicalConditions": "Medical conditions *",
+      "wheelchair": "Wheelchair use *",
+      "yes": "Yes",
+      "no": "No",
+      "searchNationality": "Search nationality...",
+      "searchCondition": "Search condition..."
+    },
+    "passport": {
+      "heading": "Passport",
+      "expiry": "Expiry date *",
+      "copy": "Copy of passport *",
+      "uploading": "Uploading… {name}",
+      "uploaded": "✓ Document uploaded",
+      "chosen": "✓ {name}",
+      "chooseFile": "Choose file"
+    },
+    "guidelines": {
+      "exampleAlt": "Example passport photo: good (straight from above, everything visible) and wrong (tilted, glare, thumb in the picture)",
+      "title": "How to take a good passport photo",
+      "intro": "This photo is used for your visa application and must be readable automatically. Please note:",
+      "enlarge": "Enlarge example image",
+      "enlargedLabel": "Example passport photo",
+      "tapToEnlarge": "Tap the image to enlarge it.",
+      "items": {
+        "openPassport": "Photograph your <strong>opened passport</strong>, so that the <strong>page with your photo and details is fully visible</strong> (all corners). The page above it may be in the picture too.",
+        "machineLines": "The <strong>two lines with {chevrons} at the bottom</strong> must be fully and sharply visible.",
+        "flat": "Lay the passport flat and photograph it <strong>straight from above</strong>, not at an angle. Hold the camera close, so that the passport fills as much of the picture as possible.",
+        "noGlare": "<strong>No flash and no bright spot or reflection</strong>; use daylight.",
+        "sharp": "All text and your passport photo must be <strong>sharp and legible</strong>.",
+        "nothingOver": "No fingers, cover or other objects over the page.",
+        "original": "Send an <strong>original colour photo</strong>: no screenshot and no photo that was forwarded through WhatsApp."
+      }
+    },
+    "page": {
+      "invalidLink": {
+        "title": "Link no longer valid",
+        "message": "This link is no longer valid or does not exist."
+      },
+      "expired": {
+        "title": "Link expired",
+        "message": "This link has expired. Please contact your travel organisation for a new link."
+      },
+      "used": {
+        "title": "Link already used",
+        "message": "This link has already been used. If you want to change your details, please contact your travel organisation."
+      },
+      "noMainBooker": {
+        "title": "Details not found",
+        "message": "The details of the main booker could not be found."
+      },
+      "loadError": {
+        "title": "An error occurred",
+        "message": "The details could not be retrieved."
+      },
+      "organizationError": {
+        "title": "An error occurred",
+        "message": "The organisation details could not be retrieved."
+      }
+    },
+    "partialHeading": "Enter the details of: {names}",
+    "versionConflict": {
+      "reload": "Reload page"
+    },
+    "card": {
+      "title": "Pilgrim {number} ({type})",
+      "thisPilgrim": "this pilgrim",
+      "moreInfo": "More information",
+      "useMainBookerData": "Use the main booker details",
+      "appLoginTooltip": "Every pilgrim gets their own app login so that they can receive the right guidance during the trip. For a child or an older person without a smartphone, tick this option so that the pilgrim is linked to the app account of the main booker.",
+      "useMainBookerAddress": "Use the same address details as the main booker",
+      "addressFromMainBooker": "The address is taken from the main booker",
+      "useMainBookerEmergency": "Use the same details as the main booker",
+      "emergencyFromMainBooker": "The emergency contact is taken from the main booker"
+    },
+    "sections": {
+      "address": "Address details"
+    },
+    "photo": {
+      "heading": "Passport photo *",
+      "uploading": "Uploading passport photo…",
+      "saved": "✓ Passport photo saved",
+      "choose": "Choose photo",
+      "chosenAlt": "Chosen passport photo",
+      "missing": "Passport photo is missing for {name}. Upload a passport photo to continue."
+    },
+    "success": {
+      "title": "Jazak Allahu khayran!",
+      "thanks": "Thank you for filling in your details. We have received all the information and will process it.",
+      "questionsNoContact": "If you have any questions about your trip, please do not hesitate to contact us.",
+      "questionsWithContact": "If you have any questions about your trip, please do not hesitate to contact us {contact}.",
+      "viaBoth": "via {email} or {phone}",
+      "viaEmail": "via {email}",
+      "viaPhone": "via {phone}"
+    },
+    "welcome": {
+      "title": "Welcome, {name}",
+      "intro": "Enter the details below for your trip to <trip>{tripName}</trip>.",
+      "customerFallback": "Dear customer",
+      "tripFallback": "Trip"
+    },
+    "rooms": {
+      "title": "Who sleeps in which room?",
+      "sameRoom": "Same room as {name}",
+      "select": "Select room..."
+    },
+    "form": {
+      "pilgrimFallback": "Pilgrim {number}",
+      "extrasBlocked": "First assign all booked items before you save the details: {names}.",
+      "saveDraft": "Save progress",
+      "submit": "Save details",
+      "saveError": "An error occurred while saving the details",
+      "uploadFailedRetry": "Upload failed. Please try again.",
+      "assignExtrasFirst": "First assign all booked extras to travellers.",
+      "passportCopyRequired": "Upload a copy of the passport for every pilgrim before you save.",
+      "photoMissing": "Passport photo is missing for: {names}. Upload a passport photo for every pilgrim before you save.",
+      "draftSaved": "Details saved temporarily. You can come back later via the link in your e-mail."
+    },
+    "extras": {
+      "title": "Who gets which extra?",
+      "intro": "State for each extra which travellers get it. All booked items must be assigned.",
+      "remaining": "Still to assign: {remaining}",
+      "ofBooked": "(of {booked} booked)",
+      "autoAssignedSingle": "{name} ({quantity}×) has been assigned to you.",
+      "autoAssignedEach": "{name} ({quantity}×) has been assigned automatically: one per person."
+    }
+  }
+}

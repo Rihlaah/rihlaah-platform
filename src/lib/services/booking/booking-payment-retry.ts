@@ -5,7 +5,30 @@
 // Moved verbatim out of CelebrityHolidaysHadjCancelPayment.tsx so every cancel template
 // shares one retry flow.
 
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
+
+// Card #703: the server answers a failed call in the visitor's language. When
+// it sent no text, the error carries a code, so a default-template page can
+// show its own language; the message stays Dutch for the custom templates.
+export type PaymentRetryErrorCode =
+  'unknown' | 'updatePaymentMethod' | 'startPayment' | 'noCheckoutUrl';
+
+const dutchErrors = dutchText('public.clientErrors');
+
+export class PaymentRetryError extends Error {
+  constructor(readonly code: PaymentRetryErrorCode) {
+    super(dutchErrors(code));
+  }
+}
+
+async function failureOf(resp: Response, missingTextCode: PaymentRetryErrorCode): Promise<Error> {
+  const body = await resp.json().catch(() => null);
+  if (!body) {
+    return new PaymentRetryError('unknown');
+  }
+  return body.error ? new Error(body.error) : new PaymentRetryError(missingTextCode);
+}
 
 export interface PaymentRetryRequest {
   bookingId: string;
@@ -21,8 +44,7 @@ export async function patchPaymentProvider(bookingId: string, provider: string):
     body: JSON.stringify({ payment_provider: provider }),
   });
   if (!resp.ok) {
-    const err = await resp.json().catch(() => ({ error: 'Onbekende fout' }));
-    throw new Error(err.error || 'Fout bij bijwerken van betaalmethode');
+    throw await failureOf(resp, 'updatePaymentMethod');
   }
 }
 
@@ -33,12 +55,11 @@ export async function startCheckout(bookingId: string, paymentMethod: string): P
     body: JSON.stringify({ payment_method: paymentMethod }),
   });
   if (!resp.ok) {
-    const err = await resp.json().catch(() => ({ error: 'Onbekende fout' }));
-    throw new Error(err.error || 'Fout bij starten van de betaling');
+    throw await failureOf(resp, 'startPayment');
   }
   const { url } = await resp.json();
   if (!url) {
-    throw new Error('Geen checkout URL ontvangen');
+    throw new PaymentRetryError('noCheckoutUrl');
   }
   return url;
 }

@@ -1,5 +1,3 @@
-import 'dayjs/locale/nl';
-
 import dayjs from 'dayjs';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -9,8 +7,6 @@ import {
   isInvalidTimeZoneFailure,
   resolveActivityTimeZone,
 } from './activity-time-zone';
-
-dayjs.locale('nl');
 
 export interface ActivityData {
   trip_id: string;

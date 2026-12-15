@@ -11,6 +11,7 @@ import {
   findIncompleteExtras,
 } from '@/lib/booking-extras/extras-assignment';
 import {
+  EXTRAS_SAVED_MESSAGE,
   findChangedExtras,
   organizerExtrasErrorMessage,
 } from '@/lib/booking-extras/organizer-extras-edit';
@@ -83,7 +84,7 @@ export function useBookingExtrasEditing(bookingId: string, tripId: string | unde
     const failure = await savePayloads(payloads, saveAssignment.mutateAsync);
     setErrorMessage(failure);
     if (!failure) {
-      setSavedMessage('De verdeling van de extra’s is opgeslagen.');
+      setSavedMessage(EXTRAS_SAVED_MESSAGE);
     }
     return !failure;
   };

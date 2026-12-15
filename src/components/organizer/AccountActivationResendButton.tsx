@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -15,8 +16,8 @@ import {
   useAccountActivationStatus,
 } from '@/hooks/queries/useAccountActivationStatus';
 
-const RESEND_LABEL = 'Activatielink opnieuw versturen';
-const SENT_MESSAGE = 'Nieuwe activatielink verstuurd. De vorige link werkt niet meer.';
+import type { Translate } from '@/lib/i18n/translate';
+
 const TOAST_DURATION_MS = 4000;
 
 type ResendFeedback = { kind: 'sent' } | { kind: 'failed'; message: string } | null;
@@ -36,11 +37,12 @@ async function readAccessToken(): Promise<string | null> {
 
 async function requestNewLink(
   props: AccountActivationResendButtonProps,
+  translate: Translate,
 ): Promise<{ feedback: ResendFeedback; activated: boolean }> {
   const accessToken = await readAccessToken();
   if (!accessToken || !props.userId) {
     return {
-      feedback: { kind: 'failed', message: activationErrorMessage('unauthorized') },
+      feedback: { kind: 'failed', message: activationErrorMessage('unauthorized', translate) },
       activated: false,
     };
   }
@@ -53,16 +55,16 @@ async function requestNewLink(
     return { feedback: { kind: 'sent' }, activated: false };
   }
   return {
-    feedback: { kind: 'failed', message: activationErrorMessage(result.errorCode) },
+    feedback: { kind: 'failed', message: activationErrorMessage(result.errorCode, translate) },
     activated: result.errorCode === 'already_activated',
   };
 }
 
-function showToast(feedback: ResendFeedback) {
+function showToast(feedback: ResendFeedback, sentMessage: string) {
   if (!feedback) {
     return;
   }
-  const message = feedback.kind === 'sent' ? SENT_MESSAGE : feedback.message;
+  const message = feedback.kind === 'sent' ? sentMessage : feedback.message;
   toast.custom(
     () =>
       feedback.kind === 'sent' ? (
@@ -75,13 +77,14 @@ function showToast(feedback: ResendFeedback) {
 }
 
 function FeedbackLine({ feedback }: { feedback: ResendFeedback }) {
+  const translate = useTranslations('pilgrims.activation');
   if (!feedback) {
     return null;
   }
   if (feedback.kind === 'sent') {
     return (
       <span role="status" className="text-sm text-green-700">
-        {SENT_MESSAGE}
+        {translate('sent')}
       </span>
     );
   }
@@ -99,6 +102,9 @@ function FeedbackLine({ feedback }: { feedback: ResendFeedback }) {
  */
 export default function AccountActivationResendButton(props: AccountActivationResendButtonProps) {
   const queryClient = useQueryClient();
+  const translate = useTranslations('pilgrims.activation');
+  const translateAuth = useTranslations('auth');
+  const translateCommon = useTranslations('common');
   const { data: status } = useAccountActivationStatus(props.userId);
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<ResendFeedback>(null);
@@ -109,10 +115,10 @@ export default function AccountActivationResendButton(props: AccountActivationRe
 
   const resend = async () => {
     setSending(true);
-    const outcome = await requestNewLink(props);
+    const outcome = await requestNewLink(props, translateAuth);
     setSending(false);
     setFeedback(outcome.feedback);
-    showToast(outcome.feedback);
+    showToast(outcome.feedback, translate('sent'));
     if (outcome.activated) {
       void queryClient.invalidateQueries({ queryKey: accountActivationStatusKey(props.userId) });
     }
@@ -127,7 +133,7 @@ export default function AccountActivationResendButton(props: AccountActivationRe
         title={props.disabledReason ?? undefined}
         className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {sending ? 'Bezig...' : RESEND_LABEL}
+        {sending ? translateCommon('status.busy') : translate('resend')}
       </button>
       <FeedbackLine feedback={feedback} />
     </span>

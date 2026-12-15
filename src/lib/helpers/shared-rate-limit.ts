@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto';
 
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { apiErrorCode } from './api-error';
 import { rateLimit } from './rate-limit';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { NextResponse } from 'next/server';
 
 // Card #297 (#449, PLAT-607): the public booking routes share one counter in
@@ -115,10 +117,16 @@ export async function consumeSharedRateLimit(
   }
 }
 
-export function rateLimitedResponse(retryAfterSeconds: number): NextResponse {
+const dutchCatalog = dutchText();
+
+/** `translate` reads the whole catalog; without it the answer is Dutch (card #703). */
+export function rateLimitedResponse(
+  retryAfterSeconds: number,
+  translate: Translate = dutchCatalog,
+): NextResponse {
   const seconds = Math.max(1, Math.ceil(retryAfterSeconds));
   return apiErrorCode('RATE_LIMITED', {
-    message: `Te veel verzoeken. Probeer het over ${seconds} seconden opnieuw.`,
+    message: translate('public.apiMessages.rateLimitedRetry', { seconds }),
     extra: { retry_after_seconds: seconds },
     headers: { 'Retry-After': String(seconds) },
   });

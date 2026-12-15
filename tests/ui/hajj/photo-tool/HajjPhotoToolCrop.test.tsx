@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import HajjPhotoTool from '@/components/hajj/photo-tool/HajjPhotoTool';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 // Card #683 finding 2026-12-11: after choosing a photo the visitor can pick another one on the
 // crop screen, not only after the review.
 
@@ -34,7 +36,9 @@ vi.mock('@/hooks/hajj-photo/useNusukPhotoFlow', () => ({
 
 describe('HajjPhotoTool crop screen', () => {
   it('offers "Andere foto kiezen" next to "Naar controle"', async () => {
-    render(<HajjPhotoTool kind="pasfoto" onReady={vi.fn()} />);
+    render(<HajjPhotoTool kind="pasfoto" onReady={vi.fn()} />, {
+      wrapper: await intlWrapper('nl'),
+    });
 
     expect(screen.getByTestId('pasfoto-crop')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Naar controle' })).toBeInTheDocument();

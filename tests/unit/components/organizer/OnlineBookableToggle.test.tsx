@@ -1,9 +1,18 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import OnlineBookableToggle, {
-  DEPARTED_TRIP_TOGGLE_TOOLTIP,
-} from '@/components/organizer/OnlineBookableToggle';
+import OnlineBookableToggle from '@/components/organizer/OnlineBookableToggle';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
+
+const DEPARTED_TRIP_TOGGLE_TOOLTIP =
+  'Deze reis kan niet meer online worden gepubliceerd, omdat de reis al is gestart.';
 
 // Card #579: "Reis online boekbaar" is off, disabled and explained for a
 // departed trip; a future trip keeps the switch as before.
@@ -18,6 +27,7 @@ function renderToggle(props: Partial<Parameters<typeof OnlineBookableToggle>[0]>
       onChange={onChange}
       {...props}
     />,
+    { wrapper },
   );
   return onChange;
 }

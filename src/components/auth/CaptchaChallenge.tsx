@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { loadTurnstile } from '@/lib/captcha/turnstile-script';
 import { turnstileSiteKey } from '@/lib/captcha/turnstile-site-key';
@@ -70,14 +71,15 @@ function WidgetMount({ captcha }: { captcha: CaptchaChallengeState }) {
 }
 
 export default function CaptchaChallenge({ captcha }: { captcha: CaptchaChallengeState }) {
+  const translate = useTranslations();
   if (!captcha.enabled || !captcha.state.visible) {
     return null;
   }
   return (
     <div className="space-y-3">
-      {captcha.notice && (
+      {captcha.noticeKey && (
         <p role="alert" className="text-sm text-red-600">
-          {captcha.notice}
+          {translate(`auth.${captcha.noticeKey}`)}
         </p>
       )}
       <WidgetMount captcha={captcha} />
@@ -87,7 +89,7 @@ export default function CaptchaChallenge({ captcha }: { captcha: CaptchaChalleng
           onClick={captcha.retry}
           className="text-sm font-medium text-yellow-600 hover:text-yellow-700"
         >
-          Opnieuw proberen
+          {translate('common.actions.retry')}
         </button>
       )}
     </div>

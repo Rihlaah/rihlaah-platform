@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { groupService } from '@/lib/repositories/group-repository';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 
@@ -18,8 +19,8 @@ export async function GET(
     });
   } catch (error) {
     if (error instanceof TripNotFoundOrForbidden) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      return NextResponse.json({ error: await serverMessage('errors.notFound') }, { status: 404 });
     }
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: await serverMessage('errors.internal') }, { status: 500 });
   }
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useTransition } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { toJpeg } from 'html-to-image';
 import { jsPDF } from 'jspdf';
@@ -580,6 +581,7 @@ function InvoiceActions({
   hasCustomerEmail,
   emailMessage,
 }: InvoiceActionsProps) {
+  const translate = useTranslations('bookings.invoice');
   const emailDisabled = isSendingEmail || !hasCustomerEmail;
   const emailButtonClass = emailDisabled
     ? 'cursor-not-allowed bg-gray-300 text-gray-500'
@@ -588,7 +590,7 @@ function InvoiceActions({
   return (
     <div className="no-print lg:w-64">
       <div className="sticky top-8 rounded-lg bg-white p-6 shadow-md">
-        <SectionTitle title="Acties" className="mb-4" />
+        <SectionTitle title={translate('actions')} className="mb-4" />
         <EmailMessageBanner emailMessage={emailMessage} />
         <div className="space-y-3">
           <button
@@ -597,7 +599,7 @@ function InvoiceActions({
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-yellow-400 px-4 py-3 font-medium text-black transition-colors hover:bg-yellow-500"
           >
             <Download className="h-5 w-5" />
-            Download PDF
+            {translate('download')}
           </button>
           <button
             type="button"
@@ -605,24 +607,24 @@ function InvoiceActions({
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-yellow-400 px-4 py-3 font-medium text-black transition-colors hover:bg-yellow-500"
           >
             <Printer className="h-5 w-5" />
-            Print
+            {translate('print')}
           </button>
           <button
             type="button"
             onClick={onSendEmail}
             disabled={emailDisabled}
             className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 font-medium transition-colors ${emailButtonClass}`}
-            title={!hasCustomerEmail ? 'Klant heeft geen e-mailadres' : ''}
+            title={!hasCustomerEmail ? translate('noCustomerEmail') : ''}
           >
             {isSendingEmail ? (
               <>
                 <Loader2 className="h-5 w-5 animate-spin" />
-                Versturen...
+                {translate('sending')}
               </>
             ) : (
               <>
                 <Mail className="h-5 w-5" />
-                Verstuur naar klant
+                {translate('sendToCustomer')}
               </>
             )}
           </button>
@@ -652,7 +654,9 @@ function InvoicePaperHeader({ invoiceData, invoiceTitle, buttonColor }: InvoiceP
             />
           </div>
         ) : (
-          <h2 className="mb-2 text-2xl font-bold">{invoiceData.organization.company_name}</h2>
+          <h2 className="mb-2 text-2xl font-bold">
+            <bdi>{invoiceData.organization.company_name}</bdi>
+          </h2>
         )}
         <OrganizationAddress organization={invoiceData.organization} />
       </div>
@@ -730,6 +734,7 @@ function InvoicePaperFooter({
 // ─── Page component ───────────────────────────────────────────────────────────
 
 export default function InvoicePage() {
+  const translate = useTranslations('bookings.invoice');
   const params = useParams();
   const router = useRouter();
   const bookingId = params.id as string;
@@ -776,15 +781,12 @@ export default function InvoicePage() {
       const data: InvoiceData = await response.json();
       setInvoiceData(data);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het laden van de factuur';
+      const message = err instanceof Error ? err.message : translate('loadFailed');
       setPageError(message);
     } finally {
       setLoading(false);
     }
-  }, [bookingId]);
+  }, [bookingId, translate]);
 
   useDashboardGuard();
 
@@ -796,25 +798,25 @@ export default function InvoicePage() {
     try {
       await printInvoicePDF();
     } catch {
-      alert('Kon afdrukvoorbeeld niet laden.');
+      alert(translate('printFailed'));
     }
-  }, []);
+  }, [translate]);
 
   const handleDownloadPDF = useCallback(async () => {
     const invoiceNumber = invoiceData?.invoice.invoice_number ?? 'concept';
     try {
       await downloadInvoicePDF(invoiceNumber);
     } catch {
-      alert('Het is niet gelukt de PDF te genereren. Probeer het opnieuw.');
+      alert(translate('pdfFailed'));
     }
-  }, [invoiceData]);
+  }, [invoiceData, translate]);
 
   const handleSendEmail = useCallback(async () => {
     if (!invoiceData) {
       return;
     }
     if (!invoiceData.customer?.email) {
-      setEmailMessage({ type: 'error', message: 'Hoofdboeker heeft geen e-mailadres.' });
+      setEmailMessage({ type: 'error', message: translate('mainBookerNoEmail') });
       return;
     }
 
@@ -829,10 +831,10 @@ export default function InvoicePage() {
           message: result.message,
         });
       } catch {
-        setEmailMessage({ type: 'error', message: 'Er is een fout opgetreden bij het versturen.' });
+        setEmailMessage({ type: 'error', message: translate('sendFailed') });
       }
     });
-  }, [bookingId, invoiceData, startEmailTransition]);
+  }, [bookingId, invoiceData, startEmailTransition, translate]);
 
   const formatCurrency = useCallback(
     (amount: number): string => {
@@ -847,7 +849,7 @@ export default function InvoicePage() {
       <div className="min-h-screen bg-gray-50">
         <OrganizerHeader />
         <div className="container mx-auto px-4 py-8">
-          <div className="text-center">Laden...</div>
+          <div className="text-center">{translate('loading')}</div>
         </div>
       </div>
     );
@@ -858,7 +860,7 @@ export default function InvoicePage() {
       <div className="min-h-screen bg-gray-50">
         <OrganizerHeader />
         <div className="container mx-auto px-4 py-8">
-          <div className="text-center text-red-600">{pageError ?? 'Factuur niet gevonden'}</div>
+          <div className="text-center text-red-600">{pageError ?? translate('notFound')}</div>
         </div>
       </div>
     );
@@ -881,8 +883,8 @@ export default function InvoicePage() {
           onClick={() => router.push(`/dashboard/organisator/boekingen/${bookingId}`)}
           className="no-print mb-6 flex items-center gap-2 text-gray-600 transition-colors hover:text-gray-900"
         >
-          <ArrowLeft className="h-5 w-5" />
-          <span>Terug naar boeking</span>
+          <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
+          <span>{translate('backToBooking')}</span>
         </button>
 
         <div className="flex flex-col gap-8 lg:flex-row">

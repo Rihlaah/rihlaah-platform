@@ -1,7 +1,15 @@
 import { render, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { intlWrapper } from '../../stubs/intl-wrapper';
 
 import DashboardPage from '@/app/dashboard/page';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // The page renders Logo, which loads a Google font via next/font/google --
 // that loader has no jsdom equivalent, so it's stubbed (see ForgotPasswordPage.test.tsx).
@@ -85,7 +93,7 @@ describe('DashboardPage admin routing (card #281)', () => {
     usersTableRows = [{ role: ['admin'] }];
     fetchAdminGrantMock.mockResolvedValue(null);
 
-    render(<DashboardPage />);
+    render(<DashboardPage />, { wrapper });
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/select-organization'));
     expect(getUserOrganizationsMock).not.toHaveBeenCalled();
@@ -100,7 +108,7 @@ describe('DashboardPage admin routing (card #281)', () => {
       expiresAt: '2026-10-01T01:00:00Z',
     });
 
-    render(<DashboardPage />);
+    render(<DashboardPage />, { wrapper });
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/dashboard/organisator'));
     expect(setCurrentOrganizationIdMock).toHaveBeenCalledWith('org-1');

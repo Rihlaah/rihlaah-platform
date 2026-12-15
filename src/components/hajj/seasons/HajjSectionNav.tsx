@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { HAJJ_SEASONS_PATH } from '@/lib/services/hajj-seasons/hajj-season-paths';
 import { HAJJ_ANALYTICS_PATH, HAJJ_DASHBOARD_LIST_PATH } from '@/lib/utils/hajj-dashboard-paths';
@@ -10,10 +11,10 @@ import { HAJJ_ANALYTICS_PATH, HAJJ_DASHBOARD_LIST_PATH } from '@/lib/utils/hajj-
 // "Aanmeldingen"; every other page belongs to the tab whose path it sits under.
 
 const TABS = [
-  { label: 'Aanmeldingen', href: HAJJ_DASHBOARD_LIST_PATH },
-  { label: 'Seizoenen', href: HAJJ_SEASONS_PATH },
-  { label: 'Analytics', href: HAJJ_ANALYTICS_PATH },
-];
+  { labelKey: 'registrations', href: HAJJ_DASHBOARD_LIST_PATH },
+  { labelKey: 'seasons', href: HAJJ_SEASONS_PATH },
+  { labelKey: 'analytics', href: HAJJ_ANALYTICS_PATH },
+] as const;
 
 function isUnder(basePath: string, pathname: string): boolean {
   return pathname === basePath || pathname.startsWith(`${basePath}/`);
@@ -36,8 +37,9 @@ function tabClass(active: boolean): string {
 
 export default function HajjSectionNav() {
   const pathname = usePathname();
+  const translate = useTranslations('hajj.nav');
   return (
-    <nav aria-label="Hadj" className="border-b border-gray-200 bg-white">
+    <nav aria-label={translate('label')} className="border-b border-gray-200 bg-white">
       <div className="mx-auto flex max-w-screen-2xl gap-6 px-4 sm:px-6 lg:px-8">
         {TABS.map((tab) => {
           const active = isHajjTabActive(tab.href, pathname);
@@ -48,7 +50,7 @@ export default function HajjSectionNav() {
               aria-current={active ? 'page' : undefined}
               className={tabClass(active)}
             >
-              {tab.label}
+              {translate(tab.labelKey)}
             </Link>
           );
         })}

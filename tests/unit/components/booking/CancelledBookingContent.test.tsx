@@ -1,7 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import CancelledBookingContent from '@/components/booking/CancelledBookingContent';
+
+import { intlRenderers } from '../../../stubs/intl-render';
+
+const { render } = intlRenderers();
 
 describe('CancelledBookingContent', () => {
   it('explains the booking was cancelled and shows contact details, without confirmation copy', () => {

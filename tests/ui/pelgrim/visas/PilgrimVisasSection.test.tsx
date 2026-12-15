@@ -1,13 +1,21 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getDefaultVisaExpiryDate } from '@/lib/visa/visa-dates';
 import { VisaRpcError } from '@/lib/visa/visa-labels';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import type { PilgrimVisa, VisaBoardRow } from '@/lib/types/visa-board';
 
 import PilgrimVisasSection from '@/app/dashboard/organisator/pelgrims/[id]/PilgrimVisasSection';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const mocks = vi.hoisted(() => ({
   visas: { data: [] as unknown[] },
@@ -89,6 +97,7 @@ function renderSection(uploadedVisaDocumentId: string | null = null) {
       uploadedVisaDocumentId={uploadedVisaDocumentId}
       onDismissUploadPrompt={onDismiss}
     />,
+    { wrapper },
   );
   return { onDismiss };
 }

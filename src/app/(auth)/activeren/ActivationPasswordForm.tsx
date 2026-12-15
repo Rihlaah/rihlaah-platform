@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import NewPasswordFields, { type NewPasswordValue } from '@/components/forms/NewPasswordFields';
 
@@ -18,15 +19,15 @@ interface ActivationPasswordFormProps {
 }
 
 function FormHeader({ displayName }: { displayName: string | null }) {
+  const translate = useTranslations('auth.activation');
   return (
     <div className="mb-8">
       <h2 className="mb-2 text-2xl font-bold text-gray-800">
-        {displayName ? `Welkom, ${displayName}` : 'Account activeren'}
+        {displayName
+          ? translate.rich('welcome', { name: displayName, bdi: (chunks) => <bdi>{chunks}</bdi> })
+          : translate('activateTitle')}
       </h2>
-      <p className="text-sm text-gray-600">
-        Kies een wachtwoord om je account te activeren. Daarna log je in met je e-mailadres en dit
-        wachtwoord, op het web en in de app.
-      </p>
+      <p className="text-sm text-gray-600">{translate('formIntro')}</p>
     </div>
   );
 }
@@ -38,6 +39,7 @@ export default function ActivationPasswordForm({
   serverProblems = null,
   onSubmit,
 }: ActivationPasswordFormProps) {
+  const translate = useTranslations('auth.activation');
   const [value, setValue] = useState<NewPasswordValue>({ password: '', valid: false });
   const context = useMemo(() => ({ firstName: displayName }), [displayName]);
 
@@ -61,7 +63,7 @@ export default function ActivationPasswordForm({
           idPrefix="activation"
         />
         <button type="submit" disabled={busy || !value.valid} className={PRIMARY_BUTTON_CLASS}>
-          {busy ? 'Bezig met activeren...' : 'Account activeren'}
+          {busy ? translate('submitting') : translate('submit')}
         </button>
       </form>
     </PageShell>

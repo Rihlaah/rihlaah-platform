@@ -1,3 +1,4 @@
+import { type AmendmentText, DUTCH_AMENDMENT_TEXT } from './amendment-text';
 import {
   effectiveRoom,
   mainBookerMustChange,
@@ -20,79 +21,108 @@ export function isValidEmail(email: string): boolean {
 export function personFieldsProblem(
   fields: PersonFields & { person_type_label?: string },
   options: { needsPersonType: boolean },
+  text: AmendmentText = DUTCH_AMENDMENT_TEXT,
 ): string | null {
+  const { translate } = text;
   const missing =
     !fields.first_name.trim() ||
     !fields.last_name.trim() ||
     !fields.gender ||
     !fields.date_of_birth;
   if (missing) {
-    return 'Vul voornaam, achternaam, geslacht en geboortedatum in.';
+    return translate('problems.personFieldsMissing');
   }
   if (options.needsPersonType && !fields.person_type_label) {
-    return 'Kies een persoonstype.';
+    return translate('problems.choosePersonType');
   }
   if (fields.email.trim() && !isValidEmail(fields.email)) {
-    return 'Vul een geldig e-mailadres in.';
+    return translate('problems.invalidEmail');
   }
   return null;
 }
 
-function mainBookerProblem(state: WizardState, persons: WizardPerson[], context: WizardContext) {
+function mainBookerProblem(
+  scope: { state: WizardState; context: WizardContext },
+  persons: WizardPerson[],
+  { translate }: AmendmentText,
+) {
+  const { state, context } = scope;
   if (!mainBookerMustChange(state, context.base)) {
     return null;
   }
   const chosen = persons.find((person) => person.key === state.mainBooker);
   if (!chosen) {
-    return 'Kies een nieuwe hoofdboeker.';
+    return translate('errors.mainBookerRequired');
   }
-  return chosen.email
-    ? null
-    : `De nieuwe hoofdboeker (${chosen.name}) heeft een e-mailadres nodig.`;
+  return chosen.email ? null : translate('problems.newMainBookerNeedsEmail', { name: chosen.name });
 }
 
-function personsProblem(state: WizardState, context: WizardContext): string | null {
+function personsProblem(
+  state: WizardState,
+  context: WizardContext,
+  text: AmendmentText,
+): string | null {
   const persons = remainingPersons(state, context);
   if (persons.length === 0) {
-    return 'Een boeking moet minstens één persoon hebben.';
+    return text.translate('problems.atLeastOnePerson');
   }
-  return mainBookerProblem(state, persons, context);
+  return mainBookerProblem({ state, context }, persons, text);
 }
 
-function roomsProblem(state: WizardState, context: WizardContext): string | null {
+function roomsProblem(
+  state: WizardState,
+  context: WizardContext,
+  { translate }: AmendmentText,
+): string | null {
   const missing = remainingPersons(state, context)
     .filter((person) => person.roomPlaces > 0 && !effectiveRoom(state, context, person))
     .map((person) => person.name);
-  return missing.length > 0 ? `Kies een kamertype voor ${missing.join(', ')}.` : null;
+  return missing.length > 0
+    ? translate('errors.roomTypeRequired', { persons: missing.join(', ') })
+    : null;
 }
 
-function extrasProblem(state: WizardState, context: WizardContext): string | null {
+function extrasProblem(
+  state: WizardState,
+  context: WizardContext,
+  { translate }: AmendmentText,
+): string | null {
   const unlinked = context.base.persons.filter((person) => {
     const choice = state.removed[person.booking_pilgrim_id];
     return choice?.extras === 'reassign' && !choice.reassign_to;
   });
-  return unlinked.length > 0 ? "Kies aan wie de extra's gekoppeld worden." : null;
+  return unlinked.length > 0 ? translate('problems.chooseExtrasOwner') : null;
 }
 
-function discountProblem(state: WizardState): string | null {
+function discountProblem(state: WizardState, { translate }: AmendmentText): string | null {
   const needsCode = state.discount.action === 'apply' || state.discount.action === 'replace';
-  return needsCode && !state.discount.code.trim() ? 'Vul een kortingscode in.' : null;
+  return needsCode && !state.discount.code.trim()
+    ? translate('problems.discountCodeRequired')
+    : null;
 }
 
-export function stepProblem(
+/** `stepProblem` in the language of `text`. */
+export function stepProblemIn(text: AmendmentText) {
+  return (step: WizardStep, state: WizardState, context: WizardContext): string | null =>
+    problemOfStep(step, { state, context }, text);
+}
+
+export const stepProblem = stepProblemIn(DUTCH_AMENDMENT_TEXT);
+
+function problemOfStep(
   step: WizardStep,
-  state: WizardState,
-  context: WizardContext,
+  { state, context }: { state: WizardState; context: WizardContext },
+  text: AmendmentText,
 ): string | null {
   switch (step) {
     case 'persons':
-      return personsProblem(state, context);
+      return personsProblem(state, context, text);
     case 'rooms':
-      return roomsProblem(state, context);
+      return roomsProblem(state, context, text);
     case 'extras':
-      return extrasProblem(state, context);
+      return extrasProblem(state, context, text);
     case 'discount':
-      return discountProblem(state);
+      return discountProblem(state, text);
     default:
       return null;
   }

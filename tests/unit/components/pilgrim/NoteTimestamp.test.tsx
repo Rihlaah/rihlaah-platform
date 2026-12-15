@@ -1,7 +1,15 @@
 import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import NoteTimestamp from '@/components/pilgrim/NoteTimestamp';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const ORIGINAL_TZ = process.env.TZ;
 // 4 dec 22:30 UTC: 4 dec 23:30 in Amsterdam, but 5 dec 01:30 in Riyadh.
@@ -18,7 +26,7 @@ afterEach(() => {
 describe('NoteTimestamp (card #681, bug 8)', () => {
   it('shows the date and the time of a note in the same zone: the viewer zone', () => {
     process.env.TZ = 'Asia/Riyadh';
-    const { container } = render(<NoteTimestamp createdAt={NOTE_MOMENT} />);
+    const { container } = render(<NoteTimestamp createdAt={NOTE_MOMENT} />, { wrapper });
 
     // The old text was "04-12-2026, 01:30": the Amsterdam day with the Riyadh time.
     expect(container).toHaveTextContent('05-12-2026 01:30');
@@ -28,7 +36,7 @@ describe('NoteTimestamp (card #681, bug 8)', () => {
 
   it('shows the Amsterdam moment to a viewer in Amsterdam', () => {
     process.env.TZ = 'Europe/Amsterdam';
-    const { container } = render(<NoteTimestamp createdAt={NOTE_MOMENT} />);
+    const { container } = render(<NoteTimestamp createdAt={NOTE_MOMENT} />, { wrapper });
 
     expect(container).toHaveTextContent('04-12-2026 23:30');
     expect(screen.getByLabelText('tijdzone GMT+1')).toBeInTheDocument();

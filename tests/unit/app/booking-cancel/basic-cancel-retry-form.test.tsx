@@ -12,6 +12,9 @@ vi.mock('@/components/booking/templates/TemplateRegistry', () => ({
 }));
 
 const { BasicCancelContent } = await import('@/app/(public)/booking/cancel/BookingCancelPage');
+const { intlWrapper } = await import('../../../stubs/intl-wrapper');
+
+const wrapper = await intlWrapper('nl');
 
 type LoadedBookingData = Parameters<typeof BasicCancelContent>[0]['data'];
 
@@ -57,7 +60,7 @@ function loadedData(bookingOverrides: Partial<LoadedBookingData['booking']> = {}
 
 describe('BasicCancelContent retry form', () => {
   it('keeps the failure message and shows the retry form for a retryable booking', () => {
-    render(<BasicCancelContent data={loadedData()} />);
+    render(<BasicCancelContent data={loadedData()} />, { wrapper });
 
     expect(screen.getByText('Betaling niet gelukt')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Opnieuw betalen' })).toBeEnabled();
@@ -65,7 +68,7 @@ describe('BasicCancelContent retry form', () => {
   });
 
   it('offers the configured methods and preselects the booking provider', () => {
-    render(<BasicCancelContent data={loadedData()} />);
+    render(<BasicCancelContent data={loadedData()} />, { wrapper });
 
     expect(screen.getByLabelText(/iDEAL/)).toBeChecked();
     expect(screen.getByLabelText(/Credit-\/Debetkaarten/)).not.toBeChecked();
@@ -73,13 +76,15 @@ describe('BasicCancelContent retry form', () => {
   });
 
   it('falls back to the first offered method when the original one is disabled', () => {
-    render(<BasicCancelContent data={loadedData({ payment_provider: 'bancontact' })} />);
+    render(<BasicCancelContent data={loadedData({ payment_provider: 'bancontact' })} />, {
+      wrapper,
+    });
 
     expect(screen.getByLabelText(/iDEAL/)).toBeChecked();
   });
 
   it('shows only the text and return link when the booking is no longer retryable', () => {
-    render(<BasicCancelContent data={loadedData({ payment_status: 'paid' })} />);
+    render(<BasicCancelContent data={loadedData({ payment_status: 'paid' })} />, { wrapper });
 
     expect(screen.queryByRole('button', { name: 'Opnieuw betalen' })).not.toBeInTheDocument();
     expect(screen.getByText('Betaling niet gelukt')).toBeInTheDocument();

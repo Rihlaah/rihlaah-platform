@@ -24,8 +24,8 @@ interface EligiblePilgrim {
   bookingId: string;
   organizationId: string;
   email: string;
-  firstName: string;
-  tripName: string;
+  firstName: string | null;
+  tripName: string | null;
   tripStartDate: string;
   authUserId: string;
 }
@@ -332,8 +332,8 @@ function mapToEligiblePilgrim(bp: RawBookingPilgrim): EligiblePilgrim {
     bookingId: bp.booking.id,
     organizationId: bp.booking.organization_id,
     email: bp.email!,
-    firstName: bp.first_name || 'Pelgrim',
-    tripName: bp.booking.trip?.trip_name ?? 'Reis',
+    firstName: bp.first_name || null,
+    tripName: bp.booking.trip?.trip_name ?? null,
     tripStartDate: bp.booking.trip?.start_date ?? '',
     authUserId: bp.pilgrim.auth_user_id,
   };

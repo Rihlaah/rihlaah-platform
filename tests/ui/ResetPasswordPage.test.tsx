@@ -1,8 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
 
 import ResetPasswordPage from '@/app/(auth)/reset-password/ResetPasswordPage';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const api = vi.hoisted(() => ({
   validateResetToken: vi.fn(),
@@ -20,7 +28,7 @@ const PASSWORD = 'Welkom01!';
 
 function open(url: string) {
   window.history.replaceState(null, '', url);
-  render(<ResetPasswordPage />);
+  render(<ResetPasswordPage />, { wrapper });
 }
 
 function failureOf(errorCode: string, message: string, extra: object = {}) {

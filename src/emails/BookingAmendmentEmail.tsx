@@ -2,6 +2,12 @@ import * as React from 'react';
 
 import { Button, Column, Row, Section, Text } from '@react-email/components';
 
+import { directedStyles } from '@/lib/email/directed-styles';
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+import { joinedNames } from '@/lib/email/localized-facts';
+import { formatCurrency } from '@/lib/i18n/format';
+
+import { directionAttributes, isolated, ltr, richTagsFor } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 import type { AmendmentDiff } from '@/lib/services/booking/amendment/amendment-snapshot-diff';
@@ -16,6 +22,7 @@ export type AmendmentMoneyBlock =
   | { kind: 'credit'; amount: number };
 
 export interface AmendmentCompletionBlock {
+  // Empty: the mail says "the new travellers" in the language of the recipient.
   names: string[];
   url: string;
 }
@@ -23,14 +30,22 @@ export interface AmendmentCompletionBlock {
 export interface BookingAmendmentEmailProps {
   customerName: string;
   bookingNumber: string;
+  // Card #703: the rows are written by diffAmendmentSnapshots in the same language.
   diff: AmendmentDiff;
   money: AmendmentMoneyBlock | null;
   completion: AmendmentCompletionBlock | null;
   branding: EmailBranding;
+  language?: EmailLanguage;
 }
 
-const formatCurrency = (amount: number): string =>
-  new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(amount);
+/** The subject line of the amendment. */
+export function bookingAmendmentSubject(bookingNumber: string, language: EmailLanguage): string {
+  return language.translate('bookingAmendment.subject', { bookingNumber });
+}
+
+interface LanguageProps {
+  language: EmailLanguage;
+}
 
 // ============================================
 // Sub-components
@@ -38,41 +53,57 @@ const formatCurrency = (amount: number): string =>
 
 const TripChangeBlock = ({
   tripChange,
+  language,
 }: {
   tripChange: NonNullable<AmendmentDiff['tripChange']>;
-}) => (
-  <Section style={styles.tripBox}>
-    <Text style={styles.tripText}>
-      <strong>Je reis is gewijzigd:</strong> {tripChange.from} → {tripChange.to}
-    </Text>
-  </Section>
-);
+} & LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  return (
+    <Section style={styles.tripBox} {...directionAttributes(language)}>
+      <Text style={styles.tripText}>
+        {language.translate.rich('bookingAmendment.tripChanged', {
+          from: tripChange.from,
+          to: tripChange.to,
+          ...richTagsFor(language),
+        })}
+      </Text>
+    </Section>
+  );
+};
 
-const DiffTable = ({ diff }: { diff: AmendmentDiff }) => (
-  <Section style={styles.table}>
-    <Row>
-      <Column style={styles.headCell}>Onderdeel</Column>
-      <Column style={styles.headCell}>Was</Column>
-      <Column style={styles.headCell}>Is nu</Column>
-    </Row>
-    {diff.rows.map((row, index) => (
-      <Row key={`${row.category}-${index}`}>
-        <Column style={styles.cell}>{row.label}</Column>
-        <Column style={styles.cell}>{row.was}</Column>
-        <Column style={styles.cell}>{row.now}</Column>
+const DiffTable = ({ diff, language }: { diff: AmendmentDiff } & LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  const { translate, locale } = language;
+  return (
+    <Section style={styles.table} {...directionAttributes(language)}>
+      <Row {...directionAttributes(language)}>
+        <Column style={styles.headCell}>{translate('bookingAmendment.columnPart')}</Column>
+        <Column style={styles.headCell}>{translate('bookingAmendment.columnWas')}</Column>
+        <Column style={styles.headCell}>{translate('bookingAmendment.columnNow')}</Column>
       </Row>
-    ))}
-    <Row>
-      <Column style={styles.totalCell}>Totaalbedrag</Column>
-      <Column style={styles.totalCell}>{formatCurrency(diff.total.from)}</Column>
-      <Column style={styles.totalCell}>{formatCurrency(diff.total.to)}</Column>
-    </Row>
-  </Section>
-);
+      {diff.rows.map((row, index) => (
+        <Row key={`${row.category}-${index}`} {...directionAttributes(language)}>
+          <Column style={styles.cell}>{isolated(language, row.label)}</Column>
+          <Column style={styles.cell}>{isolated(language, row.was)}</Column>
+          <Column style={styles.cell}>{isolated(language, row.now)}</Column>
+        </Row>
+      ))}
+      <Row {...directionAttributes(language)}>
+        <Column style={styles.totalCell}>{translate('bookingAmendment.totalAmount')}</Column>
+        <Column style={styles.totalCell}>
+          {ltr(language, formatCurrency(diff.total.from, locale))}
+        </Column>
+        <Column style={styles.totalCell}>
+          {ltr(language, formatCurrency(diff.total.to, locale))}
+        </Column>
+      </Row>
+    </Section>
+  );
+};
 
 const ActionButton = ({ href, text, color }: { href: string; text: string; color: string }) => (
-  <Section style={styles.buttonSection}>
-    <Button href={href} style={{ ...styles.button, backgroundColor: color }}>
+  <Section style={baseStyles.buttonSection}>
+    <Button href={href} style={{ ...baseStyles.button, backgroundColor: color }}>
       {text}
     </Button>
   </Section>
@@ -81,42 +112,65 @@ const ActionButton = ({ href, text, color }: { href: string; text: string; color
 const PayBlock = ({
   money,
   buttonColor,
+  language,
 }: {
   money: Extract<AmendmentMoneyBlock, { kind: 'pay' }>;
   buttonColor: string;
-}) => (
-  <Section style={styles.moneyBox}>
-    <Text style={styles.moneyText}>
-      {money.paid !== null && (
-        <>
-          Al betaald: <strong>{formatCurrency(money.paid)}</strong>.{' '}
-        </>
+} & LanguageProps) => {
+  const { translate, locale } = language;
+  const tags = richTagsFor(language);
+  return (
+    <Section
+      style={directedStyles(baseStyles, language).moneyBox}
+      {...directionAttributes(language)}
+    >
+      <Text style={baseStyles.moneyText}>
+        {money.paid !== null && (
+          <>
+            {translate.rich('bookingAmendment.moneyPaid', {
+              amount: formatCurrency(money.paid, locale),
+              ...tags,
+            })}{' '}
+          </>
+        )}
+        {translate.rich('bookingAmendment.moneyOpen', {
+          amount: formatCurrency(money.open, locale),
+          ...tags,
+        })}
+      </Text>
+      {money.paymentUrl && (
+        <ActionButton
+          href={money.paymentUrl}
+          text={translate('bookingAmendment.payNow')}
+          color={buttonColor}
+        />
       )}
-      Nog te betalen: <strong>{formatCurrency(money.open)}</strong>
-    </Text>
-    {money.paymentUrl && (
-      <ActionButton href={money.paymentUrl} text="Nu betalen" color={buttonColor} />
-    )}
-  </Section>
-);
+    </Section>
+  );
+};
 
 const MoneySection = ({
   money,
   buttonColor,
+  language,
 }: {
   money: AmendmentMoneyBlock;
   buttonColor: string;
-}) => {
+} & LanguageProps) => {
   if (money.kind === 'pay') {
-    return <PayBlock money={money} buttonColor={buttonColor} />;
+    return <PayBlock money={money} buttonColor={buttonColor} language={language} />;
   }
-  const sentence =
-    money.kind === 'refund'
-      ? `Je krijgt ${formatCurrency(money.amount)} terug`
-      : `Je hebt een tegoed van ${formatCurrency(money.amount)}`;
+  const key = money.kind === 'refund' ? 'moneyRefund' : 'moneyCredit';
+  const sentence = language.translate.rich(`bookingAmendment.${key}`, {
+    amount: formatCurrency(money.amount, language.locale),
+    ...richTagsFor(language),
+  });
   return (
-    <Section style={styles.moneyBox}>
-      <Text style={styles.moneyText}>
+    <Section
+      style={directedStyles(baseStyles, language).moneyBox}
+      {...directionAttributes(language)}
+    >
+      <Text style={baseStyles.moneyText}>
         <strong>{sentence}</strong>
       </Text>
     </Section>
@@ -126,18 +180,32 @@ const MoneySection = ({
 const CompletionSection = ({
   completion,
   buttonColor,
+  language,
 }: {
   completion: AmendmentCompletionBlock;
   buttonColor: string;
-}) => (
-  <Section style={styles.completionBox}>
-    <Text style={styles.completionText}>
-      <strong>Let op:</strong> van {completion.names.join(', ')} hebben we nog gegevens nodig (o.a.
-      kopie paspoort en pasfoto).
-    </Text>
-    <ActionButton href={completion.url} text="Gegevens invullen" color={buttonColor} />
-  </Section>
-);
+} & LanguageProps) => {
+  const { translate } = language;
+  const names =
+    completion.names.length > 0
+      ? joinedNames(language, completion.names)
+      : translate('bookingAmendment.newTravellers');
+  return (
+    <Section
+      style={directedStyles(baseStyles, language).completionBox}
+      {...directionAttributes(language)}
+    >
+      <Text style={baseStyles.completionText}>
+        {translate.rich('bookingAmendment.completion', { names, ...richTagsFor(language) })}
+      </Text>
+      <ActionButton
+        href={completion.url}
+        text={translate('bookingAmendment.fillInDetails')}
+        color={buttonColor}
+      />
+    </Section>
+  );
+};
 
 // ============================================
 // Booking Amendment Email Component
@@ -150,23 +218,29 @@ export const BookingAmendmentEmail = ({
   money,
   completion,
   branding,
+  language = DUTCH_EMAIL_LANGUAGE,
 }: BookingAmendmentEmailProps) => {
   const buttonColor = branding.buttonColor || '#2563EB';
+  const { translate } = language;
   return (
     <EmailLayout
-      previewText={`Je boeking ${bookingNumber} is gewijzigd`}
-      headerTitle="Boeking gewijzigd"
+      previewText={bookingAmendmentSubject(bookingNumber, language)}
+      headerTitle={translate('bookingAmendment.headerTitle')}
       branding={branding}
+      language={language}
     >
-      {diff.tripChange && <TripChangeBlock tripChange={diff.tripChange} />}
-      <Text style={styles.paragraph}>Beste {customerName},</Text>
-      <Text style={styles.paragraph}>
-        Je boeking <strong>{bookingNumber}</strong> is gewijzigd. Hieronder zie je wat er veranderd
-        is. De nieuwe factuur en, indien van toepassing, de creditnota vind je in de bijlagen.
+      {diff.tripChange && <TripChangeBlock tripChange={diff.tripChange} language={language} />}
+      <Text style={baseStyles.paragraph}>
+        {translate('common.greeting', { name: customerName })}
       </Text>
-      <DiffTable diff={diff} />
-      {money && <MoneySection money={money} buttonColor={buttonColor} />}
-      {completion && <CompletionSection completion={completion} buttonColor={buttonColor} />}
+      <Text style={baseStyles.paragraph}>
+        {translate.rich('bookingAmendment.intro', { bookingNumber, ...richTagsFor(language) })}
+      </Text>
+      <DiffTable diff={diff} language={language} />
+      {money && <MoneySection money={money} buttonColor={buttonColor} language={language} />}
+      {completion && (
+        <CompletionSection completion={completion} buttonColor={buttonColor} language={language} />
+      )}
     </EmailLayout>
   );
 };
@@ -175,7 +249,7 @@ export const BookingAmendmentEmail = ({
 // Styles
 // ============================================
 
-const styles = {
+const baseStyles = {
   paragraph: { color: '#4B5563', fontSize: '16px', lineHeight: '26px', margin: '0 0 16px 0' },
   tripBox: {
     backgroundColor: '#FEF3C7',

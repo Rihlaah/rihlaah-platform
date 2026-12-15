@@ -322,9 +322,9 @@ export function storageKeyFor(orgSlug: string, seasonSlug: string): string {
   return `rihlaah-hajj-${orgSlug}-${seasonSlug}`;
 }
 
-/** The three "Waar bent u nu?" choices (contract §4): step keys. */
+/** The three "Waar bent u nu?" choices (contract §4): step keys and the catalog key of their label. */
 export const WHERE_AM_I_CHOICES = [
-  { stepKey: REGISTER_STEP_KEY, label: 'Ik begin net' },
-  { stepKey: 'paspoort-en-pasfoto', label: 'Ik heb al een Nusuk-account' },
-  { stepKey: 'e-wallet', label: 'Mijn aanvraag is goedgekeurd' },
+  { stepKey: REGISTER_STEP_KEY, labelKey: 'guide.where.choices.justStarted' },
+  { stepKey: 'paspoort-en-pasfoto', labelKey: 'guide.where.choices.hasAccount' },
+  { stepKey: 'e-wallet', labelKey: 'guide.where.choices.approved' },
 ] as const;

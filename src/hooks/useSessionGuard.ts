@@ -2,17 +2,18 @@
 
 import { createElement, useCallback, useEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { toast } from 'sonner';
 
 import {
   buildLoginUrl,
   classifySessionLookup,
-  DRAFT_RESTORED_MESSAGE,
+  DRAFT_RESTORED_KEY,
   saveDraft,
-  SERVER_UNREACHABLE_MESSAGE,
-  SESSION_EXPIRED_MESSAGE,
-  SIGNED_OUT_OTHER_TAB_MESSAGE,
+  SERVER_UNREACHABLE_KEY,
+  SESSION_EXPIRED_KEY,
+  SIGNED_OUT_OTHER_TAB_KEY,
   takeDraft,
 } from '@/lib/auth/session-guard';
 import { supabase } from '@/lib/supabase/client';
@@ -67,28 +68,29 @@ export function useSessionGuard<T>(options: SessionGuardOptions<T>): SessionGuar
   const pathname = usePathname();
   const router = useRouter();
   const latest = useLatest(options);
+  const translate = useTranslations('auth');
 
   const sendToLogin = useCallback(
-    (message: string) => {
+    (messageKey: string) => {
       saveDraft(pathname, latest.current.values);
-      showErrorToast(message);
+      showErrorToast(translate(messageKey));
       router.replace(buildLoginUrl(pathname));
     },
-    [pathname, router, latest],
+    [pathname, router, latest, translate],
   );
 
   useEffect(() => {
     const draft = takeDraft<T>(pathname);
     if (draft !== null) {
       latest.current.restore(draft);
-      showSuccessToast(DRAFT_RESTORED_MESSAGE);
+      showSuccessToast(translate(DRAFT_RESTORED_KEY));
     }
-  }, [pathname, latest]);
+  }, [pathname, latest, translate]);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT' && latest.current.isDirty) {
-        sendToLogin(SIGNED_OUT_OTHER_TAB_MESSAGE);
+        sendToLogin(SIGNED_OUT_OTHER_TAB_KEY);
       }
     });
     return () => data.subscription.unsubscribe();
@@ -97,17 +99,14 @@ export function useSessionGuard<T>(options: SessionGuardOptions<T>): SessionGuar
   const ensureSession = useCallback(async () => {
     const result = classifySessionLookup(await lookUpSession());
     if (result === 'unauthenticated') {
-      sendToLogin(SESSION_EXPIRED_MESSAGE);
+      sendToLogin(SESSION_EXPIRED_KEY);
     } else if (result === 'unreachable') {
-      showErrorToast(SERVER_UNREACHABLE_MESSAGE);
+      showErrorToast(translate(SERVER_UNREACHABLE_KEY));
     }
     return result === 'authenticated';
-  }, [sendToLogin]);
+  }, [sendToLogin, translate]);
 
-  const handleSessionExpired = useCallback(
-    () => sendToLogin(SESSION_EXPIRED_MESSAGE),
-    [sendToLogin],
-  );
+  const handleSessionExpired = useCallback(() => sendToLogin(SESSION_EXPIRED_KEY), [sendToLogin]);
 
   return { ensureSession, handleSessionExpired };
 }

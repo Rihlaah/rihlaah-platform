@@ -1,11 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
-import { formatDateNl, isVisaExpired } from '@/lib/visa/visa-dates';
+import { formatCalendarDate } from '@/lib/i18n/format';
+import { isVisaExpired } from '@/lib/visa/visa-dates';
+import { visaErrorText } from '@/lib/visa/visa-error-text';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import { useDeletePilgrimVisa, usePilgrimVisas } from '@/hooks/queries/usePilgrimVisas';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import PilgrimVisaFormModal from './PilgrimVisaFormModal';
 import PilgrimVisaTripStatusBlock from './PilgrimVisaTripStatusBlock';
@@ -25,6 +29,7 @@ interface FormModalState {
 }
 
 function VisaStatusChip({ expiryDate }: { expiryDate: string }) {
+  const translate = useTranslations('pilgrims.visas');
   const expired = isVisaExpired(expiryDate);
   const colorClasses = expired ? 'bg-gray-100 text-gray-800' : 'bg-green-100 text-green-800';
 
@@ -32,7 +37,7 @@ function VisaStatusChip({ expiryDate }: { expiryDate: string }) {
     <span
       className={`inline-flex rounded-full px-2 text-xs leading-5 font-semibold ${colorClasses}`}
     >
-      {expired ? 'verlopen' : 'geldig'}
+      {expired ? translate('expired') : translate('valid')}
     </span>
   );
 }
@@ -44,10 +49,17 @@ interface VisaRowProps {
 }
 
 function VisaRow({ visa, onEdit, onDelete }: VisaRowProps) {
+  const translate = useTranslations('pilgrims.visas');
+  const translateCommon = useTranslations('common');
+  const locale = useAppLocale();
   return (
     <tr>
-      <td className="px-4 py-3 whitespace-nowrap">{formatDateNl(visa.expiry_date)}</td>
-      <td className="px-4 py-3 whitespace-nowrap">{visa.visa_number || '–'}</td>
+      <td className="px-4 py-3 whitespace-nowrap">
+        <bdi>{formatCalendarDate(visa.expiry_date, locale, 'numeric')}</bdi>
+      </td>
+      <td className="px-4 py-3 whitespace-nowrap">
+        <bdi>{visa.visa_number || '–'}</bdi>
+      </td>
       <td className="px-4 py-3 whitespace-nowrap">
         {visa.document_id ? (
           <SecureDocumentViewButton
@@ -55,21 +67,21 @@ function VisaRow({ visa, onEdit, onDelete }: VisaRowProps) {
             documentId={visa.document_id}
             className="text-yellow-500 underline hover:text-yellow-600"
           >
-            Document bekijken
+            {translate('viewDocument')}
           </SecureDocumentViewButton>
         ) : (
-          <span className="text-gray-500">Geen document</span>
+          <span className="text-gray-500">{translate('noDocument')}</span>
         )}
       </td>
       <td className="px-4 py-3 whitespace-nowrap">
         <VisaStatusChip expiryDate={visa.expiry_date} />
       </td>
-      <td className="space-x-4 px-4 py-3 text-right whitespace-nowrap">
+      <td className="space-x-4 px-4 py-3 text-end whitespace-nowrap rtl:space-x-reverse">
         <button type="button" onClick={() => onEdit(visa)} className="text-yellow-500">
-          Bewerken
+          {translateCommon('actions.edit')}
         </button>
         <button type="button" onClick={() => onDelete(visa)} className="text-red-600">
-          Verwijderen
+          {translateCommon('actions.delete')}
         </button>
       </td>
     </tr>
@@ -78,18 +90,19 @@ function VisaRow({ visa, onEdit, onDelete }: VisaRowProps) {
 
 function VisasTable(props: { visas: PilgrimVisa[] } & Omit<VisaRowProps, 'visa'>) {
   const { visas, onEdit, onDelete } = props;
+  const translate = useTranslations('pilgrims.visas');
   if (visas.length === 0) {
-    return <p className="text-sm text-gray-500">Nog geen visums vastgelegd</p>;
+    return <p className="text-sm text-gray-500">{translate('empty')}</p>;
   }
 
   return (
-    <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
+    <table className="min-w-full divide-y divide-gray-200 text-start text-sm">
       <thead className="text-xs text-gray-500 uppercase">
         <tr>
-          <th className="px-4 py-2">Vervaldatum</th>
-          <th className="px-4 py-2">Visumnummer</th>
-          <th className="px-4 py-2">Document</th>
-          <th className="px-4 py-2">Status</th>
+          <th className="px-4 py-2">{translate('columns.expiryDate')}</th>
+          <th className="px-4 py-2">{translate('columns.visaNumber')}</th>
+          <th className="px-4 py-2">{translate('columns.document')}</th>
+          <th className="px-4 py-2">{translate('columns.status')}</th>
           <th className="px-4 py-2" />
         </tr>
       </thead>
@@ -108,19 +121,21 @@ interface UploadPromptProps {
 }
 
 function UploadPrompt({ onRecord, onDismiss }: UploadPromptProps) {
+  const translate = useTranslations('pilgrims.visas');
+  const translateCommon = useTranslations('common');
   return (
     <div className="mb-4 flex items-center justify-between rounded-lg bg-blue-50 p-4 text-blue-800">
-      <p>Visumdocument geüpload. Wil je meteen een visum vastleggen?</p>
-      <div className="flex items-center space-x-3">
+      <p>{translate('uploadPrompt')}</p>
+      <div className="flex items-center space-x-3 rtl:space-x-reverse">
         <button
           type="button"
           onClick={onRecord}
           className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
         >
-          Visum vastleggen
+          {translate('record')}
         </button>
         <button type="button" onClick={onDismiss} className="text-blue-800 underline">
-          Sluiten
+          {translateCommon('actions.close')}
         </button>
       </div>
     </div>
@@ -128,6 +143,7 @@ function UploadPrompt({ onRecord, onDismiss }: UploadPromptProps) {
 }
 
 function useVisaDeletion() {
+  const translate = useTranslations('pilgrims.visas');
   const deleteVisa = useDeletePilgrimVisa();
   const [visaToDelete, setVisaToDelete] = useState<PilgrimVisa | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -144,7 +160,7 @@ function useVisaDeletion() {
       await deleteVisa.mutateAsync(visaToDelete.id);
       cancel();
     } catch (error: unknown) {
-      setErrorMessage(error instanceof Error ? error.message : 'Verwijderen is mislukt.');
+      setErrorMessage(visaErrorText(error, translate, 'deleteFailed'));
     }
   };
 
@@ -159,28 +175,31 @@ function useVisaDeletion() {
 }
 
 function SectionHeader({ onAdd }: { onAdd: () => void }) {
+  const translate = useTranslations('pilgrims.visas');
   return (
     <div className="mb-4 flex items-center justify-between">
-      <h2 className="text-xl font-semibold text-gray-900">Visums</h2>
+      <h2 className="text-xl font-semibold text-gray-900">{translate('title')}</h2>
       <button
         type="button"
         onClick={onAdd}
         className="rounded-lg bg-yellow-400 px-4 py-2 font-medium text-gray-900 hover:bg-yellow-500"
       >
-        Visum toevoegen
+        {translate('add')}
       </button>
     </div>
   );
 }
 
 function VisaDeleteModal({ deletion }: { deletion: ReturnType<typeof useVisaDeletion> }) {
+  const translate = useTranslations('pilgrims.visas');
+  const translateCommon = useTranslations('common');
   return (
     <ConfirmationModal
       isOpen={deletion.visaToDelete !== null}
-      title="Visum verwijderen"
-      message="Weet je zeker dat je dit visum wilt verwijderen?"
-      confirmButtonText="Verwijderen"
-      cancelButtonText="Annuleren"
+      title={translate('deleteTitle')}
+      message={translate('deleteMessage')}
+      confirmButtonText={translateCommon('actions.delete')}
+      cancelButtonText={translateCommon('actions.cancel')}
       destructive
       isLoading={deletion.isDeleting}
       errorMessage={deletion.errorMessage}

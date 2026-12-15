@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { getDefaultVisaExpiryDate } from '@/lib/visa/visa-dates';
-import { VISA_DOCUMENT_TYPE, VisaRpcError } from '@/lib/visa/visa-labels';
+import { visaErrorText } from '@/lib/visa/visa-error-text';
+import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
 import StandardModal from '@/components/modals/StandardModal';
 import { usePilgrimDocuments } from '@/hooks/queries/usePilgrims';
 import { useSavePilgrimVisa } from '@/hooks/queries/usePilgrimVisas';
@@ -32,12 +34,6 @@ function toVisaDocumentOptions(data: unknown): VisaDocumentOption[] {
   return documents.filter((document) => document.document_type === VISA_DOCUMENT_TYPE);
 }
 
-function resolveErrorMessage(error: unknown): string {
-  return error instanceof VisaRpcError || error instanceof Error
-    ? error.message
-    : 'Het visum kon niet worden opgeslagen.';
-}
-
 interface DocumentSelectProps {
   documents: VisaDocumentOption[];
   value: string;
@@ -45,10 +41,11 @@ interface DocumentSelectProps {
 }
 
 function DocumentSelect({ documents, value, onChange }: DocumentSelectProps) {
+  const translate = useTranslations('pilgrims.visas');
   return (
     <div>
       <label htmlFor="visaDocument" className="mb-2 block text-sm font-medium text-gray-700">
-        Document
+        {translate('form.document')}
       </label>
       <select
         id="visaDocument"
@@ -56,7 +53,7 @@ function DocumentSelect({ documents, value, onChange }: DocumentSelectProps) {
         onChange={(event) => onChange(event.target.value)}
         className={INPUT_CLASS}
       >
-        <option value="">Geen document</option>
+        <option value="">{translate('noDocument')}</option>
         {documents.map((document) => (
           <option key={document.id} value={document.id}>
             {document.document_name}
@@ -83,6 +80,7 @@ function toInitialValues(visa: PilgrimVisa | null, preselectedDocumentId: string
 
 function useVisaForm(props: PilgrimVisaFormModalProps) {
   const { pilgrimId, visa, preselectedDocumentId = null, onClose } = props;
+  const translate = useTranslations('pilgrims.visas');
   const saveVisa = useSavePilgrimVisa();
   const [values, setValues] = useState<VisaFormValues>(
     toInitialValues(visa, preselectedDocumentId),
@@ -105,7 +103,7 @@ function useVisaForm(props: PilgrimVisaFormModalProps) {
       });
       onClose();
     } catch (error: unknown) {
-      setErrorMessage(resolveErrorMessage(error));
+      setErrorMessage(visaErrorText(error, translate, 'saveFailed'));
     }
   };
 
@@ -139,21 +137,22 @@ function TextField(props: {
 }
 
 function FormActions({ isSaving, onCancel }: { isSaving: boolean; onCancel: () => void }) {
+  const translate = useTranslations('common');
   return (
-    <div className="flex justify-end space-x-3 pt-2">
+    <div className="flex justify-end space-x-3 pt-2 rtl:space-x-reverse">
       <button
         type="button"
         onClick={onCancel}
         className="rounded-lg border border-gray-300 px-6 py-2 text-gray-700 hover:bg-gray-50"
       >
-        Annuleren
+        {translate('actions.cancel')}
       </button>
       <button
         type="submit"
         disabled={isSaving}
         className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-gray-900 hover:bg-yellow-500 disabled:opacity-50"
       >
-        {isSaving ? 'Opslaan...' : 'Opslaan'}
+        {isSaving ? translate('status.saving') : translate('actions.save')}
       </button>
     </div>
   );
@@ -161,13 +160,14 @@ function FormActions({ isSaving, onCancel }: { isSaving: boolean; onCancel: () =
 
 export default function PilgrimVisaFormModal(props: PilgrimVisaFormModalProps) {
   const { pilgrimId, visa, onClose } = props;
+  const translate = useTranslations('pilgrims.visas');
   const documentsQuery = usePilgrimDocuments(pilgrimId);
   const form = useVisaForm(props);
 
   return (
     <StandardModal
       isOpen
-      title={visa ? 'Visum bewerken' : 'Visum toevoegen'}
+      title={visa ? translate('edit') : translate('add')}
       onClose={onClose}
       showCloseButton={false}
       maxWidth="lg"
@@ -175,7 +175,7 @@ export default function PilgrimVisaFormModal(props: PilgrimVisaFormModalProps) {
       <form onSubmit={(event) => void form.submit(event)} className="space-y-4">
         <TextField
           id="visaExpiryDate"
-          label={visa ? 'Vervaldatum' : 'Vervaldatum (optioneel)'}
+          label={visa ? translate('form.expiryDate') : translate('form.expiryDateOptional')}
           type="date"
           required={Boolean(visa)}
           value={form.values.expiryDate}
@@ -183,7 +183,7 @@ export default function PilgrimVisaFormModal(props: PilgrimVisaFormModalProps) {
         />
         <TextField
           id="visaNumber"
-          label="Visumnummer"
+          label={translate('form.visaNumber')}
           type="text"
           value={form.values.visaNumber}
           onChange={(value) => form.setField('visaNumber', value)}

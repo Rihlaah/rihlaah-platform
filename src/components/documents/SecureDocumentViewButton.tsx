@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { downloadObjectUrl, revokeObjectUrlLater } from '@/lib/utils/document-delivery';
 import ReauthDialog from '@/components/modals/ReauthDialog';
 import { useSecureDocumentAccess } from '@/hooks/useSecureDocumentAccess';
@@ -19,8 +21,6 @@ interface SecureDocumentViewButtonProps {
   className?: string;
   title?: string;
 }
-
-const GENERIC_MESSAGE = 'Het document kon niet worden geopend. Probeer het later opnieuw.';
 
 /** Hands the decrypted bytes to the browser without ever persisting them. */
 function openDecryptedDocument(blob: Blob, filename: string): void {
@@ -47,12 +47,13 @@ export default function SecureDocumentViewButton({
   className,
   title,
 }: SecureDocumentViewButtonProps) {
+  const translate = useTranslations('pilgrims.documents.access');
   const view = useSecureDocumentAccess({
     source,
     documentId,
     documentKind,
     deliverDocument: openDecryptedDocument,
-    genericErrorMessage: GENERIC_MESSAGE,
+    genericErrorMessage: translate('openFailed'),
     firstAttemptErrorDisplay: 'password-modal',
   });
 

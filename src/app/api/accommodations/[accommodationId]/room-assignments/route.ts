@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRoomAssignmentsForAccommodation } from '@/lib/services/room-assignment/room-assignments-fetch-service';
 import { assertAccommodationOwnership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 
@@ -21,6 +22,9 @@ export async function GET(
     if (error instanceof OrgAccessError) {
       return NextResponse.json({ error: error.publicMessage }, { status: error.status });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, { error, context: 'room-assignments' });
+    return apiError(await serverMessage('errors.internal'), 500, {
+      error,
+      context: 'room-assignments',
+    });
   }
 }

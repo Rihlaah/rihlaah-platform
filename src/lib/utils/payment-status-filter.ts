@@ -1,4 +1,7 @@
-import { bookingRowPaymentStatusLabel } from '@/lib/utils/payment-labels';
+import { dutchText } from '@/lib/i18n/dutch-text';
+import { bookingRowPaymentStatusKey } from '@/lib/utils/booking-label-keys';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 export const ALL_PAYMENT_STATUSES = 'all';
 
@@ -13,13 +16,18 @@ const FILTERABLE_PAYMENT_STATUSES = [
   'refunded',
 ] as const;
 
-export const PAYMENT_STATUS_FILTER_OPTIONS = [
-  { value: ALL_PAYMENT_STATUSES, label: 'Alle betaalstatussen' },
-  ...FILTERABLE_PAYMENT_STATUSES.map((status) => ({
-    value: status,
-    label: bookingRowPaymentStatusLabel(status),
-  })),
-];
+/** The payment status filter options in the language of `translate` (namespace bookings). */
+export function paymentStatusFilterOptions(translate: Translate) {
+  return [
+    { value: ALL_PAYMENT_STATUSES, label: translate('filters.allPaymentStatuses') },
+    ...FILTERABLE_PAYMENT_STATUSES.map((status) => ({
+      value: status,
+      label: translate(bookingRowPaymentStatusKey(status)),
+    })),
+  ];
+}
+
+export const PAYMENT_STATUS_FILTER_OPTIONS = paymentStatusFilterOptions(dutchText('bookings'));
 
 /** The payment_status to send to the list endpoint, or undefined for no filter. */
 export function toPaymentStatusQuery(selected: string): string | undefined {

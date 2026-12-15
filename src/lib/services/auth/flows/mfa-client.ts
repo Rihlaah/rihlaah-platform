@@ -1,12 +1,12 @@
 import { supabase } from '@/lib/supabase/client';
 
+import { dutchAuthText } from './auth-flow-messages';
 import {
   callAuthActionWithSession,
   callAuthFunctionWithSession,
   failure,
 } from './auth-function-call';
-import { REAUTH_CODE_FAILED_MESSAGE } from './reauth-proof';
-import { MFA_CODE_INVALID_MESSAGE } from './sign-in-client';
+import { REAUTH_CODE_FAILED_KEY } from './reauth-proof';
 
 import type { FlowResult } from './auth-function-call';
 
@@ -17,10 +17,8 @@ import type { FlowResult } from './auth-function-call';
 const RECOVERY_CODE_COUNT = 10;
 const FRIENDLY_NAME = 'Rihlaah platform';
 
-export const RECOVERY_NEEDS_SIGN_IN_MESSAGE =
-  'Log opnieuw in met je 2FA-code om nieuwe herstelcodes te maken.';
-export const DISABLE_FORBIDDEN_MESSAGE =
-  'Tweestapsverificatie is verplicht voor beheerders en kan niet worden uitgezet.';
+export const RECOVERY_NEEDS_SIGN_IN_MESSAGE = dutchAuthText('flowErrors.recoveryNeedsSignIn');
+export const DISABLE_FORBIDDEN_MESSAGE = dutchAuthText('flowErrors.disableForbidden');
 
 export interface TwoFactorStatus {
   enabled: boolean;
@@ -91,7 +89,7 @@ export async function verifyEnrollment(factorId: string, code: string): Promise<
   try {
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
     if (error) {
-      return failure('mfa_code_invalid', { mfa_code_invalid: MFA_CODE_INVALID_MESSAGE });
+      return failure('mfa_code_invalid');
     }
     return { ok: true, data: undefined };
   } catch {
@@ -112,7 +110,7 @@ export async function generateRecoveryCodes(): Promise<FlowResult<string[]>> {
   const answer = await callAuthFunctionWithSession({
     name: 'mfa-recovery-codes',
     body: {},
-    messages: { forbidden: RECOVERY_NEEDS_SIGN_IN_MESSAGE },
+    messages: { forbidden: 'flowErrors.recoveryNeedsSignIn' },
   });
   if (!answer.ok) {
     return answer;
@@ -131,8 +129,8 @@ function disableBody(proof: DisableProof): Record<string, string> {
 
 function disableMessages(proof: DisableProof): Record<string, string> {
   return {
-    forbidden: DISABLE_FORBIDDEN_MESSAGE,
-    ...('mfaCode' in proof ? { reauth_failed: REAUTH_CODE_FAILED_MESSAGE } : {}),
+    forbidden: 'flowErrors.disableForbidden',
+    ...('mfaCode' in proof ? { reauth_failed: REAUTH_CODE_FAILED_KEY } : {}),
   };
 }
 

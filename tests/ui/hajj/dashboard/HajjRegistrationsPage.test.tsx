@@ -1,15 +1,23 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 import HajjRegistrationsPage from '@/components/hajj/dashboard/HajjRegistrationsPage';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
 
 import type {
   HajjDashboardSeason,
   HajjRegistrationListResult,
   HajjRegistrationListRow,
 } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // Card #683: the organiser's Hajj registrations list: table, season, search in the URL, paging and
 // the three empty states.
@@ -97,7 +105,7 @@ afterEach(() => {
 
 describe('HajjRegistrationsPage', () => {
   it('shows one row per registration with the count and a link to the detail page', () => {
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.getByText('1 aanmelding')).toBeInTheDocument();
     const row = screen.getByRole('row', { name: /HAJ-2027-05-0001/ });
@@ -115,7 +123,7 @@ describe('HajjRegistrationsPage', () => {
   it('keeps a truncating name on one line, truncates the e-mail with a title, hides lesser columns on a phone', () => {
     loaded(result());
 
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     const row = screen.getByText('Aisha Jansen').closest('tr') as HTMLElement;
     expect(screen.getByText('Aisha Jansen').closest('td')).toHaveClass('whitespace-nowrap');
@@ -129,7 +137,7 @@ describe('HajjRegistrationsPage', () => {
   it('shows the plural count and the season name as plain text for a single season', () => {
     loaded(result({ total: 12 }));
 
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.getByText('12 aanmeldingen')).toBeInTheDocument();
     expect(screen.getByText('Hadj mei 2027')).toBeInTheDocument();
@@ -139,7 +147,7 @@ describe('HajjRegistrationsPage', () => {
   it('asks the query for the state in the URL', () => {
     mocks.searchParams.value = 'seizoen=hadj-juni-2026&q=aisha&pagina=2';
 
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     expect(mocks.query).toHaveBeenCalledWith({
       season: 'hadj-juni-2026',
@@ -151,7 +159,7 @@ describe('HajjRegistrationsPage', () => {
   it('switches season through the URL, keeping the search and dropping the page', async () => {
     mocks.searchParams.value = 'q=aisha&pagina=2';
     loaded(result({ seasons: [MAY, JUNE] }));
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     await userEvent.selectOptions(screen.getByLabelText('Seizoen'), 'hadj-juni-2026');
 
@@ -163,7 +171,7 @@ describe('HajjRegistrationsPage', () => {
   it('puts the typed search in the URL after a pause, not on every key', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mocks.searchParams.value = 'seizoen=hadj-mei-2027&pagina=3';
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     await userEvent.type(screen.getByRole('searchbox', { name: 'Zoeken' }), 'aisha', {
       advanceTimers: vi.advanceTimersByTime,
@@ -180,7 +188,7 @@ describe('HajjRegistrationsPage', () => {
   });
 
   it('names what the search box searches', () => {
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     expect(
       screen.getByPlaceholderText('Zoek op nummer, naam, e-mail, telefoon of paspoort'),
@@ -191,7 +199,7 @@ describe('HajjRegistrationsPage', () => {
     mocks.searchParams.value = 'seizoen=hadj-mei-2027&q=a&pagina=2';
     loaded(result({ total: 120, page: 2 }));
 
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.getByText('Pagina 2 van 3')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Vorige' })).toHaveAttribute(
@@ -205,7 +213,7 @@ describe('HajjRegistrationsPage', () => {
   });
 
   it('has no paging for a single page', () => {
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.queryByRole('navigation', { name: 'Paginering' })).not.toBeInTheDocument();
   });
@@ -215,7 +223,7 @@ describe('HajjRegistrationsPage empty and error states', () => {
   it('says the organisation has no season yet', () => {
     loaded(result({ seasons: [], season: null, rows: [], total: 0 }));
 
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.getByText('Deze organisatie heeft nog geen Hadj-seizoen.')).toBeInTheDocument();
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
@@ -224,7 +232,7 @@ describe('HajjRegistrationsPage empty and error states', () => {
   it('says the season has no registrations yet', () => {
     loaded(result({ rows: [], total: 0 }));
 
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.getByText('Er zijn nog geen aanmeldingen voor dit seizoen.')).toBeInTheDocument();
   });
@@ -233,7 +241,7 @@ describe('HajjRegistrationsPage empty and error states', () => {
     mocks.searchParams.value = 'q=zzz';
     loaded(result({ rows: [], total: 0 }));
 
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.getByText('Geen aanmeldingen gevonden voor “zzz”.')).toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: 'Zoeken' })).toHaveValue('zzz');
@@ -242,7 +250,7 @@ describe('HajjRegistrationsPage empty and error states', () => {
   it('shows a loading state while the first read runs', () => {
     mocks.query.mockReturnValue({ data: undefined, isPending: true, error: null });
 
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.getByRole('status', { name: 'Laden' })).toBeInTheDocument();
   });
@@ -250,7 +258,7 @@ describe('HajjRegistrationsPage empty and error states', () => {
   it('shows a generic error for a failed read', () => {
     mocks.query.mockReturnValue({ data: undefined, isPending: false, error: new Error('x') });
 
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.getByRole('alert')).toHaveTextContent('Er is een fout opgetreden');
   });
@@ -262,13 +270,13 @@ describe('HajjRegistrationsPage empty and error states', () => {
       error: new HajjDashboardHttpError(404),
     });
 
-    expect(() => render(<HajjRegistrationsPage />)).toThrow('NEXT_NOT_FOUND');
+    expect(() => render(<HajjRegistrationsPage />, { wrapper })).toThrow('NEXT_NOT_FOUND');
   });
 
   it('offers the CSV export next to the search, for the search that is active', () => {
     mocks.searchParams.value = 'q=aisha';
 
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.getByRole('button', { name: 'Exporteren (CSV)' })).toBeEnabled();
     expect(screen.getByText(/alleen de aanmeldingen die bij “aisha” passen/i)).toBeVisible();
@@ -277,7 +285,7 @@ describe('HajjRegistrationsPage empty and error states', () => {
   it('disables the export when the season has no registrations', () => {
     loaded(result({ rows: [], total: 0 }));
 
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.getByRole('button', { name: 'Exporteren (CSV)' })).toBeDisabled();
   });
@@ -285,7 +293,7 @@ describe('HajjRegistrationsPage empty and error states', () => {
   it('shows no export without a season', () => {
     loaded(result({ season: null, seasons: [], rows: [], total: 0 }));
 
-    render(<HajjRegistrationsPage />);
+    render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.queryByRole('button', { name: 'Exporteren (CSV)' })).not.toBeInTheDocument();
   });

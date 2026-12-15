@@ -1,3 +1,5 @@
+import { dutchExportText } from './export-text';
+
 import type { TripFlight } from '@/lib/types/trip';
 import type { ReactNode } from 'react';
 
@@ -18,8 +20,8 @@ export interface ExportRowConfig {
   renderModal: (props: ExportModalRenderProps) => ReactNode;
 }
 
-export const NO_FLIGHTS_REASON = 'Voeg eerst een vlucht toe aan deze reis.';
-export const NO_PILGRIMS_REASON = 'Nog geen pelgrims op deze reis.';
+export const NO_FLIGHTS_REASON = dutchExportText('reasons.noFlights');
+export const NO_PILGRIMS_REASON = dutchExportText('reasons.noPilgrims');
 
 interface AirlineNamelistAvailability {
   flightCount: number;
@@ -64,9 +66,9 @@ export function preselectedFlightId(flights: ExportFlight[]): string | null {
   return flights.length === 1 ? flights[0].id : null;
 }
 
-export const NO_ACCOMMODATIONS_REASON = 'Voeg eerst een accommodatie toe aan deze reis.';
-export const NO_ROOM_ASSIGNMENT_REASON = 'Maak eerst een kamerindeling.';
-export const NO_ROOM_LIST_YET_LABEL = 'Nog geen kamerindeling';
+export const NO_ACCOMMODATIONS_REASON = dutchExportText('reasons.noAccommodations');
+export const NO_ROOM_ASSIGNMENT_REASON = dutchExportText('reasons.noRoomAssignment');
+export const NO_ROOM_LIST_YET_LABEL = dutchExportText('reasons.noRoomListYet');
 
 /** An accommodation as the room list modal lists it. */
 export interface ExportAccommodation {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { countPilgrimExtras, type PilgrimExtra } from '@/lib/booking-extras/trip-extras-list';
 import { useCloseOnOutsideClick } from '@/hooks/useCloseOnOutsideClick';
@@ -12,6 +13,7 @@ interface PilgrimExtrasCellProps {
 
 /** Small count of a pilgrim's extras; the popover lists full names with quantities. */
 export default function PilgrimExtrasCell({ pilgrimName, extras }: PilgrimExtrasCellProps) {
+  const translate = useTranslations('pilgrims.extras');
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLSpanElement>(null);
   const popoverId = useId();
@@ -35,7 +37,7 @@ export default function PilgrimExtrasCell({ pilgrimName, extras }: PilgrimExtras
         type="button"
         aria-expanded={isOpen}
         aria-controls={popoverId}
-        aria-label={`Extra's van ${pilgrimName}: ${count}`}
+        aria-label={translate('cellLabel', { name: pilgrimName, count })}
         onClick={(event) => {
           event.stopPropagation();
           setIsOpen(true);
@@ -49,7 +51,7 @@ export default function PilgrimExtrasCell({ pilgrimName, extras }: PilgrimExtras
           id={popoverId}
           data-testid="pilgrim-extras-popover"
           onClick={(event) => event.stopPropagation()}
-          className="absolute top-full left-0 z-20 mt-1 w-64 max-w-[80vw] space-y-1 rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-800 shadow-lg"
+          className="absolute start-0 top-full z-20 mt-1 w-64 max-w-[80vw] space-y-1 rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-800 shadow-lg"
         >
           {extras.map((extra) => (
             <li key={extra.extraCode} className="flex justify-between gap-3">

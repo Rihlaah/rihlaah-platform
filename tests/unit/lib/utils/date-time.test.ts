@@ -75,3 +75,33 @@ describe('formatDateShortWeekday', () => {
     expect(formatDateShortWeekday('2026-09-02')).not.toContain('.');
   });
 });
+
+describe('date-time in the reader language (card #703)', () => {
+  it('keeps the Dutch output when no language is given', () => {
+    expect(formatDateLong('2026-08-03', undefined, 'nl')).toBe('3 augustus 2026');
+    expect(formatDateShortWeekday('2026-11-14', undefined, 'nl')).toBe('za 14 nov');
+  });
+
+  it('writes the long date in English and Arabic with Western digits', () => {
+    expect(formatDateLong('2026-08-03', undefined, 'en')).toBe('3 August 2026');
+    const arabic = formatDateLong('2026-08-03', undefined, 'ar');
+    expect(arabic).toMatch(/^3 .+ 2026$/);
+    expect(arabic).not.toMatch(/[٠-٩]/);
+  });
+
+  it('keeps the numeric date shape in every language', () => {
+    expect(formatDateNumeric('2026-08-03', undefined, 'en')).toBe('03-08-2026');
+    expect(formatDateTimeNumeric(LATE_EVENING_UTC, undefined, 'en')).toBe('03-08-2026 00:30');
+  });
+
+  it('keeps an Arabic numeric date one left-to-right run (it read "2026-08-03" before)', () => {
+    expect(formatDateNumeric('2026-08-03', undefined, 'ar')).toBe('\u206603-08-2026\u2069');
+    expect(formatDateTimeNumeric(LATE_EVENING_UTC, undefined, 'ar')).toBe(
+      '\u206603-08-2026 00:30\u2069',
+    );
+  });
+
+  it('writes the short weekday date in English', () => {
+    expect(formatDateShortWeekday('2026-11-14', undefined, 'en')).toBe('sat 14 nov');
+  });
+});

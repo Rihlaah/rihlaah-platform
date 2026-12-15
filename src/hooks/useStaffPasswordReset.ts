@@ -1,7 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
+import { dutchText } from '@/lib/i18n/dutch-text';
+import { flowFailureText } from '@/lib/services/auth/flows/flow-failure-text';
 import {
   sendPasswordReset,
   type StaffResetTarget,
@@ -9,7 +12,7 @@ import {
 import { showAccountSuccessToast } from '@/components/auth/AccountToasts';
 
 /** No address in it on purpose: the backend picks the login address and never returns it. */
-export const STAFF_RESET_SENT_MESSAGE = 'Er is een herstelmail verstuurd naar het inlogadres.';
+export const STAFF_RESET_SENT_MESSAGE = dutchText('auth')('staffReset.sent');
 
 export interface StaffPasswordReset {
   isOpen: boolean;
@@ -22,6 +25,7 @@ export interface StaffPasswordReset {
 
 /** Confirm, call `send-password-reset` with the organizer's session, then toast or show the refusal. */
 export function useStaffPasswordReset(target: StaffResetTarget | null): StaffPasswordReset {
+  const translate = useTranslations('auth');
   const [isOpen, setIsOpen] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -41,9 +45,9 @@ export function useStaffPasswordReset(target: StaffResetTarget | null): StaffPas
     setIsSending(false);
     if (result.ok) {
       close();
-      showAccountSuccessToast(STAFF_RESET_SENT_MESSAGE);
+      showAccountSuccessToast(translate('staffReset.sent'));
     } else {
-      setErrorMessage(result.message);
+      setErrorMessage(flowFailureText(translate, result));
     }
   };
 

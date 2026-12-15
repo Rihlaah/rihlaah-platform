@@ -1,9 +1,17 @@
 import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import TripCard from '@/components/ui/TripCard';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const TRIP = {
   id: 'trip-1',
@@ -15,7 +23,7 @@ const TRIP = {
 
 describe('TripCard responsive layout (card #316)', () => {
   it('stacks the metric row on small screens and spreads it from sm up', () => {
-    render(<TripCard trip={TRIP} />);
+    render(<TripCard trip={TRIP} />, { wrapper });
 
     const metricRow = screen.getByAltText('Pelgrims').closest('div.grid');
     expect(metricRow).toHaveClass('grid-cols-1', 'sm:grid-cols-3');
@@ -24,7 +32,7 @@ describe('TripCard responsive layout (card #316)', () => {
   });
 
   it('only enforces the 150px metric width from sm up', () => {
-    render(<TripCard trip={TRIP} />);
+    render(<TripCard trip={TRIP} />, { wrapper });
 
     const metric = screen.getByAltText('Pelgrims').closest('div.flex.flex-col');
     expect(metric).toHaveClass('sm:min-w-[150px]');
@@ -35,25 +43,25 @@ describe('TripCard responsive layout (card #316)', () => {
 // Card #604: a trip without a guide shows a neutral "-".
 describe('TripCard guide label (card #604)', () => {
   it('shows "-" when the trip has no guide', () => {
-    render(<TripCard trip={TRIP} />);
+    render(<TripCard trip={TRIP} />, { wrapper });
 
     expect(screen.getByText('-')).toBeInTheDocument();
   });
 
   it('shows "-" when guides_info is null', () => {
-    render(<TripCard trip={{ ...TRIP, guides_info: null }} />);
+    render(<TripCard trip={{ ...TRIP, guides_info: null }} />, { wrapper });
 
     expect(screen.getByText('-')).toBeInTheDocument();
   });
 
   it('shows the full name of a single guide (card #610)', () => {
-    render(<TripCard trip={{ ...TRIP, guides_info: 'Yusuf Bakker' }} />);
+    render(<TripCard trip={{ ...TRIP, guides_info: 'Yusuf Bakker' }} />, { wrapper });
 
     expect(screen.getByText('Yusuf Bakker')).toBeInTheDocument();
   });
 
   it('shows several guides as the comma-separated first names (card #610)', () => {
-    render(<TripCard trip={{ ...TRIP, guides_info: 'Yusuf, Aisha' }} />);
+    render(<TripCard trip={{ ...TRIP, guides_info: 'Yusuf, Aisha' }} />, { wrapper });
 
     expect(screen.getByText('Yusuf, Aisha')).toBeInTheDocument();
   });
@@ -83,7 +91,7 @@ describe('TripCard current location by Dutch calendar day (card #681)', () => {
     process.env.TZ = browserZone;
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(now));
-    render(<TripCard trip={trip} />);
+    render(<TripCard trip={trip} />, { wrapper });
   }
 
   it('is not on the road on the Dutch day before the first day, for a viewer in Los Angeles', () => {

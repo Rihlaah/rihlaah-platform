@@ -1,9 +1,13 @@
 import React from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { intlRenderers } from '../../stubs/intl-render';
+
 import PaymentClient from '@/app/(public)/pay/[id]/PaymentClient';
+
+const { render } = intlRenderers();
 
 // Card #646 §11: a refused checkout shows plain text, not a technical error.
 

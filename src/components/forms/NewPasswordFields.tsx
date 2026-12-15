@@ -1,10 +1,12 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import {
   parseServerProblems,
-  PASSWORD_MISMATCH_MESSAGE,
-  passwordProblemMessage,
-  WEAK_PASSWORD_FALLBACK_MESSAGE,
+  passwordProblemKey,
+  passwordProblemValues,
+  WEAK_PASSWORD_FALLBACK_KEY,
 } from '@/lib/auth-policy/password-messages';
 import {
   type NewPasswordValue,
@@ -35,9 +37,12 @@ export interface NewPasswordFieldsProps {
 }
 
 function ServerProblems({ problems }: { problems: readonly PasswordProblem[] }) {
+  const translate = useTranslations('auth');
   const lines = problems.length
-    ? problems.map(passwordProblemMessage)
-    : [WEAK_PASSWORD_FALLBACK_MESSAGE];
+    ? problems.map((problem) =>
+        translate(passwordProblemKey(problem), passwordProblemValues(problem)),
+      )
+    : [translate(WEAK_PASSWORD_FALLBACK_KEY)];
   return (
     <ul
       role="alert"
@@ -52,12 +57,13 @@ function ServerProblems({ problems }: { problems: readonly PasswordProblem[] }) 
 }
 
 function MismatchNotice({ id, visible }: { id: string; visible: boolean }) {
+  const translate = useTranslations('auth.passwordPolicy');
   if (!visible) {
     return null;
   }
   return (
     <p id={id} role="alert" className="text-xs text-red-600">
-      {PASSWORD_MISMATCH_MESSAGE}
+      {translate('mismatch')}
     </p>
   );
 }
@@ -70,6 +76,7 @@ export default function NewPasswordFields({
   disabled = false,
   idPrefix = 'new-password',
 }: NewPasswordFieldsProps) {
+  const translate = useTranslations('auth.passwordPolicy');
   const form = useNewPasswordForm(onChange);
   const score = usePasswordStrength(form.password, context);
   const mismatchId = `${idPrefix}-mismatch`;
@@ -80,7 +87,7 @@ export default function NewPasswordFields({
       {shown && <ServerProblems problems={parseServerProblems(shown)} />}
       <PasswordInput
         id={`${idPrefix}-password`}
-        label="Nieuw wachtwoord"
+        label={translate('newPassword')}
         value={form.password}
         onChange={dismissOnEdit(form.setPassword)}
         describedBy={`${idPrefix}-checklist`}
@@ -90,7 +97,7 @@ export default function NewPasswordFields({
       <PasswordChecklist id={`${idPrefix}-checklist`} items={form.state.checklist} />
       <PasswordInput
         id={`${idPrefix}-confirm`}
-        label="Wachtwoord bevestigen"
+        label={translate('confirmPassword')}
         value={form.confirmation}
         onChange={dismissOnEdit(form.setConfirmation)}
         describedBy={mismatch ? mismatchId : undefined}

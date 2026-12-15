@@ -1,0 +1,1193 @@
+{
+  "apiErrors": {
+    "INVALID_CURRENCY": "العملة غير صالحة.",
+    "PILGRIMS_REQUIRED": "أدخل مسافرا واحدا على الأقل.",
+    "VALIDATION_FAILED": "البيانات المدخلة غير صالحة. راجع النموذج.",
+    "TRIP_NOT_BOOKABLE": "لا يمكن حجز هذه الرحلة حاليا.",
+    "TRIP_SOLD_OUT": "نفدت أماكن هذه الرحلة.",
+    "ROOM_NOT_BOOKABLE": "نوع الغرفة هذا لم يعد متاحا.",
+    "PAYMENT_METHOD_UNAVAILABLE": "طريقة الدفع هذه غير متاحة لهذه الرحلة.",
+    "PAYMENT_PROVIDER_NOT_CONNECTED": "الدفع عبر الإنترنت غير ممكن حاليا. تواصل مع شركة السفر.",
+    "DISCOUNT_INVALID": "رمز الخصم هذا غير صالح.",
+    "DISCOUNT_EXPIRED": "انتهت صلاحية رمز الخصم هذا.",
+    "DISCOUNT_EXHAUSTED": "رمز الخصم هذا لم يعد متاحا.",
+    "PRICE_CHANGED": "تغير سعر هذه الرحلة. راجع حجزك ثم قم بالتأكيد من جديد.",
+    "RATE_LIMITED": "عدد الطلبات كبير جدا. حاول مرة أخرى لاحقا.",
+    "BOOKING_NOT_FOUND": "لم يتم العثور على الحجز. حاول مرة أخرى أو تواصل مع شركة السفر.",
+    "BOOKING_VERSION_CONFLICT": "تم تغيير الحجز. أعد تحميل الصفحة للمتابعة.",
+    "BOOKING_NOT_PENDING": "لم يعد من الممكن دفع هذا الحجز.",
+    "BOOKING_CANCELLED": "تم إلغاء هذا الحجز.",
+    "PAYMENT_ALREADY_COMPLETED": "تم سداد هذه الدفعة بالفعل.",
+    "AMOUNT_EXCEEDS_OPEN": "المبلغ أكبر من الرصيد المستحق.",
+    "NOTHING_OPEN": "لا يوجد مبلغ مستحق لهذا الحجز.",
+    "BOOKING_ALREADY_CANCELLED": "تم إلغاء الحجز بالفعل.",
+    "CANCELLATION_IN_PROGRESS": "جار إلغاء هذا الحجز بالفعل.",
+    "REFUND_EXCEEDS_PAID": "المبلغ المراد استرداده أكبر من المبلغ المدفوع.",
+    "TRIP_ARCHIVED": "تمت أرشفة هذه الرحلة ولم يعد من الممكن تعديلها.",
+    "FORBIDDEN": "لا توجد صلاحية.",
+    "SESSION_EXPIRED": "انتهت جلستك. قم بتسجيل الدخول مرة أخرى للمتابعة.",
+    "ROOM_FULL": "هذه الغرفة ممتلئة.",
+    "PROVIDER_UNAVAILABLE": "مزود الدفع غير متاح مؤقتا، حاول مرة أخرى.",
+    "QUANTITY_SUM_MISMATCH": "عدد العناصر المخصصة لا يطابق عدد العناصر المحجوزة.",
+    "BOOKING_EXTRAS_UNASSIGNED": "قم بتخصيص جميع الإضافات المحجوزة للمسافرين قبل حفظ البيانات.",
+    "PASSPORT_PHOTO_MISSING": "ارفع الصورة الشخصية لكل مسافر قبل حفظ البيانات.",
+    "COMPLETION_TOKEN_INVALID": "هذا الرابط لم يعد صالحا. تواصل مع شركة السفر.",
+    "EXTRAS_ASSIGNMENT_FORBIDDEN": "لا يمكنك تخصيص إضافات هذا الحجز.",
+    "EXTRAS_ASSIGNMENT_LOCKED": "لم يعد من الممكن تغيير إضافات هذا الحجز.",
+    "EXTRA_NOT_IN_BOOKING": "إحدى الإضافات لا تخص هذا الحجز. أعد تحميل الصفحة وحاول مرة أخرى.",
+    "INVALID_ASSIGNMENTS": "تخصيص الإضافات غير صالح. راجع الكميات.",
+    "INVALID_QUANTITY": "كمية إحدى الإضافات غير صالحة. استخدم أعدادا صحيحة تساوي 0 أو أكثر.",
+    "DUPLICATE_PILGRIM": "يظهر أحد المسافرين مرتين في التخصيص. أعد تحميل الصفحة وحاول مرة أخرى.",
+    "PILGRIM_NOT_IN_BOOKING": "أحد المسافرين لا يخص هذا الحجز. أعد تحميل الصفحة وحاول مرة أخرى.",
+    "INTERNAL": "حدث خطأ. حاول مرة أخرى لاحقا."
+  },
+  "labels": {
+    "status": {
+      "paid": "مدفوع",
+      "depositPaid": "مدفوع جزئيا",
+      "overpaid": "رصيد دائن",
+      "unpaid": "غير مدفوع",
+      "pending": "قيد المعالجة",
+      "initiated": "بدأ",
+      "queued": "بانتظار الرصيد لدى Mollie",
+      "failed": "فشل",
+      "expired": "منتهي",
+      "refundPending": "تم طلب الاسترداد",
+      "refunded": "تم الاسترداد",
+      "partiallyRefunded": "تم استرداد جزء منه",
+      "cancelled": "ملغى",
+      "confirmed": "مؤكد",
+      "unknown": "غير معروف"
+    },
+    "paymentMethod": {
+      "cash": "نقدا",
+      "bankTransfer": "تحويل مصرفي",
+      "ideal": "iDEAL",
+      "card": "بطاقة ائتمان",
+      "bancontact": "Bancontact",
+      "paymentLink": "رابط الدفع",
+      "online": "عبر الإنترنت",
+      "stripe": "Stripe",
+      "mollie": "Mollie",
+      "imported": "مستورد",
+      "other": "أخرى",
+      "unknown": "غير معروف"
+    },
+    "paymentType": {
+      "deposit": "دفعة مقدمة",
+      "remainder": "الدفعة المتبقية",
+      "full": "دفع كامل",
+      "refund": "استرداد",
+      "unknown": "غير معروف"
+    }
+  },
+  "filters": {
+    "allBookingStatuses": "كل الحالات",
+    "allPaymentStatuses": "كل حالات الدفع"
+  },
+  "list": {
+    "title": "الحجوزات",
+    "allTrips": "كل الرحلات",
+    "empty": "لم يتم العثور على حجوزات",
+    "unknownMainBooker": "غير معروف",
+    "pageOf": "الصفحة {page} من {total}",
+    "columns": {
+      "bookingNumber": "رقم الحجز",
+      "mainBooker": "صاحب الحجز الرئيسي",
+      "bookingDate": "تاريخ الحجز",
+      "paymentStatus": "حالة الدفع",
+      "bookingStatus": "حالة الحجز"
+    },
+    "import": {
+      "button": "استيراد CSV",
+      "title": "استيراد الحجوزات (تطوير/اختبار)",
+      "instructionsTitle": "التعليمات (للتطوير والاختبار فقط)",
+      "step1": "نزل قالب CSV",
+      "step2": "املأ صفا واحدا لكل مسافر، واستخدم نفس booking_reference للمسافرين في الحجز نفسه",
+      "step3": "فعل المعاينة للتحقق أولا دون حفظ",
+      "step4": "ارفع الملف",
+      "downloadTemplate": "تنزيل قالب CSV",
+      "uploadFile": "رفع ملف CSV",
+      "selectedFile": "المحدد: <bidi>{name}</bidi>",
+      "previewToggle": "معاينة (دون حفظ التغييرات)",
+      "summaryStatus": "الحالة: <strong>{status}</strong>",
+      "summaryCounts": "الصفوف: {rows} · الحجوزات: {bookings}",
+      "summaryResult": "النجاح: {success} · الأخطاء: {errors}",
+      "rowErrorsTitle": "أخطاء الصفوف ({count})",
+      "rowError": "الصف {row}: {message}",
+      "issuesTitle": "مشاكل الحجوزات ({count})",
+      "resultsTitle": "الحجوزات ({count})",
+      "pilgrimsAttached": " · تم ربط {attached} من المسافرين",
+      "pilgrimsAttachedWithErrors": " · تم ربط {attached} من المسافرين، و{errors} من الأخطاء",
+      "submitBusy": "جار التنفيذ...",
+      "submitPreview": "عرض المعاينة",
+      "submitImport": "استيراد",
+      "templateFailed": "فشل تنزيل القالب",
+      "importDone": "اكتمل الاستيراد: {status}",
+      "importFailed": "فشل الاستيراد",
+      "selectFileFirst": "اختر ملفا أولا",
+      "unknownError": "خطأ غير معروف",
+      "status": {
+        "dry_run": "استيراد تجريبي",
+        "succeeded": "نجح",
+        "partial": "نجح جزئيا",
+        "failed": "فشل"
+      }
+    }
+  },
+  "errors": {
+    "loadBookingDetail": "تعذر تحميل بيانات الحجز"
+  },
+  "detail": {
+    "title": "الحجز #{bookingNumber}",
+    "sending": "جار الإرسال...",
+    "notFound": {
+      "title": "لم يتم العثور على الحجز",
+      "message": "تعذر العثور على الحجز المطلوب.",
+      "back": "العودة إلى الحجوزات"
+    },
+    "mainBooker": {
+      "title": "صاحب الحجز الرئيسي",
+      "fullName": "الاسم الكامل",
+      "notFilledIn": "غير مدخل",
+      "email": "البريد الإلكتروني",
+      "phone": "الهاتف",
+      "bookingNumber": "رقم الحجز",
+      "bookingDate": "تاريخ الحجز",
+      "totalPrice": "السعر الإجمالي",
+      "paymentStatus": "حالة الدفع"
+    },
+    "trip": {
+      "title": "الرحلة",
+      "calendarAlt": "التقويم",
+      "guideAlt": "المرشد",
+      "dateRange": "من <bdi>{start}</bdi> إلى <bdi>{end}</bdi>"
+    },
+    "products": {
+      "title": "المنتجات",
+      "product": "المنتج",
+      "quantity": "العدد",
+      "price": "السعر",
+      "subtotal": "المجموع الفرعي",
+      "discountWithCode": "خصم: {code}",
+      "discount": "خصم"
+    },
+    "payments": {
+      "title": "الدفعات",
+      "add": "+ دفعة",
+      "empty": "لم يتم العثور على دفعات",
+      "dateTime": "التاريخ والوقت",
+      "transactionId": "رقم المعاملة",
+      "type": "نوع الدفع",
+      "status": "الحالة",
+      "amount": "المبلغ",
+      "method": "طريقة الدفع",
+      "description": "الوصف",
+      "link": "رابط الدفع",
+      "copyLink": "نسخ رابط الدفع",
+      "copyAlt": "نسخ",
+      "copied": "تم النسخ!"
+    },
+    "documents": {
+      "title": "الفواتير وإشعارات الدائن",
+      "empty": "لا توجد مستندات",
+      "virtualInvoice": "فاتورة #{number}",
+      "draft": "مسودة",
+      "view": "عرض",
+      "creditNoteFor": "إشعار دائن للفاتورة {number}",
+      "creditNote": "إشعار دائن",
+      "current": "ساري",
+      "credited": "تم الإشعار بالدائن"
+    },
+    "manage": {
+      "title": "الإدارة",
+      "resend": "إعادة إرسال تأكيد الحجز",
+      "formFilledIn": "أدخل المسافر بياناته نهائيا",
+      "sendReminder": "إرسال تذكير بالدفع",
+      "cancelBooking": "إلغاء الحجز"
+    },
+    "reminder": {
+      "title": "إرسال تذكير بالدفع",
+      "question": "خلال أي مدة يجب إتمام الدفع؟",
+      "options": {
+        "oneWeek": "أسبوع واحد",
+        "hours72": "72 ساعة",
+        "hours48": "48 ساعة",
+        "hours24": "24 ساعة",
+        "other": "أخرى"
+      },
+      "amount": "العدد",
+      "amountPlaceholder": "مثلا 5",
+      "unit": "الوحدة",
+      "units": {
+        "days": "أيام",
+        "hours": "ساعات",
+        "weeks": "أسابيع"
+      },
+      "unitNames": {
+        "dagen": "أيام",
+        "uur": "ساعات",
+        "weken": "أسابيع"
+      },
+      "amountInteger": "أدخل عددا صحيحا لا يقل عن 1.",
+      "amountMaximum": "اختر {maximum} {unit} كحد أقصى.",
+      "send": "إرسال"
+    },
+    "paymentModal": {
+      "title": "إضافة دفعة",
+      "linkTitle": "تم إنشاء رابط الدفع",
+      "linkSent": "تم إنشاء رابط الدفع وإرساله إلى العميل.",
+      "amount": "المبلغ",
+      "description": "الوصف",
+      "descriptionPlaceholder": "الدفعة المتبقية",
+      "method": "طريقة الدفع",
+      "online": "عبر الإنترنت (رابط الدفع)",
+      "onlineHint": "يختار العميل طريقة الدفع عند إتمام الشراء",
+      "cash": "نقدا / تحويل مصرفي",
+      "cashHint": "تم استلامه",
+      "create": "إنشاء",
+      "invalidAmount": "أدخل مبلغا صحيحا",
+      "noLink": "لم يتم استلام رابط الدفع"
+    },
+    "badges": {
+      "paid": "مدفوع",
+      "inProgress": "قيد المعالجة",
+      "failed": "فشل",
+      "expired": "منتهي",
+      "closed": "مغلق",
+      "canceled": "ملغى",
+      "refunded": "تم الاسترداد",
+      "refundInProgress": "استرداد",
+      "refundQueued": "بانتظار الرصيد لدى Mollie",
+      "unknown": "-"
+    }
+  },
+  "actions": {
+    "bookingNotFound": "لم يتم العثور على الحجز",
+    "formAlreadyFilledIn": "أكمل المسافر النموذج بالفعل. لا حاجة إلى رسالة جديدة.",
+    "noMainBookerEmail": "لم يتم العثور على بريد إلكتروني لصاحب الحجز الرئيسي",
+    "tokenFailed": "تعذر إنشاء رمز جديد",
+    "emailFailed": "تعذر إرسال الرسالة",
+    "confirmationSent": "تم إرسال تأكيد الحجز إلى {email}",
+    "unexpected": "حدث خطأ غير متوقع",
+    "reminderNoAccess": "ليس لديك صلاحية الوصول إلى هذا الحجز.",
+    "reminderConfirmedOnly": "لا يمكن إرسال تذكير بالدفع إلا للحجوزات المؤكدة.",
+    "reminderOutstandingUnknown": "تعذر تحديد المبلغ المستحق.",
+    "reminderNothingOutstanding": "لا يوجد مبلغ مستحق لهذا الحجز.",
+    "reminderSent": "تم إرسال تذكير بالدفع إلى {email}",
+    "reminderNotAuthorized": "غير مصرح. قم بتسجيل الدخول مرة أخرى.",
+    "resendFailed": "حدث خطأ",
+    "reminderFailed": "حدث خطأ أثناء إرسال تذكير بالدفع."
+  },
+  "lines": {
+    "discount": "خصم {label}",
+    "sharesParentsRoom": "{label} (في غرفة الوالدين)"
+  },
+  "balance": {
+    "total": "إجمالي المبلغ المطلوب",
+    "paid": "المدفوع",
+    "refunded": "المسترد",
+    "outstanding": "المستحق",
+    "credit": "الرصيد الدائن"
+  },
+  "cancel": {
+    "loading": "جار جلب البيانات...",
+    "refundRequested": "<strong>⏳ تم طلب استرداد مبلغ <bdi>{amount}</bdi></strong> من مزود الدفع وهو قيد المعالجة.",
+    "refundAutomatic": "<strong>✓ <bdi>{amount}</bdi></strong> يتم استرداده تلقائيا إلى حساب العميل.",
+    "cashTitle": "تنبيه: استرداد نقدي",
+    "cashRegistered": "تم تسجيل <strong><bdi>{amount}</bdi></strong> كاسترداد نقدي. عليك إعادة هذا المبلغ إلى العميل بنفسك.",
+    "successTitle": "تم إلغاء الحجز بنجاح",
+    "fullRefund": "استرداد كامل",
+    "paidOnline": "(مدفوع عبر الإنترنت)",
+    "partialRefund": "استرداد جزئي",
+    "maximum": "الحد الأقصى: {amount}",
+    "noRefund": "بدون استرداد",
+    "onlyCancel": "إلغاء الحجز فقط",
+    "refundOption": "خيار الاسترداد",
+    "currentlyPaid": "المدفوع حاليا",
+    "cashWarning": "<strong>تنبيه:</strong> تم هذا الدفع نقدا. قم بترتيب الاسترداد مع العميل يدويا.",
+    "reasonLabel": "السبب (اختياري)",
+    "reasonPlaceholder": "سبب الإلغاء",
+    "submit": "إلغاء الحجز",
+    "doneTitle": "اكتمل الإلغاء",
+    "failed": "حدث خطأ أثناء إلغاء الحجز",
+    "invalidPartialAmount": "أدخل مبلغا صحيحا للاسترداد الجزئي",
+    "partialTooHigh": "يجب ألا يتجاوز مبلغ الاسترداد المبلغ المدفوع ({amount})"
+  },
+  "amend": {
+    "title": "تعديل الحجز",
+    "stepsLabel": "الخطوات",
+    "steps": {
+      "trip": "الرحلة",
+      "persons": "الأشخاص",
+      "rooms": "الغرف",
+      "extras": "الإضافات",
+      "discount": "الخصم",
+      "overview": "الملخص"
+    },
+    "loading": "جار تحميل البيانات…",
+    "cancel": "إلغاء",
+    "previous": "السابق",
+    "next": "التالي",
+    "confirm": "تأكيد",
+    "confirming": "جار التنفيذ…",
+    "discardChanges": "تجاهل التغييرات؟ سيتم فقدان ما أدخلته في هذه الخطوات.",
+    "messages": {
+      "tripLocked": "غادرت الرحلة؛ لم يعد من الممكن تعديل الحجوزات",
+      "tripLockedServer": "غادرت الرحلة؛ لم يعد من الممكن تعديل الحجوزات.",
+      "bookingCancelled": "تم إلغاء هذا الحجز ولم يعد من الممكن تعديله",
+      "bookingCancelledServer": "تم إلغاء هذا الحجز.",
+      "bookingNotFound": "لم يتم العثور على الحجز.",
+      "tripOtherOrganization": "الرحلة المختارة لا تتبع هذه المنظمة.",
+      "targetTripDeparted": "الرحلة المختارة غادرت بالفعل.",
+      "targetTripArchived": "الرحلة المختارة مؤرشفة.",
+      "versionMismatchServer": "تم تعديل الحجز في هذه الأثناء. أعد تحميل الصفحة.",
+      "inProgress": "يجري حاليا معالجة تعديل لهذا الحجز. حاول مرة أخرى بعد بضع دقائق.",
+      "versionConflict": "تم تعديل الحجز في هذه الأثناء. تمت إعادة تحميل البيانات؛ راجع التعديل ثم قم بالتأكيد مرة أخرى.",
+      "priceChanged": "تغير سعر هذا التعديل. تم تحديث الملخص؛ راجع الإجمالي الجديد ثم قم بالتأكيد مرة أخرى.",
+      "generic": "حدث خطأ. يرجى المحاولة لاحقا.",
+      "onlineExceedsRefundable": "يمكن استرداد الزيادة نقدا أو بالتحويل المصرفي فقط"
+    },
+    "warnings": {
+      "roomAssignmentLost": "يلغى توزيع الغرف لـ {persons}. أعد توزيع {count, plural, one {هذا الشخص} other {هؤلاء الأشخاص}} بعد التعديل.",
+      "extrasOfRemovedPerson": "هذه الإضافات تخص شخصا تمت إزالته ({person}): {extras}.",
+      "extrasExceedPersons": "تم حجز إضافات لكل شخص أكثر من عدد الأشخاص في الحجز.",
+      "discountRemovedPayMore": "يسقط الخصم: يجب على المسافر دفع مبلغ إضافي.",
+      "extrasNotInNewTrip": "هذه الإضافات غير موجودة في الرحلة الجديدة وستسقط: {extras}.",
+      "discountRemovedNewTrip": "رمز الخصم لا ينطبق على الرحلة الجديدة؛ يسقط الخصم.",
+      "fallback": "تنبيه ({code})."
+    },
+    "errors": {
+      "roomTypeRequired": "اختر نوع غرفة لـ {persons}.",
+      "roomTypeNotInTrip": "نوع الغرفة المختار لا يتبع الرحلة ({persons}).",
+      "roomPlacesMismatch": "عدد أماكن الغرف غير صحيح.",
+      "roomPlacesMismatchFor": "عدد أماكن الغرف غير صحيح ({persons}).",
+      "mainBookerRequired": "اختر صاحب حجز رئيسي جديدا.",
+      "mainBookerEmailRequired": "يجب أن يكون لصاحب الحجز الرئيسي بريد إلكتروني.",
+      "noChanges": "لم يتم تغيير أي شيء بعد.",
+      "discountInvalid": "رمز الخصم هذا غير صالح.",
+      "discountExpired": "انتهت صلاحية رمز الخصم هذا.",
+      "discountExhausted": "نفد رمز الخصم هذا: تم استخدامه بالفعل الحد الأقصى من المرات.",
+      "personNotInBooking": "الشخص المختار لا يتبع هذا الحجز (أو لم يعد يتبعه).",
+      "duplicatePersonChange": "تم تعديل شخص مرتين.",
+      "personTypeUnknown": "نوع الشخص غير موجود في هذه الرحلة ({persons}).",
+      "extraNotAvailable": "هذه الإضافة غير متاحة في هذه الرحلة: {extras}.",
+      "fallback": "لا يمكن تطبيق هذا التعديل ({code})."
+    },
+    "priceSource": {
+      "booking": "السعر وقتها",
+      "current": "السعر الحالي"
+    },
+    "problems": {
+      "invalidAmounts": "أدخل مبالغ صحيحة.",
+      "totalMustBe": "يجب أن يكون الإجمالي {amount} بالضبط",
+      "refundTooHigh": "يجب ألا يتجاوز المبلغ المسترد الرصيد البالغ {amount}",
+      "personFieldsMissing": "أدخل الاسم الأول واسم العائلة والجنس وتاريخ الميلاد.",
+      "choosePersonType": "اختر نوع الشخص.",
+      "invalidEmail": "أدخل بريدا إلكترونيا صحيحا.",
+      "newMainBookerNeedsEmail": "صاحب الحجز الرئيسي الجديد ({name}) يحتاج إلى بريد إلكتروني.",
+      "atLeastOnePerson": "يجب أن يحتوي الحجز على شخص واحد على الأقل.",
+      "chooseExtrasOwner": "اختر الشخص الذي ستربط به الإضافات.",
+      "discountCodeRequired": "أدخل رمز الخصم."
+    },
+    "unknownName": "غير معروف",
+    "tripStep": {
+      "current": "الرحلة الحالية:",
+      "moveTo": "النقل إلى رحلة",
+      "noChange": "بدون تغيير",
+      "onePersonHint": "هل تريد نقل شخص واحد إلى رحلة أخرى؟ أزل هذا الشخص من هذا الحجز وأنشئ حجزا جديدا للرحلة الأخرى."
+    },
+    "personsStep": {
+      "toBeRemoved": "ستتم إزالته",
+      "toBeReplaced": "سيتم استبداله بـ {name}",
+      "toBeAdded": "ستتم إضافته",
+      "mainBooker": "صاحب الحجز الرئيسي",
+      "undo": "تراجع",
+      "undoFor": "تراجع عن {name}",
+      "replace": "استبدال",
+      "replaceFor": "استبدال {name}",
+      "remove": "إزالة",
+      "removeFor": "إزالة {name}",
+      "newMainBooker": "صاحب حجز رئيسي جديد",
+      "mainBookerNeedsEmail": "صاحب الحجز الرئيسي يحتاج إلى بريد إلكتروني.",
+      "noEmail": "(بدون بريد إلكتروني)",
+      "addPerson": "إضافة شخص",
+      "replacePerson": "استبدال شخص"
+    },
+    "personForm": {
+      "firstName": "الاسم الأول",
+      "lastName": "اسم العائلة",
+      "gender": "الجنس",
+      "choose": "اختر…",
+      "male": "ذكر",
+      "female": "أنثى",
+      "personType": "نوع الشخص",
+      "dateOfBirth": "تاريخ الميلاد",
+      "email": "البريد الإلكتروني (اختياري، إلزامي لصاحب الحجز الرئيسي)",
+      "save": "حفظ"
+    },
+    "roomsStep": {
+      "suggestion": "تم اختيار أنواع غرف الرحلة الجديدة التي تحمل الاسم نفسه مسبقا.",
+      "chooseRoomType": "اختر نوع غرفة",
+      "roomTypePrice": "{roomType} — {price} للشخص",
+      "noRoomPlace": "{name}: بدون مكان في غرفة"
+    },
+    "extrasStep": {
+      "perBookingPrice": "{name} ({price} لكل حجز)",
+      "removedLegend": "إضافات {name} (تمت إزالته): {summary}",
+      "drop": "إسقاط",
+      "linkTo": "ربط بـ {name}",
+      "quantityFor": "{extra} — {person}",
+      "notAssigned": "{extra} — لم يتم تعيينه بعد",
+      "perBooking": "لكل حجز",
+      "none": "لا توجد إضافات في هذه الرحلة."
+    },
+    "discountStep": {
+      "currentCode": "رمز الخصم الحالي:",
+      "none": "لا يوجد",
+      "keep": "بدون تغيير",
+      "apply": "تطبيق رمز",
+      "replace": "استبدال الرمز",
+      "remove": "إزالة الرمز",
+      "code": "رمز الخصم"
+    },
+    "overview": {
+      "tripChange": "الرحلة: {from} ← {to}",
+      "sendPaymentLink": "إرسال رابط دفع للمبلغ المتبقي",
+      "calculating": "جار حساب الملخص…",
+      "description": "الوصف",
+      "old": "القديم",
+      "new": "الجديد",
+      "price": "السعر",
+      "discount": "الخصم",
+      "oldTotal": "الإجمالي القديم",
+      "newTotal": "الإجمالي الجديد",
+      "paid": "المدفوع",
+      "credit": "الرصيد",
+      "outstanding": "المتبقي"
+    },
+    "credit": {
+      "heading": "الرصيد: {amount}",
+      "full": "استرداد كامل",
+      "partial": "استرداد جزئي",
+      "none": "عدم الاسترداد",
+      "keep": "إبقاء الرصيد",
+      "retained": "رسوم التعديل (المحتجزة): {amount}",
+      "stillToSplit": "المتبقي للتوزيع: {amount}",
+      "hintNone": "يصبح {amount} رسوم تعديل",
+      "hintKeep": "يحتفظ الحجز برصيد (يسترد لاحقا)",
+      "online": "استرداد عبر الإنترنت (€)",
+      "cash": "مسترد نقدا / بالتحويل المصرفي (€)",
+      "maxOnline": "منه {amount} كحد أقصى يمكن استرداده عبر الإنترنت"
+    },
+    "result": {
+      "confirmed": "تم تأكيد التعديل.",
+      "paymentStatus": "حالة الدفع",
+      "refundOnline": "المسترد عبر الإنترنت: {amount}",
+      "refundOnlinePending": "المسترد عبر الإنترنت: {amount} (قيد المعالجة)",
+      "refundCash": "المسترد نقدا / بالتحويل المصرفي: {amount}",
+      "refundRetained": "محتجز كرسوم تعديل: {amount}",
+      "creditStays": "يبقى الرصيد البالغ {amount}.",
+      "toPay": "المتبقي للدفع {amount}",
+      "creditOf": "رصيد {amount}",
+      "paymentLinkSent": "تم إرسال رابط الدفع",
+      "paymentLinkSentAmount": "تم إرسال رابط الدفع ({amount})",
+      "completionLinkSent": "تم إرسال رابط الإكمال",
+      "mailSent": "تم إرسال البريد",
+      "noMail": "لم يتم إرسال بريد",
+      "close": "إغلاق"
+    }
+  },
+  "refund": {
+    "title": "المبالغ المستردة",
+    "button": "استرداد",
+    "modalTitle": "استرداد الرصيد",
+    "credit": "الرصيد: {amount}",
+    "retainedLabel": "احتجاز كرسوم تعديل (€)",
+    "left": "المتبقي للتوزيع: {amount}",
+    "cancel": "إلغاء",
+    "confirm": "تأكيد",
+    "busy": "جار التنفيذ…",
+    "retry": "إعادة المحاولة",
+    "payments": "المدفوعات",
+    "paymentLine": "{provider}: {amount}",
+    "alreadyRefunded": "تم استرداد: {amount}",
+    "status": {
+      "done": "تم الاسترداد",
+      "inProgress": "قيد المعالجة",
+      "waiting": "بانتظار الرصيد لدى Mollie",
+      "failed": "فشل"
+    },
+    "method": {
+      "cash": "نقدا",
+      "stripe": "عبر الإنترنت (Stripe)",
+      "mollie": "عبر الإنترنت (Mollie)",
+      "online": "عبر الإنترنت"
+    },
+    "result": {
+      "processed": "تمت معالجة الاسترداد.",
+      "partial": "{message} نجح الاسترداد جزئيا فقط؛ لا يزال باقي الرصيد معلقا.",
+      "succeeded": "هذا ما نجح:",
+      "online": "المسترد عبر الإنترنت: {amount}",
+      "onlinePending": "المسترد عبر الإنترنت: {amount} (قيد المعالجة)",
+      "cash": "المسجل نقدا / بالتحويل المصرفي: {amount}",
+      "retained": "محتجز كرسوم تعديل: {amount}",
+      "close": "إغلاق"
+    },
+    "messages": {
+      "generic": "حدث خطأ. يرجى المحاولة لاحقا.",
+      "unreachable": "حدث خطأ. يرجى المحاولة لاحقا. قم بالتأكيد مرة أخرى: لن يتم الاسترداد مرتين.",
+      "noOrganization": "لم يتم اختيار منظمة.",
+      "onlineExceeds": "يمكن استرداد الزيادة نقدا أو بالتحويل المصرفي فقط"
+    },
+    "problems": {
+      "invalidAmount": "أدخل مبالغ صحيحة (منزلتان عشريتان كحد أقصى).",
+      "totalMustBe": "يجب أن يكون الإجمالي {amount} بالضبط"
+    }
+  },
+  "visa": {
+    "title": "لوحة التأشيرات",
+    "intro": "نظرة عامة على حالة التأشيرة لجميع المسافرين في الرحلات المخطط لها. اسحب مسافرا إلى العمود المناسب لتغيير الحالة.",
+    "searchLabel": "البحث عن مسافر",
+    "searchPlaceholder": "البحث عن مسافر…",
+    "attentionOnly": "نقاط الانتباه فقط",
+    "loading": "جار تحميل لوحة التأشيرات",
+    "loadError": "تعذر تحميل لوحة التأشيرات. يرجى المحاولة لاحقا.",
+    "noTrips": "لا توجد رحلات مخطط لها",
+    "toTrips": "إلى الرحلات",
+    "noPilgrims": "لم يتم العثور على مسافرين",
+    "columns": {
+      "to_request": "للطلب",
+      "requested": "تم الطلب",
+      "approved": "تمت الموافقة"
+    },
+    "column": {
+      "requestAll": "طلب الكل",
+      "dropHere": "اسحب المسافرين إلى هنا",
+      "ariaLabel": "{column} ({count})"
+    },
+    "pilgrimCount": "{count, plural, one {مسافر واحد} other {{count} مسافرين}}",
+    "trip": {
+      "collapse": "طي",
+      "expand": "توسيع",
+      "toggleLabel": "{action}: {trip}",
+      "dates": "{start} – {end}",
+      "urgent": "يغادر خلال {days} يوما — {pilgrims} لم تتم الموافقة عليهم بعد",
+      "summary": "<count>{toRequest}</count> للطلب · <count>{requested}</count> تم طلبها · <count>{approved}</count> تمت الموافقة عليها",
+      "shareLabel": "نسبة الموافق عليهم",
+      "shareText": "{percent}% تمت الموافقة"
+    },
+    "days": "{count, plural, one {يوم واحد} other {{count} أيام}}",
+    "departsToday": "يغادر اليوم",
+    "departsIn": "يغادر بعد {days}",
+    "requestedSince": "تم الطلب منذ {days}",
+    "card": {
+      "select": "تحديد {name}",
+      "move": "نقل {name}",
+      "actionsFor": "إجراءات لـ {name}",
+      "noDocument": "لا توجد وثيقة تأشيرة",
+      "validUntil": "صالحة حتى <strong>{date}</strong>",
+      "visaNumber": "رقم التأشيرة {number}",
+      "viewDocument": "عرض وثيقة التأشيرة",
+      "previousRejection": "رفض سابقا — الرحلة {trip}، {month}"
+    },
+    "hints": {
+      "visa_no_longer_covers": "التأشيرة لم تعد تغطي الرحلة (تنتهي في {date})",
+      "rejected": "تم الرفض في {date}",
+      "candidate_visa": "تأشيرة صالحة محتملة حتى {date} — تحقق من التاريخ وراجع الوثيقة",
+      "previous_visa_expires_during_trip": "تنتهي التأشيرة السابقة أثناء الرحلة ({date})",
+      "previous_visa_expired": "انتهت آخر تأشيرة في {date}"
+    },
+    "menu": {
+      "to_request": "نقل إلى للطلب",
+      "requested": "نقل إلى تم الطلب",
+      "approved": "الموافقة…",
+      "reject": "وضع علامة مرفوض",
+      "viewPilgrim": "عرض المسافر"
+    },
+    "bulk": {
+      "label": "إجراءات جماعية",
+      "selected": "تم تحديد {count}",
+      "request": "نقل إلى تم الطلب",
+      "cancel": "إلغاء"
+    },
+    "reject": {
+      "title": "رفض التأشيرة",
+      "message": "هل أنت متأكد أنك تريد وضع علامة مرفوض على تأشيرة {name}؟",
+      "confirm": "رفض"
+    },
+    "approve": {
+      "title": "الموافقة على التأشيرة",
+      "subtitle": "{name} · {trip} · العودة في {date}",
+      "loading": "جار تحميل التأشيرات…",
+      "existing": "ربط تأشيرة موجودة",
+      "new": "تسجيل تأشيرة جديدة",
+      "chooseVisa": "اختر تأشيرة",
+      "withDocument": "مع وثيقة",
+      "withoutDocument": "بدون وثيقة",
+      "checked": "لقد راجعت تاريخ الانتهاء ووثيقة التأشيرة",
+      "expiry": "تاريخ انتهاء التأشيرة (اختياري)",
+      "number": "رقم التأشيرة (اختياري)",
+      "submit": "موافقة",
+      "busy": "جار التنفيذ…",
+      "cancel": "إلغاء",
+      "dateError": "يجب أن تكون التأشيرة صالحة حتى ما بعد رحلة العودة في {date}",
+      "blockedChoose": "اختر أولا تأشيرة موجودة لربطها.",
+      "blockedCheck": "قم أولا بتأكيد أنك راجعت التأشيرة.",
+      "blockedUpload": "انتظر حتى يتم رفع وثيقة التأشيرة.",
+      "blockedDate": "اختر تاريخ انتهاء بعد رحلة العودة."
+    },
+    "document": {
+      "label": "الوثيقة",
+      "none": "بدون وثيقة",
+      "upload": "رفع وثيقة جديدة",
+      "choose": "اختيار وثيقة التأشيرة",
+      "uploading": "جار رفع الوثيقة…",
+      "name": "تأشيرة {name}"
+    },
+    "toast": {
+      "moved": "تم نقل {name} إلى {column}",
+      "undo": "تراجع",
+      "bulkDone": "تم نقل {done} من {total} إلى تم الطلب",
+      "bulkFailed": "فشل لـ: {names}",
+      "approved": "تمت الموافقة على التأشيرة"
+    },
+    "drag": {
+      "instructions": "اضغط على المسافة أو Enter لالتقاط مسافر. استخدم مفاتيح الأسهم للانتقال إلى عمود آخر واضغط على المسافة مرة أخرى للإفلات. اضغط على Escape للإلغاء.",
+      "pilgrim": "مسافر",
+      "start": "تم التقاط {name}",
+      "over": "{name} فوق العمود {column}",
+      "end": "تم إفلات {name} في {column}",
+      "released": "تم ترك {name} دون نقل",
+      "cancel": "تم إلغاء النقل"
+    }
+  },
+  "exports": {
+    "card": {
+      "title": "التصدير"
+    },
+    "rows": {
+      "airlineNamelist": {
+        "title": "قائمة أسماء شركة الطيران",
+        "description": "قائمة الركاب لكل رحلة لشركة الطيران.",
+        "button": "تصدير قائمة الأسماء"
+      },
+      "roomList": {
+        "title": "توزيع الغرف",
+        "description": "قائمة الغرف لكل مكان إقامة للفندق.",
+        "button": "تصدير توزيع الغرف"
+      }
+    },
+    "reasons": {
+      "noFlights": "أضف أولا رحلة طيران إلى هذه الرحلة.",
+      "noPilgrims": "لا يوجد مسافرون في هذه الرحلة بعد.",
+      "noAccommodations": "أضف أولا مكان إقامة إلى هذه الرحلة.",
+      "noRoomAssignment": "أنشئ أولا توزيعا للغرف.",
+      "noRoomListYet": "لا يوجد توزيع للغرف بعد"
+    },
+    "errors": {
+      "unauthorized": "انتهت جلستك. قم بتسجيل الدخول مرة أخرى وحاول من جديد.",
+      "forbidden": "ليس لديك صلاحية لإنشاء هذا التصدير. يمكن لمنظمي هذه الرحلة فقط التصدير.",
+      "not_found": "لم يتم العثور على الرحلة أو رحلة الطيران أو مكان الإقامة. قم بتحديث الصفحة وحاول مرة أخرى.",
+      "no_rooms": "لا يوجد توزيع للغرف لمكان الإقامة هذا بعد.",
+      "network": "لا يوجد اتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.",
+      "unknown": "فشل التصدير. حاول مرة أخرى."
+    },
+    "footer": {
+      "acknowledge": "لقد اطلعت على التحذيرات",
+      "back": "رجوع",
+      "export": "تصدير",
+      "exportAnyway": "التصدير على أي حال",
+      "exporting": "جار التصدير..."
+    },
+    "common": {
+      "check": "تحقق",
+      "checking": "جار التحقق من البيانات...",
+      "pilgrimCount": "عدد المسافرين",
+      "downloaded": "تم تنزيل {file}.",
+      "noWarnings": "لا توجد تحذيرات."
+    },
+    "namelist": {
+      "title": "قائمة أسماء شركة الطيران",
+      "chooseFlight": "اختر رحلة الطيران التي تريد إنشاء قائمة الأسماء لها.",
+      "outbound": "رحلة الذهاب",
+      "inbound": "رحلة العودة",
+      "route": "{airline} - {from} إلى {to}",
+      "extraBaggage": "مع أمتعة إضافية (أصفر)",
+      "fileName": "اسم الملف",
+      "ready": "لا توجد تحذيرات. قائمة الأسماء جاهزة."
+    },
+    "roomList": {
+      "title": "توزيع الغرف",
+      "chooseAccommodations": "اختر أماكن الإقامة التي تريد إنشاء توزيع الغرف لها.",
+      "guides": "المرشدون",
+      "dinner": "مع العشاء",
+      "bedless": "بدون سرير",
+      "formatFailed": "{format}: {message}",
+      "format": {
+        "pdf": "توزيع الغرف (PDF)",
+        "hotel_xml": "قائمة الغرف للفندق (Excel)"
+      }
+    }
+  },
+  "notes": {
+    "title": {
+      "create": "إنشاء ملاحظة / تواصل",
+      "edit": "تعديل ملاحظة / تواصل",
+      "bookingCreate": "إنشاء ملاحظة",
+      "bookingEdit": "تعديل الملاحظة"
+    },
+    "method": {
+      "label": "طريقة التواصل",
+      "phone": "هاتف",
+      "email": "بريد إلكتروني",
+      "whatsapp": "واتساب",
+      "inPerson": "شخصيا"
+    },
+    "reason": {
+      "label": "السبب",
+      "aria": "سبب التواصل",
+      "packages": "معلومات عن الباقات",
+      "bookingPayment": "الحجز أو الدفع",
+      "visaDocuments": "التأشيرة أو المستندات",
+      "preparation": "التحضير والمغادرة",
+      "rooms": "توزيع الغرف أو المجموعات",
+      "helpOnTrip": "المساعدة أثناء الرحلة",
+      "complaint": "الإبلاغ عن شكوى أو مشكلة",
+      "other": "أخرى"
+    },
+    "field": {
+      "note": "الملاحظة",
+      "placeholder": "أدخل ملاحظتك هنا...",
+      "attachment": "مرفق",
+      "optional": "(اختياري)",
+      "attachments": "المرفقات",
+      "upload": "رفع مرفق أو أكثر",
+      "uploadNew": "رفع مرفق جديد أو أكثر",
+      "filesSelected": "{count, plural, one {تم تحديد ملف واحد} two {تم تحديد ملفين} few {تم تحديد {count} ملفات} many {تم تحديد {count} ملفا} other {تم تحديد {count} ملف}}",
+      "viewCurrent": "عرض المرفق الحالي",
+      "attachmentNumber": "المرفق {number}"
+    },
+    "action": {
+      "cancel": "إلغاء",
+      "save": "حفظ",
+      "busy": "جار المعالجة...",
+      "remove": "حذف",
+      "edit": "تعديل",
+      "createAction": "إنشاء إجراء",
+      "new": "جديد"
+    },
+    "error": {
+      "fillAll": "املأ جميع الحقول المطلوبة",
+      "fillNote": "أدخل الملاحظة",
+      "saveFailed": "حدث خطأ أثناء حفظ الملاحظة",
+      "updateFailed": "حدث خطأ أثناء تحديث الملاحظة",
+      "createFailed": "خطأ في إنشاء الملاحظة",
+      "deleteFailed": "خطأ في حذف الملاحظة",
+      "uploadFailed": "فشل الرفع",
+      "uploadFailedStatus": "فشل الرفع: {status} {statusText}",
+      "fileName": "(الملف: {name})"
+    },
+    "section": {
+      "title": "الملاحظات",
+      "empty": "لا توجد ملاحظات بعد. أنشئ ملاحظة جديدة.",
+      "confirmDelete": "هل أنت متأكد أنك تريد حذف هذه الملاحظة؟"
+    }
+  },
+  "discounts": {
+    "title": "أكواد الخصم",
+    "subtitle": "{count, plural, one {كود خصم واحد} two {كودا خصم} few {{count} أكواد خصم} many {{count} كود خصم} other {{count} كود خصم}}",
+    "search": "بحث",
+    "add": "إضافة كود خصم جديد",
+    "empty": "لم يتم العثور على أكواد خصم",
+    "emptySearch": "لم يتم العثور على أكواد خصم تبدأ بـ \"{term}\"",
+    "deleted": "تم حذف كود الخصم بنجاح",
+    "saveFailed": "حدث خطأ أثناء الحفظ",
+    "column": {
+      "code": "الكود",
+      "trips": "الرحلات",
+      "discount": "الخصم",
+      "usage": "الاستخدام",
+      "saved": "الموفر",
+      "status": "الحالة",
+      "validity": "الصلاحية"
+    },
+    "allTrips": "جميع الرحلات",
+    "tripCount": "{count, plural, one {رحلة واحدة} two {رحلتان} few {{count} رحلات} many {{count} رحلة} other {{count} رحلة}}",
+    "perPerson": "{amount} للفرد",
+    "inTotal": "{amount} إجمالا",
+    "used": "{count, plural, one {استخدم مرة واحدة} two {استخدم مرتين} few {استخدم {count} مرات} many {استخدم {count} مرة} other {استخدم {count} مرة}}",
+    "usedMax": "{count, plural, one {استخدم مرة واحدة} two {استخدم مرتين} few {استخدم {count} مرات} many {استخدم {count} مرة} other {استخدم {count} مرة}} / الحد الأقصى {max}",
+    "unlimited": "غير محدود",
+    "status": {
+      "deactivated": "معطل",
+      "expired": "منتهي",
+      "limitReached": "تم بلوغ الحد",
+      "scheduled": "مجدول",
+      "active": "نشط"
+    },
+    "modal": {
+      "titleEdit": "تعديل كود الخصم",
+      "tabSettings": "الإعدادات",
+      "tabBookings": "الحجوزات ({count})",
+      "update": "تحديث",
+      "create": "إنشاء",
+      "confirmTitle": "هل أنت متأكد؟",
+      "confirmMessage": "أنت على وشك حذف كود الخصم هذا نهائيا. لا يمكن التراجع عن ذلك.",
+      "genericError": "حدث خطأ",
+      "deleteFailed": "حدث خطأ أثناء الحذف",
+      "loadBookingsFailed": "تعذر جلب الحجوزات"
+    },
+    "form": {
+      "code": "الكود",
+      "codePlaceholder": "EXAMPLE2026",
+      "tripLink": "الرحلات المرتبطة",
+      "specificTrips": "رحلات محددة",
+      "multiSelectHint": "اضغط باستمرار على Ctrl (أو Cmd على ماك) لاختيار عدة رحلات",
+      "value": "القيمة",
+      "percentageHint": "نسبة مئوية (0-100)",
+      "amountHint": "المبلغ باليورو",
+      "type": "النوع",
+      "typeFixed": "مبلغ ثابت (€)",
+      "typePercentage": "نسبة مئوية (%)",
+      "scope": "النطاق",
+      "scopeTotal": "إجمالي الحجز",
+      "scopePerPax": "لكل شخص",
+      "minSpend": "الحد الأدنى للإنفاق (€)",
+      "noMinimum": "بدون حد أدنى",
+      "maxUses": "الحد الأقصى لعدد مرات الاستخدام",
+      "startDate": "تاريخ البدء (فارغ = اليوم)",
+      "endDate": "تاريخ الانتهاء",
+      "activate": "تفعيل الكود",
+      "activateHint": "عند إيقاف هذا الخيار لا يمكن استخدام الكود مهما كان التاريخ. يمكن أن تحمل الأكواد المعطلة الاسم نفسه."
+    },
+    "validation": {
+      "codeRequired": "الكود مطلوب",
+      "valuePositive": "يجب أن تكون القيمة أكبر من 0",
+      "percentageMax": "لا يجوز أن تتجاوز النسبة 100%",
+      "tripsRequired": "اختر رحلة واحدة على الأقل",
+      "endBeforeStart": "يجب أن يكون تاريخ الانتهاء بعد تاريخ البدء",
+      "endInPast": "لا يجوز أن يكون تاريخ الانتهاء في الماضي"
+    },
+    "bookingsTab": {
+      "bookingNumber": "رقم الحجز",
+      "totalAmount": "المبلغ الإجمالي",
+      "navigate": "فتح الحجز",
+      "notUsed": "لم يتم استخدام هذا الكود بعد"
+    }
+  },
+  "invoice": {
+    "actions": "الإجراءات",
+    "download": "تنزيل PDF",
+    "print": "طباعة",
+    "sending": "جار الإرسال...",
+    "sendToCustomer": "إرسال إلى العميل",
+    "noCustomerEmail": "العميل ليس لديه عنوان بريد إلكتروني",
+    "backToBooking": "العودة إلى الحجز",
+    "loading": "جار التحميل...",
+    "notFound": "لم يتم العثور على الفاتورة",
+    "loadFailed": "حدث خطأ أثناء تحميل الفاتورة",
+    "printFailed": "تعذر تحميل معاينة الطباعة.",
+    "pdfFailed": "تعذر إنشاء ملف PDF. حاول مرة أخرى.",
+    "mainBookerNoEmail": "صاحب الحجز الرئيسي ليس لديه عنوان بريد إلكتروني.",
+    "sendFailed": "حدث خطأ أثناء الإرسال.",
+    "invoiceNotFound": "لم يتم العثور على الفاتورة.",
+    "bookingNotFound": "لم يتم العثور على الحجز.",
+    "organizationNotFound": "لم يتم العثور على المنظمة.",
+    "unexpected": "حدث خطأ غير متوقع.",
+    "mailFailed": "خطأ في إرسال البريد الإلكتروني.",
+    "sentInvoice": "تم إرسال الفاتورة إلى {email}",
+    "sentCreditNote": "تم إرسال إشعار الدائن إلى {email}"
+  },
+  "statistics": {
+    "title": "الإحصاءات",
+    "loading": "جار التحميل...",
+    "period": {
+      "aria": "اختر الفترة",
+      "today": "اليوم",
+      "days7": "7 أيام",
+      "days30": "30 يوما",
+      "year": "هذا العام",
+      "custom": "مخصص",
+      "startDate": "تاريخ البداية",
+      "endDate": "تاريخ النهاية",
+      "to": "إلى"
+    },
+    "kpi": {
+      "bookings": "الحجوزات",
+      "pilgrims": "المسافرون",
+      "revenue": "الإيرادات",
+      "cancellations": "الإلغاءات",
+      "averageRevenue": "متوسط الإيرادات لكل حجز",
+      "averagePilgrims": "متوسط المسافرين لكل حجز",
+      "leadTime": "الحجز قبل المغادرة",
+      "leadTimeDays": "{count, plural, one {يوم واحد} two {يومان} few {{count} أيام} many {{count} يوما} other {{count} يوم}}",
+      "leadTimeHint": "متوسط المدة بين الحجز والرحلة"
+    },
+    "paymentStatus": {
+      "title": "حالة الدفع",
+      "paid": "مدفوع:",
+      "partlyPaid": "مدفوع جزئيا:",
+      "credit": "رصيد دائن:",
+      "unpaid": "غير مدفوع:",
+      "overdue": "متأخر:"
+    },
+    "chart": {
+      "title": "نظرة عامة",
+      "revenue": "الإيرادات",
+      "bookings": "الحجوزات",
+      "pilgrims": "المسافرون"
+    },
+    "trips": {
+      "title": "الرحلات",
+      "total": "إجمالي عدد الرحلات",
+      "top": "أفضل 3 رحلات",
+      "bookingCount": "{count, plural, one {حجز واحد} two {حجزان} few {{count} حجوزات} many {{count} حجزا} other {{count} حجز}}"
+    },
+    "pilgrimsBlock": {
+      "title": "المسافرون في الحجوزات",
+      "total": "العدد الإجمالي",
+      "gender": "الجنس",
+      "male": "ذكر",
+      "female": "أنثى",
+      "averageAge": "متوسط العمر",
+      "years": "{age} سنة",
+      "medical": "طبي",
+      "mobility": "الحركة"
+    }
+  },
+  "analytics": {
+    "title": "تحليلات الحجوزات",
+    "loading": "جار التحميل...",
+    "allTrips": "جميع الرحلات",
+    "tripsPlural": "رحلات",
+    "loadFailed": "خطأ في تحميل التحليلات",
+    "unknownError": "خطأ غير معروف",
+    "loadFailedPage": "حدث خطأ أثناء تحميل التحليلات",
+    "period": {
+      "today": "اليوم",
+      "days7": "7 أيام",
+      "days30": "30 يوما",
+      "year": "هذا العام",
+      "custom": "مخصص",
+      "to": "إلى"
+    },
+    "kpi": {
+      "viewed": "إجمالي المشاهدات",
+      "interaction": "بدء التفاعل",
+      "completed": "اكتمال الحجز",
+      "conversion": "معدل التحويل"
+    },
+    "funnel": {
+      "title": "مسار الحجز",
+      "sessions": "{count, plural, one {جلسة واحدة} two {جلستان} few {{count} جلسات} many {{count} جلسة} other {{count} جلسة}}",
+      "views": "تمت مشاهدة الصفحة",
+      "persons": "تم تحديد الأشخاص",
+      "rooms": "تم تحديد الغرفة",
+      "step1": "المتابعة إلى البيانات",
+      "details": "تم إدخال البيانات",
+      "payment": "تم تحديد طريقة الدفع",
+      "clickBook": "تم النقر على \"احجز\"",
+      "completed": "تم إكمال الحجز"
+    },
+    "heatmap": {
+      "title": "أوقات الحجز (خريطة حرارية)",
+      "less": "أقل",
+      "more": "أكثر",
+      "tooltip": "{day} {from}:00 - {to}:00: {count, plural, one {حجز واحد} two {حجزان} few {# حجوزات} many {# حجزا} other {# حجز}}",
+      "short": {
+        "mon": "إث",
+        "tue": "ثل",
+        "wed": "أر",
+        "thu": "خم",
+        "fri": "جم",
+        "sat": "سب",
+        "sun": "أح"
+      },
+      "long": {
+        "mon": "الاثنين",
+        "tue": "الثلاثاء",
+        "wed": "الأربعاء",
+        "thu": "الخميس",
+        "fri": "الجمعة",
+        "sat": "السبت",
+        "sun": "الأحد"
+      }
+    },
+    "section": {
+      "devices": "الأجهزة",
+      "extras": "الإضافات المحجوزة",
+      "payment": "الدفعة المقدمة مقابل الدفع الكامل",
+      "providers": "طرق الدفع",
+      "rooms": "شعبية الغرف مقابل التحويل",
+      "decisionTime": "وقت اتخاذ القرار"
+    },
+    "device": {
+      "desktop": "سطح المكتب",
+      "mobile": "الجوال",
+      "tablet": "الجهاز اللوحي"
+    },
+    "payment": {
+      "full": "مدفوع بالكامل",
+      "deposit": "تم دفع الدفعة المقدمة",
+      "interest": "الاهتمام بالدفعة المقدمة"
+    },
+    "provider": {
+      "creditcard": "بطاقة ائتمان",
+      "cash": "نقدا",
+      "online": "الدفع عبر الإنترنت"
+    },
+    "unit": {
+      "bookings": "حجوزات",
+      "sessions": "جلسات",
+      "bookingsOfInterested": "حجوزات (من أصل {count} مهتمين)"
+    },
+    "empty": "لا توجد بيانات متاحة.",
+    "emptyProviders": "لم يتم إعداد أي طرق دفع.",
+    "noDataYet": "لا توجد بيانات متاحة بعد",
+    "time": {
+      "duration": "{minutes} د {seconds} ث",
+      "zero": "0 د",
+      "average": "المتوسط لكل حجز",
+      "basedOn": "بناء على {count} قياسا",
+      "fast": {
+        "label": "متخذو القرار السريع",
+        "desc": "الزوار يقررون بدافع اللحظة"
+      },
+      "medium": {
+        "label": "متوسط",
+        "desc": "وقت قراءة وحجز عادي"
+      },
+      "slow": {
+        "label": "استكشاف مطول",
+        "desc": "الزوار مترددون أو يقرؤون كثيرا"
+      }
+    }
+  },
+  "settings": {
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "saving": "جار الحفظ...",
+    "edit": "تعديل",
+    "fixInvalidRows": "أصلح الصفوف غير الصالحة قبل الحفظ.",
+    "uploading": "جار الرفع...",
+    "replace": "استبدال",
+    "upload": "رفع",
+    "delete": "حذف",
+    "errorImageType": "يسمح فقط بملفات JPEG وPNG وWebP وSVG",
+    "errorImageSize": "الملف كبير جدا. الحد الأقصى المسموح 5 ميغابايت",
+    "persons": {
+      "title": "الأشخاص",
+      "empty": "لم يتم إعداد أي أشخاص"
+    },
+    "col": {
+      "order": "الترتيب",
+      "name": "الاسم",
+      "description": "الوصف",
+      "category": "الفئة",
+      "minAge": "الحد الأدنى للعمر",
+      "maxAge": "الحد الأقصى للعمر",
+      "priceRule": "قاعدة السعر",
+      "amount": "المبلغ (€)",
+      "roomOccupancy": "الإشغال في الغرفة",
+      "singular": "المفرد",
+      "active": "نشط",
+      "actions": "الإجراءات",
+      "age": "العمر",
+      "occupancy": "الإشغال",
+      "photo": "الصورة"
+    },
+    "rooms": {
+      "title": "نصوص الغرف الافتراضية",
+      "colName": "اسم نوع الغرفة",
+      "text1": "النص 1",
+      "text2": "النص 2",
+      "text3": "النص 3",
+      "namePlaceholder": "مثال: غرفة مزدوجة",
+      "empty": "لم يتم إعداد أي نصوص للغرف",
+      "sectionTitle": "نصوص الغرف الافتراضية",
+      "descriptionPlaceholder1": "الوصف 1",
+      "descriptionPlaceholder2": "الوصف 2",
+      "descriptionPlaceholder3": "الوصف 3"
+    },
+    "noPhoto": "لا توجد صورة",
+    "extras": {
+      "title": "الإضافات",
+      "field1": "حقل النص 1",
+      "field2": "حقل النص 2",
+      "field3": "حقل النص 3",
+      "pricePerPerson": "السعر للفرد",
+      "empty": "لم يتم إعداد أي إضافات"
+    },
+    "faq": {
+      "title": "الأسئلة الشائعة",
+      "question": "السؤال",
+      "answer": "الجواب",
+      "empty": "لم يتم إعداد أي أسئلة شائعة"
+    },
+    "welcome": {
+      "title": "نص الترحيب",
+      "placeholder": "نص الترحيب لصفحة الحجز..."
+    },
+    "branding": {
+      "title": "الهوية البصرية",
+      "headerFooter": "الرأس والتذييل",
+      "pageBackground": "لون خلفية الصفحة",
+      "modalBackground": "لون خلفية النافذة",
+      "buttonColor": "لون الزر",
+      "textColor": "لون النص العام",
+      "logo": "شعار الشركة",
+      "currentLogo": "الشعار الحالي",
+      "uploadLogo": "رفع شعار الشركة",
+      "removeLogo": "إزالة الشعار",
+      "noLogo": "لم يتم رفع شعار",
+      "replaceLogo": "استبدال الشعار",
+      "uploadLogoLabel": "رفع الشعار"
+    },
+    "modal": {
+      "title": "نافذة معلومات الرحلة",
+      "promoLabel": "ملصق العرض",
+      "promoPlaceholder": "عرض ضخم!",
+      "coverPhoto": "صورة الغلاف",
+      "currentCoverPhoto": "صورة الغلاف الحالية",
+      "uploadCoverPhotoLabel": "رفع صورة الغلاف",
+      "noCoverPhoto": "لم يتم رفع صورة غلاف",
+      "replaceCoverPhoto": "استبدال صورة الغلاف"
+    },
+    "deposit": {
+      "title": "الدفعة المقدمة",
+      "percentage": "النسبة المئوية"
+    },
+    "payment": {
+      "cash": "الدفع نقدا",
+      "title": "طرق الدفع",
+      "cards": "بطاقات الائتمان/الخصم (المنطقة الاقتصادية الأوروبية)"
+    },
+    "tripInfo": {
+      "title": "معلومات الرحلة",
+      "insertVariables": "إدراج المتغيرات:",
+      "insertHint": "انقر على متغير لإدراجه في موضع المؤشر في المحرر أعلاه."
+    },
+    "errorLoad": "حدث خطأ أثناء تحميل الإعدادات",
+    "savedSuccess": "تم حفظ الإعدادات بنجاح",
+    "errorSave": "حدث خطأ أثناء حفظ الإعدادات",
+    "errorUploadLogo": "حدث خطأ أثناء رفع الشعار",
+    "errorUploadCover": "حدث خطأ أثناء رفع صورة الغلاف",
+    "errorOrganizationId": "معرف المنظمة مفقود",
+    "errorRoomTypeNotFound": "لم يتم العثور على نوع الغرفة",
+    "errorUploadRoomPhoto": "حدث خطأ أثناء رفع صورة نوع الغرفة",
+    "errorExtraNotFound": "لم يتم العثور على الإضافة",
+    "errorUploadExtraPhoto": "حدث خطأ أثناء رفع صورة الإضافة",
+    "page": {
+      "title": "إعدادات الحجز"
+    },
+    "photoFor": "صورة لـ {name}",
+    "uploadPhotoFor": "رفع صورة لـ {name}",
+    "roomTypeFallback": "نوع الغرفة",
+    "extraFallback": "إضافة",
+    "addType": "+ إضافة نوع",
+    "addRoomText": "+ إضافة نص غرفة",
+    "addExtra": "+ إضافة إضافة",
+    "addQuestion": "+ إضافة سؤال"
+  }
+}

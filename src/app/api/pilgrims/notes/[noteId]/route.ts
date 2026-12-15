@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import {
   deletePilgrimNote,
   NoteNotFoundError,
@@ -38,14 +39,14 @@ async function assertNoteOrgAccess(noteId: string): Promise<void> {
   await assertOrgMembership(pilgrim.organization_id);
 }
 
-function noteErrorResponse(error: unknown, context: string): NextResponse {
+async function noteErrorResponse(error: unknown, context: string): Promise<NextResponse> {
   if (error instanceof NoteNotFoundError) {
-    return apiError(API_ERRORS.NOT_FOUND, 404, { error: error, context });
+    return apiError(await serverMessage('errors.resourceNotFound'), 404, { error: error, context });
   }
   if (error instanceof OrgAccessError) {
     return NextResponse.json({ error: error.publicMessage }, { status: error.status });
   }
-  return apiError(API_ERRORS.INTERNAL, 500, { error: error, context });
+  return apiError(await serverMessage('errors.internal'), 500, { error: error, context });
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ noteId: string }> }) {
@@ -53,7 +54,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ no
     const { noteId } = await params;
 
     if (!noteId) {
-      return NextResponse.json({ error: 'Note ID is required' }, { status: 400 });
+      return NextResponse.json({ error: await serverMessage('required.noteId') }, { status: 400 });
     }
 
     await assertNoteOrgAccess(noteId);
@@ -73,7 +74,7 @@ export async function DELETE(
     const { noteId } = await params;
 
     if (!noteId) {
-      return NextResponse.json({ error: 'Note ID is required' }, { status: 400 });
+      return NextResponse.json({ error: await serverMessage('required.noteId') }, { status: 400 });
     }
 
     await assertNoteOrgAccess(noteId);

@@ -1,4 +1,5 @@
 import { hajjCallerOf, hajjErrorResponse, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { getHajjRegistrationDetail } from '@/lib/services/hajj-dashboard/hajj-dashboard-service';
 
 import type { NextRequest } from 'next/server';
@@ -14,6 +15,6 @@ export async function GET(request: NextRequest, context: RouteContext) {
       await getHajjRegistrationDetail({ ...hajjCallerOf(request), registrationId: id }),
     );
   } catch (error: unknown) {
-    return hajjErrorResponse(error);
+    return hajjErrorResponse(error, await getRequestTranslator('hajj'));
   }
 }

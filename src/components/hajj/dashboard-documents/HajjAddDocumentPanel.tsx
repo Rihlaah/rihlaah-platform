@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import HajjPhotoTool from '@/components/hajj/photo-tool/HajjPhotoTool';
 import { useHajjAddDocument } from '@/hooks/useHajjAddDocument';
 
@@ -31,6 +33,8 @@ export default function HajjAddDocumentPanel({
   onAdded,
   onCancel,
 }: HajjAddDocumentPanelProps) {
+  const translate = useTranslations('hajj.dashboard.documents');
+  const common = useTranslations('common');
   const { status, add } = useHajjAddDocument(registrationId, kind);
   const handleReady = async (file: File) => {
     if (await add(file)) {
@@ -47,7 +51,7 @@ export default function HajjAddDocumentPanel({
       />
       {status.state === 'uploading' && (
         <p role="status" className="text-sm text-gray-700">
-          Bezig met toevoegen…
+          {translate('adding')}
         </p>
       )}
       {status.state === 'error' && (
@@ -56,7 +60,7 @@ export default function HajjAddDocumentPanel({
         </p>
       )}
       <button type="button" className={CANCEL_CLASS} onClick={onCancel}>
-        Annuleren
+        {common('actions.cancel')}
       </button>
     </div>
   );

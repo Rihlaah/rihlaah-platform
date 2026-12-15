@@ -1,16 +1,16 @@
+import { dutchExportText } from './export-text';
+
 /** Dutch, user-facing copy for a failed export call. Never shows server text. */
 export type ExportErrorKind =
   'unauthorized' | 'forbidden' | 'not_found' | 'no_rooms' | 'network' | 'unknown';
 
 const EXPORT_ERROR_MESSAGES: Record<ExportErrorKind, string> = {
-  unauthorized: 'Je sessie is verlopen. Log opnieuw in en probeer het nog eens.',
-  forbidden:
-    'Je hebt geen toegang om deze export te maken. Alleen organisatoren van deze reis kunnen exporteren.',
-  not_found:
-    'De reis, vlucht of accommodatie is niet gevonden. Vernieuw de pagina en probeer het opnieuw.',
-  no_rooms: 'Nog geen kamerindeling voor deze accommodatie.',
-  network: 'Geen verbinding met de server. Controleer je internet en probeer het opnieuw.',
-  unknown: 'De export is mislukt. Probeer het opnieuw.',
+  unauthorized: dutchExportText('errors.unauthorized'),
+  forbidden: dutchExportText('errors.forbidden'),
+  not_found: dutchExportText('errors.not_found'),
+  no_rooms: dutchExportText('errors.no_rooms'),
+  network: dutchExportText('errors.network'),
+  unknown: dutchExportText('errors.unknown'),
 };
 
 export class ExportError extends Error {

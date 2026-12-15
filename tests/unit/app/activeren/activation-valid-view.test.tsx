@@ -1,5 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 vi.mock('@/components/layout/Logo', () => ({ default: () => <div>logo</div> }));
 
@@ -29,6 +37,7 @@ function renderView(
       busy={false}
       onSubmit={vi.fn()}
     />,
+    { wrapper },
   );
 }
 
@@ -75,7 +84,7 @@ describe('SuccessView and UsedView', () => {
 
   it('sends app-only users to the app login, without the web login', () => {
     vi.stubGlobal('location', { host: 'test.app.rihlaah.com' });
-    render(<SuccessView email="a@b.nl" appOnly={true} />);
+    render(<SuccessView email="a@b.nl" appOnly={true} />, { wrapper });
     expect(screen.getByRole('link', { name: 'Open de Rihlaah app' })).toHaveAttribute(
       'href',
       'com.rihlaah.app.dev://login',
@@ -84,13 +93,13 @@ describe('SuccessView and UsedView', () => {
   });
 
   it('keeps the web login for organizers and unknown roles', () => {
-    render(<UsedView appOnly={null} />);
+    render(<UsedView appOnly={null} />, { wrapper });
     expect(screen.getByText('Inloggen op het web')).toBeInTheDocument();
   });
 
   it('sends app-only users to the app login on the used screen', () => {
     vi.stubGlobal('location', { host: 'app.rihlaah.com' });
-    render(<UsedView appOnly={true} />);
+    render(<UsedView appOnly={true} />, { wrapper });
     expect(screen.getByRole('link', { name: 'Open de Rihlaah app' })).toHaveAttribute(
       'href',
       'com.rihlaah.app://login',

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,6 +10,9 @@ import {
 import HajjAnalyticsPage from '@/components/hajj/analytics/HajjAnalyticsPage';
 
 import { fixtureSummary, seasonContent } from '../../../stubs/hajj-analytics-summary';
+import { intlRenderers } from '../../../stubs/intl-render';
+
+const { render } = intlRenderers();
 
 // Card #687: the analytics page: states, season and period in the URL.
 

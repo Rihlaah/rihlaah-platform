@@ -2,6 +2,11 @@ import * as React from 'react';
 
 import { Section, Text } from '@react-email/components';
 
+import { directedStyles } from '@/lib/email/directed-styles';
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+import { formatCurrency } from '@/lib/i18n/format';
+
+import { richTagsFor } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -20,100 +25,148 @@ interface BookingCancellationEmailProps {
   bookingNumber: string;
   refundDetails: RefundDetails;
   branding: EmailBranding;
+  // Card #703: the recipient's language; without one the e-mail stays Dutch.
+  language?: EmailLanguage;
 }
 
-// ============================================
-// Helper Functions
-// ============================================
-
-const formatCurrency = (amount: number): string => {
-  return new Intl.NumberFormat('nl-NL', {
-    style: 'currency',
-    currency: 'EUR',
-  }).format(amount);
-};
+/** The subject line of the cancellation. */
+export function bookingCancellationSubject(bookingNumber: string, language: EmailLanguage): string {
+  return language.translate('bookingCancellation.subject', { bookingNumber });
+}
 
 // ============================================
 // Sub-Components
 // ============================================
 
-const NoRefundMessage = () => (
-  <Text style={styles.paragraph}>
-    Er is geen terugbetaling van toepassing voor deze annulering.
+interface LanguageProps {
+  language: EmailLanguage;
+}
+
+const NoRefundMessage = ({ language }: LanguageProps) => (
+  <Text style={directedStyles(baseStyles, language).paragraph}>
+    {language.translate('bookingCancellation.noRefund')}
   </Text>
 );
 
-const PendingOnlineRefundSentence = ({ amount }: { amount: number }) => (
-  <>
-    Het bedrag van <strong>{formatCurrency(amount)}</strong> is aangevraagd bij de betaalprovider en
-    wordt binnen enkele werkdagen op uw rekening bijgeschreven.
-  </>
-);
+const PendingOnlineRefundSentence = ({ amount, language }: { amount: number } & LanguageProps) =>
+  language.translate.rich('bookingCancellation.onlinePending', {
+    amount: formatCurrency(amount, language.locale),
+    ...richTagsFor(language),
+  });
 
-const OnlineOnlyRefundMessage = ({ amount, pending }: { amount: number; pending: boolean }) => (
-  <Text style={styles.paragraph}>
+const OnlineOnlyRefundMessage = ({
+  amount,
+  pending,
+  language,
+}: { amount: number; pending: boolean } & LanguageProps) => (
+  <Text style={directedStyles(baseStyles, language).paragraph}>
     {pending ? (
-      <PendingOnlineRefundSentence amount={amount} />
+      <PendingOnlineRefundSentence amount={amount} language={language} />
     ) : (
-      <>
-        Het bedrag van <strong>{formatCurrency(amount)}</strong> is teruggestort op uw rekening. Dit
-        staat binnen enkele werkdagen op uw rekening.
-      </>
+      language.translate.rich('bookingCancellation.onlineDone', {
+        amount: formatCurrency(amount, language.locale),
+        ...richTagsFor(language),
+      })
     )}
   </Text>
 );
 
-const CashOnlyRefundMessage = ({ amount }: { amount: number }) => (
-  <Text style={styles.paragraph}>
-    Er vindt een terugbetaling van <strong>{formatCurrency(amount)}</strong> plaats. Omdat u contant
-    heeft betaald, verzoeken wij u contact op te nemen om een afspraak te maken voor het ophalen van
-    het bedrag.
+const CashOnlyRefundMessage = ({ amount, language }: { amount: number } & LanguageProps) => (
+  <Text style={directedStyles(baseStyles, language).paragraph}>
+    {language.translate.rich('bookingCancellation.cashOnly', {
+      amount: formatCurrency(amount, language.locale),
+      ...richTagsFor(language),
+    })}
   </Text>
 );
 
-const MixedRefundMessage = ({ total, stripe, cash, pending }: RefundDetails) => (
-  <>
-    <Text style={styles.paragraph}>
-      Er vindt een terugbetaling plaats van in totaal <strong>{formatCurrency(total)}</strong>:
-    </Text>
-    <Text style={styles.listItem}>
-      •{' '}
-      {pending ? (
-        <PendingOnlineRefundSentence amount={stripe} />
-      ) : (
-        <>
-          <strong>{formatCurrency(stripe)}</strong> wordt teruggestort op uw rekening (binnen enkele
-          werkdagen zichtbaar)
-        </>
-      )}
-    </Text>
-    <Text style={styles.listItem}>
-      • <strong>{formatCurrency(cash)}</strong> dient contant te worden opgehaald. Wij verzoeken u
-      contact met ons op te nemen om een afspraak te maken.
-    </Text>
-  </>
-);
+const MixedRefundMessage = ({
+  total,
+  stripe,
+  cash,
+  pending,
+  language,
+}: RefundDetails & LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  const { translate, locale } = language;
+  const tags = richTagsFor(language);
+  return (
+    <>
+      <Text style={styles.paragraph}>
+        {translate.rich('bookingCancellation.mixedIntro', {
+          total: formatCurrency(total, locale),
+          ...tags,
+        })}
+      </Text>
+      <Text style={styles.listItem}>
+        •{' '}
+        {pending ? (
+          <PendingOnlineRefundSentence amount={stripe} language={language} />
+        ) : (
+          translate.rich('bookingCancellation.mixedOnlineDone', {
+            amount: formatCurrency(stripe, locale),
+            ...tags,
+          })
+        )}
+      </Text>
+      <Text style={styles.listItem}>
+        •{' '}
+        {translate.rich('bookingCancellation.mixedCash', {
+          amount: formatCurrency(cash, locale),
+          ...tags,
+        })}
+      </Text>
+    </>
+  );
+};
 
-const RefundSection = ({ refundDetails }: { refundDetails: RefundDetails }) => (
-  <Section style={styles.refundSection}>{getRefundContent(refundDetails)}</Section>
-);
-
-const getRefundContent = (refundDetails: RefundDetails): React.ReactNode => {
+const getRefundContent = (
+  refundDetails: RefundDetails,
+  language: EmailLanguage,
+): React.ReactNode => {
   const { total, stripe, cash, pending = false } = refundDetails;
 
   if (total === 0) {
-    return <NoRefundMessage />;
+    return <NoRefundMessage language={language} />;
   }
   if (stripe > 0 && cash === 0) {
-    return <OnlineOnlyRefundMessage amount={stripe} pending={pending} />;
+    return <OnlineOnlyRefundMessage amount={stripe} pending={pending} language={language} />;
   }
   if (cash > 0 && stripe === 0) {
-    return <CashOnlyRefundMessage amount={cash} />;
+    return <CashOnlyRefundMessage amount={cash} language={language} />;
   }
   if (stripe > 0 && cash > 0) {
-    return <MixedRefundMessage {...refundDetails} />;
+    return <MixedRefundMessage {...refundDetails} language={language} />;
   }
   return null;
+};
+
+const RefundSection = ({
+  refundDetails,
+  language,
+}: { refundDetails: RefundDetails } & LanguageProps) => (
+  <Section style={baseStyles.refundSection}>{getRefundContent(refundDetails, language)}</Section>
+);
+
+const QuestionsSection = ({ branding, language }: { branding: EmailBranding } & LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  return (
+    <Section style={styles.infoSection}>
+      <Text style={styles.paragraph}>
+        {language.translate.rich('bookingCancellation.questions', {
+          withPhone: branding.companyPhone ? 'yes' : 'no',
+          companyEmail: branding.companyEmail,
+          companyPhone: branding.companyPhone,
+          link: (chunks) => (
+            <a href={`mailto:${branding.companyEmail}`} style={styles.link}>
+              {chunks}
+            </a>
+          ),
+          ...richTagsFor(language),
+        })}
+      </Text>
+    </Section>
+  );
 };
 
 // ============================================
@@ -125,25 +178,27 @@ export const BookingCancellationEmail = ({
   bookingNumber,
   refundDetails,
   branding,
+  language = DUTCH_EMAIL_LANGUAGE,
 }: BookingCancellationEmailProps) => {
-  const previewText = `Uw boeking ${bookingNumber} is geannuleerd`;
+  const { translate } = language;
+  const styles = directedStyles(baseStyles, language);
 
   return (
-    <EmailLayout previewText={previewText} headerTitle="Boeking geannuleerd" branding={branding}>
-      <Text style={styles.greeting}>Beste {customerName},</Text>
+    <EmailLayout
+      previewText={translate('bookingCancellation.preview', { bookingNumber })}
+      headerTitle={translate('bookingCancellation.headerTitle')}
+      branding={branding}
+      language={language}
+    >
+      <Text style={styles.greeting}>{translate('common.greeting', { name: customerName })}</Text>
       <Text style={styles.paragraph}>
-        Uw boeking <strong>{bookingNumber}</strong> is geannuleerd.
+        {translate.rich('bookingCancellation.cancelled', {
+          bookingNumber,
+          ...richTagsFor(language),
+        })}
       </Text>
-      <RefundSection refundDetails={refundDetails} />
-      <Section style={styles.infoSection}>
-        <Text style={styles.paragraph}>
-          Heeft u vragen over deze annulering? Neem gerust contact met ons op via{' '}
-          <a href={`mailto:${branding.companyEmail}`} style={styles.link}>
-            {branding.companyEmail}
-          </a>
-          {branding.companyPhone && <> of bel ons op {branding.companyPhone}</>}.
-        </Text>
-      </Section>
+      <RefundSection refundDetails={refundDetails} language={language} />
+      <QuestionsSection branding={branding} language={language} />
     </EmailLayout>
   );
 };
@@ -152,7 +207,7 @@ export const BookingCancellationEmail = ({
 // Styles
 // ============================================
 
-const styles = {
+const baseStyles = {
   greeting: {
     color: '#1F2937',
     fontSize: '16px',

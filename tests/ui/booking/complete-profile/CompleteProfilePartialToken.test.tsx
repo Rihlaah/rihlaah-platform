@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_PERSON_TYPES } from '@/lib/types/person-type';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
 
 import type {
   BookingPilgrim,
@@ -10,6 +12,12 @@ import type {
 } from '@/app/booking/complete-profile/CompleteProfilePilgrimCard';
 
 import CompleteProfileForm from '@/app/booking/complete-profile/CompleteProfileForm';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // Card #647: a partial link shows a heading and only its persons; a changed
 // booking (409 BOOKING_VERSION_CONFLICT) shows a Dutch message with a reload button.
@@ -91,6 +99,7 @@ function renderForm(props: { pilgrims: BookingPilgrim[]; isPartial?: boolean; ve
       personTypes={DEFAULT_PERSON_TYPES}
       isPartial={props.isPartial}
     />,
+    { wrapper },
   );
 }
 

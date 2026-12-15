@@ -9,6 +9,9 @@ vi.mock('@/lib/email/client', () => ({
   resend: { emails: { send: resendSendMock } },
   logEmailToDB: logEmailToDBMock,
 }));
+vi.mock('@/lib/repositories/locale/recipient-locale-repository', () => ({
+  resolveRecipientLocale: async () => 'nl',
+}));
 
 const branding: EmailBranding = {
   logoUrl: 'https://cdn.rihlaah.com/logo.png',
@@ -45,6 +48,7 @@ describe('sendBrandedGuideActivationEmail', () => {
       subject: 'Activeer je Rihlaah account',
       category: 'guide_activation',
       organizationId: 'org-test-id',
+      locale: 'nl',
     });
   });
 

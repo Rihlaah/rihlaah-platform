@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { guideService } from '@/lib/database';
 import { formatGroupGuideNames, groupGuideIds } from '@/lib/helpers/group-guides';
@@ -27,8 +28,11 @@ import {
   useUpdateGroup,
 } from '@/hooks/queries/useGroups';
 import { useTrip, useTripDetails } from '@/hooks/queries/useTrips';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useLeftToRight } from '@/hooks/useMoney';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { Group, Guide, Pilgrim, Trip } from '@/lib/types';
 
 // ---------------------------------------------------------------------------
@@ -66,12 +70,13 @@ function GroupDetailPageError({ message }: { message: string }) {
 }
 
 function GroupDetailPageNotFound() {
+  const translate = useTranslations('trips.groupDetail');
   return (
     <div className="min-h-screen bg-gray-50">
       <OrganizerHeader />
       <PageContainer>
         <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
-          <p className="text-yellow-600">Groep niet gevonden</p>
+          <p className="text-yellow-600">{translate('notFound')}</p>
         </div>
       </PageContainer>
     </div>
@@ -95,10 +100,13 @@ function GroupNameField({
   editGroupName,
   onEditGroupNameChange,
 }: GroupNameFieldProps) {
+  const translate = useTranslations('trips.groupDetail');
   if (isEditing) {
     return (
       <>
-        <label className="mb-1 block text-sm font-medium text-gray-700">Groepsnaam</label>
+        <label className="mb-1 block text-sm font-medium text-gray-700">
+          {translate('fields.groupName')}
+        </label>
         <input
           type="text"
           value={editGroupName}
@@ -108,7 +116,7 @@ function GroupNameField({
       </>
     );
   }
-  return <DataField label="Groepsnaam" value={groupName} />;
+  return <DataField label={translate('fields.groupName')} value={groupName} />;
 }
 
 interface GuideFieldProps {
@@ -128,6 +136,8 @@ function GuideField({
   availableGuides,
   onEditGuideIdsChange,
 }: GuideFieldProps) {
+  const translate = useTranslations('trips.groupDetail');
+  const locale = useAppLocale();
   if (isEditing) {
     return (
       <GuideCheckboxList
@@ -137,7 +147,12 @@ function GuideField({
       />
     );
   }
-  return <DataField label="Begeleiders" value={formatGroupGuideNames(guides)} />;
+  return (
+    <DataField
+      label={translate('fields.guides')}
+      value={formatGroupGuideNames(guides, translate('noGuide'), locale)}
+    />
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -159,6 +174,9 @@ function GroupEditActions({
   onCancel,
   onSave,
 }: GroupEditActionsProps) {
+  const translate = useTranslations('trips.groupDetail');
+  const commonActions = useTranslations('common.actions');
+  const commonStatus = useTranslations('common.status');
   return (
     <div className="mt-6 flex items-center justify-between border-t border-gray-200 pt-6">
       <button
@@ -166,7 +184,7 @@ function GroupEditActions({
         disabled={saving || deletingGroup}
         className="rounded-lg bg-red-500 px-4 py-2 text-white transition-colors hover:bg-red-600 disabled:opacity-50"
       >
-        {deletingGroup ? 'Verwijderen...' : 'Verwijder groep'}
+        {deletingGroup ? translate('actions.deleting') : translate('actions.deleteGroup')}
       </button>
       <div className="flex gap-3">
         <button
@@ -174,14 +192,14 @@ function GroupEditActions({
           disabled={saving}
           className="rounded-lg border border-yellow-400 px-4 py-2 text-yellow-400 transition-colors hover:bg-yellow-50 disabled:opacity-50"
         >
-          Annuleren
+          {commonActions('cancel')}
         </button>
         <button
           onClick={onSave}
           disabled={saving}
           className="rounded-lg bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500 disabled:opacity-50"
         >
-          {saving ? 'Opslaan...' : 'Opslaan'}
+          {saving ? commonStatus('saving') : commonActions('save')}
         </button>
       </div>
     </div>
@@ -207,21 +225,26 @@ function PilgrimsTableHeader({
   onSearchChange,
   onAddPilgrimClick,
 }: PilgrimsTableHeaderProps) {
+  const translate = useTranslations('trips.groupDetail');
+  const commonActions = useTranslations('common.actions');
   const pilgrimCountLabel = pilgrimCount > 0 ? `(${pilgrimCount})` : '';
   return (
     <div className="border-b border-gray-200 p-6">
       <div className="flex items-center justify-between">
-        <SectionTitle title={`Pelgrims ${pilgrimCountLabel}`} className="mb-0" />
+        <SectionTitle
+          title={translate('pilgrims.title', { countLabel: pilgrimCountLabel })}
+          className="mb-0"
+        />
         <div className="flex items-center gap-3">
           <div className="relative">
             <input
               type="text"
-              placeholder="Zoeken"
+              placeholder={commonActions('search')}
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="rounded-lg border border-gray-300 py-2 pr-10 pl-4 focus:border-transparent focus:ring-2 focus:ring-yellow-500"
+              className="rounded-lg border border-gray-300 py-2 ps-4 pe-10 focus:border-transparent focus:ring-2 focus:ring-yellow-500"
             />
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+            <div className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-3">
               <svg
                 className="h-5 w-5 text-gray-400"
                 fill="none"
@@ -242,7 +265,7 @@ function PilgrimsTableHeader({
               onClick={onAddPilgrimClick}
               className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
             >
-              Toevoegen
+              {commonActions('add')}
             </button>
           )}
         </div>
@@ -264,6 +287,7 @@ interface PilgrimColumnsConfig {
   removingPilgrim: string | null;
   onMovePilgrim: (pilgrimId: string, targetGroupId: string) => void;
   onRemovePilgrimClick: (pilgrimId: string, pilgrimName: string) => void;
+  translate: Translate;
 }
 
 function buildPilgrimColumns({
@@ -275,12 +299,23 @@ function buildPilgrimColumns({
   removingPilgrim,
   onMovePilgrim,
   onRemovePilgrimClick,
+  translate,
 }: PilgrimColumnsConfig): Column<Pilgrim>[] {
   return [
-    { header: 'Voornaam', accessor: 'first_name', sortable: true, field: 'first_name' },
-    { header: 'Achternaam', accessor: 'last_name', sortable: true, field: 'last_name' },
     {
-      header: 'Groep',
+      header: translate('columns.firstName'),
+      accessor: 'first_name',
+      sortable: true,
+      field: 'first_name',
+    },
+    {
+      header: translate('columns.lastName'),
+      accessor: 'last_name',
+      sortable: true,
+      field: 'last_name',
+    },
+    {
+      header: translate('columns.group'),
       render: (pilgrim) =>
         isEditing ? (
           <select
@@ -297,7 +332,9 @@ function buildPilgrimColumns({
             ))}
           </select>
         ) : (
-          <span className="text-gray-800">{group.group_name}</span>
+          <span className="text-gray-800">
+            <bdi>{group.group_name}</bdi>
+          </span>
         ),
     },
     {
@@ -313,7 +350,9 @@ function buildPilgrimColumns({
               disabled={removingPilgrim === pilgrim.id}
               className="rounded border border-red-500 px-3 py-1 text-base text-red-500 transition-colors hover:bg-red-50 disabled:opacity-50"
             >
-              {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
+              {removingPilgrim === pilgrim.id
+                ? translate('actions.deleting')
+                : translate('actions.remove')}
             </button>
           </div>
         ) : null,
@@ -348,10 +387,11 @@ function PilgrimsTableBody({
   onRowClick,
   onSort,
 }: PilgrimsTableBodyProps) {
+  const translate = useTranslations('trips.groupDetail');
   if (filteredPilgrims.length === 0) {
     const emptyMessage = searchTerm.trim()
-      ? `Geen pelgrims gevonden die beginnen met "${searchTerm}"`
-      : 'Geen pelgrims in deze groep';
+      ? translate('pilgrims.emptySearch', { searchTerm })
+      : translate('pilgrims.empty');
     return (
       <div className="py-8 text-center">
         <p className="text-gray-500">{emptyMessage}</p>
@@ -391,17 +431,17 @@ function AddPilgrimModal({
   onAddPilgrim,
   onClose,
 }: AddPilgrimModalProps) {
+  const translate = useTranslations('trips.groupDetail');
+  const commonActions = useTranslations('common.actions');
   return (
     <StandardModal
       isOpen={isOpen}
-      title="Pelgrim toevoegen aan groep"
+      title={translate('addModal.title')}
       onClose={onClose}
       showCloseButton={false}
     >
       {availablePilgrims.length === 0 ? (
-        <p className="text-center text-lg text-gray-800">
-          Alle pelgrims zijn al toegewezen aan een groep.
-        </p>
+        <p className="text-center text-lg text-gray-800">{translate('addModal.allAssigned')}</p>
       ) : (
         <div className="max-h-[400px] space-y-4 overflow-y-auto">
           {availablePilgrims.map((pilgrim) => (
@@ -419,7 +459,9 @@ function AddPilgrimModal({
                   <p className="font-medium text-gray-800">
                     {pilgrim.first_name} {pilgrim.last_name}
                   </p>
-                  <p className="text-sm text-gray-500">{pilgrim.email}</p>
+                  <p className="text-sm text-gray-500" dir="ltr">
+                    {pilgrim.email}
+                  </p>
                 </div>
               </div>
               <button
@@ -427,7 +469,7 @@ function AddPilgrimModal({
                 disabled={addingPilgrim === pilgrim.id}
                 className="rounded-lg bg-yellow-500 px-4 py-2 text-white transition-colors hover:bg-yellow-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {addingPilgrim === pilgrim.id ? 'Toevoegen...' : 'Toevoegen'}
+                {addingPilgrim === pilgrim.id ? translate('actions.adding') : commonActions('add')}
               </button>
             </div>
           ))}
@@ -449,7 +491,8 @@ interface GroupPageHeaderProps {
 }
 
 function GroupPageHeader({ isEditing, isArchived, groupName, onEditClick }: GroupPageHeaderProps) {
-  const title = isEditing ? 'Groep bewerken' : groupName;
+  const translate = useTranslations('trips.groupDetail');
+  const title = isEditing ? translate('editTitle') : groupName;
   return (
     <div className="mb-8 flex items-center justify-between">
       <div className="flex items-center gap-3">
@@ -574,10 +617,28 @@ function isTripArchived(trip: Trip | null): boolean {
   return trip?.status === 'archived';
 }
 
-function resolveGroupCapacityError(pilgrimCount: number, trip: Trip | null): string | null {
+// A modal message about a named row; the name is only missing while the modal is closed.
+interface NameText {
+  translate: Translate;
+  isolate: (text: string) => string;
+}
+
+function describeValue(
+  { translate, isolate }: NameText,
+  key: string,
+  name: string | undefined,
+): string {
+  return translate(key, { name: isolate(name ?? '') });
+}
+
+function resolveGroupCapacityError(
+  pilgrimCount: number,
+  trip: Trip | null,
+  translate: Translate,
+): string | null {
   const maxGroupSize = trip?.max_group_size || 15;
   if (pilgrimCount >= maxGroupSize) {
-    return `Deze groep is vol (${pilgrimCount}/${maxGroupSize}). Verwijder eerst een pelgrim uit deze groep.`;
+    return translate('errors.groupFull', { count: pilgrimCount, max: maxGroupSize });
   }
   return null;
 }
@@ -604,6 +665,9 @@ function renderPageState(
 }
 
 export default function GroupDetailPage() {
+  const translate = useTranslations('trips.groupDetail');
+  const isolate = useLeftToRight();
+  const commonActions = useTranslations('common.actions');
   const params = useParams();
   const router = useRouter();
 
@@ -661,10 +725,10 @@ export default function GroupDetailPage() {
       return error;
     }
     if (groupsQuery.error) {
-      return 'Er is een fout opgetreden bij het laden van de groep';
+      return translate('errors.loadFailed');
     }
     return null;
-  }, [error, groupsQuery.error]);
+  }, [error, groupsQuery.error, translate]);
 
   // Pelgrims not yet assigned to any group in this trip. Derived from the trip
   // detail (all pilgrims) minus the trip's group members; both queries invalidate
@@ -743,18 +807,18 @@ export default function GroupDetailPage() {
 
   const handleEditClick = useCallback(() => {
     if (isTripArchived(trip)) {
-      setError('Groepen van gearchiveerde reizen kunnen niet worden bewerkt');
+      setError(translate('errors.archivedEdit'));
       return;
     }
     setIsEditing(true);
-  }, [trip]);
+  }, [trip, translate]);
 
   const handleSaveChanges = useCallback(async () => {
     if (!group) {
       return;
     }
     if (isTripArchived(trip)) {
-      setError('Groepen van gearchiveerde reizen kunnen niet worden bewerkt');
+      setError(translate('errors.archivedEdit'));
       setIsEditing(false);
       return;
     }
@@ -767,11 +831,11 @@ export default function GroupDetailPage() {
       setIsEditing(false);
     } catch (err) {
       reportRepositoryError('groepen.handleSaveChanges', err);
-      setError('Er is een fout opgetreden bij het opslaan van de wijzigingen');
+      setError(translate('errors.saveFailed'));
     } finally {
       setSaving(false);
     }
-  }, [group, trip, groupId, editGroupName, editGuideIds, updateGroup]);
+  }, [group, trip, groupId, editGroupName, editGuideIds, updateGroup, translate]);
 
   const handleCancelEdit = useCallback(() => {
     setIsEditing(false);
@@ -799,11 +863,11 @@ export default function GroupDetailPage() {
       setPilgrimToRemove(null);
     } catch (err) {
       reportRepositoryError('groepen.handleConfirmRemovePilgrim', err);
-      setError('Er is een fout opgetreden bij het verwijderen van de pelgrim');
+      setError(translate('errors.removeFailed'));
     } finally {
       setRemovingPilgrim(null);
     }
-  }, [pilgrimToRemove, groupId, removePilgrim]);
+  }, [pilgrimToRemove, groupId, removePilgrim, translate]);
 
   const handleMovePilgrim = useCallback(
     async (pilgrimId: string, targetGroupId: string) => {
@@ -811,14 +875,18 @@ export default function GroupDetailPage() {
         setMovingPilgrim(pilgrimId);
         const targetGroup = availableGroups.find((grp) => grp.id === targetGroupId);
         if (!targetGroup) {
-          setError('Doelgroep niet gevonden');
+          setError(translate('errors.targetNotFound'));
           return;
         }
         const currentPilgrimCount = targetGroup.pilgrims?.length || 0;
         const maxGroupSize = trip?.max_group_size || 15;
         if (currentPilgrimCount >= maxGroupSize) {
           setError(
-            `Groep ${targetGroup.group_name} is vol (${currentPilgrimCount}/${maxGroupSize}). Verwijder eerst een pelgrim uit deze groep.`,
+            translate('errors.targetGroupFull', {
+              name: isolate(targetGroup.group_name),
+              count: currentPilgrimCount,
+              max: maxGroupSize,
+            }),
           );
           return;
         }
@@ -827,27 +895,27 @@ export default function GroupDetailPage() {
         ]);
       } catch (err) {
         reportRepositoryError('groepen.handleMovePilgrim', err);
-        setError('Er is een fout opgetreden bij het verplaatsen van de pelgrim');
+        setError(translate('errors.moveFailed'));
       } finally {
         setMovingPilgrim(null);
       }
     },
-    [availableGroups, trip, groupId, movePilgrim, tripId],
+    [availableGroups, trip, groupId, movePilgrim, tripId, translate, isolate],
   );
 
   const handleAddPilgrimClick = useCallback(() => {
     if (isTripArchived(trip)) {
-      setError('Pelgrims kunnen niet worden toegevoegd aan groepen van gearchiveerde reizen');
+      setError(translate('errors.archivedAdd'));
       return;
     }
     setShowAddPilgrimModal(true);
-  }, [trip]);
+  }, [trip, translate]);
 
   const handleAddPilgrimToGroup = useCallback(
     async (pilgrimId: string) => {
       try {
         setAddingPilgrim(pilgrimId);
-        const capacityError = resolveGroupCapacityError(pilgrims.length, trip);
+        const capacityError = resolveGroupCapacityError(pilgrims.length, trip, translate);
         if (capacityError) {
           setError(capacityError);
           return;
@@ -855,12 +923,12 @@ export default function GroupDetailPage() {
         await assignPilgrim.mutateAsync([{ groupId, pilgrimId, tripId }]);
       } catch (err) {
         reportRepositoryError('groepen.handleAddPilgrimToGroup', err);
-        setError('Er is een fout opgetreden bij het toevoegen van de pelgrim');
+        setError(translate('errors.addFailed'));
       } finally {
         setAddingPilgrim(null);
       }
     },
-    [pilgrims.length, trip, groupId, assignPilgrim, tripId],
+    [pilgrims.length, trip, groupId, assignPilgrim, tripId, translate],
   );
 
   // ---------------------------------------------------------------------------
@@ -880,12 +948,12 @@ export default function GroupDetailPage() {
       router.push(`/dashboard/organisator/reizen/${tripId}`);
     } catch (err) {
       reportRepositoryError('groepen.handleConfirmDeleteGroup', err);
-      setError('Er is een fout opgetreden bij het verwijderen van de groep');
+      setError(translate('errors.deleteFailed'));
     } finally {
       setDeletingGroup(false);
       setShowDeleteGroupModal(false);
     }
-  }, [group, pilgrims, groupId, removePilgrim, deleteGroup, router, tripId]);
+  }, [group, pilgrims, groupId, removePilgrim, deleteGroup, router, tripId, translate]);
 
   const handlePilgrimRowClick = useCallback(
     (pilgrim: Pilgrim) => {
@@ -934,6 +1002,7 @@ export default function GroupDetailPage() {
     removingPilgrim,
     onMovePilgrim: handleMovePilgrim,
     onRemovePilgrimClick: handleRemovePilgrimClick,
+    translate,
   });
 
   // ---------------------------------------------------------------------------
@@ -1002,10 +1071,14 @@ export default function GroupDetailPage() {
 
       <ConfirmationModal
         isOpen={showRemoveConfirmModal}
-        title="Pelgrim verwijderen uit groep"
-        message={`Weet je zeker dat je ${pilgrimToRemove?.name} uit deze groep wilt verwijderen?`}
-        confirmButtonText="Verwijderen"
-        cancelButtonText="Annuleren"
+        title={translate('removeModal.title')}
+        message={describeValue(
+          { translate, isolate },
+          'removeModal.message',
+          pilgrimToRemove?.name,
+        )}
+        confirmButtonText={commonActions('delete')}
+        cancelButtonText={commonActions('cancel')}
         onConfirm={handleConfirmRemovePilgrim}
         onCancel={() => {
           setShowRemoveConfirmModal(false);
@@ -1016,10 +1089,10 @@ export default function GroupDetailPage() {
 
       <ConfirmationModal
         isOpen={showDeleteGroupModal}
-        title="Groep verwijderen"
-        message={`Weet je zeker dat je de groep "${group?.group_name}" wilt verwijderen? Alle pelgrims worden uit de groep verwijderd maar blijven wel in de reis.`}
-        confirmButtonText="Verwijderen"
-        cancelButtonText="Annuleren"
+        title={translate('deleteModal.title')}
+        message={describeValue({ translate, isolate }, 'deleteModal.message', group?.group_name)}
+        confirmButtonText={commonActions('delete')}
+        cancelButtonText={commonActions('cancel')}
         onConfirm={handleConfirmDeleteGroup}
         onCancel={() => setShowDeleteGroupModal(false)}
         isLoading={deletingGroup}

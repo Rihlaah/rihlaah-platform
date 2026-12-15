@@ -1,5 +1,6 @@
 'use server';
 
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import {
   assignGuideToRoom,
   loadGuideRoomContext,
@@ -17,11 +18,30 @@ import {
 } from '@/lib/services/room-assignment/room-assignment-service';
 import { isTripArchivedById } from '@/lib/services/trip/trip-archive-guard';
 import { assertAccommodationOwnership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
+import { localizeRefusal, localizeRefusalText } from '@/lib/services/trip/trip-refusals';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import type { GuideRoomResult } from '@/lib/services/room-assignment/manual-guide-room-service';
 import type { ManualAssignmentResult } from '@/lib/services/room-assignment/manual-room-assignment-service';
 import type { RoomAssignmentOutcome } from '@/lib/services/room-assignment/types';
+
+// Card #703: a refusal or outcome is answered in the language of the request.
+async function localizeOutcome(outcome: RoomAssignmentOutcome): Promise<RoomAssignmentOutcome> {
+  const translate = await getRequestTranslator('trips.refusals');
+  return {
+    ...outcome,
+    message: outcome.message ? localizeRefusalText(outcome.message, translate) : outcome.message,
+    errors: outcome.errors.map((text) => localizeRefusalText(text, translate)),
+  };
+}
+
+async function localizeResult<Result extends { ok: boolean }>(result: Result): Promise<Result> {
+  if (result.ok) {
+    return result;
+  }
+  const translate = await getRequestTranslator('trips.refusals');
+  return localizeRefusal(result as Result & { error: string }, translate);
+}
 
 /**
  * Wipes and rewrites the accommodation's room assignments (card #283). The
@@ -38,12 +58,13 @@ export async function runAutomaticRoomAssignment(
   try {
     const caller = await assertAccommodationOwnership(accommodationId, tripId);
     if (await isTripArchivedById(tripId)) {
-      return buildArchivedOutcome();
+      return await localizeOutcome(buildArchivedOutcome());
     }
-    return await performAutomaticRoomAssignment(accommodationId, tripId, caller.actorId);
+    const outcome = await performAutomaticRoomAssignment(accommodationId, tripId, caller.actorId);
+    return await localizeOutcome(outcome);
   } catch (error) {
     if (error instanceof OrgAccessError) {
-      return buildDeniedOutcome(error.publicMessage);
+      return await localizeOutcome(buildDeniedOutcome(error.publicMessage));
     }
     throw error;
   }
@@ -61,7 +82,7 @@ export async function assignPilgrimToRoomAction(
 ): Promise<ManualAssignmentResult> {
   const sources = await loadContextSources(roomAvailabilityId, pilgrimId);
   if (!sources) {
-    return refused(FORBIDDEN_REFUSAL);
+    return await localizeResult(refused(FORBIDDEN_REFUSAL));
   }
   try {
     const caller = await assertAccommodationOwnership(
@@ -70,10 +91,10 @@ export async function assignPilgrimToRoomAction(
     );
     const userClient = await createSupabaseServerClient();
     const request = { roomAvailabilityId, pilgrimId, userClient, assignedBy: caller.actorId };
-    return await assignPilgrimToRoom(request, sources);
+    return await localizeResult(await assignPilgrimToRoom(request, sources));
   } catch (error) {
     if (error instanceof OrgAccessError) {
-      return refused(FORBIDDEN_REFUSAL);
+      return await localizeResult(refused(FORBIDDEN_REFUSAL));
     }
     throw error;
   }
@@ -92,16 +113,16 @@ export async function assignGuideToRoomAction(
 ): Promise<GuideRoomResult> {
   const context = await loadGuideRoomContext(roomAvailabilityId);
   if (!context) {
-    return { ok: false, ...FORBIDDEN_REFUSAL };
+    return await localizeResult({ ok: false, ...FORBIDDEN_REFUSAL });
   }
   try {
     await assertAccommodationOwnership(context.room.accommodation_id, context.tripId);
     const userClient = await createSupabaseServerClient();
     const request = { roomAvailabilityId, guideId, move: move === true, userClient };
-    return await assignGuideToRoom(request, context);
+    return await localizeResult(await assignGuideToRoom(request, context));
   } catch (error) {
     if (error instanceof OrgAccessError) {
-      return { ok: false, ...FORBIDDEN_REFUSAL };
+      return await localizeResult({ ok: false, ...FORBIDDEN_REFUSAL });
     }
     throw error;
   }

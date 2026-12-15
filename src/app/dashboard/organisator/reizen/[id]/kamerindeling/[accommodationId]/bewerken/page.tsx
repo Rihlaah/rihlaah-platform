@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
 import {
   bedlessPersonTypeLabels,
@@ -16,14 +17,17 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import RoomGuideRows from '@/components/organizer/room-guides/RoomGuideRows';
 import RoomOccupantNames from '@/components/organizer/room-guides/RoomOccupantNames';
 import TripGuidesPanel from '@/components/organizer/room-guides/TripGuidesPanel';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import { useOccupancyPersonTypes } from '../use-occupancy-person-types';
+import { translateRoomEditError } from './room-edit-errors';
 import {
   isRoomFull,
-  resolveOccupancyButtonTitle,
+  occupancyButtonTitle,
   useEditRoomAssignment,
 } from './use-edit-room-assignment';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { GroupGuide, Pilgrim, RoomAvailability } from '@/lib/types';
 
 interface OccupancyDisplayProps {
@@ -71,37 +75,42 @@ interface DeleteRoomModalProps {
   onCancel: () => void;
 }
 
-function describeRoomOccupants(selectedRoom: RoomAvailability): string {
+function describeRoomOccupants(selectedRoom: RoomAvailability, translate: Translate): string {
   const pilgrimCount = selectedRoom.assignments?.length ?? 0;
   const guideCount = selectedRoom.guide_assignments?.length ?? 0;
   const parts: string[] = [];
   if (pilgrimCount > 0) {
-    parts.push(`${pilgrimCount} pelgrim(s)`);
+    parts.push(translate('deleteModal.pilgrims', { count: pilgrimCount }));
   }
   if (guideCount > 0) {
-    parts.push(`${guideCount} gids(en)`);
+    parts.push(translate('deleteModal.guides', { count: guideCount }));
   }
-  return parts.join(' en ');
+  return parts.length === 2
+    ? translate('deleteModal.and', { first: parts[0], second: parts[1] })
+    : parts.join('');
 }
 
-function buildDeleteRoomMessage(selectedRoom: RoomAvailability): string {
-  const occupants = describeRoomOccupants(selectedRoom);
+function buildDeleteRoomMessage(selectedRoom: RoomAvailability, translate: Translate): string {
+  const occupants = describeRoomOccupants(selectedRoom, translate);
+  const number = selectedRoom.room_number;
   if (occupants) {
-    return `Weet je zeker dat je kamer ${selectedRoom.room_number} wilt verwijderen? De ${occupants} in deze kamer worden uit de kamer verwijderd.`;
+    return translate('deleteModal.messageWithOccupants', { number, occupants });
   }
-  return `Weet je zeker dat je kamer ${selectedRoom.room_number} wilt verwijderen?`;
+  return translate('deleteModal.message', { number });
 }
 
 function DeleteRoomModal({ selectedRoom, saving, onConfirm, onCancel }: DeleteRoomModalProps) {
+  const translate = useTranslations('trips.rooms.edit');
+  const commonActions = useTranslations('common.actions');
   return (
     <ConfirmationModal
       isOpen
       onCancel={onCancel}
       onConfirm={onConfirm}
-      title="Kamer verwijderen"
-      message={buildDeleteRoomMessage(selectedRoom)}
-      confirmButtonText="Verwijderen"
-      cancelButtonText="Annuleren"
+      title={translate('deleteModal.title')}
+      message={buildDeleteRoomMessage(selectedRoom, translate)}
+      confirmButtonText={commonActions('delete')}
+      cancelButtonText={commonActions('cancel')}
       isLoading={saving}
     />
   );
@@ -113,17 +122,18 @@ interface RoomSearchInputProps {
 }
 
 function RoomSearchInput({ searchQuery, onSearch }: RoomSearchInputProps) {
+  const translate = useTranslations('trips.rooms.edit');
   return (
     <div className="relative mb-4">
       <input
         type="text"
         value={searchQuery}
         onChange={(e) => onSearch(e.target.value)}
-        placeholder="Zoeken op kamernummer, kamertype of pelgrimnaam..."
-        className="w-full rounded-lg border border-gray-300 py-2 pr-4 pl-10 focus:border-transparent focus:ring-2 focus:ring-yellow-500"
+        placeholder={translate('searchPlaceholder')}
+        className="w-full rounded-lg border border-gray-300 py-2 ps-10 pe-4 focus:border-transparent focus:ring-2 focus:ring-yellow-500"
       />
       <svg
-        className="absolute top-2.5 left-3 h-5 w-5 text-gray-400"
+        className="absolute start-3 top-2.5 h-5 w-5 text-gray-400"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -140,16 +150,19 @@ function RoomSearchInput({ searchQuery, onSearch }: RoomSearchInputProps) {
 }
 
 function OccupancyDisplay({ room }: OccupancyDisplayProps) {
+  const translateOccupancy = useTranslations('trips.rooms.occupancy');
+  const locale = useAppLocale();
   const { personTypes, personTypeLabelByPilgrimId } = useOccupancyPersonTypes();
   const assignments = room.assignments ?? [];
   const bedlessSuffix = buildBedlessOccupancySuffix(
     bedlessPersonTypeLabels(assignments, personTypeLabelByPilgrimId),
     personTypes,
+    { translate: translateOccupancy, locale },
   );
   return (
     <>
       {countBedsTaken(room)}/{room.places}
-      {bedlessSuffix && <span className="ml-1 text-gray-500">{bedlessSuffix}</span>}
+      {bedlessSuffix && <span className="ms-1 text-gray-500">{bedlessSuffix}</span>}
     </>
   );
 }
@@ -180,6 +193,7 @@ interface ErrorScreenProps {
 }
 
 function ErrorScreen({ message, onBack }: ErrorScreenProps) {
+  const translate = useTranslations('trips.rooms.edit');
   return (
     <div className="min-h-screen bg-gray-50">
       <OrganizerHeader currentPage="reizen" />
@@ -190,7 +204,7 @@ function ErrorScreen({ message, onBack }: ErrorScreenProps) {
             onClick={onBack}
             className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-white transition-colors hover:bg-red-700"
           >
-            Terug
+            {translate('back')}
           </button>
         </div>
       </PageContainer>
@@ -219,11 +233,13 @@ function RoomNameEditor({
   onCancel,
   onEditStart,
 }: RoomNameEditorProps) {
+  const translate = useTranslations('trips.rooms.edit');
+  const commonActions = useTranslations('common.actions');
   if (editingRoomName) {
     const isSaveDisabled =
       saving || !newRoomName.trim() || newRoomName === selectedRoom?.room_number;
     return (
-      <div className="flex items-center space-x-1" style={{ gap: '10px' }}>
+      <div className="flex items-center space-x-1 rtl:space-x-reverse" style={{ gap: '10px' }}>
         <input
           type="text"
           value={newRoomName}
@@ -246,7 +262,7 @@ function RoomNameEditor({
             }
           }}
           className="rounded border border-gray-300 px-2 py-1 text-xl font-semibold text-gray-800"
-          placeholder="Kamernaam"
+          placeholder={translate('roomNamePlaceholder')}
           autoFocus
         />
         <span
@@ -256,18 +272,22 @@ function RoomNameEditor({
               ? 'cursor-not-allowed text-gray-400'
               : 'cursor-pointer text-yellow-500 hover:text-yellow-600'
           }`}
-          title="Opslaan"
+          title={commonActions('save')}
         >
-          Opslaan
+          {commonActions('save')}
         </span>
       </div>
     );
   }
 
   return (
-    <div className="flex items-center space-x-2">
+    <div className="flex items-center space-x-2 rtl:space-x-reverse">
       <SectionTitle
-        title={selectedRoom ? `Kamer ${selectedRoom.room_number}` : 'Selecteer een kamer'}
+        title={
+          selectedRoom
+            ? translate('roomTitle', { number: selectedRoom.room_number })
+            : translate('selectRoom')
+        }
         className="mb-0"
       />
       {selectedRoom && (
@@ -275,9 +295,9 @@ function RoomNameEditor({
           onClick={onEditStart}
           disabled={saving}
           className="text-gray-500 transition-colors hover:text-gray-700 disabled:opacity-50"
-          title="Kamernaam bewerken"
+          title={translate('editRoomName')}
         >
-          <Image src="/icons/Edit_icon.png" alt="Bewerken" width={25} height={30} />
+          <Image src="/icons/Edit_icon.png" alt={translate('editIcon')} width={25} height={30} />
         </button>
       )}
     </div>
@@ -290,6 +310,9 @@ interface RoomAssignmentContentProps {
 }
 
 function RoomAssignmentContent({ state, handlers }: RoomAssignmentContentProps) {
+  const translate = useTranslations('trips.rooms.edit');
+  const translateErrors = useTranslations('trips.rooms.errors');
+  const errorTranslators = { errors: translateErrors, refusals: useTranslations('trips.refusals') };
   const {
     accommodation,
     roomAvailability,
@@ -311,16 +334,16 @@ function RoomAssignmentContent({ state, handlers }: RoomAssignmentContentProps) 
       <PageContainer>
         <div className="mb-8">
           <PageTitle
-            title="Kamerindeling wijzigen"
+            title={translate('title')}
             subtitle={`${accommodation?.hotel_name} - ${accommodation?.city}`}
             className="mb-0"
           />
         </div>
-        {error && <ErrorBanner message={error} />}
+        {error && <ErrorBanner message={translateRoomEditError(error, errorTranslators)} />}
         <div className="grid h-full grid-cols-12 gap-6">
           <div className="col-span-7">
             <div className="h-full rounded-lg bg-white p-6 shadow">
-              <SectionTitle title="Kamerlijst" className="mb-4" />
+              <SectionTitle title={translate('roomList')} className="mb-4" />
               <RoomSearchInput searchQuery={searchQuery} onSearch={handlers.setSearchQuery} />
               <RoomListTable
                 filteredRoomAvailability={filteredRoomAvailability}
@@ -388,12 +411,19 @@ function RoomAssignmentContent({ state, handlers }: RoomAssignmentContentProps) 
 }
 
 export default function EditRoomAssignmentPage() {
+  const translateErrors = useTranslations('trips.rooms.errors');
+  const errorTranslators = { errors: translateErrors, refusals: useTranslations('trips.refusals') };
   const { state, handlers } = useEditRoomAssignment();
   if (state.loading) {
     return <LoadingScreen />;
   }
   if (state.error && !state.selectedRoom && state.roomAvailability.length === 0) {
-    return <ErrorScreen message={state.error} onBack={handlers.navigateBack} />;
+    return (
+      <ErrorScreen
+        message={translateRoomEditError(state.error, errorTranslators)}
+        onBack={handlers.navigateBack}
+      />
+    );
   }
   return <RoomAssignmentContent state={state} handlers={handlers} />;
 }
@@ -413,14 +443,21 @@ function RoomListTable({
   tripGuides,
   onRoomSelect,
 }: RoomListTableProps) {
+  const translate = useTranslations('trips.rooms.edit');
   return (
     <div className="overflow-x-auto">
       <table className="w-full">
         <thead>
           <tr className="border-b border-gray-200">
-            <th className="px-4 py-3 text-center font-semibold text-gray-800">Kamer</th>
-            <th className="px-4 py-3 text-center font-semibold text-gray-800">Pelgrims</th>
-            <th className="px-4 py-3 text-center font-semibold text-gray-800">Bezetting</th>
+            <th className="px-4 py-3 text-center font-semibold text-gray-800">
+              {translate('columns.room')}
+            </th>
+            <th className="px-4 py-3 text-center font-semibold text-gray-800">
+              {translate('columns.pilgrims')}
+            </th>
+            <th className="px-4 py-3 text-center font-semibold text-gray-800">
+              {translate('columns.occupancy')}
+            </th>
             <th className="w-16 px-4 py-3 text-center font-semibold text-gray-800"></th>
           </tr>
         </thead>
@@ -428,9 +465,7 @@ function RoomListTable({
           {filteredRoomAvailability.length === 0 ? (
             <tr>
               <td colSpan={4} className="py-8 text-center text-gray-500">
-                {searchQuery.trim()
-                  ? 'Geen kamers gevonden die overeenkomen met je zoekopdracht.'
-                  : 'Geen kamers beschikbaar.'}
+                {searchQuery.trim() ? translate('noRoomsFound') : translate('noRooms')}
               </td>
             </tr>
           ) : (
@@ -458,10 +493,10 @@ function RoomListTable({
                 <td className="w-16 px-4 py-3 text-center">
                   <Image
                     src="/icons/Arrow_icon.png"
-                    alt="Selecteren"
+                    alt={translate('select')}
                     width={28}
                     height={28}
-                    className="mx-auto"
+                    className="mx-auto rtl:-scale-x-100"
                   />
                 </td>
               </tr>
@@ -492,11 +527,12 @@ function SelectedRoomContent({
   onRemoveGuide,
   onDeleteRoom,
 }: SelectedRoomContentProps) {
+  const translate = useTranslations('trips.rooms.edit');
   return (
     <>
       <div className="mb-4 flex items-center justify-between">
         <span className="text-base text-gray-600">
-          Bezetting: <OccupancyDisplay room={selectedRoom} />
+          {translate('occupancyLabel')} <OccupancyDisplay room={selectedRoom} />
         </span>
       </div>
 
@@ -513,9 +549,14 @@ function SelectedRoomContent({
               onClick={() => onRemovePilgrim(assignment.id, assignment.pilgrim_id)}
               disabled={saving}
               className="rounded p-1 text-red-500 transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
-              title="Pelgrim uit kamer verwijderen"
+              title={translate('removePilgrim')}
             >
-              <Image src="/icons/Trash_icon.png" alt="Verwijderen" width={20} height={20} />
+              <Image
+                src="/icons/Trash_icon.png"
+                alt={translate('removeIcon')}
+                width={20}
+                height={20}
+              />
             </button>
           </div>
         ))}
@@ -534,7 +575,7 @@ function SelectedRoomContent({
               disabled={saving}
               className="w-full rounded-lg border-2 border-red-500 bg-white p-3 font-medium text-red-500 transition-colors hover:bg-red-50 disabled:opacity-50"
             >
-              Verwijder kamer
+              {translate('deleteRoom')}
             </button>
           </div>
         )}
@@ -556,17 +597,19 @@ function UnassignedPilgrimsPanel({
   saving,
   onAddPilgrim,
 }: UnassignedPilgrimsPanelProps) {
+  const translate = useTranslations('trips.rooms.edit');
+  const translateOccupancy = useTranslations('trips.rooms.occupancy');
   const { personTypes, personTypeLabelByPilgrimId } = useOccupancyPersonTypes();
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <SectionTitle
-        title={`Niet geplaatst in kamer (${unassignedPilgrims.length})`}
+        title={translate('unassignedTitle', { count: unassignedPilgrims.length })}
         className="mb-4"
       />
 
       {unassignedPilgrims.length === 0 ? (
-        <p className="py-4 text-center text-gray-500">Alle pelgrims zijn toegewezen aan kamers</p>
+        <p className="py-4 text-center text-gray-500">{translate('allAssigned')}</p>
       ) : (
         <div className="space-y-3">
           {unassignedPilgrims.map((pilgrim) => (
@@ -581,13 +624,23 @@ function UnassignedPilgrimsPanel({
                 onClick={() => onAddPilgrim(pilgrim.id)}
                 disabled={saving || !selectedRoom || isRoomFull(selectedRoom, pilgrim)}
                 className="rounded p-1 text-green-500 transition-colors hover:bg-green-50 hover:text-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-                title={resolveOccupancyButtonTitle(
+                title={occupancyButtonTitle({
                   selectedRoom,
                   pilgrim,
-                  personTypeSingularName(personTypeLabelByPilgrimId.get(pilgrim.id), personTypes),
-                )}
+                  bedlessPersonTypeName: personTypeSingularName(
+                    personTypeLabelByPilgrimId.get(pilgrim.id),
+                    personTypes,
+                    translateOccupancy,
+                  ),
+                  translate,
+                })}
               >
-                <Image src="/icons/Plus_icon.png" alt="Toevoegen" width={20} height={20} />
+                <Image
+                  src="/icons/Plus_icon.png"
+                  alt={translate('addIcon')}
+                  width={20}
+                  height={20}
+                />
               </button>
             </div>
           ))}

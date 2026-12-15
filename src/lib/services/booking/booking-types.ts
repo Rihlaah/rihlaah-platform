@@ -1,3 +1,4 @@
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 import type { CreateBookingInput } from '@/lib/validations';
 
 export type CreateBookingParams = CreateBookingInput;
@@ -97,6 +98,8 @@ export interface CheckoutParams {
   // The booking host the customer is browsing on (from bookingHostFromHeaders),
   // or null when the booking runs on the app host — then baseUrl is used as-is.
   bookingHost: string | null;
+  // The language of the request (card #703); the hosted Mollie checkout follows it.
+  language?: EnabledLocale;
 }
 
 export interface CheckoutResult {

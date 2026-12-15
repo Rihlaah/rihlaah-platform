@@ -1,7 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import TripLeadGuideField from '@/components/organizer/TripLeadGuideField';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const GUIDES = [
   { id: 'guide-1', organization_id: 'org-1', first_name: 'Yusuf', last_name: 'Bakker' },
@@ -21,6 +29,7 @@ async function renderField(leadGuideId: string | null, disabled = false) {
       disabled={disabled}
       onChange={onChange}
     />,
+    { wrapper },
   );
   await screen.findByRole('option', { name: 'Yusuf Bakker' });
   return { onChange, select: screen.getByLabelText(/Begeleider/) };

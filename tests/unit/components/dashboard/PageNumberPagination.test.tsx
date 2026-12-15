@@ -1,8 +1,16 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { getPaginationItems } from '@/lib/utils/pagination-window';
 import PageNumberPagination from '@/components/dashboard/PageNumberPagination';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // UC-PLAT-331: 500 pilgrims on one trip (36 pages) must not push the pager past a 1280 px viewport.
 describe('getPaginationItems', () => {
@@ -41,6 +49,7 @@ describe('PageNumberPagination', () => {
         totalPages={36}
         onPageChange={onPageChange}
       />,
+      { wrapper },
     );
     return within(screen.getByRole('navigation', { name: 'Paginering' }));
   }

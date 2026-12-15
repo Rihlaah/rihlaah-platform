@@ -1,8 +1,16 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useLoginEmailChange } from '@/hooks/useLoginEmailChange';
+
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const changeAccountEmailMock = vi.fn();
 vi.mock('@/lib/services/auth/account-email-change', () => ({
@@ -16,7 +24,7 @@ beforeEach(() => {
 });
 
 function openDialog(onChanged = vi.fn().mockResolvedValue(undefined)) {
-  const hook = renderHook(() => useLoginEmailChange());
+  const hook = renderHook(() => useLoginEmailChange(), { wrapper });
   act(() => hook.result.current.request(TARGET, onChanged));
   return { hook, onChanged };
 }

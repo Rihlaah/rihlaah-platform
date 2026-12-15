@@ -2,6 +2,10 @@ import * as React from 'react';
 
 import { Column, Img, Link, Row, Section, Text } from '@react-email/components';
 
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+
+import { richTagsFor } from './EmailBidi';
+
 // ============================================
 // Constants
 // ============================================
@@ -44,6 +48,8 @@ export const resolveEmailAssetsBaseUrl = (): string => {
 interface AppDownloadBadgesProps {
   assetBaseUrl: string;
   title?: string;
+  // Card #703: the recipient's language; without one the block stays Dutch.
+  language?: EmailLanguage;
 }
 
 interface StoreColumnProps {
@@ -83,21 +89,26 @@ const StoreColumn = ({
   </Column>
 );
 
-const HintText = () => (
-  <Text style={styles.hint}>Scan de QR-code met je telefoon of klik op de knop.</Text>
+const HintText = ({ language }: { language: EmailLanguage }) => (
+  <Text style={styles.hint}>{language.translate('appBadges.hint')}</Text>
 );
 
-const TextFallback = () => (
-  <Text style={styles.fallbackText}>
-    Zie je geen knoppen? Zoek naar <strong>Rihlaah</strong> in de{' '}
-    <Link href={IOS_APP_STORE_URL} style={styles.fallbackLink}>
-      App Store
-    </Link>{' '}
-    of{' '}
-    <Link href={ANDROID_PLAY_STORE_URL} style={styles.fallbackLink}>
-      Google Play
+const storeLink = (href: string) => {
+  const StoreLink = (chunks: React.ReactNode) => (
+    <Link href={href} style={styles.fallbackLink}>
+      {chunks}
     </Link>
-    .
+  );
+  return StoreLink;
+};
+
+const TextFallback = ({ language }: { language: EmailLanguage }) => (
+  <Text style={styles.fallbackText}>
+    {language.translate.rich('appBadges.fallback', {
+      ...richTagsFor(language),
+      appStore: storeLink(IOS_APP_STORE_URL),
+      googlePlay: storeLink(ANDROID_PLAY_STORE_URL),
+    })}
   </Text>
 );
 
@@ -107,16 +118,17 @@ const TextFallback = () => (
 
 export const AppDownloadBadges = ({
   assetBaseUrl,
-  title = 'Download de Rihlaah app',
+  title,
+  language = DUTCH_EMAIL_LANGUAGE,
 }: AppDownloadBadgesProps) => (
   <Section style={styles.section}>
-    <Text style={styles.title}>{title}</Text>
-    <HintText />
+    <Text style={styles.title}>{title ?? language.translate('appBadges.title')}</Text>
+    <HintText language={language} />
     <Row>
       <StoreColumn
         storeUrl={IOS_APP_STORE_URL}
         qrSrc={`${assetBaseUrl}/badges/app-store-qr.png`}
-        qrAlt="QR-code App Store"
+        qrAlt={language.translate('appBadges.qrAppStore')}
         badgeSrc={`${assetBaseUrl}/badges/app-store-badge.png`}
         badgeAlt="Download on the App Store"
         badgeWidth={APP_STORE_BADGE_WIDTH}
@@ -124,13 +136,13 @@ export const AppDownloadBadges = ({
       <StoreColumn
         storeUrl={ANDROID_PLAY_STORE_URL}
         qrSrc={`${assetBaseUrl}/badges/google-play-qr.png`}
-        qrAlt="QR-code Google Play"
+        qrAlt={language.translate('appBadges.qrGooglePlay')}
         badgeSrc={`${assetBaseUrl}/badges/google-play-badge.png`}
         badgeAlt="Get it on Google Play"
         badgeWidth={GOOGLE_PLAY_BADGE_WIDTH}
       />
     </Row>
-    <TextFallback />
+    <TextFallback language={language} />
   </Section>
 );
 

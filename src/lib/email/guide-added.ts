@@ -1,15 +1,17 @@
 'use server';
 
-import { GuideAddedEmail } from '@/emails/GuideAddedEmail';
+import { GuideAddedEmail, guideAddedSubject } from '@/emails/GuideAddedEmail';
 
 import { logEmailToDB, resend } from './client';
+import { resolveEmailLanguage } from './recipient-language';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
 interface SendBrandedGuideAddedEmailParams {
   to: string;
   firstName: string;
-  organizationName: string;
+  // `null` = unknown: the language of the mail writes the stand-in.
+  organizationName: string | null;
   branding: EmailBranding;
   organizationId?: string | null;
 }
@@ -22,7 +24,12 @@ export const sendBrandedGuideAddedEmail = async ({
   organizationId,
 }: SendBrandedGuideAddedEmailParams) => {
   try {
-    const subject = `Je bent toegevoegd als begeleider bij ${organizationName}`;
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
+    });
+    const resolvedName = organizationName || language.translate('common.fallbackOrganizationName');
+    const subject = guideAddedSubject(resolvedName, language);
 
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
@@ -31,8 +38,9 @@ export const sendBrandedGuideAddedEmail = async ({
       subject,
       react: GuideAddedEmail({
         firstName,
-        organizationName,
+        organizationName: resolvedName,
         branding,
+        language,
       }),
     });
 
@@ -45,6 +53,7 @@ export const sendBrandedGuideAddedEmail = async ({
       subject,
       category: 'guide_added',
       organizationId: organizationId || null,
+      locale: language.locale,
     });
 
     return { success: true, data };

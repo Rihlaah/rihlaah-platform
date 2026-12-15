@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import {
   type AccountEmailTable,
   changeAccountEmail,
 } from '@/lib/services/auth/account-email-change';
+import { emailChangeErrorKey } from '@/lib/services/auth/account-email-change-keys';
 
 /**
  * Card #587: drives the ReauthDialog for a login e-mail change. `request`
@@ -26,6 +28,7 @@ interface PendingChange extends LoginEmailChangeTarget {
 }
 
 export function useLoginEmailChange() {
+  const translate = useTranslations('auth');
   const [pending, setPending] = useState<PendingChange | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -49,7 +52,7 @@ export function useLoginEmailChange() {
     setIsVerifying(true);
     const outcome = await changeAccountEmail({ ...target, password });
     if (!outcome.ok) {
-      setErrorMessage(outcome.message);
+      setErrorMessage(translate(emailChangeErrorKey(outcome.errorCode)));
       setIsVerifying(false);
       return;
     }

@@ -2,12 +2,20 @@ import { useEffect } from 'react';
 
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CAPTCHA_REQUIRED_NOTICE } from '@/lib/captcha/captcha-challenge-state';
 import { useCaptchaChallenge } from '@/hooks/useCaptchaChallenge';
 
+import { intlWrapper } from '../stubs/intl-wrapper';
+
 import { RecoveryCodeUsedNotice, SecondFactorForm } from '@/app/(auth)/login/SecondFactorForm';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 vi.mock('@/lib/captcha/turnstile-script', () => ({
   loadTurnstile: vi.fn().mockResolvedValue({ render: vi.fn(), reset: vi.fn(), remove: vi.fn() }),
@@ -36,7 +44,7 @@ function renderForm(overrides: Partial<React.ComponentProps<typeof FormWithCaptc
     onCancel: vi.fn(),
     ...overrides,
   };
-  render(<FormWithCaptcha {...props} />);
+  render(<FormWithCaptcha {...props} />, { wrapper });
   return props;
 }
 
@@ -105,7 +113,7 @@ describe('SecondFactorForm and the captcha (card #690)', () => {
 describe('RecoveryCodeUsedNotice', () => {
   it('says 2FA is off, that it can be set up again, and continues on the button', async () => {
     const onContinue = vi.fn();
-    render(<RecoveryCodeUsedNotice onContinue={onContinue} loading={false} />);
+    render(<RecoveryCodeUsedNotice onContinue={onContinue} loading={false} />, { wrapper });
     expect(screen.getByRole('status')).toHaveTextContent(
       'Tweestapsverificatie is nu uitgezet voor je account',
     );

@@ -1,3 +1,7 @@
+import { formatCurrency } from '@/lib/i18n/format';
+
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+
 /** Euro amounts as typed in the wizard: empty = 0, comma or dot decimals, never negative. */
 
 const CENTS = 100;
@@ -29,8 +33,6 @@ export function formatEuroInput(amount: number): string {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
 }
 
-const EURO_FORMAT = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' });
-
-export function formatEuro(amount: number): string {
-  return EURO_FORMAT.format(amount);
+export function formatEuro(amount: number, locale: EnabledLocale = 'nl'): string {
+  return formatCurrency(amount, locale);
 }

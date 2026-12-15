@@ -1,10 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import CelebrityHolidaysHadjPayment from '@/components/booking/templates/CelebrityHolidaysHadjPayment';
 import DemoTravelsPayment from '@/components/booking/templates-demo-travels/DemoTravelsPayment';
 
+import { intlRenderers } from '../../stubs/intl-render';
+
 import PaymentSection from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
+
+const { render } = intlRenderers();
 
 vi.mock('next/font/google', () => {
   const font = () => ({ className: 'font-mock', variable: 'font-variable-mock' });

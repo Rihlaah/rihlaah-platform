@@ -1,4 +1,13 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+// Card #703: the Dutch prefix comes from the nl catalog (trips.guides.profileErrors);
+// the server action shows it in the language of the request.
+const profileErrorText = dutchText('trips.guides.profileErrors');
+
+function profileError(step: string, detail: string): string {
+  return profileErrorText(step, { detail });
+}
 
 interface GuideFormData {
   email: string;
@@ -57,7 +66,7 @@ export async function upsertUserRecord({
     .maybeSingle();
 
   if (fetchError) {
-    throw new Error(`Fout bij controleren gebruiker: ${fetchError.message}`);
+    throw new Error(profileError('checkUser', fetchError.message));
   }
 
   if (existing) {
@@ -79,7 +88,7 @@ async function updateUserGuideRole(userId: string, currentRoles: string[]): Prom
     .eq('id', userId);
 
   if (error) {
-    throw new Error(`Fout bij updaten rollen: ${error.message}`);
+    throw new Error(profileError('updateRoles', error.message));
   }
   return userId;
 }
@@ -109,7 +118,7 @@ async function insertNewUser({
     .single();
 
   if (error) {
-    throw new Error(`Fout bij aanmaken gebruiker: ${error.message}`);
+    throw new Error(profileError('createUser', error.message));
   }
   return data.id;
 }
@@ -126,20 +135,20 @@ export async function upsertGuideRecord(input: UpsertUserInput): Promise<string>
     .maybeSingle();
 
   if (fetchError) {
-    throw new Error(`Fout bij controleren gids: ${fetchError.message}`);
+    throw new Error(profileError('checkGuide', fetchError.message));
   }
 
   if (existing) {
     const { error } = await supabase.from('guides').update(guideData).eq('id', existing.id);
     if (error) {
-      throw new Error(`Fout bij updaten gids: ${error.message}`);
+      throw new Error(profileError('updateGuide', error.message));
     }
     return existing.id;
   }
 
   const { data, error } = await supabase.from('guides').insert(guideData).select('id').single();
   if (error) {
-    throw new Error(`Fout bij aanmaken gids: ${error.message}`);
+    throw new Error(profileError('createGuide', error.message));
   }
   return data.id;
 }

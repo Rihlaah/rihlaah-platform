@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   CAPTCHA_FAILED_NOTICE,
@@ -10,6 +10,14 @@ import {
 } from '@/lib/captcha/captcha-challenge-state';
 import CaptchaChallenge from '@/components/auth/CaptchaChallenge';
 import { useCaptchaChallenge } from '@/hooks/useCaptchaChallenge';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // Cloudflare's published test site key: always passes, never calls out here.
 const TEST_SITE_KEY = '1x00000000000000000000AA';
@@ -53,7 +61,7 @@ afterEach(() => vi.unstubAllEnvs());
 describe('CaptchaChallenge', () => {
   it('loads nothing and shows nothing until the backend asks', () => {
     fakeApi();
-    render(<Form />);
+    render(<Form />, { wrapper });
     expect(loadTurnstile).not.toHaveBeenCalled();
     expect(screen.queryByTestId('turnstile-widget')).toBeNull();
     expect(screen.getByTestId('can-submit').textContent).toBe('true');
@@ -61,7 +69,7 @@ describe('CaptchaChallenge', () => {
 
   it('renders the widget with the site key on captcha_required and blocks submit until solved', async () => {
     const api = fakeApi();
-    render(<Form />);
+    render(<Form />, { wrapper });
     act(() => void captcha().settle({ ok: false, errorCode: 'captcha_required' }, null));
     expect(screen.getByRole('alert').textContent).toBe(CAPTCHA_REQUIRED_NOTICE);
     expect(screen.getByTestId('can-submit').textContent).toBe('false');
@@ -75,7 +83,7 @@ describe('CaptchaChallenge', () => {
 
   it('resets the widget and shows the neutral failure line on captcha_failed', async () => {
     const api = fakeApi();
-    render(<Form />);
+    render(<Form />, { wrapper });
     act(() => void captcha().settle({ ok: false, errorCode: 'captcha_required' }, null));
     await waitFor(() => expect(api.render).toHaveBeenCalled());
     act(() => api.render.mock.calls[0][1].callback('tok-1'));
@@ -87,7 +95,7 @@ describe('CaptchaChallenge', () => {
 
   it('resets the widget after a token was spent on any other answer', async () => {
     const api = fakeApi();
-    render(<Form />);
+    render(<Form />, { wrapper });
     act(() => void captcha().settle({ ok: false, errorCode: 'captcha_required' }, null));
     await waitFor(() => expect(api.render).toHaveBeenCalled());
     act(() => api.render.mock.calls[0][1].callback('tok-1'));
@@ -98,7 +106,7 @@ describe('CaptchaChallenge', () => {
 
   it('shows the load error once when the script is blocked, and retries only on click', async () => {
     loadTurnstile.mockRejectedValue(new Error('blocked'));
-    render(<Form />);
+    render(<Form />, { wrapper });
     act(() => void captcha().settle({ ok: false, errorCode: 'captcha_required' }, null));
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toBe(CAPTCHA_LOAD_FAILED_NOTICE),
@@ -112,7 +120,7 @@ describe('CaptchaChallenge', () => {
 
   it('without a site key nothing renders and the form can still submit', () => {
     vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '');
-    render(<Form />);
+    render(<Form />, { wrapper });
     act(() => void captcha().settle({ ok: false, errorCode: 'captcha_required' }, null));
     expect(screen.queryByTestId('turnstile-widget')).toBeNull();
     expect(loadTurnstile).not.toHaveBeenCalled();

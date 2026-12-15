@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { uploadErrorResponse } from '@/lib/helpers/upload-error-response';
+import { uploadFailureResponse } from '@/lib/helpers/upload-error-response';
+import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { isDocumentTooLargeError } from '@/lib/repositories/secure-document-repository';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
@@ -27,6 +28,7 @@ async function resolvePilgrimDocumentOrganizationId(documentId: string): Promise
 }
 
 export async function POST(request: NextRequest) {
+  const texts = await getUploadTexts();
   let documentId: string | undefined;
   try {
     const formData = await request.formData();
@@ -34,16 +36,16 @@ export async function POST(request: NextRequest) {
     documentId = formData.get('documentId') as string;
 
     if (!file) {
-      return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 });
+      return NextResponse.json({ error: texts.noFile }, { status: 400 });
     }
 
     if (!documentId) {
-      return NextResponse.json({ error: 'Document ID is vereist' }, { status: 400 });
+      return NextResponse.json({ error: texts.documentIdRequired }, { status: 400 });
     }
 
     const organizationId = await resolvePilgrimDocumentOrganizationId(documentId);
     if (!organizationId) {
-      return NextResponse.json({ error: 'Document niet gevonden' }, { status: 404 });
+      return NextResponse.json({ error: texts.documentNotFound }, { status: 404 });
     }
     await assertOrgMembership(organizationId);
 
@@ -64,10 +66,10 @@ export async function POST(request: NextRequest) {
         context: { documentId },
       });
     }
-    return uploadErrorResponse(
-      error,
-      'Er is een fout opgetreden bij het overschrijven van het document',
-      'pilgrim-document-overwrite',
-    );
+    return uploadFailureResponse(error, {
+      genericMessage: texts.documentOverwriteFailed,
+      context: 'pilgrim-document-overwrite',
+      tooLargeMessage: texts.documentTooLarge,
+    });
   }
 }

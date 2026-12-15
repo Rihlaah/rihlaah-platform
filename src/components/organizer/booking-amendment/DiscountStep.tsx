@@ -1,9 +1,11 @@
 'use client';
 
 import { errorText } from '@/lib/booking-amendment/amendment-copy';
+import { useAmendmentText } from '@/hooks/useAmendmentText';
 
 import { FieldLabel, TextInput, WizardNotice } from './WizardControls';
 
+import type { AmendmentText } from '@/lib/booking-amendment/amendment-text';
 import type {
   DiscountAction,
   WizardAction,
@@ -20,18 +22,43 @@ interface DiscountStepProps {
   discountErrors: AmendmentIssue[];
 }
 
-function actionsFor(currentCode: string | null): Array<{ action: DiscountAction; label: string }> {
+function actionsFor(
+  currentCode: string | null,
+  translate: AmendmentText['translate'],
+): Array<{ action: DiscountAction; label: string }> {
+  const keep = { action: 'keep' as const, label: translate('discountStep.keep') };
   if (!currentCode) {
-    return [
-      { action: 'keep', label: 'Geen wijziging' },
-      { action: 'apply', label: 'Code toepassen' },
-    ];
+    return [keep, { action: 'apply', label: translate('discountStep.apply') }];
   }
   return [
-    { action: 'keep', label: 'Geen wijziging' },
-    { action: 'replace', label: 'Code vervangen' },
-    { action: 'remove', label: 'Code verwijderen' },
+    keep,
+    { action: 'replace', label: translate('discountStep.replace') },
+    { action: 'remove', label: translate('discountStep.remove') },
   ];
+}
+
+function DiscountActions(props: {
+  currentCode: string | null;
+  action: DiscountAction;
+  onSelect: (action: DiscountAction) => void;
+}) {
+  const { translate } = useAmendmentText();
+  return (
+    <fieldset className="space-y-1">
+      <legend className="sr-only">{translate('discountStep.code')}</legend>
+      {actionsFor(props.currentCode, translate).map((option) => (
+        <label key={option.action} className="flex items-center gap-2">
+          <input
+            type="radio"
+            name="amendment-discount"
+            checked={props.action === option.action}
+            onChange={() => props.onSelect(option.action)}
+          />
+          {option.label}
+        </label>
+      ))}
+    </fieldset>
+  );
 }
 
 /** Card #646 step 4 — Korting: apply, replace or remove the code; messages come from the preview. */
@@ -41,6 +68,8 @@ export default function DiscountStep({
   dispatch,
   discountErrors,
 }: DiscountStepProps) {
+  const text = useAmendmentText();
+  const { translate } = text;
   const { action, code } = state.discount;
   const needsCode = action === 'apply' || action === 'replace';
   const set = (next: DiscountAction, nextCode = code) =>
@@ -48,25 +77,15 @@ export default function DiscountStep({
   return (
     <div className="space-y-4" data-testid="amendment-step-discount">
       <p className="text-gray-800">
-        <span className="font-medium">Huidige kortingscode:</span> {currentCode ?? 'geen'}
+        <span className="font-medium">{translate('discountStep.currentCode')}</span>{' '}
+        {currentCode ? <bdi>{currentCode}</bdi> : translate('discountStep.none')}
       </p>
-      <fieldset className="space-y-1">
-        <legend className="sr-only">Kortingscode</legend>
-        {actionsFor(currentCode).map((option) => (
-          <label key={option.action} className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="amendment-discount"
-              checked={action === option.action}
-              onChange={() => set(option.action)}
-            />
-            {option.label}
-          </label>
-        ))}
-      </fieldset>
+      <DiscountActions currentCode={currentCode} action={action} onSelect={set} />
       {needsCode && (
         <div>
-          <FieldLabel htmlFor="amendment-discount-code">Kortingscode</FieldLabel>
+          <FieldLabel htmlFor="amendment-discount-code">
+            {translate('discountStep.code')}
+          </FieldLabel>
           <TextInput
             id="amendment-discount-code"
             value={code}
@@ -76,7 +95,7 @@ export default function DiscountStep({
       )}
       {discountErrors.map((issue) => (
         <WizardNotice key={issue.code} tone="error">
-          {errorText(issue)}
+          {errorText(issue, text)}
         </WizardNotice>
       ))}
     </div>

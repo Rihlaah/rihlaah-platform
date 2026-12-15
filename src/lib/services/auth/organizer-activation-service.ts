@@ -18,7 +18,7 @@ export async function sendOrganizerActivation(
     return { success: false, error: 'Failed to generate activation link' };
   }
 
-  return sendActivationEmail(email, firstName, activationLink);
+  return sendActivationEmail({ email, firstName, activationLink, organizationId });
 }
 
 /** Same mail for a users row the caller just created or linked (card #587). */
@@ -26,12 +26,13 @@ export async function sendOrganizerActivationToUser(input: {
   userId: string;
   email: string;
   firstName: string | undefined;
+  organizationId: string;
 }): Promise<ActivationResult> {
   const activationLink = await issueLinkForUser(input.userId);
   if (!activationLink) {
     return { success: false, error: 'Failed to generate activation link' };
   }
-  return sendActivationEmail(input.email, input.firstName, activationLink);
+  return sendActivationEmail({ ...input, activationLink });
 }
 
 // Card #587 (F5): `_` and `%` in an address are wildcards for ilike, so the
@@ -76,18 +77,21 @@ async function issueLinkForUser(userId: string): Promise<string | null> {
   }
 }
 
-async function sendActivationEmail(
-  email: string,
-  firstName: string | undefined,
-  activationLink: string,
-): Promise<ActivationResult> {
+async function sendActivationEmail(input: {
+  email: string;
+  firstName: string | undefined;
+  activationLink: string;
+  organizationId: string;
+}): Promise<ActivationResult> {
   const result = await sendBrandedActivationEmail({
-    to: email,
-    firstName: firstName || 'Beste gebruiker',
+    to: input.email,
+    firstName: input.firstName || null,
     tripName: undefined,
-    activationLink,
+    activationLink: input.activationLink,
     branding: DEFAULT_BRANDING,
-    organizationId: null,
+    // Card #703: the organisation the organizer is activated in decides the language
+    // of a recipient who has not chosen one.
+    organizationId: input.organizationId,
   });
 
   if (!result.success) {

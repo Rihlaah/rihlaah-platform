@@ -68,9 +68,9 @@ async function fetchMainBooker(bookingId: string): Promise<MainBooker> {
   return data as MainBooker;
 }
 
-function customerNameOf(booker: MainBooker): string {
+function customerNameOf(booker: MainBooker): string | null {
   const fullName = [booker.first_name, booker.last_name].filter(Boolean).join(' ');
-  return fullName || 'Geachte klant';
+  return fullName || null;
 }
 
 function appBaseUrl(): string {
@@ -111,7 +111,7 @@ async function sendMailFor(booking: FailedPaymentBooking): Promise<void> {
     to: booker.email,
     customerName: customerNameOf(booker),
     bookingNumber: booking.booking_number,
-    tripName: booking.trip?.trip_name || 'Reis',
+    tripName: booking.trip?.trip_name || null,
     retryLink,
     branding,
     bookingId: booking.id,

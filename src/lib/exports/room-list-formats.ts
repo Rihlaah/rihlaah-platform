@@ -1,8 +1,10 @@
+import { dutchExportText } from './export-text';
+
 import type { RoomListCheck, RoomListFormat } from './room-list-export';
 
 export const ROOM_LIST_FORMAT_LABELS: Record<RoomListFormat, string> = {
-  pdf: 'Kamerindeling (PDF)',
-  hotel_xml: 'Roominglist hotel (Excel)',
+  pdf: dutchExportText('roomList.format.pdf'),
+  hotel_xml: dutchExportText('roomList.format.hotel_xml'),
 };
 
 const FORMAT_ORDER: RoomListFormat[] = ['pdf', 'hotel_xml'];

@@ -1,35 +1,74 @@
-import { ONLINE_EXCEEDS_REFUNDABLE_TEXT } from './amendment-credit-form';
+import { type AmendmentText, DUTCH_AMENDMENT_TEXT } from './amendment-text';
 
 import type { AmendmentIssue } from '@/lib/services/booking/amendment/amendment-types';
 
-/** Card #646: Dutch texts for the preview's warnings/errors and the API refusal codes. */
+/**
+ * Card #646: texts for the preview's warnings/errors and the API refusal codes.
+ * Card #703: the Dutch constants come from the nl catalog (`bookings.amend`);
+ * the functions answer in the language of the `text` they get (Dutch by default).
+ */
 
-export const TRIP_LOCKED_TEXT =
-  'De reis is vertrokken; boekingen kunnen niet meer gewijzigd worden';
-export const BOOKING_CANCELLED_TEXT =
-  'Deze boeking is geannuleerd en kan niet meer gewijzigd worden';
-export const AMENDMENT_IN_PROGRESS_TEXT =
-  'Er wordt op dit moment al een wijziging van deze boeking verwerkt. Probeer het over een paar minuten opnieuw.';
-export const VERSION_CONFLICT_TEXT =
-  'De boeking is intussen gewijzigd. De gegevens zijn opnieuw geladen; controleer de wijziging en bevestig opnieuw.';
-export const PRICE_CHANGED_TEXT =
-  'De prijs van deze wijziging is veranderd. Het overzicht is bijgewerkt; controleer het nieuwe totaal en bevestig opnieuw.';
-export const GENERIC_AMENDMENT_ERROR = 'Er is een fout opgetreden. Probeer het later opnieuw.';
+const dutch = DUTCH_AMENDMENT_TEXT.translate;
+
+export const TRIP_LOCKED_TEXT = dutch('messages.tripLocked');
+export const BOOKING_CANCELLED_TEXT = dutch('messages.bookingCancelled');
+export const AMENDMENT_IN_PROGRESS_TEXT = dutch('messages.inProgress');
+export const VERSION_CONFLICT_TEXT = dutch('messages.versionConflict');
+export const PRICE_CHANGED_TEXT = dutch('messages.priceChanged');
+export const GENERIC_AMENDMENT_ERROR = dutch('messages.generic');
 
 /** API refusal codes the wizard words itself; other codes show the server's `error`. */
-const REFUSAL_TEXTS: Record<string, string> = {
-  TRIP_DEPARTED: TRIP_LOCKED_TEXT,
-  TRIP_ARCHIVED: TRIP_LOCKED_TEXT,
-  BOOKING_CANCELLED: BOOKING_CANCELLED_TEXT,
-  AMENDMENT_IN_PROGRESS: AMENDMENT_IN_PROGRESS_TEXT,
-  VERSION_MISMATCH: VERSION_CONFLICT_TEXT,
-  BOOKING_VERSION_CONFLICT: VERSION_CONFLICT_TEXT,
-  PRICE_CHANGED: PRICE_CHANGED_TEXT,
-  ONLINE_EXCEEDS_REFUNDABLE: ONLINE_EXCEEDS_REFUNDABLE_TEXT,
+const REFUSAL_KEYS: Record<string, string> = {
+  TRIP_DEPARTED: 'tripLocked',
+  TRIP_ARCHIVED: 'tripLocked',
+  BOOKING_CANCELLED: 'bookingCancelled',
+  AMENDMENT_IN_PROGRESS: 'inProgress',
+  VERSION_MISMATCH: 'versionConflict',
+  BOOKING_VERSION_CONFLICT: 'versionConflict',
+  PRICE_CHANGED: 'priceChanged',
+  ONLINE_EXCEEDS_REFUNDABLE: 'onlineExceedsRefundable',
 };
 
-export function refusalText(code: string | null, serverText: string | null): string {
-  return (code && REFUSAL_TEXTS[code]) || serverText || GENERIC_AMENDMENT_ERROR;
+export function refusalText(
+  code: string | null,
+  serverText: string | null,
+  text: AmendmentText = DUTCH_AMENDMENT_TEXT,
+): string {
+  const key = code ? REFUSAL_KEYS[code] : undefined;
+  if (key) {
+    return text.translate(`messages.${key}`);
+  }
+  return serverText || text.translate('messages.generic');
+}
+
+/**
+ * Sentences the amendment routes answer in Dutch (AMENDMENT_REFUSALS and the
+ * wizard's own texts), in the language of `text`; anything else passes through.
+ */
+const SERVER_SENTENCE_KEYS = [
+  'tripLocked',
+  'tripLockedServer',
+  'bookingCancelled',
+  'bookingCancelledServer',
+  'bookingNotFound',
+  'tripOtherOrganization',
+  'targetTripDeparted',
+  'targetTripArchived',
+  'versionMismatchServer',
+  'inProgress',
+  'versionConflict',
+  'priceChanged',
+  'generic',
+  'onlineExceedsRefundable',
+];
+
+const SERVER_SENTENCES = new Map(
+  SERVER_SENTENCE_KEYS.map((key) => [dutch(`messages.${key}`), key]),
+);
+
+export function localizeAmendmentMessage(message: string, text: AmendmentText): string {
+  const key = SERVER_SENTENCES.get(message);
+  return key ? text.translate(`messages.${key}`) : message;
 }
 
 function personsOf(issue: AmendmentIssue): string {
@@ -42,55 +81,77 @@ function extrasOf(issue: AmendmentIssue): string {
     .join(', ');
 }
 
-type IssueText = (issue: AmendmentIssue) => string;
+type IssueText = (issue: AmendmentIssue, translate: AmendmentText['translate']) => string;
 
 const WARNING_TEXTS: Record<string, IssueText> = {
-  ROOM_ASSIGNMENT_LOST: (issue) =>
-    `De kamerindeling vervalt voor ${personsOf(issue)}. Deel ${issue.persons?.length === 1 ? 'deze persoon' : 'deze personen'} na de wijziging opnieuw in.`,
-  EXTRAS_OF_REMOVED_PERSON: (issue) =>
-    `Deze extra's horen bij een verwijderde persoon (${issue.person ?? ''}): ${extrasOf(issue)}.`,
-  EXTRAS_EXCEED_PERSONS: () =>
-    "Er zijn meer extra's per persoon geboekt dan er personen in de boeking zitten.",
-  DISCOUNT_REMOVED_PAY_MORE: () => 'De korting vervalt: de pelgrim moet bijbetalen.',
-  EXTRAS_NOT_IN_NEW_TRIP: (issue) =>
-    `Deze extra's bestaan niet bij de nieuwe reis en vervallen: ${extrasOf(issue)}.`,
-  DISCOUNT_REMOVED_NEW_TRIP: () =>
-    'De kortingscode geldt niet voor de nieuwe reis; de korting vervalt.',
+  ROOM_ASSIGNMENT_LOST: (issue, translate) =>
+    translate('warnings.roomAssignmentLost', {
+      persons: personsOf(issue),
+      count: issue.persons?.length ?? 0,
+    }),
+  EXTRAS_OF_REMOVED_PERSON: (issue, translate) =>
+    translate('warnings.extrasOfRemovedPerson', {
+      person: issue.person ?? '',
+      extras: extrasOf(issue),
+    }),
+  EXTRAS_EXCEED_PERSONS: (_issue, translate) => translate('warnings.extrasExceedPersons'),
+  DISCOUNT_REMOVED_PAY_MORE: (_issue, translate) => translate('warnings.discountRemovedPayMore'),
+  EXTRAS_NOT_IN_NEW_TRIP: (issue, translate) =>
+    translate('warnings.extrasNotInNewTrip', { extras: extrasOf(issue) }),
+  DISCOUNT_REMOVED_NEW_TRIP: (_issue, translate) => translate('warnings.discountRemovedNewTrip'),
 };
 
 const ERROR_TEXTS: Record<string, IssueText> = {
-  ROOM_TYPE_REQUIRED: (issue) => `Kies een kamertype voor ${personsOf(issue)}.`,
-  ROOM_TYPE_NOT_IN_TRIP: (issue) =>
-    `Het gekozen kamertype hoort niet bij de reis (${personsOf(issue)}).`,
-  ROOM_PLACES_MISMATCH: (issue) =>
-    `Het aantal kamerplaatsen klopt niet${issue.persons?.length ? ` (${personsOf(issue)})` : ''}.`,
-  MAIN_BOOKER_REQUIRED: () => 'Kies een nieuwe hoofdboeker.',
-  MAIN_BOOKER_EMAIL_REQUIRED: () => 'De hoofdboeker moet een e-mailadres hebben.',
-  NO_CHANGES: () => 'Er is nog niets gewijzigd.',
-  DISCOUNT_INVALID: () => 'Deze kortingscode is niet geldig.',
-  DISCOUNT_EXPIRED: () => 'Deze kortingscode is verlopen.',
-  DISCOUNT_EXHAUSTED: () => 'Deze kortingscode is op: hij is al het maximale aantal keer gebruikt.',
-  PERSON_NOT_IN_BOOKING: () => 'Een gekozen persoon hoort niet (meer) bij deze boeking.',
-  DUPLICATE_PERSON_CHANGE: () => 'Een persoon is twee keer gewijzigd.',
-  PERSON_TYPE_UNKNOWN: (issue) =>
-    `Het persoonstype bestaat niet bij deze reis (${personsOf(issue)}).`,
-  EXTRA_NOT_AVAILABLE: (issue) =>
-    `Deze extra is niet beschikbaar bij deze reis: ${extrasOf(issue)}.`,
+  ROOM_TYPE_REQUIRED: (issue, translate) =>
+    translate('errors.roomTypeRequired', { persons: personsOf(issue) }),
+  ROOM_TYPE_NOT_IN_TRIP: (issue, translate) =>
+    translate('errors.roomTypeNotInTrip', { persons: personsOf(issue) }),
+  ROOM_PLACES_MISMATCH: (issue, translate) =>
+    issue.persons?.length
+      ? translate('errors.roomPlacesMismatchFor', { persons: personsOf(issue) })
+      : translate('errors.roomPlacesMismatch'),
+  MAIN_BOOKER_REQUIRED: (_issue, translate) => translate('errors.mainBookerRequired'),
+  MAIN_BOOKER_EMAIL_REQUIRED: (_issue, translate) => translate('errors.mainBookerEmailRequired'),
+  NO_CHANGES: (_issue, translate) => translate('errors.noChanges'),
+  DISCOUNT_INVALID: (_issue, translate) => translate('errors.discountInvalid'),
+  DISCOUNT_EXPIRED: (_issue, translate) => translate('errors.discountExpired'),
+  DISCOUNT_EXHAUSTED: (_issue, translate) => translate('errors.discountExhausted'),
+  PERSON_NOT_IN_BOOKING: (_issue, translate) => translate('errors.personNotInBooking'),
+  DUPLICATE_PERSON_CHANGE: (_issue, translate) => translate('errors.duplicatePersonChange'),
+  PERSON_TYPE_UNKNOWN: (issue, translate) =>
+    translate('errors.personTypeUnknown', { persons: personsOf(issue) }),
+  EXTRA_NOT_AVAILABLE: (issue, translate) =>
+    translate('errors.extraNotAvailable', { extras: extrasOf(issue) }),
 };
 
-export function warningText(issue: AmendmentIssue): string {
-  return WARNING_TEXTS[issue.code]?.(issue) ?? `Let op (${issue.code}).`;
+export function warningText(
+  issue: AmendmentIssue,
+  text: AmendmentText = DUTCH_AMENDMENT_TEXT,
+): string {
+  const build = WARNING_TEXTS[issue.code];
+  return build
+    ? build(issue, text.translate)
+    : text.translate('warnings.fallback', { code: issue.code });
 }
 
-export function errorText(issue: AmendmentIssue): string {
-  return (
-    ERROR_TEXTS[issue.code]?.(issue) ?? `Deze wijziging kan niet worden toegepast (${issue.code}).`
-  );
+export function errorText(
+  issue: AmendmentIssue,
+  text: AmendmentText = DUTCH_AMENDMENT_TEXT,
+): string {
+  const build = ERROR_TEXTS[issue.code];
+  return build
+    ? build(issue, text.translate)
+    : text.translate('errors.fallback', { code: issue.code });
 }
 
 export const DISCOUNT_ERROR_CODES = ['DISCOUNT_INVALID', 'DISCOUNT_EXPIRED', 'DISCOUNT_EXHAUSTED'];
 
+/** The Dutch label (kept for callers outside the wizard). */
 export const PRICE_SOURCE_LABELS: Record<string, string> = {
-  booking: 'prijs van toen',
-  current: 'huidige prijs',
+  booking: dutch('priceSource.booking'),
+  current: dutch('priceSource.current'),
 };
+
+export function priceSourceLabel(source: string, text: AmendmentText): string {
+  return source in PRICE_SOURCE_LABELS ? text.translate(`priceSource.${source}`) : '';
+}

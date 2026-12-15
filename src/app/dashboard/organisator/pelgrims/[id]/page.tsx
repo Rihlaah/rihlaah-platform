@@ -3,18 +3,31 @@
 import { use, useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { computeWindowStatus } from '@/lib/actions/pilgrims';
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
+import {
+  CONTACT_METHOD_OPTIONS,
+  EMERGENCY_RELATION_OPTIONS,
+  GENDER_OPTIONS as GENDER_OPTION_LIST,
+  MEDICAL_CONDITION_OPTIONS,
+  NATIONALITY_OPTIONS,
+  PREFERRED_LANGUAGE_OPTIONS as PREFERRED_LANGUAGE_OPTION_LIST,
+  RELATIONSHIP_OPTIONS,
+} from '@/lib/i18n/option-labels';
+import { translatePilgrimMessage } from '@/lib/i18n/pilgrim-messages';
 import { centeredPassportPhoto } from '@/lib/passport-photo/centered-passport-photo';
 import {
+  documentTypeKey,
   documentTypeLabel,
   normalizeDocumentType,
   PILGRIM_DOCUMENT_TYPE_OPTIONS,
 } from '@/lib/passport-photo/document-types';
+import { translatePassportPhotoMessage } from '@/lib/passport-photo/passport-photo-messages';
 import { isPassportPhotoType } from '@/lib/passport-photo/passport-photo-rules';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import {
@@ -22,13 +35,13 @@ import {
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
-import { formatAppVersion } from '@/lib/utils/app-version-label';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
-import { formatDateNumericDutch } from '@/lib/utils/date-utils';
+import { formatDateNumeric } from '@/lib/utils/date-time';
+import { entityStatusKey, ORGANIZATION_LABEL_NAMESPACE } from '@/lib/utils/organization-labels';
 import { findFutureTripsWithInsufficientPassport } from '@/lib/utils/passport-validity';
-import { entityStatusLabel, paymentStatusLabel } from '@/lib/utils/payment-labels';
 import { formatPhoneForDisplay } from '@/lib/utils/phone';
 import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
+import { detailStatusKey } from '@/lib/utils/pilgrim-detail-labels';
 import {
   pickPreparedFile,
   tryPrepareUploadFile,
@@ -52,6 +65,7 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import MakeIndependentModal from '@/components/modals/MakeIndependentModal';
 import NoteCreateModal from '@/components/modals/NoteCreateModal';
 import NoteEditModal from '@/components/modals/NoteEditModal';
+import { contactReasonLabel } from '@/components/modals/NoteFormFields';
 import StaffPasswordResetModal from '@/components/modals/StaffPasswordResetModal';
 import StandardModal from '@/components/modals/StandardModal';
 import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
@@ -80,13 +94,18 @@ import {
   useUpdatePilgrimRelationship,
   useUpdatePilgrimUserStatus,
 } from '@/hooks/queries/usePilgrims';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useLeftToRight } from '@/hooks/useMoney';
+import { useOptionLabel } from '@/hooks/useOptionLabel';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 import { useStaffPasswordReset } from '@/hooks/useStaffPasswordReset';
 
 import PilgrimVisasSection from './PilgrimVisasSection';
 
 import type { DocumentUploadInput } from '@/components/documents/DocumentUploadForm';
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 import type { PilgrimDependentInfo } from '@/lib/repositories/pilgrim-repository';
 import type { Pilgrim, User } from '@/lib/types';
 
@@ -168,36 +187,39 @@ interface CreateNoteData {
 type TravelStatus = 'on_trip' | 'planned' | 'archived';
 
 function DependentPilgrimNotice({ dependentInfo }: { dependentInfo: PilgrimDependentInfo | null }) {
+  const translate = useTranslations('pilgrims.detail');
+  const isolate = useLeftToRight();
   if (!dependentInfo) {
     return null;
   }
 
   const mainBookerName = dependentInfo.mainBooker
     ? `${dependentInfo.mainBooker.first_name} ${dependentInfo.mainBooker.last_name}`
-    : 'de hoofdboeker';
+    : translate('dependent.mainBooker');
 
   return (
     <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4">
-      <p className="text-blue-800">Deze pelgrim reist als afhankelijke van {mainBookerName}.</p>
+      <p className="text-blue-800">
+        {translate('dependent.notice', { name: isolate(mainBookerName) })}
+      </p>
     </div>
   );
 }
 
 function BackgroundUploadErrorBanner({ show, onRetry }: { show: boolean; onRetry: () => void }) {
+  const translate = useTranslations('pilgrims.detail');
   if (!show) {
     return null;
   }
   return (
     <div className="mb-6 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-4">
-      <p className="text-red-800">
-        De profielfoto kon niet worden geüpload. Bewerk de persoonsgegevens om opnieuw te proberen.
-      </p>
+      <p className="text-red-800">{translate('photo.failedBanner')}</p>
       <button
         type="button"
         onClick={onRetry}
         className="ml-4 rounded-md bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700"
       >
-        Opnieuw proberen
+        {translate('photo.retry')}
       </button>
     </div>
   );
@@ -253,13 +275,12 @@ function getTravelStatusClass(status: string): string {
   return 'bg-gray-100 text-gray-800';
 }
 
-function getTravelStatusLabel(status: string): string {
-  const labels: Record<TravelStatus, string> = {
-    on_trip: 'Op reis',
-    planned: 'Gepland',
-    archived: 'Gearchiveerd',
-  };
-  return labels[status as TravelStatus] ?? status;
+const TRAVEL_STATUSES: readonly TravelStatus[] = ['on_trip', 'planned', 'archived'];
+
+function getTravelStatusLabel(status: string, translate: Translate): string {
+  return TRAVEL_STATUSES.includes(status as TravelStatus)
+    ? translate(`travelStatus.${status}`)
+    : status;
 }
 
 interface UploadDocumentParams {
@@ -267,6 +288,7 @@ interface UploadDocumentParams {
   file: File;
   documentName: string;
   documentType: string;
+  failedMessage: string;
 }
 
 async function uploadDocumentToApi(params: UploadDocumentParams): Promise<string | null> {
@@ -284,7 +306,7 @@ async function uploadDocumentToApi(params: UploadDocumentParams): Promise<string
   });
 
   if (!response.ok) {
-    throw new Error(await readUploadErrorMessage(response, 'Upload mislukt'));
+    throw new Error(await readUploadErrorMessage(response, params.failedMessage));
   }
 
   const result = (await response.json()) as { document?: { id?: string } };
@@ -315,7 +337,11 @@ async function fetchPilgrimUser(pilgrimData: Pilgrim): Promise<PilgrimUser | nul
   return data as PilgrimUser | null;
 }
 
-async function uploadPilgrimPhoto(vars: { pilgrimId: string; file: File }): Promise<string> {
+async function uploadPilgrimPhoto(vars: {
+  pilgrimId: string;
+  file: File;
+  failedMessage: string;
+}): Promise<string> {
   const formData = new FormData();
   formData.append('file', vars.file);
   formData.append('pilgrimId', vars.pilgrimId);
@@ -326,25 +352,31 @@ async function uploadPilgrimPhoto(vars: { pilgrimId: string; file: File }): Prom
   });
 
   if (!response.ok) {
-    throw new Error(await readUploadErrorMessage(response, 'Upload mislukt'));
+    throw new Error(await readUploadErrorMessage(response, vars.failedMessage));
   }
 
   const { url } = (await response.json()) as { url: string };
   return url;
 }
 
-function getPasswordResetButtonTitle(pilgrim: Pilgrim): string {
+function getPasswordResetButtonTitle(pilgrim: Pilgrim, translate: Translate): string {
   if (!pilgrim.auth_user_id) {
-    return 'Pelgrim heeft geen gekoppeld account';
+    return translate('account.noLinked');
   }
   return '';
 }
 
-function getActivateDeactivateLabel(pilgrimUser: PilgrimUser | null, saving: boolean): string {
+function getActivateDeactivateLabel(
+  pilgrimUser: PilgrimUser | null,
+  saving: boolean,
+  translate: Translate,
+): string {
   if (saving) {
-    return 'Bezig...';
+    return translate('account.busy');
   }
-  return pilgrimUser?.status === 'active' ? 'Account deactiveren' : 'Account activeren';
+  return pilgrimUser?.status === 'active'
+    ? translate('account.deactivate')
+    : translate('account.activate');
 }
 
 interface SectionEditProps {
@@ -379,12 +411,16 @@ function EditableMobileField({
   editData: Partial<Pilgrim>;
   setEditData: (data: Partial<Pilgrim>) => void;
 }) {
+  const translate = useTranslations('pilgrims.detail.fields');
   const storedMobile = pilgrim.mobile ?? '';
   const storedCountryCode = pilgrim.country_code ?? DEFAULT_COUNTRY_CODE;
 
   if (!isEditing) {
     return (
-      <DataField label="Mobiel" value={formatMobileWithDialCode(storedCountryCode, storedMobile)} />
+      <DataField
+        label={translate('mobile')}
+        value={formatMobileWithDialCode(storedCountryCode, storedMobile)}
+      />
     );
   }
 
@@ -393,7 +429,7 @@ function EditableMobileField({
 
   return (
     <div>
-      <label className="mb-1 block text-sm font-medium text-gray-700">Mobiel</label>
+      <label className="mb-1 block text-sm font-medium text-gray-700">{translate('mobile')}</label>
       <MobileWithCountryField
         countryCode={editingCountryCode}
         phone={editingMobile}
@@ -472,6 +508,7 @@ function EditableSelectField({
 }
 
 function SectionSaveControls({ onSave, onCancel }: { onSave: () => void; onCancel: () => void }) {
+  const translate = useTranslations('pilgrims.detail.actions');
   return (
     <div className="flex space-x-2">
       <button
@@ -479,44 +516,50 @@ function SectionSaveControls({ onSave, onCancel }: { onSave: () => void; onCance
         onClick={onCancel}
         className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
       >
-        Annuleer
+        {translate('cancel')}
       </button>
       <button
         type="button"
         onClick={onSave}
         className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
       >
-        Opslaan
+        {translate('save')}
       </button>
     </div>
   );
 }
 
-const GENDER_OPTIONS: SelectOption[] = [
-  { value: '', label: 'Selecteer geslacht' },
-  { value: 'male', label: 'Man' },
-  { value: 'female', label: 'Vrouw' },
-];
+type OptionLabeller = ReturnType<typeof useOptionLabel>;
 
-const PREFERRED_LANGUAGE_OPTIONS: SelectOption[] = [
-  { value: '', label: 'Selecteer voorkeurstaal' },
-  { value: 'Nederlands', label: 'Nederlands' },
-  { value: 'Arabisch (darija)', label: 'Arabisch (darija)' },
-  { value: 'Arabisch(فصحى)', label: 'Arabisch(فصحى)' },
-  { value: 'Engels', label: 'Engels' },
-];
+function buildGenderOptions(translate: Translate, label: OptionLabeller): SelectOption[] {
+  return [
+    { value: '', label: translate('placeholders.gender') },
+    { value: 'male', label: label(GENDER_OPTION_LIST, 'male') },
+    { value: 'female', label: label(GENDER_OPTION_LIST, 'female') },
+  ];
+}
 
-function formatGender(gender: string | undefined): string {
-  if (gender === 'male') {
-    return 'Man';
-  }
-  if (gender === 'female') {
-    return 'Vrouw';
+const PREFERRED_LANGUAGE_VALUES = ['Nederlands', 'Arabisch (darija)', 'Arabisch(فصحى)', 'Engels'];
+
+function buildLanguageOptions(translate: Translate, label: OptionLabeller): SelectOption[] {
+  return [
+    { value: '', label: translate('placeholders.language') },
+    ...PREFERRED_LANGUAGE_VALUES.map((value) => ({
+      value,
+      label: label(PREFERRED_LANGUAGE_OPTION_LIST, value),
+    })),
+  ];
+}
+
+function formatGender(gender: string | undefined, label: OptionLabeller): string {
+  if (gender === 'male' || gender === 'female') {
+    return label(GENDER_OPTION_LIST, gender);
   }
   return '-';
 }
 
 function ProfilePhotoPlaceholder({ status }: { status: 'idle' | 'uploading' | 'error' }) {
+  const translate = useTranslations('pilgrims.detail');
   if (status === 'error') {
     return (
       <div className="flex flex-col items-center text-red-500">
@@ -527,7 +570,9 @@ function ProfilePhotoPlaceholder({ status }: { status: 'idle' | 'uploading' | 'e
             clipRule="evenodd"
           />
         </svg>
-        <span className="mt-1 px-2 text-center text-[10px] leading-tight">Upload mislukt</span>
+        <span className="mt-1 px-2 text-center text-[10px] leading-tight">
+          {translate('photo.failed')}
+        </span>
       </div>
     );
   }
@@ -550,7 +595,7 @@ function ProfilePhotoPlaceholder({ status }: { status: 'idle' | 'uploading' | 'e
           />
         </svg>
         <span className="mt-1 px-2 text-center text-[10px] leading-tight">
-          Foto wordt geüpload…
+          {translate('photo.uploading')}
         </span>
       </div>
     );
@@ -579,6 +624,7 @@ function ProfilePhoto({
   backgroundUploadStatus: 'idle' | 'uploading' | 'error';
   onPhotoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }) {
+  const translate = useTranslations('pilgrims.detail');
   return (
     <div className="ph-no-capture flex-shrink-0">
       <div className="mb-3 flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-gray-200">
@@ -611,7 +657,7 @@ function ProfilePhoto({
               uploadingPhoto ? 'cursor-not-allowed opacity-50' : ''
             }`}
           >
-            {uploadingPhoto ? 'Uploaden...' : 'Upload'}
+            {uploadingPhoto ? translate('photo.uploadingButton') : translate('photo.upload')}
           </label>
         </div>
       )}
@@ -627,35 +673,40 @@ interface PersonalFieldsProps {
 }
 
 function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalFieldsProps) {
-  const gebDatum = pilgrim.date_of_birth ? formatDateNumericDutch(pilgrim.date_of_birth) : '-';
+  const translate = useTranslations('pilgrims.detail');
+  const label = useOptionLabel();
+  const locale = useAppLocale();
+  const gebDatum = pilgrim.date_of_birth
+    ? formatDateNumeric(pilgrim.date_of_birth, undefined, locale)
+    : '-';
 
   return (
     <div className="grid grid-cols-2 gap-4">
       <EditableTextField
         isEditing={isEditing}
-        label="Voornaam"
+        label={translate('fields.firstName')}
         value={pilgrim.first_name}
         editValue={editData.first_name || ''}
         onChange={(val) => setEditData({ ...editData, first_name: val })}
       />
       <EditableTextField
         isEditing={isEditing}
-        label="Achternaam"
+        label={translate('fields.lastName')}
         value={pilgrim.last_name}
         editValue={editData.last_name || ''}
         onChange={(val) => setEditData({ ...editData, last_name: val })}
       />
       <EditableSelectField
         isEditing={isEditing}
-        label="Geslacht"
-        value={formatGender(pilgrim.gender)}
+        label={translate('fields.gender')}
+        value={formatGender(pilgrim.gender, label)}
         editValue={editData.gender || ''}
-        options={GENDER_OPTIONS}
+        options={buildGenderOptions(translate, label)}
         onChange={(val) => setEditData({ ...editData, gender: val as 'male' | 'female' })}
       />
       <EditableTextField
         isEditing={isEditing}
-        label="Geboortedatum"
+        label={translate('fields.dateOfBirth')}
         value={gebDatum}
         editValue={editData.date_of_birth || ''}
         inputType="date"
@@ -663,17 +714,17 @@ function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalF
       />
       <EditableTextField
         isEditing={isEditing}
-        label="Nationaliteit"
-        value={pilgrim.nationality || '-'}
+        label={translate('fields.nationality')}
+        value={pilgrim.nationality ? label(NATIONALITY_OPTIONS, pilgrim.nationality) : '-'}
         editValue={editData.nationality || ''}
         onChange={(val) => setEditData({ ...editData, nationality: val })}
       />
       <EditableSelectField
         isEditing={isEditing}
-        label="Voorkeurstaal"
-        value={pilgrim.preferred_language || 'Nederlands'}
+        label={translate('fields.preferredLanguage')}
+        value={label(PREFERRED_LANGUAGE_OPTION_LIST, pilgrim.preferred_language || 'Nederlands')}
         editValue={editData.preferred_language || ''}
-        options={PREFERRED_LANGUAGE_OPTIONS}
+        options={buildLanguageOptions(translate, label)}
         onChange={(val) => setEditData({ ...editData, preferred_language: val })}
       />
     </div>
@@ -698,12 +749,13 @@ function PersoonsgegevensSection({
   onPhotoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }) {
   const isEditing = editingSection === 'persoonsgegevens';
+  const translate = useTranslations('pilgrims.detail');
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <SectionTitle title="Persoonsgegevens" />
+          <SectionTitle title={translate('sections.personal')} />
           {!isEditing && <EditButton onClick={() => onEdit('persoonsgegevens')} />}
         </div>
         {isEditing && <SectionSaveControls onSave={onSave} onCancel={onCancel} />}
@@ -743,38 +795,43 @@ function EmailField({
   email: string | null | undefined;
   isEditing: boolean;
 }) {
+  const translate = useTranslations('pilgrims.detail');
   if (!isEditing) {
-    return <DataField label="E-mailadres" value={email} />;
+    return <DataField label={translate('fields.email')} value={email} />;
   }
   return (
     <>
-      <label className="mb-1 block text-sm font-medium text-gray-700">E-mailadres</label>
+      <label className="mb-1 block text-sm font-medium text-gray-700">
+        {translate('fields.email')}
+      </label>
       <input
         type="email"
+        dir="ltr"
         value={email || ''}
         disabled
         className="w-full cursor-not-allowed rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-gray-500"
-        title="E-mailadres kan niet gewijzigd worden"
+        title={translate('fields.emailLocked')}
       />
     </>
   );
 }
 
 function ContactFields({ pilgrim, isEditing, editData, setEditData }: ContactFieldsProps) {
+  const translate = useTranslations('pilgrims.detail');
   return (
     <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
       <div className="space-y-4">
         <EmailField email={pilgrim.email} isEditing={isEditing} />
         <EditableTextField
           isEditing={isEditing}
-          label="Adres"
+          label={translate('fields.address')}
           value={pilgrim.address || '-'}
           editValue={editData.address || ''}
           onChange={(val) => setEditData({ ...editData, address: val })}
         />
         <EditableTextField
           isEditing={isEditing}
-          label="Stad"
+          label={translate('fields.city')}
           value={pilgrim.city || '-'}
           editValue={editData.city || ''}
           onChange={(val) => setEditData({ ...editData, city: val })}
@@ -789,7 +846,7 @@ function ContactFields({ pilgrim, isEditing, editData, setEditData }: ContactFie
         />
         <EditableTextField
           isEditing={isEditing}
-          label="Postcode"
+          label={translate('fields.postalCode')}
           value={pilgrim.postal_code || '-'}
           editValue={editData.postal_code || ''}
           onChange={(val) => setEditData({ ...editData, postal_code: val })}
@@ -809,12 +866,13 @@ function ContactgegevensSection({
   onCancel,
 }: SectionEditProps & { pilgrim: Pilgrim }) {
   const isEditing = editingSection === 'contactgegevens';
+  const translate = useTranslations('pilgrims.detail');
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <SectionTitle title="Contactgegevens" />
+          <SectionTitle title={translate('sections.contact')} />
           {!isEditing && <EditButton onClick={() => onEdit('contactgegevens')} />}
         </div>
         {isEditing && <SectionSaveControls onSave={onSave} onCancel={onCancel} />}
@@ -829,12 +887,20 @@ function ContactgegevensSection({
   );
 }
 
-const NOODCONTACT_RELATIE_OPTIONS: SelectOption[] = [
-  { value: '', label: 'Selecteer relatie' },
-  { value: 'Familie', label: 'Familie' },
-  { value: 'Vriend/Vriendin', label: 'Vriend/Vriendin' },
-  { value: 'Anders', label: 'Anders' },
-];
+const EMERGENCY_RELATION_VALUES = ['Familie', 'Vriend/Vriendin', 'Anders'];
+
+function buildEmergencyRelationOptions(
+  translate: Translate,
+  label: OptionLabeller,
+): SelectOption[] {
+  return [
+    { value: '', label: translate('placeholders.relation') },
+    ...EMERGENCY_RELATION_VALUES.map((value) => ({
+      value,
+      label: label(EMERGENCY_RELATION_OPTIONS, value),
+    })),
+  ];
+}
 
 function NoodcontactSection({
   pilgrim,
@@ -846,12 +912,14 @@ function NoodcontactSection({
   onCancel,
 }: SectionEditProps & { pilgrim: Pilgrim }) {
   const isEditing = editingSection === 'noodcontact';
+  const translate = useTranslations('pilgrims.detail');
+  const label = useOptionLabel();
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <SectionTitle title="Noodcontact" />
+          <SectionTitle title={translate('sections.emergency')} />
           {!isEditing && <EditButton onClick={() => onEdit('noodcontact')} />}
         </div>
         {isEditing && <SectionSaveControls onSave={onSave} onCancel={onCancel} />}
@@ -859,22 +927,26 @@ function NoodcontactSection({
       <div className="grid grid-cols-2 gap-4">
         <EditableSelectField
           isEditing={isEditing}
-          label="Relatie"
-          value={pilgrim.emergency_contact_relationship || '-'}
+          label={translate('fields.relation')}
+          value={
+            pilgrim.emergency_contact_relationship
+              ? label(EMERGENCY_RELATION_OPTIONS, pilgrim.emergency_contact_relationship)
+              : '-'
+          }
           editValue={editData.emergency_contact_relationship || ''}
-          options={NOODCONTACT_RELATIE_OPTIONS}
+          options={buildEmergencyRelationOptions(translate, label)}
           onChange={(val) => setEditData({ ...editData, emergency_contact_relationship: val })}
         />
         <EditableTextField
           isEditing={isEditing}
-          label="Volledige naam"
+          label={translate('fields.fullName')}
           value={pilgrim.emergency_contact_name || '-'}
           editValue={editData.emergency_contact_name || ''}
           onChange={(val) => setEditData({ ...editData, emergency_contact_name: val })}
         />
         <EditableTextField
           isEditing={isEditing}
-          label="Mobiel"
+          label={translate('fields.mobile')}
           value={formatPhoneForDisplay(pilgrim.emergency_contact_mobile, pilgrim.country_code)}
           editValue={editData.emergency_contact_mobile || ''}
           inputType="tel"
@@ -893,22 +965,24 @@ interface ReisDocFieldsProps {
 }
 
 function ReisDocFields({ pilgrim, isEditing, editData, setEditData }: ReisDocFieldsProps) {
+  const translate = useTranslations('pilgrims.detail');
+  const locale = useAppLocale();
   const paspoortVervaldatum = pilgrim.passport_expiry_date
-    ? formatDateNumericDutch(pilgrim.passport_expiry_date)
+    ? formatDateNumeric(pilgrim.passport_expiry_date, undefined, locale)
     : '-';
 
   return (
     <div className="grid grid-cols-2 gap-4">
       <EditableTextField
         isEditing={isEditing}
-        label="Paspoortnummer"
+        label={translate('fields.passportNumber')}
         value={pilgrim.passport_number || '-'}
         editValue={editData.passport_number || ''}
         onChange={(val) => setEditData({ ...editData, passport_number: val })}
       />
       <EditableTextField
         isEditing={isEditing}
-        label="Vervaldatum paspoort"
+        label={translate('fields.passportExpiry')}
         value={paspoortVervaldatum}
         editValue={editData.passport_expiry_date || ''}
         inputType="date"
@@ -924,6 +998,7 @@ interface ResendPassportLinkButtonProps {
 }
 
 function ResendPassportLinkButton({ isSending, onResend }: ResendPassportLinkButtonProps) {
+  const translate = useTranslations('pilgrims.detail');
   return (
     <span className="group relative inline-block">
       <button
@@ -932,9 +1007,9 @@ function ResendPassportLinkButton({ isSending, onResend }: ResendPassportLinkBut
         disabled={isSending}
         className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {isSending ? 'Bezig...' : 'Opnieuw versturen'}
+        {isSending ? translate('account.busy') : translate('passportLink.resend')}
       </button>
-      <TooltipText>Stuurt de pelgrim een nieuwe link om het paspoort bij te werken</TooltipText>
+      <TooltipText>{translate('passportLink.tooltip')}</TooltipText>
     </span>
   );
 }
@@ -961,12 +1036,13 @@ function ReisdocumentenSection({
   onResendPassportLink,
 }: ReisdocumentenSectionProps) {
   const isEditing = editingSection === 'documenten';
+  const translate = useTranslations('pilgrims.detail');
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <SectionTitle title="Reis- en documentinformatie" />
+          <SectionTitle title={translate('sections.documents')} />
           {!isEditing && <EditButton onClick={() => onEdit('documenten')} />}
           {!isEditing && showResendPassportLink && (
             <ResendPassportLinkButton
@@ -998,12 +1074,15 @@ function MedischSection({
   onCancel,
 }: SectionEditProps & { pilgrim: Pilgrim }) {
   const isEditing = editingSection === 'medisch';
+  const translate = useTranslations('pilgrims.detail');
+  const label = useOptionLabel();
+  const locale = useAppLocale();
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <SectionTitle title="Medische en bijzondere behoeften" />
+          <SectionTitle title={translate('sections.medical')} />
           {!isEditing && <EditButton onClick={() => onEdit('medisch')} />}
         </div>
         {isEditing && <SectionSaveControls onSave={onSave} onCancel={onCancel} />}
@@ -1012,11 +1091,12 @@ function MedischSection({
         <div className="space-y-4">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
-              Medische aandoeningen
+              {translate('fields.medicalConditions')}
             </label>
             <textarea
               value={editData.medical_conditions || ''}
               onChange={(e) => setEditData({ ...editData, medical_conditions: e.target.value })}
+              dir="auto"
               rows={3}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             />
@@ -1029,59 +1109,67 @@ function MedischSection({
                 onChange={(e) => setEditData({ ...editData, wheelchair: e.target.checked })}
                 className="h-4 w-4 rounded border-gray-300 text-yellow-400 focus:ring-yellow-400"
               />
-              <span className="ml-2 text-sm font-medium text-gray-700">Rolstoelgebruik</span>
+              <span className="ml-2 text-sm font-medium text-gray-700">
+                {translate('fields.wheelchair')}
+              </span>
             </label>
           </div>
         </div>
       ) : (
         <div className="space-y-4">
           <DataField
-            label="Medische aandoeningen"
-            value={formatMedicalConditions(pilgrim.medical_conditions)}
+            label={translate('fields.medicalConditions')}
+            value={formatMedicalConditions(pilgrim.medical_conditions, {
+              translate,
+              label,
+              locale,
+            })}
           />
-          <DataField label="Rolstoelgebruik" value={pilgrim.wheelchair ? 'Ja' : 'Nee'} />
+          <DataField
+            label={translate('fields.wheelchair')}
+            value={pilgrim.wheelchair ? translate('values.yes') : translate('values.no')}
+          />
         </div>
       )}
     </div>
   );
 }
 
-function getPaymentStatusText(status: string) {
+function getPaymentStatusText(status: string, translate: Translate) {
+  const text = translate(detailStatusKey(status));
   switch (status) {
     case 'paid':
-      return <span className="text-base font-medium text-gray-900">Betaald</span>;
+      return <span className="text-base font-medium text-gray-900">{text}</span>;
     case 'deposit_paid':
-      return <span className="text-base font-medium text-orange-600">Deels betaald</span>;
+      return <span className="text-base font-medium text-orange-600">{text}</span>;
     case 'overpaid':
-      return <span className="text-base font-medium text-blue-600">Tegoed</span>;
+      return <span className="text-base font-medium text-blue-600">{text}</span>;
     case 'unpaid':
     case 'awaiting_payment':
-      return <span className="text-base font-medium text-red-600">Niet betaald</span>;
+      return <span className="text-base font-medium text-red-600">{text}</span>;
     default:
-      return (
-        <span className="text-base font-medium text-gray-700">{paymentStatusLabel(status)}</span>
-      );
+      return <span className="text-base font-medium text-gray-700">{text}</span>;
   }
 }
 
-function getBookingStatusText(status: string) {
+function getBookingStatusText(status: string, translate: Translate) {
+  const text = translate(detailStatusKey(status));
   switch (status) {
     case 'confirmed':
-      return <span className="text-base text-gray-900">Bevestigd</span>;
     case 'cancelled':
-      return <span className="text-base text-gray-900">Geannuleerd</span>;
+      return <span className="text-base text-gray-900">{text}</span>;
     case 'pending':
-      return <span className="text-base font-medium text-orange-600">In behandeling</span>;
+      return <span className="text-base font-medium text-orange-600">{text}</span>;
     default:
-      return <span className="text-base text-gray-900">{paymentStatusLabel(status)}</span>;
+      return <span className="text-base text-gray-900">{text}</span>;
   }
 }
 
-function formatDate(dateString: string): string {
+function formatDate(dateString: string, locale: EnabledLocale): string {
   if (!dateString) {
     return '-';
   }
-  return formatDateNumericDutch(dateString);
+  return formatDateNumeric(dateString, undefined, locale);
 }
 
 function getStatusColor(status: string): string {
@@ -1090,40 +1178,61 @@ function getStatusColor(status: string): string {
     : 'text-red-600 bg-red-100';
 }
 
-function getStatusDisplayText(status: string | undefined): string {
+function getStatusDisplayText(
+  status: string | undefined,
+  translateOrganization: Translate,
+): string {
   if (!status) {
     return '-';
   }
-  return entityStatusLabel(status);
+  return translateOrganization(entityStatusKey(status));
 }
 
-function parseMedicalConditionsJson(trimmed: string): string {
+interface MedicalText {
+  translate: Translate;
+  label: OptionLabeller;
+  locale: EnabledLocale;
+}
+
+function joinMedicalConditions(conditions: string[], text: MedicalText): string {
+  const separator = text.locale === 'ar' ? '، ' : ', ';
+  return conditions
+    .map((condition) => text.label(MEDICAL_CONDITION_OPTIONS, condition))
+    .join(separator);
+}
+
+function parseMedicalConditionsJson(trimmed: string, text: MedicalText): string {
+  const none = text.translate('values.none');
   try {
     const parsed = JSON.parse(trimmed) as unknown;
     if (Array.isArray(parsed)) {
-      return parsed.length > 0 ? (parsed as string[]).join(', ') : 'Geen';
+      return parsed.length > 0 ? joinMedicalConditions(parsed as string[], text) : none;
     }
   } catch {
     // Not valid JSON, fall through
   }
-  return trimmed || 'Geen';
+  return trimmed || none;
 }
 
-function formatMedicalConditions(value: string | string[] | null | undefined): string {
+function formatMedicalConditions(
+  value: string | string[] | null | undefined,
+  text: MedicalText,
+): string {
+  const none = text.translate('values.none');
   if (!value) {
-    return 'Geen';
+    return none;
   }
   if (Array.isArray(value)) {
-    return value.length > 0 ? value.join(', ') : 'Geen';
+    return value.length > 0 ? joinMedicalConditions(value, text) : none;
   }
   if (typeof value === 'string') {
     const trimmed = value.trim();
     if (trimmed.startsWith('[')) {
-      return parseMedicalConditionsJson(trimmed);
+      return parseMedicalConditionsJson(trimmed, text);
     }
-    return trimmed || 'Geen';
+    return trimmed || none;
   }
-  return 'Geen';
+  return none;
 }
 
 function BoekingenSection({
@@ -1133,42 +1242,44 @@ function BoekingenSection({
   bookings: BookingRecord[];
   onNavigate: (id: string) => void;
 }) {
+  const translate = useTranslations('pilgrims.detail');
+  const locale = useAppLocale();
   return (
     <div className="rounded-lg bg-white p-6 shadow">
-      <SectionTitle title="Boekingen" className="mb-4" />
+      <SectionTitle title={translate('sections.bookings')} className="mb-4" />
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                Boekingsdatum
+                {translate('bookings.date')}
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                Boekingsnummer
+                {translate('bookings.number')}
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                Reis
+                {translate('bookings.trip')}
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                Boekingsstatus
+                {translate('bookings.status')}
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                Betaalstatus
+                {translate('bookings.paymentStatus')}
               </th>
               <th scope="col" className="relative px-6 py-3"></th>
             </tr>
@@ -1177,7 +1288,7 @@ function BoekingenSection({
             {bookings.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-6 py-4 text-center whitespace-nowrap text-gray-500">
-                  Geen boekingen gevonden.
+                  {translate('bookings.empty')}
                 </td>
               </tr>
             ) : (
@@ -1188,23 +1299,30 @@ function BoekingenSection({
                   onClick={() => onNavigate(booking.id)}
                 >
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                    {formatDate(booking.created_at)}
+                    {formatDate(booking.created_at, locale)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                     {booking.booking_number}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                    <span className="underline">{booking.trip?.trip_name || 'Onbekend'}</span>
+                    <span className="underline">
+                      {booking.trip?.trip_name || translate('values.unknown')}
+                    </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                    {getBookingStatusText(booking.booking_status)}
+                    {getBookingStatusText(booking.booking_status, translate)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                    {getPaymentStatusText(booking.payment_status)}
+                    {getPaymentStatusText(booking.payment_status, translate)}
                   </td>
                   <td className="px-6 py-4 text-right font-medium whitespace-nowrap">
                     <button type="button" className="text-yellow-400 hover:text-yellow-600">
-                      <Image src="/icons/Arrow_icon.png" alt="Navigate" width={40} height={40} />
+                      <Image
+                        src="/icons/Arrow_icon.png"
+                        alt={translate('bookings.navigate')}
+                        width={40}
+                        height={40}
+                      />
                     </button>
                   </td>
                 </tr>
@@ -1224,30 +1342,32 @@ function ReizenSection({
   travels: TravelRecord[];
   onNavigate: (id: string) => void;
 }) {
+  const translate = useTranslations('pilgrims.detail');
+  const locale = useAppLocale();
   return (
     <div className="rounded-lg bg-white p-6 shadow">
-      <SectionTitle title="Reizen" className="mb-4" />
+      <SectionTitle title={translate('sections.trips')} className="mb-4" />
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                Reisdatum
+                {translate('trips.date')}
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                Reis
+                {translate('trips.trip')}
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                Reisstatus
+                {translate('trips.status')}
               </th>
               <th scope="col" className="relative px-6 py-3"></th>
             </tr>
@@ -1256,7 +1376,7 @@ function ReizenSection({
             {travels.length === 0 ? (
               <tr>
                 <td colSpan={4} className="px-6 py-4 text-center whitespace-nowrap text-gray-500">
-                  Geen reizen gevonden.
+                  {translate('trips.empty')}
                 </td>
               </tr>
             ) : (
@@ -1267,19 +1387,29 @@ function ReizenSection({
                   onClick={() => onNavigate(travel.id)}
                 >
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                    {formatDate(travel.start_date)} - {formatDate(travel.end_date)}
+                    <bdi>
+                      {formatDate(travel.start_date, locale)} -{' '}
+                      {formatDate(travel.end_date, locale)}
+                    </bdi>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-gray-900">{travel.trip_name}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                    <bdi>{travel.trip_name}</bdi>
+                  </td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                     <span
                       className={`inline-flex rounded-full px-2 text-xs leading-5 font-semibold ${getTravelStatusClass(travel.status)}`}
                     >
-                      {getTravelStatusLabel(travel.status)}
+                      {getTravelStatusLabel(travel.status, translate)}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-right font-medium whitespace-nowrap">
                     <button type="button" className="text-yellow-400 hover:text-yellow-600">
-                      <Image src="/icons/Arrow_icon.png" alt="Navigate" width={40} height={40} />
+                      <Image
+                        src="/icons/Arrow_icon.png"
+                        alt={translate('bookings.navigate')}
+                        width={40}
+                        height={40}
+                      />
                     </button>
                   </td>
                 </tr>
@@ -1313,36 +1443,40 @@ function RelatedPilgrimsSection({
   onCancelRelationshipEdit,
   onNavigateToPilgrim,
 }: RelatedPilgrimsProps) {
+  const translate = useTranslations('pilgrims.detail');
+  const label = useOptionLabel();
   return (
     <div className="rounded-lg bg-white p-6 shadow">
-      <h2 className="mb-4 text-xl font-semibold text-gray-800">Relatie tot andere pelgrims</h2>
+      <h2 className="mb-4 text-xl font-semibold text-gray-800">
+        {translate('sections.relations')}
+      </h2>
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                Voornaam
+                {translate('related.firstName')}
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                Achternaam
+                {translate('related.lastName')}
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                Relatie
+                {translate('related.relation')}
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                Reis
+                {translate('related.trip')}
               </th>
               <th scope="col" className="relative px-6 py-3"></th>
             </tr>
@@ -1351,7 +1485,7 @@ function RelatedPilgrimsSection({
             {relatedPilgrims.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-6 py-4 text-center whitespace-nowrap text-gray-500">
-                  Er zijn geen relaties tot andere pelgrims.
+                  {translate('related.empty')}
                 </td>
               </tr>
             ) : (
@@ -1374,7 +1508,7 @@ function RelatedPilgrimsSection({
                           value={relationshipValue}
                           onChange={(e) => onSetRelationshipValue(e.target.value)}
                           className="rounded border border-gray-300 px-2 py-1 text-sm focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-                          placeholder="Relatie type"
+                          placeholder={translate('related.typePlaceholder')}
                           autoFocus
                         />
                         <button
@@ -1394,13 +1528,18 @@ function RelatedPilgrimsSection({
                       </div>
                     ) : (
                       <div className="flex items-center space-x-2">
-                        <span>{relatedPilgrim.relatie}</span>
+                        <span>{label(RELATIONSHIP_OPTIONS, relatedPilgrim.relatie)}</span>
                         <button
                           type="button"
                           onClick={() => onEditRelationship(relatedPilgrim)}
                           className="text-yellow-400 hover:text-yellow-600"
                         >
-                          <Image src="/icons/Edit_icon.png" alt="Bewerken" width={16} height={16} />
+                          <Image
+                            src="/icons/Edit_icon.png"
+                            alt={translate('related.edit')}
+                            width={16}
+                            height={16}
+                          />
                         </button>
                       </div>
                     )}
@@ -1416,7 +1555,7 @@ function RelatedPilgrimsSection({
                     >
                       <Image
                         src="/icons/Arrow_icon.png"
-                        alt="Bekijk profiel"
+                        alt={translate('related.viewProfile')}
                         width={40}
                         height={40}
                       />
@@ -1433,7 +1572,6 @@ function RelatedPilgrimsSection({
 }
 
 const PILGRIM_DOCUMENT_ACCEPT = '.pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.heif';
-const UPLOAD_FAILED_MESSAGE = 'Er is een fout opgetreden bij het uploaden van het document';
 
 interface DocumentenSectionProps {
   documents: DocumentRecord[];
@@ -1448,9 +1586,23 @@ interface DocumentenSectionProps {
   onUploadDocument: (input: DocumentUploadInput) => Promise<string | null>;
 }
 
+function useDocumentTypeOptions(): ReadonlyArray<{ value: string; label: string }> {
+  const translate = useTranslations('pilgrims');
+  return PILGRIM_DOCUMENT_TYPE_OPTIONS.map((option) => {
+    const key = documentTypeKey(option.value);
+    return { value: option.value, label: key ? translate(key) : option.label };
+  });
+}
+
+function documentTypeText(documentType: string | null | undefined, translate: Translate): string {
+  const key = documentTypeKey(documentType);
+  return key ? translate(key) : documentTypeLabel(documentType);
+}
+
 function DocumentsLoadingSkeleton() {
+  const translate = useTranslations('pilgrims.detail');
   return (
-    <div className="mt-4 space-y-2" aria-label="Documenten worden geladen">
+    <div className="mt-4 space-y-2" aria-label={translate('documents.loading')}>
       <div className="h-10 animate-pulse rounded bg-gray-100" />
       <div className="h-10 animate-pulse rounded bg-gray-100" />
       <div className="h-10 animate-pulse rounded bg-gray-100" />
@@ -1470,21 +1622,25 @@ function DocumentenSection({
   onDeleteDocument,
   onUploadDocument,
 }: DocumentenSectionProps) {
+  const translate = useTranslations('pilgrims.detail');
+  const documentTypeOptions = useDocumentTypeOptions();
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-gray-800">Documenten</h2>
+        <h2 className="text-xl font-semibold text-gray-800">
+          {translate('sections.documentsList')}
+        </h2>
         <button
           type="button"
           onClick={onToggleUploadForm}
           className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
         >
-          Upload
+          {translate('photo.upload')}
         </button>
       </div>
       {showDocumentUpload && (
         <DocumentUploadForm
-          typeOptions={PILGRIM_DOCUMENT_TYPE_OPTIONS}
+          typeOptions={documentTypeOptions}
           accept={PILGRIM_DOCUMENT_ACCEPT}
           uploading={uploadingDocument}
           onUpload={onUploadDocument}
@@ -1492,7 +1648,7 @@ function DocumentenSection({
         />
       )}
       {uploadingDocument && (
-        <div className="mt-3 text-sm text-gray-600">Document wordt geüpload...</div>
+        <div className="mt-3 text-sm text-gray-600">{translate('documents.uploading')}</div>
       )}
       {documentsLoading ? (
         <DocumentsLoadingSkeleton />
@@ -1524,6 +1680,7 @@ function DocumentenTable({
   onDocumentOverwrite,
   onDeleteDocument,
 }: DocumentenTableProps) {
+  const translate = useTranslations('pilgrims.detail');
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full divide-y divide-gray-200">
@@ -1531,21 +1688,21 @@ function DocumentenTable({
           <tr>
             <th
               scope="col"
-              className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+              className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
             >
-              Naam
+              {translate('documents.name')}
             </th>
             <th
               scope="col"
-              className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+              className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
             >
-              Type
+              {translate('documents.type')}
             </th>
             <th
               scope="col"
-              className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+              className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
             >
-              Uploaddatum
+              {translate('documents.uploadDate')}
             </th>
             <th scope="col" className="relative px-6 py-3"></th>
           </tr>
@@ -1554,7 +1711,7 @@ function DocumentenTable({
           {documents.length === 0 ? (
             <tr>
               <td colSpan={4} className="px-6 py-4 text-center whitespace-nowrap text-gray-500">
-                Geen documenten gevonden.
+                {translate('documents.empty')}
               </td>
             </tr>
           ) : (
@@ -1590,22 +1747,27 @@ function DocumentRow({
   onDocumentOverwrite,
   onDeleteDocument,
 }: DocumentRowProps) {
+  const translate = useTranslations('pilgrims.detail');
+  const translatePilgrims = useTranslations('pilgrims');
   return (
     <tr className="hover:bg-gray-50">
       <td className="px-6 py-4 whitespace-nowrap text-gray-900">{doc.document_name}</td>
       <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-        {documentTypeLabel(doc.document_type)}
+        {documentTypeText(doc.document_type, translatePilgrims)}
       </td>
       <td className="px-6 py-4 whitespace-nowrap text-gray-900">
         <LocalDateTime value={doc.upload_date} fallback="-" />
       </td>
       <td className="px-6 py-4 font-medium whitespace-nowrap">
-        <div className="flex items-center justify-end space-x-4" style={{ marginRight: '50px' }}>
+        <div
+          className="flex items-center justify-end space-x-4"
+          style={{ marginInlineEnd: '50px' }}
+        >
           <SecureDocumentViewButton
             source="pilgrim_documents"
             documentId={doc.id}
             className="text-yellow-400 transition-colors hover:text-yellow-500"
-            title="Document bekijken"
+            title={translate('documents.view')}
           >
             <svg
               className="h-[40px] w-[40px]"
@@ -1631,7 +1793,7 @@ function DocumentRow({
             source="pilgrim_documents"
             documentId={doc.id}
             className="text-yellow-400 transition-colors hover:text-yellow-500"
-            title="Document downloaden"
+            title={translate('documents.download')}
           >
             <DocumentDownloadIcon />
           </SecureDocumentDownloadButton>
@@ -1647,7 +1809,7 @@ function DocumentRow({
             <button
               type="button"
               className={`text-yellow-400 transition-colors hover:text-yellow-500 ${overwritingDocument === doc.id ? 'cursor-not-allowed opacity-50' : ''}`}
-              title="Document overschrijven"
+              title={translate('documents.overwrite')}
               disabled={overwritingDocument === doc.id}
             >
               <svg
@@ -1676,7 +1838,7 @@ function DocumentRow({
             onClick={() => onDeleteDocument(doc.id)}
             disabled={deletingDocument === doc.id}
             className={`text-red-500 transition-colors hover:text-red-600 ${deletingDocument === doc.id ? 'cursor-not-allowed opacity-50' : ''}`}
-            title="Document verwijderen"
+            title={translate('documents.delete')}
           >
             <svg
               className="h-[40px] w-[40px]"
@@ -1738,21 +1900,27 @@ function NoteContent({
   note: NoteRecord;
   onOpenAttachment: (note: NoteRecord) => void;
 }) {
+  const translate = useTranslations('pilgrims.detail');
+  const isolate = useLeftToRight();
+  const notesTranslate = useTranslations('bookings.notes');
+  const label = useOptionLabel();
   return (
     <div className="flex-1">
-      <p className="mb-2 text-gray-900">{note.note_text}</p>
+      <p dir="auto" className="mb-2 text-gray-900">
+        {note.note_text}
+      </p>
       <div className="flex items-center space-x-4 text-sm text-gray-600">
-        <span>Door: {note.user_name}</span>
+        <span>{translate('notes.by', { name: isolate(note.user_name) })}</span>
         <span>•</span>
         <span>
           <NoteTimestamp createdAt={note.created_at} />
         </span>
         <span>•</span>
-        <span>{note.contact_method}</span>
+        <span>{label(CONTACT_METHOD_OPTIONS, note.contact_method)}</span>
         {note.contact_reason && (
           <>
             <span>•</span>
-            <span>{note.contact_reason}</span>
+            <span>{contactReasonLabel(note.contact_reason, notesTranslate)}</span>
           </>
         )}
         {note.attachment_urls && note.attachment_urls.length > 0 && (
@@ -1763,7 +1931,7 @@ function NoteContent({
               onClick={() => onOpenAttachment(note)}
               className="text-yellow-500 underline hover:text-yellow-600"
             >
-              {`Bevat ${note.attachment_urls.length} bijlage${note.attachment_urls.length > 1 ? 'n' : ''}`}
+              {translate('notes.attachments', { count: note.attachment_urls.length })}
             </button>
           </>
         )}
@@ -1785,6 +1953,7 @@ function NoteMenuButton({
   onEditNote: (note: NoteRecord) => void;
   onDeleteNote: (noteId: string) => void;
 }) {
+  const translate = useTranslations('pilgrims.detail');
   return (
     <div className="relative" data-note-menu>
       <button
@@ -1794,7 +1963,7 @@ function NoteMenuButton({
           e.stopPropagation();
           onToggleMenu(note.id);
         }}
-        className="ml-2 text-yellow-400 hover:text-yellow-500"
+        className="ms-2 text-yellow-400 hover:text-yellow-500"
       >
         <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
           <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
@@ -1806,29 +1975,29 @@ function NoteMenuButton({
             e.preventDefault();
             e.stopPropagation();
           }}
-          className="absolute right-0 z-10 mt-2 w-44 rounded-md border border-gray-200 bg-white shadow-lg"
+          className="absolute end-0 z-10 mt-2 w-44 rounded-md border border-gray-200 bg-white shadow-lg"
           data-note-menu
         >
           <button
             type="button"
             onClick={() => onEditNote(note)}
-            className="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+            className="block w-full px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50"
           >
-            Bewerken
+            {translate('notes.edit')}
           </button>
           <button
             type="button"
             onClick={() => onToggleMenu(note.id)}
-            className="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+            className="block w-full px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50"
           >
-            Actie aanmaken
+            {translate('notes.createAction')}
           </button>
           <button
             type="button"
             onClick={() => onDeleteNote(note.id)}
-            className="block w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+            className="block w-full px-4 py-2 text-start text-sm text-red-600 hover:bg-red-50"
           >
-            Verwijderen
+            {translate('notes.delete')}
           </button>
         </div>
       )}
@@ -1869,20 +2038,24 @@ function KlantcontactSection({
   onEditNote,
   onDeleteNote,
 }: KlantcontactSectionProps) {
-  const registration_date = pilgrim.created_at ? formatDateNumericDutch(pilgrim.created_at) : '-';
+  const translate = useTranslations('pilgrims.detail');
+  const locale = useAppLocale();
+  const registration_date = pilgrim.created_at
+    ? formatDateNumeric(pilgrim.created_at, undefined, locale)
+    : '-';
   const lastInteraction =
-    notes.length > 0 ? <NoteTimestamp createdAt={notes[0].created_at} /> : 'Geen';
+    notes.length > 0 ? <NoteTimestamp createdAt={notes[0].created_at} /> : translate('values.none');
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-gray-800">Klantcontact</h2>
+        <h2 className="text-xl font-semibold text-gray-800">{translate('clientContact.title')}</h2>
         <button
           type="button"
           onClick={onNewNote}
           className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
         >
-          Nieuw
+          {translate('clientContact.new')}
         </button>
       </div>
       <KlantcontactFields
@@ -1926,13 +2099,15 @@ function KlantcontactFields({
   setEditData: (data: Partial<Pilgrim>) => void;
   onEdit: (section: string) => void;
 }) {
+  const translate = useTranslations('pilgrims.detail');
+  const label = useOptionLabel();
   return (
     <div className="mb-6 grid grid-cols-3 gap-6">
-      <DataField label="Registratiedatum" value={registration_date} />
-      <DataField label="Laatste interactie" value={lastInteraction} />
+      <DataField label={translate('clientContact.registrationDate')} value={registration_date} />
+      <DataField label={translate('clientContact.lastInteraction')} value={lastInteraction} />
       <div>
         <label className="mb-1 block text-lg font-bold text-gray-900">
-          Voorkeursmethode contact
+          {translate('clientContact.preferredMethod')}
         </label>
 
         {editingSection === 'klantcontact' ? (
@@ -1941,15 +2116,23 @@ function KlantcontactFields({
             onChange={(e) => setEditData({ ...editData, preferred_contact_method: e.target.value })}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           >
-            <option value="">Selecteer voorkeur</option>
-            <option value="Telefoon">Telefoon</option>
-            <option value="E-mail">E-mail</option>
-            <option value="Whatsapp">Whatsapp</option>
-            <option value="In persoon">In persoon</option>
+            <option value="">{translate('clientContact.selectPreference')}</option>
+            {Object.keys(CONTACT_METHOD_OPTIONS.slugs).map((method) => (
+              <option key={method} value={method}>
+                {label(CONTACT_METHOD_OPTIONS, method)}
+              </option>
+            ))}
           </select>
         ) : (
           <div className="flex items-center space-x-2">
-            <DataField label="" value={pilgrim.preferred_contact_method ?? 'Geen'} />
+            <DataField
+              label=""
+              value={
+                pilgrim.preferred_contact_method
+                  ? label(CONTACT_METHOD_OPTIONS, pilgrim.preferred_contact_method)
+                  : translate('values.none')
+              }
+            />
             <EditButton onClick={() => onEdit('klantcontact')} />
           </div>
         )}
@@ -1973,15 +2156,13 @@ function NotesSubsection({
   onEditNote: (note: NoteRecord) => void;
   onDeleteNote: (noteId: string) => void;
 }) {
+  const translate = useTranslations('pilgrims.detail');
   return (
     <div>
-      <SectionTitle title="Notities / Contactmomenten" className="mb-4" />
+      <SectionTitle title={translate('notes.title')} className="mb-4" />
       {notes.length === 0 ? (
         <div className="py-8 text-center">
-          <p className="text-gray-500">
-            Er zijn geen notities / contactmomenten geregistreerd voor deze pelgrim. Maak een nieuwe
-            notitie / contactmoment aan.
-          </p>
+          <p className="text-gray-500">{translate('notes.empty')}</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -2042,29 +2223,33 @@ interface AccountSectionProps {
 }
 
 function AccountSection({ pilgrim, pilgrimUser }: AccountSectionProps) {
+  const translate = useTranslations('pilgrims.detail');
+  const translateOrganization = useTranslations(ORGANIZATION_LABEL_NAMESPACE);
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <div className="mb-4 flex items-center justify-between">
-        <SectionTitle title="Toegang & appgebruik" />
+        <SectionTitle title={translate('account.title')} />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <DataField
-          label="Accountstatus"
+          label={translate('account.status')}
           value={
             <span
               className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${getStatusColor(pilgrimUser?.status || '')}`}
             >
-              {getStatusDisplayText(pilgrimUser?.status)}
+              {getStatusDisplayText(pilgrimUser?.status, translateOrganization)}
             </span>
           }
         />
         <DataField
-          label="Laatste app login"
-          value={<LocalDateTime value={pilgrimUser?.last_login} fallback="Geen" />}
+          label={translate('account.lastLogin')}
+          value={
+            <LocalDateTime value={pilgrimUser?.last_login} fallback={translate('values.none')} />
+          }
         />
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-500">
-            Verificatiestatus documenten
+            {translate('account.documentVerification')}
           </label>
           <div className="block text-base font-medium break-words text-gray-900">
             <DocumentStatusSelect
@@ -2073,7 +2258,10 @@ function AccountSection({ pilgrim, pilgrimUser }: AccountSectionProps) {
             />
           </div>
         </div>
-        <DataField label="Appversie" value={formatAppVersion(pilgrim.app_version)} />
+        <DataField
+          label={translate('account.appVersion')}
+          value={pilgrim.app_version?.trim() || translate('account.appNotOpened')}
+        />
       </div>
     </div>
   );
@@ -2104,17 +2292,24 @@ function ActionMessageBanner({ message }: { message: StatusMessage | null }) {
   return <div className={`mb-4 rounded-lg p-3 ${colorClasses}`}>{message.message}</div>;
 }
 
-function getActivationWindowTooltipText(availableFrom: string | null): string {
+function getActivationWindowTooltipText(
+  availableFrom: string | null,
+  translate: Translate,
+): string {
   if (availableFrom) {
-    return `Beschikbaar vanaf ${availableFrom}`;
+    return translate('activation.availableFrom', { date: availableFrom });
   }
-  return 'Pelgrim heeft geen aankomende reis binnen een activatievenster';
+  return translate('activation.noWindow');
 }
 
 // Activation only makes sense while the trip window is open: outside it the
 // pilgrim's account is inactive, so they could not sign in yet (as before #618).
-function resendDisabledReason(isWindowOpen: boolean, availableFrom: string | null): string | null {
-  return isWindowOpen ? null : getActivationWindowTooltipText(availableFrom);
+function resendDisabledReason(
+  isWindowOpen: boolean,
+  availableFrom: string | null,
+  translate: Translate,
+): string | null {
+  return isWindowOpen ? null : getActivationWindowTooltipText(availableFrom, translate);
 }
 
 function TooltipText({ children }: { children: React.ReactNode }) {
@@ -2140,6 +2335,7 @@ function StatusToggleButton({
   reinviteAvailableFrom,
   onStatusToggle,
 }: StatusToggleButtonProps) {
+  const translate = useTranslations('pilgrims.detail');
   const isInactive = Boolean(pilgrimUser && pilgrimUser.status !== 'active');
   const disabled = saving || !pilgrimUser || (isInactive && !isWindowOpen);
   const showTooltip = isInactive && !isWindowOpen;
@@ -2152,10 +2348,12 @@ function StatusToggleButton({
         disabled={disabled}
         className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {getActivateDeactivateLabel(pilgrimUser, saving)}
+        {getActivateDeactivateLabel(pilgrimUser, saving, translate)}
       </button>
       {showTooltip && (
-        <TooltipText>{getActivationWindowTooltipText(reinviteAvailableFrom)}</TooltipText>
+        <TooltipText>
+          {getActivationWindowTooltipText(reinviteAvailableFrom, translate)}
+        </TooltipText>
       )}
     </span>
   );
@@ -2174,11 +2372,12 @@ function BeheerSection({
   onDeleteClick,
   onMakeIndependent,
 }: BeheerSectionProps) {
+  const translate = useTranslations('pilgrims.detail');
   const resetDisabled = !pilgrim?.auth_user_id;
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">
-      <SectionTitle title="Beheer" className="mb-4" />
+      <SectionTitle title={translate('management.title')} className="mb-4" />
       <ActionMessageBanner message={makeIndependentMessage} />
       <div className="flex flex-wrap gap-3">
         <button
@@ -2186,14 +2385,14 @@ function BeheerSection({
           onClick={onResetPassword}
           disabled={resetDisabled}
           className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-          title={getPasswordResetButtonTitle(pilgrim)}
+          title={getPasswordResetButtonTitle(pilgrim, translate)}
         >
-          Wachtwoord resetten
+          {translate('management.resetPassword')}
         </button>
         <AccountActivationResendButton
           userId={pilgrimUser?.id ?? null}
           organizationId={pilgrim.organization_id}
-          disabledReason={resendDisabledReason(isWindowOpen, reinviteAvailableFrom)}
+          disabledReason={resendDisabledReason(isWindowOpen, reinviteAvailableFrom, translate)}
         />
         <StatusToggleButton
           pilgrimUser={pilgrimUser}
@@ -2207,9 +2406,9 @@ function BeheerSection({
             type="button"
             onClick={onMakeIndependent}
             className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-            title="Geef deze pelgrim een eigen account, e-mailadres en mobiel nummer"
+            title={translate('management.makeIndependentHint')}
           >
-            Gebruikersaccount aanmaken
+            {translate('management.makeIndependent')}
           </button>
         )}
         <button
@@ -2217,7 +2416,7 @@ function BeheerSection({
           onClick={onDeleteClick}
           className="rounded bg-red-600 px-4 py-2 text-sm text-white transition-colors hover:bg-red-700"
         >
-          Pelgrim verwijderen
+          {translate('management.delete')}
         </button>
       </div>
     </div>
@@ -2225,6 +2424,7 @@ function BeheerSection({
 }
 
 function AttachmentItem({ url, index }: { url: string; index: number }) {
+  const translate = useTranslations('pilgrims.detail');
   const isImage = /(\.png|\.jpg|\.jpeg|\.gif)$/i.test(url);
   return (
     <div className="ph-no-capture flex items-center justify-between rounded-lg border px-4 py-3">
@@ -2232,7 +2432,7 @@ function AttachmentItem({ url, index }: { url: string; index: number }) {
         {isImage ? (
           <Image
             src={url}
-            alt={`Bijlage ${index + 1}`}
+            alt={translate('attachments.alt', { number: index + 1 })}
             width={40}
             height={40}
             className="rounded object-cover"
@@ -2244,7 +2444,7 @@ function AttachmentItem({ url, index }: { url: string; index: number }) {
           </div>
         )}
         <a href={url} target="_blank" rel="noreferrer" className="text-yellow-500 underline">
-          Open bijlage
+          {translate('attachments.open')}
         </a>
       </div>
       <a
@@ -2252,15 +2452,16 @@ function AttachmentItem({ url, index }: { url: string; index: number }) {
         download
         className="rounded-lg bg-yellow-400 px-4 py-2 font-bold text-white transition-colors hover:bg-yellow-500"
       >
-        Downloaden
+        {translate('attachments.download')}
       </a>
     </div>
   );
 }
 
 function AttachmentModalContent({ note }: { note: NoteRecord | null }) {
+  const translate = useTranslations('pilgrims.detail');
   if (!note || !Array.isArray(note.attachment_urls) || note.attachment_urls.length === 0) {
-    return <p className="text-gray-500">Geen bijlagen gevonden.</p>;
+    return <p className="text-gray-500">{translate('attachments.none')}</p>;
   }
   return (
     <div className="space-y-3">
@@ -2361,13 +2562,14 @@ type MakeIndependentSaveInput = { email: string; mobile: string; countryCode: st
  * main function body.
  */
 function useMakeIndependentFlow(pilgrimId: string | null) {
+  const translate = useTranslations('pilgrims.detail');
   const makeIndependentMutation = useMakePilgrimIndependent();
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState<StatusMessage | null>(null);
 
   const onSave = async (input: MakeIndependentSaveInput) => {
     if (!pilgrimId) {
-      return { success: false, message: 'Er is een fout opgetreden.' };
+      return { success: false, message: translate('errors.generic') };
     }
     try {
       const result = await makeIndependentMutation.mutateAsync({ pilgrimId, ...input });
@@ -2376,7 +2578,7 @@ function useMakeIndependentFlow(pilgrimId: string | null) {
       }
       return result;
     } catch {
-      return { success: false, message: 'Er is een fout opgetreden.' };
+      return { success: false, message: translate('errors.generic') };
     }
   };
 
@@ -2390,6 +2592,16 @@ function useMakeIndependentFlow(pilgrimId: string | null) {
 }
 
 function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) {
+  const translate = useTranslations('pilgrims.detail');
+  const isolate = useLeftToRight();
+  const translateCommon = useTranslations('common');
+  const translateMessages = useTranslations('pilgrims.messages');
+  const translatePhotoMessages = useTranslations('pilgrims.passportPhoto.messages');
+  const showMessage = (message: string) =>
+    translatePassportPhotoMessage(
+      translatePilgrimMessage(message, translateMessages),
+      translatePhotoMessages,
+    );
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -2480,11 +2692,13 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
   const makeIndependentFlow = useMakeIndependentFlow(pilgrimId);
 
   const photoUploadMutation = useMutation({
-    mutationFn: (vars: { pilgrimId: string; file: File }) => uploadPilgrimPhoto(vars),
+    mutationFn: (vars: { pilgrimId: string; file: File }) =>
+      uploadPilgrimPhoto({ ...vars, failedMessage: translate('errors.uploadFailed') }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root }),
   });
   const documentUploadMutation = useMutation({
-    mutationFn: (uploadParams: UploadDocumentParams) => uploadDocumentToApi(uploadParams),
+    mutationFn: (uploadParams: Omit<UploadDocumentParams, 'failedMessage'>) =>
+      uploadDocumentToApi({ ...uploadParams, failedMessage: translate('errors.uploadFailed') }),
     onSuccess: (_data, uploadParams) =>
       queryClient.invalidateQueries({
         queryKey: queryKeys.pilgrims.documents(uploadParams.pilgrimId),
@@ -2548,7 +2762,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       delete updateData.auth_user_id;
       const contactError = firstContactError(errors);
       if (contactError) {
-        setError(contactError);
+        setError(showMessage(contactError));
         return;
       }
 
@@ -2559,7 +2773,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
         sessionGuard.handleSessionExpired();
         return;
       }
-      setError(err instanceof Error ? err.message : 'Er is een fout opgetreden bij het opslaan');
+      setError(err instanceof Error ? err.message : translate('errors.save'));
     }
   };
 
@@ -2589,7 +2803,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       setEditingRelationship(null);
       setRelationshipValue('');
     } catch {
-      setError('Er is een fout opgetreden bij het bijwerken van de relatie');
+      setError(translate('errors.relationUpdate'));
     }
   };
 
@@ -2607,7 +2821,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       await createNoteMutation.mutateAsync({ pilgrimId, userId: user.id, noteData });
       setShowNoteCreateModal(false);
     } catch {
-      setError('Er is een fout opgetreden bij het aanmaken van de notitie');
+      setError(translate('errors.noteCreate'));
     }
   };
 
@@ -2627,16 +2841,12 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       try {
         await deleteNoteMutation.mutateAsync({ pilgrimId, noteId: noteToDelete });
       } catch (err: unknown) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Er is een fout opgetreden bij het verwijderen van de notitie',
-        );
+        setError(err instanceof Error ? err.message : translate('errors.noteDelete'));
       }
     }
     setShowNoteDeleteModal(false);
     setNoteToDelete(null);
-  }, [noteToDelete, pilgrimId, deleteNoteMutation]);
+  }, [noteToDelete, pilgrimId, deleteNoteMutation, translate]);
 
   const handleDeleteClick = () => {
     setShowDeleteModal(true);
@@ -2652,11 +2862,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       router.push('/dashboard/organisator/pelgrims');
     } catch (err: unknown) {
       setShowDeleteModal(false);
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het verwijderen van de pelgrim',
-      );
+      setError(err instanceof Error ? err.message : translate('errors.pilgrimDelete'));
     }
   };
 
@@ -2680,11 +2886,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
         setError(result.message);
       }
     } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het bijwerken van de status',
-      );
+      setError(err instanceof Error ? err.message : translate('errors.statusUpdate'));
     }
   };
 
@@ -2704,7 +2906,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
         setPassportUpdateMessage({ type: 'error', message: result.message });
       }
     } catch {
-      setPassportUpdateMessage({ type: 'error', message: 'Er is een fout opgetreden.' });
+      setPassportUpdateMessage({ type: 'error', message: translate('errors.generic') });
     }
   };
 
@@ -2715,12 +2917,12 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     }
 
     if (!file.type.startsWith('image/')) {
-      setError('Alleen afbeeldingen zijn toegestaan');
+      setError(translate('errors.onlyImages'));
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setError('Bestand is te groot. Maximum 5MB toegestaan');
+      setError(translate('errors.photoTooLarge'));
       return;
     }
 
@@ -2730,11 +2932,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       const photoUrl = await photoUploadMutation.mutateAsync({ pilgrimId: pilgrim.id, file });
       setEditData((prev) => ({ ...prev, profile_photo_url: photoUrl }));
     } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het uploaden van de foto',
-      );
+      setError(err instanceof Error ? err.message : translate('errors.photoUpload'));
     }
   };
 
@@ -2744,18 +2942,18 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     file: pickedFile,
   }: DocumentUploadInput): Promise<string | null> => {
     if (!pilgrim) {
-      return UPLOAD_FAILED_MESSAGE;
+      return translate('documents.uploadFailed');
     }
     const picked = await tryPrepareUploadFile(pickedFile);
     if (!picked.file) {
-      return picked.error;
+      return showMessage(picked.error);
     }
     const { file, error: preparationError } = await prepareDocumentFileForType(
       picked.file,
       documentType,
     );
     if (!file) {
-      return preparationError;
+      return showMessage(preparationError);
     }
 
     try {
@@ -2771,7 +2969,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       setShowDocumentUpload(false);
       return null;
     } catch (err: unknown) {
-      return err instanceof Error ? err.message : UPLOAD_FAILED_MESSAGE;
+      return err instanceof Error ? showMessage(err.message) : translate('documents.uploadFailed');
     }
   };
 
@@ -2779,7 +2977,9 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     documentId: string,
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    const picked = await pickPreparedFile(event.target, setError);
+    const picked = await pickPreparedFile(event.target, (message) =>
+      setError(showMessage(message)),
+    );
     if (!picked || !pilgrim) {
       return;
     }
@@ -2790,7 +2990,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       existingType,
     );
     if (!file) {
-      setError(preparationError);
+      setError(showMessage(preparationError));
       return;
     }
 
@@ -2800,22 +3000,14 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
 
       await overwriteDocumentMutation.mutateAsync({ pilgrimId: pilgrim.id, documentId, file });
     } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het overschrijven van het document',
-      );
+      setError(err instanceof Error ? err.message : translate('errors.documentOverwrite'));
     } finally {
       setOverwritingDocument(null);
     }
   };
 
   const handleDeleteDocument = async (documentId: string) => {
-    if (
-      !confirm(
-        'Weet je zeker dat je dit document wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.',
-      )
-    ) {
+    if (!confirm(translate('confirmDeleteDocument'))) {
       return;
     }
 
@@ -2829,11 +3021,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
 
       await deleteDocumentMutation.mutateAsync({ pilgrimId: pilgrim.id, documentId });
     } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het verwijderen van het document',
-      );
+      setError(err instanceof Error ? err.message : translate('errors.documentDelete'));
     } finally {
       setDeletingDocument(null);
     }
@@ -2866,7 +3054,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
         <OrganizerHeader currentPage="pelgrims" />
         <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex h-64 items-center justify-center">
-            <div className="text-lg text-gray-600">Laden...</div>
+            <div className="text-lg text-gray-600">{translateCommon('status.loading')}</div>
           </div>
         </div>
       </div>
@@ -2879,14 +3067,14 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
         <OrganizerHeader currentPage="pelgrims" />
         <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900">Pelgrim niet gevonden</h1>
-            <p className="mt-2 text-gray-600">De gevraagde pelgrim kon niet worden gevonden.</p>
+            <h1 className="text-2xl font-bold text-gray-900">{translate('notFound.title')}</h1>
+            <p className="mt-2 text-gray-600">{translate('notFound.message')}</p>
             <button
               type="button"
               onClick={() => router.push('/dashboard/organisator/pelgrims')}
               className="mt-4 rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
             >
-              Terug naar pelgrims
+              {translate('notFound.back')}
             </button>
           </div>
         </div>
@@ -3078,19 +3266,25 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
         </div>
       </PageContainer>
 
-      <StaffPasswordResetModal reset={passwordReset} personLabel="deze pelgrim" />
+      <StaffPasswordResetModal
+        reset={passwordReset}
+        personLabel={translate('deleteModal.person')}
+      />
 
       {/* Delete Confirmation Modal */}
       <ConfirmationModal
         isOpen={showDeleteModal}
         onCancel={() => setShowDeleteModal(false)}
         onConfirm={() => void handleDeleteConfirm()}
-        title="Pelgrim verwijderen"
-        message={`Weet je zeker dat je ${pilgrim.first_name} ${pilgrim.last_name} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen.`}
-        confirmButtonText="Verwijderen"
-        cancelButtonText="Annuleren"
+        title={translate('management.delete')}
+        message={translate('deleteModal.message', {
+          name: isolate(pilgrimName),
+          word: translate('deleteModal.word'),
+        })}
+        confirmButtonText={translate('deleteModal.confirm')}
+        cancelButtonText={translate('deleteModal.cancel')}
         requireTextInput={true}
-        confirmationText="verwijder"
+        confirmationText={translate('deleteModal.word')}
       />
 
       {/* Note Create Modal */}
@@ -3114,7 +3308,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
       />
       <StandardModal
         isOpen={showAttachmentModal}
-        title="Bijlage"
+        title={translate('attachments.title')}
         onClose={() => setShowAttachmentModal(false)}
         showCloseButton={true}
         maxWidth="xl"
@@ -3125,24 +3319,25 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
         isOpen={showNoteDeleteModal}
         onCancel={() => setShowNoteDeleteModal(false)}
         onConfirm={() => void handleDeleteNoteConfirm()}
-        title="Notitie verwijderen"
-        message="Weet je zeker dat je deze notitie wilt verwijderen?"
-        confirmButtonText="Verwijderen"
-        cancelButtonText="Annuleren"
+        title={translate('noteDeleteModal.title')}
+        message={translate('noteDeleteModal.message')}
+        confirmButtonText={translate('deleteModal.confirm')}
+        cancelButtonText={translate('deleteModal.cancel')}
       />
     </div>
   );
 }
 
 export default function PelgrimProfielPage({ params }: { params: Promise<{ id: string }> }) {
+  const translate = useTranslations('pilgrims.detail');
   const { id } = use(params);
   if (!isUuid(id)) {
     return (
       <RecordNotFound
         currentPage="pelgrims"
-        title="Pelgrim niet gevonden"
-        message="De gevraagde pelgrim kon niet worden gevonden."
-        backLabel="Terug naar pelgrims"
+        title={translate('notFound.title')}
+        message={translate('notFound.message')}
+        backLabel={translate('notFound.back')}
         backHref="/dashboard/organisator/pelgrims"
       />
     );

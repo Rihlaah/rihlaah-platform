@@ -49,7 +49,7 @@ export async function saveDraft(params: SaveDraftParams): Promise<SaveDraftResul
 const DRAFT_RPC_ERRORS: ReadonlyArray<{ markers: string[]; build: () => Error }> = [
   {
     markers: ['TOKEN_NOT_FOUND', 'TOKEN_EXPIRED'],
-    build: () => new BookingTokenError('Ongeldige of verlopen link'),
+    build: () => new BookingTokenError({ key: 'public.completeProfile.api.invalidLink' }),
   },
   {
     markers: ['BOOKING_VERSION_CONFLICT', 'Version mismatch'],
@@ -57,7 +57,8 @@ const DRAFT_RPC_ERRORS: ReadonlyArray<{ markers: string[]; build: () => Error }>
   },
   {
     markers: ['BOOKING_PILGRIM_NOT_IN_TOKEN'],
-    build: () => new BookingValidationError('Deze link geldt niet voor alle ingevulde reizigers.'),
+    build: () =>
+      new BookingValidationError({ key: 'public.completeProfile.api.personsOutOfScope' }),
   },
 ];
 
@@ -136,13 +137,13 @@ export function validateUploadInput(params: UploadDraftParams): void {
     throw new BookingValidationError('Booking pilgrim ID is required');
   }
   if (!params.file) {
-    throw new BookingValidationError('Geen bestand geupload');
+    throw new BookingValidationError({ key: 'public.completeProfile.api.noFile' });
   }
 }
 
 function assertTokenNotUsed(usedAt: string | null): void {
   if (usedAt) {
-    throw new BookingTokenError('Ongeldige of verlopen link');
+    throw new BookingTokenError({ key: 'public.completeProfile.api.invalidLink' });
   }
 }
 
@@ -158,11 +159,11 @@ export async function validateTokenAndPilgrimOwnership(input: {
     .single();
 
   if (error || !data) {
-    throw new BookingTokenError('Ongeldige of verlopen link');
+    throw new BookingTokenError({ key: 'public.completeProfile.api.invalidLink' });
   }
   assertTokenNotUsed(data.used_at as string | null);
   if (data.expires_at && new Date(data.expires_at as string) < new Date()) {
-    throw new BookingTokenError('Link is verlopen');
+    throw new BookingTokenError({ key: 'public.completeProfile.api.linkExpired' });
   }
 
   const { data: pilgrim, error: pilgrimError } = await supabase
@@ -181,13 +182,13 @@ export async function validateTokenAndPilgrimOwnership(input: {
 
 function validateFileType(file: File): void {
   if (!ALLOWED_FILE_TYPES.includes(file.type)) {
-    throw new BookingValidationError('Alleen PDF en afbeeldingen zijn toegestaan');
+    throw new BookingValidationError({ key: 'public.completeProfile.api.fileTypeNotAllowed' });
   }
 }
 
 function validateFileSize(file: File): void {
   if (file.size > MAX_FILE_SIZE_BYTES) {
-    throw new BookingValidationError('Bestand is te groot. Maximum grootte is 10MB');
+    throw new BookingValidationError({ key: 'pilgrims.messages.documentTooLarge' });
   }
 }
 

@@ -4,10 +4,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   classifyRefundResponse,
-  GENERIC_REFUND_ERROR,
   type RefundCreditOutcome,
   type RefundCreditRequest,
 } from '@/lib/booking-refund/refund-credit-response';
+import { DUTCH_REFUND_TEXT } from '@/lib/booking-refund/refund-text';
+import { appLocaleHeaders } from '@/lib/i18n/browser-locale';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 
 import {
@@ -36,7 +37,7 @@ export async function submitRefundCredit(
     const url = withFunctionRegion(`${buildSupabaseBaseUrl()}/functions/v1/booking-refund-credit`);
     const response = await fetch(url, {
       method: 'POST',
-      headers: authHeaders(accessToken),
+      headers: { ...authHeaders(accessToken), ...appLocaleHeaders() },
       body: JSON.stringify(request),
     });
     return classifyRefundResponse(response, await readBody(response));
@@ -57,4 +58,4 @@ export function useRefundCredit() {
   });
 }
 
-export const REFUND_UNREACHABLE_TEXT = `${GENERIC_REFUND_ERROR} Bevestig opnieuw: er wordt niet dubbel terugbetaald.`;
+export const REFUND_UNREACHABLE_TEXT = DUTCH_REFUND_TEXT.translate('messages.unreachable');

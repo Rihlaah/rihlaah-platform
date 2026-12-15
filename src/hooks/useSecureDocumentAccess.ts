@@ -1,16 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { SecureDocumentError, viewDocument } from '@/lib/repositories/secure-document-repository';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type {
   HajjDocumentKind,
   SecureDocumentSource,
 } from '@/lib/repositories/secure-document-repository';
-
-const WRONG_PASSWORD_MESSAGE = 'Onjuist wachtwoord. Probeer het opnieuw.';
-const NOT_FOUND_MESSAGE = 'Document niet gevonden.';
 
 /** Where an error of the first, password-less attempt is shown. */
 export type FirstAttemptErrorDisplay = 'password-modal' | 'standalone-notice';
@@ -26,15 +25,19 @@ export interface SecureDocumentAccessOptions {
   firstAttemptErrorDisplay: FirstAttemptErrorDisplay;
 }
 
-function resolveErrorMessage(error: unknown, genericErrorMessage: string): string {
+function resolveErrorMessage(
+  error: unknown,
+  genericErrorMessage: string,
+  translate: Translate,
+): string {
   if (!(error instanceof SecureDocumentError)) {
     return genericErrorMessage;
   }
   if (error.code === 'invalid_password') {
-    return WRONG_PASSWORD_MESSAGE;
+    return translate('wrongPassword');
   }
   if (error.code === 'not_found') {
-    return NOT_FOUND_MESSAGE;
+    return translate('notFound');
   }
   return genericErrorMessage;
 }
@@ -93,7 +96,8 @@ function useAccessState() {
 export function useSecureDocumentAccess(options: SecureDocumentAccessOptions) {
   const { source, documentId, documentKind, deliverDocument, genericErrorMessage } = options;
   const state = useAccessState();
-  const message = (error: unknown) => resolveErrorMessage(error, genericErrorMessage);
+  const translate = useTranslations('pilgrims.documents.access');
+  const message = (error: unknown) => resolveErrorMessage(error, genericErrorMessage, translate);
 
   async function fetchAndDeliver(password?: string) {
     const { blob, filename } = await viewDocument({ source, documentId, documentKind, password });

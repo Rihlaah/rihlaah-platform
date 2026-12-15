@@ -1,6 +1,9 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { describePlaceTime } from '@/lib/utils/time-zone/place-time';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDeviceTimeZone } from '@/hooks/useDeviceTimeZone';
 
 import TimeZoneBadge from './TimeZoneBadge';
@@ -26,14 +29,18 @@ const LOCAL_LINE_CLASS = 'block text-xs text-gray-600';
  */
 export default function PlaceTime({ date, time, zone, deadlineTime, className }: PlaceTimeProps) {
   const deviceZone = useDeviceTimeZone();
-  const view = describePlaceTime({ date, time, zone, deviceZone });
+  const translate = useTranslations('trips.timeZone');
+  const locale = useAppLocale();
+  const view = describePlaceTime({ date, time, zone, deviceZone, translate, locale });
   const deadline = deadlineTime
-    ? describePlaceTime({ date, time: deadlineTime, zone, deviceZone })
+    ? describePlaceTime({ date, time: deadlineTime, zone, deviceZone, translate, locale })
     : null;
   return (
     <span className={className} data-testid="place-time">
       <span className="inline-flex flex-wrap items-center gap-1.5">
-        <span data-testid="place-time-value">{view.time}</span>
+        <bdi dir="ltr" data-testid="place-time-value">
+          {view.time}
+        </bdi>
         {view.badge ? <TimeZoneBadge label={view.badge} /> : null}
       </span>
       {view.localLine ? (
@@ -43,7 +50,7 @@ export default function PlaceTime({ date, time, zone, deadlineTime, className }:
       ) : null}
       {deadline ? (
         <span className={LOCAL_LINE_CLASS} data-testid="place-time-deadline">
-          {formatDeadlineText(deadline.time, deadline.localTime)}
+          {formatDeadlineText(translate, deadline.time, deadline.localTime)}
         </span>
       ) : null}
     </span>
@@ -51,6 +58,12 @@ export default function PlaceTime({ date, time, zone, deadlineTime, className }:
 }
 
 // "Deadline 13:00", plus "(= 11:00 lokale tijd)" when the viewer's offset differs.
-function formatDeadlineText(time: string, localTime: string | null): string {
-  return localTime ? `Deadline ${time} (= ${localTime} lokale tijd)` : `Deadline ${time}`;
+function formatDeadlineText(
+  translate: ReturnType<typeof useTranslations>,
+  time: string,
+  localTime: string | null,
+): string {
+  return localTime
+    ? translate('deadlineLocal', { time, localTime })
+    : translate('deadline', { time });
 }

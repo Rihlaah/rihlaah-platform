@@ -57,7 +57,10 @@ const {
   resolveCustomSuccessTemplate,
   resolveCustomCancelTemplate,
   resolveCustomNotFoundTemplate,
+  resolveCustomHajjTemplate,
 } = await import('@/components/booking/templates/TemplateRegistry');
+const { rendersCustomCheckoutTemplate, rendersCustomHajjTemplate } =
+  await import('@/lib/utils/checkout-templates');
 const { default: CelebrityHolidaysHadjNotFound } =
   await import('@/components/booking/templates/CelebrityHolidaysHadjNotFound');
 const { default: CelebrityHolidaysHadjBookingPage } =
@@ -210,5 +213,33 @@ describe('legacy demo-travel key alias', () => {
 
   it('does not turn the legacy key into the Demo Travels pages', () => {
     expect(resolveCustomTemplate('demo-travel')).not.toBe(DemoTravelsBookingPage);
+  });
+});
+
+// Card #703: the request locale needs to know, without importing a template
+// component, whether a template key renders a custom page (it is then Dutch).
+describe('custom template keys known outside the registry', () => {
+  const KEYS = [
+    'celebrity-holidays-hajj',
+    'celebrity-holidays-hadj',
+    'demo-travel',
+    'demo-travels',
+    'basic',
+    'some-unknown-template',
+    '',
+    null,
+    undefined,
+  ];
+
+  it.each(KEYS.map((key) => [key]))('agrees with the page registries for %j', (key) => {
+    const rendersPage = resolveCustomTemplate(key) !== null;
+    expect(rendersCustomCheckoutTemplate(key)).toBe(rendersPage);
+    expect(resolveCustomSuccessTemplate(key) !== null).toBe(rendersPage);
+    expect(resolveCustomCancelTemplate(key) !== null).toBe(rendersPage);
+    expect(resolveCustomNotFoundTemplate(key) !== null).toBe(rendersPage);
+  });
+
+  it.each(KEYS.map((key) => [key]))('agrees with the Hajj skin registry for %j', (key) => {
+    expect(rendersCustomHajjTemplate(key)).toBe(resolveCustomHajjTemplate(key) !== null);
   });
 });

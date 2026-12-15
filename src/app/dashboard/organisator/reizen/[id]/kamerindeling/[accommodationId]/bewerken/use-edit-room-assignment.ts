@@ -17,6 +17,7 @@ import {
   roomAvailabilityService,
   roomTypeCountsService,
 } from '@/lib/database';
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
 import { countBedsTaken } from '@/lib/utils/room-occupancy-label';
@@ -24,10 +25,12 @@ import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useTripDetails } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import { ROOM_EDIT_ERRORS } from './room-edit-errors';
 import { useGuideRoomAssignment } from './use-guide-room-assignment';
 import { usePilgrimAssignment } from './use-pilgrim-assignment';
 
 import type { TripGuideEntry } from '@/lib/helpers/room-guides';
+import type { Translate } from '@/lib/i18n/translate';
 import type {
   GroupGuide,
   Pilgrim,
@@ -117,19 +120,44 @@ export function isRoomFull(room: RoomAvailability, pilgrim: Pilgrim): boolean {
   return countBedsTaken(room) >= room.places;
 }
 
+interface OccupancyButtonTitleParams {
+  selectedRoom: RoomAvailability | null;
+  pilgrim: Pilgrim;
+  /** Names the type a bedless pilgrim booked, e.g. "Baby". */
+  bedlessPersonTypeName: string;
+  translate: Translate;
+}
+
+/** The tooltip of the "add to room" button, in the language of `translate`. */
+export function occupancyButtonTitle({
+  selectedRoom,
+  pilgrim,
+  bedlessPersonTypeName,
+  translate,
+}: OccupancyButtonTitleParams): string {
+  if (!selectedRoom) {
+    return translate('selectRoomFirst');
+  }
+  if (!isBedUser(pilgrim)) {
+    return translate('addBedlessToRoom', { typeName: bedlessPersonTypeName });
+  }
+  return isRoomFull(selectedRoom, pilgrim) ? translate('roomFull') : translate('addPilgrimToRoom');
+}
+
+const dutchEditText = dutchText('trips.rooms.edit');
+
 /** `bedlessPersonTypeName` names the type a bedless pilgrim booked, e.g. "Baby". */
 export function resolveOccupancyButtonTitle(
   selectedRoom: RoomAvailability | null,
   pilgrim: Pilgrim,
   bedlessPersonTypeName: string,
 ): string {
-  if (!selectedRoom) {
-    return 'Selecteer eerst een kamer';
-  }
-  if (!isBedUser(pilgrim)) {
-    return `${bedlessPersonTypeName} toevoegen aan kamer`;
-  }
-  return isRoomFull(selectedRoom, pilgrim) ? 'Kamer is vol' : 'Pelgrim toevoegen aan kamer';
+  return occupancyButtonTitle({
+    selectedRoom,
+    pilgrim,
+    bedlessPersonTypeName,
+    translate: dutchEditText,
+  });
 }
 
 export function buildUserName(user: User | null): string {
@@ -266,7 +294,7 @@ function useTripLoader({
 
   useEffect(() => {
     if (error) {
-      onError('Fout bij het laden van reisgegevens');
+      onError(ROOM_EDIT_ERRORS.loadTrip);
     }
   }, [error, onError]);
 
@@ -274,7 +302,7 @@ function useTripLoader({
     if (!isArchivedTrip) {
       return;
     }
-    onError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
+    onError(ROOM_EDIT_ERRORS.archivedAllocation);
     const timer = setTimeout(() => {
       router.push(`/dashboard/organisator/reizen/${tripId}/kamerindeling/${accommodationId}`);
     }, 2000);
@@ -344,7 +372,7 @@ async function fetchAndUpdateRoomState({
     updaters.setSelectedRoom((prev) => resolveSelectedRoomAfterReload(enrichedRooms, prev));
   } catch {
     if (showLoader) {
-      onError('Fout bij het laden van kamergegevens');
+      onError(ROOM_EDIT_ERRORS.loadRooms);
     }
   } finally {
     if (showLoader) {
@@ -446,7 +474,7 @@ async function persistRoomNameUpdate({
     setEditingRoomName(false);
     setNewRoomName('');
   } catch {
-    setError('Fout bij het bijwerken van kamernaam');
+    setError(ROOM_EDIT_ERRORS.renameRoom);
   } finally {
     setSaving(false);
   }
@@ -482,7 +510,7 @@ async function saveRoomNameWhenValid({
     return;
   }
   if (deps.trip?.status === 'archived') {
-    deps.setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
+    deps.setError(ROOM_EDIT_ERRORS.archivedAllocation);
     return;
   }
   await persistRoomNameUpdate({
@@ -597,7 +625,7 @@ async function executeRoomDeletion(
     setSelectedRoom(updatedRooms.length > 0 ? updatedRooms[0] : null);
     setShowDeleteRoomModal(false);
   } catch {
-    setError('Fout bij het verwijderen van de kamer');
+    setError(ROOM_EDIT_ERRORS.removeRoom);
   } finally {
     setSaving(false);
   }
@@ -611,7 +639,7 @@ function useConfirmDeleteRoom(deps: DeleteRoomHandlerDeps) {
       return;
     }
     if (trip?.status === 'archived') {
-      setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
+      setError(ROOM_EDIT_ERRORS.archivedAllocation);
       return;
     }
     await executeRoomDeletion(deps, selectedRoom);

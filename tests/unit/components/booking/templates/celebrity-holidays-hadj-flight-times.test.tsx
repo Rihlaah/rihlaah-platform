@@ -1,9 +1,17 @@
 import { render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import CelebrityHolidaysHadjDeparture, {
   type TemplateFlightItem,
 } from '@/components/booking/templates/CelebrityHolidaysHadjDeparture';
+
+import { intlWrapper } from '../../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const ORIGINAL_TZ = process.env.TZ;
 
@@ -48,6 +56,7 @@ function renderDeparture(flights: TemplateFlightItem[]) {
       durationDays={14}
       flights={flights}
     />,
+    { wrapper },
   );
 }
 

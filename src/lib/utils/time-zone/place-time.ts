@@ -4,12 +4,16 @@
 // adds the GMT badge and, when the viewer is in another offset, a muted line
 // with the viewer's own time.
 
+import { dutchText } from '@/lib/i18n/dutch-text';
+
 import { formatDateShortWeekday } from '../date-time';
 import { dateOnlyToUtcMs } from './date-only';
 import { gmtLabel } from './gmt-label';
 import { instantToWallTime, wallTimeToInstant } from './wall-time';
 import { getZoneOffsetMinutes, isValidTimeZone } from './zone-offset';
-import { LOCAL_TIME_SUFFIX } from './zone-options';
+
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 
 const CLOCK_TIME_LENGTH = 5;
 
@@ -22,6 +26,10 @@ export interface PlaceTimeInput {
   zone: string | null | undefined;
   /** Browser zone; null until it is known. */
   deviceZone: string | null | undefined;
+  /** Translator of `trips.timeZone`; Dutch when omitted. */
+  translate?: Translate;
+  /** Language of the date in the viewer line; Dutch when omitted. */
+  locale?: EnabledLocale;
 }
 
 export interface PlaceTimeView {
@@ -41,15 +49,22 @@ function plainView(time: string): PlaceTimeView {
   return { time, badge: null, accessibleName: null, localLine: null, localTime: null };
 }
 
-function buildLocalView(
-  instant: Date,
-  eventDate: string,
-  deviceZone: string,
-): Pick<PlaceTimeView, 'localLine' | 'localTime'> {
+interface LocalViewInput {
+  instant: Date;
+  eventDate: string;
+  deviceZone: string;
+  translate: Translate;
+  locale: EnabledLocale | undefined;
+}
+
+function buildLocalView(input: LocalViewInput): Pick<PlaceTimeView, 'localLine' | 'localTime'> {
+  const { instant, eventDate, deviceZone, translate, locale } = input;
   const local = instantToWallTime(instant, deviceZone);
-  const line = `= ${local.time} lokale tijd (${gmtLabel(deviceZone, instant)})`;
+  const line = translate('localLine', { time: local.time, gmt: gmtLabel(deviceZone, instant) });
   const localLine =
-    local.date === eventDate ? line : `${line}, ${formatDateShortWeekday(local.date)}`;
+    local.date === eventDate
+      ? line
+      : `${line}, ${formatDateShortWeekday(local.date, undefined, locale)}`;
   return { localLine, localTime: local.time };
 }
 
@@ -63,19 +78,23 @@ interface ZonedPlaceTime {
   zone: string;
   instant: Date;
   deviceZone: string | null;
+  translate: Translate;
+  locale: EnabledLocale | undefined;
 }
 
 function buildZonedView(context: ZonedPlaceTime): PlaceTimeView {
-  const { time, date, zone, instant, deviceZone } = context;
+  const { time, date, zone, instant, deviceZone, translate, locale } = context;
   const gmt = gmtLabel(zone, instant);
   const isLocal =
     deviceZone !== null &&
     getZoneOffsetMinutes(deviceZone, instant) === getZoneOffsetMinutes(zone, instant);
-  const badge = isLocal ? `${gmt}${LOCAL_TIME_SUFFIX}` : gmt;
+  const badge = isLocal ? `${gmt}${translate('localSuffix')}` : gmt;
   const noLocalView = { localLine: null, localTime: null };
   const localView =
-    deviceZone !== null && !isLocal ? buildLocalView(instant, date, deviceZone) : noLocalView;
-  return { time, badge, accessibleName: `tijdzone ${badge}`, ...localView };
+    deviceZone !== null && !isLocal
+      ? buildLocalView({ instant, eventDate: date, deviceZone, translate, locale })
+      : noLocalView;
+  return { time, badge, accessibleName: translate('accessibleName', { badge }), ...localView };
 }
 
 /** Time, badge and optional viewer-time line of a trip time. */
@@ -87,7 +106,16 @@ export function describePlaceTime(input: PlaceTimeInput): PlaceTimeView {
     return plainView(time);
   }
   const deviceZone = knownZone(input.deviceZone);
-  return buildZonedView({ time, date: input.date, zone, instant, deviceZone });
+  const translate = input.translate ?? dutchText('trips.timeZone');
+  return buildZonedView({
+    time,
+    date: input.date,
+    zone,
+    instant,
+    deviceZone,
+    translate,
+    locale: input.locale,
+  });
 }
 
 /**

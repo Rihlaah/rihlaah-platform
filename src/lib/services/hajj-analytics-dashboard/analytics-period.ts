@@ -6,14 +6,6 @@ export type AnalyticsPeriodKey = (typeof PERIOD_KEYS)[number];
 
 export const DEFAULT_PERIOD: AnalyticsPeriodKey = 'season';
 
-export const PERIOD_LABELS: Record<AnalyticsPeriodKey, string> = {
-  today: 'Vandaag',
-  '7days': 'Laatste 7 dagen',
-  '30days': 'Laatste 30 dagen',
-  season: 'Hele seizoen',
-  custom: 'Aangepast',
-};
-
 const DAYS_BY_PERIOD: Partial<Record<AnalyticsPeriodKey, number>> = {
   today: 1,
   '7days': 7,

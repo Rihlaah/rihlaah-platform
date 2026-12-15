@@ -33,6 +33,12 @@ const SUCCESS_OUTCOME = {
 const assertAccommodationOwnership = vi.fn();
 const performAutomaticRoomAssignment = vi.fn();
 
+// Card #703: the answer follows the language of the request; these cases run in Dutch.
+const requestLocaleMock = vi.hoisted(() => vi.fn(async () => 'nl'));
+vi.mock('@/lib/i18n/server/request-app-locale', () => ({
+  resolveRequestAppLocale: requestLocaleMock,
+}));
+
 vi.mock('@/lib/services/trip/trip-auth-guard', async (importOriginal) => ({
   ...(await importOriginal<typeof TripAuthGuardModule>()),
   assertAccommodationOwnership: (...args: unknown[]) => assertAccommodationOwnership(...args),
@@ -117,7 +123,7 @@ describe('runAutomaticRoomAssignment', () => {
       TRIP_ID,
       'user-1',
     );
-    expect(outcome).toBe(SUCCESS_OUTCOME);
+    expect(outcome).toEqual(SUCCESS_OUTCOME);
   });
 
   it('stores no assigned_by for an admin acting through an org grant', async () => {
@@ -186,6 +192,15 @@ describe('assignPilgrimToRoomAction', () => {
 
     expect(result).toEqual({ ok: false, code: 'FORBIDDEN', error: 'Geen toegang.' });
     expect(assignPilgrimToRoom).not.toHaveBeenCalled();
+  });
+
+  it('answers a refusal in the language of the request', async () => {
+    loadContextSources.mockResolvedValue(null);
+    requestLocaleMock.mockResolvedValueOnce('en');
+
+    const result = await assignPilgrimToRoomAction('room-1', 'p1');
+
+    expect(result).toEqual({ ok: false, code: 'FORBIDDEN', error: 'No access.' });
   });
 
   it('refuses with FORBIDDEN when the caller does not own the accommodation', async () => {

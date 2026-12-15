@@ -5,6 +5,9 @@ const pollPaymentStatus = vi.fn();
 vi.mock('@/lib/services/payment/payment-status-poller', () => ({ pollPaymentStatus }));
 
 const { default: ReturnPoller } = await import('@/components/public/ReturnPoller');
+const { intlWrapper } = await import('../../../stubs/intl-wrapper');
+
+const wrapper = await intlWrapper('nl');
 
 const PROPS = {
   paymentId: 'pay-1',
@@ -30,7 +33,7 @@ afterEach(() => {
 describe('ReturnPoller', () => {
   it('polls by payment id and follows the paid target', async () => {
     pollPaymentStatus.mockResolvedValue('paid');
-    render(<ReturnPoller {...PROPS} />);
+    render(<ReturnPoller {...PROPS} />, { wrapper });
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith(PROPS.paidUrl));
     expect(pollPaymentStatus.mock.calls[0][0].query).toEqual({ paymentId: 'pay-1' });
@@ -38,14 +41,14 @@ describe('ReturnPoller', () => {
 
   it('follows the failed target', async () => {
     pollPaymentStatus.mockResolvedValue('failed');
-    render(<ReturnPoller {...PROPS} />);
+    render(<ReturnPoller {...PROPS} />, { wrapper });
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith(PROPS.failedUrl));
   });
 
   it('shows the fallback link and contact line after the last attempt', async () => {
     pollPaymentStatus.mockResolvedValue('exhausted');
-    render(<ReturnPoller {...PROPS} />);
+    render(<ReturnPoller {...PROPS} />, { wrapper });
 
     expect(await screen.findByText('Nog geen bevestiging ontvangen')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Bekijk de status van uw boeking' })).toHaveAttribute(
@@ -58,7 +61,7 @@ describe('ReturnPoller', () => {
 
   it('polls by booking id when there is no payment id', async () => {
     pollPaymentStatus.mockResolvedValue('exhausted');
-    render(<ReturnPoller {...PROPS} paymentId={undefined} />);
+    render(<ReturnPoller {...PROPS} paymentId={undefined} />, { wrapper });
 
     await screen.findByText('Nog geen bevestiging ontvangen');
     expect(pollPaymentStatus.mock.calls[0][0].query).toEqual({ bookingId: 'booking-1' });
@@ -66,7 +69,7 @@ describe('ReturnPoller', () => {
 
   it('moves on to the exhausted target when one is given', async () => {
     pollPaymentStatus.mockResolvedValue('exhausted');
-    render(<ReturnPoller {...PROPS} exhaustedUrl={PROPS.failedUrl} />);
+    render(<ReturnPoller {...PROPS} exhaustedUrl={PROPS.failedUrl} />, { wrapper });
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith(PROPS.failedUrl));
   });

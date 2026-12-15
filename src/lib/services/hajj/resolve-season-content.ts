@@ -153,12 +153,16 @@ function fillStep(
   };
 }
 
-/** The 11 default steps, numbered and with every placeholder filled in. */
+/**
+ * The 11 default steps, numbered and with every placeholder filled in. `templates` are the
+ * steps in the visitor's language (defaultStepTemplates); Dutch without it.
+ */
 export function resolveDefaultSteps(
   variables: SeasonTextVariables,
   overrides: Record<string, HajjStepCopy> = {},
+  templates: Array<Omit<HajjStep, 'number'>> = DEFAULT_STEP_TEMPLATES,
 ): HajjStep[] {
-  return DEFAULT_STEP_TEMPLATES.map((template, index) =>
+  return templates.map((template, index) =>
     fillStep({ ...template, ...overrides[template.key] }, index + 1, variables),
   );
 }

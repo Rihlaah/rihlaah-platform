@@ -13,6 +13,12 @@ const EDGE_FUNCTION_URL =
 
 const assertTripOwnershipMock = vi.fn();
 
+// Card #703: the answer follows the language of the request; these cases run in Dutch.
+const requestLocaleMock = vi.hoisted(() => vi.fn(async () => 'nl'));
+vi.mock('@/lib/i18n/server/request-app-locale', () => ({
+  resolveRequestAppLocale: requestLocaleMock,
+}));
+
 vi.mock('@/lib/services/trip/trip-auth-guard', async () => {
   const actual = await vi.importActual<typeof TripAuthGuard>('@/lib/services/trip/trip-auth-guard');
   return {

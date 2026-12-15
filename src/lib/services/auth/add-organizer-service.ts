@@ -89,6 +89,7 @@ async function sendActivationQuietly(userId: string, input: AddOrganizerInput): 
     userId,
     email: input.email,
     firstName: input.first_name,
+    organizationId: input.organization_id,
   });
   if (!result.success) {
     void sendAlert({

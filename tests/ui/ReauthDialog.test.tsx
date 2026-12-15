@@ -1,8 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import ReauthDialog from '@/components/modals/ReauthDialog';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 function renderModal(overrides: Partial<React.ComponentProps<typeof ReauthDialog>> = {}) {
   const props = {
@@ -13,7 +21,7 @@ function renderModal(overrides: Partial<React.ComponentProps<typeof ReauthDialog
     onClose: vi.fn(),
     ...overrides,
   };
-  return { props, ...render(<ReauthDialog {...props} />) };
+  return { props, ...render(<ReauthDialog {...props} />, { wrapper }) };
 }
 
 describe('ReauthDialog', () => {

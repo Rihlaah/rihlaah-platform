@@ -94,3 +94,20 @@ describe('TC-EMAIL-06: logEmailToDB resolves organization_id via bookingNumber',
     ).resolves.toBeUndefined();
   });
 });
+
+describe('logEmailToDB and the language (card #703)', () => {
+  it('stores the language the e-mail was rendered in', async () => {
+    const { logEmailToDB } = await import('@/lib/email/client');
+
+    await logEmailToDB({
+      bookingId: 'b-1',
+      email: 'a@b.test',
+      subject: 'S',
+      category: 'payment_reminder',
+      organizationId: 'org-1',
+      locale: 'ar',
+    });
+
+    expect(insertMock).toHaveBeenCalledWith(expect.objectContaining({ locale: 'ar' }));
+  });
+});
