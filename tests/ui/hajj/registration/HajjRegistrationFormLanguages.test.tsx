@@ -175,17 +175,16 @@ describe('sending the registration', () => {
   async function fillAndSend(locale: EnabledLocale, onRegistered = vi.fn()) {
     await renderForm(locale, false, onRegistered);
     const labels = LABELS[locale] ?? {};
-    await userEvent.type(screen.getByLabelText(labels.first ?? ''), 'Aisha');
-    await userEvent.type(document.getElementById('hajj-last_name') as HTMLElement, 'Bakker');
-    await userEvent.click(screen.getByRole('radio', { name: labels.male ?? '' }));
-    await userEvent.type(screen.getByLabelText(labels.email ?? ''), 'aisha@example.test');
-    await userEvent.type(document.getElementById('hajj-phone') as HTMLElement, '0612345678');
-    await userEvent.type(
-      document.getElementById('hajj-passport_number') as HTMLElement,
-      'NX0011234',
-    );
-    await userEvent.click(document.getElementById('hajj-consent') as HTMLElement);
-    await userEvent.click(screen.getByRole('button', { name: labels.submit ?? '' }));
+    // No pause between two keystrokes: typing 40 characters would take seconds on a slow runner.
+    const user = userEvent.setup({ delay: null });
+    await user.type(screen.getByLabelText(labels.first ?? ''), 'Aisha');
+    await user.type(document.getElementById('hajj-last_name') as HTMLElement, 'Bakker');
+    await user.click(screen.getByRole('radio', { name: labels.male ?? '' }));
+    await user.type(screen.getByLabelText(labels.email ?? ''), 'aisha@example.test');
+    await user.type(document.getElementById('hajj-phone') as HTMLElement, '0612345678');
+    await user.type(document.getElementById('hajj-passport_number') as HTMLElement, 'NX0011234');
+    await user.click(document.getElementById('hajj-consent') as HTMLElement);
+    await user.click(screen.getByRole('button', { name: labels.submit ?? '' }));
   }
 
   // The same literal for every language: Dutch, English and Arabic send one body, track the same
