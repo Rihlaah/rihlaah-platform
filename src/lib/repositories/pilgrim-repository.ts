@@ -297,9 +297,17 @@ function mapRelatedPilgrimRecord(
   return buildRelatedPilgrimPayload({ item, relatedPilgrimId, storedRelationships, relationType });
 }
 
+// `spoken_languages` is answered by the pilgrim (complete-profile, app); the organizer form only
+// shows it, so a stale copy in the edit buffer must not overwrite a newer answer (card #735).
 // `auth_user_id` is the login link: only the backend (provision-account, the
 // make-independent RPC) sets it, never an edit form (card #587).
-const NON_UPDATABLE_PILGRIM_FIELDS = ['id', 'created_at', 'search_text', 'auth_user_id'] as const;
+const NON_UPDATABLE_PILGRIM_FIELDS = [
+  'id',
+  'created_at',
+  'search_text',
+  'auth_user_id',
+  'spoken_languages',
+] as const;
 
 function stripNonUpdatablePilgrimFields(
   data: Partial<PilgrimCreateInput>,

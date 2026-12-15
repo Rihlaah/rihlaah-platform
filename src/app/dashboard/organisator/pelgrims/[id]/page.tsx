@@ -55,6 +55,7 @@ import NoteEditModal from '@/components/modals/NoteEditModal';
 import StaffPasswordResetModal from '@/components/modals/StaffPasswordResetModal';
 import StandardModal from '@/components/modals/StandardModal';
 import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
+import PilgrimSpokenLanguagesField from '@/components/organizer/PilgrimSpokenLanguagesField';
 import MailLogSection from '@/components/pilgrim/MailLogSection';
 import NoteTimestamp from '@/components/pilgrim/NoteTimestamp';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
@@ -676,6 +677,7 @@ function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalF
         options={PREFERRED_LANGUAGE_OPTIONS}
         onChange={(val) => setEditData({ ...editData, preferred_language: val })}
       />
+      <PilgrimSpokenLanguagesField languages={pilgrim.spoken_languages} />
     </div>
   );
 }
