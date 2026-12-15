@@ -10,6 +10,7 @@ const TEXT = {
   emptyDefault: 'Selecteer talen',
   main: 'Hoofdtaal',
   chosenCount: 'talen gekozen',
+  groupLabel: 'Gesproken talen',
 } as const;
 
 interface SpokenLanguagesSelectProps {
@@ -43,18 +44,17 @@ function summaryText(value: string[], emptyLabel: string): string {
 
 interface OptionsPanelProps {
   id: string;
-  triggerId: string;
   options: readonly string[];
   value: string[];
   onChange: (value: string[]) => void;
 }
 
-function OptionsPanel({ id, triggerId, options, value, onChange }: OptionsPanelProps) {
+function OptionsPanel({ id, options, value, onChange }: OptionsPanelProps) {
   return (
     <div
       id={id}
       role="group"
-      aria-labelledby={triggerId}
+      aria-label={TEXT.groupLabel}
       className="mt-2 max-h-60 w-full overflow-auto rounded-lg border border-gray-300 bg-white py-1 shadow-lg"
     >
       {options.map((code) => (
@@ -114,7 +114,7 @@ export default function SpokenLanguagesSelect({
       {isOpen && (
         <OptionsPanel
           id={panelId}
-          triggerId={id}
+
           options={options}
           value={value}
           onChange={onChange}
