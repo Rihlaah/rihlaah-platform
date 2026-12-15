@@ -2,12 +2,18 @@ import * as React from 'react';
 
 import { Column, Hr, Row, Section, Text } from '@react-email/components';
 
+import { directedStyles } from '@/lib/email/directed-styles';
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+import { formatCurrency } from '@/lib/i18n/format';
+
+import { directionAttributes, ltr } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
 // Types
 // ============================================
 
+// The lines are the invoice's own text (typed by the organisation, as on the PDF).
 interface InvoiceLine {
   description: string;
   quantity: number;
@@ -38,34 +44,44 @@ interface InvoiceEmailProps {
 
   // Branding (from getOrganizationBranding)
   branding: EmailBranding;
+
+  // Card #703: the recipient's language; without one the e-mail stays Dutch.
+  language?: EmailLanguage;
+}
+
+interface LanguageProps {
+  language: EmailLanguage;
+}
+
+/** The subject line, also used as the preview text. */
+export function invoiceSubject(params: {
+  invoiceNumber: string;
+  bookingNumber: string;
+  isCreditNote: boolean;
+  language: EmailLanguage;
+}): string {
+  const key = params.isCreditNote ? 'invoice.subjectCreditNote' : 'invoice.subjectInvoice';
+  return params.language.translate(key, {
+    invoiceNumber: params.invoiceNumber,
+    bookingNumber: params.bookingNumber,
+  });
 }
 
 // ============================================
 // Helper Functions
 // ============================================
 
-const formatCurrency = (amount: number, isCreditNote: boolean = false): string => {
+const formatMoney = (amount: number, isCreditNote: boolean, language: EmailLanguage): string => {
   const displayAmount = isCreditNote ? -Math.abs(amount) : amount;
-  return new Intl.NumberFormat('nl-NL', {
-    style: 'currency',
-    currency: 'EUR',
-  }).format(displayAmount);
+  return formatCurrency(displayAmount, language.locale);
 };
+
+const documentKey = (isCreditNote: boolean, name: string): string =>
+  `invoice.${name}${isCreditNote ? 'CreditNote' : 'Invoice'}`;
 
 // ============================================
 // Sub-components
 // ============================================
-
-const getDocumentLabel = (isCreditNote: boolean): string =>
-  isCreditNote ? 'creditnota' : 'factuur';
-
-const getNumberLabel = (isCreditNote: boolean): string =>
-  isCreditNote ? 'Creditnotanummer' : 'Factuurnummer';
-
-const getIntroductionText = (isCreditNote: boolean): string =>
-  isCreditNote
-    ? 'Hierbij ontvangt u de creditnota voor uw annulering.'
-    : 'Hierbij ontvangt u de factuur voor uw boeking.';
 
 const InvoiceDetailsBox = ({
   invoiceNumber,
@@ -73,90 +89,137 @@ const InvoiceDetailsBox = ({
   bookingNumber,
   isCreditNote,
   originalInvoiceNumber,
+  language,
 }: {
   invoiceNumber: string;
   invoiceDate: string;
   bookingNumber: string;
   isCreditNote: boolean;
   originalInvoiceNumber?: string;
-}) => (
-  <Section style={styles.detailsBox}>
-    <Row>
-      <Column style={styles.detailColumn}>
-        <Text style={styles.detailLabel}>{getNumberLabel(isCreditNote)}</Text>
-        <Text style={styles.detailValue}>{invoiceNumber}</Text>
-      </Column>
-      <Column style={styles.detailColumn}>
-        <Text style={styles.detailLabel}>Datum</Text>
-        <Text style={styles.detailValue}>{invoiceDate}</Text>
-      </Column>
-    </Row>
-    <Row>
-      <Column style={styles.detailColumn}>
-        <Text style={styles.detailLabel}>Boekingsnummer</Text>
-        <Text style={styles.detailValue}>{bookingNumber}</Text>
-      </Column>
-      {isCreditNote && originalInvoiceNumber && (
+} & LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  const { translate } = language;
+  return (
+    <Section style={styles.detailsBox} {...directionAttributes(language)}>
+      <Row {...directionAttributes(language)}>
         <Column style={styles.detailColumn}>
-          <Text style={styles.detailLabel}>Originele factuur</Text>
-          <Text style={styles.detailValue}>{originalInvoiceNumber}</Text>
+          <Text style={styles.detailLabel}>{translate(documentKey(isCreditNote, 'number'))}</Text>
+          <Text style={styles.detailValue}>{ltr(language, invoiceNumber)}</Text>
         </Column>
-      )}
+        <Column style={styles.detailColumn}>
+          <Text style={styles.detailLabel}>{translate('invoice.date')}</Text>
+          <Text style={styles.detailValue}>{ltr(language, invoiceDate)}</Text>
+        </Column>
+      </Row>
+      <Row {...directionAttributes(language)}>
+        <Column style={styles.detailColumn}>
+          <Text style={styles.detailLabel}>{translate('invoice.bookingNumber')}</Text>
+          <Text style={styles.detailValue}>{ltr(language, bookingNumber)}</Text>
+        </Column>
+        {isCreditNote && originalInvoiceNumber && (
+          <Column style={styles.detailColumn}>
+            <Text style={styles.detailLabel}>{translate('invoice.originalInvoice')}</Text>
+            <Text style={styles.detailValue}>{ltr(language, originalInvoiceNumber)}</Text>
+          </Column>
+        )}
+      </Row>
+    </Section>
+  );
+};
+
+const InvoiceTableHeader = ({ language }: LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  const { translate } = language;
+  return (
+    <Row style={styles.tableHeader} {...directionAttributes(language)}>
+      <Column style={styles.colProduct}>
+        <Text style={styles.tableHeaderText}>{translate('invoice.colDescription')}</Text>
+      </Column>
+      <Column style={styles.colQty}>
+        <Text style={styles.tableHeaderTextCenter}>{translate('invoice.colQuantity')}</Text>
+      </Column>
+      <Column style={styles.colPrice}>
+        <Text style={styles.tableHeaderTextRight}>{translate('invoice.colPrice')}</Text>
+      </Column>
+      <Column style={styles.colTotal}>
+        <Text style={styles.tableHeaderTextRight}>{translate('invoice.colTotal')}</Text>
+      </Column>
     </Row>
-  </Section>
-);
+  );
+};
 
-const InvoiceTableHeader = () => (
-  <Row style={styles.tableHeader}>
-    <Column style={styles.colProduct}>
-      <Text style={styles.tableHeaderText}>Omschrijving</Text>
-    </Column>
-    <Column style={styles.colQty}>
-      <Text style={styles.tableHeaderTextCenter}>Aantal</Text>
-    </Column>
-    <Column style={styles.colPrice}>
-      <Text style={styles.tableHeaderTextRight}>Prijs</Text>
-    </Column>
-    <Column style={styles.colTotal}>
-      <Text style={styles.tableHeaderTextRight}>Totaal</Text>
-    </Column>
-  </Row>
-);
-
-const InvoiceLineRow = ({ line, isCreditNote }: { line: InvoiceLine; isCreditNote: boolean }) => (
-  <Row style={styles.tableRow}>
-    <Column style={styles.colProduct}>
-      <Text style={styles.tableCell}>{line.description}</Text>
-    </Column>
-    <Column style={styles.colQty}>
-      <Text style={styles.tableCellCenter}>{line.quantity}</Text>
-    </Column>
-    <Column style={styles.colPrice}>
-      <Text style={styles.tableCellRight}>{formatCurrency(line.unitPrice, isCreditNote)}</Text>
-    </Column>
-    <Column style={styles.colTotal}>
-      <Text style={styles.tableCellRight}>{formatCurrency(line.total, isCreditNote)}</Text>
-    </Column>
-  </Row>
-);
+const InvoiceLineRow = ({
+  line,
+  isCreditNote,
+  language,
+}: { line: InvoiceLine; isCreditNote: boolean } & LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  return (
+    <Row style={styles.tableRow} {...directionAttributes(language)}>
+      <Column style={styles.colProduct}>
+        <Text style={styles.tableCell}>{line.description}</Text>
+      </Column>
+      <Column style={styles.colQty}>
+        <Text style={styles.tableCellCenter}>{line.quantity}</Text>
+      </Column>
+      <Column style={styles.colPrice}>
+        <Text style={styles.tableCellRight}>
+          {ltr(language, formatMoney(line.unitPrice, isCreditNote, language))}
+        </Text>
+      </Column>
+      <Column style={styles.colTotal}>
+        <Text style={styles.tableCellRight}>
+          {ltr(language, formatMoney(line.total, isCreditNote, language))}
+        </Text>
+      </Column>
+    </Row>
+  );
+};
 
 const InvoiceTotalRow = ({
   totalAmount,
   isCreditNote,
+  language,
+}: { totalAmount: number; isCreditNote: boolean } & LanguageProps) => {
+  const styles = directedStyles(baseStyles, language);
+  return (
+    <Row style={styles.totalRow} {...directionAttributes(language)}>
+      <Column style={styles.colProduct}>
+        <Text style={styles.totalLabel}>{language.translate('invoice.totalAmount')}</Text>
+      </Column>
+      <Column style={styles.colQty}></Column>
+      <Column style={styles.colPrice}></Column>
+      <Column style={styles.colTotal}>
+        <Text style={styles.totalValue}>
+          {ltr(language, formatMoney(totalAmount, isCreditNote, language))}
+        </Text>
+      </Column>
+    </Row>
+  );
+};
+
+const InvoiceTable = ({
+  lines,
+  totalAmount,
+  isCreditNote,
+  language,
 }: {
+  lines: InvoiceLine[];
   totalAmount: number;
   isCreditNote: boolean;
-}) => (
-  <Row style={styles.totalRow}>
-    <Column style={styles.colProduct}>
-      <Text style={styles.totalLabel}>Totaalbedrag</Text>
-    </Column>
-    <Column style={styles.colQty}></Column>
-    <Column style={styles.colPrice}></Column>
-    <Column style={styles.colTotal}>
-      <Text style={styles.totalValue}>{formatCurrency(totalAmount, isCreditNote)}</Text>
-    </Column>
-  </Row>
+} & LanguageProps) => (
+  <Section
+    style={directedStyles(baseStyles, language).tableSection}
+    {...directionAttributes(language)}
+  >
+    <InvoiceTableHeader language={language} />
+    <Hr style={baseStyles.tableDivider} />
+    {lines.map((line, index) => (
+      <InvoiceLineRow key={index} line={line} isCreditNote={isCreditNote} language={language} />
+    ))}
+    <Hr style={baseStyles.tableDivider} />
+    <InvoiceTotalRow totalAmount={totalAmount} isCreditNote={isCreditNote} language={language} />
+  </Section>
 );
 
 // ============================================
@@ -174,21 +237,23 @@ export const InvoiceEmail = ({
   originalInvoiceNumber,
   pdfDownloadUrl,
   branding,
+  language = DUTCH_EMAIL_LANGUAGE,
 }: InvoiceEmailProps) => {
-  const documentType = getDocumentLabel(isCreditNote);
-  const headerTitle = isCreditNote ? 'Creditnota' : 'Uw Factuur';
-  const previewText = `${isCreditNote ? 'Creditnota' : 'Factuur'} ${invoiceNumber} voor uw boeking ${bookingNumber}`;
-  const ctaText = `Download ${isCreditNote ? 'Creditnota' : 'Factuur'}`;
+  const { translate } = language;
+  const styles = directedStyles(baseStyles, language);
+  const previewText = invoiceSubject({ invoiceNumber, bookingNumber, isCreditNote, language });
+  const ctaText = translate(documentKey(isCreditNote, 'download'));
 
   return (
     <EmailLayout
       previewText={previewText}
-      headerTitle={headerTitle}
+      headerTitle={translate(documentKey(isCreditNote, 'headerTitle'))}
       branding={branding}
+      language={language}
       cta={pdfDownloadUrl ? { text: ctaText, link: pdfDownloadUrl } : undefined}
     >
-      <Text style={styles.greeting}>Beste {customerName},</Text>
-      <Text style={styles.paragraph}>{getIntroductionText(isCreditNote)}</Text>
+      <Text style={styles.greeting}>{translate('common.greeting', { name: customerName })}</Text>
+      <Text style={styles.paragraph}>{translate(documentKey(isCreditNote, 'intro'))}</Text>
 
       <InvoiceDetailsBox
         invoiceNumber={invoiceNumber}
@@ -196,23 +261,19 @@ export const InvoiceEmail = ({
         bookingNumber={bookingNumber}
         isCreditNote={isCreditNote}
         originalInvoiceNumber={originalInvoiceNumber}
+        language={language}
       />
 
-      <Section style={styles.tableSection}>
-        <InvoiceTableHeader />
-        <Hr style={styles.tableDivider} />
-        {lines.map((line, index) => (
-          <InvoiceLineRow key={index} line={line} isCreditNote={isCreditNote} />
-        ))}
-        <Hr style={styles.tableDivider} />
-        <InvoiceTotalRow totalAmount={totalAmount} isCreditNote={isCreditNote} />
-      </Section>
+      <InvoiceTable
+        lines={lines}
+        totalAmount={totalAmount}
+        isCreditNote={isCreditNote}
+        language={language}
+      />
 
+      <Text style={styles.footerNote}>{translate(documentKey(isCreditNote, 'pdfNote'))}</Text>
       <Text style={styles.footerNote}>
-        De {documentType} vindt u ook als PDF-bijlage bij deze e-mail.
-      </Text>
-      <Text style={styles.footerNote}>
-        <em>Op deze {documentType} is de BTW-regeling reisbureaus van toepassing.</em>
+        <em>{translate(documentKey(isCreditNote, 'vat'))}</em>
       </Text>
     </EmailLayout>
   );
@@ -222,7 +283,7 @@ export const InvoiceEmail = ({
 // Styles
 // ============================================
 
-const styles = {
+const baseStyles = {
   greeting: {
     color: '#1F2937',
     fontSize: '16px',

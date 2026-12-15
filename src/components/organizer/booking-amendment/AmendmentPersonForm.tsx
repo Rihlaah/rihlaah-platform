@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 
 import { personFieldsProblem } from '@/lib/booking-amendment/amendment-wizard-validation';
+import { useAmendmentText } from '@/hooks/useAmendmentText';
 
 import { FieldLabel, SelectInput, TextInput, WizardButton, WizardNotice } from './WizardControls';
 
@@ -67,23 +68,24 @@ function ChoiceFields(props: {
   set: (field: FieldName) => (value: string) => void;
 }) {
   const { idPrefix, values, personTypes, set } = props;
+  const { translate } = useAmendmentText();
   return (
     <>
       <div>
-        <FieldLabel htmlFor={`${idPrefix}-gender`}>Geslacht</FieldLabel>
+        <FieldLabel htmlFor={`${idPrefix}-gender`}>{translate('personForm.gender')}</FieldLabel>
         <SelectInput
           id={`${idPrefix}-gender`}
           value={values.gender}
           onChange={(event) => set('gender')(event.target.value)}
         >
-          <option value="">Kies…</option>
-          <option value="male">Man</option>
-          <option value="female">Vrouw</option>
+          <option value="">{translate('personForm.choose')}</option>
+          <option value="male">{translate('personForm.male')}</option>
+          <option value="female">{translate('personForm.female')}</option>
         </SelectInput>
       </div>
       {personTypes && (
         <div>
-          <FieldLabel htmlFor={`${idPrefix}-type`}>Persoonstype</FieldLabel>
+          <FieldLabel htmlFor={`${idPrefix}-type`}>{translate('personForm.personType')}</FieldLabel>
           <SelectInput
             id={`${idPrefix}-type`}
             value={values.person_type_label}
@@ -108,6 +110,7 @@ function PersonFields(props: {
   set: (field: FieldName) => (value: string) => void;
 }) {
   const { idPrefix, values, set } = props;
+  const { translate } = useAmendmentText();
   const field = (name: FieldName, label: string, type = 'text') => (
     <TextField
       id={`${idPrefix}-${name}`}
@@ -119,11 +122,11 @@ function PersonFields(props: {
   );
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      {field('first_name', 'Voornaam')}
-      {field('last_name', 'Achternaam')}
+      {field('first_name', translate('personForm.firstName'))}
+      {field('last_name', translate('personForm.lastName'))}
       <ChoiceFields {...props} />
-      {field('date_of_birth', 'Geboortedatum', 'date')}
-      {field('email', 'E-mailadres (optioneel, verplicht voor de hoofdboeker)', 'email')}
+      {field('date_of_birth', translate('personForm.dateOfBirth'), 'date')}
+      {field('email', translate('personForm.email'), 'email')}
     </div>
   );
 }
@@ -132,9 +135,14 @@ function PersonFields(props: {
 export default function AmendmentPersonForm(props: AmendmentPersonFormProps) {
   const idPrefix = useId();
   const { values, set } = useFormValues(props.personTypes);
+  const text = useAmendmentText();
   const [problem, setProblem] = useState<string | null>(null);
   const save = () => {
-    const found = personFieldsProblem(values, { needsPersonType: props.personTypes !== null });
+    const found = personFieldsProblem(
+      values,
+      { needsPersonType: props.personTypes !== null },
+      text,
+    );
     setProblem(found);
     if (!found) {
       props.onSave(values);
@@ -150,9 +158,9 @@ export default function AmendmentPersonForm(props: AmendmentPersonFormProps) {
       {problem && <WizardNotice tone="error">{problem}</WizardNotice>}
       <div className="flex gap-3">
         <WizardButton variant="primary" onClick={save}>
-          Opslaan
+          {text.translate('personForm.save')}
         </WizardButton>
-        <WizardButton onClick={props.onCancel}>Annuleren</WizardButton>
+        <WizardButton onClick={props.onCancel}>{text.translate('cancel')}</WizardButton>
       </div>
     </fieldset>
   );

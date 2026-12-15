@@ -1,10 +1,18 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import MollieConnectSection from '@/components/organizer/MollieConnectSection';
 
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
 import type { Organization } from '@/lib/types';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 function buildOrganization(overrides: Partial<Organization> = {}): Organization {
   return {
@@ -31,7 +39,7 @@ function renderSection(organization: Organization, connectError: string | null =
     accessTokenProvider: vi.fn(async () => 'token-1'),
     onChanged: vi.fn(),
   };
-  render(<MollieConnectSection {...props} />);
+  render(<MollieConnectSection {...props} />, { wrapper });
   return props;
 }
 

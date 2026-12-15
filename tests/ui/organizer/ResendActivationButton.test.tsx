@@ -1,8 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import ResendActivationButton from '@/components/organizer/ResendActivationButton';
+
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 function stubFetch(response: { ok: boolean; body: unknown } | Error) {
   const fetchMock = vi.fn(async () => {
@@ -16,7 +24,7 @@ function stubFetch(response: { ok: boolean; body: unknown } | Error) {
 }
 
 function renderButton() {
-  render(<ResendActivationButton email="fatima@umrah.nl" firstName="Fatima" />);
+  render(<ResendActivationButton email="fatima@umrah.nl" firstName="Fatima" />, { wrapper });
 }
 
 afterEach(() => {

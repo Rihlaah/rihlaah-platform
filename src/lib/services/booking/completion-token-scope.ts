@@ -2,6 +2,8 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { BookingRpcError, BookingTokenError, BookingValidationError } from './booking-errors';
 
+import type { LocalizedMessage } from './booking-errors';
+
 /**
  * Card #647: which persons a completion token may fill in. Backend ticket 13
  * (B30) answers it through `rpc_booking_completion_view(p_token)`. A full token
@@ -53,7 +55,7 @@ export async function fetchCompletionTokenScope(token: string): Promise<Completi
       return ALL_PERSONS_SCOPE;
     }
     if (error.message?.includes(TOKEN_INVALID_MARKER)) {
-      throw new BookingTokenError('Ongeldige of verlopen link');
+      throw new BookingTokenError({ key: 'public.completeProfile.api.invalidLink' });
     }
     throw new BookingRpcError(`Completion view failed: ${error.message ?? 'Unknown error'}`);
   }
@@ -67,9 +69,11 @@ interface ScopeCheck {
   requireAll: boolean;
 }
 
-const OUT_OF_SCOPE_MESSAGE = 'Deze link geldt niet voor alle ingevulde reizigers.';
-const COUNT_MESSAGE =
-  'Het aantal ingevulde reizigers komt niet overeen met deze link. Laad de pagina opnieuw.';
+// Card #703: the sentences are catalog keys, answered in the language of the request.
+const OUT_OF_SCOPE_MESSAGE: LocalizedMessage = {
+  key: 'public.completeProfile.api.personsOutOfScope',
+};
+const COUNT_MESSAGE: LocalizedMessage = { key: 'public.completeProfile.api.personsCountMismatch' };
 
 /** No-op for a full token. A partial token accepts only its own persons. */
 export function assertPersonsWithinScope(check: ScopeCheck): void {

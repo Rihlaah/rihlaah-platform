@@ -1,5 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { intlWrapper } from '../../stubs/intl-wrapper';
 
 import type {
   RoomManagementHandlers,
@@ -8,6 +10,12 @@ import type {
 import type { Pilgrim, RoomAvailability } from '@/lib/types';
 
 import RoomManagementPage from '@/app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/page';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 /**
  * Card #680: the read-only kamerindeling overview lists the guides in each room with the Gids
@@ -104,7 +112,7 @@ function renderOverview(overrides: Partial<RoomManagementState> = {}) {
     ...overrides,
   } as unknown as RoomManagementState;
   hook.handlers = new Proxy({} as RoomManagementHandlers, { get: () => vi.fn() });
-  render(<RoomManagementPage />);
+  render(<RoomManagementPage />, { wrapper });
 }
 
 describe('Kamerindeling overview: guides in rooms', () => {

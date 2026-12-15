@@ -5,6 +5,7 @@ import { openHajjSeasonReader } from '@/lib/services/hajj-dashboard/hajj-dashboa
 
 import { buildHajjRegistrationsCsv } from './hajj-registrations-csv';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { HajjListRpcRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-rows';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -29,6 +30,8 @@ export interface HajjExportRequest {
   search: string;
   /** Injected so the file name is testable. */
   now: Date;
+  /** The `hajj.csv` translator of the request; Dutch without one. */
+  translate?: Translate;
 }
 
 export interface HajjExportResult {
@@ -76,7 +79,7 @@ export async function exportHajjRegistrations(
   const { client, season } = await openHajjSeasonReader(request);
   const rows = await readAllRows(client, season.id, request.search.trim());
   return {
-    csv: buildHajjRegistrationsCsv(rows),
+    csv: buildHajjRegistrationsCsv(rows, request.translate),
     filename: `hadj-aanmeldingen-${season.slug}-${amsterdamDay(request.now)}.csv`,
   };
 }

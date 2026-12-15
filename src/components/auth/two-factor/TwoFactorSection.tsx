@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { type TwoFactorFlow, useTwoFactorFlow } from '@/hooks/useTwoFactorFlow';
 
 import { AccountSection } from '../AccountSection';
@@ -9,8 +11,6 @@ import RecoveryCodesPanel from './RecoveryCodesPanel';
 
 import type { TwoFactorStatus } from '@/lib/services/auth/flows/mfa-client';
 
-const DESCRIPTION =
-  'Beveilig je account met een tweede stap bij het inloggen: een code uit een authenticator-app. Een gestolen wachtwoord is dan niet genoeg.';
 const BUTTON_CLASS =
   'rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 focus:ring-2 focus:ring-yellow-400 focus:outline-none disabled:opacity-50';
 const PRIMARY_CLASS =
@@ -28,9 +28,10 @@ function Notice({ message }: { message: string | null }) {
 }
 
 function IdleOff({ flow }: { flow: TwoFactorFlow }) {
+  const translate = useTranslations('profile.twoFactor');
   return (
     <div className="space-y-3">
-      <Notice message={flow.flow.notice} />
+      <Notice message={flow.flow.notice ? translate('turnedOff') : null} />
       {flow.flow.error && (
         <p role="alert" className="text-sm text-red-600">
           {flow.flow.error}
@@ -42,16 +43,17 @@ function IdleOff({ flow }: { flow: TwoFactorFlow }) {
         disabled={flow.flow.busy}
         onClick={() => void flow.begin()}
       >
-        Tweestapsverificatie aanzetten
+        {translate('enable')}
       </button>
     </div>
   );
 }
 
 function IdleOn({ flow }: { flow: TwoFactorFlow }) {
+  const translate = useTranslations('profile.twoFactor');
   return (
     <div className="space-y-3">
-      <Notice message="Tweestapsverificatie staat aan." />
+      <Notice message={translate('enabledNotice')} />
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
@@ -59,10 +61,10 @@ function IdleOn({ flow }: { flow: TwoFactorFlow }) {
           disabled={flow.flow.busy}
           onClick={() => void flow.regenerate()}
         >
-          Nieuwe herstelcodes maken
+          {translate('newCodes')}
         </button>
         <button type="button" className={BUTTON_CLASS} onClick={flow.openDisable}>
-          Uitzetten
+          {translate('disable')}
         </button>
       </div>
       {flow.flow.error && (
@@ -74,13 +76,14 @@ function IdleOn({ flow }: { flow: TwoFactorFlow }) {
   );
 }
 
+function StatusUnavailable() {
+  const translate = useTranslations('profile.twoFactor');
+  return <p className="text-sm text-gray-600">{translate('statusUnavailable')}</p>;
+}
+
 function renderIdle(flow: TwoFactorFlow, status: TwoFactorStatus | null) {
   if (!status) {
-    return (
-      <p className="text-sm text-gray-600">
-        De status van tweestapsverificatie kon niet worden geladen.
-      </p>
-    );
+    return <StatusUnavailable />;
   }
   return status.enabled ? <IdleOn flow={flow} /> : <IdleOff flow={flow} />;
 }
@@ -125,8 +128,13 @@ function renderStep(flow: TwoFactorFlow) {
 /** Card #691: the organizer turns their own 2FA on or off. */
 export default function TwoFactorSection() {
   const flow = useTwoFactorFlow();
+  const translate = useTranslations('profile.twoFactor');
   return (
-    <AccountSection id="two-factor-heading" title="Tweestapsverificatie" description={DESCRIPTION}>
+    <AccountSection
+      id="two-factor-heading"
+      title={translate('title')}
+      description={translate('description')}
+    >
       {renderStep(flow)}
     </AccountSection>
   );

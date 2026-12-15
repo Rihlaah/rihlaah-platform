@@ -1,5 +1,9 @@
 import { sendAlert } from '@/lib/monitoring/alert';
-import { TRIP_ARCHIVED_CODE, TRIP_ARCHIVED_MESSAGE } from '@/lib/services/trip/trip-refusals';
+import {
+  REFUSAL_DUTCH_TEXT,
+  TRIP_ARCHIVED_CODE,
+  TRIP_ARCHIVED_MESSAGE,
+} from '@/lib/services/trip/trip-refusals';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
@@ -177,7 +181,7 @@ function partitionPilgrims(pilgrims: PilgrimForAssignment[]): {
 function buildEmptyOutcome(): RoomAssignmentOutcome {
   return {
     success: true,
-    message: 'Geen pelgrims om in te delen.',
+    message: REFUSAL_DUTCH_TEXT.noPilgrimsToAssign,
     assignedPilgrims: 0,
     unassignedPilgrims: [],
     unassignedPilgrimsWithReasons: [],
@@ -186,7 +190,7 @@ function buildEmptyOutcome(): RoomAssignmentOutcome {
   };
 }
 
-const ACCESS_DENIED_ERROR = 'Je hebt geen toegang tot de kamerindeling van deze accommodatie.';
+const ACCESS_DENIED_ERROR = REFUSAL_DUTCH_TEXT.noRoomAccess;
 
 /**
  * The outcome for a caller who may not run the assignment (card #283):

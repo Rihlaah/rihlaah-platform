@@ -14,6 +14,7 @@ export default function BookIndexPage() {
     <BookingNotFound
       organization={{ ...DEFAULT_ORG_INFO, website: RIHLAAH_WEBSITE_URL }}
       branding={DEFAULT_BRANDING}
+      showLanguageSwitcher
     />
   );
 }

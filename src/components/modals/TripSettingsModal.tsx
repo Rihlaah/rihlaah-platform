@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
-import { APP_ACCESS_HINT, APP_ACCESS_LABEL } from '@/lib/constants/trip-app-access';
 import {
   PAYMENT_REMINDER_DAYS_ERROR,
   paymentReminderDaysOrDefault,
@@ -11,6 +11,7 @@ import {
 } from '@/lib/helpers/payment-reminder-days';
 import { useTripSettings, useUpdateTripSettings } from '@/hooks/queries/useSettings';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { TripSettings } from '@/lib/types';
 
 interface TripSettingsModalProps {
@@ -45,21 +46,23 @@ interface SaveHandlerParams {
   settings: TripSettings | null;
   updateSettings: ReturnType<typeof useUpdateTripSettings>;
   setSaveError: (msg: string | null) => void;
+  translate: Translate;
   onClose: () => void;
   onSettingsUpdated?: () => void;
 }
 
-function saveErrorMessage(error: unknown): string {
+function saveErrorMessage(error: unknown, translate: Translate): string {
   if (error instanceof Error && error.message === PAYMENT_REMINDER_DAYS_ERROR) {
-    return PAYMENT_REMINDER_DAYS_ERROR;
+    return translate('paymentReminderInvalid');
   }
-  return 'Er is een fout opgetreden bij het opslaan van de instellingen';
+  return translate('saveError');
 }
 
 function buildSaveHandler({
   settings,
   updateSettings,
   setSaveError,
+  translate,
   onClose,
   onSettingsUpdated,
 }: SaveHandlerParams) {
@@ -72,7 +75,7 @@ function buildSaveHandler({
     );
     const validationError = validatePaymentReminderDays(paymentReminderDays);
     if (validationError) {
-      setSaveError(validationError);
+      setSaveError(translate('paymentReminderInvalid'));
       return;
     }
     setSaveError(null);
@@ -92,7 +95,7 @@ function buildSaveHandler({
       onSettingsUpdated?.();
       onClose();
     } catch (error: unknown) {
-      setSaveError(saveErrorMessage(error));
+      setSaveError(saveErrorMessage(error, translate));
     }
   };
 }
@@ -154,6 +157,7 @@ function useTripSettingsState({
   onClose,
   onSettingsUpdated,
 }: UseTripSettingsStateParams): TripSettingsStateResult {
+  const translate = useTranslations('trips.settings');
   const settingsQuery = useTripSettings(organizationId);
   const updateSettings = useUpdateTripSettings(organizationId);
 
@@ -169,14 +173,13 @@ function useTripSettingsState({
     }
   }, [isOpen, settingsQuery.data]);
 
-  const loadError = settingsQuery.error
-    ? 'Er is een fout opgetreden bij het laden van de instellingen'
-    : null;
+  const loadError = settingsQuery.error ? translate('loadError') : null;
 
   const handleSave = buildSaveHandler({
     settings,
     updateSettings,
     setSaveError,
+    translate,
     onClose,
     onSettingsUpdated,
   });
@@ -235,16 +238,17 @@ interface NumberStepperProps {
 }
 
 function NumberStepper({ value, onDecrement, onIncrement, disabled, label }: NumberStepperProps) {
+  const translate = useTranslations('trips.settings');
   const buttonClass =
     'flex h-8 w-8 items-center justify-center rounded-full bg-yellow-400 text-gray-800 transition-colors hover:bg-yellow-500';
   return (
-    <div className="flex items-center space-x-3">
+    <div className="flex items-center gap-3">
       <button
         type="button"
         onClick={onDecrement}
         className={buttonClass}
         disabled={disabled}
-        aria-label={label ? `${label} verlagen` : undefined}
+        aria-label={label ? translate('decrease', { label }) : undefined}
       >
         <MinusIcon />
       </button>
@@ -254,7 +258,7 @@ function NumberStepper({ value, onDecrement, onIncrement, disabled, label }: Num
         onClick={onIncrement}
         className={buttonClass}
         disabled={disabled}
-        aria-label={label ? `${label} verhogen` : undefined}
+        aria-label={label ? translate('increase', { label }) : undefined}
       >
         <PlusIcon />
       </button>
@@ -298,7 +302,7 @@ function ToggleButton({ isActive, onToggle, disabled }: ToggleButtonProps) {
     isActive ? 'bg-yellow-400' : 'bg-gray-200'
   }`;
   const thumbClass = `inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-    isActive ? 'translate-x-6' : 'translate-x-1'
+    isActive ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-1 rtl:-translate-x-1'
   }`;
   return (
     <button type="button" onClick={onToggle} className={trackClass} disabled={disabled}>
@@ -322,9 +326,10 @@ function DaysSettingRows({
   onDaysChange,
   onPaymentReminderDaysChange,
 }: DaysSettingRowsProps) {
+  const translate = useTranslations('trips.settings');
   return (
     <>
-      <SettingRow label="Toon reisschema vanaf (dagen voor vertrek)" hasBorder>
+      <SettingRow label={translate('showScheduleDays')} hasBorder>
         <NumberStepper
           value={settings.show_schedule_days_before_departure}
           onDecrement={() => onDaysChange('show_schedule_days_before_departure', -1)}
@@ -333,7 +338,7 @@ function DaysSettingRows({
         />
       </SettingRow>
 
-      <SettingRow label="Stuur survey aantal dagen na reis" hasBorder>
+      <SettingRow label={translate('surveyDays')} hasBorder>
         <NumberStepper
           value={settings.send_survey_days_after_trip}
           onDecrement={() => onDaysChange('send_survey_days_after_trip', -1)}
@@ -342,7 +347,7 @@ function DaysSettingRows({
         />
       </SettingRow>
 
-      <SettingRow label={APP_ACCESS_LABEL} hint={APP_ACCESS_HINT} hasBorder>
+      <SettingRow label={translate('appAccessLabel')} hint={translate('appAccessHint')} hasBorder>
         <NumberStepper
           value={settings.auto_deactivate_pilgrims_days_after_trip ?? 14}
           onDecrement={() => onDaysChange('auto_deactivate_pilgrims_days_after_trip', -1)}
@@ -351,13 +356,13 @@ function DaysSettingRows({
         />
       </SettingRow>
 
-      <SettingRow label="Betaalherinnering (dagen voor vertrek)" hasBorder={false}>
+      <SettingRow label={translate('paymentReminder')} hasBorder={false}>
         <NumberStepper
           value={paymentReminderDaysOrDefault(settings.payment_reminder_days_before_departure)}
           onDecrement={() => onPaymentReminderDaysChange(-1)}
           onIncrement={() => onPaymentReminderDaysChange(1)}
           disabled={saving}
-          label="Betaalherinnering"
+          label={translate('paymentReminderShort')}
         />
       </SettingRow>
     </>
@@ -381,9 +386,10 @@ function SettingsForm({
   onDaysChange,
   onPaymentReminderDaysChange,
 }: SettingsFormProps) {
+  const translate = useTranslations('trips.settings');
   return (
     <div className="space-y-6">
-      <SettingRow label="Maximale groepsgrootte" hasBorder>
+      <SettingRow label={translate('maxGroupSize')} hasBorder>
         <NumberStepper
           value={settings.max_group_size}
           onDecrement={() => onMaxGroepsgrootteChange(-1)}
@@ -392,7 +398,7 @@ function SettingsForm({
         />
       </SettingRow>
 
-      <SettingRow label="Pushbericht bij wijziging in reisschema" hasBorder>
+      <SettingRow label={translate('notifyOnScheduleChange')} hasBorder>
         <ToggleButton
           isActive={settings.notify_on_schedule_change}
           onToggle={() => onToggleChange('notify_on_schedule_change')}
@@ -418,9 +424,10 @@ interface ModalHeaderProps {
 }
 
 function ModalHeader({ onClose, saving }: ModalHeaderProps) {
+  const translate = useTranslations('trips.settings');
   return (
     <div className="mb-6 flex items-center justify-between">
-      <h2 className="text-2xl font-bold text-yellow-400">Standaard instellingen voor reizen</h2>
+      <h2 className="text-2xl font-bold text-yellow-400">{translate('title')}</h2>
       <button
         type="button"
         onClick={onClose}
@@ -441,6 +448,7 @@ interface ModalFooterProps {
 }
 
 function ModalFooter({ onSave, loading, saving, hasSettings }: ModalFooterProps) {
+  const translateCommon = useTranslations('common');
   return (
     <div className="mt-8 flex justify-center">
       <button
@@ -449,16 +457,17 @@ function ModalFooter({ onSave, loading, saving, hasSettings }: ModalFooterProps)
         disabled={loading || saving || !hasSettings}
         className="rounded-lg bg-yellow-400 px-8 py-3 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {saving ? 'Opslaan...' : 'Opslaan'}
+        {saving ? translateCommon('status.saving') : translateCommon('actions.save')}
       </button>
     </div>
   );
 }
 
 function LoadingIndicator() {
+  const translateCommon = useTranslations('common');
   return (
     <div className="flex items-center justify-center py-8">
-      <div className="text-gray-600">Laden...</div>
+      <div className="text-gray-600">{translateCommon('status.loading')}</div>
     </div>
   );
 }

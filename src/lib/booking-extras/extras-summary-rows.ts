@@ -1,3 +1,7 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
+import { joinNames } from '@/lib/i18n/format';
+
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 import type { BookingExtrasAssignmentRow } from '@/lib/repositories/booked-extras-repository';
 
 export interface ExtrasSummaryRow {
@@ -9,7 +13,19 @@ export interface ExtrasSummaryRow {
 }
 
 export const UNASSIGNED_PILGRIM_LABEL = 'Nog toe te wijzen';
-const UNKNOWN_PILGRIM_LABEL = 'Onbekend';
+// Card #703: the Dutch default comes from the catalog; the screen passes its own language's label.
+const UNKNOWN_PILGRIM_LABEL = dutchText('pilgrims.feedback')('unknownPilgrim');
+
+/** The language of the rows: the label of a pilgrim without a name and the list separator. */
+export interface ExtrasSummaryText {
+  unknownPilgrim: string;
+  locale: EnabledLocale;
+}
+
+const DUTCH_SUMMARY_TEXT: ExtrasSummaryText = {
+  unknownPilgrim: UNKNOWN_PILGRIM_LABEL,
+  locale: 'nl',
+};
 
 function collator(): Intl.Collator {
   return new Intl.Collator('nl', { sensitivity: 'base' });
@@ -23,29 +39,32 @@ interface PilgrimAssignment {
 function collectAssignments(
   extra: BookingExtrasAssignmentRow,
   pilgrimNames: Map<string, string>,
+  unknownPilgrim: string,
 ): PilgrimAssignment[] {
   return extra.assignments
     .filter((entry) => entry.quantity > 0)
     .map((entry) => ({
-      pilgrimName: pilgrimNames.get(entry.booking_pilgrim_id) ?? UNKNOWN_PILGRIM_LABEL,
+      pilgrimName: pilgrimNames.get(entry.booking_pilgrim_id) ?? unknownPilgrim,
       quantity: entry.quantity,
     }))
     .sort((left, right) => collator().compare(left.pilgrimName, right.pilgrimName));
 }
 
-function formatPilgrimList(assignments: PilgrimAssignment[]): string {
-  return assignments
-    .map(({ pilgrimName, quantity }) =>
+function formatPilgrimList(assignments: PilgrimAssignment[], locale: EnabledLocale): string {
+  return joinNames(
+    assignments.map(({ pilgrimName, quantity }) =>
       quantity > 1 ? `${pilgrimName} (×${quantity})` : pilgrimName,
-    )
-    .join(', ');
+    ),
+    locale,
+  );
 }
 
 function buildRowsForExtra(
   extra: BookingExtrasAssignmentRow,
   pilgrimNames: Map<string, string>,
+  text: ExtrasSummaryText,
 ): ExtrasSummaryRow[] {
-  const assignments = collectAssignments(extra, pilgrimNames);
+  const assignments = collectAssignments(extra, pilgrimNames, text.unknownPilgrim);
   const assignedTotal = assignments.reduce((total, entry) => total + entry.quantity, 0);
   const rows: ExtrasSummaryRow[] = [];
   if (assignments.length > 0) {
@@ -53,7 +72,7 @@ function buildRowsForExtra(
       key: `${extra.extra_code}:assigned`,
       extraName: extra.extra_name,
       quantity: assignedTotal,
-      pilgrimName: formatPilgrimList(assignments),
+      pilgrimName: formatPilgrimList(assignments, text.locale),
       isUnassigned: false,
     });
   }
@@ -74,9 +93,10 @@ function buildRowsForExtra(
 export function buildExtrasSummaryRows(
   extras: BookingExtrasAssignmentRow[],
   pilgrims: { id: string; name: string }[],
+  text: ExtrasSummaryText = DUTCH_SUMMARY_TEXT,
 ): ExtrasSummaryRow[] {
   const pilgrimNames = new Map(pilgrims.map((pilgrim) => [pilgrim.id, pilgrim.name]));
   return [...extras]
     .sort((left, right) => collator().compare(left.extra_name, right.extra_name))
-    .flatMap((extra) => buildRowsForExtra(extra, pilgrimNames));
+    .flatMap((extra) => buildRowsForExtra(extra, pilgrimNames, text));
 }

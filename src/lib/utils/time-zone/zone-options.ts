@@ -2,11 +2,20 @@
 // Dutch names first, then every IANA zone the runtime knows, labelled
 // "GMT+3 (Plaats)" with the offset on the date of the form.
 
+import { dutchText } from '@/lib/i18n/dutch-text';
+import { intlTagOf } from '@/lib/i18n/locale-registry';
+
 import { formatGmtOffset } from './gmt-label';
 import { isStorableTimeZone } from './storable-time-zone';
 import { getZoneOffsetMinutes, isValidTimeZone } from './zone-offset';
 
-export const LOCAL_TIME_SUFFIX = ' · lokale tijd';
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
+
+const DEFAULT_LOCALE: EnabledLocale = 'nl';
+
+/** Translator of the `trips.timeZone` catalog group; Dutch when not given. */
+export type TimeZoneTranslate = Translate;
 
 export interface CuratedTimeZone {
   zone: string;
@@ -47,13 +56,13 @@ export const CURATED_TIME_ZONES: ReadonlyArray<CuratedTimeZone> = [
 // Extra words an organiser may type for a zone: the pilgrimage cities all
 // run on the Saudi zone, which is only listed under "Saudi-Arabië".
 const SEARCH_KEYWORDS: ReadonlyMap<string, string> = new Map([
-  ['Asia/Riyadh', 'mekka makkah mecca medina madinah jeddah jedda riyad'],
+  ['Asia/Riyadh', 'mekka makkah mecca medina madinah jeddah jedda riyad مكة المدينة جدة الرياض'],
 ]);
 
 // Runtime names that duplicate a curated zone under an older name.
 const CURATED_ALIASES: ReadonlySet<string> = new Set(['Asia/Calcutta']);
 
-const CURATED_PLACE_BY_ZONE = new Map(CURATED_TIME_ZONES.map((entry) => [entry.zone, entry.place]));
+const CURATED_ZONES: ReadonlySet<string> = new Set(CURATED_TIME_ZONES.map((entry) => entry.zone));
 
 export interface TimeZoneOption {
   /** IANA zone name, the value that is stored. */
@@ -74,21 +83,33 @@ export interface BuildTimeZoneOptionsInput {
   instant: Date;
   /** Zones that must stay selectable although the runtime list lacks them (a stored value). */
   includeZones?: ReadonlyArray<string>;
+  /** Translator of `trips.timeZone`; Dutch when omitted. */
+  translate?: TimeZoneTranslate;
+  /** Language of the sort order; Dutch when omitted. */
+  locale?: EnabledLocale;
 }
 
 function readableSegment(segment: string): string {
   return segment.replaceAll('_', ' ');
 }
 
+/** Catalog key of the name of a curated zone: "Asia/Riyadh" -> "places.Asia_Riyadh". */
+function curatedPlaceKey(zone: string): string {
+  return `places.${zone.replaceAll('/', '_')}`;
+}
+
 /**
- * Dutch name of a curated zone, otherwise the city: "America/Sao_Paulo" -> "Sao Paulo".
+ * Name of a curated zone in the reader's language (Dutch by default), otherwise
+ * the city as the zone database spells it: "America/Sao_Paulo" -> "Sao Paulo".
  * A zone with a region in between keeps it, so the city is not bare:
  * "America/North_Dakota/Center" -> "Center, North Dakota".
  */
-export function zonePlaceName(zone: string): string {
-  const curated = CURATED_PLACE_BY_ZONE.get(zone);
-  if (curated) {
-    return curated;
+export function zonePlaceName(
+  zone: string,
+  translate: TimeZoneTranslate = dutchText('trips.timeZone'),
+): string {
+  if (CURATED_ZONES.has(zone)) {
+    return translate(curatedPlaceKey(zone));
   }
   const [, ...path] = zone.split('/');
   const city = readableSegment(path.at(-1) ?? zone);
@@ -103,19 +124,29 @@ function runtimeTimeZones(): string[] {
   }
 }
 
-function toOption(zone: string, instant: Date, deviceZone: string | null): TimeZoneOption {
-  const place = zonePlaceName(zone);
+interface OptionContext {
+  instant: Date;
+  deviceZone: string | null;
+  translate: TimeZoneTranslate;
+}
+
+function toOption(zone: string, { instant, deviceZone, translate }: OptionContext): TimeZoneOption {
+  const place = zonePlaceName(zone, translate);
   const offsetMinutes = getZoneOffsetMinutes(zone, instant);
   const gmt = formatGmtOffset(offsetMinutes);
   const isDevice = zone === deviceZone;
-  const label = `${gmt} (${place})${isDevice ? LOCAL_TIME_SUFFIX : ''}`;
+  const label = `${gmt} (${place})${isDevice ? translate('localSuffix') : ''}`;
   return { value: zone, place, offsetMinutes, gmt, label, isDevice };
 }
 
-function compareByOffsetThenPlace(first: TimeZoneOption, second: TimeZoneOption): number {
+function compareByOffsetThenPlace(
+  first: TimeZoneOption,
+  second: TimeZoneOption,
+  locale: EnabledLocale,
+): number {
   return (
     first.offsetMinutes - second.offsetMinutes ||
-    first.place.localeCompare(second.place, 'nl', { sensitivity: 'base' })
+    first.place.localeCompare(second.place, intlTagOf(locale), { sensitivity: 'base' })
   );
 }
 
@@ -130,20 +161,22 @@ function otherRuntimeZones(known: ReadonlySet<string>): string[] {
  * the curated zones, then every other runtime zone by offset and place.
  */
 export function buildTimeZoneOptions(input: BuildTimeZoneOptionsInput): TimeZoneOption[] {
-  const { instant, includeZones = [] } = input;
+  const { instant, includeZones = [], locale = DEFAULT_LOCALE } = input;
+  const translate = input.translate ?? dutchText('trips.timeZone');
   const deviceZone = isStorableTimeZone(input.deviceZone) ? input.deviceZone : null;
+  const context: OptionContext = { instant, deviceZone, translate };
   const curated = CURATED_TIME_ZONES.map((entry) => entry.zone);
-  const leading = deviceZone && !CURATED_PLACE_BY_ZONE.has(deviceZone) ? [deviceZone] : [];
+  const leading = deviceZone && !CURATED_ZONES.has(deviceZone) ? [deviceZone] : [];
   const placed = new Set([...leading, ...curated]);
 
   const rest = otherRuntimeZones(placed)
-    .map((zone) => toOption(zone, instant, deviceZone))
-    .sort(compareByOffsetThenPlace);
+    .map((zone) => toOption(zone, context))
+    .sort((first, second) => compareByOffsetThenPlace(first, second, locale));
   rest.forEach((option) => placed.add(option.value));
   const extra = includeZones.filter((zone) => !placed.has(zone) && isValidTimeZone(zone));
 
   return [...leading, ...curated, ...rest.map((option) => option.value), ...new Set(extra)].map(
-    (zone) => toOption(zone, instant, deviceZone),
+    (zone) => toOption(zone, context),
   );
 }
 

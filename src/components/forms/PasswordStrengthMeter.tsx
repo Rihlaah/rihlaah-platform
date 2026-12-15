@@ -1,4 +1,8 @@
-import { passwordStrengthLabel } from '@/lib/auth-policy/password-messages';
+import { useTranslations } from 'next-intl';
+
+import { passwordStrengthKey } from '@/lib/auth-policy/password-messages';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 const STEPS = [0, 1, 2, 3, 4];
 const FILLED_CLASS = ['bg-red-500', 'bg-red-500', 'bg-orange-400', 'bg-green-500', 'bg-green-600'];
@@ -8,15 +12,17 @@ interface PasswordStrengthMeterProps {
   typing: boolean;
 }
 
-function meterText(score: number | null, typing: boolean): string {
+function meterText(translate: Translate, score: number | null, typing: boolean): string {
   if (score !== null) {
-    return `Sterkte: ${passwordStrengthLabel(score)}`;
+    const level = translate(passwordStrengthKey(score));
+    return translate('passwordPolicy.strength.label', { level });
   }
-  return typing ? 'Sterkte wordt bepaald...' : 'Sterkte: nog niets ingevuld';
+  return translate(typing ? 'passwordPolicy.strength.checking' : 'passwordPolicy.strength.empty');
 }
 
 /** Five steps plus a word, so the strength is never colour alone. */
 export default function PasswordStrengthMeter({ score, typing }: PasswordStrengthMeterProps) {
+  const translate = useTranslations('auth');
   const filled = score === null ? 0 : score + 1;
   return (
     <div data-testid="password-strength">
@@ -29,7 +35,7 @@ export default function PasswordStrengthMeter({ score, typing }: PasswordStrengt
         ))}
       </div>
       <p className="mt-1 text-xs text-gray-600" role="status">
-        {meterText(score, typing)}
+        {meterText(translate, score, typing)}
       </p>
     </div>
   );

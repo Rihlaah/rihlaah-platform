@@ -58,7 +58,7 @@ export default function PasfotoCropStep({ source, crop, onCropChange }: PasfotoC
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-center font-medium text-[color:var(--hajj-ink,#1f2937)]">
-        <HajjText formal="Zet uw gezicht in het midden" informal="Zet je gezicht in het midden" />
+        <HajjText id="photo.crop.pasfotoTitle" />
       </p>
       <div className="flex flex-wrap items-start justify-center gap-5">
         <PasfotoViewport

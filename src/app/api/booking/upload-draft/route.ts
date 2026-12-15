@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 
 import { uploadDraft } from '@/lib/services/booking/booking-draft-service';
-import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
+import { getRequestBookingErrors } from '@/lib/services/booking/request-booking-errors';
 
 import type { NextRequest } from 'next/server';
 
+// Card #703: the refusals are in the language of the request (the profile page sends it).
 export async function POST(req: NextRequest) {
+  const { mapError } = await getRequestBookingErrors();
   try {
     const formData = await req.formData();
 
@@ -17,6 +19,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result);
   } catch (error) {
-    return mapBookingErrorToResponse(error, 'upload-draft');
+    return mapError(error, 'upload-draft');
   }
 }

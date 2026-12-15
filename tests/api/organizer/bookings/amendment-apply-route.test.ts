@@ -30,6 +30,9 @@ vi.mock('@/lib/services/pilgrim/pilgrim-account-service', () => ({
   provisionPilgrimLogin: (...args: unknown[]) => provisionPilgrimLogin(...args),
   ensurePublicUser: (...args: unknown[]) => ensurePublicUser(...args),
 }));
+vi.mock('@/lib/i18n/server/request-app-locale', () => ({
+  resolveRequestAppLocale: async () => 'nl',
+}));
 vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => ({ from }) }));
 vi.mock('@/lib/monitoring/alert', () => ({
   sendAlert: (...args: unknown[]) => sendAlert(...args),
@@ -322,6 +325,7 @@ describe('POST /api/organizer/bookings/[bookingId]/amendments', () => {
       expect(init.headers).toEqual({
         'Content-Type': 'application/json',
         'x-admin-secret': SECRET,
+        'x-app-locale': 'nl',
       });
       expect(JSON.parse(init.body)).toEqual({
         amendment: PAYLOAD,

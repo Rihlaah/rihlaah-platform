@@ -1,12 +1,20 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ExportError } from '@/lib/exports/export-errors';
 import RoomListModal from '@/components/organizer/exports/RoomListModal';
 import { buildRoomListRow } from '@/components/organizer/exports/TripExportRows';
 
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
 import type { ExportAccommodation } from '@/lib/exports/export-rows';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const checkMock = vi.hoisted(() => vi.fn());
 const downloadMock = vi.hoisted(() => vi.fn());
@@ -105,6 +113,7 @@ function checkByAccommodation(
 function renderModal(accommodations: ExportAccommodation[]) {
   render(
     <RoomListModal tripId="trip-1" accommodations={accommodations} isOpen onClose={vi.fn()} />,
+    { wrapper },
   );
 }
 

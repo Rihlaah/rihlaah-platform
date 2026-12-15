@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getOrganizerDashboardTrips } from '@/lib/services/organizer/organizer-dashboard-trips-service';
 import {
   OrganizerAuthError,
@@ -10,7 +11,7 @@ import {
 
 import type { NextRequest } from 'next/server';
 
-function mapServiceError(error: unknown): NextResponse {
+async function mapServiceError(error: unknown): Promise<NextResponse> {
   if (error instanceof OrganizerAuthError) {
     return NextResponse.json({ error: error.message }, { status: 401 });
   }
@@ -19,13 +20,13 @@ function mapServiceError(error: unknown): NextResponse {
   }
   if (error instanceof OrganizerDatabaseError) {
     console.error('[organizer-dashboard-trips] database error:', error);
-    return apiError(API_ERRORS.INTERNAL, 500, {
+    return apiError(await serverMessage('errors.internal'), 500, {
       error,
       context: 'organizer-dashboard-trips',
     });
   }
   console.error('[organizer-dashboard-trips] unexpected error:', error);
-  return apiError(API_ERRORS.INTERNAL, 500, {
+  return apiError(await serverMessage('errors.internal'), 500, {
     error,
     context: 'organizer-dashboard-trips',
   });

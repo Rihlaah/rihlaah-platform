@@ -4,6 +4,7 @@ import {
   type AmendableBooking,
   amendmentBlockReason,
 } from '@/lib/booking-amendment/amendment-entry-guard';
+import { useAmendmentText } from '@/hooks/useAmendmentText';
 
 interface BookingAmendmentButtonProps {
   booking: AmendableBooking;
@@ -14,7 +15,8 @@ const REASON_ID = 'booking-amend-blocked-reason';
 
 /** Card #646 §1: "Boeking wijzigen", disabled with the reason when the booking cannot change. */
 export default function BookingAmendmentButton({ booking, onOpen }: BookingAmendmentButtonProps) {
-  const reason = amendmentBlockReason(booking);
+  const text = useAmendmentText();
+  const reason = amendmentBlockReason(booking, undefined, text);
   return (
     <div className="flex flex-col">
       <button
@@ -25,7 +27,7 @@ export default function BookingAmendmentButton({ booking, onOpen }: BookingAmend
         data-testid="booking-amend-button"
         className="rounded-lg bg-yellow-400 px-4 py-2 font-medium text-black transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Boeking wijzigen
+        {text.translate('title')}
       </button>
       {reason && (
         <p

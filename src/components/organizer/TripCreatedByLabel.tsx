@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { buildTripCreatedByText } from '@/lib/utils/trip-created-by';
 import { useOrganization } from '@/hooks/queries/useOrganizations';
 
@@ -14,7 +16,12 @@ export default function TripCreatedByLabel({
   organizationId,
 }: TripCreatedByLabelProps) {
   const { data: organization } = useOrganization(createdOnBehalfByAdmin ? organizationId : null);
-  const text = buildTripCreatedByText(createdOnBehalfByAdmin, organization?.company_name);
+  const translate = useTranslations('trips.createdBy');
+  const text = buildTripCreatedByText(
+    createdOnBehalfByAdmin,
+    organization?.company_name,
+    translate,
+  );
   if (!text) {
     return null;
   }

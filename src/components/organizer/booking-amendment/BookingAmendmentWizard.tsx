@@ -2,8 +2,9 @@
 
 import {
   DISCOUNT_ERROR_CODES,
-  GENERIC_AMENDMENT_ERROR,
+  localizeAmendmentMessage,
 } from '@/lib/booking-amendment/amendment-copy';
+import { type AmendmentText, DUTCH_AMENDMENT_TEXT } from '@/lib/booking-amendment/amendment-text';
 import {
   isWizardDirty,
   WIZARD_STEPS,
@@ -11,6 +12,7 @@ import {
 } from '@/lib/booking-amendment/amendment-wizard-state';
 import StandardModal from '@/components/modals/StandardModal';
 import { AmendmentApiError } from '@/hooks/queries/useBookingAmendment';
+import { useAmendmentText } from '@/hooks/useAmendmentText';
 import {
   type BookingAmendmentWizard as Wizard,
   useBookingAmendmentWizard,
@@ -28,26 +30,20 @@ import { WizardButton, WizardNotice } from './WizardControls';
 
 import type { WizardContext } from '@/lib/booking-amendment/amendment-wizard-persons';
 
-const STEP_LABELS: Record<WizardStep, string> = {
-  trip: 'Reis',
-  persons: 'Personen',
-  rooms: 'Kamers',
-  extras: "Extra's",
-  discount: 'Korting',
-  overview: 'Overzicht',
-};
-
-function errorMessage(error: Error | null): string | null {
+function errorMessage(error: Error | null, text: AmendmentText): string | null {
   if (!error) {
     return null;
   }
-  return error instanceof AmendmentApiError ? error.message : GENERIC_AMENDMENT_ERROR;
+  return error instanceof AmendmentApiError
+    ? localizeAmendmentMessage(error.message, text)
+    : text.translate('messages.generic');
 }
 
 function WizardStepper({ wizard }: { wizard: Wizard }) {
+  const { translate } = useAmendmentText();
   const current = WIZARD_STEPS.indexOf(wizard.state.step);
   return (
-    <ol className="mb-6 flex flex-wrap gap-2" aria-label="Stappen">
+    <ol className="mb-6 flex flex-wrap gap-2" aria-label={translate('stepsLabel')}>
       {WIZARD_STEPS.map((step, index) => (
         <li key={step}>
           <button
@@ -57,7 +53,7 @@ function WizardStepper({ wizard }: { wizard: Wizard }) {
             onClick={() => wizard.dispatch({ type: 'goTo', step })}
             className={`rounded-full px-3 py-1 text-sm ${index === current ? 'bg-yellow-400 font-semibold text-black' : 'bg-gray-100 text-gray-700'} ${index < current ? 'underline' : ''}`}
           >
-            {index + 1}. {STEP_LABELS[step]}
+            {index + 1}. {translate(`steps.${step}`)}
           </button>
         </li>
       ))}
@@ -66,11 +62,12 @@ function WizardStepper({ wizard }: { wizard: Wizard }) {
 }
 
 function StepContent({ wizard, context }: { wizard: Wizard; context: WizardContext }) {
+  const text = useAmendmentText();
   const { state, dispatch, preview } = wizard;
   const props = { state, context, dispatch };
   switch (state.step) {
     case 'trip':
-      return <TripStep {...props} targetError={errorMessage(wizard.targetQuery.error)} />;
+      return <TripStep {...props} targetError={errorMessage(wizard.targetQuery.error, text)} />;
     case 'persons':
       return <PersonsStep {...props} />;
     case 'rooms':
@@ -94,7 +91,7 @@ function StepContent({ wizard, context }: { wizard: Wizard; context: WizardConte
         <OverviewStep
           {...props}
           preview={preview.query.data ?? null}
-          previewError={errorMessage(preview.query.error)}
+          previewError={errorMessage(preview.query.error, text)}
           creditContext={wizard.creditContext}
           creditProblem={wizard.creditProblem}
           applyErrors={wizard.applyErrors}
@@ -104,6 +101,7 @@ function StepContent({ wizard, context }: { wizard: Wizard; context: WizardConte
 }
 
 function WizardFooter({ wizard, onClose }: { wizard: Wizard; onClose: () => void }) {
+  const { translate } = useAmendmentText();
   const index = WIZARD_STEPS.indexOf(wizard.state.step);
   const isLast = wizard.state.step === 'overview';
   const goTo = (step: WizardStep) => wizard.dispatch({ type: 'goTo', step });
@@ -116,10 +114,12 @@ function WizardFooter({ wizard, onClose }: { wizard: Wizard; onClose: () => void
         </p>
       )}
       <div className="flex flex-wrap justify-between gap-3">
-        <WizardButton onClick={onClose}>Annuleren</WizardButton>
+        <WizardButton onClick={onClose}>{translate('cancel')}</WizardButton>
         <div className="flex gap-3">
           {index > 0 && (
-            <WizardButton onClick={() => goTo(WIZARD_STEPS[index - 1])}>Vorige</WizardButton>
+            <WizardButton onClick={() => goTo(WIZARD_STEPS[index - 1])}>
+              {translate('previous')}
+            </WizardButton>
           )}
           {isLast ? (
             <WizardButton
@@ -128,7 +128,7 @@ function WizardFooter({ wizard, onClose }: { wizard: Wizard; onClose: () => void
               disabled={!wizard.canConfirm}
               onClick={() => void wizard.confirm()}
             >
-              {wizard.confirming ? 'Bezig…' : 'Bevestigen'}
+              {wizard.confirming ? translate('confirming') : translate('confirm')}
             </WizardButton>
           ) : (
             <WizardButton
@@ -136,7 +136,7 @@ function WizardFooter({ wizard, onClose }: { wizard: Wizard; onClose: () => void
               disabled={blocked}
               onClick={() => goTo(WIZARD_STEPS[index + 1])}
             >
-              Volgende
+              {translate('next')}
             </WizardButton>
           )}
         </div>
@@ -146,14 +146,15 @@ function WizardFooter({ wizard, onClose }: { wizard: Wizard; onClose: () => void
 }
 
 function WizardBody({ wizard, onClose }: { wizard: Wizard; onClose: () => void }) {
+  const text = useAmendmentText();
   if (wizard.result) {
     return <AmendmentResult result={wizard.result} onClose={onClose} />;
   }
   if (wizard.baseQuery.error) {
-    return <WizardNotice tone="error">{errorMessage(wizard.baseQuery.error)}</WizardNotice>;
+    return <WizardNotice tone="error">{errorMessage(wizard.baseQuery.error, text)}</WizardNotice>;
   }
   if (!wizard.context) {
-    return <p className="text-gray-600">Gegevens laden…</p>;
+    return <p className="text-gray-600">{text.translate('loading')}</p>;
   }
   return (
     <>
@@ -171,14 +172,14 @@ function WizardBody({ wizard, onClose }: { wizard: Wizard; onClose: () => void }
   );
 }
 
-export const DISCARD_CHANGES_TEXT =
-  'Wijzigingen verwerpen? Wat je in deze wizard hebt ingevuld gaat verloren.';
+export const DISCARD_CHANGES_TEXT = DUTCH_AMENDMENT_TEXT.translate('discardChanges');
 
 // Backdrop, close button and "Annuleren" all ask first once something was changed.
 function useGuardedClose(wizard: Wizard, onClose: () => void) {
+  const { translate } = useAmendmentText();
   return () => {
     const dirty = isWizardDirty(wizard.state) && !wizard.result;
-    if (dirty && !window.confirm(DISCARD_CHANGES_TEXT)) {
+    if (dirty && !window.confirm(translate('discardChanges'))) {
       return;
     }
     onClose();
@@ -188,10 +189,11 @@ function useGuardedClose(wizard: Wizard, onClose: () => void) {
 function WizardModal({ booking, onClose }: { booking: WizardBooking; onClose: () => void }) {
   const wizard = useBookingAmendmentWizard(booking);
   const requestClose = useGuardedClose(wizard, onClose);
+  const { translate } = useAmendmentText();
   return (
     <StandardModal
       isOpen
-      title="Boeking wijzigen"
+      title={translate('title')}
       onClose={requestClose}
       showCloseButton={false}
       maxWidth="custom"

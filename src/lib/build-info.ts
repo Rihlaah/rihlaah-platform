@@ -21,7 +21,3 @@ function shortSha(sha: string | undefined): string | null {
 export function resolveBuildInfo({ version, vercelSha, gitSha }: BuildInfoSources): BuildInfo {
   return { version, build: shortSha(vercelSha) ?? shortSha(gitSha) ?? UNKNOWN_BUILD };
 }
-
-export function formatBuildInfo({ version, build }: BuildInfo): string {
-  return `Versie ${version} · build ${build}`;
-}

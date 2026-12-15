@@ -27,8 +27,8 @@ export const LINK_BUTTON = `${FOCUS} text-[15px] font-medium text-[var(--hajj-in
 export const STEPPER_BOX =
   'relative h-[66px] w-[85px] shrink-0 select-none rounded-2xl bg-[var(--hajj-surface)] [[data-hajj-skin=celebrity]_&]:rounded-[20px] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-[var(--hajj-ink)] has-[input[aria-invalid=true]]:outline-2 has-[input[aria-invalid=true]]:outline-red-700';
 export const STEPPER_INPUT =
-  'h-full w-[56px] rounded-2xl [[data-hajj-skin=celebrity]_&]:rounded-[20px] bg-transparent pl-3 text-[24px] leading-9 font-bold text-[var(--hajj-ink)] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
-export const STEPPER_CHEVRON = `${FOCUS} absolute right-[9px] flex h-[25px] w-[25px] items-center justify-center rounded-[8px] text-[var(--hajj-ink)] transition-opacity hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-30`;
+  'h-full w-[56px] rounded-2xl [[data-hajj-skin=celebrity]_&]:rounded-[20px] bg-transparent ps-3 text-[24px] leading-9 font-bold text-[var(--hajj-ink)] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
+export const STEPPER_CHEVRON = `${FOCUS} absolute end-[9px] flex h-[25px] w-[25px] items-center justify-center rounded-[8px] text-[var(--hajj-ink)] transition-opacity hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-30`;
 // The consent and the intro share the field fill.
 export const FIELD_BOX = `${FIELD_FILL} px-4 py-3`;
 export const RADIO_OPTION =

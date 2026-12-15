@@ -1,8 +1,16 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
 
 import ForgotPasswordPage from '@/app/(auth)/forgot-password/ForgotPasswordPage';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const api = vi.hoisted(() => ({ requestPasswordReset: vi.fn() }));
 vi.mock('@/lib/services/auth/flows/password-reset-client', () => api);
@@ -34,7 +42,7 @@ beforeEach(() => {
 describe('forgot-password page', () => {
   it('shows the same neutral view for every answer and names the 30 minutes', async () => {
     api.requestPasswordReset.mockResolvedValue({ ok: true, data: undefined });
-    render(<ForgotPasswordPage />);
+    render(<ForgotPasswordPage />, { wrapper });
     await fillAndSubmit('organizer@rihlaah.test');
 
     expect(await screen.findByText('Verzoek ontvangen')).toBeVisible();
@@ -49,7 +57,7 @@ describe('forgot-password page', () => {
         resolveCall = resolve;
       }),
     );
-    render(<ForgotPasswordPage />);
+    render(<ForgotPasswordPage />, { wrapper });
     await fillAndSubmit('organizer@rihlaah.test');
 
     expect(await screen.findByRole('button', { name: 'Verzenden...' })).toBeDisabled();
@@ -63,7 +71,7 @@ describe('forgot-password page', () => {
       errorCode: 'invalid_request',
       message: 'Vul een geldig e-mailadres in.',
     });
-    render(<ForgotPasswordPage />);
+    render(<ForgotPasswordPage />, { wrapper });
     await fillAndSubmit('a@b.nl');
 
     expect(await screen.findByText('Vul een geldig e-mailadres in.')).toBeVisible();
@@ -76,7 +84,7 @@ describe('forgot-password page', () => {
       errorCode: 'internal_error',
       message: 'Er is iets misgegaan. Probeer het later opnieuw.',
     });
-    render(<ForgotPasswordPage />);
+    render(<ForgotPasswordPage />, { wrapper });
     await fillAndSubmit('organizer@rihlaah.test');
 
     expect(
@@ -94,7 +102,7 @@ describe('forgot-password page', () => {
         errorCode: 'captcha_required',
         message: 'x',
       });
-      render(<ForgotPasswordPage />);
+      render(<ForgotPasswordPage />, { wrapper });
       await fillAndSubmit('a@b.nl');
 
       expect(await screen.findByTestId('turnstile-widget')).toBeInTheDocument();

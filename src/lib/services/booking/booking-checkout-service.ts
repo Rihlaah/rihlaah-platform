@@ -1,4 +1,5 @@
 import { runWithChaosScope } from '@/lib/chaos/chaos-scope';
+import { type MollieLocale, mollieLocaleOf } from '@/lib/services/payments/provider-locale';
 import {
   resolveProcessorForOrganization,
   validateProcessorReady,
@@ -39,7 +40,10 @@ interface OrganizationRecord {
   mollie_methods: Record<string, string> | null;
 }
 
-type ProcessorCheckoutInput = StripeCheckoutInput & { organization: OrganizationRecord };
+type ProcessorCheckoutInput = StripeCheckoutInput & {
+  organization: OrganizationRecord;
+  paymentLocale?: MollieLocale;
+};
 
 export async function processCheckout(params: CheckoutParams): Promise<CheckoutResult> {
   const booking = await fetchBooking(params.bookingId);
@@ -78,6 +82,7 @@ async function checkoutBooking(
     returnBaseUrl: bookingReturnBaseFor(params.bookingHost, organization.slug) ?? params.baseUrl,
     paymentMethod: params.paymentMethod,
     completionToken,
+    paymentLocale: params.language ? mollieLocaleOf(params.language) : undefined,
   };
 
   return processor === 'mollie'

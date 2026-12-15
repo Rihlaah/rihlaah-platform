@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
-import { resolveLoginNotice } from '@/lib/auth/session-guard';
+import { loginNoticeKey } from '@/lib/auth/session-guard';
 import CaptchaChallenge from '@/components/auth/CaptchaChallenge';
 import Logo from '@/components/layout/Logo';
 import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
@@ -39,13 +40,14 @@ function LoginMessages({ state }: { state: LoginState }) {
 }
 
 function ForgotPasswordLink() {
+  const translate = useTranslations('auth.login');
   return (
     <div className="text-center">
       <Link
         href="/forgot-password"
         className="text-lg-custom text-muted-text transition-colors hover:text-gray-900"
       >
-        Wachtwoord vergeten?
+        {translate('forgotPassword')}
       </Link>
     </div>
   );
@@ -58,6 +60,7 @@ function LoginFormView({
   onPasswordChange,
   onSubmit,
 }: LoginFormViewProps) {
+  const translate = useTranslations('auth.login');
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
       <div className="w-full max-w-md">
@@ -68,17 +71,19 @@ function LoginFormView({
           <LoginMessages state={state} />
           <input
             type="email"
+            dir="ltr"
             value={state.email}
             onChange={(event) => onEmailChange(event.target.value)}
-            placeholder="E-mailadres"
+            placeholder={translate('emailPlaceholder')}
             required
             className="w-full rounded-md border border-gray-300 bg-white px-4 py-3 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           />
           <input
             type="password"
+            dir="ltr"
             value={state.password}
             onChange={(event) => onPasswordChange(event.target.value)}
-            placeholder="Wachtwoord"
+            placeholder={translate('passwordPlaceholder')}
             required
             className="w-full rounded-md border border-gray-300 bg-white px-4 py-3 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           />
@@ -88,7 +93,7 @@ function LoginFormView({
             disabled={state.loading || !captcha.canSubmit}
             className="text-on-brand w-full rounded-md bg-yellow-400 px-4 py-3 font-bold transition-colors hover:bg-yellow-500 focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {state.loading ? 'Inloggen...' : 'Inloggen'}
+            {state.loading ? translate('submitting') : translate('submit')}
           </button>
           <ForgotPasswordLink />
         </form>
@@ -146,17 +151,18 @@ function SecondFactorStep({ state, handlers, captcha }: SecondFactorStepProps) {
 }
 
 export default function LoginPage() {
+  const translate = useTranslations('auth');
   const [state, setState] = useState(INITIAL_LOGIN_STATE);
   const captcha = useCaptchaChallenge();
   const handlers = useLoginHandlers(state, setState, captcha);
 
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get('error');
-    const notice = resolveLoginNotice(code);
-    if (notice) {
-      setState((prev) => ({ ...prev, error: notice }));
+    const noticeKey = loginNoticeKey(code);
+    if (noticeKey) {
+      setState((prev) => ({ ...prev, error: translate(noticeKey) }));
     }
-  }, []);
+  }, [translate]);
 
   const inSecondFactorStep = state.secondFactor !== null || state.recoveryNoticeUserId !== null;
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { FormErrorBanner, PrimaryButton } from '@/components/auth/AuthFormParts';
 import NewPasswordFields, { type NewPasswordValue } from '@/components/forms/NewPasswordFields';
@@ -20,14 +21,13 @@ export default function ResetPasswordForm({
   serverProblems,
   submit,
 }: FormProps) {
+  const translate = useTranslations('auth.resetPassword');
   const [value, setValue] = useState<NewPasswordValue>(EMPTY_VALUE);
   return (
     <>
       <div className="mb-8">
-        <h1 className="mb-2 text-2xl font-bold text-gray-800">Nieuw wachtwoord instellen</h1>
-        <p className="text-sm text-gray-600">
-          Kies een nieuw wachtwoord voor je Rihlaah-account. Je moet daarna opnieuw inloggen.
-        </p>
+        <h1 className="mb-2 text-2xl font-bold text-gray-800">{translate('title')}</h1>
+        <p className="text-sm text-gray-600">{translate('intro')}</p>
       </div>
       <form
         className="space-y-6"
@@ -43,7 +43,7 @@ export default function ResetPasswordForm({
           disabled={submitting}
         />
         <PrimaryButton disabled={submitting || !value.valid}>
-          {submitting ? 'Wachtwoord wijzigen...' : 'Wachtwoord wijzigen'}
+          {submitting ? translate('submitting') : translate('submit')}
         </PrimaryButton>
       </form>
     </>

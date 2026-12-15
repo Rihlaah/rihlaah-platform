@@ -49,7 +49,7 @@ function renderState(flow: ActivationFlow) {
     case 'used':
       return <UsedView appOnly={state.appOnly} />;
     case 'unavailable':
-      return <UnavailableView message={state.message} />;
+      return <UnavailableView messageKey={state.messageKey} />;
     default:
       return <InvalidView />;
   }

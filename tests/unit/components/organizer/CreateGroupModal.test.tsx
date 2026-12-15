@@ -1,7 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import CreateGroupModal from '@/components/organizer/CreateGroupModal';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const GUIDES = [
   { id: 'g-1', first_name: 'Amina', last_name: 'Bakker' },
@@ -18,6 +26,7 @@ function renderModal(onCreate = vi.fn()) {
       onClose={vi.fn()}
       onCreate={onCreate}
     />,
+    { wrapper },
   );
   return onCreate;
 }
@@ -49,7 +58,7 @@ describe('CreateGroupModal', () => {
       onClose: vi.fn(),
       onCreate: vi.fn(),
     };
-    const { rerender } = render(<CreateGroupModal isOpen {...props} />);
+    const { rerender } = render(<CreateGroupModal isOpen {...props} />, { wrapper });
     fireEvent.click(screen.getByRole('checkbox', { name: 'Amina Bakker' }));
 
     rerender(<CreateGroupModal isOpen={false} {...props} />);

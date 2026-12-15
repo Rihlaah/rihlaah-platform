@@ -1,7 +1,15 @@
 import { render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import FlightEndTime from '@/components/organizer/FlightEndTime';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const ORIGINAL_TZ = process.env.TZ;
 
@@ -32,7 +40,7 @@ const NIGHT_RETURN = {
 describe('FlightEndTime', () => {
   it('shows the departure time with the badge of the departure airport', () => {
     process.env.TZ = 'Europe/Amsterdam';
-    render(<FlightEndTime flight={OUTBOUND} end="departure" />);
+    render(<FlightEndTime flight={OUTBOUND} end="departure" />, { wrapper });
 
     const place = screen.getByTestId('place-time');
     expect(within(place).getByText('10:25')).toBeInTheDocument();
@@ -41,7 +49,7 @@ describe('FlightEndTime', () => {
 
   it('shows the arrival time in the airport zone and the viewer time under it', () => {
     process.env.TZ = 'Europe/Amsterdam';
-    render(<FlightEndTime flight={OUTBOUND} end="arrival" />);
+    render(<FlightEndTime flight={OUTBOUND} end="arrival" />, { wrapper });
 
     expect(screen.getByText('18:40')).toBeInTheDocument();
     expect(screen.getByLabelText('tijdzone GMT+3')).toBeInTheDocument();
@@ -51,14 +59,14 @@ describe('FlightEndTime', () => {
 
   it('marks a flight that lands the next day with +1 dag (contract vector 2)', () => {
     process.env.TZ = 'Europe/Amsterdam';
-    render(<FlightEndTime flight={NIGHT_RETURN} end="arrival" />);
+    render(<FlightEndTime flight={NIGHT_RETURN} end="arrival" />, { wrapper });
 
     expect(screen.getByTestId('flight-day-offset')).toHaveTextContent('+1 dag');
   });
 
   it('puts no day marker on the departure end', () => {
     process.env.TZ = 'Europe/Amsterdam';
-    render(<FlightEndTime flight={NIGHT_RETURN} end="departure" />);
+    render(<FlightEndTime flight={NIGHT_RETURN} end="departure" />, { wrapper });
 
     expect(screen.queryByTestId('flight-day-offset')).not.toBeInTheDocument();
   });
@@ -74,6 +82,7 @@ describe('FlightEndTime', () => {
         }}
         end="arrival"
       />,
+      { wrapper },
     );
 
     expect(screen.getByText('04:55')).toBeInTheDocument();

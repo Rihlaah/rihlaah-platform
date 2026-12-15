@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { buildActivationAppLink, isMobileUserAgent } from '@/lib/activation/activation-app-link';
 import { readTokenFromSearch } from '@/lib/activation/activation-page-state';
@@ -53,25 +54,28 @@ interface OpenAppViewProps {
 }
 
 function OpenAppView({ appUrl, displayName, onUseBrowser }: OpenAppViewProps) {
+  const translate = useTranslations('auth.activation');
   return (
     <PageShell>
       <div className="mb-8 text-center">
         <h2 className="mb-2 text-2xl font-bold text-gray-800">
-          {displayName ? `Welkom, ${displayName}` : 'Account activeren'}
+          {displayName
+            ? translate.rich('welcome', { name: displayName, bdi: (chunks) => <bdi>{chunks}</bdi> })
+            : translate('activateTitle')}
         </h2>
-        <p className="text-sm text-gray-600">Open de Rihlaah app om je account te activeren.</p>
+        <p className="text-sm text-gray-600">{translate('openAppIntro')}</p>
       </div>
       <a href={appUrl} className={PRIMARY_BUTTON_CLASS}>
-        Open de Rihlaah app
+        {translate('openApp')}
       </a>
       <p className="mt-8 text-center text-sm text-gray-600">
-        Werkt de knop niet?{' '}
+        {translate('buttonNotWorking')}{' '}
         <button
           type="button"
           onClick={onUseBrowser}
           className="font-medium text-yellow-600 transition-colors hover:text-yellow-700"
         >
-          Activeer je account in de browser
+          {translate('useBrowser')}
         </button>
       </p>
     </PageShell>

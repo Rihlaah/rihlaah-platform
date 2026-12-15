@@ -1,9 +1,11 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedActivationEmail } from '@/lib/email/account-activation';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { issueActivationLink } from '@/lib/services/auth/account-activation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { formatDateDutch } from '@/lib/utils/date-utils';
 
+import { TRIP_API_MESSAGES } from './trip-api-messages';
 import { guardOrganizer, isOrganizerFromDifferentOrg } from './trip-auth-guard';
 import { findTripBookingNumber } from './trip-booking-number';
 
@@ -42,7 +44,7 @@ async function pilgrimBelongsToOrg(pilgrimId: string, organizationId: string): P
 }
 
 const UNIQUE_VIOLATION_CODE = '23505';
-const ALREADY_LINKED_MESSAGE = 'Pelgrim is al gekoppeld aan deze reis';
+const ALREADY_LINKED_MESSAGE = TRIP_API_MESSAGES.pilgrimAlreadyLinked;
 
 type InsertLinkOutcome = { linkData: Record<string, unknown> } | { alreadyLinked: true };
 
@@ -188,10 +190,12 @@ async function maybeSendActivationEmail(params: {
 
   await sendBrandedActivationEmail({
     to: pilgrimDetails.email,
-    firstName: pilgrimDetails.firstName || 'Beste klant',
+    firstName: pilgrimDetails.firstName || null,
     tripName: tripDetails.name ?? undefined,
     tripStartDate: formatDateDutch(tripDetails.startDate) || undefined,
     tripEndDate: formatDateDutch(tripDetails.endDate) || undefined,
+    tripStartDateValue: tripDetails.startDate ?? null,
+    tripEndDateValue: tripDetails.endDate ?? null,
     activationLink,
     branding,
     ccOrganization: true,
@@ -240,11 +244,14 @@ export async function addPilgrimToTrip(params: {
   const tripOrganizationId = await fetchTripOrganization(tripId);
   const authResult = await guardOrganizer(authHeader, tripOrganizationId ?? undefined);
   if (!authResult.user) {
-    return { authError: authResult.error ?? 'Unauthorized', authStatus: authResult.status };
+    return {
+      authError: authResult.error ?? (await serverMessage('access.unauthorized')),
+      authStatus: authResult.status,
+    };
   }
 
   if (!tripOrganizationId) {
-    return { notFoundError: 'Reis niet gevonden' };
+    return { notFoundError: TRIP_API_MESSAGES.tripNotFound };
   }
 
   if (
@@ -255,7 +262,7 @@ export async function addPilgrimToTrip(params: {
     )
   ) {
     return {
-      authError: 'Forbidden - Cannot add pilgrims to trips from other organizations',
+      authError: await serverMessage('access.addPilgrimOtherOrg'),
       authStatus: 403,
     };
   }
@@ -263,7 +270,7 @@ export async function addPilgrimToTrip(params: {
   // The pilgrim must belong to the trip's org too — otherwise an authorized
   // organizer could link a pilgrim from another tenant into their own trip.
   if (!(await pilgrimBelongsToOrg(pilgrimId, tripOrganizationId))) {
-    return { notFoundError: 'Pelgrim niet gevonden' };
+    return { notFoundError: TRIP_API_MESSAGES.pilgrimNotFound };
   }
 
   const outcome = await insertTripPilgrimLink(tripId, pilgrimId, roomTypeBooked);

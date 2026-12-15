@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
 import { guideAssignmentName } from '@/lib/helpers/room-guides';
 
@@ -21,10 +22,11 @@ export default function RoomGuideRows({
   onRemoveGuide,
   tripGuides = [],
 }: RoomGuideRowsProps) {
+  const translate = useTranslations('trips.rooms.edit.guides');
   return (
     <>
       {guideAssignments.map((guideAssignment) => {
-        const name = guideAssignmentName(guideAssignment, tripGuides);
+        const name = guideAssignmentName(guideAssignment, tripGuides, translate('unknownName'));
         return (
           <div
             key={guideAssignment.id}
@@ -38,8 +40,8 @@ export default function RoomGuideRows({
               type="button"
               onClick={() => onRemoveGuide(guideAssignment.id)}
               disabled={saving}
-              aria-label={`${name} uit kamer verwijderen`}
-              title="Gids uit kamer verwijderen"
+              aria-label={translate('removeLabel', { name })}
+              title={translate('removeTitle')}
               className="rounded p-1 text-red-500 transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
             >
               <Image src="/icons/Trash_icon.png" alt="" width={20} height={20} />

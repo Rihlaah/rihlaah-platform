@@ -1,8 +1,9 @@
 'use server';
 
-import { AccountActivationEmail } from '@/emails/AccountActivationEmail';
+import { AccountActivationEmail, accountActivationSubject } from '@/emails/AccountActivationEmail';
 
 import { logEmailToDB, resend } from './client';
+import { resolveEmailLanguage } from './recipient-language';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -22,7 +23,11 @@ export const sendBrandedGuideActivationEmail = async ({
   organizationId,
 }: SendBrandedGuideActivationEmailParams) => {
   try {
-    const subject = 'Activeer je Rihlaah account';
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
+    });
+    const subject = accountActivationSubject(undefined, language);
 
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
@@ -34,6 +39,7 @@ export const sendBrandedGuideActivationEmail = async ({
         tripName: undefined,
         activationLink,
         branding,
+        language,
       }),
     });
 
@@ -46,6 +52,7 @@ export const sendBrandedGuideActivationEmail = async ({
       subject,
       category: 'guide_activation',
       organizationId: organizationId || null,
+      locale: language.locale,
     });
 
     return { success: true, data };

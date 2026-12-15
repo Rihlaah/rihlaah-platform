@@ -1,23 +1,13 @@
 // Card #605: photo requirements of the Saudi visa portal
-// (visa.visitsaudi.com/Home/PhotoSpecifications), in Dutch.
+// (visa.visitsaudi.com/Home/PhotoSpecifications).
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
-export const PASSPORT_PHOTO_GUIDELINES: readonly string[] = [
-  'Het volledige hoofd en de bovenkant van de schouders zijn zichtbaar. Het gezicht staat centraal en vult 70–80% van de foto.',
-  'Kijk recht in de camera en houd het hoofd recht.',
-  'Gebruik een effen witte achtergrond, zonder personen of voorwerpen.',
-  'Zorg voor goede belichting, zonder schaduwen op het gezicht of de achtergrond.',
-  'De foto is maximaal 6 maanden oud.',
-  'Hoofddeksels zijn niet toegestaan, behalve om religieuze redenen. Een hoofddoek is toegestaan, mits het gezicht van kin tot voorhoofd volledig zichtbaar is.',
-];
-
-const PASSPORT_PHOTO_TIP =
-  'Laat iemand anders de foto maken tegen een witte muur, in plaats van een selfie te nemen.';
-
-const EXAMPLE_ALT = 'Voorbeeld pasfoto: correct, te donker, onscherp en gezicht niet gecentreerd';
+const GUIDELINE_KEYS = ['item1', 'item2', 'item3', 'item4', 'item5', 'item6'] as const;
 
 /** The visa photo rules with a good and three bad examples. */
 export default function PassportPhotoGuidelines() {
+  const translate = useTranslations('pilgrims.passportPhoto.guidelines');
   return (
     <details
       className="group rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-gray-800"
@@ -30,11 +20,11 @@ export default function PassportPhotoGuidelines() {
             d="M10 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm.9 12.4H9.1V9h1.8v4.9Zm0-6.3H9.1V5.8h1.8v1.8Z"
           />
         </svg>
-        Richtlijnen voor de pasfoto
+        {translate('title')}
         <svg
           aria-hidden="true"
           viewBox="0 0 20 20"
-          className="ml-auto h-5 w-5 shrink-0 text-amber-600 transition-transform group-open:rotate-180"
+          className="ms-auto h-5 w-5 shrink-0 text-amber-600 transition-transform group-open:rotate-180"
         >
           <path
             fill="currentColor"
@@ -44,20 +34,20 @@ export default function PassportPhotoGuidelines() {
       </summary>
       <Image
         src="/images/pasfoto/voorbeelden.webp"
-        alt={EXAMPLE_ALT}
+        alt={translate('exampleAlt')}
         width={1400}
         height={553}
         loading="lazy"
         unoptimized
         className="mt-3 h-auto w-full rounded-md"
       />
-      <ul className="mt-3 list-disc space-y-1 pl-5">
-        {PASSPORT_PHOTO_GUIDELINES.map((line) => (
-          <li key={line}>{line}</li>
+      <ul className="mt-3 list-disc space-y-1 ps-5">
+        {GUIDELINE_KEYS.map((key) => (
+          <li key={key}>{translate(key)}</li>
         ))}
       </ul>
       <p className="mt-3">
-        <strong>Tip:</strong> {PASSPORT_PHOTO_TIP}
+        <strong>{translate('tipLabel')}</strong> {translate('tip')}
       </p>
     </details>
   );

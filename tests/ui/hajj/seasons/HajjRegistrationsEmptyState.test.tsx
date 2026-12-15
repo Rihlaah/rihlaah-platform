@@ -1,7 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import HajjRegistrationsEmptyState from '@/components/hajj/dashboard/HajjRegistrationsEmptyState';
+
+import { intlRenderers } from '../../../stubs/intl-render';
+
+const { render } = intlRenderers();
 
 // Card #683: an organisation without a season is sent to the form for a new one.
 

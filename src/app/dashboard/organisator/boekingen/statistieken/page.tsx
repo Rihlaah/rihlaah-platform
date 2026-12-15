@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import {
   Area,
@@ -14,13 +15,18 @@ import {
   YAxis,
 } from 'recharts';
 
+import { formatCurrency } from '@/lib/i18n/format';
+import { intlTagOf } from '@/lib/i18n/locale-registry';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useOrganizerStatistics } from '@/hooks/queries/useStats';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 
 interface StatsData {
   kpis: {
@@ -140,15 +146,11 @@ function resolveDateRange(
   }
 }
 
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('nl-NL', {
-    style: 'currency',
-    currency: 'EUR',
-  }).format(amount);
-}
-
-function formatChartDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit' });
+function formatChartDate(dateString: string, locale: EnabledLocale): string {
+  return new Date(dateString).toLocaleDateString(intlTagOf(locale), {
+    day: '2-digit',
+    month: '2-digit',
+  });
 }
 
 interface ChartButtonProps {
@@ -178,12 +180,13 @@ interface RevenueChartProps {
 }
 
 function RevenueChart({ data }: RevenueChartProps) {
+  const locale = useAppLocale();
   return (
     <AreaChart data={data}>
       <CartesianGrid strokeDasharray="3 3" />
       <XAxis dataKey="date" />
       <YAxis />
-      <Tooltip formatter={(value) => formatCurrency(Number(value))} />
+      <Tooltip formatter={(value) => formatCurrency(Number(value), locale)} />
       <Area type="monotone" dataKey="revenue" stroke="#eab308" fill="#eab308" fillOpacity={0.6} />
     </AreaChart>
   );
@@ -215,12 +218,12 @@ function PilgrimPercentage({ count, total }: PilgrimPercentageProps) {
   if (total <= 0) {
     return null;
   }
-  return <span className="ml-1 text-gray-500">({((count / total) * 100).toFixed(0)}%)</span>;
+  return <span className="ms-1 text-gray-500">({((count / total) * 100).toFixed(0)}%)</span>;
 }
 
-function buildChartData(statsData: StatsData) {
+function buildChartData(statsData: StatsData, locale: EnabledLocale) {
   return statsData.timeline.map((item) => ({
-    date: formatChartDate(item.date),
+    date: formatChartDate(item.date, locale),
     revenue: item.revenue,
     bookings: item.bookings,
     pilgrims: item.pilgrims,
@@ -235,41 +238,45 @@ interface ChartSectionProps {
 }
 
 function ChartSection({ statsData, chartView, onChartViewChange }: ChartSectionProps) {
-  const chartData = buildChartData(statsData);
+  const translate = useTranslations('bookings.statistics');
+  const locale = useAppLocale();
+  const chartData = buildChartData(statsData, locale);
   const countDataKey: 'bookings' | 'pilgrims' = chartView === 'bookings' ? 'bookings' : 'pilgrims';
 
   return (
     <div className="mb-8 rounded-xl bg-white p-6 shadow-sm">
       <div className="mb-6 flex items-center justify-between">
-        <SectionTitle title="Overzicht" />
+        <SectionTitle title={translate('chart.title')} />
         <div className="flex gap-2">
           <ChartButton
             view="revenue"
             current={chartView}
-            label="Omzet"
+            label={translate('chart.revenue')}
             onClick={onChartViewChange}
           />
           <ChartButton
             view="bookings"
             current={chartView}
-            label="Boekingen"
+            label={translate('chart.bookings')}
             onClick={onChartViewChange}
           />
           <ChartButton
             view="pilgrims"
             current={chartView}
-            label="Pelgrims"
+            label={translate('chart.pilgrims')}
             onClick={onChartViewChange}
           />
         </div>
       </div>
-      <ResponsiveContainer width="100%" height={400}>
-        {chartView === 'revenue' ? (
-          <RevenueChart data={chartData} />
-        ) : (
-          <CountChart data={chartData} dataKey={countDataKey} />
-        )}
-      </ResponsiveContainer>
+      <div dir="ltr">
+        <ResponsiveContainer width="100%" height={400}>
+          {chartView === 'revenue' ? (
+            <RevenueChart data={chartData} />
+          ) : (
+            <CountChart data={chartData} dataKey={countDataKey} />
+          )}
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }
@@ -285,12 +292,14 @@ interface TopTripsListProps {
 }
 
 function TopTripsList({ topTrips }: TopTripsListProps) {
+  const translate = useTranslations('bookings.statistics');
+  const locale = useAppLocale();
   if (topTrips.length === 0) {
     return null;
   }
   return (
     <div>
-      <div className="mb-2 text-base text-gray-600">Top 3 reizen</div>
+      <div className="mb-2 text-base text-gray-600">{translate('trips.top')}</div>
       <div className="space-y-2">
         {topTrips.map((trip, index) => (
           <div
@@ -301,10 +310,14 @@ function TopTripsList({ topTrips }: TopTripsListProps) {
               <div className="font-medium text-gray-900">
                 {index + 1}. {trip.name}
               </div>
-              <div className="text-base text-gray-600">{trip.booking_count} boekingen</div>
+              <div className="text-base text-gray-600">
+                {translate('trips.bookingCount', { count: trip.booking_count })}
+              </div>
             </div>
-            <div className="text-right">
-              <div className="font-semibold text-gray-900">{formatCurrency(trip.revenue)}</div>
+            <div className="text-end">
+              <div className="font-semibold text-gray-900">
+                <bdi>{formatCurrency(trip.revenue, locale)}</bdi>
+              </div>
             </div>
           </div>
         ))}
@@ -339,18 +352,21 @@ function useStatistiekenData(
 }
 
 function OverpaidCountRow({ count }: { count: number | undefined }) {
+  const translate = useTranslations('bookings.statistics');
   if (!count) {
     return null;
   }
   return (
     <div className="flex justify-between">
-      <span className="text-base text-gray-600">Tegoed:</span>
+      <span className="text-base text-gray-600">{translate('paymentStatus.credit')}</span>
       <span className="text-base font-semibold text-blue-600">{count}</span>
     </div>
   );
 }
 
 export default function StatistiekenPage() {
+  const translate = useTranslations('bookings.statistics');
+  const locale = useAppLocale();
   const [dateRange, setDateRange] = useState<DateRange>('year');
   const [customStartDate, setCustomStartDate] = useState<string>('');
   const [customEndDate, setCustomEndDate] = useState<string>('');
@@ -367,7 +383,7 @@ export default function StatistiekenPage() {
       <div className="min-h-screen bg-gray-50">
         <OrganizerHeader currentPage="boekingen-statistieken" />
         <PageContainer>
-          <div className="text-center">Laden...</div>
+          <div className="text-center">{translate('loading')}</div>
         </PageContainer>
       </div>
     );
@@ -390,37 +406,37 @@ export default function StatistiekenPage() {
 
       <PageContainer>
         {/* Header */}
-        <div className="mb-8 flex items-center justify-between">
-          <PageTitle title="Statistieken" />
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <PageTitle title={translate('title')} />
 
           {/* Date Range Selector */}
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <select
-              aria-label="Periode selecteren"
+              aria-label={translate('period.aria')}
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value as DateRange)}
               className="rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             >
-              <option value="today">Vandaag</option>
-              <option value="7days">7 dagen</option>
-              <option value="30days">30 dagen</option>
-              <option value="year">Dit jaar</option>
-              <option value="custom">Aangepast</option>
+              <option value="today">{translate('period.today')}</option>
+              <option value="7days">{translate('period.days7')}</option>
+              <option value="30days">{translate('period.days30')}</option>
+              <option value="year">{translate('period.year')}</option>
+              <option value="custom">{translate('period.custom')}</option>
             </select>
 
             {dateRange === 'custom' && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="date"
-                  aria-label="Startdatum"
+                  aria-label={translate('period.startDate')}
                   value={customStartDate}
                   onChange={(e) => setCustomStartDate(e.target.value)}
                   className="rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 />
-                <span className="text-gray-600">t/m</span>
+                <span className="text-gray-600">{translate('period.to')}</span>
                 <input
                   type="date"
-                  aria-label="Einddatum"
+                  aria-label={translate('period.endDate')}
                   value={customEndDate}
                   onChange={(e) => setCustomEndDate(e.target.value)}
                   className="rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
@@ -442,7 +458,7 @@ export default function StatistiekenPage() {
             <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
               {/* Rij 1: Boekingen */}
               <div className="rounded-xl bg-white p-6 text-center shadow-sm">
-                <div className="mb-2 text-base text-gray-600">Boekingen</div>
+                <div className="mb-2 text-base text-gray-600">{translate('kpi.bookings')}</div>
                 <div className="mb-1 text-4xl font-bold text-yellow-400">
                   {statsData.kpis.total_bookings}
                 </div>
@@ -450,7 +466,7 @@ export default function StatistiekenPage() {
 
               {/* Rij 1: Pelgrims */}
               <div className="rounded-xl bg-white p-6 text-center shadow-sm">
-                <div className="mb-2 text-base text-gray-600">Pelgrims</div>
+                <div className="mb-2 text-base text-gray-600">{translate('kpi.pilgrims')}</div>
                 <div className="mb-1 text-4xl font-bold text-yellow-400">
                   {statsData.kpis.total_pilgrims}
                 </div>
@@ -458,15 +474,15 @@ export default function StatistiekenPage() {
 
               {/* Rij 1: Omzet */}
               <div className="rounded-xl bg-white p-6 text-center shadow-sm">
-                <div className="mb-2 text-base text-gray-600">Omzet</div>
+                <div className="mb-2 text-base text-gray-600">{translate('kpi.revenue')}</div>
                 <div className="mb-1 text-4xl font-bold text-yellow-400">
-                  {formatCurrency(statsData.kpis.total_revenue)}
+                  <bdi>{formatCurrency(statsData.kpis.total_revenue, locale)}</bdi>
                 </div>
               </div>
 
               {/* Rij 1: Annuleringen */}
               <div className="rounded-xl bg-white p-6 text-center shadow-sm">
-                <div className="mb-2 text-base text-gray-600">Annuleringen</div>
+                <div className="mb-2 text-base text-gray-600">{translate('kpi.cancellations')}</div>
                 <div className="mb-1 text-4xl font-bold text-yellow-400">
                   {statsData.kpis.cancelled_bookings}
                 </div>
@@ -474,15 +490,19 @@ export default function StatistiekenPage() {
 
               {/* Rij 2: Gemiddelde omzet per boeking */}
               <div className="rounded-xl bg-white p-6 text-center shadow-sm">
-                <div className="mb-2 text-base text-gray-600">Gemiddelde omzet per boeking</div>
+                <div className="mb-2 text-base text-gray-600">
+                  {translate('kpi.averageRevenue')}
+                </div>
                 <div className="mb-1 text-4xl font-bold text-yellow-400">
-                  {formatCurrency(statsData.kpis.average_revenue)}
+                  <bdi>{formatCurrency(statsData.kpis.average_revenue, locale)}</bdi>
                 </div>
               </div>
 
               {/* Rij 2: Gemiddeld aantal pelgrims per boeking */}
               <div className="rounded-xl bg-white p-6 text-center shadow-sm">
-                <div className="mb-2 text-base text-gray-600">Gem. pelgrims/boeking</div>
+                <div className="mb-2 text-base text-gray-600">
+                  {translate('kpi.averagePilgrims')}
+                </div>
                 <div className="mb-1 text-4xl font-bold text-yellow-400">
                   {statsData.kpis.average_pilgrims_per_booking.toFixed(1)}
                 </div>
@@ -490,41 +510,49 @@ export default function StatistiekenPage() {
 
               {/* Rij 2: Boeking voor vertrek */}
               <div className="rounded-xl bg-white p-6 text-center shadow-sm">
-                <div className="mb-2 text-base text-gray-600">Boeking voor vertrek</div>
+                <div className="mb-2 text-base text-gray-600">{translate('kpi.leadTime')}</div>
                 <div className="mb-1 text-4xl font-bold text-yellow-400">
-                  {statsData.kpis.average_lead_time} dagen
+                  {translate('kpi.leadTimeDays', { count: statsData.kpis.average_lead_time })}
                 </div>
-                <div className="text-base text-gray-500">
-                  Gemiddelde tijd tussen boeking en reis
-                </div>
+                <div className="text-base text-gray-500">{translate('kpi.leadTimeHint')}</div>
               </div>
 
               {/* Rij 2: Betaalstatus */}
               <div className="rounded-xl bg-white p-6 shadow-sm">
-                <div className="mb-2 text-center text-base text-gray-600">Betaalstatus</div>
+                <div className="mb-2 text-center text-base text-gray-600">
+                  {translate('paymentStatus.title')}
+                </div>
                 <div className="space-y-1">
                   <div className="flex justify-between">
-                    <span className="text-base text-gray-600">Betaald:</span>
+                    <span className="text-base text-gray-600">
+                      {translate('paymentStatus.paid')}
+                    </span>
                     <span className="text-base font-semibold text-green-600">
                       {statsData.kpis.payment_status_counts.paid}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-base text-gray-600">Deels betaald:</span>
+                    <span className="text-base text-gray-600">
+                      {translate('paymentStatus.partlyPaid')}
+                    </span>
                     <span className="text-base font-semibold text-orange-600">
                       {statsData.kpis.payment_status_counts.deposit_paid}
                     </span>
                   </div>
                   <OverpaidCountRow count={statsData.kpis.payment_status_counts.overpaid} />
                   <div className="flex justify-between">
-                    <span className="text-base text-gray-600">Niet betaald:</span>
+                    <span className="text-base text-gray-600">
+                      {translate('paymentStatus.unpaid')}
+                    </span>
                     <span className="text-base font-semibold text-red-600">
                       {statsData.kpis.payment_status_counts.unpaid}
                     </span>
                   </div>
                   {statsData.kpis.overdue_count > 0 && (
                     <div className="mt-2 flex justify-between border-t pt-2">
-                      <span className="text-base text-gray-600">Achterstallig:</span>
+                      <span className="text-base text-gray-600">
+                        {translate('paymentStatus.overdue')}
+                      </span>
                       <span className="text-base font-semibold text-red-600">
                         {statsData.kpis.overdue_count}
                       </span>
@@ -545,9 +573,9 @@ export default function StatistiekenPage() {
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {/* Reizen Block */}
               <div className="rounded-xl bg-white p-6 shadow-sm">
-                <SectionTitle title="Reizen" className="mb-4" />
+                <SectionTitle title={translate('trips.title')} className="mb-4" />
                 <div className="mb-4">
-                  <div className="mb-1 text-base text-gray-600">Totaal aantal reizen</div>
+                  <div className="mb-1 text-base text-gray-600">{translate('trips.total')}</div>
                   <div className="text-2xl font-bold text-yellow-400">
                     {statsData.trips.total_active_trips}
                   </div>
@@ -557,9 +585,11 @@ export default function StatistiekenPage() {
 
               {/* Pelgrims in boekingen Block */}
               <div className="rounded-xl bg-white p-6 shadow-sm">
-                <SectionTitle title="Pelgrims in boekingen" className="mb-4" />
+                <SectionTitle title={translate('pilgrimsBlock.title')} className="mb-4" />
                 <div className="mb-4">
-                  <div className="mb-1 text-base text-gray-600">Totaal aantal</div>
+                  <div className="mb-1 text-base text-gray-600">
+                    {translate('pilgrimsBlock.total')}
+                  </div>
                   <div className="text-2xl font-bold text-yellow-400">
                     {statsData.pilgrims.total_for_demo}
                   </div>
@@ -567,16 +597,22 @@ export default function StatistiekenPage() {
 
                 {/* Gender Distribution */}
                 <div className="mb-4">
-                  <div className="mb-2 text-base text-gray-600">Geslacht</div>
+                  <div className="mb-2 text-base text-gray-600">
+                    {translate('pilgrimsBlock.gender')}
+                  </div>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-base text-gray-700">Man</span>
+                      <span className="text-base text-gray-700">
+                        {translate('pilgrimsBlock.male')}
+                      </span>
                       <span className="text-base font-semibold text-gray-900">
                         {statsData.pilgrims.gender_counts.male}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-base text-gray-700">Vrouw</span>
+                      <span className="text-base text-gray-700">
+                        {translate('pilgrimsBlock.female')}
+                      </span>
                       <span className="text-base font-semibold text-gray-900">
                         {statsData.pilgrims.gender_counts.female}
                       </span>
@@ -586,16 +622,22 @@ export default function StatistiekenPage() {
 
                 {/* Average Age */}
                 <div className="mb-4">
-                  <div className="mb-1 text-base text-gray-600">Gemiddelde leeftijd</div>
+                  <div className="mb-1 text-base text-gray-600">
+                    {translate('pilgrimsBlock.averageAge')}
+                  </div>
                   <div className="text-xl font-bold text-yellow-400">
-                    {statsData.pilgrims.average_age.toFixed(1)} jaar
+                    {translate('pilgrimsBlock.years', {
+                      age: statsData.pilgrims.average_age.toFixed(1),
+                    })}
                   </div>
                 </div>
 
                 {/* Medical & Mobility */}
                 <div className="space-y-2 border-t border-gray-200 pt-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-base text-gray-700">Medisch</span>
+                    <span className="text-base text-gray-700">
+                      {translate('pilgrimsBlock.medical')}
+                    </span>
                     <span className="text-base font-semibold text-gray-900">
                       {statsData.pilgrims.medical_count}
                       <PilgrimPercentage
@@ -605,7 +647,9 @@ export default function StatistiekenPage() {
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-base text-gray-700">Mobiliteit</span>
+                    <span className="text-base text-gray-700">
+                      {translate('pilgrimsBlock.mobility')}
+                    </span>
                     <span className="text-base font-semibold text-gray-900">
                       {statsData.pilgrims.mobility_count}
                       <PilgrimPercentage

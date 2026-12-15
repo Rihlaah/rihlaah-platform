@@ -3,6 +3,7 @@
  * ordering, per-trip grouping, filtering and daily-check alert texts.
  * No React, no Supabase.
  */
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { BOARD_COLUMNS } from '@/lib/types/visa-board';
 
 import {
@@ -13,7 +14,7 @@ import {
   isWithinUrgencyWindow,
   startOfToday,
 } from './visa-dates';
-import { VISA_COLUMN_LABELS } from './visa-labels';
+import { DUTCH_VISA_TEXT, type VisaText } from './visa-text';
 
 import type {
   BoardColumn,
@@ -35,7 +36,7 @@ export interface VisaBoardFilters {
   attentionOnly: boolean;
 }
 
-type HintMessageBuilder = (row: VisaBoardRow) => VisaCardMessage;
+type HintMessageBuilder = (row: VisaBoardRow, text: VisaText) => VisaCardMessage;
 type HintIssueBuilder = (row: VisaBoardRow) => string;
 
 const ATTENTION_KINDS: readonly VisaCardMessageKind[] = ['info', 'warning', 'critical'];
@@ -46,25 +47,33 @@ const DUTCH_LOCALE = 'nl';
 const COMBINING_MARKS_PATTERN = /[̀-ͯ]/g;
 
 const HINT_MESSAGES: Record<VisaHintCode, HintMessageBuilder> = {
-  visa_no_longer_covers: (row) => ({
+  visa_no_longer_covers: (row, { translate, locale }) => ({
     kind: 'warning',
-    text: `Visum dekt de reis niet meer (verloopt ${formatDateNl(row.linked_visa_expiry_date)})`,
+    text: translate('hints.visa_no_longer_covers', {
+      date: formatDateNl(row.linked_visa_expiry_date, locale),
+    }),
   }),
-  rejected: (row) => ({
+  rejected: (row, { translate, locale }) => ({
     kind: 'critical',
-    text: `Afgewezen op ${formatDateNl(row.visa_status_changed_at)}`,
+    text: translate('hints.rejected', { date: formatDateNl(row.visa_status_changed_at, locale) }),
   }),
-  candidate_visa: (row) => ({
+  candidate_visa: (row, { translate, locale }) => ({
     kind: 'info',
-    text: `Mogelijk geldig visum t/m ${formatDateNl(row.candidate_visa_expiry_date)} — valideer de datum en controleer het document`,
+    text: translate('hints.candidate_visa', {
+      date: formatDateNl(row.candidate_visa_expiry_date, locale),
+    }),
   }),
-  previous_visa_expires_during_trip: (row) => ({
+  previous_visa_expires_during_trip: (row, { translate, locale }) => ({
     kind: 'warning',
-    text: `Vorig visum verloopt tijdens de reis (${formatDateNl(row.latest_visa_expiry_date)})`,
+    text: translate('hints.previous_visa_expires_during_trip', {
+      date: formatDateNl(row.latest_visa_expiry_date, locale),
+    }),
   }),
-  previous_visa_expired: (row) => ({
+  previous_visa_expired: (row, { translate, locale }) => ({
     kind: 'neutral',
-    text: `Laatste visum verlopen op ${formatDateNl(row.latest_visa_expiry_date)}`,
+    text: translate('hints.previous_visa_expired', {
+      date: formatDateNl(row.latest_visa_expiry_date, locale),
+    }),
   }),
 };
 
@@ -81,25 +90,28 @@ const HINT_ISSUES: Record<VisaHintCode, HintIssueBuilder> = {
   previous_visa_expired: () => NOT_YET_REQUESTED_ISSUE,
 };
 
-function getRequestedMessage(row: VisaBoardRow, today: Date): VisaCardMessage {
-  const text = row.visa_requested_at
-    ? formatDaysSinceRequested(daysSince(row.visa_requested_at, today))
-    : VISA_COLUMN_LABELS.requested;
-  return { kind: 'neutral', text };
+function getRequestedMessage(row: VisaBoardRow, today: Date, text: VisaText): VisaCardMessage {
+  const message = row.visa_requested_at
+    ? formatDaysSinceRequested(daysSince(row.visa_requested_at, today), text)
+    : text.translate('columns.requested');
+  return { kind: 'neutral', text: message };
 }
 
 /** The status line shown on a card, or null when the card needs none. */
 export function getVisaCardMessage(
   row: VisaBoardRow,
   today: Date = startOfToday(),
+  text: VisaText = DUTCH_VISA_TEXT,
 ): VisaCardMessage | null {
   if (row.board_column === 'requested') {
-    return getRequestedMessage(row, today);
+    return getRequestedMessage(row, today, text);
   }
   if (row.board_column === 'approved') {
-    return row.document_missing ? { kind: 'warning', text: 'Geen visumdocument' } : null;
+    return row.document_missing
+      ? { kind: 'warning', text: text.translate('card.noDocument') }
+      : null;
   }
-  return row.hint_code ? HINT_MESSAGES[row.hint_code](row) : null;
+  return row.hint_code ? HINT_MESSAGES[row.hint_code](row, text) : null;
 }
 
 /** Visa details for an approved card; null for any other column. */
@@ -115,14 +127,20 @@ export function getApprovedVisaSummary(row: VisaBoardRow): ApprovedVisaSummary |
 }
 
 /** "Eerder afgewezen — reis X, maand jaar" for open cards with an earlier rejection. */
-export function getPreviousRejectionLabel(row: VisaBoardRow): string | null {
+export function getPreviousRejectionLabel(
+  row: VisaBoardRow,
+  text: VisaText = DUTCH_VISA_TEXT,
+): string | null {
   if (row.board_column === 'approved') {
     return null;
   }
   if (!row.previous_rejection_trip_name || !row.previous_rejection_at) {
     return null;
   }
-  return `Eerder afgewezen — reis ${row.previous_rejection_trip_name}, ${formatMonthYearNl(row.previous_rejection_at)}`;
+  return text.translate('card.previousRejection', {
+    trip: isolateLeftToRight(row.previous_rejection_trip_name, text.locale),
+    month: formatMonthYearNl(row.previous_rejection_at, text.locale),
+  });
 }
 
 /** True when the card's message is info, warning or critical. */

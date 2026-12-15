@@ -1,8 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
 
 import type { PassportPhotoFormValues } from '@/app/booking/complete-profile/PassportPhotoSection';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const loadSource = vi.fn();
 const encode = vi.fn();
@@ -44,6 +52,7 @@ function renderSection(onChange = vi.fn()) {
       settings={SETTINGS}
       onChange={onChange}
     />,
+    { wrapper },
   );
   return onChange;
 }

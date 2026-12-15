@@ -1,4 +1,5 @@
 import { ONLINE_EXCEEDS_REFUNDABLE_TEXT } from './refund-credit-form';
+import { DUTCH_REFUND_TEXT } from './refund-text';
 
 /**
  * Card #648 / DECISIONS B12: request and answer of the edge function
@@ -37,7 +38,7 @@ export type RefundCreditOutcome =
   /** No usable answer (network error, 5xx without a body): the same confirm may be retried. */
   | { kind: 'unreachable' };
 
-export const GENERIC_REFUND_ERROR = 'Er is een fout opgetreden. Probeer het later opnieuw.';
+export const GENERIC_REFUND_ERROR = DUTCH_REFUND_TEXT.translate('messages.generic');
 const SERVER_ERROR_FROM = 500;
 
 function amountOf(value: unknown): number {

@@ -1,7 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import AlreadyPaidContent from '@/components/booking/AlreadyPaidContent';
+
+import { intlRenderers } from '../../../stubs/intl-render';
+
+const { render } = intlRenderers();
 
 describe('AlreadyPaidContent (PLAT-244)', () => {
   it('says the booking is paid and links to it, never "Betaling niet gelukt"', () => {

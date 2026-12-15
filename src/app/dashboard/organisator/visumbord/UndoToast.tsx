@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 
 import { ErrorToast } from '@/components/ui/ErrorToast';
 import { SuccessToast } from '@/components/ui/SuccessToast';
+import { useVisaText } from '@/hooks/useVisaText';
 
 export const UNDO_TOAST_DURATION_MS = 5000;
 const STATUS_TOAST_DURATION_MS = 4000;
@@ -15,6 +16,7 @@ interface UndoToastProps {
 
 /** White card with a message and an "Ongedaan maken" button (Toaster is unstyled). */
 export function UndoToast({ message, onUndo }: UndoToastProps) {
+  const { translate } = useVisaText();
   return (
     <div
       role="status"
@@ -26,7 +28,7 @@ export function UndoToast({ message, onUndo }: UndoToastProps) {
         onClick={onUndo}
         className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold text-yellow-700 hover:bg-yellow-50"
       >
-        Ongedaan maken
+        {translate('toast.undo')}
       </button>
     </div>
   );

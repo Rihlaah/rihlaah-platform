@@ -2,8 +2,12 @@ import * as React from 'react';
 
 import { Column, Hr, Row, Section, Text } from '@react-email/components';
 
-import { paymentMethodLabel } from '@/lib/utils/payment-labels';
+import { directedStyles } from '@/lib/email/directed-styles';
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+import { formatCurrency } from '@/lib/i18n/format';
+import { paymentMethodKey } from '@/lib/utils/booking-label-keys';
 
+import { directionAttributes, ltr, richTagsFor } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -32,22 +36,22 @@ interface PaymentReceiptEmailProps {
 
   // Branding
   branding: EmailBranding;
+
+  // Card #703: the recipient's language; without one the e-mail stays Dutch.
+  language?: EmailLanguage;
 }
 
 // ============================================
 // Helper Functions
 // ============================================
 
-const formatCurrency = (amount: number): string => {
-  return new Intl.NumberFormat('nl-NL', {
-    style: 'currency',
-    currency: 'EUR',
-  }).format(amount);
-};
-
-// The shared Dutch label map (DECISIONS §B, card #456): a payment link reads
-// "Betaallink", never a raw provider key.
-export const formatPaymentMethod = (method: string): string => paymentMethodLabel(method);
+// The shared label map (DECISIONS §B, card #456): a payment link reads
+// "Betaallink", never a raw provider key. Card #703: the label of the
+// `bookings` catalog, the same words the dashboard uses.
+export const formatPaymentMethod = (
+  method: string,
+  language: EmailLanguage = DUTCH_EMAIL_LANGUAGE,
+): string => language.translateIn('bookings')(paymentMethodKey(method));
 
 // ============================================
 // Sub-components
@@ -57,100 +61,198 @@ const PaymentDetailsBox = ({
   paymentAmount,
   paymentMethod,
   bookingNumber,
+  language,
 }: {
   paymentAmount: number;
   paymentMethod: string;
   bookingNumber: string;
-}) => (
-  <Section style={styles.section}>
-    <Row style={styles.boxRow}>
-      <Column style={styles.boxColumn}>
-        <Text style={styles.boxTitle}>Betalingsdetails</Text>
-        <Text style={styles.boxText}>
-          <strong>Bedrag:</strong> {formatCurrency(paymentAmount)}
-        </Text>
-        <Text style={styles.boxText}>
-          <strong>Betaalmethode:</strong> {formatPaymentMethod(paymentMethod)}
-        </Text>
-        <Text style={styles.boxText}>
-          <strong>Boekingsnummer:</strong> {bookingNumber}
+  language: EmailLanguage;
+}) => {
+  const styles = directedStyles(baseStyles, language);
+  const { translate, locale } = language;
+  const tags = richTagsFor(language);
+  return (
+    <Section style={styles.section}>
+      <Row style={styles.boxRow}>
+        <Column style={styles.boxColumn}>
+          <Text style={styles.boxTitle}>{translate('paymentReceipt.detailsTitle')}</Text>
+          <Text style={styles.boxText}>
+            {translate.rich('paymentReceipt.amountLine', {
+              amount: formatCurrency(paymentAmount, locale),
+              ...tags,
+            })}
+          </Text>
+          <Text style={styles.boxText}>
+            {translate.rich('paymentReceipt.methodLine', {
+              method: formatPaymentMethod(paymentMethod, language),
+              ...tags,
+            })}
+          </Text>
+          <Text style={styles.boxText}>
+            {translate.rich('paymentReceipt.bookingLine', { bookingNumber, ...tags })}
+          </Text>
+        </Column>
+      </Row>
+    </Section>
+  );
+};
+
+const SummaryRow = ({
+  label,
+  value,
+  language,
+  bold = false,
+}: {
+  label: string;
+  value: string;
+  language: EmailLanguage;
+  bold?: boolean;
+}) => {
+  const styles = directedStyles(baseStyles, language);
+  return (
+    <Row style={styles.tableRow} {...directionAttributes(language)}>
+      <Column style={styles.colLabel}>
+        <Text style={bold ? styles.tableCellBold : styles.tableCell}>{label}</Text>
+      </Column>
+      <Column style={styles.colValue}>
+        <Text style={bold ? styles.tableCellBoldRight : styles.tableCellRight}>
+          {ltr(language, value)}
         </Text>
       </Column>
     </Row>
-  </Section>
-);
+  );
+};
 
 const FinancialSummaryTable = ({
   totalAmount,
   paidAmount,
   outstandingAmount,
+  language,
 }: {
   totalAmount: number;
   paidAmount: number;
   outstandingAmount: number;
-}) => (
-  <Section style={styles.tableSection}>
-    <Row style={styles.tableHeaderRow}>
-      <Column style={styles.colLabel}>
-        <Text style={styles.tableHeaderText}>Omschrijving</Text>
-      </Column>
-      <Column style={styles.colValue}>
-        <Text style={styles.tableHeaderTextRight}>Bedrag</Text>
-      </Column>
-    </Row>
-    <Hr style={styles.tableDivider} />
-    <Row style={styles.tableRow}>
-      <Column style={styles.colLabel}>
-        <Text style={styles.tableCell}>Totale boekingsbedrag</Text>
-      </Column>
-      <Column style={styles.colValue}>
-        <Text style={styles.tableCellRight}>{formatCurrency(totalAmount)}</Text>
-      </Column>
-    </Row>
-    <Row style={styles.tableRow}>
-      <Column style={styles.colLabel}>
-        <Text style={styles.tableCell}>Reeds voldaan</Text>
-      </Column>
-      <Column style={styles.colValue}>
-        <Text style={styles.tableCellRight}>{formatCurrency(paidAmount)}</Text>
-      </Column>
-    </Row>
-    <Hr style={styles.tableDivider} />
-    <Row style={styles.tableRow}>
-      <Column style={styles.colLabel}>
-        <Text style={styles.tableCellBold}>Nog te betalen</Text>
-      </Column>
-      <Column style={styles.colValue}>
-        <Text style={styles.tableCellBoldRight}>
-          {outstandingAmount > 0 ? formatCurrency(outstandingAmount) : '€ 0,00'}
-        </Text>
-      </Column>
-    </Row>
-  </Section>
-);
+  language: EmailLanguage;
+}) => {
+  const styles = directedStyles(baseStyles, language);
+  const { translate, locale } = language;
+  return (
+    <Section style={styles.tableSection} {...directionAttributes(language)}>
+      <Row style={styles.tableHeaderRow} {...directionAttributes(language)}>
+        <Column style={styles.colLabel}>
+          <Text style={styles.tableHeaderText}>{translate('paymentReceipt.tableDescription')}</Text>
+        </Column>
+        <Column style={styles.colValue}>
+          <Text style={styles.tableHeaderTextRight}>{translate('paymentReceipt.tableAmount')}</Text>
+        </Column>
+      </Row>
+      <Hr style={styles.tableDivider} />
+      <SummaryRow
+        label={translate('paymentReceipt.totalBooking')}
+        value={formatCurrency(totalAmount, locale)}
+        language={language}
+      />
+      <SummaryRow
+        label={translate('paymentReceipt.alreadyPaid')}
+        value={formatCurrency(paidAmount, locale)}
+        language={language}
+      />
+      <Hr style={styles.tableDivider} />
+      <SummaryRow
+        label={translate('paymentReceipt.stillToPay')}
+        value={
+          outstandingAmount > 0
+            ? formatCurrency(outstandingAmount, locale)
+            : translate('paymentReceipt.zeroAmount')
+        }
+        language={language}
+        bold
+      />
+    </Section>
+  );
+};
 
-const OutstandingBalanceMessage = ({ outstandingAmount }: { outstandingAmount: number }) => {
+const OutstandingBalanceMessage = ({
+  outstandingAmount,
+  language,
+}: {
+  outstandingAmount: number;
+  language: EmailLanguage;
+}) => {
+  const { translate, locale } = language;
   if (outstandingAmount > 0) {
     return (
-      <Section style={styles.section}>
-        <Text style={styles.paragraph}>
-          Er staat nog een bedrag van {formatCurrency(outstandingAmount)} open. Neem contact met ons
-          op om de betaling hiervan in orde te maken.
+      <Section style={baseStyles.section}>
+        <Text style={baseStyles.paragraph}>
+          {translate.rich('paymentReceipt.stillOpen', {
+            amount: formatCurrency(outstandingAmount, locale),
+            ...richTagsFor(language),
+          })}
         </Text>
       </Section>
     );
   }
 
   return (
-    <Section style={styles.paidSection}>
+    <Section style={baseStyles.paidSection}>
       <Row>
         <Column>
-          <Text style={styles.paidText}>✓ Alles voldaan</Text>
+          <Text style={baseStyles.paidText}>{translate('paymentReceipt.allPaid')}</Text>
         </Column>
       </Row>
     </Section>
   );
 };
+
+const ReceiptIntro = ({
+  customerName,
+  bookingNumber,
+  tripName,
+  paymentAmount,
+  language,
+}: {
+  customerName: string;
+  bookingNumber: string;
+  tripName: string;
+  paymentAmount: number;
+  language: EmailLanguage;
+}) => {
+  const { translate, locale } = language;
+  return (
+    <Section style={baseStyles.section}>
+      <Text style={baseStyles.paragraph}>
+        {translate('common.greeting', { name: customerName })}
+      </Text>
+      <Text style={baseStyles.paragraph}>
+        {translate.rich('paymentReceipt.received', {
+          amount: formatCurrency(paymentAmount, locale),
+          bookingNumber,
+          tripName,
+          ...richTagsFor(language),
+        })}
+      </Text>
+      <Text style={baseStyles.paragraph}>{translate('paymentReceipt.overview')}</Text>
+    </Section>
+  );
+};
+
+const QuestionsNote = ({
+  branding,
+  language,
+}: {
+  branding: EmailBranding;
+  language: EmailLanguage;
+}) => (
+  <Section style={baseStyles.section}>
+    <Text style={baseStyles.footerNote}>
+      {language.translate.rich('paymentReceipt.questions', {
+        companyEmail: branding.companyEmail,
+        companyPhone: branding.companyPhone,
+        ...richTagsFor(language),
+      })}
+    </Text>
+  </Section>
+);
 
 // ============================================
 // Payment Receipt Email Component
@@ -167,47 +269,43 @@ export const PaymentReceiptEmail = ({
   outstandingAmount,
   paymentLink: _paymentLink,
   branding,
-}: PaymentReceiptEmailProps) => {
-  const previewText = `Betaling ontvangen voor boeking ${bookingNumber}`;
-
-  return (
-    <EmailLayout previewText={previewText} headerTitle="Betaling ontvangen" branding={branding}>
-      <Section style={styles.section}>
-        <Text style={styles.paragraph}>Beste {customerName},</Text>
-        <Text style={styles.paragraph}>
-          We hebben uw betaling van {formatCurrency(paymentAmount)} ontvangen voor boeking{' '}
-          <strong>{bookingNumber}</strong> ({tripName}).
-        </Text>
-        <Text style={styles.paragraph}>Hieronder vindt u een overzicht van uw betalingen.</Text>
-      </Section>
-
-      <PaymentDetailsBox
-        paymentAmount={paymentAmount}
-        paymentMethod={paymentMethod}
-        bookingNumber={bookingNumber}
-      />
-      <FinancialSummaryTable
-        totalAmount={totalAmount}
-        paidAmount={paidAmount}
-        outstandingAmount={outstandingAmount}
-      />
-      <OutstandingBalanceMessage outstandingAmount={outstandingAmount} />
-
-      <Section style={styles.section}>
-        <Text style={styles.footerNote}>
-          Heeft u vragen over deze betaling? Neem dan contact met ons op via {branding.companyEmail}{' '}
-          of {branding.companyPhone}.
-        </Text>
-      </Section>
-    </EmailLayout>
-  );
-};
+  language = DUTCH_EMAIL_LANGUAGE,
+}: PaymentReceiptEmailProps) => (
+  <EmailLayout
+    previewText={language.translate('paymentReceipt.subject', { bookingNumber })}
+    headerTitle={language.translate('paymentReceipt.headerTitle')}
+    branding={branding}
+    language={language}
+  >
+    <ReceiptIntro
+      customerName={customerName}
+      bookingNumber={bookingNumber}
+      tripName={tripName}
+      paymentAmount={paymentAmount}
+      language={language}
+    />
+    <PaymentDetailsBox
+      paymentAmount={paymentAmount}
+      paymentMethod={paymentMethod}
+      bookingNumber={bookingNumber}
+      language={language}
+    />
+    <FinancialSummaryTable
+      totalAmount={totalAmount}
+      paidAmount={paidAmount}
+      outstandingAmount={outstandingAmount}
+      language={language}
+    />
+    <OutstandingBalanceMessage outstandingAmount={outstandingAmount} language={language} />
+    <QuestionsNote branding={branding} language={language} />
+  </EmailLayout>
+);
 
 // ============================================
 // Styles
 // ============================================
 
-const styles = {
+const baseStyles = {
   section: {
     padding: '0 0 20px 0',
   },

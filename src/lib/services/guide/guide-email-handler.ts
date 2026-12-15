@@ -4,10 +4,11 @@ import { issueActivationLinkForAuthUser } from '@/lib/services/auth/account-acti
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+import { GUIDE_MESSAGES } from './guide-messages';
+
 // Card #587 (F16): one message whichever mail went out, so the organizer
 // cannot tell from the answer whether the address already had a login.
-export const GUIDE_ADDED_MESSAGE =
-  'Begeleider toegevoegd. Er is een e-mail verstuurd naar het opgegeven adres.';
+export const GUIDE_ADDED_MESSAGE = GUIDE_MESSAGES.added;
 
 interface GuideEmailInput {
   organizationId: string;
@@ -17,14 +18,14 @@ interface GuideEmailInput {
   shouldSendActivation: boolean;
 }
 
-async function fetchOrganizationName(organizationId: string): Promise<string> {
+async function fetchOrganizationName(organizationId: string): Promise<string | null> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('organizations')
     .select('company_name')
     .eq('id', organizationId)
     .single();
-  return data?.company_name ?? 'de organization';
+  return data?.company_name ?? null;
 }
 
 // Card #618: an /activeren token link (14 days, single use), no longer a

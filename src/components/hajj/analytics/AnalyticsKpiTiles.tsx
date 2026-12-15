@@ -1,4 +1,6 @@
-import { formatCount, formatPercent } from '@/lib/utils/hajj-analytics-format';
+import { useTranslations } from 'next-intl';
+
+import { useHajjAnalyticsFormat } from '@/hooks/useHajjAnalyticsFormat';
 
 import type { HajjKpiView } from '@/lib/services/hajj-analytics-dashboard/analytics-types';
 
@@ -20,27 +22,29 @@ function Tile({ label, value, hint }: TileProps) {
 
 // Card #687: the four totals of the chosen period.
 export default function AnalyticsKpiTiles({ kpis }: { kpis: HajjKpiView }) {
+  const translate = useTranslations('hajj.analytics.kpi');
+  const format = useHajjAnalyticsFormat();
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Tile
-        label="Bezoekers"
-        value={formatCount(kpis.visitors)}
-        hint="Elke bezoeker telt één keer"
+        label={translate('visitors.label')}
+        value={format.count(kpis.visitors)}
+        hint={translate('visitors.hint')}
       />
       <Tile
-        label="Aanmeldingen"
-        value={formatCount(kpis.registrations)}
-        hint="Verstuurde aanmeldingen"
+        label={translate('registrations.label')}
+        value={format.count(kpis.registrations)}
+        hint={translate('registrations.hint')}
       />
       <Tile
-        label="Conversie"
-        value={formatPercent(kpis.conversionPercent)}
-        hint="Bezoekers die zich aanmeldden"
+        label={translate('conversion.label')}
+        value={format.percent(kpis.conversionPercent)}
+        hint={translate('conversion.hint')}
       />
       <Tile
-        label="Reizigers totaal"
-        value={formatCount(kpis.travellers)}
-        hint="Aanmelders en medereizigers"
+        label={translate('travellers.label')}
+        value={format.count(kpis.travellers)}
+        hint={translate('travellers.hint')}
       />
     </div>
   );

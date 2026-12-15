@@ -29,3 +29,27 @@ export function normalizeCheckoutTemplateKey(
 export function isCelebrityHajjTemplate(value: string | null | undefined): boolean {
   return normalizeCheckoutTemplateKey(value) === CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE;
 }
+
+export const DEMO_TRAVELS_CHECKOUT_TEMPLATE = 'demo-travels';
+
+// Card #703: the keys whose public pages are an organisation's own template
+// (components/booking/templates*/). Those pages are not translated, so the
+// request locale must know them without importing a template component.
+// TemplateRegistry's tests keep these lists equal to the registries.
+const CUSTOM_CHECKOUT_TEMPLATE_KEYS: readonly string[] = [
+  CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE,
+  DEMO_TRAVELS_CHECKOUT_TEMPLATE,
+];
+const CUSTOM_HAJJ_TEMPLATE_KEYS: readonly string[] = [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE];
+
+/** The booking, success, cancel and not-found pages are the organisation's template. */
+export function rendersCustomCheckoutTemplate(value: string | null | undefined): boolean {
+  const key = normalizeCheckoutTemplateKey(value);
+  return !!key && CUSTOM_CHECKOUT_TEMPLATE_KEYS.includes(key);
+}
+
+/** The public Hajj pages wear the organisation's template skin. */
+export function rendersCustomHajjTemplate(value: string | null | undefined): boolean {
+  const key = normalizeCheckoutTemplateKey(value);
+  return !!key && CUSTOM_HAJJ_TEMPLATE_KEYS.includes(key);
+}

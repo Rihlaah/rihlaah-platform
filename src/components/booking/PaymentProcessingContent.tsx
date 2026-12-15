@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import ReturnPoller from '@/components/public/ReturnPoller';
 
 // Result page of an online booking whose payment is not confirmed yet
@@ -14,12 +16,11 @@ interface PaymentProcessingContentProps {
 }
 
 export default function PaymentProcessingContent(props: PaymentProcessingContentProps) {
+  const translate = useTranslations('public.notices.processing');
   return (
     <div className="p-12 text-center" style={{ backgroundColor: props.secondaryColor }}>
-      <h1 className="mb-4 text-2xl font-bold text-gray-800">Betaling wordt verwerkt…</h1>
-      <p className="mb-8 text-gray-700">
-        We wachten op de bevestiging van uw betaalprovider. Dit duurt meestal een paar seconden.
-      </p>
+      <h1 className="mb-4 text-2xl font-bold text-gray-800">{translate('title')}</h1>
+      <p className="mb-8 text-gray-700">{translate('body')}</p>
       <ReturnPoller
         bookingId={props.bookingId}
         paidUrl={props.paidUrl}

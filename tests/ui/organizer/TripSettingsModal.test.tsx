@@ -1,10 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import TripSettingsModal from '@/components/modals/TripSettingsModal';
 
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
 import type { TripSettings } from '@/lib/types';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const mutateAsync = vi.fn();
 let settingsData: TripSettings;
@@ -31,7 +39,7 @@ function buildSettings(overrides: Partial<TripSettings> = {}): TripSettings {
 }
 
 function renderModal() {
-  return render(<TripSettingsModal isOpen onClose={vi.fn()} organizationId="org-1" />);
+  return render(<TripSettingsModal isOpen onClose={vi.fn()} organizationId="org-1" />, { wrapper });
 }
 
 function reminderRow(): HTMLElement {

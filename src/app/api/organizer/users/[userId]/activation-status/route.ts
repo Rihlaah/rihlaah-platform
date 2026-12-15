@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { findOrganizationActivationStatus } from '@/lib/services/auth/account-activation-service';
 import { assertOrganizerSession, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { isUuid } from '@/lib/utils/uuid';
@@ -21,20 +23,21 @@ export async function GET(
 ) {
   try {
     const { userId } = await params;
+    const translate = await getRequestTranslator('organizerUsers.errors');
     if (!isUuid(userId)) {
-      return NextResponse.json({ error: 'Ongeldige gebruiker.' }, { status: HTTP_BAD_REQUEST });
+      return NextResponse.json({ error: translate('invalidUser') }, { status: HTTP_BAD_REQUEST });
     }
     const caller = await assertOrganizerSession();
     const status = await findOrganizationActivationStatus(userId, caller.organizationId);
     if (!status) {
-      return NextResponse.json({ error: 'Gebruiker niet gevonden.' }, { status: HTTP_NOT_FOUND });
+      return NextResponse.json({ error: translate('userNotFound') }, { status: HTTP_NOT_FOUND });
     }
     return NextResponse.json(status);
   } catch (error) {
     if (error instanceof OrgAccessError) {
       return NextResponse.json({ error: error.publicMessage }, { status: error.status });
     }
-    return apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_SERVER_ERROR, {
+    return apiError(await serverMessage('errors.internal'), HTTP_INTERNAL_SERVER_ERROR, {
       error,
       context: 'organizer-user-activation-status',
     });

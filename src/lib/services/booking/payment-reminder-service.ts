@@ -4,6 +4,7 @@ import { getOrganizationBranding } from '@/lib/actions/branding';
 import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { sendBrandedPaymentReminder } from '@/lib/email';
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { fetchBookingBalance } from '@/lib/services/booking/booking-balance-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -11,6 +12,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { findMainBooker, formatCustomerName } from './main-booker-resolver';
 
 import type { BookingEmailResult, BookingPilgrim } from './booking-types';
+import type { Translate } from '@/lib/i18n/translate';
 
 interface AuthorizedUser {
   organization_id: string | null;
@@ -36,6 +38,8 @@ interface TripInfo {
 interface SendReminderParams {
   bookingId: string;
   deadline: string;
+  /** The answer in the language of the request (namespace bookings.actions); Dutch by default. */
+  translate?: Translate;
 }
 
 async function getAuthenticatedUser(): Promise<AuthorizedUser | null> {
@@ -186,7 +190,7 @@ function castTripInfo(trip: unknown): TripInfo | null {
 async function sendReminderEmail(params: {
   booking: BookingForReminder;
   mainBookerEmail: string;
-  customerName: string;
+  customerName: string | null;
   outstandingBalance: string;
   outstandingAmount: number;
   deadline: string;
@@ -199,10 +203,11 @@ async function sendReminderEmail(params: {
     to: params.mainBookerEmail,
     customerName: params.customerName,
     bookingNumber: params.booking.booking_number,
-    tripName: trip?.trip_name || 'Reis',
+    tripName: trip?.trip_name || null,
     startDate: formatDateNl(trip?.start_date ?? null),
     startDateIso: trip?.start_date,
     outstandingBalance: params.outstandingBalance,
+    outstandingAmount: params.outstandingAmount,
     paymentLink,
     deadline: params.deadline,
     branding,
@@ -215,15 +220,13 @@ async function sendReminderEmail(params: {
 function verifyAuthorization(
   user: AuthorizedUser,
   booking: BookingForReminder,
+  translate: Translate,
 ): BookingEmailResult | null {
   if (!canAccessBooking(user, booking.organization_id)) {
-    return { success: false, message: 'Je hebt geen toegang tot deze boeking.' };
+    return { success: false, message: translate('reminderNoAccess') };
   }
   if (booking.booking_status !== 'confirmed') {
-    return {
-      success: false,
-      message: 'Alleen bevestigde boekingen kunnen een betalingsherinnering krijgen.',
-    };
+    return { success: false, message: translate('reminderConfirmedOnly') };
   }
   return null;
 }
@@ -231,18 +234,20 @@ function verifyAuthorization(
 async function validateAndSendReminder(params: {
   booking: BookingForReminder;
   deadline: string;
+  translate: Translate;
 }): Promise<BookingEmailResult> {
+  const { translate } = params;
   const balance = await calculateOutstandingBalance(params.booking.id);
   if (balance === null) {
-    return { success: false, message: 'Het openstaande bedrag kon niet worden bepaald.' };
+    return { success: false, message: translate('reminderOutstandingUnknown') };
   }
   if (balance <= 0) {
-    return { success: false, message: 'Deze boeking heeft geen openstaand bedrag.' };
+    return { success: false, message: translate('reminderNothingOutstanding') };
   }
 
   const mainBooker = findMainBooker(params.booking.booking_pilgrims);
   if (!mainBooker?.email) {
-    return { success: false, message: 'Geen e-mailadres gevonden voor de hoofdboeker' };
+    return { success: false, message: translate('noMainBookerEmail') };
   }
 
   const sent = await sendReminderEmail({
@@ -255,36 +260,36 @@ async function validateAndSendReminder(params: {
   });
 
   if (!sent) {
-    return { success: false, message: 'Kon de email niet versturen' };
+    return { success: false, message: translate('emailFailed') };
   }
 
   revalidatePath(`/dashboard/organisator/boekingen/${params.booking.id}`);
-  return { success: true, message: `Betalingsherinnering gestuurd naar ${mainBooker.email}` };
+  return { success: true, message: translate('reminderSent', { email: mainBooker.email }) };
 }
 
 export async function sendManualPaymentReminder(
   params: SendReminderParams,
 ): Promise<BookingEmailResult> {
+  const translate = params.translate ?? dutchText('bookings.actions');
   try {
     const user = await getAuthenticatedUser();
     if (!user || !isAuthorizedForReminder(user)) {
-      return { success: false, message: 'Niet geautoriseerd. Log opnieuw in.' };
+      return { success: false, message: translate('reminderNotAuthorized') };
     }
 
     const booking = await fetchBookingForReminder(params.bookingId);
     if (!booking) {
-      return { success: false, message: 'Boeking niet gevonden' };
+      return { success: false, message: translate('bookingNotFound') };
     }
 
-    const authError = verifyAuthorization(user, booking);
+    const authError = verifyAuthorization(user, booking, translate);
     if (authError) {
       return authError;
     }
 
-    return validateAndSendReminder({ booking, deadline: params.deadline });
+    return validateAndSendReminder({ booking, deadline: params.deadline, translate });
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
+    const message = error instanceof Error ? error.message : translate('unexpected');
     return { success: false, message, error: message };
   }
 }

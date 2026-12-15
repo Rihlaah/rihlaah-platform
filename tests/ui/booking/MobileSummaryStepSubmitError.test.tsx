@@ -1,10 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import MobileSummaryStep, {
   type MobileSummaryStepProps,
 } from '@/components/booking/MobileSummaryStep';
+
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 function buildProps(overrides: Partial<MobileSummaryStepProps> = {}): MobileSummaryStepProps {
   return {
@@ -59,6 +67,7 @@ describe('MobileSummaryStep submit error (card #319)', () => {
           submitError: 'Het starten van de betaling is mislukt. Probeer het opnieuw.',
         })}
       />,
+      { wrapper },
     );
 
     expect(screen.getByRole('alert')).toHaveTextContent('Het starten van de betaling is mislukt');
@@ -72,7 +81,7 @@ describe('MobileSummaryStep submit error (card #319)', () => {
   });
 
   it('shows no alert without an error', () => {
-    render(<MobileSummaryStep {...buildProps()} />);
+    render(<MobileSummaryStep {...buildProps()} />, { wrapper });
 
     expect(screen.queryByRole('alert')).toBeNull();
   });

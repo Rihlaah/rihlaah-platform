@@ -2,19 +2,32 @@ import * as React from 'react';
 
 import { Column, Hr, Row, Section, Text } from '@react-email/components';
 
+import { directedStyles } from '@/lib/email/directed-styles';
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+import { formatCurrency } from '@/lib/i18n/format';
 import { formatDepositPercentage, type OfficeDeposit } from '@/lib/utils/office-payment-deposit';
 
+import { directionAttributes, isolated, ltr, richTagsFor } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
 // Types
 // ============================================
 
+// Card #703: `description` is the Dutch text the caller has always written
+// (room and person-type labels typed by the organisation stay as typed). The
+// fixed words a caller adds itself carry a `kind`, so another language writes
+// them itself: a discount line (reference = the code), the fallback line of
+// the travellers (reference = the trip name) and an extra without a name.
+type BookingLineKind = 'discount' | 'travellers' | 'unnamedExtra';
+
 interface BookingLine {
   description: string;
   quantity: number;
   unitPrice?: number;
   total?: number;
+  kind?: BookingLineKind;
+  reference?: string;
 }
 
 interface BookingConfirmationEmailProps {
@@ -46,18 +59,11 @@ interface BookingConfirmationEmailProps {
 
   // Branding (from getOrganizationBranding)
   branding: EmailBranding;
+
+  // Card #703: the recipient's language. The sender passes startDate and endDate
+  // already written in it. Default: Dutch.
+  language?: EmailLanguage;
 }
-
-// ============================================
-// Helper Functions
-// ============================================
-
-const formatCurrency = (amount: number): string => {
-  return new Intl.NumberFormat('nl-NL', {
-    style: 'currency',
-    currency: 'EUR',
-  }).format(amount);
-};
 
 // ============================================
 // Helper Functions
@@ -92,6 +98,35 @@ const resolveOutstandingBalance = ({
   return totalAmount - actualTotalPaid;
 };
 
+function describeLine(line: BookingLine, language: EmailLanguage): string {
+  const { translate } = language;
+  switch (line.kind) {
+    case 'discount':
+      return line.reference
+        ? translate('bookingConfirmation.lineDiscountWithCode', { code: line.reference })
+        : translate('bookingConfirmation.lineDiscount');
+    case 'travellers':
+      return translate('bookingConfirmation.lineTravellers', {
+        tripName: line.reference ?? translate('common.fallbackTripName'),
+      });
+    case 'unnamedExtra':
+      return translate('bookingConfirmation.lineExtra');
+    default:
+      return line.description;
+  }
+}
+
+/** The subject line of the confirmation; the legacy mail has no booking number in it. */
+export function bookingConfirmationSubject(
+  tripName: string,
+  bookingNumber: string | null,
+  language: EmailLanguage,
+): string {
+  return bookingNumber === null
+    ? language.translate('bookingConfirmation.subjectLegacy', { tripName })
+    : language.translate('bookingConfirmation.subject', { tripName, bookingNumber });
+}
+
 // ============================================
 // Sub-Components
 // ============================================
@@ -101,6 +136,7 @@ interface BookingDetailsProps {
   tripName: string;
   startDate: string;
   endDate: string;
+  language: EmailLanguage;
 }
 
 const BookingDetailsSection = ({
@@ -108,232 +144,313 @@ const BookingDetailsSection = ({
   tripName,
   startDate,
   endDate,
-}: BookingDetailsProps) => (
-  <Section style={styles.detailsBox}>
-    <Row>
-      <Column style={styles.detailColumn}>
-        <Text style={styles.detailLabel}>Boekingsnummer</Text>
-        <Text style={styles.detailValue}>{bookingNumber}</Text>
-      </Column>
-      <Column style={styles.detailColumn}>
-        <Text style={styles.detailLabel}>Reis</Text>
-        <Text style={styles.detailValue}>{tripName}</Text>
-      </Column>
-    </Row>
-    <Row>
-      <Column style={styles.detailColumn}>
-        <Text style={styles.detailLabel}>Vertrekdatum</Text>
-        <Text style={styles.detailValue}>{startDate}</Text>
-      </Column>
-      <Column style={styles.detailColumn}>
-        <Text style={styles.detailLabel}>Terugkomst</Text>
-        <Text style={styles.detailValue}>{endDate}</Text>
-      </Column>
-    </Row>
-  </Section>
-);
+  language,
+}: BookingDetailsProps) => {
+  const styles = directedStyles(baseStyles, language);
+  const { translate } = language;
+  return (
+    <Section style={styles.detailsBox} {...directionAttributes(language)}>
+      <Row {...directionAttributes(language)}>
+        <Column style={styles.detailColumn}>
+          <Text style={styles.detailLabel}>{translate('bookingConfirmation.bookingNumber')}</Text>
+          <Text style={styles.detailValue}>{ltr(language, bookingNumber)}</Text>
+        </Column>
+        <Column style={styles.detailColumn}>
+          <Text style={styles.detailLabel}>{translate('bookingConfirmation.trip')}</Text>
+          <Text style={styles.detailValue}>{isolated(language, tripName)}</Text>
+        </Column>
+      </Row>
+      <Row {...directionAttributes(language)}>
+        <Column style={styles.detailColumn}>
+          <Text style={styles.detailLabel}>{translate('bookingConfirmation.departureDate')}</Text>
+          <Text style={styles.detailValue}>{isolated(language, startDate)}</Text>
+        </Column>
+        <Column style={styles.detailColumn}>
+          <Text style={styles.detailLabel}>{translate('bookingConfirmation.returnDate')}</Text>
+          <Text style={styles.detailValue}>{isolated(language, endDate)}</Text>
+        </Column>
+      </Row>
+    </Section>
+  );
+};
 
-const SpecificationTableHeader = ({ showPrices }: { showPrices: boolean }) => (
-  <Row style={styles.tableHeader}>
-    <Column style={showPrices ? styles.colProduct : styles.colProductWide}>
-      <Text style={styles.tableHeaderText}>Omschrijving</Text>
-    </Column>
-    <Column style={styles.colQty}>
-      <Text style={styles.tableHeaderTextCenter}>Aantal</Text>
-    </Column>
-    {showPrices && (
-      <>
-        <Column style={styles.colPrice}>
-          <Text style={styles.tableHeaderTextRight}>Prijs</Text>
-        </Column>
-        <Column style={styles.colTotal}>
-          <Text style={styles.tableHeaderTextRight}>Totaal</Text>
-        </Column>
-      </>
-    )}
-  </Row>
-);
+const SpecificationTableHeader = ({
+  showPrices,
+  language,
+}: {
+  showPrices: boolean;
+  language: EmailLanguage;
+}) => {
+  const styles = directedStyles(baseStyles, language);
+  const { translate } = language;
+  return (
+    <Row style={styles.tableHeader} {...directionAttributes(language)}>
+      <Column style={showPrices ? styles.colProduct : styles.colProductWide}>
+        <Text style={styles.tableHeaderText}>
+          {translate('bookingConfirmation.colDescription')}
+        </Text>
+      </Column>
+      <Column style={styles.colQty}>
+        <Text style={styles.tableHeaderTextCenter}>
+          {translate('bookingConfirmation.colQuantity')}
+        </Text>
+      </Column>
+      {showPrices && (
+        <>
+          <Column style={styles.colPrice}>
+            <Text style={styles.tableHeaderTextRight}>
+              {translate('bookingConfirmation.colPrice')}
+            </Text>
+          </Column>
+          <Column style={styles.colTotal}>
+            <Text style={styles.tableHeaderTextRight}>
+              {translate('bookingConfirmation.colTotal')}
+            </Text>
+          </Column>
+        </>
+      )}
+    </Row>
+  );
+};
 
 const SpecificationTableRow = ({
   line,
   showPrices,
+  language,
 }: {
   line: BookingLine;
   showPrices: boolean;
-}) => (
-  <Row style={styles.tableRow}>
-    <Column style={showPrices ? styles.colProduct : styles.colProductWide}>
-      <Text style={styles.tableCell}>{line.description}</Text>
-    </Column>
-    <Column style={styles.colQty}>
-      <Text style={styles.tableCellCenter}>{line.quantity}</Text>
-    </Column>
-    {showPrices && (
-      <>
-        <Column style={styles.colPrice}>
-          <Text style={styles.tableCellRight}>
-            {typeof line.unitPrice === 'number' ? formatCurrency(line.unitPrice) : '-'}
-          </Text>
-        </Column>
-        <Column style={styles.colTotal}>
-          <Text style={styles.tableCellRight}>
-            {typeof line.total === 'number' ? formatCurrency(line.total) : '-'}
-          </Text>
-        </Column>
-      </>
-    )}
-  </Row>
-);
+  language: EmailLanguage;
+}) => {
+  const styles = directedStyles(baseStyles, language);
+  const money = (amount: number | undefined) =>
+    typeof amount === 'number' ? ltr(language, formatCurrency(amount, language.locale)) : '-';
+  return (
+    <Row style={styles.tableRow} {...directionAttributes(language)}>
+      <Column style={showPrices ? styles.colProduct : styles.colProductWide}>
+        <Text style={styles.tableCell}>{describeLine(line, language)}</Text>
+      </Column>
+      <Column style={styles.colQty}>
+        <Text style={styles.tableCellCenter}>{line.quantity}</Text>
+      </Column>
+      {showPrices && (
+        <>
+          <Column style={styles.colPrice}>
+            <Text style={styles.tableCellRight}>{money(line.unitPrice)}</Text>
+          </Column>
+          <Column style={styles.colTotal}>
+            <Text style={styles.tableCellRight}>{money(line.total)}</Text>
+          </Column>
+        </>
+      )}
+    </Row>
+  );
+};
 
 const SpecificationTotalRow = ({
   showPrices,
   totalAmount,
+  language,
 }: {
   showPrices: boolean;
   totalAmount: number;
-}) => (
-  <Row style={styles.totalRow}>
-    <Column style={showPrices ? styles.colProduct : styles.colProductWide}>
-      <Text style={styles.totalLabel}>Totaalbedrag</Text>
-    </Column>
-    <Column style={styles.colQty}></Column>
-    {showPrices && (
-      <>
-        <Column style={styles.colPrice}></Column>
-        <Column style={styles.colTotal}>
-          <Text style={styles.totalValue}>{formatCurrency(totalAmount)}</Text>
-        </Column>
-      </>
-    )}
-    {!showPrices && (
-      <Column style={{ width: '35%' }}>
-        <Text style={styles.totalValue}>{formatCurrency(totalAmount)}</Text>
+  language: EmailLanguage;
+}) => {
+  const styles = directedStyles(baseStyles, language);
+  const total = ltr(language, formatCurrency(totalAmount, language.locale));
+  return (
+    <Row style={styles.totalRow} {...directionAttributes(language)}>
+      <Column style={showPrices ? styles.colProduct : styles.colProductWide}>
+        <Text style={styles.totalLabel}>
+          {language.translate('bookingConfirmation.totalAmount')}
+        </Text>
       </Column>
-    )}
-  </Row>
-);
+      <Column style={styles.colQty}></Column>
+      {showPrices && (
+        <>
+          <Column style={styles.colPrice}></Column>
+          <Column style={styles.colTotal}>
+            <Text style={styles.totalValue}>{total}</Text>
+          </Column>
+        </>
+      )}
+      {!showPrices && (
+        <Column style={{ width: '35%' }}>
+          <Text style={styles.totalValue}>{total}</Text>
+        </Column>
+      )}
+    </Row>
+  );
+};
 
 const SpecificationTable = ({
   lines,
   showPrices,
   totalAmount,
+  language,
 }: {
   lines: BookingLine[];
   showPrices: boolean;
   totalAmount: number;
-}) => (
-  <Section style={styles.tableSection}>
-    <SpecificationTableHeader showPrices={showPrices} />
-    <Hr style={styles.tableDivider} />
-    {lines.map((line, index) => (
-      <SpecificationTableRow key={index} line={line} showPrices={showPrices} />
-    ))}
-    <Hr style={styles.tableDivider} />
-    <SpecificationTotalRow showPrices={showPrices} totalAmount={totalAmount} />
-  </Section>
-);
+  language: EmailLanguage;
+}) => {
+  const styles = directedStyles(baseStyles, language);
+  return (
+    <Section style={styles.tableSection} {...directionAttributes(language)}>
+      <SpecificationTableHeader showPrices={showPrices} language={language} />
+      <Hr style={styles.tableDivider} />
+      {lines.map((line, index) => (
+        <SpecificationTableRow
+          key={index}
+          line={line}
+          showPrices={showPrices}
+          language={language}
+        />
+      ))}
+      <Hr style={styles.tableDivider} />
+      <SpecificationTotalRow
+        showPrices={showPrices}
+        totalAmount={totalAmount}
+        language={language}
+      />
+    </Section>
+  );
+};
 
 const OutstandingBalanceRows = ({
   actualTotalPaid,
   actualOutstandingBalance,
+  language,
 }: {
   actualTotalPaid: number;
   actualOutstandingBalance: number;
-}) => (
-  <>
-    {actualTotalPaid > 0 && (
-      <Row style={styles.financialRow}>
+  language: EmailLanguage;
+}) => {
+  const styles = directedStyles(baseStyles, language);
+  const { translate, locale } = language;
+  return (
+    <>
+      {actualTotalPaid > 0 && (
+        <Row style={styles.financialRow} {...directionAttributes(language)}>
+          <Column style={styles.financialLabel}>
+            <Text style={styles.financialText}>{translate('bookingConfirmation.alreadyPaid')}</Text>
+          </Column>
+          <Column style={styles.financialValue}>
+            <Text style={styles.financialTextRight}>
+              {ltr(language, formatCurrency(actualTotalPaid, locale))}
+            </Text>
+          </Column>
+        </Row>
+      )}
+      <Row style={styles.financialRow} {...directionAttributes(language)}>
         <Column style={styles.financialLabel}>
-          <Text style={styles.financialText}>Reeds voldaan</Text>
+          <Text style={styles.financialTextBold}>
+            {translate('bookingConfirmation.stillToPay')}
+          </Text>
         </Column>
         <Column style={styles.financialValue}>
-          <Text style={styles.financialTextRight}>{formatCurrency(actualTotalPaid)}</Text>
+          <Text style={styles.financialTextBoldRight}>
+            {ltr(language, formatCurrency(Math.max(0, actualOutstandingBalance), locale))}
+          </Text>
         </Column>
       </Row>
-    )}
-    <Row style={styles.financialRow}>
-      <Column style={styles.financialLabel}>
-        <Text style={styles.financialTextBold}>Nog te betalen</Text>
-      </Column>
-      <Column style={styles.financialValue}>
-        <Text style={styles.financialTextBoldRight}>
-          {formatCurrency(Math.max(0, actualOutstandingBalance))}
-        </Text>
-      </Column>
-    </Row>
-  </>
-);
+    </>
+  );
+};
 
 const OnlinePaymentSummary = ({
   actualTotalPaid,
   actualOutstandingBalance,
   hasOutstanding,
+  language,
 }: {
   actualTotalPaid: number;
   actualOutstandingBalance: number;
   hasOutstanding: boolean;
+  language: EmailLanguage;
 }) => {
   if (actualTotalPaid <= 0 && !hasOutstanding) {
     return null;
   }
 
   return (
-    <Section style={styles.financialSection}>
+    <Section style={baseStyles.financialSection} {...directionAttributes(language)}>
       <OutstandingBalanceRows
         actualTotalPaid={actualTotalPaid}
         actualOutstandingBalance={actualOutstandingBalance}
+        language={language}
       />
     </Section>
   );
 };
 
-const buildOfficeDepositText = (officeDeposit: OfficeDeposit | null | undefined): string => {
-  if (!officeDeposit) {
-    return 'Graag ontvangen wij binnen 3 werkdagen de aanbetaling bij ons op kantoor.';
-  }
-  const percentage = formatDepositPercentage(officeDeposit.percentage);
-  return `Graag ontvangen wij binnen 3 werkdagen de aanbetaling van ${percentage} (${formatCurrency(officeDeposit.amount)}) bij ons op kantoor.`;
+const OfficePaymentNotice = ({
+  officeDeposit,
+  language,
+}: {
+  officeDeposit?: OfficeDeposit | null;
+  language: EmailLanguage;
+}) => {
+  const { translate, locale } = language;
+  return (
+    <Row>
+      <Column>
+        <Text style={baseStyles.cashNoteHeading}>
+          {translate('bookingConfirmation.officeTitle')}
+        </Text>
+        <Text style={baseStyles.cashNote}>
+          {translate.rich('bookingConfirmation.officeNotice', {
+            withDeposit: officeDeposit ? 'yes' : 'no',
+            percentage: officeDeposit
+              ? formatDepositPercentage(officeDeposit.percentage, locale)
+              : '',
+            amount: officeDeposit ? formatCurrency(officeDeposit.amount, locale) : '',
+            ...richTagsFor(language),
+          })}
+        </Text>
+        <Text style={baseStyles.cashNote}>{translate('bookingConfirmation.officeInvoice')}</Text>
+      </Column>
+    </Row>
+  );
 };
-
-const OfficePaymentNotice = ({ officeDeposit }: { officeDeposit?: OfficeDeposit | null }) => (
-  <Row>
-    <Column>
-      <Text style={styles.cashNoteHeading}>BETALEN OP KANTOOR</Text>
-      <Text style={styles.cashNote}>
-        {"U heeft gekozen voor het 'betalen op kantoor'. "}
-        {buildOfficeDepositText(officeDeposit)} Mochten wij de aanbetaling niet ontvangen behouden
-        wij het recht op de boeking te annuleren.
-      </Text>
-      <Text style={styles.cashNote}>
-        Indien u liever een factuur wilt ontvangen voor uw aanbetaling kan dat uiteraard ook.
-      </Text>
-    </Column>
-  </Row>
-);
 
 const CashPaymentSummary = ({
   actualTotalPaid,
   actualOutstandingBalance,
   officeDeposit,
+  language,
 }: {
   actualTotalPaid: number;
   actualOutstandingBalance: number;
   officeDeposit?: OfficeDeposit | null;
+  language: EmailLanguage;
 }) => (
-  <Section style={styles.cashSection}>
+  <Section style={baseStyles.cashSection} {...directionAttributes(language)}>
     <OutstandingBalanceRows
       actualTotalPaid={actualTotalPaid}
       actualOutstandingBalance={actualOutstandingBalance}
+      language={language}
     />
-    <OfficePaymentNotice officeDeposit={officeDeposit} />
+    <OfficePaymentNotice officeDeposit={officeDeposit} language={language} />
   </Section>
 );
 
-const PaidSuccessSection = ({ totalAmount }: { totalAmount: number }) => (
-  <Section style={styles.paidSection}>
+const PaidSuccessSection = ({
+  totalAmount,
+  language,
+}: {
+  totalAmount: number;
+  language: EmailLanguage;
+}) => (
+  <Section style={baseStyles.paidSection} {...directionAttributes(language)}>
     <Row>
       <Column>
-        <Text style={styles.paidText}>✓ Betaling van {formatCurrency(totalAmount)} ontvangen</Text>
+        <Text style={baseStyles.paidText}>
+          {language.translate.rich('bookingConfirmation.paidInFull', {
+            amount: formatCurrency(totalAmount, language.locale),
+            ...richTagsFor(language),
+          })}
+        </Text>
       </Column>
     </Row>
   </Section>
@@ -342,19 +459,26 @@ const PaidSuccessSection = ({ totalAmount }: { totalAmount: number }) => (
 const NextStepsSection = ({
   hasOutstanding,
   isCashPayment,
+  language,
 }: {
   hasOutstanding: boolean;
   isCashPayment: boolean;
-}) => (
-  <Section style={styles.nextStepsSection}>
-    <Text style={styles.sectionTitle}>Wat nu?</Text>
-    <Text style={styles.paragraph}>Vul de gegevens in van u en eventuele mede-boekers:</Text>
-    <Text style={styles.listItem}>• Persoonsgegevens aanvullen</Text>
-    <Text style={styles.listItem}>• Paspoorten uploaden</Text>
-    <Text style={styles.listItem}>• Kamertype voor iedere pelgrim selecteren</Text>
-    {hasOutstanding && !isCashPayment && <Text style={styles.listItem}>• Betalingen doen</Text>}
-  </Section>
-);
+  language: EmailLanguage;
+}) => {
+  const { translate } = language;
+  return (
+    <Section style={baseStyles.nextStepsSection} {...directionAttributes(language)}>
+      <Text style={baseStyles.sectionTitle}>{translate('bookingConfirmation.nextTitle')}</Text>
+      <Text style={baseStyles.paragraph}>{translate('bookingConfirmation.nextIntro')}</Text>
+      <Text style={baseStyles.listItem}>{translate('bookingConfirmation.nextPersonal')}</Text>
+      <Text style={baseStyles.listItem}>{translate('bookingConfirmation.nextPassports')}</Text>
+      <Text style={baseStyles.listItem}>{translate('bookingConfirmation.nextRooms')}</Text>
+      {hasOutstanding && !isCashPayment && (
+        <Text style={baseStyles.listItem}>{translate('bookingConfirmation.nextPayments')}</Text>
+      )}
+    </Section>
+  );
+};
 
 // ============================================
 // Financial Summary Resolver
@@ -368,6 +492,7 @@ interface FinancialSummaryProps {
   showPaidSuccess: boolean;
   totalAmount: number;
   officeDeposit?: OfficeDeposit | null;
+  language: EmailLanguage;
 }
 
 const FinancialSummarySection = ({
@@ -378,6 +503,7 @@ const FinancialSummarySection = ({
   showPaidSuccess,
   totalAmount,
   officeDeposit,
+  language,
 }: FinancialSummaryProps) => (
   <>
     {!isCashPayment && (
@@ -385,6 +511,7 @@ const FinancialSummarySection = ({
         actualTotalPaid={actualTotalPaid}
         actualOutstandingBalance={actualOutstandingBalance}
         hasOutstanding={hasOutstanding}
+        language={language}
       />
     )}
     {isCashPayment && (
@@ -392,9 +519,10 @@ const FinancialSummarySection = ({
         actualTotalPaid={actualTotalPaid}
         actualOutstandingBalance={actualOutstandingBalance}
         officeDeposit={officeDeposit}
+        language={language}
       />
     )}
-    {showPaidSuccess && <PaidSuccessSection totalAmount={totalAmount} />}
+    {showPaidSuccess && <PaidSuccessSection totalAmount={totalAmount} language={language} />}
   </>
 );
 
@@ -424,15 +552,21 @@ const resolvePaymentState = (props: BookingConfirmationEmailProps) => {
 const IntroductionSection = ({
   customerName,
   tripName,
+  language,
 }: {
   customerName: string;
   tripName: string;
+  language: EmailLanguage;
 }) => (
   <>
-    <Text style={styles.greeting}>Beste {customerName},</Text>
-    <Text style={styles.paragraph}>
-      Gefeliciteerd! Uw boeking voor <strong>{tripName}</strong> is bevestigd. Hieronder vindt u het
-      complete overzicht van uw boeking.
+    <Text style={baseStyles.greeting}>
+      {language.translate('common.greeting', { name: customerName })}
+    </Text>
+    <Text style={baseStyles.paragraph}>
+      {language.translate.rich('bookingConfirmation.intro', {
+        tripName,
+        ...richTagsFor(language),
+      })}
     </Text>
   </>
 );
@@ -441,27 +575,52 @@ const IntroductionSection = ({
 // Booking Confirmation Email Component
 // ============================================
 
-export const BookingConfirmationEmail = (props: BookingConfirmationEmailProps) => {
-  const { lines, totalAmount, isCashPayment = false, portalLink, branding } = props;
+const ConfirmationDetails = ({
+  props,
+  language,
+}: {
+  props: BookingConfirmationEmailProps;
+  language: EmailLanguage;
+}) => (
+  <>
+    <IntroductionSection
+      customerName={props.customerName}
+      tripName={props.tripName}
+      language={language}
+    />
+    <BookingDetailsSection
+      bookingNumber={props.bookingNumber}
+      tripName={props.tripName}
+      startDate={props.startDate}
+      endDate={props.endDate}
+      language={language}
+    />
+  </>
+);
+
+const ConfirmationContent = ({
+  props,
+  language,
+}: {
+  props: BookingConfirmationEmailProps;
+  language: EmailLanguage;
+}) => {
+  const { lines, totalAmount, isCashPayment = false } = props;
   const showPrices = lines.some((line) => typeof line.unitPrice === 'number' && line.unitPrice > 0);
   const payment = resolvePaymentState(props);
 
   return (
-    <EmailLayout
-      previewText={`Boeking ${props.bookingNumber} bevestigd - ${props.tripName}`}
-      headerTitle="Boeking bevestigd"
-      branding={branding}
-      cta={{ text: 'Gegevens invullen', link: portalLink }}
-    >
-      <IntroductionSection customerName={props.customerName} tripName={props.tripName} />
-      <BookingDetailsSection
-        bookingNumber={props.bookingNumber}
-        tripName={props.tripName}
-        startDate={props.startDate}
-        endDate={props.endDate}
+    <>
+      <ConfirmationDetails props={props} language={language} />
+      <Text style={baseStyles.sectionTitle}>
+        {language.translate('bookingConfirmation.overviewTitle')}
+      </Text>
+      <SpecificationTable
+        lines={lines}
+        showPrices={showPrices}
+        totalAmount={totalAmount}
+        language={language}
       />
-      <Text style={styles.sectionTitle}>Boekingsoverzicht</Text>
-      <SpecificationTable lines={lines} showPrices={showPrices} totalAmount={totalAmount} />
       <FinancialSummarySection
         isCashPayment={isCashPayment}
         actualTotalPaid={payment.actualTotalPaid}
@@ -470,8 +629,33 @@ export const BookingConfirmationEmail = (props: BookingConfirmationEmailProps) =
         showPaidSuccess={payment.showPaidSuccess}
         totalAmount={totalAmount}
         officeDeposit={props.officeDeposit}
+        language={language}
       />
-      <NextStepsSection hasOutstanding={payment.hasOutstanding} isCashPayment={isCashPayment} />
+      <NextStepsSection
+        hasOutstanding={payment.hasOutstanding}
+        isCashPayment={isCashPayment}
+        language={language}
+      />
+    </>
+  );
+};
+
+export const BookingConfirmationEmail = (props: BookingConfirmationEmailProps) => {
+  const { portalLink, branding, language = DUTCH_EMAIL_LANGUAGE } = props;
+  const { translate } = language;
+
+  return (
+    <EmailLayout
+      previewText={translate('bookingConfirmation.preview', {
+        bookingNumber: props.bookingNumber,
+        tripName: props.tripName,
+      })}
+      headerTitle={translate('bookingConfirmation.headerTitle')}
+      branding={branding}
+      language={language}
+      cta={{ text: translate('bookingConfirmation.fillInDetails'), link: portalLink }}
+    >
+      <ConfirmationContent props={props} language={language} />
     </EmailLayout>
   );
 };
@@ -480,7 +664,7 @@ export const BookingConfirmationEmail = (props: BookingConfirmationEmailProps) =
 // Styles
 // ============================================
 
-const styles = {
+const baseStyles = {
   greeting: {
     color: '#1F2937',
     fontSize: '16px',

@@ -1,11 +1,13 @@
 import { revalidatePath } from 'next/cache';
 
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { findMainBooker } from './main-booker-resolver';
 
 import type { BookingEmailResult, BookingPilgrim } from './booking-types';
+import type { Translate } from '@/lib/i18n/translate';
 
 const TOKEN_VALIDITY_DAYS = 14;
 
@@ -79,28 +81,31 @@ async function sendCompletionEmailViaService(params: {
   }
 }
 
-export async function resendBookingCompletionEmail(bookingId: string): Promise<BookingEmailResult> {
+export async function resendBookingCompletionEmail(
+  bookingId: string,
+  translate: Translate = dutchText('bookings.actions'),
+): Promise<BookingEmailResult> {
   try {
     const booking = await fetchBookingForCompletion(bookingId);
     if (!booking) {
-      return { success: false, message: 'Boeking niet gevonden' };
+      return { success: false, message: translate('bookingNotFound') };
     }
 
     if (await isTokenAlreadyUsed(bookingId)) {
       return {
         success: false,
-        message: 'De pelgrim heeft het formulier al ingevuld. Een nieuwe email is niet nodig.',
+        message: translate('formAlreadyFilledIn'),
       };
     }
 
     const mainBooker = findMainBooker(booking.booking_pilgrims);
     if (!mainBooker?.email) {
-      return { success: false, message: 'Geen e-mailadres gevonden voor de hoofdboeker' };
+      return { success: false, message: translate('noMainBookerEmail') };
     }
 
     const token = await createCompletionToken(bookingId);
     if (!token) {
-      return { success: false, message: 'Kon geen nieuwe token aanmaken' };
+      return { success: false, message: translate('tokenFailed') };
     }
 
     const sent = await sendCompletionEmailViaService({
@@ -110,14 +115,13 @@ export async function resendBookingCompletionEmail(bookingId: string): Promise<B
     });
 
     if (!sent) {
-      return { success: false, message: 'Kon de email niet versturen' };
+      return { success: false, message: translate('emailFailed') };
     }
 
     revalidatePath(`/dashboard/organisator/boekingen/${bookingId}`);
-    return { success: true, message: `Boekingsbevestiging gestuurd naar ${mainBooker.email}` };
+    return { success: true, message: translate('confirmationSent', { email: mainBooker.email }) };
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden';
+    const message = error instanceof Error ? error.message : translate('unexpected');
     return { success: false, message, error: message };
   }
 }

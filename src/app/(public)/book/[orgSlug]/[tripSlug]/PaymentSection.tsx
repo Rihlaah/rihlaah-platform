@@ -1,10 +1,10 @@
 'use client';
 
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
 import { Loader2 } from 'lucide-react';
 
-import { CONFIRM_AND_PAY_LABEL } from '@/lib/utils/booking-price-confirmation';
 import { hasOfferedPaymentMethod } from '@/lib/utils/payment-method-options';
 import {
   isBancontactEnabled,
@@ -74,7 +74,7 @@ function PaymentOption({
         className="sr-only"
       />
       <div
-        className={`mr-3 flex h-5 w-5 items-center justify-center rounded-full border-2 ${
+        className={`me-3 flex h-5 w-5 items-center justify-center rounded-full border-2 ${
           isSelected ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
         }`}
         style={isSelected ? { borderColor: buttonColor || '#C5A065' } : {}}
@@ -88,7 +88,7 @@ function PaymentOption({
       </div>
       <span className={`${isSelected ? 'font-bold text-black' : 'text-gray-500'}`}>{label}</span>
       {extraLogos ?? (
-        <Image src={logoSrc} alt={logoAlt} width={logoWidth} height={logoHeight} className="ml-3" />
+        <Image src={logoSrc} alt={logoAlt} width={logoWidth} height={logoHeight} className="ms-3" />
       )}
     </label>
   );
@@ -99,6 +99,7 @@ function TermsCheckbox({
   setTermsAccepted,
   buttonColor,
 }: Pick<PaymentSectionProps, 'termsAccepted' | 'setTermsAccepted' | 'buttonColor'>) {
+  const translate = useTranslations('public.booking.payment');
   return (
     <label className="mb-6 flex cursor-pointer items-start">
       <input
@@ -108,7 +109,7 @@ function TermsCheckbox({
         className="sr-only"
       />
       <div
-        className={`mt-0.5 mr-3 flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 ${
+        className={`me-3 mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 ${
           termsAccepted ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
         }`}
         style={
@@ -124,18 +125,16 @@ function TermsCheckbox({
         )}
       </div>
       <span className="text-base text-gray-700">
-        Ik ga akkoord met de{' '}
-        <a href="#" className="underline">
-          algemene voorwaarden
-        </a>
-        .
+        {translate.rich('terms', {
+          terms: (chunks) => (
+            <a href="#" className="underline">
+              {chunks}
+            </a>
+          ),
+        })}
       </span>
     </label>
   );
-}
-
-function bookButtonLabel(confirmationRequired: boolean | undefined): string {
-  return confirmationRequired ? CONFIRM_AND_PAY_LABEL : 'Boeken';
 }
 
 export function BookButton({
@@ -154,6 +153,7 @@ export function BookButton({
   | 'buttonColor'
   | 'confirmationRequired'
 >) {
+  const translate = useTranslations('public.booking.payment');
   const isDisabled = !termsAccepted || !paymentProvider || isBooking;
 
   return (
@@ -169,10 +169,10 @@ export function BookButton({
         {isBooking ? (
           <>
             <Loader2 className="h-5 w-5 animate-spin" />
-            Verwerken...
+            {translate('processing')}
           </>
         ) : (
-          bookButtonLabel(confirmationRequired)
+          translate(confirmationRequired ? 'confirmAndPay' : 'book')
         )}
       </button>
       <TermsHint termsAccepted={termsAccepted} />
@@ -182,7 +182,7 @@ export function BookButton({
 
 function CreditCardLogos() {
   return (
-    <div className="ml-3 flex items-center gap-2">
+    <div className="ms-3 flex items-center gap-2">
       <Image
         src="/logos/mastercard_icon.png"
         alt="Mastercard"
@@ -213,10 +213,11 @@ function OnlinePaymentOption({
   onSelect,
   buttonColor,
 }: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
+  const translate = useTranslations('public.paymentMethods');
   return (
     <PaymentOption
       value="online"
-      label="Online betalen"
+      label={translate('online')}
       logoSrc=""
       logoAlt=""
       logoWidth={0}
@@ -274,10 +275,11 @@ function CreditCardPaymentOption({
   onSelect,
   buttonColor,
 }: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
+  const translate = useTranslations('public.paymentMethods');
   return (
     <PaymentOption
       value="creditcard"
-      label="Credit-/Debetkaarten"
+      label={translate('cards')}
       logoSrc=""
       logoAlt=""
       logoWidth={0}
@@ -295,12 +297,14 @@ function CashPaymentOption({
   onSelect,
   buttonColor,
 }: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
+  const translate = useTranslations('public.paymentMethods');
+  const paymentTranslate = useTranslations('public.booking.payment');
   return (
     <PaymentOption
       value="cash"
-      label="Contant betalen op kantoor"
+      label={translate('cash')}
       logoSrc="/logos/contant_icon.png"
-      logoAlt="Contant betalen"
+      logoAlt={paymentTranslate('cashLogoAlt')}
       logoWidth={24}
       logoHeight={24}
       isSelected={paymentProvider === 'cash'}
@@ -366,9 +370,10 @@ function PaymentMethodsPanel({
   onSelect,
   buttonColor,
 }: PaymentMethodsListProps) {
+  const translate = useTranslations('public.booking.payment');
   return (
     <div className="flex-1">
-      <h3 className="mb-6 text-xl font-bold text-gray-900">Betaalmethode</h3>
+      <h3 className="mb-6 text-xl font-bold text-gray-900">{translate('methodsTitle')}</h3>
       <PaymentMethodsList
         paymentProviders={paymentProviders}
         paymentProvider={paymentProvider}
@@ -380,14 +385,16 @@ function PaymentMethodsPanel({
 }
 
 function PrivacyNotice() {
+  const translate = useTranslations('public.booking.payment');
   return (
     <p className="mb-4 text-base text-gray-500">
-      Je persoonlijke gegevens zullen worden gebruikt om je bestelling te verwerken, om je beleving
-      op deze site te optimaliseren en voor andere doeleinden zoals beschreven in onze{' '}
-      <a href="#" className="underline">
-        privacybeleid
-      </a>
-      .
+      {translate.rich('privacy', {
+        privacy: (chunks) => (
+          <a href="#" className="underline">
+            {chunks}
+          </a>
+        ),
+      })}
     </p>
   );
 }
@@ -417,6 +424,7 @@ function BookingConfirmationPanel({
   buttonColor,
   validationErrorTerms,
 }: BookingConfirmationPanelProps) {
+  const translate = useTranslations('public.booking.payment');
   return (
     <div className="w-full lg:w-[40%]">
       <PrivacyNotice />
@@ -440,7 +448,7 @@ function BookingConfirmationPanel({
           message={bookingError}
           onRetry={onBook}
           onDismiss={onDismissBookingError}
-          retryLabel={confirmationRequired ? CONFIRM_AND_PAY_LABEL : undefined}
+          retryLabel={confirmationRequired ? translate('confirmAndPay') : undefined}
         />
       )}
     </div>

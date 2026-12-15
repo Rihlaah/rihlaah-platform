@@ -9,6 +9,7 @@ import {
   remainingPersons,
   type WizardContext,
 } from '@/lib/booking-amendment/amendment-wizard-persons';
+import { useAmendmentText } from '@/hooks/useAmendmentText';
 
 import { FieldLabel, TextInput } from './WizardControls';
 
@@ -56,6 +57,7 @@ function BookingExtraCheckbox({
   dispatch,
   extra,
 }: StepProps & { extra: ExtraOffer }) {
+  const { translate, locale } = useAmendmentText();
   const owner = { ownerKey: null, code: extra.code };
   const checked = effectiveExtraQuantity(state, context.base, owner) > 0;
   return (
@@ -72,7 +74,10 @@ function BookingExtraCheckbox({
           })
         }
       />
-      {extra.name} ({formatEuro(extra.unit_price)} per boeking)
+      {translate('extrasStep.perBookingPrice', {
+        name: extra.name,
+        price: formatEuro(extra.unit_price, locale),
+      })}
     </label>
   );
 }
@@ -86,6 +91,7 @@ function heldSummary(context: WizardContext, id: string): string {
 
 function RemovedExtrasChoice(props: StepProps & { person: AmendmentOptionPerson }) {
   const { state, context, dispatch, person } = props;
+  const { translate } = useAmendmentText();
   const id = person.booking_pilgrim_id;
   const choice = state.removed[id];
   const selected = choice?.extras === 'reassign' ? choice.reassign_to : 'drop';
@@ -105,13 +111,13 @@ function RemovedExtrasChoice(props: StepProps & { person: AmendmentOptionPerson 
       data-testid={`amendment-removed-extras-${id}`}
     >
       <legend className="px-1 font-medium text-gray-900">
-        Extra&apos;s van {name} (verwijderd): {heldSummary(context, id)}
+        {translate('extrasStep.removedLegend', { name, summary: heldSummary(context, id) })}
       </legend>
       {[
-        { key: 'drop', label: 'Vervallen' },
+        { key: 'drop', label: translate('extrasStep.drop') },
         ...remainingPersons(state, context).map((other) => ({
           key: other.key,
-          label: `Koppelen aan ${other.name}`,
+          label: translate('extrasStep.linkTo', { name: other.name }),
         })),
       ].map((option) => (
         <label key={option.key} className="flex items-center gap-2 py-1">
@@ -129,6 +135,7 @@ function RemovedExtrasChoice(props: StepProps & { person: AmendmentOptionPerson 
 }
 
 function PersonExtras(props: StepProps & { extras: ExtraOffer[] }) {
+  const { translate } = useAmendmentText();
   return remainingPersons(props.state, props.context).map((person) => (
     <div key={person.key} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {props.extras.map((extra) => (
@@ -137,7 +144,7 @@ function PersonExtras(props: StepProps & { extras: ExtraOffer[] }) {
           {...props}
           ownerKey={person.key}
           extra={extra}
-          label={`${extra.name} — ${person.name}`}
+          label={translate('extrasStep.quantityFor', { extra: extra.name, person: person.name })}
         />
       ))}
     </div>
@@ -145,6 +152,7 @@ function PersonExtras(props: StepProps & { extras: ExtraOffer[] }) {
 }
 
 function BookingExtras(props: StepProps & { perPerson: ExtraOffer[]; perBooking: ExtraOffer[] }) {
+  const { translate } = useAmendmentText();
   const pool = props.perPerson.filter(
     (extra) =>
       baselineExtraQuantity(props.state, props.context.base, { ownerKey: null, code: extra.code }) >
@@ -155,7 +163,7 @@ function BookingExtras(props: StepProps & { perPerson: ExtraOffer[]; perBooking:
   }
   return (
     <div className="space-y-2 border-t border-gray-100 pt-4">
-      <h4 className="font-medium text-gray-900">Per boeking</h4>
+      <h4 className="font-medium text-gray-900">{translate('extrasStep.perBooking')}</h4>
       {props.perBooking.map((extra) => (
         <BookingExtraCheckbox key={extra.code} {...props} extra={extra} />
       ))}
@@ -165,7 +173,7 @@ function BookingExtras(props: StepProps & { perPerson: ExtraOffer[]; perBooking:
           {...props}
           ownerKey={null}
           extra={extra}
-          label={`${extra.name} — nog niet toegewezen`}
+          label={translate('extrasStep.notAssigned', { extra: extra.name })}
         />
       ))}
     </div>
@@ -174,6 +182,7 @@ function BookingExtras(props: StepProps & { perPerson: ExtraOffer[]; perBooking:
 
 /** Card #646 step 3 — Extra's: per-person quantities, booking-level extras, extras of removed persons. */
 export default function ExtrasStep(props: StepProps) {
+  const { translate } = useAmendmentText();
   const extras = activeOffer(props.state, props.context).extras;
   const perBooking = extras.filter((extra) => extra.price_type === 'per_booking');
   const perPerson = extras.filter((extra) => extra.price_type !== 'per_booking');
@@ -190,7 +199,7 @@ export default function ExtrasStep(props: StepProps) {
       <PersonExtras {...props} extras={perPerson} />
       <BookingExtras {...props} perPerson={perPerson} perBooking={perBooking} />
       {extras.length === 0 && (
-        <p className="text-sm text-gray-600">Deze reis heeft geen extra&apos;s.</p>
+        <p className="text-sm text-gray-600">{translate('extrasStep.none')}</p>
       )}
     </div>
   );

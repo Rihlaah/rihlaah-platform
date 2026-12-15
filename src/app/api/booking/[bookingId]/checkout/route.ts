@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 
-import { apiErrorCode } from '@/lib/helpers/api-error';
-import { validateBody } from '@/lib/helpers/api-validation';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { hasLoadTestBypass } from '@/lib/helpers/loadtest-bypass';
-import { consumeSharedRateLimit, rateLimitedResponse } from '@/lib/helpers/shared-rate-limit';
+import { consumeSharedRateLimit } from '@/lib/helpers/shared-rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { processCheckout } from '@/lib/services/booking/booking-checkout-service';
-import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
+import {
+  getRequestBookingErrors,
+  type RequestBookingErrors,
+} from '@/lib/services/booking/request-booking-errors';
 import { bookingHostFromHeaders } from '@/lib/utils/booking-domain-utils';
 import { checkoutSchema } from '@/lib/validations';
 
@@ -17,7 +19,10 @@ const CHECKOUT_LIMIT = 10;
 const CHECKOUT_WINDOW_SECONDS = 15 * 60;
 
 // Card #297 (PLAT-607): one counter shared by every instance (Postgres).
-async function refuseWhenRateLimited(req: NextRequest): Promise<NextResponse | null> {
+async function refuseWhenRateLimited(
+  req: NextRequest,
+  errors: RequestBookingErrors,
+): Promise<NextResponse | null> {
   if (hasLoadTestBypass(req.headers)) {
     return null;
   }
@@ -27,7 +32,7 @@ async function refuseWhenRateLimited(req: NextRequest): Promise<NextResponse | n
     limit: CHECKOUT_LIMIT,
     windowSeconds: CHECKOUT_WINDOW_SECONDS,
   });
-  return decision.allowed ? null : rateLimitedResponse(decision.retryAfterSeconds);
+  return decision.allowed ? null : errors.rateLimited(decision.retryAfterSeconds);
 }
 
 // Awaited: on Vercel the function is frozen once the response is returned, so a
@@ -52,22 +57,23 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
 ): Promise<NextResponse> {
+  const errors = await getRequestBookingErrors();
   let bookingId: string | undefined;
   try {
-    const rateLimited = await refuseWhenRateLimited(req);
+    const rateLimited = await refuseWhenRateLimited(req, errors);
     if (rateLimited) {
       return rateLimited;
     }
 
     ({ bookingId } = await params);
     const body = await req.json();
-    const validation = validateBody(checkoutSchema, body);
+    const validation = await validateBodyInRequestLanguage(checkoutSchema, body);
     if (!validation.success) {
       return validation.response;
     }
 
     if (!bookingId) {
-      return apiErrorCode('BOOKING_NOT_FOUND');
+      return errors.codeResponse('BOOKING_NOT_FOUND');
     }
 
     // Bookings made on a booking host must return there after Stripe; bookings
@@ -80,12 +86,13 @@ export async function POST(
       paymentMethod: validation.data.payment_method,
       baseUrl: process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin,
       bookingHost,
+      language: errors.locale,
     });
 
     return NextResponse.json(result);
   } catch (error) {
     return await reportIfUnhandled(
-      mapBookingErrorToResponse(error, 'booking/checkout', bookingId),
+      errors.mapError(error, 'booking/checkout', bookingId),
       bookingId,
     );
   }

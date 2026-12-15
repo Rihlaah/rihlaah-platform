@@ -1,8 +1,16 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import TripSchedule from '@/components/ui/TripSchedule';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const ORIGINAL_TZ = process.env.TZ;
 
@@ -62,7 +70,9 @@ describe('TripSchedule time zones', () => {
     scheduleState.activities = [
       activity({ id: 'a', time: '14:15:00', name: 'Rondleiding', time_zone: 'Asia/Riyadh' }),
     ];
-    render(<TripSchedule tripId="trip-1" startDate="2026-12-14" endDate="2026-12-14" />);
+    render(<TripSchedule tripId="trip-1" startDate="2026-12-14" endDate="2026-12-14" />, {
+      wrapper,
+    });
     await openFirstDay();
 
     expect(screen.getByText('14:15')).toBeInTheDocument();
@@ -73,7 +83,9 @@ describe('TripSchedule time zones', () => {
   it('marks the badge as local time when the viewer is in the same offset', async () => {
     process.env.TZ = 'Asia/Riyadh';
     scheduleState.activities = [activity({ time: '14:15:00', time_zone: 'Asia/Riyadh' })];
-    render(<TripSchedule tripId="trip-1" startDate="2026-12-14" endDate="2026-12-14" />);
+    render(<TripSchedule tripId="trip-1" startDate="2026-12-14" endDate="2026-12-14" />, {
+      wrapper,
+    });
     await openFirstDay();
 
     expect(screen.getByLabelText('tijdzone GMT+3 · lokale tijd')).toBeInTheDocument();
@@ -82,7 +94,9 @@ describe('TripSchedule time zones', () => {
   it('keeps showing the plain time for an activity without a zone (older backend)', async () => {
     process.env.TZ = 'Europe/Amsterdam';
     scheduleState.activities = [activity({ time: '14:15:00', time_zone: null })];
-    render(<TripSchedule tripId="trip-1" startDate="2026-12-14" endDate="2026-12-14" />);
+    render(<TripSchedule tripId="trip-1" startDate="2026-12-14" endDate="2026-12-14" />, {
+      wrapper,
+    });
     await openFirstDay();
 
     expect(screen.getByText('14:15')).toBeInTheDocument();
@@ -96,7 +110,9 @@ describe('TripSchedule time zones', () => {
       activity({ id: 'ams', time: '10:00:00', name: 'Amsterdam', time_zone: 'Europe/Amsterdam' }),
       activity({ id: 'ruh', time: '11:00:00', name: 'Riyadh', time_zone: 'Asia/Riyadh' }),
     ];
-    render(<TripSchedule tripId="trip-1" startDate="2026-12-14" endDate="2026-12-14" />);
+    render(<TripSchedule tripId="trip-1" startDate="2026-12-14" endDate="2026-12-14" />, {
+      wrapper,
+    });
     await openFirstDay();
 
     const names = screen.getAllByText(/^(Amsterdam|Riyadh)$/).map((element) => element.textContent);
@@ -108,7 +124,9 @@ describe('TripSchedule time zones', () => {
     scheduleState.activities = [
       activity({ time: '14:15:00', time_zone: 'Asia/Riyadh', deadline_time: '13:00:00' }),
     ];
-    render(<TripSchedule tripId="trip-1" startDate="2026-12-14" endDate="2026-12-14" />);
+    render(<TripSchedule tripId="trip-1" startDate="2026-12-14" endDate="2026-12-14" />, {
+      wrapper,
+    });
     await openFirstDay();
 
     const row = screen.getByTestId('place-time');

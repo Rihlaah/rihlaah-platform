@@ -1,4 +1,5 @@
 import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
+import { useHajjFailureText } from '@/hooks/useHajjFailureText';
 
 import type { SubmitError } from '@/hooks/useHajjRegistrationSubmit';
 import type { HajjRegistrationFormConfig } from '@/lib/services/hajj-registration-form/registration-form-config';
@@ -36,7 +37,7 @@ function ContactLinks({ config }: { config: HajjRegistrationFormConfig }) {
   return (
     <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-medium">
       {links.map((link) => (
-        <a key={link.href} href={link.href} className="underline" {...link.tracking}>
+        <a key={link.href} href={link.href} dir="ltr" className="underline" {...link.tracking}>
           {link.label}
         </a>
       ))}
@@ -52,12 +53,13 @@ export default function SubmitFeedback({
   error: SubmitError | null;
   config: HajjRegistrationFormConfig;
 }) {
+  const failureText = useHajjFailureText();
   if (!error) {
     return null;
   }
   return (
     <div role="alert" className="rounded-[14px] border border-red-300 bg-red-50 p-4 text-red-900">
-      <p className="font-bold">{error.message}</p>
+      <p className="font-bold">{failureText(error)}</p>
       {error.kind === 'duplicate' && <ContactLinks config={config} />}
     </div>
   );

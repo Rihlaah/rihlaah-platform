@@ -85,7 +85,7 @@ export function buildAmendmentCompletionBlock(params: {
   }
   const names = readPersonsToComplete(params.after, params.result);
   return {
-    names: names.length > 0 ? names : ['de nieuwe reizigers'],
+    names,
     url: buildCompleteProfileUrl(params.input.completionToken),
   };
 }

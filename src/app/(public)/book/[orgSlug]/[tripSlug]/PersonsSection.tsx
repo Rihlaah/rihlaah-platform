@@ -1,8 +1,14 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
+import { formatNumber } from '@/lib/i18n/format';
+import { type EnabledLocale } from '@/lib/i18n/locale-registry';
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
+import { useAppLocale } from '@/hooks/useAppLocale';
+import { usePersonTypeTexts } from '@/hooks/usePersonTypeTexts';
 
 import { priceRuleLabel } from './bookingPriceUtils';
 
@@ -39,13 +45,10 @@ interface CounterButtonProps {
   label: string;
 }
 
-// Whole euros with a Dutch thousands separator, matching the price labels
+// Whole euros with the reader's thousands separator, matching the price labels
 // elsewhere on the page ("Vaste prijs € 1.375").
-function formatRuleAmount(amount: number): string {
-  return new Intl.NumberFormat('nl-NL', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(amount);
+function formatRuleAmount(amount: number, locale: EnabledLocale): string {
+  return formatNumber(amount, locale, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
 function PriceRuleLine({
@@ -55,7 +58,13 @@ function PriceRuleLine({
   person: PersonTypeConfig;
   textColor?: string | null;
 }) {
-  const label = priceRuleLabel(person.price_rule, formatRuleAmount);
+  const locale = useAppLocale();
+  const priceRuleText = useTranslations('public.booking.priceRule');
+  const label = priceRuleLabel(
+    person.price_rule,
+    (amount) => formatRuleAmount(amount, locale),
+    priceRuleText,
+  );
   if (!label) {
     return null;
   }
@@ -97,6 +106,8 @@ function PersonCounter({
   onDecrement,
   person,
 }: Omit<PersonRowProps, 'secondaryColor'>) {
+  const translate = useTranslations('public.booking.counter');
+  const shownName = usePersonTypeTexts()(person).name;
   const iconStyle = { color: textColor || '#000' };
   const isDecrementDimmed = isVolgeboekt || currentValue <= 0;
 
@@ -119,7 +130,7 @@ function PersonCounter({
           isVolgeboekt={isVolgeboekt}
           icon={<ChevronUp className="h-5 w-5" style={iconStyle} />}
           dimmed={false}
-          label={`Aantal ${person.name} verhogen`}
+          label={translate('increase', { name: shownName })}
         />
         <CounterButton
           onClick={onDecrement}
@@ -127,7 +138,7 @@ function PersonCounter({
           isVolgeboekt={false}
           icon={<ChevronDown className="h-5 w-5" style={iconStyle} />}
           dimmed={isDecrementDimmed}
-          label={`Aantal ${person.name} verlagen`}
+          label={translate('decrease', { name: shownName })}
         />
       </div>
     </div>
@@ -144,6 +155,7 @@ function PersonRow({
   onIncrement,
   onDecrement,
 }: PersonRowProps) {
+  const texts = usePersonTypeTexts()(person);
   return (
     <div
       className="flex items-center justify-between rounded-2xl border border-gray-100/50 p-6 shadow-sm"
@@ -151,11 +163,11 @@ function PersonRow({
     >
       <div>
         <div className="text-2xl font-bold" style={{ color: textColor || '#000' }}>
-          {person.name}
+          <bdi>{texts.name}</bdi>
         </div>
-        {person.description && (
+        {texts.description && (
           <div className="mt-1 text-lg opacity-70" style={{ color: textColor || '#000' }}>
-            {person.description}
+            <bdi>{texts.description}</bdi>
           </div>
         )}
         <PriceRuleLine person={person} textColor={textColor} />
@@ -184,6 +196,7 @@ export default function PersonsSection({
   isVolgeboekt = false,
   trackEvent,
 }: PersonsSectionProps) {
+  const translate = useTranslations('public.booking.persons');
   const personsList = activePersonTypes(personTypes);
 
   function buildIncrementHandler(personName: string) {
@@ -198,7 +211,7 @@ export default function PersonsSection({
   return (
     <div>
       <h2 className="mb-6 text-2xl font-bold" style={{ color: textColor || '#000' }}>
-        1. Aantal personen
+        {translate('title')}
       </h2>
 
       <div className="flex flex-col gap-4">

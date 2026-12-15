@@ -28,6 +28,7 @@ import {
 import { supersedeOpenBookingsForEmail } from './open-booking-guard';
 import { calculateBookingPrice, countBookedPlaces, countRoomPersons } from './pricing';
 
+import type { LocalizedMessage } from './booking-errors';
 import type {
   BookingCreateResult,
   CreateBookingParams,
@@ -287,9 +288,7 @@ function resolveGender(input: CreateBookingParams['main_booker']): string {
 function validateMainBooker(booker: TransformedMainBooker): void {
   const hasRequired = booker.first_name && booker.last_name && booker.email && booker.gender;
   if (!hasRequired) {
-    throw new BookingValidationError(
-      'Vul voornaam, achternaam, e-mailadres en aanhef van de hoofdboeker in.',
-    );
+    throw new BookingValidationError({ key: 'public.apiMessages.mainBookerRequired' });
   }
 }
 
@@ -342,10 +341,10 @@ function validateBookedPlaces(input: {
   const neededPlaces = countBookedPlaces(input.travelers, input.personTypes);
   const selectedPlaces = input.rooms.reduce((total, room) => total + room.quantity, 0);
   if (neededPlaces !== selectedPlaces) {
-    throw new BookingValidationError(
-      `Het aantal gekozen kamerplekken (${selectedPlaces}) komt niet overeen met het aantal ` +
-        `benodigde plekken voor de opgegeven reizigers (${neededPlaces}). Pas uw kamerkeuze aan.`,
-    );
+    throw new BookingValidationError({
+      key: 'public.apiMessages.placesMismatch',
+      values: { selected: selectedPlaces, needed: neededPlaces },
+    });
   }
 }
 
@@ -354,7 +353,7 @@ async function fetchRoomTypeCounts(
 ): Promise<Map<string, RoomTypeCount>> {
   const ids = roomSelection.map((room) => room.room_type_count_id).filter(Boolean);
   if (ids.length === 0) {
-    throw new BookingValidationError('Kies minimaal één kamer.');
+    throw new BookingValidationError({ key: 'public.apiMessages.chooseRoom' });
   }
 
   const supabase = getSupabaseAdmin();
@@ -482,7 +481,7 @@ function enrichSingleExtra(
   return buildEnrichedExtra(extra, config);
 }
 
-const UNAVAILABLE_EXTRA_MESSAGE = 'Een gekozen extra is niet meer beschikbaar. Pas uw keuze aan.';
+const UNAVAILABLE_EXTRA_MESSAGE: LocalizedMessage = { key: 'public.apiMessages.extraUnavailable' };
 
 function findExtraConfig(
   extra: RawExtraSelection,

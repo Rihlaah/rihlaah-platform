@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import {
   getOrganizationById,
   OrganizationNotFoundError,
@@ -14,7 +15,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const { id } = await params;
 
     if (!id) {
-      return NextResponse.json({ error: 'Organization ID is required' }, { status: 400 });
+      return NextResponse.json(
+        { error: await serverMessage('required.organizationId') },
+        { status: 400 },
+      );
     }
 
     await assertOrgMembership(id);
@@ -27,8 +31,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: error.publicMessage }, { status: error.status });
     }
     if (error instanceof OrganizationNotFoundError) {
-      return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
+      return NextResponse.json(
+        { error: await serverMessage('errors.organizationNotFound') },
+        { status: 404 },
+      );
     }
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organizations/[id]' });
+    return apiError(await serverMessage('errors.internal'), 500, {
+      error: error,
+      context: 'organizations/[id]',
+    });
   }
 }

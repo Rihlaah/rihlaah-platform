@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import {
   cropRect,
@@ -10,7 +11,10 @@ import {
   zoomCrop,
 } from '@/lib/passport-photo/crop-geometry';
 import { encodePassportPhoto } from '@/lib/passport-photo/encode-passport-photo';
-import { PASSPORT_PHOTO_DOES_NOT_FIT_MESSAGE } from '@/lib/passport-photo/passport-photo-rules';
+import {
+  DUTCH_PASSPORT_PHOTO_MESSAGES,
+  translatePassportPhotoMessage,
+} from '@/lib/passport-photo/passport-photo-messages';
 
 import PassportPhotoPreview from './PassportPhotoPreview';
 
@@ -80,6 +84,7 @@ interface CropFrameProps {
 }
 
 function CropFrame({ source, crop, setCrop }: CropFrameProps) {
+  const translate = useTranslations('pilgrims.passportPhoto.cropper');
   const dragHandlers = useCropDrag(source, setCrop);
   return (
     <div
@@ -91,7 +96,7 @@ function CropFrame({ source, crop, setCrop }: CropFrameProps) {
       {/* eslint-disable-next-line @next/next/no-img-element -- local object URL, never optimized */}
       <img
         src={source.objectUrl}
-        alt="Foto om bij te snijden"
+        alt={translate('imageAlt')}
         draggable={false}
         style={imageStyle(source, crop)}
       />
@@ -106,12 +111,13 @@ interface ZoomSliderProps {
 }
 
 function ZoomSlider({ source, crop, setCrop }: ZoomSliderProps) {
+  const translate = useTranslations('pilgrims.passportPhoto.cropper');
   return (
     <label className="flex w-full items-center gap-3 text-sm text-gray-700">
-      <span>Zoom</span>
+      <span>{translate('zoom')}</span>
       <input
         type="range"
-        aria-label="Zoom"
+        aria-label={translate('zoom')}
         min={1}
         max={maxZoomFor(source.dimensions)}
         step={ZOOM_STEP}
@@ -156,7 +162,7 @@ function useCropper(source: PassportPhotoSource) {
         }),
       );
     } catch {
-      setError(PASSPORT_PHOTO_DOES_NOT_FIT_MESSAGE);
+      setError(DUTCH_PASSPORT_PHOTO_MESSAGES.doesNotFit);
     } finally {
       setIsEncoding(false);
     }
@@ -171,6 +177,8 @@ export default function PassportPhotoCropper({
   onUse,
   onCancel,
 }: PassportPhotoCropperProps) {
+  const translate = useTranslations('pilgrims.passportPhoto.cropper');
+  const translateMessage = useTranslations('pilgrims.passportPhoto.messages');
   const cropper = useCropper(source);
   const previewUrl = usePreviewUrl(cropper.photo);
   if (cropper.photo && previewUrl) {
@@ -188,16 +196,14 @@ export default function PassportPhotoCropper({
     <div
       className="ph-no-capture flex flex-col items-center gap-3"
       role="group"
-      aria-label="Pasfoto bijsnijden"
+      aria-label={translate('groupLabel')}
     >
-      <p className="text-sm text-gray-600">
-        Sleep de foto en zoom in tot het gezicht binnen de lijnen valt.
-      </p>
+      <p className="text-sm text-gray-600">{translate('instruction')}</p>
       <CropFrame source={source} crop={cropper.crop} setCrop={cropper.setCrop} />
       <ZoomSlider source={source} crop={cropper.crop} setCrop={cropper.setCrop} />
       {cropper.error && (
         <p className="text-sm text-red-600" role="alert">
-          {cropper.error}
+          {translatePassportPhotoMessage(cropper.error, translateMessage)}
         </p>
       )}
       <CropperActions
@@ -218,6 +224,7 @@ interface CropperActionsProps {
 }
 
 function CropperActions({ buttonColor, isEncoding, onCrop, onCancel }: CropperActionsProps) {
+  const translate = useTranslations('pilgrims.passportPhoto.cropper');
   return (
     <div className="flex gap-2">
       <button
@@ -225,7 +232,7 @@ function CropperActions({ buttonColor, isEncoding, onCrop, onCancel }: CropperAc
         onClick={onCancel}
         className="rounded-lg border border-gray-300 px-4 py-2 text-sm"
       >
-        Andere foto kiezen
+        {translate('chooseOther')}
       </button>
       <button
         type="button"
@@ -234,7 +241,7 @@ function CropperActions({ buttonColor, isEncoding, onCrop, onCancel }: CropperAc
         className="rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
         style={{ backgroundColor: buttonColor }}
       >
-        {isEncoding ? 'Bezig…' : 'Bijsnijden'}
+        {isEncoding ? translate('busy') : translate('crop')}
       </button>
     </div>
   );

@@ -1,0 +1,46 @@
+{
+  "errors": {
+    "invalidUser": "Invalid user.",
+    "userNotFound": "User not found."
+  },
+  "resendActivation": {
+    "label": "Resend activation email",
+    "busy": "Working...",
+    "sent": "Activation email sent",
+    "failed": "The activation email could not be sent. Please try again later."
+  },
+  "edit": {
+    "title": "Edit organizer",
+    "errorTitle": "Error",
+    "section": "Details",
+    "back": "Back to My organisation",
+    "fields": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email address",
+      "mobile": "Mobile",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "pending": "Pending"
+    },
+    "actions": {
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving..."
+    },
+    "messages": {
+      "saveFailed": "An error occurred while saving the organizer",
+      "loadFailed": "An error occurred while loading the data",
+      "notFound": "Organizer not found",
+      "noAccess": "You do not have access to this organizer",
+      "saved": "Organizer updated successfully",
+      "deleted": "Organizer deleted successfully",
+      "deleteFailed": "An error occurred while deleting the organizer",
+      "confirmDelete": "Are you sure you want to delete {name}? This action cannot be undone."
+    }
+  }
+}

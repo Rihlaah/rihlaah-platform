@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 
@@ -17,34 +18,50 @@ interface HajjSeasonPublishPanelProps {
   onChange: (action: HajjSeasonStatusAction) => void;
 }
 
-const STATUS_LABELS: Record<HajjSeasonStatus, string> = {
-  draft: 'Concept',
-  published: 'Gepubliceerd',
-  archived: 'Gearchiveerd',
-};
-
-const ACTIONS = {
-  publish: {
-    button: 'Publiceren',
-    title: 'Seizoen publiceren',
-    message:
-      'De pagina wordt zichtbaar voor iedereen en bezoekers kunnen zich aanmelden zodra de aanmelding open is.',
-    confirm: 'Ja, publiceren',
-  },
-  unpublish: {
-    button: 'Publicatie intrekken',
-    title: 'Publicatie intrekken',
-    message:
-      'De pagina verdwijnt voor bezoekers. Bestaande aanmeldingen blijven staan. U kunt het seizoen later opnieuw publiceren.',
-    confirm: 'Ja, intrekken',
-  },
-} as const;
-
 function actionFor(status: HajjSeasonStatus): HajjSeasonStatusAction | null {
   if (status === 'draft') {
     return 'publish';
   }
   return status === 'published' ? 'unpublish' : null;
+}
+
+function PublishAction({
+  action,
+  isBusy,
+  onChange,
+}: {
+  action: HajjSeasonStatusAction;
+  isBusy: boolean;
+  onChange: (action: HajjSeasonStatusAction) => void;
+}) {
+  const translate = useTranslations('hajj.seasonForm.publish');
+  const common = useTranslations('common');
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        disabled={isBusy}
+        className="mt-4 rounded-lg border-2 border-yellow-500 px-5 py-2 font-medium text-yellow-600 hover:bg-yellow-50 disabled:opacity-50"
+      >
+        {translate(`${action}.button`)}
+      </button>
+      <ConfirmationModal
+        isOpen={asking}
+        title={translate(`${action}.title`)}
+        message={translate(`${action}.message`)}
+        confirmButtonText={translate(`${action}.confirm`)}
+        cancelButtonText={common('actions.cancel')}
+        isLoading={isBusy}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => {
+          setAsking(false);
+          onChange(action);
+        }}
+      />
+    </>
+  );
 }
 
 export default function HajjSeasonPublishPanel({
@@ -53,46 +70,25 @@ export default function HajjSeasonPublishPanel({
   errorMessage,
   onChange,
 }: HajjSeasonPublishPanelProps) {
-  const [asking, setAsking] = useState(false);
+  const translate = useTranslations('hajj.seasonForm.publish');
+  const statusLabels = useTranslations('hajjSeasons.status');
   const action = actionFor(status);
-  const texts = action ? ACTIONS[action] : null;
 
   return (
     <section className="rounded-lg border border-gray-200 bg-white p-6">
-      <h2 className="text-lg font-semibold text-gray-900">Publicatie</h2>
+      <h2 className="text-lg font-semibold text-gray-900">{translate('title')}</h2>
       <p className="mt-1 text-gray-700">
-        Status: <span className="font-medium">{STATUS_LABELS[status]}</span>
+        {translate.rich('status', {
+          status: statusLabels(status),
+          emphasis: (chunks) => <span className="font-medium">{chunks}</span>,
+        })}
       </p>
       {errorMessage && (
         <p role="alert" className="mt-3 text-red-700">
           {errorMessage}
         </p>
       )}
-      {action && texts && (
-        <>
-          <button
-            type="button"
-            onClick={() => setAsking(true)}
-            disabled={isBusy}
-            className="mt-4 rounded-lg border-2 border-yellow-500 px-5 py-2 font-medium text-yellow-600 hover:bg-yellow-50 disabled:opacity-50"
-          >
-            {texts.button}
-          </button>
-          <ConfirmationModal
-            isOpen={asking}
-            title={texts.title}
-            message={texts.message}
-            confirmButtonText={texts.confirm}
-            cancelButtonText="Annuleren"
-            isLoading={isBusy}
-            onCancel={() => setAsking(false)}
-            onConfirm={() => {
-              setAsking(false);
-              onChange(action);
-            }}
-          />
-        </>
-      )}
+      {action && <PublishAction action={action} isBusy={isBusy} onChange={onChange} />}
     </section>
   );
 }

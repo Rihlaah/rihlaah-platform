@@ -1,6 +1,13 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { supabase } from '@/lib/supabase/client';
 import { SUPABASE_FUNCTION_INVOKE_REGION } from '@/lib/supabase/function-region';
 import { normalizeEmailAddress } from '@/lib/utils/normalize-email-address';
+
+import {
+  EMAIL_CHANGE_ERROR_KEYS,
+  emailChangeErrorKey,
+  GENERIC_EMAIL_CHANGE_KEY,
+} from './account-email-change-keys';
 
 /**
  * Card #587 (browser): an organizer changes the login e-mail address of a
@@ -20,6 +27,7 @@ export interface AccountEmailChangeRequest {
 }
 
 export type AccountEmailChangeOutcome =
+  // `message` is the Dutch text; `emailChangeErrorKey(errorCode)` is the catalog key.
   { ok: true; changed: boolean } | { ok: false; errorCode: string; message: string };
 
 interface FunctionsInvoker {
@@ -31,33 +39,17 @@ interface FunctionsInvoker {
   };
 }
 
-export const GENERIC_EMAIL_CHANGE_MESSAGE =
-  'Het inlog-e-mailadres kon niet worden gewijzigd. Probeer het later opnieuw.';
+const dutch = dutchText('auth');
 
-/** One Dutch sentence per error code of CONTRACT.md section 2; never backend text. */
-export const EMAIL_CHANGE_ERROR_MESSAGES: Readonly<Record<string, string>> = {
-  invalid_request: 'Dit e-mailadres is niet geldig. Controleer het en probeer het opnieuw.',
-  weak_password: 'Het wachtwoord voldoet niet aan de eisen.',
-  same_password: 'Het nieuwe wachtwoord moet anders zijn dan het huidige.',
-  unauthorized: 'Je sessie is verlopen. Log opnieuw in en probeer het nog eens.',
-  reauth_failed: 'Het wachtwoord is onjuist. Probeer het opnieuw.',
-  forbidden: 'Je mag het inlog-e-mailadres van deze persoon niet wijzigen.',
-  origin_not_allowed: 'Deze wijziging is vanaf deze pagina niet toegestaan.',
-  not_allowed_for_login:
-    'Dit inlogaccount wordt ook buiten jullie organisatie gebruikt. Vraag Rihlaah om het e-mailadres te wijzigen.',
-  email_unavailable: 'Dit e-mailadres kan niet worden gebruikt. Kies een ander e-mailadres.',
-  email_in_use: 'Dit e-mailadres is al in gebruik.',
-  no_login: 'Deze persoon heeft geen inlogaccount. Sla het e-mailadres op de gewone manier op.',
-  token_not_usable: 'Deze link is niet meer geldig.',
-  rate_limited: 'Te veel pogingen. Wacht een kwartier en probeer het dan opnieuw.',
-  internal_error: GENERIC_EMAIL_CHANGE_MESSAGE,
-};
+export const GENERIC_EMAIL_CHANGE_MESSAGE = dutch(GENERIC_EMAIL_CHANGE_KEY);
+
+/** The Dutch sentence per error code. */
+export const EMAIL_CHANGE_ERROR_MESSAGES: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(EMAIL_CHANGE_ERROR_KEYS).map(([code, key]) => [code, dutch(key)]),
+);
 
 export function describeEmailChangeError(errorCode: string | null): string {
-  if (errorCode && Object.hasOwn(EMAIL_CHANGE_ERROR_MESSAGES, errorCode)) {
-    return EMAIL_CHANGE_ERROR_MESSAGES[errorCode];
-  }
-  return GENERIC_EMAIL_CHANGE_MESSAGE;
+  return dutch(emailChangeErrorKey(errorCode));
 }
 
 /** True when the row has a login and the form holds a different address. */

@@ -8,8 +8,10 @@ import {
   type RefundCreditContext,
   type RefundCreditForm,
 } from '@/lib/booking-refund/refund-credit-form';
+import { localizeRefundMessage } from '@/lib/booking-refund/refund-text';
 import StandardModal from '@/components/modals/StandardModal';
 import { type RefundCreditFormState, useRefundCreditForm } from '@/hooks/useRefundCreditForm';
+import { useRefundText } from '@/hooks/useRefundText';
 
 import RefundSplitFields from '../booking-amendment/RefundSplitFields';
 import {
@@ -34,12 +36,14 @@ interface RefundCreditModalProps {
 
 function RetainedField({ state }: { state: RefundCreditFormState }) {
   const id = useId();
+  const { translate } = useRefundText();
   return (
     <div>
-      <FieldLabel htmlFor={id}>Inhouden als wijzigingskosten (€)</FieldLabel>
+      <FieldLabel htmlFor={id}>{translate('retainedLabel')}</FieldLabel>
       <TextInput
         id={id}
         inputMode="decimal"
+        dir="ltr"
         value={state.form.retained}
         placeholder="0"
         onChange={(event) => state.setForm({ ...state.form, retained: event.target.value })}
@@ -53,11 +57,13 @@ function FormBody({
   payments,
 }: Pick<RefundCreditModalProps, 'payments'> & { state: RefundCreditFormState }) {
   const { context } = state;
+  const text = useRefundText();
+  const { translate, locale } = text;
   const left = amountLeftToSplit(state.form, context.credit);
   return (
     <div className="space-y-4" data-testid="refund-credit-form">
       <p className="font-medium text-gray-900" data-testid="refund-credit-amount">
-        Tegoed: {formatEuro(context.credit)}
+        {translate('credit', { amount: formatEuro(context.credit, locale) })}
       </p>
       <RefundPaymentsList payments={payments} />
       <RefundSplitFields
@@ -68,7 +74,7 @@ function FormBody({
       <RetainedField state={state} />
       {left !== null && (
         <p className="text-sm text-gray-700" data-testid="refund-credit-left">
-          Nog te verdelen: {formatEuro(left)}
+          {translate('left', { amount: formatEuro(left, locale) })}
         </p>
       )}
       {state.problem && (
@@ -78,7 +84,7 @@ function FormBody({
       )}
       {state.errorText && (
         <WizardNotice tone="error" testId="refund-credit-error">
-          {state.errorText}
+          {localizeRefundMessage(state.errorText, text)}
         </WizardNotice>
       )}
     </div>
@@ -86,16 +92,17 @@ function FormBody({
 }
 
 function FormFooter({ state, onClose }: { state: RefundCreditFormState; onClose: () => void }) {
+  const { translate } = useRefundText();
   return (
     <div className="mt-6 flex justify-between gap-3 border-t pt-4">
-      <WizardButton onClick={onClose}>Annuleren</WizardButton>
+      <WizardButton onClick={onClose}>{translate('cancel')}</WizardButton>
       <WizardButton
         variant="primary"
         data-testid="refund-credit-confirm"
         disabled={!state.canConfirm}
         onClick={state.confirm}
       >
-        {state.isSubmitting ? 'Bezig…' : 'Bevestigen'}
+        {state.isSubmitting ? translate('busy') : translate('confirm')}
       </WizardButton>
     </div>
   );
@@ -120,10 +127,11 @@ function ModalContent(props: Omit<RefundCreditModalProps, 'isOpen'>) {
 
 /** Card #648 §2: refund (part of) the credit online, in cash, or keep it as amendment fee. */
 export default function RefundCreditModal({ isOpen, ...content }: RefundCreditModalProps) {
+  const { translate } = useRefundText();
   return (
     <StandardModal
       isOpen={isOpen}
-      title="Tegoed terugbetalen"
+      title={translate('modalTitle')}
       onClose={content.onClose}
       showCloseButton={false}
       maxWidth="2xl"

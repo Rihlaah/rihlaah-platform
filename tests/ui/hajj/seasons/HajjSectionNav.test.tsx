@@ -1,7 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HajjSectionNav from '@/components/hajj/seasons/HajjSectionNav';
+
+import { intlRenderers } from '../../../stubs/intl-render';
+
+const { render } = intlRenderers();
 
 // Card #683: the three tabs of the Hajj section. The detail page of a registration belongs to
 // "Aanmeldingen", every page under /seizoenen to "Seizoenen", every page under /analytics to "Analytics".

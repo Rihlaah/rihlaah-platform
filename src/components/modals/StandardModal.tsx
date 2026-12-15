@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import type { ReactNode } from 'react';
 
 interface StandardModalProps {
@@ -32,12 +34,13 @@ function resolveWidthClass(maxWidth: string, customWidth?: string) {
 }
 
 function ModalCloseXButton({ onClose }: { onClose: () => void }) {
+  const translate = useTranslations('common.actions');
   return (
     <button
       type="button"
       onClick={onClose}
-      aria-label="Sluiten"
-      className="absolute top-4 right-4 text-gray-600 transition-colors hover:text-gray-900"
+      aria-label={translate('close')}
+      className="absolute end-4 top-4 text-gray-600 transition-colors hover:text-gray-900"
     >
       <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -53,7 +56,7 @@ function ModalCloseXButton({ onClose }: { onClose: () => void }) {
 
 function ModalFooterButton({ onClose, text }: { onClose: () => void; text: string }) {
   return (
-    <div className="flex justify-center space-x-4">
+    <div className="flex justify-center gap-4">
       <button
         type="button"
         onClick={onClose}
@@ -71,18 +74,19 @@ export default function StandardModal({
   children,
   onClose,
   showCloseButton = true,
-  closeButtonText = 'Sluiten',
+  closeButtonText,
   showCloseX = true,
   maxWidth = '2xl',
   customWidth,
   titleAlign = 'center',
 }: StandardModalProps) {
+  const translate = useTranslations('common.actions');
   if (!isOpen) {
     return null;
   }
 
   const widthClass = resolveWidthClass(maxWidth, customWidth);
-  const titleAlignClass = titleAlign === 'left' ? 'text-left' : 'text-center';
+  const titleAlignClass = titleAlign === 'left' ? 'text-start' : 'text-center';
 
   return (
     <div
@@ -102,7 +106,9 @@ export default function StandardModal({
 
           <div className="mb-12">{children}</div>
 
-          {showCloseButton && <ModalFooterButton onClose={onClose} text={closeButtonText} />}
+          {showCloseButton && (
+            <ModalFooterButton onClose={onClose} text={closeButtonText ?? translate('close')} />
+          )}
         </div>
       </div>
     </div>

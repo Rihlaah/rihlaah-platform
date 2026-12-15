@@ -72,11 +72,11 @@ async function fetchMainBooker(bookingId: string): Promise<BookerRecord> {
 // Helpers
 // -----------------------------------------------------------
 
-function buildCustomerName(booker: BookerRecord): string {
+function buildCustomerName(booker: BookerRecord): string | null {
   if (booker.first_name && booker.last_name) {
     return `${booker.first_name} ${booker.last_name}`;
   }
-  return booker.first_name || 'Geachte klant';
+  return booker.first_name || null;
 }
 
 function formatCurrencyEur(amount: number): string {
@@ -117,8 +117,9 @@ export async function sendPaymentLinkEmail(input: PaymentLinkInput): Promise<Pay
     to: mainBooker.email!,
     customerName: buildCustomerName(mainBooker),
     bookingNumber: booking.booking_number,
-    tripName: trip?.trip_name || 'Reis',
+    tripName: trip?.trip_name || null,
     amount: formatCurrencyEur(input.paymentAmount),
+    amountValue: input.paymentAmount,
     paymentLink: input.paymentLink,
     branding,
     bookingId: input.bookingId,

@@ -1,5 +1,7 @@
 'use client';
 
+import { useAmendmentText } from '@/hooks/useAmendmentText';
+
 import CreditChoice from './CreditChoice';
 import { PreviewIssues, PreviewLines, PreviewTotals } from './PreviewSummary';
 import { describeTrip } from './TripStep';
@@ -24,23 +26,30 @@ export interface OverviewStepProps {
 }
 
 function TripChange({ context, preview }: { context: WizardContext; preview: AmendmentPreview }) {
+  const { translate, locale } = useAmendmentText();
   if (!preview.trip.new) {
     return null;
   }
   const target = context.target?.offer_trip;
   const next =
-    target && target.id === preview.trip.new.id ? describeTrip(target) : preview.trip.new.name;
+    target && target.id === preview.trip.new.id
+      ? describeTrip(target, locale)
+      : preview.trip.new.name;
   return (
     <p
       className="rounded-lg bg-blue-50 p-3 font-medium text-blue-900"
       data-testid="amendment-trip-change"
     >
-      Reis: {describeTrip(context.base.current_trip)} → {next}
+      {translate('overview.tripChange', {
+        from: describeTrip(context.base.current_trip, locale),
+        to: next,
+      })}
     </p>
   );
 }
 
 function PaymentLinkCheckbox({ state, dispatch }: Pick<OverviewStepProps, 'state' | 'dispatch'>) {
+  const { translate } = useAmendmentText();
   return (
     <label className="flex items-center gap-2">
       <input
@@ -48,7 +57,7 @@ function PaymentLinkCheckbox({ state, dispatch }: Pick<OverviewStepProps, 'state
         checked={state.sendPaymentLink}
         onChange={(event) => dispatch({ type: 'setSendPaymentLink', value: event.target.checked })}
       />
-      Stuur betaallink voor het openstaande bedrag
+      {translate('overview.sendPaymentLink')}
     </label>
   );
 }
@@ -81,13 +90,14 @@ function PreviewBody(props: OverviewStepProps & { preview: AmendmentPreview }) {
 
 /** Card #646 step 5 — Overzicht: the preview (ticket 15), the credit choice and the payment link. */
 export default function OverviewStep(props: OverviewStepProps) {
+  const { translate } = useAmendmentText();
   return (
     <div className="space-y-4" data-testid="amendment-step-overview">
       {props.previewError && <WizardNotice tone="error">{props.previewError}</WizardNotice>}
       {props.preview ? (
         <PreviewBody {...props} preview={props.preview} />
       ) : (
-        !props.previewError && <p className="text-gray-600">Overzicht berekenen…</p>
+        !props.previewError && <p className="text-gray-600">{translate('overview.calculating')}</p>
       )}
     </div>
   );

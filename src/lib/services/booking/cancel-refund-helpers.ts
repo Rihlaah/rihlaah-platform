@@ -1,4 +1,7 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { parseBookingBalance } from '@/lib/utils/booking-balance-summary';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 export interface PaymentRecord {
   stripe_status: string;
@@ -63,13 +66,18 @@ export function calculateRefundAmount(
   return 0;
 }
 
-export function validatePartialRefund(refundAmount: string, totalPaid: number): string | null {
+/** The refusal text is Dutch unless a translator (namespace bookings.cancel) is given. */
+export function validatePartialRefund(
+  refundAmount: string,
+  totalPaid: number,
+  translate: Translate = dutchText('bookings.cancel'),
+): string | null {
   const amount = parseFloat(refundAmount);
   if (isNaN(amount) || amount <= 0) {
-    return 'Voer een geldig bedrag in voor gedeeltelijke terugbetaling';
+    return translate('invalidPartialAmount');
   }
   if (amount > totalPaid) {
-    return `Het terugbetalingsbedrag mag niet hoger zijn dan het betaalde bedrag (€${totalPaid.toFixed(2)})`;
+    return translate('partialTooHigh', { amount: `€${totalPaid.toFixed(2)}` });
   }
   return null;
 }

@@ -1,0 +1,84 @@
+{
+  "language": {
+    "title": "Language",
+    "description": "The language of the platform and of the emails you receive from us. With browser language we follow the language of your browser.",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Language saved",
+    "saveFailed": "The language could not be saved. Please try again."
+  },
+  "password": {
+    "title": "Change password",
+    "description": "Choose a new password. You stay signed in on this device; on other devices you sign in again.",
+    "current": "Current password",
+    "submit": "Change password",
+    "busy": "Changing password...",
+    "changed": "Your password has been changed."
+  },
+  "email": {
+    "title": "Change email address",
+    "description": "You sign in with <ltr>{email}</ltr>. We send a confirmation link to the new address; your sign-in address only changes after you confirm.",
+    "descriptionFallback": "You sign in with your current email address. We send a confirmation link to the new address; your sign-in address only changes after you confirm.",
+    "newEmail": "New email address",
+    "submit": "Change email address",
+    "requested": "If this address is available, there is a confirmation email in the inbox of the new address. The link is valid for 60 minutes."
+  },
+  "reauth": {
+    "passwordLabel": "Your password",
+    "codeLabel": "2FA code",
+    "usePassword": "Use your password",
+    "useCode": "Use a 2FA code"
+  },
+  "signOutEverywhere": {
+    "title": "Sign out everywhere",
+    "description": "Sign out on all devices and in the app, including this device. Useful if you lost a device or do not trust your account.",
+    "submit": "Sign out everywhere"
+  },
+  "twoFactor": {
+    "title": "Two-step verification",
+    "description": "Protect your account with a second step when signing in: a code from an authenticator app. A stolen password is then not enough.",
+    "enable": "Turn on two-step verification",
+    "enabledNotice": "Two-step verification is on.",
+    "turnedOff": "Two-step verification has been turned off.",
+    "newCodes": "Create new recovery codes",
+    "disable": "Turn off",
+    "statusUnavailable": "The status of two-step verification could not be loaded.",
+    "disableSubmit": "Turn off two-step verification",
+    "sessionsWarning": "Note: as soon as you turn on two-step verification, your other sessions without 2FA are ended. If you also use Rihlaah as a guide in the app, you are signed out there and have to sign in again in the app. This also applies every time you sign in on the platform with a code. In the app you simply sign in with your password; the app does not ask for a code.",
+    "steps": {
+      "install": "Open an authenticator app, such as Google Authenticator or Microsoft Authenticator.",
+      "scan": "Scan the QR code, or enter the key below.",
+      "enterCode": "Enter the 6-digit code that the app shows."
+    },
+    "qrAlt": "QR code for your authenticator app",
+    "manualKey": "Cannot scan? Enter this key:",
+    "codeLabel": "Code from your authenticator app",
+    "recovery": {
+      "intro": "Keep these 10 recovery codes in a safe place. You only see them once. Each code works once, and a recovery code turns off two-step verification.",
+      "copy": "Copy",
+      "download": "Download",
+      "copied": "The codes have been copied.",
+      "saved": "I have saved my recovery codes",
+      "done": "Done",
+      "regenerate": "Create recovery codes again",
+      "fileHeader": "Rihlaah recovery codes. Each code works once. Keep this file in a safe place."
+    }
+  },
+  "page": {
+    "title": "My profile",
+    "loadError": "Profile details could not be loaded.",
+    "personalDetails": "Personal details",
+    "name": "Name",
+    "email": "Email address",
+    "mobile": "Mobile",
+    "primaryRole": "Primary role",
+    "allRoles": "All roles",
+    "organization": "Organisation"
+  },
+  "roles": {
+    "admin": "Administrator",
+    "organizer": "Organizer",
+    "guide": "Guide",
+    "pilgrim": "Pilgrim"
+  }
+}

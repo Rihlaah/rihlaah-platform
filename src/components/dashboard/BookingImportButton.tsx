@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { Upload } from 'lucide-react';
 
@@ -12,6 +13,7 @@ interface BookingImportButtonProps {
 }
 
 export default function BookingImportButton({ onImportComplete }: BookingImportButtonProps) {
+  const translate = useTranslations('bookings.list.import');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   if (!isDevEnv()) {
@@ -23,10 +25,10 @@ export default function BookingImportButton({ onImportComplete }: BookingImportB
       <button
         type="button"
         onClick={() => setIsModalOpen(true)}
-        className="inline-flex items-center gap-2 rounded-lg bg-yellow-400 px-4 py-2 font-medium text-black transition-colors hover:bg-yellow-500"
+        className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-yellow-400 px-4 py-2 font-medium whitespace-nowrap text-black transition-colors hover:bg-yellow-500"
       >
         <Upload className="h-4 w-4" />
-        CSV import
+        {translate('button')}
       </button>
       <BookingImportModal
         isOpen={isModalOpen}

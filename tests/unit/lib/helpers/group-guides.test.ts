@@ -16,6 +16,14 @@ describe('formatGroupGuideNames', () => {
     expect(formatGroupGuideNames([AMINA, YUSUF])).toBe('Amina Bakker, Yusuf Demir');
   });
 
+  it('keeps the Dutch empty label tied to the nl catalog', () => {
+    expect(NO_GROUP_GUIDE_LABEL).toBe('Geen begeleider toegewezen');
+  });
+
+  it('shows a given empty label for a group without guides', () => {
+    expect(formatGroupGuideNames([], 'No guide assigned')).toBe('No guide assigned');
+  });
+
   it('shows the empty label for a group without guides', () => {
     expect(formatGroupGuideNames([])).toBe(NO_GROUP_GUIDE_LABEL);
     expect(formatGroupGuideNames(undefined)).toBe(NO_GROUP_GUIDE_LABEL);

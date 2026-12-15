@@ -1,8 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
 
 import NieuwePelgrimPage from '@/app/dashboard/organisator/pelgrims/nieuw/page';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const fetchMock = vi.fn();
 vi.mock('@/hooks/queries/useCurrentUser', () => ({
@@ -23,6 +31,7 @@ function renderPage() {
     <QueryClientProvider client={queryClient}>
       <NieuwePelgrimPage />
     </QueryClientProvider>,
+    { wrapper },
   );
 }
 

@@ -84,11 +84,11 @@ async function fetchMainBooker(bookingId: string): Promise<BookerRecord> {
 // Helpers
 // -----------------------------------------------------------
 
-function buildCustomerName(booker: BookerRecord): string {
+function buildCustomerName(booker: BookerRecord): string | null {
   if (booker.first_name && booker.last_name) {
     return `${booker.first_name} ${booker.last_name}`;
   }
-  return booker.first_name || 'Geachte klant';
+  return booker.first_name || null;
 }
 
 async function fetchPaymentLink(bookingId: string): Promise<string> {
@@ -116,13 +116,15 @@ async function logEmailToDatabase(params: {
   bookingNumber: string;
   organizationId: string;
   recipientEmail: string;
+  sent: { subject?: string; locale?: string };
 }): Promise<void> {
   await logEmailToDB({
     bookingId: params.bookingId,
     organizationId: params.organizationId,
     email: params.recipientEmail,
-    subject: paymentReceiptSubject(params.bookingNumber),
+    subject: params.sent.subject ?? paymentReceiptSubject(params.bookingNumber),
     category: 'payment_receipt',
+    locale: params.sent.locale,
   });
 }
 
@@ -185,7 +187,7 @@ export async function sendPaymentReceipt(
     to: data.mainBooker.email!,
     customerName: buildCustomerName(data.mainBooker),
     bookingNumber: data.booking.booking_number,
-    tripName: data.trip?.trip_name || 'Reis',
+    tripName: data.trip?.trip_name || null,
     paymentAmount: Number(input.paymentAmount),
     paymentMethod: input.paymentMethod,
     totalAmount: data.totalAmount,
@@ -193,6 +195,7 @@ export async function sendPaymentReceipt(
     outstandingAmount: data.outstandingAmount,
     paymentLink: data.paymentLink,
     branding: data.branding,
+    organizationId: input.organizationId,
   });
 
   if (!emailResult.success) {
@@ -205,6 +208,7 @@ export async function sendPaymentReceipt(
     bookingNumber: data.booking.booking_number,
     organizationId: input.organizationId,
     recipientEmail: data.mainBooker.email!,
+    sent: emailResult,
   });
 
   return { success: true, message: 'Payment receipt email sent successfully' };

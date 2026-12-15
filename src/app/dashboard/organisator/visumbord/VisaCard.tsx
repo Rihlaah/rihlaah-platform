@@ -6,6 +6,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { GripVertical, LoaderCircle } from 'lucide-react';
 
 import { pilgrimFullName } from '@/lib/visa/visa-board-logic';
+import { useVisaText } from '@/hooks/useVisaText';
 
 import VisaCardDetails from './VisaCardDetails';
 import VisaCardMenu from './VisaCardMenu';
@@ -22,12 +23,13 @@ interface VisaCardProps {
 const CARD_CLASS = 'relative rounded-lg border border-gray-200 bg-white p-3 shadow-sm';
 
 function SelectCheckbox({ row, actions }: VisaCardProps) {
+  const { translate } = useVisaText();
   return (
     <input
       type="checkbox"
       checked={actions.selectedIds.has(row.trip_pilgrim_id)}
       onChange={() => actions.toggleSelected(row.trip_pilgrim_id)}
-      aria-label={`Selecteer ${pilgrimFullName(row)}`}
+      aria-label={translate('card.select', { name: pilgrimFullName(row) })}
       className="h-4 w-4 shrink-0 rounded border-gray-300 accent-yellow-500"
     />
   );
@@ -59,6 +61,7 @@ function buildPointerDownHandler(listeners: DragListeners) {
 
 /** A draggable pilgrim card; the drag handle also starts a keyboard drag. */
 export default function VisaCard({ row, actions }: VisaCardProps) {
+  const { translate } = useVisaText();
   const isPending = actions.pendingMoves[row.trip_pilgrim_id] !== undefined;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: row.trip_pilgrim_id,
@@ -81,8 +84,8 @@ export default function VisaCard({ row, actions }: VisaCardProps) {
         <span
           {...attributes}
           onKeyDown={listeners?.onKeyDown as KeyboardEventHandler | undefined}
-          aria-label={`Verplaats ${pilgrimFullName(row)}`}
-          className="-ml-1 cursor-grab text-gray-300 hover:text-gray-500"
+          aria-label={translate('card.move', { name: pilgrimFullName(row) })}
+          className="-ms-1 cursor-grab text-gray-300 hover:text-gray-500"
         >
           <GripVertical aria-hidden className="h-4 w-4" />
         </span>
@@ -101,7 +104,7 @@ export function VisaCardPreview({ row }: { row: VisaBoardRow }) {
   return (
     <div className={`${CARD_CLASS} cursor-grabbing shadow-lg`} data-ph-mask>
       <div className="flex items-center gap-2">
-        <GripVertical aria-hidden className="-ml-1 h-4 w-4 text-gray-400" />
+        <GripVertical aria-hidden className="-ms-1 h-4 w-4 text-gray-400" />
         <span className="truncate text-sm font-semibold text-gray-900">{pilgrimFullName(row)}</span>
       </div>
       <VisaCardDetails row={row} interactive={false} />

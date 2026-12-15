@@ -4,6 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const addPilgrimToTripMock = vi.fn();
 
+// Card #703: the answer follows the language of the request; these cases run in Dutch.
+const requestLocaleMock = vi.hoisted(() => vi.fn(async () => 'nl'));
+vi.mock('@/lib/i18n/server/request-app-locale', () => ({
+  resolveRequestAppLocale: requestLocaleMock,
+}));
+
 vi.mock('@/lib/services/trip/trip-pilgrim-link-service', () => ({
   addPilgrimToTrip: (...args: unknown[]) => addPilgrimToTripMock(...args),
 }));
@@ -130,6 +136,21 @@ describe('POST /api/trips/[tripId]/pilgrims', () => {
 
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: 'Pelgrim is al gekoppeld aan deze reis' });
+  });
+
+  it('answers the conflict in the language of the request', async () => {
+    addPilgrimToTripMock.mockResolvedValue({
+      conflictError: 'Pelgrim is al gekoppeld aan deze reis',
+    });
+    requestLocaleMock.mockResolvedValueOnce('en');
+    const { POST } = await import('@/app/api/trips/[tripId]/pilgrims/route');
+
+    const res = await POST(
+      makeRequest({ pilgrimId: PILGRIM_ID, roomTypeBooked: '1-persoons' }),
+      makeParams(),
+    );
+
+    expect(await res.json()).toEqual({ error: 'The pilgrim is already linked to this trip' });
   });
 
   it('maps the service authError to its status', async () => {

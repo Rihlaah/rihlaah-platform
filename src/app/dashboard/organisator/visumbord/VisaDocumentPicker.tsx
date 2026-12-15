@@ -4,9 +4,12 @@ import { useState } from 'react';
 
 import { useQueryClient } from '@tanstack/react-query';
 
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { queryKeys } from '@/lib/query-keys';
 import { formatDateNl } from '@/lib/visa/visa-dates';
 import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
+import { DUTCH_VISA_TEXT } from '@/lib/visa/visa-text';
+import { useVisaText } from '@/hooks/useVisaText';
 
 import { uploadVisaDocument } from './upload-visa-document';
 import { UPLOAD_NEW_DOCUMENT } from './use-approve-visa-form';
@@ -43,7 +46,8 @@ function useVisaDocumentUpload({ pilgrimId, pilgrimName, fields }: VisaDocumentP
     setUploadError(null);
     fields.setIsUploading(true);
     try {
-      const documentName = `Visum ${pilgrimName}`;
+      // Stored name of the document: Dutch, whatever the organizer's language.
+      const documentName = DUTCH_VISA_TEXT.translate('document.name', { name: pilgrimName });
       const documentId = await uploadVisaDocument({ pilgrimId, file, documentName });
       await queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.documents(pilgrimId) });
       fields.setDocumentChoice(documentId);
@@ -59,6 +63,7 @@ function useVisaDocumentUpload({ pilgrimId, pilgrimName, fields }: VisaDocumentP
 /** Pick an existing "visum" document of the pilgrim, or upload a new one. */
 export default function VisaDocumentPicker(props: VisaDocumentPickerProps) {
   const { documents, fields } = props;
+  const { translate, locale } = useVisaText();
   const { uploadError, handleFileChange } = useVisaDocumentUpload(props);
   const visaDocuments = documents.filter((doc) => doc.document_type === VISA_DOCUMENT_TYPE);
   const isUploadChoice = fields.documentChoice === UPLOAD_NEW_DOCUMENT;
@@ -66,24 +71,25 @@ export default function VisaDocumentPicker(props: VisaDocumentPickerProps) {
   return (
     <div className="flex flex-col gap-2">
       <label className="text-sm font-medium text-gray-700">
-        Document
+        {translate('document.label')}
         <select
           value={fields.documentChoice}
           onChange={(event) => fields.setDocumentChoice(event.target.value)}
           className={`mt-1 ${INPUT_CLASS}`}
         >
-          <option value="">Geen document</option>
+          <option value="">{translate('document.none')}</option>
           {visaDocuments.map((doc) => (
             <option key={doc.id} value={doc.id}>
-              {doc.document_name} ({formatDateNl(doc.upload_date)})
+              {isolateLeftToRight(doc.document_name, locale)} (
+              {formatDateNl(doc.upload_date, locale)})
             </option>
           ))}
-          <option value={UPLOAD_NEW_DOCUMENT}>Nieuw document uploaden</option>
+          <option value={UPLOAD_NEW_DOCUMENT}>{translate('document.upload')}</option>
         </select>
       </label>
       {isUploadChoice && (
         <label className="text-sm text-gray-700">
-          <span className="sr-only">Visumdocument kiezen</span>
+          <span className="sr-only">{translate('document.choose')}</span>
           <input
             type="file"
             accept=".pdf,.jpg,.jpeg,.png,.webp"
@@ -93,7 +99,9 @@ export default function VisaDocumentPicker(props: VisaDocumentPickerProps) {
           />
         </label>
       )}
-      {fields.isUploading && <p className="text-xs text-gray-500">Document uploaden…</p>}
+      {fields.isUploading && (
+        <p className="text-xs text-gray-500">{translate('document.uploading')}</p>
+      )}
       {isUploadChoice && uploadError && <p className="text-xs text-red-600">{uploadError}</p>}
     </div>
   );

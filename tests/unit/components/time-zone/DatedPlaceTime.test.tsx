@@ -1,7 +1,15 @@
 import { render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import DatedPlaceTime from '@/components/time-zone/DatedPlaceTime';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const ORIGINAL_TZ = process.env.TZ;
 
@@ -23,6 +31,7 @@ describe('DatedPlaceTime', () => {
         time="14:00:00"
         zone="Asia/Riyadh"
       />,
+      { wrapper },
     );
 
     expect(screen.getByTestId('dated-place-time')).toHaveTextContent(/^05-12-2026\s+14:00/);
@@ -40,6 +49,7 @@ describe('DatedPlaceTime', () => {
         zone="Asia/Riyadh"
         separator=" - "
       />,
+      { wrapper },
     );
 
     expect(screen.getByTestId('dated-place-time')).toHaveTextContent(/^05-12-2026 - 20:00/);
@@ -48,6 +58,7 @@ describe('DatedPlaceTime', () => {
   it('shows only the date when there is no time', () => {
     render(
       <DatedPlaceTime date="2026-12-05" dateLabel="05-12-2026" time={null} zone="Asia/Riyadh" />,
+      { wrapper },
     );
 
     const value = screen.getByTestId('dated-place-time');
@@ -57,7 +68,10 @@ describe('DatedPlaceTime', () => {
 
   it('shows the plain time for a stay or transfer without a zone (older backend)', () => {
     process.env.TZ = 'Europe/Amsterdam';
-    render(<DatedPlaceTime date="2026-12-05" dateLabel="05-12-2026" time="14:00:00" zone={null} />);
+    render(
+      <DatedPlaceTime date="2026-12-05" dateLabel="05-12-2026" time="14:00:00" zone={null} />,
+      { wrapper },
+    );
 
     expect(screen.getByTestId('dated-place-time')).toHaveTextContent('05-12-2026 14:00');
     expect(screen.queryByTestId('time-zone-badge')).not.toBeInTheDocument();

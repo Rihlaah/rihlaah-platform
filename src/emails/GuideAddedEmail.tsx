@@ -2,6 +2,10 @@ import * as React from 'react';
 
 import { Section, Text } from '@react-email/components';
 
+import { directedStyles } from '@/lib/email/directed-styles';
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+
+import { directionAttributes, richTagsFor } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -12,6 +16,13 @@ interface GuideAddedEmailProps {
   firstName: string;
   organizationName: string;
   branding: EmailBranding; // Wordt intern overschreven naar Rihlaah stijl
+  // Card #703: the recipient's language; without one the e-mail stays Dutch.
+  language?: EmailLanguage;
+}
+
+/** The subject line, also used as the preview text. */
+export function guideAddedSubject(organizationName: string, language: EmailLanguage): string {
+  return language.translate('guideAdded.subject', { organizationName });
 }
 
 // ============================================
@@ -22,6 +33,7 @@ export const GuideAddedEmail = ({
   firstName,
   organizationName,
   branding: initialBranding, // We hernoemen de prop zodat we hem kunnen overschrijven
+  language = DUTCH_EMAIL_LANGUAGE,
 }: GuideAddedEmailProps) => {
   // 1. Bepaal de Site URL voor het logo (fallback naar localhost in dev)
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
@@ -37,42 +49,37 @@ export const GuideAddedEmail = ({
     headerBackgroundColor: '#F4B201',
   };
 
-  const previewText = `Je bent toegevoegd als begeleider bij ${organizationName}`;
+  const { translate } = language;
+  const styles = directedStyles(baseStyles, language);
+  const tags = richTagsFor(language);
 
   return (
     <EmailLayout
-      previewText={previewText}
-      headerTitle="Je bent toegevoegd als begeleider"
+      previewText={guideAddedSubject(organizationName, language)}
+      headerTitle={translate('guideAdded.headerTitle')}
       branding={finalBranding}
+      language={language}
       cta={{
-        text: 'Inloggen op Dashboard',
+        text: translate('guideAdded.cta'),
         link: `${siteUrl}/login`,
       }}
     >
       {/* Introduction */}
-      <Text style={styles.greeting}>Beste {firstName},</Text>
+      <Text style={styles.greeting}>{translate('common.greeting', { name: firstName })}</Text>
 
       <Text style={styles.paragraph}>
-        De organization <strong>{organizationName}</strong> heeft je toegevoegd als begeleider op
-        het Rihlaah platform.
+        {translate.rich('guideAdded.added', { organizationName, ...tags })}
       </Text>
 
-      <Text style={styles.paragraph}>
-        We hebben geconstateerd dat je al een Rihlaah-account hebt. Je hoeft geen nieuw account aan
-        te maken.
-      </Text>
+      <Text style={styles.paragraph}>{translate('guideAdded.existingAccount')}</Text>
 
       <Text style={styles.paragraph}>
-        Je kunt met je bestaande inloggegevens inloggen om toegang te krijgen tot de omgeving van{' '}
-        <strong>{organizationName}</strong>.
+        {translate.rich('guideAdded.login', { organizationName, ...tags })}
       </Text>
 
       {/* Help Section */}
-      <Section style={styles.helpSection}>
-        <Text style={styles.helpText}>
-          Ben je je wachtwoord vergeten? Klik dan op &apos;Wachtwoord vergeten&apos; op de
-          inlogpagina.
-        </Text>
+      <Section style={styles.helpSection} {...directionAttributes(language)}>
+        <Text style={styles.helpText}>{translate('guideAdded.help')}</Text>
       </Section>
     </EmailLayout>
   );
@@ -82,7 +89,7 @@ export const GuideAddedEmail = ({
 // Styles
 // ============================================
 
-const styles = {
+const baseStyles = {
   greeting: {
     color: '#1F2937',
     fontSize: '16px',

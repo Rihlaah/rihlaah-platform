@@ -2,6 +2,10 @@ import * as React from 'react';
 
 import { Section, Text } from '@react-email/components';
 
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+import { paymentFailedSubject } from '@/lib/email/payment-email-subjects';
+
+import { richTagsFor } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // The booker's payment-failed mail (card #456, PLAT-233): the online payment
@@ -14,6 +18,8 @@ interface PaymentFailedEmailProps {
   tripName: string;
   retryLink: string;
   branding: EmailBranding;
+  // Card #703: the recipient's language; without one the e-mail stays Dutch.
+  language?: EmailLanguage;
 }
 
 export const PaymentFailedEmail = ({
@@ -22,25 +28,31 @@ export const PaymentFailedEmail = ({
   tripName,
   retryLink,
   branding,
-}: PaymentFailedEmailProps) => (
-  <EmailLayout
-    previewText={`Betaling niet gelukt voor boeking ${bookingNumber}`}
-    headerTitle="Betaling niet gelukt"
-    branding={branding}
-    cta={{ text: 'Opnieuw betalen', link: retryLink }}
-  >
-    <Section style={styles.section}>
-      <Text style={styles.greeting}>Beste {customerName},</Text>
-      <Text style={styles.paragraph}>
-        De betaling voor boeking <strong>{bookingNumber}</strong> — reis <strong>{tripName}</strong>{' '}
-        is niet gelukt. Uw boeking staat nog open.
-      </Text>
-      <Text style={styles.paragraph}>
-        Klik op de knop hieronder om de betaling opnieuw te doen.
-      </Text>
-    </Section>
-  </EmailLayout>
-);
+  language = DUTCH_EMAIL_LANGUAGE,
+}: PaymentFailedEmailProps) => {
+  const { translate } = language;
+  return (
+    <EmailLayout
+      previewText={paymentFailedSubject(bookingNumber, language)}
+      headerTitle={translate('paymentFailed.headerTitle')}
+      branding={branding}
+      language={language}
+      cta={{ text: translate('paymentFailed.retryButton'), link: retryLink }}
+    >
+      <Section style={styles.section}>
+        <Text style={styles.greeting}>{translate('common.greeting', { name: customerName })}</Text>
+        <Text style={styles.paragraph}>
+          {translate.rich('paymentFailed.failed', {
+            bookingNumber,
+            tripName,
+            ...richTagsFor(language),
+          })}
+        </Text>
+        <Text style={styles.paragraph}>{translate('paymentFailed.retry')}</Text>
+      </Section>
+    </EmailLayout>
+  );
+};
 
 const styles = {
   section: {

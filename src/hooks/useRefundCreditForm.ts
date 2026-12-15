@@ -11,9 +11,11 @@ import {
   type RefundCreditForm,
   refundCreditProblem,
 } from '@/lib/booking-refund/refund-credit-form';
+import { DUTCH_REFUND_TEXT } from '@/lib/booking-refund/refund-text';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 
 import { REFUND_UNREACHABLE_TEXT, useRefundCredit } from './queries/useBookingRefundCredit';
+import { useRefundText } from './useRefundText';
 
 import type {
   RefundCreditOutcome,
@@ -43,7 +45,7 @@ interface FormOptions {
   initialForm?: RefundCreditForm;
 }
 
-const NO_ORGANIZATION_TEXT = 'Er is geen organisatie geselecteerd.';
+const NO_ORGANIZATION_TEXT = DUTCH_REFUND_TEXT.translate('messages.noOrganization');
 
 /** The idempotency key of one confirm: reused only while the same body is retried after a network error. */
 function useRequestId() {
@@ -112,6 +114,7 @@ export function useRefundCreditForm({
   const [errorText, setErrorText] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<RefundModalOutcome | null>(null);
   const [serverMaxOnline, setServerMaxOnline] = useState<number | null>(null);
+  const text = useRefundText();
   const requestId = useRequestId();
   const effectiveContext = withServerMaximum(context, serverMaxOnline);
   const sender = useSendRefund({
@@ -142,7 +145,7 @@ export function useRefundCreditForm({
       setErrorText(null);
     },
     context: effectiveContext,
-    problem: isFormUntouched(form) ? null : refundCreditProblem(form, effectiveContext),
+    problem: isFormUntouched(form) ? null : refundCreditProblem(form, effectiveContext, text),
     canConfirm: canConfirmRefund(form, effectiveContext) && !sender.isPending,
     isSubmitting: sender.isPending,
     errorText,

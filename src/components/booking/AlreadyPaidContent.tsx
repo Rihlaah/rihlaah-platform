@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import ContactMethods from '@/components/booking/ContactMethods';
 
@@ -15,14 +16,18 @@ interface AlreadyPaidContentProps {
 }
 
 export default function AlreadyPaidContent(props: AlreadyPaidContentProps) {
+  const translate = useTranslations('public.notices.alreadyPaid');
   return (
     <div className="p-12 text-center" style={{ backgroundColor: props.secondaryColor }}>
-      <h1 className="mb-4 text-2xl font-bold text-gray-800">Uw boeking is al betaald.</h1>
-      <p className="mb-8 text-gray-700">U hoeft niets meer te doen.</p>
+      <h1 className="mb-4 text-2xl font-bold text-gray-800">{translate('title')}</h1>
+      <p className="mb-8 text-gray-700">{translate('nothingToDo')}</p>
       {(props.organizationEmail || props.organizationPhone) && (
         <p className="mb-8 text-gray-600">
-          Vragen? U kunt ons{' '}
-          <ContactMethods email={props.organizationEmail} phone={props.organizationPhone} />.
+          {translate.rich('questions', {
+            contact: () => (
+              <ContactMethods email={props.organizationEmail} phone={props.organizationPhone} />
+            ),
+          })}
         </p>
       )}
       <Link
@@ -30,7 +35,7 @@ export default function AlreadyPaidContent(props: AlreadyPaidContentProps) {
         className="block w-full rounded-xl border-2 border-gray-800 py-4 text-center text-lg font-bold transition hover:brightness-95"
         style={{ backgroundColor: props.backgroundColor, color: '#000000' }}
       >
-        Naar uw boeking
+        {translate('toBooking')}
       </Link>
     </div>
   );

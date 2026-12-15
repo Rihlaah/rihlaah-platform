@@ -1,5 +1,6 @@
 import { reportRepositoryError } from '@/lib/observability/report-error';
 import { fetchTripArchiveFields } from '@/lib/services/trip/trip-archive-guard';
+import { REFUSAL_DUTCH_TEXT } from '@/lib/services/trip/trip-refusals';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
@@ -24,11 +25,11 @@ const ASSIGN_ROOM_RPC = 'rpc_assign_pilgrim_room';
 const FUNCTION_NOT_FOUND_CODE = 'PGRST202';
 const ASSIGNMENT_WITH_PILGRIM = `*, pilgrim:pilgrims(id, first_name, last_name, email, mobile, profile_photo_url)`;
 
-export const FORBIDDEN_REFUSAL: TripRefusal = { code: 'FORBIDDEN', error: 'Geen toegang.' };
-export const GENERIC_REFUSAL: TripRefusal = {
-  code: 'INTERNAL',
-  error: 'Er is een fout opgetreden. Probeer het later opnieuw.',
+export const FORBIDDEN_REFUSAL: TripRefusal = {
+  code: 'FORBIDDEN',
+  error: REFUSAL_DUTCH_TEXT.forbidden,
 };
+export const GENERIC_REFUSAL: TripRefusal = { code: 'INTERNAL', error: REFUSAL_DUTCH_TEXT.generic };
 
 export type ManualAssignmentResult =
   { ok: true; assignment: Record<string, unknown> | null } | ({ ok: false } & TripRefusal);

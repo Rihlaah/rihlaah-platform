@@ -23,6 +23,9 @@ vi.mock('@/lib/supabase/admin', () => ({
 }));
 vi.mock('@/lib/email', () => ({ sendBrandedBookingAmendmentEmail: sendMailMock }));
 vi.mock('@/lib/monitoring/alert', () => ({ sendAlert: alertMock }));
+vi.mock('@/lib/repositories/locale/recipient-locale-repository', () => ({
+  resolveRecipientLocale: async () => 'nl',
+}));
 vi.mock('@/lib/services/invoice/render-invoice-pdf', () => ({ renderInvoicePdf: renderPdfMock }));
 vi.mock('@/lib/services/booking/booking-balance-service', () => ({
   fetchBookingBalance: balanceMock,

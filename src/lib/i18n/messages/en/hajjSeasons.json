@@ -1,0 +1,27 @@
+{
+  "list": {
+    "title": "Seasons",
+    "newSeason": "New season",
+    "empty": "There is no season yet.",
+    "loading": "Loading",
+    "loadError": "Something went wrong while loading the seasons."
+  },
+  "status": {
+    "draft": "Draft",
+    "published": "Published",
+    "archived": "Archived"
+  },
+  "row": {
+    "hijriYear": "Hijri year {year}",
+    "registrations": "{count, plural, one {1 registration} other {{count} registrations}}",
+    "edit": "Edit",
+    "preview": "Preview",
+    "open": "Open"
+  },
+  "window": {
+    "from": "From {moment}",
+    "until": "Until {moment}",
+    "range": "{opensAt} – {closesAt}",
+    "unlimited": "No start or end date"
+  }
+}

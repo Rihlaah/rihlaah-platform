@@ -5,6 +5,7 @@ import {
   type ExportRowConfig,
   roomListDisabledReason,
 } from '@/lib/exports/export-rows';
+import { dutchExportText } from '@/lib/exports/export-text';
 
 import AirlineNamelistModal from './AirlineNamelistModal';
 import RoomListModal from './RoomListModal';
@@ -23,9 +24,9 @@ export function buildAirlineNamelistRow({
 }: Pick<TripExportInput, 'tripId' | 'flights' | 'pilgrimCount'>): ExportRowConfig {
   return {
     id: 'airline-namelist',
-    title: 'Namelist luchtvaartmaatschappij',
-    description: 'Passagierslijst per vlucht voor de luchtvaartmaatschappij.',
-    buttonLabel: 'Namelist exporteren',
+    title: dutchExportText('rows.airlineNamelist.title'),
+    description: dutchExportText('rows.airlineNamelist.description'),
+    buttonLabel: dutchExportText('rows.airlineNamelist.button'),
     disabledReason: airlineNamelistDisabledReason({ flightCount: flights.length, pilgrimCount }),
     renderModal: ({ isOpen, onClose }) => (
       <AirlineNamelistModal tripId={tripId} flights={flights} isOpen={isOpen} onClose={onClose} />
@@ -39,9 +40,9 @@ export function buildRoomListRow({
 }: Pick<TripExportInput, 'tripId' | 'accommodations'>): ExportRowConfig {
   return {
     id: 'room-list',
-    title: 'Kamerindeling',
-    description: 'Kamerlijst per accommodatie voor het hotel.',
-    buttonLabel: 'Kamerindeling exporteren',
+    title: dutchExportText('rows.roomList.title'),
+    description: dutchExportText('rows.roomList.description'),
+    buttonLabel: dutchExportText('rows.roomList.button'),
     disabledReason: roomListDisabledReason(accommodations),
     renderModal: ({ isOpen, onClose }) => (
       <RoomListModal

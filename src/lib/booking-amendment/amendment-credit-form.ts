@@ -1,10 +1,5 @@
-import {
-  formatEuro,
-  formatEuroInput,
-  fromCents,
-  parseEuroInput,
-  toCents,
-} from './amendment-money-input';
+import { formatEuroInput, fromCents, parseEuroInput, toCents } from './amendment-money-input';
+import { type AmendmentText, DUTCH_AMENDMENT_TEXT, euroInText } from './amendment-text';
 
 import type { CreditForm, CreditType } from './amendment-wizard-state';
 import type { AmendmentCreditChoice } from '@/lib/services/booking/amendment/amendment-request.schema';
@@ -22,8 +17,9 @@ export interface CreditContext {
   maxOnline: number | null;
 }
 
-export const ONLINE_EXCEEDS_REFUNDABLE_TEXT =
-  'Het meerdere kan alleen contant of per overboeking terugbetaald worden';
+export const ONLINE_EXCEEDS_REFUNDABLE_TEXT = DUTCH_AMENDMENT_TEXT.translate(
+  'messages.onlineExceedsRefundable',
+);
 
 const NO_CHOICE: AmendmentCreditChoice = {
   type: 'keep',
@@ -87,28 +83,37 @@ export function buildCreditChoice(form: CreditForm, credit: number): AmendmentCr
   };
 }
 
-function splitProblem(form: CreditForm, context: CreditContext): string | null {
+function splitProblem(
+  form: CreditForm,
+  context: CreditContext,
+  text: AmendmentText,
+): string | null {
+  const { translate } = text;
   const amounts = typedAmounts(form);
   if (!amounts) {
-    return 'Vul geldige bedragen in.';
+    return translate('problems.invalidAmounts');
   }
   if (context.maxOnline !== null && toCents(amounts.online) > toCents(context.maxOnline)) {
-    return ONLINE_EXCEEDS_REFUNDABLE_TEXT;
+    return translate('messages.onlineExceedsRefundable');
   }
   const refundCents = toCents(amounts.online) + toCents(amounts.cash);
   if (form.type === 'full' && refundCents !== toCents(context.credit)) {
-    return `Het totaal moet precies ${formatEuro(context.credit)} zijn`;
+    return translate('problems.totalMustBe', { amount: euroInText(context.credit, text) });
   }
   if (form.type === 'partial' && refundCents > toCents(context.credit)) {
-    return `Het terug te betalen bedrag mag niet hoger zijn dan het tegoed van ${formatEuro(context.credit)}`;
+    return translate('problems.refundTooHigh', { amount: euroInText(context.credit, text) });
   }
   return null;
 }
 
 /** Why the chosen credit split cannot be confirmed, or null when it can. */
-export function creditChoiceProblem(form: CreditForm, context: CreditContext): string | null {
+export function creditChoiceProblem(
+  form: CreditForm,
+  context: CreditContext,
+  text: AmendmentText = DUTCH_AMENDMENT_TEXT,
+): string | null {
   if (context.credit <= 0 || form.type === 'none' || form.type === 'keep') {
     return null;
   }
-  return splitProblem(form, context);
+  return splitProblem(form, context, text);
 }

@@ -136,20 +136,26 @@ export async function sendPassportUpdateEmail(params: {
   token: string;
   variant: 'alert' | 'reminder';
   linkExpiresText?: string;
+  /** The moment the link expires, behind `linkExpiresText`. */
+  linkExpiresAt?: string;
 }): Promise<void> {
   const { branding } = await getOrganizationBranding(params.pilgrim.organization_id);
+  const requiredExpiryDate = requiredPassportExpiryDate(params.trip.start_date);
   await sendBrandedPassportExpiryAlert({
     to: params.recipient,
     pilgrimName: buildPilgrimName(params.pilgrim),
     mainBookerName: params.mainBookerName ?? null,
     tripName: params.trip.trip_name,
     passportExpiryDate: formatExpiry(params.pilgrim.passport_expiry_date),
-    requiredExpiryDate: formatDutchDate(requiredPassportExpiryDate(params.trip.start_date)),
+    requiredExpiryDate: formatDutchDate(requiredExpiryDate),
+    passportExpiryDateValue: params.pilgrim.passport_expiry_date,
+    requiredExpiryDateValue: requiredExpiryDate.toISOString(),
     branding,
     organizationId: params.pilgrim.organization_id,
     updateLink: buildPassportUpdateLink(params.token),
     variant: params.variant,
     linkExpiresText: params.linkExpiresText,
+    linkExpiresAtValue: params.linkExpiresAt,
   });
 }
 

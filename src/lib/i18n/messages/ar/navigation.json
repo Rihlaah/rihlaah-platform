@@ -1,0 +1,42 @@
+{
+  "main": {
+    "dashboard": "لوحة التحكم",
+    "trips": "الرحلات",
+    "myOrganization": "شركتي",
+    "feedback": "الملاحظات"
+  },
+  "bookings": {
+    "menu": "الحجوزات",
+    "overview": "نظرة عامة",
+    "statistics": "الإحصاءات",
+    "analytics": "التحليلات",
+    "settings": "الإعدادات",
+    "discountCodes": "رموز الخصم"
+  },
+  "manage": {
+    "menu": "الإدارة",
+    "guides": "المرشدون",
+    "pilgrims": "المسافرون",
+    "visaBoard": "لوحة التأشيرات"
+  },
+  "hajj": {
+    "menu": "الحج",
+    "applications": "الطلبات",
+    "seasons": "المواسم",
+    "analytics": "التحليلات"
+  },
+  "user": {
+    "menu": "قائمة المستخدم",
+    "switchOrganization": "تبديل الشركة",
+    "switchRole": "تبديل الدور",
+    "signOut": "تسجيل الخروج"
+  },
+  "adminGrant": {
+    "hint": "أنت تعمل بصفة المنظِّم لهذه الشركة؛ تظهر الملاحظات باسم «Administrator».",
+    "label": "مسؤول Rihlaah · {company}",
+    "end": "إنهاء العمل بالنيابة"
+  },
+  "dispatch": {
+    "redirecting": "جار التحويل إلى لوحة التحكم..."
+  }
+}

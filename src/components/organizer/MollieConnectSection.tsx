@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import {
   deriveMollieConnectState,
@@ -22,7 +23,6 @@ import type {
 // activate the pilot methods, and disconnect.
 
 const API_BASE = '/api/organizer/mollie-connect';
-const GENERIC_ERROR = 'Er is een fout opgetreden bij Mollie';
 const PRIMARY_BUTTON =
   'rounded-lg bg-yellow-400 px-6 py-2 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50';
 const SECONDARY_BUTTON =
@@ -36,22 +36,23 @@ export interface MollieConnectSectionProps {
   organization: Organization;
   accessTokenProvider: () => Promise<string | null>;
   onChanged: () => void;
-  /** Dutch sentence for a failed connect attempt (from the OAuth callback redirect). */
+  /** Sentence for a failed connect attempt (from the OAuth callback redirect), in the reader's language. */
   connectError?: string | null;
 }
 
 async function callMollieConnect<T>(
   path: string,
   method: 'GET' | 'POST',
-  accessToken: string,
+  access: { accessToken: string; genericError: string },
 ): Promise<T> {
+  const { accessToken, genericError } = access;
   const response = await fetch(`${API_BASE}/${path}`, {
     method,
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   const body = (await response.json().catch(() => ({}))) as T & { error?: string };
   if (!response.ok) {
-    throw new Error(body.error ?? GENERIC_ERROR);
+    throw new Error(body.error ?? genericError);
   }
   return body;
 }
@@ -64,26 +65,20 @@ const STATUS_STYLES: Record<MollieConnectState, string> = {
   connected: 'bg-green-50 text-green-700',
 };
 
-function statusText(state: MollieConnectState): string {
-  switch (state) {
-    case 'disconnected':
-      return 'Koppeling verbroken, opnieuw koppelen';
-    case 'needs-data':
-      return 'Mollie heeft nog gegevens nodig';
-    case 'in-review':
-      return 'Mollie controleert je gegevens';
-    case 'connected':
-      return 'Mollie is gekoppeld en actief ✔';
-    default:
-      return 'Niet gekoppeld';
-  }
-}
+const STATUS_KEYS: Record<MollieConnectState, string> = {
+  'not-connected': 'status.notConnected',
+  disconnected: 'status.disconnected',
+  'needs-data': 'status.needsData',
+  'in-review': 'status.inReview',
+  connected: 'status.connected',
+};
 
 function MollieStatusBanner({ view }: { view: MollieConnectView }) {
+  const translate = useTranslations('organization.payments.mollie');
   const state = deriveMollieConnectState(view);
   return (
     <div className={`rounded-lg p-4 ${STATUS_STYLES[state]}`} data-testid="mollie-status">
-      <p className="font-medium">{statusText(state)}</p>
+      <p className="font-medium">{translate(STATUS_KEYS[state])}</p>
       {state === 'needs-data' && (
         <a
           href={mollieDashboardUrl({
@@ -95,7 +90,7 @@ function MollieStatusBanner({ view }: { view: MollieConnectView }) {
           rel="noopener noreferrer"
           className="mt-1 inline-block text-sm underline"
         >
-          Ga naar het Mollie-dashboard
+          {translate('dashboardLink')}
         </a>
       )}
     </div>
@@ -103,6 +98,7 @@ function MollieStatusBanner({ view }: { view: MollieConnectView }) {
 }
 
 function MollieConnectFailure(props: { message: string; busy: boolean; onRetry: () => void }) {
+  const translate = useTranslations('organization.payments.mollie');
   return (
     <div
       className="flex flex-wrap items-center gap-3 rounded-lg bg-red-50 p-4 text-red-700"
@@ -116,7 +112,7 @@ function MollieConnectFailure(props: { message: string; busy: boolean; onRetry: 
         disabled={props.busy}
         onClick={props.onRetry}
       >
-        Opnieuw koppelen
+        {translate('reconnect')}
       </button>
     </div>
   );
@@ -135,10 +131,14 @@ function MollieActionError({ message }: { message: string }) {
 }
 
 function MollieAccountDetails({ view }: { view: MollieConnectView }) {
+  const translate = useTranslations('organization.payments.mollie');
+  const name = view.organizationName ?? translate('accountFallback');
   return (
     <div className="text-sm text-gray-700" data-testid="mollie-account">
-      <p>Gekoppeld met: {view.organizationName ?? 'Mollie-account'}</p>
-      {view.profileId && <p className="text-gray-500">Profiel-ID: {view.profileId}</p>}
+      <p>{translate('linkedWith', { name })}</p>
+      {view.profileId && (
+        <p className="text-gray-500">{translate('profileId', { id: view.profileId })}</p>
+      )}
     </div>
   );
 }
@@ -150,21 +150,18 @@ const BADGE_STYLES: Record<MethodBadgeTone, string> = {
   inactive: 'bg-gray-100 text-gray-600',
 };
 
-const BADGE_TEXT: Record<MethodBadgeTone, string> = {
-  active: 'Actief',
-  pending: 'In behandeling',
-  rejected: 'Afgewezen',
-  inactive: 'Niet actief',
-};
-
 function MollieMethodBadges({ methods }: { methods: Record<string, string> }) {
+  const translate = useTranslations('organization.payments.mollie');
   return (
-    <ul className="flex flex-wrap gap-2" aria-label="Betaalmethodes bij Mollie">
-      {MOLLIE_METHOD_LABELS.map(({ id, label }) => {
+    <ul className="flex flex-wrap gap-2" aria-label={translate('methodsLabel')}>
+      {MOLLIE_METHOD_LABELS.map(({ id }) => {
         const tone = methodBadgeTone(methods[id]);
         return (
           <li key={id} className={`rounded-full px-3 py-1 text-sm ${BADGE_STYLES[tone]}`}>
-            {label}: {BADGE_TEXT[tone]}
+            {translate('methodStatus', {
+              method: translate(`methods.${id}`),
+              status: translate(`badge.${tone}`),
+            })}
           </li>
         );
       })}
@@ -178,6 +175,7 @@ interface ActionButtonsProps {
 }
 
 function MollieConnectButtons({ busy, run }: ActionButtonsProps) {
+  const translate = useTranslations('organization.payments.mollie.actions');
   return (
     <div className="flex flex-wrap gap-3">
       <button
@@ -186,13 +184,14 @@ function MollieConnectButtons({ busy, run }: ActionButtonsProps) {
         disabled={busy !== null}
         onClick={() => run('authorize')}
       >
-        {busy === 'authorize' ? 'Verbinden...' : 'Koppel bestaand Mollie-account'}
+        {busy === 'authorize' ? translate('connecting') : translate('connect')}
       </button>
     </div>
   );
 }
 
 function MollieConnectedActions({ busy, run }: ActionButtonsProps) {
+  const translate = useTranslations('organization.payments.mollie.actions');
   const [confirming, setConfirming] = useState(false);
   const onDisconnect = () => (confirming ? run('disconnect') : setConfirming(true));
   return (
@@ -203,7 +202,7 @@ function MollieConnectedActions({ busy, run }: ActionButtonsProps) {
         disabled={busy !== null}
         onClick={() => run('activate')}
       >
-        {busy === 'activate' ? 'Bezig...' : 'Activeer betaalmethodes'}
+        {busy === 'activate' ? translate('busy') : translate('activate')}
       </button>
       <button
         type="button"
@@ -211,7 +210,7 @@ function MollieConnectedActions({ busy, run }: ActionButtonsProps) {
         disabled={busy !== null}
         onClick={() => run('refresh')}
       >
-        {busy === 'refresh' ? 'Bezig...' : 'Ververs status'}
+        {busy === 'refresh' ? translate('busy') : translate('refresh')}
       </button>
       <button
         type="button"
@@ -219,7 +218,7 @@ function MollieConnectedActions({ busy, run }: ActionButtonsProps) {
         disabled={busy !== null}
         onClick={onDisconnect}
       >
-        {confirming ? 'Weet je het zeker? Ontkoppelen bevestigen' : 'Ontkoppelen'}
+        {confirming ? translate('confirmDisconnect') : translate('disconnect')}
       </button>
     </div>
   );
@@ -235,24 +234,27 @@ const ORGANISER_DISCONNECTED_VIEW: MollieConnectView = {
 };
 
 function useMollieActions(props: MollieConnectSectionProps) {
+  const translate = useTranslations('organization.payments.mollie');
+  const genericError = translate('genericError');
   const [busy, setBusy] = useState<MollieAction | null>(null);
   const [freshView, setFreshView] = useState<MollieConnectView | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   async function perform(action: MollieAction, accessToken: string): Promise<void> {
+    const access = { accessToken, genericError };
     if (action === 'authorize') {
-      const { url } = await callMollieConnect<{ url: string }>('authorize-url', 'GET', accessToken);
+      const { url } = await callMollieConnect<{ url: string }>('authorize-url', 'GET', access);
       window.location.href = url;
       return;
     }
     if (action === 'disconnect') {
-      await callMollieConnect('disconnect', 'POST', accessToken);
+      await callMollieConnect('disconnect', 'POST', access);
       setFreshView(ORGANISER_DISCONNECTED_VIEW);
     } else if (action === 'activate') {
-      await callMollieConnect('activate-methods', 'POST', accessToken);
-      setFreshView(await callMollieConnect<MollieConnectView>('status', 'GET', accessToken));
+      await callMollieConnect('activate-methods', 'POST', access);
+      setFreshView(await callMollieConnect<MollieConnectView>('status', 'GET', access));
     } else {
-      setFreshView(await callMollieConnect<MollieConnectView>('status', 'GET', accessToken));
+      setFreshView(await callMollieConnect<MollieConnectView>('status', 'GET', access));
     }
     props.onChanged();
   }
@@ -263,12 +265,12 @@ function useMollieActions(props: MollieConnectSectionProps) {
     try {
       const accessToken = await props.accessTokenProvider();
       if (!accessToken) {
-        setActionError('Niet ingelogd');
+        setActionError(translate('notSignedIn'));
         return;
       }
       await perform(action, accessToken);
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : GENERIC_ERROR);
+      setActionError(error instanceof Error ? error.message : genericError);
     } finally {
       setBusy(null);
     }

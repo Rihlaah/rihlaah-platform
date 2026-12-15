@@ -1,5 +1,6 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedPassportExpiryAlert } from '@/lib/email/passport-expiry';
+import { rememberBookerLanguage } from '@/lib/i18n/server/booker-language';
 import {
   PASSPORT_PHOTO_DOCUMENT_LABEL,
   PASSPORT_PHOTO_DOCUMENT_TYPE,
@@ -32,6 +33,7 @@ import {
 } from './completion-token-scope';
 import { SPOKEN_LANGUAGE_RPC_ERRORS } from './spoken-language-rpc-errors';
 
+import type { LocalizedMessage } from './booking-errors';
 import type {
   PilgrimCompletionData,
   ProcessCompletionParams,
@@ -42,8 +44,9 @@ import type { EmailBranding } from '@/emails/EmailLayout';
 import type { SendPassportUpdateLinkOutcome } from '@/lib/services/pilgrim/passport-update-link-service';
 
 /** Card #663: shown to the main booker for every unusable completion token. */
-const TOKEN_UNUSABLE_MESSAGE =
-  'Deze link is verlopen of al gebruikt. Neem contact op met uw reisorganisatie.';
+const TOKEN_UNUSABLE_MESSAGE: LocalizedMessage = {
+  key: 'public.completeProfile.api.tokenUnusable',
+};
 
 // --- Main entry point ---
 
@@ -190,6 +193,9 @@ export async function enrichPilgrimsWithAuth(input: {
   // booker's auth_user_id so they resolve to the same login without an
   // account or users row of their own.
   const mainBookerAuthId = resolveMainBookerAuthId(enrichedPilgrims, mainBookerBookingPilgrimId);
+  // Card #703: the booker signed in nowhere, so the language of this request is
+  // the only language known of the new login.
+  await rememberBookerLanguage(mainBookerAuthId);
   return enrichedPilgrims.map((pilgrim) => applyDependentAuthId(pilgrim, mainBookerAuthId));
 }
 
@@ -334,8 +340,9 @@ function passportPhotoMissingError(message: string): BookingRefusalError {
   return new BookingRefusalError('PASSPORT_PHOTO_MISSING', { booking_pilgrim_ids: ids });
 }
 
-const PILGRIM_COUNT_MESSAGE =
-  'Het aantal pelgrims komt niet overeen met uw boeking. Ververs de pagina en probeer het opnieuw.';
+const PILGRIM_COUNT_MESSAGE: LocalizedMessage = {
+  key: 'public.completeProfile.api.pilgrimCountMismatch',
+};
 
 /** Card #663: every known RPC error as a Dutch sentence for the main booker. */
 const COMPLETION_RPC_ERRORS: ReadonlyArray<{ marker: string; build: (message: string) => Error }> =
@@ -351,7 +358,7 @@ const COMPLETION_RPC_ERRORS: ReadonlyArray<{ marker: string; build: (message: st
     {
       marker: 'BOOKING_PILGRIM_NOT_IN_TOKEN',
       build: () =>
-        new BookingValidationError('Deze link geldt niet voor alle ingevulde reizigers.'),
+        new BookingValidationError({ key: 'public.completeProfile.api.personsOutOfScope' }),
     },
     {
       marker: 'BOOKING_EXTRAS_UNASSIGNED',
@@ -365,9 +372,7 @@ const COMPLETION_RPC_ERRORS: ReadonlyArray<{ marker: string; build: (message: st
     {
       marker: 'ROOM_TYPE_BOOKED_MISMATCH',
       build: () =>
-        new BookingValidationError(
-          'Het kamertype komt niet overeen met uw boeking. Neem contact op met uw reisorganisatie.',
-        ),
+        new BookingValidationError({ key: 'public.completeProfile.api.roomTypeMismatch' }),
     },
   ];
 
@@ -412,6 +417,8 @@ interface PostCompletionContext {
   /** Main booker's name, taken from the whole booking (dependents are mailed on their behalf). */
   mainBookerName: string | null;
   tripName: string;
+  /** The trip as the mails name it; `null` = unknown, the mail writes the stand-in. */
+  mailTripName: string | null;
   tripId: string | null;
   tripStartDate: string | null;
   tripEndDate: string | null;
@@ -448,18 +455,23 @@ interface BrandingResult {
 
 interface TripInfo {
   name: string;
+  mailName: string | null;
   id: string | null;
   startDate: string | null;
   endDate: string | null;
 }
 
+const textOrNull = (value: unknown): string | null => (value as string) || null;
+
 function extractTripInfo(bookingData: Record<string, unknown> | null): TripInfo {
   const trip = bookingData?.trip as Record<string, unknown> | null | undefined;
+  const tripName = textOrNull(trip?.trip_name);
   return {
-    name: (trip?.trip_name as string) || 'uw reis',
-    id: (trip?.id as string) || null,
-    startDate: (trip?.start_date as string) || null,
-    endDate: (trip?.end_date as string) || null,
+    name: tripName || 'uw reis',
+    mailName: tripName,
+    id: textOrNull(trip?.id),
+    startDate: textOrNull(trip?.start_date),
+    endDate: textOrNull(trip?.end_date),
   };
 }
 
@@ -478,6 +490,7 @@ function assemblePostCompletionContext(args: {
       : everyone,
     mainBookerName: findMainBookerName(everyone),
     tripName: tripInfo.name,
+    mailTripName: tripInfo.mailName,
     tripId: tripInfo.id,
     tripStartDate: tripInfo.startDate,
     tripEndDate: tripInfo.endDate,
@@ -718,6 +731,7 @@ async function activatePilgrims(
         organizationId: context.input.organizationId,
         bookingId: context.input.bookingId,
         tripName: context.tripName,
+        mailTripName: context.mailTripName,
         tripStartDate: context.tripStartDate,
         tripEndDate: context.tripEndDate,
         tripId: context.tripId,
@@ -802,6 +816,7 @@ interface PilgrimActivationInput {
   organizationId: string;
   bookingId: string;
   tripName: string;
+  mailTripName: string | null;
   tripStartDate: string | null;
   tripEndDate: string | null;
   tripId: string | null;
@@ -838,7 +853,7 @@ async function processSinglePilgrimActivation(
         userId: userRecord.id,
         email,
         firstName: input.pilgrim.first_name,
-        tripName: input.tripName,
+        tripName: input.mailTripName,
         tripStartDate: input.tripStartDate,
         tripEndDate: input.tripEndDate,
         organizationId: input.organizationId,
@@ -942,9 +957,11 @@ async function sendPassportExpiryEmail(params: {
   await sendBrandedPassportExpiryAlert({
     to: email,
     pilgrimName,
-    tripName: input.tripName,
+    tripName: input.mailTripName,
     passportExpiryDate: formatDateNL(expiryDate),
     requiredExpiryDate: formatDateNL(requiredDate.toISOString()),
+    passportExpiryDateValue: expiryDate,
+    requiredExpiryDateValue: requiredDate.toISOString(),
     branding: input.branding,
     bookingId: input.bookingId,
     organizationId: input.organizationId,

@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { APP_LOCALE_HEADER } from '@/lib/i18n/locale-cookie';
+import { resolveRequestAppLocale } from '@/lib/i18n/server/request-app-locale';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 
 import { AmendmentBackendUnreachableError, AmendmentConfigError } from './amendment-apply-errors';
@@ -57,7 +59,11 @@ export async function callBookingAmend(
   try {
     const response = await fetch(config.url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-secret': config.adminSecret },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-admin-secret': config.adminSecret,
+        [APP_LOCALE_HEADER]: await resolveRequestAppLocale(),
+      },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(BOOKING_AMEND_TIMEOUT_MS),
     });

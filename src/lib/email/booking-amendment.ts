@@ -1,8 +1,11 @@
 'use server';
 
-import { BookingAmendmentEmail } from '@/emails/BookingAmendmentEmail';
+import { BookingAmendmentEmail, bookingAmendmentSubject } from '@/emails/BookingAmendmentEmail';
 
 import { logEmailToDB, resend } from './client';
+import { type EmailLanguage } from './email-language';
+import { bookerNameFor } from './localized-facts';
+import { resolveEmailLanguage } from './recipient-language';
 
 import type { AmendmentCompletionBlock, AmendmentMoneyBlock } from '@/emails/BookingAmendmentEmail';
 import type { EmailBranding } from '@/emails/EmailLayout';
@@ -15,7 +18,8 @@ export interface AmendmentAttachment {
 
 interface SendBrandedBookingAmendmentEmailParams {
   to: string;
-  customerName: string;
+  // `null` = unknown: the language of the mail writes the stand-in.
+  customerName: string | null;
   bookingId: string;
   bookingNumber: string;
   diff: AmendmentDiff;
@@ -24,27 +28,33 @@ interface SendBrandedBookingAmendmentEmailParams {
   attachments: AmendmentAttachment[];
   branding: EmailBranding;
   organizationId?: string | null;
+  // Card #703: the language the diff was written in; asked for when absent.
+  language?: EmailLanguage;
 }
 
 export const sendBrandedBookingAmendmentEmail = async (
   params: SendBrandedBookingAmendmentEmailParams,
 ) => {
   const { to, bookingId, bookingNumber, attachments, branding, organizationId } = params;
-  const subject = `Je boeking ${bookingNumber} is gewijzigd`;
 
   try {
+    const language =
+      params.language ??
+      (await resolveEmailLanguage({ organizationId: organizationId ?? null, email: to }));
+    const subject = bookingAmendmentSubject(bookingNumber, language);
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       replyTo: branding.companyEmail,
       subject,
       react: BookingAmendmentEmail({
-        customerName: params.customerName,
+        customerName: bookerNameFor(language, params.customerName),
         bookingNumber,
         diff: params.diff,
         money: params.money,
         completion: params.completion,
         branding,
+        language,
       }),
       ...(attachments.length > 0 ? { attachments } : {}),
     });
@@ -57,6 +67,7 @@ export const sendBrandedBookingAmendmentEmail = async (
         subject,
         category: 'booking_amendment',
         organizationId: organizationId || null,
+        locale: language.locale,
       });
     }
 

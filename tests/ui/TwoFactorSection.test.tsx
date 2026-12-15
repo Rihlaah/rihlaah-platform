@@ -1,8 +1,16 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import TwoFactorSection from '@/components/auth/two-factor/TwoFactorSection';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const api = vi.hoisted(() => ({
   getTwoFactorStatus: vi.fn(),
@@ -28,7 +36,7 @@ function section() {
 }
 
 async function openEnrollment() {
-  render(<TwoFactorSection />);
+  render(<TwoFactorSection />, { wrapper });
   await userEvent.click(
     await screen.findByRole('button', { name: 'Tweestapsverificatie aanzetten' }),
   );
@@ -144,13 +152,13 @@ describe('with 2FA on', () => {
   });
 
   it('makes new recovery codes', async () => {
-    render(<TwoFactorSection />);
+    render(<TwoFactorSection />, { wrapper });
     await userEvent.click(await screen.findByRole('button', { name: 'Nieuwe herstelcodes maken' }));
     expect(await screen.findByText(CODES[0])).toBeVisible();
   });
 
   it('turns off with the password and says so', async () => {
-    render(<TwoFactorSection />);
+    render(<TwoFactorSection />, { wrapper });
     await userEvent.click(await screen.findByRole('button', { name: 'Uitzetten' }));
     await userEvent.type(screen.getByLabelText('Je wachtwoord'), 'geheim-wachtwoord');
     api.getTwoFactorStatus.mockResolvedValue(OFF);
@@ -161,7 +169,7 @@ describe('with 2FA on', () => {
   });
 
   it('turns off with a code', async () => {
-    render(<TwoFactorSection />);
+    render(<TwoFactorSection />, { wrapper });
     await userEvent.click(await screen.findByRole('button', { name: 'Uitzetten' }));
     await userEvent.click(screen.getByRole('button', { name: 'Gebruik een 2FA-code' }));
     await userEvent.type(screen.getByLabelText('2FA-code'), '123456');
@@ -175,7 +183,7 @@ describe('with 2FA on', () => {
       errorCode: 'reauth_failed',
       message: 'Het wachtwoord is onjuist.',
     });
-    render(<TwoFactorSection />);
+    render(<TwoFactorSection />, { wrapper });
     await userEvent.click(await screen.findByRole('button', { name: 'Uitzetten' }));
     await userEvent.type(screen.getByLabelText('Je wachtwoord'), 'fout');
     await userEvent.click(screen.getByRole('button', { name: 'Tweestapsverificatie uitzetten' }));
@@ -191,7 +199,7 @@ describe('a failed regeneration', () => {
       errorCode: 'forbidden',
       message: 'Log opnieuw in met je 2FA-code om nieuwe herstelcodes te maken.',
     });
-    render(<TwoFactorSection />);
+    render(<TwoFactorSection />, { wrapper });
     await userEvent.click(await screen.findByRole('button', { name: 'Nieuwe herstelcodes maken' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Log opnieuw in met je 2FA-code');
     await userEvent.click(screen.getByRole('button', { name: 'Sluiten' }));
@@ -202,7 +210,7 @@ describe('a failed regeneration', () => {
 describe('when the status is unknown', () => {
   it('shows nothing the user could press by mistake', async () => {
     api.getTwoFactorStatus.mockResolvedValue(null);
-    render(<TwoFactorSection />);
+    render(<TwoFactorSection />, { wrapper });
     expect(
       await screen.findByText('De status van tweestapsverificatie kon niet worden geladen.'),
     ).toBeVisible();

@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HajjSeasonApiError } from '@/lib/repositories/hajj-season-api-error';
 import HajjSeasonsPage from '@/components/hajj/seasons/HajjSeasonsPage';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import type { HajjSeasonListItem } from '@/lib/services/hajj-seasons/hajj-season-types';
 
 // Card #683: the seasons of the organisation, newest first, with what a person needs to decide.
@@ -51,11 +53,15 @@ beforeEach(() => {
   vi.resetAllMocks();
 });
 
+async function renderPage(locale: 'nl' | 'en' | 'ar' = 'nl') {
+  return render(<HajjSeasonsPage />, { wrapper: await intlWrapper(locale) });
+}
+
 describe('HajjSeasonsPage', () => {
-  it('lists each season with its facts', () => {
+  it('lists each season with its facts', async () => {
     mocks.query.mockReturnValue({ data: [DRAFT, PUBLISHED], isPending: false, error: null });
 
-    render(<HajjSeasonsPage />);
+    await renderPage();
 
     const draftRow = screen.getByRole('listitem', { name: 'Hadj mei 2027' });
     expect(within(draftRow).getByText(/1448/)).toBeInTheDocument();
@@ -66,10 +72,10 @@ describe('HajjSeasonsPage', () => {
     expect(screen.getByText('1 aanmelding')).toBeInTheDocument();
   });
 
-  it('links Bewerken to the edit page and Voorbeeld to the public page in a new tab', () => {
+  it('links Bewerken to the edit page and Voorbeeld to the public page in a new tab', async () => {
     mocks.query.mockReturnValue({ data: [DRAFT], isPending: false, error: null });
 
-    render(<HajjSeasonsPage />);
+    await renderPage();
 
     expect(screen.getByRole('link', { name: 'Bewerken' })).toHaveAttribute(
       'href',
@@ -81,10 +87,10 @@ describe('HajjSeasonsPage', () => {
     expect(screen.queryByRole('link', { name: 'Openen' })).toBeNull();
   });
 
-  it('offers Openen with the public address for a published season', () => {
+  it('offers Openen with the public address for a published season', async () => {
     mocks.query.mockReturnValue({ data: [PUBLISHED], isPending: false, error: null });
 
-    render(<HajjSeasonsPage />);
+    await renderPage();
 
     const open = screen.getByRole('link', { name: 'Openen' });
     expect(open).toHaveAttribute('href', ADDRESSES.rihlaahUrl);
@@ -92,10 +98,10 @@ describe('HajjSeasonsPage', () => {
     expect(screen.queryByRole('link', { name: 'Voorbeeld' })).toBeNull();
   });
 
-  it('has a Nieuw seizoen button and an empty state without seasons', () => {
+  it('has a Nieuw seizoen button and an empty state without seasons', async () => {
     mocks.query.mockReturnValue({ data: [], isPending: false, error: null });
 
-    render(<HajjSeasonsPage />);
+    await renderPage();
 
     expect(screen.getByRole('link', { name: 'Nieuw seizoen' })).toHaveAttribute(
       'href',
@@ -104,25 +110,50 @@ describe('HajjSeasonsPage', () => {
     expect(screen.getByText('Er is nog geen seizoen.')).toBeInTheDocument();
   });
 
-  it('shows the normal not-found when the module is off', () => {
+  it('shows the normal not-found when the module is off', async () => {
     mocks.query.mockReturnValue({
       data: undefined,
       isPending: false,
       error: new HajjSeasonApiError(404),
     });
 
-    expect(() => render(<HajjSeasonsPage />)).toThrow('NEXT_NOT_FOUND');
+    await expect(renderPage()).rejects.toThrow('NEXT_NOT_FOUND');
   });
 
-  it('shows an error line when the seasons cannot be read', () => {
+  it('shows an error line when the seasons cannot be read', async () => {
     mocks.query.mockReturnValue({
       data: undefined,
       isPending: false,
       error: new HajjSeasonApiError(500),
     });
 
-    render(<HajjSeasonsPage />);
+    await renderPage();
 
     expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('speaks Arabic with Western digits and Arabic plurals (card #703)', async () => {
+    mocks.query.mockReturnValue({ data: [DRAFT, PUBLISHED], isPending: false, error: null });
+
+    await renderPage('ar');
+
+    expect(screen.getByRole('heading', { name: 'المواسم' })).toBeInTheDocument();
+    const draftRow = screen.getByRole('listitem', { name: 'Hadj mei 2027' });
+    expect(within(draftRow).getByText('مسودة')).toBeInTheDocument();
+    expect(within(draftRow).getByText('4 تسجيلات')).toBeInTheDocument();
+    expect(within(draftRow).getByText('السنة الهجرية 1448')).toBeInTheDocument();
+    expect(within(draftRow).getByRole('link', { name: 'تعديل' })).toBeInTheDocument();
+    expect(draftRow.textContent).not.toMatch(/[\u0660-\u0669]/);
+  });
+
+  it('speaks English', async () => {
+    mocks.query.mockReturnValue({ data: [PUBLISHED], isPending: false, error: null });
+
+    await renderPage('en');
+
+    expect(screen.getByRole('heading', { name: 'Seasons' })).toBeInTheDocument();
+    expect(screen.getByText('1 registration')).toBeInTheDocument();
+    expect(screen.getByText('Published')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open' })).toBeInTheDocument();
   });
 });

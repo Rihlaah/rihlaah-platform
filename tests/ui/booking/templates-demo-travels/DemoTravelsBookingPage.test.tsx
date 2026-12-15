@@ -1,10 +1,14 @@
 import { Profiler } from 'react';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { intlRenderers } from '../../../stubs/intl-render';
+
 import type { CustomCheckoutTemplateProps } from '@/components/booking/templates/TemplateRegistry';
+
+const { render } = intlRenderers();
 
 // next/font/google needs Next's bundler transform; Vitest imports the file raw.
 vi.mock('next/font/google', () => {

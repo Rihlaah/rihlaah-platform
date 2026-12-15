@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useReducer } from 'react';
 
 import {
-  captchaNotice,
+  captchaNoticeKey,
   captchaReducer,
   type CaptchaState,
   INITIAL_CAPTCHA_STATE,
@@ -21,7 +21,8 @@ interface RequestOutcome {
 export interface CaptchaChallenge {
   enabled: boolean;
   state: CaptchaState;
-  notice: string | null;
+  /** Catalog key (namespace `auth`) of the line above the widget. */
+  noticeKey: string | null;
   /** The form may send: no challenge is up, it is off, or it is solved. */
   canSubmit: boolean;
   /** Token to put in the request (null: send none). */
@@ -66,7 +67,7 @@ export function useCaptchaChallenge(): CaptchaChallenge {
     () => ({
       enabled,
       state,
-      notice: captchaNotice(state),
+      noticeKey: captchaNoticeKey(state),
       canSubmit: !state.visible || !enabled || state.token !== null,
       token: state.token,
       onToken,

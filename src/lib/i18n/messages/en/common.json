@@ -1,0 +1,192 @@
+{
+  "language": {
+    "label": "Language",
+    "automatic": "Browser language (automatic)"
+  },
+  "status": {
+    "loading": "Loading...",
+    "busy": "Working...",
+    "saving": "Saving..."
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "continue": "Continue",
+    "retry": "Try again",
+    "edit": "Edit",
+    "save": "Save",
+    "search": "Search",
+    "delete": "Delete",
+    "add": "Add",
+    "view": "View"
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "unexpected": "An unexpected error occurred. Try reloading the page.",
+    "reloadOrSupport": "Try reloading the page. If the problem persists, contact support."
+  },
+  "confirmation": {
+    "typePrompt": "Type \"{text}\" to confirm",
+    "mismatch": "Enter exactly \"{text}\" to confirm"
+  },
+  "editor": {
+    "heading1": "Heading 1",
+    "heading2": "Heading 2",
+    "heading3": "Heading 3",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "bulletList": "Bulleted list",
+    "numberedList": "Numbered list",
+    "alignLeft": "Align left",
+    "alignCenter": "Center",
+    "alignRight": "Align right"
+  },
+  "table": {
+    "navigate": "Open"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "select": {
+    "placeholder": "Search and select...",
+    "typeToSearch": "Type to search...",
+    "noResults": "No results found",
+    "remove": "Remove {name}",
+    "multiPlaceholder": "Select options",
+    "defaultPlural": "items",
+    "selectedCount": "{count} {label} selected"
+  },
+  "countryField": {
+    "countryCode": "Country code",
+    "mobile": "Mobile"
+  },
+  "server": {
+    "upload": {
+      "organizationIdRequired": "Organization ID is required",
+      "roomTypeNameRequired": "Room type name is required",
+      "guideIdRequired": "Guide ID is required",
+      "guideNotFound": "Guide not found",
+      "documentIdRequired": "Document ID is required",
+      "documentNotFound": "Document not found",
+      "tripIdRequired": "Trip ID is required",
+      "extraNameRequired": "Extra name is required",
+      "noFileReceived": "No file received",
+      "uploadFailed": "An error occurred while uploading",
+      "documentOverwriteFailed": "An error occurred while replacing the document",
+      "noteTypeNotAllowed": "Only PDF, Word documents and images are allowed",
+      "noteTooLarge": "The file is too large. Maximum 10 MB allowed"
+    },
+    "errors": {
+      "notFound": "Not found",
+      "resourceNotFound": "Resource not found",
+      "tripNotFound": "Trip not found",
+      "activityNotFound": "Activity not found",
+      "organizationNotFound": "Organization not found",
+      "organizerNotFound": "Organizer not found",
+      "invalidRequestData": "Invalid request data",
+      "internal": "Internal server error",
+      "rateLimited": "Too many requests, please try again later",
+      "serverConfiguration": "Server configuration error",
+      "fetchFailed": "Failed to fetch data",
+      "systemActivitiesExist": "System activities already exist",
+      "pilgrimHasBooking": "This pilgrim has a booking and cannot be deleted."
+    },
+    "access": {
+      "unauthorized": "Unauthorized",
+      "forbidden": "Forbidden",
+      "organizerRequired": "Unauthorized - Organizer access required",
+      "noToken": "Unauthorized - No authorization token found",
+      "userNotFound": "Unauthorized - User not found in database",
+      "createTripOtherOrg": "Forbidden - Cannot create trips for other organizations",
+      "addPilgrimOtherOrg": "Forbidden - Cannot add pilgrims to trips from other organizations",
+      "limitsOtherOrg": "Forbidden - Cannot access limits for other organizations",
+      "tokenMissing": "No authorization token found",
+      "userNotInDatabase": "User not found in database",
+      "organizerAccessRequired": "Organizer access required",
+      "checkLimitsOtherOrg": "Cannot check limits for other organizations",
+      "organizationIdRequired": "organization_id is required",
+      "noOrganization": "No organization found for this user"
+    },
+    "organizers": {
+      "hasRegisteredData": "This organizer cannot be deleted: payments or trips are registered in this organizer's name.",
+      "limitReached": "The maximum number of organizers ({max}) for this subscription has been reached."
+    },
+    "required": {
+      "pilgrimId": "Pilgrim ID is required",
+      "guideId": "Guide ID is required",
+      "noteId": "Note ID is required",
+      "documentId": "Document ID is required",
+      "organizerId": "Organizer ID is required",
+      "organizationId": "Organization ID is required",
+      "email": "Email is required"
+    },
+    "messages": {
+      "pilgrimDeleted": "Pilgrim deleted successfully",
+      "guideDeleted": "Guide deleted successfully",
+      "groupsRefreshed": "Groups refreshed successfully",
+      "noPilgrimsToAssign": "No pilgrims to assign to groups",
+      "noPilgrimsForTrip": "No pilgrims found for this trip",
+      "noAccommodations": "No accommodations found for this trip",
+      "activationEmailSent": "Activation email sent successfully",
+      "stripeConnected": "Stripe account successfully connected"
+    },
+    "amendment": {
+      "backendUnreachable": "The change could not be confirmed. Check the booking and try again if needed.",
+      "loginFailed": "Creating an account for a person failed."
+    },
+    "pilgrimActions": {
+      "notFound": "Pilgrim not found.",
+      "sendFailed": "Sending failed. Please try again later.",
+      "activeLinkExists": "There is already an active link; wait until it has been used or has expired.",
+      "noRecipientEmail": "No e-mail address is known for this pilgrim or the main booker.",
+      "passportSufficient": "The passport is valid for all future trips; no link is needed.",
+      "passportLinkSent": "A new link has been sent to {recipient}.",
+      "notAuthorized": "Not authorised. Please sign in again.",
+      "profileNotFound": "Your user profile could not be found.",
+      "onlyOrganizers": "Only organizers may change accounts.",
+      "userNotFound": "User not found.",
+      "otherOrganization": "You do not have access to change accounts of other organisations.",
+      "statusUpdateFailed": "An error occurred while updating the status.",
+      "statusUpdated": "Status updated successfully.",
+      "invalidStatus": "Invalid status value.",
+      "statusUpdateError": "Error updating the status.",
+      "documentStatusUpdated": "Status updated to {status}",
+      "genericError": "An error occurred. Please try again later.",
+      "notDependent": "This pilgrim is not a dependant.",
+      "emailInUse": "This e-mail address is already in use within the organisation.",
+      "authUserInUse": "This account is already linked to another pilgrim in this organisation.",
+      "noAccessToPilgrim": "You do not have access to this pilgrim.",
+      "accountFailed": "Creating the user account failed. Please try again later.",
+      "independentAlreadyActive": "The pilgrim has been made independent. This account is already activated; the pilgrim signs in with the existing password.",
+      "independentActivationFailed": "The pilgrim has been made independent. Sending the activation e-mail failed; use \"Resend activation link\" to try again.",
+      "independentMailSent": "The pilgrim has been made independent. The activation e-mail has been sent to {email}.",
+      "independentInviteWhenWindowOpens": "The pilgrim has been made independent. The invitation follows as soon as the travel window of a trip opens.",
+      "independentInviteFrom": "The pilgrim has been made independent. The invitation will be sent from {date}.",
+      "independentNoUserRecord": "The pilgrim has been made independent, but the user account could not be activated.",
+      "mobileRequired": "Mobile number is required",
+      "mobileTooLong": "Mobile number is too long",
+      "invalidCountryCode": "Invalid country code",
+      "invalidEmail": "Invalid e-mail address",
+      "invalidId": "Invalid ID",
+      "statusComplete": "Complete",
+      "statusIncomplete": "Incomplete"
+    },
+    "proxy": {
+      "refused": "This request was refused.",
+      "noAccess": "No access.",
+      "unreachableTitle": "Server unreachable",
+      "retry": "Try again"
+    }
+  },
+  "dateRange": "{start} to {end}",
+  "footer": {
+    "build": "Version {version} · build {build}"
+  },
+  "chart": {
+    "noData": "No data available"
+  }
+}

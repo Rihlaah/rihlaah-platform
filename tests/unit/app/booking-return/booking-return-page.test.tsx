@@ -1,8 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { intlRenderers } from '../../../stubs/intl-render';
+import { intlWrapper } from '../../../stubs/intl-wrapper';
 
 import type { PaymentStatusResult } from '@/lib/services/payment/payment-status-client';
 import type { ReactElement, ReactNode } from 'react';
+
+const { render } = intlRenderers();
 
 vi.mock('next/font/google', () => ({
   Roboto: () => ({ className: 'roboto-mock', variable: '--font-roboto' }),
@@ -203,5 +208,21 @@ describe('BookingReturnPage', () => {
     fetchPaymentStatusMock.mockResolvedValue({ kind: 'not_found' });
     await renderPage({ booking_id: BOOKING_ID, payment_id: PAYMENT_ID });
     expect(screen.getByText('booking-not-found')).toBeInTheDocument();
+  });
+});
+
+// Card #703: the processing page of the default template, in each language.
+describe('BookingReturnPage language', () => {
+  it.each([
+    ['en', 'Processing your payment…'],
+    ['ar', 'جار معالجة الدفع…'],
+  ] as const)('words the processing page in %s', async (locale, title) => {
+    fetchPaymentStatusMock.mockResolvedValue(statusOf('initiated'));
+    const element = await BookingReturnPage({
+      searchParams: Promise.resolve({ booking_id: BOOKING_ID, payment_id: PAYMENT_ID }),
+    });
+    render(element as ReactElement, { wrapper: await intlWrapper(locale) });
+    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+    expect(screen.getByTestId('return-poller')).toBeInTheDocument();
   });
 });

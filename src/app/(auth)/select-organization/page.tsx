@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import {
   AdminOrgSessionRequestError,
@@ -22,7 +23,8 @@ import Logo from '@/components/layout/Logo';
 
 import type { AdminPickerOrganization } from '@/lib/admin-org-session/types';
 
-const GENERIC_ERROR = 'Er is een fout opgetreden. Probeer het opnieuw.';
+// Catalog keys (namespace `auth`), translated where the message is drawn.
+const GENERIC_ERROR_KEY = 'login.genericError';
 const NOT_ADMIN_PATH = '/dashboard';
 const ORGANIZER_DASHBOARD_PATH = '/dashboard/organisator';
 
@@ -30,16 +32,16 @@ function isForbidden(error: unknown): boolean {
   return error instanceof AdminOrgSessionRequestError && error.status === 403;
 }
 
-function resolveStartErrorMessage(error: unknown): string {
+function resolveStartErrorKey(error: unknown): string {
   if (error instanceof AdminOrgSessionRequestError) {
     if (error.status === 403) {
-      return 'Je hebt geen rechten om deze organisatie te beheren.';
+      return 'selectOrganization.forbidden';
     }
     if (error.status === 404) {
-      return 'Organisatie niet gevonden.';
+      return 'selectOrganization.notFound';
     }
   }
-  return GENERIC_ERROR;
+  return GENERIC_ERROR_KEY;
 }
 
 // The admin came here to switch (or to pick for the first time); any grant
@@ -66,7 +68,7 @@ function handleLoadError(error: unknown, active: boolean, handlers: LoadErrorHan
     handlers.onNotAdmin();
     return;
   }
-  handlers.setLoadError(GENERIC_ERROR);
+  handlers.setLoadError(GENERIC_ERROR_KEY);
   handlers.setLoading(false);
 }
 
@@ -119,7 +121,7 @@ function useConfirmOrganization(onSecondFactorGap: (gap: AdminSecondFactorGap) =
       if (gap) {
         onSecondFactorGap(gap);
       } else {
-        setConfirmError(resolveStartErrorMessage(error));
+        setConfirmError(resolveStartErrorKey(error));
       }
       setConfirming(false);
     }
@@ -128,8 +130,9 @@ function useConfirmOrganization(onSecondFactorGap: (gap: AdminSecondFactorGap) =
   return { confirm, confirmError, confirming };
 }
 
-function PickerNotice({ message }: { message: string | null }) {
-  if (!message) {
+function PickerNotice({ messageKey }: { messageKey: string | null }) {
+  const translate = useTranslations('auth');
+  if (!messageKey) {
     return null;
   }
   return (
@@ -137,13 +140,15 @@ function PickerNotice({ message }: { message: string | null }) {
       role="alert"
       className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600"
     >
-      {message}
+      {translate(messageKey)}
     </div>
   );
 }
 
 export default function SelectOrganizationPage() {
   const router = useRouter();
+  const translate = useTranslations('auth.selectOrganization');
+  const translateCommon = useTranslations('common.status');
   const [secondFactorGap, setSecondFactorGap] = useState<AdminSecondFactorGap | null>(null);
   const handleNotAdmin = useCallback(async () => {
     const gap = await detectAdminSecondFactorGap();
@@ -163,15 +168,13 @@ export default function SelectOrganizationPage() {
           <Logo size="2xl" showTagline={false} />
         </div>
         <div className="rounded-lg bg-white p-8 shadow-sm">
-          <h1 className="text-xl font-bold text-gray-900">Kies een organisatie</h1>
-          <p className="mt-1 text-sm text-gray-600">
-            Je werkt daarna als organisator van deze organisatie.
-          </p>
-          <PickerNotice message={loadError || confirmError} />
+          <h1 className="text-xl font-bold text-gray-900">{translate('title')}</h1>
+          <p className="mt-1 text-sm text-gray-600">{translate('intro')}</p>
+          <PickerNotice messageKey={loadError || confirmError} />
           {secondFactorGap && <AdminSecondFactorNotice gap={secondFactorGap} />}
           <div className="mt-6">
             {loading && !secondFactorGap ? (
-              <p className="text-center text-gray-500">Laden...</p>
+              <p className="text-center text-gray-500">{translateCommon('loading')}</p>
             ) : (
               <AdminOrganizationPicker
                 organizations={organizations}

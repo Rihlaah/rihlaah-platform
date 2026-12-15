@@ -1,42 +1,70 @@
 'use server';
 
-import { PaymentReminderEmail } from '@/emails/PaymentReminderEmail';
+import { formatCalendarDate, formatCurrency } from '@/lib/i18n/format';
+import { PaymentReminderEmail, paymentReminderSubject } from '@/emails/PaymentReminderEmail';
 
 import { logEmailToDB, resend } from './client';
-import { calculateTimeUntilTrip } from './time-until-trip';
+import { type EmailLanguage } from './email-language';
+import { bookerNameFor, tripNameFor } from './localized-facts';
+import { localizePaymentDeadline } from './payment-deadline';
+import { resolveEmailLanguage } from './recipient-language';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
 interface SendBrandedPaymentReminderParams {
   to: string;
-  customerName: string;
+  // `null` = unknown: the language of the mail writes the stand-in.
+  customerName: string | null;
   bookingNumber: string;
-  tripName: string;
+  tripName: string | null;
   startDate: string;
   startDateIso?: string;
   outstandingBalance: string;
+  /** Card #703: the raw amount, so other languages can format it themselves. */
+  outstandingAmount?: number;
   paymentLink?: string;
   deadline?: string;
   branding: EmailBranding;
   organizationId?: string | null;
 }
 
-export const sendBrandedPaymentReminder = async ({
-  to,
-  customerName,
-  bookingNumber,
-  tripName,
-  startDate,
-  startDateIso,
-  outstandingBalance,
-  paymentLink,
-  deadline,
-  branding,
-  organizationId,
-}: SendBrandedPaymentReminderParams) => {
+type LocalizedFacts = Pick<
+  SendBrandedPaymentReminderParams,
+  'startDate' | 'outstandingBalance' | 'deadline'
+>;
+
+const ISO_DATE_LENGTH = 10;
+
+// Card #703: Dutch keeps the texts the callers formatted, word for word.
+// Another language formats the raw date, amount and term itself.
+function localizeFacts(params: SendBrandedPaymentReminderParams, language: EmailLanguage) {
+  const { locale, translate } = language;
+  if (locale === 'nl') {
+    return params satisfies LocalizedFacts;
+  }
+  return {
+    startDate: params.startDateIso
+      ? formatCalendarDate(params.startDateIso.slice(0, ISO_DATE_LENGTH), locale)
+      : params.startDate,
+    outstandingBalance:
+      params.outstandingAmount === undefined
+        ? params.outstandingBalance
+        : formatCurrency(params.outstandingAmount, locale),
+    deadline: params.deadline && localizePaymentDeadline(params.deadline, translate),
+  } satisfies LocalizedFacts;
+}
+
+export const sendBrandedPaymentReminder = async (params: SendBrandedPaymentReminderParams) => {
+  const { to, customerName, bookingNumber, tripName, startDate, startDateIso } = params;
+  const { paymentLink, branding, organizationId } = params;
   try {
-    const timeUntilTrip = calculateTimeUntilTrip(startDateIso ?? startDate);
-    const subject = `Betalingsherinnering: Je ${tripName} reis over ${timeUntilTrip}`;
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
+    });
+    const resolvedTripName = tripNameFor(language, tripName);
+    const subject = paymentReminderSubject(resolvedTripName, startDateIso ?? startDate, language);
+    const facts = localizeFacts(params, language);
 
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
@@ -44,15 +72,16 @@ export const sendBrandedPaymentReminder = async ({
       replyTo: branding.companyEmail,
       subject,
       react: PaymentReminderEmail({
-        customerName,
+        customerName: bookerNameFor(language, customerName),
         bookingNumber,
-        tripName,
-        startDate,
+        tripName: resolvedTripName,
+        startDate: facts.startDate,
         startDateIso,
-        outstandingBalance,
+        outstandingBalance: facts.outstandingBalance,
         paymentLink,
-        deadline,
+        deadline: facts.deadline,
         branding,
+        language,
       }),
     });
 
@@ -63,6 +92,7 @@ export const sendBrandedPaymentReminder = async ({
         subject,
         category: 'payment_reminder',
         organizationId: organizationId || null,
+        locale: language.locale,
       });
     }
 

@@ -95,3 +95,11 @@ describe('toSettingsWriteError', () => {
     expect(toSettingsWriteError('boom')).toHaveProperty('message', 'Database error: boom');
   });
 });
+
+describe('PAYMENT_REMINDER_DAYS_ERROR', () => {
+  it('is the Dutch text of the catalog', () => {
+    expect(PAYMENT_REMINDER_DAYS_ERROR).toBe(
+      'Betaalherinnering: kies een geheel aantal dagen tussen 1 en 60.',
+    );
+  });
+});

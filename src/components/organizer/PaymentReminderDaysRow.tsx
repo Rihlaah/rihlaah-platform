@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import { paymentReminderDaysOrDefault } from '@/lib/helpers/payment-reminder-days';
 
 interface PaymentReminderDaysRowProps {
@@ -23,18 +25,17 @@ export default function PaymentReminderDaysRow({
   saving,
   onChange,
 }: PaymentReminderDaysRowProps) {
+  const translate = useTranslations('trips.settings');
   return (
     <div className="flex items-center justify-between">
-      <label className="text-lg font-medium text-gray-700">
-        Betaalherinnering (dagen voor vertrek)
-      </label>
-      <div className="flex items-center space-x-3">
+      <label className="text-lg font-medium text-gray-700">{translate('paymentReminder')}</label>
+      <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={() => onChange(-1)}
           className={STEP_BUTTON_CLASS}
           disabled={saving}
-          aria-label="Betaalherinnering verlagen"
+          aria-label={translate('decrease', { label: translate('paymentReminderShort') })}
         >
           <StepIcon path="M20 12H4" />
         </button>
@@ -46,7 +47,7 @@ export default function PaymentReminderDaysRow({
           onClick={() => onChange(1)}
           className={STEP_BUTTON_CLASS}
           disabled={saving}
-          aria-label="Betaalherinnering verhogen"
+          aria-label={translate('increase', { label: translate('paymentReminderShort') })}
         >
           <StepIcon path="M12 6v6m0 0v6m0-6h6m-6 0H6" />
         </button>

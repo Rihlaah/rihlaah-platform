@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import {
   AlignCenter,
   AlignLeft,
@@ -26,13 +28,14 @@ function getButtonClass(isActive: boolean) {
 }
 
 function HeadingButtons({ editor }: EditorToolbarProps) {
+  const translate = useTranslations('common.editor');
   return (
-    <div className="mr-2 flex items-center gap-1 border-r border-gray-300 pr-2">
+    <div className="me-2 flex items-center gap-1 border-e border-gray-300 pe-2">
       <button
         type="button"
         onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
         className={getButtonClass(editor.isActive('heading', { level: 1 }))}
-        title="Heading 1"
+        title={translate('heading1')}
       >
         <Heading1 className="h-4 w-4" />
       </button>
@@ -40,7 +43,7 @@ function HeadingButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
         className={getButtonClass(editor.isActive('heading', { level: 2 }))}
-        title="Heading 2"
+        title={translate('heading2')}
       >
         <Heading2 className="h-4 w-4" />
       </button>
@@ -48,7 +51,7 @@ function HeadingButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
         className={getButtonClass(editor.isActive('heading', { level: 3 }))}
-        title="Heading 3"
+        title={translate('heading3')}
       >
         <Heading3 className="h-4 w-4" />
       </button>
@@ -57,13 +60,14 @@ function HeadingButtons({ editor }: EditorToolbarProps) {
 }
 
 function FormattingButtons({ editor }: EditorToolbarProps) {
+  const translate = useTranslations('common.editor');
   return (
-    <div className="mr-2 flex items-center gap-1 border-r border-gray-300 pr-2">
+    <div className="me-2 flex items-center gap-1 border-e border-gray-300 pe-2">
       <button
         type="button"
         onClick={() => editor.chain().focus().toggleBold().run()}
         className={getButtonClass(editor.isActive('bold'))}
-        title="Vet"
+        title={translate('bold')}
       >
         <Bold className="h-4 w-4" />
       </button>
@@ -71,7 +75,7 @@ function FormattingButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().toggleItalic().run()}
         className={getButtonClass(editor.isActive('italic'))}
-        title="Cursief"
+        title={translate('italic')}
       >
         <Italic className="h-4 w-4" />
       </button>
@@ -79,7 +83,7 @@ function FormattingButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().toggleUnderline().run()}
         className={getButtonClass(editor.isActive('underline'))}
-        title="Onderstrepen"
+        title={translate('underline')}
       >
         <UnderlineIcon className="h-4 w-4" />
       </button>
@@ -88,13 +92,14 @@ function FormattingButtons({ editor }: EditorToolbarProps) {
 }
 
 function ListButtons({ editor }: EditorToolbarProps) {
+  const translate = useTranslations('common.editor');
   return (
-    <div className="mr-2 flex items-center gap-1 border-r border-gray-300 pr-2">
+    <div className="me-2 flex items-center gap-1 border-e border-gray-300 pe-2">
       <button
         type="button"
         onClick={() => editor.chain().focus().toggleBulletList().run()}
         className={getButtonClass(editor.isActive('bulletList'))}
-        title="Opsomming"
+        title={translate('bulletList')}
       >
         <List className="h-4 w-4" />
       </button>
@@ -102,7 +107,7 @@ function ListButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().toggleOrderedList().run()}
         className={getButtonClass(editor.isActive('orderedList'))}
-        title="Genummerde lijst"
+        title={translate('numberedList')}
       >
         <ListOrdered className="h-4 w-4" />
       </button>
@@ -111,13 +116,14 @@ function ListButtons({ editor }: EditorToolbarProps) {
 }
 
 function AlignmentButtons({ editor }: EditorToolbarProps) {
+  const translate = useTranslations('common.editor');
   return (
     <div className="flex items-center gap-1">
       <button
         type="button"
         onClick={() => editor.chain().focus().setTextAlign('left').run()}
         className={getButtonClass(editor.isActive({ textAlign: 'left' }))}
-        title="Links uitlijnen"
+        title={translate('alignLeft')}
       >
         <AlignLeft className="h-4 w-4" />
       </button>
@@ -125,7 +131,7 @@ function AlignmentButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().setTextAlign('center').run()}
         className={getButtonClass(editor.isActive({ textAlign: 'center' }))}
-        title="Centreren"
+        title={translate('alignCenter')}
       >
         <AlignCenter className="h-4 w-4" />
       </button>
@@ -133,7 +139,7 @@ function AlignmentButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().setTextAlign('right').run()}
         className={getButtonClass(editor.isActive({ textAlign: 'right' }))}
-        title="Rechts uitlijnen"
+        title={translate('alignRight')}
       >
         <AlignRight className="h-4 w-4" />
       </button>

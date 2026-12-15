@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
+import { appLocaleHeaders } from '@/lib/i18n/browser-locale';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import {
   getCurrentOrganizationId,
@@ -304,7 +305,11 @@ async function createBookingPayment(vars: CreatePaymentVars): Promise<{ payment_
     ),
     {
       method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+        ...appLocaleHeaders(),
+      },
       body: JSON.stringify({
         booking_id: vars.bookingId,
         amount: vars.amount,
@@ -327,7 +332,11 @@ async function cancelBookingRequest(vars: CancelBookingVars): Promise<unknown> {
     withFunctionRegion(withSelectedOrganization(`${baseUrl}/functions/v1/cancel-booking`)),
     {
       method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+        ...appLocaleHeaders(),
+      },
       body: JSON.stringify({
         booking_id: vars.bookingId,
         refund_amount: vars.refundAmount,

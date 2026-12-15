@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 
 import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
 import {
   invalidTimeZoneResponse,
@@ -33,23 +35,26 @@ function reportIfUnhandled(response: NextResponse, tripId: string | undefined): 
   return response;
 }
 
-function mapSchedulePostError(error: unknown): NextResponse {
+async function mapSchedulePostError(error: unknown): Promise<NextResponse> {
   if (isInvalidTimeZoneError(error)) {
     return invalidTimeZoneResponse();
   }
   if (error instanceof TripNotFoundOrForbidden) {
-    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    return NextResponse.json({ error: await serverMessage('errors.notFound') }, { status: 404 });
   }
   if (error instanceof Error && error.message === 'ACTIVITIES_EXIST') {
     return NextResponse.json(
-      { error: 'System activities already exist', hasExistingActivities: true },
+      { error: await serverMessage('errors.systemActivitiesExist'), hasExistingActivities: true },
       { status: 409 },
     );
   }
   if (error instanceof Error && error.message.startsWith('Trip not found')) {
-    return NextResponse.json({ error: 'Trip not found' }, { status: 404 });
+    return NextResponse.json(
+      { error: await serverMessage('errors.tripNotFound') },
+      { status: 404 },
+    );
   }
-  return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  return NextResponse.json({ error: await serverMessage('errors.internal') }, { status: 500 });
 }
 
 type ScheduleMutationBody = Partial<CreateSingleActivityInput> & { overwrite?: boolean };
@@ -61,6 +66,7 @@ async function dispatchScheduleMutation(
 ): Promise<NextResponse> {
   if (body.date && body.time && body.name) {
     const activity = await createSingleActivity(tripId, body as CreateSingleActivityInput);
+    const translate = await getRequestTranslator('trips.apiMessages');
 
     if (body.send_notification) {
       try {
@@ -73,15 +79,16 @@ async function dispatchScheduleMutation(
     return NextResponse.json({
       success: true,
       activity,
-      message: 'Activiteit succesvol aangemaakt',
+      message: translate('activityCreated'),
     });
   }
 
   const activities = await generateBulkActivities(tripId, body.overwrite ?? false);
+  const translate = await getRequestTranslator('trips.apiMessages');
   return NextResponse.json({
     success: true,
     activities,
-    message: 'Systeem-activities succesvol bijgewerkt',
+    message: translate('systemActivitiesUpdated'),
   });
 }
 
@@ -96,13 +103,13 @@ export async function POST(
     const user = await assertTripOwnership(tripId);
 
     if (await isTripArchivedById(tripId)) {
-      return tripArchivedResponse();
+      return await tripArchivedResponse();
     }
 
     const body = await request.json();
     return await dispatchScheduleMutation(tripId, body, user.authUserId);
   } catch (error) {
-    return reportIfUnhandled(mapSchedulePostError(error), tripId);
+    return reportIfUnhandled(await mapSchedulePostError(error), tripId);
   }
 }
 
@@ -117,8 +124,8 @@ export async function GET(
     return NextResponse.json({ activities });
   } catch (error) {
     if (error instanceof TripNotFoundOrForbidden) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      return NextResponse.json({ error: await serverMessage('errors.notFound') }, { status: 404 });
     }
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: await serverMessage('errors.internal') }, { status: 500 });
   }
 }

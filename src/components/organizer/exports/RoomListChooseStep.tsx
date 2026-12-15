@@ -1,5 +1,13 @@
-import { type ExportAccommodation, NO_ROOM_LIST_YET_LABEL } from '@/lib/exports/export-rows';
-import { formatDateNumeric } from '@/lib/utils/date-time';
+import { useTranslations } from 'next-intl';
+
+import { type ExportAccommodation } from '@/lib/exports/export-rows';
+import { formatDateRangeText } from '@/lib/i18n/format';
+import { DEFAULT_ORGANIZATION_TIME_ZONE, formatDateNumeric } from '@/lib/utils/date-time';
+import { useAppLocale } from '@/hooks/useAppLocale';
+import { useExportText } from '@/hooks/useExportText';
+
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 
 interface RoomListChooseStepProps {
   accommodations: ExportAccommodation[];
@@ -11,6 +19,20 @@ interface RoomListChooseStepProps {
 const PRIMARY_BUTTON_CLASS =
   'min-w-[140px] rounded-lg bg-yellow-400 px-8 py-3 font-medium text-gray-900 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50';
 
+function stayDateRange(
+  accommodation: ExportAccommodation,
+  locale: EnabledLocale,
+  translateCommon: Translate,
+): string {
+  const dateOf = (isoDate: string) =>
+    formatDateNumeric(isoDate, DEFAULT_ORGANIZATION_TIME_ZONE, locale);
+  const range = {
+    start: dateOf(accommodation.check_in_date),
+    end: dateOf(accommodation.check_out_date),
+  };
+  return formatDateRangeText(range, locale, translateCommon);
+}
+
 function AccommodationOption({
   accommodation,
   selected,
@@ -20,6 +42,9 @@ function AccommodationOption({
   selected: boolean;
   onToggle: () => void;
 }) {
+  const { translate } = useExportText();
+  const translateCommon = useTranslations('common');
+  const locale = useAppLocale();
   const disabled = !accommodation.hasRoomAssignment;
   return (
     <label
@@ -39,10 +64,11 @@ function AccommodationOption({
           {accommodation.hotel_name} - {accommodation.city}
         </span>
         <span className="block text-gray-600">
-          {formatDateNumeric(accommodation.check_in_date)} t/m{' '}
-          {formatDateNumeric(accommodation.check_out_date)}
+          {stayDateRange(accommodation, locale, translateCommon)}
         </span>
-        {disabled && <span className="block text-gray-500">{NO_ROOM_LIST_YET_LABEL}</span>}
+        {disabled && (
+          <span className="block text-gray-500">{translate('reasons.noRoomListYet')}</span>
+        )}
       </span>
     </label>
   );
@@ -55,11 +81,10 @@ export default function RoomListChooseStep({
   onToggle,
   onContinue,
 }: RoomListChooseStepProps) {
+  const { translate } = useExportText();
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-700">
-        Kies de accommodaties waarvoor je de kamerindeling wilt maken.
-      </p>
+      <p className="text-sm text-gray-700">{translate('roomList.chooseAccommodations')}</p>
       <div className="space-y-2">
         {accommodations.map((accommodation) => (
           <AccommodationOption
@@ -77,7 +102,7 @@ export default function RoomListChooseStep({
           disabled={selectedIds.length === 0}
           className={PRIMARY_BUTTON_CLASS}
         >
-          Controleren
+          {translate('common.check')}
         </button>
       </div>
     </div>

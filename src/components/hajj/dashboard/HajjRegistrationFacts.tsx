@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
 
@@ -11,7 +13,7 @@ interface HajjRegistrationFactsProps {
   registration: HajjRegistrationDetail;
 }
 
-const GENDER_LABELS: Record<HajjGender, string> = { male: 'Man', female: 'Vrouw' };
+const GENDER_KEYS: Record<HajjGender, string> = { male: 'male', female: 'female' };
 const EMPTY = '-';
 
 interface FactProps {
@@ -35,8 +37,16 @@ function Fact({ label, value, personal }: FactProps) {
   );
 }
 
-function FactsCard({ title, children }: { title: string; children: React.ReactNode }) {
-  const headingId = `hajj-${title.toLowerCase().replace(/\s+/g, '-')}`;
+function FactsCard({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  const headingId = `hajj-${id}`;
   return (
     <section aria-labelledby={headingId} className="rounded-lg bg-white p-6 shadow">
       <h2 id={headingId} className="mb-4 text-xl font-semibold text-gray-900">
@@ -48,27 +58,43 @@ function FactsCard({ title, children }: { title: string; children: React.ReactNo
 }
 
 function RegistrationFacts({ registration }: HajjRegistrationFactsProps) {
+  const translate = useTranslations('hajj.dashboard.facts');
   return (
-    <FactsCard title="Aanmelding">
-      <Fact label="Aanmeldnummer" value={registration.registrationNumber} />
-      <Fact label="Seizoen" value={registration.season.name} />
-      <Fact label="Aangemeld op" value={<LocalDateTime value={registration.createdAt} />} />
-      <Fact label="Aantal medereizigers" value={registration.companionCount} />
+    <FactsCard id="aanmelding" title={translate('registration')}>
+      <Fact
+        label={translate('registrationNumber')}
+        value={<bdi>{registration.registrationNumber}</bdi>}
+      />
+      <Fact label={translate('season')} value={registration.season.name} />
+      <Fact
+        label={translate('createdAt')}
+        value={<LocalDateTime value={registration.createdAt} />}
+      />
+      <Fact label={translate('companionCount')} value={registration.companionCount} />
     </FactsCard>
   );
 }
 
 function MainBookerFacts({ registration }: HajjRegistrationFactsProps) {
+  const translate = useTranslations('hajj.dashboard.facts');
   const main = registration.mainBooker;
   const person = main ?? registration.contact;
   return (
-    <FactsCard title="Hoofdboeker">
-      <Fact label="Voornaam" value={person.firstName} personal />
-      <Fact label="Achternaam" value={person.lastName} personal />
-      <Fact label="Geslacht" value={main?.gender ? GENDER_LABELS[main.gender] : null} personal />
-      <Fact label="E-mail" value={person.email} personal />
-      <Fact label="Telefoon" value={person.phone} personal />
-      <Fact label="Paspoortnummer" value={main?.passportNumber} personal />
+    <FactsCard id="hoofdboeker" title={translate('mainBooker')}>
+      <Fact label={translate('firstName')} value={person.firstName} personal />
+      <Fact label={translate('lastName')} value={person.lastName} personal />
+      <Fact
+        label={translate('gender')}
+        value={main?.gender ? translate(GENDER_KEYS[main.gender]) : null}
+        personal
+      />
+      <Fact label={translate('email')} value={<bdi>{person.email}</bdi>} personal />
+      <Fact label={translate('phone')} value={<bdi>{person.phone}</bdi>} personal />
+      <Fact
+        label={translate('passportNumber')}
+        value={main?.passportNumber ? <bdi>{main.passportNumber}</bdi> : main?.passportNumber}
+        personal
+      />
     </FactsCard>
   );
 }

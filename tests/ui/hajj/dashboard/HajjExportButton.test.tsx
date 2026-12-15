@@ -1,9 +1,13 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 import HajjExportButton from '@/components/hajj/dashboard/HajjExportButton';
+
+import { intlRenderers } from '../../../stubs/intl-render';
+
+const { render } = intlRenderers();
 
 // Card #683: the "Exporteren (CSV)" button: exports the season and search that are shown, says so
 // when a search is active, is disabled with a reason without registrations, and shows an error.

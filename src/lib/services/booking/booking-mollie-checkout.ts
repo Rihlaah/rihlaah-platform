@@ -19,6 +19,7 @@ import {
   BookingValidationError,
 } from './booking-errors';
 
+import type { LocalizedMessage } from './booking-errors';
 import type { CheckoutResult } from './booking-types';
 import type { MollieCheckoutInput } from '@/lib/services/payments/mollie-checkout-adapter';
 
@@ -29,9 +30,10 @@ import type { MollieCheckoutInput } from '@/lib/services/payments/mollie-checkou
 // Mollie only returns the tr_ id, so the row must exist before the redirect —
 // the webhook finds the booking through it.
 
-const UPSTREAM_UNAVAILABLE_MESSAGE =
-  'Betaalprovider tijdelijk niet bereikbaar, probeer het opnieuw.';
-const MOLLIE_REJECTED_MESSAGE = 'De betaling kon niet worden aangemaakt. Probeer het opnieuw.';
+const UPSTREAM_UNAVAILABLE_MESSAGE: LocalizedMessage = {
+  key: 'bookings.apiErrors.PROVIDER_UNAVAILABLE',
+};
+const MOLLIE_REJECTED_MESSAGE: LocalizedMessage = { key: 'public.apiMessages.paymentNotCreated' };
 
 export type MollieBookingCheckoutInput = Omit<MollieCheckoutInput, 'paymentId'>;
 

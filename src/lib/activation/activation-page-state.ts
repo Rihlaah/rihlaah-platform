@@ -1,7 +1,8 @@
-import { activationErrorMessage } from './activation-messages';
+import { activationErrorKey, activationErrorMessage } from './activation-messages';
 
 import type { ActivationApiResult, ActivationTokenStatus, TokenValidation } from './activation-api';
 import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
+import type { Translate } from '@/lib/i18n/translate';
 
 // State machine of the /activeren page (card #618). Pure functions, so every
 // transition is unit-tested without rendering. Opening the page only ever
@@ -16,7 +17,7 @@ export type ActivationPageState =
   | { kind: 'used'; appOnly: boolean | null }
   | { kind: 'invalid' }
   // validate-activation-token itself failed (rate limit, network, 500).
-  | { kind: 'unavailable'; message: string };
+  | { kind: 'unavailable'; message: string; messageKey: string };
 
 /** What a submit or a resend reports back: the next state plus an inline error. */
 export interface ActivationTransition {
@@ -59,7 +60,11 @@ export function stateFromValidation(
   if (result.errorCode === 'invalid_request') {
     return { kind: 'invalid' };
   }
-  return { kind: 'unavailable', message: activationErrorMessage(result.errorCode) };
+  return {
+    kind: 'unavailable',
+    message: activationErrorMessage(result.errorCode),
+    messageKey: activationErrorKey(result.errorCode),
+  };
 }
 
 // app_only is only learned while validating, so it travels with the state.
@@ -72,6 +77,7 @@ function appOnlyOf(state: ActivationPageState): boolean | null {
 export function transitionAfterActivation(
   current: ActivationPageState,
   result: ActivationApiResult<{ email: string | null }>,
+  translate?: Translate,
 ): ActivationTransition {
   if (result.ok) {
     return {
@@ -89,7 +95,9 @@ export function transitionAfterActivation(
   // stays and says what went wrong. weak_password has no banner: the form
   // lists the named problems itself (see weakPasswordProblems).
   const error =
-    result.errorCode === 'weak_password' ? null : activationErrorMessage(result.errorCode);
+    result.errorCode === 'weak_password'
+      ? null
+      : activationErrorMessage(result.errorCode, translate);
   return { state: current, error };
 }
 
@@ -103,6 +111,7 @@ export function weakPasswordProblems(
 export function transitionAfterResend(
   current: ActivationPageState,
   result: ActivationApiResult<{ expiresAt: string | null }>,
+  translate?: Translate,
 ): ActivationTransition {
   if (result.ok) {
     return { state: { kind: 'resent' }, error: null };
@@ -113,5 +122,5 @@ export function transitionAfterResend(
   if (result.errorCode === 'invalid_token') {
     return { state: { kind: 'invalid' }, error: null };
   }
-  return { state: current, error: activationErrorMessage(result.errorCode) };
+  return { state: current, error: activationErrorMessage(result.errorCode, translate) };
 }

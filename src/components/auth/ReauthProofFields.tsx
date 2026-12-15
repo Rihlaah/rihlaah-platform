@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import PasswordInput from '@/components/forms/PasswordInput';
 
 import type { ReauthProofState } from '@/hooks/useReauthProof';
@@ -26,14 +28,16 @@ function CodeInput({
   state: ReauthProofState;
   disabled: boolean;
 }) {
+  const translate = useTranslations('profile.reauth');
   return (
     <div>
       <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor={id}>
-        2FA-code
+        {translate('codeLabel')}
       </label>
       <input
         id={id}
         type="text"
+        dir="ltr"
         inputMode="numeric"
         autoComplete="one-time-code"
         value={state.code}
@@ -52,6 +56,7 @@ export default function ReauthProofFields({
   twoFactorOn,
   disabled,
 }: ReauthProofFieldsProps) {
+  const translate = useTranslations('profile.reauth');
   const inCodeMode = twoFactorOn && state.mode === 'code';
   return (
     <div className="space-y-2">
@@ -60,7 +65,7 @@ export default function ReauthProofFields({
       ) : (
         <PasswordInput
           id={`${idPrefix}-password`}
-          label="Je wachtwoord"
+          label={translate('passwordLabel')}
           value={state.password}
           onChange={state.setPassword}
           autoComplete="current-password"
@@ -73,7 +78,7 @@ export default function ReauthProofFields({
           className={SWITCH_CLASS}
           onClick={() => state.switchMode(inCodeMode ? 'password' : 'code')}
         >
-          {inCodeMode ? 'Gebruik je wachtwoord' : 'Gebruik een 2FA-code'}
+          {inCodeMode ? translate('usePassword') : translate('useCode')}
         </button>
       )}
     </div>

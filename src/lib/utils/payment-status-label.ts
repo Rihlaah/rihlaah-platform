@@ -1,3 +1,5 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
+
 // Dutch status badge and transaction id for a row of the organiser booking
 // detail "Betalingen" table. Mollie keeps failed/expired/canceled attempts as
 // booking_payments rows, so the badge must tell them apart from paid rows.
@@ -19,18 +21,32 @@ export interface PaymentStatusBadge {
   tone: PaymentStatusTone;
 }
 
-const PAID: PaymentStatusBadge = { label: 'Betaald', tone: 'green' };
-const IN_PROGRESS: PaymentStatusBadge = { label: 'In behandeling', tone: 'amber' };
-const FAILED: PaymentStatusBadge = { label: 'Mislukt', tone: 'red' };
-const EXPIRED: PaymentStatusBadge = { label: 'Verlopen', tone: 'gray' };
-const CLOSED: PaymentStatusBadge = { label: 'Gesloten', tone: 'gray' };
-const CANCELED: PaymentStatusBadge = { label: 'Geannuleerd', tone: 'gray' };
-const REFUNDED: PaymentStatusBadge = { label: 'Terugbetaald', tone: 'green' };
-const REFUND_IN_PROGRESS: PaymentStatusBadge = { label: 'Terugbetaling', tone: 'amber' };
-const REFUND_QUEUED: PaymentStatusBadge = { label: 'Wacht op saldo bij Mollie', tone: 'amber' };
-const UNKNOWN: PaymentStatusBadge = { label: '-', tone: 'gray' };
+/** The badge with the catalog key (namespace `bookings`) of its label, for a reader's language. */
+export interface PaymentStatusBadgeKey {
+  labelKey: string;
+  tone: PaymentStatusTone;
+}
 
-const NORMALISED_STATUS_BADGES: Record<string, PaymentStatusBadge> = {
+interface ResolvedBadge extends PaymentStatusBadge, PaymentStatusBadgeKey {}
+
+const dutch = dutchText('bookings.detail.badges');
+
+function badge(slug: string, tone: PaymentStatusTone): ResolvedBadge {
+  return { label: dutch(slug), labelKey: `detail.badges.${slug}`, tone };
+}
+
+const PAID = badge('paid', 'green');
+const IN_PROGRESS = badge('inProgress', 'amber');
+const FAILED = badge('failed', 'red');
+const EXPIRED = badge('expired', 'gray');
+const CLOSED = badge('closed', 'gray');
+const CANCELED = badge('canceled', 'gray');
+const REFUNDED = badge('refunded', 'green');
+const REFUND_IN_PROGRESS = badge('refundInProgress', 'amber');
+const REFUND_QUEUED = badge('refundQueued', 'amber');
+const UNKNOWN = badge('unknown', 'gray');
+
+const NORMALISED_STATUS_BADGES: Record<string, ResolvedBadge> = {
   paid: PAID,
   succeeded: PAID,
   initiated: IN_PROGRESS,
@@ -39,12 +55,12 @@ const NORMALISED_STATUS_BADGES: Record<string, PaymentStatusBadge> = {
   refunded: REFUNDED,
 };
 
-const FAILED_EXTERNAL_STATUS_BADGES: Record<string, PaymentStatusBadge> = {
+const FAILED_EXTERNAL_STATUS_BADGES: Record<string, ResolvedBadge> = {
   expired: EXPIRED,
   canceled: CANCELED,
 };
 
-function getRefundBadge(refundStatus: string | null | undefined): PaymentStatusBadge {
+function getRefundBadge(refundStatus: string | null | undefined): ResolvedBadge {
   if (!refundStatus || refundStatus === 'refunded') {
     return REFUNDED;
   }
@@ -57,7 +73,7 @@ function getRefundBadge(refundStatus: string | null | undefined): PaymentStatusB
   return REFUND_IN_PROGRESS;
 }
 
-export function getPaymentStatusBadge(row: PaymentStatusSource): PaymentStatusBadge {
+function resolveBadge(row: PaymentStatusSource): ResolvedBadge {
   if (row.payment_type === 'refund') {
     if (row.stripe_status === 'queued') {
       return REFUND_QUEUED;
@@ -72,6 +88,16 @@ export function getPaymentStatusBadge(row: PaymentStatusSource): PaymentStatusBa
     return FAILED_EXTERNAL_STATUS_BADGES[row.external_status ?? ''] ?? FAILED;
   }
   return normalisedBadge ?? UNKNOWN;
+}
+
+export function getPaymentStatusBadge(row: PaymentStatusSource): PaymentStatusBadge {
+  const { label, tone } = resolveBadge(row);
+  return { label, tone };
+}
+
+export function getPaymentStatusBadgeKey(row: PaymentStatusSource): PaymentStatusBadgeKey {
+  const { labelKey, tone } = resolveBadge(row);
+  return { labelKey, tone };
 }
 
 export function getTransactionId(row: PaymentStatusSource): string {

@@ -1,6 +1,8 @@
 import { formatGuideName } from '@/lib/helpers/group-guides';
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { countBedsTaken } from '@/lib/utils/room-occupancy-label';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type {
   GroupGuide,
   RoomAvailability,
@@ -17,9 +19,12 @@ import type {
 export const ROOM_GUIDE_ASSIGNMENTS_EMBED =
   'guide_assignments:room_guide_assignments(id, guide_id, assigned_at, guide:guides(id, first_name, last_name, gender))';
 
-const SELECT_ROOM_FIRST_REASON = 'Selecteer eerst een kamer';
-const ROOM_FULL_REASON = 'Kamer is vol';
-const UNKNOWN_GUIDE_NAME = 'Gids';
+// Card #703: the Dutch texts come from the nl catalog; a screen shows a reason in its own
+// language through disabledReasonText.
+const dutchEditText = dutchText('trips.rooms.edit');
+export const SELECT_ROOM_FIRST_REASON = dutchEditText('selectRoomFirst');
+export const ROOM_FULL_REASON = dutchEditText('roomFull');
+export const UNKNOWN_GUIDE_NAME = dutchText('trips.rooms.edit.guides')('unknownName');
 
 type TripWithGuides = Pick<TripWithDetails, 'begeleider' | 'groups'>;
 
@@ -111,8 +116,17 @@ export function resolveGuideRoomAction(
 export function guideAssignmentName(
   assignment: RoomGuideAssignment,
   tripGuides: GroupGuide[],
+  unknownName: string = UNKNOWN_GUIDE_NAME,
 ): string {
   const guide =
     assignment.guide ?? tripGuides.find((candidate) => candidate.id === assignment.guide_id);
-  return (guide ? formatGuideName(guide) : '') || UNKNOWN_GUIDE_NAME;
+  return (guide ? formatGuideName(guide) : '') || unknownName;
+}
+
+/** A disabledReason in the language of `translate` (keys of trips.rooms.edit). */
+export function disabledReasonText(reason: string, translate: Translate): string {
+  if (reason === SELECT_ROOM_FIRST_REASON) {
+    return translate('selectRoomFirst');
+  }
+  return reason === ROOM_FULL_REASON ? translate('roomFull') : reason;
 }

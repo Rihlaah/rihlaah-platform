@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import { buildHajjListHref, type HajjListState } from '@/lib/utils/hajj-dashboard-paths';
 
@@ -34,6 +35,7 @@ export default function HajjListPagination({
   pageSize,
   state,
 }: HajjListPaginationProps) {
+  const translate = useTranslations('hajj.dashboard.pagination');
   const pageCount = Math.ceil(total / pageSize);
   if (pageCount <= 1) {
     return null;
@@ -41,12 +43,10 @@ export default function HajjListPagination({
   const previous = page > 1 ? buildHajjListHref({ ...state, page: page - 1 }) : null;
   const next = page < pageCount ? buildHajjListHref({ ...state, page: page + 1 }) : null;
   return (
-    <nav aria-label="Paginering" className="mt-6 flex items-center justify-center gap-4">
-      <PageLink href={previous} label="Vorige" />
-      <span className="font-medium text-gray-700">
-        Pagina {page} van {pageCount}
-      </span>
-      <PageLink href={next} label="Volgende" />
+    <nav aria-label={translate('label')} className="mt-6 flex items-center justify-center gap-4">
+      <PageLink href={previous} label={translate('previous')} />
+      <span className="font-medium text-gray-700">{translate('pageOf', { page, pageCount })}</span>
+      <PageLink href={next} label={translate('next')} />
     </nav>
   );
 }

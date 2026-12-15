@@ -1,8 +1,16 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
 
 import ActivationPage from '@/app/(auth)/activeren/ActivationPage';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const api = vi.hoisted(() => ({
   validateActivationToken: vi.fn(),
@@ -33,7 +41,7 @@ const PASSWORD = 'Welkom01!';
 
 function openWithToken(token: string | null) {
   window.history.replaceState(null, '', token ? `/activeren?token=${token}` : '/activeren');
-  render(<ActivationPage />);
+  render(<ActivationPage />, { wrapper });
 }
 
 function validToken() {
@@ -43,8 +51,16 @@ function validToken() {
   });
 }
 
+// The form appears after the token check resolves; a busy machine needs more than the 1 s default.
+const FORM_APPEARS_TIMEOUT_MS = 4000;
+
 async function fillPassword(password: string, confirmation = password) {
-  await userEvent.type(await screen.findByLabelText('Nieuw wachtwoord'), password);
+  const newPassword = await screen.findByLabelText(
+    'Nieuw wachtwoord',
+    {},
+    { timeout: FORM_APPEARS_TIMEOUT_MS },
+  );
+  await userEvent.type(newPassword, password);
   await userEvent.type(screen.getByLabelText('Wachtwoord bevestigen'), confirmation);
 }
 
@@ -57,7 +73,7 @@ describe('/activeren page', () => {
     validToken();
     openWithToken(TOKEN);
 
-    expect(await screen.findByText('Welkom, Fatima')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welkom, Fatima' })).toBeInTheDocument();
     expect(screen.getByText('Minimaal 8 tekens')).toBeInTheDocument();
     expect(api.validateActivationToken).toHaveBeenCalledWith(TOKEN);
     expect(api.activateAccount).not.toHaveBeenCalled();
@@ -71,7 +87,9 @@ describe('/activeren page', () => {
     await fillPassword(PASSWORD);
     await userEvent.click(screen.getByRole('button', { name: 'Account activeren' }));
 
-    expect(await screen.findByText('Account geactiveerd')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Account geactiveerd', {}, { timeout: FORM_APPEARS_TIMEOUT_MS }),
+    ).toBeInTheDocument();
     expect(api.activateAccount).toHaveBeenCalledTimes(1);
     expect(api.activateAccount).toHaveBeenCalledWith(TOKEN, PASSWORD);
     expect(screen.getByRole('link', { name: 'Inloggen op het web' })).toHaveAttribute(

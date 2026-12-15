@@ -8,6 +8,10 @@ vi.mock('@/lib/email/client', () => ({
   logEmailToDB: logMock,
 }));
 
+vi.mock('@/lib/repositories/locale/recipient-locale-repository', () => ({
+  resolveRecipientLocale: async () => 'nl',
+}));
+
 const branding = {
   logoUrl: '',
   headerBackgroundColor: '#000000',
@@ -54,6 +58,7 @@ describe('sendBrandedBookingAmendmentEmail', () => {
       subject: 'Je boeking RIH-7 is gewijzigd',
       category: 'booking_amendment',
       organizationId: 'org-1',
+      locale: 'nl',
     });
   });
 

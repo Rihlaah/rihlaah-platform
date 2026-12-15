@@ -1,12 +1,16 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import CelebrityHolidaysHadjPayment from '@/components/booking/templates/CelebrityHolidaysHadjPayment';
 import DemoTravelsPayment from '@/components/booking/templates-demo-travels/DemoTravelsPayment';
 
+import { intlRenderers } from '../../stubs/intl-render';
+
 import PaymentSection, {
   PaymentMethodsList,
 } from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
+
+const { render } = intlRenderers();
 
 // G28 U-10: a Mollie organization without a connection offers no online
 // method; when nothing is left the payment block says so and Boeken stays off.

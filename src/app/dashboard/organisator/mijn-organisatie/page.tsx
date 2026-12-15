@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -12,10 +13,14 @@ import { queryKeys } from '@/lib/query-keys';
 import { describeAccountCreationRefusal } from '@/lib/services/auth/account-creation-message';
 import { supabase } from '@/lib/supabase/client';
 import { formatDateNumeric } from '@/lib/utils/date-time';
-import { describeMollieConnectReason } from '@/lib/utils/mollie-connect-error-copy';
-import { entityStatusLabel, supportLevelLabel } from '@/lib/utils/payment-labels';
+import { mollieConnectReasonKey } from '@/lib/utils/mollie-connect-error-copy';
+import {
+  entityStatusKey,
+  ORGANIZATION_LABEL_NAMESPACE,
+  supportLevelKey,
+} from '@/lib/utils/organization-labels';
 import { resolvePlanId as resolvePlanIdFromIds } from '@/lib/utils/resolve-plan-id';
-import { describeStripeConnectError } from '@/lib/utils/stripe-connect-copy';
+import { stripeConnectErrorKey } from '@/lib/utils/stripe-connect-copy';
 import {
   type OrganizationEmailErrors,
   validateOrganizationEmails,
@@ -26,6 +31,7 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import MollieConnectSection from '@/components/organizer/MollieConnectSection';
+import OrganizationLanguageSection from '@/components/organizer/OrganizationLanguageSection';
 import ResendActivationButton from '@/components/organizer/ResendActivationButton';
 import StripeConnectSection from '@/components/organizer/StripeConnectSection';
 import { SuccessToast } from '@/components/ui/SuccessToast';
@@ -43,9 +49,12 @@ import {
   usePlan,
   usePlanLimitsViaApi,
 } from '@/hooks/queries/useSubscriptions';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 import type { StripeConnectionState } from '@/lib/services/payment/online-payment-availability';
 import type {
   Organization,
@@ -120,25 +129,32 @@ function buildMappedFormData(editFormData: EditFormData) {
 function resolveSubscriptionPlanName(
   subscriptionPlan: SubscriptionPlan | null,
   organization: Organization | null,
+  translate: Translate,
 ): string {
   if (subscriptionPlan) {
     return subscriptionPlan.name;
   }
   if (organization?.subscription_plan) {
-    return 'Plan wordt geladen...';
+    return translate('plan.loading');
   }
-  return 'Geen plan gevonden';
+  return translate('plan.none');
+}
+
+interface SubscriptionDateContext {
+  subscriptionPlan: SubscriptionPlan | null;
+  translate: Translate;
+  locale: EnabledLocale;
 }
 
 function resolveSubscriptionDate(
   dateValue: string | null | undefined,
-  subscriptionPlan: SubscriptionPlan | null,
+  context: SubscriptionDateContext,
 ): string {
   if (dateValue) {
-    return formatDateNumeric(dateValue) || '-';
+    return formatDateNumeric(dateValue, undefined, context.locale) || '-';
   }
-  if (subscriptionPlan) {
-    return 'Niet beschikbaar';
+  if (context.subscriptionPlan) {
+    return context.translate('plan.notAvailable');
   }
   return '-';
 }
@@ -160,14 +176,12 @@ function checkIsAtOrganizerLimit(limit: OrganizerLimit | null): boolean {
   return limit.current >= limit.max;
 }
 
-const ADD_ORGANIZER_FAILED_MESSAGE =
-  'Er is een fout opgetreden bij het toevoegen van de organisator. Probeer het later opnieuw.';
-
 // Card #587: one server call adds the organizer (login, users row, activation
 // mail). The answer is the same whether or not the address had a login.
 async function requestAddOrganizer(
   organizationId: string,
   organizer: NewOrganizerFormData,
+  translate: Translate,
 ): Promise<void> {
   const response = await fetch('/api/organisatoren', {
     method: 'POST',
@@ -179,17 +193,18 @@ async function requestAddOrganizer(
     throw new Error(
       describeAccountCreationRefusal(
         { status: response.status, body },
-        ADD_ORGANIZER_FAILED_MESSAGE,
+        translate('errors.addFailed'),
+        translate('errors.rateLimited'),
       ),
     );
   }
 }
 
-function resolveErrorMessage(err: unknown): string {
+function resolveErrorMessage(err: unknown, translate: Translate): string {
   if (err instanceof Error) {
     return err.message;
   }
-  return 'Er is een onbekende fout opgetreden bij het toevoegen van de organisator';
+  return translate('errors.addUnknown');
 }
 
 // --- Derived-state helpers (kept outside the component to stay out of its
@@ -280,6 +295,7 @@ function EditableField({
   error,
   onInputChange,
 }: EditableFieldProps) {
+  const isDirectionless = inputType === 'email' || inputType === 'tel';
   return (
     <div>
       <p className="mb-1 font-bold text-gray-800">{label}</p>
@@ -287,13 +303,14 @@ function EditableField({
         <input
           type={inputType}
           aria-label={label}
+          dir={isDirectionless ? 'ltr' : undefined}
           value={value}
           onChange={(e) => onInputChange(e.target.value)}
           className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
         />
       ) : (
         <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600" data-ph-mask>
-          {displayValue}
+          {isDirectionless ? <bdi>{displayValue}</bdi> : displayValue}
         </p>
       )}
       {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
@@ -323,6 +340,8 @@ function EditableSectionHeader({
   onSave,
 }: EditableSectionHeaderProps) {
   const isEditing = editingSection === sectionKey;
+  const translate = useTranslations('organization.page');
+  const translateCommon = useTranslations('common');
 
   return (
     <div className="mb-6 flex items-center justify-between">
@@ -334,7 +353,7 @@ function EditableSectionHeader({
             onClick={() => onEdit(sectionKey)}
             className="transition-opacity hover:opacity-80"
           >
-            <Image src="/icons/Edit_icon.png" alt="Bewerken" width={25} height={30} />
+            <Image src="/icons/Edit_icon.png" alt={translate('edit')} width={25} height={30} />
           </button>
         )}
       </div>
@@ -345,7 +364,7 @@ function EditableSectionHeader({
             onClick={onCancel}
             className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-700 transition-colors hover:bg-yellow-50"
           >
-            Annuleer
+            {translate('cancel')}
           </button>
           <button
             type="button"
@@ -353,7 +372,7 @@ function EditableSectionHeader({
             disabled={saving}
             className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
           >
-            {saving ? 'Opslaan...' : 'Opslaan'}
+            {saving ? translateCommon('status.saving') : translate('save')}
           </button>
         </div>
       )}
@@ -387,11 +406,12 @@ function OrganizationgegevensSection({
   fieldErrors,
 }: EditableSectionProps) {
   const isEditing = editingSection === 'organizationgegevens';
+  const translate = useTranslations('organization.page');
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
       <EditableSectionHeader
-        title="Organisatiegegevens"
+        title={translate('sections.details')}
         sectionKey="organizationgegevens"
         editingSection={editingSection}
         saving={saving}
@@ -402,14 +422,14 @@ function OrganizationgegevensSection({
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className="space-y-6">
           <EditableField
-            label="Bedrijfsnaam"
+            label={translate('fields.companyName')}
             isEditing={isEditing}
             value={editFormData.company_name || ''}
             displayValue={organization.company_name}
             onInputChange={(fieldValue) => onInputChange('company_name', fieldValue)}
           />
           <EditableField
-            label="E-mailadres"
+            label={translate('fields.email')}
             isEditing={isEditing}
             value={editFormData.email || ''}
             displayValue={organization.email}
@@ -418,7 +438,7 @@ function OrganizationgegevensSection({
             onInputChange={(fieldValue) => onInputChange('email', fieldValue)}
           />
           <EditableField
-            label="Telefoon"
+            label={translate('fields.phone')}
             isEditing={isEditing}
             value={editFormData.phone || ''}
             displayValue={organization.phone || '-'}
@@ -426,7 +446,7 @@ function OrganizationgegevensSection({
             onInputChange={(fieldValue) => onInputChange('phone', fieldValue)}
           />
           <EditableField
-            label="Mobiel"
+            label={translate('fields.mobile')}
             isEditing={isEditing}
             value={editFormData.mobile || ''}
             displayValue={organization.mobile || '-'}
@@ -436,21 +456,21 @@ function OrganizationgegevensSection({
         </div>
         <div className="space-y-6">
           <EditableField
-            label="Adres"
+            label={translate('fields.address')}
             isEditing={isEditing}
             value={editFormData.address || ''}
             displayValue={organization.address}
             onInputChange={(fieldValue) => onInputChange('address', fieldValue)}
           />
           <EditableField
-            label="Postcode"
+            label={translate('fields.postalCode')}
             isEditing={isEditing}
             value={editFormData.postal_code || ''}
             displayValue={organization.postal_code}
             onInputChange={(fieldValue) => onInputChange('postal_code', fieldValue)}
           />
           <EditableField
-            label="Stad"
+            label={translate('fields.city')}
             isEditing={isEditing}
             value={editFormData.city || ''}
             displayValue={organization.city}
@@ -474,11 +494,12 @@ function ContactpersoonSection({
   fieldErrors,
 }: EditableSectionProps) {
   const isEditing = editingSection === 'contactpersoon';
+  const translate = useTranslations('organization.page');
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
       <EditableSectionHeader
-        title="Contactpersoon"
+        title={translate('sections.contact')}
         sectionKey="contactpersoon"
         editingSection={editingSection}
         saving={saving}
@@ -489,21 +510,21 @@ function ContactpersoonSection({
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className="space-y-6">
           <EditableField
-            label="Voornaam"
+            label={translate('fields.firstName')}
             isEditing={isEditing}
             value={editFormData.contact_first_name || ''}
             displayValue={organization.contact_first_name}
             onInputChange={(fieldValue) => onInputChange('contact_first_name', fieldValue)}
           />
           <EditableField
-            label="Achternaam"
+            label={translate('fields.lastName')}
             isEditing={isEditing}
             value={editFormData.contact_last_name || ''}
             displayValue={organization.contact_last_name}
             onInputChange={(fieldValue) => onInputChange('contact_last_name', fieldValue)}
           />
           <EditableField
-            label="Mobiel"
+            label={translate('fields.mobile')}
             isEditing={isEditing}
             value={editFormData.contact_mobile || ''}
             displayValue={organization.contact_mobile || '-'}
@@ -513,7 +534,7 @@ function ContactpersoonSection({
         </div>
         <div className="space-y-6">
           <EditableField
-            label="E-mailadres"
+            label={translate('fields.email')}
             isEditing={isEditing}
             value={editFormData.contact_email || ''}
             displayValue={organization.contact_email || '-'}
@@ -539,11 +560,12 @@ function FacturatiegegevensSection({
   fieldErrors,
 }: EditableSectionProps) {
   const isEditing = editingSection === 'facturatiegegevens';
+  const translate = useTranslations('organization.page');
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
       <EditableSectionHeader
-        title="Facturatiegegevens"
+        title={translate('sections.billing')}
         sectionKey="facturatiegegevens"
         editingSection={editingSection}
         saving={saving}
@@ -554,14 +576,14 @@ function FacturatiegegevensSection({
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className="space-y-6">
           <EditableField
-            label="IBAN"
+            label={translate('fields.iban')}
             isEditing={isEditing}
             value={editFormData.iban || ''}
             displayValue={organization.iban || '-'}
             onInputChange={(fieldValue) => onInputChange('iban', fieldValue)}
           />
           <EditableField
-            label="E-mailadres"
+            label={translate('fields.email')}
             isEditing={isEditing}
             value={editFormData.billing_email || ''}
             displayValue={organization.billing_email || '-'}
@@ -572,14 +594,14 @@ function FacturatiegegevensSection({
         </div>
         <div className="space-y-6">
           <EditableField
-            label="BTW-nummer"
+            label={translate('fields.vatNumber')}
             isEditing={isEditing}
             value={editFormData.vat_number || ''}
             displayValue={organization.vat_number || '-'}
             onInputChange={(fieldValue) => onInputChange('vat_number', fieldValue)}
           />
           <EditableField
-            label="KVK-nummer"
+            label={translate('fields.cocNumber')}
             isEditing={isEditing}
             value={editFormData.coc_number || ''}
             displayValue={organization.coc_number || '-'}
@@ -598,32 +620,34 @@ interface PlanDetailsProps {
 }
 
 function PlanDetails({ subscriptionPlan }: PlanDetailsProps) {
+  const translate = useTranslations(ORGANIZATION_LABEL_NAMESPACE);
+  const unlimited = translate('plan.unlimited');
   return (
     <div className="mt-8">
-      <SectionTitle title="Plan details" />
+      <SectionTitle title={translate('sections.planDetails')} />
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div>
-          <p className="mb-1 font-bold text-gray-800">Maximum organisatoren</p>
+          <p className="mb-1 font-bold text-gray-800">{translate('plan.maxOrganizers')}</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {subscriptionPlan.organizers === -1 ? 'Onbeperkt' : subscriptionPlan.organizers}
+            {subscriptionPlan.organizers === -1 ? unlimited : subscriptionPlan.organizers}
           </p>
         </div>
         <div>
-          <p className="mb-1 font-bold text-gray-800">Maximum actieve reizen</p>
+          <p className="mb-1 font-bold text-gray-800">{translate('plan.maxTrips')}</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {subscriptionPlan.active_trips === -1 ? 'Onbeperkt' : subscriptionPlan.active_trips}
+            {subscriptionPlan.active_trips === -1 ? unlimited : subscriptionPlan.active_trips}
           </p>
         </div>
         <div>
-          <p className="mb-1 font-bold text-gray-800">E-mail support</p>
+          <p className="mb-1 font-bold text-gray-800">{translate('plan.emailSupport')}</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {supportLevelLabel(subscriptionPlan.email_support)}
+            {translate(supportLevelKey(subscriptionPlan.email_support))}
           </p>
         </div>
         <div>
-          <p className="mb-1 font-bold text-gray-800">24/7 support</p>
+          <p className="mb-1 font-bold text-gray-800">{translate('plan.support247')}</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {subscriptionPlan.support_24_7 ? 'Ja' : 'Nee'}
+            {subscriptionPlan.support_24_7 ? translate('plan.yes') : translate('plan.no')}
           </p>
         </div>
       </div>
@@ -656,30 +680,33 @@ function SubscriptionPlanSection({
   onMollieChanged,
   mollieConnectError,
 }: SubscriptionPlanSectionProps) {
+  const translate = useTranslations('organization.page');
+  const locale = useAppLocale();
   const plan = subscriptionPlan ?? null;
   const subscription = organizationSubscription ?? null;
+  const dateContext = { subscriptionPlan: plan, translate, locale };
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
-      <SectionTitle title="Abonnementsplan" className="mb-6" />
+      <SectionTitle title={translate('sections.subscription')} className="mb-6" />
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         <div>
-          <p className="mb-1 font-bold text-gray-800">Huidig plan</p>
+          <p className="mb-1 font-bold text-gray-800">{translate('plan.current')}</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {resolveSubscriptionPlanName(plan, organization)}
+            {resolveSubscriptionPlanName(plan, organization, translate)}
           </p>
         </div>
         <div>
-          <p className="mb-1 font-bold text-gray-800">Startdatum</p>
+          <p className="mb-1 font-bold text-gray-800">{translate('plan.startDate')}</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {resolveSubscriptionDate(subscription?.start_date, plan)}
+            {resolveSubscriptionDate(subscription?.start_date, dateContext)}
           </p>
         </div>
         <div>
-          <p className="mb-1 font-bold text-gray-800">Einddatum</p>
+          <p className="mb-1 font-bold text-gray-800">{translate('plan.endDate')}</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {resolveSubscriptionDate(subscription?.end_date, plan)}
+            {resolveSubscriptionDate(subscription?.end_date, dateContext)}
           </p>
         </div>
       </div>
@@ -711,9 +738,7 @@ function SubscriptionPlanSection({
       </div>
 
       <div className="mt-6">
-        <div className="text-base text-yellow-700">
-          Wil je het huidige plan wijzigen? Neem contact op met jouw accountmanager.
-        </div>
+        <div className="text-base text-yellow-700">{translate('plan.change')}</div>
       </div>
     </div>
   );
@@ -736,34 +761,37 @@ function AddOrganizerForm({
   onCancel,
   onSubmit,
 }: AddOrganizerFormProps) {
+  const translate = useTranslations('organization.page');
   return (
     <div className="mb-6 rounded-lg bg-gray-50 p-4">
-      <h3 className="text-md mb-4 font-medium text-gray-800">Nieuwe organisator toevoegen</h3>
+      <h3 className="text-md mb-4 font-medium text-gray-800">{translate('organizers.addTitle')}</h3>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
         <input
           type="text"
-          placeholder="Voornaam"
+          placeholder={translate('fields.firstName')}
           value={newOrganizerData.first_name}
           onChange={(e) => onInputChange('first_name', e.target.value)}
           className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
         />
         <input
           type="text"
-          placeholder="Achternaam"
+          placeholder={translate('fields.lastName')}
           value={newOrganizerData.last_name}
           onChange={(e) => onInputChange('last_name', e.target.value)}
           className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
         />
         <input
           type="email"
-          placeholder="E-mail"
+          placeholder={translate('organizers.emailPlaceholder')}
+          dir="ltr"
           value={newOrganizerData.email}
           onChange={(e) => onInputChange('email', e.target.value)}
           className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
         />
         <input
           type="tel"
-          placeholder="Mobiel"
+          placeholder={translate('fields.mobile')}
+          dir="ltr"
           value={newOrganizerData.mobile}
           onChange={(e) => onInputChange('mobile', e.target.value)}
           className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
@@ -771,21 +799,21 @@ function AddOrganizerForm({
         <select
           value={newOrganizerData.status}
           onChange={(e) => onInputChange('status', e.target.value)}
-          aria-label="Status organisator"
+          aria-label={translate('organizers.statusLabel')}
           className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
         >
-          <option value="active">Actief</option>
-          <option value="inactive">Inactief</option>
-          <option value="pending">In behandeling</option>
+          <option value="active">{translate('organizers.statusActive')}</option>
+          <option value="inactive">{translate('organizers.statusInactive')}</option>
+          <option value="pending">{translate('organizers.statusPending')}</option>
         </select>
       </div>
-      <div className="mt-4 flex justify-end space-x-2">
+      <div className="mt-4 flex justify-end space-x-2 rtl:space-x-reverse">
         <button
           type="button"
           onClick={onCancel}
           className="rounded-md border border-gray-300 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50"
         >
-          Annuleren
+          {translate('organizers.cancel')}
         </button>
         <button
           type="button"
@@ -798,7 +826,7 @@ function AddOrganizerForm({
           }
           className="rounded-md bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {addingOrganizer ? 'Toevoegen...' : 'Toevoegen'}
+          {addingOrganizer ? translate('organizers.adding') : translate('organizers.add')}
         </button>
       </div>
     </div>
@@ -806,6 +834,15 @@ function AddOrganizerForm({
 }
 
 // --- Organizers section ---
+
+function ActiveOrganizerCount({ limit }: { limit: OrganizerLimit }) {
+  const translate = useTranslations('organization.page.organizers');
+  const text =
+    limit.max === -1
+      ? translate('activeCountUnlimited', { current: limit.current })
+      : translate('activeCount', { current: limit.current, max: limit.max ?? 0 });
+  return <p className="mt-1 text-sm text-gray-600">{text}</p>;
+}
 
 interface OrganizersSectionProps {
   organizers: Organizer[];
@@ -836,26 +873,30 @@ function OrganizersSection({
   onAddSubmit,
   onEditOrganizer,
 }: OrganizersSectionProps) {
+  const translate = useTranslations(ORGANIZATION_LABEL_NAMESPACE);
   const columns: Column<Organizer>[] = [
-    { header: 'Voornaam', accessor: 'first_name' },
-    { header: 'Achternaam', accessor: 'last_name' },
-    { header: 'E-mailadres', accessor: 'email' },
+    { header: translate('fields.firstName'), accessor: 'first_name' },
+    { header: translate('fields.lastName'), accessor: 'last_name' },
     {
-      header: 'Mobiel',
-      render: (organizer) => organizer.mobile || '-',
+      header: translate('fields.email'),
+      render: (organizer) => <bdi>{organizer.email}</bdi>,
     },
     {
-      header: 'Status',
+      header: translate('fields.mobile'),
+      render: (organizer) => <bdi>{organizer.mobile || '-'}</bdi>,
+    },
+    {
+      header: translate('organizers.status'),
       render: (organizer) => (
         <span
           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-base font-medium ${resolveOrganizerStatusClass(organizer.status)}`}
         >
-          {entityStatusLabel(organizer.status)}
+          {translate(entityStatusKey(organizer.status))}
         </span>
       ),
     },
     {
-      header: 'Activatie',
+      header: translate('organizers.activation'),
       render: (organizer) =>
         awaitingActivationIds.includes(organizer.id) ? (
           <ResendActivationButton email={organizer.email} firstName={organizer.first_name} />
@@ -869,14 +910,8 @@ function OrganizersSection({
     <div className="mt-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <SectionTitle title="Organisatoren" />
-          {organizerLimit && (
-            <p className="mt-1 text-sm text-gray-600">
-              {organizerLimit.max === -1
-                ? `Actieve organisatoren: ${organizerLimit.current} (onbeperkt)`
-                : `Actieve organisatoren: ${organizerLimit.current}/${organizerLimit.max}`}
-            </p>
-          )}
+          <SectionTitle title={translate('sections.organizers')} />
+          {organizerLimit && <ActiveOrganizerCount limit={organizerLimit} />}
         </div>
         <button
           type="button"
@@ -884,12 +919,12 @@ function OrganizersSection({
           disabled={isAtOrganizerLimit}
           className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Toevoegen
+          {translate('organizers.add')}
         </button>
       </div>
       {isAtOrganizerLimit && organizerLimit && organizerLimit.max !== -1 && (
         <p className="-mt-2 mb-4 text-sm text-gray-600" data-testid="organizer-limit-reason">
-          {`Het maximum aantal organisatoren (${organizerLimit.max}) voor dit abonnement is bereikt.`}
+          {translate('organizers.limitReached', { max: organizerLimit.max ?? 0 })}
         </p>
       )}
 
@@ -917,7 +952,7 @@ function OrganizersSection({
           onRowClick={(organizer) => onEditOrganizer(organizer.id)}
         />
       ) : (
-        <div className="py-8 text-center text-gray-500">Geen organisatoren gevonden</div>
+        <div className="py-8 text-center text-gray-500">{translate('organizers.empty')}</div>
       )}
     </div>
   );
@@ -973,13 +1008,14 @@ function PageErrorState({ message }: { message: string }) {
 }
 
 function NoOrganizationState() {
+  const translate = useTranslations('organization.page');
   return (
     <div className="min-h-screen bg-gray-50">
       <OrganizerHeader currentPage="mijn-organization" />
       <PageContainer className="py-6">
         <div className="px-4 py-6 sm:px-0">
           <div className="rounded-md border border-yellow-200 bg-yellow-50 p-4">
-            <div className="text-yellow-700">Geen organisatie gekoppeld aan uw account.</div>
+            <div className="text-yellow-700">{translate('noOrganization')}</div>
           </div>
         </div>
       </PageContainer>
@@ -996,7 +1032,10 @@ async function getSessionToken(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
-async function fetchStripeOnboardUrl(accessToken: string): Promise<string | null> {
+async function fetchStripeOnboardUrl(
+  accessToken: string,
+  failedMessage: string,
+): Promise<string | null> {
   const response = await fetch('/api/organizer/stripe-connect/onboard-url', {
     method: 'GET',
     headers: {
@@ -1015,7 +1054,7 @@ async function fetchStripeOnboardUrl(accessToken: string): Promise<string | null
     const errorData = (await response.json().catch(() => ({ error: 'Unknown error' }))) as {
       error?: string;
     };
-    throw new Error(errorData.error ?? 'Fout bij ophalen van Stripe onboarding URL');
+    throw new Error(errorData.error ?? failedMessage);
   }
 
   const data = (await response.json()) as { url?: string };
@@ -1025,6 +1064,8 @@ async function fetchStripeOnboardUrl(accessToken: string): Promise<string | null
 // --- Main content component ---
 
 function MijnOrganizationPageContent() {
+  const translate = useTranslations('organization');
+  const translatePage = useTranslations('organization.page');
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -1096,7 +1137,7 @@ function MijnOrganizationPageContent() {
       try {
         const accessToken = await getSessionToken();
         if (!accessToken) {
-          setPageError('Niet ingelogd');
+          setPageError(translatePage('errors.notSignedIn'));
           setStripeAuthorizing(false);
           return;
         }
@@ -1113,7 +1154,7 @@ function MijnOrganizationPageContent() {
 
         if (!response.ok) {
           const errorData = (await response.json()) as { error?: string };
-          setPageError(errorData.error ?? 'Fout bij koppelen van Stripe account');
+          setPageError(errorData.error ?? translatePage('errors.stripeLinkFailed'));
           setStripeAuthorizing(false);
           return;
         }
@@ -1125,12 +1166,12 @@ function MijnOrganizationPageContent() {
         }
         router.replace('/dashboard/organisator/mijn-organisatie');
       } catch {
-        setPageError('Er is een fout opgetreden bij het koppelen van Stripe');
+        setPageError(translatePage('errors.stripeLinkError'));
       } finally {
         setStripeAuthorizing(false);
       }
     },
-    [searchParams, organizationRecordId, router, queryClient],
+    [searchParams, organizationRecordId, router, queryClient, translatePage],
   );
 
   useEffect(() => {
@@ -1140,7 +1181,7 @@ function MijnOrganizationPageContent() {
       const code = searchParams.get('code');
 
       if (stripeError) {
-        setPageError(describeStripeConnectError(stripeError));
+        setPageError(translate(stripeConnectErrorKey(stripeError)));
         router.replace('/dashboard/organisator/mijn-organisatie');
         return;
       }
@@ -1156,7 +1197,7 @@ function MijnOrganizationPageContent() {
           }
           router.replace('/dashboard/organisator/mijn-organisatie');
         } catch {
-          setPageError('Er is een fout opgetreden bij het ophalen van de Stripe status');
+          setPageError(translatePage('errors.stripeStatusError'));
         } finally {
           setStripeAuthorizing(false);
         }
@@ -1168,7 +1209,15 @@ function MijnOrganizationPageContent() {
     };
 
     handleStripeCallback();
-  }, [searchParams, organizationRecordId, router, handleStripeOAuthCode, queryClient]);
+  }, [
+    searchParams,
+    organizationRecordId,
+    router,
+    handleStripeOAuthCode,
+    queryClient,
+    translate,
+    translatePage,
+  ]);
 
   const invalidateOrganization = useCallback(async () => {
     if (organizationRecordId) {
@@ -1189,14 +1238,14 @@ function MijnOrganizationPageContent() {
       setMollieConnectError(null);
       void invalidateOrganization();
     } else if (mollieResult === 'error') {
-      setMollieConnectError(describeMollieConnectReason(searchParams.get('reason')));
+      setMollieConnectError(translate(mollieConnectReasonKey(searchParams.get('reason'))));
     }
     router.replace('/dashboard/organisator/mijn-organisatie');
-  }, [searchParams, router, invalidateOrganization]);
+  }, [searchParams, router, invalidateOrganization, translate]);
 
   const handleConnectStripe = async () => {
     if (!user?.organization_id) {
-      setPageError('Geen organisatie gevonden');
+      setPageError(translatePage('errors.noOrganization'));
       return;
     }
 
@@ -1204,24 +1253,23 @@ function MijnOrganizationPageContent() {
     try {
       const accessToken = await getSessionToken();
       if (!accessToken) {
-        setPageError('Niet ingelogd');
+        setPageError(translatePage('errors.notSignedIn'));
         setStripeConnecting(false);
         return;
       }
 
-      const url = await fetchStripeOnboardUrl(accessToken);
+      const url = await fetchStripeOnboardUrl(
+        accessToken,
+        translatePage('errors.stripeOnboardUrl'),
+      );
       if (url) {
         window.location.href = url;
       } else {
-        setPageError('Geen Stripe URL ontvangen');
+        setPageError(translatePage('errors.noStripeUrl'));
         setStripeConnecting(false);
       }
     } catch (err: unknown) {
-      setPageError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het verbinden met Stripe',
-      );
+      setPageError(err instanceof Error ? err.message : translatePage('errors.stripeConnectError'));
       setStripeConnecting(false);
     }
   };
@@ -1263,7 +1311,7 @@ function MijnOrganizationPageContent() {
       });
       setEditingSection(null);
       setEditFormData({});
-      toast.custom(() => <SuccessToast message="Organisatiegegevens opgeslagen" />, {
+      toast.custom(() => <SuccessToast message={translate('detailsSaved')} />, {
         duration: SAVE_TOAST_DURATION_MS,
       });
     } catch (err: unknown) {
@@ -1271,7 +1319,7 @@ function MijnOrganizationPageContent() {
         sessionGuard.handleSessionExpired();
         return;
       }
-      setPageError('Er is een fout opgetreden bij het opslaan van de wijzigingen');
+      setPageError(translatePage('errors.saveFailed'));
     }
   };
 
@@ -1286,7 +1334,7 @@ function MijnOrganizationPageContent() {
 
     if (!response.ok) {
       const errorData = (await response.json()) as { error?: string };
-      throw new Error(errorData.error ?? 'Fout bij controleren van limiet');
+      throw new Error(errorData.error ?? translatePage('errors.limitCheck'));
     }
 
     return (await response.json()) as CanAddApiResponse;
@@ -1301,19 +1349,17 @@ function MijnOrganizationPageContent() {
     try {
       const accessToken = await getSessionToken();
       if (!accessToken) {
-        setPageError('Niet ingelogd');
+        setPageError(translatePage('errors.notSignedIn'));
         return;
       }
 
       const canAdd = await checkCanAddOrganizer(user.organization_id, accessToken);
       if (!canAdd.canAdd) {
-        setPageError(
-          canAdd.reason ?? 'Het maximum aantal organisatoren voor dit abonnement is bereikt.',
-        );
+        setPageError(canAdd.reason ?? translatePage('errors.limitReached'));
         return;
       }
 
-      await requestAddOrganizer(user.organization_id, newOrganizerData);
+      await requestAddOrganizer(user.organization_id, newOrganizerData, translatePage);
       void queryClient.invalidateQueries({ queryKey: ['organizers', 'awaiting-activation'] });
 
       await Promise.all([
@@ -1335,7 +1381,7 @@ function MijnOrganizationPageContent() {
       });
       setShowAddOrganizer(false);
     } catch (err: unknown) {
-      setPageError(resolveErrorMessage(err));
+      setPageError(resolveErrorMessage(err, translatePage));
     } finally {
       setAddingOrganizer(false);
     }
@@ -1402,6 +1448,12 @@ function MijnOrganizationPageContent() {
               onSave={handleSaveSection}
               onInputChange={handleInputChange}
               fieldErrors={fieldErrors}
+            />
+
+            <OrganizationLanguageSection
+              key={organization.default_locale ?? ''}
+              organizationId={organization.id}
+              defaultLocale={organization.default_locale}
             />
 
             <SubscriptionPlanSection

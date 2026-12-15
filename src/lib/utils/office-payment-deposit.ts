@@ -1,3 +1,6 @@
+import { formatNumber } from '@/lib/i18n/format';
+import { type EnabledLocale } from '@/lib/i18n/locale-registry';
+
 // Deposit shown in the "Betalen op kantoor" notice of the booking confirmation
 // email. The precedence mirrors fetchDepositSettings in booking-create-service:
 // the trip percentage wins over the organization default.
@@ -19,8 +22,8 @@ export function resolveDepositPercentage(params: {
   return isUsablePercentage(resolved) ? resolved : null;
 }
 
-export function formatDepositPercentage(percentage: number): string {
-  const formatted = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 2 }).format(percentage);
+export function formatDepositPercentage(percentage: number, locale: EnabledLocale = 'nl'): string {
+  const formatted = formatNumber(percentage, locale, { maximumFractionDigits: 2 });
   return `${formatted}%`;
 }
 

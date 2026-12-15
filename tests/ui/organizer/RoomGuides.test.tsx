@@ -1,11 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import GuideBadge from '@/components/organizer/room-guides/GuideBadge';
 import RoomGuideRows from '@/components/organizer/room-guides/RoomGuideRows';
 import RoomOccupantNames from '@/components/organizer/room-guides/RoomOccupantNames';
 import TripGuidesPanel from '@/components/organizer/room-guides/TripGuidesPanel';
+
+import { intlWrapper } from '../../stubs/intl-wrapper';
 
 import type { TripGuideEntry } from '@/lib/helpers/room-guides';
 import type {
@@ -57,9 +59,19 @@ function room(id: string, roomNumber: string, places = 2, guides: RoomGuideAssig
   } as RoomAvailability;
 }
 
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
+
+function renderInDutch(ui: React.ReactElement) {
+  return render(ui, { wrapper });
+}
+
 describe('GuideBadge', () => {
   it('labels the person as a guide', () => {
-    render(<GuideBadge />);
+    renderInDutch(<GuideBadge />);
 
     expect(screen.getByText('Gids')).toBeInTheDocument();
   });
@@ -72,7 +84,7 @@ describe('RoomOccupantNames', () => {
   ];
 
   it('lists the pilgrims comma-separated, exactly as before, when no guide is placed', () => {
-    const { container } = render(
+    const { container } = renderInDutch(
       <RoomOccupantNames assignments={PILGRIMS} guideAssignments={[]} />,
     );
 
@@ -81,7 +93,7 @@ describe('RoomOccupantNames', () => {
   });
 
   it('lists a guide after the pilgrims, with the Gids badge', () => {
-    const { container } = render(
+    const { container } = renderInDutch(
       <RoomOccupantNames
         assignments={PILGRIMS}
         guideAssignments={[guideAssignment('rga-1', AMINA)]}
@@ -93,7 +105,7 @@ describe('RoomOccupantNames', () => {
   });
 
   it('lists a room that holds only a guide', () => {
-    const { container } = render(
+    const { container } = renderInDutch(
       <RoomOccupantNames assignments={[]} guideAssignments={[guideAssignment('rga-1', AMINA)]} />,
     );
 
@@ -103,7 +115,7 @@ describe('RoomOccupantNames', () => {
   it('falls back to the trip guides when the embed carries no guide', () => {
     const bare = { id: 'rga-1', guide_id: YUSUF.id, assigned_at: '2026-12-13T00:00:00Z' };
 
-    const { container } = render(
+    const { container } = renderInDutch(
       <RoomOccupantNames assignments={[]} guideAssignments={[bare]} tripGuides={[YUSUF]} />,
     );
 
@@ -115,7 +127,9 @@ describe('RoomGuideRows', () => {
   const assignments = [guideAssignment('rga-1', AMINA)];
 
   it('shows each guide with the Gids badge', () => {
-    render(<RoomGuideRows guideAssignments={assignments} saving={false} onRemoveGuide={vi.fn()} />);
+    renderInDutch(
+      <RoomGuideRows guideAssignments={assignments} saving={false} onRemoveGuide={vi.fn()} />,
+    );
 
     expect(screen.getByText('Amina Bakker')).toBeInTheDocument();
     expect(screen.getByText('Gids')).toBeInTheDocument();
@@ -123,7 +137,7 @@ describe('RoomGuideRows', () => {
 
   it('removes the guide through an icon button with an accessible name', async () => {
     const onRemoveGuide = vi.fn();
-    render(
+    renderInDutch(
       <RoomGuideRows guideAssignments={assignments} saving={false} onRemoveGuide={onRemoveGuide} />,
     );
 
@@ -135,7 +149,7 @@ describe('RoomGuideRows', () => {
   });
 
   it('disables the remove button while a change is saving', () => {
-    render(<RoomGuideRows guideAssignments={assignments} saving onRemoveGuide={vi.fn()} />);
+    renderInDutch(<RoomGuideRows guideAssignments={assignments} saving onRemoveGuide={vi.fn()} />);
 
     expect(
       screen.getByRole('button', { name: 'Amina Bakker uit kamer verwijderen' }),
@@ -143,7 +157,7 @@ describe('RoomGuideRows', () => {
   });
 
   it('renders nothing for a room without guides', () => {
-    const { container } = render(
+    const { container } = renderInDutch(
       <RoomGuideRows guideAssignments={[]} saving={false} onRemoveGuide={vi.fn()} />,
     );
 
@@ -166,7 +180,7 @@ describe('TripGuidesPanel', () => {
   ) {
     const onAddGuide = vi.fn();
     const onMoveGuide = vi.fn();
-    render(
+    renderInDutch(
       <TripGuidesPanel
         entries={entries}
         selectedRoom={selectedRoom}

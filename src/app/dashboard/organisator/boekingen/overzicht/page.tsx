@@ -2,17 +2,18 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
+import { bookingRowPaymentStatusKey, bookingStatusKey } from '@/lib/utils/booking-label-keys';
 import {
   ALL_BOOKING_STATUSES,
-  BOOKING_STATUS_FILTER_OPTIONS,
+  bookingStatusFilterOptions,
   toBookingStatusQuery,
 } from '@/lib/utils/booking-status-filter';
 import { formatDateNumeric } from '@/lib/utils/date-time';
-import { bookingRowPaymentStatusLabel, bookingStatusLabel } from '@/lib/utils/payment-labels';
 import {
   ALL_PAYMENT_STATUSES,
-  PAYMENT_STATUS_FILTER_OPTIONS,
+  paymentStatusFilterOptions,
   toPaymentStatusQuery,
 } from '@/lib/utils/payment-status-filter';
 import { isUuid } from '@/lib/utils/uuid';
@@ -25,7 +26,11 @@ import PageTitle from '@/components/layout/PageTitle';
 import { useBookings } from '@/hooks/queries/useBookings';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useTripSummaries } from '@/hooks/queries/useTrips';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 
 const PAGE_SIZE = 25;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -63,12 +68,12 @@ export default function BoekingenOverzichtPage() {
   );
 }
 
-function formatDate(dateString: string): string {
-  return formatDateNumeric(dateString) || '-';
+function formatDate(dateString: string, locale: EnabledLocale): string {
+  return formatDateNumeric(dateString, undefined, locale) || '-';
 }
 
-function getPaymentStatusBadge(status: string): React.ReactElement {
-  const label = bookingRowPaymentStatusLabel(status);
+function getPaymentStatusBadge(status: string, translate: Translate): React.ReactElement {
+  const label = translate(bookingRowPaymentStatusKey(status));
   switch (status) {
     case 'paid':
       return <span className="text-base font-medium text-gray-900">{label}</span>;
@@ -84,16 +89,16 @@ function getPaymentStatusBadge(status: string): React.ReactElement {
   }
 }
 
-function getBookingStatusText(status: string): React.ReactElement {
+function getBookingStatusText(status: string, translate: Translate): React.ReactElement {
   const tone = status === 'pending' ? 'font-medium text-orange-600' : 'text-gray-900';
-  return <span className={`text-base ${tone}`}>{bookingStatusLabel(status)}</span>;
+  return <span className={`text-base ${tone}`}>{translate(bookingStatusKey(status))}</span>;
 }
 
-function getMainBookerName(booking: Booking): string {
+function getMainBookerName(booking: Booking, translate: Translate): string {
   if (booking.main_booker) {
     return `${booking.main_booker.first_name} ${booking.main_booker.last_name}`;
   }
-  return 'Onbekend';
+  return translate('list.unknownMainBooker');
 }
 
 function paginationButtonClass(disabled: boolean): string {
@@ -111,6 +116,8 @@ interface BookingsPagerProps {
 }
 
 function BookingsPager({ page, totalCount, onPageChange }: BookingsPagerProps) {
+  const translate = useTranslations('bookings');
+  const translateCommon = useTranslations('common');
   if (totalCount <= PAGE_SIZE) {
     return null;
   }
@@ -124,10 +131,10 @@ function BookingsPager({ page, totalCount, onPageChange }: BookingsPagerProps) {
         disabled={isFirstPage}
         className={paginationButtonClass(isFirstPage)}
       >
-        Vorige
+        {translateCommon('pagination.previous')}
       </button>
       <span className="font-medium text-gray-700">
-        Pagina {page + 1} van {Math.ceil(totalCount / PAGE_SIZE)}
+        {translate('list.pageOf', { page: page + 1, total: Math.ceil(totalCount / PAGE_SIZE) })}
       </span>
       <button
         type="button"
@@ -135,7 +142,7 @@ function BookingsPager({ page, totalCount, onPageChange }: BookingsPagerProps) {
         disabled={isLastPage}
         className={paginationButtonClass(isLastPage)}
       >
-        Volgende
+        {translateCommon('pagination.next')}
       </button>
     </div>
   );
@@ -170,6 +177,8 @@ function BookingsResultsSection({
   onRowClick,
   onRetry,
 }: BookingsResultsSectionProps) {
+  const translate = useTranslations('bookings');
+  const translateCommon = useTranslations('common');
   if (pageError) {
     return (
       <div className="rounded-lg bg-white p-8 text-center shadow">
@@ -179,7 +188,7 @@ function BookingsResultsSection({
           onClick={onRetry}
           className="mt-4 rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
         >
-          Opnieuw proberen
+          {translateCommon('actions.retry')}
         </button>
       </div>
     );
@@ -196,39 +205,39 @@ function BookingsResultsSection({
       />
       {bookings.length === 0 && !loading && (
         <div className="py-12 text-center">
-          <p className="text-lg text-gray-500">Geen boekingen gevonden</p>
+          <p className="text-lg text-gray-500">{translate('list.empty')}</p>
         </div>
       )}
     </>
   );
 }
 
-function buildBookingColumns(): Column<Booking>[] {
+function buildBookingColumns(translate: Translate, locale: EnabledLocale): Column<Booking>[] {
   return [
     {
-      header: 'Boekingsnummer',
+      header: translate('list.columns.bookingNumber'),
       render: (booking) => (
         <div className="flex flex-col items-start gap-1">
-          <span className="font-medium">{booking.booking_number}</span>
+          <bdi className="font-medium">{booking.booking_number}</bdi>
           <BookingReferenceBadge reference={booking.external_reference} />
         </div>
       ),
     },
     {
-      header: 'Hoofdboeker',
-      render: (booking) => getMainBookerName(booking),
+      header: translate('list.columns.mainBooker'),
+      render: (booking) => getMainBookerName(booking, translate),
     },
     {
-      header: 'Boekingsdatum',
-      render: (booking) => formatDate(booking.created_at),
+      header: translate('list.columns.bookingDate'),
+      render: (booking) => <bdi>{formatDate(booking.created_at, locale)}</bdi>,
     },
     {
-      header: 'Betaalstatus',
-      render: (booking) => getPaymentStatusBadge(booking.payment_status),
+      header: translate('list.columns.paymentStatus'),
+      render: (booking) => getPaymentStatusBadge(booking.payment_status, translate),
     },
     {
-      header: 'Boekingsstatus',
-      render: (booking) => getBookingStatusText(booking.booking_status),
+      header: translate('list.columns.bookingStatus'),
+      render: (booking) => getBookingStatusText(booking.booking_status, translate),
     },
   ];
 }
@@ -311,6 +320,9 @@ function useBookingsPage(options: Omit<Parameters<typeof useBookings>[0], 'pageS
 
 function BoekingenOverzichtContent() {
   const router = useRouter();
+  const translate = useTranslations('bookings');
+  const translateCommon = useTranslations('common');
+  const locale = useAppLocale();
   const searchParams = useSearchParams();
   const {
     searchQuery,
@@ -351,7 +363,7 @@ function BoekingenOverzichtContent() {
     router.push(buildTripFilterUrl(searchParams, tripId), { scroll: false });
   };
 
-  const columns = buildBookingColumns();
+  const columns = buildBookingColumns(translate, locale);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -359,18 +371,18 @@ function BoekingenOverzichtContent() {
 
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Page Header */}
-        <div className="mb-8 flex items-center justify-between">
-          <PageTitle title="Boekingen" />
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <PageTitle title={translate('list.title')} />
 
           {/* Filters: Trip Select + Search Bar + Dev Import */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <BookingImportButton onImportComplete={() => bookingsQuery.refetch()} />
             {/* Trip Filter Dropdown */}
             <SelectField
               value={selectedTripId || 'all'}
               onChange={handleTripFilterChange}
               options={[
-                { value: 'all', label: 'Alle reizen' },
+                { value: 'all', label: translate('list.allTrips') },
                 ...trips.map((trip) => ({
                   value: trip.id,
                   label: trip.trip_name,
@@ -382,14 +394,14 @@ function BoekingenOverzichtContent() {
             <SelectField
               value={selectedStatus}
               onChange={selectStatus}
-              options={BOOKING_STATUS_FILTER_OPTIONS}
+              options={bookingStatusFilterOptions(translate)}
               className="min-w-[160px]"
             />
 
             <SelectField
               value={selectedPaymentStatus}
               onChange={selectPaymentStatus}
-              options={PAYMENT_STATUS_FILTER_OPTIONS}
+              options={paymentStatusFilterOptions(translate)}
               className="min-w-[200px]"
             />
 
@@ -397,13 +409,13 @@ function BoekingenOverzichtContent() {
             <div className="relative">
               <input
                 type="text"
-                placeholder="Zoeken"
+                placeholder={translateCommon('actions.search')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="rounded-lg border border-gray-300 py-2 pr-4 pl-10 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
+                className="rounded-lg border border-gray-300 py-2 ps-10 pe-4 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
               />
               <svg
-                className="absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 transform text-gray-400"
+                className="absolute start-3 top-1/2 h-5 w-5 -translate-y-1/2 transform text-gray-400"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"

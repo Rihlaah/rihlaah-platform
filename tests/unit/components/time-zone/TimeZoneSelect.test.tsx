@@ -1,8 +1,16 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import TimeZoneSelect from '@/components/time-zone/TimeZoneSelect';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const ORIGINAL_TZ = process.env.TZ;
 const MEDINA_STAY = { zone: 'Asia/Riyadh', place: 'Medina' };
@@ -25,7 +33,9 @@ function optionTexts(): string[] {
 describe('TimeZoneSelect', () => {
   it('lists every zone as GMT+X (Plaats) and marks the device zone', () => {
     process.env.TZ = 'Europe/Amsterdam';
-    render(<TimeZoneSelect value="Europe/Amsterdam" onChange={vi.fn()} date="2026-12-14" />);
+    render(<TimeZoneSelect value="Europe/Amsterdam" onChange={vi.fn()} date="2026-12-14" />, {
+      wrapper,
+    });
     const texts = optionTexts();
     expect(texts[0]).toBe('GMT+1 (Nederland) · lokale tijd');
     expect(texts).toContain('GMT+3 (Saudi-Arabië)');
@@ -35,20 +45,24 @@ describe('TimeZoneSelect', () => {
 
   it('labels the offsets for the date of the form (DST)', () => {
     process.env.TZ = 'Europe/Amsterdam';
-    render(<TimeZoneSelect value="Europe/Amsterdam" onChange={vi.fn()} date="2026-07-01" />);
+    render(<TimeZoneSelect value="Europe/Amsterdam" onChange={vi.fn()} date="2026-07-01" />, {
+      wrapper,
+    });
     expect(optionTexts()[0]).toBe('GMT+2 (Nederland) · lokale tijd');
   });
 
   it('puts a device zone outside the curated list first', () => {
     process.env.TZ = 'Asia/Tokyo';
-    render(<TimeZoneSelect value="Asia/Tokyo" onChange={vi.fn()} date="2026-12-14" />);
+    render(<TimeZoneSelect value="Asia/Tokyo" onChange={vi.fn()} date="2026-12-14" />, { wrapper });
     expect(optionTexts()[0]).toBe('GMT+9 (Tokyo) · lokale tijd');
   });
 
   it('selects a zone outside the Netherlands and Saudi Arabia', async () => {
     process.env.TZ = 'Europe/Amsterdam';
     const onChange = vi.fn();
-    render(<TimeZoneSelect value="Europe/Amsterdam" onChange={onChange} date="2026-12-14" />);
+    render(<TimeZoneSelect value="Europe/Amsterdam" onChange={onChange} date="2026-12-14" />, {
+      wrapper,
+    });
     await userEvent.selectOptions(
       screen.getByLabelText('Tijdzone', { selector: 'select' }),
       'Asia/Jakarta',
@@ -58,7 +72,9 @@ describe('TimeZoneSelect', () => {
 
   it('searches by place and by GMT offset', async () => {
     process.env.TZ = 'Europe/Amsterdam';
-    render(<TimeZoneSelect value="Europe/Amsterdam" onChange={vi.fn()} date="2026-12-14" />);
+    render(<TimeZoneSelect value="Europe/Amsterdam" onChange={vi.fn()} date="2026-12-14" />, {
+      wrapper,
+    });
     const search = screen.getByLabelText('Zoek tijdzone');
 
     await userEvent.type(search, 'saudi');
@@ -76,7 +92,9 @@ describe('TimeZoneSelect', () => {
 
   it('keeps the selected zone in the list while searching', async () => {
     process.env.TZ = 'Europe/Amsterdam';
-    render(<TimeZoneSelect value="Europe/Amsterdam" onChange={vi.fn()} date="2026-12-14" />);
+    render(<TimeZoneSelect value="Europe/Amsterdam" onChange={vi.fn()} date="2026-12-14" />, {
+      wrapper,
+    });
     await userEvent.type(screen.getByLabelText('Zoek tijdzone'), 'saudi');
     expect(optionTexts()).toContain('GMT+1 (Nederland) · lokale tijd');
   });
@@ -91,6 +109,7 @@ describe('TimeZoneSelect', () => {
         date="2026-12-14"
         stay={MEDINA_STAY}
       />,
+      { wrapper },
     );
     expect(screen.getByText('Op 14 dec verblijft de groep in Medina (GMT+3).')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Gebruik GMT+3' }));
@@ -106,6 +125,7 @@ describe('TimeZoneSelect', () => {
         date="2026-12-14"
         stay={MEDINA_STAY}
       />,
+      { wrapper },
     );
     expect(screen.queryByRole('button', { name: /Gebruik GMT/ })).not.toBeInTheDocument();
   });
@@ -121,6 +141,7 @@ describe('TimeZoneSelect label and placeholder', () => {
         label="Tijdzone vertrek"
         id="flight-zone"
       />,
+      { wrapper },
     );
 
     expect(screen.getByLabelText('Tijdzone vertrek')).toHaveValue('Asia/Riyadh');
@@ -135,6 +156,7 @@ describe('TimeZoneSelect label and placeholder', () => {
         date="2026-12-14"
         labelClassName="text-lg font-bold"
       />,
+      { wrapper },
     );
 
     const label = screen.getByText('Tijdzone', { selector: 'label' });
@@ -146,6 +168,7 @@ describe('TimeZoneSelect label and placeholder', () => {
   it('shows the placeholder option while nothing is chosen', () => {
     render(
       <TimeZoneSelect value="" onChange={vi.fn()} date="2026-12-14" placeholder="Kies tijdzone" />,
+      { wrapper },
     );
 
     expect(screen.getByRole('option', { name: 'Kies tijdzone' })).toBeInTheDocument();
@@ -160,6 +183,7 @@ describe('TimeZoneSelect label and placeholder', () => {
         date="2026-12-14"
         placeholder="Kies tijdzone"
       />,
+      { wrapper },
     );
 
     expect(screen.queryByRole('option', { name: 'Kies tijdzone' })).not.toBeInTheDocument();

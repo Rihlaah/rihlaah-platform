@@ -1,9 +1,17 @@
 import { render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import HajjRegistrationsTable from '@/components/hajj/dashboard/HajjRegistrationsTable';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import type { HajjRegistrationListRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -32,7 +40,7 @@ afterEach(() => {
 describe('HajjRegistrationsTable registration moment (card #681)', () => {
   it('shows the moment of each registration in the viewer zone with a GMT badge', () => {
     process.env.TZ = 'Asia/Riyadh';
-    render(<HajjRegistrationsTable rows={[ROW]} />);
+    render(<HajjRegistrationsTable rows={[ROW]} />, { wrapper });
 
     const row = screen.getByText('HJ-0001').closest('tr') as HTMLElement;
     expect(within(row).getByText(/01-12-2026 13:00/)).toBeInTheDocument();

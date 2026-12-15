@@ -1,0 +1,541 @@
+{
+  "list": {
+    "title": "Pilgrims",
+    "count": "{count, plural, one {1 pilgrim} other {{count} pilgrims}}",
+    "searchPlaceholder": "Search",
+    "addNew": "Add new pilgrim",
+    "loadFailed": "An error occurred while loading the pilgrims.",
+    "noResultsFor": "No pilgrims found for “{term}”",
+    "noResults": "No pilgrims found",
+    "pageOf": "Page {page} of {total}",
+    "columns": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email address",
+      "mobile": "Mobile",
+      "trips": "Trips"
+    }
+  },
+  "dependent": {
+    "Baby": "Baby",
+    "Kind": "Child",
+    "Afhankelijke": "Dependant"
+  },
+  "visas": {
+    "title": "Visas",
+    "add": "Add visa",
+    "edit": "Edit visa",
+    "empty": "No visas recorded yet",
+    "columns": {
+      "expiryDate": "Expiry date",
+      "visaNumber": "Visa number",
+      "document": "Document",
+      "status": "Status"
+    },
+    "expired": "expired",
+    "valid": "valid",
+    "viewDocument": "View document",
+    "noDocument": "No document",
+    "uploadPrompt": "Visa document uploaded. Do you want to record a visa right away?",
+    "record": "Record visa",
+    "deleteTitle": "Delete visa",
+    "deleteMessage": "Are you sure you want to delete this visa?",
+    "deleteFailed": "Deleting failed.",
+    "saveFailed": "The visa could not be saved.",
+    "form": {
+      "expiryDate": "Expiry date",
+      "expiryDateOptional": "Expiry date (optional)",
+      "visaNumber": "Visa number",
+      "document": "Document"
+    },
+    "tripStatus": {
+      "title": "Visa status per trip",
+      "none": "No planned trips",
+      "openBoard": "View on the Visa board"
+    },
+    "column": {
+      "to_request": "To request",
+      "requested": "Requested",
+      "approved": "Approved"
+    },
+    "rpcErrors": {
+      "NOT_AUTHORIZED": "You do not have access to this pilgrim or trip.",
+      "VISA_STATUS_CHANGED_ELSEWHERE": "This pilgrim has meanwhile been changed by someone else.",
+      "VISA_DOES_NOT_COVER_TRIP": "The visa must be valid until after the return journey.",
+      "VISA_BELONGS_TO_OTHER_PILGRIM": "This visa belongs to another pilgrim.",
+      "DOCUMENT_INVALID": "The selected document is not a visa document of this pilgrim.",
+      "INVALID_STATUS": "Invalid visa status.",
+      "VISA_NOT_FOUND": "The visa was not found.",
+      "VISA_LINKED_TO_APPROVED_TRIP": "This visa is linked to an approved trip.",
+      "generic": "Updating the visa failed. Please try again later."
+    }
+  },
+  "messages": {
+    "invalidPhone": "Enter a valid phone number (for example +31 6 12345678).",
+    "rateLimited": "Too many attempts. Try again in 15 minutes.",
+    "uploadTooLarge": "File is too large. Maximum 4 MB allowed",
+    "heicFailed": "This HEIC photo could not be converted. Try a JPG or PNG.",
+    "genericError": "An error occurred. Please try again later.",
+    "firstNameTooLong": "First name may contain at most 100 characters",
+    "lastNameTooLong": "Last name may contain at most 100 characters",
+    "birthDateFuture": "Date of birth cannot be in the future",
+    "firstNameRequired": "First name is required",
+    "lastNameRequired": "Last name is required",
+    "documentTypeNotAllowed": "Only PDF, image, Word and Excel files are allowed",
+    "uploadNoFile": "No file uploaded",
+    "pilgrimIdRequired": "Pilgrim ID is required",
+    "documentNameRequired": "Document name is required",
+    "pilgrimNotFound": "Pilgrim not found",
+    "documentSaveFailed": "Saving the document failed",
+    "documentUploadFailed": "An error occurred while uploading the document",
+    "documentTooLarge": "The file is too large. Maximum size is 10 MB",
+    "photoTooLarge": "The file is too large. Maximum size is 5 MB",
+    "photoTypeNotAllowed": "Only JPEG, PNG and WebP files are allowed",
+    "emptyFile": "The file is empty",
+    "invalidContent": "The file is not a valid PDF, image or Office file",
+    "documentTypeRequired": "Choose a document type"
+  },
+  "new": {
+    "title": "New pilgrim",
+    "subtitle": "Add a new pilgrim to your organisation",
+    "loading": "Loading...",
+    "errors": {
+      "createFailed": "An error occurred while creating the pilgrim",
+      "photoUploadFailed": "Error uploading the profile photo",
+      "photoType": "Only JPEG, PNG and WebP files are allowed",
+      "photoSize": "File is too large. Maximum size is 5MB",
+      "noOrganization": "No organisation found"
+    },
+    "sections": {
+      "profilePhoto": "Profile photo",
+      "personal": "Personal details",
+      "contact": "Contact details",
+      "emergency": "Emergency contact",
+      "documents": "Travel and document information",
+      "medical": "Medical and special needs"
+    },
+    "photoPreviewAlt": "Profile photo preview",
+    "photoHint": "JPEG, PNG or WebP. Maximum 5MB.",
+    "fields": {
+      "firstName": "First name *",
+      "lastName": "Last name *",
+      "dateOfBirth": "Date of birth *",
+      "nationality": "Nationality *",
+      "gender": "Gender *",
+      "preferredLanguage": "Preferred language *",
+      "status": "Status",
+      "email": "Email address *",
+      "mobile": "Mobile *",
+      "address": "Address *",
+      "postalCode": "Postal code *",
+      "city": "City *",
+      "relationship": "Relationship *",
+      "emergencyName": "Full name *",
+      "passportNumber": "Passport number *",
+      "passportExpiry": "Passport expiry date *",
+      "medicalConditions": "Medical conditions",
+      "wheelchair": "Wheelchair use"
+    },
+    "placeholders": {
+      "gender": "Select gender",
+      "preferredLanguage": "Select preferred language",
+      "relationship": "Select relationship"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "submit": "Create",
+    "submitting": "Creating..."
+  },
+  "documents": {
+    "uploadFailed": "An error occurred while uploading the document",
+    "fileRequired": "Choose a file first",
+    "nameRequired": "Document name is required",
+    "typeRequired": "Choose a document type",
+    "newTitle": "Upload new document",
+    "nameLabel": "Document name",
+    "namePlaceholder": "e.g. Passport, Visa, Certificate",
+    "typeLabel": "Document type",
+    "typePlaceholder": "Select type",
+    "fileLabel": "File",
+    "uploadHint": "JPG, PNG, HEIC or PDF, maximum 4 MB",
+    "upload": "Upload",
+    "uploading": "Uploading...",
+    "access": {
+      "wrongPassword": "Incorrect password. Try again.",
+      "notFound": "Document not found.",
+      "openFailed": "The document could not be opened. Please try again later.",
+      "downloadFailed": "The document could not be downloaded. Please try again later.",
+      "downloadFailedTitle": "Download failed"
+    }
+  },
+  "passportPhoto": {
+    "cropper": {
+      "groupLabel": "Crop the passport photo",
+      "instruction": "Drag the photo and zoom in until the face fits inside the lines.",
+      "imageAlt": "Photo to crop",
+      "zoom": "Zoom",
+      "chooseOther": "Choose another photo",
+      "crop": "Crop",
+      "busy": "Working…"
+    },
+    "preview": {
+      "groupLabel": "Passport photo preview",
+      "imageAlt": "Preview of the passport photo",
+      "result": "{size} x {size} pixels, JPEG, {kilobytes} KB",
+      "recrop": "Crop again",
+      "use": "Use this photo"
+    },
+    "guidelines": {
+      "title": "Passport photo guidelines",
+      "exampleAlt": "Example passport photos: correct, too dark, blurry and face not centred",
+      "item1": "The whole head and the top of the shoulders are visible. The face is centred and fills 70–80% of the photo.",
+      "item2": "Look straight into the camera and keep your head straight.",
+      "item3": "Use a plain white background, without people or objects.",
+      "item4": "Make sure the lighting is good, with no shadows on the face or the background.",
+      "item5": "The photo is at most 6 months old.",
+      "item6": "Head coverings are not allowed, except for religious reasons. A headscarf is allowed, provided the face is fully visible from chin to forehead.",
+      "tipLabel": "Tip:",
+      "tip": "Ask someone else to take the photo against a white wall, instead of taking a selfie."
+    },
+    "messages": {
+      "hint": "JPG, PNG or HEIC, at least 400 x 400 pixels",
+      "sourceTooLarge": "This photo is too large (maximum 25 MB). Choose a smaller photo.",
+      "sourceTooSmall": "This photo is too small. Choose a photo of at least 400 x 400 pixels.",
+      "unsupported": "This file type is not supported. Choose a JPG, PNG or HEIC photo.",
+      "unreadable": "This photo could not be opened. Choose another photo.",
+      "doesNotFit": "This photo cannot be converted to a passport photo between 5 and 100 KB. Choose another photo.",
+      "notJpeg": "A passport photo must be a JPEG image.",
+      "wrongDimensions": "A passport photo must be exactly 200 x 200 pixels.",
+      "tooSmallFile": "A passport photo must be at least 5 KB.",
+      "tooLargeFile": "A passport photo may be at most 100 KB."
+    }
+  },
+  "documentStatus": {
+    "label": "Document status",
+    "incomplete": "Incomplete",
+    "complete": "Complete"
+  },
+  "activation": {
+    "resend": "Resend activation link",
+    "sent": "New activation link sent. The previous link no longer works."
+  },
+  "roomCard": {
+    "title": "Pilgrims",
+    "empty": "No pilgrims found",
+    "noRoomPlace": "No room place",
+    "roomType": "Room type"
+  },
+  "mailLog": {
+    "title": "Mail log",
+    "columns": {
+      "subject": "Subject",
+      "date": "Date",
+      "time": "Time"
+    },
+    "empty": "No emails found for this pilgrim.",
+    "loadFailed": "Could not load the mail logs",
+    "loadError": "An error occurred while loading the mail logs"
+  },
+  "extras": {
+    "filterLabel": "Extra",
+    "allExtras": "All extras",
+    "cellLabel": "{name}'s extras: {count}"
+  },
+  "feedback": {
+    "title": "Feedback",
+    "summary": "Summary",
+    "empty": "No feedback available yet.",
+    "columns": {
+      "pilgrim": "Pilgrim",
+      "trip": "Trip"
+    },
+    "categories": {
+      "organization": "Organisation",
+      "communicatie": "Communication",
+      "begeleiding": "Guidance",
+      "reisschema": "Itinerary",
+      "accommodatie": "Accommodation",
+      "transport": "Transport",
+      "religieuze_begeleiding": "Religious guidance",
+      "aanbeveling": "Recommendation"
+    },
+    "filters": {
+      "allTrips": "All trips",
+      "period": "Select period",
+      "today": "Today",
+      "sevenDays": "7 days",
+      "thirtyDays": "30 days",
+      "thisYear": "This year",
+      "custom": "Custom",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "until": "to"
+    },
+    "unknownPilgrim": "Unknown",
+    "unknownTrip": "Unknown trip",
+    "detail": {
+      "previous": "Previous",
+      "next": "Next",
+      "question": "Question",
+      "noAnswers": "No answers available for this submission."
+    }
+  },
+  "detail": {
+    "dependent": {
+      "notice": "This pilgrim travels as a dependant of {name}.",
+      "mainBooker": "the main booker"
+    },
+    "photo": {
+      "failedBanner": "The profile photo could not be uploaded. Edit the personal details to try again.",
+      "retry": "Try again",
+      "failed": "Upload failed",
+      "uploading": "Uploading the photo…",
+      "uploadingButton": "Uploading...",
+      "upload": "Upload"
+    },
+    "travelStatus": {
+      "on_trip": "On trip",
+      "planned": "Planned",
+      "archived": "Archived"
+    },
+    "errors": {
+      "uploadFailed": "Upload failed",
+      "generic": "An error occurred.",
+      "save": "An error occurred while saving",
+      "relationUpdate": "An error occurred while updating the relationship",
+      "noteCreate": "An error occurred while creating the note",
+      "noteDelete": "An error occurred while deleting the note",
+      "pilgrimDelete": "An error occurred while deleting the pilgrim",
+      "statusUpdate": "An error occurred while updating the status",
+      "onlyImages": "Only images are allowed",
+      "photoTooLarge": "The file is too large. Maximum 5 MB allowed",
+      "photoUpload": "An error occurred while uploading the photo",
+      "documentOverwrite": "An error occurred while replacing the document",
+      "documentDelete": "An error occurred while deleting the document"
+    },
+    "account": {
+      "noLinked": "This pilgrim has no linked account",
+      "busy": "Working...",
+      "deactivate": "Deactivate account",
+      "activate": "Activate account",
+      "title": "Access & app use",
+      "status": "Account status",
+      "lastLogin": "Last app login",
+      "documentVerification": "Document verification status",
+      "appVersion": "App version",
+      "appNotOpened": "Not opened yet"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "placeholders": {
+      "gender": "Select gender",
+      "language": "Select preferred language",
+      "relation": "Select relationship"
+    },
+    "fields": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "gender": "Gender",
+      "dateOfBirth": "Date of birth",
+      "nationality": "Nationality",
+      "preferredLanguage": "Preferred language",
+      "email": "Email address",
+      "emailLocked": "The email address cannot be changed",
+      "address": "Address",
+      "city": "City",
+      "mobile": "Mobile",
+      "postalCode": "Postal code",
+      "relation": "Relationship",
+      "fullName": "Full name",
+      "passportNumber": "Passport number",
+      "passportExpiry": "Passport expiry date",
+      "medicalConditions": "Medical conditions",
+      "wheelchair": "Wheelchair use"
+    },
+    "values": {
+      "none": "None",
+      "yes": "Yes",
+      "no": "No",
+      "unknown": "Unknown"
+    },
+    "sections": {
+      "personal": "Personal details",
+      "contact": "Contact details",
+      "emergency": "Emergency contact",
+      "documents": "Travel and document information",
+      "medical": "Medical and special needs",
+      "bookings": "Bookings",
+      "trips": "Trips",
+      "relations": "Relationship to other pilgrims",
+      "documentsList": "Documents"
+    },
+    "passportLink": {
+      "resend": "Resend",
+      "tooltip": "Sends the pilgrim a new link to update the passport"
+    },
+    "bookings": {
+      "date": "Booking date",
+      "number": "Booking number",
+      "trip": "Trip",
+      "status": "Booking status",
+      "paymentStatus": "Payment status",
+      "empty": "No bookings found.",
+      "navigate": "Navigate"
+    },
+    "trips": {
+      "date": "Trip dates",
+      "trip": "Trip",
+      "status": "Trip status",
+      "empty": "No trips found."
+    },
+    "related": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "relation": "Relationship",
+      "trip": "Trip",
+      "empty": "There are no relationships to other pilgrims.",
+      "typePlaceholder": "Relationship type",
+      "edit": "Edit",
+      "viewProfile": "View profile"
+    },
+    "statuses": {
+      "paid": "Paid",
+      "depositPaid": "Partly paid",
+      "overpaid": "Credit",
+      "unpaid": "Not paid",
+      "pending": "Pending",
+      "initiated": "Started",
+      "queued": "Waiting for balance at Mollie",
+      "failed": "Failed",
+      "expired": "Expired",
+      "refundPending": "Refund requested",
+      "refunded": "Refunded",
+      "cancelled": "Cancelled",
+      "confirmed": "Confirmed",
+      "unknown": "Unknown"
+    },
+    "documents": {
+      "loading": "Loading the documents",
+      "uploadFailed": "An error occurred while uploading the document",
+      "uploading": "Uploading the document...",
+      "name": "Name",
+      "type": "Type",
+      "uploadDate": "Upload date",
+      "empty": "No documents found.",
+      "view": "View document",
+      "download": "Download document",
+      "overwrite": "Replace document",
+      "delete": "Delete document"
+    },
+    "documentTypes": {
+      "passport": "Passport",
+      "visum": "Visa",
+      "certificate": "Certificate",
+      "insurance": "Insurance",
+      "other": "Other",
+      "passportPhoto": "Passport photo"
+    },
+    "notes": {
+      "by": "By: {name}",
+      "attachments": "Contains {count, plural, one {# attachment} other {# attachments}}",
+      "edit": "Edit",
+      "createAction": "Create action",
+      "delete": "Delete",
+      "title": "Notes / Contact moments",
+      "empty": "No notes / contact moments have been recorded for this pilgrim. Create a new note / contact moment."
+    },
+    "clientContact": {
+      "title": "Customer contact",
+      "new": "New",
+      "registrationDate": "Registration date",
+      "lastInteraction": "Last interaction",
+      "preferredMethod": "Preferred contact method",
+      "selectPreference": "Select preference"
+    },
+    "management": {
+      "title": "Management",
+      "resetPassword": "Reset password",
+      "makeIndependent": "Create user account",
+      "makeIndependentHint": "Give this pilgrim their own account, email address and mobile number",
+      "delete": "Delete pilgrim"
+    },
+    "activation": {
+      "availableFrom": "Available from {date}",
+      "noWindow": "The pilgrim has no upcoming trip within an activation window"
+    },
+    "attachments": {
+      "alt": "Attachment {number}",
+      "open": "Open attachment",
+      "download": "Download",
+      "none": "No attachments found.",
+      "title": "Attachment"
+    },
+    "confirmDeleteDocument": "Are you sure you want to delete this document? This action cannot be undone.",
+    "notFound": {
+      "title": "Pilgrim not found",
+      "message": "The requested pilgrim could not be found.",
+      "back": "Back to pilgrims"
+    },
+    "deleteModal": {
+      "message": "Are you sure you want to delete {name}? This action cannot be undone. Type ''{word}'' to confirm.",
+      "word": "delete",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "person": "this pilgrim"
+    },
+    "noteDeleteModal": {
+      "title": "Delete note",
+      "message": "Are you sure you want to delete this note?"
+    },
+    "referenceTitle": "Reference: {reference}",
+    "referenceShort": "Ref."
+  },
+  "bookingExtras": {
+    "title": "Extras per pilgrim",
+    "lockedNotice": "The trip has started: the split of the extras can no longer be changed.",
+    "saved": "The split of the extras has been saved.",
+    "remaining": "Still to assign: {count}",
+    "ofBooked": " (of {count} booked)",
+    "less": "Fewer: {label}",
+    "more": "More: {label}",
+    "stepperLabel": "{extra} for {pilgrim}",
+    "save": "Save",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "incomplete": "Assign all booked items before you save.",
+    "columns": {
+      "extra": "Extra",
+      "quantity": "Quantity",
+      "pilgrim": "Pilgrim"
+    },
+    "unassigned": "Still to assign",
+    "errors": {
+      "fallback": "Saving the extras failed. Try again.",
+      "BOOKING_NOT_FOUND": "Booking not found. Try again or contact the travel organisation.",
+      "BOOKING_CANCELLED": "This booking has been cancelled.",
+      "COMPLETION_TOKEN_INVALID": "This link is no longer valid. Contact your travel organisation.",
+      "EXTRAS_ASSIGNMENT_FORBIDDEN": "You may not assign the extras of this booking.",
+      "EXTRAS_ASSIGNMENT_LOCKED": "The extras of this booking can no longer be changed.",
+      "EXTRA_NOT_IN_BOOKING": "One of the extras does not belong to this booking. Refresh the page and try again.",
+      "INVALID_ASSIGNMENTS": "The assignment of the extras is not valid. Check the quantities.",
+      "INVALID_QUANTITY": "A quantity for the extras is not valid. Use whole numbers of 0 or more.",
+      "DUPLICATE_PILGRIM": "A traveller appears twice in the assignment. Refresh the page and try again.",
+      "PILGRIM_NOT_IN_BOOKING": "A traveller does not belong to this booking. Refresh the page and try again.",
+      "QUANTITY_SUM_MISMATCH": "The number of assigned items does not match the number of booked items.",
+      "BOOKING_EXTRAS_UNASSIGNED": "First assign all booked extras to travellers before you save the data."
+    }
+  },
+  "makeIndependentModal": {
+    "title": "Create user account",
+    "explanationWithBooker": "{pilgrimName} gets their own account and receives an activation email. The pilgrim is then no longer visible in the app of {mainBookerName}.",
+    "explanationWithoutBooker": "{pilgrimName} gets their own account and receives an activation email. The pilgrim is then no longer visible in the app of the main booker.",
+    "emailRequired": "Enter an email address.",
+    "mobileRequired": "Enter a mobile number.",
+    "email": "Email address",
+    "mobile": "Mobile"
+  }
+}

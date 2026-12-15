@@ -1,22 +1,44 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
+
 import { REFUND_STATUSES, type RefundPaymentRow, type RefundStatus } from './refund-types';
 
 export type RefundTone = 'green' | 'amber' | 'red';
 
+const dutch = dutchText('bookings.refund');
+
 export interface RefundStatusInfo {
   label: string;
+  /** Key in `bookings.refund` for the label. */
+  labelKey: string;
   tone: RefundTone;
   /** A failed refund can be retried from the booking page. */
   canRetry: boolean;
 }
 
-const DONE: RefundStatusInfo = { label: 'Terugbetaald', tone: 'green', canRetry: false };
-const IN_PROGRESS: RefundStatusInfo = { label: 'In behandeling', tone: 'amber', canRetry: false };
-const WAITING: RefundStatusInfo = {
-  label: 'Wacht op saldo bij Mollie',
+const DONE: RefundStatusInfo = {
+  label: dutch('status.done'),
+  labelKey: 'status.done',
+  tone: 'green',
+  canRetry: false,
+};
+const IN_PROGRESS: RefundStatusInfo = {
+  label: dutch('status.inProgress'),
+  labelKey: 'status.inProgress',
   tone: 'amber',
   canRetry: false,
 };
-const FAILED: RefundStatusInfo = { label: 'Mislukt', tone: 'red', canRetry: true };
+const WAITING: RefundStatusInfo = {
+  label: dutch('status.waiting'),
+  labelKey: 'status.waiting',
+  tone: 'amber',
+  canRetry: false,
+};
+const FAILED: RefundStatusInfo = {
+  label: dutch('status.failed'),
+  labelKey: 'status.failed',
+  tone: 'red',
+  canRetry: true,
+};
 
 const STATUS_INFO: Record<RefundStatus, RefundStatusInfo> = {
   succeeded: DONE,
@@ -39,18 +61,23 @@ export function refundStatusInfo(status: string | null | undefined): RefundStatu
 }
 
 const ONLINE_PROCESSORS: Record<string, string> = {
-  stripe: 'Online (Stripe)',
-  mollie: 'Online (Mollie)',
+  stripe: 'method.stripe',
+  mollie: 'method.mollie',
 };
 
-/** "Contant" or "Online (Stripe|Mollie)" for a refund row. */
-export function refundMethodLabel(row: RefundPaymentRow): string {
+/** Key in `bookings.refund` for the method of a refund row: cash, Stripe, Mollie or plain online. */
+export function refundMethodKey(row: RefundPaymentRow): string {
   const provider = (row.payment_provider ?? '').toLowerCase();
   const processor = (row.payment_processor ?? '').toLowerCase();
   if (provider === 'cash' || provider === 'contant') {
-    return 'Contant';
+    return 'method.cash';
   }
-  return ONLINE_PROCESSORS[provider] ?? ONLINE_PROCESSORS[processor] ?? 'Online';
+  return ONLINE_PROCESSORS[provider] ?? ONLINE_PROCESSORS[processor] ?? 'method.online';
+}
+
+/** "Contant" or "Online (Stripe|Mollie)" for a refund row. */
+export function refundMethodLabel(row: RefundPaymentRow): string {
+  return dutch(refundMethodKey(row));
 }
 
 export function isRefundRow(row: RefundPaymentRow): boolean {

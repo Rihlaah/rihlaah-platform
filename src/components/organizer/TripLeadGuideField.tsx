@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { guideService } from '@/lib/database';
 
@@ -49,11 +50,13 @@ export default function TripLeadGuideField({
   disabled = false,
   onChange,
 }: TripLeadGuideFieldProps) {
+  const translate = useTranslations('trips.leadGuide');
   const guides = useOrganizationGuides(organizationId);
   return (
     <>
       <label htmlFor="trip-lead-guide" className="mb-1 block text-sm font-medium text-gray-700">
-        Begeleider <span className="font-normal text-gray-500">(optioneel)</span>
+        {translate('label')}{' '}
+        <span className="font-normal text-gray-500">{translate('optional')}</span>
       </label>
       <select
         id="trip-lead-guide"
@@ -62,7 +65,7 @@ export default function TripLeadGuideField({
         onChange={(event) => onChange(toLeadGuideChange(guides, event.target.value))}
         className="h-9 w-full rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
       >
-        <option value="">Geen begeleider</option>
+        <option value="">{translate('none')}</option>
         {guides.map((guide) => (
           <option key={guide.id} value={guide.id}>
             {guide.first_name} {guide.last_name}

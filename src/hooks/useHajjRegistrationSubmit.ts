@@ -6,6 +6,7 @@ import { trackGaEvent } from '@/lib/analytics/ga';
 import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import {
   type HajjApiFailure,
+  type HajjFailureFallback,
   submitHajjRegistrationRequest,
 } from '@/lib/services/hajj-registration-form/registration-api-client';
 import {
@@ -17,11 +18,18 @@ import type { DeviceRegistration } from '@/lib/services/hajj/guide-state';
 
 // Card #683: sends the registration and turns every answer into what the form shows next.
 
+// `message` is the sentence of the server (in the language of the request); without one, `fallback`
+// names the sentence the page writes itself.
+interface SubmitErrorText {
+  message: string;
+  fallback?: HajjFailureFallback;
+}
+
 export type SubmitError =
-  | { kind: 'duplicate'; message: string }
-  | { kind: 'photos_expired'; message: string }
-  | { kind: 'invalid'; message: string; fields: Record<string, string> }
-  | { kind: 'other'; message: string };
+  | ({ kind: 'duplicate' } & SubmitErrorText)
+  | ({ kind: 'photos_expired' } & SubmitErrorText)
+  | ({ kind: 'invalid'; fields: Record<string, string> } & SubmitErrorText)
+  | ({ kind: 'other' } & SubmitErrorText);
 
 export interface SubmitTarget {
   apiBase: string;
@@ -45,16 +53,17 @@ function submitErrorTargetOf(error: SubmitError): string {
 }
 
 function toSubmitError(failure: HajjApiFailure): SubmitError {
+  const text = { message: failure.message, fallback: failure.fallback };
   if (failure.code === 'DUPLICATE') {
-    return { kind: 'duplicate', message: failure.message };
+    return { kind: 'duplicate', ...text };
   }
   if (failure.code === 'DRAFT_EXPIRED') {
-    return { kind: 'photos_expired', message: failure.message };
+    return { kind: 'photos_expired', ...text };
   }
   if (failure.code === 'INVALID' && failure.fields) {
-    return { kind: 'invalid', message: failure.message, fields: failure.fields };
+    return { kind: 'invalid', fields: failure.fields, ...text };
   }
-  return { kind: 'other', message: failure.message };
+  return { kind: 'other', ...text };
 }
 
 export function useHajjRegistrationSubmit(target: SubmitTarget) {

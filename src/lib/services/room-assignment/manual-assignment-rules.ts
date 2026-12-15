@@ -1,5 +1,5 @@
 import { isTripArchived } from '@/lib/helpers/trip-archive';
-import { TRIP_ARCHIVED_REFUSAL } from '@/lib/services/trip/trip-refusals';
+import { REFUSAL_DUTCH_TEXT, TRIP_ARCHIVED_REFUSAL } from '@/lib/services/trip/trip-refusals';
 
 import type { Gender, RoomGenderType } from './types';
 import type { ArchivableTrip } from '@/lib/helpers/trip-archive';
@@ -18,31 +18,33 @@ import type { TripRefusal } from '@/lib/services/trip/trip-refusals';
  *   are exempt, as they follow their booking's room.
  */
 
-export const ROOM_FULL_REFUSAL: TripRefusal = { code: 'ROOM_FULL', error: 'Deze kamer is vol.' };
+export const ROOM_FULL_REFUSAL: TripRefusal = {
+  code: 'ROOM_FULL',
+  error: REFUSAL_DUTCH_TEXT.roomFull,
+};
 
 const ROOM_GENDER_LOCKED_CODE = 'ROOM_GENDER_LOCKED';
 const MEN_ONLY_REFUSAL: TripRefusal = {
   code: ROOM_GENDER_LOCKED_CODE,
-  error: 'Deze kamer is voor mannen.',
+  error: REFUSAL_DUTCH_TEXT.roomMenOnly,
 };
 const WOMEN_ONLY_REFUSAL: TripRefusal = {
   code: ROOM_GENDER_LOCKED_CODE,
-  error: 'Deze kamer is voor vrouwen.',
+  error: REFUSAL_DUTCH_TEXT.roomWomenOnly,
 };
 
 /** Card #680: the refusals of `rpc_assign_guide_room` that a pilgrim placement never raises. */
 const GUIDE_NOT_ON_TRIP_REFUSAL: TripRefusal = {
   code: 'GUIDE_NOT_ON_TRIP',
-  error: 'Deze gids hoort niet bij deze reis.',
+  error: REFUSAL_DUTCH_TEXT.guideNotOnTrip,
 };
 const GUIDE_ALREADY_IN_ROOM_REFUSAL: TripRefusal = {
   code: 'GUIDE_ALREADY_IN_ROOM',
-  error: 'Deze gids staat al in een kamer van dit hotel.',
+  error: REFUSAL_DUTCH_TEXT.guideAlreadyInRoom,
 };
 const GUIDE_GENDER_UNKNOWN_REFUSAL: TripRefusal = {
   code: 'GUIDE_GENDER_UNKNOWN',
-  error:
-    'Het geslacht van deze gids is niet ingevuld. Vul dit in bij de gids of kies een kamer zonder geslacht.',
+  error: REFUSAL_DUTCH_TEXT.guideGenderUnknown,
 };
 
 export interface ManualAssignmentContext {
@@ -88,7 +90,7 @@ const REFUSAL_BY_RPC_MESSAGE: Record<string, TripRefusal> = {
   ROOM_FULL: ROOM_FULL_REFUSAL,
   'ROOM_GENDER_LOCKED:men': MEN_ONLY_REFUSAL,
   'ROOM_GENDER_LOCKED:women': WOMEN_ONLY_REFUSAL,
-  FORBIDDEN: { code: 'FORBIDDEN', error: 'Geen toegang.' },
+  FORBIDDEN: { code: 'FORBIDDEN', error: REFUSAL_DUTCH_TEXT.forbidden },
   GUIDE_NOT_ON_TRIP: GUIDE_NOT_ON_TRIP_REFUSAL,
   GUIDE_ALREADY_IN_ROOM: GUIDE_ALREADY_IN_ROOM_REFUSAL,
   GUIDE_GENDER_UNKNOWN: GUIDE_GENDER_UNKNOWN_REFUSAL,

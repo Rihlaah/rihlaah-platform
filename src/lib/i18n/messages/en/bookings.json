@@ -1,0 +1,1193 @@
+{
+  "apiErrors": {
+    "INVALID_CURRENCY": "Invalid currency.",
+    "PILGRIMS_REQUIRED": "Enter at least one traveller.",
+    "VALIDATION_FAILED": "The details entered are not valid. Check the form.",
+    "TRIP_NOT_BOOKABLE": "This trip cannot be booked at the moment.",
+    "TRIP_SOLD_OUT": "This trip is sold out.",
+    "ROOM_NOT_BOOKABLE": "This room type is no longer available.",
+    "PAYMENT_METHOD_UNAVAILABLE": "This payment method is not available for this trip.",
+    "PAYMENT_PROVIDER_NOT_CONNECTED": "Online payment is not possible at the moment. Contact the travel organisation.",
+    "DISCOUNT_INVALID": "This discount code is not valid.",
+    "DISCOUNT_EXPIRED": "This discount code has expired.",
+    "DISCOUNT_EXHAUSTED": "This discount code is no longer available.",
+    "PRICE_CHANGED": "The price of this trip has changed. Check your booking and confirm again.",
+    "RATE_LIMITED": "Too many requests. Try again later.",
+    "BOOKING_NOT_FOUND": "Booking not found. Try again or contact the travel organisation.",
+    "BOOKING_VERSION_CONFLICT": "The booking has changed. Reload the page to continue.",
+    "BOOKING_NOT_PENDING": "This booking can no longer be paid.",
+    "BOOKING_CANCELLED": "This booking has been cancelled.",
+    "PAYMENT_ALREADY_COMPLETED": "This payment has already been made.",
+    "AMOUNT_EXCEEDS_OPEN": "The amount is higher than the outstanding balance.",
+    "NOTHING_OPEN": "There is no amount outstanding for this booking.",
+    "BOOKING_ALREADY_CANCELLED": "The booking has already been cancelled.",
+    "CANCELLATION_IN_PROGRESS": "This booking is already being cancelled.",
+    "REFUND_EXCEEDS_PAID": "The amount to be refunded is higher than the amount paid.",
+    "TRIP_ARCHIVED": "This trip has been archived and can no longer be changed.",
+    "FORBIDDEN": "No access.",
+    "SESSION_EXPIRED": "Your session has expired. Sign in again to continue.",
+    "ROOM_FULL": "This room is full.",
+    "PROVIDER_UNAVAILABLE": "The payment provider is temporarily unavailable, try again.",
+    "QUANTITY_SUM_MISMATCH": "The number of items assigned does not match the number of items booked.",
+    "BOOKING_EXTRAS_UNASSIGNED": "Assign all booked extras to travellers before you save the details.",
+    "PASSPORT_PHOTO_MISSING": "Upload a passport photo for every traveller before you save the details.",
+    "COMPLETION_TOKEN_INVALID": "This link is no longer valid. Contact your travel organisation.",
+    "EXTRAS_ASSIGNMENT_FORBIDDEN": "You may not assign the extras of this booking.",
+    "EXTRAS_ASSIGNMENT_LOCKED": "The extras of this booking can no longer be changed.",
+    "EXTRA_NOT_IN_BOOKING": "One of the extras does not belong to this booking. Refresh the page and try again.",
+    "INVALID_ASSIGNMENTS": "The assignment of the extras is not valid. Check the quantities.",
+    "INVALID_QUANTITY": "A quantity for the extras is not valid. Use whole numbers of 0 or more.",
+    "DUPLICATE_PILGRIM": "A traveller appears twice in the assignment. Refresh the page and try again.",
+    "PILGRIM_NOT_IN_BOOKING": "A traveller does not belong to this booking. Refresh the page and try again.",
+    "INTERNAL": "Something went wrong. Try again later."
+  },
+  "labels": {
+    "status": {
+      "paid": "Paid",
+      "depositPaid": "Partly paid",
+      "overpaid": "Credit",
+      "unpaid": "Not paid",
+      "pending": "Pending",
+      "initiated": "Started",
+      "queued": "Waiting for balance at Mollie",
+      "failed": "Failed",
+      "expired": "Expired",
+      "refundPending": "Refund requested",
+      "refunded": "Refunded",
+      "partiallyRefunded": "Partly refunded",
+      "cancelled": "Cancelled",
+      "confirmed": "Confirmed",
+      "unknown": "Unknown"
+    },
+    "paymentMethod": {
+      "cash": "Cash",
+      "bankTransfer": "Bank transfer",
+      "ideal": "iDEAL",
+      "card": "Credit card",
+      "bancontact": "Bancontact",
+      "paymentLink": "Payment link",
+      "online": "Online",
+      "stripe": "Stripe",
+      "mollie": "Mollie",
+      "imported": "Imported",
+      "other": "Other",
+      "unknown": "Unknown"
+    },
+    "paymentType": {
+      "deposit": "Deposit",
+      "remainder": "Remaining payment",
+      "full": "Full payment",
+      "refund": "Refund",
+      "unknown": "Unknown"
+    }
+  },
+  "filters": {
+    "allBookingStatuses": "All statuses",
+    "allPaymentStatuses": "All payment statuses"
+  },
+  "list": {
+    "title": "Bookings",
+    "allTrips": "All trips",
+    "empty": "No bookings found",
+    "unknownMainBooker": "Unknown",
+    "pageOf": "Page {page} of {total}",
+    "columns": {
+      "bookingNumber": "Booking number",
+      "mainBooker": "Main booker",
+      "bookingDate": "Booking date",
+      "paymentStatus": "Payment status",
+      "bookingStatus": "Booking status"
+    },
+    "import": {
+      "button": "CSV import",
+      "title": "Import bookings (dev/staging)",
+      "instructionsTitle": "Instructions (dev/staging only)",
+      "step1": "Download the CSV template",
+      "step2": "Fill in one row per pilgrim; use the same booking_reference for pilgrims in the same booking",
+      "step3": "Turn on preview to validate first without saving",
+      "step4": "Upload the file",
+      "downloadTemplate": "Download CSV template",
+      "uploadFile": "Upload CSV file",
+      "selectedFile": "Selected: <bidi>{name}</bidi>",
+      "previewToggle": "Preview (do not save changes)",
+      "summaryStatus": "Status: <strong>{status}</strong>",
+      "summaryCounts": "Rows: {rows} · Bookings: {bookings}",
+      "summaryResult": "Success: {success} · Errors: {errors}",
+      "rowErrorsTitle": "Row errors ({count})",
+      "rowError": "Row {row}: {message}",
+      "issuesTitle": "Booking issues ({count})",
+      "resultsTitle": "Bookings ({count})",
+      "pilgrimsAttached": " · {attached} pilgrims linked",
+      "pilgrimsAttachedWithErrors": " · {attached} pilgrims linked, {errors} error(s)",
+      "submitBusy": "Working...",
+      "submitPreview": "Show preview",
+      "submitImport": "Import",
+      "templateFailed": "Template download failed",
+      "importDone": "Import finished: {status}",
+      "importFailed": "Import failed",
+      "selectFileFirst": "Select a file first",
+      "unknownError": "Unknown error",
+      "status": {
+        "dry_run": "Trial import",
+        "succeeded": "Succeeded",
+        "partial": "Partially succeeded",
+        "failed": "Failed"
+      }
+    }
+  },
+  "errors": {
+    "loadBookingDetail": "Could not load the booking details"
+  },
+  "detail": {
+    "title": "Booking #{bookingNumber}",
+    "sending": "Sending...",
+    "notFound": {
+      "title": "Booking not found",
+      "message": "The requested booking could not be found.",
+      "back": "Back to bookings"
+    },
+    "mainBooker": {
+      "title": "Main booker",
+      "fullName": "Full name",
+      "notFilledIn": "Not filled in",
+      "email": "Email address",
+      "phone": "Phone",
+      "bookingNumber": "Booking number",
+      "bookingDate": "Booking date",
+      "totalPrice": "Total price",
+      "paymentStatus": "Payment status"
+    },
+    "trip": {
+      "title": "Trip",
+      "calendarAlt": "Calendar",
+      "guideAlt": "Guide",
+      "dateRange": "<bdi>{start}</bdi> to <bdi>{end}</bdi>"
+    },
+    "products": {
+      "title": "Products",
+      "product": "Product",
+      "quantity": "Quantity",
+      "price": "Price",
+      "subtotal": "Subtotal",
+      "discountWithCode": "Discount: {code}",
+      "discount": "Discount"
+    },
+    "payments": {
+      "title": "Payments",
+      "add": "+ Payment",
+      "empty": "No payments found",
+      "dateTime": "Date & time",
+      "transactionId": "Transaction ID",
+      "type": "Payment type",
+      "status": "Status",
+      "amount": "Amount",
+      "method": "Payment method",
+      "description": "Description",
+      "link": "Payment link",
+      "copyLink": "Copy payment link",
+      "copyAlt": "Copy",
+      "copied": "Copied!"
+    },
+    "documents": {
+      "title": "Invoices & credit notes",
+      "empty": "No documents available",
+      "virtualInvoice": "Invoice #{number}",
+      "draft": "Draft",
+      "view": "View",
+      "creditNoteFor": "Credit note for {number}",
+      "creditNote": "Credit note",
+      "current": "Current",
+      "credited": "Credited"
+    },
+    "manage": {
+      "title": "Management",
+      "resend": "Resend the booking confirmation",
+      "formFilledIn": "The pilgrim has already submitted the details",
+      "sendReminder": "Send payment reminder",
+      "cancelBooking": "Cancel booking"
+    },
+    "reminder": {
+      "title": "Send payment reminder",
+      "question": "Within what period must the payment be made?",
+      "options": {
+        "oneWeek": "1 week",
+        "hours72": "72 hours",
+        "hours48": "48 hours",
+        "hours24": "24 hours",
+        "other": "Other"
+      },
+      "amount": "Amount",
+      "amountPlaceholder": "E.g. 5",
+      "unit": "Unit",
+      "units": {
+        "days": "Days",
+        "hours": "Hours",
+        "weeks": "Weeks"
+      },
+      "unitNames": {
+        "dagen": "days",
+        "uur": "hours",
+        "weken": "weeks"
+      },
+      "amountInteger": "Enter a whole number of at least 1.",
+      "amountMaximum": "Choose at most {maximum} {unit}.",
+      "send": "Send"
+    },
+    "paymentModal": {
+      "title": "Add payment",
+      "linkTitle": "Payment link created",
+      "linkSent": "Payment link created and sent to the customer.",
+      "amount": "Amount",
+      "description": "Description",
+      "descriptionPlaceholder": "Remaining payment",
+      "method": "Payment method",
+      "online": "Online (payment link)",
+      "onlineHint": "The customer chooses the payment method at checkout",
+      "cash": "Cash / bank transfer",
+      "cashHint": "Already received",
+      "create": "Create",
+      "invalidAmount": "Enter a valid amount",
+      "noLink": "No payment link received"
+    },
+    "badges": {
+      "paid": "Paid",
+      "inProgress": "Pending",
+      "failed": "Failed",
+      "expired": "Expired",
+      "closed": "Closed",
+      "canceled": "Cancelled",
+      "refunded": "Refunded",
+      "refundInProgress": "Refund",
+      "refundQueued": "Waiting for balance at Mollie",
+      "unknown": "-"
+    }
+  },
+  "actions": {
+    "bookingNotFound": "Booking not found",
+    "formAlreadyFilledIn": "The pilgrim has already filled in the form. A new email is not needed.",
+    "noMainBookerEmail": "No email address found for the main booker",
+    "tokenFailed": "Could not create a new token",
+    "emailFailed": "Could not send the email",
+    "confirmationSent": "Booking confirmation sent to {email}",
+    "unexpected": "An unexpected error occurred",
+    "reminderNoAccess": "You do not have access to this booking.",
+    "reminderConfirmedOnly": "Only confirmed bookings can receive a payment reminder.",
+    "reminderOutstandingUnknown": "The outstanding amount could not be determined.",
+    "reminderNothingOutstanding": "This booking has no outstanding amount.",
+    "reminderSent": "Payment reminder sent to {email}",
+    "reminderNotAuthorized": "Not authorised. Sign in again.",
+    "resendFailed": "An error occurred",
+    "reminderFailed": "An error occurred while sending the payment reminder."
+  },
+  "lines": {
+    "discount": "Discount {label}",
+    "sharesParentsRoom": "{label} (in the parents’ room)"
+  },
+  "balance": {
+    "total": "Total to pay",
+    "paid": "Paid",
+    "refunded": "Refunded",
+    "outstanding": "Outstanding",
+    "credit": "Credit"
+  },
+  "cancel": {
+    "loading": "Loading data...",
+    "refundRequested": "<strong>⏳ Refund of <bdi>{amount}</bdi></strong> has been requested from the payment provider and is being processed.",
+    "refundAutomatic": "<strong>✓ <bdi>{amount}</bdi></strong> is refunded automatically to the customer’s account.",
+    "cashTitle": "Note: cash refund",
+    "cashRegistered": "<strong><bdi>{amount}</bdi></strong> has been registered as a cash refund. You must return this amount to the customer yourself.",
+    "successTitle": "Booking cancelled successfully",
+    "fullRefund": "Full refund",
+    "paidOnline": "(paid online)",
+    "partialRefund": "Partial refund",
+    "maximum": "Maximum: {amount}",
+    "noRefund": "No refund",
+    "onlyCancel": "Only cancel the booking",
+    "refundOption": "Refund option",
+    "currentlyPaid": "Currently paid",
+    "cashWarning": "<strong>Note:</strong> this payment was made in cash. Arrange the refund with the customer manually.",
+    "reasonLabel": "Reason (optional)",
+    "reasonPlaceholder": "Reason for cancellation",
+    "submit": "Cancel booking",
+    "doneTitle": "Cancellation completed",
+    "failed": "An error occurred while cancelling the booking",
+    "invalidPartialAmount": "Enter a valid amount for the partial refund",
+    "partialTooHigh": "The refund amount must not be higher than the amount paid ({amount})"
+  },
+  "amend": {
+    "title": "Change booking",
+    "stepsLabel": "Steps",
+    "steps": {
+      "trip": "Trip",
+      "persons": "People",
+      "rooms": "Rooms",
+      "extras": "Extras",
+      "discount": "Discount",
+      "overview": "Overview"
+    },
+    "loading": "Loading data…",
+    "cancel": "Cancel",
+    "previous": "Previous",
+    "next": "Next",
+    "confirm": "Confirm",
+    "confirming": "Working…",
+    "discardChanges": "Discard changes? What you entered in this wizard will be lost.",
+    "messages": {
+      "tripLocked": "The trip has departed; bookings can no longer be changed",
+      "tripLockedServer": "The trip has departed; bookings can no longer be changed.",
+      "bookingCancelled": "This booking has been cancelled and can no longer be changed",
+      "bookingCancelledServer": "This booking has been cancelled.",
+      "bookingNotFound": "Booking not found.",
+      "tripOtherOrganization": "The chosen trip does not belong to this organisation.",
+      "targetTripDeparted": "The chosen trip has already departed.",
+      "targetTripArchived": "The chosen trip has been archived.",
+      "versionMismatchServer": "The booking has changed in the meantime. Reload the page.",
+      "inProgress": "A change to this booking is already being processed. Try again in a few minutes.",
+      "versionConflict": "The booking has changed in the meantime. The data has been reloaded; check the change and confirm again.",
+      "priceChanged": "The price of this change has changed. The overview has been updated; check the new total and confirm again.",
+      "generic": "An error occurred. Please try again later.",
+      "onlineExceedsRefundable": "The excess can only be refunded in cash or by bank transfer"
+    },
+    "warnings": {
+      "roomAssignmentLost": "The room allocation is lost for {persons}. Allocate {count, plural, one {this person} other {these people}} again after the change.",
+      "extrasOfRemovedPerson": "These extras belong to a removed person ({person}): {extras}.",
+      "extrasExceedPersons": "More extras per person have been booked than there are people in the booking.",
+      "discountRemovedPayMore": "The discount no longer applies: the pilgrim has to pay more.",
+      "extrasNotInNewTrip": "These extras do not exist on the new trip and are removed: {extras}.",
+      "discountRemovedNewTrip": "The discount code does not apply to the new trip; the discount is removed.",
+      "fallback": "Note ({code})."
+    },
+    "errors": {
+      "roomTypeRequired": "Choose a room type for {persons}.",
+      "roomTypeNotInTrip": "The chosen room type does not belong to the trip ({persons}).",
+      "roomPlacesMismatch": "The number of room places is not correct.",
+      "roomPlacesMismatchFor": "The number of room places is not correct ({persons}).",
+      "mainBookerRequired": "Choose a new main booker.",
+      "mainBookerEmailRequired": "The main booker must have an email address.",
+      "noChanges": "Nothing has been changed yet.",
+      "discountInvalid": "This discount code is not valid.",
+      "discountExpired": "This discount code has expired.",
+      "discountExhausted": "This discount code is used up: it has already been used the maximum number of times.",
+      "personNotInBooking": "A chosen person does not (or no longer) belong to this booking.",
+      "duplicatePersonChange": "A person has been changed twice.",
+      "personTypeUnknown": "The person type does not exist on this trip ({persons}).",
+      "extraNotAvailable": "This extra is not available on this trip: {extras}.",
+      "fallback": "This change cannot be applied ({code})."
+    },
+    "priceSource": {
+      "booking": "price at the time",
+      "current": "current price"
+    },
+    "problems": {
+      "invalidAmounts": "Enter valid amounts.",
+      "totalMustBe": "The total must be exactly {amount}",
+      "refundTooHigh": "The amount to refund must not be higher than the credit of {amount}",
+      "personFieldsMissing": "Enter first name, last name, gender and date of birth.",
+      "choosePersonType": "Choose a person type.",
+      "invalidEmail": "Enter a valid email address.",
+      "newMainBookerNeedsEmail": "The new main booker ({name}) needs an email address.",
+      "atLeastOnePerson": "A booking must have at least one person.",
+      "chooseExtrasOwner": "Choose who the extras are linked to.",
+      "discountCodeRequired": "Enter a discount code."
+    },
+    "unknownName": "Unknown",
+    "tripStep": {
+      "current": "Current trip:",
+      "moveTo": "Move to trip",
+      "noChange": "No change",
+      "onePersonHint": "Do you want to move one person to another trip? Remove that person from this booking and create a new booking for the other trip."
+    },
+    "personsStep": {
+      "toBeRemoved": "Will be removed",
+      "toBeReplaced": "Will be replaced by {name}",
+      "toBeAdded": "Will be added",
+      "mainBooker": "Main booker",
+      "undo": "Undo",
+      "undoFor": "Undo {name}",
+      "replace": "Replace",
+      "replaceFor": "Replace {name}",
+      "remove": "Remove",
+      "removeFor": "Remove {name}",
+      "newMainBooker": "New main booker",
+      "mainBookerNeedsEmail": "The main booker needs an email address.",
+      "noEmail": "(no email address)",
+      "addPerson": "Add person",
+      "replacePerson": "Replace person"
+    },
+    "personForm": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "gender": "Gender",
+      "choose": "Choose…",
+      "male": "Male",
+      "female": "Female",
+      "personType": "Person type",
+      "dateOfBirth": "Date of birth",
+      "email": "Email address (optional, required for the main booker)",
+      "save": "Save"
+    },
+    "roomsStep": {
+      "suggestion": "The room types of the new trip with the same name have already been selected.",
+      "chooseRoomType": "Choose a room type",
+      "roomTypePrice": "{roomType} — {price} p.p.",
+      "noRoomPlace": "{name}: no room place"
+    },
+    "extrasStep": {
+      "perBookingPrice": "{name} ({price} per booking)",
+      "removedLegend": "Extras of {name} (removed): {summary}",
+      "drop": "Remove",
+      "linkTo": "Link to {name}",
+      "quantityFor": "{extra} — {person}",
+      "notAssigned": "{extra} — not yet assigned",
+      "perBooking": "Per booking",
+      "none": "This trip has no extras."
+    },
+    "discountStep": {
+      "currentCode": "Current discount code:",
+      "none": "none",
+      "keep": "No change",
+      "apply": "Apply code",
+      "replace": "Replace code",
+      "remove": "Remove code",
+      "code": "Discount code"
+    },
+    "overview": {
+      "tripChange": "Trip: {from} → {to}",
+      "sendPaymentLink": "Send a payment link for the outstanding amount",
+      "calculating": "Calculating overview…",
+      "description": "Description",
+      "old": "Old",
+      "new": "New",
+      "price": "Price",
+      "discount": "Discount",
+      "oldTotal": "Old total",
+      "newTotal": "New total",
+      "paid": "Paid",
+      "credit": "Credit",
+      "outstanding": "Outstanding"
+    },
+    "credit": {
+      "heading": "Credit: {amount}",
+      "full": "Refund in full",
+      "partial": "Refund partly",
+      "none": "Do not refund",
+      "keep": "Leave the credit",
+      "retained": "Change fee (retained): {amount}",
+      "stillToSplit": "Still to allocate: {amount}",
+      "hintNone": "{amount} becomes a change fee",
+      "hintKeep": "the booking keeps a credit (to be refunded later)",
+      "online": "Refund online (€)",
+      "cash": "Refunded in cash / by bank transfer (€)",
+      "maxOnline": "Of which at most {amount} can be refunded online"
+    },
+    "result": {
+      "confirmed": "The change has been confirmed.",
+      "paymentStatus": "Payment status",
+      "refundOnline": "Refunded online: {amount}",
+      "refundOnlinePending": "Refunded online: {amount} (being processed)",
+      "refundCash": "Refunded in cash / by bank transfer: {amount}",
+      "refundRetained": "Retained as change fee: {amount}",
+      "creditStays": "The credit of {amount} remains.",
+      "toPay": "Still to pay {amount}",
+      "creditOf": "Credit {amount}",
+      "paymentLinkSent": "Payment link sent",
+      "paymentLinkSentAmount": "Payment link sent ({amount})",
+      "completionLinkSent": "Form link sent",
+      "mailSent": "Email sent",
+      "noMail": "No email was sent",
+      "close": "Close"
+    }
+  },
+  "refund": {
+    "title": "Refunds",
+    "button": "Refund",
+    "modalTitle": "Refund credit",
+    "credit": "Credit: {amount}",
+    "retainedLabel": "Retain as change fee (€)",
+    "left": "Still to allocate: {amount}",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "busy": "Working…",
+    "retry": "Try again",
+    "payments": "Payments",
+    "paymentLine": "{provider}: {amount}",
+    "alreadyRefunded": "already refunded: {amount}",
+    "status": {
+      "done": "Refunded",
+      "inProgress": "Being processed",
+      "waiting": "Waiting for balance at Mollie",
+      "failed": "Failed"
+    },
+    "method": {
+      "cash": "Cash",
+      "stripe": "Online (Stripe)",
+      "mollie": "Online (Mollie)",
+      "online": "Online"
+    },
+    "result": {
+      "processed": "The refund has been processed.",
+      "partial": "{message} The refund only partly succeeded; the rest of the credit is still open.",
+      "succeeded": "This did succeed:",
+      "online": "Refunded online: {amount}",
+      "onlinePending": "Refunded online: {amount} (being processed)",
+      "cash": "Registered in cash / by bank transfer: {amount}",
+      "retained": "Retained as change fee: {amount}",
+      "close": "Close"
+    },
+    "messages": {
+      "generic": "An error occurred. Please try again later.",
+      "unreachable": "An error occurred. Please try again later. Confirm again: nothing is refunded twice.",
+      "noOrganization": "No organisation has been selected.",
+      "onlineExceeds": "The excess can only be refunded in cash or by bank transfer"
+    },
+    "problems": {
+      "invalidAmount": "Enter valid amounts (at most 2 decimals).",
+      "totalMustBe": "The total must be exactly {amount}"
+    }
+  },
+  "visa": {
+    "title": "Visa board",
+    "intro": "Overview of the visa status of all pilgrims on planned trips. Drag a pilgrim to the right column to change the status.",
+    "searchLabel": "Search pilgrim",
+    "searchPlaceholder": "Search pilgrim…",
+    "attentionOnly": "Points of attention only",
+    "loading": "Loading visa board",
+    "loadError": "The visa board could not be loaded. Please try again later.",
+    "noTrips": "There are no planned trips",
+    "toTrips": "Go to trips",
+    "noPilgrims": "No pilgrims found",
+    "columns": {
+      "to_request": "To request",
+      "requested": "Requested",
+      "approved": "Approved"
+    },
+    "column": {
+      "requestAll": "Request all",
+      "dropHere": "Drag pilgrims here",
+      "ariaLabel": "{column} ({count})"
+    },
+    "pilgrimCount": "{count, plural, one {{count} pilgrim} other {{count} pilgrims}}",
+    "trip": {
+      "collapse": "Collapse",
+      "expand": "Expand",
+      "toggleLabel": "{action}: {trip}",
+      "dates": "{start} – {end}",
+      "urgent": "Departs within {days} days — {pilgrims} not yet approved",
+      "summary": "<count>{toRequest}</count> to request · <count>{requested}</count> requested · <count>{approved}</count> approved",
+      "shareLabel": "Share approved",
+      "shareText": "{percent}% approved"
+    },
+    "days": "{count, plural, one {{count} day} other {{count} days}}",
+    "departsToday": "departs today",
+    "departsIn": "departs in {days}",
+    "requestedSince": "Requested {days} ago",
+    "card": {
+      "select": "Select {name}",
+      "move": "Move {name}",
+      "actionsFor": "Actions for {name}",
+      "noDocument": "No visa document",
+      "validUntil": "Valid until <strong>{date}</strong>",
+      "visaNumber": "Visa no. {number}",
+      "viewDocument": "View visa document",
+      "previousRejection": "Previously rejected — trip {trip}, {month}"
+    },
+    "hints": {
+      "visa_no_longer_covers": "Visa no longer covers the trip (expires {date})",
+      "rejected": "Rejected on {date}",
+      "candidate_visa": "Possibly valid visa until {date} — validate the date and check the document",
+      "previous_visa_expires_during_trip": "Previous visa expires during the trip ({date})",
+      "previous_visa_expired": "Last visa expired on {date}"
+    },
+    "menu": {
+      "to_request": "Set to to request",
+      "requested": "Set to requested",
+      "approved": "Approve…",
+      "reject": "Mark as rejected",
+      "viewPilgrim": "View pilgrim"
+    },
+    "bulk": {
+      "label": "Bulk actions",
+      "selected": "{count} selected",
+      "request": "Set to requested",
+      "cancel": "Cancel"
+    },
+    "reject": {
+      "title": "Reject visa",
+      "message": "Are you sure you want to mark the visa of {name} as rejected?",
+      "confirm": "Reject"
+    },
+    "approve": {
+      "title": "Approve visa",
+      "subtitle": "{name} · {trip} · returning on {date}",
+      "loading": "Loading visas…",
+      "existing": "Link an existing visa",
+      "new": "Record a new visa",
+      "chooseVisa": "Choose a visa",
+      "withDocument": "With document",
+      "withoutDocument": "No document",
+      "checked": "I have checked the expiry date and the visa document",
+      "expiry": "Visa expiry date (optional)",
+      "number": "Visa number (optional)",
+      "submit": "Approve",
+      "busy": "Working…",
+      "cancel": "Cancel",
+      "dateError": "The visa must be valid until after the return trip on {date}",
+      "blockedChoose": "First choose an existing visa to link.",
+      "blockedCheck": "First confirm that you have checked the visa.",
+      "blockedUpload": "Wait until the visa document has been uploaded.",
+      "blockedDate": "Choose an expiry date after the return trip."
+    },
+    "document": {
+      "label": "Document",
+      "none": "No document",
+      "upload": "Upload a new document",
+      "choose": "Choose visa document",
+      "uploading": "Uploading document…",
+      "name": "Visa {name}"
+    },
+    "toast": {
+      "moved": "{name} moved to {column}",
+      "undo": "Undo",
+      "bulkDone": "{done} of {total} set to requested",
+      "bulkFailed": "Failed for: {names}",
+      "approved": "Visa approved"
+    },
+    "drag": {
+      "instructions": "Press space or enter to pick up a pilgrim. Use the arrow keys to move to another column and press space again to drop. Press escape to cancel.",
+      "pilgrim": "Pilgrim",
+      "start": "{name} picked up",
+      "over": "{name} is over column {column}",
+      "end": "{name} dropped in {column}",
+      "released": "{name} released, not moved",
+      "cancel": "Move cancelled"
+    }
+  },
+  "exports": {
+    "card": {
+      "title": "Exports"
+    },
+    "rows": {
+      "airlineNamelist": {
+        "title": "Airline name list",
+        "description": "Passenger list per flight for the airline.",
+        "button": "Export name list"
+      },
+      "roomList": {
+        "title": "Room list",
+        "description": "Room list per accommodation for the hotel.",
+        "button": "Export room list"
+      }
+    },
+    "reasons": {
+      "noFlights": "First add a flight to this trip.",
+      "noPilgrims": "No pilgrims on this trip yet.",
+      "noAccommodations": "First add an accommodation to this trip.",
+      "noRoomAssignment": "First make a room allocation.",
+      "noRoomListYet": "No room allocation yet"
+    },
+    "errors": {
+      "unauthorized": "Your session has expired. Log in again and try once more.",
+      "forbidden": "You do not have access to make this export. Only organisers of this trip can export.",
+      "not_found": "The trip, flight or accommodation was not found. Refresh the page and try again.",
+      "no_rooms": "No room allocation for this accommodation yet.",
+      "network": "No connection to the server. Check your internet and try again.",
+      "unknown": "The export failed. Please try again."
+    },
+    "footer": {
+      "acknowledge": "I have seen the warnings",
+      "back": "Back",
+      "export": "Export",
+      "exportAnyway": "Export anyway",
+      "exporting": "Exporting..."
+    },
+    "common": {
+      "check": "Check",
+      "checking": "Checking data...",
+      "pilgrimCount": "Number of pilgrims",
+      "downloaded": "{file} has been downloaded.",
+      "noWarnings": "No warnings."
+    },
+    "namelist": {
+      "title": "Airline name list",
+      "chooseFlight": "Choose the flight you want to make the name list for.",
+      "outbound": "Outbound flight",
+      "inbound": "Return flight",
+      "route": "{airline} - {from} to {to}",
+      "extraBaggage": "With extra baggage (yellow)",
+      "fileName": "File name",
+      "ready": "No warnings. The name list is ready."
+    },
+    "roomList": {
+      "title": "Room list",
+      "chooseAccommodations": "Choose the accommodations you want to make the room list for.",
+      "guides": "Guides",
+      "dinner": "With dinner",
+      "bedless": "Without bed",
+      "formatFailed": "{format}: {message}",
+      "format": {
+        "pdf": "Room list (PDF)",
+        "hotel_xml": "Hotel rooming list (Excel)"
+      }
+    }
+  },
+  "notes": {
+    "title": {
+      "create": "Create note / contact moment",
+      "edit": "Edit note / contact moment",
+      "bookingCreate": "Create note",
+      "bookingEdit": "Edit note"
+    },
+    "method": {
+      "label": "Contact method",
+      "phone": "Phone",
+      "email": "Email",
+      "whatsapp": "WhatsApp",
+      "inPerson": "In person"
+    },
+    "reason": {
+      "label": "Reason",
+      "aria": "Reason for contact",
+      "packages": "Information about packages",
+      "bookingPayment": "Booking or payment",
+      "visaDocuments": "Visa or documents",
+      "preparation": "Preparation and departure",
+      "rooms": "Room or group allocation",
+      "helpOnTrip": "Help during the trip",
+      "complaint": "Report a complaint or problem",
+      "other": "Other"
+    },
+    "field": {
+      "note": "Note",
+      "placeholder": "Enter your note here...",
+      "attachment": "Attachment",
+      "optional": "(optional)",
+      "attachments": "Attachments",
+      "upload": "Upload attachment(s)",
+      "uploadNew": "Upload new attachment(s)",
+      "filesSelected": "{count, plural, one {{count} file selected} other {{count} files selected}}",
+      "viewCurrent": "View current attachment",
+      "attachmentNumber": "Attachment {number}"
+    },
+    "action": {
+      "cancel": "Cancel",
+      "save": "Save",
+      "busy": "Busy...",
+      "remove": "Delete",
+      "edit": "Edit",
+      "createAction": "Create action",
+      "new": "New"
+    },
+    "error": {
+      "fillAll": "Fill in all required fields",
+      "fillNote": "Fill in the note",
+      "saveFailed": "An error occurred while saving the note",
+      "updateFailed": "An error occurred while updating the note",
+      "createFailed": "Error creating the note",
+      "deleteFailed": "Error deleting the note",
+      "uploadFailed": "Upload failed",
+      "uploadFailedStatus": "Upload failed: {status} {statusText}",
+      "fileName": "(File: {name})"
+    },
+    "section": {
+      "title": "Notes",
+      "empty": "There are no notes yet. Create a new note.",
+      "confirmDelete": "Are you sure you want to delete this note?"
+    }
+  },
+  "discounts": {
+    "title": "Discount codes",
+    "subtitle": "{count, plural, one {{count} discount code} other {{count} discount codes}}",
+    "search": "Search",
+    "add": "Add new discount code",
+    "empty": "No discount codes found",
+    "emptySearch": "No discount codes found that start with \"{term}\"",
+    "deleted": "Discount code deleted successfully",
+    "saveFailed": "An error occurred while saving",
+    "column": {
+      "code": "Code",
+      "trips": "Trips",
+      "discount": "Discount",
+      "usage": "Usage",
+      "saved": "Saved",
+      "status": "Status",
+      "validity": "Validity"
+    },
+    "allTrips": "All trips",
+    "tripCount": "{count, plural, one {{count} trip} other {{count} trips}}",
+    "perPerson": "{amount} per person",
+    "inTotal": "{amount} total",
+    "used": "Used {count, plural, one {# time} other {# times}}",
+    "usedMax": "Used {count, plural, one {# time} other {# times}} / {max} max",
+    "unlimited": "Unlimited",
+    "status": {
+      "deactivated": "Deactivated",
+      "expired": "Expired",
+      "limitReached": "Limit reached",
+      "scheduled": "Scheduled",
+      "active": "Active"
+    },
+    "modal": {
+      "titleEdit": "Edit discount code",
+      "tabSettings": "Settings",
+      "tabBookings": "Bookings ({count})",
+      "update": "Update",
+      "create": "Create",
+      "confirmTitle": "Are you sure?",
+      "confirmMessage": "You are about to permanently delete this discount code. This cannot be undone.",
+      "genericError": "An error occurred",
+      "deleteFailed": "An error occurred while deleting",
+      "loadBookingsFailed": "Could not load the bookings"
+    },
+    "form": {
+      "code": "Code",
+      "codePlaceholder": "EXAMPLE2026",
+      "tripLink": "Linked trips",
+      "specificTrips": "Specific trips",
+      "multiSelectHint": "Hold Ctrl (Cmd on Mac) to select multiple trips",
+      "value": "Value",
+      "percentageHint": "Percentage (0-100)",
+      "amountHint": "Amount in euros",
+      "type": "Type",
+      "typeFixed": "Fixed amount (€)",
+      "typePercentage": "Percentage (%)",
+      "scope": "Scope",
+      "scopeTotal": "Booking total",
+      "scopePerPax": "Per person",
+      "minSpend": "Min. spend (€)",
+      "noMinimum": "No minimum",
+      "maxUses": "Maximum number of uses",
+      "startDate": "Start date (empty = today)",
+      "endDate": "End date",
+      "activate": "Activate code",
+      "activateHint": "When this is off, the code cannot be used, whatever the date. Deactivated codes can have the same name as other deactivated codes."
+    },
+    "validation": {
+      "codeRequired": "Code is required",
+      "valuePositive": "Value must be greater than 0",
+      "percentageMax": "Percentage cannot be higher than 100%",
+      "tripsRequired": "Select at least one trip",
+      "endBeforeStart": "End date must be after the start date",
+      "endInPast": "End date cannot be in the past"
+    },
+    "bookingsTab": {
+      "bookingNumber": "Booking number",
+      "totalAmount": "Total amount",
+      "navigate": "Open booking",
+      "notUsed": "This code has not been used yet"
+    }
+  },
+  "invoice": {
+    "actions": "Actions",
+    "download": "Download PDF",
+    "print": "Print",
+    "sending": "Sending...",
+    "sendToCustomer": "Send to customer",
+    "noCustomerEmail": "The customer has no email address",
+    "backToBooking": "Back to booking",
+    "loading": "Loading...",
+    "notFound": "Invoice not found",
+    "loadFailed": "An error occurred while loading the invoice",
+    "printFailed": "Could not load the print preview.",
+    "pdfFailed": "Generating the PDF failed. Please try again.",
+    "mainBookerNoEmail": "The main booker has no email address.",
+    "sendFailed": "An error occurred while sending.",
+    "invoiceNotFound": "Invoice not found.",
+    "bookingNotFound": "Booking not found.",
+    "organizationNotFound": "Organisation not found.",
+    "unexpected": "An unexpected error occurred.",
+    "mailFailed": "Error sending the email.",
+    "sentInvoice": "Invoice sent to {email}",
+    "sentCreditNote": "Credit note sent to {email}"
+  },
+  "statistics": {
+    "title": "Statistics",
+    "loading": "Loading...",
+    "period": {
+      "aria": "Select period",
+      "today": "Today",
+      "days7": "7 days",
+      "days30": "30 days",
+      "year": "This year",
+      "custom": "Custom",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "to": "to"
+    },
+    "kpi": {
+      "bookings": "Bookings",
+      "pilgrims": "Pilgrims",
+      "revenue": "Revenue",
+      "cancellations": "Cancellations",
+      "averageRevenue": "Average revenue per booking",
+      "averagePilgrims": "Avg. pilgrims/booking",
+      "leadTime": "Booking before departure",
+      "leadTimeDays": "{count, plural, one {{count} day} other {{count} days}}",
+      "leadTimeHint": "Average time between booking and trip"
+    },
+    "paymentStatus": {
+      "title": "Payment status",
+      "paid": "Paid:",
+      "partlyPaid": "Partly paid:",
+      "credit": "Credit:",
+      "unpaid": "Not paid:",
+      "overdue": "Overdue:"
+    },
+    "chart": {
+      "title": "Overview",
+      "revenue": "Revenue",
+      "bookings": "Bookings",
+      "pilgrims": "Pilgrims"
+    },
+    "trips": {
+      "title": "Trips",
+      "total": "Total number of trips",
+      "top": "Top 3 trips",
+      "bookingCount": "{count, plural, one {{count} booking} other {{count} bookings}}"
+    },
+    "pilgrimsBlock": {
+      "title": "Pilgrims in bookings",
+      "total": "Total number",
+      "gender": "Gender",
+      "male": "Male",
+      "female": "Female",
+      "averageAge": "Average age",
+      "years": "{age} years",
+      "medical": "Medical",
+      "mobility": "Mobility"
+    }
+  },
+  "analytics": {
+    "title": "Booking analytics",
+    "loading": "Loading...",
+    "allTrips": "All trips",
+    "tripsPlural": "trips",
+    "loadFailed": "Error loading analytics",
+    "unknownError": "Unknown error",
+    "loadFailedPage": "An error occurred while loading the analytics",
+    "period": {
+      "today": "Today",
+      "days7": "7 days",
+      "days30": "30 days",
+      "year": "This year",
+      "custom": "Custom",
+      "to": "to"
+    },
+    "kpi": {
+      "viewed": "Total views",
+      "interaction": "Interaction started",
+      "completed": "Booking completed",
+      "conversion": "Conversion"
+    },
+    "funnel": {
+      "title": "Booking funnel",
+      "sessions": "{count, plural, one {{count} session} other {{count} sessions}}",
+      "views": "Page viewed",
+      "persons": "Persons selected",
+      "rooms": "Room selected",
+      "step1": "Continued to details",
+      "details": "Details filled in",
+      "payment": "Payment method selected",
+      "clickBook": "Clicked \"Book\"",
+      "completed": "Booking completed"
+    },
+    "heatmap": {
+      "title": "Booking moments (heatmap)",
+      "less": "Less",
+      "more": "More",
+      "tooltip": "{day} {from}:00 - {to}:00: {count, plural, one {# booking} other {# bookings}}",
+      "short": {
+        "mon": "Mo",
+        "tue": "Tu",
+        "wed": "We",
+        "thu": "Th",
+        "fri": "Fr",
+        "sat": "Sa",
+        "sun": "Su"
+      },
+      "long": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    },
+    "section": {
+      "devices": "Devices",
+      "extras": "Booked extras",
+      "payment": "Deposit vs. full payment",
+      "providers": "Payment methods",
+      "rooms": "Room popularity vs. conversion",
+      "decisionTime": "Decision time"
+    },
+    "device": {
+      "desktop": "Desktop",
+      "mobile": "Mobile",
+      "tablet": "Tablet"
+    },
+    "payment": {
+      "full": "Fully paid",
+      "deposit": "Deposit paid",
+      "interest": "Interest in a deposit"
+    },
+    "provider": {
+      "creditcard": "Credit card",
+      "cash": "Cash",
+      "online": "Pay online"
+    },
+    "unit": {
+      "bookings": "bookings",
+      "sessions": "sessions",
+      "bookingsOfInterested": "bookings (of {count} interested)"
+    },
+    "empty": "No data available.",
+    "emptyProviders": "No payment methods configured.",
+    "noDataYet": "No data available yet",
+    "time": {
+      "duration": "{minutes}m {seconds}s",
+      "zero": "0m",
+      "average": "average per booking",
+      "basedOn": "Based on {count} measurements",
+      "fast": {
+        "label": "Quick deciders",
+        "desc": "Visitors decide on impulse"
+      },
+      "medium": {
+        "label": "Average",
+        "desc": "Normal reading and booking time"
+      },
+      "slow": {
+        "label": "Extensive orientation",
+        "desc": "Visitors hesitate or read a lot"
+      }
+    }
+  },
+  "settings": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving...",
+    "edit": "Edit",
+    "fixInvalidRows": "Fix the invalid rows before saving.",
+    "uploading": "Uploading...",
+    "replace": "Replace",
+    "upload": "Upload",
+    "delete": "Delete",
+    "errorImageType": "Only JPEG, PNG, WebP and SVG files are allowed",
+    "errorImageSize": "File is too large. Maximum 5MB allowed",
+    "persons": {
+      "title": "Persons",
+      "empty": "No persons configured"
+    },
+    "col": {
+      "order": "Order",
+      "name": "Name",
+      "description": "Description",
+      "category": "Category",
+      "minAge": "Minimum age",
+      "maxAge": "Maximum age",
+      "priceRule": "Price rule",
+      "amount": "Amount (€)",
+      "roomOccupancy": "Room occupancy",
+      "singular": "Singular",
+      "active": "Active",
+      "actions": "Actions",
+      "age": "Age",
+      "occupancy": "Occupancy",
+      "photo": "Photo"
+    },
+    "rooms": {
+      "title": "Default room texts",
+      "colName": "Room type name",
+      "text1": "Text 1",
+      "text2": "Text 2",
+      "text3": "Text 3",
+      "namePlaceholder": "E.g. double room",
+      "empty": "No room texts configured",
+      "sectionTitle": "Default Room Texts",
+      "descriptionPlaceholder1": "Description 1",
+      "descriptionPlaceholder2": "Description 2",
+      "descriptionPlaceholder3": "Description 3"
+    },
+    "noPhoto": "No photo",
+    "extras": {
+      "title": "Extras",
+      "field1": "Text field 1",
+      "field2": "Text field 2",
+      "field3": "Text field 3",
+      "pricePerPerson": "Price per person",
+      "empty": "No extras configured"
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "question": "Question",
+      "answer": "Answer",
+      "empty": "No FAQs configured"
+    },
+    "welcome": {
+      "title": "Welcome text",
+      "placeholder": "Welcome text for the booking page..."
+    },
+    "branding": {
+      "title": "Branding",
+      "headerFooter": "Header and footer",
+      "pageBackground": "Page background colour",
+      "modalBackground": "Modal background colour",
+      "buttonColor": "Button colour",
+      "textColor": "General text colour",
+      "logo": "Company logo",
+      "currentLogo": "Current logo",
+      "uploadLogo": "Upload company logo",
+      "removeLogo": "Remove logo",
+      "noLogo": "No logo uploaded",
+      "replaceLogo": "Replace logo",
+      "uploadLogoLabel": "Upload logo"
+    },
+    "modal": {
+      "title": "Trip information modal",
+      "promoLabel": "Promotion label",
+      "promoPlaceholder": "Mega deal!",
+      "coverPhoto": "Cover photo",
+      "currentCoverPhoto": "Current cover photo",
+      "uploadCoverPhotoLabel": "Upload cover photo",
+      "noCoverPhoto": "No cover photo uploaded",
+      "replaceCoverPhoto": "Replace cover photo"
+    },
+    "deposit": {
+      "title": "Deposit",
+      "percentage": "Percentage"
+    },
+    "payment": {
+      "cash": "Cash payment",
+      "title": "Payment methods",
+      "cards": "Credit/debit cards (EEA)"
+    },
+    "tripInfo": {
+      "title": "Trip information",
+      "insertVariables": "Insert variables:",
+      "insertHint": "Click a variable to insert it at the cursor position in the editor above."
+    },
+    "errorLoad": "An error occurred while loading the settings",
+    "savedSuccess": "Settings saved successfully",
+    "errorSave": "An error occurred while saving the settings",
+    "errorUploadLogo": "An error occurred while uploading the logo",
+    "errorUploadCover": "An error occurred while uploading the cover photo",
+    "errorOrganizationId": "Organisation ID is missing",
+    "errorRoomTypeNotFound": "Room type not found",
+    "errorUploadRoomPhoto": "An error occurred while uploading the room type photo",
+    "errorExtraNotFound": "Extra not found",
+    "errorUploadExtraPhoto": "An error occurred while uploading the extra photo",
+    "page": {
+      "title": "Booking settings"
+    },
+    "photoFor": "Photo for {name}",
+    "uploadPhotoFor": "Upload photo for {name}",
+    "roomTypeFallback": "room type",
+    "extraFallback": "extra",
+    "addType": "+ Add type",
+    "addRoomText": "+ Add room text",
+    "addExtra": "+ Add extra",
+    "addQuestion": "+ Add question"
+  }
+}

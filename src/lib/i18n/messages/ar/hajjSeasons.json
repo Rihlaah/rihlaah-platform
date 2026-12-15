@@ -1,0 +1,27 @@
+{
+  "list": {
+    "title": "المواسم",
+    "newSeason": "موسم جديد",
+    "empty": "لا يوجد موسم بعد.",
+    "loading": "جار التحميل",
+    "loadError": "حدث خطأ أثناء تحميل المواسم."
+  },
+  "status": {
+    "draft": "مسودة",
+    "published": "منشور",
+    "archived": "مؤرشف"
+  },
+  "row": {
+    "hijriYear": "السنة الهجرية {year}",
+    "registrations": "{count, plural, zero {لا توجد تسجيلات} one {تسجيل واحد} two {تسجيلان} few {{count} تسجيلات} many {{count} تسجيلا} other {{count} تسجيل}}",
+    "edit": "تعديل",
+    "preview": "معاينة",
+    "open": "فتح"
+  },
+  "window": {
+    "from": "من {moment}",
+    "until": "حتى {moment}",
+    "range": "{opensAt} – {closesAt}",
+    "unlimited": "بدون تاريخ بداية أو نهاية"
+  }
+}

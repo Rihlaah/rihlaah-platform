@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
   buildTripGuideEntries,
   collectTripGuides,
+  disabledReasonText,
   guideAssignmentName,
   resolveGuideRoomAction,
+  ROOM_FULL_REASON,
   ROOM_GUIDE_ASSIGNMENTS_EMBED,
+  SELECT_ROOM_FIRST_REASON,
+  UNKNOWN_GUIDE_NAME,
 } from '@/lib/helpers/room-guides';
 
 import type { GroupGuide, RoomAvailability, RoomGuideAssignment } from '@/lib/types';
@@ -180,5 +184,20 @@ describe('ROOM_GUIDE_ASSIGNMENTS_EMBED', () => {
     expect(
       ROOM_GUIDE_ASSIGNMENTS_EMBED.startsWith('guide_assignments:room_guide_assignments('),
     ).toBe(true);
+  });
+});
+
+describe('disabledReasonText', () => {
+  it('keeps the Dutch reasons tied to the nl catalog', () => {
+    expect(SELECT_ROOM_FIRST_REASON).toBe('Selecteer eerst een kamer');
+    expect(ROOM_FULL_REASON).toBe('Kamer is vol');
+    expect(UNKNOWN_GUIDE_NAME).toBe('Gids');
+  });
+
+  it('shows a reason in the language of the translator', () => {
+    const translate = (key: string) => `[${key}]`;
+    expect(disabledReasonText(SELECT_ROOM_FIRST_REASON, translate)).toBe('[selectRoomFirst]');
+    expect(disabledReasonText(ROOM_FULL_REASON, translate)).toBe('[roomFull]');
+    expect(disabledReasonText('Iets anders', translate)).toBe('Iets anders');
   });
 });

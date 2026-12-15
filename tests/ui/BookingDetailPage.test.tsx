@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { intlWrapper } from '../stubs/intl-wrapper';
+
 import type * as UseBookingsModule from '@/hooks/queries/useBookings';
 
 import BookingDetailPage from '@/app/dashboard/organisator/boekingen/[id]/page';
@@ -144,12 +146,19 @@ function formatCurrency(amount: number): string {
     .replace(/\u00a0/g, ' ');
 }
 
+// Card #703: the shared modals read their labels from the catalogs.
+const intlProvider = await intlWrapper('nl');
+
 function renderPage() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   function wrapper({ children }: { children: React.ReactNode }) {
-    return React.createElement(QueryClientProvider, { client: queryClient }, children);
+    return React.createElement(
+      QueryClientProvider,
+      { client: queryClient },
+      React.createElement(intlProvider, null, children),
+    );
   }
   return render(<BookingDetailPage />, { wrapper });
 }

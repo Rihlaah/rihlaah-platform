@@ -1,8 +1,16 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ActivityEditModal from '@/components/modals/ActivityEditModal';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const ORIGINAL_TZ = process.env.TZ;
 
@@ -55,6 +63,7 @@ function renderCreate(overrides: { stays?: (typeof MEDINA_STAY)[] } = {}) {
       selectedDate="2026-12-14"
       stays={overrides.stays ?? []}
     />,
+    { wrapper },
   );
   return { onCreate };
 }
@@ -70,6 +79,7 @@ function renderEdit(activity: typeof STORED_ACTIVITY, stays: (typeof MEDINA_STAY
       onDelete={vi.fn()}
       stays={stays}
     />,
+    { wrapper },
   );
   return { onSave };
 }

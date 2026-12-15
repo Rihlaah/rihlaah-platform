@@ -1,7 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
+import { dutchText } from '@/lib/i18n/dutch-text';
+import { flowFailureText } from '@/lib/services/auth/flows/flow-failure-text';
 import {
   cancelEnrollment,
   type DisableProof,
@@ -13,6 +16,7 @@ import {
 } from '@/lib/services/auth/flows/mfa-client';
 import { useTwoFactorStatus } from '@/hooks/useTwoFactorStatus';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { FlowResult } from '@/lib/services/auth/flows/auth-function-call';
 
 // Card #691: the organizer's own 2FA settings as one small flow:
@@ -20,7 +24,10 @@ import type { FlowResult } from '@/lib/services/auth/flows/auth-function-call';
 
 export type TwoFactorStep = 'idle' | 'enrolling' | 'codes' | 'disabling';
 
-export const TURNED_OFF_NOTICE = 'Tweestapsverificatie is uitgezet.';
+export const TURNED_OFF_NOTICE = dutchText('profile')('twoFactor.turnedOff');
+
+/** The notice is a key: `turnedOff` is translated by the section that shows it. */
+export type TwoFactorNotice = 'turnedOff';
 
 interface FlowState {
   step: TwoFactorStep;
@@ -28,7 +35,7 @@ interface FlowState {
   codes: string[] | null;
   busy: boolean;
   error: string | null;
-  notice: string | null;
+  notice: TwoFactorNotice | null;
 }
 
 const IDLE: FlowState = {
@@ -40,13 +47,16 @@ const IDLE: FlowState = {
   notice: null,
 };
 
-function errorOf(result: FlowResult<unknown>): string | null {
-  return result.ok ? null : result.message;
+type ErrorText = (result: FlowResult<unknown>) => string | null;
+
+function errorTextOf(translate: Translate): ErrorText {
+  return (result) => (result.ok ? null : flowFailureText(translate, result));
 }
 
 type Patch = (change: Partial<FlowState>) => void;
 
 function useFlowState() {
+  const errorOf = errorTextOf(useTranslations('auth'));
   const [flow, setFlow] = useState<FlowState>(IDLE);
   const patch: Patch = (change) => setFlow((prev) => ({ ...prev, ...change }));
   const run = async (task: () => Promise<void>) => {
@@ -54,12 +64,12 @@ function useFlowState() {
     await task();
     patch({ busy: false });
   };
-  return { flow, setFlow, patch, run };
+  return { flow, setFlow, patch, run, errorOf };
 }
 
 type FlowBase = ReturnType<typeof useFlowState>;
 
-function useRecoveryCodes({ patch, run }: FlowBase) {
+function useRecoveryCodes({ patch, run, errorOf }: FlowBase) {
   const showCodes = async () => {
     const result = await generateRecoveryCodes();
     patch({ step: 'codes', codes: result.ok ? result.data : null, error: errorOf(result) });
@@ -68,7 +78,7 @@ function useRecoveryCodes({ patch, run }: FlowBase) {
 }
 
 function useEnrollment(base: FlowBase, showCodes: () => Promise<void>) {
-  const { flow, setFlow, patch, run } = base;
+  const { flow, setFlow, patch, run, errorOf } = base;
 
   const begin = () =>
     run(async () => {
@@ -99,7 +109,7 @@ function useEnrollment(base: FlowBase, showCodes: () => Promise<void>) {
   return { begin, submitCode, cancel };
 }
 
-function useDisable({ setFlow, patch, run }: FlowBase, refresh: () => Promise<void>) {
+function useDisable({ setFlow, patch, run, errorOf }: FlowBase, refresh: () => Promise<void>) {
   const turnOff = (proof: DisableProof) =>
     run(async () => {
       const result = await disableTwoFactor(proof);
@@ -107,7 +117,7 @@ function useDisable({ setFlow, patch, run }: FlowBase, refresh: () => Promise<vo
         patch({ error: errorOf(result) });
         return;
       }
-      setFlow({ ...IDLE, notice: TURNED_OFF_NOTICE });
+      setFlow({ ...IDLE, notice: 'turnedOff' });
       await refresh();
     });
 

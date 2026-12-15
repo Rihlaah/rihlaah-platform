@@ -1,7 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HajjModuleGuard from '@/components/hajj/seasons/HajjModuleGuard';
+
+import { intlRenderers } from '../../../stubs/intl-render';
+
+const { render } = intlRenderers();
 
 // Card #683: one guard for the whole Hajj section. Loading shows no page and no tabs, the module off
 // is a not-found for every Hajj URL, the module on shows the tabs and the page.

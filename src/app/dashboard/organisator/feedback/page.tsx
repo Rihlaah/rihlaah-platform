@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { Star, StarHalf } from 'lucide-react';
 
+import { formatNumber } from '@/lib/i18n/format';
 import DashboardTable from '@/components/dashboard/DashboardTable';
 import MultiSelect from '@/components/forms/MultiSelect';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -13,9 +15,11 @@ import PageTitle from '@/components/layout/PageTitle';
 import { useFeedback } from '@/hooks/queries/useAlerts';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useTripList } from '@/hooks/queries/useTrips';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { Column } from '@/components/dashboard/DashboardTable';
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 
 type DateRange = 'today' | '7days' | '30days' | 'year' | 'custom';
 
@@ -31,16 +35,11 @@ const CATEGORY_KEYS = [
   'aanbeveling',
 ] as const;
 
-const CATEGORY_LABELS: Record<string, string> = {
-  organization: 'Organisatie',
-  communicatie: 'Communicatie',
-  begeleiding: 'Begeleiding',
-  reisschema: 'Reisschema',
-  accommodatie: 'Accomodatie',
-  transport: 'Transport',
-  religieuze_begeleiding: 'Religieuze beg.',
-  aanbeveling: 'Aanbeveling',
-};
+interface FeedbackContext {
+  pilgrimsMap: Record<string, string>;
+  unknownPilgrim: string;
+  unknownTrip: string;
+}
 
 // Raw row from Supabase (flat: one row per answer)
 interface SurveyAnswerRow {
@@ -109,22 +108,19 @@ function buildCategoryScores(categoryMap: Map<string, number[]>): Record<string,
   };
 }
 
-function resolveSubmissionFields(submission: SurveyAnswerRow['submission']) {
+function resolveSubmissionFields(submission: SurveyAnswerRow['submission'], unknownTrip: string) {
   return {
     userId: submission?.user_id ?? '',
-    tripName: submission?.trip?.trip_name ?? 'Onbekende reis',
+    tripName: submission?.trip?.trip_name ?? unknownTrip,
     tripId: submission?.trip_id ?? '',
     submittedAt: submission?.submitted_at ?? new Date().toISOString(),
   };
 }
 
-function extractFeedbackSubmissionMeta(
-  answers: SurveyAnswerRow[],
-  pilgrimsMap: Record<string, string>,
-) {
-  const fields = resolveSubmissionFields(answers[0]?.submission);
+function extractFeedbackSubmissionMeta(answers: SurveyAnswerRow[], context: FeedbackContext) {
+  const fields = resolveSubmissionFields(answers[0]?.submission, context.unknownTrip);
   return {
-    pilgrim_name: pilgrimsMap[fields.userId] ?? 'Onbekend',
+    pilgrim_name: context.pilgrimsMap[fields.userId] ?? context.unknownPilgrim,
     trip_name: fields.tripName,
     trip_id: fields.tripId,
     submitted_at: fields.submittedAt,
@@ -134,9 +130,9 @@ function extractFeedbackSubmissionMeta(
 function buildFeedbackRowFromAnswers(
   submissionId: string,
   answers: SurveyAnswerRow[],
-  pilgrimsMap: Record<string, string>,
+  context: FeedbackContext,
 ): FeedbackRow {
-  const meta = extractFeedbackSubmissionMeta(answers, pilgrimsMap);
+  const meta = extractFeedbackSubmissionMeta(answers, context);
   const categoryMap = buildCategoryAverages(answers);
   const scores = buildCategoryScores(categoryMap);
 
@@ -160,7 +156,7 @@ function buildFeedbackRowFromAnswers(
 /** Group flat answer rows by submission_id and compute per-category averages. */
 function groupAnswersBySubmission(
   rows: SurveyAnswerRow[],
-  pilgrimsMap: Record<string, string>,
+  context: FeedbackContext,
 ): FeedbackRow[] {
   const bySubmission = new Map<string, SurveyAnswerRow[]>();
   for (const row of rows) {
@@ -174,7 +170,7 @@ function groupAnswersBySubmission(
 
   const result: FeedbackRow[] = [];
   for (const [submissionId, answers] of bySubmission) {
-    result.push(buildFeedbackRowFromAnswers(submissionId, answers, pilgrimsMap));
+    result.push(buildFeedbackRowFromAnswers(submissionId, answers, context));
   }
   return result;
 }
@@ -304,21 +300,30 @@ function resolveDateRange(
   }
 }
 
-function renderCategoryValue(value: number) {
+function formatScore(value: number, digits: number, locale: EnabledLocale): string {
+  return formatNumber(value, locale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
+function renderCategoryValue(value: number, locale: EnabledLocale) {
   if (typeof value !== 'number' || Number.isNaN(value)) {
     return <span className="text-gray-700">-</span>;
   }
   if (value < 4) {
     return (
       <span className="rounded-sm bg-red-400 px-3 py-1 font-medium text-white">
-        {value.toFixed(1).replace('.', ',')}
+        {formatScore(value, 1, locale)}
       </span>
     );
   }
-  return <span className="text-gray-700">{value.toFixed(1).replace('.', ',')}</span>;
+  return <span className="text-gray-700">{formatScore(value, 1, locale)}</span>;
 }
 
 export default function FeedbackPage() {
+  const translate = useTranslations('pilgrims.feedback');
+  const locale = useAppLocale();
   const router = useRouter();
   const [selectedTripIds, setSelectedTripIds] = useState<string[]>([]);
   const [dateRange, setDateRange] = useState<DateRange>('year');
@@ -337,11 +342,12 @@ export default function FeedbackPage() {
     if (!feedbackQuery.data) {
       return [];
     }
-    return groupAnswersBySubmission(
-      feedbackQuery.data.answers as unknown as SurveyAnswerRow[],
-      feedbackQuery.data.pilgrimsMap,
-    );
-  }, [feedbackQuery.data]);
+    return groupAnswersBySubmission(feedbackQuery.data.answers as unknown as SurveyAnswerRow[], {
+      pilgrimsMap: feedbackQuery.data.pilgrimsMap,
+      unknownPilgrim: translate('unknownPilgrim'),
+      unknownTrip: translate('unknownTrip'),
+    });
+  }, [feedbackQuery.data, translate]);
 
   const loading = feedbackQuery.isPending;
 
@@ -370,12 +376,12 @@ export default function FeedbackPage() {
 
   const columns: Column<FeedbackRow>[] = [
     {
-      header: 'Pelgrim',
+      header: translate('columns.pilgrim'),
       accessor: 'pilgrim_name',
       className: '!px-2 !text-sm whitespace-normal min-w-[120px]',
     },
     {
-      header: 'Reis',
+      header: translate('columns.trip'),
       accessor: 'trip_name',
       className: '!px-2 !text-sm whitespace-normal min-w-[140px]',
     },
@@ -390,16 +396,16 @@ export default function FeedbackPage() {
         'religieuze_begeleiding',
       ] as const
     ).map((key) => ({
-      header: CATEGORY_LABELS[key] ?? key,
+      header: translate(`categories.${key}`),
       className: '!px-2 !text-sm',
-      render: (item: FeedbackRow) => renderCategoryValue(item[key]),
+      render: (item: FeedbackRow) => renderCategoryValue(item[key], locale),
     })),
     {
-      header: 'Aanbeveling',
+      header: translate('categories.aanbeveling'),
       className: '!px-2 !text-sm',
       render: (item: FeedbackRow) => {
         return typeof item.aanbeveling === 'number' && !Number.isNaN(item.aanbeveling) ? (
-          <span className="text-gray-700">{item.aanbeveling.toFixed(2).replace('.', ',')}</span>
+          <span className="text-gray-700">{formatScore(item.aanbeveling, 2, locale)}</span>
         ) : (
           <span className="text-gray-700">-</span>
         );
@@ -428,7 +434,7 @@ export default function FeedbackPage() {
       <PageContainer>
         {/* Header: Title + Filters */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <PageTitle title="Feedback" />
+          <PageTitle title={translate('title')} />
           <div className="flex items-center gap-4">
             <div className="w-[300px]">
               <MultiSelect
@@ -438,23 +444,21 @@ export default function FeedbackPage() {
                 }))}
                 selectedValues={selectedTripIds}
                 onChange={setSelectedTripIds}
-                placeholder="Alle reizen"
-                singularLabel="reis"
-                pluralLabel="reizen"
+                placeholder={translate('filters.allTrips')}
               />
             </div>
 
             <select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value as DateRange)}
-              aria-label="Periode selecteren"
+              aria-label={translate('filters.period')}
               className="rounded-lg border border-gray-300 bg-white px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             >
-              <option value="today">Vandaag</option>
-              <option value="7days">7 dagen</option>
-              <option value="30days">30 dagen</option>
-              <option value="year">Dit jaar</option>
-              <option value="custom">Aangepast</option>
+              <option value="today">{translate('filters.today')}</option>
+              <option value="7days">{translate('filters.sevenDays')}</option>
+              <option value="30days">{translate('filters.thirtyDays')}</option>
+              <option value="year">{translate('filters.thisYear')}</option>
+              <option value="custom">{translate('filters.custom')}</option>
             </select>
 
             {dateRange === 'custom' && (
@@ -463,15 +467,15 @@ export default function FeedbackPage() {
                   type="date"
                   value={customStartDate}
                   onChange={(e) => setCustomStartDate(e.target.value)}
-                  aria-label="Startdatum"
+                  aria-label={translate('filters.startDate')}
                   className="rounded-lg border border-gray-300 bg-white px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 />
-                <span className="text-gray-600">t/m</span>
+                <span className="text-gray-600">{translate('filters.until')}</span>
                 <input
                   type="date"
                   value={customEndDate}
                   onChange={(e) => setCustomEndDate(e.target.value)}
-                  aria-label="Einddatum"
+                  aria-label={translate('filters.endDate')}
                   className="rounded-lg border border-gray-300 bg-white px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 />
               </div>
@@ -481,12 +485,12 @@ export default function FeedbackPage() {
 
         {/* Summary card - white, light theme */}
         <div className="mb-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-gray-800">Samenvatting</h2>
+          <h2 className="mb-4 text-lg font-semibold text-gray-800">{translate('summary')}</h2>
           <div className="flex flex-wrap items-center justify-between gap-6">
             <div className="flex flex-wrap gap-8">
               {CATEGORY_KEYS.map((key) => (
                 <div key={key} className="flex flex-col items-center gap-1">
-                  <span className="text-sm text-gray-600">{CATEGORY_LABELS[key] ?? key}</span>
+                  <span className="text-sm text-gray-600">{translate(`categories.${key}`)}</span>
                   <div className="flex gap-0.5">
                     {key === 'aanbeveling' ? (
                       <span className="font-medium text-amber-600">
@@ -503,7 +507,7 @@ export default function FeedbackPage() {
             <div className="flex items-center gap-3 rounded-lg border border-yellow-200 bg-yellow-50 px-5 py-4">
               <Star className="h-12 w-12 fill-amber-400 text-amber-400" />
               <span className="text-4xl font-bold text-yellow-600">
-                {organizationAverage > 0 ? organizationAverage.toFixed(2).replace('.', ',') : '-'}
+                {organizationAverage > 0 ? formatScore(organizationAverage, 2, locale) : '-'}
               </span>
             </div>
           </div>
@@ -512,12 +516,10 @@ export default function FeedbackPage() {
         {/* Table card - white, light theme */}
         <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
           <div className="bg-[#F4B201] px-6 py-3">
-            <h2 className="text-lg font-semibold text-white">Feedback</h2>
+            <h2 className="text-lg font-semibold text-white">{translate('title')}</h2>
           </div>
           {visibleRows.length === 0 ? (
-            <div className="bg-white p-8 text-center text-gray-500">
-              Nog geen feedback beschikbaar.
-            </div>
+            <div className="bg-white p-8 text-center text-gray-500">{translate('empty')}</div>
           ) : (
             <DashboardTable
               maskRows

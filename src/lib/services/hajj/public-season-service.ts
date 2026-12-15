@@ -5,6 +5,8 @@ import { headers } from 'next/headers';
 
 import { createCookieUserClientFor, resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
+import { getAppLocale } from '@/lib/i18n/server/app-locale';
+import { translatorFor } from '@/lib/i18n/server/translator';
 import {
   findHajjOrganizationBySlug,
   findHajjOrganizationSettings,
@@ -15,6 +17,7 @@ import { hajjPublicBasePath } from '@/lib/utils/booking-domain-utils';
 
 import { buildPublicHajjSeasonView } from './build-public-season-view';
 
+import type { SeasonLanguage } from './season-language';
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
 
 // Set by a partner proxy (celebrityhajj.nl) so links stay on its own domain.
@@ -48,6 +51,14 @@ async function isOrganizationStaff(organizationId: string): Promise<boolean> {
   }
 }
 
+// Card #703: the default texts of the page follow the language of the request. An organization with
+// its own Hajj template is always Dutch (the request locale already says so; the view builder
+// forces it too).
+async function readSeasonLanguage(): Promise<SeasonLanguage> {
+  const locale = await getAppLocale();
+  return { locale, translate: await translatorFor(locale, 'hajj.public.defaults') };
+}
+
 async function loadPublicHajjSeason(
   orgSlug: string,
   seasonSlug: string,
@@ -73,6 +84,7 @@ async function loadPublicHajjSeason(
     season,
     basePath: await readBasePath(orgSlug, seasonSlug),
     isPreview,
+    language: await readSeasonLanguage(),
   });
 }
 

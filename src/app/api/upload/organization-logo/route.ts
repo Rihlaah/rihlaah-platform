@@ -1,23 +1,25 @@
 import { NextResponse } from 'next/server';
 
-import { uploadErrorResponse } from '@/lib/helpers/upload-error-response';
+import { uploadFailureResponse } from '@/lib/helpers/upload-error-response';
+import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
 import { assertOrgMembership } from '@/lib/services/trip/trip-auth-guard';
 import { uploadOrganizationLogo } from '@/lib/services/upload/upload-organization-service';
 
 import type { NextRequest } from 'next/server';
 
 export async function POST(request: NextRequest) {
+  const texts = await getUploadTexts();
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File;
     const organizationId = formData.get('organizationId') as string;
 
     if (!file) {
-      return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 });
+      return NextResponse.json({ error: texts.noFile }, { status: 400 });
     }
 
     if (!organizationId) {
-      return NextResponse.json({ error: 'Organization ID is vereist' }, { status: 400 });
+      return NextResponse.json({ error: texts.organizationIdRequired }, { status: 400 });
     }
 
     await assertOrgMembership(organizationId);
@@ -26,10 +28,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, url: result.publicUrl, fileName: result.fileName });
   } catch (error) {
-    return uploadErrorResponse(
-      error,
-      'Er is een fout opgetreden bij het uploaden',
-      'organization-logo',
-    );
+    return uploadFailureResponse(error, {
+      genericMessage: texts.uploadFailed,
+      context: 'organization-logo',
+      tooLargeMessage: texts.documentTooLarge,
+    });
   }
 }

@@ -1,3 +1,5 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
+
 /**
  * Client helpers that keep organizer forms from silently losing work when the
  * session ends (cards #508 / #462): classify a failed session check, keep a
@@ -5,12 +7,20 @@
  * user back to the same page.
  */
 
-export const SESSION_EXPIRED_MESSAGE = 'Je sessie is verlopen. Log opnieuw in om verder te gaan.';
-export const SERVER_UNREACHABLE_MESSAGE =
-  'De server is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.';
-export const SIGNED_OUT_OTHER_TAB_MESSAGE =
-  'Je bent in een ander tabblad uitgelogd. Je niet-opgeslagen wijzigingen zijn bewaard; log opnieuw in om verder te gaan.';
-export const DRAFT_RESTORED_MESSAGE = 'Je niet-opgeslagen wijzigingen zijn teruggezet.';
+// Card #703: these constants are the Dutch text (the proxy and error objects
+// without a language use them). Screens show the same lines in the active
+// language through the catalog keys (namespace `auth`).
+const dutchSessionText = dutchText('auth.session');
+
+export const SESSION_EXPIRED_KEY = 'session.expired';
+export const SERVER_UNREACHABLE_KEY = 'session.serverUnreachable';
+export const SIGNED_OUT_OTHER_TAB_KEY = 'session.signedOutOtherTab';
+export const DRAFT_RESTORED_KEY = 'session.draftRestored';
+
+export const SESSION_EXPIRED_MESSAGE = dutchSessionText('expired');
+export const SERVER_UNREACHABLE_MESSAGE = dutchSessionText('serverUnreachable');
+export const SIGNED_OUT_OTHER_TAB_MESSAGE = dutchSessionText('signedOutOtherTab');
+export const DRAFT_RESTORED_MESSAGE = dutchSessionText('draftRestored');
 
 export type SessionCheckResult = 'authenticated' | 'unauthenticated' | 'unreachable';
 
@@ -131,19 +141,25 @@ export function resolveSafeNextPath(candidate: string | null): string {
   return candidate.includes('\\') ? DEFAULT_LANDING_PATH : candidate;
 }
 
-export const ACCOUNT_DEACTIVATED_MESSAGE = 'Je account is gedeactiveerd.';
-export const WEB_ACCESS_DENIED_MESSAGE =
-  'U kunt niet inloggen in de web-applicatie. Log in via de mobiele app om toegang te krijgen tot uw account.';
+export const ACCOUNT_DEACTIVATED_MESSAGE = dutchSessionText('accountDeactivated');
+export const WEB_ACCESS_DENIED_KEY = 'flowErrors.roleNotAllowed';
+export const WEB_ACCESS_DENIED_MESSAGE = dutchText('auth')(WEB_ACCESS_DENIED_KEY);
 /** `?error=` code the proxy sets when a login holds no web role (card #587). */
 export const WEB_ACCESS_DENIED_NOTICE = 'web_access_denied';
 
-const LOGIN_NOTICES: Record<string, string> = {
-  account_deactivated: ACCOUNT_DEACTIVATED_MESSAGE,
-  [WEB_ACCESS_DENIED_NOTICE]: WEB_ACCESS_DENIED_MESSAGE,
-  session_expired: SESSION_EXPIRED_MESSAGE,
+const LOGIN_NOTICE_KEYS: Record<string, string> = {
+  account_deactivated: 'session.accountDeactivated',
+  [WEB_ACCESS_DENIED_NOTICE]: WEB_ACCESS_DENIED_KEY,
+  session_expired: SESSION_EXPIRED_KEY,
 };
+
+/** Catalog key (namespace `auth`) of the notice for the `?error=` code on the login URL. */
+export function loginNoticeKey(code: string | null): string | null {
+  return (code && LOGIN_NOTICE_KEYS[code]) || null;
+}
 
 /** Dutch notice for the `?error=` code that middleware puts on the login URL. */
 export function resolveLoginNotice(code: string | null): string {
-  return (code && LOGIN_NOTICES[code]) || '';
+  const key = loginNoticeKey(code);
+  return key ? dutchText('auth')(key) : '';
 }

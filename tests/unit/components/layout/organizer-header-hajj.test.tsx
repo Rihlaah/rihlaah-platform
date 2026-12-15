@@ -1,8 +1,16 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // Card #683: the Hadj entry shows only in the organiser navigation, and only when the current
 // organisation has the module on. The marketer navigation never gets it.
@@ -63,7 +71,7 @@ function navigation() {
 
 async function renderOrganizerNavigation() {
   getUserDataMock.mockResolvedValue({ role: ['organizer'] });
-  render(<OrganizerHeader />);
+  render(<OrganizerHeader />, { wrapper });
   await waitFor(() => expect(navigation().getByRole('link', { name: 'Reizen' })).toBeVisible());
 }
 
@@ -97,7 +105,7 @@ describe('OrganizerHeader Hadj entry', () => {
   it('never reads the flag, nor shows the entry, in the marketer navigation', async () => {
     moduleFlag.enabled = true;
     getUserDataMock.mockResolvedValue({ role: ['marketer'] });
-    render(<OrganizerHeader />);
+    render(<OrganizerHeader />, { wrapper });
 
     await waitFor(() =>
       expect(navigation().getByRole('link', { name: 'Analytics' })).toBeVisible(),
