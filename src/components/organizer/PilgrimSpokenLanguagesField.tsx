@@ -1,18 +1,33 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
+import { joinNames } from '@/lib/i18n/format';
 import { spokenLanguageNames } from '@/lib/spoken-languages';
 import DataField from '@/components/forms/DataField';
+import { useAppLocale } from '@/hooks/useAppLocale';
+import { useSpokenLanguageNames } from '@/hooks/useSpokenLanguageNames';
 
-const TEXT = {
-  label: 'Gesproken talen',
-  notGiven: 'Nog niet opgegeven',
-  main: 'hoofdtaal',
-} as const;
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 
-function describeLanguages(languages: readonly string[] | null | undefined): string {
-  const names = spokenLanguageNames(languages ?? []);
+interface DescribeInput {
+  languages: readonly string[] | null | undefined;
+  nameOf: ReturnType<typeof useSpokenLanguageNames>;
+  translate: Translate;
+  locale: EnabledLocale;
+}
+
+function describeLanguages({ languages, nameOf, translate, locale }: DescribeInput): string {
+  const names = spokenLanguageNames(languages ?? [], nameOf);
   if (names.length === 0) {
-    return TEXT.notGiven;
+    return translate('notGiven');
   }
-  return names.map((name, index) => (index === 0 ? `${name} (${TEXT.main})` : name)).join(', ');
+  const main = translate('main');
+  return joinNames(
+    names.map((name, index) => (index === 0 ? `${name} (${main})` : name)),
+    locale,
+  );
 }
 
 /** Card #735: read-only spoken languages of a pilgrim, main language first. */
@@ -21,10 +36,17 @@ export default function PilgrimSpokenLanguagesField({
 }: {
   languages: readonly string[] | null | undefined;
 }) {
+  const translate = useTranslations('pilgrims.spokenLanguages');
+  const nameOf = useSpokenLanguageNames();
+  const locale = useAppLocale();
   return (
     <DataField
-      label={TEXT.label}
-      value={<span data-testid="pilgrim-spoken-languages">{describeLanguages(languages)}</span>}
+      label={translate('label')}
+      value={
+        <bdi data-testid="pilgrim-spoken-languages">
+          {describeLanguages({ languages, nameOf, translate, locale })}
+        </bdi>
+      }
     />
   );
 }

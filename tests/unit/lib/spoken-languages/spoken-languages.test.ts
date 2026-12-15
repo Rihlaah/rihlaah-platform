@@ -4,7 +4,7 @@ import {
   effectiveSpokenLanguages,
   mainSpokenLanguageName,
   SPOKEN_LANGUAGE_CODES,
-  SPOKEN_LANGUAGE_NAMES,
+  SPOKEN_LANGUAGE_ENDONYMS,
   spokenLanguageLabel,
   spokenLanguageNames,
 } from '@/lib/spoken-languages';
@@ -17,10 +17,9 @@ describe('master list (card #735)', () => {
     );
   });
 
-  it('has a Dutch name and an endonym for every code', () => {
+  it('has an endonym for every code', () => {
     for (const code of SPOKEN_LANGUAGE_CODES) {
-      expect(SPOKEN_LANGUAGE_NAMES[code].dutch.length).toBeGreaterThan(0);
-      expect(SPOKEN_LANGUAGE_NAMES[code].endonym.length).toBeGreaterThan(0);
+      expect(SPOKEN_LANGUAGE_ENDONYMS[code].length).toBeGreaterThan(0);
     }
   });
 });
@@ -46,22 +45,30 @@ describe('effectiveSpokenLanguages', () => {
 });
 
 describe('labels', () => {
-  it('shows the endonym next to the Dutch name', () => {
-    expect(spokenLanguageLabel('ar')).toBe('Arabisch (العربية)');
+  const dutchNames: Record<string, string> = {
+    ar: 'Arabisch',
+    nl: 'Nederlands',
+    tr: 'Turks',
+  };
+  const nameOf = (code: string) => dutchNames[code] ?? code;
+
+  it('shows the endonym next to the translated name', () => {
+    expect(spokenLanguageLabel('ar', nameOf)).toBe('Arabisch (العربية)');
   });
 
   it('does not repeat a name that is the same in both', () => {
-    expect(spokenLanguageLabel('nl')).toBe('Nederlands');
+    expect(spokenLanguageLabel('nl', nameOf)).toBe('Nederlands');
+    expect(spokenLanguageLabel('ar', () => 'العربية')).toBe('العربية');
   });
 
   it('falls back to the raw code for an unknown code', () => {
-    expect(spokenLanguageLabel('xx')).toBe('xx');
+    expect(spokenLanguageLabel('xx', nameOf)).toBe('xx');
   });
 
-  it('lists Dutch names in the stored order, main first', () => {
-    expect(spokenLanguageNames(['tr', 'nl'])).toEqual(['Turks', 'Nederlands']);
-    expect(mainSpokenLanguageName(['tr', 'nl'])).toBe('Turks');
-    expect(mainSpokenLanguageName([])).toBeNull();
+  it('lists names in the stored order, main first', () => {
+    expect(spokenLanguageNames(['tr', 'nl'], nameOf)).toEqual(['Turks', 'Nederlands']);
+    expect(mainSpokenLanguageName(['tr', 'nl'], nameOf)).toBe('Turks');
+    expect(mainSpokenLanguageName([], nameOf)).toBeNull();
   });
 });
 
