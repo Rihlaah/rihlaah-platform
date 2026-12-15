@@ -29,8 +29,12 @@ describe('spoken languages of the complete-profile form (card #735)', () => {
     expect(pilgrimsMissingSpokenLanguages(data)).toEqual(['b', 'c']);
   });
 
-  it('marks the missing persons with the Dutch validation message', () => {
-    const next = markMissingSpokenLanguages({ a: person(['nl']), b: person([]) }, ['b']);
+  it('marks the missing persons with the message it is given', () => {
+    const next = markMissingSpokenLanguages(
+      { a: person(['nl']), b: person([]) },
+      ['b'],
+      'Kies minstens één taal.',
+    );
     expect(next.b.spokenLanguagesError).toBe('Kies minstens één taal.');
     expect(next.a.spokenLanguagesError).toBeUndefined();
   });
@@ -39,6 +43,7 @@ describe('spoken languages of the complete-profile form (card #735)', () => {
     const result = applySpokenLanguageRefusal(
       { a: person(['nl']), b: person(['nl']) },
       { code: 'SPOKEN_LANGUAGE_REQUIRED', error: 'Kies', booking_pilgrim_ids: ['b'] },
+      'fallback',
     );
     expect(result?.pilgrimIds).toEqual(['b']);
     expect(result?.formData.b.spokenLanguagesError).toBe('Kies');
@@ -49,13 +54,23 @@ describe('spoken languages of the complete-profile form (card #735)', () => {
     const result = applySpokenLanguageRefusal(
       { a: person(['nl']), b: person(['ku', 'nl']) },
       { code: 'SPOKEN_LANGUAGE_NOT_OFFERED', error: 'Niet aangeboden', language: 'ku' },
+      'fallback',
     );
     expect(result?.pilgrimIds).toEqual(['b']);
   });
 
+  it('uses the fallback message when the server sent no text', () => {
+    const result = applySpokenLanguageRefusal(
+      { a: person([]) },
+      { code: 'SPOKEN_LANGUAGE_REQUIRED' },
+      'fallback',
+    );
+    expect(result?.formData.a.spokenLanguagesError).toBe('fallback');
+  });
+
   it('ignores other refusals', () => {
     expect(
-      applySpokenLanguageRefusal({ a: person([]) }, { code: 'PASSPORT_PHOTO_MISSING' }),
+      applySpokenLanguageRefusal({ a: person([]) }, { code: 'PASSPORT_PHOTO_MISSING' }, 'fallback'),
     ).toBeNull();
   });
 });
