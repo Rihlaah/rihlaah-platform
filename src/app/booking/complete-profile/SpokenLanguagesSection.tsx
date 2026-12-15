@@ -1,8 +1,9 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import SpokenLanguagesSelect from '@/components/forms/SpokenLanguagesSelect';
 
-import { SPOKEN_LANGUAGES_FORM_TEXT } from './spoken-languages-form';
 import { useSpokenLanguageOptions } from './SpokenLanguagesOptions';
 
 import type { PilgrimFormData } from './CompleteProfilePilgrimCard';
@@ -23,6 +24,7 @@ export default function SpokenLanguagesSection({
   pilgrimData,
   onUpdate,
 }: SpokenLanguagesSectionProps) {
+  const translate = useTranslations('public.completeProfile.spokenLanguages');
   const options = useSpokenLanguageOptions();
   const selectId = `spoken-languages-${pilgrimId}`;
   const error = pilgrimData.spokenLanguagesError;
@@ -36,17 +38,17 @@ export default function SpokenLanguagesSection({
 
   return (
     <div data-testid={`spoken-languages-section-${pilgrimId}`}>
-      <h3 className="mb-4 text-lg font-semibold text-gray-900">Gesproken talen</h3>
+      <h3 className="mb-4 text-lg font-semibold text-gray-900">{translate('title')}</h3>
       <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
         <label htmlFor={selectId} className="text-base font-medium text-gray-700 lg:pt-3">
-          {SPOKEN_LANGUAGES_FORM_TEXT.label} *
+          {translate('label')} *
         </label>
         <div>
           <SpokenLanguagesSelect
             id={selectId}
             options={options}
             value={pilgrimData.spokenLanguages ?? []}
-            emptyLabel={SPOKEN_LANGUAGES_FORM_TEXT.empty}
+            emptyLabel={translate('empty')}
             invalid={Boolean(error)}
             onChange={handleChange}
           />

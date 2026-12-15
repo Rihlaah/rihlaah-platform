@@ -3,10 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_PERSON_TYPES } from '@/lib/types/person-type';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import type {
   BookingPilgrim,
   Settings,
 } from '@/app/booking/complete-profile/CompleteProfilePilgrimCard';
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 
 import CompleteProfileForm from '@/app/booking/complete-profile/CompleteProfileForm';
 
@@ -64,7 +67,7 @@ function buildPilgrim(overrides: Partial<BookingPilgrim> & { id: string }): Book
   };
 }
 
-function renderForm(pilgrims: BookingPilgrim[]) {
+async function renderForm(pilgrims: BookingPilgrim[], locale: EnabledLocale = 'nl') {
   return render(
     <CompleteProfileForm
       booking={{
@@ -84,6 +87,7 @@ function renderForm(pilgrims: BookingPilgrim[]) {
       organization={ORGANIZATION}
       personTypes={DEFAULT_PERSON_TYPES}
     />,
+    { wrapper: await intlWrapper(locale) },
   );
 }
 
@@ -115,15 +119,15 @@ describe('complete-profile spoken languages (card #735)', () => {
     return JSON.parse(((call?.[1] as RequestInit).body as string) ?? '{}');
   }
 
-  it('asks "Welke talen spreekt u?" per person', () => {
-    renderForm([mainBooker]);
+  it('asks "Welke talen spreekt u?" per person', async () => {
+    await renderForm([mainBooker]);
     const section = screen.getByTestId('spoken-languages-section-p-main');
     expect(within(section).getByText(/Welke talen spreekt u\?/)).toBeInTheDocument();
   });
 
   it('refuses to submit without a language and shows the message on the card', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
-    const { container } = renderForm([mainBooker]);
+    const { container } = await renderForm([mainBooker]);
 
     submitForm(container);
 
@@ -137,7 +141,7 @@ describe('complete-profile spoken languages (card #735)', () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    const { container } = renderForm([mainBooker]);
+    const { container } = await renderForm([mainBooker]);
 
     fireEvent.click(screen.getByLabelText(/Welke talen spreekt u/));
     fireEvent.click(screen.getByLabelText('Arabisch (العربية)'));
@@ -153,7 +157,7 @@ describe('complete-profile spoken languages (card #735)', () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    renderForm([{ ...mainBooker, spoken_languages: ['tr', 'nl'] }]);
+    await renderForm([{ ...mainBooker, spoken_languages: ['tr', 'nl'] }]);
 
     expect(screen.getByTestId('spoken-languages-p-main-main')).toHaveTextContent(
       'Hoofdtaal: Turks',
@@ -176,12 +180,37 @@ describe('complete-profile spoken languages (card #735)', () => {
         { status: 400 },
       ),
     );
-    const { container } = renderForm([{ ...mainBooker, spoken_languages: ['ku'] }]);
+    const { container } = await renderForm([{ ...mainBooker, spoken_languages: ['ku'] }]);
 
     submitForm(container);
 
     expect(await screen.findByTestId('spoken-languages-p-main-error')).toHaveTextContent(
       /niet aangeboden/,
     );
+  });
+
+  it('asks the question, names the languages and shows the validation message in Arabic', async () => {
+    const { container } = await renderForm([mainBooker], 'ar');
+    const section = screen.getByTestId('spoken-languages-section-p-main');
+    expect(within(section).getByText(/ما اللغات التي تتحدثها؟/)).toBeInTheDocument();
+
+    submitForm(container);
+
+    expect(await screen.findByTestId('spoken-languages-p-main-error')).toHaveTextContent(
+      'اختر لغة واحدة على الأقل.',
+    );
+    fireEvent.click(screen.getByLabelText(/ما اللغات التي تتحدثها/));
+    expect(screen.getByLabelText('التركية (Türkçe)')).toBeInTheDocument();
+    expect(screen.getByLabelText('العربية')).toBeInTheDocument();
+  });
+
+  it('keeps the main-language hint and names in English', async () => {
+    await renderForm([{ ...mainBooker, spoken_languages: ['tr', 'ar'] }], 'en');
+
+    expect(screen.getByTestId('spoken-languages-p-main-main')).toHaveTextContent(
+      'Main language: Turkish',
+    );
+    fireEvent.click(screen.getByLabelText(/Which languages do you speak/));
+    expect(screen.getByLabelText('Arabic (العربية)')).toBeChecked();
   });
 });

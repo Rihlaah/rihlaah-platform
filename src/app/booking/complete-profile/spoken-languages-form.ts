@@ -1,14 +1,7 @@
 import { toast } from 'sonner';
 
 import type { PilgrimFormData } from './CompleteProfilePilgrimCard';
-
-/** Card #735: plain Dutch strings of the complete-profile spoken-language step. */
-export const SPOKEN_LANGUAGES_FORM_TEXT = {
-  label: 'Welke talen spreekt u?',
-  required: 'Kies minstens één taal.',
-  empty: 'Selecteer talen',
-  missingToast: 'Kies voor iedere reiziger minstens één gesproken taal voordat u opslaat.',
-} as const;
+import type { Translate } from '@/lib/i18n/translate';
 
 type FormDataById = Record<string, PilgrimFormData>;
 
@@ -45,8 +38,9 @@ function withError(formData: FormDataById, pilgrimIds: string[], message: string
 export function markMissingSpokenLanguages(
   formData: FormDataById,
   pilgrimIds: string[],
+  message: string,
 ): FormDataById {
-  return withError(formData, pilgrimIds, SPOKEN_LANGUAGES_FORM_TEXT.required);
+  return withError(formData, pilgrimIds, message);
 }
 
 export interface SpokenLanguageRefusal {
@@ -73,17 +67,23 @@ function refusedPilgrimIds(formData: FormDataById, refusal: SpokenLanguageRefusa
 }
 
 /** Puts a server refusal on the card(s) it is about; null when it is not ours. */
-export function applySpokenLanguageRefusal(formData: FormDataById, refusal: SpokenLanguageRefusal) {
+export function applySpokenLanguageRefusal(
+  formData: FormDataById,
+  refusal: SpokenLanguageRefusal,
+  fallbackMessage: string,
+) {
   const ours = [REQUIRED_REFUSAL, INVALID_REFUSAL, NOT_OFFERED_REFUSAL];
   if (!refusal.code || !ours.includes(refusal.code)) {
     return null;
   }
   const pilgrimIds = refusedPilgrimIds(formData, refusal);
-  const message = refusal.error ?? SPOKEN_LANGUAGES_FORM_TEXT.required;
+  const message = refusal.error ?? fallbackMessage;
   return { pilgrimIds, formData: withError(formData, pilgrimIds, message) };
 }
 
 interface ReportDeps {
+  /** `request.texts.translate` reads `public.completeProfile`. */
+  request: { texts: { translate: Translate } };
   formData: FormDataById;
   setFormData: (updater: (prev: FormDataById) => FormDataById) => void;
   expandPilgrims: (pilgrimIds: string[]) => void;
@@ -93,9 +93,12 @@ const TOAST_DURATION_MS = 8000;
 
 /** Client check before submit: opens the cards that still miss a language. */
 export function reportMissingSpokenLanguages(deps: ReportDeps, pilgrimIds: string[]): void {
-  deps.setFormData((prev) => markMissingSpokenLanguages(prev, pilgrimIds));
+  const { translate } = deps.request.texts;
+  deps.setFormData((prev) =>
+    markMissingSpokenLanguages(prev, pilgrimIds, translate('spokenLanguages.required')),
+  );
   deps.expandPilgrims(pilgrimIds);
-  toast.error(SPOKEN_LANGUAGES_FORM_TEXT.missingToast, { duration: TOAST_DURATION_MS });
+  toast.error(translate('spokenLanguages.missingToast'), { duration: TOAST_DURATION_MS });
 }
 
 /** Server refusal after submit; returns true when it was a spoken-language one. */
@@ -103,13 +106,14 @@ export function reportSpokenLanguageRefusal(
   deps: ReportDeps,
   refusal: SpokenLanguageRefusal,
 ): boolean {
-  const applied = applySpokenLanguageRefusal(deps.formData, refusal);
+  const fallbackMessage = deps.request.texts.translate('spokenLanguages.required');
+  const applied = applySpokenLanguageRefusal(deps.formData, refusal, fallbackMessage);
   if (!applied) {
     return false;
   }
   deps.setFormData(() => applied.formData);
   deps.expandPilgrims(applied.pilgrimIds);
-  toast.error(refusal.error ?? SPOKEN_LANGUAGES_FORM_TEXT.required, {
+  toast.error(refusal.error ?? fallbackMessage, {
     duration: TOAST_DURATION_MS,
   });
   return true;
