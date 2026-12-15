@@ -159,6 +159,18 @@ export const API_ERROR_CODES = {
     status: HTTP_BAD_REQUEST,
     message: 'Upload een pasfoto voor iedere pelgrim voordat u de gegevens opslaat.',
   },
+  SPOKEN_LANGUAGE_REQUIRED: {
+    status: HTTP_BAD_REQUEST,
+    message: 'Kies minstens één taal voor iedere reiziger.',
+  },
+  SPOKEN_LANGUAGE_INVALID: {
+    status: HTTP_BAD_REQUEST,
+    message: 'De gekozen talen zijn ongeldig. Kies de talen opnieuw.',
+  },
+  SPOKEN_LANGUAGE_NOT_OFFERED: {
+    status: HTTP_BAD_REQUEST,
+    message: 'Een gekozen taal wordt niet aangeboden voor deze reis. Kies een andere taal.',
+  },
   COMPLETION_TOKEN_INVALID: {
     status: HTTP_BAD_REQUEST,
     message: 'Deze link is niet meer geldig. Neem contact op met uw reisorganisatie.',
