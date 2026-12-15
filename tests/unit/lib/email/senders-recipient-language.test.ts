@@ -2,9 +2,14 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { render } from '@react-email/render';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { GOLDEN_CASES, ORGANIZATION_ID } from '../../emails/golden/golden-cases';
+import {
+  GOLDEN_CASES,
+  loadGoldenSenders,
+  ORGANIZATION_ID,
+  SENDER_LOAD_TIMEOUT_MS,
+} from '../../emails/golden/golden-cases';
 
 // Card #703: every sender writes its mail in the language of its recipient:
 // it asks the recipient-locale repository for this recipient in this
@@ -60,6 +65,8 @@ async function capture(send: () => Promise<unknown>) {
   };
   return { payload, html: payload.html ?? (await render(payload.react as React.ReactElement)) };
 }
+
+beforeAll(loadGoldenSenders, SENDER_LOAD_TIMEOUT_MS);
 
 beforeEach(() => {
   localeMock.mockReset();

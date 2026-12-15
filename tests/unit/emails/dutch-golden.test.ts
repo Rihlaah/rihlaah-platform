@@ -2,9 +2,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { render } from '@react-email/render';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { GOLDEN_CASES } from './golden/golden-cases';
+import { GOLDEN_CASES, loadGoldenSenders, SENDER_LOAD_TIMEOUT_MS } from './golden/golden-cases';
 
 // Card #703: the Dutch e-mails are exactly what they were before translation.
 //
@@ -69,6 +69,8 @@ async function capturedMail(send: () => Promise<unknown>) {
   const html = payload.html ?? (await render(payload.react as React.ReactElement));
   return { subject: payload.subject, html };
 }
+
+beforeAll(loadGoldenSenders, SENDER_LOAD_TIMEOUT_MS);
 
 beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://app.rihlaah.test');

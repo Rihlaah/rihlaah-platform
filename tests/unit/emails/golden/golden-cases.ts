@@ -23,6 +23,33 @@ export const BRANDING: EmailBranding = {
 
 export const ORGANIZATION_ID = 'org-1';
 
+export const SENDER_LOAD_TIMEOUT_MS = 60_000;
+
+/**
+ * Loads every sender once. The cases import their sender when they run, so the first case of each
+ * sender would pay for its whole module graph inside the 5 s test timeout; a hook has its own.
+ */
+export async function loadGoldenSenders(): Promise<void> {
+  await Promise.all([
+    import('@/lib/email/account-activation'),
+    import('@/lib/email/activation-reminder'),
+    import('@/lib/email/booking-amendment'),
+    import('@/lib/email/booking-cancellation'),
+    import('@/lib/email/booking-confirmation'),
+    import('@/lib/email/guide-activation'),
+    import('@/lib/email/guide-added'),
+    import('@/lib/email/hajj-registration'),
+    import('@/lib/email/invoice'),
+    import('@/lib/email/passport-expiry'),
+    import('@/lib/email/payment-failed'),
+    import('@/lib/email/payment-link'),
+    import('@/lib/email/payment-receipt'),
+    import('@/lib/email/payment-reminder'),
+    import('@/lib/email/profile-reminder'),
+    import('@/lib/email/refund-notice'),
+  ]);
+}
+
 export const GOLDEN_CASES: GoldenCase[] = [
   {
     name: 'payment-reminder-automatic',
