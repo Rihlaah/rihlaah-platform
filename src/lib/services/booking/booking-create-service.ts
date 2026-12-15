@@ -686,9 +686,9 @@ function buildRpcDiscountArgs(discount: AppliedBookingDiscount | null) {
   return { p_discount_code: discount?.code ?? null };
 }
 
-// UC-CHAOS-030 / UC-CHAOS-003: rpc_create_public_booking books through
-// rpc_create_booking_with_pilgrims, refuses a room type without places left
-// (TRIP_SOLD_OUT / ROOM_FULL, under a row lock) and stores the key.
+// UC-CHAOS-003: rpc_create_public_booking books through
+// rpc_create_booking_with_pilgrims and stores the idempotency key. It has no
+// room capacity limit: people can always book.
 async function callCreateBookingRpc(input: CallCreateRpcInput): Promise<RpcBookingResult> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase.rpc('rpc_create_public_booking', {
