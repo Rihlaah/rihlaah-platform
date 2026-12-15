@@ -21,7 +21,7 @@ jobs:
   # reports as passing for the required checks, so never skip on doubt.
   bump-scope:
     name: Version bump scope
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 2
     permissions:
       pull-requests: read
@@ -64,7 +64,7 @@ jobs:
   # same commit is usually still in progress.
   release-guard:
     name: Release bump guard
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 2
     needs: bump-scope
     if: ${{ !cancelled() && github.head_ref == 'release/version-bump' }}
@@ -94,7 +94,7 @@ jobs:
 
   quality:
     name: Quality Checks
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: bump-scope
     if: ${{ !cancelled() && needs.bump-scope.outputs.version_only != 'true' }}
     steps:
@@ -119,7 +119,7 @@ jobs:
 
   unit-tests:
     name: Unit / Integration / UI Tests
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: bump-scope
     if: ${{ !cancelled() && needs.bump-scope.outputs.version_only != 'true' }}
     steps:
@@ -170,7 +170,7 @@ jobs:
 
   security:
     name: Secret Scan
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     if: github.actor != 'dependabot[bot]'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -179,7 +179,8 @@ jobs:
       - name: Install gitleaks
         run: |
           curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
-            | tar xz -C /usr/local/bin gitleaks
+            | tar xz -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Run gitleaks
         run: gitleaks detect --source . -c .gitleaks.toml --verbose --log-opts="$LOG_OPTS"
         env:
@@ -194,7 +195,7 @@ jobs:
 
   sast:
     name: SAST (Semgrep)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     container:
       image: semgrep/semgrep
     needs: bump-scope
@@ -224,7 +225,7 @@ jobs:
 
   dependency-audit:
     name: Dependency Audit
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: bump-scope
     if: ${{ !cancelled() && needs.bump-scope.outputs.version_only != 'true' }}
     continue-on-error: true
@@ -238,15 +239,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install osv-scanner
         run: |
-          curl -sSfL -o /usr/local/bin/osv-scanner \
+          curl -sSfL -o "$RUNNER_TEMP/osv-scanner" \
             https://github.com/google/osv-scanner/releases/download/v2.3.5/osv-scanner_linux_amd64
-          chmod +x /usr/local/bin/osv-scanner
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Audit dependencies
         run: osv-scanner scan --lockfile=pnpm-lock.yaml --config=osv-scanner.toml
 
   next-version-test:
     name: next-version script tests
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
