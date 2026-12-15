@@ -272,6 +272,11 @@ function DocumentSections({ pilgrim, pilgrimData, settings, onUpdate }: Document
         settings={settings}
         onUpdate={onUpdate}
       />
+      <SpokenLanguagesSection
+        pilgrimId={pilgrim.id}
+        pilgrimData={pilgrimData}
+        onUpdate={onUpdate}
+      />
     </>
   );
 }
@@ -292,11 +297,6 @@ function PilgrimSections({
         pilgrim={pilgrim}
         pilgrimData={pilgrimData}
         settings={settings}
-        onUpdate={onUpdate}
-      />
-      <SpokenLanguagesSection
-        pilgrimId={pilgrim.id}
-        pilgrimData={pilgrimData}
         onUpdate={onUpdate}
       />
       <ContactSection

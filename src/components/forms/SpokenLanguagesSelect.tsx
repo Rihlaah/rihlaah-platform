@@ -41,6 +41,42 @@ function summaryText(value: string[], emptyLabel: string): string {
   return `${value.length} ${TEXT.chosenCount}`;
 }
 
+interface OptionsPanelProps {
+  id: string;
+  triggerId: string;
+  options: readonly string[];
+  value: string[];
+  onChange: (value: string[]) => void;
+}
+
+function OptionsPanel({ id, triggerId, options, value, onChange }: OptionsPanelProps) {
+  return (
+    <div
+      id={id}
+      role="group"
+      aria-labelledby={triggerId}
+      className="mt-2 max-h-60 w-full overflow-auto rounded-lg border border-gray-300 bg-white py-1 shadow-lg"
+    >
+      {options.map((code) => (
+        <label
+          key={code}
+          className="flex cursor-pointer items-center gap-2 px-4 py-2 hover:bg-gray-50"
+        >
+          <input
+            type="checkbox"
+            value={code}
+            checked={value.includes(code)}
+            onChange={() => onChange(toggleCode(value, code))}
+            className="h-4 w-4 accent-yellow-500"
+          />
+          <span className="text-gray-700">{spokenLanguageLabel(code)}</span>
+          {value.includes(code) && <Check className="ml-auto h-4 w-4 text-yellow-600" />}
+        </label>
+      ))}
+    </div>
+  );
+}
+
 export default function SpokenLanguagesSelect({
   id,
   options,
@@ -53,6 +89,7 @@ export default function SpokenLanguagesSelect({
   const [isOpen, setIsOpen] = useState(false);
   const panelId = `${id}-panel`;
   const main = hideMain ? null : mainSpokenLanguageName(value);
+  const borderClass = invalid ? 'border-red-500' : 'border-gray-300';
 
   return (
     <div className="relative" data-testid={id}>
@@ -61,13 +98,12 @@ export default function SpokenLanguagesSelect({
         type="button"
         aria-expanded={isOpen}
         aria-controls={panelId}
-        aria-invalid={invalid || undefined}
         onClick={() => setIsOpen((open) => !open)}
-        className={`flex w-full items-center justify-between rounded-lg border bg-white px-4 py-2 text-left focus:ring-2 focus:ring-yellow-400 focus:outline-none ${invalid ? 'border-red-500' : 'border-gray-300'}`}
+        className={`flex w-full items-center justify-between rounded-lg border bg-white px-4 py-2 text-left focus:ring-2 focus:ring-yellow-400 focus:outline-none ${borderClass}`}
       >
         <span className="truncate text-gray-700">{summaryText(value, emptyLabel)}</span>
         <ChevronDown
-          className={`ml-2 h-4 w-4 shrink-0 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+          className={`ml-2 h-4 w-4 shrink-0 text-gray-500 ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
       {main && (
@@ -76,29 +112,13 @@ export default function SpokenLanguagesSelect({
         </p>
       )}
       {isOpen && (
-        <div
+        <OptionsPanel
           id={panelId}
-          role="group"
-          aria-labelledby={id}
-          className="mt-2 max-h-60 w-full overflow-auto rounded-lg border border-gray-300 bg-white py-1 shadow-lg"
-        >
-          {options.map((code) => (
-            <label
-              key={code}
-              className="flex cursor-pointer items-center gap-2 px-4 py-2 hover:bg-gray-50"
-            >
-              <input
-                type="checkbox"
-                value={code}
-                checked={value.includes(code)}
-                onChange={() => onChange(toggleCode(value, code))}
-                className="h-4 w-4 accent-yellow-500"
-              />
-              <span className="text-gray-700">{spokenLanguageLabel(code)}</span>
-              {value.includes(code) && <Check className="ml-auto h-4 w-4 text-yellow-600" />}
-            </label>
-          ))}
-        </div>
+          triggerId={id}
+          options={options}
+          value={value}
+          onChange={onChange}
+        />
       )}
     </div>
   );
