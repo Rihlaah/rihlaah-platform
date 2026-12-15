@@ -174,15 +174,15 @@ export const API_ERROR_CODES = {
   },
   SPOKEN_LANGUAGE_REQUIRED: {
     status: HTTP_BAD_REQUEST,
-    message: 'Kies minstens één taal voor iedere reiziger.',
+    message: dutchApiError('SPOKEN_LANGUAGE_REQUIRED'),
   },
   SPOKEN_LANGUAGE_INVALID: {
     status: HTTP_BAD_REQUEST,
-    message: 'De gekozen talen zijn ongeldig. Kies de talen opnieuw.',
+    message: dutchApiError('SPOKEN_LANGUAGE_INVALID'),
   },
   SPOKEN_LANGUAGE_NOT_OFFERED: {
     status: HTTP_BAD_REQUEST,
-    message: 'Een gekozen taal wordt niet aangeboden voor deze reis. Kies een andere taal.',
+    message: dutchApiError('SPOKEN_LANGUAGE_NOT_OFFERED'),
   },
   COMPLETION_TOKEN_INVALID: {
     status: HTTP_BAD_REQUEST,

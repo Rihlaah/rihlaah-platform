@@ -537,5 +537,41 @@
     "mobileRequired": "Vul een mobiel nummer in.",
     "email": "E-mailadres",
     "mobile": "Mobiel"
+  },
+  "spokenLanguages": {
+    "label": "Gesproken talen",
+    "notGiven": "Nog niet opgegeven",
+    "main": "hoofdtaal",
+    "select": {
+      "emptyDefault": "Selecteer talen",
+      "main": "Hoofdtaal",
+      "chosenCount": "{count} talen gekozen",
+      "groupLabel": "Gesproken talen"
+    },
+    "names": {
+      "en": "Engels",
+      "nl": "Nederlands",
+      "ar": "Arabisch",
+      "fr": "Frans",
+      "es": "Spaans",
+      "it": "Italiaans",
+      "de": "Duits",
+      "pt": "Portugees",
+      "ru": "Russisch",
+      "tr": "Turks",
+      "sv": "Zweeds",
+      "bg": "Bulgaars",
+      "nb": "Noors",
+      "sq": "Albanees",
+      "az": "Azerbeidzjaans",
+      "bs": "Bosnisch",
+      "el": "Grieks",
+      "ber": "Berbers",
+      "so": "Somalisch",
+      "ur": "Urdu",
+      "id": "Indonesisch",
+      "bn": "Bengaals",
+      "ku": "Koerdisch"
+    }
   }
 }

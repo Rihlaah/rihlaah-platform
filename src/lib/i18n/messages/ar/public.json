@@ -562,6 +562,13 @@
       "ofBooked": "(من أصل {booked} محجوزة)",
       "autoAssignedSingle": "تم توزيع {name} ({quantity}×) لك.",
       "autoAssignedEach": "تم توزيع {name} ({quantity}×) تلقائيا: واحدة لكل شخص."
+    },
+    "spokenLanguages": {
+      "title": "اللغات المحكية",
+      "label": "ما اللغات التي تتحدثها؟",
+      "empty": "اختر اللغات",
+      "required": "اختر لغة واحدة على الأقل.",
+      "missingToast": "اختر لغة محكية واحدة على الأقل لكل مسافر قبل الحفظ."
     }
   }
 }

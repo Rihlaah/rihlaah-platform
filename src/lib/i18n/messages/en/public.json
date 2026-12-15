@@ -562,6 +562,13 @@
       "ofBooked": "(of {booked} booked)",
       "autoAssignedSingle": "{name} ({quantity}×) has been assigned to you.",
       "autoAssignedEach": "{name} ({quantity}×) has been assigned automatically: one per person."
+    },
+    "spokenLanguages": {
+      "title": "Spoken languages",
+      "label": "Which languages do you speak?",
+      "empty": "Select languages",
+      "required": "Choose at least one language.",
+      "missingToast": "Choose at least one spoken language for every traveller before you save."
     }
   }
 }
