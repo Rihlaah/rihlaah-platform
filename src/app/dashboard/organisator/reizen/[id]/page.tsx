@@ -100,6 +100,7 @@ import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
+import { TripSpokenLanguagesSection } from '@/components/organizer/booking-settings/SpokenLanguagesSettingsSections';
 import CreateGroupModal from '@/components/organizer/CreateGroupModal';
 import ExportsCard from '@/components/organizer/exports/ExportsCard';
 import { buildExportRows } from '@/components/organizer/exports/TripExportRows';
@@ -6445,6 +6446,18 @@ function TripDetailContent() {
                     </div>
                   </div>
                 </div>
+
+                <TripSpokenLanguagesSection
+                  tripSettings={bookingSettings?.trip_settings}
+                  orgSettings={bookingSettings?.org_settings}
+                  editData={bookingEditData}
+                  setEditData={setBookingEditData}
+                  editingSection={editingBookingSection}
+                  setEditingSection={setEditingBookingSection}
+                  saving={bookingSettingsSaving}
+                  archived={tripIsArchived}
+                  onSave={saveBookingSettings}
+                />
 
                 {/* Betaalmethoden Section */}
                 <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">

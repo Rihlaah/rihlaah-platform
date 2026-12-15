@@ -33,6 +33,7 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
+import { OrgSpokenLanguagesSection } from '@/components/organizer/booking-settings/SpokenLanguagesSettingsSections';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import RichTextEditor from '@/components/ui/RichTextEditor';
@@ -111,6 +112,7 @@ interface OrganizationBookingSettings {
   longinfo_default?: string | null;
   faq_default?: FaqItem[] | null;
   default_room_config?: DefaultRoomConfigItem[] | null;
+  spoken_languages?: string[] | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -2221,6 +2223,7 @@ export default function BoekingenInstellingenPage() {
               onHeaderImageUpload={handleHeaderImageUpload}
             />
             <PersonenSection {...sharedSectionProps} />
+            <OrgSpokenLanguagesSection {...sharedSectionProps} />
             <KamertekstenSection
               {...sharedSectionProps}
               uploadingRoomTypeImages={uploadingRoomTypeImages}
