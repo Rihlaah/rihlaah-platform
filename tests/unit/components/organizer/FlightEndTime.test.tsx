@@ -38,22 +38,23 @@ const NIGHT_RETURN = {
 };
 
 describe('FlightEndTime', () => {
-  it('shows the departure time with the badge of the departure airport', () => {
+  it('shows the departure time of the airport with the airport-time line', () => {
     process.env.TZ = 'Europe/Amsterdam';
     render(<FlightEndTime flight={OUTBOUND} end="departure" />, { wrapper });
 
-    const place = screen.getByTestId('place-time');
+    const place = screen.getByTestId('airport-time');
     expect(within(place).getByText('10:25')).toBeInTheDocument();
-    expect(within(place).getByLabelText('tijdzone GMT+1 · lokale tijd')).toBeInTheDocument();
+    expect(within(place).getByTestId('airport-time-line')).toHaveTextContent(
+      'Tijd ter plaatse (GMT+1)',
+    );
   });
 
-  it('shows the arrival time in the airport zone and the viewer time under it', () => {
+  it('keeps the airport clock of the arrival, whatever the device zone', () => {
     process.env.TZ = 'Europe/Amsterdam';
     render(<FlightEndTime flight={OUTBOUND} end="arrival" />, { wrapper });
 
     expect(screen.getByText('18:40')).toBeInTheDocument();
-    expect(screen.getByLabelText('tijdzone GMT+3')).toBeInTheDocument();
-    expect(screen.getByTestId('place-time-local')).toHaveTextContent('= 16:40 lokale tijd (GMT+1)');
+    expect(screen.getByTestId('airport-time-line')).toHaveTextContent('Tijd ter plaatse (GMT+3)');
     expect(screen.queryByTestId('flight-day-offset')).not.toBeInTheDocument();
   });
 
@@ -86,7 +87,7 @@ describe('FlightEndTime', () => {
     );
 
     expect(screen.getByText('04:55')).toBeInTheDocument();
-    expect(screen.queryByTestId('time-zone-badge')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('airport-time-line')).not.toBeInTheDocument();
     expect(screen.getByTestId('flight-day-offset')).toHaveTextContent('+1 dag');
   });
 });

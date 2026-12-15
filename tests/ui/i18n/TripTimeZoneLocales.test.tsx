@@ -20,24 +20,51 @@ afterEach(() => {
 });
 
 describe('trip time-zone pieces', () => {
-  it('words the viewer line of a place time in English', async () => {
-    process.env.TZ = 'Europe/Amsterdam';
-    render(<PlaceTime date="2026-12-14" time="14:15" zone="Asia/Riyadh" />, {
-      wrapper: await intlWrapper('en'),
-    });
-    expect(screen.getByTestId('place-time-local')).toHaveTextContent('= 12:15 local time (GMT+1)');
-    expect(screen.getByLabelText('time zone GMT+3')).toBeInTheDocument();
+  it('words the flight time line in English', async () => {
+    render(
+      <FlightEndTime
+        flight={{
+          departure_date: '2026-12-14',
+          departure_time: '14:15',
+          departure_time_zone: 'Asia/Riyadh',
+        }}
+        end="departure"
+      />,
+      { wrapper: await intlWrapper('en') },
+    );
+    expect(screen.getByTestId('airport-time-line')).toHaveTextContent(
+      'Local time at the airport (GMT+3)',
+    );
   });
 
-  it('words the viewer line of a place time in Arabic and keeps the time left to right', async () => {
-    process.env.TZ = 'Europe/Amsterdam';
-    render(<PlaceTime date="2026-12-14" time="14:15" zone="Asia/Riyadh" />, {
-      wrapper: await intlWrapper('ar'),
-    });
-    expect(screen.getByTestId('place-time-local')).toHaveTextContent(
-      '= 12:15 بالتوقيت المحلي (GMT+1)',
+  it('words the flight time line in Arabic and keeps the time left to right', async () => {
+    render(
+      <FlightEndTime
+        flight={{
+          departure_date: '2026-12-14',
+          departure_time: '14:15',
+          departure_time_zone: 'Asia/Riyadh',
+        }}
+        end="departure"
+      />,
+      { wrapper: await intlWrapper('ar') },
     );
-    expect(screen.getByTestId('place-time-value')).toHaveAttribute('dir', 'ltr');
+    expect(screen.getByTestId('airport-time-line')).toHaveTextContent(
+      'التوقيت المحلي في المطار (GMT+3)',
+    );
+    expect(screen.getByTestId('airport-time-value')).toHaveAttribute('dir', 'ltr');
+  });
+
+  it('shows a trip time on the device clock in English and Arabic without a zone label', async () => {
+    process.env.TZ = 'Europe/Amsterdam';
+    for (const locale of ['en', 'ar'] as const) {
+      const { unmount } = render(<PlaceTime date="2026-12-14" time="14:15" zone="Asia/Riyadh" />, {
+        wrapper: await intlWrapper(locale),
+      });
+      expect(screen.getByTestId('place-time')).toHaveTextContent(/^12:15$/);
+      expect(screen.getByTestId('place-time-value')).toHaveAttribute('dir', 'ltr');
+      unmount();
+    }
   });
 
   it('marks a flight landing on another day with the plural of the language', async () => {

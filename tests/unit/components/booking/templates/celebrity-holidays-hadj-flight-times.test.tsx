@@ -85,18 +85,19 @@ describe('CelebrityHolidaysHadjDeparture flight duration (card #681, bug 5)', ()
   });
 });
 
-describe('CelebrityHolidaysHadjDeparture flight times follow contract 2.3', () => {
-  it('puts a GMT badge on both ends and the visitor time under the other zone', () => {
+describe('CelebrityHolidaysHadjDeparture flight times keep the airport clock (contract 2.3)', () => {
+  it('shows the airport clock and a "Tijd ter plaatse" line on both ends', () => {
     process.env.TZ = 'Europe/Amsterdam';
     renderDeparture([OUTBOUND]);
 
-    const [departure, arrival] = screen.getAllByTestId('place-time');
+    const [departure, arrival] = screen.getAllByTestId('airport-time');
     expect(within(departure).getByText('10:25')).toBeInTheDocument();
-    expect(within(departure).getByLabelText('tijdzone GMT+1 · lokale tijd')).toBeInTheDocument();
+    expect(within(departure).getByTestId('airport-time-line')).toHaveTextContent(
+      'Tijd ter plaatse (GMT+1)',
+    );
     expect(within(arrival).getByText('18:40')).toBeInTheDocument();
-    expect(within(arrival).getByLabelText('tijdzone GMT+3')).toBeInTheDocument();
-    expect(within(arrival).getByTestId('place-time-local')).toHaveTextContent(
-      '= 16:40 lokale tijd (GMT+1)',
+    expect(within(arrival).getByTestId('airport-time-line')).toHaveTextContent(
+      'Tijd ter plaatse (GMT+3)',
     );
   });
 
@@ -106,6 +107,6 @@ describe('CelebrityHolidaysHadjDeparture flight times follow contract 2.3', () =
 
     expect(screen.getByText('10:25')).toBeInTheDocument();
     expect(screen.getByText('18:40')).toBeInTheDocument();
-    expect(screen.queryByTestId('time-zone-badge')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('airport-time-line')).not.toBeInTheDocument();
   });
 });

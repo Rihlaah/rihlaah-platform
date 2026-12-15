@@ -42,14 +42,14 @@ afterEach(() => {
 });
 
 describe('MailLogSection moments', () => {
-  it('shows the date and the time in the viewer zone, with the GMT badge on the time', async () => {
+  it('shows the date and the time in the viewer zone', async () => {
     process.env.TZ = 'Asia/Riyadh';
     render(<MailLogSection email="pelgrim@example.com" organizationId="org-1" />, { wrapper });
 
     expect(await screen.findByText('Bevestiging van je boeking')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText('14-12-2026')).toBeInTheDocument());
     expect(screen.getByText('02:30')).toBeInTheDocument();
-    expect(screen.getByLabelText('tijdzone GMT+3')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
   });
 
   it('follows the zone of another viewer', async () => {
@@ -58,6 +58,6 @@ describe('MailLogSection moments', () => {
 
     await waitFor(() => expect(screen.getByText('13-12-2026')).toBeInTheDocument());
     expect(screen.getByText('15:30')).toBeInTheDocument();
-    expect(screen.getByLabelText('tijdzone GMT-8')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
   });
 });

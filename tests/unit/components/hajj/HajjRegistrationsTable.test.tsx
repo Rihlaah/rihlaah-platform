@@ -38,12 +38,12 @@ afterEach(() => {
 });
 
 describe('HajjRegistrationsTable registration moment (card #681)', () => {
-  it('shows the moment of each registration in the viewer zone with a GMT badge', () => {
+  it('shows the moment of each registration in the viewer zone without a zone label', () => {
     process.env.TZ = 'Asia/Riyadh';
     render(<HajjRegistrationsTable rows={[ROW]} />, { wrapper });
 
     const row = screen.getByText('HJ-0001').closest('tr') as HTMLElement;
     expect(within(row).getByText(/01-12-2026 13:00/)).toBeInTheDocument();
-    expect(within(row).getByLabelText('tijdzone GMT+3')).toBeInTheDocument();
+    expect(within(row).queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
   });
 });

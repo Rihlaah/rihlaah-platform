@@ -31,7 +31,7 @@ describe('NoteTimestamp (card #681, bug 8)', () => {
     // The old text was "04-12-2026, 01:30": the Amsterdam day with the Riyadh time.
     expect(container).toHaveTextContent('05-12-2026 01:30');
     expect(container).not.toHaveTextContent('04-12-2026');
-    expect(screen.getByLabelText('tijdzone GMT+3')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
   });
 
   it('shows the Amsterdam moment to a viewer in Amsterdam', () => {
@@ -39,6 +39,6 @@ describe('NoteTimestamp (card #681, bug 8)', () => {
     const { container } = render(<NoteTimestamp createdAt={NOTE_MOMENT} />, { wrapper });
 
     expect(container).toHaveTextContent('04-12-2026 23:30');
-    expect(screen.getByLabelText('tijdzone GMT+1')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
   });
 });

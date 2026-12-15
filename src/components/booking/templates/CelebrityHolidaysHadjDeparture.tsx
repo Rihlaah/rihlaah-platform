@@ -3,7 +3,7 @@
 import { formatBookingDateNumeric } from '@/lib/utils/booking-date-text';
 import { arrivalDateOf } from '@/lib/utils/flight-dates';
 import { journeyDurationMinutes } from '@/lib/utils/flight-journey';
-import PlaceTime from '@/components/time-zone/PlaceTime';
+import AirportTime from '@/components/time-zone/AirportTime';
 
 import { CHH_ASSETS, CHH_COLORS } from './CelebrityHolidaysHadjTheme';
 import {
@@ -171,13 +171,13 @@ interface LegTime {
   zone: string | null | undefined;
 }
 
-// A clock time of the airport with its GMT badge (contract 2.3); `--:--`
+// A clock time of the airport with a muted airport-time line (contract 2.3); `--:--`
 // when the flight has no time yet.
 function LegTimeCell({ leg }: { leg: LegTime }) {
   if (!leg.time) {
     return <>--:--</>;
   }
-  return <PlaceTime date={leg.date} time={leg.time} zone={leg.zone} className="block" />;
+  return <AirportTime date={leg.date} time={leg.time} zone={leg.zone} className="block" />;
 }
 
 // Grid row 2: departure time | dotted connector + plane | arrival time, all

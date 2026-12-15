@@ -65,7 +65,7 @@ async function openFirstDay() {
 }
 
 describe('TripSchedule time zones', () => {
-  it('shows each time with the GMT badge of its place and the viewer time', async () => {
+  it('shows the time of a Riyadh activity on the Amsterdam device clock, no badge', async () => {
     process.env.TZ = 'Europe/Amsterdam';
     scheduleState.activities = [
       activity({ id: 'a', time: '14:15:00', name: 'Rondleiding', time_zone: 'Asia/Riyadh' }),
@@ -75,12 +75,13 @@ describe('TripSchedule time zones', () => {
     });
     await openFirstDay();
 
-    expect(screen.getByText('14:15')).toBeInTheDocument();
-    expect(screen.getByLabelText('tijdzone GMT+3')).toBeInTheDocument();
-    expect(screen.getByText('= 12:15 lokale tijd (GMT+1)')).toBeInTheDocument();
+    expect(screen.getByText('12:15')).toBeInTheDocument();
+    expect(screen.queryByText('14:15')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/lokale tijd/)).not.toBeInTheDocument();
   });
 
-  it('marks the badge as local time when the viewer is in the same offset', async () => {
+  it('shows the same clock when the device is in the zone of the activity', async () => {
     process.env.TZ = 'Asia/Riyadh';
     scheduleState.activities = [activity({ time: '14:15:00', time_zone: 'Asia/Riyadh' })];
     render(<TripSchedule tripId="trip-1" startDate="2026-12-14" endDate="2026-12-14" />, {
@@ -88,7 +89,8 @@ describe('TripSchedule time zones', () => {
     });
     await openFirstDay();
 
-    expect(screen.getByLabelText('tijdzone GMT+3 · lokale tijd')).toBeInTheDocument();
+    expect(screen.getByText('14:15')).toBeInTheDocument();
+    expect(screen.queryByText(/GMT/)).not.toBeInTheDocument();
   });
 
   it('keeps showing the plain time for an activity without a zone (older backend)', async () => {
@@ -100,7 +102,7 @@ describe('TripSchedule time zones', () => {
     await openFirstDay();
 
     expect(screen.getByText('14:15')).toBeInTheDocument();
-    expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/GMT/)).not.toBeInTheDocument();
   });
 
   it('orders a day by the instant, not by the clock time', async () => {
@@ -119,7 +121,7 @@ describe('TripSchedule time zones', () => {
     expect(names).toEqual(['Riyadh', 'Amsterdam']);
   });
 
-  it('shows the deadline in the same zone', async () => {
+  it('shows the deadline on the device clock', async () => {
     process.env.TZ = 'Europe/Amsterdam';
     scheduleState.activities = [
       activity({ time: '14:15:00', time_zone: 'Asia/Riyadh', deadline_time: '13:00:00' }),
@@ -130,8 +132,6 @@ describe('TripSchedule time zones', () => {
     await openFirstDay();
 
     const row = screen.getByTestId('place-time');
-    expect(within(row).getByTestId('place-time-deadline')).toHaveTextContent(
-      'Deadline 13:00 (= 11:00 lokale tijd)',
-    );
+    expect(within(row).getByTestId('place-time-deadline')).toHaveTextContent(/^Deadline 11:00$/);
   });
 });

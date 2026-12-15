@@ -42,13 +42,13 @@ afterEach(() => {
 });
 
 describe('BookingNotesSection moments', () => {
-  it('shows the note moment in the viewer zone with a GMT badge', async () => {
+  it('shows the note moment in the viewer zone without a zone label', async () => {
     process.env.TZ = 'Asia/Riyadh';
     render(<BookingNotesSection bookingId="booking-1" notes={[NOTE]} />, { wrapper });
 
     await waitFor(() => expect(screen.getByText(/14-12-2026 02:30/)).toBeInTheDocument());
     expect(screen.getByText(/Anass/)).toBeInTheDocument();
-    expect(screen.getByLabelText('tijdzone GMT+3')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
   });
 
   it('follows the zone of another viewer', async () => {
@@ -56,6 +56,6 @@ describe('BookingNotesSection moments', () => {
     render(<BookingNotesSection bookingId="booking-1" notes={[NOTE]} />, { wrapper });
 
     await waitFor(() => expect(screen.getByText(/13-12-2026 15:30/)).toBeInTheDocument());
-    expect(screen.getByLabelText('tijdzone GMT-8')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
   });
 });

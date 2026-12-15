@@ -11,6 +11,10 @@ beforeAll(async () => {
   wrapper = await intlWrapper('nl');
 });
 
+function formatDateLabel(date: string): string {
+  return date.split('-').reverse().join('-');
+}
+
 const ORIGINAL_TZ = process.env.TZ;
 
 afterEach(() => {
@@ -22,21 +26,35 @@ afterEach(() => {
 });
 
 describe('DatedPlaceTime', () => {
-  it('shows the date, the clock time of the place and its GMT badge', () => {
+  it('shows the date and the time on the device clock, without a badge', () => {
     process.env.TZ = 'Europe/Amsterdam';
     render(
       <DatedPlaceTime
         date="2026-12-05"
-        dateLabel="05-12-2026"
+        formatDateLabel={formatDateLabel}
         time="14:00:00"
         zone="Asia/Riyadh"
       />,
       { wrapper },
     );
 
-    expect(screen.getByTestId('dated-place-time')).toHaveTextContent(/^05-12-2026\s+14:00/);
-    expect(screen.getByLabelText('tijdzone GMT+3')).toBeInTheDocument();
-    expect(screen.getByTestId('place-time-local')).toHaveTextContent('= 12:00 lokale tijd (GMT+1)');
+    expect(screen.getByTestId('dated-place-time')).toHaveTextContent(/^05-12-2026\s+12:00$/);
+    expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
+  });
+
+  it('moves the date with the time: 01:30 in Mecca is 23:30 the day before in Amsterdam', () => {
+    process.env.TZ = 'Europe/Amsterdam';
+    render(
+      <DatedPlaceTime
+        date="2026-12-05"
+        formatDateLabel={formatDateLabel}
+        time="01:30:00"
+        zone="Asia/Riyadh"
+      />,
+      { wrapper },
+    );
+
+    expect(screen.getByTestId('dated-place-time')).toHaveTextContent(/^04-12-2026\s+23:30$/);
   });
 
   it('joins the date and the time with the given separator', () => {
@@ -44,7 +62,7 @@ describe('DatedPlaceTime', () => {
     render(
       <DatedPlaceTime
         date="2026-12-05"
-        dateLabel="05-12-2026"
+        formatDateLabel={formatDateLabel}
         time="20:00"
         zone="Asia/Riyadh"
         separator=" - "
@@ -52,12 +70,17 @@ describe('DatedPlaceTime', () => {
       { wrapper },
     );
 
-    expect(screen.getByTestId('dated-place-time')).toHaveTextContent(/^05-12-2026 - 20:00/);
+    expect(screen.getByTestId('dated-place-time')).toHaveTextContent(/^05-12-2026 - 18:00/);
   });
 
   it('shows only the date when there is no time', () => {
     render(
-      <DatedPlaceTime date="2026-12-05" dateLabel="05-12-2026" time={null} zone="Asia/Riyadh" />,
+      <DatedPlaceTime
+        date="2026-12-05"
+        formatDateLabel={formatDateLabel}
+        time={null}
+        zone="Asia/Riyadh"
+      />,
       { wrapper },
     );
 
@@ -66,14 +89,18 @@ describe('DatedPlaceTime', () => {
     expect(within(value).queryByTestId('place-time')).not.toBeInTheDocument();
   });
 
-  it('shows the plain time for a stay or transfer without a zone (older backend)', () => {
+  it('shows the stored date and time for a stay or transfer without a zone (older backend)', () => {
     process.env.TZ = 'Europe/Amsterdam';
     render(
-      <DatedPlaceTime date="2026-12-05" dateLabel="05-12-2026" time="14:00:00" zone={null} />,
+      <DatedPlaceTime
+        date="2026-12-05"
+        formatDateLabel={formatDateLabel}
+        time="14:00:00"
+        zone={null}
+      />,
       { wrapper },
     );
 
     expect(screen.getByTestId('dated-place-time')).toHaveTextContent('05-12-2026 14:00');
-    expect(screen.queryByTestId('time-zone-badge')).not.toBeInTheDocument();
   });
 });
