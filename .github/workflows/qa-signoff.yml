@@ -15,7 +15,7 @@ concurrency:
 jobs:
   qa-signoff:
     name: QA sign-off
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 2
     steps:
       - name: Require ticked QA checkbox + evidence

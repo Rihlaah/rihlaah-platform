@@ -14,7 +14,7 @@ permissions: {}
 jobs:
   pr-title:
     name: PR Title
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 2
     steps:
       - name: Check Conventional Commit title

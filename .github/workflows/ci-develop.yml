@@ -7,7 +7,7 @@ on:
 jobs:
   security:
     name: Secret Scan
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -15,7 +15,8 @@ jobs:
       - name: Install gitleaks
         run: |
           curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
-            | tar xz -C /usr/local/bin gitleaks
+            | tar xz -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Run gitleaks
         run: gitleaks detect --source . -c .gitleaks.toml --verbose --log-opts="$LOG_OPTS"
         env:
@@ -32,7 +33,7 @@ jobs:
   # this is where pre-existing findings and rule-pack updates surface.
   sast:
     name: SAST (Semgrep)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     container:
       image: semgrep/semgrep
     steps:
@@ -50,7 +51,7 @@ jobs:
 
   e2e:
     name: E2E Tests
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: security
     environment: develop
     steps:
@@ -69,6 +70,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-playwright-
       - name: Install Playwright system deps
+        # The self-hosted runner has these libraries already and no sudo.
+        if: runner.environment == 'github-hosted'
         run: pnpm exec playwright install-deps chromium
       - name: Install Playwright browsers (cache miss only)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -87,7 +90,7 @@ jobs:
 
   smoke-test:
     name: Smoke Test — test.app.rihlaah.com
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: [e2e]
     environment: develop
     steps:
@@ -106,6 +109,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-playwright-
       - name: Install Playwright system deps
+        # The self-hosted runner has these libraries already and no sudo.
+        if: runner.environment == 'github-hosted'
         run: pnpm exec playwright install-deps chromium
       - name: Install Playwright browsers (cache miss only)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -117,7 +122,7 @@ jobs:
 
   dast:
     name: DAST (OWASP ZAP)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: [smoke-test]
     environment: develop
     permissions:
