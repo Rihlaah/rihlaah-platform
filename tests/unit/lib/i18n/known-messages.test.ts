@@ -15,7 +15,7 @@ const translators = {
 
 describe('knownMessages', () => {
   it('reads the Dutch text from the nl catalog', () => {
-    expect(messages.dutch.addGuide).toBe('Fout bij het toevoegen van gids');
+    expect(messages.dutch.addGuide).toBe('Fout bij het toevoegen van begeleider');
   });
 
   it('translates a known message and passes an unknown one through', () => {
@@ -26,7 +26,7 @@ describe('knownMessages', () => {
 
 describe('translateRoomEditError', () => {
   it('translates the errors of the room edit hooks', () => {
-    expect(translateRoomEditError('Fout bij het toevoegen van gids', translators)).toBe(
+    expect(translateRoomEditError('Fout bij het toevoegen van begeleider', translators)).toBe(
       '[errors.addGuide]',
     );
   });

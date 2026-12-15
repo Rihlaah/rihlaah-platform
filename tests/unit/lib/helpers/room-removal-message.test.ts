@@ -49,7 +49,7 @@ describe('buildRoomRemovalMessage', () => {
     });
 
     expect(message).toBe(
-      'De volgende kamers worden verwijderd: Kamer 102 (2-persoons). In kamer 102 staat gids Amina Bakker. Als je de kamer verwijdert, vervalt deze plaatsing.',
+      'De volgende kamers worden verwijderd: Kamer 102 (2-persoons). In kamer 102 staat begeleider Amina Bakker. Als je de kamer verwijdert, vervalt deze plaatsing.',
     );
   });
 
@@ -67,7 +67,7 @@ describe('buildRoomRemovalMessage', () => {
     });
 
     expect(message).toBe(
-      'De volgende kamers worden verwijderd: Kamer 103 (2-persoons). 1 pelgrims worden uit hun kamer gehaald. In kamer 103 staat gids Amina Bakker. Als je de kamer verwijdert, vervalt deze plaatsing.',
+      'De volgende kamers worden verwijderd: Kamer 103 (2-persoons). 1 pelgrims worden uit hun kamer gehaald. In kamer 103 staat begeleider Amina Bakker. Als je de kamer verwijdert, vervalt deze plaatsing.',
     );
   });
 
@@ -89,10 +89,10 @@ describe('buildRoomRemovalMessage', () => {
     });
 
     expect(message).toContain(
-      'In kamer 104 staan gidsen Amina Bakker en Yusuf Aydin. Als je de kamer verwijdert, vervallen deze plaatsingen.',
+      'In kamer 104 staan begeleiders Amina Bakker en Yusuf Aydin. Als je de kamer verwijdert, vervallen deze plaatsingen.',
     );
     expect(message).toContain(
-      'In kamer 105 staat gids Zainab Chaoui. Als je de kamer verwijdert, vervalt deze plaatsing.',
+      'In kamer 105 staat begeleider Zainab Chaoui. Als je de kamer verwijdert, vervalt deze plaatsing.',
     );
   });
 
@@ -104,6 +104,6 @@ describe('buildRoomRemovalMessage', () => {
       totalAffectedPilgrims: 0,
     });
 
-    expect(message).toContain('In kamer 106 staat gids Gids.');
+    expect(message).toContain('In kamer 106 staat begeleider Begeleider.');
   });
 });

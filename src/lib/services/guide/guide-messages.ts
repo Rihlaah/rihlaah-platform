@@ -29,7 +29,7 @@ const PROFILE_ERROR_STEPS = [
 ] as const;
 const DUTCH_PROFILE_ERRORS = dutchText('trips.guides.profileErrors');
 
-// "Fout bij aanmaken gids: <detail>": the detail is a raw technical message and stays as it is.
+// "Fout bij aanmaken begeleider: <detail>": the detail is a raw technical message and stays as it is.
 function localizeProfileError(message: string, translate: Translate): string | null {
   for (const step of PROFILE_ERROR_STEPS) {
     const prefix = DUTCH_PROFILE_ERRORS(step, { detail: '' });

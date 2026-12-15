@@ -153,7 +153,7 @@ describe('useGuideRoomAssignment: add and move', () => {
 
     await act(() => result.current.handleAddGuide(AMINA.id));
 
-    expect(actions.setError).toHaveBeenCalledWith('Fout bij het toevoegen van gids');
+    expect(actions.setError).toHaveBeenCalledWith('Fout bij het toevoegen van begeleider');
   });
 
   it('does nothing without a selected room', async () => {
@@ -204,7 +204,7 @@ describe('useGuideRoomAssignment: remove', () => {
 
     await act(() => result.current.handleRemoveGuide('rga-1'));
 
-    expect(actions.setError).toHaveBeenCalledWith('Fout bij het verwijderen van gids');
+    expect(actions.setError).toHaveBeenCalledWith('Fout bij het verwijderen van begeleider');
   });
 
   it('shows the archived message when the trip got archived meanwhile', async () => {

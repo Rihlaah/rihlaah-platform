@@ -31,7 +31,7 @@ describe('guide messages', () => {
       'Only organizers can add guides.',
     );
     expect(localizeGuideMessage('duplicate key value', translators)).toBe('duplicate key value');
-    expect(localizeGuideMessage('Fout bij aanmaken gids: duplicate key', translators)).toBe(
+    expect(localizeGuideMessage('Fout bij aanmaken begeleider: duplicate key', translators)).toBe(
       'Error creating the guide: duplicate key',
     );
   });
