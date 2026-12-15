@@ -60,7 +60,11 @@ beforeEach(() => {
   mfaApi.getTwoFactorStatus.mockResolvedValue({ enabled: false, factorId: null });
 });
 
-describe('Wachtwoord wijzigen', () => {
+// Typing 65 characters re-renders the password checklist on every key: that is the bulk of each
+// test here, and a busy machine needs more than the 5 s default.
+const TYPING_TEST_TIMEOUT_MS = 15_000;
+
+describe('Wachtwoord wijzigen', { timeout: TYPING_TEST_TIMEOUT_MS }, () => {
   async function fill() {
     const section = screen.getByRole('region', { name: 'Wachtwoord wijzigen' });
     await userEvent.type(within(section).getByLabelText('Huidig wachtwoord'), OLD);
