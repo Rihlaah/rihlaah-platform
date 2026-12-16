@@ -18,7 +18,7 @@ beforeAll(async () => {
 });
 
 /**
- * Card #680: the read-only kamerindeling overview lists the guides in each room with the Gids
+ * Card #680: the read-only kamerindeling overview lists the guides in each room with the Begeleider
  * badge, counts them as beds, and tells the organiser that the automatic assignment leaves
  * rooms with a guide alone.
  */
@@ -116,11 +116,11 @@ function renderOverview(overrides: Partial<RoomManagementState> = {}) {
 }
 
 describe('Kamerindeling overview: guides in rooms', () => {
-  it('lists the guide after the pilgrims, with the Gids badge', () => {
+  it('lists the guide after the pilgrims, with the Begeleider badge', () => {
     renderOverview();
 
     const roomOne = screen.getByText('101').parentElement as HTMLElement;
-    expect(roomOne).toHaveTextContent('Ahmed Ali, Amina BakkerGids');
+    expect(roomOne).toHaveTextContent('Ahmed Ali, Amina BakkerBegeleider');
   });
 
   it('counts the guide as a bed', () => {
@@ -135,7 +135,7 @@ describe('Kamerindeling overview: guides in rooms', () => {
 
     const roomTwo = screen.getByText('102').parentElement as HTMLElement;
     expect(roomTwo).toHaveTextContent('Ahmed Ali');
-    expect(within(roomTwo).queryByText('Gids')).not.toBeInTheDocument();
+    expect(within(roomTwo).queryByText('Begeleider')).not.toBeInTheDocument();
     expect(within(roomTwo).getByText(/1\/2/)).toBeInTheDocument();
   });
 
@@ -151,7 +151,7 @@ describe('Kamerindeling overview: starting the automatic assignment', () => {
     renderOverview({ showConfirmationModal: true });
 
     expect(
-      screen.getByText(/Kamers waar een gids in staat blijven ongewijzigd/),
+      screen.getByText(/Kamers waar een begeleider in staat blijven ongewijzigd/),
     ).toBeInTheDocument();
   });
 
@@ -187,7 +187,7 @@ describe('Kamerindeling overview: removing rooms in the availability editor', ()
 
     expect(
       screen.getByText(
-        /In kamer 101 staat gids Amina Bakker\. Als je de kamer verwijdert, vervalt deze plaatsing\./,
+        /In kamer 101 staat begeleider Amina Bakker\. Als je de kamer verwijdert, vervalt deze plaatsing\./,
       ),
     ).toBeInTheDocument();
   });

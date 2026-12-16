@@ -69,7 +69,7 @@
       "organizationIdRequired": "Organization ID is vereist",
       "roomTypeNameRequired": "Kamertype naam is vereist",
       "guideIdRequired": "Guide ID is vereist",
-      "guideNotFound": "Gids niet gevonden",
+      "guideNotFound": "Begeleider niet gevonden",
       "documentIdRequired": "Document ID is vereist",
       "documentNotFound": "Document niet gevonden",
       "tripIdRequired": "Reis ID is vereist",

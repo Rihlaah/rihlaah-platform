@@ -19,7 +19,7 @@ export interface RoomRemovalSummary {
   totalAffectedPilgrims?: number;
 }
 
-/** "In kamer 101 staat gids X. Als je de kamer verwijdert, vervalt deze plaatsing." */
+/** "In kamer 101 staat begeleider X. Als je de kamer verwijdert, vervalt deze plaatsing." */
 function describeLapsingGuides(
   room: RoomRemovalRoom,
   translate: Translate,
