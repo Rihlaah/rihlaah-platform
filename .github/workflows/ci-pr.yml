@@ -119,7 +119,8 @@ jobs:
 
   unit-tests:
     name: Unit / Integration / UI Tests
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
+    # Long job: CI_RUNNER_LONG sends it to the ci-long runners, so the short checks run first.
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LONG || vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: bump-scope
     if: ${{ !cancelled() && needs.bump-scope.outputs.version_only != 'true' }}
     steps:
