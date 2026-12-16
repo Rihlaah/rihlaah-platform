@@ -208,8 +208,8 @@ describe('RoomListModal check and export', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Controleren' }));
 
     const card = await screen.findByTestId('room-list-entry-acc-medina');
-    await within(card).findByText('Gidsen');
-    expect(within(card).getByText('Gidsen').nextSibling).toHaveTextContent('2');
+    await within(card).findByText('Begeleiders');
+    expect(within(card).getByText('Begeleiders').nextSibling).toHaveTextContent('2');
     expect(within(card).getByText('Aantal pelgrims').nextSibling).toHaveTextContent('64');
   });
 
@@ -223,7 +223,7 @@ describe('RoomListModal check and export', () => {
 
     await screen.findByTestId('room-list-entry-acc-medina');
     await screen.findAllByText('Aantal pelgrims');
-    expect(screen.queryByText('Gidsen')).not.toBeInTheDocument();
+    expect(screen.queryByText('Begeleiders')).not.toBeInTheDocument();
   });
 
   it('exports only the accommodation that stays checked', async () => {

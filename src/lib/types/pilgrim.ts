@@ -9,6 +9,8 @@ export interface Pilgrim {
   nationality: string;
   gender: 'male' | 'female';
   preferred_language: string;
+  /** Card #735: language codes, first = main; [] = not asked yet. */
+  spoken_languages?: string[] | null;
   profile_photo_url?: string;
 
   email: string;

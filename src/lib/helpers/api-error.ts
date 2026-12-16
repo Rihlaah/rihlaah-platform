@@ -172,6 +172,18 @@ export const API_ERROR_CODES = {
     status: HTTP_BAD_REQUEST,
     message: dutchApiError('PASSPORT_PHOTO_MISSING'),
   },
+  SPOKEN_LANGUAGE_REQUIRED: {
+    status: HTTP_BAD_REQUEST,
+    message: dutchApiError('SPOKEN_LANGUAGE_REQUIRED'),
+  },
+  SPOKEN_LANGUAGE_INVALID: {
+    status: HTTP_BAD_REQUEST,
+    message: dutchApiError('SPOKEN_LANGUAGE_INVALID'),
+  },
+  SPOKEN_LANGUAGE_NOT_OFFERED: {
+    status: HTTP_BAD_REQUEST,
+    message: dutchApiError('SPOKEN_LANGUAGE_NOT_OFFERED'),
+  },
   COMPLETION_TOKEN_INVALID: {
     status: HTTP_BAD_REQUEST,
     message: dutchApiError('COMPLETION_TOKEN_INVALID'),

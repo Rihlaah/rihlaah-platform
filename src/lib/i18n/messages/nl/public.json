@@ -562,6 +562,13 @@
       "ofBooked": "(van {booked} geboekt)",
       "autoAssignedSingle": "{name} ({quantity}×) is aan u toegewezen.",
       "autoAssignedEach": "{name} ({quantity}×) is automatisch toegewezen: één per persoon."
+    },
+    "spokenLanguages": {
+      "title": "Gesproken talen",
+      "label": "Welke talen spreekt u?",
+      "empty": "Selecteer talen",
+      "required": "Kies minstens één taal.",
+      "missingToast": "Kies voor iedere reiziger minstens één gesproken taal voordat u opslaat."
     }
   }
 }

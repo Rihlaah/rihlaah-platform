@@ -390,6 +390,16 @@
       "deposit": {
         "active": "Active",
         "percentage": "Percentage"
+      },
+      "spokenLanguages": {
+        "title": "Spoken languages",
+        "help": "Use a different list for this trip than the organisation's. Empty means: the organisation's list.",
+        "allLanguages": "All languages",
+        "orgList": "The organisation's list",
+        "override": "Customised for this trip",
+        "cancel": "Cancel",
+        "save": "Save",
+        "saving": "Saving..."
       }
     },
     "flight": {

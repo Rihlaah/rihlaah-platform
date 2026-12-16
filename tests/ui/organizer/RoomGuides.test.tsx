@@ -19,7 +19,7 @@ import type {
 } from '@/lib/types';
 
 /**
- * Card #680: guides placed in a hotel room are shown like an occupant with a "Gids" badge, and
+ * Card #680: guides placed in a hotel room are shown like an occupant with a "Begeleider" badge, and
  * the organiser can add, move and remove them on the edit screen.
  */
 
@@ -73,7 +73,7 @@ describe('GuideBadge', () => {
   it('labels the person as a guide', () => {
     renderInDutch(<GuideBadge />);
 
-    expect(screen.getByText('Gids')).toBeInTheDocument();
+    expect(screen.getByText('Begeleider')).toBeInTheDocument();
   });
 });
 
@@ -89,10 +89,10 @@ describe('RoomOccupantNames', () => {
     );
 
     expect(container).toHaveTextContent('Ahmed Ali, Sara Ali');
-    expect(screen.queryByText('Gids')).not.toBeInTheDocument();
+    expect(screen.queryByText('Begeleider')).not.toBeInTheDocument();
   });
 
-  it('lists a guide after the pilgrims, with the Gids badge', () => {
+  it('lists a guide after the pilgrims, with the Begeleider badge', () => {
     const { container } = renderInDutch(
       <RoomOccupantNames
         assignments={PILGRIMS}
@@ -100,8 +100,8 @@ describe('RoomOccupantNames', () => {
       />,
     );
 
-    expect(container).toHaveTextContent('Ahmed Ali, Sara Ali, Amina BakkerGids');
-    expect(screen.getAllByText('Gids')).toHaveLength(1);
+    expect(container).toHaveTextContent('Ahmed Ali, Sara Ali, Amina BakkerBegeleider');
+    expect(screen.getAllByText('Begeleider')).toHaveLength(1);
   });
 
   it('lists a room that holds only a guide', () => {
@@ -109,7 +109,7 @@ describe('RoomOccupantNames', () => {
       <RoomOccupantNames assignments={[]} guideAssignments={[guideAssignment('rga-1', AMINA)]} />,
     );
 
-    expect(container).toHaveTextContent('Amina BakkerGids');
+    expect(container).toHaveTextContent('Amina BakkerBegeleider');
   });
 
   it('falls back to the trip guides when the embed carries no guide', () => {
@@ -119,20 +119,20 @@ describe('RoomOccupantNames', () => {
       <RoomOccupantNames assignments={[]} guideAssignments={[bare]} tripGuides={[YUSUF]} />,
     );
 
-    expect(container).toHaveTextContent('Yusuf AydinGids');
+    expect(container).toHaveTextContent('Yusuf AydinBegeleider');
   });
 });
 
 describe('RoomGuideRows', () => {
   const assignments = [guideAssignment('rga-1', AMINA)];
 
-  it('shows each guide with the Gids badge', () => {
+  it('shows each guide with the Begeleider badge', () => {
     renderInDutch(
       <RoomGuideRows guideAssignments={assignments} saving={false} onRemoveGuide={vi.fn()} />,
     );
 
     expect(screen.getByText('Amina Bakker')).toBeInTheDocument();
-    expect(screen.getByText('Gids')).toBeInTheDocument();
+    expect(screen.getByText('Begeleider')).toBeInTheDocument();
   });
 
   it('removes the guide through an icon button with an accessible name', async () => {
@@ -195,7 +195,9 @@ describe('TripGuidesPanel', () => {
   it('renders nothing when the trip has no guides', () => {
     renderPanel([], room('room-2', '102'));
 
-    expect(screen.queryByRole('region', { name: 'Gidsen van deze reis' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Begeleiders van deze reis' }),
+    ).not.toBeInTheDocument();
   });
 
   it('adds a guide without a room to the selected room', async () => {
@@ -227,11 +229,11 @@ describe('TripGuidesPanel', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('shows the Gids badge on every listed guide', () => {
+  it('shows the Begeleider badge on every listed guide', () => {
     renderPanel([unplaced, inRoomOne], room('room-2', '102'));
 
-    const panel = screen.getByRole('region', { name: 'Gidsen van deze reis' });
-    expect(within(panel).getAllByText('Gids')).toHaveLength(2);
+    const panel = screen.getByRole('region', { name: 'Begeleiders van deze reis' });
+    expect(within(panel).getAllByText('Begeleider')).toHaveLength(2);
   });
 
   it('disables the actions until a room is selected', () => {

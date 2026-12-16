@@ -174,7 +174,7 @@ describe('guideAssignmentName', () => {
   });
 
   it('names an unknown guide neutrally', () => {
-    expect(guideAssignmentName(guideAssignment('rga-1', 'g-x'), [])).toBe('Gids');
+    expect(guideAssignmentName(guideAssignment('rga-1', 'g-x'), [])).toBe('Begeleider');
   });
 });
 
@@ -191,7 +191,7 @@ describe('disabledReasonText', () => {
   it('keeps the Dutch reasons tied to the nl catalog', () => {
     expect(SELECT_ROOM_FIRST_REASON).toBe('Selecteer eerst een kamer');
     expect(ROOM_FULL_REASON).toBe('Kamer is vol');
-    expect(UNKNOWN_GUIDE_NAME).toBe('Gids');
+    expect(UNKNOWN_GUIDE_NAME).toBe('Begeleider');
   });
 
   it('shows a reason in the language of the translator', () => {

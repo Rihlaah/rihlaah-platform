@@ -70,6 +70,7 @@ function buildPilgrim(overrides: Partial<BookingPilgrim> & { id: string }): Book
     passport_expiry_date: null,
     medical_conditions: null,
     wheelchair: false,
+    spoken_languages: ['nl'],
     ...overrides,
   };
 }

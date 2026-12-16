@@ -39,7 +39,10 @@
     "INVALID_QUANTITY": "Een aantal bij de extra’s is ongeldig. Gebruik hele aantallen van 0 of meer.",
     "DUPLICATE_PILGRIM": "Een reiziger komt dubbel voor in de toewijzing. Ververs de pagina en probeer het opnieuw.",
     "PILGRIM_NOT_IN_BOOKING": "Een reiziger hoort niet bij deze boeking. Ververs de pagina en probeer het opnieuw.",
-    "INTERNAL": "Er is een fout opgetreden. Probeer het later opnieuw."
+    "INTERNAL": "Er is een fout opgetreden. Probeer het later opnieuw.",
+    "SPOKEN_LANGUAGE_REQUIRED": "Kies minstens één taal voor iedere reiziger.",
+    "SPOKEN_LANGUAGE_INVALID": "De gekozen talen zijn ongeldig. Kies de talen opnieuw.",
+    "SPOKEN_LANGUAGE_NOT_OFFERED": "Een gekozen taal wordt niet aangeboden voor deze reis. Kies een andere taal."
   },
   "labels": {
     "status": {
@@ -720,7 +723,7 @@
     "roomList": {
       "title": "Kamerindeling",
       "chooseAccommodations": "Kies de accommodaties waarvoor je de kamerindeling wilt maken.",
-      "guides": "Gidsen",
+      "guides": "Begeleiders",
       "dinner": "Met diner",
       "bedless": "Zonder bed",
       "formatFailed": "{format}: {message}",
@@ -1188,6 +1191,14 @@
     "addType": "+ Type toevoegen",
     "addRoomText": "+ Kamertekst toevoegen",
     "addExtra": "+ Extra toevoegen",
-    "addQuestion": "+ Vraag toevoegen"
+    "addQuestion": "+ Vraag toevoegen",
+    "spokenLanguages": {
+      "title": "Gesproken talen",
+      "help": "De talen waaruit de hoofdboeker kiest bij het invullen van de gegevens. Leeg betekent alle talen.",
+      "allLanguages": "Alle talen",
+      "cancel": "Annuleer",
+      "save": "Opslaan",
+      "saving": "Opslaan..."
+    }
   }
 }

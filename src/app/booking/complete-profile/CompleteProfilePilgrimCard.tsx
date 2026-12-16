@@ -22,6 +22,7 @@ import { usePersonTypeTexts } from '@/hooks/usePersonTypeTexts';
 import PassportPhotoSection from './PassportPhotoSection';
 import PassportSection from './PassportSection';
 import { DateField, TextField } from './ProfileFormFields';
+import SpokenLanguagesSection from './SpokenLanguagesSection';
 
 import type { Settings } from './ProfileFormFields';
 import type { PersonTypeSource, PersonTypeTexts } from '@/lib/booking-settings/person-type-display';
@@ -57,6 +58,8 @@ export interface BookingPilgrim {
   passport_expiry_date: string | null;
   medical_conditions: string | null;
   wheelchair: boolean | null;
+  /** Card #735: the draft choice; NULL = not asked yet. */
+  spoken_languages?: string[] | null;
 }
 
 export interface PilgrimFormData {
@@ -90,6 +93,9 @@ export interface PilgrimFormData {
   emergencyContactPhone: string;
   emergencyContactRelation: string;
   useMainBookerEmergencyContact: boolean;
+  /** Card #735: chosen language codes, first = main. */
+  spokenLanguages?: string[];
+  spokenLanguagesError?: string | null;
 }
 
 interface PilgrimCardProps {
@@ -294,6 +300,11 @@ function DocumentSections({ pilgrim, pilgrimData, settings, onUpdate }: Document
         pilgrim={pilgrim}
         pilgrimData={pilgrimData}
         settings={settings}
+        onUpdate={onUpdate}
+      />
+      <SpokenLanguagesSection
+        pilgrimId={pilgrim.id}
+        pilgrimData={pilgrimData}
         onUpdate={onUpdate}
       />
     </>
