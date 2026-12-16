@@ -13,7 +13,7 @@ beforeAll(async () => {
   wrapper = await intlWrapper('nl');
 });
 
-// Card #681: the moment of a refund is shown in the viewer's zone with a GMT badge.
+// Card #681: the moment of a refund is shown in the viewer's zone without a zone label.
 
 const ORIGINAL_TZ = process.env.TZ;
 // 23:30 on 4 December in Amsterdam.
@@ -37,16 +37,16 @@ afterEach(() => {
 
 describe('RefundList moment', () => {
   it.each([
-    ['Europe/Amsterdam', '04-12-2026 23:30', 'GMT+1'],
-    ['Asia/Riyadh', '05-12-2026 01:30', 'GMT+3'],
-    ['America/Los_Angeles', '04-12-2026 14:30', 'GMT-8'],
-  ])('shows the refund in %s as %s with its badge', (zone, text, badge) => {
+    ['Europe/Amsterdam', '04-12-2026 23:30'],
+    ['Asia/Riyadh', '05-12-2026 01:30'],
+    ['America/Los_Angeles', '04-12-2026 14:30'],
+  ])('shows the refund in %s as %s without a zone label', (zone, text) => {
     process.env.TZ = zone;
     render(<RefundList payments={[REFUND]} />, { wrapper });
 
     const row = screen.getByTestId('refund-row-refund-1');
 
     expect(within(row).getByText(text)).toBeInTheDocument();
-    expect(within(row).getByLabelText(`tijdzone ${badge}`)).toBeInTheDocument();
+    expect(within(row).queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
   });
 });

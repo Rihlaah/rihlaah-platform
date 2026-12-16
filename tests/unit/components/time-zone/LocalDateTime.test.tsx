@@ -27,36 +27,37 @@ afterEach(() => {
 
 describe('LocalDateTime', () => {
   it.each([
-    ['Asia/Riyadh', '13-12-2026 16:32', 'GMT+3'],
-    ['Europe/Amsterdam', '13-12-2026 14:32', 'GMT+1'],
-    ['America/Los_Angeles', '13-12-2026 05:32', 'GMT-8'],
-  ])('shows the moment in the browser zone %s with its badge', (zone, text, badge) => {
+    ['Asia/Riyadh', '13-12-2026 16:32'],
+    ['Europe/Amsterdam', '13-12-2026 14:32'],
+    ['America/Los_Angeles', '13-12-2026 05:32'],
+  ])('shows the moment in the browser zone %s without a zone label', (zone, text) => {
     process.env.TZ = zone;
     render(<LocalDateTime value={MOMENT} />, { wrapper });
     expect(screen.getByText(text)).toBeInTheDocument();
-    expect(screen.getByLabelText(`tijdzone ${badge}`)).toHaveTextContent(badge);
+    expect(screen.getByTestId('local-date-time')).toHaveTextContent(new RegExp(`^${text}$`));
+    expect(screen.queryByTestId('time-zone-badge')).not.toBeInTheDocument();
   });
 
   it('renders the Amsterdam text on the server, so hydration never mismatches', () => {
     process.env.TZ = 'Asia/Riyadh';
     const html = renderToString(createElement(wrapper, null, <LocalDateTime value={MOMENT} />));
     expect(html).toContain('13-12-2026 14:32');
-    expect(html).toContain('GMT+1');
+    expect(html).not.toContain('GMT');
     expect(html).not.toContain('16:32');
   });
 
-  it('shows only the day for the date format, without a badge', () => {
+  it('shows only the day for the date format', () => {
     process.env.TZ = 'Asia/Riyadh';
     render(<LocalDateTime value="2026-12-13T23:30:00Z" format="date" />, { wrapper });
     expect(screen.getByText('14-12-2026')).toBeInTheDocument();
     expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
   });
 
-  it('shows only the clock time and the badge for the time format', () => {
+  it('shows only the clock time for the time format', () => {
     process.env.TZ = 'Asia/Riyadh';
     render(<LocalDateTime value="2026-12-13T23:30:00Z" format="time" />, { wrapper });
     expect(screen.getByText('02:30')).toBeInTheDocument();
-    expect(screen.getByLabelText('tijdzone GMT+3')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
   });
 
   it('shows the fallback for an empty value', () => {

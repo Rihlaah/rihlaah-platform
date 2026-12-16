@@ -58,11 +58,11 @@ describe('HajjRegistrationFacts replay masking', () => {
 });
 
 describe('HajjRegistrationFacts registration moment (card #681)', () => {
-  it('shows the moment of the registration in the viewer zone with a GMT badge', () => {
+  it('shows the moment of the registration in the viewer zone without a zone label', () => {
     process.env.TZ = 'Asia/Riyadh';
     render(<HajjRegistrationFacts registration={REGISTRATION} />, { wrapper });
 
     expect(screen.getByText(/01-12-2026 13:00/)).toBeInTheDocument();
-    expect(screen.getByLabelText('tijdzone GMT+3')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
   });
 });

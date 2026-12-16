@@ -2858,7 +2858,7 @@ function TripDetailContent() {
       <p className="text-lg text-gray-900">
         <DatedPlaceTime
           date={accommodation.check_in_date ?? ''}
-          dateLabel={formatDate(accommodation.check_in_date)}
+          formatDateLabel={formatDate}
           time={accommodation.check_in_time}
           zone={accommodation.time_zone}
         />
@@ -2967,7 +2967,7 @@ function TripDetailContent() {
       <p className="text-lg text-gray-900">
         <DatedPlaceTime
           date={accommodation.check_out_date ?? ''}
-          dateLabel={formatDate(accommodation.check_out_date)}
+          formatDateLabel={formatDate}
           time={accommodation.check_out_time}
           zone={accommodation.time_zone}
         />
@@ -3116,7 +3116,7 @@ function TripDetailContent() {
       <p className="text-lg text-gray-900">
         <DatedPlaceTime
           date={transport.transport_date}
-          dateLabel={formatDate(transport.transport_date)}
+          formatDateLabel={formatDate}
           time={transport.transport_time}
           zone={transport.time_zone}
           separator=" - "

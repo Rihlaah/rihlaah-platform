@@ -209,17 +209,17 @@ function updatedZone(id: string): unknown {
   return fake.state.updates.find((update) => update.id === id)?.payload.time_zone;
 }
 
-describe('regenerating the programme keeps a zone changed by hand', () => {
+describe('regenerating the programme keeps flight items on their departure airport', () => {
   beforeEach(() => {
     fake.state = { trip: tripWithAllSources(), existing: [], updates: [], inserts: [] };
   });
 
-  it('keeps the zone an organiser set on a flight activity while the flight is unchanged', async () => {
+  it('puts a flight item back on the zone of its departure airport, also when it was set by hand', async () => {
     fake.state.existing = [existingFlightActivity({ time_zone: 'Europe/London' })];
 
     await generateBulkActivities('trip-1', true);
 
-    expect(updatedZone('existing-heen')).toBe('Europe/London');
+    expect(updatedZone('existing-heen')).toBe(AMSTERDAM);
   });
 
   it('follows the source when the flight moved to another time', async () => {

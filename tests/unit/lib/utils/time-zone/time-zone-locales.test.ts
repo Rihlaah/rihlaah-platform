@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import messagesNl from '@/lib/i18n/messages/nl/trips.json';
 import { translatorFor } from '@/lib/i18n/server/translator';
 import { formatDayOffset } from '@/lib/utils/time-zone/flight-timing';
-import { describePlaceTime } from '@/lib/utils/time-zone/place-time';
 import { buildStayHint } from '@/lib/utils/time-zone/stay-zone';
 import {
   buildTimeZoneOptions,
@@ -47,19 +46,6 @@ describe('time-zone texts in English and Arabic', () => {
     expect(options.find((option) => option.value === 'Asia/Riyadh')?.label).toBe(
       'GMT+3 (Saudi Arabia) · local time',
     );
-  });
-
-  it('describes a place time with the viewer line', async () => {
-    const view = describePlaceTime({
-      date: '2026-12-14',
-      time: '14:00',
-      zone: 'Asia/Riyadh',
-      deviceZone: 'Europe/Amsterdam',
-      translate: await translatorFor('en', 'trips.timeZone'),
-      locale: 'en',
-    });
-    expect(view.localLine).toBe('= 12:00 local time (GMT+1)');
-    expect(view.accessibleName).toBe('time zone GMT+3');
   });
 
   it('builds the stay hint', async () => {

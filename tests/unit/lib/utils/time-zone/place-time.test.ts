@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe.each(PROCESS_TIME_ZONES)('with the process time zone %s', (processZone) => {
-  it('same offset as the device: badge says "lokale tijd", no second line', () => {
+  it('same zone as the device: the stored clock and day', () => {
     process.env.TZ = processZone;
     expect(
       describePlaceTime({
@@ -23,28 +23,10 @@ describe.each(PROCESS_TIME_ZONES)('with the process time zone %s', (processZone)
         zone: 'Asia/Riyadh',
         deviceZone: 'Asia/Riyadh',
       }),
-    ).toEqual({
-      time: '14:15',
-      badge: 'GMT+3 · lokale tijd',
-      accessibleName: 'tijdzone GMT+3 · lokale tijd',
-      localLine: null,
-      localTime: null,
-    });
+    ).toEqual({ time: '14:15', date: '2026-12-14' });
   });
 
-  it('counts a different zone with the same offset on that date as local', () => {
-    process.env.TZ = processZone;
-    const view = describePlaceTime({
-      date: '2026-12-14',
-      time: '14:15',
-      zone: 'Asia/Riyadh',
-      deviceZone: 'Africa/Nairobi',
-    });
-    expect(view.badge).toBe('GMT+3 · lokale tijd');
-    expect(view.localLine).toBeNull();
-  });
-
-  it('different offset: plain badge and a muted line with the viewer time', () => {
+  it('Amsterdam device viewing a Riyadh time: the Amsterdam clock', () => {
     process.env.TZ = processZone;
     expect(
       describePlaceTime({
@@ -53,55 +35,44 @@ describe.each(PROCESS_TIME_ZONES)('with the process time zone %s', (processZone)
         zone: 'Asia/Riyadh',
         deviceZone: 'Europe/Amsterdam',
       }),
-    ).toEqual({
-      time: '14:15',
-      badge: 'GMT+3',
-      accessibleName: 'tijdzone GMT+3',
-      localLine: '= 12:15 lokale tijd (GMT+1)',
-      localTime: '12:15',
-    });
+    ).toEqual({ time: '12:15', date: '2026-12-14' });
   });
 
-  it('appends the local day when it differs from the event day', () => {
+  it('moves the day: 01:30 in Mecca is 23:30 the day before in Amsterdam', () => {
     process.env.TZ = processZone;
-    const view = describePlaceTime({
-      date: '2026-12-14',
-      time: '01:15',
-      zone: 'Asia/Riyadh',
-      deviceZone: 'America/New_York',
-    });
-    expect(view.localLine).toBe('= 17:15 lokale tijd (GMT-5), zo 13 dec');
+    expect(
+      describePlaceTime({
+        date: '2026-12-14',
+        time: '01:30:00',
+        zone: 'Asia/Riyadh',
+        deviceZone: 'Europe/Amsterdam',
+      }),
+    ).toEqual({ time: '23:30', date: '2026-12-13' });
   });
 
-  it('is DST aware: a July activity in Amsterdam shows GMT+2', () => {
+  it('is DST aware: a July activity in Amsterdam is 10:00 in Riyadh', () => {
     process.env.TZ = processZone;
-    const view = describePlaceTime({
-      date: '2026-07-01',
-      time: '09:00',
-      zone: 'Europe/Amsterdam',
-      deviceZone: 'Asia/Riyadh',
-    });
-    expect(view.badge).toBe('GMT+2');
-    expect(view.localLine).toBe('= 10:00 lokale tijd (GMT+3)');
+    expect(
+      describePlaceTime({
+        date: '2026-07-01',
+        time: '09:00',
+        zone: 'Europe/Amsterdam',
+        deviceZone: 'Asia/Riyadh',
+      }),
+    ).toEqual({ time: '10:00', date: '2026-07-01' });
   });
 });
 
 describe('describePlaceTime without a zone or a device zone', () => {
-  it('zone null (old data): shows the time as today, no badge, no second line', () => {
+  it('zone null (old data): the stored time and day, unchanged', () => {
     expect(
       describePlaceTime({
         date: '2026-12-14',
         time: '14:15:00',
         zone: null,
-        deviceZone: 'Asia/Riyadh',
+        deviceZone: 'Europe/Amsterdam',
       }),
-    ).toEqual({
-      time: '14:15',
-      badge: null,
-      accessibleName: null,
-      localLine: null,
-      localTime: null,
-    });
+    ).toEqual({ time: '14:15', date: '2026-12-14' });
   });
 
   it('an unknown zone name is treated as no zone', () => {
@@ -111,11 +82,11 @@ describe('describePlaceTime without a zone or a device zone', () => {
         time: '14:15',
         zone: 'Mars/Olympus_Mons',
         deviceZone: 'Asia/Riyadh',
-      }).badge,
-    ).toBeNull();
+      }),
+    ).toEqual({ time: '14:15', date: '2026-12-14' });
   });
 
-  it('device zone not known yet (server render): only the plain badge', () => {
+  it('device zone not known yet (server render): Amsterdam clock', () => {
     expect(
       describePlaceTime({
         date: '2026-12-14',
@@ -123,20 +94,13 @@ describe('describePlaceTime without a zone or a device zone', () => {
         zone: 'Asia/Riyadh',
         deviceZone: null,
       }),
-    ).toEqual({
-      time: '14:15',
-      badge: 'GMT+3',
-      accessibleName: 'tijdzone GMT+3',
-      localLine: null,
-      localTime: null,
-    });
+    ).toEqual({ time: '12:15', date: '2026-12-14' });
   });
 
-  it('bad date or time: shows what it has without a badge', () => {
+  it('bad date or no time: shows what it has', () => {
     expect(
-      describePlaceTime({ date: '', time: '14:15', zone: 'Asia/Riyadh', deviceZone: 'Asia/Riyadh' })
-        .badge,
-    ).toBeNull();
+      describePlaceTime({ date: '', time: '14:15', zone: 'Asia/Riyadh', deviceZone: null }),
+    ).toEqual({ time: '14:15', date: '' });
     expect(
       describePlaceTime({ date: '2026-12-14', time: null, zone: 'Asia/Riyadh', deviceZone: null })
         .time,
