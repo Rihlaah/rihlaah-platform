@@ -305,6 +305,7 @@ function DocumentSections({ pilgrim, pilgrimData, settings, onUpdate }: Document
       <SpokenLanguagesSection
         pilgrimId={pilgrim.id}
         pilgrimData={pilgrimData}
+        borderColor={settings.buttonColor}
         onUpdate={onUpdate}
       />
     </>

@@ -568,7 +568,8 @@
       "label": "Welke talen spreekt u?",
       "empty": "Selecteer talen",
       "required": "Kies minstens één taal.",
-      "missingToast": "Kies voor iedere reiziger minstens één gesproken taal voordat u opslaat."
+      "missingToast": "Kies voor iedere reiziger minstens één gesproken taal voordat u opslaat.",
+      "mainHint": "De eerste taal die u kiest, wordt de hoofdtaal."
     }
   }
 }

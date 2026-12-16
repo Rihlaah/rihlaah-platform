@@ -21,14 +21,17 @@ export function effectiveSpokenLanguages(
   return SPOKEN_LANGUAGE_CODES.filter((code) => configured.includes(code));
 }
 
-/** "Arabisch (العربية)"; the endonym is left out when it equals the translated name. */
+/**
+ * "Arabisch (العربية)"; the endonym is left out when it equals the translated name
+ * or when the language has none.
+ */
 export function spokenLanguageLabel(code: string, nameOf: SpokenLanguageNameOf): string {
   if (!isSpokenLanguageCode(code)) {
     return code;
   }
   const name = nameOf(code);
   const endonym = SPOKEN_LANGUAGE_ENDONYMS[code];
-  return name === endonym ? name : `${name} (${endonym})`;
+  return !endonym || name === endonym ? name : `${name} (${endonym})`;
 }
 
 /** Names in the reader's language, in the stored order (first = main language). Unknown codes are skipped. */

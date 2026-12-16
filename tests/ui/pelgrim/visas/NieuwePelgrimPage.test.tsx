@@ -16,6 +16,9 @@ const fetchMock = vi.fn();
 vi.mock('@/hooks/queries/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: { id: 'user-1', organization_id: 'org-1' }, isPending: false }),
 }));
+vi.mock('@/hooks/useOrganizationSpokenLanguages', () => ({
+  useOrganizationSpokenLanguages: () => ['nl', 'ar', 'sw'],
+}));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/useSessionGuard', () => ({
   useSessionGuard: () => ({

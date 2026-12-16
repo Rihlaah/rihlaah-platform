@@ -15,6 +15,9 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/queries/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: { id: 'user-1', organization_id: 'org-1' }, isPending: false }),
 }));
+vi.mock('@/hooks/useOrganizationSpokenLanguages', () => ({
+  useOrganizationSpokenLanguages: () => ['nl', 'ar', 'sw'],
+}));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/useSessionGuard', () => ({
   useSessionGuard: () => ({
@@ -47,7 +50,8 @@ describe('new pilgrim form', () => {
     await renderNewPilgrim('en');
     expect(screen.getByText('New pilgrim')).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Brother/Sister' })).toHaveValue('Broer/Zus');
-    expect(screen.getByRole('option', { name: 'Dutch' })).toHaveValue('Nederlands');
+    expect(screen.getByRole('option', { name: 'Dutch (Nederlands)' })).toHaveValue('nl');
+    expect(screen.getByRole('option', { name: 'Swahili (Kiswahili)' })).toHaveValue('sw');
   });
 
   it('speaks Arabic', async () => {

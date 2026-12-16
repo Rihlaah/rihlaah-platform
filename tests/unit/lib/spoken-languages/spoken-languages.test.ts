@@ -3,24 +3,52 @@ import { describe, expect, it } from 'vitest';
 import {
   effectiveSpokenLanguages,
   mainSpokenLanguageName,
+  preferredSpokenLanguageOptions,
   SPOKEN_LANGUAGE_CODES,
   SPOKEN_LANGUAGE_ENDONYMS,
   spokenLanguageLabel,
   spokenLanguageNames,
+  withMainSpokenLanguage,
 } from '@/lib/spoken-languages';
 import { spokenLanguageListSchema } from '@/lib/spoken-languages/schema';
 
+const FIRST_CODES =
+  'en nl ar ary fr es it de pt ru tr sv bg nb sq az bs el ber so ur id bn ku'.split(' ');
+/** Every ISO 639-1 code without no (183 - 1), plus ber and ary. */
+const EVERY_LANGUAGE_COUNT = 184;
+
 describe('master list (card #735)', () => {
-  it('holds the 23 codes in the backend display order', () => {
-    expect(SPOKEN_LANGUAGE_CODES.join(' ')).toBe(
-      'en nl ar fr es it de pt ru tr sv bg nb sq az bs el ber so ur id bn ku',
-    );
+  it('starts with the first 24 codes in the backend display order', () => {
+    expect(SPOKEN_LANGUAGE_CODES.slice(0, FIRST_CODES.length)).toEqual(FIRST_CODES);
   });
 
-  it('has an endonym for every code', () => {
-    for (const code of SPOKEN_LANGUAGE_CODES) {
-      expect(SPOKEN_LANGUAGE_ENDONYMS[code].length).toBeGreaterThan(0);
+  it('offers every language: ISO 639-1 (without no) plus ber and ary', () => {
+    expect(SPOKEN_LANGUAGE_CODES).toHaveLength(EVERY_LANGUAGE_COUNT);
+    expect(new Set(SPOKEN_LANGUAGE_CODES).size).toBe(EVERY_LANGUAGE_COUNT);
+    for (const code of ['sw', 'ha', 'fa', 'ps', 'zh', 'ja', 'hi', 'uk', 'pl', 'zu']) {
+      expect(SPOKEN_LANGUAGE_CODES).toContain(code);
     }
+  });
+
+  it('has an endonym for the first 24 codes', () => {
+    for (const code of SPOKEN_LANGUAGE_CODES.slice(0, FIRST_CODES.length)) {
+      expect(SPOKEN_LANGUAGE_ENDONYMS[code]?.length ?? 0).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('preferred language (card #735 findings)', () => {
+  it('moves the chosen code to the front or adds it there', () => {
+    expect(withMainSpokenLanguage(['nl', 'en'], 'en')).toEqual(['en', 'nl']);
+    expect(withMainSpokenLanguage(['nl'], 'sw')).toEqual(['sw', 'nl']);
+    expect(withMainSpokenLanguage([], 'ar')).toEqual(['ar']);
+  });
+
+  it('offers the organisation list plus a current main language it no longer offers', () => {
+    expect(preferredSpokenLanguageOptions(['nl', 'ar'], 'nl')).toEqual(['nl', 'ar']);
+    expect(preferredSpokenLanguageOptions(['nl', 'ar'], 'tr')).toEqual(['tr', 'nl', 'ar']);
+    expect(preferredSpokenLanguageOptions(['nl'], undefined)).toEqual(['nl']);
+    expect(preferredSpokenLanguageOptions(['nl'], 'xx')).toEqual(['nl']);
   });
 });
 

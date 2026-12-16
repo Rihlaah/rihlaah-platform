@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { spokenLanguageListSchema } from '@/lib/spoken-languages/schema';
+
 import { emailSchema, uuidSchema } from './common.schema';
 
 // Card #587: bodies of the two server calls that add a person with a login
@@ -48,6 +50,8 @@ export const newPilgrimSchema = z.object({
   preferred_contact_method: optionalText,
   document_verification_status: z.enum(['Complete', 'Incomplete']),
   app_version: optionalText,
+  /** Card #735: spoken languages, first = main; the backend mirrors it into preferred_language. */
+  spoken_languages: spokenLanguageListSchema.optional(),
 });
 
 export type NewPilgrimInput = z.infer<typeof newPilgrimSchema>;

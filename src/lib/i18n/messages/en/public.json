@@ -568,7 +568,8 @@
       "label": "Which languages do you speak?",
       "empty": "Select languages",
       "required": "Choose at least one language.",
-      "missingToast": "Choose at least one spoken language for every traveller before you save."
+      "missingToast": "Choose at least one spoken language for every traveller before you save.",
+      "mainHint": "The first language you choose becomes the main language."
     }
   }
 }

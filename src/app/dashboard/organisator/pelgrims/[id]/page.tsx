@@ -34,6 +34,11 @@ import {
   clearPilgrimPhotoUpload,
   getPilgrimPhotoUploadStatus,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
+import {
+  preferredSpokenLanguageOptions,
+  spokenLanguageLabel,
+  withMainSpokenLanguage,
+} from '@/lib/spoken-languages';
 import { supabase } from '@/lib/supabase/client';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { formatDateNumeric } from '@/lib/utils/date-time';
@@ -99,7 +104,9 @@ import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useLeftToRight } from '@/hooks/useMoney';
 import { useOptionLabel } from '@/hooks/useOptionLabel';
+import { useOrganizationSpokenLanguages } from '@/hooks/useOrganizationSpokenLanguages';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
+import { useSpokenLanguageNames } from '@/hooks/useSpokenLanguageNames';
 import { useStaffPasswordReset } from '@/hooks/useStaffPasswordReset';
 
 import PilgrimVisasSection from './PilgrimVisasSection';
@@ -540,16 +547,58 @@ function buildGenderOptions(translate: Translate, label: OptionLabeller): Select
   ];
 }
 
-const PREFERRED_LANGUAGE_VALUES = ['Nederlands', 'Arabisch (darija)', 'Arabisch(فصحى)', 'Engels'];
+/** The main spoken language the organizer picked, when it differs from the stored one. */
+function changedMainSpokenLanguage(
+  pilgrim: Pilgrim,
+  editData: Partial<Pilgrim>,
+): string | undefined {
+  const picked = editData.spoken_languages?.[0];
+  return picked && picked !== pilgrim.spoken_languages?.[0] ? picked : undefined;
+}
 
-function buildLanguageOptions(translate: Translate, label: OptionLabeller): SelectOption[] {
-  return [
-    { value: '', label: translate('placeholders.language') },
-    ...PREFERRED_LANGUAGE_VALUES.map((value) => ({
-      value,
-      label: label(PREFERRED_LANGUAGE_OPTION_LIST, value),
-    })),
-  ];
+interface PreferredLanguageFieldProps {
+  pilgrim: Pilgrim;
+  isEditing: boolean;
+  editData: Partial<Pilgrim>;
+  setEditData: (data: Partial<Pilgrim>) => void;
+}
+
+/**
+ * Card #735 (findings): "Voorkeurstaal" offers the languages of the organisation's
+ * booking settings and sets the pilgrim's main spoken language; the backend mirrors
+ * it into the legacy preferred_language.
+ */
+function PreferredLanguageField({
+  pilgrim,
+  isEditing,
+  editData,
+  setEditData,
+}: PreferredLanguageFieldProps) {
+  const translate = useTranslations('pilgrims.detail');
+  const label = useOptionLabel();
+  const nameOf = useSpokenLanguageNames();
+  const offered = useOrganizationSpokenLanguages(pilgrim.organization_id);
+  const saved = pilgrim.spoken_languages ?? [];
+  const chosen = editData.spoken_languages ?? saved;
+  const options = preferredSpokenLanguageOptions(offered, chosen[0]).map((code) => ({
+    value: code,
+    label: spokenLanguageLabel(code, nameOf),
+  }));
+  const shown = saved[0]
+    ? spokenLanguageLabel(saved[0], nameOf)
+    : label(PREFERRED_LANGUAGE_OPTION_LIST, pilgrim.preferred_language || 'Nederlands');
+  return (
+    <EditableSelectField
+      isEditing={isEditing}
+      label={translate('fields.preferredLanguage')}
+      value={shown}
+      editValue={chosen[0] ?? ''}
+      options={[{ value: '', label: translate('placeholders.language') }, ...options]}
+      onChange={(code) =>
+        code && setEditData({ ...editData, spoken_languages: withMainSpokenLanguage(chosen, code) })
+      }
+    />
+  );
 }
 
 function formatGender(gender: string | undefined, label: OptionLabeller): string {
@@ -720,13 +769,11 @@ function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalF
         editValue={editData.nationality || ''}
         onChange={(val) => setEditData({ ...editData, nationality: val })}
       />
-      <EditableSelectField
+      <PreferredLanguageField
+        pilgrim={pilgrim}
         isEditing={isEditing}
-        label={translate('fields.preferredLanguage')}
-        value={label(PREFERRED_LANGUAGE_OPTION_LIST, pilgrim.preferred_language || 'Nederlands')}
-        editValue={editData.preferred_language || ''}
-        options={buildLanguageOptions(translate, label)}
-        onChange={(val) => setEditData({ ...editData, preferred_language: val })}
+        editData={editData}
+        setEditData={setEditData}
       />
       <PilgrimSpokenLanguagesField languages={pilgrim.spoken_languages} />
     </div>
@@ -2768,7 +2815,11 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
         return;
       }
 
-      await updatePilgrimMutation.mutateAsync({ pilgrimId: pilgrim.id, data: updateData });
+      await updatePilgrimMutation.mutateAsync({
+        pilgrimId: pilgrim.id,
+        data: updateData,
+        mainSpokenLanguage: changedMainSpokenLanguage(pilgrim, editData),
+      });
       setEditingSection(null);
     } catch (err: unknown) {
       if (isUnauthorizedFailure(err)) {

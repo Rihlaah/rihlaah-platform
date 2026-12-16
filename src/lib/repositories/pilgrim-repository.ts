@@ -1,4 +1,5 @@
 import { getPilgrimDocuments } from '@/lib/actions/pilgrim-documents';
+import { withMainSpokenLanguage } from '@/lib/spoken-languages/preferred';
 import { supabase } from '@/lib/supabase/client';
 
 import { roomAssignmentService } from './room-repository';
@@ -655,6 +656,30 @@ export const pilgrimService = {
     }
 
     return data as Pilgrim;
+  },
+
+  /**
+   * Card #735 (findings): makes [code] the pilgrim's main spoken language ("Voorkeurstaal").
+   * Reads the stored list fresh and only moves or adds [code] at the front, so the rest of a
+   * newer answer of the pilgrim is kept; the backend mirrors it into preferred_language.
+   */
+  async setMainSpokenLanguage(pilgrimId: string, code: string): Promise<void> {
+    const { data, error } = await supabase
+      .from('pilgrims')
+      .select('spoken_languages')
+      .eq('id', pilgrimId)
+      .single();
+    if (error) {
+      throw new Error(`Database error: ${error.message}`);
+    }
+    const current = (data as { spoken_languages?: string[] | null }).spoken_languages ?? [];
+    const { error: updateError } = await supabase
+      .from('pilgrims')
+      .update({ spoken_languages: withMainSpokenLanguage(current, code) })
+      .eq('id', pilgrimId);
+    if (updateError) {
+      throw new Error(`Database error: ${updateError.message}`);
+    }
   },
 
   async updateStatus(pilgrimId: string, _status: 'Actief' | 'Inactief'): Promise<Pilgrim> {
