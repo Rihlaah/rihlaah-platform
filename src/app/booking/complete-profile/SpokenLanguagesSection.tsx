@@ -11,6 +11,8 @@ import type { PilgrimFormData } from './CompleteProfilePilgrimCard';
 interface SpokenLanguagesSectionProps {
   pilgrimId: string;
   pilgrimData: PilgrimFormData;
+  /** The organisation's button colour, the border of every complete-profile select. */
+  borderColor?: string;
   onUpdate: (
     pilgrimId: string,
     field: keyof PilgrimFormData,
@@ -22,6 +24,7 @@ interface SpokenLanguagesSectionProps {
 export default function SpokenLanguagesSection({
   pilgrimId,
   pilgrimData,
+  borderColor,
   onUpdate,
 }: SpokenLanguagesSectionProps) {
   const translate = useTranslations('public.completeProfile.spokenLanguages');
@@ -50,6 +53,8 @@ export default function SpokenLanguagesSection({
             value={pilgrimData.spokenLanguages ?? []}
             emptyLabel={translate('empty')}
             invalid={Boolean(error)}
+            borderColor={borderColor}
+            hint={translate('mainHint')}
             onChange={handleChange}
           />
           {error && (
