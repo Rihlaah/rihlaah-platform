@@ -560,23 +560,6 @@ function resolvePreservedOpmerkingen(
   return newIsEmpty && existingOpmerkingen ? existingOpmerkingen : (newOpmerkingen ?? null);
 }
 
-const FLIGHT_ACTIVITY_NAME = /^(Heenvlucht|Terugvlucht|Vlucht naar )/;
-
-// A flight has no link with its programme item in the database, so a zone an
-// organiser changed by hand on the item is kept while the item still matches
-// the flight on date, time and name. When the flight moved (another date or
-// time) the item follows its source again. Transport and hotel items are not
-// treated this way: the database keeps them in line with their source row.
-function keepHandSetFlightZone(
-  generated: ActivityData,
-  sameItem: ActivityData | undefined,
-): ActivityData {
-  if (!sameItem?.time_zone || !FLIGHT_ACTIVITY_NAME.test(generated.name)) {
-    return generated;
-  }
-  return { ...generated, time_zone: sameItem.time_zone };
-}
-
 function classifyActivityForUpsert(
   newActivity: ActivityData,
   byKey: Map<string, ActivityData>,
@@ -584,14 +567,12 @@ function classifyActivityForUpsert(
 ): { toUpdate: ActivityWithId | null; toInsert: ActivityData | null } {
   const key = buildActivityKey(newActivity.date, newActivity.time, newActivity.name);
   const dateNaamKey = buildDatumNaamKey(newActivity.date, newActivity.name);
-  const sameItem = byKey.get(key);
-  const matched = sameItem ?? byDatumNaam.get(dateNaamKey);
+  const matched = byKey.get(key) ?? byDatumNaam.get(dateNaamKey);
   const matchedWithId = matched as (ActivityData & { id?: string }) | undefined;
 
   if (matchedWithId?.id) {
     const remarks = resolvePreservedOpmerkingen(newActivity.remarks, matched?.remarks);
-    const generated = keepHandSetFlightZone(newActivity, sameItem);
-    return { toUpdate: { ...generated, id: matchedWithId.id, remarks }, toInsert: null };
+    return { toUpdate: { ...newActivity, id: matchedWithId.id, remarks }, toInsert: null };
   }
 
   return { toUpdate: null, toInsert: newActivity };
