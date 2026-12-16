@@ -246,9 +246,9 @@
       "checkUser": "Fout bij controleren gebruiker: {detail}",
       "updateRoles": "Fout bij updaten rollen: {detail}",
       "createUser": "Fout bij aanmaken gebruiker: {detail}",
-      "checkGuide": "Fout bij controleren gids: {detail}",
-      "updateGuide": "Fout bij updaten gids: {detail}",
-      "createGuide": "Fout bij aanmaken gids: {detail}"
+      "checkGuide": "Fout bij controleren begeleider: {detail}",
+      "updateGuide": "Fout bij updaten begeleider: {detail}",
+      "createGuide": "Fout bij aanmaken begeleider: {detail}"
     }
   },
   "list": {
@@ -280,7 +280,7 @@
     "showScheduleDays": "Toon reisschema vanaf (dagen voor vertrek)",
     "surveyDays": "Stuur survey aantal dagen na reis",
     "appAccessLabel": "App-toegang stopt (dagen na reis)",
-    "appAccessHint": "Pelgrims en gidsen van deze reis kunnen zoveel dagen na de terugkeer niet meer inloggen in de app, tenzij ze nog een andere lopende of komende reis hebben.",
+    "appAccessHint": "Pelgrims en begeleiders van deze reis kunnen zoveel dagen na de terugkeer niet meer inloggen in de app, tenzij ze nog een andere lopende of komende reis hebben.",
     "paymentReminder": "Betaalherinnering (dagen voor vertrek)",
     "paymentReminderShort": "Betaalherinnering",
     "decrease": "{label} verlagen",
@@ -390,6 +390,16 @@
       "deposit": {
         "active": "Actief",
         "percentage": "Percentage"
+      },
+      "spokenLanguages": {
+        "title": "Gesproken talen",
+        "help": "Voor deze reis een andere lijst gebruiken dan die van de organisatie. Leeg betekent: de lijst van de organisatie.",
+        "allLanguages": "Alle talen",
+        "orgList": "Lijst van de organisatie",
+        "override": "Aangepast voor deze reis",
+        "cancel": "Annuleer",
+        "save": "Opslaan",
+        "saving": "Opslaan..."
       }
     },
     "flight": {
@@ -900,7 +910,7 @@
     "modals": {
       "removeTitle": "Kamers verwijderen?",
       "startTitle": "Kamerindeling starten?",
-      "startMessage": "De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Kamers waar een gids in staat blijven ongewijzigd. Wil je nu de automatische kamerverdeling starten op basis van deze gegevens?",
+      "startMessage": "De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Kamers waar een begeleider in staat blijven ongewijzigd. Wil je nu de automatische kamerverdeling starten op basis van deze gegevens?",
       "startConfirm": "Start",
       "startLater": "Later",
       "copyConfirmTitle": "Kamerdata overnemen?",
@@ -912,9 +922,9 @@
       "unknown": "Onbekend",
       "room": "Kamer {number} ({type})",
       "pilgrimsRemoved": "{count} pelgrims worden uit hun kamer gehaald.",
-      "oneGuide": "In kamer {number} staat gids {names}. Als je de kamer verwijdert, vervalt deze plaatsing.",
-      "manyGuides": "In kamer {number} staan gidsen {names}. Als je de kamer verwijdert, vervallen deze plaatsingen.",
-      "unknownGuide": "Gids"
+      "oneGuide": "In kamer {number} staat begeleider {names}. Als je de kamer verwijdert, vervalt deze plaatsing.",
+      "manyGuides": "In kamer {number} staan begeleiders {names}. Als je de kamer verwijdert, vervallen deze plaatsingen.",
+      "unknownGuide": "Begeleider"
     },
     "occupancy": {
       "unlabeledSingular": "Persoon zonder bed",
@@ -942,8 +952,8 @@
       "removeRoom": "Fout bij het verwijderen van de kamer",
       "removePilgrim": "Fout bij het verwijderen van pelgrim",
       "addPilgrim": "Fout bij het toevoegen van pelgrim",
-      "addGuide": "Fout bij het toevoegen van gids",
-      "removeGuide": "Fout bij het verwijderen van gids"
+      "addGuide": "Fout bij het toevoegen van begeleider",
+      "removeGuide": "Fout bij het verwijderen van begeleider"
     },
     "edit": {
       "selectRoomFirst": "Selecteer eerst een kamer",
@@ -979,16 +989,16 @@
         "message": "Weet je zeker dat je kamer {number} wilt verwijderen?",
         "messageWithOccupants": "Weet je zeker dat je kamer {number} wilt verwijderen? De {occupants} in deze kamer worden uit de kamer verwijderd.",
         "pilgrims": "{count} pelgrim(s)",
-        "guides": "{count} gids(en)",
+        "guides": "{count} begeleider(s)",
         "and": "{first} en {second}"
       },
       "guides": {
-        "badge": "Gids",
+        "badge": "Begeleider",
         "removeLabel": "{name} uit kamer verwijderen",
-        "removeTitle": "Gids uit kamer verwijderen",
-        "panelLabel": "Gidsen van deze reis",
-        "panelTitle": "Gidsen",
-        "panelIntro": "Kies een kamer in de lijst en voeg een gids toe of verplaats de gids naar die kamer. Een gids neemt een bed in beslag.",
+        "removeTitle": "Begeleider uit kamer verwijderen",
+        "panelLabel": "Begeleiders van deze reis",
+        "panelTitle": "Begeleiders",
+        "panelIntro": "Kies een kamer in de lijst en voeg een begeleider toe of verplaats de begeleider naar die kamer. Een begeleider neemt een bed in beslag.",
         "inRoom": "Kamer {number}",
         "notInRoom": "Niet in een kamer",
         "inSelectedRoom": "In deze kamer",
@@ -998,7 +1008,7 @@
         "moveLabel": "{name} verplaatsen naar kamer",
         "addLabelRoom": "{name} toevoegen aan kamer {number}",
         "addLabel": "{name} toevoegen aan kamer",
-        "unknownName": "Gids"
+        "unknownName": "Begeleider"
       }
     }
   },
@@ -1223,9 +1233,9 @@
     "roomFull": "Deze kamer is vol.",
     "roomMenOnly": "Deze kamer is voor mannen.",
     "roomWomenOnly": "Deze kamer is voor vrouwen.",
-    "guideNotOnTrip": "Deze gids hoort niet bij deze reis.",
-    "guideAlreadyInRoom": "Deze gids staat al in een kamer van dit hotel.",
-    "guideGenderUnknown": "Het geslacht van deze gids is niet ingevuld. Vul dit in bij de gids of kies een kamer zonder geslacht.",
+    "guideNotOnTrip": "Deze begeleider hoort niet bij deze reis.",
+    "guideAlreadyInRoom": "Deze begeleider staat al in een kamer van dit hotel.",
+    "guideGenderUnknown": "Het geslacht van deze begeleider is niet ingevuld. Vul dit in bij de begeleider of kies een kamer zonder geslacht.",
     "forbidden": "Geen toegang.",
     "generic": "Er is een fout opgetreden. Probeer het later opnieuw.",
     "noPilgrimsToAssign": "Geen pelgrims om in te delen.",

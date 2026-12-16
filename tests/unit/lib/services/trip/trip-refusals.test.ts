@@ -30,7 +30,7 @@ describe('Dutch refusal copy', () => {
       'Deze kamer is voor vrouwen.',
     );
     expect(refusalFromRpcMessage('GUIDE_GENDER_UNKNOWN')?.error).toBe(
-      'Het geslacht van deze gids is niet ingevuld. Vul dit in bij de gids of kies een kamer zonder geslacht.',
+      'Het geslacht van deze begeleider is niet ingevuld. Vul dit in bij de begeleider of kies een kamer zonder geslacht.',
     );
   });
 

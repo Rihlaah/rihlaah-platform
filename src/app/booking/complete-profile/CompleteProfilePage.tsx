@@ -6,6 +6,7 @@ import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings
 import { BookingTokenError } from '@/lib/services/booking/booking-errors';
 import { fetchBookingExtrasAssignment } from '@/lib/services/booking/booking-extras-service';
 import { scopeBookingToToken } from '@/lib/services/booking/complete-profile-scope';
+import { fetchCompletionSpokenLanguages } from '@/lib/services/booking/completion-spoken-languages';
 import { fetchCompletionTokenScope } from '@/lib/services/booking/completion-token-scope';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
@@ -13,6 +14,7 @@ import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defa
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 import CompleteProfileForm from './CompleteProfileForm';
+import { SpokenLanguagesOptionsProvider } from './SpokenLanguagesOptions';
 
 import type { BookedExtraAssignment } from '@/lib/booking-extras/extras-assignment';
 import type { Translate } from '@/lib/i18n/translate';
@@ -246,7 +248,7 @@ async function fetchTokenWithBooking(token: string): Promise<TokenWithBooking | 
       bookings!inner(
         id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, version, room_selection, person_types_snapshot,
         trip:trips!left(id, trip_name, start_date, end_date),
-        booking_pilgrims(id, pilgrim_id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, passport_photo_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)
+        booking_pilgrims(id, pilgrim_id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, passport_photo_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair, spoken_languages)
       )`,
     )
     .eq('token', token)
@@ -459,10 +461,11 @@ interface RenderFormInput {
 }
 
 async function renderProfileForm({ booking: fullBooking, token, scope }: RenderFormInput) {
-  const [[orgResult, settingsResult], personTypes, extras] = await Promise.all([
+  const [[orgResult, settingsResult], personTypes, extras, spokenLanguages] = await Promise.all([
     fetchOrgAndSettings(fullBooking.organization_id),
     resolveBookingPersonTypes(fullBooking),
     loadBookedExtras(fullBooking, token, scope),
+    fetchCompletionSpokenLanguages(token),
   ]);
   const booking = scope.isPartial
     ? scopeBookingToToken(fullBooking, scope, personTypes)
@@ -493,15 +496,17 @@ async function renderProfileForm({ booking: fullBooking, token, scope }: RenderF
       showLanguageSwitcher
     >
       {}
-      <CompleteProfileForm
-        booking={booking as Parameters<typeof CompleteProfileForm>[0]['booking']}
-        token={token}
-        settings={branding}
-        organization={organization}
-        personTypes={personTypes}
-        extras={extras}
-        isPartial={scope.isPartial}
-      />
+      <SpokenLanguagesOptionsProvider options={spokenLanguages}>
+        <CompleteProfileForm
+          booking={booking as Parameters<typeof CompleteProfileForm>[0]['booking']}
+          token={token}
+          settings={branding}
+          organization={organization}
+          personTypes={personTypes}
+          extras={extras}
+          isPartial={scope.isPartial}
+        />
+      </SpokenLanguagesOptionsProvider>{' '}
     </PublicPageLayout>
   );
 }

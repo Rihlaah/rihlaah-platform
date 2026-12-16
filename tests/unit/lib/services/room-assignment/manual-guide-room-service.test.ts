@@ -119,8 +119,8 @@ describe('assignGuideToRoom', () => {
   });
 
   it.each([
-    ['GUIDE_NOT_ON_TRIP', 'Deze gids hoort niet bij deze reis.'],
-    ['GUIDE_ALREADY_IN_ROOM', 'Deze gids staat al in een kamer van dit hotel.'],
+    ['GUIDE_NOT_ON_TRIP', 'Deze begeleider hoort niet bij deze reis.'],
+    ['GUIDE_ALREADY_IN_ROOM', 'Deze begeleider staat al in een kamer van dit hotel.'],
     ['ROOM_FULL', 'Deze kamer is vol.'],
     ['ROOM_GENDER_LOCKED:women', 'Deze kamer is voor vrouwen.'],
     ['FORBIDDEN', 'Geen toegang.'],

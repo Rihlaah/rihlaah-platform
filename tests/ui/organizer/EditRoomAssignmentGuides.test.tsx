@@ -150,11 +150,11 @@ beforeEach(() => {
 });
 
 describe('Kamerindeling wijzigen: guides in the room list', () => {
-  it('shows the guide in the room list with the Gids badge, after the pilgrims', () => {
+  it('shows the guide in the room list with the Begeleider badge, after the pilgrims', () => {
     renderPage();
 
     const row = screen.getByRole('row', { name: /101/ });
-    expect(row).toHaveTextContent('Ahmed Ali, Amina BakkerGids');
+    expect(row).toHaveTextContent('Ahmed Ali, Amina BakkerBegeleider');
   });
 
   it('counts the guide as a bed: 2/2 for a pilgrim and a guide in a double room', () => {
@@ -169,7 +169,7 @@ describe('Kamerindeling wijzigen: guides in the room list', () => {
 
     const row = screen.getByRole('row', { name: /102/ });
     expect(row).toHaveTextContent('Ahmed Ali');
-    expect(within(row).queryByText('Gids')).not.toBeInTheDocument();
+    expect(within(row).queryByText('Begeleider')).not.toBeInTheDocument();
     expect(within(row).getByText(/1\/2/)).toBeInTheDocument();
   });
 });
@@ -192,7 +192,7 @@ describe('Kamerindeling wijzigen: the selected room', () => {
   });
 });
 
-describe('Kamerindeling wijzigen: the Gidsen panel', () => {
+describe('Kamerindeling wijzigen: the Begeleiders panel', () => {
   it('adds a guide without a room to the selected room', async () => {
     renderPage({ selectedRoom: ROOM_TWO });
 
@@ -216,7 +216,9 @@ describe('Kamerindeling wijzigen: the Gidsen panel', () => {
   it('is not rendered for a trip without guides', () => {
     renderPage({ guideEntries: [], tripGuides: [] });
 
-    expect(screen.queryByRole('region', { name: 'Gidsen van deze reis' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Begeleiders van deze reis' }),
+    ).not.toBeInTheDocument();
   });
 
   it('keeps guides out of "Niet geplaatst in kamer"', () => {
@@ -239,7 +241,7 @@ describe('Kamerindeling wijzigen: refusals and deleting a room', () => {
 
     expect(
       screen.getByText(
-        'Weet je zeker dat je kamer 101 wilt verwijderen? De 1 pelgrim(s) en 1 gids(en) in deze kamer worden uit de kamer verwijderd.',
+        'Weet je zeker dat je kamer 101 wilt verwijderen? De 1 pelgrim(s) en 1 begeleider(s) in deze kamer worden uit de kamer verwijderd.',
       ),
     ).toBeInTheDocument();
   });

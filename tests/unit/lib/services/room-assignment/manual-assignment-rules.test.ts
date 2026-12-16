@@ -88,11 +88,11 @@ describe('refusalFromRpcMessage', () => {
   });
 
   it.each([
-    ['GUIDE_NOT_ON_TRIP', 'Deze gids hoort niet bij deze reis.'],
-    ['GUIDE_ALREADY_IN_ROOM', 'Deze gids staat al in een kamer van dit hotel.'],
+    ['GUIDE_NOT_ON_TRIP', 'Deze begeleider hoort niet bij deze reis.'],
+    ['GUIDE_ALREADY_IN_ROOM', 'Deze begeleider staat al in een kamer van dit hotel.'],
     [
       'GUIDE_GENDER_UNKNOWN',
-      'Het geslacht van deze gids is niet ingevuld. Vul dit in bij de gids of kies een kamer zonder geslacht.',
+      'Het geslacht van deze begeleider is niet ingevuld. Vul dit in bij de begeleider of kies een kamer zonder geslacht.',
     ],
   ])('maps the guide refusal %s to its Dutch copy', (message, copy) => {
     expect(refusalFromRpcMessage(message)).toEqual({ code: message, error: copy });

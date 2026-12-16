@@ -95,7 +95,7 @@ describe('TripSettingsModal app access row (card #701)', () => {
   it('names the setting as the end of app access and explains it covers guides', () => {
     renderModal();
     expect(screen.getByText('App-toegang stopt (dagen na reis)')).toBeInTheDocument();
-    expect(screen.getByText(/Pelgrims en gidsen van deze reis/)).toBeInTheDocument();
+    expect(screen.getByText(/Pelgrims en begeleiders van deze reis/)).toBeInTheDocument();
     expect(screen.queryByText('Auto deactiveer pelgrims (dagen na reis)')).not.toBeInTheDocument();
   });
 });

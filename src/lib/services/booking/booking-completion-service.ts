@@ -31,6 +31,7 @@ import {
   bookingPilgrimIdsOf,
   fetchCompletionTokenScope,
 } from './completion-token-scope';
+import { SPOKEN_LANGUAGE_RPC_ERRORS } from './spoken-language-rpc-errors';
 
 import type { LocalizedMessage } from './booking-errors';
 import type {
@@ -347,6 +348,7 @@ const PILGRIM_COUNT_MESSAGE: LocalizedMessage = {
 const COMPLETION_RPC_ERRORS: ReadonlyArray<{ marker: string; build: (message: string) => Error }> =
   [
     { marker: 'PASSPORT_PHOTO_MISSING', build: passportPhotoMissingError },
+    ...SPOKEN_LANGUAGE_RPC_ERRORS,
     { marker: 'Token', build: () => new BookingTokenError(TOKEN_UNUSABLE_MESSAGE) },
     // Backend ticket 13 sends the stable code; older backends only "Version mismatch".
     ...['BOOKING_VERSION_CONFLICT', 'Version mismatch'].map((marker) => ({

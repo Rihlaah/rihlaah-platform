@@ -1,3 +1,5 @@
+import { SPOKEN_LANGUAGE_CODES } from '@/lib/spoken-languages';
+
 import { matchesIn, pairKeysOf, unionOf, valuesOf } from './domains';
 import { type Exemption, type Lookup, lookup, under } from './registry';
 
@@ -217,6 +219,8 @@ export const COMPONENT_LOOKUPS: Lookup[] = [
     ...valuesOf('src/hooks/useGuideOptionLabels.ts', 'VISA_KEYS'),
     ...valuesOf('src/hooks/useGuideOptionLabels.ts', 'GENDER_KEYS'),
   ]),
+  // Card #735: one name per spoken-language code (the master list is imported, not retyped).
+  lookup('src/hooks/useSpokenLanguageNames.ts', 'translate(code)', [...SPOKEN_LANGUAGE_CODES]),
 ];
 
 export const COMPONENT_EXEMPTIONS: Exemption[] = [];
