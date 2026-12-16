@@ -10,7 +10,7 @@ import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 import { formatDateOnly } from '@/lib/utils/time-zone/date-only';
 import { activityInstantMs } from '@/lib/utils/time-zone/place-time';
 import ActivityEditModal from '@/components/modals/ActivityEditModal';
-import PlaceTime from '@/components/time-zone/PlaceTime';
+import ActivityTime from '@/components/time-zone/ActivityTime';
 import {
   useCreateActivity,
   useDeleteActivity,
@@ -35,6 +35,8 @@ interface Activity {
   deadline_time?: string | null;
   /** IANA zone of the place where the activity happens; null for old data. */
   time_zone?: string | null;
+  /** Category ("Vlucht" for a flight item, shown on the airport clock). */
+  activity_type?: string;
 }
 
 interface DayActivities {
@@ -147,6 +149,21 @@ function DayHeader({
   );
 }
 
+function ActivityTimeCell({ activity }: { activity: Activity }) {
+  return (
+    <div className="flex w-[190px] min-w-[6.5rem] items-center justify-center text-center text-lg text-gray-900">
+      <ActivityTime
+        activityType={activity.activity_type}
+        date={activity.date}
+        time={activity.time}
+        zone={activity.time_zone}
+        deadlineTime={activity.deadline_time}
+        className="flex flex-col items-center"
+      />
+    </div>
+  );
+}
+
 function ActivityRow({
   activity,
   isEven,
@@ -161,15 +178,7 @@ function ActivityRow({
     <div
       className={`flex items-center gap-2 border-b border-gray-100 py-4 ${isEven ? 'bg-yellow-50' : 'bg-white'} transition-colors hover:bg-gray-50`}
     >
-      <div className="flex w-[190px] min-w-[6.5rem] items-center justify-center text-center text-lg text-gray-900">
-        <PlaceTime
-          date={activity.date}
-          time={activity.time}
-          zone={activity.time_zone}
-          deadlineTime={activity.deadline_time}
-          className="flex flex-col items-center"
-        />
-      </div>
+      <ActivityTimeCell activity={activity} />
       <div
         dir="auto"
         className="flex w-[200px] items-center justify-center text-center text-lg text-gray-900"
