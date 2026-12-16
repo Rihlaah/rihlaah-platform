@@ -21,6 +21,13 @@ import { useAppLocale } from '@/hooks/useAppLocale';
 import CompleteProfilePilgrimCard from './CompleteProfilePilgrimCard';
 import ExtrasAssignmentSection from './ExtrasAssignmentSection';
 import PartialTokenHeading from './PartialTokenHeading';
+import {
+  initialSpokenLanguages,
+  pilgrimsMissingSpokenLanguages,
+  reportMissingSpokenLanguages,
+  reportSpokenLanguageRefusal,
+  spokenLanguagesPayload,
+} from './spoken-languages-form';
 import { useExtrasAssignment } from './useExtrasAssignment';
 import VersionConflictNotice from './VersionConflictNotice';
 
@@ -247,6 +254,7 @@ function initializePilgrimFormData(
   return {
     ...initializePilgrimPersonalData(pilgrim),
     ...initializePilgrimDocumentData(pilgrim),
+    spokenLanguages: initialSpokenLanguages(pilgrim),
     // Roomless dependents (e.g. babies) never have their own email/login, so
     // default them to the main booker's account and hide the contact section
     // automatically. Remains editable per traveler (§11 Q3).
@@ -380,6 +388,7 @@ function cleanPilgrimForSubmit(bookingPilgrim: BookingPilgrim, pilgrimFormData: 
     emergency_contact_relationship: cleanString(pilgrimFormData.emergencyContactRelation),
     preferred_contact_method: null,
     use_main_booker_data: useMainBookerData,
+    ...spokenLanguagesPayload(pilgrimFormData),
   };
 }
 
@@ -419,6 +428,7 @@ function cleanPilgrimForDraft(bookingPilgrim: BookingPilgrim, pilgrimFormData: P
     emergency_contact_mobile: cleanString(pilgrimFormData.emergencyContactPhone),
     emergency_contact_relationship: cleanString(pilgrimFormData.emergencyContactRelation),
     paspoort_afbeelding_url: pilgrimFormData.passportDocumentUrl,
+    ...spokenLanguagesPayload(pilgrimFormData),
   };
 }
 
@@ -1006,6 +1016,7 @@ async function saveExtrasAssignment(request: FormRequest, payloads: ExtraAssignm
 const VERSION_CONFLICT_CODE = 'BOOKING_VERSION_CONFLICT';
 
 interface CompletionRefusal {
+  language?: string | null;
   code?: string;
   error?: string;
   message?: string;
@@ -1020,6 +1031,9 @@ function reportCompletionRefusal(deps: SubmitHandlerInput, responseData: Complet
   if (responseData.code === 'PASSPORT_PHOTO_MISSING') {
     const ids = responseData.booking_pilgrim_ids ?? [];
     reportMissingPhotos(deps, ids.length ? ids : findPilgrimsWithoutPhoto(deps.formData));
+    return;
+  }
+  if (reportSpokenLanguageRefusal(deps, responseData)) {
     return;
   }
   toast.error(
@@ -1529,6 +1543,11 @@ async function runSubmit(e: React.FormEvent, deps: SubmitHandlerInput): Promise<
   e.preventDefault();
   if (deps.hasIncompleteExtras) {
     toast.error(deps.request.texts.translate('form.assignExtrasFirst'), { duration: 5000 });
+    return;
+  }
+  const withoutLanguage = pilgrimsMissingSpokenLanguages(deps.formData);
+  if (withoutLanguage.length > 0) {
+    reportMissingSpokenLanguages(deps, withoutLanguage);
     return;
   }
   if (!validatePassportUploads(deps.formData)) {

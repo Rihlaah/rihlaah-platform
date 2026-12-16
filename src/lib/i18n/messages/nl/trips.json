@@ -390,6 +390,16 @@
       "deposit": {
         "active": "Actief",
         "percentage": "Percentage"
+      },
+      "spokenLanguages": {
+        "title": "Gesproken talen",
+        "help": "Voor deze reis een andere lijst gebruiken dan die van de organisatie. Leeg betekent: de lijst van de organisatie.",
+        "allLanguages": "Alle talen",
+        "orgList": "Lijst van de organisatie",
+        "override": "Aangepast voor deze reis",
+        "cancel": "Annuleer",
+        "save": "Opslaan",
+        "saving": "Opslaan..."
       }
     },
     "flight": {

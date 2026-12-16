@@ -39,7 +39,10 @@
     "INVALID_QUANTITY": "A quantity for the extras is not valid. Use whole numbers of 0 or more.",
     "DUPLICATE_PILGRIM": "A traveller appears twice in the assignment. Refresh the page and try again.",
     "PILGRIM_NOT_IN_BOOKING": "A traveller does not belong to this booking. Refresh the page and try again.",
-    "INTERNAL": "Something went wrong. Try again later."
+    "INTERNAL": "Something went wrong. Try again later.",
+    "SPOKEN_LANGUAGE_REQUIRED": "Choose at least one language for every traveller.",
+    "SPOKEN_LANGUAGE_INVALID": "The chosen languages are invalid. Choose the languages again.",
+    "SPOKEN_LANGUAGE_NOT_OFFERED": "A chosen language is not offered for this trip. Choose another language."
   },
   "labels": {
     "status": {
@@ -1188,6 +1191,14 @@
     "addType": "+ Add type",
     "addRoomText": "+ Add room text",
     "addExtra": "+ Add extra",
-    "addQuestion": "+ Add question"
+    "addQuestion": "+ Add question",
+    "spokenLanguages": {
+      "title": "Spoken languages",
+      "help": "The languages the main booker chooses from when filling in the details. Empty means all languages.",
+      "allLanguages": "All languages",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving..."
+    }
   }
 }

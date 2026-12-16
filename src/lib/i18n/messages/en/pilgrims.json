@@ -537,5 +537,41 @@
     "mobileRequired": "Enter a mobile number.",
     "email": "Email address",
     "mobile": "Mobile"
+  },
+  "spokenLanguages": {
+    "label": "Spoken languages",
+    "notGiven": "Not provided yet",
+    "main": "main language",
+    "select": {
+      "emptyDefault": "Select languages",
+      "main": "Main language",
+      "chosenCount": "{count} languages selected",
+      "groupLabel": "Spoken languages"
+    },
+    "names": {
+      "en": "English",
+      "nl": "Dutch",
+      "ar": "Arabic",
+      "fr": "French",
+      "es": "Spanish",
+      "it": "Italian",
+      "de": "German",
+      "pt": "Portuguese",
+      "ru": "Russian",
+      "tr": "Turkish",
+      "sv": "Swedish",
+      "bg": "Bulgarian",
+      "nb": "Norwegian",
+      "sq": "Albanian",
+      "az": "Azerbaijani",
+      "bs": "Bosnian",
+      "el": "Greek",
+      "ber": "Berber",
+      "so": "Somali",
+      "ur": "Urdu",
+      "id": "Indonesian",
+      "bn": "Bengali",
+      "ku": "Kurdish"
+    }
   }
 }
