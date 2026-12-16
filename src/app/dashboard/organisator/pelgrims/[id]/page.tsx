@@ -547,6 +547,15 @@ function buildGenderOptions(translate: Translate, label: OptionLabeller): Select
   ];
 }
 
+/** The main spoken language the organizer picked, when it differs from the stored one. */
+function changedMainSpokenLanguage(
+  pilgrim: Pilgrim,
+  editData: Partial<Pilgrim>,
+): string | undefined {
+  const picked = editData.spoken_languages?.[0];
+  return picked && picked !== pilgrim.spoken_languages?.[0] ? picked : undefined;
+}
+
 interface PreferredLanguageFieldProps {
   pilgrim: Pilgrim;
   isEditing: boolean;
@@ -2806,7 +2815,11 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
         return;
       }
 
-      await updatePilgrimMutation.mutateAsync({ pilgrimId: pilgrim.id, data: updateData });
+      await updatePilgrimMutation.mutateAsync({
+        pilgrimId: pilgrim.id,
+        data: updateData,
+        mainSpokenLanguage: changedMainSpokenLanguage(pilgrim, editData),
+      });
       setEditingSection(null);
     } catch (err: unknown) {
       if (isUnauthorizedFailure(err)) {

@@ -338,12 +338,25 @@ async function deletePilgrimNote(noteId: string): Promise<void> {
 
 // --- Mutation hooks ---
 
+interface UpdatePilgrimVars {
+  pilgrimId: string;
+  data: UpdatePilgrimData;
+  /** Card #735 (findings): a new main spoken language chosen as "Voorkeurstaal". */
+  mainSpokenLanguage?: string;
+}
+
 /** Update a pilgrim's profile; invalidates the pilgrim list + detail. */
 export function useUpdatePilgrim() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (vars: { pilgrimId: string; data: UpdatePilgrimData }) =>
-      pilgrimService.update(vars.pilgrimId, vars.data),
+    mutationFn: async (vars: UpdatePilgrimVars) => {
+      const updated = await pilgrimService.update(vars.pilgrimId, vars.data);
+      // After the update, so the mirrored preferred_language is not overwritten by the form's copy.
+      if (vars.mainSpokenLanguage) {
+        await pilgrimService.setMainSpokenLanguage(vars.pilgrimId, vars.mainSpokenLanguage);
+      }
+      return updated;
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root }),
   });
 }
