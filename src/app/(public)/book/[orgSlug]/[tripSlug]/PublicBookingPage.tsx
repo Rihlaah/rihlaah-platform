@@ -17,7 +17,6 @@ import {
   findPendingBookingNotice,
   type PendingBookingNotice as PendingBookingNoticeData,
 } from '@/lib/services/booking/pending-booking-service';
-import { fetchRoomPlacesLeft, isSoldOutByPlaces } from '@/lib/services/booking/room-places-left';
 import { resolveRoomTypeDescriptions } from '@/lib/services/booking/room-type-description-resolver';
 import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -936,37 +935,18 @@ async function renderCustomCheckout(params: {
   return createElement(CustomTemplate, templateProps);
 }
 
-// UC-CHAOS-030: a trip whose room types have no place left reads as sold
-// out, next to the organizer's manual switch.
-function withSoldOutByPlaces(
-  config: BookingConfigValues,
-  roomtypes: GroupedRoomType[],
-  placesLeft: ReadonlyMap<string, number>,
-): BookingConfigValues {
-  const soldOut = isSoldOutByPlaces(
-    roomtypes.map((roomType) => roomType.room_type),
-    placesLeft,
-  );
-  return soldOut ? { ...config, isSoldOut: true } : config;
-}
-
 async function resolveBookingPageData(
   trip: NonNullable<Awaited<ReturnType<typeof findTripBySlug>>>,
   organization: NonNullable<Awaited<ReturnType<typeof findOrganizationBySlug>>>,
   orgSettings: Awaited<ReturnType<typeof fetchOrgSettings>>,
 ) {
-  const [tripSettings, processorSettings, placesLeft] = await Promise.all([
+  const [tripSettings, processorSettings] = await Promise.all([
     fetchTripSettings(trip.id),
     fetchProcessorMethodSettings(organization.id),
-    fetchRoomPlacesLeft(trip.id),
   ]);
   const bookingData = tripSettings ? await fetchBookingData(trip, tripSettings, orgSettings) : null;
   const branding = resolveBrandingValues(orgSettings);
-  const bookingConfig = withSoldOutByPlaces(
-    resolveBookingConfigValues(tripSettings, orgSettings, processorSettings),
-    bookingData?.roomtypes ?? [],
-    placesLeft,
-  );
+  const bookingConfig = resolveBookingConfigValues(tripSettings, orgSettings, processorSettings);
   const extrasConfig = resolveExtrasConfig(tripSettings, orgSettings);
   const resolvedLongInfo = resolveLongInfo({
     longInfo: bookingConfig.longInfo,
