@@ -9,11 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { isUnauthorizedFailure, UnauthorizedError } from '@/lib/auth/session-guard';
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
-import {
-  GENDER_OPTIONS,
-  PREFERRED_LANGUAGE_OPTIONS,
-  RELATIONSHIP_OPTIONS,
-} from '@/lib/i18n/option-labels';
+import { GENDER_OPTIONS, RELATIONSHIP_OPTIONS } from '@/lib/i18n/option-labels';
 import { translatePilgrimMessage } from '@/lib/i18n/pilgrim-messages';
 import { queryKeys } from '@/lib/query-keys';
 import { describeAccountCreationRefusal } from '@/lib/services/auth/account-creation-message';
@@ -22,6 +18,7 @@ import {
   markPilgrimPhotoFailed,
   markPilgrimPhotoUploading,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
+import { spokenLanguageLabel } from '@/lib/spoken-languages';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { normalizeEmailAddress } from '@/lib/utils/normalize-email-address';
 import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
@@ -34,7 +31,9 @@ import SectionTitle from '@/components/layout/SectionTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useOptionLabel } from '@/hooks/useOptionLabel';
+import { useOrganizationSpokenLanguages } from '@/hooks/useOrganizationSpokenLanguages';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
+import { useSpokenLanguageNames } from '@/hooks/useSpokenLanguageNames';
 
 import type { Pilgrim } from '@/lib/types';
 
@@ -156,7 +155,10 @@ function buildPilgrimData(
     date_of_birth: formData.date_of_birth,
     nationality: formData.nationality,
     gender: formData.gender as 'male' | 'female',
+    // Card #735: the dropdown holds a spoken-language code. The backend writes its Dutch
+    // name into preferred_language from the first spoken language.
     preferred_language: formData.preferred_language,
+    spoken_languages: formData.preferred_language ? [formData.preferred_language] : [],
     profile_photo_url: formData.profile_photo_url || undefined,
     email: normalizeEmailAddress(formData.email),
     mobile: formData.mobile,
@@ -182,10 +184,12 @@ export default function NieuwePelgrimPage() {
   const translateMessage = useTranslations('pilgrims.messages');
   const translateCommon = useTranslations('common');
   const optionLabel = useOptionLabel();
+  const spokenLanguageName = useSpokenLanguageNames();
   const showMessage = (message: string) => translatePilgrimMessage(message, translateMessage);
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: user, isPending: loading } = useCurrentUser();
+  const offeredLanguages = useOrganizationSpokenLanguages(user?.organization_id);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
@@ -451,9 +455,9 @@ export default function NieuwePelgrimPage() {
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
                     <option value="">{translate('placeholders.preferredLanguage')}</option>
-                    {Object.keys(PREFERRED_LANGUAGE_OPTIONS.slugs).map((language) => (
-                      <option key={language} value={language}>
-                        {optionLabel(PREFERRED_LANGUAGE_OPTIONS, language)}
+                    {offeredLanguages.map((code) => (
+                      <option key={code} value={code}>
+                        {spokenLanguageLabel(code, spokenLanguageName)}
                       </option>
                     ))}
                   </select>
