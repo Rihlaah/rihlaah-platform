@@ -1,0 +1,313 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createFakeDb, type FakeDb, fakeSupabaseClient } from './fake-site-db';
+import { ORG_ID, segment, siteRequest, siteTables } from './site-fixtures';
+
+// Card #756: GET /trips and GET /trips/{tripSlug} read only the key's
+// organization, only open trips, and answer explicit public fields.
+
+const mocks = vi.hoisted(() => ({
+  db: null as FakeDb | null,
+  findOpenTripRows: vi.fn(),
+  findMinPricePerTrip: vi.fn(),
+  findTripBySlug: vi.fn(),
+  findTripSettings: vi.fn(),
+  findOrganizationBookingSettings: vi.fn(),
+  findAccommodations: vi.fn(),
+  findOfferedRoomTypes: vi.fn(),
+  findItinerary: vi.fn(),
+  fetchProcessorMethodSettings: vi.fn(),
+}));
+
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdmin: () => fakeSupabaseClient(mocks.db!),
+}));
+vi.mock('@/lib/repositories/sites/site-trip-repository', () => ({
+  findOpenTripRows: mocks.findOpenTripRows,
+  findMinPricePerTrip: mocks.findMinPricePerTrip,
+  findTripBySlug: mocks.findTripBySlug,
+  findTripSettings: mocks.findTripSettings,
+  findOrganizationBookingSettings: mocks.findOrganizationBookingSettings,
+  findAccommodations: mocks.findAccommodations,
+  findOfferedRoomTypes: mocks.findOfferedRoomTypes,
+}));
+vi.mock('@/lib/repositories/sites/site-itinerary-repository', () => ({
+  findItinerary: mocks.findItinerary,
+}));
+vi.mock('@/lib/services/payments/fetch-processor-method-settings', () => ({
+  fetchProcessorMethodSettings: mocks.fetchProcessorMethodSettings,
+}));
+
+const { GET: listTrips } = await import('@/app/api/sites/v1/trips/route');
+const { GET: getTrip } = await import('@/app/api/sites/v1/trips/[tripSlug]/route');
+
+const FUTURE = '2099-03-01';
+const FUTURE_END = '2099-03-15';
+
+function openSettings(overrides: Record<string, unknown> = {}) {
+  return {
+    modal_config_override: null,
+    longinfo_override: '<p>{{reisnaam}} info</p>',
+    faq: [{ vraag: 'Visum?', antwoord: '<b>Ja</b>' }],
+    persons_config_override: null,
+    deposit_enabled: true,
+    deposit_percentage: 25,
+    roomtypes_config_override: null,
+    extras_config_override: [
+      { code: 'visa', name: 'Visum', unit_price: 150.5, price_type: 'per_person', secret: 'x' },
+      { code: 'old', name: 'Oud', unit_price: 10, is_active: false },
+    ],
+    payment_providers: { ideal: true, cash: true },
+    enable_booking_url: true,
+    trip_is_bookable: true,
+    is_sold_out: false,
+    ...overrides,
+  };
+}
+
+const TRIP = {
+  id: 'trip-1',
+  slug: 'umrah-maart',
+  trip_name: 'Umrah maart',
+  trip_code: 'INTERNAL-CODE',
+  start_date: FUTURE,
+  end_date: FUTURE_END,
+  description: 'Twee weken',
+};
+
+beforeEach(() => {
+  mocks.db = createFakeDb(siteTables());
+  for (const mock of Object.values(mocks)) {
+    if (typeof mock === 'function' && 'mockReset' in mock) {
+      mock.mockReset();
+    }
+  }
+  mocks.findMinPricePerTrip.mockResolvedValue(new Map([['trip-1', 1299.99]]));
+  mocks.findTripBySlug.mockResolvedValue(TRIP);
+  mocks.findTripSettings.mockResolvedValue(openSettings());
+  mocks.findOrganizationBookingSettings.mockResolvedValue(null);
+  mocks.findAccommodations.mockResolvedValue([
+    {
+      id: 'acc-1',
+      city: 'Makkah',
+      hotel_name: 'Hotel',
+      check_in_date: FUTURE,
+      check_out_date: FUTURE_END,
+      check_in_time: null,
+      check_out_time: null,
+      time_zone: 'Asia/Riyadh',
+    },
+  ]);
+  mocks.findOfferedRoomTypes.mockResolvedValue([
+    {
+      id: '55555555-5555-4555-8555-555555555555',
+      accommodation_id: 'acc-1',
+      room_type: 'Double',
+      price_per_person: 1499,
+      is_bookable: true,
+      places: 2,
+      price_label: null,
+      description_1: 'Ruim',
+      description_2: null,
+      description_3: null,
+    },
+  ]);
+  mocks.findItinerary.mockResolvedValue({
+    flights: [
+      {
+        flight_type: 'heen',
+        leg_order: 1,
+        connection_type: 'direct',
+        airline: 'Saudia',
+        flight_number: 'SV 1',
+        departure_date: FUTURE,
+        departure_time: '10:00:00',
+        departure_time_zone: 'Europe/Amsterdam',
+        departure_airport: 'AMS',
+        arrival_time: '18:00:00',
+        arrival_time_zone: 'Asia/Riyadh',
+        arrival_airport: 'JED',
+        departure_airport_ref: { city: 'Amsterdam', iata_code: 'AMS' },
+        arrival_airport_ref: { city: 'Jeddah', iata_code: 'JED' },
+      },
+    ],
+    transport: [],
+    activities: [
+      {
+        name: 'Umrah',
+        description: null,
+        activity_type: null,
+        date: FUTURE,
+        time: null,
+        time_zone: null,
+      },
+    ],
+  });
+  mocks.fetchProcessorMethodSettings.mockResolvedValue({
+    payment_processor: 'mollie',
+    mollie_profile_id: 'pfl_1',
+    mollie_can_receive_payments: true,
+    mollie_methods: { ideal: 'activated' },
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe('GET /api/sites/v1/trips', () => {
+  it('lists the open trips with a slug of the key organization only', async () => {
+    mocks.findOpenTripRows.mockResolvedValue([
+      {
+        ...TRIP,
+        trip_booking_settings: {
+          enable_booking_url: true,
+          trip_is_bookable: true,
+          is_sold_out: true,
+        },
+      },
+      {
+        ...TRIP,
+        id: 'no-slug',
+        slug: null,
+        trip_booking_settings: {
+          enable_booking_url: true,
+          trip_is_bookable: true,
+          is_sold_out: false,
+        },
+      },
+      {
+        ...TRIP,
+        id: 'departed',
+        start_date: '2001-01-01',
+        trip_booking_settings: {
+          enable_booking_url: true,
+          trip_is_bookable: true,
+          is_sold_out: false,
+        },
+      },
+    ]);
+
+    const response = await listTrips(siteRequest('/trips'), segment({}));
+
+    expect(mocks.findOpenTripRows).toHaveBeenCalledWith(ORG_ID);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      trips: [
+        {
+          id: 'trip-1',
+          slug: 'umrah-maart',
+          name: 'Umrah maart',
+          start_date: FUTURE,
+          end_date: FUTURE_END,
+          duration_days: 15,
+          description: 'Twee weken',
+          from_price_cents: 129999,
+          is_sold_out: true,
+        },
+      ],
+    });
+  });
+
+  it('answers a database fault as 500, not as an empty list', async () => {
+    const { SiteReadError } = await import('@/lib/repositories/sites/site-read-result');
+    mocks.findOpenTripRows.mockRejectedValue(new SiteReadError('open trips'));
+
+    const response = await listTrips(siteRequest('/trips'), segment({}));
+
+    expect(response.status).toBe(500);
+    expect((await response.json()).code).toBe('INTERNAL');
+  });
+});
+
+describe('GET /api/sites/v1/trips/{tripSlug}', () => {
+  function getDetail(slug = 'umrah-maart') {
+    return getTrip(siteRequest(`/trips/${slug}`), segment({ tripSlug: slug }));
+  }
+
+  it('looks the slug up exactly within the key organization', async () => {
+    await getDetail();
+
+    expect(mocks.findTripBySlug).toHaveBeenCalledWith({
+      organizationId: ORG_ID,
+      slug: 'umrah-maart',
+    });
+  });
+
+  it.each([
+    ['an unknown slug or another organisation', () => mocks.findTripBySlug.mockResolvedValue(null)],
+    ['a trip without a settings row', () => mocks.findTripSettings.mockResolvedValue(null)],
+    [
+      'a trip with the booking URL off',
+      () => mocks.findTripSettings.mockResolvedValue(openSettings({ enable_booking_url: false })),
+    ],
+    [
+      'a trip that is not bookable',
+      () => mocks.findTripSettings.mockResolvedValue(openSettings({ trip_is_bookable: false })),
+    ],
+    [
+      'a departed trip',
+      () => mocks.findTripBySlug.mockResolvedValue({ ...TRIP, start_date: '2001-01-01' }),
+    ],
+  ])('answers 404 NOT_FOUND for %s', async (_label, arrange) => {
+    arrange();
+
+    const response = await getDetail();
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ code: 'NOT_FOUND', error: 'Not found.' });
+  });
+
+  it('answers the public trip detail in cents, without internal fields', async () => {
+    const body = await (await getDetail()).json();
+
+    expect(body.trip).toEqual({
+      id: 'trip-1',
+      slug: 'umrah-maart',
+      name: 'Umrah maart',
+      start_date: FUTURE,
+      end_date: FUTURE_END,
+      duration_days: 15,
+      description: 'Twee weken',
+      is_sold_out: false,
+    });
+    expect(body.room_types).toEqual([
+      {
+        room_type_count_id: '55555555-5555-4555-8555-555555555555',
+        name: 'Double',
+        price_per_person_cents: 149900,
+        places: 2,
+        description_1: 'Ruim',
+        description_2: null,
+        description_3: null,
+        image_url: null,
+      },
+    ]);
+    expect(body.extras).toEqual([
+      {
+        code: 'visa',
+        name: 'Visum',
+        description: null,
+        price_type: 'per_person',
+        unit_price_cents: 15050,
+        max_quantity: null,
+        is_default_selected: false,
+      },
+    ]);
+    expect(body.deposit).toEqual({ enabled: true, percentage: 25 });
+    expect(body.payment_methods).toEqual(['ideal', 'cash']);
+    expect(body.faq).toEqual([{ question: 'Visum?', answer_html: '<b>Ja</b>' }]);
+    expect(body.long_info_html).toBe('<p>Umrah maart info</p>');
+    expect(body.person_types.map((type: { name: string }) => type.name)).toEqual([
+      'Volwassenen',
+      'Kinderen',
+      "Baby's",
+    ]);
+    expect(body.itinerary.flights[0]).toMatchObject({
+      direction: 'outbound',
+      arrival_city: 'Jeddah',
+    });
+    expect(JSON.stringify(body)).not.toMatch(/INTERNAL-CODE|accommodation_id|secret|acc-1/);
+  });
+});
