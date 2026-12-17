@@ -54,6 +54,8 @@ describe('trip detail parts', () => {
     render(<TripPilgrimRemoveAction pilgrim={pilgrim} isRemoving={false} onRemove={vi.fn()} />, {
       wrapper: await intlWrapper('ar'),
     });
-    expect(screen.getByText('ينتمي هذا المسافر إلى الحجز RH-1 — تعديل الحجز')).toBeInTheDocument();
+    expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(
+      'لا يمكن حذف هذا المسافر من هذه الرحلة، لأنه ضمن حجز مؤكد. عدّل حجز المسافر بدلاً من ذلك.',
+    );
   });
 });

@@ -1,21 +1,15 @@
 'use client';
 
+import { useId, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
-import type { Translate } from '@/lib/i18n/translate';
 import type { PilgrimWithGroup } from '@/lib/types/pilgrim';
 
 type TripPilgrimBookingFields = Pick<
   PilgrimWithGroup,
   'booking_pilgrim_id' | 'booking_number' | 'booking_id'
 >;
-
-function bookedMessage(bookingNumber: string | null | undefined, translate: Translate): string {
-  return bookingNumber
-    ? translate('bookedMessage', { bookingNumber })
-    : translate('bookedMessageNoNumber');
-}
 
 function bookingHref(bookingId: string): string {
   return `/dashboard/organisator/boekingen/${bookingId}`;
@@ -53,7 +47,41 @@ interface TripPilgrimRemoveActionProps {
   onRemove: () => void;
 }
 
-/** "Verwijder": disabled with the booking message and link for a booked pilgrim. */
+/**
+ * #650: a booked pilgrim's "Verwijder" is greyed out and explains itself in a tooltip on
+ * hover, focus or tap (no line under every button). Same pattern as OnlineBookableToggle.
+ */
+function BookedRemoveButton() {
+  const translate = useTranslations('trips.detail.pilgrims');
+  const tooltipId = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="group relative inline-block">
+      <button
+        type="button"
+        aria-disabled={true}
+        aria-describedby={tooltipId}
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen((wasOpen) => !wasOpen);
+        }}
+        onBlur={() => setOpen(false)}
+        className="cursor-not-allowed rounded-lg border border-red-500 px-4 py-1.5 text-base text-red-700 opacity-50"
+      >
+        {translate('remove')}
+      </button>
+      <span
+        id={tooltipId}
+        role="tooltip"
+        className={`pointer-events-none absolute end-0 bottom-full z-10 mb-2 w-72 rounded bg-gray-800 px-2 py-1 text-start text-xs whitespace-normal text-white group-focus-within:block group-hover:block ${open ? 'block' : 'hidden'}`}
+      >
+        {translate('bookedTooltip')}
+      </span>
+    </span>
+  );
+}
+
+/** "Verwijder": greyed out with a tooltip for a booked pilgrim. */
 export function TripPilgrimRemoveAction({
   pilgrim,
   isRemoving,
@@ -61,22 +89,7 @@ export function TripPilgrimRemoveAction({
 }: TripPilgrimRemoveActionProps) {
   const translate = useTranslations('trips.detail.pilgrims');
   if (pilgrim.booking_pilgrim_id) {
-    const message = bookedMessage(pilgrim.booking_number, translate);
-    return (
-      <div className="flex flex-col items-center gap-1">
-        <button
-          type="button"
-          disabled
-          title={message}
-          className="cursor-not-allowed rounded-lg border border-red-500 px-4 py-1.5 text-base text-red-700 opacity-50"
-        >
-          {translate('remove')}
-        </button>
-        <span className="text-sm whitespace-normal text-gray-600">
-          <BookingLink pilgrim={pilgrim} label={message} />
-        </span>
-      </div>
-    );
+    return <BookedRemoveButton />;
   }
   return (
     <button

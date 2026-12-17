@@ -20,7 +20,8 @@ beforeAll(async () => {
 
 const BOOKED = { booking_pilgrim_id: 'bp-1', booking_number: 'RIH-1001', booking_id: 'booking-1' };
 const UNBOOKED = { booking_pilgrim_id: null, booking_number: null, booking_id: null };
-const BOOKED_MESSAGE = 'Deze pelgrim hoort bij boeking RIH-1001 — wijzig de boeking';
+const BOOKED_TOOLTIP =
+  'Het is niet mogelijk de pelgrim van deze reis te verwijderen, omdat de pelgrim in een bevestigde boeking zit. Wijzig in plaats daarvan de boeking van de pelgrim.';
 
 describe('TripPilgrimBookingCell', () => {
   it('shows a grey "zonder boeking" label without a booking', () => {
@@ -40,21 +41,32 @@ describe('TripPilgrimBookingCell', () => {
 });
 
 describe('TripPilgrimRemoveAction', () => {
-  it('disables Verwijder for a booked pilgrim and shows the message with a booking link', () => {
+  it('#650: greys out Verwijder for a booked pilgrim with a tooltip instead of a line', () => {
     const onRemove = vi.fn();
     render(<TripPilgrimRemoveAction pilgrim={BOOKED} isRemoving={false} onRemove={onRemove} />, {
       wrapper,
     });
 
     const button = screen.getByRole('button', { name: 'Verwijder' });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('title', BOOKED_MESSAGE);
-    expect(screen.getByRole('link', { name: BOOKED_MESSAGE })).toHaveAttribute(
-      'href',
-      '/dashboard/organisator/boekingen/booking-1',
-    );
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAccessibleDescription(BOOKED_TOOLTIP);
+    expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(BOOKED_TOOLTIP);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
     fireEvent.click(button);
     expect(onRemove).not.toHaveBeenCalled();
+  });
+
+  it('#650: opens the tooltip on a tap (touch screens have no hover)', () => {
+    render(<TripPilgrimRemoveAction pilgrim={BOOKED} isRemoving={false} onRemove={vi.fn()} />, {
+      wrapper,
+    });
+
+    const tooltip = screen.getByRole('tooltip', { hidden: true });
+    expect(tooltip).toHaveClass('hidden');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Verwijder' }));
+
+    expect(tooltip).toHaveClass('block');
   });
 
   it('lets a pilgrim without a booking be removed', () => {
