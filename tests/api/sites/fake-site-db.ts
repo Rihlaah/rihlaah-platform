@@ -9,11 +9,12 @@ export interface FakeDb {
   tables: Record<string, Row[]>;
   updates: { table: string; values: Row; filters: [string, unknown][] }[];
   inserts: { table: string; rows: Row[] }[];
+  selects: { table: string; columns: string }[];
   failing: Set<string>;
 }
 
 export function createFakeDb(tables: Record<string, Row[]> = {}): FakeDb {
-  return { tables, updates: [], inserts: [], failing: new Set() };
+  return { tables, updates: [], inserts: [], selects: [], failing: new Set() };
 }
 
 function matches(row: Row, filters: [string, unknown][]): boolean {
@@ -31,7 +32,10 @@ function selectBuilder(db: FakeDb, table: string) {
     return { data: (db.tables[table] ?? []).filter((row) => matches(row, filters)), error: null };
   };
   const builder = {
-    select: () => builder,
+    select: (columns: string = '*') => {
+      db.selects.push({ table, columns });
+      return builder;
+    },
     eq: (column: string, value: unknown) => {
       filters.push([column, value]);
       return builder;
