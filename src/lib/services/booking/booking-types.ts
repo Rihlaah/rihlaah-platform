@@ -100,6 +100,10 @@ export interface CheckoutParams {
   bookingHost: string | null;
   // The language of the request (card #703); the hosted Mollie checkout follows it.
   language?: EnabledLocale;
+  // Card #756: an already validated return base of a client website (site
+  // API). When set it wins over bookingHost and baseUrl; when absent the
+  // return base is chosen exactly as before.
+  returnBaseUrl?: string;
 }
 
 export interface CheckoutResult {

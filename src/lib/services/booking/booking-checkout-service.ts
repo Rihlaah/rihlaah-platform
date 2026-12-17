@@ -79,7 +79,7 @@ async function checkoutBooking(
     organization,
     paymentAmount,
     customerEmail,
-    returnBaseUrl: bookingReturnBaseFor(params.bookingHost, organization.slug) ?? params.baseUrl,
+    returnBaseUrl: resolveReturnBaseUrl(params, organization.slug),
     paymentMethod: params.paymentMethod,
     completionToken,
     paymentLocale: params.language ? mollieLocaleOf(params.language) : undefined,
@@ -88,6 +88,13 @@ async function checkoutBooking(
   return processor === 'mollie'
     ? runMollieCheckout(checkoutInput)
     : runStripeBookingCheckout({ ...checkoutInput, bookingCreatedAt: booking.created_at });
+}
+
+function resolveReturnBaseUrl(params: CheckoutParams, organizationSlug: string | null): string {
+  if (params.returnBaseUrl) {
+    return params.returnBaseUrl;
+  }
+  return bookingReturnBaseFor(params.bookingHost, organizationSlug) ?? params.baseUrl;
 }
 
 function assertProcessorReady(organization: OrganizationRecord, processor: ProcessorName): void {
