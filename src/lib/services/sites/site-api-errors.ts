@@ -43,9 +43,16 @@ export function validationDetailsOf(error: ZodError): ValidationDetail[] {
 }
 
 /** 400 VALIDATION_FAILED in the request language, with one entry per invalid field. */
-export function siteValidationFailed(errors: RequestBookingErrors, error: ZodError): NextResponse {
+export function siteValidationFailedWith(
+  errors: RequestBookingErrors,
+  details: ValidationDetail[],
+): NextResponse {
   return apiErrorCode('VALIDATION_FAILED', {
     translate: (code) => errors.translate(`bookings.apiErrors.${code}`),
-    extra: { details: validationDetailsOf(error) },
+    extra: { details },
   });
+}
+
+export function siteValidationFailed(errors: RequestBookingErrors, error: ZodError): NextResponse {
+  return siteValidationFailedWith(errors, validationDetailsOf(error));
 }
