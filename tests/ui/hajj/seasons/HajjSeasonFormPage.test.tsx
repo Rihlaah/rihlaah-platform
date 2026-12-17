@@ -20,6 +20,7 @@ beforeAll(async () => {
 // public addresses; publishing sits behind its own panel.
 
 const mocks = vi.hoisted(() => ({
+  publicPagesState: vi.fn(),
   push: vi.fn(),
   detail: vi.fn(),
   create: vi.fn(),
@@ -35,6 +36,9 @@ vi.mock('next/navigation', () => ({
   notFound: mocks.notFound,
 }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
+vi.mock('@/hooks/queries/usePublicPagesState', () => ({
+  usePublicPagesState: () => mocks.publicPagesState(),
+}));
 vi.mock('@/hooks/queries/useHajjSeasons', () => ({
   useHajjSeason: () => mocks.detail(),
   useCreateHajjSeason: () => ({ mutateAsync: mocks.create, isPending: false }),
@@ -64,6 +68,7 @@ const SEASON: HajjSeasonDetail = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.publicPagesState.mockReturnValue('on');
   mocks.detail.mockReturnValue({ data: undefined, isPending: true, error: null });
 });
 
@@ -116,6 +121,30 @@ describe('HajjSeasonFormPage, existing season', () => {
     expect(screen.getByText(SEASON.addresses.rihlaahUrl as string)).toBeInTheDocument();
     expect(screen.getByText(SEASON.addresses.ownUrl as string)).toBeInTheDocument();
     expect(screen.queryByLabelText(/slug/i)).toBeNull();
+  });
+
+  // Card #756: a website on the site API has no Rihlaah page, so there is no address to show.
+  it('shows a notice instead of the Rihlaah and the own address when the pages are off', () => {
+    mocks.publicPagesState.mockReturnValue('off');
+    mocks.detail.mockReturnValue({ data: SEASON, isPending: false, error: null });
+
+    render(<HajjSeasonFormPage seasonId="s1" />, { wrapper });
+
+    expect(screen.getByText(/geen Rihlaah-adres voor de hadj-pagina aan/)).toBeInTheDocument();
+    expect(screen.getByText('hadj-mei-2027')).toBeInTheDocument();
+    expect(screen.queryByText(SEASON.addresses.rihlaahUrl as string)).toBeNull();
+    expect(screen.queryByText(SEASON.addresses.ownUrl as string)).toBeNull();
+    expect(screen.queryByText('Rihlaah-adres')).toBeNull();
+  });
+
+  it('shows neither the addresses nor the notice until the server has answered', () => {
+    mocks.publicPagesState.mockReturnValue('loading');
+    mocks.detail.mockReturnValue({ data: SEASON, isPending: false, error: null });
+
+    render(<HajjSeasonFormPage seasonId="s1" />, { wrapper });
+
+    expect(screen.queryByText(SEASON.addresses.rihlaahUrl as string)).toBeNull();
+    expect(screen.queryByText(/geen Rihlaah-adres/)).toBeNull();
   });
 
   it('shows the path only when no absolute address is known', () => {
