@@ -119,7 +119,8 @@ describe('B4: credit 200, max online 2.000', () => {
     const [call] = backend.refundCalls;
     expect(call.url).toContain('/functions/v1/booking-refund-credit');
     expect(call.headers.Authorization).toBe('Bearer token');
-    expect(call.headers['X-Organization-Id']).toBe('org-1');
+    // #650: the edge function's CORS does not allow this header; the org goes in the body.
+    expect(call.headers['X-Organization-Id']).toBeUndefined();
     expect(call.body).toEqual({
       booking_id: BOOKING_ID,
       organization_id: 'org-1',
