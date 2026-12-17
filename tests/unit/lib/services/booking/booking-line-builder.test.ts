@@ -191,6 +191,103 @@ describe('buildBookingLines: unknown person-type label', () => {
   });
 });
 
+// Card #650 round 3: after "Boeking wijzigen" room_selection holds one line per
+// (room type, unit price) with a quantity of room places; pilgrims only carry
+// the room label, so the builder allocates them to lines by remaining quantity.
+function roomLine(label: string, unitPrice: number, quantity?: number) {
+  return { room_type_label: label, unit_price_per_person: unitPrice, quantity };
+}
+
+function adult(roomType: string | null = '2-persoons'): BookingLinePilgrim {
+  return { person_type_label: 'Volwassen', preferred_roomtype: roomType };
+}
+
+describe('buildBookingLines: two prices for one room type (amendment)', () => {
+  it('splits 2 x 1500 and 2 x 1600 instead of pricing all four at 1500', () => {
+    const lines = buildBookingLines({
+      pilgrims: [adult(), adult(), adult(), adult()],
+      roomSelection: [roomLine('2-persoons', 1500, 2), roomLine('2-persoons', 1600, 2)],
+      personTypes: exampleConfig,
+    });
+
+    expect(lines).toEqual([
+      {
+        kind: 'room',
+        label: 'Volwassen',
+        roomType: '2-persoons',
+        quantity: 2,
+        unitPrice: 1500,
+        lineTotal: 3000,
+      },
+      {
+        kind: 'room',
+        label: 'Volwassen',
+        roomType: '2-persoons',
+        quantity: 2,
+        unitPrice: 1600,
+        lineTotal: 3200,
+      },
+    ]);
+  });
+
+  it('allocates a discounted child and skips roomless persons', () => {
+    const pilgrims: BookingLinePilgrim[] = [
+      adult(),
+      { person_type_label: 'Baby', preferred_roomtype: null },
+      adult(),
+      { person_type_label: 'Kind met bed', preferred_roomtype: '2-persoons' },
+      { person_type_label: 'Kinderen zonder bed', preferred_roomtype: null },
+    ];
+
+    const lines = buildBookingLines({
+      pilgrims,
+      roomSelection: [roomLine('2-persoons', 1500, 2), roomLine('2-persoons', 1600, 1)],
+      personTypes: exampleConfig,
+    });
+
+    expect(lines.map((line) => [line.kind, line.label, line.quantity, line.unitPrice])).toEqual([
+      ['room', 'Volwassen', 2, 1500],
+      ['room', 'Kind met bed', 1, 1600],
+      ['fixed', 'Baby', 1, 350],
+      ['fixed', 'Kinderen zonder bed', 1, 1375],
+      ['discount', 'Korting Kind met bed', 1, -125],
+    ]);
+    expect(sumLineTotals(lines)).toBe(3000 + 1600 + 350 + 1375 - 125);
+  });
+
+  it('keeps pricing every pilgrim at the first line when no quantity is stored', () => {
+    const lines = buildBookingLines({
+      pilgrims: [adult(), adult(), adult()],
+      roomSelection: [roomLine('2-persoons', 1500), roomLine('2-persoons', 1600)],
+      personTypes: exampleConfig,
+    });
+
+    expect(lines).toEqual([
+      {
+        kind: 'room',
+        label: 'Volwassen',
+        roomType: '2-persoons',
+        quantity: 3,
+        unitPrice: 1500,
+        lineTotal: 4500,
+      },
+    ]);
+  });
+
+  it('prices a pilgrim whose room label matches no line at 0, as before', () => {
+    const lines = buildBookingLines({
+      pilgrims: [adult(), adult('Suite')],
+      roomSelection: [roomLine('2-persoons', 1500, 1)],
+      personTypes: exampleConfig,
+    });
+
+    expect(lines.map((line) => [line.roomType, line.quantity, line.unitPrice])).toEqual([
+      ['2-persoons', 1, 1500],
+      ['Suite', 1, 0],
+    ]);
+  });
+});
+
 describe('resolveBookingPersonTypes', () => {
   it('resolves the snapshot directly and never calls the trip fetcher when present', async () => {
     const fetchPersonTypesForTrip = vi.fn();
