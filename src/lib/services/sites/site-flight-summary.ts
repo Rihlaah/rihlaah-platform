@@ -41,21 +41,36 @@ function connectionTypeOf(legs: SiteFlightRow[]): ConnectionType {
   return legs[0].connection_type === 'direct' ? 'direct' : null;
 }
 
-function toDirectionSummary(unorderedLegs: SiteFlightRow[]): SiteFlightSummary {
-  const legs = inLegOrder(unorderedLegs);
-  const first = legs[0];
-  const last = legs[legs.length - 1];
+function departureOf(first: SiteFlightRow) {
   return {
     departure_date: first.departure_date ?? null,
     departure_city: first.departure_airport_ref?.city ?? null,
     departure_iata: first.departure_airport_ref?.iata_code ?? null,
+  };
+}
+
+function arrivalOf(last: SiteFlightRow) {
+  return {
     arrival_city: last.arrival_airport_ref?.city ?? null,
     arrival_iata: last.arrival_airport_ref?.iata_code ?? null,
+  };
+}
+
+function stopoverCitiesOf(legs: SiteFlightRow[]): string[] {
+  return legs
+    .slice(0, -1)
+    .map((leg) => leg.arrival_airport_ref?.city)
+    .filter((city): city is string => Boolean(city));
+}
+
+function toDirectionSummary(unorderedLegs: SiteFlightRow[]): SiteFlightSummary {
+  const legs = inLegOrder(unorderedLegs);
+  const first = legs[0];
+  return {
+    ...departureOf(first),
+    ...arrivalOf(legs[legs.length - 1]),
     connection_type: connectionTypeOf(legs),
-    stopover_cities: legs
-      .slice(0, -1)
-      .map((leg) => leg.arrival_airport_ref?.city)
-      .filter((city): city is string => Boolean(city)),
+    stopover_cities: stopoverCitiesOf(legs),
     airline: first.airline ?? null,
     airline_iata: first.airline_ref?.iata_code ?? null,
   };
