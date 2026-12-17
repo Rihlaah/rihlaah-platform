@@ -7,9 +7,13 @@ process.env.ADMIN_SECRET = 'unit-admin-secret';
 
 const sendAmendmentMock = vi.fn();
 const sendRefundMock = vi.fn();
+const resolvePartialRoomsMock = vi.fn();
 
 vi.mock('@/lib/services/booking/amendment-mail-service', () => ({
   sendBookingAmendmentEmail: sendAmendmentMock,
+}));
+vi.mock('@/lib/services/booking/partial-room-alert-service', () => ({
+  resolvePartialRoomAlertsIfFilled: resolvePartialRoomsMock,
 }));
 vi.mock('@/lib/services/booking/refund-notice-service', () => ({
   sendRefundNoticeEmail: sendRefundMock,
@@ -28,6 +32,8 @@ function makeRequest(path: string, body: unknown, headers: Record<string, string
 beforeEach(() => {
   sendAmendmentMock.mockReset();
   sendRefundMock.mockReset();
+  resolvePartialRoomsMock.mockReset();
+  resolvePartialRoomsMock.mockResolvedValue(undefined);
 });
 
 describe('POST /api/internal/send-booking-amendment', () => {
@@ -87,6 +93,24 @@ describe('POST /api/internal/send-booking-amendment', () => {
     expect(res.status).toBe(200);
     expect((await res.json()).success).toBe(true);
     expect(sendAmendmentMock).toHaveBeenCalledWith(validBody);
+  });
+
+  it('#650: closes partial-room notices the amendment filled', async () => {
+    sendAmendmentMock.mockResolvedValue({ message: 'ok' });
+    const { POST } = await import('@/app/api/internal/send-booking-amendment/route');
+
+    await POST(makeRequest('send-booking-amendment', validBody, authHeaders));
+
+    expect(resolvePartialRoomsMock).toHaveBeenCalledWith('b-1');
+  });
+
+  it('#650: closes partial-room notices even when the mail fails', async () => {
+    sendAmendmentMock.mockRejectedValue(new Error('resend down'));
+    const { POST } = await import('@/app/api/internal/send-booking-amendment/route');
+
+    await POST(makeRequest('send-booking-amendment', validBody, authHeaders));
+
+    expect(resolvePartialRoomsMock).toHaveBeenCalledWith('b-1');
   });
 
   it('answers 404 when the amendment does not exist', async () => {
