@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { intlWrapper } from '../stubs/intl-wrapper';
@@ -204,5 +204,65 @@ describe('Card #634: invoice page renders snapshot lines', () => {
     expect(screen.getByText('Volwassene - Standaard')).toBeInTheDocument();
     expect(screen.getAllByText('Rolstoel')).toHaveLength(2);
     expect(screen.getByText('Wijzigingskosten')).toBeInTheDocument();
+  });
+});
+
+// Card #650 round 3: "PDF downloaden" and "Printen" use the server-rendered PDF,
+// the same file the invoice mails attach, instead of a screenshot of the page.
+describe('Card #650: the invoice PDF comes from the server', () => {
+  const pdfBlob = new Blob(['%PDF-'], { type: 'application/pdf' });
+  const pdfUrl = `/api/organizer/bookings/${BOOKING_ID}/invoices/inv-1/pdf`;
+
+  function mockInvoiceAndPdf() {
+    const fetchMock = vi.fn(async (url: string) =>
+      url === pdfUrl
+        ? {
+            ok: true,
+            headers: new Headers({
+              'content-disposition': 'attachment; filename="factuur-INV-0001.pdf"',
+            }),
+            blob: async () => pdfBlob,
+          }
+        : { ok: true, json: async () => invoiceApiPayload },
+    );
+    global.fetch = fetchMock as unknown as typeof fetch;
+    URL.createObjectURL = vi.fn(() => 'blob:invoice-pdf');
+    URL.revokeObjectURL = vi.fn();
+    return fetchMock;
+  }
+
+  it('downloads the PDF the server renders for this invoice', async () => {
+    const fetchMock = mockInvoiceAndPdf();
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    render(<InvoicePage />, { wrapper });
+    await screen.findByText('Factuurnr INV-0001');
+
+    fireEvent.click(screen.getByRole('button', { name: /download pdf/i }));
+
+    await waitFor(() => expect(clickSpy).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledWith(
+      pdfUrl,
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'Bearer test-token' }),
+      }),
+    );
+    expect(URL.createObjectURL).toHaveBeenCalledWith(pdfBlob);
+    const anchor = clickSpy.mock.contexts[0] as HTMLAnchorElement;
+    expect(anchor.download).toBe('factuur-INV-0001.pdf');
+    clickSpy.mockRestore();
+  });
+
+  it('opens the server PDF for printing', async () => {
+    mockInvoiceAndPdf();
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    render(<InvoicePage />, { wrapper });
+    await screen.findByText('Factuurnr INV-0001');
+
+    fireEvent.click(screen.getByRole('button', { name: /print/i }));
+
+    await waitFor(() => expect(openSpy).toHaveBeenCalledWith('blob:invoice-pdf', '_blank'));
+    openSpy.mockRestore();
   });
 });
