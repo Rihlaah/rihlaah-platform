@@ -1,3 +1,4 @@
+import { arePublicPagesOff } from '@/lib/services/sites/public-pages-rule';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 
@@ -107,7 +108,19 @@ function dropNullValues(settings: Record<string, string | null> | null): Record<
   return Object.fromEntries(entries) as Record<string, string>;
 }
 
-/** Organization branding for the 404 of this request; neutral Rihlaah when no active org matches the slug. */
+// Card #756: the 404 of a gated page is the neutral page too, or it would show whose page it was.
+async function brandedUnlessPublicPagesOff(
+  organizationId: string,
+): Promise<BookingNotFoundBranding> {
+  return (await arePublicPagesOff(organizationId))
+    ? NEUTRAL_NOT_FOUND
+    : loadBrandedNotFound(organizationId);
+}
+
+/**
+ * Organization branding for the 404 of this request; neutral Rihlaah when no active org matches the
+ * slug, or when the organization has no public pages (its website runs on the site API).
+ */
 export async function resolveBookingNotFoundBranding(
   organizationSlug: string | null,
 ): Promise<BookingNotFoundBranding> {
@@ -116,7 +129,7 @@ export async function resolveBookingNotFoundBranding(
   }
   try {
     const organizationId = await findActiveOrganizationId(organizationSlug);
-    return organizationId ? await loadBrandedNotFound(organizationId) : NEUTRAL_NOT_FOUND;
+    return organizationId ? await brandedUnlessPublicPagesOff(organizationId) : NEUTRAL_NOT_FOUND;
   } catch {
     return NEUTRAL_NOT_FOUND;
   }
