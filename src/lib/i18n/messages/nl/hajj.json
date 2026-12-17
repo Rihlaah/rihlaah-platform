@@ -58,7 +58,8 @@
       "title": "Adres van de pagina",
       "slug": "Korte naam in het adres",
       "rihlaah": "Rihlaah-adres",
-      "own": "Eigen domein"
+      "own": "Eigen domein",
+      "publicPagesOffNotice": "De website van deze organisatie is gekoppeld via de API. Rihlaah maakt daarom geen Rihlaah-adres voor de hadj-pagina aan: de website toont dit seizoen zelf en haalt de gegevens op via de API. Neem contact op met de beheerder als dit niet klopt."
     },
     "publish": {
       "title": "Publicatie",

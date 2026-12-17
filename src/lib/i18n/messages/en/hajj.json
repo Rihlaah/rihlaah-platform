@@ -58,7 +58,8 @@
       "title": "Page address",
       "slug": "Short name in the address",
       "rihlaah": "Rihlaah address",
-      "own": "Own domain"
+      "own": "Own domain",
+      "publicPagesOffNotice": "This organization's website is connected through the API. Rihlaah therefore does not create a Rihlaah address for the Hajj page: the website shows this season itself and fetches the details through the API. Contact the administrator if this is not correct."
     },
     "publish": {
       "title": "Publication",
