@@ -12,6 +12,7 @@ import type { HajjSeasonListItem } from '@/lib/services/hajj-seasons/hajj-season
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
+  publicPagesState: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND');
   }),
@@ -20,6 +21,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({ notFound: mocks.notFound }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/queries/useHajjSeasons', () => ({ useHajjSeasonList: () => mocks.query() }));
+vi.mock('@/hooks/queries/usePublicPagesState', () => ({
+  usePublicPagesState: () => mocks.publicPagesState(),
+}));
 
 const ADDRESSES = {
   rihlaahPath: '/hadj/umrah/hadj-mei-2027',
@@ -51,6 +55,7 @@ const PUBLISHED: HajjSeasonListItem = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.publicPagesState.mockReturnValue('on');
 });
 
 async function renderPage(locale: 'nl' | 'en' | 'ar' = 'nl') {
@@ -97,6 +102,21 @@ describe('HajjSeasonsPage', () => {
     expect(open).toHaveAttribute('target', '_blank');
     expect(screen.queryByRole('link', { name: 'Voorbeeld' })).toBeNull();
   });
+
+  // Card #756: a website on the site API has no Rihlaah page, so no link to it is offered.
+  it.each(['off', 'loading'])(
+    'offers neither Voorbeeld nor Openen while the public pages are %s',
+    async (state) => {
+      mocks.publicPagesState.mockReturnValue(state);
+      mocks.query.mockReturnValue({ data: [DRAFT, PUBLISHED], isPending: false, error: null });
+
+      await renderPage();
+
+      expect(screen.queryByRole('link', { name: 'Voorbeeld' })).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Openen' })).toBeNull();
+      expect(screen.getAllByRole('link', { name: 'Bewerken' })).toHaveLength(2);
+    },
+  );
 
   it('has a Nieuw seizoen button and an empty state without seasons', async () => {
     mocks.query.mockReturnValue({ data: [], isPending: false, error: null });

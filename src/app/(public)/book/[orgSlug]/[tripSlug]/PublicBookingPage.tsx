@@ -34,6 +34,7 @@ import {
   type RoomTypeRecord,
 } from '@/lib/services/booking/room-type-grouping';
 import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
+import { arePublicPagesOff } from '@/lib/services/sites/public-pages-rule';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
@@ -123,6 +124,10 @@ async function loadOrganizationBySlug(orgSlug: string): Promise<OrganizationReco
 // React's cache() dedupes those lookups within one request, so the dynamic
 // page title costs no extra database round-trips.
 const findOrganizationBySlug = cache(loadOrganizationBySlug);
+
+// Card #756: an organization whose website runs on the site API has no Rihlaah booking page. The
+// page and its metadata both ask, so the answer is read once per request.
+const hasNoPublicPages = cache(arePublicPagesOff);
 
 async function loadTripBySlug(
   tripSlug: string,
@@ -656,7 +661,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { orgSlug, tripSlug } = await params;
 
   const organization = await findOrganizationBySlug(orgSlug);
-  if (!organization) {
+  if (!organization || (await hasNoPublicPages(organization.id))) {
     return {};
   }
 
@@ -692,7 +697,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
   const { orgSlug, tripSlug } = await params;
 
   const organization = await findOrganizationBySlug(orgSlug);
-  if (!organization) {
+  if (!organization || (await hasNoPublicPages(organization.id))) {
     notFound();
   }
 

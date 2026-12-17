@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { formatCalendarDateRange } from '@/lib/i18n/format';
 import { hajjSeasonEditPath } from '@/lib/services/hajj-seasons/hajj-season-paths';
 import { describeRegistrationWindow } from '@/lib/services/hajj-seasons/hajj-season-window-text';
+import { usePublicPagesState } from '@/hooks/queries/usePublicPagesState';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { HajjSeasonListItem } from '@/lib/services/hajj-seasons/hajj-season-types';
@@ -11,12 +12,14 @@ import type { HajjSeasonListItem } from '@/lib/services/hajj-seasons/hajj-season
 // Card #683: one season in the list. A draft is previewed on this host (staff only, the session
 // lives here); a published season opens on its public address.
 // Card #703: texts from namespace `hajjSeasons`; dates in the reader's language.
+// Card #756: no link to the Rihlaah page while the website runs on the site API (there is none).
 
 const LINK_CLASS = 'font-medium text-yellow-700 hover:underline';
 
 function PublicLink({ season }: { season: HajjSeasonListItem }) {
   const translate = useTranslations('hajjSeasons.row');
-  if (season.status === 'archived') {
+  const publicPagesState = usePublicPagesState();
+  if (season.status === 'archived' || publicPagesState !== 'on') {
     return null;
   }
   const isDraft = season.status === 'draft';

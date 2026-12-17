@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { Copy, Plane } from 'lucide-react';
+import { Plane } from 'lucide-react';
 
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { pilgrimHasExtra } from '@/lib/booking-extras/trip-extras-list';
@@ -53,7 +53,6 @@ import {
   validatePersonType,
 } from '@/lib/types/person-type';
 import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
-import { buildBookingUrl } from '@/lib/utils/booking-domain-utils';
 import { formatDateNumeric, formatDateShortWeekday } from '@/lib/utils/date-time';
 import {
   airlineOptions,
@@ -98,6 +97,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
+import BookingAddressRows from '@/components/organizer/booking-settings/BookingAddressRows';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
 import { TripSpokenLanguagesSection } from '@/components/organizer/booking-settings/SpokenLanguagesSettingsSections';
 import CreateGroupModal from '@/components/organizer/CreateGroupModal';
@@ -359,95 +359,6 @@ function buildBookableEditSeed(
     is_sold_out: (tripSettings?.is_sold_out as boolean) || false,
     slug: currentTrip?.slug || '',
   };
-}
-
-function sanitizeSlugInput(rawValue: string): string {
-  return rawValue
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-]/g, '');
-}
-
-function BookingSlugEditRow({
-  slugBase,
-  slugValue,
-  onSlugChange,
-}: {
-  slugBase: string;
-  slugValue: string;
-  onSlugChange: (value: string) => void;
-}) {
-  const translate = useTranslations('trips.detail.bookingSettings');
-  return (
-    <div className="flex items-center justify-between border-t border-gray-200 pt-2">
-      <p className="font-bold text-gray-800">{translate('bookingUrl')}</p>
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-gray-500">{slugBase}/</span>
-        <input
-          type="text"
-          value={slugValue}
-          dir="ltr"
-          onChange={(e) => onSlugChange(sanitizeSlugInput(e.target.value))}
-          placeholder="reis-slug"
-          className="w-72 rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
-        />
-      </div>
-    </div>
-  );
-}
-
-function BookingUrlDisplayRow({
-  bookingUrl,
-  copiedUrl,
-  onCopy,
-  note,
-}: {
-  bookingUrl: string;
-  copiedUrl: boolean;
-  onCopy: () => void;
-  note?: string;
-}) {
-  return (
-    <div className="border-t border-gray-200 pt-2">
-      <div className="flex items-center justify-between">
-        <BookingUrlDisplayField bookingUrl={bookingUrl} copiedUrl={copiedUrl} onCopy={onCopy} />
-      </div>
-      {note && <p className="mt-1 text-end text-sm text-gray-600">{note}</p>}
-    </div>
-  );
-}
-
-function BookingUrlDisplayField({
-  bookingUrl,
-  copiedUrl,
-  onCopy,
-}: {
-  bookingUrl: string;
-  copiedUrl: boolean;
-  onCopy: () => void;
-}) {
-  const translate = useTranslations('trips.detail.bookingSettings');
-  return (
-    <>
-      <p className="font-bold text-gray-800">{translate('bookingUrl')}</p>
-      <div className="flex items-center gap-2">
-        <input
-          type="text"
-          value={bookingUrl}
-          dir="ltr"
-          readOnly
-          className="max-w-[1500px] min-w-[900px] rounded border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700"
-        />
-        <button
-          onClick={onCopy}
-          className="rounded p-2 transition-colors hover:bg-gray-100"
-          title={translate('copyUrl')}
-        >
-          <Copy className={`h-5 w-5 ${copiedUrl ? 'text-green-600' : 'text-gray-600'}`} />
-        </button>
-      </div>
-    </>
-  );
 }
 
 // The stored payment method names double as setting keys; only their label is translated.
@@ -755,7 +666,6 @@ function TripDetailContent() {
   );
   const [uploadingExtraImages, setUploadingExtraImages] = useState<Record<string, boolean>>({});
   const [organizationSlug, setOrganizationSlug] = useState<string | null>(null);
-  const [copiedUrl, setCopiedUrl] = useState(false);
   const reisinformatieEditorRef = useRef<RichTextEditorRef>(null);
 
   // Zero price confirmation modal state
@@ -5578,57 +5488,16 @@ function TripDetailContent() {
                     </div>
 
                     {/* Boekings-URL */}
-                    {organizationSlug &&
-                      (trip?.slug || editingBookingSection === 'bookable') &&
-                      (() => {
-                        const origin = typeof window !== 'undefined' ? window.location.origin : '';
-                        if (editingBookingSection === 'bookable') {
-                          return (
-                            <BookingSlugEditRow
-                              slugBase={
-                                origin
-                                  ? buildBookingUrl(origin, organizationSlug, '').replace(/\/$/, '')
-                                  : ''
-                              }
-                              slugValue={(bookingEditData.slug as string) ?? ''}
-                              onSlugChange={(value) =>
-                                setBookingEditData({ ...bookingEditData, slug: value })
-                              }
-                            />
-                          );
-                        }
-                        return (
-                          <BookingUrlDisplayRow
-                            bookingUrl={
-                              origin && trip?.slug
-                                ? buildBookingUrl(origin, organizationSlug, trip.slug)
-                                : ''
-                            }
-                            copiedUrl={copiedUrl}
-                            note={
-                              tripHasDeparted
-                                ? translate('bookingSettings.departedUrlNote')
-                                : undefined
-                            }
-                            onCopy={() => {
-                              const url = buildBookingUrl(
-                                origin,
-                                organizationSlug,
-                                trip?.slug || '',
-                              );
-                              navigator.clipboard
-                                .writeText(url)
-                                .then(() => {
-                                  setCopiedUrl(true);
-                                  setTimeout(() => setCopiedUrl(false), 2000);
-                                })
-                                .catch(() => {
-                                  // intentionally ignored
-                                });
-                            }}
-                          />
-                        );
-                      })()}
+                    <BookingAddressRows
+                      organizationSlug={organizationSlug}
+                      tripSlug={trip?.slug}
+                      isEditing={editingBookingSection === 'bookable'}
+                      slugValue={(bookingEditData.slug as string) ?? ''}
+                      onSlugChange={(value) =>
+                        setBookingEditData({ ...bookingEditData, slug: value })
+                      }
+                      tripHasDeparted={tripHasDeparted}
+                    />
                   </div>
                 </div>
 

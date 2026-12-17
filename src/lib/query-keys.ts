@@ -198,6 +198,11 @@ export const queryKeys = {
       ['hajjDashboard', organizationId, 'seasons', 'detail', seasonId] as const,
   },
 
+  // Card #756: whether Rihlaah hosts public booking and Hajj pages for the organization.
+  publicPages: {
+    byOrganization: (organizationId: string) => ['publicPages', organizationId] as const,
+  },
+
   weather: {
     root: ['weather'] as const,
     byLocation: (location: string) => ['weather', location] as const,
