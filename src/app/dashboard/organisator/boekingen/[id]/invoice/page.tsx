@@ -282,13 +282,6 @@ async function downloadInvoicePDF(invoiceNumber: string): Promise<void> {
   }
 }
 
-async function buildPdfBase64(): Promise<string> {
-  const pdf = await generateInvoicePDF('invoice-paper');
-  const pdfBlob = pdf.output('blob');
-  const arrayBuffer = await pdfBlob.arrayBuffer();
-  return Buffer.from(arrayBuffer).toString('base64');
-}
-
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 interface OrganizationAddressProps {
@@ -825,8 +818,7 @@ export default function InvoicePage() {
 
     startEmailTransition(async () => {
       try {
-        const base64 = await buildPdfBase64();
-        const result = await emailInvoiceToCustomer(bookingId, invoiceData.invoice.id, base64);
+        const result = await emailInvoiceToCustomer(bookingId, invoiceData.invoice.id);
         setEmailMessage({
           type: result.success ? 'success' : 'error',
           message: result.message,
