@@ -20,6 +20,8 @@ const SERVE_AS_IS_PREFIXES = [
   '/api/booking',
   '/api/public',
   '/api/health',
+  // Card #756: the site API, called server-to-server with a site key.
+  '/api/sites',
   '/_next',
 ];
 const SERVE_AS_IS_PATHS = ['/favicon.ico'];
