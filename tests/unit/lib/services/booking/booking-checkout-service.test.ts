@@ -717,3 +717,32 @@ describe('processCheckout Mollie branch (card #307)', () => {
     }
   });
 });
+
+// Card #756: the site API names the client site as the return base; it wins
+// over the booking host and the app base, and existing callers are unchanged.
+describe('processCheckout with an explicit returnBaseUrl (site API)', () => {
+  it('sends the provider back to the client site', async () => {
+    rpcMock.mockImplementation(async (name: string) =>
+      name === 'rpc_generate_booking_completion_token'
+        ? { data: [{ token: 'tok-abc' }], error: null }
+        : { data: null, error: null },
+    );
+    const { processCheckout } = await importService();
+
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+      bookingHost: 'book.rihlaah.com',
+      returnBaseUrl: 'https://test.demotravel.nl/nl',
+    });
+
+    const params = sessionsCreateMock.mock.calls[0][0];
+    expect(params.success_url).toBe(
+      'https://test.demotravel.nl/nl/booking/success?booking_id=bk-1&session_id={CHECKOUT_SESSION_ID}',
+    );
+    expect(params.cancel_url).toBe(
+      'https://test.demotravel.nl/nl/booking/cancel?booking_id=bk-1&token=tok-abc',
+    );
+  });
+});
