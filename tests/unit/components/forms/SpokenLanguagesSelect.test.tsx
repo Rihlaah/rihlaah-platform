@@ -132,6 +132,45 @@ describe('SpokenLanguagesSelect', () => {
     expect(screen.queryByRole('searchbox')).toBeNull();
   });
 
+  it('renders the list outside a clipping card, so every language shows (card #735 finding)', async () => {
+    const { container } = render(
+      <div className="overflow-hidden" data-testid="card">
+        <Harness />
+      </div>,
+      { wrapper: await intlWrapper('nl') },
+    );
+    fireEvent.click(screen.getByRole('button'));
+    const panel = screen.getByTestId('talen-panel-floating');
+    expect(container.contains(panel)).toBe(false);
+    expect(panel.parentElement).toBe(document.body);
+    expect(panel.className).toContain('fixed');
+    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+  });
+
+  it('opens upwards when the field sits at the bottom of the screen', async () => {
+    const rect = vi
+      .spyOn(HTMLButtonElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(100, window.innerHeight - 60, 400, 44));
+    await renderSelect();
+    fireEvent.click(screen.getByRole('button'));
+    const panel = screen.getByTestId('talen-panel-floating');
+    expect(panel.dataset.opensUpwards).toBe('true');
+    expect(panel.style.bottom).toBe('64px');
+    expect(panel.style.left).toBe('100px');
+    expect(panel.style.width).toBe('400px');
+    rect.mockRestore();
+  });
+
+  it('closes when the page is clicked after choosing in the list', async () => {
+    await renderSelect();
+    fireEvent.click(screen.getByRole('button'));
+    fireEvent.mouseDown(screen.getByLabelText('Engels (English)'));
+    fireEvent.click(screen.getByLabelText('Engels (English)'));
+    expect(screen.getByRole('group')).toBeTruthy();
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByTestId('talen-panel-floating')).toBeNull();
+  });
+
   it('shows the hint under the field', async () => {
     await renderSelect({ hint: 'De eerste taal die u kiest, wordt de hoofdtaal.' });
     expect(screen.getByTestId('talen-hint')).toHaveTextContent('De eerste taal die u kiest');
