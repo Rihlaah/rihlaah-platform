@@ -9,10 +9,13 @@ import {
 
 // Card #650 round 3: the pure rules behind the "Extra's" matrix of the amendment wizard.
 
+const SOME_QUANTITY = 2;
+const LIMIT_OF_THE_OLD_NUMBER_INPUT = 50;
+
 describe('stepExtraQuantity', () => {
   it('adds and subtracts one', () => {
-    expect(stepExtraQuantity(2, 1)).toBe(3);
-    expect(stepExtraQuantity(2, -1)).toBe(1);
+    expect(stepExtraQuantity(SOME_QUANTITY, 1)).toBe(SOME_QUANTITY + 1);
+    expect(stepExtraQuantity(SOME_QUANTITY, -1)).toBe(SOME_QUANTITY - 1);
   });
 
   it('never goes below zero', () => {
@@ -20,7 +23,7 @@ describe('stepExtraQuantity', () => {
   });
 
   it('never goes above the limit the number input used to enforce', () => {
-    expect(MAX_EXTRA_QUANTITY).toBe(50);
+    expect(MAX_EXTRA_QUANTITY).toBe(LIMIT_OF_THE_OLD_NUMBER_INPUT);
     expect(stepExtraQuantity(MAX_EXTRA_QUANTITY, 1)).toBe(MAX_EXTRA_QUANTITY);
   });
 });
@@ -47,7 +50,7 @@ describe('pilgrimInitials', () => {
 
 describe('sumQuantities', () => {
   it('adds the quantities', () => {
-    expect(sumQuantities([1, 0, 4])).toBe(5);
+    expect(sumQuantities([SOME_QUANTITY, 0, SOME_QUANTITY])).toBe(SOME_QUANTITY * 2);
     expect(sumQuantities([])).toBe(0);
   });
 });

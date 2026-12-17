@@ -21,3 +21,25 @@ export function pilgrimInitials(name: string): string {
 export function sumQuantities(quantities: number[]): number {
   return quantities.reduce((total, quantity) => total + quantity, 0);
 }
+
+export interface MatrixPerson {
+  key: string;
+  name: string;
+}
+
+export interface MatrixExtra {
+  code: string;
+  name: string;
+}
+
+export type QuantityOf = (ownerKey: string, code: string) => number;
+export type QuantityChange = (ownerKey: string, code: string, quantity: number) => void;
+
+/** How many extras one pilgrim gets, over every extra of the matrix. */
+export function personTotal(
+  personKey: string,
+  extras: MatrixExtra[],
+  quantityOf: QuantityOf,
+): number {
+  return sumQuantities(extras.map((extra) => quantityOf(personKey, extra.code)));
+}

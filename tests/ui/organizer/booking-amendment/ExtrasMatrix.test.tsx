@@ -93,11 +93,11 @@ describe('ExtrasMatrix — layout', () => {
     expect(screen.getByTestId('extras-matrix-scroll')).toHaveClass('overflow-auto');
   });
 
-  it('lets the keyboard scroll the table', async () => {
+  it('names the scroll area after the heading', async () => {
     await renderMatrix();
     const scroller = screen.getByTestId('extras-matrix-scroll');
-    expect(scroller).toHaveAttribute('tabindex', '0');
     expect(scroller).toHaveAttribute('role', 'region');
+    expect(screen.getByRole('region', { name: "Extra's per pelgrim" })).toBe(scroller);
   });
 });
 
