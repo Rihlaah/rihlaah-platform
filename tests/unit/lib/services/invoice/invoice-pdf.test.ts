@@ -48,7 +48,20 @@ const invoiceModel: InvoicePdfModel = {
     { description: 'Wijzigingskosten', quantity: 1, unitPrice: 90, total: 90 },
   ],
   total: 4415,
+  branding: { color: '#A81918', logo: null },
 };
+
+// 1x1 red PNG: enough to prove the logo is placed instead of the company name.
+const ONE_PIXEL_PNG = Uint8Array.from(
+  Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+    'base64',
+  ),
+);
+
+function pdfText(buffer: Buffer): string {
+  return buffer.toString('latin1');
+}
 
 const creditNoteModel: InvoicePdfModel = {
   ...invoiceModel,
@@ -81,6 +94,43 @@ describe('renderInvoicePdf', () => {
     expect(buffer.length).toBeGreaterThan(MINIMUM_PDF_BYTES);
     mkdirSync(SAMPLE_DIRECTORY, { recursive: true });
     writeFileSync(path.join(SAMPLE_DIRECTORY, filename), buffer);
+  });
+
+  it('#650: uses the labels and footer of the invoice page in the app', async () => {
+    loadInvoicePdfModelMock.mockResolvedValue(invoiceModel);
+    const { renderInvoicePdf } = await import('@/lib/services/invoice/render-invoice-pdf');
+
+    const text = pdfText((await renderInvoicePdf('invoice-1')).buffer);
+
+    for (const label of ['FACTUUR', 'Aan', 'Product', 'Totaalprijs', 'KvK nr: 12345678']) {
+      expect(text).toContain(`(${label})`);
+    }
+    expect(text).toContain('Btw-regeling reisbureaus');
+    expect(text).toContain('InvoiceDua');
+  });
+
+  it('#650: shows the logo instead of the company name when there is one', async () => {
+    const withLogo = {
+      ...invoiceModel,
+      branding: { color: '#A81918', logo: { data: ONE_PIXEL_PNG, format: 'PNG' as const } },
+    };
+    loadInvoicePdfModelMock.mockResolvedValue(withLogo);
+    const { renderInvoicePdf } = await import('@/lib/services/invoice/render-invoice-pdf');
+
+    const text = pdfText((await renderInvoicePdf('invoice-1')).buffer);
+
+    expect(text).toContain('/Subtype /Image');
+    expect(text).not.toContain('(Celebrity Hajj)');
+  });
+
+  it("#650: a credit note has no du'a, like in the app", async () => {
+    loadInvoicePdfModelMock.mockResolvedValue(creditNoteModel);
+    const { renderInvoicePdf } = await import('@/lib/services/invoice/render-invoice-pdf');
+
+    const text = pdfText((await renderInvoicePdf('credit-1')).buffer);
+
+    expect(text).toContain('(CREDITNOTA)');
+    expect(text).not.toContain('InvoiceDua');
   });
 
   it('renders a credit note as a PDF named creditnota-<number>.pdf', async () => {

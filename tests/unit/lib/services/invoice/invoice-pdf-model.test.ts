@@ -121,6 +121,36 @@ describe('loadInvoicePdfModel', () => {
     ]);
   });
 
+  it('#650: a credit note with kept costs shows them as a line, like the app', async () => {
+    const KEPT = 50;
+    invoiceRows.push(
+      {
+        id: 'c-2',
+        booking_id: 'b-1',
+        invoice_number: 'C-2',
+        type: 'credit_note',
+        total_amount: AMOUNT,
+        correction_amount: KEPT,
+        created_at: '2026-11-30T10:00:00Z',
+        snapshot: null,
+        credits_invoice_id: 'i-1',
+      },
+      { invoice_number: 'F-1' },
+    );
+    const { loadInvoicePdfModel } = await import('@/lib/services/invoice/invoice-pdf-model');
+
+    const model = await loadInvoicePdfModel('c-2');
+
+    expect(model.lines[1]).toEqual({
+      description: 'Ingehouden annuleringskosten',
+      quantity: 1,
+      unitPrice: KEPT,
+      total: KEPT,
+    });
+    expect(model.total).toBe(-(AMOUNT - KEPT));
+    expect(model.branding).toEqual({ color: '#b38944', logo: null });
+  });
+
   it('fails clearly when the invoice does not exist', async () => {
     const { loadInvoicePdfModel } = await import('@/lib/services/invoice/invoice-pdf-model');
 
