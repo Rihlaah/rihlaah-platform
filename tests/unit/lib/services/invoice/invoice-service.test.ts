@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
 
 const sendBrandedInvoiceEmailMock = vi.fn();
+const RENDERED_PDF = Buffer.from('test pdf');
+const renderPdfMock = vi.fn(async () => RENDERED_PDF);
 
 vi.mock('@/lib/email', () => ({
   sendBrandedInvoiceEmail: sendBrandedInvoiceEmailMock,
@@ -127,6 +129,39 @@ function importService() {
   return import('@/lib/services/invoice/invoice-service');
 }
 
+// Card #650 round 3: the mail attaches the server-rendered PDF, the same file
+// the organizer downloads from the invoice page.
+describe('emailInvoiceToCustomer attachment', () => {
+  it('attaches the PDF rendered for that invoice', async () => {
+    const { emailInvoiceToCustomer } = await importService();
+
+    await emailInvoiceToCustomer({
+      bookingId: 'bk-1',
+      invoiceId: 'inv-1',
+      renderPdf: renderPdfMock,
+    });
+
+    expect(renderPdfMock).toHaveBeenCalledWith('inv-1');
+    expect(sendBrandedInvoiceEmailMock).toHaveBeenCalledWith(
+      expect.objectContaining({ pdfBuffer: RENDERED_PDF }),
+    );
+  });
+
+  it('renders nothing when the invoice is not on the booking', async () => {
+    invoice = null;
+    const { emailInvoiceToCustomer } = await importService();
+
+    const result = await emailInvoiceToCustomer({
+      bookingId: 'bk-1',
+      invoiceId: 'inv-1',
+      renderPdf: renderPdfMock,
+    });
+
+    expect(result.success).toBe(false);
+    expect(renderPdfMock).not.toHaveBeenCalled();
+  });
+});
+
 // TC-PAY-07: credit note invoices get a "Creditering factuur {booking_number}"
 // line instead of the normal room/extras invoice lines.
 describe('emailInvoiceToCustomer credit note lines (TC-PAY-07)', () => {
@@ -136,7 +171,7 @@ describe('emailInvoiceToCustomer credit note lines (TC-PAY-07)', () => {
     const result = await emailInvoiceToCustomer({
       bookingId: 'bk-1',
       invoiceId: 'inv-1',
-      pdfBase64: Buffer.from('test pdf').toString('base64'),
+      renderPdf: renderPdfMock,
     });
 
     expect(result.success).toBe(true);
@@ -153,7 +188,7 @@ describe('emailInvoiceToCustomer credit note lines (TC-PAY-07)', () => {
     await emailInvoiceToCustomer({
       bookingId: 'bk-1',
       invoiceId: 'inv-1',
-      pdfBase64: Buffer.from('test pdf').toString('base64'),
+      renderPdf: renderPdfMock,
     });
 
     const callArgs = sendBrandedInvoiceEmailMock.mock.calls[0][0];
@@ -169,7 +204,7 @@ describe('emailInvoiceToCustomer credit note lines (TC-PAY-07)', () => {
     await emailInvoiceToCustomer({
       bookingId: 'bk-1',
       invoiceId: 'inv-1',
-      pdfBase64: Buffer.from('test pdf').toString('base64'),
+      renderPdf: renderPdfMock,
     });
 
     const callArgs = sendBrandedInvoiceEmailMock.mock.calls[0][0];
@@ -198,7 +233,7 @@ describe('emailInvoiceToCustomer pilgrim-derived lines (card #240 P3)', () => {
     await emailInvoiceToCustomer({
       bookingId: 'bk-1',
       invoiceId: 'inv-1',
-      pdfBase64: Buffer.from('test pdf').toString('base64'),
+      renderPdf: renderPdfMock,
     });
 
     const callArgs = sendBrandedInvoiceEmailMock.mock.calls[0][0];
@@ -227,7 +262,7 @@ describe('emailInvoiceToCustomer invoice date (card #681, bug 6)', () => {
     await emailInvoiceToCustomer({
       bookingId: 'bk-1',
       invoiceId: 'inv-1',
-      pdfBase64: Buffer.from('test pdf').toString('base64'),
+      renderPdf: renderPdfMock,
     });
     return sendBrandedInvoiceEmailMock.mock.calls[0][0].invoiceDate;
   }
@@ -289,7 +324,7 @@ async function sendAndGetLines() {
   await emailInvoiceToCustomer({
     bookingId: 'bk-1',
     invoiceId: 'inv-1',
-    pdfBase64: Buffer.from('test pdf').toString('base64'),
+    renderPdf: renderPdfMock,
   });
   return sendBrandedInvoiceEmailMock.mock.calls[0][0];
 }
