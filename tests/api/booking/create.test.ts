@@ -8,6 +8,11 @@ const LOADTEST_RAPID_CALL_COUNT = 25;
 const createBookingMock = vi.fn();
 const supersedeOpenBookingsMock = vi.fn();
 
+// Card #756: public pages are on for these cases; a plain function survives every mock reset.
+vi.mock('@/lib/services/sites/public-pages-rule', () => ({
+  arePublicPagesOff: async () => false,
+}));
+
 vi.mock('@/lib/services/booking/open-booking-guard', () => ({
   supersedeOpenBookingsForEmail: supersedeOpenBookingsMock,
 }));
