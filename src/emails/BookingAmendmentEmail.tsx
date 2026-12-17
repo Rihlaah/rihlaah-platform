@@ -18,7 +18,8 @@ import type { AmendmentDiff } from '@/lib/services/booking/amendment/amendment-s
 
 export type AmendmentMoneyBlock =
   | { kind: 'pay'; paid: number | null; open: number; paymentUrl: string | null }
-  | { kind: 'refund'; amount: number }
+  /** `online`: the part refunded through the payment provider (#650). */
+  | { kind: 'refund'; amount: number; online: number }
   | { kind: 'credit'; amount: number };
 
 export interface AmendmentCompletionBlock {
@@ -71,29 +72,44 @@ const TripChangeBlock = ({
   );
 };
 
+// #650: every row is its own table in e-mail HTML, so fixed column widths keep the
+// columns aligned; the before/after values are centred.
+const LABEL_COLUMN = { width: '50%' };
+const VALUE_COLUMN = { width: '25%', textAlign: 'center' as const };
+
 const DiffTable = ({ diff, language }: { diff: AmendmentDiff } & LanguageProps) => {
   const styles = directedStyles(baseStyles, language);
   const { translate, locale } = language;
   return (
     <Section style={styles.table} {...directionAttributes(language)}>
       <Row {...directionAttributes(language)}>
-        <Column style={styles.headCell}>{translate('bookingAmendment.columnPart')}</Column>
-        <Column style={styles.headCell}>{translate('bookingAmendment.columnWas')}</Column>
-        <Column style={styles.headCell}>{translate('bookingAmendment.columnNow')}</Column>
+        <Column style={{ ...styles.headCell, ...LABEL_COLUMN }}>
+          {translate('bookingAmendment.columnPart')}
+        </Column>
+        <Column style={{ ...styles.headCell, ...VALUE_COLUMN }}>
+          {translate('bookingAmendment.columnWas')}
+        </Column>
+        <Column style={{ ...styles.headCell, ...VALUE_COLUMN }}>
+          {translate('bookingAmendment.columnNow')}
+        </Column>
       </Row>
       {diff.rows.map((row, index) => (
         <Row key={`${row.category}-${index}`} {...directionAttributes(language)}>
-          <Column style={styles.cell}>{isolated(language, row.label)}</Column>
-          <Column style={styles.cell}>{isolated(language, row.was)}</Column>
-          <Column style={styles.cell}>{isolated(language, row.now)}</Column>
+          <Column style={{ ...styles.cell, ...LABEL_COLUMN }}>
+            {isolated(language, row.label)}
+          </Column>
+          <Column style={{ ...styles.cell, ...VALUE_COLUMN }}>{isolated(language, row.was)}</Column>
+          <Column style={{ ...styles.cell, ...VALUE_COLUMN }}>{isolated(language, row.now)}</Column>
         </Row>
       ))}
       <Row {...directionAttributes(language)}>
-        <Column style={styles.totalCell}>{translate('bookingAmendment.totalAmount')}</Column>
-        <Column style={styles.totalCell}>
+        <Column style={{ ...styles.totalCell, ...LABEL_COLUMN }}>
+          {translate('bookingAmendment.totalAmount')}
+        </Column>
+        <Column style={{ ...styles.totalCell, ...VALUE_COLUMN }}>
           {ltr(language, formatCurrency(diff.total.from, locale))}
         </Column>
-        <Column style={styles.totalCell}>
+        <Column style={{ ...styles.totalCell, ...VALUE_COLUMN }}>
           {ltr(language, formatCurrency(diff.total.to, locale))}
         </Column>
       </Row>
@@ -149,6 +165,31 @@ const PayBlock = ({
   );
 };
 
+/** #650: the payment-provider sentence; only an online refund goes through the provider. */
+function providerSentence(
+  money: { amount: number; online: number },
+  language: LanguageProps['language'],
+) {
+  if (money.online <= 0) {
+    return null;
+  }
+  const tags = richTagsFor(language);
+  return money.online >= money.amount
+    ? language.translate.rich('bookingAmendment.moneyRefundOnline', tags)
+    : language.translate.rich('bookingAmendment.moneyRefundOnlinePart', {
+        amount: formatCurrency(money.online, language.locale),
+        ...tags,
+      });
+}
+
+function moneySentence(money: AmendmentMoneyBlock, language: LanguageProps['language']) {
+  const key = money.kind === 'refund' ? 'moneyRefund' : 'moneyCredit';
+  return language.translate.rich(`bookingAmendment.${key}`, {
+    amount: formatCurrency(money.kind === 'pay' ? 0 : money.amount, language.locale),
+    ...richTagsFor(language),
+  });
+}
+
 const MoneySection = ({
   money,
   buttonColor,
@@ -160,18 +201,15 @@ const MoneySection = ({
   if (money.kind === 'pay') {
     return <PayBlock money={money} buttonColor={buttonColor} language={language} />;
   }
-  const key = money.kind === 'refund' ? 'moneyRefund' : 'moneyCredit';
-  const sentence = language.translate.rich(`bookingAmendment.${key}`, {
-    amount: formatCurrency(money.amount, language.locale),
-    ...richTagsFor(language),
-  });
+  const provider = money.kind === 'refund' ? providerSentence(money, language) : null;
   return (
     <Section
       style={directedStyles(baseStyles, language).moneyBox}
       {...directionAttributes(language)}
     >
       <Text style={baseStyles.moneyText}>
-        <strong>{sentence}</strong>
+        <strong>{moneySentence(money, language)}</strong>
+        {provider && <> {provider}</>}
       </Text>
     </Section>
   );

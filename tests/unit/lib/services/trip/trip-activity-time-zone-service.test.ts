@@ -85,3 +85,19 @@ describe('updateActivity time zone', () => {
     ).rejects.toThrow('INVALID_TIME_ZONE');
   });
 });
+
+describe('show_in_schedule is always true (card #682)', () => {
+  it('createSingleActivity writes true even when the caller sends false', async () => {
+    await createSingleActivity('trip-1', { ...BASE_INPUT, show_in_schedule: false } as never);
+    expect(recorded.payload).toMatchObject({ show_in_schedule: true });
+  });
+
+  it('updateActivity writes true even when the caller sends false', async () => {
+    await updateActivity({
+      tripId: 'trip-1',
+      activityId: 'activity-1',
+      input: { ...BASE_INPUT, show_in_schedule: false } as never,
+    });
+    expect(recorded.payload).toMatchObject({ show_in_schedule: true });
+  });
+});

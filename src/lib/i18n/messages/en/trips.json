@@ -490,8 +490,7 @@
       "none": "No pilgrims are linked to this trip yet. Import pilgrims so they are added to a group automatically.",
       "withoutBooking": "without booking",
       "bookingFallback": "Booking",
-      "bookedMessage": "This pilgrim belongs to booking {bookingNumber} — change the booking",
-      "bookedMessageNoNumber": "This pilgrim belongs to a booking — change the booking",
+      "bookedTooltip": "You cannot remove this pilgrim from this trip, because the pilgrim is in a confirmed booking. Change the pilgrim's booking instead.",
       "remove": "Remove",
       "removing": "Removing..."
     },
@@ -687,7 +686,6 @@
       "deadlineShort": "Deadline",
       "sendMethod": "Delivery method",
       "sendNotification": "Send notification",
-      "showInSchedule": "Show in trip schedule",
       "responseType": "Response type",
       "targetGroup": "Target group",
       "description": "Description"

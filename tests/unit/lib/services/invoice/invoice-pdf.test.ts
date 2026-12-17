@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { jsPDF } from 'jspdf';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { InvoicePdfModel } from '@/lib/services/invoice/invoice-pdf-model';
@@ -48,7 +49,31 @@ const invoiceModel: InvoicePdfModel = {
     { description: 'Wijzigingskosten', quantity: 1, unitPrice: 90, total: 90 },
   ],
   total: 4415,
+  branding: { color: '#A81918', logo: null },
 };
+
+// 1x1 red PNG: enough to prove the logo is placed instead of the company name.
+const ONE_PIXEL_PNG = Uint8Array.from(
+  Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+    'base64',
+  ),
+);
+
+function pdfText(buffer: Buffer): string {
+  return buffer.toString('latin1');
+}
+
+// jsPDF defines its drawing methods per instance, so the spies go on the doc.
+async function layoutWithSpies(model: InvoicePdfModel) {
+  const { layoutInvoicePdf } = await import('@/lib/services/invoice/invoice-pdf-renderer');
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const text = vi.spyOn(doc, 'text');
+  const curveTo = vi.spyOn(doc, 'curveTo');
+  layoutInvoicePdf(doc, model);
+  const written = text.mock.calls.flatMap(([value]) => (Array.isArray(value) ? value : [value]));
+  return { written, curveCount: curveTo.mock.calls.length };
+}
 
 const creditNoteModel: InvoicePdfModel = {
   ...invoiceModel,
@@ -81,6 +106,62 @@ describe('renderInvoicePdf', () => {
     expect(buffer.length).toBeGreaterThan(MINIMUM_PDF_BYTES);
     mkdirSync(SAMPLE_DIRECTORY, { recursive: true });
     writeFileSync(path.join(SAMPLE_DIRECTORY, filename), buffer);
+  });
+
+  it('#650: uses the labels and footer of the invoice page in the app', async () => {
+    const { written } = await layoutWithSpies(invoiceModel);
+
+    for (const label of ['FACTUUR', 'Aan', 'Product', 'Totaalprijs', 'KvK nr: 12345678']) {
+      expect(written).toContain(label);
+    }
+    expect(written).toContain('Reis Umrah December');
+    expect(written.join(' ')).toContain('Btw-regeling reisbureaus');
+  });
+
+  it('#650 round 3: writes amounts like the app, with a space after the euro sign', async () => {
+    const { written } = await layoutWithSpies(invoiceModel);
+
+    expect(written).toContain('€ 1.500,00');
+    expect(written).toContain('€ -100,00');
+    expect(written).toContain('€ 4.415,00');
+  });
+
+  it('#650 round 3: embeds the font of the app page (Arial metrics)', async () => {
+    loadInvoicePdfModelMock.mockResolvedValue(invoiceModel);
+    const { renderInvoicePdf } = await import('@/lib/services/invoice/render-invoice-pdf');
+
+    const text = pdfText((await renderInvoicePdf('invoice-1')).buffer);
+
+    expect(text).toContain('/BaseFont /InvoiceSans');
+    expect(text).toContain('/FontFile2');
+  });
+
+  it("#650 round 3: draws the du'a with its harakat as vector outlines", async () => {
+    const { curveCount } = await layoutWithSpies(invoiceModel);
+
+    expect(curveCount).toBeGreaterThan(100);
+  });
+
+  it('#650: shows the logo instead of the company name when there is one', async () => {
+    const withLogo = {
+      ...invoiceModel,
+      branding: { color: '#A81918', logo: { data: ONE_PIXEL_PNG, format: 'PNG' as const } },
+    };
+    loadInvoicePdfModelMock.mockResolvedValue(withLogo);
+    const { renderInvoicePdf } = await import('@/lib/services/invoice/render-invoice-pdf');
+
+    const text = pdfText((await renderInvoicePdf('invoice-1')).buffer);
+    const { written } = await layoutWithSpies(withLogo);
+
+    expect(text).toContain('/Subtype /Image');
+    expect(written).not.toContain('Celebrity Hajj');
+  });
+
+  it("#650: a credit note has no du'a, like in the app", async () => {
+    const { written, curveCount } = await layoutWithSpies(creditNoteModel);
+
+    expect(written).toContain('CREDITNOTA');
+    expect(curveCount).toBe(0);
   });
 
   it('renders a credit note as a PDF named creditnota-<number>.pdf', async () => {

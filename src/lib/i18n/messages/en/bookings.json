@@ -441,6 +441,14 @@
       "drop": "Remove",
       "linkTo": "Link to {name}",
       "quantityFor": "{extra} — {person}",
+      "matrixTitle": "Extras per pilgrim",
+      "matrixHint": "Adjust the quantities per pilgrim.",
+      "pilgrimCount": "{count, plural, one {{count} pilgrim} other {{count} pilgrims}}",
+      "extraColumn": "Extra",
+      "totalRow": "Total extras",
+      "bookingTotal": "Booking total: {count} extras",
+      "increase": "Increase {extra} for {person}",
+      "decrease": "Decrease {extra} for {person}",
       "notAssigned": "{extra} — not yet assigned",
       "perBooking": "Per booking",
       "none": "This trip has no extras."
@@ -898,6 +906,7 @@
     "bookingNotFound": "Booking not found.",
     "organizationNotFound": "Organisation not found.",
     "unexpected": "An unexpected error occurred.",
+    "noInvoiceAccess": "You do not have access to this invoice.",
     "mailFailed": "Error sending the email.",
     "sentInvoice": "Invoice sent to {email}",
     "sentCreditNote": "Credit note sent to {email}"

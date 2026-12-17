@@ -441,6 +441,14 @@
       "drop": "Vervallen",
       "linkTo": "Koppelen aan {name}",
       "quantityFor": "{extra} — {person}",
+      "matrixTitle": "Extra's per pelgrim",
+      "matrixHint": "Pas de aantallen per pelgrim aan.",
+      "pilgrimCount": "{count, plural, one {{count} pelgrim} other {{count} pelgrims}}",
+      "extraColumn": "Extra",
+      "totalRow": "Totaal extra's",
+      "bookingTotal": "Totaal boeking: {count} extra's",
+      "increase": "{extra} voor {person} verhogen",
+      "decrease": "{extra} voor {person} verlagen",
       "notAssigned": "{extra} — nog niet toegewezen",
       "perBooking": "Per boeking",
       "none": "Deze reis heeft geen extra's."
@@ -898,6 +906,7 @@
     "bookingNotFound": "Boeking niet gevonden.",
     "organizationNotFound": "Organisatie niet gevonden.",
     "unexpected": "Er is een onverwachte fout opgetreden.",
+    "noInvoiceAccess": "Je hebt geen toegang tot deze factuur.",
     "mailFailed": "Fout bij het versturen van de e-mail.",
     "sentInvoice": "Factuur verstuurd naar {email}",
     "sentCreditNote": "Creditnota verstuurd naar {email}"

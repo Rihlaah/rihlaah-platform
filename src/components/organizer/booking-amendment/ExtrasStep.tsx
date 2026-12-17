@@ -9,6 +9,8 @@ import {
   remainingPersons,
   type WizardContext,
 } from '@/lib/booking-amendment/amendment-wizard-persons';
+import { MAX_EXTRA_QUANTITY } from '@/lib/booking-amendment/extras-matrix';
+import ExtrasMatrix from '@/components/organizer/booking-amendment-extras/ExtrasMatrix';
 import { useAmendmentText } from '@/hooks/useAmendmentText';
 
 import { FieldLabel, TextInput } from './WizardControls';
@@ -24,8 +26,6 @@ interface StepProps {
   dispatch: Dispatch<WizardAction>;
 }
 
-const MAX_QUANTITY = 50;
-
 function QuantityField(
   props: StepProps & { ownerKey: string | null; extra: ExtraOffer; label: string },
 ) {
@@ -33,7 +33,7 @@ function QuantityField(
   const id = `amendment-extra-${ownerKey ?? 'booking'}-${extra.code}`;
   const value = effectiveExtraQuantity(state, context.base, { ownerKey, code: extra.code });
   const change = (text: string) => {
-    const quantity = Math.min(Math.max(Math.trunc(Number(text) || 0), 0), MAX_QUANTITY);
+    const quantity = Math.min(Math.max(Math.trunc(Number(text) || 0), 0), MAX_EXTRA_QUANTITY);
     dispatch({ type: 'setExtra', ownerKey, code: extra.code, quantity });
   };
   return (
@@ -43,7 +43,7 @@ function QuantityField(
         id={id}
         type="number"
         min={0}
-        max={MAX_QUANTITY}
+        max={MAX_EXTRA_QUANTITY}
         value={value}
         onChange={(event) => change(event.target.value)}
       />
@@ -135,20 +135,23 @@ function RemovedExtrasChoice(props: StepProps & { person: AmendmentOptionPerson 
 }
 
 function PersonExtras(props: StepProps & { extras: ExtraOffer[] }) {
-  const { translate } = useAmendmentText();
-  return remainingPersons(props.state, props.context).map((person) => (
-    <div key={person.key} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      {props.extras.map((extra) => (
-        <QuantityField
-          key={extra.code}
-          {...props}
-          ownerKey={person.key}
-          extra={extra}
-          label={translate('extrasStep.quantityFor', { extra: extra.name, person: person.name })}
-        />
-      ))}
-    </div>
-  ));
+  const { state, context, dispatch } = props;
+  const persons = remainingPersons(state, context);
+  if (persons.length === 0 || props.extras.length === 0) {
+    return null;
+  }
+  return (
+    <ExtrasMatrix
+      persons={persons}
+      extras={props.extras}
+      quantityOf={(ownerKey, code) =>
+        effectiveExtraQuantity(state, context.base, { ownerKey, code })
+      }
+      onChange={(ownerKey, code, quantity) =>
+        dispatch({ type: 'setExtra', ownerKey, code, quantity })
+      }
+    />
+  );
 }
 
 function BookingExtras(props: StepProps & { perPerson: ExtraOffer[]; perBooking: ExtraOffer[] }) {

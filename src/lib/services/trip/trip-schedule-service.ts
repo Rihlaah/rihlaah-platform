@@ -37,7 +37,6 @@ export interface CreateSingleActivityInput {
   /** IANA zone; omitted = the server fills the stay zone of that date, else Europe/Amsterdam. */
   time_zone?: string | null;
   send_notification?: boolean;
-  show_in_schedule?: boolean;
   response_type?: string | null;
   target_group?: string | null;
   is_manual?: boolean;
@@ -650,7 +649,7 @@ function buildSingleActivityInsertData(
     activity_type: input.activity_type ?? null,
     deadline_time: input.deadline_time ?? null,
     send_notification: input.send_notification ?? false,
-    show_in_schedule: input.show_in_schedule ?? true,
+    show_in_schedule: true,
     response_type: input.response_type ?? null,
     target_group: input.target_group ?? null,
     is_manual: input.is_manual !== undefined ? input.is_manual : true,

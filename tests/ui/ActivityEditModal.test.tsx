@@ -177,3 +177,23 @@ describe('ActivityEditModal time zone', () => {
     expect(zoneSelect()).toHaveValue('Europe/London');
   });
 });
+
+describe('ActivityEditModal schedule visibility (card #682)', () => {
+  it('does not show a "Toon in reisschema" checkbox', () => {
+    renderCreate();
+    expect(screen.queryByText('Toon in reisschema')).not.toBeInTheDocument();
+  });
+
+  it('a new activity is always in the trip schedule', async () => {
+    const { onCreate } = renderCreate();
+    await fillRequiredFields();
+    await userEvent.click(screen.getByRole('button', { name: 'Opslaan' }));
+    expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ show_in_schedule: true }));
+  });
+
+  it('saving an old hidden activity puts it back in the trip schedule', async () => {
+    const { onSave } = renderEdit({ ...STORED_ACTIVITY, show_in_schedule: false } as never);
+    await userEvent.click(screen.getByRole('button', { name: 'Opslaan' }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ show_in_schedule: true }));
+  });
+});

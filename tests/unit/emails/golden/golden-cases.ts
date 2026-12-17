@@ -386,7 +386,7 @@ function bookingAmendmentCases(): GoldenCase[] {
     {
       name: 'booking-amendment-refund',
       send: amend({
-        money: { kind: 'refund', amount: 120.25 },
+        money: { kind: 'refund', amount: 120.25, online: 120.25 },
         diff: { ...diff, tripChange: null },
       }),
     },

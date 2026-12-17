@@ -251,8 +251,20 @@ function sentMessage(invoice: InvoiceData, email: string, translate: Translate):
 interface EmailInvoiceInput {
   bookingId: string;
   invoiceId: string;
-  pdfBase64: string;
+  /**
+   * Card #650: the server-rendered PDF of the invoice (renderInvoicePdf), the
+   * same file the organizer downloads. Called only after the invoice is
+   * found on the booking.
+   */
+  renderPdf: (invoiceId: string) => Promise<Buffer>;
   /** Reads `bookings.invoice`; the messages shown to the organiser. Dutch when omitted. */
+  translate?: Translate;
+}
+
+interface LegacyEmailInvoiceInput {
+  bookingId: string;
+  invoiceId: string;
+  pdfBase64: string;
   translate?: Translate;
 }
 
@@ -301,7 +313,7 @@ function formatEmailError(error: unknown, translate: Translate): EmailInvoiceRes
 export async function emailInvoiceToCustomer({
   bookingId,
   invoiceId,
-  pdfBase64,
+  renderPdf,
   translate = dutchInvoiceText,
 }: EmailInvoiceInput): Promise<EmailInvoiceResult> {
   try {
@@ -330,7 +342,7 @@ export async function emailInvoiceToCustomer({
       lines: invoiceLines,
       totalAmount: Math.abs(invoice.total_amount || booking.total_amount || 0),
       isCreditNote: invoice.type === 'credit_note',
-      pdfBuffer: Buffer.from(pdfBase64, 'base64'),
+      pdfBuffer: await renderPdf(invoice.id),
       branding,
       organizationId: booking.organization_id,
     });
@@ -377,7 +389,7 @@ export async function emailInvoiceToCustomerLegacy({
   invoiceId,
   pdfBase64,
   translate = dutchInvoiceText,
-}: EmailInvoiceInput): Promise<EmailInvoiceResult> {
+}: LegacyEmailInvoiceInput): Promise<EmailInvoiceResult> {
   try {
     const result = await fetchValidatedInvoiceData(bookingId, invoiceId, translate);
     if (isValidationError(result)) {

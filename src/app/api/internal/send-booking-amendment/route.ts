@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { parseAmendmentMailInput } from '@/lib/services/booking/amendment-mail-input';
 import { sendBookingAmendmentEmail } from '@/lib/services/booking/amendment-mail-service';
+import { resolvePartialRoomAlertsIfFilled } from '@/lib/services/booking/partial-room-alert-service';
 import {
   mapInternalError,
   readAuthorizedJsonBody,
@@ -26,7 +27,7 @@ function reportIfServerError(response: NextResponse, bookingId: string | undefin
   return response;
 }
 
-// Called by the booking-amend edge function after an amendment is applied. The
+// Called by the booking-amend edge function after every applied amendment. The
 // body only carries ids and the money facts the function created; everything
 // else is read from booking_amendments (before/after snapshot, result).
 export async function POST(request: NextRequest) {
@@ -34,6 +35,9 @@ export async function POST(request: NextRequest) {
   try {
     const input = parseAmendmentMailInput(await readAuthorizedJsonBody(request));
     ({ bookingId } = input);
+    // #650: an amendment can fill a partially filled room; close those notices
+    // before the mail, so a mail failure never leaves them open. Never throws.
+    await resolvePartialRoomAlertsIfFilled(input.bookingId);
     const result = await sendBookingAmendmentEmail(input);
     return NextResponse.json({ success: true, message: result.message });
   } catch (error: unknown) {

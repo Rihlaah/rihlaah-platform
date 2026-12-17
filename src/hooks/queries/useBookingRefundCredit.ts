@@ -12,7 +12,6 @@ import { appLocaleHeaders } from '@/lib/i18n/browser-locale';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 
 import {
-  authHeaders,
   BOOKING_WRITE_CASCADE,
   buildSupabaseBaseUrl,
   fetchAccessToken,
@@ -22,7 +21,13 @@ import {
 /**
  * Card #648: the organizer calls `booking-refund-credit` (ticket 11) straight from the
  * browser with their session token, like `cancel-booking`.
+ * #650: no X-Organization-Id header (the function's CORS does not allow it and the
+ * browser blocks the call); the organization travels as `organization_id` in the body.
  */
+
+function refundHeaders(accessToken: string): Record<string, string> {
+  return { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
+}
 
 async function readBody(response: Response): Promise<Record<string, unknown> | null> {
   const body = await response.json().catch(() => null);
@@ -37,7 +42,7 @@ export async function submitRefundCredit(
     const url = withFunctionRegion(`${buildSupabaseBaseUrl()}/functions/v1/booking-refund-credit`);
     const response = await fetch(url, {
       method: 'POST',
-      headers: { ...authHeaders(accessToken), ...appLocaleHeaders() },
+      headers: { ...refundHeaders(accessToken), ...appLocaleHeaders() },
       body: JSON.stringify(request),
     });
     return classifyRefundResponse(response, await readBody(response));

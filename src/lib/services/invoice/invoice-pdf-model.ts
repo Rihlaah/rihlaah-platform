@@ -2,6 +2,7 @@ import 'server-only';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+import { type InvoicePdfLogo, loadInvoiceLogo } from './invoice-pdf-logo';
 import { type BookingData, buildInvoiceLines, type InvoiceData } from './invoice-service';
 import { describeCreditedInvoice } from './invoice-snapshot-lines';
 
@@ -20,6 +21,14 @@ export interface InvoicePdfOrganization extends InvoicePdfParty {
   iban: string | null;
 }
 
+/** The app's invoice page colours its title, table rule and du'a with this. */
+export const INVOICE_DEFAULT_COLOR = '#b38944';
+
+export interface InvoicePdfBranding {
+  color: string;
+  logo: InvoicePdfLogo | null;
+}
+
 export interface InvoicePdfModel {
   isCreditNote: boolean;
   invoiceNumber: string;
@@ -30,7 +39,10 @@ export interface InvoicePdfModel {
   customer: InvoicePdfParty;
   lines: InvoiceLine[];
   total: number;
+  branding: InvoicePdfBranding;
 }
+
+type InvoiceRow = InvoiceData & { booking_id: string; correction_amount?: number | null };
 
 export class InvoicePdfDataError extends Error {}
 
@@ -38,18 +50,18 @@ interface InvoiceBookingRow extends BookingData {
   trip: { trip_name: string | null } | null;
 }
 
-async function fetchInvoice(invoiceId: string): Promise<InvoiceData & { booking_id: string }> {
+async function fetchInvoice(invoiceId: string): Promise<InvoiceRow> {
   const { data } = await getSupabaseAdmin()
     .from('invoices')
     .select(
-      'id, booking_id, invoice_number, total_amount, type, invoice_date, created_at, snapshot, credits_invoice_id',
+      'id, booking_id, invoice_number, total_amount, correction_amount, type, invoice_date, created_at, snapshot, credits_invoice_id',
     )
     .eq('id', invoiceId)
     .maybeSingle();
   if (!data) {
     throw new InvoicePdfDataError('Factuur niet gevonden');
   }
-  return data as InvoiceData & { booking_id: string };
+  return data as InvoiceRow;
 }
 
 async function fetchBooking(bookingId: string): Promise<InvoiceBookingRow> {
@@ -118,6 +130,19 @@ function joinAddress(
   return [street, cityLine].filter((line): line is string => Boolean(line));
 }
 
+async function fetchBranding(organizationId: string): Promise<InvoicePdfBranding> {
+  const { data } = await getSupabaseAdmin()
+    .from('organization_booking_settings')
+    .select('branding_logo_url, branding_button_color')
+    .eq('organization_id', organizationId)
+    .maybeSingle();
+  const color = data?.branding_button_color as string | null | undefined;
+  return {
+    color: color && /^#[0-9a-f]{6}$/i.test(color) ? color : INVOICE_DEFAULT_COLOR,
+    logo: await loadInvoiceLogo((data?.branding_logo_url as string | null | undefined) ?? null),
+  };
+}
+
 async function fetchCreditedNumber(creditsInvoiceId: string | null): Promise<string | null> {
   if (!creditsInvoiceId) {
     return null;
@@ -150,17 +175,49 @@ function formatDate(invoice: InvoiceData): string {
   });
 }
 
+/** Credit-note amounts as the app shows them: the credited invoice, minus kept costs. */
+function creditNoteAmounts(invoice: InvoiceRow): { credited: number; kept: number } {
+  return {
+    credited: Math.abs(Number(invoice.total_amount) || 0),
+    kept: Math.abs(Number(invoice.correction_amount) || 0),
+  };
+}
+
+async function buildCreditNoteLines(
+  invoice: InvoiceRow,
+  bookingNumber: string,
+): Promise<InvoiceLine[]> {
+  const creditedNumber = await fetchCreditedNumber(invoice.credits_invoice_id);
+  const { credited, kept } = creditNoteAmounts(invoice);
+  const description = describeCreditedInvoice(creditedNumber, bookingNumber);
+  const lines = [{ description, quantity: 1, unitPrice: -credited, total: -credited }];
+  if (kept > 0) {
+    lines.push({
+      description: 'Ingehouden annuleringskosten',
+      quantity: 1,
+      unitPrice: kept,
+      total: kept,
+    });
+  }
+  return lines;
+}
+
+function modelTotal(invoice: InvoiceRow): number {
+  if (invoice.type !== 'credit_note') {
+    return Number(invoice.total_amount) || 0;
+  }
+  const { credited, kept } = creditNoteAmounts(invoice);
+  return -Math.abs(credited - kept);
+}
+
 async function buildLines(params: {
-  invoice: InvoiceData;
+  invoice: InvoiceRow;
   booking: InvoiceBookingRow;
   pilgrims: PilgrimRow[];
 }): Promise<InvoiceLine[]> {
   const { invoice, booking, pilgrims } = params;
   if (invoice.type === 'credit_note') {
-    const creditedNumber = await fetchCreditedNumber(invoice.credits_invoice_id);
-    const amount = -Math.abs(Number(invoice.total_amount) || 0);
-    const description = describeCreditedInvoice(creditedNumber, booking.booking_number);
-    return [{ description, quantity: 1, unitPrice: amount, total: amount }];
+    return buildCreditNoteLines(invoice, booking.booking_number);
   }
   return buildInvoiceLines({
     invoice,
@@ -181,15 +238,14 @@ async function buildLines(params: {
 export async function loadInvoicePdfModel(invoiceId: string): Promise<InvoicePdfModel> {
   const invoice = await fetchInvoice(invoiceId);
   const booking = await fetchBooking(invoice.booking_id);
-  const [organization, pilgrims] = await Promise.all([
+  const [organization, pilgrims, branding] = await Promise.all([
     fetchOrganization(booking.organization_id),
     fetchPilgrims(booking.id),
+    fetchBranding(booking.organization_id),
   ]);
   const lines = await buildLines({ invoice, booking, pilgrims });
-  const isCreditNote = invoice.type === 'credit_note';
-  const total = Number(invoice.total_amount) || 0;
   return {
-    isCreditNote,
+    isCreditNote: invoice.type === 'credit_note',
     invoiceNumber: invoice.invoice_number,
     invoiceDate: formatDate(invoice),
     bookingNumber: invoice.snapshot?.booking_number ?? booking.booking_number,
@@ -197,6 +253,7 @@ export async function loadInvoicePdfModel(invoiceId: string): Promise<InvoicePdf
     organization,
     customer: buildCustomer(invoice, pilgrims),
     lines,
-    total: isCreditNote ? -Math.abs(total) : total,
+    total: modelTotal(invoice),
+    branding,
   };
 }

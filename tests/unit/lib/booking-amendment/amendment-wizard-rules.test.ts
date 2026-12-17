@@ -1,7 +1,11 @@
 /* eslint-disable no-magic-numbers -- test-plan amounts and ids are the fixtures */
 import { describe, expect, it } from 'vitest';
 
-import { effectiveExtraQuantity } from '@/lib/booking-amendment/amendment-wizard-persons';
+import {
+  effectiveExtraQuantity,
+  remainingPersons,
+  roomPriceFor,
+} from '@/lib/booking-amendment/amendment-wizard-persons';
 import { buildAmendmentRequest } from '@/lib/booking-amendment/amendment-wizard-request';
 import { stepProblem } from '@/lib/booking-amendment/amendment-wizard-validation';
 
@@ -225,5 +229,46 @@ describe('isWizardDirty', () => {
     expect(
       isWizardDirty(run({ type: 'setExtra', ownerKey: null, code: BAGGAGE, quantity: 1 })),
     ).toBe(true);
+  });
+});
+
+describe('#650 room price shown in the Kamers step', () => {
+  const samira = person(30, ['Samira', 'Bakkali'], { email: 'wa02@x.nl' });
+  const base = options({ persons: [samira] });
+  const twoRoom = { id: ROOMS.t1.two, price_per_person: 1600 };
+  const oneRoom = { id: ROOMS.t1.one, price_per_person: 2000 };
+  const nadia = { first_name: 'Nadia', last_name: 'El Idrissi', gender: 'female' as const };
+  const replaced = run({
+    type: 'replacePerson',
+    bookingPilgrimId: samira.booking_pilgrim_id,
+    person: { ...nadia, date_of_birth: '1990-01-01', email: '' },
+  });
+
+  function priceFor(state: ReturnType<typeof run>, roomType: typeof twoRoom) {
+    const ctx = context(base);
+    const [shown] = remainingPersons(state, ctx);
+    return roomPriceFor({ state, context: ctx, person: shown }, roomType);
+  }
+
+  it('keeps the booking-time price of the booked room type for a replaced person', () => {
+    expect(priceFor(replaced, twoRoom)).toBe(1500);
+  });
+
+  it('keeps the booking-time price when nothing changes', () => {
+    expect(priceFor(run(), twoRoom)).toBe(1500);
+  });
+
+  it('shows the current price of another room type', () => {
+    expect(priceFor(replaced, oneRoom)).toBe(2000);
+  });
+
+  it('shows the current price for an added person', () => {
+    const state = run({
+      type: 'addPerson',
+      person: adult(['Ilyas', 'Bakkali'], 'male', '1995-03-03'),
+    });
+    const ctx = context(base);
+    const added = remainingPersons(state, ctx).find((item) => item.isNew);
+    expect(added && roomPriceFor({ state, context: ctx, person: added }, twoRoom)).toBe(1600);
   });
 });
