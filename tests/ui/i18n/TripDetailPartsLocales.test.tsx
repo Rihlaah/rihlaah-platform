@@ -55,7 +55,7 @@ describe('trip detail parts', () => {
       wrapper: await intlWrapper('ar'),
     });
     expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(
-      'لا يمكن حذف هذا المسافر من هذه الرحلة، لأنه ضمن حجز مؤكد. عدّل حجز المسافر بدلاً من ذلك.',
+      'لا يمكن حذف هذا المسافر من هذه الرحلة، لأنه ضمن حجز مؤكد. عدل حجز المسافر بدلا من ذلك.',
     );
   });
 });
