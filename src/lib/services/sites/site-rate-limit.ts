@@ -24,6 +24,7 @@ export const SITE_RATE_LIMITS = {
   bookingCreate: { name: 'booking-create', limit: 20 },
   checkout: { name: 'checkout', limit: 10 },
   events: { name: 'events', limit: 600 },
+  result: { name: 'result', limit: 120 },
   hajjDrafts: { name: 'hajj-drafts', limit: 20 },
   hajjUpload: { name: 'hajj-upload', limit: 60 },
   hajjRegistrations: { name: 'hajj-registrations', limit: 5 },
