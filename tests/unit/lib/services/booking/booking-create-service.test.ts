@@ -928,3 +928,118 @@ describe('createBooking room capacity (UC-CHAOS-030)', () => {
     await expect(createBooking(baseParams())).rejects.toMatchObject({ code: 'ROOM_FULL' });
   });
 });
+
+// Card #756: the site API quote prices through the same two steps create runs.
+describe('loadBookableContext + priceBookingSelections (shared pricing path)', () => {
+  beforeEach(() => {
+    fixtures.roomTypeCounts = CARD_240_ROOM_TYPE_COUNTS;
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      persons_config: CARD_240_PERSON_TYPES,
+      deposit_enabled_default: true,
+      deposit_percentage_default: 25,
+    };
+  });
+
+  it('prices exactly the amounts create stores', async () => {
+    const { createBooking, loadBookableContext, priceBookingSelections } = await importService();
+    const params = card240Params();
+
+    const context = await loadBookableContext(params);
+    const pricing = await priceBookingSelections(params, context);
+    await createBooking(params);
+
+    expect({
+      rooms_amount: pricing.priced.roomsAmount,
+      persons_amount: pricing.priced.personsAmount,
+      persons_discount_amount: pricing.priced.personsDiscountAmount,
+      extras_amount: pricing.priced.extrasAmount,
+      total_amount: pricing.priced.totalAmount,
+      deposit_amount: pricing.priced.depositAmount,
+    }).toEqual(lastRpcAmounts());
+    expect(pricing.pilgrimsCount).toBe(lastRpcArgs().p_pilgrims_count);
+  });
+
+  it('refuses a non-bookable trip before reading any room price', async () => {
+    fixtures.tripSettings = { ...fixtures.tripSettings, trip_is_bookable: false };
+    const { loadBookableContext } = await importService();
+
+    await expect(loadBookableContext(card240Params())).rejects.toMatchObject({
+      code: 'TRIP_NOT_BOOKABLE',
+    });
+    expect(fromMock.mock.calls.map(([table]) => table)).not.toContain('room_type_counts');
+  });
+});
+
+describe('priceBookingSelections payment method check (card #756 quote)', () => {
+  it('checks the payment method unless told not to', async () => {
+    const { loadBookableContext, priceBookingSelections } = await importService();
+    const params = baseParams({ payment_provider: 'bitcoin' });
+    const context = await loadBookableContext(params);
+
+    await expect(priceBookingSelections(params, context)).rejects.toMatchObject({
+      code: 'PAYMENT_METHOD_UNAVAILABLE',
+    });
+    const priced = await priceBookingSelections(params, context, { checkPaymentMethod: false });
+    expect(priced.priced.totalAmount * 100).toBe(BASE_TOTAL_CENTS);
+  });
+});
+
+// Card #756: the total a site API quote answers is exactly the total booking
+// create accepts as expected_total_cents, with and without a discount code.
+describe('site API quote equals booking create', () => {
+  async function quoteOf(params: CreateBookingParams, discountCode?: string) {
+    const { quoteSiteBooking } = await import('@/lib/services/sites/site-quote');
+    const { dutchText } = await import('@/lib/i18n/dutch-text');
+    return quoteSiteBooking({
+      organizationId: params.organization_id,
+      tripId: params.trip_id,
+      request: {
+        travelers: params.travelers ?? {},
+        room_selection: params.room_selection,
+        extras_selection: [],
+        payment_method: params.payment_method as 'full' | 'deposit',
+        payment_provider: params.payment_provider as 'ideal',
+        discount_code: discountCode,
+      },
+      language: { locale: 'nl', translate: dutchText() },
+    });
+  }
+
+  it('quotes the total create accepts and refuses one cent off with PRICE_CHANGED', async () => {
+    const { createBooking } = await importService();
+    const params = baseParams();
+
+    const quote = await quoteOf(params);
+
+    expect(quote.total_cents).toBe(BASE_TOTAL_CENTS);
+    await expect(
+      createBooking({ ...params, expected_total_cents: quote.total_cents + 1 }),
+    ).rejects.toMatchObject({
+      code: 'PRICE_CHANGED',
+      extra: { new_total_cents: quote.total_cents },
+    });
+    expect(await refusalCodeOf({ ...params, expected_total_cents: quote.total_cents })).toBeNull();
+  });
+
+  it('quotes a discount code to the total create books with its code id', async () => {
+    fixtures.discountCode = fixedDiscountCode(TEN_PERCENT, { discount_type: 'percentage' });
+    applyDiscountCents(TEN_PERCENT_AMOUNT * 100);
+    const params = baseParams();
+
+    const quote = await quoteOf(params, 'ZOMER');
+
+    expect(quote.discount).toEqual({
+      code_id: DISCOUNT_CODE_ID,
+      amount_cents: TEN_PERCENT_AMOUNT * 100,
+    });
+    expect(quote.total_cents).toBe(TEN_PERCENT_TOTAL_CENTS);
+    expect(quote.subtotal_cents - quote.promo_discount_cents).toBe(quote.total_cents);
+    const booked = {
+      ...params,
+      discount_code_id:
+        quote.discount && 'code_id' in quote.discount ? quote.discount.code_id : null,
+    };
+    expect(await refusalCodeOf({ ...booked, expected_total_cents: quote.total_cents })).toBeNull();
+  });
+});

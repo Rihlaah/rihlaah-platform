@@ -1,0 +1,806 @@
+# Site API v1 (`/api/sites/v1`)
+
+Server-to-server API for client websites (card #756). A client site's **server** calls it with a secret site key;
+the browser never talks to it and never sees the key. This file is the exact contract the client sites code
+against. Hajj endpoints follow in a later slice.
+
+Source: `src/app/api/sites/v1/**`, services in `src/lib/services/sites/`, schemas in
+`src/lib/validations/sites-v1.schema.ts` (requests) and `src/lib/validations/sites-v1-response.schema.ts`
+(responses).
+
+## 1. General rules
+
+### Headers
+
+| Header | Where | Meaning |
+|---|---|---|
+| `Authorization: Bearer rsk_…` | every call, required | The site key: `rsk_` + 43 base64url characters (`^rsk_[A-Za-z0-9_-]{43}$`). The scheme word is case-insensitive. |
+| `X-Rihlaah-Visitor-IP: <ip>` | every call, recommended | The visitor's IP (IPv4 or IPv6), taken by the site server from its hosting platform's trusted header. Only used for rate limits, and only after the key is valid. Missing or not an IP: the site's own counter (`site:<siteId>`) is used. |
+| `Accept-Language` | optional | Language of the `error` sentences of booking codes: `nl`, `en`, `ar`, …; else the organisation's `default_locale`; else Dutch. |
+| `Idempotency-Key: <uuid>` | `POST /bookings`, recommended | A retry with the same key after a lost answer returns the same booking instead of a second one. Not a UUID: ignored. |
+| `Content-Type: application/json` | every `POST` | Bodies are JSON. |
+
+- No cookies are read or set. No CORS headers are sent. Every answer carries `Cache-Control: no-store`.
+- **The organisation always comes from the key.** No endpoint accepts an organisation id or slug. Every slug or id in
+  a request is looked up inside the key's organisation; anything outside it reads exactly like an unknown id:
+  `404 NOT_FOUND`.
+- Request bodies are **strict**: an unknown field (for example `organization_id`, `trip_id` or a client price) is
+  refused with `400 VALIDATION_FAILED`, never ignored.
+- **Money** is integer euro cents in every field ending in `_cents`, in requests and responses. Currency is always EUR.
+- Dates are `YYYY-MM-DD`, times `HH:MM:SS`, time zones IANA names (`Europe/Amsterdam`). Fields documented as
+  nullable are always present, with `null` when unknown.
+- Fields ending in `_html` are the organiser's rich text as the booking page receives it. **Sanitise before
+  rendering** (the platform uses DOMPurify).
+
+### Errors
+
+Every error is JSON `{ "code": "…", "error": "<sentence>", …extra }`.
+
+| Status | `code` | When | Extra fields |
+|---|---|---|---|
+| 401 | `SITE_KEY_INVALID` | Key missing, malformed, unknown or revoked | — |
+| 403 | `SITE_API_DISABLED` | Site not `active`, site mode is not `api`, or organisation not active | — |
+| 404 | `NOT_FOUND` | Unknown slug or id, or one of another organisation; closed trip on `GET /trips/{slug}`; result without a valid proof | — |
+| 400 | `VALIDATION_FAILED` | Body or query does not fit the schema | `details: [{ "path": "room_selection.0.quantity", "message": "…" }]` (empty `path` = the whole body). A refusal from the booking service itself (for example a person count that does not fit the rooms) has no `details`. |
+| 429 | `RATE_LIMITED` | Too many calls | `retry_after_seconds` (+ `Retry-After` header) |
+| 409 | `TRIP_NOT_BOOKABLE`, `TRIP_SOLD_OUT`, `ROOM_NOT_BOOKABLE`, `ROOM_FULL`, `PAYMENT_METHOD_UNAVAILABLE`, `PAYMENT_PROVIDER_NOT_CONNECTED`, `DISCOUNT_INVALID`, `DISCOUNT_EXPIRED`, `DISCOUNT_EXHAUSTED`, `PRICE_CHANGED`, `BOOKING_NOT_PENDING`, `BOOKING_CANCELLED`, `PAYMENT_ALREADY_COMPLETED`, `CONFLICT` | Booking and checkout refusals, unchanged from the public booking routes | `PRICE_CHANGED`: `new_total_cents`. Discount refusals on create: `new_total_cents`, `discount_code` |
+| 400 | `INVALID_CURRENCY`, `PILGRIMS_REQUIRED` | Booking create refusals | — |
+| 503 | `PROVIDER_UNAVAILABLE` | Stripe or Mollie did not answer | — |
+| 500 | `INTERNAL` | Anything unexpected (logged; `POST /bookings` and checkout also raise a P1 alert) | — |
+
+`SITE_KEY_INVALID`, `SITE_API_DISABLED` and `NOT_FOUND` answer an English sentence; all other codes answer in the
+request language. Code on `code`, never on the sentence.
+
+Failed key checks are limited per caller IP (first `X-Forwarded-For` entry): after 30 failed checks in 15 minutes
+a further call with a missing or wrong key answers `429 RATE_LIMITED` instead of `401`, until the window ends. Calls
+with a valid key are not affected.
+
+### Rate limits (per site and visitor IP, 15-minute window)
+
+| Endpoint | Limit |
+|---|---|
+| `POST /trips/{tripSlug}/quote` | 120 |
+| `POST /bookings` | 20 |
+| `POST /bookings/{bookingId}/checkout` | 10 |
+| `GET /bookings/{bookingId}/result` | 120 |
+| `POST /events` | 600 |
+| other `GET` endpoints | no per-visitor limit |
+
+## 2. `GET /config`
+
+The site, the organisation's public profile, branding, analytics ids and payment readiness.
+
+Response `200`:
+
+```json
+{
+  "site": { "id": "3f0c…", "name": "DemoTravel", "integration_mode": "api" },
+  "organization": {
+    "name": "Demo Travel",
+    "slug": "demo-travel",
+    "default_locale": "nl",
+    "email": "info@demotravel.nl",
+    "phone": "+31 20 000 0000",
+    "hajj_enabled": true
+  },
+  "branding": {
+    "logo_url": "https://…/logo.png",
+    "header_image_url": null,
+    "favicon_url": null,
+    "background_color": "#f3f4f6",
+    "header_background_color": "#000000",
+    "secondary_color": "#1a1a1a",
+    "text_color": "#000000",
+    "button_color": "#112233"
+  },
+  "analytics": { "ga4_measurement_id": "G-ABC1234", "gtm_container_id": null, "meta_pixel_id": "1234567890" },
+  "payment": { "processor": "stripe", "online_ready": true }
+}
+```
+
+- `organization.slug`, `default_locale`, `email`, `phone`, every `branding.*_url` and `branding.button_color`:
+  nullable. The colours fall back to the booking page defaults shown above.
+- `analytics`: at most one of `ga4_measurement_id` / `gtm_container_id` is set (same choice as the booking page). A
+  malformed id is `null`; the values are safe to put in a script tag.
+- `payment.processor`: `"stripe" | "mollie" | null`. `online_ready`: online payment can be taken right now.
+
+## 3. `GET /trips`
+
+All open trips of the organisation (booking URL on, bookable, not departed), ordered by start date. Trips without a
+slug are left out.
+
+Response `200`:
+
+```json
+{
+  "trips": [
+    {
+      "id": "7a1e…",
+      "slug": "umrah-maart-2027",
+      "name": "Umrah maart 2027",
+      "start_date": "2027-03-01",
+      "end_date": "2027-03-15",
+      "duration_days": 15,
+      "description": "Twee weken Umrah",
+      "from_price_cents": 129900,
+      "is_sold_out": false
+    }
+  ]
+}
+```
+
+- `start_date`, `end_date`, `duration_days` (both days counted), `description`: nullable.
+- `from_price_cents`: lowest per-person price of a bookable room of the trip, or `null` when there is none.
+- A sold-out trip is listed with `is_sold_out: true`; booking it answers `409 TRIP_SOLD_OUT`.
+
+## 4. `GET /trips/{tripSlug}`
+
+Everything the booking page shows for one open trip. The slug must match exactly within the organisation; a closed,
+departed or unknown trip answers `404 NOT_FOUND`.
+
+Response `200`:
+
+```json
+{
+  "trip": {
+    "id": "7a1e…",
+    "slug": "umrah-maart-2027",
+    "name": "Umrah maart 2027",
+    "start_date": "2027-03-01",
+    "end_date": "2027-03-15",
+    "duration_days": 15,
+    "description": "Twee weken Umrah",
+    "is_sold_out": false
+  },
+  "person_types": [
+    {
+      "name": "Volwassenen",
+      "label_singular": "Volwassene",
+      "description": null,
+      "active": true,
+      "category": "adult",
+      "min_age": 12,
+      "max_age": null,
+      "room_places": 1,
+      "price_rule": { "kind": "none", "amount_cents": null }
+    }
+  ],
+  "room_types": [
+    {
+      "room_type_count_id": "5555…",
+      "name": "Double",
+      "price_per_person_cents": 149900,
+      "places": 2,
+      "description_1": "Ruime kamer",
+      "description_2": null,
+      "description_3": null,
+      "image_url": null
+    }
+  ],
+  "extras": [
+    {
+      "code": "visa",
+      "name": "Visum",
+      "description": null,
+      "price_type": "per_person",
+      "unit_price_cents": 15050,
+      "max_quantity": null,
+      "is_default_selected": false
+    }
+  ],
+  "deposit": { "enabled": true, "percentage": 25 },
+  "payment_methods": ["ideal", "cash"],
+  "promotion": { "label": null, "text_fields": ["Inclusief visum"] },
+  "faq": [{ "question": "Is een visum nodig?", "answer_html": "<p>Ja.</p>" }],
+  "long_info_html": "<p>Umrah maart 2027 …</p>",
+  "accommodations": [
+    {
+      "city": "Makkah",
+      "hotel_name": "Hotel",
+      "check_in_date": "2027-03-01",
+      "check_out_date": "2027-03-08",
+      "check_in_time": null,
+      "check_out_time": null,
+      "time_zone": "Asia/Riyadh"
+    }
+  ],
+  "itinerary": {
+    "flights": [
+      {
+        "direction": "outbound",
+        "leg_order": 1,
+        "connection_type": "direct",
+        "airline": "Saudia",
+        "flight_number": "SV 1",
+        "departure_date": "2027-03-01",
+        "departure_time": "10:00:00",
+        "departure_time_zone": "Europe/Amsterdam",
+        "departure_airport": "AMS",
+        "departure_city": "Amsterdam",
+        "departure_iata": "AMS",
+        "arrival_time": "18:00:00",
+        "arrival_time_zone": "Asia/Riyadh",
+        "arrival_airport": "JED",
+        "arrival_city": "Jeddah",
+        "arrival_iata": "JED"
+      }
+    ],
+    "transport": [
+      { "route_name": "Jeddah - Makkah", "transport_type": "bus", "date": "2027-03-01", "time": null, "time_zone": null }
+    ],
+    "activities": [
+      { "name": "Umrah", "description": null, "activity_type": null, "date": "2027-03-02", "time": null, "time_zone": null }
+    ]
+  }
+}
+```
+
+- `person_types`: the trip's person types in booking-page order. Use `name` as the key in `travelers`.
+  `price_rule.kind`: `none` (pays the per-person price of the room), `fixed` (pays `amount_cents`, takes no room
+  place), `discount` (room price minus `amount_cents`). `amount_cents` is `null` for `none`. Skip types with
+  `active: false`.
+- `room_types`: the bookable rooms with a price. Send `room_type_count_id` in `room_selection`.
+  `price_per_person_cents` is the price of **one place** (one person) in that room type. `places` (2 for a
+  "2-persoons" room) is information for the visitor only: never multiply by it. See "Rooms are booked in places"
+  in §5.
+- `person_types[].room_places`: the room places one traveller of that type takes (usually 1; a baby with `0` takes
+  none).
+- `extras`: active extras only. Send `code` as `extra_code` in `extras_selection`. `price_type`: `per_person` or
+  `per_booking`.
+- `deposit.percentage`: nullable. `payment_methods`: the `payment_provider` values a booking may send, from
+  `ideal`, `bancontact`, `creditcard`, `online` (the processor's own page with every method) and `cash`.
+- `faq`, `long_info_html`, `promotion.text_fields`: HTML, see §1. `long_info_html` has the trip placeholders filled
+  in; nullable.
+- `itinerary.flights[].direction`: `outbound` or `return`; flights of another kind are left out. Only activities the
+  organiser shows in the schedule are listed. Every other field of flights, transport, activities and
+  accommodations is nullable.
+
+## 5. `POST /trips/{tripSlug}/quote`
+
+The server price of a selection, through exactly the steps `POST /bookings` runs. Send its `total_cents` back as
+`expected_total_cents`.
+
+Request:
+
+```json
+{
+  "travelers": { "Volwassenen": 2 },
+  "room_selection": [{ "room_type_count_id": "5555…", "quantity": 2 }],
+  "extras_selection": [{ "extra_code": "visa", "quantity": 2 }],
+  "payment_method": "deposit",
+  "payment_provider": "ideal",
+  "discount_code": "ZOMER"
+}
+```
+
+| Field | Type | Rules |
+|---|---|---|
+| `travelers` | object | person type `name` → count (integer 0–99), at most 20 keys |
+| `room_selection` | array, 1–50 | `room_type_count_id` (uuid, a room of this trip), `quantity` (integer 1–99) = the number of **places (persons)** booked in that room type, not a number of rooms; `occupancy` (integer 1–99) is accepted but should be left out. See "Rooms are booked in places" below. |
+| `extras_selection` | array, optional, ≤ 50 | `extra_code` (string), `quantity` (integer 0–99) |
+| `payment_method` | `"full"` \| `"deposit"` | |
+| `payment_provider` | optional, one of `payment_methods` | When sent, the method must be offered (`409 PAYMENT_METHOD_UNAVAILABLE`); when left out it is not checked. It never changes the price. |
+| `discount_code` | optional string, ≤ 64 | Decided exactly as the booking page's "Toepassen" |
+
+Response `200`:
+
+```json
+{
+  "currency": "EUR",
+  "rooms_cents": 299800,
+  "persons_cents": 0,
+  "persons_discount_cents": 0,
+  "extras_cents": 30100,
+  "subtotal_cents": 329900,
+  "promo_discount_cents": 10000,
+  "total_cents": 319900,
+  "deposit_cents": 79975,
+  "discount": { "code_id": "4444…", "amount_cents": 10000 }
+}
+```
+
+- `subtotal_cents` = total before the code; `total_cents` = `subtotal_cents - promo_discount_cents`.
+- The example: two adults share the "Double" room type of §4 (`places: 2`, € 1.499 p.p.): `quantity: 2`,
+  `rooms_cents` 2 × 149900 = 299800, a visa per person (2 × 15050 = 30100) and a code worth € 100.
+- `deposit_cents`: indicative deposit of `total_cents`, only when `payment_method` is `deposit` and the trip takes
+  deposits; else `null`. The checkout decides the final amount.
+- `discount`: `null` without a code; `{ "code_id", "amount_cents" }` when accepted (send `code_id` as
+  `discount_code_id` to `POST /bookings`); `{ "refusal": "DISCOUNT_INVALID" | "DISCOUNT_EXPIRED" |
+  "DISCOUNT_EXHAUSTED", "message": "<sentence>" }` when refused (the totals are then without the code).
+- Errors: `404 NOT_FOUND` (slug or room not of this trip), `400 VALIDATION_FAILED` (also when the places do not
+  match the travellers, see "Rooms are booked in places" below), `409 TRIP_NOT_BOOKABLE | TRIP_SOLD_OUT | ROOM_NOT_BOOKABLE |
+  PAYMENT_METHOD_UNAVAILABLE`, `429`.
+
+### Rooms are booked in places
+
+In `room_selection`, `quantity` is the number of **places (persons)** booked in that room type, exactly as the
+platform's own booking page counts "plekken" per room type. It is never a number of rooms.
+
+- Needed places = Σ over person types of `travelers[name] × room_places` (from `person_types`). A baby with
+  `room_places: 0` needs no place.
+- Σ `quantity` over all chosen room types must equal the needed places. Otherwise the quote and the booking answer
+  `400 VALIDATION_FAILED` without `details` ("Het aantal gekozen kamerplekken (1) komt niet overeen met … (2)").
+  Check it on the site before asking a quote.
+- The price of a room line is `quantity × price_per_person_cents`.
+- One traveller may take one place in a 2-person room type (`quantity: 1` is valid there). Two adults sharing one
+  2-person room are `quantity: 2` of that room type, not `1`.
+- A room type's `places` is information for the visitor only: never multiply by it.
+- Leave `occupancy` out.
+
+Examples for a trip with one room type "2-persoons" (`places: 2`, € 1.000 p.p., adults `room_places: 1`):
+
+| `travelers` | `room_selection` | Answer |
+|---|---|---|
+| `{ "Volwassenen": 2 }` | `[{ "room_type_count_id": "…", "quantity": 1 }]` | `400 VALIDATION_FAILED` (1 place for 2 persons) |
+| `{ "Volwassenen": 2 }` | `[{ "room_type_count_id": "…", "quantity": 2 }]` | `200`, `rooms_cents` 200000 |
+| `{ "Volwassenen": 1 }` | `[{ "room_type_count_id": "…", "quantity": 1 }]` | `200`, `rooms_cents` 100000 |
+
+## 6. `POST /bookings`
+
+Creates the booking through the public booking service. Headers: `Idempotency-Key` (uuid, recommended).
+
+Request:
+
+```json
+{
+  "trip_slug": "umrah-maart-2027",
+  "main_booker": {
+    "first_name": "Fatima",
+    "last_name": "Al-Zahra",
+    "email": "fatima@example.com",
+    "phone": "+31612345678",
+    "gender": "female",
+    "date_of_birth": "1990-01-01",
+    "address": "Teststraat 1",
+    "postal_code": "1234 AB",
+    "city": "Amsterdam",
+    "country": "Nederland"
+  },
+  "travelers": { "Volwassenen": 2 },
+  "room_selection": [{ "room_type_count_id": "5555…", "quantity": 2 }],
+  "extras_selection": [{ "extra_code": "visa", "quantity": 2 }],
+  "payment_method": "deposit",
+  "payment_provider": "ideal",
+  "discount_code_id": "4444…",
+  "expected_total_cents": 319900,
+  "currency": "EUR"
+}
+```
+
+| Field | Type | Rules |
+|---|---|---|
+| `trip_slug` | string | exact slug of a trip of the organisation |
+| `main_booker` | object | `first_name`, `last_name` (1–200), `email` (valid e-mail) required; `phone`, `address`, `postal_code`, `city`, `country` optional strings ≤ 200; `gender` optional `"male"` \| `"female"`; `date_of_birth` optional `YYYY-MM-DD` |
+| `travelers`, `room_selection`, `extras_selection`, `payment_method` | | as in the quote; `quantity` in `room_selection` counts places (persons), see §5 "Rooms are booked in places" |
+| `payment_provider` | required | one of the trip's `payment_methods` |
+| `discount_code_id` | uuid or `null`, optional | the `discount.code_id` of the quote |
+| `expected_total_cents` | integer ≥ 0, **required** | the quote's `total_cents` as shown to the visitor |
+| `currency` | optional `"EUR"` \| `"eur"` | |
+
+Response `201`:
+
+```json
+{
+  "booking": {
+    "id": "9a6d…",
+    "booking_number": "2027-0042",
+    "payment_status": "pending",
+    "booking_status": "pending"
+  },
+  "result_proof": "9a6d….3be1f0…"
+}
+```
+
+- `result_proof`: keep it server-side (for example in the site's own session or an httpOnly cookie) and send it as
+  `proof` to `GET /bookings/{id}/result` and as `result_proof` to `POST /bookings/{id}/checkout`. It is the only
+  proof for a cash booking, and the only key to the booking's payment page.
+- `409 PRICE_CHANGED` with `new_total_cents` when the server total differs from `expected_total_cents`: show the new
+  amount, let the visitor confirm, and resend with `expected_total_cents = new_total_cents`.
+- Other errors: `404 NOT_FOUND` (slug or room not of this trip), `400 VALIDATION_FAILED | INVALID_CURRENCY |
+  PILGRIMS_REQUIRED`, `409 TRIP_NOT_BOOKABLE | TRIP_SOLD_OUT | ROOM_NOT_BOOKABLE | ROOM_FULL |
+  PAYMENT_METHOD_UNAVAILABLE | DISCOUNT_INVALID | DISCOUNT_EXPIRED | DISCOUNT_EXHAUSTED | CONFLICT`, `429`, `500`.
+- A cash booking (`payment_provider: "cash"`) needs no checkout: go straight to the result page.
+
+## 7. `POST /bookings/{bookingId}/checkout`
+
+Opens the payment page (Stripe Checkout or Mollie) of a booking of the organisation.
+
+Request:
+
+```json
+{
+  "payment_method": "deposit",
+  "return_base_url": "https://www.demotravel.nl/nl",
+  "result_proof": "9a6d….3be1f0…"
+}
+```
+
+| Field | Rules |
+|---|---|
+| `payment_method` | `"full"` \| `"deposit"` |
+| `result_proof` | **required** string (1–512 characters): the `result_proof` that `POST /bookings` returned for this booking. Checked first, before the booking is read: missing, malformed, wrong, or the proof of another booking → `404 NOT_FOUND` (the same answer as an unknown booking) |
+| `return_base_url` | `https://` (plain `http://` only for `localhost` and `127.0.0.1`); its origin (scheme, host, port) must equal the origin of one of the site's `base_urls`; an optional path prefix of plain segments (`A-Z a-z 0-9 . _ ~ -`); no user or password, no `?`, no `#`, no `%`, `\` or whitespace; at most 2048 characters. A trailing slash is removed. Anything else: `400 VALIDATION_FAILED` with `details[0].path = "return_base_url"`. |
+
+Response `200`:
+
+```json
+{ "url": "https://checkout.stripe.com/c/pay/cs_test_…", "session_id": "cs_test_…" }
+```
+
+Send the visitor to `url`. The provider returns the visitor to the site, with the same paths and parameters as the
+platform's own pages:
+
+| Processor | Outcome | Return URL |
+|---|---|---|
+| Stripe | paid | `{return_base_url}/booking/success?booking_id=<id>&session_id=<session id>` |
+| Stripe | cancelled | `{return_base_url}/booking/cancel?booking_id=<id>[&token=<completion token>]` |
+| Mollie | any | `{return_base_url}/booking/return?booking_id=<id>&payment_id=<payment id>` |
+
+Errors: `404 NOT_FOUND` (no valid `result_proof` for this booking, booking of another organisation, or not a
+uuid), `400 VALIDATION_FAILED` (another field wrong, with a valid proof),
+`409 BOOKING_NOT_PENDING | BOOKING_CANCELLED | PAYMENT_ALREADY_COMPLETED | PAYMENT_PROVIDER_NOT_CONNECTED |
+TRIP_NOT_BOOKABLE`, `503 PROVIDER_UNAVAILABLE`, `429`, `500`.
+
+## 8. `GET /bookings/{bookingId}/result`
+
+The outcome of a booking, for the site's `/booking/success`, `/booking/cancel` and `/booking/return` pages. The state
+comes only from the stored booking (the payment webhook decides); a return URL proves nothing by itself.
+
+Query: **exactly one** of
+
+| Parameter | Source |
+|---|---|
+| `proof` | `result_proof` of `POST /bookings` |
+| `session_id` | Stripe return URL |
+| `token` | Stripe cancel URL (completion token) |
+| `payment_id` | Mollie return URL |
+
+Response `200`:
+
+```json
+{
+  "state": "paid",
+  "purchase_event_due": true,
+  "booking": {
+    "id": "9a6d…",
+    "booking_number": "2027-0042",
+    "booking_status": "confirmed",
+    "payment_status": "deposit_paid",
+    "payment_method": "deposit",
+    "payment_provider": "ideal",
+    "travelers_count": 2,
+    "total_cents": 319900,
+    "deposit_cents": 79975,
+    "paid_cents": 79975,
+    "open_cents": 239925
+  },
+  "trip": { "name": "Umrah maart 2027", "slug": "umrah-maart-2027", "start_date": "2027-03-01", "end_date": "2027-03-15" }
+}
+```
+
+- `state`: `paid` (paid or deposit paid), `cash_received` (cash booking, to pay at the office), `processing`
+  (payment not confirmed yet: poll again after a few seconds), `cancelled`.
+- `purchase_event_due`: `true` exactly once per booking (when the state is `paid` or `cash_received`). Fire the
+  purchase analytics event (GA4 / Meta) only then.
+- Side effect: for a cash booking, the first call that gets `purchase_event_due: true` also sends the booking
+  confirmation e-mail, as the platform success page does. A failed mail never changes the answer.
+- `booking_status`, `payment_status`, `payment_method`, `payment_provider`, `deposit_cents`, `trip.slug` and the trip
+  dates: nullable. `paid_cents` / `open_cents` are `0` / `total_cents` while the balance cannot be read.
+- Errors: `404 NOT_FOUND` (no valid proof, booking of another organisation, not a uuid), `400 VALIDATION_FAILED`
+  (no proof, two proofs, an unknown parameter), `429 RATE_LIMITED` with `retry_after_seconds` (more than 120 calls
+  in 15 minutes per site and visitor IP, see §1; counted before the proof is checked). Poll a `processing` state
+  every few seconds, not faster.
+
+## 9. `POST /events`
+
+Booking funnel events of a trip of the organisation, for the organiser's trip dashboard.
+
+Request:
+
+```json
+{
+  "trip_slug": "umrah-maart-2027",
+  "session_id": "c0ffee00-…",
+  "device_type": "mobile",
+  "events": [
+    { "type": "view_page" },
+    { "type": "interaction_rooms", "metadata": { "rooms": 2 } }
+  ]
+}
+```
+
+| Field | Rules |
+|---|---|
+| `trip_slug` | a trip of the organisation (open or not) |
+| `session_id` | uuid, one per visitor session |
+| `device_type` | `mobile` \| `desktop` \| `tablet` |
+| `events` | 1–20 items: `type` (below), optional `metadata`: flat object, ≤ 20 keys (key ≤ 64 characters), values string (≤ 500), number, boolean or `null` |
+
+`type`: `view_page`, `interaction_start`, `interaction_persons`, `interaction_rooms`, `interaction_extras`,
+`interaction_payment_schedule`, `step_1_completed`, `interaction_details_form`, `interaction_payment_method`,
+`step2_details`, `click_book`, `purchase_attempt`, `purchase_completed`.
+
+Response: `204` without a body. Errors: `404 NOT_FOUND` (trip), `400 VALIDATION_FAILED`, `429`, `500`.
+
+## 10. Flow for a client site
+
+1. `GET /config` and `GET /trips` for the site's pages; `GET /trips/{slug}` for a trip page.
+2. On every change of the booking form: `POST /trips/{slug}/quote`.
+3. Submit: `POST /bookings` with `expected_total_cents = quote.total_cents` and a fresh `Idempotency-Key`. Store
+   `result_proof` server-side.
+4. Online payment: `POST /bookings/{id}/checkout` with `return_base_url = RIHLAAH_SITE_URL` and the stored
+   `result_proof`, redirect to `url`.
+   Cash: go to the site's success page.
+5. Result pages: `GET /bookings/{id}/result` with the proof from the URL or the stored `result_proof`. Fire the
+   purchase event only when `purchase_event_due` is `true`.
+6. Throughout: `POST /events` in small batches.
+
+## 11. Hajj endpoints: general rules
+
+Slice 2 of card #756. The Hajj endpoints are the public Hajj page's API (`/api/public/hajj/<org>/<season>/…`) for a
+client site: same bodies, same checks, same storage, same error codes. The organisation is always the key's;
+the season is matched by its **exact** slug within that organisation (old slugs are not redirected).
+
+- **Module off:** when the organisation's Hajj module is off (`GET /config` → `organization.hajj_enabled: false`),
+  every Hajj endpoint answers `404 NOT_FOUND`, also `GET /hajj/seasons`.
+- **Published only:** a season in `draft` or `archived` reads as unknown: `404 NOT_FOUND`. There is no preview.
+- **Language:** the `error` sentences and the season's default texts follow `Accept-Language`, else the
+  organisation's `default_locale`, else Dutch. An organisation with its own Hajj template always gets Dutch texts.
+- **Errors** of the Hajj endpoints have the Hajj shape `{ "code", "error", "fields"? }`:
+
+| Status | `code` | When | Extra |
+|---|---|---|---|
+| 404 | `NOT_FOUND` | module off, unknown or unpublished season, season or draft of another season or organisation | — |
+| 422 | `CLOSED` | the registration window is not open (drafts, upload, registrations) | — |
+| 422 | `INVALID` | upload or registration not valid | registration: `fields: { "<field>": "<sentence>" }` |
+| 422 | `DRAFT_EXPIRED` | draft token wrong, draft older than 24 hours or already used | — |
+| 409 | `DUPLICATE` | this passport number is already registered for the season | — |
+| 400 | `INVALID` | `POST …/events`: the batch is not valid | — |
+| 400 | `VALIDATION_FAILED` | site-only input: `base_url` refused or an unknown query parameter (shape of §1, with `details`) | `details` |
+| 429 | `RATE_LIMITED` | too many calls | `retry_after_seconds` + `Retry-After` |
+| 500 | `INTERNAL` | anything unexpected | — |
+
+- **`base_url`** (season page on the client site): the absolute URL of the page where the site shows this season,
+  for example `https://www.demotravel.nl/hadj/2027`. Same rules as the checkout's `return_base_url` (§7): https (http
+  only for `localhost` / `127.0.0.1`), origin in the site's `base_urls`, plain path segments, no query, fragment,
+  credentials, `%`, `\` or whitespace, at most 2048 characters; a trailing slash is removed.
+- **Rate limits** (per site and visitor IP, 15-minute window, same numbers as the public routes):
+
+| Endpoint | Limit |
+|---|---|
+| `POST /hajj/seasons/{seasonSlug}/drafts` | 20 |
+| `POST /hajj/seasons/{seasonSlug}/drafts/{draftId}/upload` | 60 |
+| `POST /hajj/seasons/{seasonSlug}/registrations` | 5 |
+| `POST /hajj/seasons/{seasonSlug}/events` | 3000 |
+| `GET` Hajj endpoints | no per-visitor limit |
+
+## 12. `GET /hajj/seasons`
+
+The published Hajj seasons of the organisation, by expected start date.
+
+Response `200`:
+
+```json
+{
+  "seasons": [
+    {
+      "slug": "hadj-mei-2027",
+      "label": "Hadj mei 2027",
+      "hijri_year": 1448,
+      "expected_start_date": "2027-05-14",
+      "expected_end_date": "2027-05-30",
+      "registration_opens_at": null,
+      "registration_closes_at": "2027-03-01T00:00:00+00:00",
+      "registration_state": "open"
+    }
+  ]
+}
+```
+
+- `label`: the display label the season page shows (with the month of the start date in the request language).
+- `registration_opens_at` / `registration_closes_at`: ISO timestamps or `null` (`null` = no bound on that side).
+- `registration_state`: `not_yet_open` | `open` | `closed`, computed now.
+- Errors: `404 NOT_FOUND` (module off).
+
+## 13. `GET /hajj/seasons/{seasonSlug}`
+
+The public view of one published season: everything the platform's Hajj page renders. Query: optional `base_url`
+(§11); any other parameter is refused.
+
+Response `200`:
+
+```json
+{
+  "organization": { "name": "Demo Travel", "email": "info@demotravel.nl", "phone": null, "template": null },
+  "season": {
+    "slug": "hadj-mei-2027",
+    "label": "Hadj mei 2027",
+    "hijri_year": 1448,
+    "expected_start_date": "2027-05-14",
+    "expected_end_date": "2027-05-30",
+    "registration_opens_at": null,
+    "registration_closes_at": null,
+    "registration_state": "open",
+    "min_age": null,
+    "max_persons": 10,
+    "privacy_url": null,
+    "whatsapp_number": "+31600000000",
+    "community_url": null,
+    "saudi_partner_names": ["Partner A"],
+    "passport_copy_requirement": "required",
+    "photo_requirement": "required"
+  },
+  "content": {
+    "hero_title": "Hadj 1448 met Demo Travel",
+    "hero_intro": "…",
+    "hero_body": "…",
+    "trust": { "title": "…", "intro": "…", "items": [{ "title": "…", "subtitle": null, "text": "…" }] },
+    "price": { "title": "…", "text": "…" },
+    "phases": ["Voorbereiden", "Boeken", "Wachten"],
+    "guide_title": "…",
+    "guide_intro": "…",
+    "faq": [{ "question": "…", "answer": "…" }],
+    "ritual_guide_url": null
+  },
+  "steps": [
+    {
+      "key": "register",
+      "number": 1,
+      "phase": 1,
+      "title": "…",
+      "place": "organization",
+      "duration_label": "5 minuten",
+      "nusuk_label": null,
+      "intro": "…",
+      "how": ["…"],
+      "needs": [{ "term": "Paspoort", "text": "…" }],
+      "nusuk_requirements": [],
+      "notes": [],
+      "video_url": null,
+      "cta": { "label": "…", "target": "photo_tool", "url": null },
+      "next_label": "…"
+    }
+  ],
+  "base_path": "/hadj/2027",
+  "season_url": "https://www.demotravel.nl/hadj/2027"
+}
+```
+
+- `organization.template`: the organisation's own template key (`null` for the generic page); a site with its own
+  design can ignore it. Branding and analytics ids are in `GET /config`.
+- `season.passport_copy_requirement` / `photo_requirement`: `required` | `optional` | `hidden` (hidden: do not
+  ask for it; an upload of that kind answers `422 INVALID`). `max_persons` includes the main booker, so
+  `companion_count` ≤ `max_persons - 1`. Every `season` field shown as `null` above is nullable.
+- Texts are plain text, not HTML. They may contain `[[Chip label]]` markers, which the platform page renders as a
+  Nusuk button label.
+- `steps[].place`: `organization` | `nusuk` | `wait`. `steps[].cta.target`: `photo_tool` (link to
+  `{base_path}#<photo step anchor>` on the site), `status` or `url` (then `url` is set). `cta` and every field
+  ending in `_label` or `_url` are nullable.
+- `base_path`: path prefix of the season page on the site, without a trailing slash: the path of `base_url` (`""`
+  when `base_url` is the site root). Without `base_url`: the neutral `/hadj/{seasonSlug}`.
+- `season_url`: `base_url` normalised, or `null` without it.
+- Errors: `404 NOT_FOUND` (§11), `400 VALIDATION_FAILED` (`details[0].path = "base_url"` or the unknown parameter).
+
+## 14. `POST /hajj/seasons/{seasonSlug}/drafts`
+
+A registration draft: the place the photos of one form session go. Valid 24 hours, for one registration. The body
+is ignored (send `{}`).
+
+Response `201`:
+
+```json
+{ "draft_id": "7d0f3c1e-1b2a-4c3d-8e9f-0a1b2c3d4e5f", "draft_token": "<48 lowercase hex characters>" }
+```
+
+Keep `draft_token` server-side or in the visitor's form session; it is the only proof for uploads and for the
+registration. Errors: `404 NOT_FOUND`, `422 CLOSED`, `429`, `500 INTERNAL`.
+
+## 15. `POST /hajj/seasons/{seasonSlug}/drafts/{draftId}/upload`
+
+One Nusuk-ready photo of the **main booker** into a draft of this season. The draft must have been made for this
+season (and so for this organisation); any other draft id answers `404 NOT_FOUND`.
+
+Request: `Content-Type: multipart/form-data` (let the HTTP client set the boundary), header
+`X-Draft-Token: <draft_token>`, and these form fields:
+
+| Field | Value |
+|---|---|
+| `file` | the image file, at most 1 MiB. `kind=pasfoto`: PNG of exactly 480 × 640 pixels. `kind=passport`: JPEG, long side at most 1200 pixels. The content is checked (magic bytes and header dimensions); the file name and declared type are ignored |
+| `kind` | `pasfoto` (passport photo) or `passport` (copy of the passport page) |
+| `person_key` | always `"0"` (the main booker) |
+
+Response `200`:
+
+```json
+{ "path": "drafts/hajj/7d0f3c1e-1b2a-4c3d-8e9f-0a1b2c3d4e5f/0/pasfoto_1765900000000.png" }
+```
+
+Send `path` back as `photo_path` (`pasfoto`) or `passport_path` (`passport`) in the registration. The file is stored
+encrypted; it cannot be downloaded through the site API.
+
+Errors: `404 NOT_FOUND` (season or draft), `422 CLOSED`, `422 DRAFT_EXPIRED` (wrong token, expired or used draft),
+`422 INVALID` (missing or wrong field, wrong `person_key`, a kind the season hides, or a file that fails the photo
+check; then `error` says what is wrong in the request language), `429`, `500 INTERNAL` (storage failed).
+
+## 16. `POST /hajj/seasons/{seasonSlug}/registrations`
+
+The short Hajj pre-registration: the main booker plus the number of co-travellers. Same body as the public page,
+plus the optional `base_url`.
+
+Request:
+
+```json
+{
+  "first_name": "Ahmed",
+  "last_name": "Testboeker",
+  "gender": "male",
+  "email": "ahmed@example.com",
+  "phone": "+31612345678",
+  "passport_number": "NX0011234",
+  "companion_count": 2,
+  "passport_path": "drafts/hajj/7d0f3c1e-…/0/passport_1765900000000.jpg",
+  "photo_path": "drafts/hajj/7d0f3c1e-…/0/pasfoto_1765900000000.png",
+  "consent": true,
+  "draft_id": "7d0f3c1e-1b2a-4c3d-8e9f-0a1b2c3d4e5f",
+  "draft_token": "<48 lowercase hex characters>",
+  "website": "",
+  "base_url": "https://www.demotravel.nl/hadj/2027"
+}
+```
+
+| Field | Rules |
+|---|---|
+| `first_name`, `last_name` | required, 1–100 characters |
+| `gender` | `male` \| `female` |
+| `email` | required e-mail, ≤ 254 characters |
+| `phone` | required, `^\+?[0-9][0-9\s()-]{5,19}$` |
+| `passport_number` | 5–20 letters and digits (spaces are removed, stored upper case) |
+| `companion_count` | integer 0–49 and ≤ the season's `max_persons - 1` |
+| `passport_path`, `photo_path` | the `path` of an upload into this registration's draft; required or not per the season's requirement, `null` or left out when hidden |
+| `consent` | must be `true` |
+| `draft_id`, `draft_token` | the draft of the uploads (required when a path is sent). A draft of another season or organisation: `404 NOT_FOUND` |
+| `website` | honeypot: render it as a hidden field and send what the visitor's browser sent. Non-empty → a fake `201` with a made-up number; nothing is stored or mailed. Checked before the registration window |
+| `base_url` | optional (§11): the season page on the site. The confirmation mail's "next step" link goes to `{base_url}#stap-2-documenten-klaarzetten`. Without it the link goes to the platform's own season page |
+
+Unknown fields are ignored (as on the public route).
+
+Response `201`:
+
+```json
+{ "registration_number": "HAJJ-2027-00042" }
+```
+
+The visitor gets the confirmation mail and the organiser a dashboard alert; a failed mail never changes the answer.
+
+Errors: `400 VALIDATION_FAILED` (`base_url`), `404 NOT_FOUND`, `422 CLOSED`, `422 INVALID` + `fields` (one sentence
+per wrong field, in the request language), `422 DRAFT_EXPIRED`, `409 DUPLICATE`, `429`, `500 INTERNAL`.
+
+## 17. `POST /hajj/seasons/{seasonSlug}/events`
+
+The anonymous analytics events of the site's Hajj page, for the organiser's Hajj dashboard. No personal data.
+
+Request:
+
+```json
+{
+  "visitorId": "11111111-2222-4333-8444-555555555555",
+  "sessionId": "66666666-7777-4888-8999-aaaaaaaaaaaa",
+  "deviceType": "mobile",
+  "source": "whatsapp",
+  "events": [{ "type": "page_view" }, { "type": "step_view", "stepKey": "register" }, { "type": "faq_open", "target": "faq-1" }]
+}
+```
+
+| Field | Rules |
+|---|---|
+| `visitorId`, `sessionId` | uuid (camelCase field names, as the public route) |
+| `deviceType` | `mobile` \| `desktop` \| `tablet` |
+| `source` | `direct` \| `whatsapp` \| `google` \| `social` \| `website` \| `other` |
+| `events` | 1–20 items: `type`; optional `stepKey` (`^[a-z0-9]+(-[a-z0-9]+)*$`, ≤ 64) and `target` (`^[a-zA-Z0-9_.-]{1,64}$`) |
+
+`type`: `page_view`, `hero_click`, `faq_open`, `whatsapp_click`, `community_link_click`, `step_view`, `step_complete`,
+`where_am_i`, `already_registered`, `step_link_click`, `form_start`, `photo_tool_open`, `photo_added`,
+`submit_attempt`, `submit_error`, `registration_sent`.
+
+The body is strict: any other field (an organisation or season id) refuses the whole batch with `400 INVALID`.
+Response `204` without a body. Errors: `404 NOT_FOUND`, `400 INVALID`, `429`, `500 INTERNAL`.

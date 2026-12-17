@@ -1,0 +1,85 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createFakeDb, type FakeDb, fakeSupabaseClient } from '../../../../api/sites/fake-site-db';
+
+// Card #756: the site API reads name their columns (never `*`), scope by the
+// organization, and show only the activities that are in the schedule.
+
+const mocks = vi.hoisted(() => ({ db: null as FakeDb | null }));
+
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdmin: () => fakeSupabaseClient(mocks.db!),
+}));
+
+const tripRepository = await import('@/lib/repositories/sites/site-trip-repository');
+const itineraryRepository = await import('@/lib/repositories/sites/site-itinerary-repository');
+const organizationRepository =
+  await import('@/lib/repositories/sites/site-organization-repository');
+
+beforeEach(() => {
+  mocks.db = createFakeDb({
+    trips: [
+      { id: 't1', organization_id: 'org-a', slug: 'umrah' },
+      { id: 't2', organization_id: 'org-b', slug: 'umrah' },
+    ],
+    activities: [
+      { trip_id: 't1', name: 'Umrah', show_in_schedule: true },
+      { trip_id: 't1', name: 'Intern overleg', show_in_schedule: false },
+    ],
+    trip_flights: [],
+    trip_transport: [],
+    trip_accommodations: [{ id: 'acc-1', trip_id: 't1' }],
+    room_type_counts: [
+      { id: 'r1', accommodation_id: 'acc-1' },
+      { id: 'r-other', accommodation_id: 'acc-other' },
+    ],
+  });
+});
+
+describe('site repositories', () => {
+  it('finds a trip by slug only within the given organization', async () => {
+    const trip = await tripRepository.findTripBySlug({ organizationId: 'org-b', slug: 'umrah' });
+
+    expect(trip?.id).toBe('t2');
+    expect(
+      await tripRepository.findTripBySlug({ organizationId: 'org-c', slug: 'umrah' }),
+    ).toBeNull();
+  });
+
+  it('returns only the activities shown in the schedule', async () => {
+    const itinerary = await itineraryRepository.findItinerary('t1');
+
+    expect(itinerary.activities.map((activity) => activity.name)).toEqual(['Umrah']);
+  });
+
+  it('collects the room type ids of the trip accommodations only', async () => {
+    expect([...(await tripRepository.findTripRoomTypeIds('t1'))]).toEqual(['r1']);
+  });
+
+  it('never selects every column', async () => {
+    await Promise.all([
+      tripRepository.findTripBySlug({ organizationId: 'org-a', slug: 'umrah' }),
+      tripRepository.findTripSettings('t1'),
+      tripRepository.findOrganizationBookingSettings('org-a'),
+      tripRepository.findAccommodations('t1'),
+      tripRepository.findOfferedRoomTypes(['acc-1']),
+      tripRepository.findTripRoomTypeIds('t1'),
+      itineraryRepository.findItinerary('t1'),
+      organizationRepository.findOrganizationProfile('org-a'),
+    ]);
+
+    expect(mocks.db!.selects.length).toBeGreaterThan(0);
+    for (const { columns } of mocks.db!.selects) {
+      expect(columns).not.toMatch(/(^|[\s,(])\*/);
+    }
+  });
+
+  it('throws on a failed read instead of answering empty', async () => {
+    mocks.db!.failing.add('trips');
+
+    await expect(
+      tripRepository.findTripBySlug({ organizationId: 'org-a', slug: 'umrah' }),
+    ).rejects.toThrow('site API read failed');
+  });
+});

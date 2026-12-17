@@ -9,6 +9,16 @@ import { formatCalendarDate, formatNumber } from '@/lib/i18n/format';
 import { type EnabledLocale } from '@/lib/i18n/locale-registry';
 import { getAppLocale } from '@/lib/i18n/server/app-locale';
 import { readCspNonce } from '@/lib/security/csp-nonce';
+import {
+  type BookingConfigValues,
+  type BrandingValues,
+  type ExtraConfig,
+  type OrgSettings,
+  resolveBookingConfigValues,
+  resolveBrandingValues,
+  resolveExtrasConfig,
+  type TripSettings,
+} from '@/lib/services/booking/booking-page-config';
 import { isBookingPageOpen } from '@/lib/services/booking/booking-page-open';
 import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-resolver';
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
@@ -17,16 +27,16 @@ import {
   findPendingBookingNotice,
   type PendingBookingNotice as PendingBookingNoticeData,
 } from '@/lib/services/booking/pending-booking-service';
-import { resolveRoomTypeDescriptions } from '@/lib/services/booking/room-type-description-resolver';
+import {
+  calculateDurationDays,
+  type GroupedRoomType,
+  groupRoomTypes,
+  type RoomTypeRecord,
+} from '@/lib/services/booking/room-type-grouping';
 import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
-import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
-import {
-  filterMethodsForProcessor,
-  type ProcessorMethodSettings,
-} from '@/lib/utils/payment-provider-enablement';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
 import MobileBookingView from '@/components/booking/MobileBookingView';
@@ -76,129 +86,11 @@ interface AccommodationRecord {
   [key: string]: unknown;
 }
 
-interface RoomTypeConfig {
-  name?: string;
-  room_type?: string;
-  text_field_1?: string | null;
-  text_field_2?: string | null;
-  text_field_3?: string | null;
-  description_1?: string | null;
-  description_2?: string | null;
-  description_3?: string | null;
-  image_url?: string | null;
-}
-
-interface RoomTypeRecord {
-  id: string;
-  room_type: string;
-  price_per_person: number;
-  is_bookable: boolean;
-  accommodation_id: string;
-  places?: number | null;
-  description_1?: string | null;
-  description_2?: string | null;
-  description_3?: string | null;
-}
-
-interface GroupedRoomType {
-  id: string;
-  room_type: string;
-  price_per_person: number;
-  is_bookable: boolean;
-  places: number;
-  description_1: string | null;
-  description_2: string | null;
-  description_3: string | null;
-  image_url: string | null;
-  [key: string]: unknown;
-}
-
-interface ExtraConfig {
-  code?: string;
-  id?: string;
-  name?: string;
-  [key: string]: unknown;
-}
-
 interface OrganizationData {
   company_name: string | null;
   website: string | null;
   email: string | null;
   phone: string | null;
-}
-
-interface OrgSettings {
-  branding_background_color: string | null;
-  branding_header_background_color: string | null;
-  branding_logo_url: string | null;
-  branding_secondary_color: string | null;
-  branding_header_image_url: string | null;
-  branding_text_color: string | null;
-  branding_button_color: string | null;
-  modal_config: unknown;
-  longinfo_default: string | null;
-  faq_default: unknown;
-  persons_config: unknown;
-  deposit_enabled_default: boolean | null;
-  deposit_percentage_default: number | null;
-  roomtypes_config: RoomTypeConfig[] | null;
-  default_room_config: RoomTypeConfig[] | null;
-  extras_config: ExtraConfig[] | null;
-  payment_providers_default: Record<string, unknown> | null;
-}
-
-interface TripSettings {
-  modal_config_override: unknown;
-  longinfo_override: string | null;
-  faq: unknown;
-  persons_config_override: unknown;
-  deposit_enabled: boolean | null;
-  deposit_percentage: number | null;
-  roomtypes_config_override: RoomTypeConfig[] | null;
-  extras_config_override: ExtraConfig[] | null;
-  payment_providers: Record<string, unknown> | null;
-  enable_booking_url: boolean | null;
-  trip_is_bookable: boolean | null;
-  is_sold_out: boolean | null;
-}
-
-interface BrandingValues {
-  backgroundColor: string;
-  headerBackgroundColor: string;
-  logoUrl: string | null;
-  secondaryColor: string;
-  headerImageUrl: string | null;
-  textColor: string;
-  buttonColor: string | null;
-}
-
-interface ModalConfig {
-  promotion_label?: string;
-  text_field_1?: string;
-  text_field_2?: string;
-  text_field_3?: string;
-  text_field_4?: string;
-  text_field_5?: string;
-  [key: string]: string | undefined;
-}
-
-interface PaymentProviders {
-  ideal?: boolean;
-  bancontact?: boolean;
-  creditcard?: boolean;
-  cash?: boolean;
-  [key: string]: boolean | undefined;
-}
-
-interface BookingConfigValues {
-  modalConfig: ModalConfig;
-  longInfo: string | null;
-  faq: unknown;
-  personTypes: PersonTypeConfig[];
-  depositEnabled: boolean;
-  depositPercentage: number | null;
-  paymentProviders: PaymentProviders;
-  isSoldOut: boolean;
 }
 
 const TRIP_SELECT_FIELDS = 'id, trip_name, trip_code, start_date, end_date, description';
@@ -275,106 +167,6 @@ const findTripBySlug = cache(loadTripBySlug);
 // Card #703: in the language of the request (Dutch on a custom-template page).
 function formatTripDate(dateString: string | null, locale: EnabledLocale): string {
   return dateString ? formatCalendarDate(dateString, locale) : '';
-}
-
-function calculateDurationDays(start_date: string, end_date: string): number {
-  const startDate = new Date(start_date);
-  const endDate = new Date(end_date);
-  const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
-  return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-}
-
-function findRoomTypeConfig(
-  configs: RoomTypeConfig[] | null,
-  roomTypeName: string,
-): RoomTypeConfig | undefined {
-  return configs?.find(
-    (config) => config.name === roomTypeName || config.room_type === roomTypeName,
-  );
-}
-
-function resolvePricePerPerson(roomTypes: RoomTypeRecord[]): number {
-  const roomTypeWithPrice = roomTypes.find((roomType) => roomType.price_per_person != null);
-  return roomTypeWithPrice?.price_per_person ?? roomTypes[0].price_per_person ?? 0;
-}
-
-function resolveImageUrl(config: RoomTypeConfig | undefined): string | null {
-  return config?.image_url ?? null;
-}
-
-// Capacity of one physical room of this type (`room_type_counts.places`).
-// Rows written before the column existed fall back to a single place.
-function resolvePlaces(roomTypes: RoomTypeRecord[]): number {
-  const roomTypeWithPlaces = roomTypes.find((roomType) => roomType.places != null);
-  return roomTypeWithPlaces?.places ?? 1;
-}
-
-function buildGroupedRoomType(
-  roomTypeName: string,
-  roomTypes: RoomTypeRecord[],
-  config: RoomTypeConfig | undefined,
-): GroupedRoomType {
-  return {
-    id: roomTypes[0].id,
-    room_type: roomTypeName,
-    price_per_person: resolvePricePerPerson(roomTypes),
-    is_bookable: true,
-    places: resolvePlaces(roomTypes),
-    ...resolveRoomTypeDescriptions(roomTypes, config),
-    image_url: resolveImageUrl(config),
-  };
-}
-
-function groupRoomTypes(params: {
-  roomTypesData: RoomTypeRecord[] | null;
-  tripRoomtypesConfig: RoomTypeConfig[] | null;
-  orgRoomtypesConfig: RoomTypeConfig[] | null;
-  defaultRoomConfig: RoomTypeConfig[] | null;
-}): GroupedRoomType[] {
-  const { roomTypesData, tripRoomtypesConfig, orgRoomtypesConfig, defaultRoomConfig } = params;
-  if (!roomTypesData) {
-    return [];
-  }
-
-  const roomTypeMap = new Map<string, RoomTypeRecord[]>();
-  for (const roomType of roomTypesData) {
-    const key = roomType.room_type || '';
-    if (!roomTypeMap.has(key)) {
-      roomTypeMap.set(key, []);
-    }
-    roomTypeMap.get(key)!.push(roomType);
-  }
-
-  const groupedRoomTypes: GroupedRoomType[] = [];
-  roomTypeMap.forEach((roomTypes, roomTypeName) => {
-    const isAnyBookable = roomTypes.some((roomType) => roomType.is_bookable !== false);
-    if (!isAnyBookable) {
-      return;
-    }
-
-    const config =
-      findRoomTypeConfig(tripRoomtypesConfig, roomTypeName) ||
-      findRoomTypeConfig(orgRoomtypesConfig, roomTypeName) ||
-      findRoomTypeConfig(defaultRoomConfig, roomTypeName);
-
-    groupedRoomTypes.push(buildGroupedRoomType(roomTypeName, roomTypes, config));
-  });
-
-  return groupedRoomTypes.sort((typeA, typeB) =>
-    (typeA.room_type || '').toLowerCase().localeCompare((typeB.room_type || '').toLowerCase()),
-  );
-}
-
-function deduplicateExtras(extras: ExtraConfig[]): ExtraConfig[] {
-  const seen = new Map<string, ExtraConfig>();
-  return extras.filter((extra) => {
-    const identifier = extra.code || extra.id || extra.name;
-    if (!identifier || seen.has(identifier)) {
-      return false;
-    }
-    seen.set(identifier, extra);
-    return true;
-  });
 }
 
 function formatMinPrice(roomtypes: GroupedRoomType[], locale: EnabledLocale): string {
@@ -564,120 +356,6 @@ async function fetchTripItinerary(tripId: string) {
     transport: transportResult.data || [],
     activities: activitiesResult.data || [],
   };
-}
-
-const DEFAULT_BRANDING_VALUES: BrandingValues = {
-  backgroundColor: '#f3f4f6',
-  headerBackgroundColor: '#000000',
-  secondaryColor: '#1a1a1a',
-  textColor: '#000000',
-  buttonColor: null,
-  logoUrl: null,
-  headerImageUrl: null,
-};
-
-function resolveBrandingValues(orgSettings: OrgSettings | null): BrandingValues {
-  if (!orgSettings) {
-    return DEFAULT_BRANDING_VALUES;
-  }
-  return {
-    backgroundColor: orgSettings.branding_background_color ?? '#f3f4f6',
-    headerBackgroundColor: orgSettings.branding_header_background_color ?? '#000000',
-    secondaryColor: orgSettings.branding_secondary_color ?? '#1a1a1a',
-    textColor: orgSettings.branding_text_color ?? '#000000',
-    buttonColor: orgSettings.branding_button_color ?? null,
-    logoUrl: orgSettings.branding_logo_url ?? null,
-    headerImageUrl: orgSettings.branding_header_image_url ?? null,
-  };
-}
-
-function resolveTripOrOrgValue<T>(
-  tripValue: T | undefined | null,
-  orgValue: T | undefined | null,
-  fallback: T,
-): T {
-  return tripValue ?? orgValue ?? fallback;
-}
-
-function resolveBookingContentConfig(
-  tripSettings: TripSettings | null,
-  orgSettings: OrgSettings | null,
-) {
-  return {
-    modalConfig: resolveTripOrOrgValue<ModalConfig>(
-      tripSettings?.modal_config_override as ModalConfig | null,
-      orgSettings?.modal_config as ModalConfig | null,
-      {},
-    ),
-    longInfo: resolveTripOrOrgValue(
-      tripSettings?.longinfo_override,
-      orgSettings?.longinfo_default,
-      null,
-    ),
-    faq: resolveTripOrOrgValue(tripSettings?.faq, orgSettings?.faq_default, null),
-    personTypes: resolvePersonTypes(
-      tripSettings?.persons_config_override,
-      orgSettings?.persons_config,
-    ),
-  };
-}
-
-// Card #307: an organization on Mollie only offers the methods Mollie has
-// activated; filterMethodsForProcessor switches the others off.
-function resolveOfferedPaymentProviders(
-  tripSettings: TripSettings | null,
-  orgSettings: OrgSettings | null,
-  processorSettings: ProcessorMethodSettings | null,
-): PaymentProviders {
-  const configured = resolveTripOrOrgValue<PaymentProviders>(
-    tripSettings?.payment_providers as PaymentProviders,
-    orgSettings?.payment_providers_default as PaymentProviders,
-    {} as PaymentProviders,
-  );
-  return filterMethodsForProcessor(configured, processorSettings) ?? configured;
-}
-
-function resolveBookingPaymentConfig(
-  tripSettings: TripSettings | null,
-  orgSettings: OrgSettings | null,
-  processorSettings: ProcessorMethodSettings | null,
-) {
-  return {
-    depositEnabled: resolveTripOrOrgValue(
-      tripSettings?.deposit_enabled,
-      orgSettings?.deposit_enabled_default,
-      false,
-    ),
-    depositPercentage: resolveTripOrOrgValue(
-      tripSettings?.deposit_percentage,
-      orgSettings?.deposit_percentage_default,
-      null,
-    ),
-    paymentProviders: resolveOfferedPaymentProviders(tripSettings, orgSettings, processorSettings),
-    isSoldOut: tripSettings?.is_sold_out ?? false,
-  };
-}
-
-function resolveBookingConfigValues(
-  tripSettings: TripSettings | null,
-  orgSettings: OrgSettings | null,
-  processorSettings: ProcessorMethodSettings | null,
-): BookingConfigValues {
-  return {
-    ...resolveBookingContentConfig(tripSettings, orgSettings),
-    ...resolveBookingPaymentConfig(tripSettings, orgSettings, processorSettings),
-  };
-}
-
-function resolveExtrasConfig(
-  tripSettings: TripSettings | null,
-  orgSettings: OrgSettings | null,
-): ExtraConfig[] {
-  const rawExtras = tripSettings?.extras_config_override ?? orgSettings?.extras_config ?? [];
-  if (!Array.isArray(rawExtras)) {
-    return [];
-  }
-  return deduplicateExtras(rawExtras as ExtraConfig[]);
 }
 
 function computeTripDateInfo(trip: TripRecord, locale: EnabledLocale) {

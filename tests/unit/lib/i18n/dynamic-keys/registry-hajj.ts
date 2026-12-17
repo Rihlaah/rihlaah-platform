@@ -36,7 +36,7 @@ export const HAJJ_LOOKUPS: Lookup[] = [
     'hajj',
   ),
   lookup(
-    'src/app/api/public/hajj/[org]/[season]/registrations/route.ts',
+    'src/lib/services/hajj-registration/registration-request.ts',
     'translate(`validation.${key}`)',
     under('validation.', [
       ...literalKeysIn('src/lib/validations/hajj-registration.schema.ts'),

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import {
+  findHajjOrganizationById,
   findHajjOrganizationBySlug,
   findHajjSeasonBySlug,
   type HajjOrganizationRow,
@@ -25,18 +26,11 @@ function isPlausibleSlug(slug: string): boolean {
   return slug.length > 0 && slug.length <= MAX_SLUG_LENGTH;
 }
 
-export async function loadPublishedHajjSeason(
-  orgSlug: string,
+async function publishedSeasonOf(
+  organization: HajjOrganizationRow,
   seasonSlug: string,
-  now: Date = new Date(),
+  now: Date,
 ): Promise<PublicHajjApiSeason | null> {
-  if (!isPlausibleSlug(orgSlug) || !isPlausibleSlug(seasonSlug)) {
-    return null;
-  }
-  const organization = await findHajjOrganizationBySlug(orgSlug);
-  if (!organization) {
-    return null;
-  }
   const season = await findHajjSeasonBySlug(organization.id, seasonSlug);
   if (!season || season.status !== 'published') {
     return null;
@@ -49,4 +43,32 @@ export async function loadPublishedHajjSeason(
     now,
   );
   return { organization, season, registrationState };
+}
+
+export async function loadPublishedHajjSeason(
+  orgSlug: string,
+  seasonSlug: string,
+  now: Date = new Date(),
+): Promise<PublicHajjApiSeason | null> {
+  if (!isPlausibleSlug(orgSlug) || !isPlausibleSlug(seasonSlug)) {
+    return null;
+  }
+  const organization = await findHajjOrganizationBySlug(orgSlug);
+  return organization ? publishedSeasonOf(organization, seasonSlug, now) : null;
+}
+
+/**
+ * Card #756: the same gate for the site API. The organization is the one of the site key (by
+ * id); an organization slug is never resolved here.
+ */
+export async function loadPublishedHajjSeasonOfOrganization(
+  organizationId: string,
+  seasonSlug: string,
+  now: Date = new Date(),
+): Promise<PublicHajjApiSeason | null> {
+  if (!isPlausibleSlug(seasonSlug)) {
+    return null;
+  }
+  const organization = await findHajjOrganizationById(organizationId);
+  return organization ? publishedSeasonOf(organization, seasonSlug, now) : null;
 }

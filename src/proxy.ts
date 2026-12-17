@@ -57,6 +57,10 @@ const PUBLIC_PATHS = [
   '/pelgrim/update-passport',
   '/pay',
   '/api/booking',
+  // Card #756: the server-to-server site API. Its routes check the secret
+  // site key themselves and never read a session. The trailing slash keeps a
+  // look-alike path such as /api/sitesettings behind the session check.
+  '/api/sites/',
   '/_next',
   '/favicon.ico',
   '/forgot-password',

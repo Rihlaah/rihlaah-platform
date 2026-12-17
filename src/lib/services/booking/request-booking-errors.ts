@@ -38,20 +38,44 @@ interface RequestLanguage {
   translate: Translate | undefined;
 }
 
+const DUTCH_FALLBACK: RequestLanguage = { locale: 'nl', translate: undefined };
+
+function logLanguageFailure(error: unknown): RequestLanguage {
+  console.error('[booking] could not resolve the request language, answering Dutch', {
+    reason: error instanceof Error ? error.message : String(error),
+  });
+  return DUTCH_FALLBACK;
+}
+
 async function languageOfRequest(): Promise<RequestLanguage> {
   try {
     const locale = await resolveRequestAppLocale();
     return { locale, translate: await translatorFor(locale) };
   } catch (error) {
-    console.error('[booking] could not resolve the request language, answering Dutch', {
-      reason: error instanceof Error ? error.message : String(error),
-    });
-    return { locale: 'nl', translate: undefined };
+    return logLanguageFailure(error);
+  }
+}
+
+async function languageOfLocale(locale: EnabledLocale): Promise<RequestLanguage> {
+  try {
+    return { locale, translate: await translatorFor(locale) };
+  } catch (error) {
+    return logLanguageFailure(error);
   }
 }
 
 export async function getRequestBookingErrors(): Promise<RequestBookingErrors> {
-  const { locale, translate } = await languageOfRequest();
+  return bookingErrorsOf(await languageOfRequest());
+}
+
+/** The same answers in a language the caller decided (card #756: the site API). */
+export async function getBookingErrorsInLocale(
+  locale: EnabledLocale,
+): Promise<RequestBookingErrors> {
+  return bookingErrorsOf(await languageOfLocale(locale));
+}
+
+function bookingErrorsOf({ locale, translate }: RequestLanguage): RequestBookingErrors {
   return {
     locale,
     translate: translate ?? dutchText(),
