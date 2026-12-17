@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
@@ -47,25 +47,67 @@ interface TripPilgrimRemoveActionProps {
   onRemove: () => void;
 }
 
+const TOOLTIP_HALF_WIDTH = 144;
+const TOOLTIP_GAP = 8;
+
+/** Where the tooltip floats: above the button, kept inside the window. */
+function floatingTooltipStyle(anchor: DOMRect): React.CSSProperties {
+  const center = anchor.left + anchor.width / 2;
+  const maxLeft = window.innerWidth - TOOLTIP_HALF_WIDTH;
+  return {
+    position: 'fixed',
+    top: anchor.top - TOOLTIP_GAP,
+    left: Math.max(TOOLTIP_HALF_WIDTH, Math.min(center, maxLeft)),
+    transform: 'translate(-50%, -100%)',
+  };
+}
+
+/**
+ * The tooltip is fixed to the window, not to the table cell: the pilgrim table scrolls
+ * (overflow-x-auto) and would clip a tooltip that sticks out above its row.
+ */
+function useFloatingTooltip() {
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  useEffect(() => {
+    if (!anchor) {
+      return undefined;
+    }
+    const close = () => setAnchor(null);
+    window.addEventListener('scroll', close, true);
+    return () => window.removeEventListener('scroll', close, true);
+  }, [anchor]);
+  const show = (event: React.SyntheticEvent<HTMLElement>) =>
+    setAnchor(event.currentTarget.getBoundingClientRect());
+  const hide = () => setAnchor(null);
+  return { anchor, show, hide };
+}
+
 /**
  * #650: a booked pilgrim's "Verwijder" is greyed out and explains itself in a tooltip on
- * hover, focus or tap (no line under every button). Same pattern as OnlineBookableToggle.
+ * hover, focus or tap (no line under every button).
  */
 function BookedRemoveButton() {
   const translate = useTranslations('trips.detail.pilgrims');
   const tooltipId = useId();
-  const [open, setOpen] = useState(false);
+  const { anchor, show, hide } = useFloatingTooltip();
   return (
-    <span className="group relative inline-block">
+    <>
       <button
         type="button"
         aria-disabled={true}
         aria-describedby={tooltipId}
         onClick={(event) => {
           event.stopPropagation();
-          setOpen((wasOpen) => !wasOpen);
+          if (anchor) {
+            hide();
+          } else {
+            show(event);
+          }
         }}
-        onBlur={() => setOpen(false)}
+        onMouseEnter={show}
+        onMouseLeave={hide}
+        onFocus={show}
+        onBlur={hide}
         className="cursor-not-allowed rounded-lg border border-red-500 px-4 py-1.5 text-base text-red-700 opacity-50"
       >
         {translate('remove')}
@@ -73,11 +115,12 @@ function BookedRemoveButton() {
       <span
         id={tooltipId}
         role="tooltip"
-        className={`pointer-events-none absolute end-0 bottom-full z-10 mb-2 w-72 rounded bg-gray-800 px-2 py-1 text-start text-xs whitespace-normal text-white group-focus-within:block group-hover:block ${open ? 'block' : 'hidden'}`}
+        style={anchor ? floatingTooltipStyle(anchor) : undefined}
+        className={`pointer-events-none z-50 w-72 rounded bg-gray-800 px-2 py-1 text-start text-xs whitespace-normal text-white ${anchor ? 'block' : 'hidden'}`}
       >
         {translate('bookedTooltip')}
       </span>
-    </span>
+    </>
   );
 }
 

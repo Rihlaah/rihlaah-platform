@@ -69,6 +69,22 @@ describe('TripPilgrimRemoveAction', () => {
     expect(tooltip).toHaveClass('block');
   });
 
+  it('#650: floats the tooltip over the table so its scroll box cannot clip it', () => {
+    render(<TripPilgrimRemoveAction pilgrim={BOOKED} isRemoving={false} onRemove={vi.fn()} />, {
+      wrapper,
+    });
+    const tooltip = screen.getByRole('tooltip', { hidden: true });
+
+    fireEvent.mouseEnter(screen.getByRole('button', { name: 'Verwijder' }));
+
+    expect(tooltip).toHaveClass('block');
+    expect(tooltip.style.position).toBe('fixed');
+
+    fireEvent.mouseLeave(screen.getByRole('button', { name: 'Verwijder' }));
+
+    expect(tooltip).toHaveClass('hidden');
+  });
+
   it('lets a pilgrim without a booking be removed', () => {
     const onRemove = vi.fn();
     render(<TripPilgrimRemoveAction pilgrim={UNBOOKED} isRemoving={false} onRemove={onRemove} />, {
