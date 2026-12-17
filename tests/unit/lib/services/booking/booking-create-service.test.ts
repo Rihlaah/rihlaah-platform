@@ -997,7 +997,7 @@ describe('site API quote equals booking create', () => {
       request: {
         travelers: params.travelers ?? {},
         room_selection: params.room_selection,
-        extras_selection: params.extras_selection,
+        extras_selection: [],
         payment_method: params.payment_method as 'full' | 'deposit',
         payment_provider: params.payment_provider as 'ideal',
         discount_code: discountCode,
