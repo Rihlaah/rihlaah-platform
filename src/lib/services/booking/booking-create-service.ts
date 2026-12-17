@@ -68,29 +68,12 @@ async function createNewBooking(
   params: CreateBookingParams,
   idempotencyKey: string | null,
 ): Promise<BookingCreateResult> {
-  assertCurrencyIsEuro(params.currency);
-  const context = await loadBookingContext(params);
-  assertTripBookable(context.bookability.trip);
+  const context = await loadBookableContext(params);
 
   const mainBooker = transformMainBooker(params.main_booker);
   validateMainBooker(mainBooker);
 
-  const pilgrimsCount = resolveValidPilgrimsCount(params, context.personTypes);
-
-  const selections = await enrichAndValidateSelections(params, context);
-  assertPaymentMethodOffered({
-    paymentProvider: params.payment_provider,
-    configuredProviders: context.bookability.configuredProviders,
-    organization: context.bookability.organization,
-  });
-
-  const priced = recomputeAmounts({
-    rooms: selections.enrichedRooms,
-    extras: selections.enrichedExtras,
-    travelers: params.travelers ?? {},
-    personTypes: context.personTypes,
-    deposit: context.deposit,
-  });
+  const { pilgrimsCount, priced, ...selections } = await priceBookingSelections(params, context);
   warnOnClientAmountDrift(params.calculated_amounts, priced);
 
   await supersedeOpenBookingsForEmail({
@@ -123,7 +106,7 @@ async function createNewBooking(
   return buildCreateResult(booking);
 }
 
-interface BookingContext {
+export interface BookingContext {
   tripCode: string;
   personTypes: PersonTypeConfig[];
   deposit: DepositSettings;
@@ -131,10 +114,65 @@ interface BookingContext {
   bookability: BookabilityContext;
 }
 
+/** What pricing a booking request reads (card #756: shared by create and the site API quote). */
+export type BookingPricingParams = Pick<
+  CreateBookingParams,
+  | 'trip_id'
+  | 'organization_id'
+  | 'currency'
+  | 'travelers'
+  | 'room_selection'
+  | 'extras_selection'
+  | 'payment_provider'
+  | 'pilgrims_count'
+>;
+
+export interface PricedBookingSelections {
+  pilgrimsCount: number;
+  enrichedRooms: EnrichedRoomSelection[];
+  enrichedExtras: EnrichedExtraSelection[] | null;
+  priced: BookingPriceResult;
+}
+
+/** The currency, the trip of the organization and its bookability; refuses before any pricing. */
+export async function loadBookableContext(params: BookingPricingParams): Promise<BookingContext> {
+  assertCurrencyIsEuro(params.currency);
+  const context = await loadBookingContext(params);
+  assertTripBookable(context.bookability.trip);
+  return context;
+}
+
+/** Prices the selection from the database prices, after every selection and payment check. */
+export async function priceBookingSelections(
+  params: BookingPricingParams,
+  context: BookingContext,
+): Promise<PricedBookingSelections> {
+  const pilgrimsCount = resolveValidPilgrimsCount(params, context.personTypes);
+  const selections = await enrichAndValidateSelections(params, context);
+  assertPaymentMethodOffered({
+    paymentProvider: params.payment_provider,
+    configuredProviders: context.bookability.configuredProviders,
+    organization: context.bookability.organization,
+  });
+  const priced = recomputeAmounts({
+    rooms: selections.enrichedRooms,
+    extras: selections.enrichedExtras,
+    travelers: params.travelers ?? {},
+    personTypes: context.personTypes,
+    deposit: context.deposit,
+  });
+  return { pilgrimsCount, ...selections, priced };
+}
+
+/** The travellers a discount code is priced for (the same count create uses). */
+export function discountPaxCount(params: BookingPricingParams): number {
+  return countAllTravelers(params, params.pilgrims_count ?? 0);
+}
+
 // Load-gate PR 8 (P3.2): the trip is verified against the organization first;
 // only then are its settings read, once per request (one organization row,
 // one trip row) and passed down.
-async function loadBookingContext(params: CreateBookingParams): Promise<BookingContext> {
+async function loadBookingContext(params: BookingPricingParams): Promise<BookingContext> {
   const trip = await fetchVerifiedTrip({
     tripId: params.trip_id,
     organizationId: params.organization_id,
@@ -162,7 +200,7 @@ function contextFromSettings(settings: BookingSettings) {
   };
 }
 
-async function enrichAndValidateSelections(params: CreateBookingParams, context: BookingContext) {
+async function enrichAndValidateSelections(params: BookingPricingParams, context: BookingContext) {
   const { enrichedRooms, enrichedExtras } = await enrichSelections(params, context.extrasConfig);
   validateEnrichedData({ rooms: enrichedRooms, extras: enrichedExtras });
   validateBookedPlaces({
@@ -173,7 +211,7 @@ async function enrichAndValidateSelections(params: CreateBookingParams, context:
   return { enrichedRooms, enrichedExtras };
 }
 
-function countAllTravelers(params: CreateBookingParams, pilgrimsFallback: number): number {
+function countAllTravelers(params: BookingPricingParams, pilgrimsFallback: number): number {
   const travelers = Object.values(params.travelers ?? {});
   const total = travelers.reduce((sum, count) => sum + count, 0);
   return total > 0 ? total : pilgrimsFallback;
@@ -189,7 +227,7 @@ async function priceDiscountAndCheckTotal(
     discountCodeId: params.discount_code_id,
     organizationId: params.organization_id,
     tripId: params.trip_id,
-    paxCount: countAllTravelers(params, params.pilgrims_count ?? 0),
+    paxCount: discountPaxCount(params),
     priced,
   });
   assertExpectedTotal(params.expected_total_cents, serverTotalCents(priced, discount?.amount ?? 0));
@@ -197,7 +235,7 @@ async function priceDiscountAndCheckTotal(
 }
 
 async function enrichSelections(
-  params: CreateBookingParams,
+  params: BookingPricingParams,
   extrasConfigMap: Map<string, ExtraConfig>,
 ) {
   const roomTypeCountsMap = await fetchRoomTypeCounts(params.room_selection);
@@ -304,7 +342,7 @@ function normalizePaymentMethod(paymentMethod: string): string {
 // place become pilgrims. The claimed count is a fallback for callers that
 // send no travelers at all (CSV imports).
 function resolvePilgrimsCount(
-  params: CreateBookingParams,
+  params: BookingPricingParams,
   personTypes: PersonTypeConfig[],
 ): number {
   if (params.travelers && Object.keys(params.travelers).length > 0) {
@@ -314,7 +352,7 @@ function resolvePilgrimsCount(
 }
 
 function resolveValidPilgrimsCount(
-  params: CreateBookingParams,
+  params: BookingPricingParams,
   personTypes: PersonTypeConfig[],
 ): number {
   const count = resolvePilgrimsCount(params, personTypes);

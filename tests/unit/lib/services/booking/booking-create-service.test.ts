@@ -928,3 +928,45 @@ describe('createBooking room capacity (UC-CHAOS-030)', () => {
     await expect(createBooking(baseParams())).rejects.toMatchObject({ code: 'ROOM_FULL' });
   });
 });
+
+// Card #756: the site API quote prices through the same two steps create runs.
+describe('loadBookableContext + priceBookingSelections (shared pricing path)', () => {
+  beforeEach(() => {
+    fixtures.roomTypeCounts = CARD_240_ROOM_TYPE_COUNTS;
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      persons_config: CARD_240_PERSON_TYPES,
+      deposit_enabled_default: true,
+      deposit_percentage_default: 25,
+    };
+  });
+
+  it('prices exactly the amounts create stores', async () => {
+    const { createBooking, loadBookableContext, priceBookingSelections } = await importService();
+    const params = card240Params();
+
+    const context = await loadBookableContext(params);
+    const pricing = await priceBookingSelections(params, context);
+    await createBooking(params);
+
+    expect({
+      rooms_amount: pricing.priced.roomsAmount,
+      persons_amount: pricing.priced.personsAmount,
+      persons_discount_amount: pricing.priced.personsDiscountAmount,
+      extras_amount: pricing.priced.extrasAmount,
+      total_amount: pricing.priced.totalAmount,
+      deposit_amount: pricing.priced.depositAmount,
+    }).toEqual(lastRpcAmounts());
+    expect(pricing.pilgrimsCount).toBe(lastRpcArgs().p_pilgrims_count);
+  });
+
+  it('refuses a non-bookable trip before reading any room price', async () => {
+    fixtures.tripSettings = { ...fixtures.tripSettings, trip_is_bookable: false };
+    const { loadBookableContext } = await importService();
+
+    await expect(loadBookableContext(card240Params())).rejects.toMatchObject({
+      code: 'TRIP_NOT_BOOKABLE',
+    });
+    expect(fromMock.mock.calls.map(([table]) => table)).not.toContain('room_type_counts');
+  });
+});
