@@ -1,0 +1,493 @@
+# Site API v1 (`/api/sites/v1`)
+
+Server-to-server API for client websites (card #756). A client site's **server** calls it with a secret site key;
+the browser never talks to it and never sees the key. This file is the exact contract the client sites code
+against. Hajj endpoints follow in a later slice.
+
+Source: `src/app/api/sites/v1/**`, services in `src/lib/services/sites/`, schemas in
+`src/lib/validations/sites-v1.schema.ts` (requests) and `src/lib/validations/sites-v1-response.schema.ts`
+(responses).
+
+## 1. General rules
+
+### Headers
+
+| Header | Where | Meaning |
+|---|---|---|
+| `Authorization: Bearer rsk_…` | every call, required | The site key: `rsk_` + 43 base64url characters (`^rsk_[A-Za-z0-9_-]{43}$`). The scheme word is case-insensitive. |
+| `X-Rihlaah-Visitor-IP: <ip>` | every call, recommended | The visitor's IP (IPv4 or IPv6), taken by the site server from its hosting platform's trusted header. Only used for rate limits, and only after the key is valid. Missing or not an IP: the site's own counter (`site:<siteId>`) is used. |
+| `Accept-Language` | optional | Language of the `error` sentences of booking codes: `nl`, `en`, `ar`, …; else the organisation's `default_locale`; else Dutch. |
+| `Idempotency-Key: <uuid>` | `POST /bookings`, recommended | A retry with the same key after a lost answer returns the same booking instead of a second one. Not a UUID: ignored. |
+| `Content-Type: application/json` | every `POST` | Bodies are JSON. |
+
+- No cookies are read or set. No CORS headers are sent. Every answer carries `Cache-Control: no-store`.
+- **The organisation always comes from the key.** No endpoint accepts an organisation id or slug. Every slug or id in
+  a request is looked up inside the key's organisation; anything outside it reads exactly like an unknown id:
+  `404 NOT_FOUND`.
+- Request bodies are **strict**: an unknown field (for example `organization_id`, `trip_id` or a client price) is
+  refused with `400 VALIDATION_FAILED`, never ignored.
+- **Money** is integer euro cents in every field ending in `_cents`, in requests and responses. Currency is always EUR.
+- Dates are `YYYY-MM-DD`, times `HH:MM:SS`, time zones IANA names (`Europe/Amsterdam`). Fields documented as
+  nullable are always present, with `null` when unknown.
+- Fields ending in `_html` are the organiser's rich text as the booking page receives it. **Sanitise before
+  rendering** (the platform uses DOMPurify).
+
+### Errors
+
+Every error is JSON `{ "code": "…", "error": "<sentence>", …extra }`.
+
+| Status | `code` | When | Extra fields |
+|---|---|---|---|
+| 401 | `SITE_KEY_INVALID` | Key missing, malformed, unknown or revoked | — |
+| 403 | `SITE_API_DISABLED` | Site not `active`, site mode is not `api`, or organisation not active | — |
+| 404 | `NOT_FOUND` | Unknown slug or id, or one of another organisation; closed trip on `GET /trips/{slug}`; result without a valid proof | — |
+| 400 | `VALIDATION_FAILED` | Body or query does not fit the schema | `details: [{ "path": "room_selection.0.quantity", "message": "…" }]` (empty `path` = the whole body). A refusal from the booking service itself (for example a person count that does not fit the rooms) has no `details`. |
+| 429 | `RATE_LIMITED` | Too many calls | `retry_after_seconds` (+ `Retry-After` header) |
+| 409 | `TRIP_NOT_BOOKABLE`, `TRIP_SOLD_OUT`, `ROOM_NOT_BOOKABLE`, `ROOM_FULL`, `PAYMENT_METHOD_UNAVAILABLE`, `PAYMENT_PROVIDER_NOT_CONNECTED`, `DISCOUNT_INVALID`, `DISCOUNT_EXPIRED`, `DISCOUNT_EXHAUSTED`, `PRICE_CHANGED`, `BOOKING_NOT_PENDING`, `BOOKING_CANCELLED`, `PAYMENT_ALREADY_COMPLETED`, `CONFLICT` | Booking and checkout refusals, unchanged from the public booking routes | `PRICE_CHANGED`: `new_total_cents`. Discount refusals on create: `new_total_cents`, `discount_code` |
+| 400 | `INVALID_CURRENCY`, `PILGRIMS_REQUIRED` | Booking create refusals | — |
+| 503 | `PROVIDER_UNAVAILABLE` | Stripe or Mollie did not answer | — |
+| 500 | `INTERNAL` | Anything unexpected (logged; `POST /bookings` and checkout also raise a P1 alert) | — |
+
+`SITE_KEY_INVALID`, `SITE_API_DISABLED` and `NOT_FOUND` answer an English sentence; all other codes answer in the
+request language. Code on `code`, never on the sentence.
+
+Failed key checks are limited per caller IP (first `X-Forwarded-For` entry): after 30 failed checks in 15 minutes
+a further call with a missing or wrong key answers `429 RATE_LIMITED` instead of `401`, until the window ends. Calls
+with a valid key are not affected.
+
+### Rate limits (per site and visitor IP, 15-minute window)
+
+| Endpoint | Limit |
+|---|---|
+| `POST /trips/{tripSlug}/quote` | 120 |
+| `POST /bookings` | 20 |
+| `POST /bookings/{bookingId}/checkout` | 10 |
+| `POST /events` | 600 |
+| `GET` endpoints | no per-visitor limit |
+
+## 2. `GET /config`
+
+The site, the organisation's public profile, branding, analytics ids and payment readiness.
+
+Response `200`:
+
+```json
+{
+  "site": { "id": "3f0c…", "name": "DemoTravel", "integration_mode": "api" },
+  "organization": {
+    "name": "Demo Travel",
+    "slug": "demo-travel",
+    "default_locale": "nl",
+    "email": "info@demotravel.nl",
+    "phone": "+31 20 000 0000",
+    "hajj_enabled": true
+  },
+  "branding": {
+    "logo_url": "https://…/logo.png",
+    "header_image_url": null,
+    "favicon_url": null,
+    "background_color": "#f3f4f6",
+    "header_background_color": "#000000",
+    "secondary_color": "#1a1a1a",
+    "text_color": "#000000",
+    "button_color": "#112233"
+  },
+  "analytics": { "ga4_measurement_id": "G-ABC1234", "gtm_container_id": null, "meta_pixel_id": "1234567890" },
+  "payment": { "processor": "stripe", "online_ready": true }
+}
+```
+
+- `organization.slug`, `default_locale`, `email`, `phone`, every `branding.*_url` and `branding.button_color`:
+  nullable. The colours fall back to the booking page defaults shown above.
+- `analytics`: at most one of `ga4_measurement_id` / `gtm_container_id` is set (same choice as the booking page). A
+  malformed id is `null`; the values are safe to put in a script tag.
+- `payment.processor`: `"stripe" | "mollie" | null`. `online_ready`: online payment can be taken right now.
+
+## 3. `GET /trips`
+
+All open trips of the organisation (booking URL on, bookable, not departed), ordered by start date. Trips without a
+slug are left out.
+
+Response `200`:
+
+```json
+{
+  "trips": [
+    {
+      "id": "7a1e…",
+      "slug": "umrah-maart-2027",
+      "name": "Umrah maart 2027",
+      "start_date": "2027-03-01",
+      "end_date": "2027-03-15",
+      "duration_days": 15,
+      "description": "Twee weken Umrah",
+      "from_price_cents": 129900,
+      "is_sold_out": false
+    }
+  ]
+}
+```
+
+- `start_date`, `end_date`, `duration_days` (both days counted), `description`: nullable.
+- `from_price_cents`: lowest per-person price of a bookable room of the trip, or `null` when there is none.
+- A sold-out trip is listed with `is_sold_out: true`; booking it answers `409 TRIP_SOLD_OUT`.
+
+## 4. `GET /trips/{tripSlug}`
+
+Everything the booking page shows for one open trip. The slug must match exactly within the organisation; a closed,
+departed or unknown trip answers `404 NOT_FOUND`.
+
+Response `200`:
+
+```json
+{
+  "trip": {
+    "id": "7a1e…",
+    "slug": "umrah-maart-2027",
+    "name": "Umrah maart 2027",
+    "start_date": "2027-03-01",
+    "end_date": "2027-03-15",
+    "duration_days": 15,
+    "description": "Twee weken Umrah",
+    "is_sold_out": false
+  },
+  "person_types": [
+    {
+      "name": "Volwassenen",
+      "label_singular": "Volwassene",
+      "description": null,
+      "active": true,
+      "category": "adult",
+      "min_age": 12,
+      "max_age": null,
+      "room_places": 1,
+      "price_rule": { "kind": "none", "amount_cents": null }
+    }
+  ],
+  "room_types": [
+    {
+      "room_type_count_id": "5555…",
+      "name": "Double",
+      "price_per_person_cents": 149900,
+      "places": 2,
+      "description_1": "Ruime kamer",
+      "description_2": null,
+      "description_3": null,
+      "image_url": null
+    }
+  ],
+  "extras": [
+    {
+      "code": "visa",
+      "name": "Visum",
+      "description": null,
+      "price_type": "per_person",
+      "unit_price_cents": 15050,
+      "max_quantity": null,
+      "is_default_selected": false
+    }
+  ],
+  "deposit": { "enabled": true, "percentage": 25 },
+  "payment_methods": ["ideal", "cash"],
+  "promotion": { "label": null, "text_fields": ["Inclusief visum"] },
+  "faq": [{ "question": "Is een visum nodig?", "answer_html": "<p>Ja.</p>" }],
+  "long_info_html": "<p>Umrah maart 2027 …</p>",
+  "accommodations": [
+    {
+      "city": "Makkah",
+      "hotel_name": "Hotel",
+      "check_in_date": "2027-03-01",
+      "check_out_date": "2027-03-08",
+      "check_in_time": null,
+      "check_out_time": null,
+      "time_zone": "Asia/Riyadh"
+    }
+  ],
+  "itinerary": {
+    "flights": [
+      {
+        "direction": "outbound",
+        "leg_order": 1,
+        "connection_type": "direct",
+        "airline": "Saudia",
+        "flight_number": "SV 1",
+        "departure_date": "2027-03-01",
+        "departure_time": "10:00:00",
+        "departure_time_zone": "Europe/Amsterdam",
+        "departure_airport": "AMS",
+        "departure_city": "Amsterdam",
+        "departure_iata": "AMS",
+        "arrival_time": "18:00:00",
+        "arrival_time_zone": "Asia/Riyadh",
+        "arrival_airport": "JED",
+        "arrival_city": "Jeddah",
+        "arrival_iata": "JED"
+      }
+    ],
+    "transport": [
+      { "route_name": "Jeddah - Makkah", "transport_type": "bus", "date": "2027-03-01", "time": null, "time_zone": null }
+    ],
+    "activities": [
+      { "name": "Umrah", "description": null, "activity_type": null, "date": "2027-03-02", "time": null, "time_zone": null }
+    ]
+  }
+}
+```
+
+- `person_types`: the trip's person types in booking-page order. Use `name` as the key in `travelers`.
+  `price_rule.kind`: `none` (pays the per-person price of the room), `fixed` (pays `amount_cents`, takes no room
+  place), `discount` (room price minus `amount_cents`). `amount_cents` is `null` for `none`. Skip types with
+  `active: false`.
+- `room_types`: the bookable rooms with a price. Send `room_type_count_id` in `room_selection`.
+- `extras`: active extras only. Send `code` as `extra_code` in `extras_selection`. `price_type`: `per_person` or
+  `per_booking`.
+- `deposit.percentage`: nullable. `payment_methods`: the `payment_provider` values a booking may send, from
+  `ideal`, `bancontact`, `creditcard`, `online` (the processor's own page with every method) and `cash`.
+- `faq`, `long_info_html`, `promotion.text_fields`: HTML, see §1. `long_info_html` has the trip placeholders filled
+  in; nullable.
+- `itinerary.flights[].direction`: `outbound` or `return`; flights of another kind are left out. Only activities the
+  organiser shows in the schedule are listed. Every other field of flights, transport, activities and
+  accommodations is nullable.
+
+## 5. `POST /trips/{tripSlug}/quote`
+
+The server price of a selection, through exactly the steps `POST /bookings` runs. Send its `total_cents` back as
+`expected_total_cents`.
+
+Request:
+
+```json
+{
+  "travelers": { "Volwassenen": 2, "Kinderen": 1 },
+  "room_selection": [{ "room_type_count_id": "5555…", "quantity": 1, "occupancy": 3 }],
+  "extras_selection": [{ "extra_code": "visa", "quantity": 3 }],
+  "payment_method": "deposit",
+  "payment_provider": "ideal",
+  "discount_code": "ZOMER"
+}
+```
+
+| Field | Type | Rules |
+|---|---|---|
+| `travelers` | object | person type `name` → count (integer 0–99), at most 20 keys |
+| `room_selection` | array, 1–50 | `room_type_count_id` (uuid, a room of this trip), `quantity` (integer 1–99), optional `occupancy` (integer 1–99) |
+| `extras_selection` | array, optional, ≤ 50 | `extra_code` (string), `quantity` (integer 0–99) |
+| `payment_method` | `"full"` \| `"deposit"` | |
+| `payment_provider` | optional, one of `payment_methods` | When sent, the method must be offered (`409 PAYMENT_METHOD_UNAVAILABLE`); when left out it is not checked. It never changes the price. |
+| `discount_code` | optional string, ≤ 64 | Decided exactly as the booking page's "Toepassen" |
+
+Response `200`:
+
+```json
+{
+  "currency": "EUR",
+  "rooms_cents": 299800,
+  "persons_cents": 0,
+  "persons_discount_cents": 0,
+  "extras_cents": 45150,
+  "subtotal_cents": 344950,
+  "promo_discount_cents": 34495,
+  "total_cents": 310455,
+  "deposit_cents": 77614,
+  "discount": { "code_id": "4444…", "amount_cents": 34495 }
+}
+```
+
+- `subtotal_cents` = total before the code; `total_cents` = `subtotal_cents - promo_discount_cents`.
+- `deposit_cents`: indicative deposit of `total_cents`, only when `payment_method` is `deposit` and the trip takes
+  deposits; else `null`. The checkout decides the final amount.
+- `discount`: `null` without a code; `{ "code_id", "amount_cents" }` when accepted (send `code_id` as
+  `discount_code_id` to `POST /bookings`); `{ "refusal": "DISCOUNT_INVALID" | "DISCOUNT_EXPIRED" |
+  "DISCOUNT_EXHAUSTED", "message": "<sentence>" }` when refused (the totals are then without the code).
+- Errors: `404 NOT_FOUND` (slug or room not of this trip), `400 VALIDATION_FAILED`, `409 TRIP_NOT_BOOKABLE |
+  TRIP_SOLD_OUT | ROOM_NOT_BOOKABLE | PAYMENT_METHOD_UNAVAILABLE`, `429`.
+
+## 6. `POST /bookings`
+
+Creates the booking through the public booking service. Headers: `Idempotency-Key` (uuid, recommended).
+
+Request:
+
+```json
+{
+  "trip_slug": "umrah-maart-2027",
+  "main_booker": {
+    "first_name": "Fatima",
+    "last_name": "Al-Zahra",
+    "email": "fatima@example.com",
+    "phone": "+31612345678",
+    "gender": "female",
+    "date_of_birth": "1990-01-01",
+    "address": "Teststraat 1",
+    "postal_code": "1234 AB",
+    "city": "Amsterdam",
+    "country": "Nederland"
+  },
+  "travelers": { "Volwassenen": 2, "Kinderen": 1 },
+  "room_selection": [{ "room_type_count_id": "5555…", "quantity": 1, "occupancy": 3 }],
+  "extras_selection": [{ "extra_code": "visa", "quantity": 3 }],
+  "payment_method": "deposit",
+  "payment_provider": "ideal",
+  "discount_code_id": "4444…",
+  "expected_total_cents": 310455,
+  "currency": "EUR"
+}
+```
+
+| Field | Type | Rules |
+|---|---|---|
+| `trip_slug` | string | exact slug of a trip of the organisation |
+| `main_booker` | object | `first_name`, `last_name` (1–200), `email` (valid e-mail) required; `phone`, `address`, `postal_code`, `city`, `country` optional strings ≤ 200; `gender` optional `"male"` \| `"female"`; `date_of_birth` optional `YYYY-MM-DD` |
+| `travelers`, `room_selection`, `extras_selection`, `payment_method` | | as in the quote |
+| `payment_provider` | required | one of the trip's `payment_methods` |
+| `discount_code_id` | uuid or `null`, optional | the `discount.code_id` of the quote |
+| `expected_total_cents` | integer ≥ 0, **required** | the quote's `total_cents` as shown to the visitor |
+| `currency` | optional `"EUR"` \| `"eur"` | |
+
+Response `201`:
+
+```json
+{
+  "booking": {
+    "id": "9a6d…",
+    "booking_number": "2027-0042",
+    "payment_status": "pending",
+    "booking_status": "pending"
+  },
+  "result_proof": "9a6d….3be1f0…"
+}
+```
+
+- `result_proof`: keep it server-side (for example in the site's own session) and send it as `proof` to
+  `GET /bookings/{id}/result`. It is the only proof for a cash booking.
+- `409 PRICE_CHANGED` with `new_total_cents` when the server total differs from `expected_total_cents`: show the new
+  amount, let the visitor confirm, and resend with `expected_total_cents = new_total_cents`.
+- Other errors: `404 NOT_FOUND` (slug or room not of this trip), `400 VALIDATION_FAILED | INVALID_CURRENCY |
+  PILGRIMS_REQUIRED`, `409 TRIP_NOT_BOOKABLE | TRIP_SOLD_OUT | ROOM_NOT_BOOKABLE | ROOM_FULL |
+  PAYMENT_METHOD_UNAVAILABLE | DISCOUNT_INVALID | DISCOUNT_EXPIRED | DISCOUNT_EXHAUSTED | CONFLICT`, `429`, `500`.
+- A cash booking (`payment_provider: "cash"`) needs no checkout: go straight to the result page.
+
+## 7. `POST /bookings/{bookingId}/checkout`
+
+Opens the payment page (Stripe Checkout or Mollie) of a booking of the organisation.
+
+Request:
+
+```json
+{ "payment_method": "deposit", "return_base_url": "https://www.demotravel.nl/nl" }
+```
+
+| Field | Rules |
+|---|---|
+| `payment_method` | `"full"` \| `"deposit"` |
+| `return_base_url` | `https://` (plain `http://` only for `localhost` and `127.0.0.1`); its origin (scheme, host, port) must equal the origin of one of the site's `base_urls`; an optional path prefix of plain segments (`A-Z a-z 0-9 . _ ~ -`); no user or password, no `?`, no `#`, no `%`, `\` or whitespace; at most 2048 characters. A trailing slash is removed. Anything else: `400 VALIDATION_FAILED` with `details[0].path = "return_base_url"`. |
+
+Response `200`:
+
+```json
+{ "url": "https://checkout.stripe.com/c/pay/cs_test_…", "session_id": "cs_test_…" }
+```
+
+Send the visitor to `url`. The provider returns the visitor to the site, with the same paths and parameters as the
+platform's own pages:
+
+| Processor | Outcome | Return URL |
+|---|---|---|
+| Stripe | paid | `{return_base_url}/booking/success?booking_id=<id>&session_id=<session id>` |
+| Stripe | cancelled | `{return_base_url}/booking/cancel?booking_id=<id>[&token=<completion token>]` |
+| Mollie | any | `{return_base_url}/booking/return?booking_id=<id>&payment_id=<payment id>` |
+
+Errors: `404 NOT_FOUND` (booking of another organisation, or not a uuid), `400 VALIDATION_FAILED`,
+`409 BOOKING_NOT_PENDING | BOOKING_CANCELLED | PAYMENT_ALREADY_COMPLETED | PAYMENT_PROVIDER_NOT_CONNECTED |
+TRIP_NOT_BOOKABLE`, `503 PROVIDER_UNAVAILABLE`, `429`, `500`.
+
+## 8. `GET /bookings/{bookingId}/result`
+
+The outcome of a booking, for the site's `/booking/success`, `/booking/cancel` and `/booking/return` pages. The state
+comes only from the stored booking (the payment webhook decides); a return URL proves nothing by itself.
+
+Query: **exactly one** of
+
+| Parameter | Source |
+|---|---|
+| `proof` | `result_proof` of `POST /bookings` |
+| `session_id` | Stripe return URL |
+| `token` | Stripe cancel URL (completion token) |
+| `payment_id` | Mollie return URL |
+
+Response `200`:
+
+```json
+{
+  "state": "paid",
+  "purchase_event_due": true,
+  "booking": {
+    "id": "9a6d…",
+    "booking_number": "2027-0042",
+    "booking_status": "confirmed",
+    "payment_status": "deposit_paid",
+    "payment_method": "deposit",
+    "payment_provider": "ideal",
+    "travelers_count": 3,
+    "total_cents": 310455,
+    "deposit_cents": 77614,
+    "paid_cents": 77614,
+    "open_cents": 232841
+  },
+  "trip": { "name": "Umrah maart 2027", "slug": "umrah-maart-2027", "start_date": "2027-03-01", "end_date": "2027-03-15" }
+}
+```
+
+- `state`: `paid` (paid or deposit paid), `cash_received` (cash booking, to pay at the office), `processing`
+  (payment not confirmed yet: poll again after a few seconds), `cancelled`.
+- `purchase_event_due`: `true` exactly once per booking (when the state is `paid` or `cash_received`). Fire the
+  purchase analytics event (GA4 / Meta) only then.
+- Side effect: for a cash booking, the first call that gets `purchase_event_due: true` also sends the booking
+  confirmation e-mail, as the platform success page does. A failed mail never changes the answer.
+- `booking_status`, `payment_status`, `payment_method`, `payment_provider`, `deposit_cents`, `trip.slug` and the trip
+  dates: nullable. `paid_cents` / `open_cents` are `0` / `total_cents` while the balance cannot be read.
+- Errors: `404 NOT_FOUND` (no valid proof, booking of another organisation, not a uuid), `400 VALIDATION_FAILED`
+  (no proof, two proofs, an unknown parameter).
+
+## 9. `POST /events`
+
+Booking funnel events of a trip of the organisation, for the organiser's trip dashboard.
+
+Request:
+
+```json
+{
+  "trip_slug": "umrah-maart-2027",
+  "session_id": "c0ffee00-…",
+  "device_type": "mobile",
+  "events": [
+    { "type": "view_page" },
+    { "type": "interaction_rooms", "metadata": { "rooms": 2 } }
+  ]
+}
+```
+
+| Field | Rules |
+|---|---|
+| `trip_slug` | a trip of the organisation (open or not) |
+| `session_id` | uuid, one per visitor session |
+| `device_type` | `mobile` \| `desktop` \| `tablet` |
+| `events` | 1–20 items: `type` (below), optional `metadata`: flat object, ≤ 20 keys (key ≤ 64 characters), values string (≤ 500), number, boolean or `null` |
+
+`type`: `view_page`, `interaction_start`, `interaction_persons`, `interaction_rooms`, `interaction_extras`,
+`interaction_payment_schedule`, `step_1_completed`, `interaction_details_form`, `interaction_payment_method`,
+`step2_details`, `click_book`, `purchase_attempt`, `purchase_completed`.
+
+Response: `204` without a body. Errors: `404 NOT_FOUND` (trip), `400 VALIDATION_FAILED`, `429`, `500`.
+
+## 10. Flow for a client site
+
+1. `GET /config` and `GET /trips` for the site's pages; `GET /trips/{slug}` for a trip page.
+2. On every change of the booking form: `POST /trips/{slug}/quote`.
+3. Submit: `POST /bookings` with `expected_total_cents = quote.total_cents` and a fresh `Idempotency-Key`. Store
+   `result_proof` server-side.
+4. Online payment: `POST /bookings/{id}/checkout` with `return_base_url = RIHLAAH_SITE_URL`, redirect to `url`.
+   Cash: go to the site's success page.
+5. Result pages: `GET /bookings/{id}/result` with the proof from the URL or the stored `result_proof`. Fire the
+   purchase event only when `purchase_event_due` is `true`.
+6. Throughout: `POST /events` in small batches.
