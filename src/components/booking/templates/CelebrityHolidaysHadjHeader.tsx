@@ -54,7 +54,10 @@ function ExternalNavLink({
 
 function AnnouncementBar() {
   return (
-    <div className="w-full py-3 text-center" style={{ backgroundColor: CHH_COLORS.creamDeep }}>
+    <div
+      className="w-full px-[10px] py-[10px] text-center md:px-5 md:py-[15px] lg:px-[50px]"
+      style={{ backgroundColor: CHH_COLORS.creamDeep }}
+    >
       <p className="text-[12px] font-medium md:text-[18px]" style={{ color: CHH_COLORS.dark }}>
         <strong className="font-bold">GA OOK MEE OP &lsquo;UMRAH.</strong>{' '}
         <a
@@ -93,7 +96,7 @@ function OrgLogo({ org }: { org: CelebrityHolidaysHadjOrgInfo }) {
           alt={org.companyName}
           width={220}
           height={51}
-          className="h-auto w-[151px] sm:w-[220px]"
+          className="h-auto w-[151px] md:w-[220px]"
         />
       </a>
     );
@@ -122,21 +125,25 @@ function PhonePill({ phone }: { phone: string | null }) {
   }
   // Phone/App pill token: creamDeep bg, dark text+icon, radius 15px, 48px
   // tall (15px 25px padding around an 18px line), 18px icon with a 10px
-  // icon-text gap (spec §3).
+  // icon-text gap (spec §3). Like the reference button it may shrink, and its
+  // text then wraps onto a second line.
   return (
     <a
       href={`tel:${phone.replace(/\s/g, '')}`}
-      className="flex h-12 shrink-0 items-center gap-[10px] rounded-[15px] px-[25px] text-[16px] leading-[18px] font-medium tracking-[0.01em] whitespace-nowrap transition-transform duration-200 hover:-translate-y-0.5 sm:text-[18px]"
+      className="flex items-center justify-center gap-[10px] rounded-[15px] px-[25px] py-[15px] text-center text-[16px] leading-[18px] font-medium tracking-[0.01em] transition-transform duration-200 hover:-translate-y-0.5 sm:text-[18px]"
       style={{ backgroundColor: CHH_COLORS.creamDeep, color: CHH_COLORS.dark }}
     >
-      <PhoneIcon className="h-[18px] w-[18px]" />
+      <PhoneIcon className="h-[18px] w-[18px] shrink-0" />
       App of bel {formatDutchPhone(phone)}
     </a>
   );
 }
 
-// Reference nav: 18px / 500 links with 10px vertical padding, 35px apart,
-// starting 40px after the 366px-wide logo column (card #198). Size and the
+// Reference nav: 18px / 500 links with 10px vertical padding, 35px apart
+// (25px below 1025px). The links wrap onto a second row when the row runs out
+// of room, as Elementor's horizontal menu does: the space is a half-gap margin
+// on each side of an item (none before the first, none after the last), so a
+// wrapped row starts half a gap in. Size and the
 // -0.02em tracking are set here, not inherited: the Hajj page shell sets
 // neither. The 3px underline mimics Elementor's `e--pointer-underline
 // e--animation-slide`: it rests just past the right edge and slides in to full
@@ -181,9 +188,12 @@ function UmrahDropdown() {
   );
 }
 
+const DESKTOP_NAV_CLASS =
+  'hidden flex-wrap items-center md:flex [&>*:not(:first-child)]:ms-[12.5px] [&>*:not(:last-child)]:me-[12.5px] lg:[&>*:not(:first-child)]:ms-[17.5px] lg:[&>*:not(:last-child)]:me-[17.5px]';
+
 function DesktopNav() {
   return (
-    <nav className="hidden items-center gap-[35px] lg:ml-10 lg:flex" aria-label="Hoofdmenu">
+    <nav className={DESKTOP_NAV_CLASS} aria-label="Hoofdmenu">
       <ExternalNavLink href={HOME_LINK.href} className={NAV_LINK_CLASS}>
         {HOME_LINK.label}
       </ExternalNavLink>
@@ -257,7 +267,7 @@ function MobileMenu({ open }: { open: boolean }) {
   const lastIndex = SECONDARY_NAV_LINKS.length - 1;
   return (
     <nav
-      className="absolute top-full left-0 z-20 w-full overflow-hidden rounded-[5px] bg-white shadow-[5px_5px_14px_0px_rgba(0,0,0,0.15)] lg:hidden"
+      className="absolute top-full left-0 z-20 w-full overflow-hidden rounded-[5px] bg-white shadow-[5px_5px_14px_0px_rgba(0,0,0,0.15)] md:hidden"
       aria-label="Mobiel menu"
     >
       <ul>
@@ -295,19 +305,20 @@ export default function CelebrityHolidaysHadjHeader({
     <header>
       <AnnouncementBar />
       <div className="relative" style={{ backgroundColor: CHH_COLORS.creamPale }}>
-        <div
-          className={`${CHH_CONTAINER} flex items-center justify-between gap-4 py-4 lg:justify-start lg:gap-0 lg:py-[25px]`}
-        >
-          <div className="lg:w-[366px] lg:shrink-0">
+        {/* Reference row (card #198, re-measured from post-19.css): 40px gaps,
+            the logo column takes all spare room so the menu sits next to the
+            phone pill. Menu from 768px, pill from 1025px, burger below 768px. */}
+        <div className={`${CHH_CONTAINER} flex items-center gap-10 py-[15px] lg:py-[25px]`}>
+          <div className="shrink-0 grow">
             <OrgLogo org={org} />
           </div>
           <DesktopNav />
-          <div className="hidden lg:ml-auto lg:block">
+          <div className="hidden lg:block">
             <PhonePill phone={org.phone} />
           </div>
           <button
             type="button"
-            className="lg:hidden"
+            className="md:hidden"
             aria-label={menuOpen ? 'Menu sluiten' : 'Menu openen'}
             onClick={() => setMenuOpen((open) => !open)}
           >
