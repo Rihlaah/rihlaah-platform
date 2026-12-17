@@ -12,6 +12,7 @@ import {
   findHajjOrganizationSettings,
   findHajjSeasonBySlug,
 } from '@/lib/repositories/hajj-season-repository';
+import { arePublicPagesOff } from '@/lib/services/sites/public-pages-rule';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { hajjPublicBasePath } from '@/lib/utils/booking-domain-utils';
 
@@ -64,7 +65,9 @@ async function loadPublicHajjSeason(
   seasonSlug: string,
 ): Promise<PublicHajjSeasonView | null> {
   const organization = await findHajjOrganizationBySlug(orgSlug);
-  if (!organization) {
+  // Card #756: an organization whose website runs on the site API has no Rihlaah Hajj page; it
+  // answers like an unknown season, for staff too (there is no address to preview either).
+  if (!organization || (await arePublicPagesOff(organization.id))) {
     return null;
   }
   const [season, settings] = await Promise.all([
@@ -90,8 +93,8 @@ async function loadPublicHajjSeason(
 
 /**
  * The public view of one Hajj season, or null when the organization is not
- * active / has no Hajj module / the season is not published (a draft is only
- * visible to the organization's own staff, flagged `isPreview`).
+ * active / has no Hajj module / its website runs on the site API (card #756) / the season is not
+ * published (a draft is only visible to the organization's own staff, flagged `isPreview`).
  * Deduplicated per request with cache(): layout and pages share one read.
  */
 export const getPublicHajjSeason = cache(loadPublicHajjSeason);
