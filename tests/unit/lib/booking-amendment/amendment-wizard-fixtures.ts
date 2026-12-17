@@ -60,6 +60,7 @@ export function person(
     room_places: 1,
     room_type_count_id: ROOMS.t1.two,
     room_type: '2-persoonskamer',
+    room_unit_price: 1500,
     ...overrides,
   };
 }

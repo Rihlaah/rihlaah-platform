@@ -115,6 +115,26 @@ export function effectiveRoom(
   return booked?.room_type_count_id ?? null;
 }
 
+/**
+ * #650: the price per person to show for `roomTypeId`. An existing person who keeps
+ * their booked room type (same trip) keeps the booking-time price; everyone else
+ * sees the current price. The server prices it the same way (amendment-rooms.ts).
+ */
+export function roomPriceFor(
+  state: WizardState,
+  context: WizardContext,
+  person: WizardPerson,
+  roomType: { id: string; price_per_person: number },
+): number {
+  const booked = context.base.persons.find((item) => item.booking_pilgrim_id === person.key);
+  const keepsBookedRoom =
+    !person.isNew && !state.tripId && booked?.room_type_count_id === roomType.id;
+  if (keepsBookedRoom && booked?.room_unit_price != null) {
+    return booked.room_unit_price;
+  }
+  return Number(roomType.price_per_person) || 0;
+}
+
 function heldQuantity(base: AmendmentOptions, ownerKey: string | null, code: string): number {
   return base.extras_held
     .filter((item) => item.booking_pilgrim_id === ownerKey && item.extra_code === code)

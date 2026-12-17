@@ -5,6 +5,7 @@ import {
   activeOffer,
   effectiveRoom,
   remainingPersons,
+  roomPriceFor,
   type WizardContext,
   type WizardPerson,
 } from '@/lib/booking-amendment/amendment-wizard-persons';
@@ -44,7 +45,7 @@ function RoomSelect({ state, context, dispatch, person }: StepProps & { person: 
           <option key={roomType.id} value={roomType.id}>
             {translate('roomsStep.roomTypePrice', {
               roomType: roomType.room_type,
-              price: formatEuro(roomType.price_per_person, locale),
+              price: formatEuro(roomPriceFor(state, context, person, roomType), locale),
             })}
           </option>
         ))}
@@ -53,7 +54,10 @@ function RoomSelect({ state, context, dispatch, person }: StepProps & { person: 
   );
 }
 
-/** Card #646 step 2 — Kamers: a room type per person with a room place (current prices shown). */
+/**
+ * Card #646 step 2 — Kamers: a room type per person with a room place. A person who
+ * keeps their booked room type sees the booking-time price, other options the current one.
+ */
 export default function RoomsStep(props: StepProps) {
   const { translate } = useAmendmentText();
   const persons = remainingPersons(props.state, props.context);
