@@ -5,8 +5,6 @@ import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
-import { toJpeg } from 'html-to-image';
-import { jsPDF } from 'jspdf';
 import { ArrowLeft, Download, Loader2, Mail, Printer } from 'lucide-react';
 
 import { emailInvoiceToCustomer } from '@/lib/actions/invoice';
@@ -14,6 +12,7 @@ import { type BookingLine, buildBookingLines } from '@/lib/services/booking/book
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import { resolvePersonTypes } from '@/lib/types/person-type';
+import { fetchInvoicePdf, openInvoicePdf, saveInvoicePdf } from '@/lib/utils/invoice-pdf-file';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
@@ -223,60 +222,36 @@ function convertColorToHex(color: string | null): string {
   }
 }
 
-async function generateInvoicePDF(elementId: string): Promise<jsPDF> {
-  const element = document.getElementById(elementId);
-  if (!element) {
-    throw new Error('Factuur element niet gevonden');
+async function organizerRequestHeaders(): Promise<Record<string, string>> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    throw new Error('No session found');
   }
-
-  const dataUrl = await toJpeg(element, {
-    quality: 0.85,
-    pixelRatio: 1.5,
-    backgroundColor: '#ffffff',
-  });
-
-  const img = new window.Image();
-  img.src = dataUrl;
-  await new Promise((resolve, reject) => {
-    img.onload = resolve;
-    img.onerror = reject;
-  });
-
-  const pdf = new jsPDF('p', 'mm', 'a4');
-  const pdfWidth = pdf.internal.pageSize.getWidth();
-  const pdfHeight = pdf.internal.pageSize.getHeight();
-
-  const imgProps = pdf.getImageProperties(dataUrl);
-  const widthRatio = pdfWidth / imgProps.width;
-  const heightRatio = pdfHeight / imgProps.height;
-  const ratio = Math.min(widthRatio, heightRatio);
-
-  const finalWidth = imgProps.width * ratio;
-  const finalHeight = imgProps.height * ratio;
-  const imgX = (pdfWidth - finalWidth) / 2;
-
-  pdf.addImage(dataUrl, 'JPEG', imgX, 0, finalWidth, finalHeight);
-
-  return pdf;
+  const headers: Record<string, string> = { Authorization: `Bearer ${session.access_token}` };
+  const organizationId = getCurrentOrganizationId();
+  if (organizationId) {
+    headers['X-Organization-Id'] = organizationId;
+  }
+  return headers;
 }
 
-async function printInvoicePDF(): Promise<void> {
-  document.body.style.cursor = 'wait';
-  try {
-    const pdf = await generateInvoicePDF('invoice-paper');
-    pdf.autoPrint();
-    const blob = pdf.output('bloburl');
-    window.open(blob, '_blank');
-  } finally {
-    document.body.style.cursor = 'default';
-  }
+// Card #650: the server-rendered PDF, the same file the invoice mails attach.
+async function fetchPaperPdf(bookingId: string, invoice: InvoiceData['invoice']) {
+  const prefix = invoice.type === 'credit_note' ? 'creditnota' : 'factuur';
+  return fetchInvoicePdf({
+    bookingId,
+    invoiceId: invoice.id,
+    headers: await organizerRequestHeaders(),
+    fallbackFilename: `${prefix}-${invoice.invoice_number}.pdf`,
+  });
 }
 
-async function downloadInvoicePDF(invoiceNumber: string): Promise<void> {
+async function withWaitCursor(task: () => Promise<void>): Promise<void> {
   document.body.style.cursor = 'wait';
   try {
-    const pdf = await generateInvoicePDF('invoice-paper');
-    pdf.save(`factuur-${invoiceNumber}.pdf`);
+    await task();
   } finally {
     document.body.style.cursor = 'default';
   }
@@ -789,21 +764,30 @@ export default function InvoicePage() {
   }, [loadInvoiceData]);
 
   const handlePrint = useCallback(async () => {
+    if (!invoiceData) {
+      return;
+    }
     try {
-      await printInvoicePDF();
+      await withWaitCursor(async () =>
+        openInvoicePdf(await fetchPaperPdf(bookingId, invoiceData.invoice)),
+      );
     } catch {
       alert(translate('printFailed'));
     }
-  }, [translate]);
+  }, [bookingId, invoiceData, translate]);
 
   const handleDownloadPDF = useCallback(async () => {
-    const invoiceNumber = invoiceData?.invoice.invoice_number ?? 'concept';
+    if (!invoiceData) {
+      return;
+    }
     try {
-      await downloadInvoicePDF(invoiceNumber);
+      await withWaitCursor(async () =>
+        saveInvoicePdf(await fetchPaperPdf(bookingId, invoiceData.invoice)),
+      );
     } catch {
       alert(translate('pdfFailed'));
     }
-  }, [invoiceData, translate]);
+  }, [bookingId, invoiceData, translate]);
 
   const handleSendEmail = useCallback(async () => {
     if (!invoiceData) {
