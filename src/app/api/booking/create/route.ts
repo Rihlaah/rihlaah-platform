@@ -20,6 +20,7 @@ import {
   getRequestBookingErrors,
   type RequestBookingErrors,
 } from '@/lib/services/booking/request-booking-errors';
+import { arePublicPagesOff } from '@/lib/services/sites/public-pages-rule';
 import { isUuid } from '@/lib/utils/uuid';
 import { createBookingSchema } from '@/lib/validations';
 
@@ -115,6 +116,13 @@ export async function POST(req: NextRequest) {
         error: 'invalid booking create body',
         context: 'booking/create',
       });
+    }
+
+    // Card #756: the form of the public booking page posts here. An organization whose website
+    // runs on the site API has no such page, so this is answered like a trip that does not exist.
+    // The gate sits here, not in createBooking: the site API shares that service.
+    if (await arePublicPagesOff(validation.data.organization_id)) {
+      return errors.codeResponse('TRIP_NOT_BOOKABLE');
     }
 
     // createBooking checks the request and supersedes the booker's earlier
