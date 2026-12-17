@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -47,6 +47,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const previewBodies = () =>
+  api.calls.filter((call) => call.url.endsWith('/amendments/preview')).map((call) => call.body);
+
 async function openExtrasStep() {
   const rendered = renderWizard();
   await screen.findByTestId('amendment-step-trip');
@@ -81,8 +84,8 @@ describe('ExtrasStep — matrix', () => {
     await user.click(screen.getByRole('button', next));
     await user.click(screen.getByRole('button', next));
     await screen.findByTestId('amendment-step-overview');
-    const previews = api.calls.filter((call) => call.url.endsWith('/amendments/preview'));
-    expect(previews.at(-1)?.body).toMatchObject({
+    await waitFor(() => expect(previewBodies()).not.toHaveLength(0));
+    expect(previewBodies().at(-1)).toMatchObject({
       extras_changes: expect.arrayContaining([
         {
           booking_pilgrim_id: samira.booking_pilgrim_id,
