@@ -906,6 +906,7 @@
     "bookingNotFound": "Booking not found.",
     "organizationNotFound": "Organisation not found.",
     "unexpected": "An unexpected error occurred.",
+    "noInvoiceAccess": "You do not have access to this invoice.",
     "mailFailed": "Error sending the email.",
     "sentInvoice": "Invoice sent to {email}",
     "sentCreditNote": "Credit note sent to {email}"

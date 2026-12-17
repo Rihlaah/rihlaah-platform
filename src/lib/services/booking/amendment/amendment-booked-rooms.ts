@@ -1,3 +1,9 @@
+import {
+  claimRoomPlaces,
+  roomLineCapacities,
+  type RoomLineCapacity,
+} from '@/lib/services/booking/room-place-allocation';
+
 import { findPersonType } from './amendment-person-types';
 
 import type {
@@ -7,16 +13,7 @@ import type {
   RoomSelectionLine,
 } from './amendment-types';
 
-interface LineCapacity {
-  line: RoomSelectionLine;
-  free: number;
-}
-
 const DEFAULT_ROOM_PLACES = 1;
-
-function normalize(value: string | null | undefined): string {
-  return (value ?? '').trim().toLowerCase();
-}
 
 function bookedPlacesOf(row: BookingPersonRow, booking: AmendmentBooking): number {
   const personType = findPersonType(booking.personTypes, row.person_type_label || '');
@@ -33,23 +30,13 @@ function bookedRoomOf(line: RoomSelectionLine): PersonRoom {
   };
 }
 
-function matchesLabel(line: RoomSelectionLine, label: string | null): boolean {
-  const wanted = normalize(label);
-  return (
-    wanted !== '' &&
-    (normalize(line.room_type_label) === wanted || normalize(line.room_type) === wanted)
-  );
-}
-
-function claim(capacities: LineCapacity[], places: number, label: string | null | undefined) {
-  const target = capacities.find(
-    (item) => item.free >= places && (label === undefined || matchesLabel(item.line, label)),
-  );
-  if (!target) {
-    return null;
-  }
-  target.free -= places;
-  return bookedRoomOf(target.line);
+function claim(
+  capacities: RoomLineCapacity<RoomSelectionLine>[],
+  places: number,
+  label: string | null | undefined,
+): PersonRoom | null {
+  const line = claimRoomPlaces(capacities, places, label);
+  return line ? bookedRoomOf(line) : null;
 }
 
 /**
@@ -59,7 +46,7 @@ function claim(capacities: LineCapacity[], places: number, label: string | null 
  * persons without a match take the first line that still has room (legacy rows).
  */
 export function allocateBookedRooms(booking: AmendmentBooking): Map<string, PersonRoom | null> {
-  const capacities = booking.roomSelection.map((line) => ({ line, free: Number(line.quantity) }));
+  const capacities = roomLineCapacities(booking.roomSelection);
   const rooms = new Map<string, PersonRoom | null>();
   const roomed = booking.persons.filter((row) => bookedPlacesOf(row, booking) > 0);
   for (const row of roomed) {

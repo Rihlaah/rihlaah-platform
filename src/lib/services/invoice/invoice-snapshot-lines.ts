@@ -10,7 +10,10 @@ import type { PersonTypeConfig } from '@/lib/types/person-type';
  */
 export interface InvoiceSnapshotRoomLine {
   room_type_label: string;
+  room_type?: string | null;
   unit_price_per_person: number;
+  /** Room places on this line; an amended booking has a line per room type and price. */
+  quantity?: number | null;
 }
 
 export interface InvoiceSnapshotPilgrim {

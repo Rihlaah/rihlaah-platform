@@ -906,6 +906,7 @@
     "bookingNotFound": "لم يتم العثور على الحجز.",
     "organizationNotFound": "لم يتم العثور على المنظمة.",
     "unexpected": "حدث خطأ غير متوقع.",
+    "noInvoiceAccess": "ليس لديك صلاحية الوصول إلى هذه الفاتورة.",
     "mailFailed": "خطأ في إرسال البريد الإلكتروني.",
     "sentInvoice": "تم إرسال الفاتورة إلى {email}",
     "sentCreditNote": "تم إرسال إشعار الدائن إلى {email}"
