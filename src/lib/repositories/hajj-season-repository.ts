@@ -71,6 +71,20 @@ export async function findHajjOrganizationBySlug(
   return error ? null : data;
 }
 
+/** Card #756: the same rule by id, for the site API (the organization of a site key). */
+export async function findHajjOrganizationById(
+  organizationId: string,
+): Promise<HajjOrganizationRow | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('organizations')
+    .select(ORGANIZATION_COLUMNS)
+    .eq('id', organizationId)
+    .eq('status', 'active')
+    .eq('hajj_enabled', true)
+    .maybeSingle<HajjOrganizationRow>();
+  return error ? null : data;
+}
+
 export async function findHajjOrganizationSettings(
   organizationId: string,
 ): Promise<HajjOrganizationSettingsRow | null> {
@@ -94,4 +108,19 @@ export async function findHajjSeasonBySlug(
     .eq('slug', seasonSlug)
     .maybeSingle<HajjSeasonRow>();
   return error ? null : data;
+}
+
+/** Card #756: the published seasons of an organization, by expected start date. Throws on a failed read. */
+export async function findPublishedHajjSeasons(organizationId: string): Promise<HajjSeasonRow[]> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('hajj_seasons')
+    .select(SEASON_COLUMNS)
+    .eq('organization_id', organizationId)
+    .eq('status', 'published')
+    .order('expected_start_date', { ascending: true });
+  if (error) {
+    console.error('[hajj] published seasons read failed', error);
+    throw new Error('published hajj seasons read failed');
+  }
+  return (data ?? []) as HajjSeasonRow[];
 }
