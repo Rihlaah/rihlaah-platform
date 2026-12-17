@@ -1828,11 +1828,35 @@ function FormNotices(input: {
   const translate = useTranslations('public.completeProfile');
   return (
     <>
-      {input.formState.isVersionConflict && (
-        <VersionConflictNotice buttonColor={input.settings.buttonColor} />
-      )}
       {input.isPartial && (
         <PartialTokenHeading names={describePartialNames(input.formState, translate)} />
+      )}
+    </>
+  );
+}
+
+interface FormSectionsInput extends ExtrasSectionInput {
+  booking: Booking;
+  personTypes: CompleteProfileFormProps['personTypes'];
+}
+
+function FormSections({ booking, personTypes, ...extras }: FormSectionsInput) {
+  const { formState, settings } = extras;
+  const roomSection = useRoomSection({
+    booking,
+    sortedPilgrims: formState.sortedPilgrims,
+    formData: formState.formData,
+    settings,
+    personTypes,
+    onUpdate: formState.updatePilgrimData,
+  });
+  return (
+    <>
+      {roomSection}
+      <FormExtrasSection {...extras} />
+      {/* #650: next to the save buttons the person just pressed, not at the top. */}
+      {extras.formState.isVersionConflict && (
+        <VersionConflictNotice buttonColor={extras.settings.buttonColor} />
       )}
     </>
   );
@@ -1849,15 +1873,6 @@ export default function CompleteProfileForm({
 }: CompleteProfileFormProps) {
   const extrasState = useExtrasAssignment(extras, booking.booking_pilgrims?.length ?? 0);
   const formState = useCompleteProfileForm({ booking, token, personTypes, extrasState });
-  const roomSection = useRoomSection({
-    booking,
-    sortedPilgrims: formState.sortedPilgrims,
-    formData: formState.formData,
-    settings,
-    personTypes,
-    onUpdate: formState.updatePilgrimData,
-  });
-
   if (formState.isSubmitted) {
     return <SuccessView email={organization.email} phone={organization.phone} />;
   }
@@ -1874,10 +1889,13 @@ export default function CompleteProfileForm({
       isSavingDraft={formState.isSavingDraft}
       isAnyUploading={formState.isAnyUploading}
       sections={
-        <>
-          {roomSection}
-          <FormExtrasSection extrasState={extrasState} formState={formState} settings={settings} />
-        </>
+        <FormSections
+          booking={booking}
+          personTypes={personTypes}
+          extrasState={extrasState}
+          formState={formState}
+          settings={settings}
+        />
       }
       notices={<FormNotices formState={formState} settings={settings} isPartial={isPartial} />}
       incompleteExtraNames={extrasState.incompleteExtras.map((extra) => extra.extra_name)}
