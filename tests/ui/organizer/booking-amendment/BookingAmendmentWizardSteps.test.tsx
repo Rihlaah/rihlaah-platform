@@ -135,6 +135,8 @@ describe('C1 / C2 — persons step', () => {
     );
     expect(removed.getByLabelText('Vervallen')).toBeChecked();
     await user.click(removed.getByLabelText('Koppelen aan Omar Haddou'));
-    expect(screen.getByLabelText('Extra bagage 23 kg — Omar Haddou')).toHaveValue(3);
+    expect(
+      screen.getByRole('status', { name: 'Extra bagage 23 kg — Omar Haddou' }),
+    ).toHaveTextContent('3');
   });
 });
