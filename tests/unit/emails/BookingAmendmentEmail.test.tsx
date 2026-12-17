@@ -87,7 +87,7 @@ describe('BookingAmendmentEmail', () => {
 
     expect(text).toContain('Je ontvangt € 2.000,00 van ons terug.');
     expect(text).toContain(
-      'Dit bedrag is aangevraagd bij de betaalprovider en wordt binnen enkele werkdagen op uw rekening bijgeschreven.',
+      'Dit bedrag is aangevraagd bij de betaalprovider en wordt binnen enkele werkdagen op je rekening bijgeschreven.',
     );
   });
 
@@ -96,7 +96,7 @@ describe('BookingAmendmentEmail', () => {
 
     expect(text).toContain('Je ontvangt € 200,00 van ons terug.');
     expect(text).toContain(
-      'Daarvan is € 150,00 aangevraagd bij de betaalprovider en wordt binnen enkele werkdagen op uw rekening bijgeschreven.',
+      'Daarvan is € 150,00 aangevraagd bij de betaalprovider en wordt binnen enkele werkdagen op je rekening bijgeschreven.',
     );
   });
 
