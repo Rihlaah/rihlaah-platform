@@ -491,3 +491,273 @@ Response: `204` without a body. Errors: `404 NOT_FOUND` (trip), `400 VALIDATION_
 5. Result pages: `GET /bookings/{id}/result` with the proof from the URL or the stored `result_proof`. Fire the
    purchase event only when `purchase_event_due` is `true`.
 6. Throughout: `POST /events` in small batches.
+
+## 11. Hajj endpoints: general rules
+
+Slice 2 of card #756. The Hajj endpoints are the public Hajj page's API (`/api/public/hajj/<org>/<season>/…`) for a
+client site: same bodies, same checks, same storage, same error codes. The organisation is always the key's;
+the season is matched by its **exact** slug within that organisation (old slugs are not redirected).
+
+- **Module off:** when the organisation's Hajj module is off (`GET /config` → `organization.hajj_enabled: false`),
+  every Hajj endpoint answers `404 NOT_FOUND`, also `GET /hajj/seasons`.
+- **Published only:** a season in `draft` or `archived` reads as unknown: `404 NOT_FOUND`. There is no preview.
+- **Language:** the `error` sentences and the season's default texts follow `Accept-Language`, else the
+  organisation's `default_locale`, else Dutch. An organisation with its own Hajj template always gets Dutch texts.
+- **Errors** of the Hajj endpoints have the Hajj shape `{ "code", "error", "fields"? }`:
+
+| Status | `code` | When | Extra |
+|---|---|---|---|
+| 404 | `NOT_FOUND` | module off, unknown or unpublished season, season or draft of another season or organisation | — |
+| 422 | `CLOSED` | the registration window is not open (drafts, upload, registrations) | — |
+| 422 | `INVALID` | upload or registration not valid | registration: `fields: { "<field>": "<sentence>" }` |
+| 422 | `DRAFT_EXPIRED` | draft token wrong, draft older than 24 hours or already used | — |
+| 409 | `DUPLICATE` | this passport number is already registered for the season | — |
+| 400 | `INVALID` | `POST …/events`: the batch is not valid | — |
+| 400 | `VALIDATION_FAILED` | site-only input: `base_url` refused or an unknown query parameter (shape of §1, with `details`) | `details` |
+| 429 | `RATE_LIMITED` | too many calls | `retry_after_seconds` + `Retry-After` |
+| 500 | `INTERNAL` | anything unexpected | — |
+
+- **`base_url`** (season page on the client site): the absolute URL of the page where the site shows this season,
+  for example `https://www.demotravel.nl/hadj/2027`. Same rules as the checkout's `return_base_url` (§7): https (http
+  only for `localhost` / `127.0.0.1`), origin in the site's `base_urls`, plain path segments, no query, fragment,
+  credentials, `%`, `\` or whitespace, at most 2048 characters; a trailing slash is removed.
+- **Rate limits** (per site and visitor IP, 15-minute window, same numbers as the public routes):
+
+| Endpoint | Limit |
+|---|---|
+| `POST /hajj/seasons/{seasonSlug}/drafts` | 20 |
+| `POST /hajj/seasons/{seasonSlug}/drafts/{draftId}/upload` | 60 |
+| `POST /hajj/seasons/{seasonSlug}/registrations` | 5 |
+| `POST /hajj/seasons/{seasonSlug}/events` | 3000 |
+| `GET` Hajj endpoints | no per-visitor limit |
+
+## 12. `GET /hajj/seasons`
+
+The published Hajj seasons of the organisation, by expected start date.
+
+Response `200`:
+
+```json
+{
+  "seasons": [
+    {
+      "slug": "hadj-mei-2027",
+      "label": "Hadj mei 2027",
+      "hijri_year": 1448,
+      "expected_start_date": "2027-05-14",
+      "expected_end_date": "2027-05-30",
+      "registration_opens_at": null,
+      "registration_closes_at": "2027-03-01T00:00:00+00:00",
+      "registration_state": "open"
+    }
+  ]
+}
+```
+
+- `label`: the display label the season page shows (with the month of the start date in the request language).
+- `registration_opens_at` / `registration_closes_at`: ISO timestamps or `null` (`null` = no bound on that side).
+- `registration_state`: `not_yet_open` | `open` | `closed`, computed now.
+- Errors: `404 NOT_FOUND` (module off).
+
+## 13. `GET /hajj/seasons/{seasonSlug}`
+
+The public view of one published season: everything the platform's Hajj page renders. Query: optional `base_url`
+(§11); any other parameter is refused.
+
+Response `200`:
+
+```json
+{
+  "organization": { "name": "Demo Travel", "email": "info@demotravel.nl", "phone": null, "template": null },
+  "season": {
+    "slug": "hadj-mei-2027",
+    "label": "Hadj mei 2027",
+    "hijri_year": 1448,
+    "expected_start_date": "2027-05-14",
+    "expected_end_date": "2027-05-30",
+    "registration_opens_at": null,
+    "registration_closes_at": null,
+    "registration_state": "open",
+    "min_age": null,
+    "max_persons": 10,
+    "privacy_url": null,
+    "whatsapp_number": "+31600000000",
+    "community_url": null,
+    "saudi_partner_names": ["Partner A"],
+    "passport_copy_requirement": "required",
+    "photo_requirement": "required"
+  },
+  "content": {
+    "hero_title": "Hadj 1448 met Demo Travel",
+    "hero_intro": "…",
+    "hero_body": "…",
+    "trust": { "title": "…", "intro": "…", "items": [{ "title": "…", "subtitle": null, "text": "…" }] },
+    "price": { "title": "…", "text": "…" },
+    "phases": ["Voorbereiden", "Boeken", "Wachten"],
+    "guide_title": "…",
+    "guide_intro": "…",
+    "faq": [{ "question": "…", "answer": "…" }],
+    "ritual_guide_url": null
+  },
+  "steps": [
+    {
+      "key": "register",
+      "number": 1,
+      "phase": 1,
+      "title": "…",
+      "place": "organization",
+      "duration_label": "5 minuten",
+      "nusuk_label": null,
+      "intro": "…",
+      "how": ["…"],
+      "needs": [{ "term": "Paspoort", "text": "…" }],
+      "nusuk_requirements": [],
+      "notes": [],
+      "video_url": null,
+      "cta": { "label": "…", "target": "photo_tool", "url": null },
+      "next_label": "…"
+    }
+  ],
+  "base_path": "/hadj/2027",
+  "season_url": "https://www.demotravel.nl/hadj/2027"
+}
+```
+
+- `organization.template`: the organisation's own template key (`null` for the generic page); a site with its own
+  design can ignore it. Branding and analytics ids are in `GET /config`.
+- `season.passport_copy_requirement` / `photo_requirement`: `required` | `optional` | `hidden` (hidden: do not
+  ask for it; an upload of that kind answers `422 INVALID`). `max_persons` includes the main booker, so
+  `companion_count` ≤ `max_persons - 1`. Every `season` field shown as `null` above is nullable.
+- Texts are plain text, not HTML. They may contain `[[Chip label]]` markers, which the platform page renders as a
+  Nusuk button label.
+- `steps[].place`: `organization` | `nusuk` | `wait`. `steps[].cta.target`: `photo_tool` (link to
+  `{base_path}#<photo step anchor>` on the site), `status` or `url` (then `url` is set). `cta` and every field
+  ending in `_label` or `_url` are nullable.
+- `base_path`: path prefix of the season page on the site, without a trailing slash: the path of `base_url` (`""`
+  when `base_url` is the site root). Without `base_url`: the neutral `/hadj/{seasonSlug}`.
+- `season_url`: `base_url` normalised, or `null` without it.
+- Errors: `404 NOT_FOUND` (§11), `400 VALIDATION_FAILED` (`details[0].path = "base_url"` or the unknown parameter).
+
+## 14. `POST /hajj/seasons/{seasonSlug}/drafts`
+
+A registration draft: the place the photos of one form session go. Valid 24 hours, for one registration. The body
+is ignored (send `{}`).
+
+Response `201`:
+
+```json
+{ "draft_id": "7d0f3c1e-1b2a-4c3d-8e9f-0a1b2c3d4e5f", "draft_token": "<48 lowercase hex characters>" }
+```
+
+Keep `draft_token` server-side or in the visitor's form session; it is the only proof for uploads and for the
+registration. Errors: `404 NOT_FOUND`, `422 CLOSED`, `429`, `500 INTERNAL`.
+
+## 15. `POST /hajj/seasons/{seasonSlug}/drafts/{draftId}/upload`
+
+One Nusuk-ready photo of the **main booker** into a draft of this season. The draft must have been made for this
+season (and so for this organisation); any other draft id answers `404 NOT_FOUND`.
+
+Request: `Content-Type: multipart/form-data` (let the HTTP client set the boundary), header
+`X-Draft-Token: <draft_token>`, and these form fields:
+
+| Field | Value |
+|---|---|
+| `file` | the image file, at most 1 MiB. `kind=pasfoto`: PNG of exactly 480 × 640 pixels. `kind=passport`: JPEG, long side at most 1200 pixels. The content is checked (magic bytes and header dimensions); the file name and declared type are ignored |
+| `kind` | `pasfoto` (passport photo) or `passport` (copy of the passport page) |
+| `person_key` | always `"0"` (the main booker) |
+
+Response `200`:
+
+```json
+{ "path": "drafts/hajj/7d0f3c1e-1b2a-4c3d-8e9f-0a1b2c3d4e5f/0/pasfoto_1765900000000.png" }
+```
+
+Send `path` back as `photo_path` (`pasfoto`) or `passport_path` (`passport`) in the registration. The file is stored
+encrypted; it cannot be downloaded through the site API.
+
+Errors: `404 NOT_FOUND` (season or draft), `422 CLOSED`, `422 DRAFT_EXPIRED` (wrong token, expired or used draft),
+`422 INVALID` (missing or wrong field, wrong `person_key`, a kind the season hides, or a file that fails the photo
+check; then `error` says what is wrong in the request language), `429`, `500 INTERNAL` (storage failed).
+
+## 16. `POST /hajj/seasons/{seasonSlug}/registrations`
+
+The short Hajj pre-registration: the main booker plus the number of co-travellers. Same body as the public page,
+plus the optional `base_url`.
+
+Request:
+
+```json
+{
+  "first_name": "Ahmed",
+  "last_name": "Testboeker",
+  "gender": "male",
+  "email": "ahmed@example.com",
+  "phone": "+31612345678",
+  "passport_number": "NX0011234",
+  "companion_count": 2,
+  "passport_path": "drafts/hajj/7d0f3c1e-…/0/passport_1765900000000.jpg",
+  "photo_path": "drafts/hajj/7d0f3c1e-…/0/pasfoto_1765900000000.png",
+  "consent": true,
+  "draft_id": "7d0f3c1e-1b2a-4c3d-8e9f-0a1b2c3d4e5f",
+  "draft_token": "<48 lowercase hex characters>",
+  "website": "",
+  "base_url": "https://www.demotravel.nl/hadj/2027"
+}
+```
+
+| Field | Rules |
+|---|---|
+| `first_name`, `last_name` | required, 1–100 characters |
+| `gender` | `male` \| `female` |
+| `email` | required e-mail, ≤ 254 characters |
+| `phone` | required, `^\+?[0-9][0-9\s()-]{5,19}$` |
+| `passport_number` | 5–20 letters and digits (spaces are removed, stored upper case) |
+| `companion_count` | integer 0–49 and ≤ the season's `max_persons - 1` |
+| `passport_path`, `photo_path` | the `path` of an upload into this registration's draft; required or not per the season's requirement, `null` or left out when hidden |
+| `consent` | must be `true` |
+| `draft_id`, `draft_token` | the draft of the uploads (required when a path is sent). A draft of another season or organisation: `404 NOT_FOUND` |
+| `website` | honeypot: render it as a hidden field and send what the visitor's browser sent. Non-empty → a fake `201` with a made-up number; nothing is stored or mailed. Checked before the registration window |
+| `base_url` | optional (§11): the season page on the site. The confirmation mail's "next step" link goes to `{base_url}#stap-2-documenten-klaarzetten`. Without it the link goes to the platform's own season page |
+
+Unknown fields are ignored (as on the public route).
+
+Response `201`:
+
+```json
+{ "registration_number": "HAJJ-2027-00042" }
+```
+
+The visitor gets the confirmation mail and the organiser a dashboard alert; a failed mail never changes the answer.
+
+Errors: `400 VALIDATION_FAILED` (`base_url`), `404 NOT_FOUND`, `422 CLOSED`, `422 INVALID` + `fields` (one sentence
+per wrong field, in the request language), `422 DRAFT_EXPIRED`, `409 DUPLICATE`, `429`, `500 INTERNAL`.
+
+## 17. `POST /hajj/seasons/{seasonSlug}/events`
+
+The anonymous analytics events of the site's Hajj page, for the organiser's Hajj dashboard. No personal data.
+
+Request:
+
+```json
+{
+  "visitorId": "11111111-2222-4333-8444-555555555555",
+  "sessionId": "66666666-7777-4888-8999-aaaaaaaaaaaa",
+  "deviceType": "mobile",
+  "source": "whatsapp",
+  "events": [{ "type": "page_view" }, { "type": "step_view", "stepKey": "register" }, { "type": "faq_open", "target": "faq-1" }]
+}
+```
+
+| Field | Rules |
+|---|---|
+| `visitorId`, `sessionId` | uuid (camelCase field names, as the public route) |
+| `deviceType` | `mobile` \| `desktop` \| `tablet` |
+| `source` | `direct` \| `whatsapp` \| `google` \| `social` \| `website` \| `other` |
+| `events` | 1–20 items: `type`; optional `stepKey` (`^[a-z0-9]+(-[a-z0-9]+)*$`, ≤ 64) and `target` (`^[a-zA-Z0-9_.-]{1,64}$`) |
+
+`type`: `page_view`, `hero_click`, `faq_open`, `whatsapp_click`, `community_link_click`, `step_view`, `step_complete`,
+`where_am_i`, `already_registered`, `step_link_click`, `form_start`, `photo_tool_open`, `photo_added`,
+`submit_attempt`, `submit_error`, `registration_sent`.
+
+The body is strict: any other field (an organisation or season id) refuses the whole batch with `400 INVALID`.
+Response `204` without a body. Errors: `404 NOT_FOUND`, `400 INVALID`, `429`, `500 INTERNAL`.
