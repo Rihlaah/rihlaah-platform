@@ -802,7 +802,11 @@ export default function InvoicePage() {
 
     startEmailTransition(async () => {
       try {
-        const result = await emailInvoiceToCustomer(bookingId, invoiceData.invoice.id);
+        const result = await emailInvoiceToCustomer(
+          bookingId,
+          invoiceData.invoice.id,
+          getCurrentOrganizationId(),
+        );
         setEmailMessage({
           type: result.success ? 'success' : 'error',
           message: result.message,
