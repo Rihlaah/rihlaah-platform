@@ -126,7 +126,6 @@ const DEFAULT_FORM_DATA = {
   description: '',
   deadline: '',
   verzendNotificatie: false,
-  toonInSchema: true,
   typeReactie: 'no_response',
   target_group: 'all',
   // '' = the organiser has not picked a zone yet: the default for the form applies.
@@ -153,7 +152,6 @@ function buildFormDataFromActivity(activity: Activity): FormData {
     description: activity.description,
     deadline: activity.deadline_time || '',
     verzendNotificatie: activity.send_notification || false,
-    toonInSchema: activity.show_in_schedule !== false,
     typeReactie: activity.response_type || 'no_response',
     target_group: activity.target_group || 'all',
     time_zone: '',
@@ -174,7 +172,7 @@ function buildCreateActivityPayload(
     activity_type: formData.activiteitstype,
     deadline_time: formData.deadline || null,
     send_notification: formData.verzendNotificatie,
-    show_in_schedule: formData.toonInSchema,
+    show_in_schedule: true,
     response_type: formData.typeReactie,
     target_group: formData.target_group,
     time_zone: timeZone,
@@ -196,7 +194,7 @@ function buildUpdatedActivityPayload(
     activity_type: formData.activiteitstype,
     deadline_time: formData.deadline || null,
     send_notification: formData.verzendNotificatie,
-    show_in_schedule: formData.toonInSchema,
+    show_in_schedule: true,
     response_type: formData.typeReactie,
     target_group: formData.target_group,
     time_zone: timeZone,
@@ -540,15 +538,10 @@ function ActivityDeadlineRow({ deadline, timeZone, date, onInputChange }: Deadli
 
 interface SendMethodRowProps {
   verzendNotificatie: boolean;
-  toonInSchema: boolean;
   onInputChange: FieldChangeHandler;
 }
 
-function ActivitySendMethodRow({
-  verzendNotificatie,
-  toonInSchema,
-  onInputChange,
-}: SendMethodRowProps) {
+function ActivitySendMethodRow({ verzendNotificatie, onInputChange }: SendMethodRowProps) {
   const translate = useTranslations('trips.activity.fields');
   return (
     <div className="grid grid-cols-2 items-center gap-6">
@@ -566,16 +559,6 @@ function ActivitySendMethodRow({
               title={translate('sendNotification')}
             />
             <span className="ms-2 text-sm text-gray-700">{translate('sendNotification')}</span>
-          </label>
-          <label className="flex items-center">
-            <input
-              type="checkbox"
-              checked={toonInSchema}
-              onChange={(e) => onInputChange('toonInSchema', e.target.checked)}
-              className={CHECKBOX_CLASS}
-              title={translate('showInSchedule')}
-            />
-            <span className="ms-2 text-sm text-gray-700">{translate('showInSchedule')}</span>
           </label>
         </div>
       </div>
@@ -703,7 +686,6 @@ function ActivityFormFields({
       />
       <ActivitySendMethodRow
         verzendNotificatie={formData.verzendNotificatie}
-        toonInSchema={formData.toonInSchema}
         onInputChange={onInputChange}
       />
       <ActivityReactieAndDoelgroepRow

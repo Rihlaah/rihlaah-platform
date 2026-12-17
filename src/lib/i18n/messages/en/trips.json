@@ -686,7 +686,6 @@
       "deadlineShort": "Deadline",
       "sendMethod": "Delivery method",
       "sendNotification": "Send notification",
-      "showInSchedule": "Show in trip schedule",
       "responseType": "Response type",
       "targetGroup": "Target group",
       "description": "Description"
