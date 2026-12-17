@@ -192,7 +192,12 @@ describe('emailInvoiceToCustomerLegacy action', () => {
     signedInUser = null;
     const { emailInvoiceToCustomerLegacy } = await loadActions();
 
-    const result = await emailInvoiceToCustomerLegacy(BOOKING_ID, INVOICE_ID, 'cGRm', ORG_ID);
+    const result = await emailInvoiceToCustomerLegacy({
+      bookingId: BOOKING_ID,
+      invoiceId: INVOICE_ID,
+      pdfBase64: 'cGRm',
+      organizationId: ORG_ID,
+    });
 
     expect(result).toEqual({ success: false, message: NO_ACCESS_NL });
     expect(emailInvoiceLegacyServiceMock).not.toHaveBeenCalled();
@@ -201,7 +206,12 @@ describe('emailInvoiceToCustomerLegacy action', () => {
   it("mails the invoice for an organizer of the booking's organization", async () => {
     const { emailInvoiceToCustomerLegacy } = await loadActions();
 
-    const result = await emailInvoiceToCustomerLegacy(BOOKING_ID, INVOICE_ID, 'cGRm', ORG_ID);
+    const result = await emailInvoiceToCustomerLegacy({
+      bookingId: BOOKING_ID,
+      invoiceId: INVOICE_ID,
+      pdfBase64: 'cGRm',
+      organizationId: ORG_ID,
+    });
 
     expect(result.success).toBe(true);
     expect(emailInvoiceLegacyServiceMock).toHaveBeenCalled();
