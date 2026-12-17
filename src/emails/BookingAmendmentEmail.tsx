@@ -18,7 +18,8 @@ import type { AmendmentDiff } from '@/lib/services/booking/amendment/amendment-s
 
 export type AmendmentMoneyBlock =
   | { kind: 'pay'; paid: number | null; open: number; paymentUrl: string | null }
-  | { kind: 'refund'; amount: number }
+  /** `online`: the part refunded through the payment provider (#650). */
+  | { kind: 'refund'; amount: number; online: number }
   | { kind: 'credit'; amount: number };
 
 export interface AmendmentCompletionBlock {
@@ -149,6 +150,31 @@ const PayBlock = ({
   );
 };
 
+/** #650: the payment-provider sentence; only an online refund goes through the provider. */
+function providerSentence(
+  money: { amount: number; online: number },
+  language: LanguageProps['language'],
+) {
+  if (money.online <= 0) {
+    return null;
+  }
+  const tags = richTagsFor(language);
+  return money.online >= money.amount
+    ? language.translate.rich('bookingAmendment.moneyRefundOnline', tags)
+    : language.translate.rich('bookingAmendment.moneyRefundOnlinePart', {
+        amount: formatCurrency(money.online, language.locale),
+        ...tags,
+      });
+}
+
+function moneySentence(money: AmendmentMoneyBlock, language: LanguageProps['language']) {
+  const key = money.kind === 'refund' ? 'moneyRefund' : 'moneyCredit';
+  return language.translate.rich(`bookingAmendment.${key}`, {
+    amount: formatCurrency(money.kind === 'pay' ? 0 : money.amount, language.locale),
+    ...richTagsFor(language),
+  });
+}
+
 const MoneySection = ({
   money,
   buttonColor,
@@ -160,18 +186,15 @@ const MoneySection = ({
   if (money.kind === 'pay') {
     return <PayBlock money={money} buttonColor={buttonColor} language={language} />;
   }
-  const key = money.kind === 'refund' ? 'moneyRefund' : 'moneyCredit';
-  const sentence = language.translate.rich(`bookingAmendment.${key}`, {
-    amount: formatCurrency(money.amount, language.locale),
-    ...richTagsFor(language),
-  });
+  const provider = money.kind === 'refund' ? providerSentence(money, language) : null;
   return (
     <Section
       style={directedStyles(baseStyles, language).moneyBox}
       {...directionAttributes(language)}
     >
       <Text style={baseStyles.moneyText}>
-        <strong>{sentence}</strong>
+        <strong>{moneySentence(money, language)}</strong>
+        {provider && <> {provider}</>}
       </Text>
     </Section>
   );

@@ -163,7 +163,11 @@ describe('sendBookingAmendmentEmail', () => {
       refund: { online: 0, cash: 0, retained: 0, kept: 80 },
     });
 
-    expect(sendMailMock.mock.calls[0]?.[0].money).toEqual({ kind: 'refund', amount: 200 });
+    expect(sendMailMock.mock.calls[0]?.[0].money).toEqual({
+      kind: 'refund',
+      amount: 200,
+      online: 150,
+    });
     expect(sendMailMock.mock.calls[1]?.[0].money).toEqual({ kind: 'credit', amount: 80 });
   });
 
