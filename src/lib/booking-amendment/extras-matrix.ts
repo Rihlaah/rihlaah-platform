@@ -11,11 +11,16 @@ export function stepExtraQuantity(value: number, delta: number): number {
   return Math.min(Math.max(value + delta, 0), MAX_EXTRA_QUANTITY);
 }
 
-/** The first letter of the first and of the last word of a name ("Nadia El Idrissi" is "NI"). */
+const ZERO_WIDTH_NON_JOINER = '\u200c';
+
+/**
+ * The first letter of the first and of the last word of a name ("Nadia El Idrissi" is "NI").
+ * A zero-width non-joiner keeps Arabic letters from joining into one cursive shape.
+ */
 export function pilgrimInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words;
-  return letters.map((word) => Array.from(word)[0].toUpperCase()).join('');
+  return letters.map((word) => Array.from(word)[0].toUpperCase()).join(ZERO_WIDTH_NON_JOINER);
 }
 
 export function sumQuantities(quantities: number[]): number {

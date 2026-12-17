@@ -62,9 +62,9 @@ describe('ExtrasMatrix — layout', () => {
     const columns = within(table).getAllByRole('columnheader');
     expect(columns.map((column) => column.textContent)).toEqual([
       'Extra',
-      'NINadia El Idrissi',
-      'YBYassin Bakkali',
-      'OBOmar Benali',
+      'N\u200cINadia El Idrissi',
+      'Y\u200cBYassin Bakkali',
+      'O\u200cBOmar Benali',
     ]);
     expect(within(table).getByRole('rowheader', { name: 'Diner' })).toHaveAttribute('scope', 'row');
     expect(within(table).getByRole('rowheader', { name: 'Extra bagage' })).toBeInTheDocument();

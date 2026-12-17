@@ -28,19 +28,24 @@ describe('stepExtraQuantity', () => {
   });
 });
 
+const NON_JOINER = '\u200c';
+
 describe('pilgrimInitials', () => {
-  it('takes the first letter of the first and the last word', () => {
-    expect(pilgrimInitials('Nadia El Idrissi')).toBe('NI');
-    expect(pilgrimInitials('Yassin Bakkali')).toBe('YB');
+  it('takes the first letter of the first and of the last word', () => {
+    expect(pilgrimInitials('Nadia El Idrissi')).toBe(`N${NON_JOINER}I`);
+    expect(pilgrimInitials('Yassin Bakkali')).toBe(`Y${NON_JOINER}B`);
   });
 
   it('uppercases and copes with one word and extra spaces', () => {
     expect(pilgrimInitials('  omar ')).toBe('O');
-    expect(pilgrimInitials('fatima   amrani')).toBe('FA');
+    expect(pilgrimInitials('fatima   amrani')).toBe(`F${NON_JOINER}A`);
   });
 
-  it('keeps Arabic letters', () => {
-    expect(pilgrimInitials('ليلى حداد')).toBe('لح');
+  it('keeps Arabic letters apart so they do not join into a word', () => {
+    const initials = pilgrimInitials('ياسين بكالي');
+    expect(initials).toBe(`ي${NON_JOINER}ب`);
+    expect(initials).toContain(NON_JOINER);
+    expect(initials.replace(NON_JOINER, '')).toBe('يب');
   });
 
   it('is empty for an empty name', () => {
