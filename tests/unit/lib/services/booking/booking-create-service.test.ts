@@ -984,3 +984,62 @@ describe('priceBookingSelections payment method check (card #756 quote)', () => 
     expect(priced.priced.totalAmount * 100).toBe(BASE_TOTAL_CENTS);
   });
 });
+
+// Card #756: the total a site API quote answers is exactly the total booking
+// create accepts as expected_total_cents, with and without a discount code.
+describe('site API quote equals booking create', () => {
+  async function quoteOf(params: CreateBookingParams, discountCode?: string) {
+    const { quoteSiteBooking } = await import('@/lib/services/sites/site-quote');
+    const { dutchText } = await import('@/lib/i18n/dutch-text');
+    return quoteSiteBooking({
+      organizationId: params.organization_id,
+      tripId: params.trip_id,
+      request: {
+        travelers: params.travelers ?? {},
+        room_selection: params.room_selection,
+        extras_selection: params.extras_selection,
+        payment_method: params.payment_method as 'full' | 'deposit',
+        payment_provider: params.payment_provider as 'ideal',
+        discount_code: discountCode,
+      },
+      language: { locale: 'nl', translate: dutchText() },
+    });
+  }
+
+  it('quotes the total create accepts and refuses one cent off with PRICE_CHANGED', async () => {
+    const { createBooking } = await importService();
+    const params = baseParams();
+
+    const quote = await quoteOf(params);
+
+    expect(quote.total_cents).toBe(BASE_TOTAL_CENTS);
+    await expect(
+      createBooking({ ...params, expected_total_cents: quote.total_cents + 1 }),
+    ).rejects.toMatchObject({
+      code: 'PRICE_CHANGED',
+      extra: { new_total_cents: quote.total_cents },
+    });
+    expect(await refusalCodeOf({ ...params, expected_total_cents: quote.total_cents })).toBeNull();
+  });
+
+  it('quotes a discount code to the total create books with its code id', async () => {
+    fixtures.discountCode = fixedDiscountCode(TEN_PERCENT, { discount_type: 'percentage' });
+    applyDiscountCents(TEN_PERCENT_AMOUNT * 100);
+    const params = baseParams();
+
+    const quote = await quoteOf(params, 'ZOMER');
+
+    expect(quote.discount).toEqual({
+      code_id: DISCOUNT_CODE_ID,
+      amount_cents: TEN_PERCENT_AMOUNT * 100,
+    });
+    expect(quote.total_cents).toBe(TEN_PERCENT_TOTAL_CENTS);
+    expect(quote.subtotal_cents - quote.promo_discount_cents).toBe(quote.total_cents);
+    const booked = {
+      ...params,
+      discount_code_id:
+        quote.discount && 'code_id' in quote.discount ? quote.discount.code_id : null,
+    };
+    expect(await refusalCodeOf({ ...booked, expected_total_cents: quote.total_cents })).toBeNull();
+  });
+});
