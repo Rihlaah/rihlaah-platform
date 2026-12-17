@@ -8,11 +8,15 @@ import {
   type HajjSeasonRow,
 } from '@/lib/repositories/hajj-season-repository';
 import { resolveRegistrationState } from '@/lib/services/hajj/registration-state';
+import { arePublicPagesOff } from '@/lib/services/sites/public-pages-rule';
 
 import type { HajjRegistrationState } from '@/lib/types/hajj';
 
 // Card #683: the season behind every public Hajj API route. Only a published season of an active
 // organization with the module on exists for the API: a draft preview never accepts data.
+// Card #756: `loadPublishedHajjSeason` is the gate of the public routes (by organization slug)
+// only; the site API has its own gate by organization id and is never refused by the public-pages
+// rule.
 
 const MAX_SLUG_LENGTH = 100;
 
@@ -54,7 +58,12 @@ export async function loadPublishedHajjSeason(
     return null;
   }
   const organization = await findHajjOrganizationBySlug(orgSlug);
-  return organization ? publishedSeasonOf(organization, seasonSlug, now) : null;
+  // Card #756: an organization whose website runs on the site API has no public Hajj API; it
+  // answers like an unknown season. The site API reads its season by id instead (below).
+  if (!organization || (await arePublicPagesOff(organization.id))) {
+    return null;
+  }
+  return publishedSeasonOf(organization, seasonSlug, now);
 }
 
 /**
