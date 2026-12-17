@@ -130,6 +130,7 @@ beforeEach(() => {
         arrival_airport: 'JED',
         departure_airport_ref: { city: 'Amsterdam', iata_code: 'AMS' },
         arrival_airport_ref: { city: 'Jeddah', iata_code: 'JED' },
+        airline_ref: { iata_code: 'SV' },
       },
     ],
     transport: [],
@@ -307,6 +308,7 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
     expect(body.itinerary.flights[0]).toMatchObject({
       direction: 'outbound',
       arrival_city: 'Jeddah',
+      airline_iata: 'SV',
     });
     expect(JSON.stringify(body)).not.toMatch(/INTERNAL-CODE|accommodation_id|secret|acc-1/);
   });

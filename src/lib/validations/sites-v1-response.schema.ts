@@ -96,6 +96,7 @@ const flightSchema = z.object({
   leg_order: z.number().int().nullable(),
   connection_type: nullableText,
   airline: nullableText,
+  airline_iata: nullableText,
   flight_number: nullableText,
   departure_date: date,
   departure_time: nullableText,
