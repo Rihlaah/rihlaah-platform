@@ -72,7 +72,20 @@ const { version, build } = resolveBuildInfo({
   gitSha: readLocalGitSha(),
 });
 
+// Card #650: the invoice PDF embeds font files it reads from disk at runtime
+// (src/lib/services/invoice/invoice-pdf-fonts.ts). These routes render it: the
+// organizer download, the amendment mail and the invoice page's mail action.
+const INVOICE_PDF_FONT_FILES = ['./public/fonts/invoice/*.ttf'];
+const INVOICE_PDF_ROUTES = [
+  '/api/organizer/bookings/\\[bookingId\\]/invoices/\\[invoiceId\\]/pdf',
+  '/api/internal/send-booking-amendment',
+  '/dashboard/organisator/boekingen/\\[id\\]/invoice',
+];
+
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: Object.fromEntries(
+    INVOICE_PDF_ROUTES.map((route) => [route, INVOICE_PDF_FONT_FILES]),
+  ),
   env: {
     NEXT_PUBLIC_APP_VERSION: version,
     NEXT_PUBLIC_APP_BUILD: build,
