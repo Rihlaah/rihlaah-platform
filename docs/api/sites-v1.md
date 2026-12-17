@@ -62,8 +62,9 @@ with a valid key are not affected.
 | `POST /trips/{tripSlug}/quote` | 120 |
 | `POST /bookings` | 20 |
 | `POST /bookings/{bookingId}/checkout` | 10 |
+| `GET /bookings/{bookingId}/result` | 120 |
 | `POST /events` | 600 |
-| `GET` endpoints | no per-visitor limit |
+| other `GET` endpoints | no per-visitor limit |
 
 ## 2. `GET /config`
 
@@ -390,8 +391,9 @@ Response `201`:
 }
 ```
 
-- `result_proof`: keep it server-side (for example in the site's own session) and send it as `proof` to
-  `GET /bookings/{id}/result`. It is the only proof for a cash booking.
+- `result_proof`: keep it server-side (for example in the site's own session or an httpOnly cookie) and send it as
+  `proof` to `GET /bookings/{id}/result` and as `result_proof` to `POST /bookings/{id}/checkout`. It is the only
+  proof for a cash booking, and the only key to the booking's payment page.
 - `409 PRICE_CHANGED` with `new_total_cents` when the server total differs from `expected_total_cents`: show the new
   amount, let the visitor confirm, and resend with `expected_total_cents = new_total_cents`.
 - Other errors: `404 NOT_FOUND` (slug or room not of this trip), `400 VALIDATION_FAILED | INVALID_CURRENCY |
@@ -406,12 +408,17 @@ Opens the payment page (Stripe Checkout or Mollie) of a booking of the organisat
 Request:
 
 ```json
-{ "payment_method": "deposit", "return_base_url": "https://www.demotravel.nl/nl" }
+{
+  "payment_method": "deposit",
+  "return_base_url": "https://www.demotravel.nl/nl",
+  "result_proof": "9a6d….3be1f0…"
+}
 ```
 
 | Field | Rules |
 |---|---|
 | `payment_method` | `"full"` \| `"deposit"` |
+| `result_proof` | **required** string (1–512 characters): the `result_proof` that `POST /bookings` returned for this booking. Checked first, before the booking is read: missing, malformed, wrong, or the proof of another booking → `404 NOT_FOUND` (the same answer as an unknown booking) |
 | `return_base_url` | `https://` (plain `http://` only for `localhost` and `127.0.0.1`); its origin (scheme, host, port) must equal the origin of one of the site's `base_urls`; an optional path prefix of plain segments (`A-Z a-z 0-9 . _ ~ -`); no user or password, no `?`, no `#`, no `%`, `\` or whitespace; at most 2048 characters. A trailing slash is removed. Anything else: `400 VALIDATION_FAILED` with `details[0].path = "return_base_url"`. |
 
 Response `200`:
@@ -429,7 +436,8 @@ platform's own pages:
 | Stripe | cancelled | `{return_base_url}/booking/cancel?booking_id=<id>[&token=<completion token>]` |
 | Mollie | any | `{return_base_url}/booking/return?booking_id=<id>&payment_id=<payment id>` |
 
-Errors: `404 NOT_FOUND` (booking of another organisation, or not a uuid), `400 VALIDATION_FAILED`,
+Errors: `404 NOT_FOUND` (no valid `result_proof` for this booking, booking of another organisation, or not a
+uuid), `400 VALIDATION_FAILED` (another field wrong, with a valid proof),
 `409 BOOKING_NOT_PENDING | BOOKING_CANCELLED | PAYMENT_ALREADY_COMPLETED | PAYMENT_PROVIDER_NOT_CONNECTED |
 TRIP_NOT_BOOKABLE`, `503 PROVIDER_UNAVAILABLE`, `429`, `500`.
 
@@ -479,7 +487,9 @@ Response `200`:
 - `booking_status`, `payment_status`, `payment_method`, `payment_provider`, `deposit_cents`, `trip.slug` and the trip
   dates: nullable. `paid_cents` / `open_cents` are `0` / `total_cents` while the balance cannot be read.
 - Errors: `404 NOT_FOUND` (no valid proof, booking of another organisation, not a uuid), `400 VALIDATION_FAILED`
-  (no proof, two proofs, an unknown parameter).
+  (no proof, two proofs, an unknown parameter), `429 RATE_LIMITED` with `retry_after_seconds` (more than 120 calls
+  in 15 minutes per site and visitor IP, see §1; counted before the proof is checked). Poll a `processing` state
+  every few seconds, not faster.
 
 ## 9. `POST /events`
 
@@ -518,7 +528,8 @@ Response: `204` without a body. Errors: `404 NOT_FOUND` (trip), `400 VALIDATION_
 2. On every change of the booking form: `POST /trips/{slug}/quote`.
 3. Submit: `POST /bookings` with `expected_total_cents = quote.total_cents` and a fresh `Idempotency-Key`. Store
    `result_proof` server-side.
-4. Online payment: `POST /bookings/{id}/checkout` with `return_base_url = RIHLAAH_SITE_URL`, redirect to `url`.
+4. Online payment: `POST /bookings/{id}/checkout` with `return_base_url = RIHLAAH_SITE_URL` and the stored
+   `result_proof`, redirect to `url`.
    Cash: go to the site's success page.
 5. Result pages: `GET /bookings/{id}/result` with the proof from the URL or the stored `result_proof`. Fire the
    purchase event only when `purchase_event_due` is `true`.
