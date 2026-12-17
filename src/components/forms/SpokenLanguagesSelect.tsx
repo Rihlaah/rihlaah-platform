@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 
 import { Check, ChevronDown } from 'lucide-react';
@@ -10,6 +11,10 @@ import {
   spokenLanguageLabel,
   type SpokenLanguageNameOf,
 } from '@/lib/spoken-languages';
+import {
+  type FloatingPanelPlacement,
+  useFloatingPanelPlacement,
+} from '@/hooks/useFloatingPanelPlacement';
 import { useSpokenLanguageNames } from '@/hooks/useSpokenLanguageNames';
 
 /** A search field is shown above the options once the list is longer than this. */
@@ -70,18 +75,23 @@ function matchingOptions(
   );
 }
 
-/** Closes the panel on a click outside [containerRef] or on Escape, like a native select. */
-function useCloseOnOutsideClick(
-  containerRef: React.RefObject<HTMLDivElement | null>,
-  isOpen: boolean,
-  close: () => void,
-) {
+type ElementRef = React.RefObject<HTMLElement | null>;
+
+function isInside(insideRefs: ElementRef[], target: EventTarget | null): boolean {
+  return insideRefs.some((ref) => ref.current?.contains(target as Node));
+}
+
+/**
+ * Closes the panel on a click outside [insideRefs] (the field and the panel, which lives in a
+ * portal) or on Escape, like a native select.
+ */
+function useCloseOnOutsideClick(insideRefs: ElementRef[], isOpen: boolean, close: () => void) {
   useEffect(() => {
     if (!isOpen) {
       return;
     }
     const onPointerDown = (event: MouseEvent | TouchEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) {
+      if (!isInside(insideRefs, event.target)) {
         close();
       }
     };
@@ -98,7 +108,7 @@ function useCloseOnOutsideClick(
       document.removeEventListener('touchstart', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [containerRef, isOpen, close]);
+  }, [insideRefs, isOpen, close]);
 }
 
 interface SearchFieldProps {
@@ -153,15 +163,28 @@ interface OptionsPanelProps {
   options: readonly string[];
   value: string[];
   onChange: (value: string[]) => void;
+  placement: FloatingPanelPlacement;
+  panelRef: React.RefObject<HTMLDivElement | null>;
 }
 
-function OptionsPanel({ id, options, value, onChange }: OptionsPanelProps) {
+function panelStyle(placement: FloatingPanelPlacement): React.CSSProperties {
+  const { top, bottom, left, width, maxHeight } = placement;
+  return { top, bottom, left, width, maxHeight };
+}
+
+function OptionsPanel({ id, options, value, onChange, placement, panelRef }: OptionsPanelProps) {
   const translate = useTranslations('pilgrims.spokenLanguages');
   const nameOf = useSpokenLanguageNames();
   const [query, setQuery] = useState('');
   const shown = matchingOptions(options, query, nameOf);
   return (
-    <div className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-gray-300 bg-white shadow-lg">
+    <div
+      ref={panelRef}
+      data-testid={`${id}-floating`}
+      data-opens-upwards={placement.opensUpwards}
+      style={panelStyle(placement)}
+      className="fixed z-50 flex flex-col overflow-hidden rounded-lg border border-gray-300 bg-white shadow-lg"
+    >
       {options.length > SEARCH_THRESHOLD && (
         <SearchField id={id} query={query} onQuery={setQuery} />
       )}
@@ -169,7 +192,7 @@ function OptionsPanel({ id, options, value, onChange }: OptionsPanelProps) {
         id={id}
         role="group"
         aria-label={translate('select.groupLabel')}
-        className="max-h-60 overflow-auto py-1"
+        className="max-h-60 min-h-0 overflow-auto py-1"
       >
         {shown.map((code) => (
           <OptionRow
@@ -201,6 +224,7 @@ function triggerClasses(invalid: boolean, borderColor: string | undefined): stri
 
 interface TriggerProps {
   id: string;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
   isOpen: boolean;
   summary: string;
   invalid: boolean;
@@ -208,9 +232,18 @@ interface TriggerProps {
   onToggle: () => void;
 }
 
-function Trigger({ id, isOpen, summary, invalid, borderColor, onToggle }: TriggerProps) {
+function Trigger({
+  id,
+  triggerRef,
+  isOpen,
+  summary,
+  invalid,
+  borderColor,
+  onToggle,
+}: TriggerProps) {
   return (
     <button
+      ref={triggerRef}
       id={id}
       type="button"
       aria-expanded={isOpen}
@@ -269,25 +302,39 @@ export default function SpokenLanguagesSelect({
 }: SpokenLanguagesSelectProps) {
   const nameOf = useSpokenLanguageNames();
   const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  useCloseOnOutsideClick(containerRef, isOpen, () => setIsOpen(false));
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [insideRefs] = useState<ElementRef[]>(() => [triggerRef, panelRef]);
+  useCloseOnOutsideClick(insideRefs, isOpen, () => setIsOpen(false));
+  const placement = useFloatingPanelPlacement(triggerRef, isOpen);
   const summary = useSummary(value, emptyLabel);
   const main = hideMain ? null : mainSpokenLanguageName(value, nameOf);
 
   return (
     <div data-testid={id}>
-      <div className="relative" ref={containerRef}>
+      <div className="relative">
         <Trigger
           id={id}
+          triggerRef={triggerRef}
           isOpen={isOpen}
           summary={summary}
           invalid={invalid}
           borderColor={borderColor}
           onToggle={() => setIsOpen((open) => !open)}
         />
-        {isOpen && (
-          <OptionsPanel id={`${id}-panel`} options={options} value={value} onChange={onChange} />
-        )}
+        {isOpen &&
+          placement &&
+          createPortal(
+            <OptionsPanel
+              id={`${id}-panel`}
+              options={options}
+              value={value}
+              onChange={onChange}
+              placement={placement}
+              panelRef={panelRef}
+            />,
+            document.body,
+          )}
       </div>
       <FieldNotes id={id} hint={hint} main={main} />
     </div>
