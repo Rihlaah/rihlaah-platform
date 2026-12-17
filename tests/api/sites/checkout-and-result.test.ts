@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFakeDb, type FakeDb, fakeSupabaseClient } from './fake-site-db';
-import { ORG_ID, segment, siteRequest, siteTables } from './site-fixtures';
+import { ORG_ID, segment, SITE_ID, siteRequest, siteTables } from './site-fixtures';
 
 // Card #756: checkout and result only work on a booking of the key's
 // organization; checkout returns to an origin of the site; result needs one
@@ -125,10 +125,18 @@ afterEach(() => {
 });
 
 describe('POST /api/sites/v1/bookings/{bookingId}/checkout', () => {
-  const body = { payment_method: 'deposit', return_base_url: 'https://test.demotravel.nl/nl/' };
+  // The result_proof of POST /bookings is required (security review L2).
+  function checkoutBody(overrides: Record<string, unknown> = {}, proofOf = BOOKING_ID) {
+    return {
+      payment_method: 'deposit',
+      return_base_url: 'https://test.demotravel.nl/nl/',
+      result_proof: buildBookingResultCookieValue(proofOf),
+      ...overrides,
+    };
+  }
 
   it('opens the checkout with the normalised return base of the site', async () => {
-    const response = await checkout(body);
+    const response = await checkout(checkoutBody());
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ url: 'https://pay.test/s/1', session_id: 'cs_1' });
@@ -146,24 +154,47 @@ describe('POST /api/sites/v1/bookings/{bookingId}/checkout', () => {
     );
   });
 
+  it.each([
+    ['no result proof', () => checkoutBody({ result_proof: undefined })],
+    ['an empty result proof', () => checkoutBody({ result_proof: '' })],
+    ['a result proof that is not a string', () => checkoutBody({ result_proof: 42 })],
+    ['an overlong result proof', () => checkoutBody({ result_proof: 'x'.repeat(513) })],
+    ['a forged result proof', () => checkoutBody({ result_proof: `${BOOKING_ID}.forged` })],
+    ['the result proof of another booking', () => checkoutBody({}, PAYMENT_ID)],
+  ])('answers 404 NOT_FOUND for %s, before reading the booking', async (_label, bodyOf) => {
+    const response = await checkout(bodyOf());
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ code: 'NOT_FOUND', error: 'Not found.' });
+    expect(mocks.isBookingOfOrganization).not.toHaveBeenCalled();
+    expect(mocks.processCheckout).not.toHaveBeenCalled();
+  });
+
+  it('still answers 400 VALIDATION_FAILED for another wrong field with a valid proof', async () => {
+    const response = await checkout(checkoutBody({ payment_method: 'later' }));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).code).toBe('VALIDATION_FAILED');
+  });
+
   it('answers 404 for a booking of another organization', async () => {
     mocks.isBookingOfOrganization.mockResolvedValue(false);
 
-    const response = await checkout(body);
+    const response = await checkout(checkoutBody());
 
     expect(response.status).toBe(404);
     expect(mocks.processCheckout).not.toHaveBeenCalled();
   });
 
   it('answers 404 for an id that is not a uuid, without a lookup', async () => {
-    const response = await checkout(body, 'not-a-uuid');
+    const response = await checkout(checkoutBody({}, 'not-a-uuid'), 'not-a-uuid');
 
     expect(response.status).toBe(404);
     expect(mocks.isBookingOfOrganization).not.toHaveBeenCalled();
   });
 
   it('refuses a return base outside the site base URLs', async () => {
-    const response = await checkout({ ...body, return_base_url: 'https://evil.example' });
+    const response = await checkout(checkoutBody({ return_base_url: 'https://evil.example' }));
 
     expect(response.status).toBe(400);
     expect((await response.json()).details[0].path).toBe('return_base_url');
@@ -173,7 +204,7 @@ describe('POST /api/sites/v1/bookings/{bookingId}/checkout', () => {
   it('alerts on an unhandled failure and answers 500', async () => {
     mocks.processCheckout.mockRejectedValue(new Error('stripe down'));
 
-    const response = await checkout(body);
+    const response = await checkout(checkoutBody());
 
     expect(response.status).toBe(500);
     expect(mocks.sendAlert).toHaveBeenCalledWith(
@@ -293,5 +324,26 @@ describe('GET /api/sites/v1/bookings/{bookingId}/result', () => {
     const response = await result(`proof=${buildBookingResultCookieValue(BOOKING_ID)}`);
 
     expect(response.status).toBe(200);
+  });
+});
+
+describe('GET /api/sites/v1/bookings/{bookingId}/result rate limit', () => {
+  it('counts result calls per site and visitor IP (security review L4)', async () => {
+    await result(`proof=${buildBookingResultCookieValue(BOOKING_ID)}`);
+
+    expect(mocks.consumeSharedRateLimit).toHaveBeenCalledWith(
+      expect.objectContaining({ bucket: `sites:${SITE_ID}:result`, limit: 120 }),
+    );
+  });
+
+  it('answers 429 RATE_LIMITED with the retry time, before reading the booking', async () => {
+    mocks.consumeSharedRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 90 });
+
+    const response = await result(`proof=${buildBookingResultCookieValue(BOOKING_ID)}`);
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get('retry-after')).toBe('90');
+    expect(await response.json()).toMatchObject({ code: 'RATE_LIMITED', retry_after_seconds: 90 });
+    expect(mocks.findResultBooking).not.toHaveBeenCalled();
   });
 });
