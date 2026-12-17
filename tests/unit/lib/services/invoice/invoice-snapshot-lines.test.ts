@@ -6,6 +6,8 @@ import {
 } from '@/lib/services/invoice/invoice-snapshot-lines';
 import { DEFAULT_PERSON_TYPES } from '@/lib/types/person-type';
 
+const INVOICE_TOTAL = 6000;
+
 function adultIn(roomType: string) {
   return { person_type_label: 'Volwassenen', preferred_roomtype: roomType };
 }
@@ -31,7 +33,7 @@ const amendedSnapshot: InvoiceSnapshot = {
   ],
   discount: { code: 'PP50', amount: 200 },
   extra_lines: [],
-  amounts: { total_amount: 6000 },
+  amounts: { total_amount: INVOICE_TOTAL },
 };
 
 describe('buildInvoiceLinesFromSnapshot: room type at two prices', () => {
@@ -39,7 +41,7 @@ describe('buildInvoiceLinesFromSnapshot: room type at two prices', () => {
     const lines = buildInvoiceLinesFromSnapshot({
       snapshot: amendedSnapshot,
       personTypes: DEFAULT_PERSON_TYPES,
-      invoiceTotal: 6000,
+      invoiceTotal: INVOICE_TOTAL,
     });
 
     expect(lines).toEqual([
@@ -47,6 +49,6 @@ describe('buildInvoiceLinesFromSnapshot: room type at two prices', () => {
       { description: 'Volwassene - 2-persoons', quantity: 2, unitPrice: 1600, total: 3200 },
       { description: 'Korting: PP50', quantity: 1, unitPrice: -200, total: -200 },
     ]);
-    expect(lines.reduce((sum, line) => sum + line.total, 0)).toBe(6000);
+    expect(lines.reduce((sum, line) => sum + line.total, 0)).toBe(INVOICE_TOTAL);
   });
 });
