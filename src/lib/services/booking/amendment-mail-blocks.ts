@@ -23,13 +23,22 @@ function buildPayBlock(params: {
   };
 }
 
+type MailRefund = NonNullable<AmendmentMailInput['refund']>;
+
+function refundBlockOf(refund: MailRefund): AmendmentMoneyBlock | null {
+  const refunded = refund.online + refund.cash;
+  return refunded > 0 ? { kind: 'refund', amount: refunded, online: refund.online } : null;
+}
+
+function creditBlockOf(refund: MailRefund): AmendmentMoneyBlock | null {
+  return refund.kept > 0 ? { kind: 'credit', amount: refund.kept } : null;
+}
+
 function buildRefundBlock(refund: AmendmentMailInput['refund']): AmendmentMoneyBlock | null {
-  const refunded = (refund?.online ?? 0) + (refund?.cash ?? 0);
-  if (refunded > 0) {
-    return { kind: 'refund', amount: refunded };
+  if (!refund) {
+    return null;
   }
-  const kept = refund?.kept ?? 0;
-  return kept > 0 ? { kind: 'credit', amount: kept } : null;
+  return refundBlockOf(refund) ?? creditBlockOf(refund);
 }
 
 /**

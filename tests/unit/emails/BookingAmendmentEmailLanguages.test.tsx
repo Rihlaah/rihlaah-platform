@@ -143,7 +143,10 @@ describe('BookingAmendmentEmail in English', () => {
   });
 
   it.each([
-    [{ kind: 'refund', amount: 120.25 } as const, 'You will receive €120.25 back'],
+    [
+      { kind: 'refund', amount: 120.25, online: 120.25 } as const,
+      'You will receive €120.25 back from us. This amount has been requested from the payment provider',
+    ],
     [{ kind: 'credit', amount: 75 } as const, 'You have a credit of €75.00'],
   ])('writes the %j sentence', async (money, expected) => {
     const { text } = await renderIn('en', money);

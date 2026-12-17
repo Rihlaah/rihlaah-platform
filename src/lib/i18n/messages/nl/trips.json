@@ -490,8 +490,7 @@
       "none": "Er zijn nog geen pelgrims gekoppeld aan deze reis. Importeer pelgrims, zodat deze automatisch aan een groep worden toegevoegd.",
       "withoutBooking": "zonder boeking",
       "bookingFallback": "Boeking",
-      "bookedMessage": "Deze pelgrim hoort bij boeking {bookingNumber} — wijzig de boeking",
-      "bookedMessageNoNumber": "Deze pelgrim hoort bij een boeking — wijzig de boeking",
+      "bookedTooltip": "Het is niet mogelijk de pelgrim van deze reis te verwijderen, omdat de pelgrim in een bevestigde boeking zit. Wijzig in plaats daarvan de boeking van de pelgrim.",
       "remove": "Verwijder",
       "removing": "Verwijderen..."
     },

@@ -47,6 +47,8 @@ export interface AmendmentOptionPerson {
   room_places: number;
   room_type_count_id: string | null;
   room_type: string | null;
+  /** #650: the booking-time price per person of that room; null without a room. */
+  room_unit_price: number | null;
 }
 
 export interface AmendmentOptionExtra {
@@ -121,6 +123,7 @@ function optionPerson(row: BookingPersonRow, person: AmendmentPerson): Amendment
     room_places: person.roomPlaces,
     room_type_count_id: person.oldRoom?.roomTypeCountId ?? null,
     room_type: person.oldRoom?.roomTypeLabel ?? null,
+    room_unit_price: person.oldRoom?.unitPrice ?? null,
   };
 }
 

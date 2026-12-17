@@ -196,4 +196,24 @@ describe('E3: the booking changed while the form was open', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Pagina opnieuw laden' }));
     expect(reload).toHaveBeenCalledTimes(1);
   });
+
+  it('#650: shows the notice right above the save buttons and scrolls it into view', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    answerWithConflict();
+    renderForm({ isPartial: true, version: 5, pilgrims: [buildPilgrim({ id: 'bp-new' })] });
+
+    await submit();
+
+    const notice = await screen.findByTestId('version-conflict-notice');
+    const submitButton = document.querySelector('button[type="submit"]') as HTMLElement;
+    const following = notice.compareDocumentPosition(submitButton);
+    expect(following & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const pilgrimCards = document.querySelector('form')?.firstElementChild as HTMLElement;
+    expect(
+      pilgrimCards.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(notice.nextElementSibling?.querySelector('button[type="submit"]')).not.toBeNull();
+    expect(scrollIntoView).toHaveBeenCalled();
+  });
 });

@@ -82,10 +82,39 @@ describe('BookingAmendmentEmail', () => {
     expect(text).not.toContain('Nu betalen');
   });
 
-  it('shows the refund sentence', async () => {
-    const text = await renderText({ money: { kind: 'refund', amount: 200 } });
+  it('#650: says an online refund was requested from the payment provider', async () => {
+    const text = await renderText({ money: { kind: 'refund', amount: 2000, online: 2000 } });
 
-    expect(text).toContain('Je krijgt € 200,00 terug');
+    expect(text).toContain('Je ontvangt € 2.000,00 van ons terug.');
+    expect(text).toContain(
+      'Dit bedrag is aangevraagd bij de betaalprovider en wordt binnen enkele werkdagen op uw rekening bijgeschreven.',
+    );
+  });
+
+  it('#650: names the online part of a mixed refund', async () => {
+    const text = await renderText({ money: { kind: 'refund', amount: 200, online: 150 } });
+
+    expect(text).toContain('Je ontvangt € 200,00 van ons terug.');
+    expect(text).toContain(
+      'Daarvan is € 150,00 aangevraagd bij de betaalprovider en wordt binnen enkele werkdagen op uw rekening bijgeschreven.',
+    );
+  });
+
+  it('#650: does not mention the payment provider for a cash refund', async () => {
+    const text = await renderText({ money: { kind: 'refund', amount: 200, online: 0 } });
+
+    expect(text).toContain('Je ontvangt € 200,00 van ons terug.');
+    expect(text).not.toContain('betaalprovider');
+  });
+
+  it('#650: centres the Was and Is nu columns at the same width in every row', async () => {
+    const html = await renderText({ money: { kind: 'credit', amount: 150 } });
+
+    const valueCells = html.match(/<td[^>]*style="[^"]*width:25%[^"]*"/g) ?? [];
+    const labelCells = html.match(/<td[^>]*style="[^"]*width:50%[^"]*"/g) ?? [];
+    expect(valueCells.length).toBeGreaterThanOrEqual(4);
+    expect(valueCells.length).toBe(labelCells.length * 2);
+    valueCells.forEach((cell) => expect(cell).toContain('text-align:center'));
   });
 
   it('shows the credit sentence', async () => {
