@@ -24,6 +24,10 @@ export const SITE_RATE_LIMITS = {
   bookingCreate: { name: 'booking-create', limit: 20 },
   checkout: { name: 'checkout', limit: 10 },
   events: { name: 'events', limit: 600 },
+  hajjDrafts: { name: 'hajj-drafts', limit: 20 },
+  hajjUpload: { name: 'hajj-upload', limit: 60 },
+  hajjRegistrations: { name: 'hajj-registrations', limit: 5 },
+  hajjEvents: { name: 'hajj-events', limit: 3000 },
 } as const satisfies Record<string, SiteRateLimitRule>;
 
 export async function refuseWhenSiteRateLimited(
