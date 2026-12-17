@@ -898,6 +898,7 @@
     "bookingNotFound": "Boeking niet gevonden.",
     "organizationNotFound": "Organisatie niet gevonden.",
     "unexpected": "Er is een onverwachte fout opgetreden.",
+    "noInvoiceAccess": "Je hebt geen toegang tot deze factuur.",
     "mailFailed": "Fout bij het versturen van de e-mail.",
     "sentInvoice": "Factuur verstuurd naar {email}",
     "sentCreditNote": "Creditnota verstuurd naar {email}"
