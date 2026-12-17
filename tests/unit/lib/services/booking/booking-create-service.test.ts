@@ -970,3 +970,17 @@ describe('loadBookableContext + priceBookingSelections (shared pricing path)', (
     expect(fromMock.mock.calls.map(([table]) => table)).not.toContain('room_type_counts');
   });
 });
+
+describe('priceBookingSelections payment method check (card #756 quote)', () => {
+  it('checks the payment method unless told not to', async () => {
+    const { loadBookableContext, priceBookingSelections } = await importService();
+    const params = baseParams({ payment_provider: 'bitcoin' });
+    const context = await loadBookableContext(params);
+
+    await expect(priceBookingSelections(params, context)).rejects.toMatchObject({
+      code: 'PAYMENT_METHOD_UNAVAILABLE',
+    });
+    const priced = await priceBookingSelections(params, context, { checkPaymentMethod: false });
+    expect(priced.priced.totalAmount * 100).toBe(BASE_TOTAL_CENTS);
+  });
+});

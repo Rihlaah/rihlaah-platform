@@ -142,18 +142,29 @@ export async function loadBookableContext(params: BookingPricingParams): Promise
   return context;
 }
 
+export interface PriceBookingOptions {
+  /**
+   * Card #756: a site API quote may be asked before a payment method is
+   * chosen; the method does not change the price. Booking create always checks it.
+   */
+  checkPaymentMethod?: boolean;
+}
+
 /** Prices the selection from the database prices, after every selection and payment check. */
 export async function priceBookingSelections(
   params: BookingPricingParams,
   context: BookingContext,
+  options: PriceBookingOptions = {},
 ): Promise<PricedBookingSelections> {
   const pilgrimsCount = resolveValidPilgrimsCount(params, context.personTypes);
   const selections = await enrichAndValidateSelections(params, context);
-  assertPaymentMethodOffered({
-    paymentProvider: params.payment_provider,
-    configuredProviders: context.bookability.configuredProviders,
-    organization: context.bookability.organization,
-  });
+  if (options.checkPaymentMethod !== false) {
+    assertPaymentMethodOffered({
+      paymentProvider: params.payment_provider,
+      configuredProviders: context.bookability.configuredProviders,
+      organization: context.bookability.organization,
+    });
+  }
   const priced = recomputeAmounts({
     rooms: selections.enrichedRooms,
     extras: selections.enrichedExtras,
