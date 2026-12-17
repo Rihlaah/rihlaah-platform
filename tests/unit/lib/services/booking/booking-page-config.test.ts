@@ -55,16 +55,18 @@ function tripSettings(overrides: Partial<TripSettings> = {}): TripSettings {
   };
 }
 
+const TRIP_DEPOSIT_PERCENTAGE = 50;
+
 describe('resolveBookingConfigValues', () => {
   it('takes the trip override over the organization default', () => {
     const values = resolveBookingConfigValues(
-      tripSettings({ deposit_percentage: 50, longinfo_override: 'trip info' }),
+      tripSettings({ deposit_percentage: TRIP_DEPOSIT_PERCENTAGE, longinfo_override: 'trip info' }),
       orgSettings(),
       null,
     );
 
     expect(values.depositEnabled).toBe(true);
-    expect(values.depositPercentage).toBe(50);
+    expect(values.depositPercentage).toBe(TRIP_DEPOSIT_PERCENTAGE);
     expect(values.longInfo).toBe('trip info');
     expect(values.modalConfig).toEqual({ promotion_label: 'Org' });
     expect(values.isSoldOut).toBe(true);

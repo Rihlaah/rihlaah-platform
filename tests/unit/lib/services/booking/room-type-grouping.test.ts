@@ -20,6 +20,9 @@ function room(overrides: Partial<RoomTypeRecord>): RoomTypeRecord {
   };
 }
 
+const QUAD_PLACES = 4;
+const MARCH_1_TO_15_DAYS = 15;
+
 describe('groupRoomTypes', () => {
   it('offers one entry per room type name with the first id, sorted by name', () => {
     const grouped = groupRoomTypes({
@@ -35,7 +38,7 @@ describe('groupRoomTypes', () => {
 
     expect(grouped.map((entry) => [entry.id, entry.room_type, entry.places])).toEqual([
       ['d-mecca', 'Double', 2],
-      ['q-mecca', 'Quad', 4],
+      ['q-mecca', 'Quad', QUAD_PLACES],
     ]);
     expect(grouped[0].image_url).toBe('https://img.test/d.jpg');
     expect(grouped[1].image_url).toBeNull();
@@ -63,6 +66,6 @@ describe('groupRoomTypes', () => {
 
 describe('calculateDurationDays', () => {
   it('counts both the first and the last day', () => {
-    expect(calculateDurationDays('2027-03-01', '2027-03-15')).toBe(15);
+    expect(calculateDurationDays('2027-03-01', '2027-03-15')).toBe(MARCH_1_TO_15_DAYS);
   });
 });
