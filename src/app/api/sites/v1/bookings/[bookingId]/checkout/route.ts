@@ -1,6 +1,10 @@
 import { alertWhenSiteRouteFailed } from '@/lib/services/sites/site-alert';
 import { siteCodeResponse, siteValidationFailedWith } from '@/lib/services/sites/site-api-errors';
-import { isSiteBooking, startSiteCheckout } from '@/lib/services/sites/site-checkout';
+import {
+  isResultProofOfBooking,
+  isSiteBooking,
+  startSiteCheckout,
+} from '@/lib/services/sites/site-checkout';
 import { siteJson } from '@/lib/services/sites/site-json';
 import { refuseWhenSiteRateLimited, SITE_RATE_LIMITS } from '@/lib/services/sites/site-rate-limit';
 import { parseSiteBody } from '@/lib/services/sites/site-request-body';
@@ -12,6 +16,7 @@ import { siteCheckoutResponseSchema } from '@/lib/validations/sites-v1-response.
 import type { SiteRequestContext } from '@/lib/services/sites/site-request-context';
 import type { SiteCheckoutRequest } from '@/lib/validations/sites-v1.schema';
 import type { NextRequest, NextResponse } from 'next/server';
+import type { ZodError } from 'zod';
 
 const RETURN_URL_REFUSED = [
   {
@@ -20,12 +25,23 @@ const RETURN_URL_REFUSED = [
   },
 ];
 
+function isResultProofIssue(error: ZodError | undefined): boolean {
+  return Boolean(error?.issues.some((issue) => issue.path[0] === 'result_proof'));
+}
+
 async function checkoutForSite(
   req: NextRequest,
   context: SiteRequestContext,
   input: { bookingId: string; request: SiteCheckoutRequest },
 ): Promise<NextResponse> {
   try {
+    const proven = isResultProofOfBooking({
+      bookingId: input.bookingId,
+      resultProof: input.request.result_proof,
+    });
+    if (!proven) {
+      return siteCodeResponse('NOT_FOUND');
+    }
     const owned = await isSiteBooking({
       bookingId: input.bookingId,
       organizationId: context.site.organizationId,
@@ -62,7 +78,8 @@ export const POST = withSiteAuth<{ bookingId: string }>(async (req, context, { b
   }
   const body = await parseSiteBody(req, siteCheckoutSchema, context.errors);
   if (!body.ok) {
-    return body.response;
+    // A missing or malformed result_proof reads like a wrong one: the booking is unknown.
+    return isResultProofIssue(body.error) ? siteCodeResponse('NOT_FOUND') : body.response;
   }
   return alertWhenSiteRouteFailed(
     await checkoutForSite(req, context, { bookingId, request: body.data }),

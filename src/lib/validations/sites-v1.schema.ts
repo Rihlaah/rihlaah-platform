@@ -108,6 +108,9 @@ export const siteCheckoutSchema = z
   .object({
     payment_method: sitePaymentMethodSchema,
     return_base_url: z.string().min(1).max(MAX_URL_LENGTH),
+    // The result_proof of POST /bookings (security review L2): only the site that made the
+    // booking can open its payment page.
+    result_proof: z.string().min(1).max(MAX_PROOF_LENGTH),
   })
   .strict();
 
