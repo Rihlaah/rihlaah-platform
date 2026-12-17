@@ -132,8 +132,8 @@ describe('renderInvoicePdf', () => {
 
     const text = pdfText((await renderInvoicePdf('invoice-1')).buffer);
 
-    expect(text).toContain('LiberationSans');
-    expect(text).not.toContain('/BaseFont /Helvetica');
+    expect(text).toContain('/BaseFont /InvoiceSans');
+    expect(text).toContain('/FontFile2');
   });
 
   it("#650 round 3: draws the du'a with its harakat as vector outlines", async () => {
