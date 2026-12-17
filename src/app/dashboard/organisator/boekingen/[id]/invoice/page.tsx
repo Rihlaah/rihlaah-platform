@@ -161,6 +161,7 @@ function toBookingLineRoomSelection(roomSelection: RoomSelectionItem[]) {
   return roomSelection.map((room) => ({
     room_type_label: room.room_type_label ?? '',
     unit_price_per_person: room.unit_price_per_person ?? 0,
+    quantity: room.quantity,
   }));
 }
 

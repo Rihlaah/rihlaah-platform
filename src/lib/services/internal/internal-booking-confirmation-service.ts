@@ -59,6 +59,7 @@ interface PilgrimRecord {
 interface RoomSelectionItem {
   room_type_label: string;
   unit_price_per_person: number;
+  quantity?: number;
 }
 
 interface ExtraSelectionItem {
