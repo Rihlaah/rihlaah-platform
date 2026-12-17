@@ -1,7 +1,5 @@
 import { NextResponse } from 'next/server';
 
-import { apiErrorCode } from '@/lib/helpers/api-error';
-
 import type { RequestBookingErrors } from '@/lib/services/booking/request-booking-errors';
 import type { ZodError } from 'zod';
 
@@ -47,10 +45,7 @@ export function siteValidationFailedWith(
   errors: RequestBookingErrors,
   details: ValidationDetail[],
 ): NextResponse {
-  return apiErrorCode('VALIDATION_FAILED', {
-    translate: (code) => errors.translate(`bookings.apiErrors.${code}`),
-    extra: { details },
-  });
+  return errors.codeResponse('VALIDATION_FAILED', { extra: { details } });
 }
 
 export function siteValidationFailed(errors: RequestBookingErrors, error: ZodError): NextResponse {
