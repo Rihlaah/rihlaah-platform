@@ -107,6 +107,16 @@ describe('BookingAmendmentEmail', () => {
     expect(text).not.toContain('betaalprovider');
   });
 
+  it('#650: centres the Was and Is nu columns at the same width in every row', async () => {
+    const html = await renderText({ money: { kind: 'credit', amount: 150 } });
+
+    const valueCells = html.match(/<td[^>]*style="[^"]*width:25%[^"]*"/g) ?? [];
+    const labelCells = html.match(/<td[^>]*style="[^"]*width:50%[^"]*"/g) ?? [];
+    expect(valueCells.length).toBeGreaterThanOrEqual(4);
+    expect(valueCells.length).toBe(labelCells.length * 2);
+    valueCells.forEach((cell) => expect(cell).toContain('text-align:center'));
+  });
+
   it('shows the credit sentence', async () => {
     const text = await renderText({ money: { kind: 'credit', amount: 150 } });
 

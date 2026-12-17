@@ -72,29 +72,44 @@ const TripChangeBlock = ({
   );
 };
 
+// #650: every row is its own table in e-mail HTML, so fixed column widths keep the
+// columns aligned; the before/after values are centred.
+const LABEL_COLUMN = { width: '50%' };
+const VALUE_COLUMN = { width: '25%', textAlign: 'center' as const };
+
 const DiffTable = ({ diff, language }: { diff: AmendmentDiff } & LanguageProps) => {
   const styles = directedStyles(baseStyles, language);
   const { translate, locale } = language;
   return (
     <Section style={styles.table} {...directionAttributes(language)}>
       <Row {...directionAttributes(language)}>
-        <Column style={styles.headCell}>{translate('bookingAmendment.columnPart')}</Column>
-        <Column style={styles.headCell}>{translate('bookingAmendment.columnWas')}</Column>
-        <Column style={styles.headCell}>{translate('bookingAmendment.columnNow')}</Column>
+        <Column style={{ ...styles.headCell, ...LABEL_COLUMN }}>
+          {translate('bookingAmendment.columnPart')}
+        </Column>
+        <Column style={{ ...styles.headCell, ...VALUE_COLUMN }}>
+          {translate('bookingAmendment.columnWas')}
+        </Column>
+        <Column style={{ ...styles.headCell, ...VALUE_COLUMN }}>
+          {translate('bookingAmendment.columnNow')}
+        </Column>
       </Row>
       {diff.rows.map((row, index) => (
         <Row key={`${row.category}-${index}`} {...directionAttributes(language)}>
-          <Column style={styles.cell}>{isolated(language, row.label)}</Column>
-          <Column style={styles.cell}>{isolated(language, row.was)}</Column>
-          <Column style={styles.cell}>{isolated(language, row.now)}</Column>
+          <Column style={{ ...styles.cell, ...LABEL_COLUMN }}>
+            {isolated(language, row.label)}
+          </Column>
+          <Column style={{ ...styles.cell, ...VALUE_COLUMN }}>{isolated(language, row.was)}</Column>
+          <Column style={{ ...styles.cell, ...VALUE_COLUMN }}>{isolated(language, row.now)}</Column>
         </Row>
       ))}
       <Row {...directionAttributes(language)}>
-        <Column style={styles.totalCell}>{translate('bookingAmendment.totalAmount')}</Column>
-        <Column style={styles.totalCell}>
+        <Column style={{ ...styles.totalCell, ...LABEL_COLUMN }}>
+          {translate('bookingAmendment.totalAmount')}
+        </Column>
+        <Column style={{ ...styles.totalCell, ...VALUE_COLUMN }}>
           {ltr(language, formatCurrency(diff.total.from, locale))}
         </Column>
-        <Column style={styles.totalCell}>
+        <Column style={{ ...styles.totalCell, ...VALUE_COLUMN }}>
           {ltr(language, formatCurrency(diff.total.to, locale))}
         </Column>
       </Row>
