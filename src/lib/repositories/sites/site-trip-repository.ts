@@ -38,7 +38,7 @@ export type SiteRoomTypeRow = RoomTypeRecord & {
 };
 
 const TRIP_COLUMNS = 'id, slug, trip_name, trip_code, start_date, end_date, description';
-const OPEN_TRIP_COLUMNS = `${TRIP_COLUMNS}, trip_booking_settings!inner(enable_booking_url, trip_is_bookable, is_sold_out)`;
+const OPEN_TRIP_COLUMNS = `${TRIP_COLUMNS}, trip_booking_settings!inner(enable_booking_url, trip_is_bookable, is_sold_out, modal_config_override)`;
 const TRIP_SETTINGS_COLUMNS =
   'modal_config_override, longinfo_override, faq, persons_config_override, deposit_enabled, deposit_percentage, roomtypes_config_override, extras_config_override, payment_providers, enable_booking_url, trip_is_bookable, is_sold_out';
 const ORG_SETTINGS_COLUMNS =
@@ -53,6 +53,7 @@ export interface OpenTripRow extends SiteTripRow {
     enable_booking_url: boolean | null;
     trip_is_bookable: boolean | null;
     is_sold_out: boolean | null;
+    modal_config_override: unknown;
   };
 }
 

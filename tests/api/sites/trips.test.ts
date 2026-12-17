@@ -160,11 +160,16 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-function openTrip(overrides: Record<string, unknown> = {}) {
+function openTrip(idOverrides: Record<string, unknown>, modalConfigOverride: unknown) {
   return {
     ...TRIP,
-    trip_booking_settings: { enable_booking_url: true, trip_is_bookable: true, is_sold_out: false },
-    ...overrides,
+    ...idOverrides,
+    trip_booking_settings: {
+      enable_booking_url: true,
+      trip_is_bookable: true,
+      is_sold_out: false,
+      modal_config_override: modalConfigOverride,
+    },
   };
 }
 
@@ -239,9 +244,9 @@ describe('GET /api/sites/v1/trips', () => {
 
   it('adds the promotion label and the flight summaries to every trip', async () => {
     mocks.findOpenTripRows.mockResolvedValue([
-      openTrip({ modal_config_override: { promotion_label: 'Vroegboekkorting' } }),
-      openTrip({ id: 'trip-2', slug: 'trip-2', modal_config_override: null }),
-      openTrip({ id: 'trip-3', slug: 'trip-3', modal_config_override: { promotion_label: ' ' } }),
+      openTrip({}, { promotion_label: 'Vroegboekkorting' }),
+      openTrip({ id: 'trip-2', slug: 'trip-2' }, null),
+      openTrip({ id: 'trip-3', slug: 'trip-3' }, { promotion_label: ' ' }),
     ]);
     mocks.findOrganizationBookingSettings.mockResolvedValue({
       modal_config: { promotion_label: 'Organisatie actie' },
