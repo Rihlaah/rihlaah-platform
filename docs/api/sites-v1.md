@@ -239,6 +239,11 @@ Response `200`:
   place), `discount` (room price minus `amount_cents`). `amount_cents` is `null` for `none`. Skip types with
   `active: false`.
 - `room_types`: the bookable rooms with a price. Send `room_type_count_id` in `room_selection`.
+  `price_per_person_cents` is the price of **one place** (one person) in that room type. `places` (2 for a
+  "2-persoons" room) is information for the visitor only: never multiply by it. See "Rooms are booked in places"
+  in §5.
+- `person_types[].room_places`: the room places one traveller of that type takes (usually 1; a baby with `0` takes
+  none).
 - `extras`: active extras only. Send `code` as `extra_code` in `extras_selection`. `price_type`: `per_person` or
   `per_booking`.
 - `deposit.percentage`: nullable. `payment_methods`: the `payment_provider` values a booking may send, from
@@ -258,9 +263,9 @@ Request:
 
 ```json
 {
-  "travelers": { "Volwassenen": 2, "Kinderen": 1 },
-  "room_selection": [{ "room_type_count_id": "5555…", "quantity": 1, "occupancy": 3 }],
-  "extras_selection": [{ "extra_code": "visa", "quantity": 3 }],
+  "travelers": { "Volwassenen": 2 },
+  "room_selection": [{ "room_type_count_id": "5555…", "quantity": 2 }],
+  "extras_selection": [{ "extra_code": "visa", "quantity": 2 }],
   "payment_method": "deposit",
   "payment_provider": "ideal",
   "discount_code": "ZOMER"
@@ -270,7 +275,7 @@ Request:
 | Field | Type | Rules |
 |---|---|---|
 | `travelers` | object | person type `name` → count (integer 0–99), at most 20 keys |
-| `room_selection` | array, 1–50 | `room_type_count_id` (uuid, a room of this trip), `quantity` (integer 1–99), optional `occupancy` (integer 1–99) |
+| `room_selection` | array, 1–50 | `room_type_count_id` (uuid, a room of this trip), `quantity` (integer 1–99) = the number of **places (persons)** booked in that room type, not a number of rooms; `occupancy` (integer 1–99) is accepted but should be left out. See "Rooms are booked in places" below. |
 | `extras_selection` | array, optional, ≤ 50 | `extra_code` (string), `quantity` (integer 0–99) |
 | `payment_method` | `"full"` \| `"deposit"` | |
 | `payment_provider` | optional, one of `payment_methods` | When sent, the method must be offered (`409 PAYMENT_METHOD_UNAVAILABLE`); when left out it is not checked. It never changes the price. |
@@ -284,23 +289,50 @@ Response `200`:
   "rooms_cents": 299800,
   "persons_cents": 0,
   "persons_discount_cents": 0,
-  "extras_cents": 45150,
-  "subtotal_cents": 344950,
-  "promo_discount_cents": 34495,
-  "total_cents": 310455,
-  "deposit_cents": 77614,
-  "discount": { "code_id": "4444…", "amount_cents": 34495 }
+  "extras_cents": 30100,
+  "subtotal_cents": 329900,
+  "promo_discount_cents": 10000,
+  "total_cents": 319900,
+  "deposit_cents": 79975,
+  "discount": { "code_id": "4444…", "amount_cents": 10000 }
 }
 ```
 
 - `subtotal_cents` = total before the code; `total_cents` = `subtotal_cents - promo_discount_cents`.
+- The example: two adults share the "Double" room type of §4 (`places: 2`, € 1.499 p.p.): `quantity: 2`,
+  `rooms_cents` 2 × 149900 = 299800, a visa per person (2 × 15050 = 30100) and a code worth € 100.
 - `deposit_cents`: indicative deposit of `total_cents`, only when `payment_method` is `deposit` and the trip takes
   deposits; else `null`. The checkout decides the final amount.
 - `discount`: `null` without a code; `{ "code_id", "amount_cents" }` when accepted (send `code_id` as
   `discount_code_id` to `POST /bookings`); `{ "refusal": "DISCOUNT_INVALID" | "DISCOUNT_EXPIRED" |
   "DISCOUNT_EXHAUSTED", "message": "<sentence>" }` when refused (the totals are then without the code).
-- Errors: `404 NOT_FOUND` (slug or room not of this trip), `400 VALIDATION_FAILED`, `409 TRIP_NOT_BOOKABLE |
-  TRIP_SOLD_OUT | ROOM_NOT_BOOKABLE | PAYMENT_METHOD_UNAVAILABLE`, `429`.
+- Errors: `404 NOT_FOUND` (slug or room not of this trip), `400 VALIDATION_FAILED` (also when the places do not
+  match the travellers, see "Rooms are booked in places" below), `409 TRIP_NOT_BOOKABLE | TRIP_SOLD_OUT | ROOM_NOT_BOOKABLE |
+  PAYMENT_METHOD_UNAVAILABLE`, `429`.
+
+### Rooms are booked in places
+
+In `room_selection`, `quantity` is the number of **places (persons)** booked in that room type, exactly as the
+platform's own booking page counts "plekken" per room type. It is never a number of rooms.
+
+- Needed places = Σ over person types of `travelers[name] × room_places` (from `person_types`). A baby with
+  `room_places: 0` needs no place.
+- Σ `quantity` over all chosen room types must equal the needed places. Otherwise the quote and the booking answer
+  `400 VALIDATION_FAILED` without `details` ("Het aantal gekozen kamerplekken (1) komt niet overeen met … (2)").
+  Check it on the site before asking a quote.
+- The price of a room line is `quantity × price_per_person_cents`.
+- One traveller may take one place in a 2-person room type (`quantity: 1` is valid there). Two adults sharing one
+  2-person room are `quantity: 2` of that room type, not `1`.
+- A room type's `places` is information for the visitor only: never multiply by it.
+- Leave `occupancy` out.
+
+Examples for a trip with one room type "2-persoons" (`places: 2`, € 1.000 p.p., adults `room_places: 1`):
+
+| `travelers` | `room_selection` | Answer |
+|---|---|---|
+| `{ "Volwassenen": 2 }` | `[{ "room_type_count_id": "…", "quantity": 1 }]` | `400 VALIDATION_FAILED` (1 place for 2 persons) |
+| `{ "Volwassenen": 2 }` | `[{ "room_type_count_id": "…", "quantity": 2 }]` | `200`, `rooms_cents` 200000 |
+| `{ "Volwassenen": 1 }` | `[{ "room_type_count_id": "…", "quantity": 1 }]` | `200`, `rooms_cents` 100000 |
 
 ## 6. `POST /bookings`
 
@@ -323,13 +355,13 @@ Request:
     "city": "Amsterdam",
     "country": "Nederland"
   },
-  "travelers": { "Volwassenen": 2, "Kinderen": 1 },
-  "room_selection": [{ "room_type_count_id": "5555…", "quantity": 1, "occupancy": 3 }],
-  "extras_selection": [{ "extra_code": "visa", "quantity": 3 }],
+  "travelers": { "Volwassenen": 2 },
+  "room_selection": [{ "room_type_count_id": "5555…", "quantity": 2 }],
+  "extras_selection": [{ "extra_code": "visa", "quantity": 2 }],
   "payment_method": "deposit",
   "payment_provider": "ideal",
   "discount_code_id": "4444…",
-  "expected_total_cents": 310455,
+  "expected_total_cents": 319900,
   "currency": "EUR"
 }
 ```
@@ -338,7 +370,7 @@ Request:
 |---|---|---|
 | `trip_slug` | string | exact slug of a trip of the organisation |
 | `main_booker` | object | `first_name`, `last_name` (1–200), `email` (valid e-mail) required; `phone`, `address`, `postal_code`, `city`, `country` optional strings ≤ 200; `gender` optional `"male"` \| `"female"`; `date_of_birth` optional `YYYY-MM-DD` |
-| `travelers`, `room_selection`, `extras_selection`, `payment_method` | | as in the quote |
+| `travelers`, `room_selection`, `extras_selection`, `payment_method` | | as in the quote; `quantity` in `room_selection` counts places (persons), see §5 "Rooms are booked in places" |
 | `payment_provider` | required | one of the trip's `payment_methods` |
 | `discount_code_id` | uuid or `null`, optional | the `discount.code_id` of the quote |
 | `expected_total_cents` | integer ≥ 0, **required** | the quote's `total_cents` as shown to the visitor |
@@ -428,11 +460,11 @@ Response `200`:
     "payment_status": "deposit_paid",
     "payment_method": "deposit",
     "payment_provider": "ideal",
-    "travelers_count": 3,
-    "total_cents": 310455,
-    "deposit_cents": 77614,
-    "paid_cents": 77614,
-    "open_cents": 232841
+    "travelers_count": 2,
+    "total_cents": 319900,
+    "deposit_cents": 79975,
+    "paid_cents": 79975,
+    "open_cents": 239925
   },
   "trip": { "name": "Umrah maart 2027", "slug": "umrah-maart-2027", "start_date": "2027-03-01", "end_date": "2027-03-15" }
 }
