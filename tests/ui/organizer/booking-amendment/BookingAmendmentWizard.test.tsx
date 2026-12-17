@@ -88,9 +88,9 @@ describe('BookingAmendmentWizard — A1 through every step', () => {
     expect(screen.getByTestId('amendment-step-problem')).toHaveTextContent('Ilyas Bakkali');
     await user.selectOptions(screen.getByLabelText('Ilyas Bakkali'), ROOMS.t1.one);
     await user.click(screen.getByRole('button', { name: 'Volgende' }));
-    fireEvent.change(screen.getByLabelText('Extra bagage 23 kg — Ilyas Bakkali'), {
-      target: { value: '1' },
-    });
+    await user.click(
+      screen.getByRole('button', { name: 'Extra bagage 23 kg voor Ilyas Bakkali verhogen' }),
+    );
     await user.click(screen.getByRole('button', { name: 'Volgende' }));
     await user.click(screen.getByRole('button', { name: 'Volgende' }));
     await screen.findByTestId('amendment-step-overview');
