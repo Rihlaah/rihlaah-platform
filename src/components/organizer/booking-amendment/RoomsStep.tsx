@@ -45,7 +45,7 @@ function RoomSelect({ state, context, dispatch, person }: StepProps & { person: 
           <option key={roomType.id} value={roomType.id}>
             {translate('roomsStep.roomTypePrice', {
               roomType: roomType.room_type,
-              price: formatEuro(roomPriceFor(state, context, person, roomType), locale),
+              price: formatEuro(roomPriceFor({ state, context, person }, roomType), locale),
             })}
           </option>
         ))}

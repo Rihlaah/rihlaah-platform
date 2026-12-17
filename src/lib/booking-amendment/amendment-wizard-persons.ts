@@ -121,9 +121,7 @@ export function effectiveRoom(
  * sees the current price. The server prices it the same way (amendment-rooms.ts).
  */
 export function roomPriceFor(
-  state: WizardState,
-  context: WizardContext,
-  person: WizardPerson,
+  { state, context, person }: { state: WizardState; context: WizardContext; person: WizardPerson },
   roomType: { id: string; price_per_person: number },
 ): number {
   const booked = context.base.persons.find((item) => item.booking_pilgrim_id === person.key);

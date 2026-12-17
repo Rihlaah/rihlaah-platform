@@ -247,7 +247,7 @@ describe('#650 room price shown in the Kamers step', () => {
   function priceFor(state: ReturnType<typeof run>, roomType: typeof twoRoom) {
     const ctx = context(base);
     const [shown] = remainingPersons(state, ctx);
-    return roomPriceFor(state, ctx, shown, roomType);
+    return roomPriceFor({ state, context: ctx, person: shown }, roomType);
   }
 
   it('keeps the booking-time price of the booked room type for a replaced person', () => {
@@ -269,6 +269,6 @@ describe('#650 room price shown in the Kamers step', () => {
     });
     const ctx = context(base);
     const added = remainingPersons(state, ctx).find((item) => item.isNew);
-    expect(added && roomPriceFor(state, ctx, added, twoRoom)).toBe(1600);
+    expect(added && roomPriceFor({ state, context: ctx, person: added }, twoRoom)).toBe(1600);
   });
 });
