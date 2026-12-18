@@ -18,6 +18,11 @@ import {
   withCompleteAgeBounds,
 } from '@/lib/booking-settings/booking-categories';
 import {
+  faqGroupsIn,
+  toEditableFaqItems,
+  toSavedFaqItems,
+} from '@/lib/booking-settings/trip-faq-items';
+import {
   pilgrimService,
   roomAssignmentService,
   roomTypeCountsService,
@@ -99,6 +104,9 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import BookingAddressRows from '@/components/organizer/booking-settings/BookingAddressRows';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
+import FaqGroupInput, {
+  FaqGroupOptions,
+} from '@/components/organizer/booking-settings/FaqGroupInput';
 import { TripSpokenLanguagesSection } from '@/components/organizer/booking-settings/SpokenLanguagesSettingsSections';
 import TripCoverPhotosField from '@/components/organizer/booking-settings/TripCoverPhotosField';
 import CreateGroupModal from '@/components/organizer/CreateGroupModal';
@@ -258,6 +266,11 @@ interface FaqItem {
   order?: number;
   question?: string;
   answer?: string;
+  category?: string | null;
+}
+
+function temporaryFaqId(index: number): string {
+  return `faq_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`;
 }
 
 interface MedicalConditionDisplay {
@@ -1368,17 +1381,7 @@ function TripDetailContent() {
     }
 
     const orgSettings = bookingSettings.org_settings || {};
-    const orgFaq = orgSettings.faq_default || [];
-
-    // Normalize FAQ items: ensure each has an id for frontend tracking
-    const normalizedFaq = Array.isArray(orgFaq)
-      ? orgFaq.map((item: FaqItem, index: number) => ({
-          id: item.id || `faq_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-          order: item.order !== undefined ? item.order : index + 1,
-          question: item.question || '',
-          answer: item.answer || '',
-        }))
-      : [];
+    const normalizedFaq = toEditableFaqItems(orgSettings.faq_default, temporaryFaqId);
 
     setBookingEditData((prev: BookingEditRecord) => ({
       ...prev,
@@ -1634,7 +1637,7 @@ function TripDetailContent() {
     }
 
     if (payload.faq && Array.isArray(payload.faq)) {
-      payload.faq = stripTemporaryIds(payload.faq) as FaqItem[];
+      payload.faq = toSavedFaqItems(payload.faq) as FaqItem[];
     }
 
     return payload;
@@ -6486,18 +6489,10 @@ function TripDetailContent() {
                         <EditButton
                           onClick={() => {
                             setEditingBookingSection('faq');
-                            const faq = getMergedSetting('faq', 'faq_default', []);
-                            // Normalize FAQ items: ensure each has an id for frontend tracking
-                            const normalizedFaq = Array.isArray(faq)
-                              ? faq.map((item: FaqItem, index: number) => ({
-                                  id:
-                                    item.id ||
-                                    `faq_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-                                  order: item.order !== undefined ? item.order : index + 1,
-                                  question: item.question || '',
-                                  answer: item.answer || '',
-                                }))
-                              : [];
+                            const normalizedFaq = toEditableFaqItems(
+                              getMergedSetting('faq', 'faq_default', []),
+                              temporaryFaqId,
+                            );
                             setBookingEditData({
                               faq: normalizedFaq,
                             });
@@ -6568,6 +6563,9 @@ function TripDetailContent() {
                                 {translate('bookingSettings.headers.answer')}
                               </th>
                               <th className="px-4 py-2 text-start font-bold text-gray-800">
+                                {translate('bookingSettings.headers.group')}
+                              </th>
+                              <th className="px-4 py-2 text-start font-bold text-gray-800">
                                 {translate('bookingSettings.headers.actions')}
                               </th>
                             </tr>
@@ -6615,6 +6613,16 @@ function TripDetailContent() {
                                     />
                                   </td>
                                   <td className="px-4 py-2">
+                                    <FaqGroupInput
+                                      value={faq.category || ''}
+                                      onChange={(value) => {
+                                        const updated = [...(bookingEditData.faq || [])];
+                                        updated[index] = { ...updated[index], category: value };
+                                        setBookingEditData({ ...bookingEditData, faq: updated });
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="px-4 py-2">
                                     <button
                                       onClick={() => {
                                         const updated = [...(bookingEditData.faq || [])];
@@ -6643,13 +6651,14 @@ function TripDetailContent() {
                               ))
                             ) : (
                               <tr>
-                                <td colSpan={4} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={5} className="px-4 py-4 text-center text-gray-500">
                                   {translate('bookingSettings.noFaq')}
                                 </td>
                               </tr>
                             )}
                           </tbody>
                         </table>
+                        <FaqGroupOptions groups={faqGroupsIn(bookingEditData.faq || [])} />
                       </div>
                       <button
                         onClick={() => {
@@ -6664,6 +6673,7 @@ function TripDetailContent() {
                                 : currentConfig.length + 1,
                             question: '',
                             answer: '',
+                            category: '',
                           };
                           setBookingEditData({
                             ...bookingEditData,
@@ -6702,6 +6712,9 @@ function TripDetailContent() {
                             <th className="px-4 py-2 text-start font-bold text-gray-800">
                               {translate('bookingSettings.headers.answer')}
                             </th>
+                            <th className="px-4 py-2 text-start font-bold text-gray-800">
+                              {translate('bookingSettings.headers.group')}
+                            </th>
                           </tr>
                         </thead>
                         <tbody data-ph-mask>
@@ -6719,11 +6732,14 @@ function TripDetailContent() {
                                   <td className="px-4 py-2 text-gray-600">
                                     {faqItem.answer || '-'}
                                   </td>
+                                  <td className="px-4 py-2 text-gray-600">
+                                    {faqItem.category || '-'}
+                                  </td>
                                 </tr>
                               ))
                             ) : (
                               <tr>
-                                <td colSpan={3} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={4} className="px-4 py-4 text-center text-gray-500">
                                   {translate('bookingSettings.noFaq')}
                                 </td>
                               </tr>
