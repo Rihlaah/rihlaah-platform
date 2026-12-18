@@ -186,7 +186,7 @@ Response `200`:
       "description_1": "Inclusief afhandeling",
       "description_2": null,
       "description_3": null,
-      "category": "Documenten",
+      "category": "passport",
       "price_type": "per_person",
       "unit_price_cents": 15050,
       "max_quantity": null,
@@ -253,7 +253,8 @@ Response `200`:
   none).
 - `extras`: active extras only. Send `code` as `extra_code` in `extras_selection`. `price_type`: `per_person` or
   `per_booking`. `image_url` is the organiser's photo of the extra and `description_1` to `description_3` are its
-  three text lines (the "Text field 1-3" columns of the extras table); `category` is the organiser's category. All
+  three text lines (the "Text field 1-3" columns of the extras table); `category` is the category the organiser chose for the extra (a fixed key such as `dinner`, `baggage` or
+  `passport`). All
   five are `null` when blank. `description` is unchanged.
 - `deposit.percentage`: nullable. `payment_methods`: the `payment_provider` values a booking may send, from
   `ideal`, `bancontact`, `creditcard`, `online` (the processor's own page with every method) and `cash`.
