@@ -3,6 +3,7 @@ import 'server-only';
 import { SiteFormMessageEmail, siteFormMessageSubject } from '@/emails/SiteFormMessageEmail';
 
 import { logEmailToDB, resend } from './client';
+import { attachmentLogSummary, resendAttachmentsOf } from './site-form-attachment';
 
 import type { SiteMessageRequest } from '@/lib/validations/sites-v1.schema';
 
@@ -79,10 +80,15 @@ export async function sendSiteFormMessage(
       to: [input.to],
       replyTo: input.request.reply_to,
       subject,
+      attachments: resendAttachmentsOf(input.request.attachments),
       react: SiteFormMessageEmail(toEmailProps(input)),
     });
     if (result.error) {
-      console.error('[site-form-message] refused by the mail provider', result.error.name);
+      console.error(
+        '[site-form-message] refused by the mail provider',
+        result.error.name,
+        attachmentLogSummary(input.request.attachments),
+      );
       return { success: false };
     }
     await logEmailToDB({
@@ -97,6 +103,7 @@ export async function sendSiteFormMessage(
     console.error(
       '[site-form-message] sending failed',
       error instanceof Error ? error.name : 'unknown',
+      attachmentLogSummary(input.request.attachments),
     );
     return { success: false };
   }
