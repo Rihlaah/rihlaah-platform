@@ -42,6 +42,7 @@ Every error is JSON `{ "code": "…", "error": "<sentence>", …extra }`.
 | 403 | `SITE_API_DISABLED` | Site not `active`, site mode is not `api`, or organisation not active | — |
 | 404 | `NOT_FOUND` | Unknown slug or id, or one of another organisation; closed trip on `GET /trips/{slug}`; result without a valid proof | — |
 | 400 | `VALIDATION_FAILED` | Body or query does not fit the schema | `details: [{ "path": "room_selection.0.quantity", "message": "…" }]` (empty `path` = the whole body). A refusal from the booking service itself (for example a person count that does not fit the rooms) has no `details`. |
+| 413 | `ATTACHMENT_TOO_LARGE` | `POST /messages`: the attachment is over 3 MB decoded | — |
 | 422 | `MESSAGES_NOT_CONFIGURED` | `POST /messages`: the organisation has neither a contact email nor an email address | — |
 | 429 | `RATE_LIMITED` | Too many calls | `retry_after_seconds` (+ `Retry-After` header) |
 | 409 | `TRIP_NOT_BOOKABLE`, `TRIP_SOLD_OUT`, `ROOM_NOT_BOOKABLE`, `ROOM_FULL`, `PAYMENT_METHOD_UNAVAILABLE`, `PAYMENT_PROVIDER_NOT_CONNECTED`, `DISCOUNT_INVALID`, `DISCOUNT_EXPIRED`, `DISCOUNT_EXHAUSTED`, `PRICE_CHANGED`, `BOOKING_NOT_PENDING`, `BOOKING_CANCELLED`, `PAYMENT_ALREADY_COMPLETED`, `CONFLICT` | Booking and checkout refusals, unchanged from the public booking routes | `PRICE_CHANGED`: `new_total_cents`. Discount refusals on create: `new_total_cents`, `discount_code` |
@@ -922,7 +923,20 @@ Request:
 | `reply_to` | optional, valid email |
 | `visitor_name` | optional, 1–120 |
 | `fields` | 1–30 items: `label` 1–100, `value` 0–5000 (line breaks are kept; the text is never rendered as HTML) |
+| `attachments` | optional, at most 1 file (the CV of a vacancy form); see below |
 | `style` | optional; absent = the platform's default look. `name` 1–80 (sender name and subject suffix), `logo_url` https ≤ 500, `colors.background` / `accent` / `text` each `#rrggbb` |
+
+**Attachment** (`attachments: [{ "filename": "cv.pdf", "content_type": "application/pdf", "content_base64": "…" }]`):
+
+| Field | Rules |
+|---|---|
+| `filename` | 1–120 characters, no `/`, `\\` or control characters (cleaned again by the platform) |
+| `content_type` | `application/pdf`, `application/msword`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document`, `image/jpeg` or `image/png` |
+| `content_base64` | standard base64, at most 3 MB decoded (4 194 304 characters). The first bytes must match `content_type` (`%PDF`, OLE `D0CF11E0`, zip `PK`, `FFD8FF`, `89504E47`), else `400 VALIDATION_FAILED` with path `attachments.0.content_base64` |
+
+A file over 3 MB answers `413 ATTACHMENT_TOO_LARGE`. Keep the whole request under Vercel's 4.5 MB body limit (3 MB is about
+4.2 MB of base64 plus the fields). The file goes on the same email as a Resend attachment and the mail body lists it
+("Bijlage: cv.pdf"). It is never stored; a failure logs only its type and size.
 
 The body is strict: any other field (an organisation id) refuses it with `400 VALIDATION_FAILED`. Subject:
 `<form_title> via <style.name or organisation name>` (at most 150 characters). The sent time in the mail is in
@@ -930,5 +944,5 @@ Europe/Amsterdam.
 
 Response `202`: `{ "status": "sent" }`.
 
-Errors: `400 VALIDATION_FAILED`, `401`/`403` (key), `422 MESSAGES_NOT_CONFIGURED`, `429`, `503 PROVIDER_UNAVAILABLE`
+Errors: `400 VALIDATION_FAILED`, `401`/`403` (key), `413 ATTACHMENT_TOO_LARGE`, `422 MESSAGES_NOT_CONFIGURED`, `429`, `503 PROVIDER_UNAVAILABLE`
 (the mail provider refused), `500 INTERNAL`. Rate limit: 5 per 15 minutes per site and visitor IP.
