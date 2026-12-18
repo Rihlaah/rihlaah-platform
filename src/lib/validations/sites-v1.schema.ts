@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+import {
+  ATTACHMENT_CONTENT_TYPES,
+  attachmentMatchesContentType,
+} from '@/lib/utils/attachment-magic-bytes';
+
 import { uuidSchema } from './common.schema';
 
 // Card #756: request bodies of the site API (/api/sites/v1). Strict objects:
@@ -176,3 +181,96 @@ export const siteEventsSchema = z
   .strict();
 
 export type SiteEventsRequest = z.infer<typeof siteEventsSchema>;
+
+// Card #757: POST /messages — a form of the client site emailed to the organization.
+const MAX_FORM_TITLE_LENGTH = 120;
+const MAX_FIELD_LABEL_LENGTH = 100;
+const MAX_FIELD_VALUE_LENGTH = 5000;
+const MAX_MESSAGE_FIELDS = 30;
+const MAX_MESSAGE_URL_LENGTH = 500;
+const MAX_STYLE_NAME_LENGTH = 80;
+const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+
+const httpsUrlSchema = z.url({ protocol: /^https$/ }).max(MAX_MESSAGE_URL_LENGTH);
+const hexColorSchema = z.string().regex(HEX_COLOR_PATTERN, 'Must be a #rrggbb colour');
+
+const siteMessageStyleSchema = z
+  .object({
+    name: z.string().trim().min(1).max(MAX_STYLE_NAME_LENGTH),
+    logo_url: httpsUrlSchema.optional(),
+    colors: z
+      .object({
+        background: hexColorSchema.optional(),
+        accent: hexColorSchema.optional(),
+        text: hexColorSchema.optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+const MAX_ATTACHMENT_FILENAME_LENGTH = 120;
+const LAST_CONTROL_CODE = 0x1f;
+const DELETE_CODE = 0x7f;
+const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
+const BASE64_GROUP = 4;
+const BYTES_PER_GROUP = 3;
+const BYTES_PER_MEGABYTE = 1048576;
+const MAX_ATTACHMENT_MEGABYTES = 3;
+// The longest base64 text of a 3 MB file (3 MB is a multiple of 3, so there is no padding).
+const MAX_ATTACHMENT_BASE64_LENGTH =
+  (MAX_ATTACHMENT_MEGABYTES * BYTES_PER_MEGABYTE * BASE64_GROUP) / BYTES_PER_GROUP;
+const PATH_SEPARATORS = ['/', '\\'];
+
+const isPlainFilename = (name: string): boolean =>
+  Array.from(name).every((character) => {
+    const code = character.charCodeAt(0);
+    return code > LAST_CONTROL_CODE && code !== DELETE_CODE && !PATH_SEPARATORS.includes(character);
+  });
+
+const siteMessageAttachmentSchema = z
+  .object({
+    filename: z
+      .string()
+      .min(1)
+      .max(MAX_ATTACHMENT_FILENAME_LENGTH)
+      .refine(isPlainFilename, 'No path separators or control characters'),
+    content_type: z.enum(ATTACHMENT_CONTENT_TYPES as [string, ...string[]]),
+    content_base64: z
+      .string()
+      .max(MAX_ATTACHMENT_BASE64_LENGTH)
+      .regex(BASE64_PATTERN, 'Must be base64')
+      .refine((value) => value.length % BASE64_GROUP === 0, 'Must be base64'),
+  })
+  .strict()
+  .refine((file) => attachmentMatchesContentType(file.content_type, file.content_base64), {
+    message: 'The file does not match its content_type',
+    path: ['content_base64'],
+  });
+
+export const SITE_MESSAGE_FORMS = ['contact', 'visit', 'vacancy', 'other'] as const;
+
+export const siteMessageSchema = z
+  .object({
+    form: z.enum(SITE_MESSAGE_FORMS),
+    form_title: z.string().trim().min(1).max(MAX_FORM_TITLE_LENGTH),
+    page_url: httpsUrlSchema.optional(),
+    reply_to: z.email().max(MAX_TEXT_LENGTH).optional(),
+    visitor_name: z.string().trim().min(1).max(MAX_FORM_TITLE_LENGTH).optional(),
+    fields: z
+      .array(
+        z
+          .object({
+            label: z.string().trim().min(1).max(MAX_FIELD_LABEL_LENGTH),
+            value: z.string().max(MAX_FIELD_VALUE_LENGTH),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(MAX_MESSAGE_FIELDS),
+    style: siteMessageStyleSchema.optional(),
+    attachments: z.array(siteMessageAttachmentSchema).max(1).optional(),
+  })
+  .strict();
+
+export type SiteMessageRequest = z.infer<typeof siteMessageSchema>;
