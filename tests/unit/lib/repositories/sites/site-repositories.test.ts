@@ -27,7 +27,11 @@ beforeEach(() => {
       { trip_id: 't1', name: 'Umrah', show_in_schedule: true },
       { trip_id: 't1', name: 'Intern overleg', show_in_schedule: false },
     ],
-    trip_flights: [],
+    trip_flights: [
+      { trip_id: 't1', flight_type: 'heen', leg_order: 1 },
+      { trip_id: 't1', flight_type: 'terug', leg_order: 1 },
+      { trip_id: 't2', flight_type: 'heen', leg_order: 1 },
+    ],
     trip_transport: [],
     trip_accommodations: [{ id: 'acc-1', trip_id: 't1' }],
     room_type_counts: [
@@ -53,6 +57,18 @@ describe('site repositories', () => {
     expect(itinerary.activities.map((activity) => activity.name)).toEqual(['Umrah']);
   });
 
+  it('groups the flights of the given trips in one read', async () => {
+    const flightsPerTrip = await itineraryRepository.findFlightsPerTrip(['t1', 't3']);
+
+    expect([...flightsPerTrip.keys()]).toEqual(['t1']);
+    expect(flightsPerTrip.get('t1')).toHaveLength(2);
+    expect(mocks.db!.selects.filter(({ columns }) => columns.includes('trip_id'))).toHaveLength(1);
+  });
+
+  it('reads no flights without trips', async () => {
+    expect((await itineraryRepository.findFlightsPerTrip([])).size).toBe(0);
+  });
+
   it('collects the room type ids of the trip accommodations only', async () => {
     expect([...(await tripRepository.findTripRoomTypeIds('t1'))]).toEqual(['r1']);
   });
@@ -66,6 +82,7 @@ describe('site repositories', () => {
       tripRepository.findOfferedRoomTypes(['acc-1']),
       tripRepository.findTripRoomTypeIds('t1'),
       itineraryRepository.findItinerary('t1'),
+      itineraryRepository.findFlightsPerTrip(['t1']),
       organizationRepository.findOrganizationProfile('org-a'),
     ]);
 
