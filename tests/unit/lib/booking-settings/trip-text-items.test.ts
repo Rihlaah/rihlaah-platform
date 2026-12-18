@@ -12,6 +12,7 @@ import {
   textLabelKey,
   tripOwnTextItems,
   withLegacyTextFields,
+  withSavedTextItems,
 } from '@/lib/booking-settings/trip-text-items';
 
 const EXTRA_ROWS = 5;
@@ -245,5 +246,25 @@ describe('editableTextItems', () => {
   it('is empty without text_items', () => {
     expect(editableTextItems({ text_field_1: 'x' })).toEqual([]);
     expect(editableTextItems(null)).toEqual([]);
+  });
+});
+
+describe('withSavedTextItems', () => {
+  it('leaves a payload without a dialog config as it is', () => {
+    const payload = { slug: 'a' };
+    expect(withSavedTextItems(payload, {})).toBe(payload);
+  });
+
+  it('cleans the texts of the dialog config of the payload', () => {
+    const payload = {
+      slug: 'a',
+      modal_config_override: { text_items: [{ label: ' A ', value: 'x' }] },
+    };
+    const saved = withSavedTextItems(payload, undefined);
+    expect(saved.slug).toBe('a');
+    expect(saved.modal_config_override).toMatchObject({
+      text_items: [{ label: 'A', value: 'x' }],
+      text_field_1: 'x',
+    });
   });
 });

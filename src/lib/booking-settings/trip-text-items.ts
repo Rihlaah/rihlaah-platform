@@ -177,3 +177,16 @@ export function labelsOfTextItems(...configs: unknown[]): string[] {
   const items = configs.flatMap(readTextItems);
   return firstOfEachLabel(items).map((item) => item.label);
 }
+
+/** A save payload with the texts of its dialog config cleaned and the legacy fields derived. */
+export function withSavedTextItems<T extends object>(payload: T, organizationConfig: unknown): T {
+  const config = asRecord((payload as { modal_config_override?: unknown }).modal_config_override);
+  if (!config) {
+    return payload;
+  }
+  const effectiveOrganization = organizationConfig ?? {};
+  return {
+    ...payload,
+    modal_config_override: withLegacyTextFields(config, effectiveOrganization),
+  };
+}
