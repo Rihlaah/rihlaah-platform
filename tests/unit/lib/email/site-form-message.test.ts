@@ -96,7 +96,7 @@ describe('sendSiteFormMessage', () => {
     await sendSiteFormMessage({ ...input, request: { ...request, style: { name: hostile } } });
 
     const call = resendSendMock.mock.calls[0]![0];
-    expect(call.from).toBe('"Evil ceo@bank.nl, Bcc: x@y.nl Travel" <bookings@mail.rihlaah.com>');
+    expect(call.from).toBe('"Evil ceo@bank.nl , Bcc: x@y.nl Travel" <bookings@mail.rihlaah.com>');
     expect(call.subject).not.toMatch(/[\r\n]/);
   });
 

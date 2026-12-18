@@ -13,6 +13,32 @@ import type { SiteMessageRequest } from '@/lib/validations/sites-v1.schema';
 const SENDER_ADDRESS = 'bookings@mail.rihlaah.com';
 const MAIL_CATEGORY = 'site_form_message';
 const MAIL_LOCALE = 'nl';
+const FALLBACK_SENDER_NAME = 'Rihlaah';
+const MAX_SENDER_NAME_LENGTH = 80;
+const LAST_CONTROL_CODE = 0x1f;
+const DELETE_CODE = 0x7f;
+const HEADER_BREAKING_CHARACTERS = new Set(['<', '>', '"', '\\']);
+
+const isHeaderSafe = (character: string): boolean => {
+  const code = character.charCodeAt(0);
+  return (
+    code > LAST_CONTROL_CODE && code !== DELETE_CODE && !HEADER_BREAKING_CHARACTERS.has(character)
+  );
+};
+
+/** A display name that cannot break or spoof a From header: no control characters or `<>"\\`. */
+export function senderDisplayName(name: string): string {
+  const cleaned = Array.from(name)
+    .map((character) => (isHeaderSafe(character) ? character : ' '))
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_SENDER_NAME_LENGTH)
+    .trim();
+  return cleaned || FALLBACK_SENDER_NAME;
+}
+
+const singleLine = (text: string): string => text.replace(/\s*[\r\n]+\s*/g, ' ');
 
 export interface SiteFormMessageMailInput {
   to: string;
@@ -43,11 +69,13 @@ function toEmailProps(input: SiteFormMessageMailInput) {
 export async function sendSiteFormMessage(
   input: SiteFormMessageMailInput,
 ): Promise<SiteFormMessageMailResult> {
-  const siteName = input.request.style?.name ?? input.organizationName;
-  const subject = siteFormMessageSubject({ formTitle: input.request.form_title, siteName });
+  const siteName = senderDisplayName(input.request.style?.name ?? input.organizationName);
+  const subject = singleLine(
+    siteFormMessageSubject({ formTitle: input.request.form_title, siteName }),
+  );
   try {
     const result = await resend.emails.send({
-      from: `${siteName} <${SENDER_ADDRESS}>`,
+      from: `"${siteName}" <${SENDER_ADDRESS}>`,
       to: [input.to],
       replyTo: input.request.reply_to,
       subject,
