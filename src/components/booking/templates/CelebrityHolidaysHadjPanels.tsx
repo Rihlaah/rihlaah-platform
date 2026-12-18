@@ -21,7 +21,8 @@ function faqCategories(items: FaqItem[]): string[] {
   const categories = items
     .map((item) => item.category?.trim())
     .filter((category): category is string => !!category);
-  return Array.from(new Set(categories));
+  // The live site lists its FAQ groups alphabetically (card #757).
+  return Array.from(new Set(categories)).sort((a, b) => a.localeCompare(b, 'nl'));
 }
 
 export function InfoPanel({ longInfo }: { longInfo: string | null }) {
