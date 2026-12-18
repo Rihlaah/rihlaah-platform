@@ -11,7 +11,7 @@ export interface RoomTypePhotoRow {
   image_url?: string | null;
 }
 
-type RoomTypeConfigEntry = RoomTypeImageConfig & Record<string, unknown>;
+type RoomTypeConfigEntry = RoomTypeImageConfig;
 
 function normalizeName(name: string | null | undefined): string {
   return (name ?? '').trim().toLowerCase();
@@ -43,7 +43,7 @@ function withPhoto(
   );
 }
 
-export function applyChangedRoomPhotos<Entry extends RoomTypeConfigEntry>(
+export function applyChangedRoomPhotos<Entry extends RoomTypeImageConfig>(
   config: Entry[],
   editedRows: RoomTypePhotoRow[],
   loadedRows: RoomTypePhotoRow[],

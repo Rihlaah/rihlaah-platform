@@ -46,6 +46,7 @@ import { appLocaleHeaders } from '@/lib/i18n/browser-locale';
 import { formatCurrency as formatCurrencyForLocale } from '@/lib/i18n/format';
 import { queryKeys } from '@/lib/query-keys';
 import { resolveRoomTypeImageUrl } from '@/lib/services/booking/room-type-image-resolver';
+import { applyChangedRoomPhotos } from '@/lib/services/booking/room-type-photo-save';
 import {
   EditConflictError,
   localizeRefusalText,
@@ -1622,9 +1623,16 @@ function TripDetailContent() {
     normalizeSlugForSave(payload, trip);
 
     if (payload.room_types && Array.isArray(payload.room_types)) {
+      const editedRoomTypes = bookingEditData.room_types as RoomConfigTemplate[];
       payload.room_types = expandRoomTypesForSave(payload.room_types);
 
-      if (!payload.roomtypes_config_override) {
+      if (Array.isArray(payload.roomtypes_config_override)) {
+        payload.roomtypes_config_override = applyChangedRoomPhotos(
+          payload.roomtypes_config_override,
+          editedRoomTypes,
+          (bookingSettings?.room_types || []) as RoomConfigTemplate[],
+        );
+      } else {
         payload.roomtypes_config_override = (
           bookingEditData.room_types as RoomConfigTemplate[]
         ).map((rt: RoomConfigTemplate) => ({
