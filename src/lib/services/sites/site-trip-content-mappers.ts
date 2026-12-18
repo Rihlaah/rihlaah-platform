@@ -1,5 +1,6 @@
 import { normalizeFaqCategory } from '@/lib/booking-settings/trip-faq-items';
 import { readCoverImageUrls, readGalleryImageUrls } from '@/lib/booking-settings/trip-photo-lists';
+import { resolveTripTexts } from '@/lib/booking-settings/trip-text-items';
 
 import type { ModalConfig, OrgSettings } from '@/lib/services/booking/booking-page-config';
 
@@ -49,6 +50,14 @@ export function toSiteCovers(
 /** Card #757: the photos of the trip page's gallery, in order. */
 export function toSiteGalleryImageUrls(modalConfig: unknown): string[] {
   return readGalleryImageUrls(modalConfig);
+}
+
+/**
+ * Card #757: the labelled texts of a trip, so a site picks a text by its label. The
+ * organisation's defaults merged per label with the trip's own (rule in trip-text-items).
+ */
+export function toSiteTexts(organizationModalConfig: unknown, tripModalConfigOverride: unknown) {
+  return resolveTripTexts(organizationModalConfig, tripModalConfigOverride);
 }
 
 interface RawFaqItem {

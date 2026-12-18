@@ -481,6 +481,7 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
       description: 'Twee weken',
       cover_image_urls: [],
       cover_image_url: null,
+      texts: [],
       is_sold_out: false,
     });
     expect(body.gallery_image_urls).toEqual([]);

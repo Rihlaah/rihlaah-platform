@@ -12,7 +12,12 @@ import { isBookingPageOpen } from '@/lib/services/booking/booking-page-open';
 
 import { toFlightsSummary } from './site-flight-summary';
 import { nullableCentsOf } from './site-money';
-import { toSiteCovers, toSiteGalleryImageUrls, toSitePromotion } from './site-trip-content-mappers';
+import {
+  toSiteCovers,
+  toSiteGalleryImageUrls,
+  toSitePromotion,
+  toSiteTexts,
+} from './site-trip-content-mappers';
 import { toTripBasics } from './site-trip-summary';
 
 import type { ModalConfig, OrgSettings } from '@/lib/services/booking/booking-page-config';
@@ -44,6 +49,7 @@ function dialogFieldsOf(row: OpenTripRow, orgSettings: OrgSettings | null) {
     ...toSiteCovers(modalConfig, orgSettings),
     gallery_image_urls: toSiteGalleryImageUrls(modalConfig),
     promotion_label: toSitePromotion(modalConfig).label,
+    texts: toSiteTexts(orgSettings?.modal_config, row.trip_booking_settings.modal_config_override),
   };
 }
 

@@ -67,9 +67,12 @@ const flightSummarySchema = z.object({
   airline_iata: nullableText,
 });
 
+const siteTextSchema = z.object({ label: text, value: text });
+
 const siteTripCardSchema = siteTripSummarySchema.extend({
   gallery_image_urls: z.array(text),
   promotion_label: nullableText,
+  texts: z.array(siteTextSchema),
   flights: z.object({
     outbound: flightSummarySchema.nullable(),
     return: flightSummarySchema.nullable(),
@@ -167,7 +170,9 @@ const accommodationSchema = z.object({
 });
 
 export const siteTripDetailResponseSchema = z.object({
-  trip: siteTripSummarySchema.omit({ from_price_cents: true }),
+  trip: siteTripSummarySchema
+    .omit({ from_price_cents: true })
+    .extend({ texts: z.array(siteTextSchema) }),
   person_types: z.array(personTypeSchema),
   room_types: z.array(roomTypeSchema),
   extras: z.array(extraSchema),
