@@ -22,7 +22,7 @@ import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-proc
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 
 import { toSiteAccommodation, toSiteItinerary } from './site-itinerary-mappers';
-import { toSiteFaq, toSitePromotion } from './site-trip-content-mappers';
+import { toSiteCovers, toSiteFaq, toSitePromotion } from './site-trip-content-mappers';
 import {
   toSiteExtras,
   toSitePaymentMethods,
@@ -121,7 +121,7 @@ export async function loadOpenTripDetail(input: {
   const config = resolveBookingConfigValues(open.tripSettings, orgSettings, processorSettings);
   const settings = { trip: open.tripSettings, organization: orgSettings };
   return {
-    trip: toTripBasics(open.trip, config.isSoldOut),
+    trip: { ...toTripBasics(open.trip, config.isSoldOut), ...toSiteCovers(config.modalConfig) },
     person_types: config.personTypes.map(toSitePersonType),
     room_types: offeredRoomTypes(rows, settings).map(toSiteRoomType),
     extras: toSiteExtras(resolveExtrasConfig(open.tripSettings, orgSettings)),

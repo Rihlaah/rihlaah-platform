@@ -1,4 +1,5 @@
 import { normalizeFaqCategory } from '@/lib/booking-settings/trip-faq-items';
+import { readCoverImageUrls } from '@/lib/booking-settings/trip-photo-lists';
 
 import type { ModalConfig } from '@/lib/services/booking/booking-page-config';
 
@@ -23,6 +24,12 @@ export function toSitePromotion(modalConfig: ModalConfig) {
     label: nonBlank(modalConfig.promotion_label) ? modalConfig.promotion_label : null,
     text_fields: PROMOTION_TEXT_FIELDS.map((field) => modalConfig[field]).filter(nonBlank),
   };
+}
+
+/** Card #757: the cover photos of a trip, in order; the first is the main cover. */
+export function toSiteCovers(modalConfig: unknown) {
+  const coverImageUrls = readCoverImageUrls(modalConfig);
+  return { cover_image_urls: coverImageUrls, cover_image_url: coverImageUrls[0] ?? null };
 }
 
 interface RawFaqItem {

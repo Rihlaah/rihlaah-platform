@@ -49,6 +49,8 @@ export const siteTripSummarySchema = z.object({
   end_date: date,
   duration_days: z.number().int().nullable(),
   description: nullableText,
+  cover_image_urls: z.array(text),
+  cover_image_url: nullableText,
   from_price_cents: cents.nullable(),
   is_sold_out: z.boolean(),
 });
