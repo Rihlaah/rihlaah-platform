@@ -125,6 +125,7 @@ Response `200`:
       "cover_image_urls": ["https://example.com/cover-1.jpg", "https://example.com/cover-2.jpg"],
       "cover_image_url": "https://example.com/cover-1.jpg",
       "gallery_image_urls": ["https://example.com/gallery-1.jpg", "https://example.com/gallery-2.jpg"],
+      "video_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
       "from_price_cents": 129900,
       "is_sold_out": false,
       "promotion_label": "Vroegboekkorting",
@@ -161,6 +162,11 @@ Response `200`:
   there are none. They are meant for the "photos" tab of the trip page and for the photo slider of a trip card. This
   list needs no extra request.
   Treat the cover and gallery fields as optional: older platform builds lack them.
+- `video_url`: the trip's YouTube link as the organiser set it on the trip (the "Video (YouTube link)" field of the
+  gallery photos card), always in the normalised form `https://www.youtube.com/watch?v=<id>`, or `null` when the trip
+  has none. It is per trip: the organisation's settings have no default. Show it as the last entry of the photo
+  gallery, with the fourth cover photo as its thumbnail. A value that does not parse is answered as `null`. Treat the
+  field as optional: older platform builds lack it.
 - `from_price_cents`: lowest per-person price of a bookable room of the trip, or `null` when there is none.
 - `promotion_label`: the trip's promotion label (the same value as `promotion.label` of `GET /trips/{tripSlug}`), or
   `null` when it is blank or not set.
@@ -208,6 +214,7 @@ Response `200`:
     "description": "Twee weken Umrah",
     "cover_image_urls": ["https://example.com/cover-1.jpg", "https://example.com/cover-2.jpg"],
     "cover_image_url": "https://example.com/cover-1.jpg",
+    "video_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
     "is_sold_out": false
   },
   "person_types": [
@@ -321,6 +328,7 @@ Response `200`:
   in; nullable.
 - `trip.cover_image_urls`, `trip.cover_image_url`: the cover photos at the top of the trip page, as in §3; `cover_image_url` is nullable.
 - `trip.texts`: the labelled texts of the trip, as in §3 ("Labelled texts").
+- `trip.video_url`: the trip's YouTube link (normalised watch url), nullable, as in §3.
 - `gallery_image_urls`: the photos the organiser added to the trip's gallery, in order (at most 24); `[]` when there
   are none. Use them in the "photos" tab of the trip page (the same list is on every trip of `GET /trips`).
 - `faq[].category`: the group the organiser gave the question (free text, for example `Begeleiding`, `Betalen`,
