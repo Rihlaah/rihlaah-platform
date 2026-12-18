@@ -11,12 +11,13 @@ const PDF = 'application/pdf';
 const DOC = 'application/msword';
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-const base64Of = (bytes: number[]): string => Buffer.from(bytes).toString('base64');
-const PDF_BYTES = [0x25, 0x50, 0x44, 0x46, 0x2d, 0x31];
-const ZIP_BYTES = [0x50, 0x4b, 0x03, 0x04, 0x00];
-const OLE_BYTES = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1];
-const JPEG_BYTES = [0xff, 0xd8, 0xff, 0xe0];
-const PNG_BYTES = [0x89, 0x50, 0x4e, 0x47, 0x0d];
+const base64OfHex = (hex: string): string => Buffer.from(hex, 'hex').toString('base64');
+const PDF_BYTES = '255044462d31';
+const ZIP_BYTES = '504b030400';
+const OLE_BYTES = 'd0cf11e0a1b1';
+const JPEG_BYTES = 'ffd8ffe0';
+const PNG_BYTES = '89504e470d';
+const THREE_BYTES = 3;
 
 describe('attachmentMatchesContentType', () => {
   it.each([
@@ -26,7 +27,7 @@ describe('attachmentMatchesContentType', () => {
     ['image/jpeg', JPEG_BYTES],
     ['image/png', PNG_BYTES],
   ])('accepts the signature of %s', (contentType, bytes) => {
-    expect(attachmentMatchesContentType(contentType, base64Of(bytes))).toBe(true);
+    expect(attachmentMatchesContentType(contentType, base64OfHex(bytes))).toBe(true);
   });
 
   it.each([
@@ -35,11 +36,11 @@ describe('attachmentMatchesContentType', () => {
     ['image/png', JPEG_BYTES],
     [DOC, ZIP_BYTES],
   ])('refuses %s with the bytes of another type', (contentType, bytes) => {
-    expect(attachmentMatchesContentType(contentType, base64Of(bytes))).toBe(false);
+    expect(attachmentMatchesContentType(contentType, base64OfHex(bytes))).toBe(false);
   });
 
   it('refuses an unknown content type and empty content', () => {
-    expect(attachmentMatchesContentType('text/html', base64Of(PDF_BYTES))).toBe(false);
+    expect(attachmentMatchesContentType('text/html', base64OfHex(PDF_BYTES))).toBe(false);
     expect(attachmentMatchesContentType(PDF, '')).toBe(false);
   });
 });
@@ -49,7 +50,7 @@ describe('decodedBase64Size', () => {
     ['', 0],
     ['QQ==', 1],
     ['QUI=', 2],
-    ['QUJD', 3],
+    ['QUJD', THREE_BYTES],
   ])('counts the bytes of %j', (encoded, size) => {
     expect(decodedBase64Size(encoded)).toBe(size);
   });
