@@ -11,7 +11,7 @@ import { arrivalDateOf } from '@/lib/utils/flight-dates';
 import { journeyDurationMinutes } from '@/lib/utils/flight-journey';
 import AirportTime from '@/components/time-zone/AirportTime';
 
-import { CHH_COLORS } from './CelebrityHolidaysHadjTheme';
+import { CHH_ASSETS, CHH_COLORS } from './CelebrityHolidaysHadjTheme';
 import {
   AankomstIcon,
   GoldPlanePill,
@@ -33,6 +33,8 @@ export interface TemplateFlightItem {
   arrival_time_zone?: string | null;
   departure_airport?: string;
   arrival_airport?: string;
+  /** The departure airport row (card #757), for its three-letter code. */
+  departure_airport_ref?: { city?: string | null; iata_code?: string | null } | null;
   arrival_airport_ref?: { city?: string | null; iata_code?: string | null } | null;
   /** The airline's IATA code (card #757), for picking its logo. */
   airline_ref?: { iata_code?: string | null } | null;
@@ -87,6 +89,16 @@ function shortAirportLabel(airport: string | undefined): string | undefined {
     return undefined;
   }
   return airport.split(' - ')[0];
+}
+
+// "Airport: AMS": the airport's three-letter code (card #757); without a code, the short text of
+// the legacy column as before.
+function airportLine(
+  airportRef: { iata_code?: string | null } | null | undefined,
+  legacyText: string | undefined,
+): string | undefined {
+  const label = airportRef?.iata_code || shortAirportLabel(legacyText);
+  return label ? `Airport: ${label}` : undefined;
 }
 
 // A stopover is named by its airport's city, then its IATA code, then the
@@ -197,7 +209,29 @@ function LegTimeCell({ leg }: { leg: LegTime }) {
   if (!leg.time) {
     return <>--:--</>;
   }
-  return <AirportTime date={leg.date} time={leg.time} zone={leg.zone} className="block" />;
+  return (
+    <AirportTime
+      date={leg.date}
+      time={leg.time}
+      zone={leg.zone}
+      className="block"
+      showZoneLine={false}
+    />
+  );
+}
+
+// The live theme's gold aeroplane between the two dashed lines.
+function ConnectorPlane() {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a static SVG, like the airline logo
+    <img
+      src={`${CHH_ASSETS}/flight-connector.svg`}
+      alt=""
+      width={22}
+      height={10}
+      className="h-auto w-[25px] shrink-0"
+    />
+  );
 }
 
 // Grid row 2: departure time | dotted connector + plane | arrival time, all
@@ -213,12 +247,12 @@ function LegTimesRow({ departure, arrival }: { departure: LegTime; arrival: LegT
       </div>
       <div className="col-start-2 row-start-2 flex items-center gap-1.5">
         <span
-          className="h-0 flex-1 border-t border-dotted"
+          className="h-0 flex-1 border-t border-dashed"
           style={{ borderColor: DOTTED_LINE_COLOR }}
         />
-        <GoldPlanePill direction="outbound" className="h-[8px] w-[14px]" />
+        <ConnectorPlane />
         <span
-          className="h-0 flex-1 border-t border-dotted"
+          className="h-0 flex-1 border-t border-dashed"
           style={{ borderColor: DOTTED_LINE_COLOR }}
         />
       </div>
@@ -239,6 +273,7 @@ function LegAirportsRow({
   durationText,
   legDate,
 }: {
+  /** The ready text, for example "Airport: AMS". */
   departureAirport?: string;
   arrivalAirport?: string;
   durationText: string;
@@ -250,7 +285,7 @@ function LegAirportsRow({
         className="col-start-1 row-start-3 truncate text-left text-[13px] font-medium md:text-[12px] md:font-normal"
         style={{ color: CHH_COLORS.muted }}
       >
-        {departureAirport && `Airport: ${shortAirportLabel(departureAirport)}`}
+        {departureAirport}
       </div>
       <div className="col-start-2 row-start-3 flex flex-col items-center gap-0.5 text-center">
         <div
@@ -270,7 +305,7 @@ function LegAirportsRow({
         className="col-start-3 row-start-3 truncate text-right text-[13px] font-medium md:text-[12px] md:font-normal"
         style={{ color: CHH_COLORS.muted }}
       >
-        {arrivalAirport && `Airport: ${shortAirportLabel(arrivalAirport)}`}
+        {arrivalAirport}
       </div>
     </>
   );
@@ -319,8 +354,8 @@ function FlightLegCard(props: {
         }}
       />
       <LegAirportsRow
-        departureAirport={first.departure_airport}
-        arrivalAirport={last.arrival_airport}
+        departureAirport={airportLine(first.departure_airport_ref, first.departure_airport)}
+        arrivalAirport={airportLine(last.arrival_airport_ref, last.arrival_airport)}
         durationText={durationText}
         legDate={legDate}
       />

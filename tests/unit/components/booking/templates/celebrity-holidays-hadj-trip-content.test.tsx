@@ -13,8 +13,8 @@ import { intlWrapper } from '../../../../stubs/intl-wrapper';
 // Card #757: the Celebrity template shows the data of the trip; a trip without it renders what
 // it always did.
 
-// The big photo and the five thumbnails of the hero.
-const BIG_PHOTO_AND_THUMBNAILS = 6;
+// The big photo and the thumbnail of each of the six fixed photos.
+const BIG_PHOTO_AND_THUMBNAILS = 7;
 
 function imageSources(container: HTMLElement): string[] {
   return [...container.querySelectorAll('img')].map((image) => image.getAttribute('src') ?? '');
@@ -69,6 +69,23 @@ describe('the hero with the trip data', () => {
     expect(sources[0]).toContain('cover-1.jpg');
     expect(sources.filter((source) => source.includes('cover-'))).toHaveLength(3);
     expect(sources.some((source) => source.includes('gallery-'))).toBe(false);
+  });
+
+  it('adds the video of the trip as the last entry of the gallery', () => {
+    renderHero({
+      modalConfig: {
+        header_image_urls: ['https://cdn.test/cover-1.jpg'],
+        video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      } as never,
+    });
+
+    expect(screen.getByRole('button', { name: 'Video' })).toBeInTheDocument();
+  });
+
+  it('shows no video entry for a stored link that does not parse', () => {
+    renderHero({ modalConfig: { video_url: 'javascript:alert(1)' } as never });
+
+    expect(screen.queryByRole('button', { name: 'Video' })).toBeNull();
   });
 
   it('picks the check lines, the subtitle and the rating by label', () => {

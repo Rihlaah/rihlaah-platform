@@ -51,6 +51,7 @@ export const siteTripSummarySchema = z.object({
   description: nullableText,
   cover_image_urls: z.array(text),
   cover_image_url: nullableText,
+  video_url: nullableText,
   from_price_cents: cents.nullable(),
   is_sold_out: z.boolean(),
 });

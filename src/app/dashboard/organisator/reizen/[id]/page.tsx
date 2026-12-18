@@ -32,6 +32,7 @@ import {
   tripOwnTextItems,
   withSavedTextItems,
 } from '@/lib/booking-settings/trip-text-items';
+import { findVideoUrlProblem, withSavedVideoUrl } from '@/lib/booking-settings/trip-video';
 import {
   pilgrimService,
   roomAssignmentService,
@@ -1664,7 +1665,7 @@ function TripDetailContent() {
       payload.faq = toSavedFaqItems(payload.faq) as FaqItem[];
     }
 
-    return withSavedTextItems(payload, organizationModalConfig);
+    return withSavedVideoUrl(withSavedTextItems(payload, organizationModalConfig));
   };
 
   // Save booking settings
@@ -1799,14 +1800,13 @@ function TripDetailContent() {
       return;
     }
 
-    // Check if there are any room types with price_per_person === 0, null, or empty
-    const roomTypes = bookingEditData.room_types || [];
-    const hasZeroPrice = roomTypes.some((rt: RoomConfigTemplate) => {
-      const price = rt.price_per_person;
-      return !price && price !== undefined;
-    });
+    if (findVideoUrlProblem(bookingEditData.modal_config_override)) {
+      setBookingSettingsError(translate('bookingSettings.videoInvalid'));
+      return;
+    }
 
-    if (hasZeroPrice) {
+    // Check if there are any room types with price_per_person === 0, null, or empty
+    if (hasRoomWithoutPrice(bookingEditData.room_types)) {
       // Show confirmation modal
       setShowZeroPriceModal(true);
       return;
@@ -7352,6 +7352,12 @@ function TripDetailContent() {
         </StandardModal>
       )}
     </div>
+  );
+}
+
+function hasRoomWithoutPrice(roomTypes: RoomConfigTemplate[] | undefined): boolean {
+  return (roomTypes ?? []).some(
+    (room) => !room.price_per_person && room.price_per_person !== undefined,
   );
 }
 

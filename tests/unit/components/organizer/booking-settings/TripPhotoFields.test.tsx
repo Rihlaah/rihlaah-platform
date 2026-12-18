@@ -278,6 +278,24 @@ describe('TripGalleryPhotosCard', () => {
     expect(onStartEdit).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the video link of the trip below the photos (card #757)', async () => {
+    await renderGallery({
+      savedConfig: {
+        gallery_image_urls: [A],
+        video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      },
+    });
+
+    expect(screen.getByText('Video (YouTube link)')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /youtube\.com\/watch/ })).toBeInTheDocument();
+  });
+
+  it('offers the video link field while editing', async () => {
+    await renderGallery({ isEditing: true, editConfig: { gallery_image_urls: [A] } });
+
+    expect(screen.getByLabelText('Video (YouTube link)')).toBeInTheDocument();
+  });
+
   it('says there are no gallery photos', async () => {
     await renderGallery({ savedConfig: {} });
 

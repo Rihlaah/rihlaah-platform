@@ -12,13 +12,21 @@ interface AirportTimeProps {
   /** IANA zone of the airport; null for old data (no explanation line). */
   zone: string | null | undefined;
   className?: string;
+  /** False leaves out the muted "airport time (GMT…)" line, for a design that does not show it. */
+  showZoneLine?: boolean;
 }
 
 /**
  * A flight time "as on a ticket": the clock of the airport, with a small
  * muted line that names the offset of that airport.
  */
-export default function AirportTime({ date, time, zone, className }: AirportTimeProps) {
+export default function AirportTime({
+  date,
+  time,
+  zone,
+  className,
+  showZoneLine = true,
+}: AirportTimeProps) {
   const translate = useTranslations('trips.timeZone');
   const view = describeAirportTime({ date, time, zone, translate });
   return (
@@ -26,7 +34,7 @@ export default function AirportTime({ date, time, zone, className }: AirportTime
       <bdi dir="ltr" data-testid="airport-time-value">
         {view.time}
       </bdi>
-      {view.zoneLine ? (
+      {showZoneLine && view.zoneLine ? (
         <span className="block text-xs font-normal text-gray-600" data-testid="airport-time-line">
           {view.zoneLine}
         </span>

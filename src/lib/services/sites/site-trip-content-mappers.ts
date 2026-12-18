@@ -1,6 +1,7 @@
 import { normalizeFaqCategory } from '@/lib/booking-settings/trip-faq-items';
 import { readCoverImageUrls, readGalleryImageUrls } from '@/lib/booking-settings/trip-photo-lists';
 import { resolveTripTexts } from '@/lib/booking-settings/trip-text-items';
+import { readVideoUrl } from '@/lib/booking-settings/trip-video';
 
 import type { ModalConfig, OrgSettings } from '@/lib/services/booking/booking-page-config';
 
@@ -50,6 +51,14 @@ export function toSiteCovers(
 /** Card #757: the photos of the trip page's gallery, in order. */
 export function toSiteGalleryImageUrls(modalConfig: unknown): string[] {
   return readGalleryImageUrls(modalConfig);
+}
+
+/**
+ * Card #757: the trip's YouTube link as the normalised watch url, or null. It is set per trip
+ * (the trip's own override), never inherited from the organisation.
+ */
+export function toSiteVideoUrl(tripModalConfigOverride: unknown): string | null {
+  return readVideoUrl(tripModalConfigOverride);
 }
 
 /**
