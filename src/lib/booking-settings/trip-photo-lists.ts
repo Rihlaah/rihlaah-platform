@@ -80,3 +80,16 @@ export function moveImageUrl(urls: string[], index: number, direction: -1 | 1): 
   [moved[index], moved[target]] = [moved[target], moved[index]];
   return moved;
 }
+
+/**
+ * Every photo address the config still names: the old single cover, the cover
+ * list and the gallery list. Used to decide whether a stored file may go.
+ */
+export function allPhotoUrlsIn(config: unknown): string[] {
+  const record = asConfigRecord(config);
+  return [
+    ...usableUrls([record.header_image_url]),
+    ...usableUrls(record.header_image_urls),
+    ...usableUrls(record.gallery_image_urls),
+  ];
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   addImageUrls,
+  allPhotoUrlsIn,
   MAX_COVER_PHOTOS,
   MAX_GALLERY_PHOTOS,
   moveImageUrl,
@@ -168,5 +169,23 @@ describe('list edits', () => {
     addImageUrls(list, ['d'], 9);
 
     expect(list).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('allPhotoUrlsIn', () => {
+  it('lists the old single cover, the cover list and the gallery list', () => {
+    expect(
+      allPhotoUrlsIn({
+        header_image_url: 'a.jpg',
+        header_image_urls: ['a.jpg', ' b.jpg '],
+        gallery_image_urls: ['g.jpg', '', 3],
+      }),
+    ).toEqual(['a.jpg', 'a.jpg', 'b.jpg', 'g.jpg']);
+  });
+
+  it('names nothing for a missing or odd config', () => {
+    expect(allPhotoUrlsIn(null)).toEqual([]);
+    expect(allPhotoUrlsIn('text')).toEqual([]);
+    expect(allPhotoUrlsIn({ header_image_urls: 'a.jpg' })).toEqual([]);
   });
 });
