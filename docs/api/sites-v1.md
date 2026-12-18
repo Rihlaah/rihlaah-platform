@@ -128,6 +128,10 @@ Response `200`:
       "from_price_cents": 129900,
       "is_sold_out": false,
       "promotion_label": "Vroegboekkorting",
+      "texts": [
+        { "label": "Periode", "value": "December (11 Dagen)" },
+        { "label": "Hotel Mekka", "value": "Address Jabal Omar Makkah | op 200 meter" }
+      ],
       "flights": {
         "outbound": {
           "departure_date": "2027-03-01",
@@ -160,6 +164,8 @@ Response `200`:
 - `from_price_cents`: lowest per-person price of a bookable room of the trip, or `null` when there is none.
 - `promotion_label`: the trip's promotion label (the same value as `promotion.label` of `GET /trips/{tripSlug}`), or
   `null` when it is blank or not set.
+- `texts`: the labelled texts of the trip, `[{ "label": string, "value": string }]` (see "Labelled texts" below),
+  `[]` when there are none. The same list is `trip.texts` of `GET /trips/{tripSlug}`; it needs no extra request.
 - `flights.outbound` and `flights.return`: a summary of that direction, or `null` when the trip has none. Departure
   (`departure_date`, `departure_city`, `departure_iata`), `airline` and `airline_iata` come from the first leg
   (lowest `leg_order`); `arrival_city` and `arrival_iata` from the last leg. `stopover_cities` is the arrival city of
@@ -167,6 +173,21 @@ Response `200`:
   direction has more than one leg or a leg says so, `"direct"` for one direct leg, and `null` when unknown. Every
   other field of the summary is nullable. Treat the new fields as optional: older platform builds lack them.
 - A sold-out trip is listed with `is_sold_out: true`; booking it answers `409 TRIP_SOLD_OUT`.
+
+### Labelled texts
+
+The organiser gives a trip free texts as label and value pairs (for example `Periode` = `December (11 Dagen)`), in the
+trip's settings and as defaults in the organisation's settings. `texts` is the result, so a site can select by label
+which text it shows where:
+
+- The organisation's defaults come first, in their order. A trip text with the same label replaces the value in
+  place; trip texts with a new label follow, in the trip's order.
+- Labels are matched trimmed, with repeated spaces collapsed and case-insensitive (`hotel  mekka` = `Hotel Mekka`).
+  The label in the answer is the spelling of the first one.
+- A text with a blank value is left out (that is how a trip hides an organisation default). A label that is not in
+  the list means "not set": leave that place empty, or show what the site showed before.
+- Values are plain text, at most 300 characters; labels at most 60. At most 40 texts.
+- `promotion.label` and `promotion.text_fields` are unchanged: the first five texts in the old fixed fields.
 
 ## 4. `GET /trips/{tripSlug}`
 
@@ -299,6 +320,7 @@ Response `200`:
 - `faq`, `long_info_html`, `promotion.text_fields`: HTML, see §1. `long_info_html` has the trip placeholders filled
   in; nullable.
 - `trip.cover_image_urls`, `trip.cover_image_url`: the cover photos at the top of the trip page, as in §3; `cover_image_url` is nullable.
+- `trip.texts`: the labelled texts of the trip, as in §3 ("Labelled texts").
 - `gallery_image_urls`: the photos the organiser added to the trip's gallery, in order (at most 24); `[]` when there
   are none. Use them in the "photos" tab of the trip page (the same list is on every trip of `GET /trips`).
 - `faq[].category`: the group the organiser gave the question (free text, for example `Begeleiding`, `Betalen`,
