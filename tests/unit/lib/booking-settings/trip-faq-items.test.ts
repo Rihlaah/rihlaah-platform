@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   faqGroupsIn,
+  newFaqRowId,
   normalizeFaqCategory,
-  temporaryFaqId,
   toEditableFaqItems,
   toSavedFaqItems,
 } from '@/lib/booking-settings/trip-faq-items';
@@ -99,10 +99,10 @@ describe('faqGroupsIn', () => {
   });
 });
 
-describe('temporaryFaqId', () => {
-  it('gives every row of the edit form its own id, none of which is saved', () => {
-    const first = temporaryFaqId(0);
-    const second = temporaryFaqId(0);
+describe('newFaqRowId', () => {
+  it('gives every row of the edit form its own key', () => {
+    const first = newFaqRowId(0);
+    const second = newFaqRowId(0);
 
     expect(first).toMatch(/^faq_\d+_0_[a-z0-9]+$/);
     expect(second).not.toBe(first);

@@ -1,8 +1,8 @@
 // Card #757: a FAQ item of a trip is { order, question, answer } plus an optional
 // free-text group in `category` (for example Begeleiding, Betalen, Praktisch), so
 // a client site can show a group menu above the questions. The edit form needs a
-// temporary id per row and an empty string for a missing group; the saved item has
-// neither the id nor an empty category.
+// key per row and an empty string for a missing group; the saved item has neither
+// the key nor an empty category.
 
 export interface TripFaqItem {
   id?: string;
@@ -10,6 +10,16 @@ export interface TripFaqItem {
   question?: string;
   answer?: string;
   category?: string | null;
+}
+
+const ID_RADIX = 36;
+const ID_RANDOM_START = 2;
+const ID_RANDOM_END = 11;
+
+/** A key for a row of the edit form; it is dropped when the FAQ is saved. */
+export function newFaqRowId(index: number): string {
+  const random = Math.random().toString(ID_RADIX).slice(ID_RANDOM_START, ID_RANDOM_END);
+  return `faq_${Date.now()}_${index}_${random}`;
 }
 
 /** The trimmed group, or null when there is none. */

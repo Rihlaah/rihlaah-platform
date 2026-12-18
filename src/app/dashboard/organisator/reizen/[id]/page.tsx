@@ -19,6 +19,7 @@ import {
 } from '@/lib/booking-settings/booking-categories';
 import {
   faqGroupsIn,
+  newFaqRowId,
   toEditableFaqItems,
   toSavedFaqItems,
 } from '@/lib/booking-settings/trip-faq-items';
@@ -271,10 +272,6 @@ interface FaqItem {
   question?: string;
   answer?: string;
   category?: string | null;
-}
-
-function temporaryFaqId(index: number): string {
-  return `faq_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`;
 }
 
 interface MedicalConditionDisplay {
@@ -1396,7 +1393,7 @@ function TripDetailContent() {
     }
 
     const orgSettings = bookingSettings.org_settings || {};
-    const normalizedFaq = toEditableFaqItems(orgSettings.faq_default, temporaryFaqId);
+    const normalizedFaq = toEditableFaqItems(orgSettings.faq_default, newFaqRowId);
 
     setBookingEditData((prev: BookingEditRecord) => ({
       ...prev,
@@ -6507,7 +6504,7 @@ function TripDetailContent() {
                             setEditingBookingSection('faq');
                             const normalizedFaq = toEditableFaqItems(
                               getMergedSetting('faq', 'faq_default', []),
-                              temporaryFaqId,
+                              newFaqRowId,
                             );
                             setBookingEditData({
                               faq: normalizedFaq,
