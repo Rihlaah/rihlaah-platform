@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  findTextItemsProblem,
+  labelsOfTextItems,
+  MAX_TEXT_ITEMS,
+  readTextItems,
+  resolveTripTexts,
+  textLabelKey,
+  withLegacyTextFields,
+} from '@/lib/booking-settings/trip-text-items';
+
+describe('textLabelKey', () => {
+  it('ignores case, outer spaces and repeated spaces', () => {
+    expect(textLabelKey('  hotel   MEKKA ')).toBe(textLabelKey('Hotel Mekka'));
+  });
+});
+
+describe('readTextItems', () => {
+  it('reads text_items when the key is an array', () => {
+    const config = { text_items: [{ label: ' Periode ', value: ' December ' }], text_field_1: 'x' };
+    expect(readTextItems(config)).toEqual([{ label: 'Periode', value: 'December' }]);
+  });
+
+  it('falls back to the five legacy fields, blank ones included', () => {
+    const items = readTextItems({ text_field_1: 'A', text_field_3: 'C' });
+    expect(items).toEqual([
+      { label: 'Text field 1', value: 'A' },
+      { label: 'Text field 2', value: '' },
+      { label: 'Text field 3', value: 'C' },
+      { label: 'Text field 4', value: '' },
+      { label: 'Text field 5', value: '' },
+    ]);
+  });
+
+  it('returns no items for a missing config', () => {
+    expect(readTextItems(null)).toEqual([]);
+    expect(readTextItems(undefined)).toEqual([]);
+  });
+
+  it('lets the first of two equal labels win and drops rows without a label', () => {
+    const config = {
+      text_items: [
+        { label: 'Hotel', value: 'one' },
+        { label: 'hotel', value: 'two' },
+        { label: '  ', value: 'orphan' },
+        'junk',
+      ],
+    };
+    expect(readTextItems(config)).toEqual([{ label: 'Hotel', value: 'one' }]);
+  });
+
+  it('keeps at most the limit', () => {
+    const many = Array.from({ length: MAX_TEXT_ITEMS + 5 }, (_, index) => ({
+      label: `L${index}`,
+      value: 'v',
+    }));
+    expect(readTextItems({ text_items: many })).toHaveLength(MAX_TEXT_ITEMS);
+  });
+});
+
+describe('resolveTripTexts', () => {
+  const organization = {
+    text_items: [
+      { label: 'Periode', value: 'org period' },
+      { label: 'Beoordeling', value: '700+' },
+    ],
+  };
+
+  it('uses the organisation items when the trip has no config', () => {
+    expect(resolveTripTexts(organization, null)).toEqual([
+      { label: 'Periode', value: 'org period' },
+      { label: 'Beoordeling', value: '700+' },
+    ]);
+  });
+
+  it('replaces a value in place and appends new labels in the trip order', () => {
+    const trip = {
+      text_items: [
+        { label: 'Hotel Mekka', value: 'Address' },
+        { label: 'periode', value: 'December' },
+      ],
+    };
+    expect(resolveTripTexts(organization, trip)).toEqual([
+      { label: 'Periode', value: 'December' },
+      { label: 'Beoordeling', value: '700+' },
+      { label: 'Hotel Mekka', value: 'Address' },
+    ]);
+  });
+
+  it('drops an item whose resolved value is blank (the trip hides a default)', () => {
+    const trip = { text_items: [{ label: 'Beoordeling', value: ' ' }] };
+    expect(resolveTripTexts(organization, trip)).toEqual([
+      { label: 'Periode', value: 'org period' },
+    ]);
+  });
+
+  it('merges legacy fields of the organisation with a trip that uses items', () => {
+    const trip = { text_items: [{ label: 'text FIELD 2', value: 'trip two' }] };
+    const result = resolveTripTexts({ text_field_1: 'one', text_field_2: 'two' }, trip);
+    expect(result).toEqual([
+      { label: 'Text field 1', value: 'one' },
+      { label: 'Text field 2', value: 'trip two' },
+    ]);
+  });
+});
+
+describe('withLegacyTextFields', () => {
+  it('writes the first five items as legacy fields and blanks the rest', () => {
+    const config = {
+      promotion_label: 'Deal',
+      text_items: [
+        { label: 'A', value: ' one ' },
+        { label: 'B', value: 'two' },
+      ],
+      text_field_5: 'old',
+    };
+    expect(withLegacyTextFields(config)).toEqual({
+      promotion_label: 'Deal',
+      text_items: [
+        { label: 'A', value: 'one' },
+        { label: 'B', value: 'two' },
+      ],
+      text_field_1: 'one',
+      text_field_2: 'two',
+      text_field_3: '',
+      text_field_4: '',
+      text_field_5: '',
+    });
+  });
+
+  it('converts a legacy-only config into items', () => {
+    const result = withLegacyTextFields({ text_field_1: 'x' });
+    expect(result.text_items).toHaveLength(5);
+    expect(result.text_field_1).toBe('x');
+  });
+});
+
+describe('findTextItemsProblem', () => {
+  it('accepts valid items', () => {
+    expect(findTextItemsProblem([{ label: 'A', value: 'x' }])).toBeNull();
+  });
+
+  it('refuses an empty label with a text', () => {
+    expect(findTextItemsProblem([{ label: ' ', value: 'x' }])).toBe('emptyLabel');
+  });
+
+  it('ignores a fully empty row', () => {
+    expect(findTextItemsProblem([{ label: '', value: '' }])).toBeNull();
+  });
+
+  it('refuses duplicate labels', () => {
+    const items = [
+      { label: 'Hotel', value: '1' },
+      { label: ' hotel ', value: '2' },
+    ];
+    expect(findTextItemsProblem(items)).toBe('duplicateLabel');
+  });
+
+  it('refuses more than the limit', () => {
+    const many = Array.from({ length: MAX_TEXT_ITEMS + 1 }, (_, index) => ({
+      label: `L${index}`,
+      value: '',
+    }));
+    expect(findTextItemsProblem(many)).toBe('tooMany');
+  });
+});
+
+describe('labelsOfTextItems', () => {
+  it('lists the labels of several configs once each', () => {
+    const first = { text_items: [{ label: 'A', value: '' }] };
+    const second = {
+      text_items: [
+        { label: 'a', value: '' },
+        { label: 'B', value: '' },
+      ],
+    };
+    expect(labelsOfTextItems(first, second)).toEqual(['A', 'B']);
+  });
+});
