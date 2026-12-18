@@ -28,11 +28,13 @@ interface TripCoverPhotosFieldProps {
   /** Changes the config being edited; the update gets the latest config. */
   onConfigChange: (update: (config: unknown) => unknown) => void;
   onError: (message: string | null) => void;
+  /** Called with the address of a photo the organizer took out of the list. */
+  onPhotoRemoved?: (url: string) => void;
 }
 
 export default function TripCoverPhotosField(props: TripCoverPhotosFieldProps) {
-  const { tripId, isEditing, savedConfig, editConfig, fallbackUrl, onConfigChange, onError } =
-    props;
+  const { tripId, isEditing, savedConfig, editConfig, fallbackUrl, onConfigChange } = props;
+  const { onError, onPhotoRemoved } = props;
   const translate = useTranslations('trips.detail.bookingSettings');
   const urls = readCoverImageUrls(isEditing ? editConfig : savedConfig);
   const photos = useTripPhotoList({
@@ -43,6 +45,7 @@ export default function TripCoverPhotosField(props: TripCoverPhotosFieldProps) {
     onChange: (update) =>
       onConfigChange((config) => withCoverImageUrls(config, update(readCoverImageUrls(config)))),
     onError,
+    onRemoved: onPhotoRemoved,
   });
   const showsFallback = urls.length === 0 && Boolean(fallbackUrl);
   return (

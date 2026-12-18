@@ -28,6 +28,8 @@ interface TripPhotoListOptions {
   max: number;
   onChange: (update: UrlListUpdate) => void;
   onError: (message: string | null) => void;
+  /** Called with the address of a photo the organizer took out of the list. */
+  onRemoved?: (url: string) => void;
 }
 
 function useProblemMessage(max: number): (problem: TripPhotoProblem) => string {
@@ -50,7 +52,7 @@ function useProblemMessage(max: number): (problem: TripPhotoProblem) => string {
 }
 
 export function useTripPhotoList(options: TripPhotoListOptions) {
-  const { tripId, kind, urls, max, onChange, onError } = options;
+  const { tripId, kind, urls, max, onChange, onError, onRemoved } = options;
   const describeProblem = useProblemMessage(max);
   const [busy, setBusy] = useState(false);
 
@@ -82,8 +84,14 @@ export function useTripPhotoList(options: TripPhotoListOptions) {
   );
 
   const remove = useCallback(
-    (index: number) => onChange((current) => removeImageUrlAt(current, index)),
-    [onChange],
+    (index: number) => {
+      const removedUrl = urls[index];
+      if (removedUrl) {
+        onRemoved?.(removedUrl);
+      }
+      onChange((current) => removeImageUrlAt(current, index));
+    },
+    [urls, onChange, onRemoved],
   );
 
   const move = useCallback(

@@ -32,6 +32,8 @@ interface TripGalleryPhotosCardProps {
   /** Changes the config being edited; the update gets the latest config. */
   onConfigChange: (update: (config: unknown) => unknown) => void;
   onError: (message: string | null) => void;
+  /** Called with the address of a photo the organizer took out of the list. */
+  onPhotoRemoved?: (url: string) => void;
 }
 
 function EditActions(props: { isSaving: boolean; onCancel: () => void; onSave: () => void }) {
@@ -59,7 +61,8 @@ function EditActions(props: { isSaving: boolean; onCancel: () => void; onSave: (
 }
 
 export default function TripGalleryPhotosCard(props: TripGalleryPhotosCardProps) {
-  const { tripId, isEditing, canEdit, savedConfig, editConfig, onConfigChange, onError } = props;
+  const { tripId, isEditing, canEdit, savedConfig, editConfig, onConfigChange } = props;
+  const { onError, onPhotoRemoved } = props;
   const translate = useTranslations('trips.detail.bookingSettings');
   const urls = readGalleryImageUrls(isEditing ? editConfig : savedConfig);
   const photos = useTripPhotoList({
@@ -72,6 +75,7 @@ export default function TripGalleryPhotosCard(props: TripGalleryPhotosCardProps)
         withGalleryImageUrls(config, update(readGalleryImageUrls(config))),
       ),
     onError,
+    onRemoved: onPhotoRemoved,
   });
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
