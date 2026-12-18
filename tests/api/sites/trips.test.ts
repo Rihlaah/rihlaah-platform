@@ -506,6 +506,7 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
       cover_image_urls: [],
       cover_image_url: null,
       texts: [],
+      video_url: null,
       is_sold_out: false,
     });
     expect(body.gallery_image_urls).toEqual([]);

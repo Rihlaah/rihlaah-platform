@@ -17,6 +17,7 @@ import {
   toSiteGalleryImageUrls,
   toSitePromotion,
   toSiteTexts,
+  toSiteVideoUrl,
 } from './site-trip-content-mappers';
 import { toTripBasics } from './site-trip-summary';
 
@@ -48,6 +49,7 @@ function dialogFieldsOf(row: OpenTripRow, orgSettings: OrgSettings | null) {
   return {
     ...toSiteCovers(modalConfig, orgSettings),
     gallery_image_urls: toSiteGalleryImageUrls(modalConfig),
+    video_url: toSiteVideoUrl(row.trip_booking_settings.modal_config_override),
     promotion_label: toSitePromotion(modalConfig).label,
     texts: toSiteTexts(orgSettings?.modal_config, row.trip_booking_settings.modal_config_override),
   };
