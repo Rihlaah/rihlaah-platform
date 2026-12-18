@@ -79,6 +79,12 @@ describe('buildContentSecurityPolicy', () => {
     expect(directive(policy, 'script-src')).not.toContain("'strict-dynamic'");
   });
 
+  it('allows the YouTube player frame of the trip video (card #757) in frame-src only', () => {
+    expect(directive(policy, 'frame-src')).toContain('https://www.youtube.com');
+    expect(directive(policy, 'frame-src')).toContain('https://www.youtube-nocookie.com');
+    expect(directive(policy, 'script-src')).not.toContain('youtube');
+  });
+
   it('allows the GA4 beacon hosts a property with Google signals sends to', () => {
     const ga4Hosts = [
       'https://*.google-analytics.com',
