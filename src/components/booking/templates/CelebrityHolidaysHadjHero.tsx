@@ -1,17 +1,14 @@
 'use client';
 
-import { useState } from 'react';
-import Image from 'next/image';
-
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-
 import { readCoverImageUrls } from '@/lib/booking-settings/trip-photo-lists';
+import { readVideoUrl } from '@/lib/booking-settings/trip-video';
 import {
   checkLinesOf,
   CHH_TEXT_LABELS,
   textByLabel,
 } from '@/lib/utils/celebrity-hadj-template-content';
 
+import CelebrityHolidaysHadjGallery from './CelebrityHolidaysHadjGallery';
 import {
   CHH_ASSETS,
   CHH_BUTTON_CLASS,
@@ -49,132 +46,12 @@ function galleryImagesOf(modalConfig: HeroModalConfig): string[] {
   return coverImageUrls.length > 0 ? coverImageUrls : CHH_GALLERY;
 }
 
-// Thumbnail strip: five square 145px thumbs, 15px radius, 10px apart, 10px
-// below the main image on desktop (card #196). The reference's mobile strip
-// shows three 113px thumbs (5px apart, 5px radius) and slides so the active
-// one stays in view (card #233).
-const MOBILE_VISIBLE_THUMBS = 3;
-
-function thumbWindowStart(activeIndex: number, thumbCount: number): number {
-  const lastStart = Math.max(thumbCount - MOBILE_VISIBLE_THUMBS, 0);
-  return Math.min(Math.max(activeIndex - 1, 0), lastStart);
-}
-
-// Reference arrows: 28x26 white pills, 10px radius, 10px inside the strip's
-// edges and centred on it; no shadow.
-const THUMB_ARROW_CLASS =
-  'absolute top-[calc(50%+5px)] flex h-[26px] w-[28px] -translate-y-1/2 items-center justify-center rounded-[10px] bg-white';
-
-function ThumbArrows({ onPrev, onNext }: { onPrev: () => void; onNext: () => void }) {
-  return (
-    <>
-      <button
-        type="button"
-        onClick={onPrev}
-        aria-label="Vorige foto"
-        className={`${THUMB_ARROW_CLASS} left-[10px]`}
-      >
-        <ChevronLeft className="h-4 w-4" strokeWidth={2.5} style={{ color: CHH_COLORS.dark }} />
-      </button>
-      <button
-        type="button"
-        onClick={onNext}
-        aria-label="Volgende foto"
-        className={`${THUMB_ARROW_CLASS} right-[10px]`}
-      >
-        <ChevronRight className="h-4 w-4" strokeWidth={2.5} style={{ color: CHH_COLORS.dark }} />
-      </button>
-    </>
-  );
-}
-
-function GalleryThumbnail({
-  src,
-  index,
-  isActive,
-  onSelect,
-}: {
-  src: string;
-  index: number;
-  isActive: boolean;
-  onSelect: (index: number) => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onSelect(index)}
-      className="relative aspect-square w-[calc((100%-10px)/3)] shrink-0 overflow-hidden rounded-[5px] border-2 transition-opacity duration-300 ease-in-out md:w-[calc((100%-40px)/5)] md:rounded-[15px]"
-      style={{
-        borderColor: isActive ? CHH_COLORS.gold : 'transparent',
-        // Reference site's slider fades non-active thumbs (spec §7).
-        opacity: isActive ? 1 : 0.4,
-      }}
-      aria-label={`Foto ${index + 1}`}
-    >
-      <Image src={src} alt="" fill sizes="160px" className="object-cover" />
-    </button>
-  );
-}
-
-function GalleryThumbnails({
-  images,
-  activeIndex,
-  onSelect,
-}: {
-  images: string[];
-  activeIndex: number;
-  onSelect: (index: number) => void;
-}) {
-  const thumbs = images.slice(0, 5);
-  const goPrev = () => onSelect((activeIndex - 1 + images.length) % images.length);
-  const goNext = () => onSelect((activeIndex + 1) % images.length);
-
-  return (
-    <div className="relative pt-[10px]">
-      <div className="overflow-hidden">
-        {/* One mobile step = a third of the strip plus a third of the 5px gap. */}
-        <div
-          className="flex gap-[5px] transition-transform duration-300 max-md:[transform:translateX(calc(var(--thumb-shift)*(-33.333%_-_1.667px)))] md:gap-[10px]"
-          style={
-            { '--thumb-shift': thumbWindowStart(activeIndex, thumbs.length) } as React.CSSProperties
-          }
-        >
-          {thumbs.map((src, index) => (
-            <GalleryThumbnail
-              key={src}
-              src={src}
-              index={index}
-              isActive={index === activeIndex}
-              onSelect={onSelect}
-            />
-          ))}
-        </div>
-      </div>
-      <ThumbArrows onPrev={goPrev} onNext={goNext} />
-    </div>
-  );
-}
-
-// Main product image: 767x564 on the reference (aspect 1.36), 30px radius;
-// 350x200 (7:4) with a 15px radius below its 768px mobile breakpoint.
 function HeroGallery({ modalConfig }: { modalConfig: HeroModalConfig }) {
-  const images = galleryImagesOf(modalConfig);
-  const [activeIndex, setActiveIndex] = useState(0);
-
   return (
-    <div>
-      <div className="relative aspect-[7/4] overflow-hidden rounded-[15px] md:aspect-[767/564] md:rounded-[30px]">
-        <Image
-          src={images[activeIndex]}
-          alt="Reisfoto"
-          fill
-          sizes="(max-width: 1024px) 100vw, 767px"
-          className="object-cover"
-          priority
-        />
-      </div>
-      <GalleryThumbnails images={images} activeIndex={activeIndex} onSelect={setActiveIndex} />
-    </div>
+    <CelebrityHolidaysHadjGallery
+      photos={galleryImagesOf(modalConfig)}
+      videoUrl={readVideoUrl(modalConfig)}
+    />
   );
 }
 
