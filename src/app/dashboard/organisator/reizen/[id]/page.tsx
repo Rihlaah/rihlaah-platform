@@ -22,6 +22,8 @@ import {
   toEditableFaqItems,
   toSavedFaqItems,
 } from '@/lib/booking-settings/trip-faq-items';
+import { withUpdatedModalConfig } from '@/lib/booking-settings/trip-photo-lists';
+import { removeTripPhotosFromStorage } from '@/lib/booking-settings/trip-photo-upload';
 import {
   pilgrimService,
   roomAssignmentService,
@@ -148,6 +150,7 @@ import { useAppLocale } from '@/hooks/useAppLocale';
 import { useBookingSettingsMessage } from '@/hooks/useBookingSettingsMessage';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useLeftToRight } from '@/hooks/useMoney';
+import { useRemovedTripPhotoUrls } from '@/hooks/useRemovedTripPhotoUrls';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 import { useTripExtrasFilter } from '@/hooks/useTripExtrasFilter';
 
@@ -675,6 +678,17 @@ function TripDetailContent() {
   const [bookingSettingsSuccess, setBookingSettingsSuccess] = useState<string | null>(null);
   const [editingBookingSection, setEditingBookingSection] = useState<string | null>(null);
   const [bookingEditData, setBookingEditData] = useState<BookingEditRecord>({});
+  // Cover and gallery photos taken out of a list during an edit: their files are
+  // deleted after the save, and forgotten when the edit ends without a save.
+  const {
+    remember: rememberRemovedPhoto,
+    forget: forgetRemovedPhotos,
+    take: takeRemovedPhotos,
+  } = useRemovedTripPhotoUrls();
+  // Another section opens or the edit ends: photos taken out earlier were never saved.
+  useEffect(() => {
+    forgetRemovedPhotos();
+  }, [editingBookingSection, forgetRemovedPhotos]);
   const [uploadingRoomTypeImages, setUploadingRoomTypeImages] = useState<Record<string, boolean>>(
     {},
   );
@@ -1419,12 +1433,7 @@ function TripDetailContent() {
   // Cover and gallery photos change the dialog config being edited; a slow upload
   // hands over an update, so it never overwrites what was typed meanwhile.
   const updateEditedModalConfig = (update: (config: unknown) => unknown) => {
-    setBookingEditData((prev: BookingEditRecord) => ({
-      ...prev,
-      modal_config_override: update(
-        prev.modal_config_override ?? {},
-      ) as BookingEditRecord['modal_config_override'],
-    }));
+    setBookingEditData((prev: BookingEditRecord) => withUpdatedModalConfig(prev, update));
   };
 
   const ALLOWED_IMAGE_TYPES = [
@@ -1723,12 +1732,17 @@ function TripDetailContent() {
         setTrip((prev) => (prev ? { ...prev, slug: savedSlug } : prev));
       }
 
+      const removedPhotoUrls = takeRemovedPhotos();
       setEditingBookingSection(null);
       setBookingEditData({});
       setBookingSettingsSuccess(translate('bookingSettings.saved'));
 
       // Small delay to ensure database transaction is committed
       await new Promise((resolve) => setTimeout(resolve, 500));
+
+      // The save is committed: delete the photo files that were taken out of the lists.
+      // A failure is logged by the call and never fails the save.
+      void removeTripPhotosFromStorage({ tripId, urls: removedPhotoUrls });
 
       // Reload settings to get fresh data from database
       await loadBookingSettings();
@@ -5515,6 +5529,7 @@ function TripDetailContent() {
                       }
                       onConfigChange={updateEditedModalConfig}
                       onError={setBookingSettingsError}
+                      onPhotoRemoved={rememberRemovedPhoto}
                     />
                     <div>
                       <p className="mb-1 font-bold text-gray-800">
@@ -6777,6 +6792,7 @@ function TripDetailContent() {
                   onSave={saveBookingSettings}
                   onConfigChange={updateEditedModalConfig}
                   onError={setBookingSettingsError}
+                  onPhotoRemoved={rememberRemovedPhoto}
                 />
               </>
             )}
