@@ -125,3 +125,31 @@ export async function uploadTripPhotos(
     ? outcome
     : { urls: outcome.urls, problem: { kind: 'tooMany', fit: fitting.length } };
 }
+
+const CLEANUP_ROUTE = '/api/upload/trip-photo/cleanup';
+
+/**
+ * Deletes photos the organizer removed from the lists, after the settings were
+ * saved. The route only deletes a photo of this trip that the saved settings no
+ * longer name. A failure is logged and never thrown: the save already succeeded.
+ */
+export async function removeTripPhotosFromStorage(input: {
+  tripId: string;
+  urls: string[];
+}): Promise<void> {
+  if (input.urls.length === 0) {
+    return;
+  }
+  try {
+    const response = await fetch(CLEANUP_ROUTE, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tripId: input.tripId, urls: input.urls }),
+    });
+    if (!response.ok) {
+      console.error('[trip-photo-cleanup] the route refused with status', response.status);
+    }
+  } catch (error) {
+    console.error('[trip-photo-cleanup] the request failed', error);
+  }
+}
