@@ -2,11 +2,11 @@
 
 import { type ReactNode } from 'react';
 
-import { formatBookingDateNumeric } from '@/lib/utils/booking-date-text';
 import {
   type AirlineLogo,
   airlineLogoOf,
   CHH_TEXT_LABELS,
+  formatIsoTripDate,
   textByLabel,
 } from '@/lib/utils/celebrity-hadj-template-content';
 import { arrivalDateOf } from '@/lib/utils/flight-dates';
@@ -142,7 +142,7 @@ function DateRow({
         className="text-[18px] leading-[24px] font-medium md:text-[20px] md:leading-[27px]"
         style={{ color: CHH_COLORS.dark }}
       >
-        {formatBookingDateNumeric(date)}
+        {formatIsoTripDate(date)}
       </span>
     </li>
   );
