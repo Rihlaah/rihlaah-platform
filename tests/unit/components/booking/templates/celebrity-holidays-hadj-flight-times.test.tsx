@@ -86,19 +86,15 @@ describe('CelebrityHolidaysHadjDeparture flight duration (card #681, bug 5)', ()
 });
 
 describe('CelebrityHolidaysHadjDeparture flight times keep the airport clock (contract 2.3)', () => {
-  it('shows the airport clock and a "Tijd ter plaatse" line on both ends', () => {
+  it('shows the airport clock on both ends, without the "Tijd ter plaatse" line (card #757)', () => {
     process.env.TZ = 'Europe/Amsterdam';
     renderDeparture([OUTBOUND]);
 
     const [departure, arrival] = screen.getAllByTestId('airport-time');
     expect(within(departure).getByText('10:25')).toBeInTheDocument();
-    expect(within(departure).getByTestId('airport-time-line')).toHaveTextContent(
-      'Tijd ter plaatse (GMT+1)',
-    );
     expect(within(arrival).getByText('18:40')).toBeInTheDocument();
-    expect(within(arrival).getByTestId('airport-time-line')).toHaveTextContent(
-      'Tijd ter plaatse (GMT+3)',
-    );
+    expect(screen.queryByTestId('airport-time-line')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Tijd ter plaatse/)).not.toBeInTheDocument();
   });
 
   it('keeps the plain times for flights without zones (older backend)', () => {
@@ -108,5 +104,56 @@ describe('CelebrityHolidaysHadjDeparture flight times keep the airport clock (co
     expect(screen.getByText('10:25')).toBeInTheDocument();
     expect(screen.getByText('18:40')).toBeInTheDocument();
     expect(screen.queryByTestId('airport-time-line')).not.toBeInTheDocument();
+  });
+});
+
+describe('CelebrityHolidaysHadjDeparture airports and the aeroplane (card #757)', () => {
+  it('names an airport by its three-letter code', () => {
+    renderDeparture([
+      {
+        ...OUTBOUND,
+        departure_airport_ref: { city: 'Amsterdam', iata_code: 'AMS' },
+        arrival_airport_ref: { city: 'Jeddah', iata_code: 'JED' },
+      },
+    ]);
+
+    expect(screen.getByText('Airport: AMS')).toBeInTheDocument();
+    expect(screen.getByText('Airport: JED')).toBeInTheDocument();
+  });
+
+  it('uses the departure of the first leg and the arrival of the last leg of a journey', () => {
+    renderDeparture([
+      {
+        ...OUTBOUND,
+        leg_order: 1,
+        departure_airport_ref: { iata_code: 'AMS' },
+        arrival_airport_ref: { city: 'Medina', iata_code: 'MED' },
+      },
+      {
+        ...OUTBOUND,
+        leg_order: 2,
+        departure_airport_ref: { iata_code: 'MED' },
+        arrival_airport_ref: { iata_code: 'JED' },
+      },
+    ]);
+
+    expect(screen.getByText('Airport: AMS')).toBeInTheDocument();
+    expect(screen.getByText('Airport: JED')).toBeInTheDocument();
+    expect(screen.queryByText('Airport: MED')).not.toBeInTheDocument();
+  });
+
+  it('keeps the text of the airport without a code', () => {
+    renderDeparture([OUTBOUND]);
+
+    expect(screen.getByText('Airport: Amsterdam')).toBeInTheDocument();
+    expect(screen.getByText('Airport: Jeddah')).toBeInTheDocument();
+  });
+
+  it('draws the live aeroplane between the dashed lines', () => {
+    const { container } = renderDeparture([OUTBOUND]);
+
+    const plane = container.querySelector('img[src$="/flight-connector.svg"]');
+    expect(plane).not.toBeNull();
+    expect(plane).toHaveAttribute('alt', '');
   });
 });

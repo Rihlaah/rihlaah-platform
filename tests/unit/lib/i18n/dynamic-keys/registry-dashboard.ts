@@ -1,6 +1,6 @@
 import { ORGANIZATION_LABEL_NAMESPACE } from '@/lib/utils/organization-labels';
 
-import { matchesIn, positions, valuesOf } from './domains';
+import { matchesIn, positions, unionOf, valuesOf } from './domains';
 import { answersOf, KEY_HELPERS } from './helper-keys';
 import { type Exemption, type Lookup, lookup, under } from './registry';
 
@@ -19,9 +19,23 @@ const BOARD_COLUMNS = valuesOf(BOARD_TYPES, 'BOARD_COLUMNS');
 // The new-trip wizard has five steps (`currentStep < 5`).
 const WIZARD_STEP_COUNT = 5;
 const TRIP_STATUSES = ['planned', 'on_trip', 'archived'];
+const TEXT_ITEMS_PROBLEMS = unionOf(
+  'src/lib/booking-settings/trip-text-items.ts',
+  'TextItemsProblem',
+);
 const helper = (name: string): string[] => answersOf(KEY_HELPERS[name]);
 
 export const DASHBOARD_LOOKUPS: Lookup[] = [
+  lookup(
+    SETTINGS,
+    'textItemsTranslate(`errors.${textsProblem}`)',
+    under('errors.', TEXT_ITEMS_PROBLEMS),
+  ),
+  lookup(
+    TRIP_PAGE,
+    'translate(`bookingSettings.textItems.errors.${textsProblem}`)',
+    under('bookingSettings.textItems.errors.', TEXT_ITEMS_PROBLEMS),
+  ),
   lookup(
     GUIDE_PAGE,
     "translate(TRAVEL_STATUS_KEYS[status] ?? 'travelStatus.unknown')",

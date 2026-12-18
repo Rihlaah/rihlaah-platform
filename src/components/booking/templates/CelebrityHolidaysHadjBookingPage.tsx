@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { buildTripEventValues } from '@/lib/analytics/booking-event-values';
+import { readGalleryImageUrls } from '@/lib/booking-settings/trip-photo-lists';
 import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 import { type DiscountValidationState, useDiscountValidation } from '@/hooks/useDiscountValidation';
 
@@ -26,6 +27,7 @@ import { CHH_COLORS, CHH_CONTAINER } from './CelebrityHolidaysHadjTheme';
 import { metropolis } from './MetropolisFont';
 
 import type { PaymentProviders } from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
+import type { TripTextItem } from '@/lib/booking-settings/trip-text-items';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 import {
@@ -73,6 +75,8 @@ export interface CelebrityHolidaysHadjBookingPageProps {
   durationDays: number;
   formattedPrice: string;
   modalConfig: ModalConfig;
+  /** Card #757: the labelled texts of the trip (organisation defaults merged per label). */
+  texts?: TripTextItem[];
   longInfo: string | null;
   faq: FaqItem[] | null;
   flights: TemplateFlightItem[];
@@ -194,6 +198,7 @@ function StepOneSections({
         endDate={props.trip.end_date}
         durationDays={props.durationDays}
         flights={props.flights}
+        texts={props.texts}
       />
       <CelebrityHolidaysHadjPersons
         personTypes={props.personTypes}
@@ -372,6 +377,7 @@ function ProductPage({
         tripName={props.trip.trip_name}
         formattedPrice={props.formattedPrice}
         modalConfig={props.modalConfig}
+        texts={props.texts}
         headerImageUrl={props.headerImageUrl}
         isSoldOut={props.isSoldOut}
       />
@@ -380,7 +386,9 @@ function ProductPage({
       <main className={`${CHH_CONTAINER} pt-10 pb-[90px] md:pt-20`}>
         {activeTab === 'booking' && <BookingTabContent {...context} />}
         {activeTab === 'info' && <InfoPanel longInfo={props.longInfo} />}
-        {activeTab === 'photos' && <PhotosPanel />}
+        {activeTab === 'photos' && (
+          <PhotosPanel imageUrls={readGalleryImageUrls(props.modalConfig)} />
+        )}
         {activeTab === 'faq' && <FaqPanel faq={props.faq ?? undefined} />}
       </main>
     </>

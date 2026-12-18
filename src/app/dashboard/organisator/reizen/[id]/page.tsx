@@ -26,6 +26,14 @@ import {
 import { withUpdatedModalConfig } from '@/lib/booking-settings/trip-photo-lists';
 import { removeTripPhotosFromStorage } from '@/lib/booking-settings/trip-photo-upload';
 import {
+  editableTextItems,
+  findTextItemsProblem,
+  MAX_TEXT_ITEMS,
+  tripOwnTextItems,
+  withSavedTextItems,
+} from '@/lib/booking-settings/trip-text-items';
+import { findVideoUrlProblem, withSavedVideoUrl } from '@/lib/booking-settings/trip-video';
+import {
   pilgrimService,
   roomAssignmentService,
   roomTypeCountsService,
@@ -113,6 +121,7 @@ import FaqGroupInput, {
 import { TripSpokenLanguagesSection } from '@/components/organizer/booking-settings/SpokenLanguagesSettingsSections';
 import TripCoverPhotosField from '@/components/organizer/booking-settings/TripCoverPhotosField';
 import TripGalleryPhotosCard from '@/components/organizer/booking-settings/TripGalleryPhotosCard';
+import TripTextsField from '@/components/organizer/booking-settings/TripTextsField';
 import CreateGroupModal from '@/components/organizer/CreateGroupModal';
 import ExportsCard from '@/components/organizer/exports/ExportsCard';
 import { buildExportRows } from '@/components/organizer/exports/TripExportRows';
@@ -1319,6 +1328,15 @@ function TripDetailContent() {
     [bookingSettings],
   );
 
+  const organizationModalConfig = bookingSettings?.org_settings?.modal_config;
+
+  // The dialog config to edit: the trip's own settings, else the organisation's. The labelled
+  // texts are the trip's own only, so the organisation's defaults are not copied into the trip.
+  const modalConfigForEditing = (): BookingEditRecord['modal_config_override'] => ({
+    ...(getMergedSetting('modal_config_override', 'modal_config', {}) as Record<string, unknown>),
+    text_items: tripOwnTextItems(bookingSettings?.trip_settings?.modal_config_override),
+  });
+
   // Smart prefill function for reisinformatie
   const performSmartPrefill = useCallback(
     // eslint-disable-next-line complexity -- template resolution with multiple fallback sources
@@ -1647,7 +1665,7 @@ function TripDetailContent() {
       payload.faq = toSavedFaqItems(payload.faq) as FaqItem[];
     }
 
-    return payload;
+    return withSavedVideoUrl(withSavedTextItems(payload, organizationModalConfig));
   };
 
   // Save booking settings
@@ -1772,14 +1790,23 @@ function TripDetailContent() {
       return;
     }
 
-    // Check if there are any room types with price_per_person === 0, null, or empty
-    const roomTypes = bookingEditData.room_types || [];
-    const hasZeroPrice = roomTypes.some((rt: RoomConfigTemplate) => {
-      const price = rt.price_per_person;
-      return !price && price !== undefined;
-    });
+    const textsProblem = findTextItemsProblem(
+      editableTextItems(bookingEditData.modal_config_override),
+    );
+    if (textsProblem) {
+      setBookingSettingsError(
+        translate(`bookingSettings.textItems.errors.${textsProblem}`, { max: MAX_TEXT_ITEMS }),
+      );
+      return;
+    }
 
-    if (hasZeroPrice) {
+    if (findVideoUrlProblem(bookingEditData.modal_config_override)) {
+      setBookingSettingsError(translate('bookingSettings.videoInvalid'));
+      return;
+    }
+
+    // Check if there are any room types with price_per_person === 0, null, or empty
+    if (hasRoomWithoutPrice(bookingEditData.room_types)) {
       // Show confirmation modal
       setShowZeroPriceModal(true);
       return;
@@ -5475,14 +5502,8 @@ function TripDetailContent() {
                         <EditButton
                           onClick={() => {
                             setEditingBookingSection('modal');
-                            const modalConfig = getMergedSetting(
-                              'modal_config_override',
-                              'modal_config',
-                              {},
-                            );
                             setBookingEditData({
-                              modal_config_override:
-                                modalConfig as BookingEditRecord['modal_config_override'],
+                              modal_config_override: modalConfigForEditing(),
                             });
                           }}
                         />
@@ -5558,41 +5579,18 @@ function TripDetailContent() {
                         </p>
                       )}
                     </div>
-                    {[1, 2, 3, 4, 5].map((num) => (
-                      <div key={num}>
-                        <p className="mb-1 font-bold text-gray-800">
-                          {translate('bookingSettings.textField', { number: num })}
-                        </p>
-                        {editingBookingSection === 'modal' ? (
-                          <InputField
-                            type="text"
-                            value={
-                              bookingEditData.modal_config_override?.[`text_field_${num}`] || ''
-                            }
-                            onChange={(value) =>
-                              setBookingEditData({
-                                ...bookingEditData,
-                                modal_config_override: {
-                                  ...(bookingEditData.modal_config_override || {}),
-                                  [`text_field_${num}`]: value,
-                                },
-                              })
-                            }
-                            placeholder={translate('bookingSettings.textField', { number: num })}
-                          />
-                        ) : (
-                          <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                            {((
-                              getMergedSetting(
-                                'modal_config_override',
-                                'modal_config',
-                                {},
-                              ) as Record<string, unknown>
-                            )?.[`text_field_${num}`] as string) || '-'}
-                          </p>
-                        )}
-                      </div>
-                    ))}
+                    <TripTextsField
+                      isEditing={editingBookingSection === 'modal'}
+                      editConfig={bookingEditData.modal_config_override}
+                      savedConfig={bookingSettings?.trip_settings?.modal_config_override}
+                      organizationConfig={organizationModalConfig}
+                      onItemsChange={(items) =>
+                        updateEditedModalConfig((config) => ({
+                          ...(config as Record<string, unknown>),
+                          text_items: items,
+                        }))
+                      }
+                    />
                   </div>
                 </div>
 
@@ -6774,13 +6772,7 @@ function TripDetailContent() {
                   editConfig={bookingEditData.modal_config_override}
                   onStartEdit={() => {
                     setEditingBookingSection('gallery');
-                    setBookingEditData({
-                      modal_config_override: getMergedSetting(
-                        'modal_config_override',
-                        'modal_config',
-                        {},
-                      ) as BookingEditRecord['modal_config_override'],
-                    });
+                    setBookingEditData({ modal_config_override: modalConfigForEditing() });
                   }}
                   onCancel={() => {
                     setEditingBookingSection(null);
@@ -7360,6 +7352,12 @@ function TripDetailContent() {
         </StandardModal>
       )}
     </div>
+  );
+}
+
+function hasRoomWithoutPrice(roomTypes: RoomConfigTemplate[] | undefined): boolean {
+  return (roomTypes ?? []).some(
+    (room) => !room.price_per_person && room.price_per_person !== undefined,
   );
 }
 

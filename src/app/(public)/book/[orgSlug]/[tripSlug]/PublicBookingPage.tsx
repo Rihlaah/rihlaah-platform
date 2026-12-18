@@ -339,8 +339,12 @@ async function fetchTripItinerary(tripId: string) {
   const [flightsResult, transportResult, activitiesResult] = await Promise.all([
     supabase
       .from('trip_flights')
-      // The embedded airport row gives stopover labels the bare city (card #601).
-      .select('*, arrival_airport_ref:airports!arrival_airport_id(city, iata_code)')
+      // The embedded airport row gives stopover labels the bare city (card #601); the airline
+      // row gives its IATA code for the logo of the flight strip, and the departure airport row
+      // its three-letter code (card #757).
+      .select(
+        '*, departure_airport_ref:airports!departure_airport_id(city, iata_code), arrival_airport_ref:airports!arrival_airport_id(city, iata_code), airline_ref:airlines!airline_id(iata_code)',
+      )
       .eq('trip_id', tripId)
       .order('flight_type', { ascending: true })
       .order('leg_order', { ascending: true }),
@@ -542,6 +546,7 @@ function buildCustomTemplateProps(params: {
     durationDays: bookingViewProps.durationDays,
     formattedPrice: bookingViewProps.formattedPrice,
     modalConfig: bookingViewProps.modalConfig,
+    texts: bookingConfig.texts,
     longInfo: params.resolvedLongInfo,
     faq: (bookingConfig.faq as CustomCheckoutTemplateProps['faq']) ?? null,
     flights: bookingViewProps.flights as CustomCheckoutTemplateProps['flights'],

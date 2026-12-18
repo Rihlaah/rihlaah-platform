@@ -354,6 +354,11 @@
       "galleryPhotosHint": "Te zien in de fotogalerij van de reispagina. Maximaal {max} foto's, JPEG, PNG of WebP, elk maximaal 5 MB.",
       "addGalleryPhotos": "Galeriefoto's toevoegen",
       "noGalleryPhotos": "Geen galeriefoto's geüpload",
+      "videoLabel": "Video (YouTube-link)",
+      "videoPlaceholder": "https://www.youtube.com/watch?v=...",
+      "videoHint": "Wordt als laatste item in de fotogalerij van de reispagina getoond. Laat leeg voor geen video.",
+      "noVideo": "Geen video",
+      "videoInvalid": "Dit is geen geldige YouTube-link. Gebruik bijvoorbeeld https://www.youtube.com/watch?v=... of https://youtu.be/...",
       "photoCount": "{count} van {max} foto's",
       "photoLimitReached": "Het maximum van {max} foto's is bereikt.",
       "movePhotoEarlier": "Foto {number} eerder zetten",
@@ -416,6 +421,26 @@
         "cancel": "Annuleer",
         "save": "Opslaan",
         "saving": "Opslaan..."
+      },
+      "textItems": {
+        "heading": "Teksten",
+        "hint": "Elke tekst heeft een label. Een website kiest met het label welke tekst waar getoond wordt. Maximaal {max} teksten.",
+        "labelPlaceholder": "Label, bijv. Hotel Mekka",
+        "valuePlaceholder": "Tekst",
+        "labelAria": "Label van tekst {number}",
+        "valueAria": "Tekst {number}",
+        "add": "Tekst toevoegen",
+        "remove": "Tekst {number} verwijderen",
+        "moveEarlier": "Tekst {number} eerder zetten",
+        "moveLater": "Tekst {number} later zetten",
+        "empty": "Geen teksten",
+        "fromOrganization": "uit de organisatie-instellingen",
+        "limitReached": "Het maximum van {max} teksten is bereikt.",
+        "errors": {
+          "emptyLabel": "Geef elke tekst een label.",
+          "duplicateLabel": "Elk label mag maar één keer voorkomen.",
+          "tooMany": "Er zijn te veel teksten (maximaal {max})."
+        }
       }
     },
     "flight": {

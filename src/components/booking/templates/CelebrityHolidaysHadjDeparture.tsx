@@ -1,6 +1,12 @@
 'use client';
 
 import { formatBookingDateNumeric } from '@/lib/utils/booking-date-text';
+import {
+  type AirlineLogo,
+  airlineLogoOf,
+  CHH_TEXT_LABELS,
+  textByLabel,
+} from '@/lib/utils/celebrity-hadj-template-content';
 import { arrivalDateOf } from '@/lib/utils/flight-dates';
 import { journeyDurationMinutes } from '@/lib/utils/flight-journey';
 import AirportTime from '@/components/time-zone/AirportTime';
@@ -12,6 +18,8 @@ import {
   SectionHeading,
   VertrekIcon,
 } from './CelebrityHolidaysHadjUi';
+
+import type { TripTextItem } from '@/lib/booking-settings/trip-text-items';
 
 export interface TemplateFlightItem {
   flight_type?: string;
@@ -25,7 +33,12 @@ export interface TemplateFlightItem {
   arrival_time_zone?: string | null;
   departure_airport?: string;
   arrival_airport?: string;
+  /** The departure airport row (card #757), for its three-letter code. */
+  departure_airport_ref?: { city?: string | null; iata_code?: string | null } | null;
   arrival_airport_ref?: { city?: string | null; iata_code?: string | null } | null;
+  /** The airline's IATA code (card #757), for picking its logo. */
+  airline_ref?: { iata_code?: string | null } | null;
+  airline?: string;
   leg_order?: number;
   [key: string]: unknown;
 }
@@ -36,6 +49,8 @@ interface CelebrityHolidaysHadjDepartureProps {
   endDate: string;
   durationDays: number;
   flights: TemplateFlightItem[];
+  /** The labelled texts of the trip (card #757): the flight duration texts. */
+  texts?: TripTextItem[];
 }
 
 function isOutbound(flight: TemplateFlightItem): boolean {
@@ -74,6 +89,16 @@ function shortAirportLabel(airport: string | undefined): string | undefined {
     return undefined;
   }
   return airport.split(' - ')[0];
+}
+
+// "Airport: AMS": the airport's three-letter code (card #757); without a code, the short text of
+// the legacy column as before.
+function airportLine(
+  airportRef: { iata_code?: string | null } | null | undefined,
+  legacyText: string | undefined,
+): string | undefined {
+  const label = airportRef?.iata_code || shortAirportLabel(legacyText);
+  return label ? `Airport: ${label}` : undefined;
 }
 
 // A stopover is named by its airport's city, then its IATA code, then the
@@ -125,7 +150,24 @@ function DateRow({
 // explicitly placed via col-start/row-start (rather than relying on
 // document-order auto-placement) so a missing sibling cell never shifts
 // this row out of alignment.
-function LegLabelsRow() {
+function AirlineMark({ logo }: { logo: AirlineLogo }) {
+  if (logo.kind === 'name') {
+    return (
+      <span className="text-[13px] font-medium" style={{ color: CHH_COLORS.dark }}>
+        {logo.name}
+      </span>
+    );
+  }
+  // Plain <img>, not next/image: the SVG logo is a static file and next/image's
+  // optimizer rejects SVG sources unless dangerouslyAllowSVG is set in
+  // next.config.ts, which is outside this template's allowed paths.
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={logo.src} alt={logo.alt} width={144} height={40} className="h-10 w-auto" />
+  );
+}
+
+function LegLabelsRow({ logo }: { logo: AirlineLogo }) {
   return (
     <>
       <div className="col-start-1 row-start-1 flex items-center gap-1.5">
@@ -138,17 +180,7 @@ function LegLabelsRow() {
         </span>
       </div>
       <div className="col-start-2 row-start-1 flex justify-center">
-        {/* Plain <img>, not next/image: these are static SVGs and next/image's
-            optimizer rejects SVG sources unless dangerouslyAllowSVG is set in
-            next.config.ts, which is outside this template's allowed paths. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`${CHH_ASSETS}/logo-saudia.svg`}
-          alt="Saudi Arabian Airlines"
-          width={144}
-          height={40}
-          className="h-10 w-auto"
-        />
+        <AirlineMark logo={logo} />
       </div>
       <div className="col-start-3 row-start-1 flex items-center justify-end gap-1.5">
         <AankomstIcon />
@@ -177,7 +209,29 @@ function LegTimeCell({ leg }: { leg: LegTime }) {
   if (!leg.time) {
     return <>--:--</>;
   }
-  return <AirportTime date={leg.date} time={leg.time} zone={leg.zone} className="block" />;
+  return (
+    <AirportTime
+      date={leg.date}
+      time={leg.time}
+      zone={leg.zone}
+      className="block"
+      showZoneLine={false}
+    />
+  );
+}
+
+// The live theme's gold aeroplane between the two dashed lines.
+function ConnectorPlane() {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a static SVG, like the airline logo
+    <img
+      src={`${CHH_ASSETS}/flight-connector.svg`}
+      alt=""
+      width={22}
+      height={10}
+      className="h-auto w-[25px] shrink-0"
+    />
+  );
 }
 
 // Grid row 2: departure time | dotted connector + plane | arrival time, all
@@ -193,12 +247,12 @@ function LegTimesRow({ departure, arrival }: { departure: LegTime; arrival: LegT
       </div>
       <div className="col-start-2 row-start-2 flex items-center gap-1.5">
         <span
-          className="h-0 flex-1 border-t border-dotted"
+          className="h-0 flex-1 border-t border-dashed"
           style={{ borderColor: DOTTED_LINE_COLOR }}
         />
-        <GoldPlanePill direction="outbound" className="h-[8px] w-[14px]" />
+        <ConnectorPlane />
         <span
-          className="h-0 flex-1 border-t border-dotted"
+          className="h-0 flex-1 border-t border-dashed"
           style={{ borderColor: DOTTED_LINE_COLOR }}
         />
       </div>
@@ -219,6 +273,7 @@ function LegAirportsRow({
   durationText,
   legDate,
 }: {
+  /** The ready text, for example "Airport: AMS". */
   departureAirport?: string;
   arrivalAirport?: string;
   durationText: string;
@@ -230,7 +285,7 @@ function LegAirportsRow({
         className="col-start-1 row-start-3 truncate text-left text-[13px] font-medium md:text-[12px] md:font-normal"
         style={{ color: CHH_COLORS.muted }}
       >
-        {departureAirport && `Airport: ${shortAirportLabel(departureAirport)}`}
+        {departureAirport}
       </div>
       <div className="col-start-2 row-start-3 flex flex-col items-center gap-0.5 text-center">
         <div
@@ -250,7 +305,7 @@ function LegAirportsRow({
         className="col-start-3 row-start-3 truncate text-right text-[13px] font-medium md:text-[12px] md:font-normal"
         style={{ color: CHH_COLORS.muted }}
       >
-        {arrivalAirport && `Airport: ${shortAirportLabel(arrivalAirport)}`}
+        {arrivalAirport}
       </div>
     </>
   );
@@ -259,7 +314,13 @@ function LegAirportsRow({
 // One leg's flight detail: a tightly aligned 3-column x 3-row grid (spec
 // §7's "Flight/date card structure"), assembled from the three row
 // components above.
-function FlightLegCard({ legs, legDate }: { legs: TemplateFlightItem[]; legDate: string }) {
+function FlightLegCard(props: {
+  legs: TemplateFlightItem[];
+  legDate: string;
+  /** The trip's own duration text for this leg; else it is computed. */
+  durationOverride: string | null;
+}) {
+  const { legs, legDate, durationOverride } = props;
   if (legs.length === 0) {
     return null;
   }
@@ -269,7 +330,8 @@ function FlightLegCard({ legs, legDate }: { legs: TemplateFlightItem[]; legDate:
   const last = datedLegs[datedLegs.length - 1];
   const viaLabel = stopoverLabel(legs);
   const durationLabel = computeDurationLabel(datedLegs);
-  const durationText = durationLabel ? `${durationLabel} ${viaLabel}` : viaLabel;
+  const computedText = durationLabel ? `${durationLabel} ${viaLabel}` : viaLabel;
+  const durationText = durationOverride ?? computedText;
 
   // The airport columns (1 & 3) get 2x the middle column's share so a name
   // like "Amsterdam" doesn't hit `truncate`'s ellipsis the way it did under
@@ -278,7 +340,7 @@ function FlightLegCard({ legs, legDate }: { legs: TemplateFlightItem[]; legDate:
   // wider than its container.
   return (
     <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)] items-center gap-x-3 gap-y-2">
-      <LegLabelsRow />
+      <LegLabelsRow logo={airlineLogoOf(first)} />
       <LegTimesRow
         departure={{
           date: first.departure_date,
@@ -292,8 +354,8 @@ function FlightLegCard({ legs, legDate }: { legs: TemplateFlightItem[]; legDate:
         }}
       />
       <LegAirportsRow
-        departureAirport={first.departure_airport}
-        arrivalAirport={last.arrival_airport}
+        departureAirport={airportLine(first.departure_airport_ref, first.departure_airport)}
+        arrivalAirport={airportLine(last.arrival_airport_ref, last.arrival_airport)}
         durationText={durationText}
         legDate={legDate}
       />
@@ -309,10 +371,12 @@ function FlightLegsGrid({
   flights,
   startDate,
   endDate,
+  texts,
 }: {
   flights: TemplateFlightItem[];
   startDate: string;
   endDate: string;
+  texts?: TripTextItem[];
 }) {
   const outboundLegs = directionLegs(flights, true);
   const returnLegs = directionLegs(flights, false);
@@ -322,9 +386,17 @@ function FlightLegsGrid({
   }
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-[1fr_1px_1fr] sm:items-stretch">
-      <FlightLegCard legs={outboundLegs} legDate={outboundLegs[0]?.departure_date || startDate} />
+      <FlightLegCard
+        legs={outboundLegs}
+        legDate={outboundLegs[0]?.departure_date || startDate}
+        durationOverride={textByLabel(texts, CHH_TEXT_LABELS.flightDurationOutbound)}
+      />
       <div className="hidden sm:block" style={{ backgroundColor: CHH_COLORS.hairline }} />
-      <FlightLegCard legs={returnLegs} legDate={returnLegs[0]?.departure_date || endDate} />
+      <FlightLegCard
+        legs={returnLegs}
+        legDate={returnLegs[0]?.departure_date || endDate}
+        durationOverride={textByLabel(texts, CHH_TEXT_LABELS.flightDurationReturn)}
+      />
     </div>
   );
 }
@@ -382,7 +454,12 @@ function FlightStrip(props: CelebrityHolidaysHadjDepartureProps) {
       className="-mt-[9px] rounded-b-[10px] px-5 py-[30px] md:rounded-b-[20px] md:px-10 md:pt-[45px] md:pb-[35px]"
       style={{ backgroundColor: CHH_COLORS.creamPale }}
     >
-      <FlightLegsGrid flights={props.flights} startDate={props.startDate} endDate={props.endDate} />
+      <FlightLegsGrid
+        flights={props.flights}
+        startDate={props.startDate}
+        endDate={props.endDate}
+        texts={props.texts}
+      />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import EditButton from '@/components/ui/EditButton';
 import { useTripPhotoList } from '@/hooks/useTripPhotoList';
 
 import TripPhotoListEditor from './TripPhotoListEditor';
+import TripVideoUrlField from './TripVideoUrlField';
 
 // Card #757: the "Gallery photos" card below the FAQ card of the trip booking
 // settings. The photos live in the trip information dialog's config as
@@ -60,8 +61,24 @@ function EditActions(props: { isSaving: boolean; onCancel: () => void; onSave: (
   );
 }
 
+function CardHeader(props: TripGalleryPhotosCardProps) {
+  const translate = useTranslations('trips.detail.bookingSettings');
+  const { isEditing, canEdit } = props;
+  return (
+    <div className="mb-4 flex items-center justify-between">
+      <div className="flex items-center space-x-3 rtl:space-x-reverse">
+        <SectionTitle title={translate('sections.gallery')} />
+        {!isEditing && canEdit && <EditButton onClick={props.onStartEdit} />}
+      </div>
+      {isEditing && (
+        <EditActions isSaving={props.isSaving} onCancel={props.onCancel} onSave={props.onSave} />
+      )}
+    </div>
+  );
+}
+
 export default function TripGalleryPhotosCard(props: TripGalleryPhotosCardProps) {
-  const { tripId, isEditing, canEdit, savedConfig, editConfig, onConfigChange } = props;
+  const { tripId, isEditing, savedConfig, editConfig, onConfigChange } = props;
   const { onError, onPhotoRemoved } = props;
   const translate = useTranslations('trips.detail.bookingSettings');
   const urls = readGalleryImageUrls(isEditing ? editConfig : savedConfig);
@@ -79,15 +96,7 @@ export default function TripGalleryPhotosCard(props: TripGalleryPhotosCardProps)
   });
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
-      <div className="mb-4 flex items-center justify-between">
-        <div className="flex items-center space-x-3 rtl:space-x-reverse">
-          <SectionTitle title={translate('sections.gallery')} />
-          {!isEditing && canEdit && <EditButton onClick={props.onStartEdit} />}
-        </div>
-        {isEditing && (
-          <EditActions isSaving={props.isSaving} onCancel={props.onCancel} onSave={props.onSave} />
-        )}
-      </div>
+      <CardHeader {...props} />
       <TripPhotoListEditor
         urls={urls}
         max={MAX_GALLERY_PHOTOS}
@@ -101,6 +110,12 @@ export default function TripGalleryPhotosCard(props: TripGalleryPhotosCardProps)
         onAddFiles={photos.addFiles}
         onRemove={photos.remove}
         onMove={photos.move}
+      />
+      <TripVideoUrlField
+        isEditing={isEditing}
+        savedConfig={savedConfig}
+        editConfig={editConfig}
+        onConfigChange={onConfigChange}
       />
     </div>
   );

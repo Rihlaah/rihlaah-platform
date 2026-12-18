@@ -354,6 +354,11 @@
       "galleryPhotosHint": "Shown in the photo gallery of the trip page. Up to {max} photos, JPEG, PNG or WebP, 5 MB each.",
       "addGalleryPhotos": "Add gallery photos",
       "noGalleryPhotos": "No gallery photos uploaded",
+      "videoLabel": "Video (YouTube link)",
+      "videoPlaceholder": "https://www.youtube.com/watch?v=...",
+      "videoHint": "Shown as the last item of the photo gallery on the trip page. Leave empty for no video.",
+      "noVideo": "No video",
+      "videoInvalid": "This is not a valid YouTube link. Use for example https://www.youtube.com/watch?v=... or https://youtu.be/...",
       "photoCount": "{count} of {max} photos",
       "photoLimitReached": "The maximum of {max} photos has been reached.",
       "movePhotoEarlier": "Move photo {number} earlier",
@@ -416,6 +421,26 @@
         "cancel": "Cancel",
         "save": "Save",
         "saving": "Saving..."
+      },
+      "textItems": {
+        "heading": "Texts",
+        "hint": "Every text has a label. A website uses the label to choose which text is shown where. At most {max} texts.",
+        "labelPlaceholder": "Label, e.g. Hotel Mekka",
+        "valuePlaceholder": "Text",
+        "labelAria": "Label of text {number}",
+        "valueAria": "Text {number}",
+        "add": "Add text",
+        "remove": "Remove text {number}",
+        "moveEarlier": "Move text {number} up",
+        "moveLater": "Move text {number} down",
+        "empty": "No texts",
+        "fromOrganization": "from the organization settings",
+        "limitReached": "The maximum of {max} texts is reached.",
+        "errors": {
+          "emptyLabel": "Give every text a label.",
+          "duplicateLabel": "Each label can be used only once.",
+          "tooMany": "There are too many texts (at most {max})."
+        }
       }
     },
     "flight": {

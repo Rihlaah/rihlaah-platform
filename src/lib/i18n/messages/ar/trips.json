@@ -354,6 +354,11 @@
       "galleryPhotosHint": "تظهر في معرض صور صفحة الرحلة. حتى {max} صورة بصيغة JPEG أو PNG أو WebP، بحد أقصى 5 ميغابايت لكل صورة.",
       "addGalleryPhotos": "إضافة صور إلى المعرض",
       "noGalleryPhotos": "لم يتم رفع أي صور للمعرض",
+      "videoLabel": "فيديو (رابط يوتيوب)",
+      "videoPlaceholder": "https://www.youtube.com/watch?v=...",
+      "videoHint": "يظهر كآخر عنصر في معرض الصور في صفحة الرحلة. اتركه فارغا لعدم عرض فيديو.",
+      "noVideo": "لا يوجد فيديو",
+      "videoInvalid": "هذا ليس رابط يوتيوب صالحا. استخدم مثلا https://www.youtube.com/watch?v=... أو https://youtu.be/...",
       "photoCount": "{count} من {max} صورة",
       "photoLimitReached": "تم الوصول إلى الحد الأقصى وهو {max} صورة.",
       "movePhotoEarlier": "نقل الصورة {number} إلى الأمام",
@@ -416,6 +421,26 @@
         "cancel": "إلغاء",
         "save": "حفظ",
         "saving": "جار الحفظ..."
+      },
+      "textItems": {
+        "heading": "النصوص",
+        "hint": "لكل نص تسمية. يستخدم الموقع التسمية لاختيار النص الذي يظهر في كل مكان. بحد أقصى {max} نصا.",
+        "labelPlaceholder": "التسمية، مثل: فندق مكة",
+        "valuePlaceholder": "النص",
+        "labelAria": "تسمية النص {number}",
+        "valueAria": "النص {number}",
+        "add": "إضافة نص",
+        "remove": "حذف النص {number}",
+        "moveEarlier": "نقل النص {number} للأعلى",
+        "moveLater": "نقل النص {number} للأسفل",
+        "empty": "لا توجد نصوص",
+        "fromOrganization": "من إعدادات المنظمة",
+        "limitReached": "تم الوصول إلى الحد الأقصى وهو {max} نصا.",
+        "errors": {
+          "emptyLabel": "امنح كل نص تسمية.",
+          "duplicateLabel": "يمكن استخدام كل تسمية مرة واحدة فقط.",
+          "tooMany": "عدد النصوص كبير جدا (بحد أقصى {max})."
+        }
       }
     },
     "flight": {

@@ -246,9 +246,11 @@ describe('GET /api/sites/v1/trips', () => {
           cover_image_urls: [],
           cover_image_url: null,
           gallery_image_urls: [],
+          video_url: null,
           from_price_cents: 129999,
           is_sold_out: true,
           promotion_label: null,
+          texts: [],
           flights: { outbound: null, return: null },
         },
       ],
@@ -334,6 +336,66 @@ describe('GET /api/sites/v1/trips', () => {
       ['own', ['g1.jpg', 'g2.jpg']],
       ['inherits', ['org-g.jpg']],
       ['empty', []],
+    ]);
+  });
+
+  it('gives each trip its video link from its own override only, normalised', async () => {
+    mocks.findOpenTripRows.mockResolvedValue([
+      openTrip({ id: 'own', slug: 'own' }, { video_url: 'https://youtu.be/dQw4w9WgXcQ?si=x' }),
+      openTrip({ id: 'inherits', slug: 'inherits' }, null),
+      openTrip({ id: 'broken', slug: 'broken' }, { video_url: 'javascript:alert(1)' }),
+      openTrip({ id: 'empty', slug: 'empty' }, { video_url: '' }),
+    ]);
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      modal_config: { video_url: 'https://www.youtube.com/watch?v=AAAAAAAAAAA' },
+    });
+
+    const { trips } = await (await listTrips(siteRequest('/trips'), segment({}))).json();
+
+    expect(
+      trips.map((trip: { slug: string; video_url: string | null }) => [trip.slug, trip.video_url]),
+    ).toEqual([
+      ['own', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
+      ['inherits', null],
+      ['broken', null],
+      ['empty', null],
+    ]);
+  });
+
+  it('gives each trip its labelled texts: the organisation defaults merged per label', async () => {
+    mocks.findOpenTripRows.mockResolvedValue([
+      openTrip(
+        { id: 'own', slug: 'own' },
+        { text_items: [{ label: 'periode', value: 'December' }] },
+      ),
+      openTrip({ id: 'inherits', slug: 'inherits' }, null),
+    ]);
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      modal_config: {
+        text_items: [
+          { label: 'Periode', value: 'Org' },
+          { label: 'Beoordeling', value: '700+' },
+        ],
+      },
+    });
+
+    const { trips } = await (await listTrips(siteRequest('/trips'), segment({}))).json();
+
+    expect(trips.map((trip: { slug: string; texts: unknown }) => [trip.slug, trip.texts])).toEqual([
+      [
+        'own',
+        [
+          { label: 'Periode', value: 'December' },
+          { label: 'Beoordeling', value: '700+' },
+        ],
+      ],
+      [
+        'inherits',
+        [
+          { label: 'Periode', value: 'Org' },
+          { label: 'Beoordeling', value: '700+' },
+        ],
+      ],
     ]);
   });
 
@@ -443,6 +505,8 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
       description: 'Twee weken',
       cover_image_urls: [],
       cover_image_url: null,
+      texts: [],
+      video_url: null,
       is_sold_out: false,
     });
     expect(body.gallery_image_urls).toEqual([]);
@@ -548,6 +612,20 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
     expect(body.gallery_image_urls).toEqual(['g1.jpg', 'g2.jpg', 'g3.jpg']);
   });
 
+  it('answers the video link of the trip override, normalised, else null', async () => {
+    mocks.findTripSettings.mockResolvedValue(
+      openSettings({ modal_config_override: { video_url: 'https://youtu.be/dQw4w9WgXcQ' } }),
+    );
+    expect((await (await getDetail()).json()).trip.video_url).toBe(
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    );
+
+    mocks.findTripSettings.mockResolvedValue(
+      openSettings({ modal_config_override: { video_url: 'https://evil.example/x' } }),
+    );
+    expect((await (await getDetail()).json()).trip.video_url).toBeNull();
+  });
+
   it('counts a trip with only the old single cover as a list of one', async () => {
     mocks.findTripSettings.mockResolvedValue(
       openSettings({ modal_config_override: { header_image_url: 'old.jpg' } }),
@@ -557,6 +635,30 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
 
     expect(body.trip.cover_image_urls).toEqual(['old.jpg']);
     expect(body.trip.cover_image_url).toBe('old.jpg');
+  });
+
+  it('answers the labelled texts of the trip, merged with the organisation defaults', async () => {
+    mocks.findTripSettings.mockResolvedValue(
+      openSettings({
+        modal_config_override: { text_items: [{ label: 'Hotel Mekka', value: 'Address' }] },
+      }),
+    );
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      modal_config: { text_items: [{ label: 'Beoordeling', value: '700+' }] },
+    });
+
+    const body = await (await getDetail()).json();
+
+    expect(body.trip.texts).toEqual([
+      { label: 'Beoordeling', value: '700+' },
+      { label: 'Hotel Mekka', value: 'Address' },
+    ]);
+  });
+
+  it('answers no texts when nothing is set', async () => {
+    const body = await (await getDetail()).json();
+
+    expect(body.trip.texts).toEqual([]);
   });
 
   it('falls back to the organisation modal config for covers and gallery', async () => {

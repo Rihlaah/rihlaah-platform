@@ -27,6 +27,8 @@ import {
   toSiteFaq,
   toSiteGalleryImageUrls,
   toSitePromotion,
+  toSiteTexts,
+  toSiteVideoUrl,
 } from './site-trip-content-mappers';
 import {
   toSiteExtras,
@@ -129,6 +131,8 @@ export async function loadOpenTripDetail(input: {
     trip: {
       ...toTripBasics(open.trip, config.isSoldOut),
       ...toSiteCovers(config.modalConfig, orgSettings),
+      texts: toSiteTexts(orgSettings?.modal_config, open.tripSettings.modal_config_override),
+      video_url: toSiteVideoUrl(open.tripSettings.modal_config_override),
     },
     person_types: config.personTypes.map(toSitePersonType),
     room_types: offeredRoomTypes(rows, settings).map(toSiteRoomType),
