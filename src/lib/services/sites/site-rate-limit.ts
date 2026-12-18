@@ -28,6 +28,7 @@ export const SITE_RATE_LIMITS = {
   hajjDrafts: { name: 'hajj-drafts', limit: 20 },
   hajjUpload: { name: 'hajj-upload', limit: 60 },
   hajjRegistrations: { name: 'hajj-registrations', limit: 5 },
+  messages: { name: 'messages', limit: 5 },
   hajjEvents: { name: 'hajj-events', limit: 3000 },
 } as const satisfies Record<string, SiteRateLimitRule>;
 
