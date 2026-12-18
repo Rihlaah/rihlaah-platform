@@ -10,6 +10,7 @@ import { ORG_ID, segment, siteRequest, siteTables } from './site-fixtures';
 const mocks = vi.hoisted(() => ({
   db: null as FakeDb | null,
   findOpenTripRows: vi.fn(),
+  findOrganizationModalConfig: vi.fn(),
   findMinPricePerTrip: vi.fn(),
   findTripBySlug: vi.fn(),
   findTripSettings: vi.fn(),
@@ -26,6 +27,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 }));
 vi.mock('@/lib/repositories/sites/site-trip-repository', () => ({
   findOpenTripRows: mocks.findOpenTripRows,
+  findOrganizationModalConfig: mocks.findOrganizationModalConfig,
   findMinPricePerTrip: mocks.findMinPricePerTrip,
   findTripBySlug: mocks.findTripBySlug,
   findTripSettings: mocks.findTripSettings,
@@ -96,6 +98,7 @@ beforeEach(() => {
     }
   }
   mocks.findMinPricePerTrip.mockResolvedValue(new Map([['trip-1', 1299.99]]));
+  mocks.findOrganizationModalConfig.mockResolvedValue(null);
   mocks.findTripBySlug.mockResolvedValue(TRIP);
   mocks.findTripSettings.mockResolvedValue(openSettings());
   mocks.findOrganizationBookingSettings.mockResolvedValue(null);
@@ -340,8 +343,11 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
       end_date: FUTURE_END,
       duration_days: 15,
       description: 'Twee weken',
+      cover_image_urls: [],
+      cover_image_url: null,
       is_sold_out: false,
     });
+    expect(body.gallery_image_urls).toEqual([]);
     expect(body.room_types).toEqual([
       {
         room_type_count_id: '55555555-5555-4555-8555-555555555555',
@@ -372,7 +378,7 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
     ]);
     expect(body.deposit).toEqual({ enabled: true, percentage: 25 });
     expect(body.payment_methods).toEqual(['ideal', 'cash']);
-    expect(body.faq).toEqual([{ question: 'Visum?', answer_html: '<b>Ja</b>' }]);
+    expect(body.faq).toEqual([{ question: 'Visum?', answer_html: '<b>Ja</b>', category: null }]);
     expect(body.long_info_html).toBe('<p>Umrah maart info</p>');
     expect(body.person_types.map((type: { name: string }) => type.name)).toEqual([
       'Volwassenen',
@@ -406,6 +412,70 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
       description_3: null,
       category: null,
     });
+  });
+
+  it('answers the cover photos and gallery photos of the trip override', async () => {
+    mocks.findTripSettings.mockResolvedValue(
+      openSettings({
+        modal_config_override: {
+          header_image_urls: ['a.jpg', 'b.jpg'],
+          header_image_url: 'a.jpg',
+          gallery_image_urls: ['g1.jpg', 'g2.jpg', 'g3.jpg'],
+        },
+      }),
+    );
+
+    const body = await (await getDetail()).json();
+
+    expect(body.trip.cover_image_urls).toEqual(['a.jpg', 'b.jpg']);
+    expect(body.trip.cover_image_url).toBe('a.jpg');
+    expect(body.gallery_image_urls).toEqual(['g1.jpg', 'g2.jpg', 'g3.jpg']);
+  });
+
+  it('counts a trip with only the old single cover as a list of one', async () => {
+    mocks.findTripSettings.mockResolvedValue(
+      openSettings({ modal_config_override: { header_image_url: 'old.jpg' } }),
+    );
+
+    const body = await (await getDetail()).json();
+
+    expect(body.trip.cover_image_urls).toEqual(['old.jpg']);
+    expect(body.trip.cover_image_url).toBe('old.jpg');
+  });
+
+  it('falls back to the organisation modal config for covers and gallery', async () => {
+    mocks.findTripSettings.mockResolvedValue(openSettings({ modal_config_override: null }));
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      modal_config: { header_image_urls: ['org.jpg'], gallery_image_urls: ['org-g.jpg'] },
+    });
+
+    const body = await (await getDetail()).json();
+
+    expect(body.trip.cover_image_urls).toEqual(['org.jpg']);
+    expect(body.gallery_image_urls).toEqual(['org-g.jpg']);
+  });
+
+  it('answers the group of a FAQ question, null when it has none', async () => {
+    mocks.findTripSettings.mockResolvedValue(
+      openSettings({
+        faq: [
+          {
+            order: 1,
+            question: 'Wie begeleidt?',
+            answer: 'Een begeleider',
+            category: ' Begeleiding ',
+          },
+          { order: 2, question: 'Visum?', answer: 'Ja' },
+        ],
+      }),
+    );
+
+    const body = await (await getDetail()).json();
+
+    expect(body.faq).toEqual([
+      { question: 'Wie begeleidt?', answer_html: 'Een begeleider', category: 'Begeleiding' },
+      { question: 'Visum?', answer_html: 'Ja', category: null },
+    ]);
   });
 
   it('gives a flight without an airline row airline_iata null', async () => {
