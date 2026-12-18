@@ -20,6 +20,11 @@ const EXTRA_CATEGORIES = unionOf('src/lib/booking-settings/booking-categories.ts
 
 export const COMPONENT_LOOKUPS: Lookup[] = [
   lookup(
+    `${C}/organizer/booking-settings/TripTextItemsEditor.tsx`,
+    'translate(`errors.${problem}`)',
+    under('errors.', unionOf('src/lib/booking-settings/trip-text-items.ts', 'TextItemsProblem')),
+  ),
+  lookup(
     TEMPLATE_TOOLBAR,
     'translate(`${variable}.label`)',
     under('', valuesOf(TEMPLATE_TOOLBAR, 'TEMPLATE_VARIABLES'), '.label'),
