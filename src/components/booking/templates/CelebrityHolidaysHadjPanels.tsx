@@ -22,7 +22,7 @@ function faqCategories(items: FaqItem[]): string[] {
     .map((item) => item.category?.trim())
     .filter((category): category is string => !!category);
   // The live site lists its FAQ groups alphabetically (card #757).
-  return Array.from(new Set(categories)).sort((a, b) => a.localeCompare(b, 'nl'));
+  return Array.from(new Set(categories)).sort((first, second) => first.localeCompare(second, 'nl'));
 }
 
 // The live list: 18px / 27px lines with no space between items, bullets 40px in (card #757).
