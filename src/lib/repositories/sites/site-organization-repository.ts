@@ -28,3 +28,21 @@ export async function findOrganizationProfile(
     .maybeSingle();
   return rowOrThrow<SiteOrganizationProfileRow>(result, 'organization profile');
 }
+
+// Card #757: where a site form message goes (POST /messages).
+export interface SiteOrganizationMailTargetRow {
+  company_name: string | null;
+  contact_email: string | null;
+  email: string | null;
+}
+
+export async function findOrganizationMailTarget(
+  organizationId: string,
+): Promise<SiteOrganizationMailTargetRow | null> {
+  const result = await getSupabaseAdmin()
+    .from('organizations')
+    .select('company_name, contact_email, email')
+    .eq('id', organizationId)
+    .maybeSingle();
+  return rowOrThrow<SiteOrganizationMailTargetRow>(result, 'organization mail target');
+}
