@@ -147,10 +147,11 @@ Response `200`:
 ```
 
 - `start_date`, `end_date`, `duration_days` (both days counted), `description`: nullable.
-- `cover_image_urls`: the trip's cover photos in the order the organiser set (at most 16), so a trip card can show them
-  as a small slider; `[]` when there are none. `cover_image_url` is the first one (the main cover), or `null`. A
-  trip that only has the old single cover photo answers it as a list of one. A trip without its own cover photos
-  shows the organisation's. Treat both as optional: older platform builds lack them.
+- `cover_image_urls`: the trip's cover photos in the order the organiser set (at most 16), so a trip card can show
+  them as a small slider; `[]` when there are none. They are the cover photos of the trip's information dialog (the
+  trip's own settings, else the organisation's), else the organisation's header image. A trip that only has the old
+  single cover photo answers it as a list of one. `cover_image_url` is always the first one (the main cover), or
+  `null`: a site that shows one photo uses it. Treat both as optional: older platform builds lack them.
 - `from_price_cents`: lowest per-person price of a bookable room of the trip, or `null` when there is none.
 - `promotion_label`: the trip's promotion label (the same value as `promotion.label` of `GET /trips/{tripSlug}`), or
   `null` when it is blank or not set.
@@ -292,7 +293,7 @@ Response `200`:
   `ideal`, `bancontact`, `creditcard`, `online` (the processor's own page with every method) and `cash`.
 - `faq`, `long_info_html`, `promotion.text_fields`: HTML, see §1. `long_info_html` has the trip placeholders filled
   in; nullable.
-- `trip.cover_image_urls`, `trip.cover_image_url`: the trip's cover photos, as in §3.
+- `trip.cover_image_urls`, `trip.cover_image_url`: the trip's cover photos, as in §3; `cover_image_url` is nullable.
 - `gallery_image_urls`: the photos the organiser added to the trip's gallery, in order (at most 24); `[]` when there
   are none. Use them in the trip page's photo gallery.
 - `faq[].category`: the group the organiser gave the question (free text, for example `Begeleiding`, `Betalen`,
