@@ -245,6 +245,7 @@ describe('GET /api/sites/v1/trips', () => {
           description: 'Twee weken',
           cover_image_urls: [],
           cover_image_url: null,
+          gallery_image_urls: [],
           from_price_cents: 129999,
           is_sold_out: true,
           promotion_label: null,
@@ -309,6 +310,30 @@ describe('GET /api/sites/v1/trips', () => {
       ['old', ['old.jpg'], 'old.jpg'],
       ['inherits', ['org-1.jpg', 'org-2.jpg'], 'org-1.jpg'],
       ['empty', [], null],
+    ]);
+  });
+
+  it('gives each trip its gallery photos from its own override, else from the organisation', async () => {
+    mocks.findOpenTripRows.mockResolvedValue([
+      openTrip({ id: 'own', slug: 'own' }, { gallery_image_urls: ['g1.jpg', '', 'g2.jpg'] }),
+      openTrip({ id: 'inherits', slug: 'inherits' }, null),
+      openTrip({ id: 'empty', slug: 'empty' }, {}),
+    ]);
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      modal_config: { gallery_image_urls: ['org-g.jpg'] },
+    });
+
+    const { trips } = await (await listTrips(siteRequest('/trips'), segment({}))).json();
+
+    expect(
+      trips.map((trip: { slug: string; gallery_image_urls: string[] }) => [
+        trip.slug,
+        trip.gallery_image_urls,
+      ]),
+    ).toEqual([
+      ['own', ['g1.jpg', 'g2.jpg']],
+      ['inherits', ['org-g.jpg']],
+      ['empty', []],
     ]);
   });
 
