@@ -122,6 +122,8 @@ Response `200`:
       "end_date": "2027-03-15",
       "duration_days": 15,
       "description": "Twee weken Umrah",
+      "cover_image_urls": ["https://example.com/cover-1.jpg", "https://example.com/cover-2.jpg"],
+      "cover_image_url": "https://example.com/cover-1.jpg",
       "from_price_cents": 129900,
       "is_sold_out": false,
       "promotion_label": "Vroegboekkorting",
@@ -145,6 +147,10 @@ Response `200`:
 ```
 
 - `start_date`, `end_date`, `duration_days` (both days counted), `description`: nullable.
+- `cover_image_urls`: the trip's cover photos in the order the organiser set (at most 8), so a trip card can show them
+  as a small slider; `[]` when there are none. `cover_image_url` is the first one (the main cover), or `null`. A
+  trip that only has the old single cover photo answers it as a list of one. A trip without its own cover photos
+  shows the organisation's. Treat both as optional: older platform builds lack them.
 - `from_price_cents`: lowest per-person price of a bookable room of the trip, or `null` when there is none.
 - `promotion_label`: the trip's promotion label (the same value as `promotion.label` of `GET /trips/{tripSlug}`), or
   `null` when it is blank or not set.
@@ -173,6 +179,8 @@ Response `200`:
     "end_date": "2027-03-15",
     "duration_days": 15,
     "description": "Twee weken Umrah",
+    "cover_image_urls": ["https://example.com/cover-1.jpg", "https://example.com/cover-2.jpg"],
+    "cover_image_url": "https://example.com/cover-1.jpg",
     "is_sold_out": false
   },
   "person_types": [
@@ -219,7 +227,8 @@ Response `200`:
   "deposit": { "enabled": true, "percentage": 25 },
   "payment_methods": ["ideal", "cash"],
   "promotion": { "label": null, "text_fields": ["Inclusief visum"] },
-  "faq": [{ "question": "Is een visum nodig?", "answer_html": "<p>Ja.</p>" }],
+  "faq": [{ "question": "Is een visum nodig?", "answer_html": "<p>Ja.</p>", "category": "Praktisch" }],
+  "gallery_image_urls": ["https://example.com/gallery-1.jpg", "https://example.com/gallery-2.jpg"],
   "long_info_html": "<p>Umrah maart 2027 …</p>",
   "accommodations": [
     {
@@ -283,6 +292,11 @@ Response `200`:
   `ideal`, `bancontact`, `creditcard`, `online` (the processor's own page with every method) and `cash`.
 - `faq`, `long_info_html`, `promotion.text_fields`: HTML, see §1. `long_info_html` has the trip placeholders filled
   in; nullable.
+- `trip.cover_image_urls`, `trip.cover_image_url`: the trip's cover photos, as in §3.
+- `gallery_image_urls`: the photos the organiser added to the trip's gallery, in order (at most 24); `[]` when there
+  are none. Use them in the trip page's photo gallery.
+- `faq[].category`: the group the organiser gave the question (free text, for example `Begeleiding`, `Betalen`,
+  `Praktisch`), `null` when it has none. Build a group menu from the distinct values, in order of first use.
 - `itinerary.flights[].direction`: `outbound` or `return`; flights of another kind are left out. Only activities the
   organiser shows in the schedule are listed. `airline_iata` is the IATA code of the flight's airline (for picking
   a logo), `null` when the flight has no airline selected. Every other field of flights, transport, activities and
