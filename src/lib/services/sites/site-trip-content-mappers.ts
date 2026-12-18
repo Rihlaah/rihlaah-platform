@@ -1,7 +1,7 @@
 import { normalizeFaqCategory } from '@/lib/booking-settings/trip-faq-items';
 import { readCoverImageUrls, readGalleryImageUrls } from '@/lib/booking-settings/trip-photo-lists';
 
-import type { ModalConfig } from '@/lib/services/booking/booking-page-config';
+import type { ModalConfig, OrgSettings } from '@/lib/services/booking/booking-page-config';
 
 // Card #756: the organizer's texts of a trip page. HTML fields are the
 // organizer's rich text exactly as the booking page receives it; a site must
@@ -26,9 +26,23 @@ export function toSitePromotion(modalConfig: ModalConfig) {
   };
 }
 
-/** Card #757: the cover photos of a trip, in order; the first is the main cover. */
-export function toSiteCovers(modalConfig: unknown) {
-  const coverImageUrls = readCoverImageUrls(modalConfig);
+function headerImagesOf(orgSettings: Pick<OrgSettings, 'branding_header_image_url'> | null) {
+  const headerImageUrl = orgSettings?.branding_header_image_url;
+  return nonBlank(headerImageUrl) ? [headerImageUrl] : [];
+}
+
+/**
+ * The cover photos of a trip, in order; `cover_image_url` is the first one. They are the
+ * photos of the trip's information dialog (the trip's own settings, else the
+ * organization's: `header_image_urls`, else the single `header_image_url`), else the
+ * organization's header image, else none.
+ */
+export function toSiteCovers(
+  modalConfig: unknown,
+  orgSettings: Pick<OrgSettings, 'branding_header_image_url'> | null,
+) {
+  const dialogImageUrls = readCoverImageUrls(modalConfig);
+  const coverImageUrls = dialogImageUrls.length > 0 ? dialogImageUrls : headerImagesOf(orgSettings);
   return { cover_image_urls: coverImageUrls, cover_image_url: coverImageUrls[0] ?? null };
 }
 

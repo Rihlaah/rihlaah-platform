@@ -126,7 +126,10 @@ export async function loadOpenTripDetail(input: {
   const config = resolveBookingConfigValues(open.tripSettings, orgSettings, processorSettings);
   const settings = { trip: open.tripSettings, organization: orgSettings };
   return {
-    trip: { ...toTripBasics(open.trip, config.isSoldOut), ...toSiteCovers(config.modalConfig) },
+    trip: {
+      ...toTripBasics(open.trip, config.isSoldOut),
+      ...toSiteCovers(config.modalConfig, orgSettings),
+    },
     person_types: config.personTypes.map(toSitePersonType),
     room_types: offeredRoomTypes(rows, settings).map(toSiteRoomType),
     extras: toSiteExtras(resolveExtrasConfig(open.tripSettings, orgSettings)),

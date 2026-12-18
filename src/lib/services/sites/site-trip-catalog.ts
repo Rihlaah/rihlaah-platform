@@ -38,6 +38,14 @@ function modalConfigOf(row: OpenTripRow, orgSettings: OrgSettings | null): Modal
   );
 }
 
+function dialogFieldsOf(row: OpenTripRow, orgSettings: OrgSettings | null) {
+  const modalConfig = modalConfigOf(row, orgSettings);
+  return {
+    ...toSiteCovers(modalConfig, orgSettings),
+    promotion_label: toSitePromotion(modalConfig).label,
+  };
+}
+
 export async function listOpenTrips(organizationId: string): Promise<SiteTripSummary[]> {
   const rows = (await findOpenTripRows(organizationId)).filter(isListable);
   const tripIds = rows.map((row) => row.id);
@@ -46,14 +54,10 @@ export async function listOpenTrips(organizationId: string): Promise<SiteTripSum
     findFlightsPerTrip(tripIds),
     findOrganizationBookingSettings(organizationId),
   ]);
-  return rows.map((row) => {
-    const modalConfig = modalConfigOf(row, orgSettings);
-    return {
-      ...toTripBasics(row, row.trip_booking_settings.is_sold_out),
-      ...toSiteCovers(modalConfig),
-      from_price_cents: nullableCentsOf(minPrices.get(row.id)),
-      promotion_label: toSitePromotion(modalConfig).label,
-      flights: toFlightsSummary(flightsPerTrip.get(row.id) ?? []),
-    };
-  });
+  return rows.map((row) => ({
+    ...toTripBasics(row, row.trip_booking_settings.is_sold_out),
+    from_price_cents: nullableCentsOf(minPrices.get(row.id)),
+    ...dialogFieldsOf(row, orgSettings),
+    flights: toFlightsSummary(flightsPerTrip.get(row.id) ?? []),
+  }));
 }
