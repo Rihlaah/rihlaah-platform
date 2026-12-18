@@ -2,11 +2,11 @@
 
 import { type ReactNode } from 'react';
 
-import { formatBookingDateNumeric } from '@/lib/utils/booking-date-text';
 import {
   type AirlineLogo,
   airlineLogoOf,
   CHH_TEXT_LABELS,
+  formatIsoTripDate,
   textByLabel,
 } from '@/lib/utils/celebrity-hadj-template-content';
 import { arrivalDateOf } from '@/lib/utils/flight-dates';
@@ -142,7 +142,7 @@ function DateRow({
         className="text-[18px] leading-[24px] font-medium md:text-[20px] md:leading-[27px]"
         style={{ color: CHH_COLORS.dark }}
       >
-        {formatBookingDateNumeric(date)}
+        {formatIsoTripDate(date)}
       </span>
     </li>
   );
@@ -389,7 +389,7 @@ function FlightLegsGrid({
 
 // Top zone of the reference "Vertrekdatum" card (card #206): white, 44px
 // padding, 10px radius, a 9px gold right border, a 26px / 700 title, then
-// the trip name (24px / 500, wrapping in its own ~half-width column) with
+// the trip name (24px / 500, in a 52% column so it breaks in two lines like live, card #757) with
 // "N dagen" underneath, and the two dates in a list on the right. Mobile
 // (card #234): 30px 20px padding, 5px border, 18px title, 16px copy.
 function SelectedPeriodCard(props: CelebrityHolidaysHadjDepartureProps) {
@@ -405,7 +405,7 @@ function SelectedPeriodCard(props: CelebrityHolidaysHadjDepartureProps) {
         Je geselecteerde &lsquo;umrah periode
       </h5>
       <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:justify-between">
-        <div className="sm:w-[47%]">
+        <div className="sm:w-[52%]">
           <div
             className="text-[16px] leading-[24px] font-medium md:text-[24px] md:leading-[27px]"
             style={{ color: CHH_COLORS.dark }}
@@ -419,7 +419,7 @@ function SelectedPeriodCard(props: CelebrityHolidaysHadjDepartureProps) {
             {props.durationDays} dagen
           </p>
         </div>
-        <ul className="sm:w-[47%]">
+        <ul className="sm:w-[42%]">
           <DateRow direction="outbound" date={props.startDate} divider />
           <DateRow direction="return" date={props.endDate} />
         </ul>

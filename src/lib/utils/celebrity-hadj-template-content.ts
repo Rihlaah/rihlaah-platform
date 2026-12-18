@@ -79,3 +79,13 @@ function logoOfUnknownCode(code: string, name: string): AirlineLogo {
   }
   return name.toLowerCase().includes('saudi') ? SAUDIA_LOGO : { kind: 'name', name: name || code };
 }
+
+const ISO_DAY = /^(\d{4}-\d{2}-\d{2})/;
+
+/** "2027-01-07": the live Celebrity page writes trip dates year first; other text is passed through. */
+export function formatIsoTripDate(dateString: string | null): string {
+  if (!dateString) {
+    return '';
+  }
+  return ISO_DAY.exec(dateString)?.[1] ?? dateString;
+}

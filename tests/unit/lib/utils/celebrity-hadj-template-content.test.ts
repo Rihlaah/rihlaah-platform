@@ -4,6 +4,7 @@ import {
   airlineLogoOf,
   checkLinesOf,
   CHH_TEXT_LABELS,
+  formatIsoTripDate,
   textByLabel,
 } from '@/lib/utils/celebrity-hadj-template-content';
 
@@ -86,5 +87,18 @@ describe('airlineLogoOf', () => {
   it('keeps the Saudia logo as today when the flight has no airline at all', () => {
     expect(airlineLogoOf({})).toMatchObject({ kind: 'logo', alt: 'Saudi Arabian Airlines' });
     expect(airlineLogoOf(undefined)).toMatchObject({ kind: 'logo' });
+  });
+});
+
+// Card #757 (f06): the live Celebrity page writes trip dates as 2027-01-07.
+describe('formatIsoTripDate', () => {
+  it('writes a trip date year first', () => {
+    expect(formatIsoTripDate('2027-01-07')).toBe('2027-01-07');
+    expect(formatIsoTripDate('2027-01-07T00:00:00Z')).toBe('2027-01-07');
+  });
+
+  it('gives an empty text for a missing date and passes other text through', () => {
+    expect(formatIsoTripDate(null)).toBe('');
+    expect(formatIsoTripDate('soon')).toBe('soon');
   });
 });

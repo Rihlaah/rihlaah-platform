@@ -80,6 +80,19 @@ describe('resolveExtrasConfig', () => {
       { code: 'visa', name: 'Visum' },
     ]);
   });
+
+  it("lists the extras in the organiser's order (card #757)", () => {
+    const extras = [
+      { code: 'diner', order: 1 },
+      { code: 'bagage', order: 4 },
+      { code: 'babybed', order: 2 },
+    ];
+    const result = resolveExtrasConfig(
+      { ...tripSettings(), extras_config_override: extras },
+      orgSettings(),
+    );
+    expect(result.map((extra) => extra.code)).toEqual(['diner', 'babybed', 'bagage']);
+  });
 });
 
 describe('resolveBrandingValues', () => {

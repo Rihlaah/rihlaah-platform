@@ -36,7 +36,9 @@ import {
 import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
 import { arePublicPagesOff } from '@/lib/services/sites/public-pages-rule';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { buildCanonicalBookingUrl, shortenMetaDescription } from '@/lib/utils/booking-page-meta';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
+import { isCelebrityHajjTemplate } from '@/lib/utils/checkout-templates';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
@@ -688,7 +690,32 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   );
   // The org's own favicon applies to every page of a known org, including its
   // not-found page (unknown trip or booking switched off).
-  return { ...(title ? { title } : {}), ...orgFaviconMetadata(faviconUrl) };
+  const tripHead = await celebrityTripHead(organization.id, isBookable ? trip : null, {
+    orgSlug,
+    tripSlug,
+  });
+  return { ...(title ? { title } : {}), ...tripHead, ...orgFaviconMetadata(faviconUrl) };
+}
+
+// Card #757: the Celebrity trip page describes itself and names its own URL, like the live page.
+// Other templates keep the general description.
+async function celebrityTripHead(
+  organizationId: string,
+  trip: TripRecord | null,
+  slugs: { orgSlug: string; tripSlug: string },
+): Promise<Metadata> {
+  if (!trip || !isCelebrityHajjTemplate(await fetchCheckoutTemplate(organizationId))) {
+    return {};
+  }
+  const canonical = buildCanonicalBookingUrl({
+    appOrigin: process.env.NEXT_PUBLIC_SITE_URL,
+    ...slugs,
+  });
+  const description = shortenMetaDescription(trip.description);
+  return {
+    ...(description ? { description } : {}),
+    ...(canonical ? { alternates: { canonical } } : {}),
+  };
 }
 
 function renderPendingBookingNotice(

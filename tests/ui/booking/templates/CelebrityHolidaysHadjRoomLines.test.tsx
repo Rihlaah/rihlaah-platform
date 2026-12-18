@@ -44,7 +44,7 @@ describe('CelebrityHolidaysHadjRooms description lines', () => {
     expect(screen.getByText('Hotel A: 5 sterren')).toBeTruthy();
   });
 
-  it('shows field 3 next to the star instead of as a check line', () => {
+  it('shows field 3 as the third line, after fields 1 and 2', () => {
     const { container } = renderRooms([
       {
         id: 'r1',
@@ -52,27 +52,28 @@ describe('CelebrityHolidaysHadjRooms description lines', () => {
         price_per_person: 2675,
         description_1: 'Regel een',
         description_2: 'Regel twee',
-        description_3: '4 sterren',
+        description_3: 'Regel drie',
       },
     ]);
 
-    expect(screen.getByText('4 sterren')).toBeTruthy();
-    expect(screen.queryByText('5 sterren')).toBeNull();
-    expect(container.querySelectorAll('h3 + div > *')).toHaveLength(2);
+    const lines = [...container.querySelectorAll('h3 + div > *')].map((line) => line.textContent);
+    expect(lines).toEqual(['Regel een', 'Regel twee', 'Regel drie']);
   });
 
-  it('falls back to "5 sterren" when field 3 is empty', () => {
+  it('always shows "5 sterren" in the header, whatever field 3 holds', () => {
     renderRooms([
       {
         id: 'r1',
         room_type: '1-persoons',
         price_per_person: 2675,
         description_1: 'Regel een',
-        description_3: '  ',
+        description_3: '4 sterren',
       },
+      { id: 'r2', room_type: '2-persoons', price_per_person: 1999, description_3: '  ' },
     ]);
 
-    expect(screen.getByText('5 sterren')).toBeTruthy();
+    expect(screen.getAllByText('5 sterren')).toHaveLength(2);
+    expect(screen.getByText('4 sterren')).toBeTruthy();
   });
 
   it('skips empty lines instead of rendering an empty bullet', () => {

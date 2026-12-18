@@ -17,8 +17,8 @@ beforeAll(async () => {
 });
 
 // Card #681, bug 7: the Hadj template wrote trip and leg dates as the raw
-// "2037-11-12" text. A visitor now reads them as a Dutch date, on the same
-// calendar day in every zone. The flight strip alone writes ISO dates, like the live theme.
+// "2037-11-12" text. They stay on the same calendar day in every zone. Card #757: the live
+// theme writes every trip date year first, so the period card and summary do too.
 
 const ORIGINAL_TZ = process.env.TZ;
 // The lookarounds keep two Dutch dates written next to each other from matching.
@@ -78,7 +78,7 @@ const SUMMARY_PROPS: CelebrityHolidaysHadjSummaryProps = {
 };
 
 describe.each(VISITOR_ZONES)('Hadj template dates for a visitor in %s', (zone) => {
-  it('writes the period card as Dutch dates and the flight strip as ISO dates', () => {
+  it('writes the period card and the flight strip as ISO dates', () => {
     process.env.TZ = zone;
     const { container } = render(
       <CelebrityHolidaysHadjDeparture
@@ -91,21 +91,20 @@ describe.each(VISITOR_ZONES)('Hadj template dates for a visitor in %s', (zone) =
       { wrapper },
     );
 
-    // The period card keeps the Dutch order; under each flight card the date reads like the live theme.
-    expect(screen.getAllByText('12-11-2037')).toHaveLength(1);
-    expect(screen.getAllByText('21-11-2037')).toHaveLength(1);
-    expect(screen.getAllByText('2037-11-12')).toHaveLength(1);
-    expect(screen.getAllByText('2037-11-21')).toHaveLength(1);
+    // Period card and flight strip both read year first, like the live theme.
+    expect(screen.getAllByText('2037-11-12')).toHaveLength(2);
+    expect(screen.getAllByText('2037-11-21')).toHaveLength(2);
+    expect(screen.queryByText('12-11-2037')).toBeNull();
     expect(container.textContent).toMatch(ISO_DATE);
   });
 
-  it('writes the departure and return day of the order summary as Dutch dates', () => {
+  it('writes the departure and return day of the order summary as ISO dates', () => {
     process.env.TZ = zone;
     const { container } = render(<CelebrityHolidaysHadjSummary {...SUMMARY_PROPS} />, { wrapper });
 
-    expect(screen.getByText('12-11-2037')).toBeInTheDocument();
-    expect(screen.getByText('21-11-2037')).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(ISO_DATE);
+    expect(screen.getByText('2037-11-12')).toBeInTheDocument();
+    expect(screen.getByText('2037-11-21')).toBeInTheDocument();
+    expect(container.textContent).toMatch(ISO_DATE);
   });
 });
 
