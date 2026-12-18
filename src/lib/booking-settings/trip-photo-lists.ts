@@ -93,3 +93,18 @@ export function allPhotoUrlsIn(config: unknown): string[] {
     ...usableUrls(record.gallery_image_urls),
   ];
 }
+
+/**
+ * Applies a change of the dialog config to the edit state. When no dialog config
+ * is being edited (the edit was cancelled, or another section is open), the edit
+ * state is returned as it is: a slow upload must not put photos in another save.
+ */
+export function withUpdatedModalConfig<T extends { modal_config_override?: unknown }>(
+  editData: T,
+  update: (config: unknown) => unknown,
+): T {
+  if (editData.modal_config_override === undefined) {
+    return editData;
+  }
+  return { ...editData, modal_config_override: update(editData.modal_config_override) };
+}

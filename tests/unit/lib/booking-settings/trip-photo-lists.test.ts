@@ -214,8 +214,10 @@ describe('withUpdatedModalConfig', () => {
   });
 
   it('ignores the update when no dialog config is being edited', () => {
-    const afterCancel = {};
-    const otherSection = { faq: [{ question: 'Q' }] };
+    const afterCancel: { modal_config_override?: unknown } = {};
+    const otherSection: { modal_config_override?: unknown; faq: unknown[] } = {
+      faq: [{ question: 'Q' }],
+    };
 
     expect(withUpdatedModalConfig(afterCancel, addPhoto)).toBe(afterCancel);
     expect(withUpdatedModalConfig(otherSection, addPhoto)).toBe(otherSection);
