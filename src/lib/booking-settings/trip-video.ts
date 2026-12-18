@@ -118,3 +118,8 @@ export function withSavedVideoUrl<T extends object>(payload: T): T {
     modal_config_override: normalised ? { ...rest, video_url: normalised } : rest,
   };
 }
+
+/** A copy of the config holding the text as typed in the dashboard; it is checked and normalised on save. */
+export function withVideoDraft(config: unknown, text: string): Record<string, unknown> {
+  return { ...(recordOf(config) ?? {}), video_url: text };
+}

@@ -5,6 +5,7 @@ import {
   normalisedVideoUrl,
   readVideoUrl,
   withSavedVideoUrl,
+  withVideoDraft,
   withVideoUrl,
   youtubeEmbedUrl,
   youtubeIdOf,
@@ -136,5 +137,15 @@ describe('the dashboard save of the video link', () => {
   it('leaves a payload without a dialog config as it is', () => {
     const payload = { slug: 's' };
     expect(withSavedVideoUrl(payload)).toBe(payload);
+  });
+});
+
+describe('withVideoDraft', () => {
+  it('keeps what is typed, even before it is a valid link, and the other keys', () => {
+    expect(withVideoDraft({ a: 1 }, 'https://you')).toEqual({ a: 1, video_url: 'https://you' });
+  });
+
+  it('starts from an empty config for a missing one', () => {
+    expect(withVideoDraft(undefined, 'x')).toEqual({ video_url: 'x' });
   });
 });
