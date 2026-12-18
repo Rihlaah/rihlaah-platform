@@ -10,8 +10,8 @@ import {
 } from '@/lib/booking-settings/trip-photo-lists';
 import { useTripPhotoList } from '@/hooks/useTripPhotoList';
 
+import { CoverVideoAdd, CoverVideoTile, hasCoverVideo } from './CoverVideoParts';
 import TripPhotoListEditor from './TripPhotoListEditor';
-import TripVideoUrlField from './TripVideoUrlField';
 
 // Card #757: the "Cover photos" of the trip information dialog. The photos live
 // in the dialog's config as `header_image_urls`; the first one is also kept in
@@ -61,6 +61,12 @@ export default function TripCoverPhotosField(props: TripCoverPhotosFieldProps) {
     onError,
     onRemoved: onPhotoRemoved,
   });
+  const video = {
+    isEditing,
+    busy: photos.busy,
+    config: isEditing ? editConfig : savedConfig,
+    onConfigChange,
+  };
   const showsFallback = urls.length === 0 && Boolean(fallbackUrl);
   return (
     <div>
@@ -79,14 +85,11 @@ export default function TripCoverPhotosField(props: TripCoverPhotosFieldProps) {
         onAddFiles={photos.addFiles}
         onRemove={photos.remove}
         onMove={photos.move}
+        trailingTile={hasCoverVideo(video.config) ? <CoverVideoTile {...video} /> : undefined}
+        footerAction={isEditing ? <CoverVideoAdd {...video} /> : undefined}
       />
+      {isEditing && <p className="mt-1 text-xs text-gray-500">{translate('videoHint')}</p>}
       {showsFallback && fallbackUrl && <FallbackCover url={fallbackUrl} />}
-      <TripVideoUrlField
-        isEditing={isEditing}
-        savedConfig={savedConfig}
-        editConfig={editConfig}
-        onConfigChange={onConfigChange}
-      />
     </div>
   );
 }

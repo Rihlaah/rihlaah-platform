@@ -27,6 +27,10 @@ interface TripPhotoListEditorProps {
   onAddFiles: (files: File[]) => void;
   onRemove: (index: number) => void;
   onMove: (index: number, direction: -1 | 1) => void;
+  /** A tile after the last photo (the trip's video). */
+  trailingTile?: React.ReactNode;
+  /** A control next to the add button (Add video). */
+  footerAction?: React.ReactNode;
 }
 
 const ACCEPTED_TYPES = TRIP_PHOTO_TYPES.join(',');
@@ -176,6 +180,7 @@ function PhotoGrid(props: TripPhotoListEditorProps) {
           }
         />
       ))}
+      {props.trailingTile}
     </ul>
   );
 }
@@ -186,13 +191,16 @@ function EditFooter(props: TripPhotoListEditorProps) {
   const isFull = urls.length >= max;
   return (
     <div className="space-y-1">
-      <AddPhotosControl
-        inputId={inputId}
-        label={addLabel}
-        disabled={busy || isFull}
-        busy={busy}
-        onAddFiles={onAddFiles}
-      />
+      <div className="flex flex-wrap items-start gap-2">
+        <AddPhotosControl
+          inputId={inputId}
+          label={addLabel}
+          disabled={busy || isFull}
+          busy={busy}
+          onAddFiles={onAddFiles}
+        />
+        {props.footerAction}
+      </div>
       <p className="text-xs text-gray-500">{hint}</p>
       <p className="text-xs text-gray-500">
         {isFull
@@ -204,10 +212,10 @@ function EditFooter(props: TripPhotoListEditorProps) {
 }
 
 export default function TripPhotoListEditor(props: TripPhotoListEditorProps) {
-  const { urls, isEditing, emptyText } = props;
+  const { urls, isEditing, emptyText, trailingTile } = props;
   return (
     <div className="space-y-3">
-      {urls.length === 0 && emptyText ? (
+      {urls.length === 0 && !trailingTile && emptyText ? (
         <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">{emptyText}</p>
       ) : (
         <PhotoGrid {...props} />
