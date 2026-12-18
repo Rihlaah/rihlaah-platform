@@ -103,4 +103,18 @@ describe('SiteFormMessageEmail', () => {
 
     expect(html).toContain('12:30');
   });
+
+  it('lists the attachment name under the fields, escaped', async () => {
+    const html = await render(
+      <SiteFormMessageEmail {...baseProps({ attachmentName: '<i>cv</i>.pdf' })} />,
+    );
+
+    expect(html).toContain('Bijlage: &lt;i&gt;cv&lt;/i&gt;.pdf');
+  });
+
+  it('shows no attachment line without a file', async () => {
+    const html = await render(<SiteFormMessageEmail {...baseProps()} />);
+
+    expect(html).not.toContain('Bijlage');
+  });
 });
