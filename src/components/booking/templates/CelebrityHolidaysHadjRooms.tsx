@@ -28,9 +28,7 @@ function roomImage(room: RoomTypeItem, index: number): string {
 }
 
 function roomDescriptionLines(room: RoomTypeItem): string[] {
-  return [room.description_1, room.description_2, room.description_3].filter(
-    (line): line is string => !!line,
-  );
+  return [room.description_1, room.description_2].filter((line): line is string => !!line);
 }
 
 interface RoomCardProps {
@@ -42,6 +40,13 @@ interface RoomCardProps {
   isSoldOut: boolean;
 }
 
+// The star line text is the room's field 3 ("4 sterren"); empty keeps today's text.
+const DEFAULT_STAR_TEXT = '5 sterren';
+
+function roomStarText(room: RoomTypeItem): string {
+  return room.description_3?.trim() || DEFAULT_STAR_TEXT;
+}
+
 // Star row 18px, room title 25px / 700 (card #216's "1 Persoonskamer"),
 // then 16px check lines 12px apart.
 function RoomCardInfo({ room }: { room: RoomTypeItem }) {
@@ -50,7 +55,7 @@ function RoomCardInfo({ room }: { room: RoomTypeItem }) {
       <div className="flex items-center">
         <GreenStar className="mr-[10px] h-[18px] w-[18px]" />
         <span className="text-[18px] leading-none font-medium" style={{ color: CHH_COLORS.dark }}>
-          5 sterren
+          {roomStarText(room)}
         </span>
       </div>
       <h3
