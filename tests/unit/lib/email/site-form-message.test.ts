@@ -46,7 +46,7 @@ describe('sendSiteFormMessage', () => {
     expect(result).toEqual({ success: true });
     const call = resendSendMock.mock.calls[0]![0];
     expect(call.to).toEqual(['info@test.nl']);
-    expect(call.from).toBe('Demo Travel <bookings@mail.rihlaah.com>');
+    expect(call.from).toBe('"Demo Travel" <bookings@mail.rihlaah.com>');
     expect(call.replyTo).toBe('jan@example.com');
     expect(call.subject).toBe('Contactformulier via Demo Travel');
     expect(logEmailToDBMock).toHaveBeenCalledWith({
@@ -69,7 +69,7 @@ describe('sendSiteFormMessage', () => {
 
     const call = resendSendMock.mock.calls[0]![0];
     expect(call.subject).toBe('Contactformulier via Celebrity Hajj');
-    expect(call.from).toBe('Celebrity Hajj <bookings@mail.rihlaah.com>');
+    expect(call.from).toBe('"Celebrity Hajj" <bookings@mail.rihlaah.com>');
   });
 
   it('keeps the subject within the limit', async () => {
@@ -86,6 +86,39 @@ describe('sendSiteFormMessage', () => {
     });
 
     expect(resendSendMock.mock.calls[0]![0].subject).toHaveLength(MAX_SUBJECT_LENGTH);
+  });
+
+  it('keeps a hostile site name from breaking or spoofing the from header', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'mail-1' }, error: null });
+    const hostile = 'Evil" <ceo@bank.nl>,\\ \r\nBcc: x@y.nl\u0000  Travel';
+
+    const { sendSiteFormMessage } = await import('@/lib/email/site-form-message');
+    await sendSiteFormMessage({ ...input, request: { ...request, style: { name: hostile } } });
+
+    const call = resendSendMock.mock.calls[0]![0];
+    expect(call.from).toBe('"Evil ceo@bank.nl, Bcc: x@y.nl Travel" <bookings@mail.rihlaah.com>');
+    expect(call.subject).not.toMatch(/[\r\n]/);
+  });
+
+  it('strips line breaks from the subject', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'mail-1' }, error: null });
+
+    const { sendSiteFormMessage } = await import('@/lib/email/site-form-message');
+    await sendSiteFormMessage({
+      ...input,
+      request: { ...request, form_title: 'Hallo\r\nBcc: x@y.nl' },
+    });
+
+    expect(resendSendMock.mock.calls[0]![0].subject).toBe('Hallo Bcc: x@y.nl via Demo Travel');
+  });
+
+  it('falls back to Rihlaah when nothing is left of the name', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'mail-1' }, error: null });
+
+    const { sendSiteFormMessage } = await import('@/lib/email/site-form-message');
+    await sendSiteFormMessage({ ...input, request: { ...request, style: { name: '<>"' } } });
+
+    expect(resendSendMock.mock.calls[0]![0].from).toBe('"Rihlaah" <bookings@mail.rihlaah.com>');
   });
 
   it('reports a refusal of the provider without logging the mail or any field value', async () => {
