@@ -107,6 +107,30 @@ export function deduplicateExtras(extras: ExtraConfig[]): ExtraConfig[] {
   });
 }
 
+function validExtraOrder(extra: ExtraConfig): number | null {
+  const order = typeof extra.order === 'string' ? Number(extra.order.trim() || NaN) : extra.order;
+  return typeof order === 'number' && Number.isFinite(order) ? order : null;
+}
+
+/**
+ * The organiser's order (the dashboard's "Order" column): ascending by numeric `order`, stable for
+ * equal orders; extras without a valid order follow the numbered ones in array position (card #757).
+ */
+export function sortExtrasByOrder<T extends ExtraConfig>(extras: T[]): T[] {
+  return extras
+    .map((extra, position) => ({ extra, position, order: validExtraOrder(extra) }))
+    .sort((left, right) => {
+      if (left.order === null || right.order === null) {
+        return (
+          Number(left.order === null) - Number(right.order === null) ||
+          left.position - right.position
+        );
+      }
+      return left.order - right.order || left.position - right.position;
+    })
+    .map(({ extra }) => extra);
+}
+
 export const DEFAULT_BRANDING_VALUES: BrandingValues = {
   backgroundColor: '#f3f4f6',
   headerBackgroundColor: '#000000',

@@ -1,3 +1,4 @@
+import { sortExtrasByOrder } from '@/lib/services/booking/booking-page-config';
 import {
   isBancontactEnabled,
   isCashEnabled,
@@ -96,7 +97,7 @@ function toSiteExtra(raw: RawExtra) {
 }
 
 export function toSiteExtras(extras: ExtraConfig[]) {
-  return extras
+  return sortExtrasByOrder(extras)
     .map((extra) => toSiteExtra(extra as RawExtra))
     .filter((extra): extra is NonNullable<typeof extra> => extra !== null);
 }
