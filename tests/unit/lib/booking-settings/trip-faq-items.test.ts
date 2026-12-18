@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   faqGroupsIn,
   normalizeFaqCategory,
+  temporaryFaqId,
   toEditableFaqItems,
   toSavedFaqItems,
 } from '@/lib/booking-settings/trip-faq-items';
@@ -95,5 +96,15 @@ describe('faqGroupsIn', () => {
 
   it('gives an empty list without items', () => {
     expect(faqGroupsIn([])).toEqual([]);
+  });
+});
+
+describe('temporaryFaqId', () => {
+  it('gives every row of the edit form its own id, none of which is saved', () => {
+    const first = temporaryFaqId(0);
+    const second = temporaryFaqId(0);
+
+    expect(first).toMatch(/^faq_\d+_0_[a-z0-9]+$/);
+    expect(second).not.toBe(first);
   });
 });
