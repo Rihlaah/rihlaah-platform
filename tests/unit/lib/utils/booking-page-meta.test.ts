@@ -26,16 +26,26 @@ describe('shortenMetaDescription', () => {
 });
 
 describe('buildCanonicalBookingUrl', () => {
-  it('points at the trip page on the host of the request', () => {
+  it('maps the app host to the booking host and the /<org>/<trip> path', () => {
     expect(
-      buildCanonicalBookingUrl({ host: 'test.app.rihlaah.com', orgSlug: 'org', tripSlug: 'trip' }),
-    ).toBe('https://test.app.rihlaah.com/book/org/trip');
+      buildCanonicalBookingUrl({
+        appOrigin: 'https://test.app.rihlaah.com',
+        orgSlug: 'org',
+        tripSlug: 'trip',
+      }),
+    ).toBe('https://test.book.rihlaah.com/org/trip');
   });
 
-  it('uses http for localhost and gives null without a host', () => {
-    expect(buildCanonicalBookingUrl({ host: 'localhost:3000', orgSlug: 'o', tripSlug: 't' })).toBe(
-      'http://localhost:3000/book/o/t',
-    );
-    expect(buildCanonicalBookingUrl({ host: null, orgSlug: 'o', tripSlug: 't' })).toBeNull();
+  it('keeps localhost on http under /book', () => {
+    expect(
+      buildCanonicalBookingUrl({ appOrigin: 'http://localhost:3000', orgSlug: 'o', tripSlug: 't' }),
+    ).toBe('http://localhost:3000/book/o/t');
+  });
+
+  it('gives null without a configured origin or with an unusable one', () => {
+    expect(
+      buildCanonicalBookingUrl({ appOrigin: undefined, orgSlug: 'o', tripSlug: 't' }),
+    ).toBeNull();
+    expect(buildCanonicalBookingUrl({ appOrigin: 'nope', orgSlug: 'o', tripSlug: 't' })).toBeNull();
   });
 });

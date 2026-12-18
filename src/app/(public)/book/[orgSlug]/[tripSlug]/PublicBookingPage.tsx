@@ -1,6 +1,6 @@
 import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
@@ -690,10 +690,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   );
   // The org's own favicon applies to every page of a known org, including its
   // not-found page (unknown trip or booking switched off).
-  const tripHead =
-    isBookable && trip
-      ? await celebrityTripHead(organization.id, trip.description, { orgSlug, tripSlug })
-      : {};
+  const tripHead = await celebrityTripHead(organization.id, isBookable ? trip : null, {
+    orgSlug,
+    tripSlug,
+  });
   return { ...(title ? { title } : {}), ...tripHead, ...orgFaviconMetadata(faviconUrl) };
 }
 
@@ -701,18 +701,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 // Other templates keep the general description.
 async function celebrityTripHead(
   organizationId: string,
-  tripDescription: string | null,
+  trip: TripRecord | null,
   slugs: { orgSlug: string; tripSlug: string },
 ): Promise<Metadata> {
-  if (!isCelebrityHajjTemplate(await fetchCheckoutTemplate(organizationId))) {
+  if (!trip || !isCelebrityHajjTemplate(await fetchCheckoutTemplate(organizationId))) {
     return {};
   }
-  const requestHeaders = await headers();
   const canonical = buildCanonicalBookingUrl({
-    host: requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host'),
+    appOrigin: process.env.NEXT_PUBLIC_SITE_URL,
     ...slugs,
   });
-  const description = shortenMetaDescription(tripDescription);
+  const description = shortenMetaDescription(trip.description);
   return {
     ...(description ? { description } : {}),
     ...(canonical ? { alternates: { canonical } } : {}),

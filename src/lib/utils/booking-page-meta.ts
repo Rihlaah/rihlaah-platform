@@ -1,6 +1,8 @@
 // Head tags of the public trip page (card #757): a description from the trip itself and a
 // canonical link to the page's own URL.
 
+import { buildBookingUrl } from './booking-domain-utils';
+
 const MAX_DESCRIPTION_LENGTH = 160;
 const ELLIPSIS = '…';
 
@@ -19,17 +21,22 @@ export function shortenMetaDescription(description: string | null | undefined): 
 }
 
 interface CanonicalBookingUrlParams {
-  host: string | null;
+  appOrigin: string | null | undefined;
   orgSlug: string;
   tripSlug: string;
 }
 
-/** "https://<host>/book/<org>/<trip>" (http on localhost); null when the request names no host. */
+/**
+ * The page's real address on the booking host, from the configured app origin (never from request
+ * headers). Null when no usable origin is configured.
+ */
 export function buildCanonicalBookingUrl(params: CanonicalBookingUrlParams): string | null {
-  if (!params.host) {
+  if (!params.appOrigin) {
     return null;
   }
-  const protocol = /^(localhost|127\.0\.0\.1)(:|$)/.test(params.host) ? 'http' : 'https';
-  const path = `/book/${encodeURIComponent(params.orgSlug)}/${encodeURIComponent(params.tripSlug)}`;
-  return `${protocol}://${params.host}${path}`;
+  try {
+    return buildBookingUrl(params.appOrigin, params.orgSlug, params.tripSlug);
+  } catch {
+    return null;
+  }
 }
