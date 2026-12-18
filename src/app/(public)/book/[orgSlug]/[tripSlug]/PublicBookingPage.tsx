@@ -1,6 +1,6 @@
 import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
@@ -36,7 +36,9 @@ import {
 import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
 import { arePublicPagesOff } from '@/lib/services/sites/public-pages-rule';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { buildCanonicalBookingUrl, shortenMetaDescription } from '@/lib/utils/booking-page-meta';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
+import { isCelebrityHajjTemplate } from '@/lib/utils/checkout-templates';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
@@ -688,7 +690,33 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   );
   // The org's own favicon applies to every page of a known org, including its
   // not-found page (unknown trip or booking switched off).
-  return { ...(title ? { title } : {}), ...orgFaviconMetadata(faviconUrl) };
+  const tripHead =
+    isBookable && trip
+      ? await celebrityTripHead(organization.id, trip.description, { orgSlug, tripSlug })
+      : {};
+  return { ...(title ? { title } : {}), ...tripHead, ...orgFaviconMetadata(faviconUrl) };
+}
+
+// Card #757: the Celebrity trip page describes itself and names its own URL, like the live page.
+// Other templates keep the general description.
+async function celebrityTripHead(
+  organizationId: string,
+  tripDescription: string | null,
+  slugs: { orgSlug: string; tripSlug: string },
+): Promise<Metadata> {
+  if (!isCelebrityHajjTemplate(await fetchCheckoutTemplate(organizationId))) {
+    return {};
+  }
+  const requestHeaders = await headers();
+  const canonical = buildCanonicalBookingUrl({
+    host: requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host'),
+    ...slugs,
+  });
+  const description = shortenMetaDescription(tripDescription);
+  return {
+    ...(description ? { description } : {}),
+    ...(canonical ? { alternates: { canonical } } : {}),
+  };
 }
 
 function renderPendingBookingNotice(
