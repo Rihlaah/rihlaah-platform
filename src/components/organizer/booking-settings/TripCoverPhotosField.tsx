@@ -33,6 +33,19 @@ interface TripCoverPhotosFieldProps {
   onPhotoRemoved?: (url: string) => void;
 }
 
+function FallbackCover({ url }: { url: string }) {
+  const translate = useTranslations('trips.detail.bookingSettings');
+  return (
+    <Image
+      src={url}
+      alt={translate('coverPhoto')}
+      width={300}
+      height={150}
+      className="mt-2 max-h-[150px] max-w-[300px] rounded border border-gray-200 bg-white object-cover p-2"
+    />
+  );
+}
+
 export default function TripCoverPhotosField(props: TripCoverPhotosFieldProps) {
   const { tripId, isEditing, savedConfig, editConfig, fallbackUrl, onConfigChange } = props;
   const { onError, onPhotoRemoved } = props;
@@ -67,15 +80,7 @@ export default function TripCoverPhotosField(props: TripCoverPhotosFieldProps) {
         onRemove={photos.remove}
         onMove={photos.move}
       />
-      {showsFallback && fallbackUrl && (
-        <Image
-          src={fallbackUrl}
-          alt={translate('coverPhoto')}
-          width={300}
-          height={150}
-          className="mt-2 max-h-[150px] max-w-[300px] rounded border border-gray-200 bg-white object-cover p-2"
-        />
-      )}
+      {showsFallback && fallbackUrl && <FallbackCover url={fallbackUrl} />}
       <TripVideoUrlField
         isEditing={isEditing}
         savedConfig={savedConfig}
