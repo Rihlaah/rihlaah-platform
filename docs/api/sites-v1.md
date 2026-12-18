@@ -124,6 +124,7 @@ Response `200`:
       "description": "Twee weken Umrah",
       "from_price_cents": 129900,
       "is_sold_out": false,
+      "cover_image_url": "https://…/header.webp",
       "promotion_label": "Vroegboekkorting",
       "flights": {
         "outbound": {
@@ -154,6 +155,9 @@ Response `200`:
   every leg but the last, in leg order (`[]` when there is none). `connection_type` is `"met_overstap"` when the
   direction has more than one leg or a leg says so, `"direct"` for one direct leg, and `null` when unknown. Every
   other field of the summary is nullable. Treat the new fields as optional: older platform builds lack them.
+- `cover_image_url`: the cover photo of the trip's information dialog (`header_image_url` of the trip's or else the
+  organisation's dialog settings), else the organisation's header image, else `null`. The same value as
+  `trip.cover_image_url` of `GET /trips/{tripSlug}`. Treat it as optional.
 - A sold-out trip is listed with `is_sold_out: true`; booking it answers `409 TRIP_SOLD_OUT`.
 
 ## 4. `GET /trips/{tripSlug}`
@@ -173,7 +177,8 @@ Response `200`:
     "end_date": "2027-03-15",
     "duration_days": 15,
     "description": "Twee weken Umrah",
-    "is_sold_out": false
+    "is_sold_out": false,
+    "cover_image_url": "https://…/header.webp"
   },
   "person_types": [
     {
@@ -281,6 +286,7 @@ Response `200`:
   five are `null` when blank. `description` is unchanged.
 - `deposit.percentage`: nullable. `payment_methods`: the `payment_provider` values a booking may send, from
   `ideal`, `bancontact`, `creditcard`, `online` (the processor's own page with every method) and `cash`.
+- `trip.cover_image_url`: the trip's cover photo, as in `GET /trips`; nullable.
 - `faq`, `long_info_html`, `promotion.text_fields`: HTML, see §1. `long_info_html` has the trip placeholders filled
   in; nullable.
 - `itinerary.flights[].direction`: `outbound` or `return`; flights of another kind are left out. Only activities the
