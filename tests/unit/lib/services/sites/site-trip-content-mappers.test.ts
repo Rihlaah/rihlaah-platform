@@ -8,32 +8,53 @@ import {
 
 // Card #757: cover photos, gallery photos and the FAQ group of a trip page.
 
+// The rule of the trip cover photo, shared with the single `cover_image_url`: the
+// photos of the trip's information dialog (the trip's own settings, else the
+// organisation's), else the organisation's header image, else none.
 describe('toSiteCovers', () => {
+  const noOrganization = null;
+  const orgWithHeader = { branding_header_image_url: 'https://cdn.test/org-header.webp' };
+
   it('answers the ordered list and the first one as the main cover', () => {
     expect(
-      toSiteCovers({ header_image_urls: ['a.jpg', 'b.jpg'], header_image_url: 'a.jpg' }),
+      toSiteCovers(
+        { header_image_urls: ['a.jpg', 'b.jpg'], header_image_url: 'a.jpg' },
+        orgWithHeader as never,
+      ),
     ).toEqual({ cover_image_urls: ['a.jpg', 'b.jpg'], cover_image_url: 'a.jpg' });
   });
 
   it('counts a trip with only the old single cover as a list of one', () => {
-    expect(toSiteCovers({ header_image_url: 'old.jpg' })).toEqual({
+    expect(toSiteCovers({ header_image_url: 'old.jpg' }, noOrganization)).toEqual({
       cover_image_urls: ['old.jpg'],
       cover_image_url: 'old.jpg',
     });
   });
 
-  it('answers an empty list and null when there is no cover', () => {
-    expect(toSiteCovers({ header_image_url: '', header_image_urls: [] })).toEqual({
-      cover_image_urls: [],
-      cover_image_url: null,
-    });
-    expect(toSiteCovers({})).toEqual({ cover_image_urls: [], cover_image_url: null });
+  it('only answers non-empty strings', () => {
+    expect(
+      toSiteCovers({ header_image_urls: ['a.jpg', '', null, 5, '  '] }, noOrganization),
+    ).toEqual({ cover_image_urls: ['a.jpg'], cover_image_url: 'a.jpg' });
   });
 
-  it('only answers non-empty strings', () => {
-    expect(toSiteCovers({ header_image_urls: ['a.jpg', '', null, 5, '  '] })).toEqual({
-      cover_image_urls: ['a.jpg'],
-      cover_image_url: 'a.jpg',
+  it.each([[{}], [{ header_image_url: ' ', header_image_urls: [] }], [null]])(
+    'falls back to the header image of the organisation for %j',
+    (modalConfig) => {
+      expect(toSiteCovers(modalConfig, orgWithHeader as never)).toEqual({
+        cover_image_urls: ['https://cdn.test/org-header.webp'],
+        cover_image_url: 'https://cdn.test/org-header.webp',
+      });
+    },
+  );
+
+  it.each([
+    [noOrganization],
+    [{ branding_header_image_url: null }],
+    [{ branding_header_image_url: ' ' }],
+  ])('answers an empty list and null when nothing is set (organisation %j)', (organization) => {
+    expect(toSiteCovers({}, organization as never)).toEqual({
+      cover_image_urls: [],
+      cover_image_url: null,
     });
   });
 });
