@@ -356,7 +356,7 @@
       "noGalleryPhotos": "لم يتم رفع أي صور للمعرض",
       "videoLabel": "فيديو (رابط يوتيوب)",
       "videoPlaceholder": "https://www.youtube.com/watch?v=...",
-      "videoHint": "يظهر كآخر عنصر في معرض الصور في صفحة الرحلة. اتركه فارغا لعدم عرض فيديو.",
+      "videoHint": "يظهر كآخر عنصر في معرض الصور أعلى صفحة الحجز. اتركه فارغا لعدم عرض فيديو.",
       "noVideo": "لا يوجد فيديو",
       "videoInvalid": "هذا ليس رابط يوتيوب صالحا. استخدم مثلا https://www.youtube.com/watch?v=... أو https://youtu.be/...",
       "photoCount": "{count} من {max} صورة",

@@ -11,6 +11,7 @@ import {
 import { useTripPhotoList } from '@/hooks/useTripPhotoList';
 
 import TripPhotoListEditor from './TripPhotoListEditor';
+import TripVideoUrlField from './TripVideoUrlField';
 
 // Card #757: the "Cover photos" of the trip information dialog. The photos live
 // in the dialog's config as `header_image_urls`; the first one is also kept in
@@ -75,6 +76,12 @@ export default function TripCoverPhotosField(props: TripCoverPhotosFieldProps) {
           className="mt-2 max-h-[150px] max-w-[300px] rounded border border-gray-200 bg-white object-cover p-2"
         />
       )}
+      <TripVideoUrlField
+        isEditing={isEditing}
+        savedConfig={savedConfig}
+        editConfig={editConfig}
+        onConfigChange={onConfigChange}
+      />
     </div>
   );
 }

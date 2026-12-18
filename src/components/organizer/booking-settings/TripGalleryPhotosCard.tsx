@@ -12,7 +12,6 @@ import EditButton from '@/components/ui/EditButton';
 import { useTripPhotoList } from '@/hooks/useTripPhotoList';
 
 import TripPhotoListEditor from './TripPhotoListEditor';
-import TripVideoUrlField from './TripVideoUrlField';
 
 // Card #757: the "Gallery photos" card below the FAQ card of the trip booking
 // settings. The photos live in the trip information dialog's config as
@@ -110,12 +109,6 @@ export default function TripGalleryPhotosCard(props: TripGalleryPhotosCardProps)
         onAddFiles={photos.addFiles}
         onRemove={photos.remove}
         onMove={photos.move}
-      />
-      <TripVideoUrlField
-        isEditing={isEditing}
-        savedConfig={savedConfig}
-        editConfig={editConfig}
-        onConfigChange={onConfigChange}
       />
     </div>
   );

@@ -356,7 +356,7 @@
       "noGalleryPhotos": "Geen galeriefoto's geüpload",
       "videoLabel": "Video (YouTube-link)",
       "videoPlaceholder": "https://www.youtube.com/watch?v=...",
-      "videoHint": "Wordt als laatste item in de fotogalerij van de reispagina getoond. Laat leeg voor geen video.",
+      "videoHint": "Wordt als laatste item in de fotogalerij bovenaan de boekingspagina getoond. Laat leeg voor geen video.",
       "noVideo": "Geen video",
       "videoInvalid": "Dit is geen geldige YouTube-link. Gebruik bijvoorbeeld https://www.youtube.com/watch?v=... of https://youtu.be/...",
       "photoCount": "{count} van {max} foto's",
