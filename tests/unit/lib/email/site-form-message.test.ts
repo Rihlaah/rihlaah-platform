@@ -36,6 +36,61 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
+const PDF_BASE64 = Buffer.from('255044462d31', 'hex').toString('base64');
+const attachment = {
+  filename: 'cv.pdf',
+  content_type: 'application/pdf',
+  content_base64: PDF_BASE64,
+};
+
+describe('sendSiteFormMessage with an attachment', () => {
+  it('passes the file to Resend on the same mail, decoded', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'mail-1' }, error: null });
+
+    const { sendSiteFormMessage } = await import('@/lib/email/site-form-message');
+    await sendSiteFormMessage({ ...input, request: { ...request, attachments: [attachment] } });
+
+    expect(resendSendMock).toHaveBeenCalledTimes(1);
+    const { attachments } = resendSendMock.mock.calls[0]![0];
+    expect(attachments).toHaveLength(1);
+    expect(attachments[0].filename).toBe('cv.pdf');
+    expect(attachments[0].contentType).toBe('application/pdf');
+    expect(Buffer.from(attachments[0].content).toString('hex')).toBe('255044462d31');
+  });
+
+  it('cleans the file name again', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'mail-1' }, error: null });
+    const dirty = { ...attachment, filename: '..\\x/cv\r\n.pdf' };
+
+    const { sendSiteFormMessage } = await import('@/lib/email/site-form-message');
+    await sendSiteFormMessage({ ...input, request: { ...request, attachments: [dirty] } });
+
+    expect(resendSendMock.mock.calls[0]![0].attachments[0].filename).toBe('.. x cv .pdf');
+  });
+
+  it('sends no attachments key without a file', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'mail-1' }, error: null });
+
+    const { sendSiteFormMessage } = await import('@/lib/email/site-form-message');
+    await sendSiteFormMessage(input);
+
+    expect(resendSendMock.mock.calls[0]![0].attachments).toBeUndefined();
+  });
+
+  it('never logs the file content or name when the provider refuses', async () => {
+    resendSendMock.mockResolvedValue({ data: null, error: { name: 'validation_error' } });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const { sendSiteFormMessage } = await import('@/lib/email/site-form-message');
+    await sendSiteFormMessage({ ...input, request: { ...request, attachments: [attachment] } });
+
+    const logged = JSON.stringify(errorSpy.mock.calls);
+    expect(logged).not.toContain(PDF_BASE64);
+    expect(logged).not.toContain('cv.pdf');
+    expect(logged).toContain('application/pdf');
+  });
+});
+
 describe('sendSiteFormMessage', () => {
   it('sends to the recipient with the visitor as reply-to and logs the mail', async () => {
     resendSendMock.mockResolvedValue({ data: { id: 'mail-1' }, error: null });
