@@ -12,6 +12,7 @@ import {
   slotsLeft,
   withCoverImageUrls,
   withGalleryImageUrls,
+  withUpdatedModalConfig,
 } from '@/lib/booking-settings/trip-photo-lists';
 
 // Card #757: a trip keeps several cover photos and gallery photos in its
@@ -195,5 +196,28 @@ describe('allPhotoUrlsIn', () => {
     expect(allPhotoUrlsIn(null)).toEqual([]);
     expect(allPhotoUrlsIn('text')).toEqual([]);
     expect(allPhotoUrlsIn({ header_image_urls: 'a.jpg' })).toEqual([]);
+  });
+});
+
+// A slow upload can finish after the organizer cancelled the edit or started
+// another one. Its photos must not end up in the settings of another save.
+describe('withUpdatedModalConfig', () => {
+  const addPhoto = (config: unknown) => withGalleryImageUrls(config, ['new.jpg']);
+
+  it('applies the update to the dialog config being edited, keeping the other edits', () => {
+    const edit = { modal_config_override: { promotion_label: 'Deal' }, faq: [] };
+
+    expect(withUpdatedModalConfig(edit, addPhoto)).toEqual({
+      modal_config_override: { promotion_label: 'Deal', gallery_image_urls: ['new.jpg'] },
+      faq: [],
+    });
+  });
+
+  it('ignores the update when no dialog config is being edited', () => {
+    const afterCancel = {};
+    const otherSection = { faq: [{ question: 'Q' }] };
+
+    expect(withUpdatedModalConfig(afterCancel, addPhoto)).toBe(afterCancel);
+    expect(withUpdatedModalConfig(otherSection, addPhoto)).toBe(otherSection);
   });
 });
