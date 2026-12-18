@@ -88,3 +88,33 @@ export function withVideoUrl(config: unknown, input: string): Record<string, unk
   const normalised = normalisedVideoUrl(input);
   return normalised ? { ...record, video_url: normalised } : record;
 }
+
+function recordOf(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+/** 'invalid' when the link being edited is filled in but is not an accepted YouTube link. */
+export function findVideoUrlProblem(config: unknown): 'invalid' | null {
+  const input = recordOf(config)?.video_url;
+  if (typeof input !== 'string' || input.trim() === '') {
+    return null;
+  }
+  return normalisedVideoUrl(input) ? null : 'invalid';
+}
+
+/** A save payload whose dialog config holds the normalised link, or no link when it was emptied. */
+export function withSavedVideoUrl<T extends object>(payload: T): T {
+  const config = recordOf((payload as { modal_config_override?: unknown }).modal_config_override);
+  if (!config || !('video_url' in config)) {
+    return payload;
+  }
+  // An unparsed value is dropped, never stored (the dashboard refuses it before it gets here).
+  const normalised = normalisedVideoUrl(config.video_url);
+  const { video_url: _previous, ...rest } = config;
+  return {
+    ...payload,
+    modal_config_override: normalised ? { ...rest, video_url: normalised } : rest,
+  };
+}
