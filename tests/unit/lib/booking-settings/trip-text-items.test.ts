@@ -7,7 +7,9 @@ import {
   MAX_TEXT_ITEMS,
   readTextItems,
   resolveTripTexts,
+  resolveTripTextsWithSource,
   textLabelKey,
+  tripOwnTextItems,
   withLegacyTextFields,
 } from '@/lib/booking-settings/trip-text-items';
 
@@ -179,5 +181,53 @@ describe('labelsOfTextItems', () => {
       ],
     };
     expect(labelsOfTextItems(first, second)).toEqual(['A', 'B']);
+  });
+});
+
+describe('resolveTripTextsWithSource', () => {
+  const organization = {
+    text_items: [
+      { label: 'Periode', value: 'org' },
+      { label: 'Beoordeling', value: '700+' },
+    ],
+  };
+
+  it('marks the texts the trip does not override as coming from the organisation', () => {
+    const trip = { text_items: [{ label: 'Periode', value: 'December' }] };
+    expect(resolveTripTextsWithSource(organization, trip)).toEqual([
+      { label: 'Periode', value: 'December', fromOrganization: false },
+      { label: 'Beoordeling', value: '700+', fromOrganization: true },
+    ]);
+  });
+
+  it('does not show an organisation text the trip blanked', () => {
+    const trip = { text_items: [{ label: 'Beoordeling', value: '' }] };
+    expect(resolveTripTextsWithSource(organization, trip).map((item) => item.label)).toEqual([
+      'Periode',
+    ]);
+  });
+});
+
+describe('tripOwnTextItems', () => {
+  it('is empty when the trip has no config of its own', () => {
+    expect(tripOwnTextItems(null)).toEqual([]);
+  });
+
+  it('is the items of the trip config otherwise', () => {
+    expect(tripOwnTextItems({ text_items: [{ label: 'A', value: 'x' }] })).toEqual([
+      { label: 'A', value: 'x' },
+    ]);
+  });
+});
+
+describe('withLegacyTextFields with an organisation config', () => {
+  it('writes the first five effective texts so legacy readers keep the inherited ones', () => {
+    const organization = { text_items: [{ label: 'Periode', value: 'org' }] };
+    const trip = { text_items: [{ label: 'Hotel', value: 'H' }] };
+    const result = withLegacyTextFields(trip, organization);
+    expect(result.text_items).toEqual([{ label: 'Hotel', value: 'H' }]);
+    expect(result.text_field_1).toBe('org');
+    expect(result.text_field_2).toBe('H');
+    expect(result.text_field_3).toBe('');
   });
 });
