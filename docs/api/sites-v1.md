@@ -147,7 +147,7 @@ Response `200`:
 ```
 
 - `start_date`, `end_date`, `duration_days` (both days counted), `description`: nullable.
-- `cover_image_urls`: the trip's cover photos in the order the organiser set (at most 8), so a trip card can show them
+- `cover_image_urls`: the trip's cover photos in the order the organiser set (at most 16), so a trip card can show them
   as a small slider; `[]` when there are none. `cover_image_url` is the first one (the main cover), or `null`. A
   trip that only has the old single cover photo answers it as a list of one. A trip without its own cover photos
   shows the organisation's. Treat both as optional: older platform builds lack them.
