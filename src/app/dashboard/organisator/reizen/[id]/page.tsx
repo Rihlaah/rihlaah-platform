@@ -45,6 +45,7 @@ import { calculateTripStatus, getTripStatusColor } from '@/lib/helpers/trip-util
 import { appLocaleHeaders } from '@/lib/i18n/browser-locale';
 import { formatCurrency as formatCurrencyForLocale } from '@/lib/i18n/format';
 import { queryKeys } from '@/lib/query-keys';
+import { resolveRoomTypeImageUrl } from '@/lib/services/booking/room-type-image-resolver';
 import {
   EditConflictError,
   localizeRefusalText,
@@ -1241,6 +1242,13 @@ function TripDetailContent() {
         };
 
         const filledFields = applyTemplateFallbacks(rawFields, roomTypeName);
+        // Same photo order as the booking page and the site API (card #757).
+        filledFields.image_url =
+          resolveRoomTypeImageUrl(roomTypeName, [
+            tripSettings?.roomtypes_config_override,
+            orgSettings?.roomtypes_config,
+            defaultRoomConfig,
+          ]) ?? filledFields.image_url;
 
         return {
           ...masterRoomType,
