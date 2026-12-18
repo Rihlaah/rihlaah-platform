@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -50,6 +50,22 @@ describe('CelebrityHolidaysHadj FaqPanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Alle' }));
     expect(screen.getByRole('button', { name: 'Hoe boek ik?' })).toBeInTheDocument();
+  });
+
+  it('lists the categories alphabetically like the live site (card #757)', () => {
+    const items = ['Reisplanning', 'Begeleiding', 'Praktisch', 'Betalen'].map(
+      (category, index) => ({
+        id: String(index),
+        question: `Vraag ${index}`,
+        category,
+      }),
+    );
+    render(<FaqPanel faq={items} />);
+
+    const labels = within(screen.getByRole('group', { name: 'Categorieën' }))
+      .getAllByRole('button')
+      .map((button) => button.textContent);
+    expect(labels).toEqual(['Alle', 'Begeleiding', 'Betalen', 'Praktisch', 'Reisplanning']);
   });
 
   it('shows the empty state without items', () => {
