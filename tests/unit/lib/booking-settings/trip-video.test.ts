@@ -12,13 +12,14 @@ import {
 } from '@/lib/booking-settings/trip-video';
 
 const ID = 'dQw4w9WgXcQ';
+const SHORT_ID = 'dQw4w9WgXc';
 
 describe('youtubeIdOf accepted forms', () => {
   it.each([
     [`https://www.youtube.com/watch?v=${ID}`],
     [`https://youtube.com/watch?v=${ID}`],
     [`https://m.youtube.com/watch?v=${ID}`],
-    [`http://www.youtube.com/watch?v=${ID}&t=42s`],
+    [`http://www.youtube.com/watch?v=${ID}&t=1m`],
     [`https://www.youtube.com/watch?feature=share&v=${ID}`],
     [`https://youtu.be/${ID}`],
     [`https://youtu.be/${ID}?si=abc`],
@@ -41,10 +42,10 @@ describe('youtubeIdOf refused forms', () => {
     [`https://youtube.com.evil.example/watch?v=${ID}`],
     [`https://evil.example/youtube.com/watch?v=${ID}`],
     [`https://notyoutube.com/watch?v=${ID}`],
-    [`https://www.youtube.com/watch?v=${ID.slice(0, 10)}`],
+    [`https://www.youtube.com/watch?v=${SHORT_ID}`],
     [`https://www.youtube.com/watch?v=${ID}x`],
     [`https://youtu.be/${ID}x`],
-    [`https://www.youtube.com/watch?v=${ID.slice(0, 10)}!`],
+    [`https://www.youtube.com/watch?v=${SHORT_ID}!`],
     ['https://www.youtube.com/'],
     ['https://www.youtube.com/channel/UC1234567890'],
     ['not a url'],
@@ -54,7 +55,7 @@ describe('youtubeIdOf refused forms', () => {
 
   it('refuses non-strings', () => {
     expect(youtubeIdOf(undefined)).toBeNull();
-    expect(youtubeIdOf(42)).toBeNull();
+    expect(youtubeIdOf({})).toBeNull();
   });
 });
 
