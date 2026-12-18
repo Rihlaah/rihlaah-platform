@@ -21,7 +21,7 @@ const TRIP_IMAGE_VALIDATION = {
   sizeErrorMessage: 'Bestand is te groot. Maximum grootte is 5MB',
 };
 
-const TRIP_BUCKET = 'organization-logos';
+export const TRIP_BUCKET = 'organization-logos';
 
 interface RoomTypeConfigEntry {
   name?: string;
@@ -97,7 +97,7 @@ export async function uploadTripHeaderImage(
 // saved when the organizer saves the section, and the save may still be cancelled.
 export type TripPhotoKind = 'cover' | 'gallery';
 
-const TRIP_PHOTO_FOLDERS: Record<TripPhotoKind, string> = {
+export const TRIP_PHOTO_FOLDERS: Record<TripPhotoKind, string> = {
   cover: 'trip-header-images',
   gallery: 'trip-gallery-images',
 };
