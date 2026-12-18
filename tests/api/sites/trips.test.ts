@@ -334,6 +334,28 @@ describe('GET /api/sites/v1/trips', () => {
     expect(mocks.findOrganizationBookingSettings).toHaveBeenCalledWith(ORG_ID);
   });
 
+  it('adds the cover photo of the trip, else of the organization', async () => {
+    mocks.findOpenTripRows.mockResolvedValue([
+      openTrip({}, { header_image_url: 'https://cdn.test/trip.webp' }),
+      openTrip({ id: 'trip-2', slug: 'trip-2' }, null),
+      openTrip({ id: 'trip-3', slug: 'trip-3' }, { header_image_url: ' ' }),
+    ]);
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      modal_config: { header_image_url: 'https://cdn.test/org-modal.webp' },
+      branding_header_image_url: 'https://cdn.test/org-header.webp',
+    });
+
+    const body = await (await listTrips(siteRequest('/trips'), segment({}))).json();
+
+    expect(
+      body.trips.map((trip: { cover_image_url: string | null }) => trip.cover_image_url),
+    ).toEqual([
+      'https://cdn.test/trip.webp',
+      'https://cdn.test/org-modal.webp',
+      'https://cdn.test/org-header.webp',
+    ]);
+  });
+
   it('answers a database fault as 500, not as an empty list', async () => {
     const { SiteReadError } = await import('@/lib/repositories/sites/site-read-result');
     mocks.findOpenTripRows.mockRejectedValue(new SiteReadError('open trips'));
@@ -544,5 +566,23 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
     expect(
       body.itinerary.flights.map((flight: { airline_iata: null }) => flight.airline_iata),
     ).toEqual([null, null]);
+  });
+
+  it('answers the cover photo of the trip, else the header image of the organization', async () => {
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      branding_header_image_url: 'https://cdn.test/org-header.webp',
+    });
+
+    expect((await (await getDetail()).json()).trip.cover_image_url).toBe(
+      'https://cdn.test/org-header.webp',
+    );
+
+    mocks.findTripSettings.mockResolvedValue(
+      openSettings({ modal_config_override: { header_image_url: 'https://cdn.test/trip.webp' } }),
+    );
+
+    expect((await (await getDetail()).json()).trip.cover_image_url).toBe(
+      'https://cdn.test/trip.webp',
+    );
   });
 });
