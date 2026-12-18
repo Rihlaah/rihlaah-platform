@@ -1,0 +1,97 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Card #757: the sender of the site form mail. Resend and mail_logs are mocked.
+
+const resendSendMock = vi.fn();
+const logEmailToDBMock = vi.fn();
+
+vi.mock('@/lib/email/client', () => ({
+  resend: { emails: { send: resendSendMock } },
+  logEmailToDB: logEmailToDBMock,
+}));
+
+const SECRET_VALUE = 'geheime-waarde-van-de-bezoeker';
+const ORGANIZATION_ID = 'org-test-id';
+
+const request = {
+  form: 'contact' as const,
+  form_title: 'Contactformulier',
+  reply_to: 'jan@example.com',
+  fields: [{ label: 'Bericht', value: SECRET_VALUE }],
+};
+
+const input = {
+  to: 'info@test.nl',
+  organizationId: ORGANIZATION_ID,
+  organizationName: 'Demo Travel',
+  request,
+};
+
+beforeEach(() => {
+  resendSendMock.mockReset();
+  logEmailToDBMock.mockReset();
+  vi.restoreAllMocks();
+});
+
+describe('sendSiteFormMessage', () => {
+  it('sends to the recipient with the visitor as reply-to and logs the mail', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'mail-1' }, error: null });
+
+    const { sendSiteFormMessage } = await import('@/lib/email/site-form-message');
+    const result = await sendSiteFormMessage(input);
+
+    expect(result).toEqual({ success: true });
+    const call = resendSendMock.mock.calls[0]![0];
+    expect(call.to).toEqual(['info@test.nl']);
+    expect(call.from).toBe('Demo Travel <bookings@mail.rihlaah.com>');
+    expect(call.replyTo).toBe('jan@example.com');
+    expect(call.subject).toBe('Contactformulier via Demo Travel');
+    expect(logEmailToDBMock).toHaveBeenCalledWith({
+      email: 'info@test.nl',
+      subject: 'Contactformulier via Demo Travel',
+      category: 'site_form_message',
+      organizationId: ORGANIZATION_ID,
+      locale: 'nl',
+    });
+  });
+
+  it('names the site in the subject and the sender when the style has a name', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'mail-1' }, error: null });
+
+    const { sendSiteFormMessage } = await import('@/lib/email/site-form-message');
+    await sendSiteFormMessage({
+      ...input,
+      request: { ...request, style: { name: 'Celebrity Hajj' } },
+    });
+
+    const call = resendSendMock.mock.calls[0]![0];
+    expect(call.subject).toBe('Contactformulier via Celebrity Hajj');
+    expect(call.from).toBe('Celebrity Hajj <bookings@mail.rihlaah.com>');
+  });
+
+  it('reports a refusal of the provider without logging the mail or any field value', async () => {
+    resendSendMock.mockResolvedValue({
+      data: null,
+      error: { name: 'validation_error', message: 'bad' },
+    });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const { sendSiteFormMessage } = await import('@/lib/email/site-form-message');
+    const result = await sendSiteFormMessage(input);
+
+    expect(result).toEqual({ success: false });
+    expect(logEmailToDBMock).not.toHaveBeenCalled();
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain(SECRET_VALUE);
+  });
+
+  it('reports a thrown error without any field value in the log', async () => {
+    resendSendMock.mockRejectedValue(new Error('network down'));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const { sendSiteFormMessage } = await import('@/lib/email/site-form-message');
+    const result = await sendSiteFormMessage(input);
+
+    expect(result).toEqual({ success: false });
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain(SECRET_VALUE);
+  });
+});
