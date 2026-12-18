@@ -12,7 +12,7 @@ import type { SiteAccommodationRow } from '@/lib/repositories/sites/site-trip-re
 const OUTBOUND_TYPES = ['heen', 'heenreis'];
 const RETURN_TYPES = ['terug', 'terugreis'];
 
-function directionOf(flightType: string): 'outbound' | 'return' | null {
+export function directionOf(flightType: string): 'outbound' | 'return' | null {
   const normalized = (flightType ?? '').toLowerCase().trim();
   if (OUTBOUND_TYPES.includes(normalized)) {
     return 'outbound';

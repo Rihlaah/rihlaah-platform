@@ -53,7 +53,27 @@ export const siteTripSummarySchema = z.object({
   is_sold_out: z.boolean(),
 });
 
-export const siteTripListResponseSchema = z.object({ trips: z.array(siteTripSummarySchema) });
+const flightSummarySchema = z.object({
+  departure_date: date,
+  departure_city: nullableText,
+  departure_iata: nullableText,
+  arrival_city: nullableText,
+  arrival_iata: nullableText,
+  connection_type: z.enum(['direct', 'met_overstap']).nullable(),
+  stopover_cities: z.array(text),
+  airline: nullableText,
+  airline_iata: nullableText,
+});
+
+const siteTripCardSchema = siteTripSummarySchema.extend({
+  promotion_label: nullableText,
+  flights: z.object({
+    outbound: flightSummarySchema.nullable(),
+    return: flightSummarySchema.nullable(),
+  }),
+});
+
+export const siteTripListResponseSchema = z.object({ trips: z.array(siteTripCardSchema) });
 
 const personTypeSchema = z.object({
   name: text,

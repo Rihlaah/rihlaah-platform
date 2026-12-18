@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   findAccommodations: vi.fn(),
   findOfferedRoomTypes: vi.fn(),
   findItinerary: vi.fn(),
+  findFlightsPerTrip: vi.fn(),
   fetchProcessorMethodSettings: vi.fn(),
 }));
 
@@ -34,6 +35,7 @@ vi.mock('@/lib/repositories/sites/site-trip-repository', () => ({
 }));
 vi.mock('@/lib/repositories/sites/site-itinerary-repository', () => ({
   findItinerary: mocks.findItinerary,
+  findFlightsPerTrip: mocks.findFlightsPerTrip,
 }));
 vi.mock('@/lib/services/payments/fetch-processor-method-settings', () => ({
   fetchProcessorMethodSettings: mocks.fetchProcessorMethodSettings,
@@ -97,6 +99,7 @@ beforeEach(() => {
   mocks.findTripBySlug.mockResolvedValue(TRIP);
   mocks.findTripSettings.mockResolvedValue(openSettings());
   mocks.findOrganizationBookingSettings.mockResolvedValue(null);
+  mocks.findFlightsPerTrip.mockResolvedValue(new Map());
   mocks.findAccommodations.mockResolvedValue([
     {
       id: 'acc-1',
@@ -130,7 +133,6 @@ beforeEach(() => {
         leg_order: 1,
         connection_type: 'direct',
         airline: 'Saudia',
-        airline_ref: { iata_code: 'SV' },
         flight_number: 'SV 1',
         departure_date: FUTURE,
         departure_time: '10:00:00',
@@ -141,6 +143,7 @@ beforeEach(() => {
         arrival_airport: 'JED',
         departure_airport_ref: { city: 'Amsterdam', iata_code: 'AMS' },
         arrival_airport_ref: { city: 'Jeddah', iata_code: 'JED' },
+        airline_ref: { iata_code: 'SV' },
       },
     ],
     transport: [],
@@ -166,6 +169,32 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
 });
+
+function openTrip(idOverrides: Record<string, unknown>, modalConfigOverride: unknown) {
+  return {
+    ...TRIP,
+    ...idOverrides,
+    trip_booking_settings: {
+      enable_booking_url: true,
+      trip_is_bookable: true,
+      is_sold_out: false,
+      modal_config_override: modalConfigOverride,
+    },
+  };
+}
+
+function outboundLeg() {
+  return {
+    flight_type: 'heen',
+    leg_order: 1,
+    connection_type: 'direct',
+    airline: 'Saudia',
+    departure_date: FUTURE,
+    departure_airport_ref: { city: 'Amsterdam', iata_code: 'AMS' },
+    arrival_airport_ref: { city: 'Jeddah', iata_code: 'JED' },
+    airline_ref: { iata_code: 'SV' },
+  };
+}
 
 describe('GET /api/sites/v1/trips', () => {
   it('lists the open trips with a slug of the key organization only', async () => {
@@ -216,9 +245,39 @@ describe('GET /api/sites/v1/trips', () => {
           description: 'Twee weken',
           from_price_cents: 129999,
           is_sold_out: true,
+          promotion_label: null,
+          flights: { outbound: null, return: null },
         },
       ],
     });
+  });
+
+  it('adds the promotion label and the flight summaries to every trip', async () => {
+    mocks.findOpenTripRows.mockResolvedValue([
+      openTrip({}, { promotion_label: 'Vroegboekkorting' }),
+      openTrip({ id: 'trip-2', slug: 'trip-2' }, null),
+      openTrip({ id: 'trip-3', slug: 'trip-3' }, { promotion_label: ' ' }),
+    ]);
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      modal_config: { promotion_label: 'Organisatie actie' },
+    });
+    mocks.findFlightsPerTrip.mockResolvedValue(
+      new Map([['trip-1', [outboundLeg(), { ...outboundLeg(), flight_type: 'terug' }]]]),
+    );
+
+    const body = await (await listTrips(siteRequest('/trips'), segment({}))).json();
+
+    expect(mocks.findFlightsPerTrip).toHaveBeenCalledWith(['trip-1', 'trip-2', 'trip-3']);
+    expect(
+      body.trips.map((trip: { promotion_label: string | null }) => trip.promotion_label),
+    ).toEqual(['Vroegboekkorting', 'Organisatie actie', null]);
+    expect(body.trips[0].flights.outbound).toMatchObject({
+      departure_city: 'Amsterdam',
+      airline_iata: 'SV',
+      connection_type: 'direct',
+    });
+    expect(body.trips[0].flights.return).not.toBeNull();
+    expect(body.trips[1].flights).toEqual({ outbound: null, return: null });
   });
 
   it('answers a database fault as 500, not as an empty list', async () => {

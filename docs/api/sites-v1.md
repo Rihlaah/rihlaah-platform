@@ -123,7 +123,22 @@ Response `200`:
       "duration_days": 15,
       "description": "Twee weken Umrah",
       "from_price_cents": 129900,
-      "is_sold_out": false
+      "is_sold_out": false,
+      "promotion_label": "Vroegboekkorting",
+      "flights": {
+        "outbound": {
+          "departure_date": "2027-03-01",
+          "departure_city": "Amsterdam",
+          "departure_iata": "AMS",
+          "arrival_city": "Jeddah",
+          "arrival_iata": "JED",
+          "connection_type": "met_overstap",
+          "stopover_cities": ["Istanbul"],
+          "airline": "Turkish Airlines",
+          "airline_iata": "TK"
+        },
+        "return": null
+      }
     }
   ]
 }
@@ -131,6 +146,14 @@ Response `200`:
 
 - `start_date`, `end_date`, `duration_days` (both days counted), `description`: nullable.
 - `from_price_cents`: lowest per-person price of a bookable room of the trip, or `null` when there is none.
+- `promotion_label`: the trip's promotion label (the same value as `promotion.label` of `GET /trips/{tripSlug}`), or
+  `null` when it is blank or not set.
+- `flights.outbound` and `flights.return`: a summary of that direction, or `null` when the trip has none. Departure
+  (`departure_date`, `departure_city`, `departure_iata`), `airline` and `airline_iata` come from the first leg
+  (lowest `leg_order`); `arrival_city` and `arrival_iata` from the last leg. `stopover_cities` is the arrival city of
+  every leg but the last, in leg order (`[]` when there is none). `connection_type` is `"met_overstap"` when the
+  direction has more than one leg or a leg says so, `"direct"` for one direct leg, and `null` when unknown. Every
+  other field of the summary is nullable. Treat the new fields as optional: older platform builds lack them.
 - A sold-out trip is listed with `is_sold_out: true`; booking it answers `409 TRIP_SOLD_OUT`.
 
 ## 4. `GET /trips/{tripSlug}`
