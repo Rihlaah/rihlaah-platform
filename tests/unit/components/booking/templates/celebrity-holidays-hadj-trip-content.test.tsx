@@ -13,6 +13,9 @@ import { intlWrapper } from '../../../../stubs/intl-wrapper';
 // Card #757: the Celebrity template shows the data of the trip; a trip without it renders what
 // it always did.
 
+// The big photo and the five thumbnails of the hero.
+const BIG_PHOTO_AND_THUMBNAILS = 6;
+
 function imageSources(container: HTMLElement): string[] {
   return [...container.querySelectorAll('img')].map((image) => image.getAttribute('src') ?? '');
 }
@@ -44,7 +47,7 @@ describe('the hero without the new data', () => {
     });
 
     expect(imageSources(container).filter((source) => source.includes('gallery-'))).toHaveLength(
-      CHH_GALLERY.length > 5 ? 6 : CHH_GALLERY.length,
+      BIG_PHOTO_AND_THUMBNAILS,
     );
     expect(screen.getByText('Vlucht inbegrepen')).toBeInTheDocument();
     expect(screen.getByText('Visum')).toBeInTheDocument();
@@ -190,6 +193,5 @@ describe('the flight strip', () => {
 
     expect(within(container).getByText('10u 45m (Via Jeddah)')).toBeInTheDocument();
     expect(within(container).getByText('6u 00m (Nonstop)')).toBeInTheDocument();
-    expect(within(container).queryByText(/\(Nonstop\)$/, { exact: true })).not.toBeNull();
   });
 });

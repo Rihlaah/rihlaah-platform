@@ -1,3 +1,4 @@
+import { resolveTripTexts, type TripTextItem } from '@/lib/booking-settings/trip-text-items';
 import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 import {
   filterMethodsForProcessor,
@@ -83,6 +84,8 @@ export interface PaymentProviders {
 
 export interface BookingConfigValues {
   modalConfig: ModalConfig;
+  /** Card #757: the labelled texts, the organisation's defaults merged per label with the trip's. */
+  texts: TripTextItem[];
   longInfo: string | null;
   faq: unknown;
   personTypes: PersonTypeConfig[];
@@ -204,6 +207,7 @@ export function resolveBookingConfigValues(
   return {
     ...resolveBookingContentConfig(tripSettings, orgSettings),
     ...resolveBookingPaymentConfig(tripSettings, orgSettings, processorSettings),
+    texts: resolveTripTexts(orgSettings?.modal_config, tripSettings?.modal_config_override),
   };
 }
 
