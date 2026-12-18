@@ -1,7 +1,10 @@
 import 'server-only';
 
 import { sendSiteFormMessage } from '@/lib/email/site-form-message';
-import { findOrganizationMailTarget } from '@/lib/repositories/sites/site-organization-repository';
+import {
+  findOrganizationMailTarget,
+  type SiteOrganizationMailTargetRow,
+} from '@/lib/repositories/sites/site-organization-repository';
 
 import type { SiteMessageRequest } from '@/lib/validations/sites-v1.schema';
 
@@ -18,14 +21,18 @@ function usableAddress(address: string | null): string | null {
   return trimmed ? trimmed : null;
 }
 
+function recipientOf(organization: SiteOrganizationMailTargetRow | null): string | null {
+  return (
+    usableAddress(organization?.contact_email ?? null) ?? usableAddress(organization?.email ?? null)
+  );
+}
+
 export async function sendSiteMessage(input: {
   organizationId: string;
   request: SiteMessageRequest;
 }): Promise<SiteMessageOutcome> {
   const organization = await findOrganizationMailTarget(input.organizationId);
-  const to =
-    usableAddress(organization?.contact_email ?? null) ??
-    usableAddress(organization?.email ?? null);
+  const to = recipientOf(organization);
   if (!organization || !to) {
     return 'not_configured';
   }
