@@ -243,5 +243,5 @@ export function resolveExtrasConfig(
   if (!Array.isArray(rawExtras)) {
     return [];
   }
-  return deduplicateExtras(rawExtras as ExtraConfig[]);
+  return sortExtrasByOrder(deduplicateExtras(rawExtras as ExtraConfig[]));
 }
