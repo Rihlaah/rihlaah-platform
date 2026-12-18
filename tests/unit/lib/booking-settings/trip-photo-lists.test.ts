@@ -129,7 +129,7 @@ describe('withGalleryImageUrls', () => {
 
 describe('list edits', () => {
   it('has the limits of the card', () => {
-    expect(MAX_COVER_PHOTOS).toBe(8);
+    expect(MAX_COVER_PHOTOS).toBe(16);
     expect(MAX_GALLERY_PHOTOS).toBe(24);
   });
 
