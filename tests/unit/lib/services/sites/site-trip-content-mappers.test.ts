@@ -19,7 +19,7 @@ describe('toSiteCovers', () => {
     expect(
       toSiteCovers(
         { header_image_urls: ['a.jpg', 'b.jpg'], header_image_url: 'a.jpg' },
-        orgWithHeader as never,
+        orgWithHeader,
       ),
     ).toEqual({ cover_image_urls: ['a.jpg', 'b.jpg'], cover_image_url: 'a.jpg' });
   });
@@ -40,7 +40,7 @@ describe('toSiteCovers', () => {
   it.each([[{}], [{ header_image_url: ' ', header_image_urls: [] }], [null]])(
     'falls back to the header image of the organisation for %j',
     (modalConfig) => {
-      expect(toSiteCovers(modalConfig, orgWithHeader as never)).toEqual({
+      expect(toSiteCovers(modalConfig, orgWithHeader)).toEqual({
         cover_image_urls: ['https://cdn.test/org-header.webp'],
         cover_image_url: 'https://cdn.test/org-header.webp',
       });
@@ -52,7 +52,7 @@ describe('toSiteCovers', () => {
     [{ branding_header_image_url: null }],
     [{ branding_header_image_url: ' ' }],
   ])('answers an empty list and null when nothing is set (organisation %j)', (organization) => {
-    expect(toSiteCovers({}, organization as never)).toEqual({
+    expect(toSiteCovers({}, organization)).toEqual({
       cover_image_urls: [],
       cover_image_url: null,
     });
