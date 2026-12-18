@@ -74,33 +74,70 @@ export function readTextItems(config: unknown): TripTextItem[] {
   return firstOfEachLabel(stored).slice(0, MAX_TEXT_ITEMS);
 }
 
+export interface ResolvedTripText extends TripTextItem {
+  /** True when the trip does not set this label and the organisation's default applies. */
+  fromOrganization: boolean;
+}
+
 /**
  * The texts of a trip: the organisation's items in their order, a trip item with the same label
  * replacing the value in place, new trip labels after them. Blank results are dropped, which is
  * how a trip hides an organisation default.
  */
-export function resolveTripTexts(organizationConfig: unknown, tripConfig: unknown): TripTextItem[] {
-  const merged = new Map<string, TripTextItem>();
+export function resolveTripTextsWithSource(
+  organizationConfig: unknown,
+  tripConfig: unknown,
+): ResolvedTripText[] {
+  const merged = new Map<string, ResolvedTripText>();
   for (const item of readTextItems(organizationConfig)) {
-    merged.set(textLabelKey(item.label), item);
+    merged.set(textLabelKey(item.label), { ...item, fromOrganization: true });
   }
   for (const item of readTextItems(tripConfig)) {
     const key = textLabelKey(item.label);
-    merged.set(key, { label: merged.get(key)?.label ?? item.label, value: item.value });
+    merged.set(key, {
+      label: merged.get(key)?.label ?? item.label,
+      value: item.value,
+      fromOrganization: false,
+    });
   }
   return [...merged.values()].filter((item) => item.value.length > 0);
 }
 
-/** The config to save: clean `text_items` plus `text_field_1..5` from the first five items. */
-export function withLegacyTextFields(config: ConfigRecord): ConfigRecord {
-  const items = readTextItems(config);
-  const legacyFields = Object.fromEntries(
+/** The same texts without the source: what the site API answers. */
+export function resolveTripTexts(organizationConfig: unknown, tripConfig: unknown): TripTextItem[] {
+  return resolveTripTextsWithSource(organizationConfig, tripConfig).map(({ label, value }) => ({
+    label,
+    value,
+  }));
+}
+
+/** The items a trip sets itself; the organisation's defaults are not copied into the trip. */
+export function tripOwnTextItems(tripConfig: unknown): TripTextItem[] {
+  return readTextItems(tripConfig);
+}
+
+function legacyFieldsOf(items: TripTextItem[]): ConfigRecord {
+  return Object.fromEntries(
     Array.from({ length: LEGACY_TEXT_FIELD_COUNT }, (_, index) => [
       `text_field_${index + 1}`,
       items[index]?.value ?? '',
     ]),
   );
-  return { ...config, text_items: items, ...legacyFields };
+}
+
+/**
+ * The config to save: clean `text_items` plus `text_field_1..5`. The legacy fields are the first
+ * five items; for a trip, pass the organisation's config so that they are the first five
+ * effective texts (an older reader takes the trip's config whole and would lose the defaults).
+ */
+export function withLegacyTextFields(
+  config: ConfigRecord,
+  organizationConfig?: unknown,
+): ConfigRecord {
+  const items = readTextItems(config);
+  const effective =
+    organizationConfig === undefined ? items : resolveTripTexts(organizationConfig, config);
+  return { ...config, text_items: items, ...legacyFieldsOf(effective) };
 }
 
 /** The first reason the editor's rows cannot be saved, or null. */
