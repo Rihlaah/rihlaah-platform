@@ -249,6 +249,7 @@ describe('GET /api/sites/v1/trips', () => {
           from_price_cents: 129999,
           is_sold_out: true,
           promotion_label: null,
+          texts: [],
           flights: { outbound: null, return: null },
         },
       ],
@@ -334,6 +335,43 @@ describe('GET /api/sites/v1/trips', () => {
       ['own', ['g1.jpg', 'g2.jpg']],
       ['inherits', ['org-g.jpg']],
       ['empty', []],
+    ]);
+  });
+
+  it('gives each trip its labelled texts: the organisation defaults merged per label', async () => {
+    mocks.findOpenTripRows.mockResolvedValue([
+      openTrip(
+        { id: 'own', slug: 'own' },
+        { text_items: [{ label: 'periode', value: 'December' }] },
+      ),
+      openTrip({ id: 'inherits', slug: 'inherits' }, null),
+    ]);
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      modal_config: {
+        text_items: [
+          { label: 'Periode', value: 'Org' },
+          { label: 'Beoordeling', value: '700+' },
+        ],
+      },
+    });
+
+    const { trips } = await (await listTrips(siteRequest('/trips'), segment({}))).json();
+
+    expect(trips.map((trip: { slug: string; texts: unknown }) => [trip.slug, trip.texts])).toEqual([
+      [
+        'own',
+        [
+          { label: 'Periode', value: 'December' },
+          { label: 'Beoordeling', value: '700+' },
+        ],
+      ],
+      [
+        'inherits',
+        [
+          { label: 'Periode', value: 'Org' },
+          { label: 'Beoordeling', value: '700+' },
+        ],
+      ],
     ]);
   });
 
@@ -557,6 +595,30 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
 
     expect(body.trip.cover_image_urls).toEqual(['old.jpg']);
     expect(body.trip.cover_image_url).toBe('old.jpg');
+  });
+
+  it('answers the labelled texts of the trip, merged with the organisation defaults', async () => {
+    mocks.findTripSettings.mockResolvedValue(
+      openSettings({
+        modal_config_override: { text_items: [{ label: 'Hotel Mekka', value: 'Address' }] },
+      }),
+    );
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      modal_config: { text_items: [{ label: 'Beoordeling', value: '700+' }] },
+    });
+
+    const body = await (await getDetail()).json();
+
+    expect(body.trip.texts).toEqual([
+      { label: 'Beoordeling', value: '700+' },
+      { label: 'Hotel Mekka', value: 'Address' },
+    ]);
+  });
+
+  it('answers no texts when nothing is set', async () => {
+    const body = await (await getDetail()).json();
+
+    expect(body.trip.texts).toEqual([]);
   });
 
   it('falls back to the organisation modal config for covers and gallery', async () => {
