@@ -13,6 +13,14 @@ import {
   personTypesHaveValidCategories,
   withCompleteAgeBounds,
 } from '@/lib/booking-settings/booking-categories';
+import {
+  editableTextItems,
+  findTextItemsProblem,
+  MAX_TEXT_ITEMS,
+  readTextItems,
+  type TripTextItem,
+  withLegacyTextFields,
+} from '@/lib/booking-settings/trip-text-items';
 import { resolveCurrentLogoUrl } from '@/lib/helpers/branding-logo';
 import {
   normalizePersonType,
@@ -34,6 +42,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
 import { OrgSpokenLanguagesSection } from '@/components/organizer/booking-settings/SpokenLanguagesSettingsSections';
+import TripTextsField from '@/components/organizer/booking-settings/TripTextsField';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import RichTextEditor from '@/components/ui/RichTextEditor';
@@ -84,7 +93,8 @@ interface FaqItem {
 
 interface ModalConfig {
   promotion_label?: string;
-  [key: string]: string | undefined;
+  text_items?: TripTextItem[];
+  [key: string]: string | TripTextItem[] | undefined;
 }
 
 interface PaymentProvidersConfig {
@@ -148,6 +158,27 @@ const ARRAY_KEYS_NEEDING_ID_STRIP: (keyof OrganizationBookingSettings)[] = [
 // them with the rest of the row, so an organizer save drops them explicitly.
 const ADMIN_ONLY_SETTING_KEYS = new Set(['checkout_template', 'favicon_url']);
 
+// Card #757: the organisation's texts as rows to edit (legacy fields become "Text field n" rows).
+function withEditableTexts(settings: OrganizationBookingSettings): OrganizationBookingSettings {
+  if (!settings.modal_config) {
+    return { ...settings };
+  }
+  return {
+    ...settings,
+    modal_config: { ...settings.modal_config, text_items: readTextItems(settings.modal_config) },
+  };
+}
+
+// Card #757: the labelled texts are cleaned and the legacy text fields derived from them.
+function withSavedModalTexts(
+  payload: Partial<OrganizationBookingSettings>,
+): Partial<OrganizationBookingSettings> {
+  if (!payload.modal_config) {
+    return payload;
+  }
+  return { ...payload, modal_config: withLegacyTextFields(payload.modal_config) as ModalConfig };
+}
+
 export function buildPayload(
   editFormData: OrganizationBookingSettings,
 ): Partial<OrganizationBookingSettings> {
@@ -168,7 +199,7 @@ export function buildPayload(
     }
   }
 
-  return payload;
+  return withSavedModalTexts(payload);
 }
 
 function resolvePersonOrder(person: PersonTypeConfigInput, fallbackIndex: number): number {
@@ -1703,28 +1734,17 @@ function ModalSection({
             </p>
           )}
         </div>
-        {[1, 2, 3, 4, 5].map((num) => (
-          <div key={num}>
-            <p className="mb-1 font-bold text-gray-800">Tekstveld {num}</p>
-            {editingSection === 'modal' ? (
-              <InputField
-                type="text"
-                value={editFormData.modal_config?.[`text_field_${num}`] ?? ''}
-                onChange={(value: string) =>
-                  onInputChange('modal_config', {
-                    ...(editFormData.modal_config ?? {}),
-                    [`text_field_${num}`]: value,
-                  })
-                }
-                placeholder={`Tekstveld ${num}`}
-              />
-            ) : (
-              <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                {settings?.modal_config?.[`text_field_${num}`] || '-'}
-              </p>
-            )}
-          </div>
-        ))}
+        <TripTextsField
+          isEditing={editingSection === 'modal'}
+          editConfig={editFormData.modal_config}
+          savedConfig={settings?.modal_config}
+          onItemsChange={(items) =>
+            onInputChange('modal_config', {
+              ...(editFormData.modal_config ?? {}),
+              text_items: items,
+            })
+          }
+        />
       </div>
     </div>
   );
@@ -2024,6 +2044,7 @@ function useInstellingenSettings() {
 export default function BoekingenInstellingenPage() {
   const translate = useTranslations('bookings.settings');
   const backendErrorTranslate = useTranslations('trips.categories.backend');
+  const textItemsTranslate = useTranslations('trips.detail.bookingSettings.textItems');
   const {
     user,
     organizationId,
@@ -2060,6 +2081,11 @@ export default function BoekingenInstellingenPage() {
     const depositError = validateDepositPercentage(editFormData.deposit_percentage_default);
     if (depositError) {
       setPageError(depositError);
+      return;
+    }
+    const textsProblem = findTextItemsProblem(editableTextItems(editFormData.modal_config));
+    if (textsProblem) {
+      setPageError(textItemsTranslate(`errors.${textsProblem}`, { max: MAX_TEXT_ITEMS }));
       return;
     }
     try {
@@ -2102,7 +2128,7 @@ export default function BoekingenInstellingenPage() {
     } else if (section === 'faq' && Array.isArray(settings.faq_default)) {
       setEditFormData({ ...settings, faq_default: normalizeFaqs(settings.faq_default) });
     } else {
-      setEditFormData({ ...settings });
+      setEditFormData(withEditableTexts(settings));
     }
   };
 
