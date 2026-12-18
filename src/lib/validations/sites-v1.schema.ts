@@ -176,3 +176,56 @@ export const siteEventsSchema = z
   .strict();
 
 export type SiteEventsRequest = z.infer<typeof siteEventsSchema>;
+
+// Card #757: POST /messages — a form of the client site emailed to the organization.
+const MAX_FORM_TITLE_LENGTH = 120;
+const MAX_FIELD_LABEL_LENGTH = 100;
+const MAX_FIELD_VALUE_LENGTH = 5000;
+const MAX_MESSAGE_FIELDS = 30;
+const MAX_MESSAGE_URL_LENGTH = 500;
+const MAX_STYLE_NAME_LENGTH = 80;
+const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+
+const httpsUrlSchema = z.url({ protocol: /^https$/ }).max(MAX_MESSAGE_URL_LENGTH);
+const hexColorSchema = z.string().regex(HEX_COLOR_PATTERN, 'Must be a #rrggbb colour');
+
+const siteMessageStyleSchema = z
+  .object({
+    name: z.string().trim().min(1).max(MAX_STYLE_NAME_LENGTH),
+    logo_url: httpsUrlSchema.optional(),
+    colors: z
+      .object({
+        background: hexColorSchema.optional(),
+        accent: hexColorSchema.optional(),
+        text: hexColorSchema.optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+export const SITE_MESSAGE_FORMS = ['contact', 'visit', 'vacancy', 'other'] as const;
+
+export const siteMessageSchema = z
+  .object({
+    form: z.enum(SITE_MESSAGE_FORMS),
+    form_title: z.string().trim().min(1).max(MAX_FORM_TITLE_LENGTH),
+    page_url: httpsUrlSchema.optional(),
+    reply_to: z.email().max(MAX_TEXT_LENGTH).optional(),
+    visitor_name: z.string().trim().min(1).max(MAX_FORM_TITLE_LENGTH).optional(),
+    fields: z
+      .array(
+        z
+          .object({
+            label: z.string().trim().min(1).max(MAX_FIELD_LABEL_LENGTH),
+            value: z.string().max(MAX_FIELD_VALUE_LENGTH),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(MAX_MESSAGE_FIELDS),
+    style: siteMessageStyleSchema.optional(),
+  })
+  .strict();
+
+export type SiteMessageRequest = z.infer<typeof siteMessageSchema>;
