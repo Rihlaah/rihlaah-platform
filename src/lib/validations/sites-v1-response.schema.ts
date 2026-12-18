@@ -177,6 +177,7 @@ export const siteTripDetailResponseSchema = z.object({
     text_fields: z.array(text),
   }),
   faq: z.array(z.object({ question: text, answer_html: text, category: nullableText })),
+  gallery_image_urls: z.array(text),
   long_info_html: nullableText,
   accommodations: z.array(accommodationSchema),
   itinerary: z.object({

@@ -1,5 +1,5 @@
 import { normalizeFaqCategory } from '@/lib/booking-settings/trip-faq-items';
-import { readCoverImageUrls } from '@/lib/booking-settings/trip-photo-lists';
+import { readCoverImageUrls, readGalleryImageUrls } from '@/lib/booking-settings/trip-photo-lists';
 
 import type { ModalConfig } from '@/lib/services/booking/booking-page-config';
 
@@ -30,6 +30,11 @@ export function toSitePromotion(modalConfig: ModalConfig) {
 export function toSiteCovers(modalConfig: unknown) {
   const coverImageUrls = readCoverImageUrls(modalConfig);
   return { cover_image_urls: coverImageUrls, cover_image_url: coverImageUrls[0] ?? null };
+}
+
+/** Card #757: the photos of the trip page's gallery, in order. */
+export function toSiteGalleryImageUrls(modalConfig: unknown): string[] {
+  return readGalleryImageUrls(modalConfig);
 }
 
 interface RawFaqItem {

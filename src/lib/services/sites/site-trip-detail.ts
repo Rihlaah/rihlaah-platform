@@ -22,7 +22,12 @@ import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-proc
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 
 import { toSiteAccommodation, toSiteItinerary } from './site-itinerary-mappers';
-import { toSiteCovers, toSiteFaq, toSitePromotion } from './site-trip-content-mappers';
+import {
+  toSiteCovers,
+  toSiteFaq,
+  toSiteGalleryImageUrls,
+  toSitePromotion,
+} from './site-trip-content-mappers';
 import {
   toSiteExtras,
   toSitePaymentMethods,
@@ -129,6 +134,7 @@ export async function loadOpenTripDetail(input: {
     payment_methods: toSitePaymentMethods(config.paymentProviders),
     promotion: toSitePromotion(config.modalConfig),
     faq: toSiteFaq(config.faq),
+    gallery_image_urls: toSiteGalleryImageUrls(config.modalConfig),
     long_info_html: resolveLongInfoHtml(config.longInfo, open.trip, rows) || null,
     accommodations: rows.accommodations.map(toSiteAccommodation),
     itinerary: toSiteItinerary(rows.itinerary),
