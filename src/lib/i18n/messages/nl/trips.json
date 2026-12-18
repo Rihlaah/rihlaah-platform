@@ -310,6 +310,7 @@
       "errors": {
         "loadFailed": "Er is een fout opgetreden bij het laden van de instellingen",
         "imageType": "Alleen JPEG, PNG, WebP en SVG bestanden zijn toegestaan",
+        "photoType": "Alleen JPEG, PNG en WebP bestanden zijn toegestaan",
         "imageTooLarge": "Bestand is te groot. Maximum 5MB toegestaan",
         "uploadFailed": "Upload mislukt",
         "tripIdMissing": "Reis ID ontbreekt",

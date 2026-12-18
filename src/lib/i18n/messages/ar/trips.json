@@ -310,6 +310,7 @@
       "errors": {
         "loadFailed": "حدث خطأ أثناء تحميل الإعدادات",
         "imageType": "يسمح فقط بملفات JPEG وPNG وWebP وSVG",
+        "photoType": "يسمح فقط بملفات JPEG وPNG وWebP",
         "imageTooLarge": "الملف كبير جدا. الحد الأقصى المسموح به 5 ميغابايت",
         "uploadFailed": "فشل الرفع",
         "tripIdMissing": "معرف الرحلة مفقود",

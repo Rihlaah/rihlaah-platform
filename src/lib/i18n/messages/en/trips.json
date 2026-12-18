@@ -310,6 +310,7 @@
       "errors": {
         "loadFailed": "Something went wrong while loading the settings",
         "imageType": "Only JPEG, PNG, WebP and SVG files are allowed",
+        "photoType": "Only JPEG, PNG and WebP files are allowed",
         "imageTooLarge": "The file is too large. Maximum 5MB allowed",
         "uploadFailed": "Upload failed",
         "tripIdMissing": "Trip ID is missing",
