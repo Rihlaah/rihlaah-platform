@@ -84,17 +84,17 @@ const PDF_CONTENT_TYPE = 'application/pdf';
 
 const base64OfHex = (hex: string): string => Buffer.from(hex, 'hex').toString('base64');
 
+function attachment(overrides: Record<string, unknown> = {}) {
+  return {
+    filename: 'cv.pdf',
+    content_type: PDF_CONTENT_TYPE,
+    content_base64: base64OfHex(PDF_HEX),
+    ...overrides,
+  };
+}
+
 function withAttachment(overrides: Record<string, unknown> = {}) {
-  return validBody({
-    attachments: [
-      {
-        filename: 'cv.pdf',
-        content_type: PDF_CONTENT_TYPE,
-        content_base64: base64OfHex(PDF_HEX),
-        ...overrides,
-      },
-    ],
-  });
+  return validBody({ attachments: [attachment(overrides)] });
 }
 
 describe('siteMessageSchema attachments', () => {
@@ -144,9 +144,7 @@ describe('siteMessageSchema attachments', () => {
   });
 
   it('refuses more than one attachment', () => {
-    const [attachment] = withAttachment().attachments as unknown[];
-
-    const body = validBody({ attachments: [attachment, attachment] });
+    const body = validBody({ attachments: [attachment(), attachment()] });
 
     expect(siteMessageSchema.safeParse(body).success).toBe(false);
   });

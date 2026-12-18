@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+import {
+  ATTACHMENT_CONTENT_TYPES,
+  attachmentMatchesContentType,
+} from '@/lib/utils/attachment-magic-bytes';
+
 import { uuidSchema } from './common.schema';
 
 // Card #756: request bodies of the site API (/api/sites/v1). Strict objects:
@@ -204,6 +209,45 @@ const siteMessageStyleSchema = z
   })
   .strict();
 
+const MAX_ATTACHMENT_FILENAME_LENGTH = 120;
+const LAST_CONTROL_CODE = 0x1f;
+const DELETE_CODE = 0x7f;
+const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
+const BASE64_GROUP = 4;
+const BYTES_PER_GROUP = 3;
+const BYTES_PER_MEGABYTE = 1048576;
+const MAX_ATTACHMENT_MEGABYTES = 3;
+// The longest base64 text of a 3 MB file (3 MB is a multiple of 3, so there is no padding).
+const MAX_ATTACHMENT_BASE64_LENGTH =
+  (MAX_ATTACHMENT_MEGABYTES * BYTES_PER_MEGABYTE * BASE64_GROUP) / BYTES_PER_GROUP;
+const PATH_SEPARATORS = ['/', '\\'];
+
+const isPlainFilename = (name: string): boolean =>
+  Array.from(name).every((character) => {
+    const code = character.charCodeAt(0);
+    return code > LAST_CONTROL_CODE && code !== DELETE_CODE && !PATH_SEPARATORS.includes(character);
+  });
+
+const siteMessageAttachmentSchema = z
+  .object({
+    filename: z
+      .string()
+      .min(1)
+      .max(MAX_ATTACHMENT_FILENAME_LENGTH)
+      .refine(isPlainFilename, 'No path separators or control characters'),
+    content_type: z.enum(ATTACHMENT_CONTENT_TYPES as [string, ...string[]]),
+    content_base64: z
+      .string()
+      .max(MAX_ATTACHMENT_BASE64_LENGTH)
+      .regex(BASE64_PATTERN, 'Must be base64')
+      .refine((value) => value.length % BASE64_GROUP === 0, 'Must be base64'),
+  })
+  .strict()
+  .refine((file) => attachmentMatchesContentType(file.content_type, file.content_base64), {
+    message: 'The file does not match its content_type',
+    path: ['content_base64'],
+  });
+
 export const SITE_MESSAGE_FORMS = ['contact', 'visit', 'vacancy', 'other'] as const;
 
 export const siteMessageSchema = z
@@ -225,6 +269,7 @@ export const siteMessageSchema = z
       .min(1)
       .max(MAX_MESSAGE_FIELDS),
     style: siteMessageStyleSchema.optional(),
+    attachments: z.array(siteMessageAttachmentSchema).max(1).optional(),
   })
   .strict();
 
