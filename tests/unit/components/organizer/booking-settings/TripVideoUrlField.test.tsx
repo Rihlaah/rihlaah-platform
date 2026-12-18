@@ -6,7 +6,7 @@ import TripVideoUrlField from '@/components/organizer/booking-settings/TripVideo
 
 import { intlWrapper } from '../../../../stubs/intl-wrapper';
 
-// Card #757: the YouTube link of a trip, edited in the gallery photos card.
+// Card #757: the YouTube link of a trip, edited with the cover photos.
 
 const WATCH_URL = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 

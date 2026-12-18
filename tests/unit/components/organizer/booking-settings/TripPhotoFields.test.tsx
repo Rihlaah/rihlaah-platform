@@ -112,6 +112,25 @@ describe('TripCoverPhotosField, viewing', () => {
   });
 });
 
+describe('TripCoverPhotosField, video link', () => {
+  it('shows the saved video link under the cover photos when viewing', async () => {
+    await renderCover({
+      isEditing: false,
+      savedConfig: { video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+    });
+
+    expect(screen.getByText('Video (YouTube link)')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /youtube\.com\/watch/ })).toBeInTheDocument();
+  });
+
+  it('offers the field with a hint about the gallery while editing', async () => {
+    await renderCover();
+
+    expect(screen.getByLabelText('Video (YouTube link)')).toBeInTheDocument();
+    expect(screen.getByText(/last item of the photo gallery at the top/)).toBeInTheDocument();
+  });
+});
+
 describe('TripCoverPhotosField, editing', () => {
   it('lists the photos of the config being edited, not the saved one', async () => {
     await renderCover({ savedConfig: { header_image_urls: [C] } });
@@ -278,22 +297,38 @@ describe('TripGalleryPhotosCard', () => {
     expect(onStartEdit).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the video link of the trip below the photos (card #757)', async () => {
+  it('does not show the video link field any more (it sits with the cover photos)', async () => {
     await renderGallery({
-      savedConfig: {
-        gallery_image_urls: [A],
-        video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-      },
+      savedConfig: { gallery_image_urls: [A], video_url: 'https://youtu.be/dQw4w9WgXcQ' },
     });
 
-    expect(screen.getByText('Video (YouTube link)')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /youtube\.com\/watch/ })).toBeInTheDocument();
+    expect(screen.queryByText('Video (YouTube link)')).toBeNull();
   });
 
-  it('offers the video link field while editing', async () => {
+  it('does not offer the video link field while editing', async () => {
     await renderGallery({ isEditing: true, editConfig: { gallery_image_urls: [A] } });
 
-    expect(screen.getByLabelText('Video (YouTube link)')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Video (YouTube link)')).toBeNull();
+  });
+
+  it('keeps an existing video link when gallery photos change', async () => {
+    uploadMock.mockResolvedValue(outcome([NEW]));
+    const { onConfigChange } = await renderGallery({
+      isEditing: true,
+      editConfig: { gallery_image_urls: [A], video_url: 'https://youtu.be/dQw4w9WgXcQ' },
+    });
+
+    await chooseFiles('Add gallery photos', [png()]);
+
+    expect(
+      lastUpdate(onConfigChange, {
+        gallery_image_urls: [A],
+        video_url: 'https://youtu.be/dQw4w9WgXcQ',
+      }),
+    ).toEqual({
+      gallery_image_urls: [A, NEW],
+      video_url: 'https://youtu.be/dQw4w9WgXcQ',
+    });
   });
 
   it('says there are no gallery photos', async () => {
