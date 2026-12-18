@@ -42,6 +42,7 @@ Every error is JSON `{ "code": "…", "error": "<sentence>", …extra }`.
 | 403 | `SITE_API_DISABLED` | Site not `active`, site mode is not `api`, or organisation not active | — |
 | 404 | `NOT_FOUND` | Unknown slug or id, or one of another organisation; closed trip on `GET /trips/{slug}`; result without a valid proof | — |
 | 400 | `VALIDATION_FAILED` | Body or query does not fit the schema | `details: [{ "path": "room_selection.0.quantity", "message": "…" }]` (empty `path` = the whole body). A refusal from the booking service itself (for example a person count that does not fit the rooms) has no `details`. |
+| 422 | `MESSAGES_NOT_CONFIGURED` | `POST /messages`: the organisation has neither a contact email nor an email address | — |
 | 429 | `RATE_LIMITED` | Too many calls | `retry_after_seconds` (+ `Retry-After` header) |
 | 409 | `TRIP_NOT_BOOKABLE`, `TRIP_SOLD_OUT`, `ROOM_NOT_BOOKABLE`, `ROOM_FULL`, `PAYMENT_METHOD_UNAVAILABLE`, `PAYMENT_PROVIDER_NOT_CONNECTED`, `DISCOUNT_INVALID`, `DISCOUNT_EXPIRED`, `DISCOUNT_EXHAUSTED`, `PRICE_CHANGED`, `BOOKING_NOT_PENDING`, `BOOKING_CANCELLED`, `PAYMENT_ALREADY_COMPLETED`, `CONFLICT` | Booking and checkout refusals, unchanged from the public booking routes | `PRICE_CHANGED`: `new_total_cents`. Discount refusals on create: `new_total_cents`, `discount_code` |
 | 400 | `INVALID_CURRENCY`, `PILGRIMS_REQUIRED` | Booking create refusals | — |
@@ -64,6 +65,7 @@ with a valid key are not affected.
 | `POST /bookings/{bookingId}/checkout` | 10 |
 | `GET /bookings/{bookingId}/result` | 120 |
 | `POST /events` | 600 |
+| `POST /messages` | 5 |
 | other `GET` endpoints | no per-visitor limit |
 
 ## 2. `GET /config`
@@ -887,3 +889,46 @@ Request:
 
 The body is strict: any other field (an organisation or season id) refuses the whole batch with `400 INVALID`.
 Response `204` without a body. Errors: `404 NOT_FOUND`, `400 INVALID`, `429`, `500 INTERNAL`.
+
+## 18. `POST /messages`
+
+A form of the client site (contact, visit, vacancy) emailed to the organisation, through the platform's mail
+provider, in the site's own look. The recipient is the organisation's contact email, else its general email; the
+visitor's address (when given) becomes the `Reply-To`. Nothing a visitor typed is logged.
+
+Request:
+
+```json
+{
+  "form": "contact",
+  "form_title": "Contactformulier",
+  "page_url": "https://www.example.nl/contact/",
+  "reply_to": "visitor@example.com",
+  "visitor_name": "Jan Jansen",
+  "fields": [{ "label": "Voornaam", "value": "Jan" }, { "label": "Bericht", "value": "Regel 1\nRegel 2" }],
+  "style": {
+    "name": "Celebrity Hajj",
+    "logo_url": "https://www.example.nl/logo.png",
+    "colors": { "background": "#000000", "accent": "#C5A46D", "text": "#1f2937" }
+  }
+}
+```
+
+| Field | Rules |
+|---|---|
+| `form` | `contact` \| `visit` \| `vacancy` \| `other` |
+| `form_title` | 1–120 characters; the heading of the mail and the start of the subject |
+| `page_url` | optional, https, ≤ 500 |
+| `reply_to` | optional, valid email |
+| `visitor_name` | optional, 1–120 |
+| `fields` | 1–30 items: `label` 1–100, `value` 0–5000 (line breaks are kept; the text is never rendered as HTML) |
+| `style` | optional; absent = the platform's default look. `name` 1–80 (sender name and subject suffix), `logo_url` https ≤ 500, `colors.background` / `accent` / `text` each `#rrggbb` |
+
+The body is strict: any other field (an organisation id) refuses it with `400 VALIDATION_FAILED`. Subject:
+`<form_title> via <style.name or organisation name>` (at most 150 characters). The sent time in the mail is in
+Europe/Amsterdam.
+
+Response `202`: `{ "status": "sent" }`.
+
+Errors: `400 VALIDATION_FAILED`, `401`/`403` (key), `422 MESSAGES_NOT_CONFIGURED`, `429`, `503 PROVIDER_UNAVAILABLE`
+(the mail provider refused), `500 INTERNAL`. Rate limit: 5 per 15 minutes per site and visitor IP.
