@@ -52,6 +52,11 @@ interface RawExtra {
   code?: unknown;
   name?: unknown;
   description?: unknown;
+  image_url?: unknown;
+  text_field_1?: unknown;
+  text_field_2?: unknown;
+  text_field_3?: unknown;
+  category?: unknown;
   price_type?: unknown;
   unit_price?: unknown;
   price_per_person?: unknown;
@@ -76,6 +81,11 @@ function toSiteExtra(raw: RawExtra) {
     code,
     name: textOrNull(raw.name) ?? '',
     description: textOrNull(raw.description),
+    image_url: textOrNull(raw.image_url),
+    description_1: textOrNull(raw.text_field_1),
+    description_2: textOrNull(raw.text_field_2),
+    description_3: textOrNull(raw.text_field_3),
+    category: textOrNull(raw.category),
     price_type:
       raw.price_type === 'per_booking' ? ('per_booking' as const) : ('per_person' as const),
     unit_price_cents: centsOf(unitPrice ?? 0),
