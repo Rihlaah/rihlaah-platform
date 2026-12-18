@@ -387,7 +387,10 @@ function ProductPage({
         {activeTab === 'booking' && <BookingTabContent {...context} />}
         {activeTab === 'info' && <InfoPanel longInfo={props.longInfo} />}
         {activeTab === 'photos' && (
-          <PhotosPanel imageUrls={readGalleryImageUrls(props.modalConfig)} />
+          <PhotosPanel
+            imageUrls={readGalleryImageUrls(props.modalConfig)}
+            tripName={props.trip.trip_name}
+          />
         )}
         {activeTab === 'faq' && <FaqPanel faq={props.faq ?? undefined} />}
       </main>
