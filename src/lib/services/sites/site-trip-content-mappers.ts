@@ -1,3 +1,5 @@
+import { normalizeFaqCategory } from '@/lib/booking-settings/trip-faq-items';
+
 import type { ModalConfig } from '@/lib/services/booking/booking-page-config';
 
 // Card #756: the organizer's texts of a trip page. HTML fields are the
@@ -28,6 +30,7 @@ interface RawFaqItem {
   vraag?: unknown;
   answer?: unknown;
   antwoord?: unknown;
+  category?: unknown;
 }
 
 function firstText(...values: unknown[]): string {
@@ -43,6 +46,7 @@ export function toSiteFaq(faq: unknown) {
     .map((item) => ({
       question: firstText(item.question, item.vraag),
       answer_html: firstText(item.answer, item.antwoord),
+      category: normalizeFaqCategory(item.category),
     }))
     .filter((item) => item.question.length > 0 || item.answer_html.length > 0);
 }
