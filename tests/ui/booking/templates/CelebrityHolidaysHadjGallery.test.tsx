@@ -199,4 +199,30 @@ describe('the video', () => {
 
     expect(screen.getByTitle('Video van de reis')).toBeInTheDocument();
   });
+
+  it('renders the frame with the credentialless attribute', async () => {
+    const user = userEvent.setup();
+    render(<CelebrityHolidaysHadjGallery photos={PHOTOS} videoUrl={VIDEO_URL} />);
+
+    await user.click(screen.getByRole('button', { name: 'Video' }));
+
+    expect(screen.getByTitle('Video van de reis').hasAttribute('credentialless')).toBe(true);
+  });
+
+  it('shows the thumbnail and a YouTube link instead of a frame that would be blocked', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('crossOriginIsolated', true);
+    // jsdom has no credentialless on iframes, so an isolated page cannot show the frame.
+    render(<CelebrityHolidaysHadjGallery photos={PHOTOS} videoUrl={VIDEO_URL} />);
+
+    await user.click(screen.getByRole('button', { name: 'Video' }));
+
+    expect(screen.queryByTitle('Video van de reis')).toBeNull();
+    const link = screen.getByRole('link', { name: 'Bekijk de video op YouTube' });
+    expect(link).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(srcOf(screen.getByAltText('Reisfoto'))).toContain('photo-3.jpg');
+    vi.unstubAllGlobals();
+  });
 });
