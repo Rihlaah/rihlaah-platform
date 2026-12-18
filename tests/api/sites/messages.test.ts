@@ -9,6 +9,11 @@ import { ORG_ID, segment, SITE_ID, siteRequest, siteTables } from './site-fixtur
 const SECRET_VALUE = 'geheime-waarde-van-de-bezoeker';
 const HTTP_ACCEPTED = 202;
 const SITE_MESSAGE_LIMIT = 5;
+const HTTP_PAYLOAD_TOO_LARGE = 413;
+const BYTES_PER_MEGABYTE = 1048576;
+const OVER_LIMIT_BYTES = 3 * BYTES_PER_MEGABYTE + 1;
+const PDF_HEX = '255044462d31';
+const PNG_HEX = '89504e470d';
 
 const mocks = vi.hoisted(() => ({
   db: null as FakeDb | null,
@@ -128,5 +133,44 @@ describe('POST /api/sites/v1/messages', () => {
 
     expect(response.status).toBe(500);
     expect(JSON.stringify(errorSpy.mock.calls)).not.toContain(SECRET_VALUE);
+  });
+
+  describe('with an attachment', () => {
+    const pdfAttachment = (content: Buffer) => ({
+      filename: 'cv.pdf',
+      content_type: 'application/pdf',
+      content_base64: content.toString('base64'),
+    });
+
+    it('passes a matching file on to the service', async () => {
+      const attachments = [pdfAttachment(Buffer.from(PDF_HEX, 'hex'))];
+
+      const response = await send(messageBody({ attachments }));
+
+      expect(response.status).toBe(HTTP_ACCEPTED);
+      expect(mocks.sendSiteMessage.mock.calls[0]![0].request.attachments).toEqual(attachments);
+    });
+
+    it('answers 413 ATTACHMENT_TOO_LARGE for a file over 3 MB and sends nothing', async () => {
+      const big = Buffer.concat([Buffer.from(PDF_HEX, 'hex'), Buffer.alloc(OVER_LIMIT_BYTES)]);
+
+      const response = await send(messageBody({ attachments: [pdfAttachment(big)] }));
+
+      expect(response.status).toBe(HTTP_PAYLOAD_TOO_LARGE);
+      expect((await response.json()).code).toBe('ATTACHMENT_TOO_LARGE');
+      expect(mocks.sendSiteMessage).not.toHaveBeenCalled();
+    });
+
+    it('answers 400 VALIDATION_FAILED for a file that is not its content type', async () => {
+      const attachments = [pdfAttachment(Buffer.from(PNG_HEX, 'hex'))];
+
+      const response = await send(messageBody({ attachments }));
+
+      expect(response.status).toBe(400);
+      const body = await response.json();
+      expect(body.code).toBe('VALIDATION_FAILED');
+      expect(body.details[0].path).toBe('attachments.0.content_base64');
+      expect(mocks.sendSiteMessage).not.toHaveBeenCalled();
+    });
   });
 });
