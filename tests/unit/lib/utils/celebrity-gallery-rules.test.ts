@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   galleryEntriesOf,
+  isVideoFrameAllowed,
   nextIndexOf,
   previousIndexOf,
   revealScrollLeft,
@@ -149,5 +150,25 @@ describe('galleryEntriesOf', () => {
   it('falls back to the first photo for the thumbnail of the video', () => {
     const entries = galleryEntriesOf(['a.jpg', 'b.jpg'], 'dQw4w9WgXcQ');
     expect(entries[2]).toMatchObject({ kind: 'video', thumbnailSrc: 'a.jpg' });
+  });
+});
+
+describe('isVideoFrameAllowed', () => {
+  it('allows the frame when the iframe attribute credentialless exists', () => {
+    expect(isVideoFrameAllowed({ supportsCredentialless: true, crossOriginIsolated: true })).toBe(
+      true,
+    );
+  });
+
+  it('allows the frame when the page is not cross-origin isolated', () => {
+    expect(isVideoFrameAllowed({ supportsCredentialless: false, crossOriginIsolated: false })).toBe(
+      true,
+    );
+  });
+
+  it('refuses the frame when isolated and the attribute is unsupported', () => {
+    expect(isVideoFrameAllowed({ supportsCredentialless: false, crossOriginIsolated: true })).toBe(
+      false,
+    );
   });
 });

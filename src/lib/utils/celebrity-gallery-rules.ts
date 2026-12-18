@@ -107,3 +107,14 @@ export function galleryEntriesOf(photos: string[], videoId: string | null): Gall
   }
   return entries;
 }
+
+/**
+ * The page is cross-origin isolated (COEP credentialless), so a YouTube frame only loads when the
+ * iframe carries the `credentialless` attribute; a browser without it (Firefox) needs the fallback.
+ */
+export function isVideoFrameAllowed(browser: {
+  supportsCredentialless: boolean;
+  crossOriginIsolated: boolean;
+}): boolean {
+  return browser.supportsCredentialless || !browser.crossOriginIsolated;
+}
