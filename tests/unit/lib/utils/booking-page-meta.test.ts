@@ -4,6 +4,9 @@ import { buildCanonicalBookingUrl, shortenMetaDescription } from '@/lib/utils/bo
 
 // Card #757: the public trip page names its own description and canonical URL.
 
+const REPEATED_WORDS = 60;
+const MAX_LENGTH = 160;
+
 describe('shortenMetaDescription', () => {
   it('collapses whitespace and strips tags', () => {
     expect(shortenMetaDescription('<p>Een  reis\n naar <b>Madinah</b></p>')).toBe(
@@ -12,9 +15,9 @@ describe('shortenMetaDescription', () => {
   });
 
   it('cuts a long text at a word boundary with an ellipsis', () => {
-    const text = 'woord '.repeat(60);
+    const text = 'woord '.repeat(REPEATED_WORDS);
     const result = shortenMetaDescription(text);
-    expect(result.length).toBeLessThanOrEqual(160);
+    expect(result.length).toBeLessThanOrEqual(MAX_LENGTH);
     expect(result.endsWith('…')).toBe(true);
     expect(result).not.toContain('woord…woord');
   });

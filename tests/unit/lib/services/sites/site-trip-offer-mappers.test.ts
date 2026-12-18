@@ -4,15 +4,20 @@ import { toSiteExtras } from '@/lib/services/sites/site-trip-offer-mappers';
 
 // Card #757: the site lists the extras in the organiser's order (the dashboard's "Order" column).
 
+const FIRST = 1;
+const SECOND = 2;
+const THIRD = 3;
+const FOURTH = 4;
+
 const extra = (name: string, order?: unknown) => ({ code: name, name, order });
 
 describe('toSiteExtras order', () => {
   it('sorts by the numeric order, ascending', () => {
     const result = toSiteExtras([
-      extra('Diner', 1),
-      extra('Bagage', 4),
-      extra('Paspoort', 3),
-      extra('Babybed', 2),
+      extra('Diner', FIRST),
+      extra('Bagage', FOURTH),
+      extra('Paspoort', THIRD),
+      extra('Babybed', SECOND),
     ]);
     expect(result.map((item) => item.code)).toEqual(['Diner', 'Babybed', 'Paspoort', 'Bagage']);
   });
