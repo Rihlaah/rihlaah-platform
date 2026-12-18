@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  editableTextItems,
   findTextItemsProblem,
   labelsOfTextItems,
   LEGACY_TEXT_FIELD_COUNT,
@@ -229,5 +230,20 @@ describe('withLegacyTextFields with an organisation config', () => {
     expect(result.text_field_1).toBe('org');
     expect(result.text_field_2).toBe('H');
     expect(result.text_field_3).toBe('');
+  });
+});
+
+describe('editableTextItems', () => {
+  it('keeps every row as typed, also rows without a label', () => {
+    const config = { text_items: [{ label: ' ', value: 'x' }, { label: 'A' }, 'junk'] };
+    expect(editableTextItems(config)).toEqual([
+      { label: ' ', value: 'x' },
+      { label: 'A', value: '' },
+    ]);
+  });
+
+  it('is empty without text_items', () => {
+    expect(editableTextItems({ text_field_1: 'x' })).toEqual([]);
+    expect(editableTextItems(null)).toEqual([]);
   });
 });

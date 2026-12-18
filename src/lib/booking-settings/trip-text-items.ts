@@ -111,6 +111,26 @@ export function resolveTripTexts(organizationConfig: unknown, tripConfig: unknow
   }));
 }
 
+/** The rows of the edit form, as typed: rows without a label are kept until the save. */
+export function editableTextItems(config: unknown): TripTextItem[] {
+  const stored = asRecord(config)?.text_items;
+  if (!Array.isArray(stored)) {
+    return [];
+  }
+  return stored.flatMap((raw) => {
+    const record = asRecord(raw);
+    if (!record) {
+      return [];
+    }
+    return [
+      {
+        label: typeof record.label === 'string' ? record.label : '',
+        value: typeof record.value === 'string' ? record.value : '',
+      },
+    ];
+  });
+}
+
 /** The items a trip sets itself; the organisation's defaults are not copied into the trip. */
 export function tripOwnTextItems(tripConfig: unknown): TripTextItem[] {
   return readTextItems(tripConfig);
