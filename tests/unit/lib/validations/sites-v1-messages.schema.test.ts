@@ -72,3 +72,82 @@ describe('siteMessageSchema', () => {
     expect(siteMessageSchema.safeParse(validBody(overrides)).success).toBe(false);
   });
 });
+
+// Addendum: one attachment (the CV of a vacancy form), at most 3 MB decoded.
+const BYTES_PER_MEGABYTE = 1048576;
+const MAX_ATTACHMENT_MEGABYTES = 3;
+const MAX_ATTACHMENT_BYTES = MAX_ATTACHMENT_MEGABYTES * BYTES_PER_MEGABYTE;
+const FILENAME_LIMIT = 120;
+const PDF_HEX = '255044462d31';
+const PNG_HEX = '89504e470d';
+const PDF_CONTENT_TYPE = 'application/pdf';
+
+const base64OfHex = (hex: string): string => Buffer.from(hex, 'hex').toString('base64');
+
+function withAttachment(overrides: Record<string, unknown> = {}) {
+  return validBody({
+    attachments: [
+      {
+        filename: 'cv.pdf',
+        content_type: PDF_CONTENT_TYPE,
+        content_base64: base64OfHex(PDF_HEX),
+        ...overrides,
+      },
+    ],
+  });
+}
+
+describe('siteMessageSchema attachments', () => {
+  it('accepts one attachment whose bytes match its content type', () => {
+    expect(siteMessageSchema.safeParse(withAttachment()).success).toBe(true);
+  });
+
+  it('accepts an attachment of exactly 3 MB', () => {
+    const content = Buffer.concat([
+      Buffer.from(PDF_HEX, 'hex'),
+      Buffer.alloc(MAX_ATTACHMENT_BYTES - PDF_HEX.length / 2),
+    ]).toString('base64');
+
+    expect(siteMessageSchema.safeParse(withAttachment({ content_base64: content })).success).toBe(
+      true,
+    );
+  });
+
+  it('refuses an attachment of more than 3 MB, on the content path', () => {
+    const content = Buffer.concat([
+      Buffer.from(PDF_HEX, 'hex'),
+      Buffer.alloc(MAX_ATTACHMENT_BYTES),
+    ]).toString('base64');
+
+    const result = siteMessageSchema.safeParse(withAttachment({ content_base64: content }));
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]).toMatchObject({
+      code: 'too_big',
+      path: ['attachments', 0, 'content_base64'],
+    });
+  });
+
+  it.each([
+    ['bytes of another type', { content_base64: base64OfHex(PNG_HEX) }],
+    ['an unknown content type', { content_type: 'text/html' }],
+    ['text that is not base64', { content_base64: 'not base64!' }],
+    ['an empty file', { content_base64: '' }],
+    ['a filename with a path', { filename: '../cv.pdf' }],
+    ['a filename with a backslash', { filename: 'a\\cv.pdf' }],
+    ['a filename with a line break', { filename: 'cv\n.pdf' }],
+    ['an empty filename', { filename: '' }],
+    ['a filename that is too long', { filename: 'a'.repeat(FILENAME_LIMIT + 1) }],
+    ['an extra key', { url: 'https://a.nl' }],
+  ])('refuses %s', (_label, overrides) => {
+    expect(siteMessageSchema.safeParse(withAttachment(overrides)).success).toBe(false);
+  });
+
+  it('refuses more than one attachment', () => {
+    const [attachment] = withAttachment().attachments as unknown[];
+
+    const body = validBody({ attachments: [attachment, attachment] });
+
+    expect(siteMessageSchema.safeParse(body).success).toBe(false);
+  });
+});
