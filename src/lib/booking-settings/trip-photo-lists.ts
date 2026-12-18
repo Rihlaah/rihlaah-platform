@@ -8,7 +8,7 @@
 //   that reads the single field keeps working.
 // - gallery_image_urls: ordered gallery photos.
 
-export const MAX_COVER_PHOTOS = 8;
+export const MAX_COVER_PHOTOS = 16;
 export const MAX_GALLERY_PHOTOS = 24;
 
 type ConfigRecord = Record<string, unknown>;
