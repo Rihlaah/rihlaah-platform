@@ -12,6 +12,9 @@ vi.mock('@/lib/email/client', () => ({
 
 const SECRET_VALUE = 'geheime-waarde-van-de-bezoeker';
 const ORGANIZATION_ID = 'org-test-id';
+const MAX_SUBJECT_LENGTH = 150;
+const LONG_TITLE_LENGTH = 120;
+const LONG_NAME_LENGTH = 80;
 
 const request = {
   form: 'contact' as const,
@@ -67,6 +70,22 @@ describe('sendSiteFormMessage', () => {
     const call = resendSendMock.mock.calls[0]![0];
     expect(call.subject).toBe('Contactformulier via Celebrity Hajj');
     expect(call.from).toBe('Celebrity Hajj <bookings@mail.rihlaah.com>');
+  });
+
+  it('keeps the subject within the limit', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'mail-1' }, error: null });
+
+    const { sendSiteFormMessage } = await import('@/lib/email/site-form-message');
+    await sendSiteFormMessage({
+      ...input,
+      request: {
+        ...request,
+        form_title: 'T'.repeat(LONG_TITLE_LENGTH),
+        style: { name: 'N'.repeat(LONG_NAME_LENGTH) },
+      },
+    });
+
+    expect(resendSendMock.mock.calls[0]![0].subject).toHaveLength(MAX_SUBJECT_LENGTH);
   });
 
   it('reports a refusal of the provider without logging the mail or any field value', async () => {

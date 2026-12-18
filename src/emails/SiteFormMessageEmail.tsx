@@ -44,6 +44,7 @@ const AMSTERDAM_TIME_ZONE = 'Europe/Amsterdam';
 const LINE_BREAK = /\r\n|\r|\n/;
 const HTTPS_PREFIX = 'https://';
 const LOGO_MAX_HEIGHT_PX = 64;
+const MAX_SUBJECT_LENGTH = 150;
 
 interface Palette {
   background: string;
@@ -65,9 +66,9 @@ export const formatSentAt = (sentAt: Date): string =>
     timeZone: AMSTERDAM_TIME_ZONE,
   }).format(sentAt);
 
-/** The subject line: `<form title> via <site name or organization name>`. */
+/** The subject line: `<form title> via <site name or organization name>`, at most 150 characters. */
 export const siteFormMessageSubject = (params: { formTitle: string; siteName: string }): string =>
-  `${params.formTitle} via ${params.siteName}`;
+  `${params.formTitle} via ${params.siteName}`.slice(0, MAX_SUBJECT_LENGTH);
 
 const MultilineText = ({ value }: { value: string }) => {
   const lines = value.split(LINE_BREAK);
