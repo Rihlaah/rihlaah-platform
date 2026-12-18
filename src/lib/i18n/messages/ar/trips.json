@@ -416,6 +416,26 @@
         "cancel": "إلغاء",
         "save": "حفظ",
         "saving": "جار الحفظ..."
+      },
+      "textItems": {
+        "heading": "النصوص",
+        "hint": "لكل نص تسمية. يستخدم الموقع التسمية لاختيار النص الذي يظهر في كل مكان. بحد أقصى {max} نصًا.",
+        "labelPlaceholder": "التسمية، مثل: فندق مكة",
+        "valuePlaceholder": "النص",
+        "labelAria": "تسمية النص {number}",
+        "valueAria": "النص {number}",
+        "add": "إضافة نص",
+        "remove": "حذف النص {number}",
+        "moveEarlier": "نقل النص {number} للأعلى",
+        "moveLater": "نقل النص {number} للأسفل",
+        "empty": "لا توجد نصوص",
+        "fromOrganization": "من إعدادات المنظمة",
+        "limitReached": "تم الوصول إلى الحد الأقصى وهو {max} نصًا.",
+        "errors": {
+          "emptyLabel": "أعطِ كل نص تسمية.",
+          "duplicateLabel": "يمكن استخدام كل تسمية مرة واحدة فقط.",
+          "tooMany": "عدد النصوص كبير جدًا (بحد أقصى {max})."
+        }
       }
     },
     "flight": {

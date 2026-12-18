@@ -416,6 +416,26 @@
         "cancel": "Cancel",
         "save": "Save",
         "saving": "Saving..."
+      },
+      "textItems": {
+        "heading": "Texts",
+        "hint": "Every text has a label. A website uses the label to choose which text is shown where. At most {max} texts.",
+        "labelPlaceholder": "Label, e.g. Hotel Mekka",
+        "valuePlaceholder": "Text",
+        "labelAria": "Label of text {number}",
+        "valueAria": "Text {number}",
+        "add": "Add text",
+        "remove": "Remove text {number}",
+        "moveEarlier": "Move text {number} up",
+        "moveLater": "Move text {number} down",
+        "empty": "No texts",
+        "fromOrganization": "from the organization settings",
+        "limitReached": "The maximum of {max} texts is reached.",
+        "errors": {
+          "emptyLabel": "Give every text a label.",
+          "duplicateLabel": "Each label can be used only once.",
+          "tooMany": "There are too many texts (at most {max})."
+        }
       }
     },
     "flight": {

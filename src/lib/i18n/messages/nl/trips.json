@@ -416,6 +416,26 @@
         "cancel": "Annuleer",
         "save": "Opslaan",
         "saving": "Opslaan..."
+      },
+      "textItems": {
+        "heading": "Teksten",
+        "hint": "Elke tekst heeft een label. Een website kiest met het label welke tekst waar getoond wordt. Maximaal {max} teksten.",
+        "labelPlaceholder": "Label, bijv. Hotel Mekka",
+        "valuePlaceholder": "Tekst",
+        "labelAria": "Label van tekst {number}",
+        "valueAria": "Tekst {number}",
+        "add": "Tekst toevoegen",
+        "remove": "Tekst {number} verwijderen",
+        "moveEarlier": "Tekst {number} eerder zetten",
+        "moveLater": "Tekst {number} later zetten",
+        "empty": "Geen teksten",
+        "fromOrganization": "uit de organisatie-instellingen",
+        "limitReached": "Het maximum van {max} teksten is bereikt.",
+        "errors": {
+          "emptyLabel": "Geef elke tekst een label.",
+          "duplicateLabel": "Elk label mag maar één keer voorkomen.",
+          "tooMany": "Er zijn te veel teksten (maximaal {max})."
+        }
       }
     },
     "flight": {
