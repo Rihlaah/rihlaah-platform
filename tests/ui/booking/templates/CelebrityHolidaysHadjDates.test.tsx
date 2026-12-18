@@ -18,7 +18,7 @@ beforeAll(async () => {
 
 // Card #681, bug 7: the Hadj template wrote trip and leg dates as the raw
 // "2037-11-12" text. A visitor now reads them as a Dutch date, on the same
-// calendar day in every zone.
+// calendar day in every zone. The flight strip alone writes ISO dates, like the live theme.
 
 const ORIGINAL_TZ = process.env.TZ;
 // The lookarounds keep two Dutch dates written next to each other from matching.
@@ -78,7 +78,7 @@ const SUMMARY_PROPS: CelebrityHolidaysHadjSummaryProps = {
 };
 
 describe.each(VISITOR_ZONES)('Hadj template dates for a visitor in %s', (zone) => {
-  it('writes the selected period and the leg dates as Dutch dates', () => {
+  it('writes the period card as Dutch dates and the flight strip as ISO dates', () => {
     process.env.TZ = zone;
     const { container } = render(
       <CelebrityHolidaysHadjDeparture
@@ -91,10 +91,12 @@ describe.each(VISITOR_ZONES)('Hadj template dates for a visitor in %s', (zone) =
       { wrapper },
     );
 
-    // Once in the period card and once under the flight card of that leg.
-    expect(screen.getAllByText('12-11-2037')).toHaveLength(2);
-    expect(screen.getAllByText('21-11-2037')).toHaveLength(2);
-    expect(container.textContent).not.toMatch(ISO_DATE);
+    // The period card keeps the Dutch order; under each flight card the date reads like the live theme.
+    expect(screen.getAllByText('12-11-2037')).toHaveLength(1);
+    expect(screen.getAllByText('21-11-2037')).toHaveLength(1);
+    expect(screen.getAllByText('2037-11-12')).toHaveLength(1);
+    expect(screen.getAllByText('2037-11-21')).toHaveLength(1);
+    expect(container.textContent).toMatch(ISO_DATE);
   });
 
   it('writes the departure and return day of the order summary as Dutch dates', () => {

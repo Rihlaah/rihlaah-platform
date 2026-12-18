@@ -157,3 +157,31 @@ describe('CelebrityHolidaysHadjDeparture airports and the aeroplane (card #757)'
     expect(plane).toHaveAttribute('alt', '');
   });
 });
+
+describe('CelebrityHolidaysHadjDeparture flight strip layout (card #757)', () => {
+  it('keeps the duration on one line', () => {
+    renderDeparture([
+      { ...OUTBOUND, arrival_airport_ref: { city: 'Amman', iata_code: 'AMM' } },
+      { ...OUTBOUND, leg_order: 2, departure_time: '20:00:00', arrival_time: '23:00:00' },
+    ]);
+
+    const duration = screen.getByText(/\(Via Amman\)$/);
+    expect(duration.className).toContain('whitespace-nowrap');
+    expect(duration.className).not.toContain('break-words');
+  });
+
+  it('writes the date under the duration in ISO order', () => {
+    renderDeparture([OUTBOUND]);
+
+    expect(screen.getByTestId('leg-date')).toHaveTextContent('2026-12-05');
+  });
+
+  it('gives the dashed lines room and keeps the airport line on one line', () => {
+    const { container } = renderDeparture([OUTBOUND]);
+
+    const dashes = container.querySelectorAll('[data-testid="leg-dash"]');
+    expect(dashes).toHaveLength(2);
+    dashes.forEach((dash) => expect(dash.className).toContain('min-w-[24px]'));
+    expect(screen.getByText('Airport: Amsterdam').className).toContain('whitespace-nowrap');
+  });
+});
