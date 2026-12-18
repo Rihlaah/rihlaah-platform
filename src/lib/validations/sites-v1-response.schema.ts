@@ -49,6 +49,8 @@ export const siteTripSummarySchema = z.object({
   end_date: date,
   duration_days: z.number().int().nullable(),
   description: nullableText,
+  cover_image_urls: z.array(text),
+  cover_image_url: nullableText,
   from_price_cents: cents.nullable(),
   is_sold_out: z.boolean(),
 });
@@ -66,7 +68,7 @@ const flightSummarySchema = z.object({
 });
 
 const siteTripCardSchema = siteTripSummarySchema.extend({
-  cover_image_url: nullableText,
+  gallery_image_urls: z.array(text),
   promotion_label: nullableText,
   flights: z.object({
     outbound: flightSummarySchema.nullable(),
@@ -165,9 +167,7 @@ const accommodationSchema = z.object({
 });
 
 export const siteTripDetailResponseSchema = z.object({
-  trip: siteTripSummarySchema
-    .omit({ from_price_cents: true })
-    .extend({ cover_image_url: nullableText }),
+  trip: siteTripSummarySchema.omit({ from_price_cents: true }),
   person_types: z.array(personTypeSchema),
   room_types: z.array(roomTypeSchema),
   extras: z.array(extraSchema),
@@ -177,7 +177,8 @@ export const siteTripDetailResponseSchema = z.object({
     label: nullableText,
     text_fields: z.array(text),
   }),
-  faq: z.array(z.object({ question: text, answer_html: text })),
+  faq: z.array(z.object({ question: text, answer_html: text, category: nullableText })),
+  gallery_image_urls: z.array(text),
   long_info_html: nullableText,
   accommodations: z.array(accommodationSchema),
   itinerary: z.object({

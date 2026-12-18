@@ -1,3 +1,6 @@
+import { normalizeFaqCategory } from '@/lib/booking-settings/trip-faq-items';
+import { readCoverImageUrls, readGalleryImageUrls } from '@/lib/booking-settings/trip-photo-lists';
+
 import type { ModalConfig, OrgSettings } from '@/lib/services/booking/booking-page-config';
 
 // Card #756: the organizer's texts of a trip page. HTML fields are the
@@ -16,19 +19,6 @@ function nonBlank(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-// The cover photo of the trip's information dialog, as the organizer's trip
-// page shows it: the resolved dialog photo, else the organization's header image.
-export function toSiteCoverImageUrl(
-  modalConfig: ModalConfig,
-  orgSettings: OrgSettings | null,
-): string | null {
-  if (nonBlank(modalConfig.header_image_url)) {
-    return modalConfig.header_image_url;
-  }
-  const headerImageUrl = orgSettings?.branding_header_image_url;
-  return nonBlank(headerImageUrl) ? headerImageUrl : null;
-}
-
 export function toSitePromotion(modalConfig: ModalConfig) {
   return {
     label: nonBlank(modalConfig.promotion_label) ? modalConfig.promotion_label : null,
@@ -36,11 +26,37 @@ export function toSitePromotion(modalConfig: ModalConfig) {
   };
 }
 
+function headerImagesOf(orgSettings: Pick<OrgSettings, 'branding_header_image_url'> | null) {
+  const headerImageUrl = orgSettings?.branding_header_image_url;
+  return nonBlank(headerImageUrl) ? [headerImageUrl] : [];
+}
+
+/**
+ * The cover photos of a trip, in order; `cover_image_url` is the first one. They are the
+ * photos of the trip's information dialog (the trip's own settings, else the
+ * organization's: `header_image_urls`, else the single `header_image_url`), else the
+ * organization's header image, else none.
+ */
+export function toSiteCovers(
+  modalConfig: unknown,
+  orgSettings: Pick<OrgSettings, 'branding_header_image_url'> | null,
+) {
+  const dialogImageUrls = readCoverImageUrls(modalConfig);
+  const coverImageUrls = dialogImageUrls.length > 0 ? dialogImageUrls : headerImagesOf(orgSettings);
+  return { cover_image_urls: coverImageUrls, cover_image_url: coverImageUrls[0] ?? null };
+}
+
+/** Card #757: the photos of the trip page's gallery, in order. */
+export function toSiteGalleryImageUrls(modalConfig: unknown): string[] {
+  return readGalleryImageUrls(modalConfig);
+}
+
 interface RawFaqItem {
   question?: unknown;
   vraag?: unknown;
   answer?: unknown;
   antwoord?: unknown;
+  category?: unknown;
 }
 
 function firstText(...values: unknown[]): string {
@@ -56,6 +72,7 @@ export function toSiteFaq(faq: unknown) {
     .map((item) => ({
       question: firstText(item.question, item.vraag),
       answer_html: firstText(item.answer, item.antwoord),
+      category: normalizeFaqCategory(item.category),
     }))
     .filter((item) => item.question.length > 0 || item.answer_html.length > 0);
 }

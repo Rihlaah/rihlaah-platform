@@ -243,9 +243,11 @@ describe('GET /api/sites/v1/trips', () => {
           end_date: FUTURE_END,
           duration_days: 15,
           description: 'Twee weken',
+          cover_image_urls: [],
+          cover_image_url: null,
+          gallery_image_urls: [],
           from_price_cents: 129999,
           is_sold_out: true,
-          cover_image_url: null,
           promotion_label: null,
           flights: { outbound: null, return: null },
         },
@@ -279,6 +281,82 @@ describe('GET /api/sites/v1/trips', () => {
     });
     expect(body.trips[0].flights.return).not.toBeNull();
     expect(body.trips[1].flights).toEqual({ outbound: null, return: null });
+  });
+
+  it('gives each trip its cover photos from its own override, else from the organisation', async () => {
+    mocks.findOpenTripRows.mockResolvedValue([
+      openTrip(
+        { id: 'own', slug: 'own' },
+        { header_image_urls: ['a.jpg', 'b.jpg'], header_image_url: 'a.jpg' },
+      ),
+      openTrip({ id: 'old', slug: 'old' }, { header_image_url: 'old.jpg' }),
+      openTrip({ id: 'inherits', slug: 'inherits' }, null),
+      openTrip({ id: 'empty', slug: 'empty' }, {}),
+    ]);
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      modal_config: { header_image_urls: ['org-1.jpg', 'org-2.jpg'] },
+    });
+
+    const { trips } = await (await listTrips(siteRequest('/trips'), segment({}))).json();
+
+    expect(
+      trips.map((trip: { slug: string; cover_image_urls: string[]; cover_image_url: string }) => [
+        trip.slug,
+        trip.cover_image_urls,
+        trip.cover_image_url,
+      ]),
+    ).toEqual([
+      ['own', ['a.jpg', 'b.jpg'], 'a.jpg'],
+      ['old', ['old.jpg'], 'old.jpg'],
+      ['inherits', ['org-1.jpg', 'org-2.jpg'], 'org-1.jpg'],
+      ['empty', [], null],
+    ]);
+  });
+
+  it('gives each trip its gallery photos from its own override, else from the organisation', async () => {
+    mocks.findOpenTripRows.mockResolvedValue([
+      openTrip({ id: 'own', slug: 'own' }, { gallery_image_urls: ['g1.jpg', '', 'g2.jpg'] }),
+      openTrip({ id: 'inherits', slug: 'inherits' }, null),
+      openTrip({ id: 'empty', slug: 'empty' }, {}),
+    ]);
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      modal_config: { gallery_image_urls: ['org-g.jpg'] },
+    });
+
+    const { trips } = await (await listTrips(siteRequest('/trips'), segment({}))).json();
+
+    expect(
+      trips.map((trip: { slug: string; gallery_image_urls: string[] }) => [
+        trip.slug,
+        trip.gallery_image_urls,
+      ]),
+    ).toEqual([
+      ['own', ['g1.jpg', 'g2.jpg']],
+      ['inherits', ['org-g.jpg']],
+      ['empty', []],
+    ]);
+  });
+
+  it('answers no cover photos when neither the trip nor the organisation has any', async () => {
+    mocks.findOpenTripRows.mockResolvedValue([openTrip({}, null)]);
+
+    const { trips } = await (await listTrips(siteRequest('/trips'), segment({}))).json();
+
+    expect(trips[0].cover_image_urls).toEqual([]);
+    expect(trips[0].cover_image_url).toBeNull();
+  });
+
+  it('reads the organisation once for the whole list, not once per trip', async () => {
+    mocks.findOpenTripRows.mockResolvedValue([
+      openTrip({ id: 'one', slug: 'one' }, null),
+      openTrip({ id: 'two', slug: 'two' }, null),
+      openTrip({ id: 'three', slug: 'three' }, null),
+    ]);
+
+    await listTrips(siteRequest('/trips'), segment({}));
+
+    expect(mocks.findOrganizationBookingSettings).toHaveBeenCalledTimes(1);
+    expect(mocks.findOrganizationBookingSettings).toHaveBeenCalledWith(ORG_ID);
   });
 
   it('adds the cover photo of the trip, else of the organization', async () => {
@@ -363,9 +441,11 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
       end_date: FUTURE_END,
       duration_days: 15,
       description: 'Twee weken',
-      is_sold_out: false,
+      cover_image_urls: [],
       cover_image_url: null,
+      is_sold_out: false,
     });
+    expect(body.gallery_image_urls).toEqual([]);
     expect(body.room_types).toEqual([
       {
         room_type_count_id: '55555555-5555-4555-8555-555555555555',
@@ -396,7 +476,7 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
     ]);
     expect(body.deposit).toEqual({ enabled: true, percentage: 25 });
     expect(body.payment_methods).toEqual(['ideal', 'cash']);
-    expect(body.faq).toEqual([{ question: 'Visum?', answer_html: '<b>Ja</b>' }]);
+    expect(body.faq).toEqual([{ question: 'Visum?', answer_html: '<b>Ja</b>', category: null }]);
     expect(body.long_info_html).toBe('<p>Umrah maart info</p>');
     expect(body.person_types.map((type: { name: string }) => type.name)).toEqual([
       'Volwassenen',
@@ -448,6 +528,70 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
       description_3: null,
       category: null,
     });
+  });
+
+  it('answers the cover photos and gallery photos of the trip override', async () => {
+    mocks.findTripSettings.mockResolvedValue(
+      openSettings({
+        modal_config_override: {
+          header_image_urls: ['a.jpg', 'b.jpg'],
+          header_image_url: 'a.jpg',
+          gallery_image_urls: ['g1.jpg', 'g2.jpg', 'g3.jpg'],
+        },
+      }),
+    );
+
+    const body = await (await getDetail()).json();
+
+    expect(body.trip.cover_image_urls).toEqual(['a.jpg', 'b.jpg']);
+    expect(body.trip.cover_image_url).toBe('a.jpg');
+    expect(body.gallery_image_urls).toEqual(['g1.jpg', 'g2.jpg', 'g3.jpg']);
+  });
+
+  it('counts a trip with only the old single cover as a list of one', async () => {
+    mocks.findTripSettings.mockResolvedValue(
+      openSettings({ modal_config_override: { header_image_url: 'old.jpg' } }),
+    );
+
+    const body = await (await getDetail()).json();
+
+    expect(body.trip.cover_image_urls).toEqual(['old.jpg']);
+    expect(body.trip.cover_image_url).toBe('old.jpg');
+  });
+
+  it('falls back to the organisation modal config for covers and gallery', async () => {
+    mocks.findTripSettings.mockResolvedValue(openSettings({ modal_config_override: null }));
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      modal_config: { header_image_urls: ['org.jpg'], gallery_image_urls: ['org-g.jpg'] },
+    });
+
+    const body = await (await getDetail()).json();
+
+    expect(body.trip.cover_image_urls).toEqual(['org.jpg']);
+    expect(body.gallery_image_urls).toEqual(['org-g.jpg']);
+  });
+
+  it('answers the group of a FAQ question, null when it has none', async () => {
+    mocks.findTripSettings.mockResolvedValue(
+      openSettings({
+        faq: [
+          {
+            order: 1,
+            question: 'Wie begeleidt?',
+            answer: 'Een begeleider',
+            category: ' Begeleiding ',
+          },
+          { order: 2, question: 'Visum?', answer: 'Ja' },
+        ],
+      }),
+    );
+
+    const body = await (await getDetail()).json();
+
+    expect(body.faq).toEqual([
+      { question: 'Wie begeleidt?', answer_html: 'Een begeleider', category: 'Begeleiding' },
+      { question: 'Visum?', answer_html: 'Ja', category: null },
+    ]);
   });
 
   it('gives a flight without an airline row airline_iata null', async () => {

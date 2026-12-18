@@ -18,6 +18,14 @@ import {
   withCompleteAgeBounds,
 } from '@/lib/booking-settings/booking-categories';
 import {
+  faqGroupsIn,
+  newFaqRowId,
+  toEditableFaqItems,
+  toSavedFaqItems,
+} from '@/lib/booking-settings/trip-faq-items';
+import { withUpdatedModalConfig } from '@/lib/booking-settings/trip-photo-lists';
+import { removeTripPhotosFromStorage } from '@/lib/booking-settings/trip-photo-upload';
+import {
   pilgrimService,
   roomAssignmentService,
   roomTypeCountsService,
@@ -99,7 +107,12 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import BookingAddressRows from '@/components/organizer/booking-settings/BookingAddressRows';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
+import FaqGroupInput, {
+  FaqGroupOptions,
+} from '@/components/organizer/booking-settings/FaqGroupInput';
 import { TripSpokenLanguagesSection } from '@/components/organizer/booking-settings/SpokenLanguagesSettingsSections';
+import TripCoverPhotosField from '@/components/organizer/booking-settings/TripCoverPhotosField';
+import TripGalleryPhotosCard from '@/components/organizer/booking-settings/TripGalleryPhotosCard';
 import CreateGroupModal from '@/components/organizer/CreateGroupModal';
 import ExportsCard from '@/components/organizer/exports/ExportsCard';
 import { buildExportRows } from '@/components/organizer/exports/TripExportRows';
@@ -138,6 +151,7 @@ import { useAppLocale } from '@/hooks/useAppLocale';
 import { useBookingSettingsMessage } from '@/hooks/useBookingSettingsMessage';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useLeftToRight } from '@/hooks/useMoney';
+import { useRemovedTripPhotoUrls } from '@/hooks/useRemovedTripPhotoUrls';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 import { useTripExtrasFilter } from '@/hooks/useTripExtrasFilter';
 
@@ -257,6 +271,7 @@ interface FaqItem {
   order?: number;
   question?: string;
   answer?: string;
+  category?: string | null;
 }
 
 interface MedicalConditionDisplay {
@@ -660,7 +675,17 @@ function TripDetailContent() {
   const [bookingSettingsSuccess, setBookingSettingsSuccess] = useState<string | null>(null);
   const [editingBookingSection, setEditingBookingSection] = useState<string | null>(null);
   const [bookingEditData, setBookingEditData] = useState<BookingEditRecord>({});
-  const [uploadingTripHeaderImage, setUploadingTripHeaderImage] = useState(false);
+  // Cover and gallery photos taken out of a list during an edit: their files are
+  // deleted after the save, and forgotten when the edit ends without a save.
+  const {
+    remember: rememberRemovedPhoto,
+    forget: forgetRemovedPhotos,
+    take: takeRemovedPhotos,
+  } = useRemovedTripPhotoUrls();
+  // Another section opens or the edit ends: photos taken out earlier were never saved.
+  useEffect(() => {
+    forgetRemovedPhotos();
+  }, [editingBookingSection, forgetRemovedPhotos]);
   const [uploadingRoomTypeImages, setUploadingRoomTypeImages] = useState<Record<string, boolean>>(
     {},
   );
@@ -1368,17 +1393,7 @@ function TripDetailContent() {
     }
 
     const orgSettings = bookingSettings.org_settings || {};
-    const orgFaq = orgSettings.faq_default || [];
-
-    // Normalize FAQ items: ensure each has an id for frontend tracking
-    const normalizedFaq = Array.isArray(orgFaq)
-      ? orgFaq.map((item: FaqItem, index: number) => ({
-          id: item.id || `faq_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-          order: item.order !== undefined ? item.order : index + 1,
-          question: item.question || '',
-          answer: item.answer || '',
-        }))
-      : [];
+    const normalizedFaq = toEditableFaqItems(orgSettings.faq_default, newFaqRowId);
 
     setBookingEditData((prev: BookingEditRecord) => ({
       ...prev,
@@ -1412,65 +1427,10 @@ function TripDetailContent() {
     }
   };
 
-  // Handle trip header image upload
-  const handleTripHeaderImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !tripId) {
-      return;
-    }
-
-    // Validate file type
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml'];
-    if (!allowedTypes.includes(file.type)) {
-      setBookingSettingsError(translate('bookingSettings.errors.imageType'));
-      return;
-    }
-
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      setBookingSettingsError(translate('bookingSettings.errors.imageTooLarge'));
-      return;
-    }
-
-    try {
-      setUploadingTripHeaderImage(true);
-      setBookingSettingsError(null);
-
-      // Create form data
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('tripId', tripId);
-
-      // Upload to API
-      const response = await fetch('/api/upload/trip-header-image', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || translate('bookingSettings.errors.uploadFailed'));
-      }
-
-      const { url: headerImageUrl } = await response.json();
-
-      // Update bookingEditData with new header image URL
-      setBookingEditData((prev: BookingEditRecord) => ({
-        ...prev,
-        modal_config_override: {
-          ...(prev.modal_config_override || {}),
-          header_image_url: headerImageUrl,
-        },
-      }));
-    } catch (error) {
-      setBookingSettingsError(
-        error instanceof Error
-          ? error.message
-          : translate('bookingSettings.errors.uploadHeaderFailed'),
-      );
-    } finally {
-      setUploadingTripHeaderImage(false);
-    }
+  // Cover and gallery photos change the dialog config being edited; a slow upload
+  // hands over an update, so it never overwrites what was typed meanwhile.
+  const updateEditedModalConfig = (update: (config: unknown) => unknown) => {
+    setBookingEditData((prev: BookingEditRecord) => withUpdatedModalConfig(prev, update));
   };
 
   const ALLOWED_IMAGE_TYPES = [
@@ -1684,7 +1644,7 @@ function TripDetailContent() {
     }
 
     if (payload.faq && Array.isArray(payload.faq)) {
-      payload.faq = stripTemporaryIds(payload.faq) as FaqItem[];
+      payload.faq = toSavedFaqItems(payload.faq) as FaqItem[];
     }
 
     return payload;
@@ -1769,12 +1729,17 @@ function TripDetailContent() {
         setTrip((prev) => (prev ? { ...prev, slug: savedSlug } : prev));
       }
 
+      const removedPhotoUrls = takeRemovedPhotos();
       setEditingBookingSection(null);
       setBookingEditData({});
       setBookingSettingsSuccess(translate('bookingSettings.saved'));
 
       // Small delay to ensure database transaction is committed
       await new Promise((resolve) => setTimeout(resolve, 500));
+
+      // The save is committed: delete the photo files that were taken out of the lists.
+      // A failure is logged by the call and never fails the save.
+      void removeTripPhotosFromStorage({ tripId, urls: removedPhotoUrls });
 
       // Reload settings to get fresh data from database
       await loadBookingSettings();
@@ -5548,174 +5513,21 @@ function TripDetailContent() {
                   </div>
 
                   <div className="space-y-4">
-                    <div>
-                      <p className="mb-1 font-bold text-gray-800">
-                        {translate('bookingSettings.coverPhoto')}
-                      </p>
-                      {editingBookingSection === 'modal' ? (
-                        <div className="space-y-3">
-                          {/* Current header image preview */}
-                          {bookingEditData.modal_config_override?.header_image_url ||
-                          (
-                            getMergedSetting('modal_config_override', 'modal_config', {}) as Record<
-                              string,
-                              unknown
-                            >
-                          )?.header_image_url ||
-                          getMergedSetting(
-                            'branding_header_image_url',
-                            'branding_header_image_url',
-                          ) ? (
-                            <div className="mb-3">
-                              <Image
-                                src={
-                                  bookingEditData.modal_config_override?.header_image_url ||
-                                  ((
-                                    getMergedSetting(
-                                      'modal_config_override',
-                                      'modal_config',
-                                      {},
-                                    ) as Record<string, unknown>
-                                  )?.header_image_url as string) ||
-                                  (getMergedSetting(
-                                    'branding_header_image_url',
-                                    'branding_header_image_url',
-                                  ) as string) ||
-                                  ''
-                                }
-                                alt={translate('bookingSettings.currentCoverPhoto')}
-                                width={300}
-                                height={150}
-                                className="max-h-[150px] max-w-[300px] rounded border border-gray-200 bg-white object-cover p-2"
-                              />
-                            </div>
-                          ) : null}
-
-                          {/* File input */}
-                          <div className="relative">
-                            <input
-                              type="file"
-                              accept="image/jpeg,image/jpg,image/png,image/webp,image/svg+xml"
-                              onChange={handleTripHeaderImageUpload}
-                              disabled={uploadingTripHeaderImage}
-                              className="hidden"
-                              id="trip-header-image-upload-input"
-                            />
-                            <label
-                              htmlFor="trip-header-image-upload-input"
-                              className={`inline-flex cursor-pointer items-center rounded px-4 py-2 text-sm transition-colors ${
-                                uploadingTripHeaderImage
-                                  ? 'cursor-not-allowed bg-gray-300 text-gray-500'
-                                  : 'bg-yellow-400 text-gray-800 hover:bg-yellow-500'
-                              }`}
-                            >
-                              {uploadingTripHeaderImage ? (
-                                <>
-                                  <svg
-                                    className="-ms-1 me-2 h-4 w-4 animate-spin text-gray-800"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <circle
-                                      className="opacity-25"
-                                      cx="12"
-                                      cy="12"
-                                      r="10"
-                                      stroke="currentColor"
-                                      strokeWidth="4"
-                                    ></circle>
-                                    <path
-                                      className="opacity-75"
-                                      fill="currentColor"
-                                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                    ></path>
-                                  </svg>
-                                  {translate('upload.uploading')}
-                                </>
-                              ) : (
-                                <>
-                                  <svg
-                                    className="me-2 h-4 w-4"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth={2}
-                                      d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                                    />
-                                  </svg>
-                                  {bookingEditData.modal_config_override?.header_image_url ||
-                                  (
-                                    getMergedSetting(
-                                      'modal_config_override',
-                                      'modal_config',
-                                      {},
-                                    ) as Record<string, unknown>
-                                  )?.header_image_url ||
-                                  getMergedSetting(
-                                    'branding_header_image_url',
-                                    'branding_header_image_url',
-                                  )
-                                    ? translate('bookingSettings.replaceCoverPhoto')
-                                    : translate('bookingSettings.uploadCoverPhoto')}
-                                </>
-                              )}
-                            </label>
-                          </div>
-                          {bookingEditData.modal_config_override?.header_image_url ||
-                          (
-                            getMergedSetting('modal_config_override', 'modal_config', {}) as Record<
-                              string,
-                              unknown
-                            >
-                          )?.header_image_url ||
-                          getMergedSetting(
-                            'branding_header_image_url',
-                            'branding_header_image_url',
-                          ) ? (
-                            <p className="text-xs text-gray-500">
-                              {translate('bookingSettings.replaceCoverPhotoHint')}
-                            </p>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <div>
-                          {(() => {
-                            const headerImageUrl =
-                              ((
-                                getMergedSetting(
-                                  'modal_config_override',
-                                  'modal_config',
-                                  {},
-                                ) as Record<string, unknown>
-                              )?.header_image_url as string) ||
-                              (getMergedSetting(
-                                'branding_header_image_url',
-                                'branding_header_image_url',
-                              ) as string);
-                            return headerImageUrl ? (
-                              <div className="mb-2">
-                                <Image
-                                  src={headerImageUrl}
-                                  alt={translate('bookingSettings.coverPhoto')}
-                                  width={300}
-                                  height={150}
-                                  className="max-h-[150px] max-w-[300px] rounded border border-gray-200 bg-white object-cover p-2"
-                                />
-                              </div>
-                            ) : (
-                              <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                                {translate('bookingSettings.noCoverPhoto')}
-                              </p>
-                            );
-                          })()}
-                        </div>
-                      )}
-                    </div>
+                    <TripCoverPhotosField
+                      tripId={tripId}
+                      isEditing={editingBookingSection === 'modal'}
+                      savedConfig={getMergedSetting('modal_config_override', 'modal_config', {})}
+                      editConfig={bookingEditData.modal_config_override}
+                      fallbackUrl={
+                        (getMergedSetting(
+                          'branding_header_image_url',
+                          'branding_header_image_url',
+                        ) as string | null) || null
+                      }
+                      onConfigChange={updateEditedModalConfig}
+                      onError={setBookingSettingsError}
+                      onPhotoRemoved={rememberRemovedPhoto}
+                    />
                     <div>
                       <p className="mb-1 font-bold text-gray-800">
                         {translate('bookingSettings.promotionLabel')}
@@ -6690,18 +6502,10 @@ function TripDetailContent() {
                         <EditButton
                           onClick={() => {
                             setEditingBookingSection('faq');
-                            const faq = getMergedSetting('faq', 'faq_default', []);
-                            // Normalize FAQ items: ensure each has an id for frontend tracking
-                            const normalizedFaq = Array.isArray(faq)
-                              ? faq.map((item: FaqItem, index: number) => ({
-                                  id:
-                                    item.id ||
-                                    `faq_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-                                  order: item.order !== undefined ? item.order : index + 1,
-                                  question: item.question || '',
-                                  answer: item.answer || '',
-                                }))
-                              : [];
+                            const normalizedFaq = toEditableFaqItems(
+                              getMergedSetting('faq', 'faq_default', []),
+                              newFaqRowId,
+                            );
                             setBookingEditData({
                               faq: normalizedFaq,
                             });
@@ -6772,6 +6576,9 @@ function TripDetailContent() {
                                 {translate('bookingSettings.headers.answer')}
                               </th>
                               <th className="px-4 py-2 text-start font-bold text-gray-800">
+                                {translate('bookingSettings.headers.group')}
+                              </th>
+                              <th className="px-4 py-2 text-start font-bold text-gray-800">
                                 {translate('bookingSettings.headers.actions')}
                               </th>
                             </tr>
@@ -6819,6 +6626,16 @@ function TripDetailContent() {
                                     />
                                   </td>
                                   <td className="px-4 py-2">
+                                    <FaqGroupInput
+                                      value={faq.category || ''}
+                                      onChange={(value) => {
+                                        const updated = [...(bookingEditData.faq || [])];
+                                        updated[index] = { ...updated[index], category: value };
+                                        setBookingEditData({ ...bookingEditData, faq: updated });
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="px-4 py-2">
                                     <button
                                       onClick={() => {
                                         const updated = [...(bookingEditData.faq || [])];
@@ -6847,13 +6664,14 @@ function TripDetailContent() {
                               ))
                             ) : (
                               <tr>
-                                <td colSpan={4} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={5} className="px-4 py-4 text-center text-gray-500">
                                   {translate('bookingSettings.noFaq')}
                                 </td>
                               </tr>
                             )}
                           </tbody>
                         </table>
+                        <FaqGroupOptions groups={faqGroupsIn(bookingEditData.faq || [])} />
                       </div>
                       <button
                         onClick={() => {
@@ -6868,6 +6686,7 @@ function TripDetailContent() {
                                 : currentConfig.length + 1,
                             question: '',
                             answer: '',
+                            category: '',
                           };
                           setBookingEditData({
                             ...bookingEditData,
@@ -6906,6 +6725,9 @@ function TripDetailContent() {
                             <th className="px-4 py-2 text-start font-bold text-gray-800">
                               {translate('bookingSettings.headers.answer')}
                             </th>
+                            <th className="px-4 py-2 text-start font-bold text-gray-800">
+                              {translate('bookingSettings.headers.group')}
+                            </th>
                           </tr>
                         </thead>
                         <tbody data-ph-mask>
@@ -6923,11 +6745,14 @@ function TripDetailContent() {
                                   <td className="px-4 py-2 text-gray-600">
                                     {faqItem.answer || '-'}
                                   </td>
+                                  <td className="px-4 py-2 text-gray-600">
+                                    {faqItem.category || '-'}
+                                  </td>
                                 </tr>
                               ))
                             ) : (
                               <tr>
-                                <td colSpan={3} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={4} className="px-4 py-4 text-center text-gray-500">
                                   {translate('bookingSettings.noFaq')}
                                 </td>
                               </tr>
@@ -6938,6 +6763,34 @@ function TripDetailContent() {
                     </div>
                   )}
                 </div>
+
+                {/* Galerijfoto's Section */}
+                <TripGalleryPhotosCard
+                  tripId={tripId}
+                  isEditing={editingBookingSection === 'gallery'}
+                  canEdit={!tripIsArchived}
+                  isSaving={bookingSettingsSaving}
+                  savedConfig={getMergedSetting('modal_config_override', 'modal_config', {})}
+                  editConfig={bookingEditData.modal_config_override}
+                  onStartEdit={() => {
+                    setEditingBookingSection('gallery');
+                    setBookingEditData({
+                      modal_config_override: getMergedSetting(
+                        'modal_config_override',
+                        'modal_config',
+                        {},
+                      ) as BookingEditRecord['modal_config_override'],
+                    });
+                  }}
+                  onCancel={() => {
+                    setEditingBookingSection(null);
+                    setBookingEditData({});
+                  }}
+                  onSave={saveBookingSettings}
+                  onConfigChange={updateEditedModalConfig}
+                  onError={setBookingSettingsError}
+                  onPhotoRemoved={rememberRemovedPhoto}
+                />
               </>
             )}
           </div>

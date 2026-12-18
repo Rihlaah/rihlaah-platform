@@ -122,9 +122,11 @@ Response `200`:
       "end_date": "2027-03-15",
       "duration_days": 15,
       "description": "Twee weken Umrah",
+      "cover_image_urls": ["https://example.com/cover-1.jpg", "https://example.com/cover-2.jpg"],
+      "cover_image_url": "https://example.com/cover-1.jpg",
+      "gallery_image_urls": ["https://example.com/gallery-1.jpg", "https://example.com/gallery-2.jpg"],
       "from_price_cents": 129900,
       "is_sold_out": false,
-      "cover_image_url": "https://…/header.webp",
       "promotion_label": "Vroegboekkorting",
       "flights": {
         "outbound": {
@@ -146,6 +148,15 @@ Response `200`:
 ```
 
 - `start_date`, `end_date`, `duration_days` (both days counted), `description`: nullable.
+- `cover_image_urls`: the cover photos, the photos at the top of the trip page, in the order the organiser set (at most
+  16); `[]` when there are none. They are the cover photos of the trip's information dialog (the trip's own settings,
+  else the organisation's), else the organisation's header image. A trip that only has the old single cover photo
+  answers it as a list of one. `cover_image_url` is always the first one, the trip's card photo, or `null`: a site that
+  shows one photo uses it.
+- `gallery_image_urls`: the gallery photos (the trip's own, else the organisation's), in order (at most 24); `[]` when
+  there are none. They are meant for the "photos" tab of the trip page and for the photo slider of a trip card. This
+  list needs no extra request.
+  Treat the cover and gallery fields as optional: older platform builds lack them.
 - `from_price_cents`: lowest per-person price of a bookable room of the trip, or `null` when there is none.
 - `promotion_label`: the trip's promotion label (the same value as `promotion.label` of `GET /trips/{tripSlug}`), or
   `null` when it is blank or not set.
@@ -155,9 +166,6 @@ Response `200`:
   every leg but the last, in leg order (`[]` when there is none). `connection_type` is `"met_overstap"` when the
   direction has more than one leg or a leg says so, `"direct"` for one direct leg, and `null` when unknown. Every
   other field of the summary is nullable. Treat the new fields as optional: older platform builds lack them.
-- `cover_image_url`: the cover photo of the trip's information dialog (`header_image_url` of the trip's or else the
-  organisation's dialog settings), else the organisation's header image, else `null`. The same value as
-  `trip.cover_image_url` of `GET /trips/{tripSlug}`. Treat it as optional.
 - A sold-out trip is listed with `is_sold_out: true`; booking it answers `409 TRIP_SOLD_OUT`.
 
 ## 4. `GET /trips/{tripSlug}`
@@ -177,8 +185,9 @@ Response `200`:
     "end_date": "2027-03-15",
     "duration_days": 15,
     "description": "Twee weken Umrah",
-    "is_sold_out": false,
-    "cover_image_url": "https://…/header.webp"
+    "cover_image_urls": ["https://example.com/cover-1.jpg", "https://example.com/cover-2.jpg"],
+    "cover_image_url": "https://example.com/cover-1.jpg",
+    "is_sold_out": false
   },
   "person_types": [
     {
@@ -224,7 +233,8 @@ Response `200`:
   "deposit": { "enabled": true, "percentage": 25 },
   "payment_methods": ["ideal", "cash"],
   "promotion": { "label": null, "text_fields": ["Inclusief visum"] },
-  "faq": [{ "question": "Is een visum nodig?", "answer_html": "<p>Ja.</p>" }],
+  "faq": [{ "question": "Is een visum nodig?", "answer_html": "<p>Ja.</p>", "category": "Praktisch" }],
+  "gallery_image_urls": ["https://example.com/gallery-1.jpg", "https://example.com/gallery-2.jpg"],
   "long_info_html": "<p>Umrah maart 2027 …</p>",
   "accommodations": [
     {
@@ -286,9 +296,13 @@ Response `200`:
   five are `null` when blank. `description` is unchanged.
 - `deposit.percentage`: nullable. `payment_methods`: the `payment_provider` values a booking may send, from
   `ideal`, `bancontact`, `creditcard`, `online` (the processor's own page with every method) and `cash`.
-- `trip.cover_image_url`: the trip's cover photo, as in `GET /trips`; nullable.
 - `faq`, `long_info_html`, `promotion.text_fields`: HTML, see §1. `long_info_html` has the trip placeholders filled
   in; nullable.
+- `trip.cover_image_urls`, `trip.cover_image_url`: the cover photos at the top of the trip page, as in §3; `cover_image_url` is nullable.
+- `gallery_image_urls`: the photos the organiser added to the trip's gallery, in order (at most 24); `[]` when there
+  are none. Use them in the "photos" tab of the trip page (the same list is on every trip of `GET /trips`).
+- `faq[].category`: the group the organiser gave the question (free text, for example `Begeleiding`, `Betalen`,
+  `Praktisch`), `null` when it has none. Build a group menu from the distinct values, in order of first use.
 - `itinerary.flights[].direction`: `outbound` or `return`; flights of another kind are left out. Only activities the
   organiser shows in the schedule are listed. `airline_iata` is the IATA code of the flight's airline (for picking
   a logo), `null` when the flight has no airline selected. Every other field of flights, transport, activities and
