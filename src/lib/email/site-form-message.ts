@@ -3,7 +3,11 @@ import 'server-only';
 import { SiteFormMessageEmail, siteFormMessageSubject } from '@/emails/SiteFormMessageEmail';
 
 import { logEmailToDB, resend } from './client';
-import { attachmentLogSummary, resendAttachmentsOf } from './site-form-attachment';
+import {
+  attachmentLogSummary,
+  attachmentNameOf,
+  resendAttachmentsOf,
+} from './site-form-attachment';
 
 import type { SiteMessageRequest } from '@/lib/validations/sites-v1.schema';
 
@@ -63,6 +67,7 @@ function toEmailProps(input: SiteFormMessageMailInput) {
     visitorName: request.visitor_name,
     replyTo: request.reply_to,
     pageUrl: request.page_url,
+    attachmentName: attachmentNameOf(request.attachments),
     style: style && { name: style.name, logoUrl: style.logo_url, colors: style.colors },
   };
 }

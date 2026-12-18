@@ -35,6 +35,14 @@ export function resendAttachmentsOf(attachments: SiteMessageAttachment[] | undef
   }));
 }
 
+/** The cleaned file name for the mail body, when there is a file. */
+export function attachmentNameOf(
+  attachments: SiteMessageAttachment[] | undefined,
+): string | undefined {
+  const [file] = attachments ?? [];
+  return file && cleanAttachmentFilename(file.filename);
+}
+
 /** What a failure log may say about the file: its type and size, never its name or content. */
 export function attachmentLogSummary(attachments: SiteMessageAttachment[] | undefined): string {
   const [file] = attachments ?? [];

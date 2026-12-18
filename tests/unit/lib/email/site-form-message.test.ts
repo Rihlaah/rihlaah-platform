@@ -68,6 +68,16 @@ describe('sendSiteFormMessage with an attachment', () => {
     expect(resendSendMock.mock.calls[0]![0].attachments[0].filename).toBe('.. x cv .pdf');
   });
 
+  it('names the file in the mail body', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'mail-1' }, error: null });
+
+    const { sendSiteFormMessage } = await import('@/lib/email/site-form-message');
+    await sendSiteFormMessage({ ...input, request: { ...request, attachments: [attachment] } });
+
+    const element = resendSendMock.mock.calls[0]![0].react;
+    expect(JSON.stringify(element)).toContain('cv.pdf');
+  });
+
   it('sends no attachments key without a file', async () => {
     resendSendMock.mockResolvedValue({ data: { id: 'mail-1' }, error: null });
 

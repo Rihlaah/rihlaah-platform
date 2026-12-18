@@ -34,6 +34,8 @@ export interface SiteFormMessageEmailProps {
   visitorName?: string;
   replyTo?: string;
   pageUrl?: string;
+  /** The file name of the attachment on this mail, when the form sent one. */
+  attachmentName?: string;
   style?: SiteFormMessageStyle;
 }
 
@@ -114,6 +116,10 @@ const MetaLine = ({
   </Text>
 );
 
+const FieldAttachment = ({ name, palette }: { name: string; palette: Palette }) => (
+  <Text style={{ margin: '8px 0', fontSize: 14, color: palette.text }}>{`Bijlage: ${name}`}</Text>
+);
+
 const PageLink = ({ url, palette }: { url: string; palette: Palette }) => (
   <Text style={{ margin: '2px 0', fontSize: 13, color: palette.text }}>
     Pagina:{' '}
@@ -143,6 +149,9 @@ export const SiteFormMessageEmail = (props: SiteFormMessageEmailProps) => {
           {props.fields.map((field, index) => (
             <FieldRow key={`${index}-${field.label}`} field={field} palette={palette} />
           ))}
+          {props.attachmentName && (
+            <FieldAttachment name={props.attachmentName} palette={palette} />
+          )}
           <Section style={{ borderTop: `1px solid ${palette.accent}`, paddingTop: 12 }}>
             {props.visitorName && (
               <MetaLine label="Van" value={props.visitorName} palette={palette} />
