@@ -1618,24 +1618,22 @@ function TripDetailContent() {
     });
   };
 
-  const _prepareBookingSettingsPayload = (): SavePayload => {
-    const payload: SavePayload = { ...bookingEditData };
-    normalizeSlugForSave(payload, trip);
+  const applyRoomTypesForSave = (payload: SavePayload) => {
+    if (!payload.room_types || !Array.isArray(payload.room_types)) {
+      return;
+    }
+    const editedRoomTypes = bookingEditData.room_types as RoomConfigTemplate[];
+    payload.room_types = expandRoomTypesForSave(payload.room_types);
 
-    if (payload.room_types && Array.isArray(payload.room_types)) {
-      const editedRoomTypes = bookingEditData.room_types as RoomConfigTemplate[];
-      payload.room_types = expandRoomTypesForSave(payload.room_types);
-
-      if (Array.isArray(payload.roomtypes_config_override)) {
-        payload.roomtypes_config_override = applyChangedRoomPhotos(
-          payload.roomtypes_config_override,
-          editedRoomTypes,
-          (bookingSettings?.room_types || []) as RoomConfigTemplate[],
-        );
-      } else {
-        payload.roomtypes_config_override = (
-          bookingEditData.room_types as RoomConfigTemplate[]
-        ).map((rt: RoomConfigTemplate) => ({
+    if (Array.isArray(payload.roomtypes_config_override)) {
+      payload.roomtypes_config_override = applyChangedRoomPhotos(
+        payload.roomtypes_config_override,
+        editedRoomTypes,
+        (bookingSettings?.room_types || []) as RoomConfigTemplate[],
+      );
+    } else {
+      payload.roomtypes_config_override = (bookingEditData.room_types as RoomConfigTemplate[]).map(
+        (rt: RoomConfigTemplate) => ({
           order: rt.order || 1,
           name: rt.name || rt.room_type,
           text_field_1: rt.text_field_1 || '',
@@ -1643,9 +1641,16 @@ function TripDetailContent() {
           text_field_3: rt.text_field_3 || '',
           price_per_person: rt.price_per_person || 0,
           image_url: rt.image_url || null,
-        }));
-      }
+        }),
+      );
     }
+  };
+
+  const _prepareBookingSettingsPayload = (): SavePayload => {
+    const payload: SavePayload = { ...bookingEditData };
+    normalizeSlugForSave(payload, trip);
+
+    applyRoomTypesForSave(payload);
 
     if (payload.persons_config_override && Array.isArray(payload.persons_config_override)) {
       payload.persons_config_override = (

@@ -79,9 +79,9 @@ function resolvePlaces(roomTypes: RoomTypeRecord[]): number {
 function buildGroupedRoomType(
   roomTypeName: string,
   roomTypes: RoomTypeRecord[],
-  config: RoomTypeConfig | undefined,
-  imageUrl: string | null,
+  resolved: { config: RoomTypeConfig | undefined; imageUrl: string | null },
 ): GroupedRoomType {
+  const { config, imageUrl } = resolved;
   return {
     id: roomTypes[0].id,
     room_type: roomTypeName,
@@ -131,7 +131,7 @@ export function groupRoomTypes(params: {
       defaultRoomConfig,
     ]);
 
-    groupedRoomTypes.push(buildGroupedRoomType(roomTypeName, roomTypes, config, imageUrl));
+    groupedRoomTypes.push(buildGroupedRoomType(roomTypeName, roomTypes, { config, imageUrl }));
   });
 
   return groupedRoomTypes.sort((typeA, typeB) =>
