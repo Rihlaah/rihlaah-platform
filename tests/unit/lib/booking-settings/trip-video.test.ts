@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  findVideoUrlProblem,
   normalisedVideoUrl,
   readVideoUrl,
+  withSavedVideoUrl,
   withVideoUrl,
   youtubeEmbedUrl,
   youtubeIdOf,
@@ -99,5 +101,40 @@ describe('withVideoUrl', () => {
   it('keeps the config unchanged for a refused input', () => {
     const config = { a: 1, video_url: `https://www.youtube.com/watch?v=${ID}` };
     expect(withVideoUrl(config, 'https://evil.example')).toEqual(config);
+  });
+});
+
+describe('the dashboard save of the video link', () => {
+  it('finds no problem for an empty or accepted link', () => {
+    expect(findVideoUrlProblem({})).toBeNull();
+    expect(findVideoUrlProblem({ video_url: '  ' })).toBeNull();
+    expect(findVideoUrlProblem({ video_url: `https://youtu.be/${ID}` })).toBeNull();
+    expect(findVideoUrlProblem(undefined)).toBeNull();
+  });
+
+  it('reports a link that is not a YouTube link', () => {
+    expect(findVideoUrlProblem({ video_url: 'https://evil.example/x' })).toBe('invalid');
+    expect(findVideoUrlProblem({ video_url: 'javascript:alert(1)' })).toBe('invalid');
+  });
+
+  it('saves the normalised link and keeps the other keys of the config', () => {
+    const payload = {
+      slug: 's',
+      modal_config_override: { a: 1, video_url: `https://youtu.be/${ID}` },
+    };
+    expect(withSavedVideoUrl(payload)).toEqual({
+      slug: 's',
+      modal_config_override: { a: 1, video_url: `https://www.youtube.com/watch?v=${ID}` },
+    });
+  });
+
+  it('removes an emptied link from the saved config', () => {
+    const payload = { modal_config_override: { a: 1, video_url: '   ' } };
+    expect(withSavedVideoUrl(payload)).toEqual({ modal_config_override: { a: 1 } });
+  });
+
+  it('leaves a payload without a dialog config as it is', () => {
+    const payload = { slug: 's' };
+    expect(withSavedVideoUrl(payload)).toBe(payload);
   });
 });
