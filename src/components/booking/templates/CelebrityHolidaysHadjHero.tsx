@@ -26,7 +26,7 @@ interface HeroModalConfig {
   [key: string]: string | undefined;
 }
 
-const DEFAULT_RATING = '700+ klanten - 4,8/5';
+const DEFAULT_RATING = '900+ klanten - 4,9/5';
 const DEFAULT_PROMOTION_SUBTITLE = 'Volledig verzorgde umrah';
 
 interface CelebrityHolidaysHadjHeroProps {
@@ -55,7 +55,7 @@ function HeroGallery({ modalConfig }: { modalConfig: HeroModalConfig }) {
   );
 }
 
-// "700+ klanten - 4,8/5": 20px / 500 dark, green 20px stars (card #199);
+// "900+ klanten - 4,9/5": 20px / 500 dark, green 20px stars (card #199);
 // 18px text and stars, 20px apart, below the 768px mobile breakpoint (#234).
 function ReviewLine({ text }: { text: string }) {
   return (

@@ -154,6 +154,9 @@ const GA4_BEACON_HOSTS =
   ' https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com' +
   ' https://www.google.com https://*.g.doubleclick.net';
 
+// The thumbnail of a trip's video tile in the dashboard (card #757); img-src only.
+const YOUTUBE_THUMBNAIL_HOST = 'https://i.ytimg.com';
+
 const YOUTUBE_FRAME_HOSTS = 'https://www.youtube.com https://www.youtube-nocookie.com';
 
 /** Builds the full policy for one request. */
@@ -163,7 +166,7 @@ export function buildContentSecurityPolicy(nonce: string): string {
     scriptSources(nonce),
     styleSources(nonce),
     STYLE_ATTRIBUTE_SOURCES,
-    `img-src 'self' data: blob: https://*.supabase.co${supabaseImgHost}${vercelToolbarImgHosts}${GA4_BEACON_HOSTS} ${META_PIXEL_HOSTS}`,
+    `img-src 'self' data: blob: https://*.supabase.co${supabaseImgHost}${vercelToolbarImgHosts}${GA4_BEACON_HOSTS} ${META_PIXEL_HOSTS} ${YOUTUBE_THUMBNAIL_HOST}`,
     `font-src 'self' data:${vercelToolbarFontHosts}`,
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co${supabaseConnectHosts}${devLocalSupabaseHosts}${vercelToolbarConnectHosts}${sentryConnectHosts}${GA4_BEACON_HOSTS} https://www.googletagmanager.com ${META_PIXEL_HOSTS}`,
     // GTM's Preview / Tag Assistant debug badge is an iframe from the first host; the

@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import TripCoverPhotosField from '@/components/organizer/booking-settings/TripCoverPhotosField';
@@ -109,6 +110,97 @@ describe('TripCoverPhotosField, viewing', () => {
     await renderCover({ isEditing: false, savedConfig: {}, editConfig: undefined });
 
     expect(screen.getByText('No cover photo uploaded')).toBeInTheDocument();
+  });
+});
+
+const WATCH_URL = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+const THUMBNAIL = 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg';
+
+function videoImage(): HTMLElement {
+  return screen.getByAltText('Video');
+}
+
+describe('TripCoverPhotosField, video tile', () => {
+  it('shows the saved video as the last tile with its thumbnail and no controls when viewing', async () => {
+    await renderCover({
+      isEditing: false,
+      savedConfig: { header_image_urls: [A, B], video_url: WATCH_URL },
+      editConfig: undefined,
+    });
+
+    const tiles = screen.getAllByRole('listitem');
+    expect(tiles).toHaveLength(3);
+    expect(tiles[2]).toContainElement(videoImage());
+    expect(videoImage().getAttribute('src')).toBe(THUMBNAIL);
+    expect(tiles[2]).toHaveTextContent('Video');
+    expect(tiles[2].querySelector('[aria-label*="youtube.com/watch"]')).not.toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('shows the video tile even when there are no photos', async () => {
+    await renderCover({
+      isEditing: false,
+      savedConfig: { video_url: WATCH_URL },
+      editConfig: undefined,
+    });
+
+    expect(videoImage()).toBeInTheDocument();
+  });
+
+  it('does not show a tile for a saved value that does not parse', async () => {
+    await renderCover({
+      isEditing: false,
+      savedConfig: { header_image_urls: [A], video_url: 'javascript:alert(1)' },
+      editConfig: undefined,
+    });
+
+    expect(screen.queryByAltText('Video')).toBeNull();
+  });
+
+  it('offers Add video next to Add cover photos and the hint about the gallery', async () => {
+    await renderCover();
+
+    expect(screen.getByRole('button', { name: 'Add video' })).toBeEnabled();
+    expect(screen.getByText(/last item of the photo gallery at the top/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Video (YouTube link)')).toBeNull();
+  });
+
+  it('adds the video to the config, keeping the other keys', async () => {
+    const user = userEvent.setup();
+    const { onConfigChange } = await renderCover();
+
+    await user.click(screen.getByRole('button', { name: 'Add video' }));
+    await user.type(screen.getByLabelText('YouTube link'), 'https://youtu.be/dQw4w9WgXcQ');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+
+    expect(lastUpdate(onConfigChange, { promotion_label: 'Deal' })).toEqual({
+      promotion_label: 'Deal',
+      video_url: WATCH_URL,
+    });
+  });
+
+  it('shows the edited video last, with only a remove button, and blocks a second one', async () => {
+    await renderCover({ editConfig: { header_image_urls: [A, B], video_url: WATCH_URL } });
+
+    const tiles = screen.getAllByRole('listitem');
+    expect(tiles).toHaveLength(3);
+    expect(tiles[2]).toContainElement(videoImage());
+    expect(within(tiles[2]).getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Add video' })).toBeDisabled();
+  });
+
+  it('removes the video key when the tile is deleted', async () => {
+    const user = userEvent.setup();
+    const { onConfigChange } = await renderCover({
+      editConfig: { header_image_urls: [A], video_url: WATCH_URL },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Remove video' }));
+
+    expect(lastUpdate(onConfigChange, { video_url: WATCH_URL, promotion_label: 'Deal' })).toEqual({
+      promotion_label: 'Deal',
+    });
   });
 });
 
@@ -278,22 +370,38 @@ describe('TripGalleryPhotosCard', () => {
     expect(onStartEdit).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the video link of the trip below the photos (card #757)', async () => {
+  it('has no video tile (it sits with the cover photos)', async () => {
     await renderGallery({
-      savedConfig: {
-        gallery_image_urls: [A],
-        video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-      },
+      savedConfig: { gallery_image_urls: [A], video_url: 'https://youtu.be/dQw4w9WgXcQ' },
     });
 
-    expect(screen.getByText('Video (YouTube link)')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /youtube\.com\/watch/ })).toBeInTheDocument();
+    expect(screen.queryByAltText('Video')).toBeNull();
   });
 
-  it('offers the video link field while editing', async () => {
+  it('does not offer Add video while editing', async () => {
     await renderGallery({ isEditing: true, editConfig: { gallery_image_urls: [A] } });
 
-    expect(screen.getByLabelText('Video (YouTube link)')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add video' })).toBeNull();
+  });
+
+  it('keeps an existing video link when gallery photos change', async () => {
+    uploadMock.mockResolvedValue(outcome([NEW]));
+    const { onConfigChange } = await renderGallery({
+      isEditing: true,
+      editConfig: { gallery_image_urls: [A], video_url: 'https://youtu.be/dQw4w9WgXcQ' },
+    });
+
+    await chooseFiles('Add gallery photos', [png()]);
+
+    expect(
+      lastUpdate(onConfigChange, {
+        gallery_image_urls: [A],
+        video_url: 'https://youtu.be/dQw4w9WgXcQ',
+      }),
+    ).toEqual({
+      gallery_image_urls: [A, NEW],
+      video_url: 'https://youtu.be/dQw4w9WgXcQ',
+    });
   });
 
   it('says there are no gallery photos', async () => {

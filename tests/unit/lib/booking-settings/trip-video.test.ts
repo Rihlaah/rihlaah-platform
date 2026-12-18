@@ -5,10 +5,10 @@ import {
   normalisedVideoUrl,
   readVideoUrl,
   withSavedVideoUrl,
-  withVideoDraft,
   withVideoUrl,
   youtubeEmbedUrl,
   youtubeIdOf,
+  youtubeThumbnailUrl,
 } from '@/lib/booking-settings/trip-video';
 
 const ID = 'dQw4w9WgXcQ';
@@ -141,12 +141,8 @@ describe('the dashboard save of the video link', () => {
   });
 });
 
-describe('withVideoDraft', () => {
-  it('keeps what is typed, even before it is a valid link, and the other keys', () => {
-    expect(withVideoDraft({ a: 1 }, 'https://you')).toEqual({ a: 1, video_url: 'https://you' });
-  });
-
-  it('starts from an empty config for a missing one', () => {
-    expect(withVideoDraft(undefined, 'x')).toEqual({ video_url: 'x' });
+describe('youtubeThumbnailUrl', () => {
+  it('is the hqdefault picture of the id', () => {
+    expect(youtubeThumbnailUrl(ID)).toBe(`https://i.ytimg.com/vi/${ID}/hqdefault.jpg`);
   });
 });

@@ -10,6 +10,7 @@ import {
 } from '@/lib/booking-settings/trip-photo-lists';
 import { useTripPhotoList } from '@/hooks/useTripPhotoList';
 
+import { CoverVideoAdd, CoverVideoTile, hasCoverVideo } from './CoverVideoParts';
 import TripPhotoListEditor from './TripPhotoListEditor';
 
 // Card #757: the "Cover photos" of the trip information dialog. The photos live
@@ -32,6 +33,19 @@ interface TripCoverPhotosFieldProps {
   onPhotoRemoved?: (url: string) => void;
 }
 
+function FallbackCover({ url }: { url: string }) {
+  const translate = useTranslations('trips.detail.bookingSettings');
+  return (
+    <Image
+      src={url}
+      alt={translate('coverPhoto')}
+      width={300}
+      height={150}
+      className="mt-2 max-h-[150px] max-w-[300px] rounded border border-gray-200 bg-white object-cover p-2"
+    />
+  );
+}
+
 export default function TripCoverPhotosField(props: TripCoverPhotosFieldProps) {
   const { tripId, isEditing, savedConfig, editConfig, fallbackUrl, onConfigChange } = props;
   const { onError, onPhotoRemoved } = props;
@@ -47,6 +61,12 @@ export default function TripCoverPhotosField(props: TripCoverPhotosFieldProps) {
     onError,
     onRemoved: onPhotoRemoved,
   });
+  const video = {
+    isEditing,
+    busy: photos.busy,
+    config: isEditing ? editConfig : savedConfig,
+    onConfigChange,
+  };
   const showsFallback = urls.length === 0 && Boolean(fallbackUrl);
   return (
     <div>
@@ -65,16 +85,11 @@ export default function TripCoverPhotosField(props: TripCoverPhotosFieldProps) {
         onAddFiles={photos.addFiles}
         onRemove={photos.remove}
         onMove={photos.move}
+        trailingTile={hasCoverVideo(video.config) ? <CoverVideoTile {...video} /> : undefined}
+        footerAction={isEditing ? <CoverVideoAdd {...video} /> : undefined}
       />
-      {showsFallback && fallbackUrl && (
-        <Image
-          src={fallbackUrl}
-          alt={translate('coverPhoto')}
-          width={300}
-          height={150}
-          className="mt-2 max-h-[150px] max-w-[300px] rounded border border-gray-200 bg-white object-cover p-2"
-        />
-      )}
+      {isEditing && <p className="mt-1 text-xs text-gray-500">{translate('videoHint')}</p>}
+      {showsFallback && fallbackUrl && <FallbackCover url={fallbackUrl} />}
     </div>
   );
 }

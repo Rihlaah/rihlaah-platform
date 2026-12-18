@@ -64,6 +64,11 @@ export function youtubeEmbedUrl(id: string): string {
   return `https://www.youtube.com/embed/${id}?${EMBED_PARAMETERS}`;
 }
 
+/** The picture YouTube shows for a video id (dashboard tile). */
+export function youtubeThumbnailUrl(id: string): string {
+  return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+}
+
 /** The trip's video link (normalised) from its modal config; null when absent or unusable. */
 export function readVideoUrl(config: unknown): string | null {
   if (typeof config !== 'object' || config === null || Array.isArray(config)) {
@@ -117,9 +122,4 @@ export function withSavedVideoUrl<T extends object>(payload: T): T {
     ...payload,
     modal_config_override: normalised ? { ...rest, video_url: normalised } : rest,
   };
-}
-
-/** A copy of the config holding the text as typed in the dashboard; it is checked and normalised on save. */
-export function withVideoDraft(config: unknown, text: string): Record<string, unknown> {
-  return { ...(recordOf(config) ?? {}), video_url: text };
 }

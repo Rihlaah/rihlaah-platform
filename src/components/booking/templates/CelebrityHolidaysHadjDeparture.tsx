@@ -1,5 +1,7 @@
 'use client';
 
+import { type ReactNode } from 'react';
+
 import { formatBookingDateNumeric } from '@/lib/utils/booking-date-text';
 import {
   type AirlineLogo,
@@ -146,10 +148,7 @@ function DateRow({
   );
 }
 
-// Grid row 1: Vertrek label | airline logo | Aankomst label. Every cell is
-// explicitly placed via col-start/row-start (rather than relying on
-// document-order auto-placement) so a missing sibling cell never shifts
-// this row out of alignment.
+// Airline mark in the middle column.
 function AirlineMark({ logo }: { logo: AirlineLogo }) {
   if (logo.kind === 'name') {
     return (
@@ -164,34 +163,6 @@ function AirlineMark({ logo }: { logo: AirlineLogo }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={logo.src} alt={logo.alt} width={144} height={40} className="h-10 w-auto" />
-  );
-}
-
-function LegLabelsRow({ logo }: { logo: AirlineLogo }) {
-  return (
-    <>
-      <div className="col-start-1 row-start-1 flex items-center gap-1.5">
-        <VertrekIcon />
-        <span
-          className="text-[11px] whitespace-nowrap md:text-[13px]"
-          style={{ color: CHH_COLORS.muted }}
-        >
-          Vertrek
-        </span>
-      </div>
-      <div className="col-start-2 row-start-1 flex justify-center">
-        <AirlineMark logo={logo} />
-      </div>
-      <div className="col-start-3 row-start-1 flex items-center justify-end gap-1.5">
-        <AankomstIcon />
-        <span
-          className="text-[11px] whitespace-nowrap md:text-[13px]"
-          style={{ color: CHH_COLORS.muted }}
-        >
-          Aankomst
-        </span>
-      </div>
-    </>
   );
 }
 
@@ -229,91 +200,104 @@ function ConnectorPlane() {
       alt=""
       width={22}
       height={10}
-      className="h-auto w-[25px] shrink-0"
+      className="h-auto w-[25px] shrink-0 md:w-[30px]"
     />
   );
 }
 
-// Grid row 2: departure time | dotted connector + plane | arrival time, all
-// vertically centered onto the same baseline by the grid's `items-center`.
-function LegTimesRow({ departure, arrival }: { departure: LegTime; arrival: LegTime }) {
+// A leg is three columns like the live theme: departure, the middle (airline, aeroplane, duration, date) and
+// arrival, with a dashed line between them. The dashes stretch under the empty corners of the outer columns.
+function EndLabel({ icon, text }: { icon: ReactNode; text: string }) {
   return (
-    <>
-      <div
-        className="col-start-1 row-start-2 text-left text-[16px] font-medium md:text-[17px]"
-        style={{ color: CHH_COLORS.dark }}
+    <div className="flex items-center justify-center gap-1.5">
+      {icon}
+      <span
+        className="text-[11px] whitespace-nowrap md:text-[13px]"
+        style={{ color: CHH_COLORS.muted }}
       >
-        <LegTimeCell leg={departure} />
-      </div>
-      <div className="col-start-2 row-start-2 flex items-center gap-1.5">
-        <span
-          className="h-0 flex-1 border-t border-dashed"
-          style={{ borderColor: DOTTED_LINE_COLOR }}
-        />
-        <ConnectorPlane />
-        <span
-          className="h-0 flex-1 border-t border-dashed"
-          style={{ borderColor: DOTTED_LINE_COLOR }}
-        />
-      </div>
-      <div
-        className="col-start-3 row-start-2 text-right text-[16px] font-medium md:text-[17px]"
-        style={{ color: CHH_COLORS.dark }}
-      >
-        <LegTimeCell leg={arrival} />
-      </div>
-    </>
+        {text}
+      </span>
+    </div>
   );
 }
 
-// Grid row 3: departure airport | duration + leg date | arrival airport.
-function LegAirportsRow({
-  departureAirport,
-  arrivalAirport,
+function LegEndColumn({
+  icon,
+  label,
+  end,
+  airport,
+}: {
+  icon: ReactNode;
+  label: string;
+  end: LegTime;
+  airport: string | undefined;
+}) {
+  return (
+    <div className="flex flex-none flex-col justify-center gap-[5px] text-center">
+      <EndLabel icon={icon} text={label} />
+      <div
+        className="text-[16px] leading-[24px] font-medium md:text-[18px] md:leading-[27px]"
+        style={{ color: CHH_COLORS.dark }}
+      >
+        <LegTimeCell leg={end} />
+      </div>
+      <div
+        className="min-h-[13px] text-[13px] leading-[13px] font-medium whitespace-nowrap"
+        style={{ color: CHH_COLORS.muted }}
+      >
+        {airport}
+      </div>
+    </div>
+  );
+}
+
+function LegDash({ side }: { side: 'start' | 'end' }) {
+  return (
+    <div
+      data-testid="leg-dash"
+      aria-hidden="true"
+      className={`min-w-[24px] flex-auto py-[5px] ${side === 'start' ? '-mr-[30px] -ml-[10px]' : '-mr-[10px] -ml-[30px]'}`}
+    >
+      <div className="border-t border-dashed" style={{ borderColor: DOTTED_LINE_COLOR }} />
+    </div>
+  );
+}
+
+function LegMiddleColumn({
+  logo,
   durationText,
   legDate,
 }: {
-  /** The ready text, for example "Airport: AMS". */
-  departureAirport?: string;
-  arrivalAirport?: string;
+  logo: AirlineLogo;
   durationText: string;
   legDate: string;
 }) {
   return (
-    <>
-      <div
-        className="col-start-1 row-start-3 truncate text-left text-[13px] font-medium md:text-[12px] md:font-normal"
-        style={{ color: CHH_COLORS.muted }}
-      >
-        {departureAirport}
+    <div className="flex flex-none flex-col justify-center gap-[5px] text-center">
+      <div className="flex items-center justify-center">
+        <AirlineMark logo={logo} />
       </div>
-      <div className="col-start-2 row-start-3 flex flex-col items-center gap-0.5 text-center">
-        <div
-          className="max-w-full text-[10px] font-medium break-words md:text-[12px] md:font-normal"
-          style={{ color: CHH_COLORS.muted }}
-        >
-          {durationText}
-        </div>
-        <div
-          className="text-[12px] leading-none font-medium whitespace-nowrap"
-          style={{ color: CHH_COLORS.dark }}
-        >
-          {formatBookingDateNumeric(legDate)}
-        </div>
+      <div className="flex h-6 items-center justify-center md:h-[27px]">
+        <ConnectorPlane />
       </div>
       <div
-        className="col-start-3 row-start-3 truncate text-right text-[13px] font-medium md:text-[12px] md:font-normal"
+        className="text-[10px] leading-[10px] font-medium whitespace-nowrap"
         style={{ color: CHH_COLORS.muted }}
       >
-        {arrivalAirport}
+        {durationText}
       </div>
-    </>
+      <div
+        data-testid="leg-date"
+        className="text-[12px] leading-3 font-medium whitespace-nowrap"
+        style={{ color: CHH_COLORS.dark }}
+      >
+        {legDate}
+      </div>
+    </div>
   );
 }
 
-// One leg's flight detail: a tightly aligned 3-column x 3-row grid (spec
-// §7's "Flight/date card structure"), assembled from the three row
-// components above.
+// One leg's flight detail, assembled from the three columns above.
 function FlightLegCard(props: {
   legs: TemplateFlightItem[];
   legDate: string;
@@ -331,33 +315,35 @@ function FlightLegCard(props: {
   const viaLabel = stopoverLabel(legs);
   const durationLabel = computeDurationLabel(datedLegs);
   const computedText = durationLabel ? `${durationLabel} ${viaLabel}` : viaLabel;
-  const durationText = durationOverride ?? computedText;
 
-  // The airport columns (1 & 3) get 2x the middle column's share so a name
-  // like "Amsterdam" doesn't hit `truncate`'s ellipsis the way it did under
-  // equal thirds -- `minmax(0, Nfr)` on every column (the same safety net
-  // Tailwind's own grid-cols-3 uses) keeps this from ever forcing the card
-  // wider than its container.
   return (
-    <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)] items-center gap-x-3 gap-y-2">
-      <LegLabelsRow logo={airlineLogoOf(first)} />
-      <LegTimesRow
-        departure={{
+    <div className="flex items-center justify-between gap-5">
+      <LegEndColumn
+        icon={<VertrekIcon />}
+        label="Vertrek"
+        end={{
           date: first.departure_date,
           time: first.departure_time,
           zone: first.departure_time_zone,
         }}
-        arrival={{
+        airport={airportLine(first.departure_airport_ref, first.departure_airport)}
+      />
+      <LegDash side="start" />
+      <LegMiddleColumn
+        logo={airlineLogoOf(first)}
+        durationText={durationOverride ?? computedText}
+        legDate={legDate}
+      />
+      <LegDash side="end" />
+      <LegEndColumn
+        icon={<AankomstIcon />}
+        label="Aankomst"
+        end={{
           date: arrivalDateOf(last) ?? first.departure_date,
           time: last.arrival_time,
           zone: last.arrival_time_zone,
         }}
-      />
-      <LegAirportsRow
-        departureAirport={airportLine(first.departure_airport_ref, first.departure_airport)}
-        arrivalAirport={airportLine(last.arrival_airport_ref, last.arrival_airport)}
-        durationText={durationText}
-        legDate={legDate}
+        airport={airportLine(last.arrival_airport_ref, last.arrival_airport)}
       />
     </div>
   );
@@ -385,13 +371,13 @@ function FlightLegsGrid({
     return null;
   }
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-[1fr_1px_1fr] sm:items-stretch">
+    <div className="grid grid-cols-1 gap-[30px] md:grid-cols-[1fr_1px_1fr] md:items-stretch md:gap-x-[25px]">
       <FlightLegCard
         legs={outboundLegs}
         legDate={outboundLegs[0]?.departure_date || startDate}
         durationOverride={textByLabel(texts, CHH_TEXT_LABELS.flightDurationOutbound)}
       />
-      <div className="hidden sm:block" style={{ backgroundColor: CHH_COLORS.hairline }} />
+      <div className="hidden md:block" style={{ backgroundColor: CHH_COLORS.hairline }} />
       <FlightLegCard
         legs={returnLegs}
         legDate={returnLegs[0]?.departure_date || endDate}
