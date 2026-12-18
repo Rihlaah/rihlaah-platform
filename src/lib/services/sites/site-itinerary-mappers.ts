@@ -55,6 +55,7 @@ function toSiteFlight(flight: SiteFlightRow) {
     leg_order: orNull(flight.leg_order),
     connection_type: orNull(flight.connection_type),
     airline: orNull(flight.airline),
+    airline_iata: orNull(flight.airline_ref?.iata_code),
     flight_number: orNull(flight.flight_number),
     ...departureOf(flight),
     ...arrivalOf(flight),

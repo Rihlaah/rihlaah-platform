@@ -17,6 +17,7 @@ export interface SiteFlightRow {
   leg_order: number | null;
   connection_type: string | null;
   airline: string | null;
+  airline_ref: { iata_code: string | null } | null;
   flight_number: string | null;
   departure_date: string | null;
   departure_time: string | null;
@@ -47,7 +48,7 @@ export interface SiteActivityRow {
 }
 
 const FLIGHT_COLUMNS =
-  'flight_type, leg_order, connection_type, airline, flight_number, departure_date, departure_time, departure_time_zone, departure_airport, arrival_time, arrival_time_zone, arrival_airport, departure_airport_ref:airports!departure_airport_id(city, iata_code), arrival_airport_ref:airports!arrival_airport_id(city, iata_code)';
+  'flight_type, leg_order, connection_type, airline, airline_ref:airlines!airline_id(iata_code), flight_number, departure_date, departure_time, departure_time_zone, departure_airport, arrival_time, arrival_time_zone, arrival_airport, departure_airport_ref:airports!departure_airport_id(city, iata_code), arrival_airport_ref:airports!arrival_airport_id(city, iata_code)';
 const TRANSPORT_COLUMNS = 'route_name, transport_type, transport_date, transport_time, time_zone';
 const ACTIVITY_COLUMNS = 'name, description, activity_type, date, time, time_zone';
 
