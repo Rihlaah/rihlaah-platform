@@ -41,9 +41,38 @@ describe('CelebrityHolidaysHadjRooms description lines', () => {
     ]);
 
     expect(screen.getByText('Medina: 100m | Mekka: 200m')).toBeTruthy();
-    expect(screen.getByText('Incl. ontbijt, diner optioneel')).toBeTruthy();
     expect(screen.getByText('Hotel A: 5 sterren')).toBeTruthy();
-    expect(screen.getByText('Hotel B: halfpension')).toBeTruthy();
+  });
+
+  it('shows field 3 next to the star instead of as a check line', () => {
+    const { container } = renderRooms([
+      {
+        id: 'r1',
+        room_type: '1-persoons',
+        price_per_person: 2675,
+        description_1: 'Regel een',
+        description_2: 'Regel twee',
+        description_3: '4 sterren',
+      },
+    ]);
+
+    expect(screen.getByText('4 sterren')).toBeTruthy();
+    expect(screen.queryByText('5 sterren')).toBeNull();
+    expect(container.querySelectorAll('h3 + div > *')).toHaveLength(2);
+  });
+
+  it('falls back to "5 sterren" when field 3 is empty', () => {
+    renderRooms([
+      {
+        id: 'r1',
+        room_type: '1-persoons',
+        price_per_person: 2675,
+        description_1: 'Regel een',
+        description_3: '  ',
+      },
+    ]);
+
+    expect(screen.getByText('5 sterren')).toBeTruthy();
   });
 
   it('skips empty lines instead of rendering an empty bullet', () => {

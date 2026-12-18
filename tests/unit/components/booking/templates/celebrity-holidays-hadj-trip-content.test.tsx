@@ -52,7 +52,7 @@ describe('the hero without the new data', () => {
     expect(screen.getByText('Vlucht inbegrepen')).toBeInTheDocument();
     expect(screen.getByText('Visum')).toBeInTheDocument();
     expect(screen.getByText('Volledig verzorgde umrah')).toBeInTheDocument();
-    expect(screen.getByText('700+ klanten - 4,8/5')).toBeInTheDocument();
+    expect(screen.getByText('900+ klanten - 4,9/5')).toBeInTheDocument();
     expect(screen.getByText('Deal!')).toBeInTheDocument();
   });
 });
@@ -114,7 +114,7 @@ describe('the hero with the trip data', () => {
     });
 
     expect(screen.getByText('legacy line')).toBeInTheDocument();
-    expect(screen.getByText('700+ klanten - 4,8/5')).toBeInTheDocument();
+    expect(screen.getByText('900+ klanten - 4,9/5')).toBeInTheDocument();
   });
 });
 
