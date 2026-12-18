@@ -85,6 +85,12 @@ describe('buildContentSecurityPolicy', () => {
     expect(directive(policy, 'script-src')).not.toContain('youtube');
   });
 
+  it('allows the YouTube thumbnail host of the trip video tile (card #757) in img-src only', () => {
+    expect(directive(policy, 'img-src')).toContain('https://i.ytimg.com');
+    expect(directive(policy, 'script-src')).not.toContain('ytimg');
+    expect(directive(policy, 'connect-src')).not.toContain('ytimg');
+  });
+
   it('allows the GA4 beacon hosts a property with Google signals sends to', () => {
     const ga4Hosts = [
       'https://*.google-analytics.com',
