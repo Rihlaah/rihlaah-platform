@@ -12,12 +12,14 @@ import {
 
 const makeId = (index: number) => `faq_new_${index}`;
 
+const A_NUMBER = 4;
+
 describe('normalizeFaqCategory', () => {
   it('trims the text', () => {
     expect(normalizeFaqCategory('  Betalen ')).toBe('Betalen');
   });
 
-  it.each([[''], ['   '], [null], [undefined], [4], [{}]])('gives null for %j', (value) => {
+  it.each([[''], ['   '], [null], [undefined], [A_NUMBER], [{}]])('gives null for %j', (value) => {
     expect(normalizeFaqCategory(value)).toBeNull();
   });
 });

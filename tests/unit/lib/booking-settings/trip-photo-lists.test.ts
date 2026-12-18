@@ -17,6 +17,15 @@ import {
 // Card #757: a trip keeps several cover photos and gallery photos in its
 // modal config. The first cover stays in the old single field.
 
+const A_NUMBER = 4;
+const COVER_LIMIT = 16;
+const GALLERY_LIMIT = 24;
+const ROOMY = 9;
+const THREE_SLOTS = 3;
+const EIGHT_SLOTS = 8;
+const SIX_LEFT = 6;
+const PAST_THE_END = 5;
+
 describe('readCoverImageUrls', () => {
   it('reads the ordered list', () => {
     expect(readCoverImageUrls({ header_image_urls: ['a.jpg', 'b.jpg'] })).toEqual([
@@ -40,15 +49,14 @@ describe('readCoverImageUrls', () => {
       'old.jpg',
     ]);
     expect(
-      readCoverImageUrls({ header_image_urls: ['', '  ', 4], header_image_url: 'old.jpg' }),
+      readCoverImageUrls({ header_image_urls: ['', '  ', A_NUMBER], header_image_url: 'old.jpg' }),
     ).toEqual(['old.jpg']);
   });
 
   it('keeps only non-empty strings, trimmed', () => {
-    expect(readCoverImageUrls({ header_image_urls: [' a.jpg ', '', null, 7, 'b.jpg'] })).toEqual([
-      'a.jpg',
-      'b.jpg',
-    ]);
+    expect(
+      readCoverImageUrls({ header_image_urls: [' a.jpg ', '', null, A_NUMBER, 'b.jpg'] }),
+    ).toEqual(['a.jpg', 'b.jpg']);
   });
 
   it.each([[null], [undefined], ['text'], [[]], [{}], [{ header_image_urls: 'a.jpg' }]])(
@@ -61,7 +69,7 @@ describe('readCoverImageUrls', () => {
 
 describe('readGalleryImageUrls', () => {
   it('reads the ordered list of non-empty strings', () => {
-    expect(readGalleryImageUrls({ gallery_image_urls: ['a.jpg', '', 'b.jpg', 3] })).toEqual([
+    expect(readGalleryImageUrls({ gallery_image_urls: ['a.jpg', '', 'b.jpg', A_NUMBER] })).toEqual([
       'a.jpg',
       'b.jpg',
     ]);
@@ -130,25 +138,25 @@ describe('withGalleryImageUrls', () => {
 
 describe('list edits', () => {
   it('has the limits of the card', () => {
-    expect(MAX_COVER_PHOTOS).toBe(16);
-    expect(MAX_GALLERY_PHOTOS).toBe(24);
+    expect(MAX_COVER_PHOTOS).toBe(COVER_LIMIT);
+    expect(MAX_GALLERY_PHOTOS).toBe(GALLERY_LIMIT);
   });
 
   it('adds new urls at the end, up to the limit', () => {
-    expect(addImageUrls(['a'], ['b', 'c'], 5)).toEqual(['a', 'b', 'c']);
-    expect(addImageUrls(['a', 'b'], ['c', 'd', 'e'], 3)).toEqual(['a', 'b', 'c']);
+    expect(addImageUrls(['a'], ['b', 'c'], ROOMY)).toEqual(['a', 'b', 'c']);
+    expect(addImageUrls(['a', 'b'], ['c', 'd', 'e'], THREE_SLOTS)).toEqual(['a', 'b', 'c']);
     expect(addImageUrls(['a', 'b'], ['c'], 2)).toEqual(['a', 'b']);
   });
 
   it('counts the slots that are left', () => {
-    expect(slotsLeft(['a', 'b'], 8)).toBe(6);
+    expect(slotsLeft(['a', 'b'], EIGHT_SLOTS)).toBe(SIX_LEFT);
     expect(slotsLeft(['a', 'b'], 2)).toBe(0);
     expect(slotsLeft(['a', 'b', 'c'], 2)).toBe(0);
   });
 
   it('removes the entry at an index', () => {
     expect(removeImageUrlAt(['a', 'b', 'c'], 1)).toEqual(['a', 'c']);
-    expect(removeImageUrlAt(['a', 'b', 'c'], 5)).toEqual(['a', 'b', 'c']);
+    expect(removeImageUrlAt(['a', 'b', 'c'], PAST_THE_END)).toEqual(['a', 'b', 'c']);
   });
 
   it('moves an entry one place back or forward', () => {
@@ -166,7 +174,7 @@ describe('list edits', () => {
 
     moveImageUrl(list, 0, 1);
     removeImageUrlAt(list, 0);
-    addImageUrls(list, ['d'], 9);
+    addImageUrls(list, ['d'], ROOMY);
 
     expect(list).toEqual(['a', 'b', 'c']);
   });
@@ -178,7 +186,7 @@ describe('allPhotoUrlsIn', () => {
       allPhotoUrlsIn({
         header_image_url: 'a.jpg',
         header_image_urls: ['a.jpg', ' b.jpg '],
-        gallery_image_urls: ['g.jpg', '', 3],
+        gallery_image_urls: ['g.jpg', '', A_NUMBER],
       }),
     ).toEqual(['a.jpg', 'a.jpg', 'b.jpg', 'g.jpg']);
   });

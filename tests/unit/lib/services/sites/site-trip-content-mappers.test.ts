@@ -11,6 +11,8 @@ import {
 // The rule of the trip cover photo, shared with the single `cover_image_url`: the
 // photos of the trip's information dialog (the trip's own settings, else the
 // organisation's), else the organisation's header image, else none.
+const A_NUMBER = 5;
+
 describe('toSiteCovers', () => {
   const noOrganization = null;
   const orgWithHeader = { branding_header_image_url: 'https://cdn.test/org-header.webp' };
@@ -33,7 +35,7 @@ describe('toSiteCovers', () => {
 
   it('only answers non-empty strings', () => {
     expect(
-      toSiteCovers({ header_image_urls: ['a.jpg', '', null, 5, '  '] }, noOrganization),
+      toSiteCovers({ header_image_urls: ['a.jpg', '', null, A_NUMBER, '  '] }, noOrganization),
     ).toEqual({ cover_image_urls: ['a.jpg'], cover_image_url: 'a.jpg' });
   });
 
