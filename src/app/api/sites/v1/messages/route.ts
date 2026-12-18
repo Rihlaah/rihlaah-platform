@@ -8,8 +8,20 @@ import { withSiteAuth } from '@/lib/services/sites/with-site-auth';
 import { siteMessageSchema } from '@/lib/validations/sites-v1.schema';
 
 import type { SiteRequestContext } from '@/lib/services/sites/site-request-context';
+import type { ZodError } from 'zod';
 
 const HTTP_ACCEPTED = 202;
+
+function isAttachmentTooLarge(error: ZodError | undefined): boolean {
+  return (
+    error?.issues.some(
+      (issue) =>
+        issue.code === 'too_big' &&
+        issue.path[0] === 'attachments' &&
+        issue.path[2] === 'content_base64',
+    ) ?? false
+  );
+}
 
 function answerFor(outcome: SiteMessageOutcome, context: SiteRequestContext): NextResponse {
   if (outcome === 'sent') {
@@ -29,7 +41,9 @@ export const POST = withSiteAuth(async (req, context) => {
   }
   const body = await parseSiteBody(req, siteMessageSchema, context.errors);
   if (!body.ok) {
-    return body.response;
+    return isAttachmentTooLarge(body.error)
+      ? siteCodeResponse('ATTACHMENT_TOO_LARGE')
+      : body.response;
   }
   const outcome = await sendSiteMessage({
     organizationId: context.site.organizationId,

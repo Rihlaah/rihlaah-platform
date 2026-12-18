@@ -12,6 +12,7 @@ const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_UNPROCESSABLE = 422;
+const HTTP_PAYLOAD_TOO_LARGE = 413;
 
 const SITE_ONLY_CODES = {
   SITE_KEY_INVALID: { status: HTTP_UNAUTHORIZED, message: 'The site key is missing or not valid.' },
@@ -20,6 +21,10 @@ const SITE_ONLY_CODES = {
     message: 'The site API is not enabled for this site.',
   },
   NOT_FOUND: { status: HTTP_NOT_FOUND, message: 'Not found.' },
+  ATTACHMENT_TOO_LARGE: {
+    status: HTTP_PAYLOAD_TOO_LARGE,
+    message: 'The attachment is larger than 3 MB.',
+  },
   MESSAGES_NOT_CONFIGURED: {
     status: HTTP_UNPROCESSABLE,
     message: 'The organisation has no email address to receive site messages.',
