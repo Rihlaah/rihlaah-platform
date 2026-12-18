@@ -182,6 +182,11 @@ Response `200`:
       "code": "visa",
       "name": "Visum",
       "description": null,
+      "image_url": "https://example.com/visa.jpg",
+      "description_1": "Inclusief afhandeling",
+      "description_2": null,
+      "description_3": null,
+      "category": "Documenten",
       "price_type": "per_person",
       "unit_price_cents": 15050,
       "max_quantity": null,
@@ -211,6 +216,7 @@ Response `200`:
         "leg_order": 1,
         "connection_type": "direct",
         "airline": "Saudia",
+        "airline_iata": "SV",
         "flight_number": "SV 1",
         "departure_date": "2027-03-01",
         "departure_time": "10:00:00",
@@ -246,13 +252,16 @@ Response `200`:
 - `person_types[].room_places`: the room places one traveller of that type takes (usually 1; a baby with `0` takes
   none).
 - `extras`: active extras only. Send `code` as `extra_code` in `extras_selection`. `price_type`: `per_person` or
-  `per_booking`.
+  `per_booking`. `image_url` is the organiser's photo of the extra and `description_1` to `description_3` are its
+  three text lines (the "Text field 1-3" columns of the extras table); `category` is the organiser's category. All
+  five are `null` when blank. `description` is unchanged.
 - `deposit.percentage`: nullable. `payment_methods`: the `payment_provider` values a booking may send, from
   `ideal`, `bancontact`, `creditcard`, `online` (the processor's own page with every method) and `cash`.
 - `faq`, `long_info_html`, `promotion.text_fields`: HTML, see §1. `long_info_html` has the trip placeholders filled
   in; nullable.
 - `itinerary.flights[].direction`: `outbound` or `return`; flights of another kind are left out. Only activities the
-  organiser shows in the schedule are listed. Every other field of flights, transport, activities and
+  organiser shows in the schedule are listed. `airline_iata` is the IATA code of the flight's airline (for picking
+  a logo), `null` when the flight has no airline selected. Every other field of flights, transport, activities and
   accommodations is nullable.
 
 ## 5. `POST /trips/{tripSlug}/quote`
