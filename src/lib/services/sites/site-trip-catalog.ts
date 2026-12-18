@@ -12,7 +12,7 @@ import { isBookingPageOpen } from '@/lib/services/booking/booking-page-open';
 
 import { toFlightsSummary } from './site-flight-summary';
 import { nullableCentsOf } from './site-money';
-import { toSitePromotion } from './site-trip-content-mappers';
+import { toSiteCoverImageUrl, toSitePromotion } from './site-trip-content-mappers';
 import { toTripBasics } from './site-trip-summary';
 
 import type { ModalConfig, OrgSettings } from '@/lib/services/booking/booking-page-config';
@@ -29,13 +29,20 @@ function isListable(row: OpenTripRow): row is OpenTripRow & { slug: string } {
   return Boolean(row.slug) && isBookingPageOpen(row.trip_booking_settings, row.start_date);
 }
 
-function promotionLabelOf(row: OpenTripRow, orgSettings: OrgSettings | null): string | null {
-  const modalConfig = resolveTripOrOrgValue<ModalConfig>(
+function modalConfigOf(row: OpenTripRow, orgSettings: OrgSettings | null): ModalConfig {
+  return resolveTripOrOrgValue<ModalConfig>(
     row.trip_booking_settings.modal_config_override as ModalConfig | null,
     orgSettings?.modal_config as ModalConfig | null,
     {},
   );
-  return toSitePromotion(modalConfig).label;
+}
+
+function dialogFieldsOf(row: OpenTripRow, orgSettings: OrgSettings | null) {
+  const modalConfig = modalConfigOf(row, orgSettings);
+  return {
+    cover_image_url: toSiteCoverImageUrl(modalConfig, orgSettings),
+    promotion_label: toSitePromotion(modalConfig).label,
+  };
 }
 
 export async function listOpenTrips(organizationId: string): Promise<SiteTripSummary[]> {
@@ -49,7 +56,7 @@ export async function listOpenTrips(organizationId: string): Promise<SiteTripSum
   return rows.map((row) => ({
     ...toTripBasics(row, row.trip_booking_settings.is_sold_out),
     from_price_cents: nullableCentsOf(minPrices.get(row.id)),
-    promotion_label: promotionLabelOf(row, orgSettings),
+    ...dialogFieldsOf(row, orgSettings),
     flights: toFlightsSummary(flightsPerTrip.get(row.id) ?? []),
   }));
 }

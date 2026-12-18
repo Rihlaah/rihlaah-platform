@@ -1,4 +1,4 @@
-import type { ModalConfig } from '@/lib/services/booking/booking-page-config';
+import type { ModalConfig, OrgSettings } from '@/lib/services/booking/booking-page-config';
 
 // Card #756: the organizer's texts of a trip page. HTML fields are the
 // organizer's rich text exactly as the booking page receives it; a site must
@@ -14,6 +14,19 @@ const PROMOTION_TEXT_FIELDS = [
 
 function nonBlank(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
+}
+
+// The cover photo of the trip's information dialog, as the organizer's trip
+// page shows it: the resolved dialog photo, else the organization's header image.
+export function toSiteCoverImageUrl(
+  modalConfig: ModalConfig,
+  orgSettings: OrgSettings | null,
+): string | null {
+  if (nonBlank(modalConfig.header_image_url)) {
+    return modalConfig.header_image_url;
+  }
+  const headerImageUrl = orgSettings?.branding_header_image_url;
+  return nonBlank(headerImageUrl) ? headerImageUrl : null;
 }
 
 export function toSitePromotion(modalConfig: ModalConfig) {
