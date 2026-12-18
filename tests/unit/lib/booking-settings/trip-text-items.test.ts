@@ -3,12 +3,15 @@ import { describe, expect, it } from 'vitest';
 import {
   findTextItemsProblem,
   labelsOfTextItems,
+  LEGACY_TEXT_FIELD_COUNT,
   MAX_TEXT_ITEMS,
   readTextItems,
   resolveTripTexts,
   textLabelKey,
   withLegacyTextFields,
 } from '@/lib/booking-settings/trip-text-items';
+
+const EXTRA_ROWS = 5;
 
 describe('textLabelKey', () => {
   it('ignores case, outer spaces and repeated spaces', () => {
@@ -51,7 +54,7 @@ describe('readTextItems', () => {
   });
 
   it('keeps at most the limit', () => {
-    const many = Array.from({ length: MAX_TEXT_ITEMS + 5 }, (_, index) => ({
+    const many = Array.from({ length: MAX_TEXT_ITEMS + EXTRA_ROWS }, (_, index) => ({
       label: `L${index}`,
       value: 'v',
     }));
@@ -131,7 +134,7 @@ describe('withLegacyTextFields', () => {
 
   it('converts a legacy-only config into items', () => {
     const result = withLegacyTextFields({ text_field_1: 'x' });
-    expect(result.text_items).toHaveLength(5);
+    expect(result.text_items).toHaveLength(LEGACY_TEXT_FIELD_COUNT);
     expect(result.text_field_1).toBe('x');
   });
 });
