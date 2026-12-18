@@ -56,10 +56,12 @@ function GalleryPhoto({ src, index }: { src: string; index: number }) {
   );
 }
 
-export function PhotosPanel() {
+// The trip's gallery photos (card #757); a trip without any shows the curated photos.
+export function PhotosPanel({ imageUrls }: { imageUrls?: string[] }) {
+  const photos = imageUrls && imageUrls.length > 0 ? imageUrls : CHH_GALLERY;
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-      {CHH_GALLERY.map((src, index) => (
+      {photos.map((src, index) => (
         <GalleryPhoto key={src} src={src} index={index} />
       ))}
     </div>
