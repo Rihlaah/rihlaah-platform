@@ -164,6 +164,16 @@ describe('TripCoverPhotosField, editing', () => {
     expect(config).toEqual({ header_image_urls: [] });
   });
 
+  it('tells which photo was removed, and nothing when a photo only moves', async () => {
+    const onPhotoRemoved = vi.fn();
+    await renderCover({ onPhotoRemoved });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move photo 2 earlier' }));
+    expect(onPhotoRemoved).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo 2' }));
+    expect(onPhotoRemoved).toHaveBeenCalledExactlyOnceWith(B);
+  });
+
   it('reorders the photos', async () => {
     const { onConfigChange } = await renderCover();
 
@@ -328,6 +338,19 @@ describe('TripGalleryPhotosCard', () => {
       header_image_url: B,
       promotion_label: 'Deal',
     });
+  });
+
+  it('tells which gallery photo was removed', async () => {
+    const onPhotoRemoved = vi.fn();
+    await renderGallery({
+      isEditing: true,
+      editConfig: { gallery_image_urls: [A, B, C] },
+      onPhotoRemoved,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo 3' }));
+
+    expect(onPhotoRemoved).toHaveBeenCalledExactlyOnceWith(C);
   });
 
   it('removes and reorders gallery photos without a main photo', async () => {

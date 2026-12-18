@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   checkTripPhotoFile,
+  removeTripPhotosFromStorage,
   TRIP_PHOTO_MAX_BYTES,
   uploadTripPhotos,
 } from '@/lib/booking-settings/trip-photo-upload';
@@ -176,5 +177,53 @@ describe('uploadTripPhotos', () => {
     });
 
     expect(outcome).toEqual({ urls: [], problem: { kind: 'server', message: null } });
+  });
+});
+
+// Card #757: after a save, the photos the organizer removed are deleted from
+// storage. A failure is logged and never reaches the caller.
+describe('removeTripPhotosFromStorage', () => {
+  it('asks the cleanup route to delete the removed photos of the trip', async () => {
+    const fetchMock = answerWith({ ok: true, body: { success: true } });
+
+    await removeTripPhotosFromStorage({ tripId: 'trip-1', urls: ['a.jpg', 'b.jpg'] });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/upload/trip-photo/cleanup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tripId: 'trip-1', urls: ['a.jpg', 'b.jpg'] }),
+    });
+  });
+
+  it('does not call the route when nothing was removed', async () => {
+    const fetchMock = answerWith();
+
+    await removeTripPhotosFromStorage({ tripId: 'trip-1', urls: [] });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('logs a refusal of the route and does not throw', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    answerWith({ ok: false, body: { error: 'nope' } });
+
+    await expect(
+      removeTripPhotosFromStorage({ tripId: 'trip-1', urls: ['a.jpg'] }),
+    ).resolves.toBeUndefined();
+
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
+  });
+
+  it('logs a failed request and does not throw', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+
+    await expect(
+      removeTripPhotosFromStorage({ tripId: 'trip-1', urls: ['a.jpg'] }),
+    ).resolves.toBeUndefined();
+
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
   });
 });
