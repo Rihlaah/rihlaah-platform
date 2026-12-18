@@ -10,7 +10,6 @@ import { ORG_ID, segment, siteRequest, siteTables } from './site-fixtures';
 const mocks = vi.hoisted(() => ({
   db: null as FakeDb | null,
   findOpenTripRows: vi.fn(),
-  findOrganizationModalConfig: vi.fn(),
   findMinPricePerTrip: vi.fn(),
   findTripBySlug: vi.fn(),
   findTripSettings: vi.fn(),
@@ -27,7 +26,6 @@ vi.mock('@/lib/supabase/admin', () => ({
 }));
 vi.mock('@/lib/repositories/sites/site-trip-repository', () => ({
   findOpenTripRows: mocks.findOpenTripRows,
-  findOrganizationModalConfig: mocks.findOrganizationModalConfig,
   findMinPricePerTrip: mocks.findMinPricePerTrip,
   findTripBySlug: mocks.findTripBySlug,
   findTripSettings: mocks.findTripSettings,
@@ -98,7 +96,6 @@ beforeEach(() => {
     }
   }
   mocks.findMinPricePerTrip.mockResolvedValue(new Map([['trip-1', 1299.99]]));
-  mocks.findOrganizationModalConfig.mockResolvedValue(null);
   mocks.findTripBySlug.mockResolvedValue(TRIP);
   mocks.findTripSettings.mockResolvedValue(openSettings());
   mocks.findOrganizationBookingSettings.mockResolvedValue(null);
@@ -246,6 +243,8 @@ describe('GET /api/sites/v1/trips', () => {
           end_date: FUTURE_END,
           duration_days: 15,
           description: 'Twee weken',
+          cover_image_urls: [],
+          cover_image_url: null,
           from_price_cents: 129999,
           is_sold_out: true,
           promotion_label: null,
@@ -281,6 +280,58 @@ describe('GET /api/sites/v1/trips', () => {
     });
     expect(body.trips[0].flights.return).not.toBeNull();
     expect(body.trips[1].flights).toEqual({ outbound: null, return: null });
+  });
+
+  it('gives each trip its cover photos from its own override, else from the organisation', async () => {
+    mocks.findOpenTripRows.mockResolvedValue([
+      openTrip(
+        { id: 'own', slug: 'own' },
+        { header_image_urls: ['a.jpg', 'b.jpg'], header_image_url: 'a.jpg' },
+      ),
+      openTrip({ id: 'old', slug: 'old' }, { header_image_url: 'old.jpg' }),
+      openTrip({ id: 'inherits', slug: 'inherits' }, null),
+      openTrip({ id: 'empty', slug: 'empty' }, {}),
+    ]);
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      modal_config: { header_image_urls: ['org-1.jpg', 'org-2.jpg'] },
+    });
+
+    const { trips } = await (await listTrips(siteRequest('/trips'), segment({}))).json();
+
+    expect(
+      trips.map((trip: { slug: string; cover_image_urls: string[]; cover_image_url: string }) => [
+        trip.slug,
+        trip.cover_image_urls,
+        trip.cover_image_url,
+      ]),
+    ).toEqual([
+      ['own', ['a.jpg', 'b.jpg'], 'a.jpg'],
+      ['old', ['old.jpg'], 'old.jpg'],
+      ['inherits', ['org-1.jpg', 'org-2.jpg'], 'org-1.jpg'],
+      ['empty', [], null],
+    ]);
+  });
+
+  it('answers no cover photos when neither the trip nor the organisation has any', async () => {
+    mocks.findOpenTripRows.mockResolvedValue([openTrip({}, null)]);
+
+    const { trips } = await (await listTrips(siteRequest('/trips'), segment({}))).json();
+
+    expect(trips[0].cover_image_urls).toEqual([]);
+    expect(trips[0].cover_image_url).toBeNull();
+  });
+
+  it('reads the organisation once for the whole list, not once per trip', async () => {
+    mocks.findOpenTripRows.mockResolvedValue([
+      openTrip({ id: 'one', slug: 'one' }, null),
+      openTrip({ id: 'two', slug: 'two' }, null),
+      openTrip({ id: 'three', slug: 'three' }, null),
+    ]);
+
+    await listTrips(siteRequest('/trips'), segment({}));
+
+    expect(mocks.findOrganizationBookingSettings).toHaveBeenCalledTimes(1);
+    expect(mocks.findOrganizationBookingSettings).toHaveBeenCalledWith(ORG_ID);
   });
 
   it('answers a database fault as 500, not as an empty list', async () => {
