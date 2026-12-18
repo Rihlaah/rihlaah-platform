@@ -109,6 +109,7 @@ import FaqGroupInput, {
 } from '@/components/organizer/booking-settings/FaqGroupInput';
 import { TripSpokenLanguagesSection } from '@/components/organizer/booking-settings/SpokenLanguagesSettingsSections';
 import TripCoverPhotosField from '@/components/organizer/booking-settings/TripCoverPhotosField';
+import TripGalleryPhotosCard from '@/components/organizer/booking-settings/TripGalleryPhotosCard';
 import CreateGroupModal from '@/components/organizer/CreateGroupModal';
 import ExportsCard from '@/components/organizer/exports/ExportsCard';
 import { buildExportRows } from '@/components/organizer/exports/TripExportRows';
@@ -6750,6 +6751,33 @@ function TripDetailContent() {
                     </div>
                   )}
                 </div>
+
+                {/* Galerijfoto's Section */}
+                <TripGalleryPhotosCard
+                  tripId={tripId}
+                  isEditing={editingBookingSection === 'gallery'}
+                  canEdit={!tripIsArchived}
+                  isSaving={bookingSettingsSaving}
+                  savedConfig={getMergedSetting('modal_config_override', 'modal_config', {})}
+                  editConfig={bookingEditData.modal_config_override}
+                  onStartEdit={() => {
+                    setEditingBookingSection('gallery');
+                    setBookingEditData({
+                      modal_config_override: getMergedSetting(
+                        'modal_config_override',
+                        'modal_config',
+                        {},
+                      ) as BookingEditRecord['modal_config_override'],
+                    });
+                  }}
+                  onCancel={() => {
+                    setEditingBookingSection(null);
+                    setBookingEditData({});
+                  }}
+                  onSave={saveBookingSettings}
+                  onConfigChange={updateEditedModalConfig}
+                  onError={setBookingSettingsError}
+                />
               </>
             )}
           </div>
