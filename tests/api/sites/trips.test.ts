@@ -57,7 +57,17 @@ function openSettings(overrides: Record<string, unknown> = {}) {
     deposit_percentage: 25,
     roomtypes_config_override: null,
     extras_config_override: [
-      { code: 'visa', name: 'Visum', unit_price: 150.5, price_type: 'per_person', secret: 'x' },
+      {
+        code: 'visa',
+        name: 'Visum',
+        unit_price: 150.5,
+        price_type: 'per_person',
+        secret: 'x',
+        image_url: 'https://cdn.example/visa.jpg',
+        text_field_1: 'Regel een',
+        text_field_2: '',
+        category: 'Documenten',
+      },
       { code: 'old', name: 'Oud', unit_price: 10, is_active: false },
     ],
     payment_providers: { ideal: true, cash: true },
@@ -373,6 +383,11 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
         code: 'visa',
         name: 'Visum',
         description: null,
+        image_url: 'https://cdn.example/visa.jpg',
+        description_1: 'Regel een',
+        description_2: null,
+        description_3: null,
+        category: 'Documenten',
         price_type: 'per_person',
         unit_price_cents: 15050,
         max_quantity: null,
@@ -412,5 +427,43 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
     expect((await (await getDetail()).json()).trip.cover_image_url).toBe(
       'https://cdn.test/trip.webp',
     );
+  });
+
+  it('gives an extra without photo or text lines null for the new fields', async () => {
+    mocks.findTripSettings.mockResolvedValue(
+      openSettings({
+        extras_config_override: [
+          { code: 'bare', name: 'Kaal', unit_price: 5, image_url: '', text_field_1: '' },
+        ],
+      }),
+    );
+
+    const body = await (await getDetail()).json();
+
+    expect(body.extras[0]).toMatchObject({
+      code: 'bare',
+      image_url: null,
+      description_1: null,
+      description_2: null,
+      description_3: null,
+      category: null,
+    });
+  });
+
+  it('gives a flight without an airline row airline_iata null', async () => {
+    const itinerary = await mocks.findItinerary('trip-1');
+    mocks.findItinerary.mockResolvedValue({
+      ...itinerary,
+      flights: [
+        { ...itinerary.flights[0], airline_ref: null },
+        { ...itinerary.flights[0], airline_ref: { iata_code: null } },
+      ],
+    });
+
+    const body = await (await getDetail()).json();
+
+    expect(
+      body.itinerary.flights.map((flight: { airline_iata: null }) => flight.airline_iata),
+    ).toEqual([null, null]);
   });
 });
