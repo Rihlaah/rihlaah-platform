@@ -24,6 +24,28 @@ const QUAD_PLACES = 4;
 const MARCH_1_TO_15_DAYS = 15;
 
 describe('groupRoomTypes', () => {
+  it('takes the photo from the first non-empty entry: trip, org config, then default', () => {
+    const grouped = groupRoomTypes({
+      roomTypesData: [room({ id: 'd1', room_type: 'Double' })],
+      tripRoomtypesConfig: [{ name: 'Double', image_url: '' }],
+      orgRoomtypesConfig: null,
+      defaultRoomConfig: [{ name: ' double ', image_url: 'https://img.test/default.jpg' }],
+    });
+
+    expect(grouped[0].image_url).toBe('https://img.test/default.jpg');
+  });
+
+  it('has no photo when no config sets one', () => {
+    const grouped = groupRoomTypes({
+      roomTypesData: [room({ id: 'd1', room_type: 'Double' })],
+      tripRoomtypesConfig: [{ name: 'Double', image_url: null }],
+      orgRoomtypesConfig: null,
+      defaultRoomConfig: null,
+    });
+
+    expect(grouped[0].image_url).toBeNull();
+  });
+
   it('offers one entry per room type name with the first id, sorted by name', () => {
     const grouped = groupRoomTypes({
       roomTypesData: [
