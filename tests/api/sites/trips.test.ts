@@ -466,6 +466,24 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
     expect(JSON.stringify(body)).not.toMatch(/INTERNAL-CODE|accommodation_id|secret|acc-1/);
   });
 
+  it('answers the cover photo of the trip, else the header image of the organization', async () => {
+    mocks.findOrganizationBookingSettings.mockResolvedValue({
+      branding_header_image_url: 'https://cdn.test/org-header.webp',
+    });
+
+    expect((await (await getDetail()).json()).trip.cover_image_url).toBe(
+      'https://cdn.test/org-header.webp',
+    );
+
+    mocks.findTripSettings.mockResolvedValue(
+      openSettings({ modal_config_override: { header_image_url: 'https://cdn.test/trip.webp' } }),
+    );
+
+    expect((await (await getDetail()).json()).trip.cover_image_url).toBe(
+      'https://cdn.test/trip.webp',
+    );
+  });
+
   it('gives an extra without photo or text lines null for the new fields', async () => {
     mocks.findTripSettings.mockResolvedValue(
       openSettings({
@@ -566,23 +584,5 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
     expect(
       body.itinerary.flights.map((flight: { airline_iata: null }) => flight.airline_iata),
     ).toEqual([null, null]);
-  });
-
-  it('answers the cover photo of the trip, else the header image of the organization', async () => {
-    mocks.findOrganizationBookingSettings.mockResolvedValue({
-      branding_header_image_url: 'https://cdn.test/org-header.webp',
-    });
-
-    expect((await (await getDetail()).json()).trip.cover_image_url).toBe(
-      'https://cdn.test/org-header.webp',
-    );
-
-    mocks.findTripSettings.mockResolvedValue(
-      openSettings({ modal_config_override: { header_image_url: 'https://cdn.test/trip.webp' } }),
-    );
-
-    expect((await (await getDetail()).json()).trip.cover_image_url).toBe(
-      'https://cdn.test/trip.webp',
-    );
   });
 });
