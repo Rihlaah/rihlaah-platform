@@ -1,4 +1,5 @@
 import { resolveRoomTypeDescriptions } from './room-type-description-resolver';
+import { resolveRoomTypeImageUrl } from './room-type-image-resolver';
 
 // The public booking page offers one entry per room type name (moved out of
 // PublicBookingPage.tsx unchanged, card #756, so the site API offers the same
@@ -68,10 +69,6 @@ function resolvePricePerPerson(roomTypes: RoomTypeRecord[]): number {
   return roomTypeWithPrice?.price_per_person ?? roomTypes[0].price_per_person ?? 0;
 }
 
-function resolveImageUrl(config: RoomTypeConfig | undefined): string | null {
-  return config?.image_url ?? null;
-}
-
 // Capacity of one physical room of this type (`room_type_counts.places`).
 // Rows written before the column existed fall back to a single place.
 function resolvePlaces(roomTypes: RoomTypeRecord[]): number {
@@ -83,6 +80,7 @@ function buildGroupedRoomType(
   roomTypeName: string,
   roomTypes: RoomTypeRecord[],
   config: RoomTypeConfig | undefined,
+  imageUrl: string | null,
 ): GroupedRoomType {
   return {
     id: roomTypes[0].id,
@@ -91,7 +89,7 @@ function buildGroupedRoomType(
     is_bookable: true,
     places: resolvePlaces(roomTypes),
     ...resolveRoomTypeDescriptions(roomTypes, config),
-    image_url: resolveImageUrl(config),
+    image_url: imageUrl,
   };
 }
 
@@ -127,7 +125,13 @@ export function groupRoomTypes(params: {
       findRoomTypeConfig(orgRoomtypesConfig, roomTypeName) ||
       findRoomTypeConfig(defaultRoomConfig, roomTypeName);
 
-    groupedRoomTypes.push(buildGroupedRoomType(roomTypeName, roomTypes, config));
+    const imageUrl = resolveRoomTypeImageUrl(roomTypeName, [
+      tripRoomtypesConfig,
+      orgRoomtypesConfig,
+      defaultRoomConfig,
+    ]);
+
+    groupedRoomTypes.push(buildGroupedRoomType(roomTypeName, roomTypes, config, imageUrl));
   });
 
   return groupedRoomTypes.sort((typeA, typeB) =>
