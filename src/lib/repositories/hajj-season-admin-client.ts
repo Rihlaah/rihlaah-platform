@@ -56,3 +56,19 @@ export async function requestHajjSeasons<T>(
   }
   return (await response.json()) as T;
 }
+
+/** Uploads the photo of a guide; the answer is the public https address to keep in the season. */
+export async function uploadHajjGuidePhoto(file: File): Promise<string> {
+  const headers = await buildHeaders();
+  const body = new FormData();
+  body.set('file', file);
+  const response = await fetch('/api/organizer/hajj/guide-photo', {
+    method: 'POST',
+    headers,
+    body,
+  });
+  if (!response.ok) {
+    throw await failureOf(response);
+  }
+  return ((await response.json()) as { url: string }).url;
+}

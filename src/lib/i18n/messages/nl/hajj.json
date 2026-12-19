@@ -19,7 +19,8 @@
       "registration": "Aanmelding",
       "contact": "Contact en partners",
       "rules": "Documenten en groepsgrootte",
-      "features": "Extra onderdelen"
+      "features": "Extra onderdelen",
+      "content": "Dagen, begeleiders, ervaringen en vragen"
     },
     "fields": {
       "label": "Naam",
@@ -91,7 +92,11 @@
       "https": "Vul een link in die begint met https://.",
       "requirement": "Kies verplicht, optioneel of niet vragen.",
       "maxPersons": "Vul een aantal personen tussen {min} en {max} in.",
-      "partnerName": "Vul een naam in."
+      "partnerName": "Vul een naam in.",
+      "contentRequired": "Vul dit veld in.",
+      "contentTooLong": "Gebruik hooguit {max} tekens.",
+      "contentCount": "Voeg hooguit {max} onderdelen toe.",
+      "contentInvalid": "Deze gegevens zijn niet goed aangekomen. Probeer het opnieuw."
     },
     "api": {
       "checkFields": "Controleer de gemarkeerde velden.",
@@ -134,6 +139,60 @@
         "call_me": "Wilt u gebeld worden over gezondheid?"
       },
       "notYet": "Nog niet beschikbaar."
+    },
+    "content": {
+      "intro": "Deze lijsten staan op de openbare pagina als de bijbehorende schakelaar hierboven aan staat. De begeleiders en ervaringen horen bij \"Begeleiders en ervaringen\"; de dagen bij \"Dagen van de hadj\"; uw eigen vragen staan in het aanmeldformulier zodra u ze toevoegt.",
+      "list": {
+        "up": "Omhoog",
+        "down": "Omlaag",
+        "remove": "Verwijderen"
+      },
+      "days": {
+        "title": "Dagen van de hadj",
+        "help": "Zonder eigen dagen toont de pagina de zes standaarddagen (8 tot en met 13 Dhul Hijjah). De eerste dag krijgt de verwachte datum, elke volgende dag volgt.",
+        "defaultNote": "De zes standaarddagen worden getoond.",
+        "customize": "Eigen dagen schrijven",
+        "reset": "Terug naar de zes standaarddagen",
+        "add": "Dag toevoegen",
+        "item": "Dag {number}",
+        "place": "Plaats",
+        "text": "Uitleg"
+      },
+      "guides": {
+        "title": "Begeleiders",
+        "help": "De mensen die meereizen. Zonder foto toont de pagina een silhouet.",
+        "add": "Begeleider toevoegen",
+        "item": "Begeleider {number}",
+        "name": "Naam",
+        "role": "Rol",
+        "text": "Korte tekst",
+        "languages": "Talen",
+        "languagesHelp": "Bijvoorbeeld: Nederlands, Arabisch en Engels",
+        "photo": "Foto",
+        "photoBusy": "Bezig met uploaden…",
+        "photoFailed": "De foto uploaden is niet gelukt. Probeer het opnieuw.",
+        "photoRemove": "Foto verwijderen"
+      },
+      "reviews": {
+        "title": "Ervaringen van pelgrims",
+        "help": "Wat eerdere pelgrims zeiden.",
+        "add": "Ervaring toevoegen",
+        "item": "Ervaring {number}",
+        "quote": "Wat ze zeiden",
+        "author": "Wie",
+        "authorHelp": "Bijvoorbeeld: Fatima, hadj 2025"
+      },
+      "questions": {
+        "title": "Uw eigen vragen",
+        "help": "Extra vragen in het aanmeldformulier. De antwoorden staan bij de aanmelding, in de export en in de bevestigingsmail.",
+        "add": "Vraag toevoegen",
+        "item": "Vraag {number}",
+        "label": "Vraag",
+        "kind": "Soort antwoord",
+        "kindText": "Vrije tekst",
+        "kindYesNo": "Ja of nee",
+        "required": "Moet beantwoord worden"
+      }
     }
   },
   "api": {
@@ -228,7 +287,11 @@
       "phone": "Telefoon",
       "passportNumber": "Paspoortnummer",
       "male": "Man",
-      "female": "Vrouw"
+      "female": "Vrouw",
+      "customAnswers": "Antwoorden op uw eigen vragen",
+      "yes": "Ja",
+      "no": "Nee",
+      "notAnswered": "Niet beantwoord"
     },
     "documents": {
       "title": "Documenten",
@@ -373,7 +436,8 @@
       "documentNotAsked": "Dit document wordt niet gevraagd.",
       "passportAgain": "Voeg de foto van uw paspoort opnieuw toe.",
       "photoAgain": "Voeg uw pasfoto opnieuw toe.",
-      "contactRequired": "Vul de gegevens van de contactpersoon in."
+      "contactRequired": "Vul de gegevens van de contactpersoon in.",
+      "customRequired": "Beantwoord deze vraag."
     },
     "nusuk": {
       "messages": {
@@ -1037,7 +1101,10 @@
         "callMeHint": "Wij vragen hier geen medische gegevens. U wordt gebeld.",
         "updatesTitle": "Bericht bij bekende prijzen",
         "newsMail": "Stuur mij een e-mail",
-        "newsWa": "Stuur mij een WhatsApp-bericht"
+        "newsWa": "Stuur mij een WhatsApp-bericht",
+        "optional": "optioneel",
+        "yes": "Ja",
+        "no": "Nee"
       }
     },
     "shell": {
