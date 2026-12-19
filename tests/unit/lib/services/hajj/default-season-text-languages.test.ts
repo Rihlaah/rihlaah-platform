@@ -136,7 +136,7 @@ describe('the default texts in the visitor’s language', () => {
     expect(build(await languageOf('nl')).content.price.title).toBe('Prijzen Hadj mei 2027');
   });
 
-  it.each(['celebrity-holidays-hajj', 'celebrity-holidays-hadj', 'demo-travel'])(
+  it.each(['celebrity-holidays-hajj', 'celebrity-holidays-hadj'])(
     'keeps an organization with its own Hajj template (%s) in Dutch',
     async (template) => {
       const view = build(await languageOf('ar'), {}, template);

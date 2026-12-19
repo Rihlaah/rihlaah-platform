@@ -201,18 +201,15 @@ describe('resolveCustomNotFoundTemplate', () => {
   });
 });
 
-// TEMPORARY: remove together with normalizeCheckoutTemplateKey once the
-// migration renaming 'demo-travel' has run on all envs.
-describe('legacy demo-travel key alias', () => {
-  it('resolves the stored legacy key to the Celebrity Holidays Hadj pages', () => {
-    expect(resolveCustomTemplate('demo-travel')).toBe(CelebrityHolidaysHadjBookingPage);
-    expect(resolveCustomSuccessTemplate('demo-travel')).toBe(CelebrityHolidaysHadjSuccess);
-    expect(resolveCustomCancelTemplate('demo-travel')).toBe(CelebrityHolidaysHadjCancelPage);
-    expect(resolveCustomNotFoundTemplate('demo-travel')).toBe(CelebrityHolidaysHadjNotFound);
+// TEMPORARY: remove together with normalizeCheckoutTemplateKey once no row holds 'demo-travels'.
+describe('former demo-travels key alias', () => {
+  it('resolves the stored former key to the Demo Travel pages', () => {
+    expect(resolveCustomTemplate('demo-travels')).toBe(DemoTravelsBookingPage);
+    expect(resolveCustomTemplate('demo-travel')).toBe(DemoTravelsBookingPage);
   });
 
-  it('does not turn the legacy key into the Demo Travels pages', () => {
-    expect(resolveCustomTemplate('demo-travel')).not.toBe(DemoTravelsBookingPage);
+  it('does not resolve demo-travel to the Celebrity Holidays Hadj pages any more', () => {
+    expect(resolveCustomTemplate('demo-travel')).not.toBe(CelebrityHolidaysHadjBookingPage);
   });
 });
 
