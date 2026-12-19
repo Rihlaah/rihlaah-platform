@@ -1,4 +1,4 @@
-// Demo Travels checkout template (demotravel.nl look).
+// Demo Travel checkout template (the Noor look of test.demotravel.nl).
 // Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
 import Image from 'next/image';
@@ -8,6 +8,7 @@ import {
   DTS_COLORS,
   DTS_FONT_FAMILIES,
   DTS_SECONDARY_PILL_CLASS,
+  DTS_SHADOWS,
 } from './DemoTravelsTheme';
 import { PhoneIcon, telHref } from './DemoTravelsUi';
 
@@ -63,21 +64,20 @@ function PhonePill({ phone }: { phone: string }) {
   );
 }
 
-// Logo (or wordmark) left, phone pill right. No site navigation: the
-// organization's data has no website to link to.
-export default function DemoTravelsHeader({ org }: { org: CustomTemplateOrgInfo }) {
+// Logo (or wordmark) left, phone pill right, in Noor's floating pill bar. No site
+// navigation: the organization's data has no website to link to.
+export default function DemoTravelHeader({ org }: { org: CustomTemplateOrgInfo }) {
   return (
-    <header
-      className="sticky top-0 z-20 flex items-center justify-between gap-4 px-4 py-2.5 backdrop-blur-md sm:px-8 sm:py-3.5"
-      style={{
-        background: DTS_COLORS.headerGlass,
-        borderBottom: `1px solid ${DTS_COLORS.divider}`,
-      }}
-    >
-      <div className="min-w-0">
-        <OrgBrand org={org} />
+    <header className="sticky top-3 z-20 mx-auto mt-3 w-[min(100%-2rem,1240px)]">
+      <div
+        className="flex min-h-16 items-center justify-between gap-4 rounded-full py-2 pr-2.5 pl-4 backdrop-blur-md sm:pl-6"
+        style={{ background: DTS_COLORS.headerGlass, boxShadow: DTS_SHADOWS.medium }}
+      >
+        <div className="min-w-0">
+          <OrgBrand org={org} />
+        </div>
+        {org.phone && <PhonePill phone={org.phone} />}
       </div>
-      {org.phone && <PhonePill phone={org.phone} />}
     </header>
   );
 }

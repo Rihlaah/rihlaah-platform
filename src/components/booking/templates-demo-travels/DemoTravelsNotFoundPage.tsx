@@ -1,7 +1,7 @@
 // Demo Travels checkout template (demotravel.nl look).
 // Not related to the Celebrity Hajj `DemoTravel*` files under templates/.
 
-import { DEMO_TRAVELS_FONT_VARIABLES } from './DemoTravelsFonts';
+import { DEMO_TRAVEL_FONT_VARIABLES } from './DemoTravelsFonts';
 import DemoTravelsFooter from './DemoTravelsFooter';
 import DemoTravelsHeader from './DemoTravelsHeader';
 import {
@@ -150,7 +150,7 @@ function NotFoundBody({ org }: { org: CustomTemplateOrgInfo }) {
 export default function DemoTravelsNotFoundPage({ org }: CustomNotFoundTemplateProps) {
   return (
     <div
-      className={`relative isolate flex min-h-screen flex-col antialiased ${DEMO_TRAVELS_FONT_VARIABLES}`}
+      className={`relative isolate flex min-h-screen flex-col antialiased ${DEMO_TRAVEL_FONT_VARIABLES}`}
       style={{
         background: DTS_COLORS.background,
         color: DTS_COLORS.navy,
