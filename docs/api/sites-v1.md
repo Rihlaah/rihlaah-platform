@@ -110,7 +110,20 @@ Response `200`:
 ## 3. `GET /trips`
 
 All open trips of the organisation (booking URL on, bookable, not departed), ordered by start date. Trips without a
-slug are left out.
+slug are left out. A sold-out trip is listed (`is_sold_out: true`).
+
+Optional query parameters widen the list, so a site can filter on its own. Both default to `false`; a call without
+them answers exactly the list above. A value other than `true` or `false` answers `400 VALIDATION_FAILED`; unknown
+parameters are ignored.
+
+| Parameter | When `true` |
+|---|---|
+| `include_past` | Also the trips that have departed (start date today or earlier, in the organisation's time zone). |
+| `include_closed` | Also the trips whose booking URL or bookable switch is off. |
+
+Every trip carries `booking_open` (both switches on and not departed: what the default list holds) and
+`has_departed`, so `?include_past=true&include_closed=true` followed by a filter on these two gives any subset. A trip
+that is not `booking_open` cannot be opened with `GET /trips/{tripSlug}` (`404`) or booked: use the list entry only.
 
 Response `200`:
 
@@ -131,6 +144,8 @@ Response `200`:
       "video_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
       "from_price_cents": 129900,
       "is_sold_out": false,
+      "booking_open": true,
+      "has_departed": false,
       "promotion_label": "Vroegboekkorting",
       "texts": [
         { "label": "Periode", "value": "December (11 Dagen)" },
@@ -182,6 +197,7 @@ Response `200`:
   direction has more than one leg or a leg says so, `"direct"` for one direct leg, and `null` when unknown. Every
   other field of the summary is nullable. Treat the new fields as optional: older platform builds lack them.
 - A sold-out trip is listed with `is_sold_out: true`; booking it answers `409 TRIP_SOLD_OUT`.
+- `booking_open`, `has_departed`: see the query parameters above. Treat them as optional: older platform builds lack them.
 
 ### Labelled texts
 

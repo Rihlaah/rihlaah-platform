@@ -138,6 +138,22 @@ export const siteResultQuerySchema = z
 
 export type SiteResultQuery = z.infer<typeof siteResultQuerySchema>;
 
+const queryFlag = z
+  .enum(['true', 'false'])
+  .optional()
+  .transform((value) => value === 'true');
+
+/**
+ * `GET /trips` filters. Both default to false, which is the list a site always got: open trips that have not
+ * departed. Unknown parameters are ignored, so an existing caller never breaks.
+ */
+export const siteTripListQuerySchema = z.object({
+  include_past: queryFlag,
+  include_closed: queryFlag,
+});
+
+export type SiteTripListQuery = z.infer<typeof siteTripListQuerySchema>;
+
 // The values of booking_analytics_events.event_type / device_type (CHECK constraints).
 export const SITE_BOOKING_EVENT_TYPES = [
   'view_page',

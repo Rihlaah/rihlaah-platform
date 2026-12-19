@@ -231,7 +231,10 @@ describe('GET /api/sites/v1/trips', () => {
 
     const response = await listTrips(siteRequest('/trips'), segment({}));
 
-    expect(mocks.findOpenTripRows).toHaveBeenCalledWith(ORG_ID);
+    expect(mocks.findOpenTripRows).toHaveBeenCalledWith(ORG_ID, {
+      includePast: false,
+      includeClosed: false,
+    });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       trips: [
@@ -249,11 +252,98 @@ describe('GET /api/sites/v1/trips', () => {
           video_url: null,
           from_price_cents: 129999,
           is_sold_out: true,
+          booking_open: true,
+          has_departed: false,
           promotion_label: null,
           texts: [],
           flights: { outbound: null, return: null },
         },
       ],
+    });
+  });
+
+  describe('with include_past / include_closed', () => {
+    const switches = (enable: boolean, bookable: boolean) => ({
+      enable_booking_url: enable,
+      trip_is_bookable: bookable,
+      is_sold_out: false,
+    });
+    const rows = () => [
+      { ...TRIP, id: 'open', slug: 'open', trip_booking_settings: switches(true, true) },
+      {
+        ...TRIP,
+        id: 'past',
+        slug: 'past',
+        start_date: '2001-01-01',
+        end_date: '2001-01-10',
+        trip_booking_settings: switches(true, true),
+      },
+      { ...TRIP, id: 'closed', slug: 'closed', trip_booking_settings: switches(true, false) },
+      {
+        ...TRIP,
+        id: 'past-closed',
+        slug: 'past-closed',
+        start_date: '2001-02-01',
+        end_date: '2001-02-10',
+        trip_booking_settings: switches(false, false),
+      },
+    ];
+    const slugsOf = async (path: string) => {
+      const response = await listTrips(siteRequest(path), segment({}));
+      expect(response.status).toBe(200);
+      return ((await response.json()) as { trips: { slug: string }[] }).trips.map((t) => t.slug);
+    };
+
+    it('lists only the open trips that have not departed without the parameters, ignoring unknown ones', async () => {
+      mocks.findOpenTripRows.mockResolvedValue(rows());
+
+      expect(await slugsOf('/trips?utm_source=x')).toEqual(['open']);
+    });
+
+    it('adds the departed trips with include_past=true and marks them', async () => {
+      mocks.findOpenTripRows.mockResolvedValue(rows());
+
+      expect(await slugsOf('/trips?include_past=true')).toEqual(['open', 'past']);
+      expect(mocks.findOpenTripRows).toHaveBeenCalledWith(ORG_ID, {
+        includePast: true,
+        includeClosed: false,
+      });
+      const response = await listTrips(siteRequest('/trips?include_past=true'), segment({}));
+      const trips = ((await response.json()) as { trips: Record<string, unknown>[] }).trips;
+      expect(trips.map((t) => [t.slug, t.has_departed, t.booking_open])).toEqual([
+        ['open', false, true],
+        ['past', true, false],
+      ]);
+    });
+
+    it('adds the trips that are not bookable with include_closed=true and marks them', async () => {
+      mocks.findOpenTripRows.mockResolvedValue(rows());
+
+      expect(await slugsOf('/trips?include_closed=true')).toEqual(['open', 'closed']);
+      const response = await listTrips(siteRequest('/trips?include_closed=true'), segment({}));
+      const trips = ((await response.json()) as { trips: Record<string, unknown>[] }).trips;
+      expect(trips.map((t) => [t.slug, t.booking_open])).toEqual([
+        ['open', true],
+        ['closed', false],
+      ]);
+    });
+
+    it('lists every trip with a slug when both are true', async () => {
+      mocks.findOpenTripRows.mockResolvedValue(rows());
+
+      expect(await slugsOf('/trips?include_past=true&include_closed=true')).toEqual([
+        'open',
+        'past',
+        'closed',
+        'past-closed',
+      ]);
+    });
+
+    it('answers 400 VALIDATION_FAILED for a value other than true or false', async () => {
+      const response = await listTrips(siteRequest('/trips?include_past=yes'), segment({}));
+
+      expect(response.status).toBe(400);
+      expect(mocks.findOpenTripRows).not.toHaveBeenCalled();
     });
   });
 
