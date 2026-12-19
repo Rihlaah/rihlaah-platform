@@ -35,6 +35,7 @@ const CONFIG: HajjRegistrationFormConfig = {
   photoRequirement: 'hidden',
   isOpen: true,
   isPreview: false,
+  customQuestions: [],
   features: NO_HAJJ_FEATURES,
 };
 

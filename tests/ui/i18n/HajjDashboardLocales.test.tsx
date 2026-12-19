@@ -46,6 +46,7 @@ const REGISTRATION: HajjRegistrationDetail = {
   companionCount: 2,
   contact: { firstName: 'Jan', lastName: 'Jansen', email: 'jan@example.com', phone: '0612345678' },
   mainBooker: null,
+  customAnswers: [],
 };
 
 type Wrapper = Awaited<ReturnType<typeof intlWrapper>>;
