@@ -1,0 +1,104 @@
+import { type HajjSeasonFeatures, NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
+
+// Card #763: the answers of the optional season features in the registration form. They live in
+// one object next to the base form, so a form stored before the features existed still loads.
+// The payload carries only the answers of the features that are on (the server refuses the rest).
+
+export interface HajjFormAnswers {
+  registered_for: 'self' | 'other';
+  contact_relation: string;
+  contact_first_name: string;
+  contact_last_name: string;
+  nusuk_status: '' | 'no' | 'yes' | 'busy';
+  wheelchair: '' | 'no' | 'far' | 'always';
+  nationality: string;
+  passport_expiry_date: string;
+  call_me: boolean;
+  news_mail: boolean;
+  news_wa: boolean;
+}
+
+export const EMPTY_ANSWERS: HajjFormAnswers = {
+  registered_for: 'self',
+  contact_relation: '',
+  contact_first_name: '',
+  contact_last_name: '',
+  nusuk_status: '',
+  wheelchair: '',
+  nationality: '',
+  passport_expiry_date: '',
+  call_me: false,
+  news_mail: false,
+  news_wa: false,
+};
+
+const NUSUK = ['', 'no', 'yes', 'busy'];
+const WHEELCHAIR = ['', 'no', 'far', 'always'];
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+function choice<T extends string>(value: unknown, allowed: string[]): T {
+  return (allowed.includes(value as string) ? value : '') as T;
+}
+
+/** What localStorage held, as complete answers; anything odd is dropped. */
+export function parseStoredAnswers(raw: unknown): HajjFormAnswers {
+  const stored = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    registered_for: stored.registered_for === 'other' ? 'other' : 'self',
+    contact_relation: text(stored.contact_relation),
+    contact_first_name: text(stored.contact_first_name),
+    contact_last_name: text(stored.contact_last_name),
+    nusuk_status: choice(stored.nusuk_status, NUSUK),
+    wheelchair: choice(stored.wheelchair, WHEELCHAIR),
+    nationality: text(stored.nationality),
+    passport_expiry_date: text(stored.passport_expiry_date),
+    call_me: stored.call_me === true,
+    news_mail: stored.news_mail === true,
+    news_wa: stored.news_wa === true,
+  };
+}
+
+function otherAnswers(answers: HajjFormAnswers): Record<string, unknown> {
+  if (answers.registered_for !== 'other') {
+    return { registered_for: 'self' };
+  }
+  return {
+    registered_for: 'other',
+    contact_relation: answers.contact_relation,
+    contact_first_name: answers.contact_first_name,
+    contact_last_name: answers.contact_last_name,
+  };
+}
+
+function questionAnswers(
+  answers: HajjFormAnswers,
+  features: HajjSeasonFeatures,
+): Record<string, unknown> {
+  const asked = (question: string) => features.questions.some((name) => name === question);
+  return {
+    ...(asked('nusuk') && answers.nusuk_status ? { nusuk_status: answers.nusuk_status } : {}),
+    ...(asked('wheelchair') && answers.wheelchair ? { wheelchair: answers.wheelchair } : {}),
+    ...(asked('nationality') && answers.nationality
+      ? { nationality: answers.nationality.toUpperCase() }
+      : {}),
+    ...(asked('valid_until') && answers.passport_expiry_date
+      ? { passport_expiry_date: answers.passport_expiry_date }
+      : {}),
+    ...(asked('call_me') ? { call_me: answers.call_me } : {}),
+  };
+}
+
+/** The answers that go into the request body: only those of the features that are on. */
+export function answersPayload(
+  answers: HajjFormAnswers,
+  features: HajjSeasonFeatures = NO_HAJJ_FEATURES,
+): Record<string, unknown> {
+  return {
+    ...(features.other ? otherAnswers(answers) : {}),
+    ...questionAnswers(answers, features),
+    ...(features.updates ? { news_mail: answers.news_mail, news_wa: answers.news_wa } : {}),
+  };
+}

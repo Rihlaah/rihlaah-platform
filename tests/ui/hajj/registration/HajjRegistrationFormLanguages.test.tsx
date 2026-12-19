@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
 import HajjRegistrationForm from '@/components/hajj/registration/HajjRegistrationForm';
 import RegistrationConfirmation from '@/components/hajj/registration/RegistrationConfirmation';
 import { HajjCopyProvider } from '@/components/hajj/shell/HajjCopy';
@@ -34,6 +35,7 @@ const CONFIG: HajjRegistrationFormConfig = {
   photoRequirement: 'hidden',
   isOpen: true,
   isPreview: false,
+  features: NO_HAJJ_FEATURES,
 };
 
 const LABELS: Record<EnabledLocale, Record<string, string>> = {

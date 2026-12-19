@@ -18,7 +18,8 @@
       "season": "Season",
       "registration": "Registration",
       "contact": "Contact and partners",
-      "rules": "Documents and group size"
+      "rules": "Documents and group size",
+      "features": "Extra features"
     },
     "fields": {
       "label": "Name",
@@ -98,6 +99,41 @@
       "state": "This season cannot be changed in its current status.",
       "conflictHijriYear": "This organisation already has a season for this Hijri year.",
       "conflictLabel": "A season with this name and year already exists."
+    },
+    "features": {
+      "intro": "Switch on the parts that appear on the registration page of this season. With everything off the page stays as it is now.",
+      "dates": {
+        "label": "Days of the hajj",
+        "help": "Shows the days of the hajj with dates and explanation."
+      },
+      "other": {
+        "label": "Register for someone else",
+        "help": "Someone can register another person, with the details of a contact person."
+      },
+      "questions": {
+        "label": "Extra questions",
+        "help": "Questions in the form. Choose which below."
+      },
+      "updates": {
+        "label": "Price updates",
+        "help": "Visitors leave their e-mail or WhatsApp to be told when prices are known."
+      },
+      "device": {
+        "label": "Continue on another device",
+        "help": "Visitors e-mail themselves a link to continue."
+      },
+      "team": {
+        "label": "Guides and reviews",
+        "help": "Shows the guides and pilgrim reviews."
+      },
+      "questionList": {
+        "nusuk": "Are you already on Nusuk?",
+        "wheelchair": "Wheelchair needed?",
+        "nationality": "Nationality",
+        "valid_until": "Passport valid until",
+        "call_me": "Do you want a call about health?"
+      },
+      "notYet": "Not available yet."
     }
   },
   "api": {
@@ -336,7 +372,8 @@
       "passportMissing": "Add the photo of your passport.",
       "documentNotAsked": "This document is not requested.",
       "passportAgain": "Add the photo of your passport again.",
-      "photoAgain": "Add your passport photo again."
+      "photoAgain": "Add your passport photo again.",
+      "contactRequired": "Fill in the details of the contact person."
     },
     "nusuk": {
       "messages": {
@@ -743,7 +780,43 @@
       "closedTitle": "Pre-registration is closed",
       "opensTitle": "Pre-registration opens on {date}",
       "closedHelp": "Do you have a question? Contact {name}.",
-      "notOpenHelp": "You can already go through the steps below."
+      "notOpenHelp": "You can already go through the steps below.",
+      "days": {
+        "title": "The days of the hajj",
+        "intro": "The hajj lasts six days, from 8 to 13 Dhul-Hijjah. The exact dates follow the moon sighting and can shift by a day.",
+        "day": "Day {number}",
+        "note": "This explanation is general. Your guide tells you what applies to your package.",
+        "d1": {
+          "when": "8 Dhul-Hijjah",
+          "name": "To Mina",
+          "text": "Prayer and a night in the tents of Mina."
+        },
+        "d2": {
+          "when": "9 Dhul-Hijjah",
+          "name": "Arafat",
+          "text": "The most important day: stay on Arafat from noon until sunset, with supplications."
+        },
+        "d3": {
+          "when": "Night of 9 to 10",
+          "name": "Muzdalifah",
+          "text": "A night under the open sky and collecting pebbles."
+        },
+        "d4": {
+          "when": "10 Dhul-Hijjah",
+          "name": "Eid and Jamarat",
+          "text": "Stoning the large jamarah, the sacrifice and cutting the hair. Then the tawaf in Makkah."
+        },
+        "d5": {
+          "when": "11 and 12 Dhul-Hijjah",
+          "name": "Tashreeq in Mina",
+          "text": "Stone the three jamarat every day and stay in Mina."
+        },
+        "d6": {
+          "when": "12 or 13 Dhul-Hijjah",
+          "name": "Farewell",
+          "text": "The farewell tawaf, before you leave Makkah."
+        }
+      }
     },
     "photo": {
       "busy": "Working…",
@@ -940,6 +1013,31 @@
           "pasfoto": "Your passport photo",
           "passport": "Your passport copy"
         }
+      },
+      "extras": {
+        "registeredFor": "Who are you registering?",
+        "self": "Myself",
+        "other": "Someone else",
+        "relation": "What is your relation to the traveller?",
+        "relationHint": "For example son, daughter or friend.",
+        "contactFirst": "Your first name",
+        "contactLast": "Your last name",
+        "contactNote": "The e-mail address and phone number below are yours as the contact person. The name, passport and photo are the traveller’s.",
+        "nusuk": "Are you already on Nusuk?",
+        "nusukNo": "No",
+        "nusukYes": "Yes",
+        "nusukBusy": "Busy with it",
+        "wheelchair": "Does the traveller need a wheelchair?",
+        "wheelchairNo": "No",
+        "wheelchairFar": "For long distances",
+        "wheelchairAlways": "Always",
+        "nationality": "Nationality (two letters, for example NL)",
+        "validUntil": "Passport valid until",
+        "callMe": "Call me about the traveller’s health",
+        "callMeHint": "We do not ask for medical details here. You will be called.",
+        "updatesTitle": "Message when prices are known",
+        "newsMail": "Send me an e-mail",
+        "newsWa": "Send me a WhatsApp message"
       }
     },
     "shell": {

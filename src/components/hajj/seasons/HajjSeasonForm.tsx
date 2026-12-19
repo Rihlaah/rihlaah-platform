@@ -7,6 +7,7 @@ import { createHajjSeasonInputSchema } from '@/lib/validations/hajj-season.schem
 
 import HajjSeasonBasicFields from './HajjSeasonBasicFields';
 import HajjSeasonContactFields from './HajjSeasonContactFields';
+import HajjSeasonFeaturesFields from './HajjSeasonFeaturesFields';
 import HajjSeasonRulesFields from './HajjSeasonRulesFields';
 import HajjSeasonWindowFields from './HajjSeasonWindowFields';
 
@@ -51,6 +52,9 @@ function SeasonSections(group: SeasonFieldGroupProps) {
       </Section>
       <Section title={translate('rules')}>
         <HajjSeasonRulesFields {...group} />
+      </Section>
+      <Section title={translate('features')}>
+        <HajjSeasonFeaturesFields {...group} />
       </Section>
     </>
   );

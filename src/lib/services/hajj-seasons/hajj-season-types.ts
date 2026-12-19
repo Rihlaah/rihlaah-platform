@@ -1,3 +1,5 @@
+import type { HajjSeasonFeatures } from '@/lib/types/hajj-season-features';
+
 // Card #683: what the browser receives from the season API. Client-safe: no row columns, only
 // the values the form shows and the facts the list needs.
 
@@ -19,6 +21,7 @@ export interface HajjSeasonFormValues {
   passportCopyRequirement: string;
   photoRequirement: string;
   maxPersons: string;
+  features: HajjSeasonFeatures;
 }
 
 /** Where the public page of a season lives. Absolute addresses are null when they cannot be known. */

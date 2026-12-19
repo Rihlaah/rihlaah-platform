@@ -109,7 +109,7 @@ describe.each(ENTRY_POINTS)('$name', (entry) => {
     expect(entry.context()).toEqual({ kind: 'hajj-page', organizationSlug: 'acme' });
   });
 
-  it.each(['celebrity-holidays-hajj', 'celebrity-holidays-hadj'])(
+  it.each(['celebrity-holidays-hajj', 'celebrity-holidays-hadj', 'demo-travel', 'demo-travels'])(
     'is Dutch for the %s skin, whatever the cookie or browser says',
     async (template) => {
       mocks.settings.mockResolvedValue({ checkoutTemplate: template });
@@ -119,7 +119,7 @@ describe.each(ENTRY_POINTS)('$name', (entry) => {
     },
   );
 
-  it.each([null, 'basic', 'demo-travel', 'demo-travels', 'unknown-template'])(
+  it.each([null, 'basic', 'unknown-template'])(
     'follows the visitor, then the organisation, on the generic page (template %s)',
     async (template) => {
       mocks.settings.mockResolvedValue({ checkoutTemplate: template });

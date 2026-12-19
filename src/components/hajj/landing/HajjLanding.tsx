@@ -1,13 +1,16 @@
 import {
+  DEMO_TRAVEL_SKIN_ID,
   GUIDE_SECTION_PADDING,
   LANDING_PADDING,
   PAGE_CONTAINER,
   SECTION_SPACING,
 } from '@/lib/utils/hajj-landing-styles';
+import DemoTravelHajjHero from '@/components/hajj/demo-travel/DemoTravelHajjHero';
 import HajjGuide from '@/components/hajj/guide/HajjGuide';
 import { resolveHajjSkin } from '@/components/hajj/shell/HajjSkin';
 
 import FaqBlock from './FaqBlock';
+import HajjDaysSection from './HajjDaysSection';
 import HajjHero from './HajjHero';
 import HelpBlock from './HelpBlock';
 
@@ -34,8 +37,13 @@ export default function HajjLanding({ view, registrationSlot, photoToolSlot }: H
         style={skin.heroBandStyle ?? undefined}
         className={skin.heroBandStyle ? 'pb-10 md:pb-[70px]' : undefined}
       >
-        <HajjHero view={view} photos={photos} />
+        {skin.skinId === DEMO_TRAVEL_SKIN_ID ? (
+          <DemoTravelHajjHero view={view} />
+        ) : (
+          <HajjHero view={view} photos={photos} />
+        )}
       </div>
+      {season.features.dates && <HajjDaysSection />}
       <HelpBlock
         trust={content.trust}
         priceText={content.price.text}
@@ -57,6 +65,7 @@ export default function HajjLanding({ view, registrationSlot, photoToolSlot }: H
             registrationState={view.registrationState}
             isPreview={view.isPreview}
             photoToolSlot={photoToolSlot}
+            showWherePicker={skin.skinId !== DEMO_TRAVEL_SKIN_ID}
           />
         </div>
       </div>

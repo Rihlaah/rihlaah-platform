@@ -1,3 +1,4 @@
+import { normalizeHajjFeatures } from '@/lib/types/hajj-season-features';
 import { isCelebrityHajjTemplate, rendersCustomHajjTemplate } from '@/lib/utils/checkout-templates';
 
 import { CELEBRITY_SEASON_CONTENT } from './celebrity-season-content';
@@ -101,6 +102,7 @@ function toPublicSeason(season: HajjSeasonRow, language: SeasonLanguage): Public
     saudiPartnerNames: (season.saudi_partner_names ?? []).filter((name) => name.trim()),
     passportCopyRequirement: season.passport_copy_requirement,
     photoRequirement: season.photo_requirement,
+    features: normalizeHajjFeatures(season.features),
   };
 }
 

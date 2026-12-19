@@ -13,6 +13,7 @@ import {
   clampCompanionCount,
   type EditableField,
   type HajjRegistrationForm,
+  withAnswer,
   withField,
   withOnlyOwnDraftDocuments,
   withoutDocuments,
@@ -30,6 +31,7 @@ import { useHajjRegistrationSubmit } from './useHajjRegistrationSubmit';
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { DeviceRegistration } from '@/lib/services/hajj/guide-state';
+import type { HajjFormAnswers } from '@/lib/services/hajj-registration-form/registration-form-answers';
 
 // Card #683: the controller of the short registration form in guide step 1: field updates, the
 // check before sending, the photo uploads and the submit.
@@ -91,6 +93,25 @@ function useFieldSetter(
   );
 }
 
+function useAnswerSetter(
+  config: HajjRegistrationFormConfig,
+  update: HajjRegistrationFormState['update'],
+  setErrors: SetErrors,
+) {
+  const reportStart = useRegistrationStartEvent(config);
+  return useCallback(
+    <Key extends keyof HajjFormAnswers>(key: Key, value: HajjFormAnswers[Key]) => {
+      reportStart();
+      update((current) => withAnswer(current, key, value));
+      setErrors((current) => {
+        const { [key]: _removed, ...rest } = current;
+        return rest;
+      });
+    },
+    [reportStart, setErrors, update],
+  );
+}
+
 function useCompanionCountSetter(
   config: HajjRegistrationFormConfig,
   setField: ReturnType<typeof useFieldSetter>,
@@ -112,13 +133,14 @@ function useSubmitTarget(
     () => ({
       apiBase: hajjApiBasePath(config.orgSlug, config.seasonSlug),
       seasonSlug: config.seasonSlug,
+      features: config.features,
       onSuccess: (registration: DeviceRegistration) => {
         discard();
         onRegistered(registration);
       },
       onPhotosExpired: () => update(withoutDocuments),
     }),
-    [config.orgSlug, config.seasonSlug, discard, onRegistered, update],
+    [config.orgSlug, config.seasonSlug, config.features, discard, onRegistered, update],
   );
 }
 
@@ -151,6 +173,7 @@ export function useHajjRegistration({
   const { form, update } = state;
   const { errors, failedAttempts, setErrors, showErrors } = useFormErrors();
   const setField = useFieldSetter(config, update, setErrors);
+  const setAnswer = useAnswerSetter(config, update, setErrors);
   const uploads = useHajjDocumentUpload({
     apiBase: hajjApiBasePath(config.orgSlug, config.seasonSlug),
     form,
@@ -185,6 +208,7 @@ export function useHajjRegistration({
     errors: visibleErrors,
     failedAttempts,
     setField,
+    setAnswer,
     setCompanionCount,
     submit,
     submission,

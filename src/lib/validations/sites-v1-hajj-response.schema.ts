@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { HAJJ_FEATURE_QUESTIONS } from '@/lib/types/hajj-season-features';
+
 // Card #756: the Hajj answers of the site API. Like sites-v1-response.schema.ts: every answer
 // is mapped field by field and parsed here before it is sent; unknown keys are stripped, no
 // database id leaves the platform.
@@ -65,6 +67,16 @@ const contentSchema = z.object({
   ritual_guide_url: nullableText,
 });
 
+// Card #763: the optional features of the season, all booleans plus the asked questions.
+const siteHajjFeaturesSchema = z.object({
+  dates: z.boolean(),
+  other: z.boolean(),
+  updates: z.boolean(),
+  device: z.boolean(),
+  team: z.boolean(),
+  questions: z.array(z.enum(HAJJ_FEATURE_QUESTIONS)),
+});
+
 export const siteHajjSeasonResponseSchema = z.object({
   organization: z.object({
     name: text,
@@ -81,6 +93,7 @@ export const siteHajjSeasonResponseSchema = z.object({
     saudi_partner_names: z.array(text),
     passport_copy_requirement: documentRequirement,
     photo_requirement: documentRequirement,
+    features: siteHajjFeaturesSchema,
   }),
   content: contentSchema,
   steps: z.array(stepSchema),

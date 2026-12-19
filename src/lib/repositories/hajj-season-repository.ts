@@ -49,13 +49,14 @@ export interface HajjSeasonRow {
   passport_copy_requirement: HajjDocumentRequirement;
   photo_requirement: HajjDocumentRequirement;
   content: unknown;
+  features?: unknown;
 }
 
 const ORGANIZATION_COLUMNS = 'id, slug, company_name, email, phone, hajj_enabled';
 const SETTINGS_COLUMNS =
   'checkout_template, favicon_url, branding_logo_url, branding_header_background_color, branding_background_color, branding_button_color, branding_text_color, branding_header_image_url, ga_measurement_id, gtm_container_id, meta_pixel_id';
 const SEASON_COLUMNS =
-  'id, organization_id, label, slug, hijri_year, expected_start_date, expected_end_date, registration_opens_at, registration_closes_at, status, min_age, max_persons, privacy_url, contact, saudi_partner_names, passport_copy_requirement, photo_requirement, content';
+  'id, organization_id, label, slug, hijri_year, expected_start_date, expected_end_date, registration_opens_at, registration_closes_at, status, min_age, max_persons, privacy_url, contact, saudi_partner_names, passport_copy_requirement, photo_requirement, content, features';
 
 /** An active organization with the Hajj module on, or null. */
 export async function findHajjOrganizationBySlug(

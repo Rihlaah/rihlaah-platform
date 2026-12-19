@@ -148,8 +148,8 @@ describe('readPublicPageLocaleFacts', () => {
     });
   });
 
-  it('keeps a Hajj page translated when only the checkout has a template', async () => {
-    templateIs('demo-travels');
+  it('keeps a Hajj page translated when the organisation has no Hajj skin', async () => {
+    templateIs('basic');
     const context = serializePublicPageContext({ kind: 'hajj-page', organizationSlug: 'acme' });
     expect(await readPublicPageLocaleFacts(context)).toMatchObject({ forceDutch: false });
   });

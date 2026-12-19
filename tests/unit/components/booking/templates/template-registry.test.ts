@@ -30,6 +30,16 @@ vi.mock('@/components/booking/templates/MetropolisFont', () => ({
   metropolis: { className: 'metropolis-mock' },
 }));
 
+// The Demo Travel Hajj header and footer (they load the same fonts).
+vi.mock('@/components/hajj/demo-travel/DemoTravelHajjFrame', () => ({
+  DemoTravelHajjHeader: function DemoTravelHajjHeaderMock() {
+    return null;
+  },
+  DemoTravelHajjFooter: function DemoTravelHajjFooterMock() {
+    return null;
+  },
+}));
+
 // The demotravel.nl template's pages (they load next/font/google fonts).
 vi.mock('@/components/booking/templates-demo-travels/DemoTravelsNotFoundPage', () => ({
   default: function DemoTravelsNotFoundPageMock() {

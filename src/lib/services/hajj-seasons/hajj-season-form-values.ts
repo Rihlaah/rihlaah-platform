@@ -1,3 +1,4 @@
+import { NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
 import { HAJJ_MAX_PERSONS_DEFAULT } from '@/lib/validations/hajj-season.schema';
 
 import type { HajjSeasonFormValues } from './hajj-season-types';
@@ -19,4 +20,5 @@ export const EMPTY_SEASON_FORM_VALUES: HajjSeasonFormValues = {
   passportCopyRequirement: 'required',
   photoRequirement: 'required',
   maxPersons: String(HAJJ_MAX_PERSONS_DEFAULT),
+  features: NO_HAJJ_FEATURES,
 };
