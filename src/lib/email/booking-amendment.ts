@@ -2,10 +2,11 @@
 
 import { BookingAmendmentEmail, bookingAmendmentSubject } from '@/emails/BookingAmendmentEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
 import { type EmailLanguage } from './email-language';
 import { bookerNameFor } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
+import { sendEmail } from './send-email';
 
 import type { AmendmentCompletionBlock, AmendmentMoneyBlock } from '@/emails/BookingAmendmentEmail';
 import type { EmailBranding } from '@/emails/EmailLayout';
@@ -42,7 +43,7 @@ export const sendBrandedBookingAmendmentEmail = async (
       params.language ??
       (await resolveEmailLanguage({ organizationId: organizationId ?? null, email: to }));
     const subject = bookingAmendmentSubject(bookingNumber, language);
-    const data = await resend.emails.send({
+    const data = await sendEmail(organizationId, {
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       replyTo: branding.companyEmail,

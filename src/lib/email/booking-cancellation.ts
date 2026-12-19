@@ -6,9 +6,10 @@ import {
   type RefundDetails,
 } from '@/emails/BookingCancellationEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
 import { bookerNameFor } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
+import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -37,7 +38,7 @@ export const sendBrandedBookingCancellationEmail = async ({
     });
     const subject = bookingCancellationSubject(bookingNumber, language);
 
-    const data = await resend.emails.send({
+    const data = await sendEmail(organizationId, {
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       replyTo: branding.companyEmail,

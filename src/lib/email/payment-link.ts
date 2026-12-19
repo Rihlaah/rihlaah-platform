@@ -2,9 +2,10 @@
 
 import { PaymentLinkEmail, paymentLinkSubject } from '@/emails/PaymentLinkEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
 import { customerNameFor, localizedAmount, tripNameFor } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
+import { sendEmail } from './send-email';
 
 import type { EmailLanguage } from './email-language';
 import type { EmailBranding } from '@/emails/EmailLayout';
@@ -46,7 +47,7 @@ export const sendBrandedPaymentLinkEmail = async (params: SendBrandedPaymentLink
     });
     const subject = paymentLinkSubject(tripNameFor(language, tripName), language);
 
-    const data = await resend.emails.send({
+    const data = await sendEmail(organizationId, {
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       replyTo: branding.companyEmail,

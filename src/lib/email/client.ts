@@ -34,7 +34,7 @@ function suppressedSendResult(): SendResult {
 
 // Skips load-test recipients on non-production deployments (see loadtest-suppression.ts);
 // every other call, and every other method, passes through to the real client untouched.
-function withLoadTestSuppression(emails: ResendEmails): ResendEmails {
+export function withLoadTestSuppression(emails: ResendEmails): ResendEmails {
   return new Proxy(emails, {
     get(target, property) {
       const value = Reflect.get(target, property, target);

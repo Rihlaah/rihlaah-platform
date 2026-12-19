@@ -7,9 +7,10 @@ import {
   type BookingLine,
 } from '@/emails/BookingConfirmationEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
 import { localizedDate } from './localized-facts';
 import { groupRecipientsByLanguage, type RecipientLanguageGroup } from './recipient-language';
+import { sendEmail } from './send-email';
 
 import type { EmailLanguage } from './email-language';
 import type { EmailBranding } from '@/emails/EmailLayout';
@@ -51,6 +52,7 @@ type MailProps = Omit<BookingConfirmationEmailProps, 'language' | 'customerName'
 };
 
 interface ConfirmationMail {
+  organizationId?: string | null;
   from: string;
   replyTo: string;
   props: MailProps;
@@ -125,7 +127,7 @@ async function sendToGroup(mail: ConfirmationMail, group: RecipientLanguageGroup
     mail.subjectBookingNumber,
     group.language,
   );
-  const data = await resend.emails.send({
+  const data = await sendEmail(mail.organizationId, {
     from: mail.from,
     to: group.to,
     cc: group.cc.length > 0 ? group.cc : undefined,
@@ -156,6 +158,7 @@ function legacyConfirmationMail(params: SendConfirmationParams): ConfirmationMai
     },
   ];
   return {
+    organizationId: params.organizationId,
     from: `${organization.name} <bookings@mail.rihlaah.com>`,
     replyTo: organization.email,
     subjectBookingNumber: null,
@@ -245,6 +248,7 @@ export const sendBrandedBookingConfirmation = async (
 ) => {
   const { to, bookingNumber, branding, organizationId, attachments } = params;
   const mail: ConfirmationMail = {
+    organizationId,
     from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
     replyTo: branding.companyEmail,
     subjectBookingNumber: bookingNumber,

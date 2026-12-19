@@ -6,8 +6,9 @@ import {
   hajjRegistrationSubject,
 } from '@/emails/HajjRegistrationConfirmationEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
 import { resolveEmailLanguage } from './recipient-language';
+import { sendEmail } from './send-email';
 
 import type { ReactElement } from 'react';
 
@@ -31,7 +32,7 @@ async function sendAndLog(input: {
   locale: string;
 }): Promise<HajjMailResult> {
   try {
-    const result = await resend.emails.send({
+    const result = await sendEmail(input.organizationId, {
       from: input.from,
       to: [input.to],
       replyTo: input.replyTo,

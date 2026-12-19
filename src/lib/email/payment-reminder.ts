@@ -3,11 +3,12 @@
 import { formatCalendarDate, formatCurrency } from '@/lib/i18n/format';
 import { PaymentReminderEmail, paymentReminderSubject } from '@/emails/PaymentReminderEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
 import { type EmailLanguage } from './email-language';
 import { bookerNameFor, tripNameFor } from './localized-facts';
 import { localizePaymentDeadline } from './payment-deadline';
 import { resolveEmailLanguage } from './recipient-language';
+import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -66,7 +67,7 @@ export const sendBrandedPaymentReminder = async (params: SendBrandedPaymentRemin
     const subject = paymentReminderSubject(resolvedTripName, startDateIso ?? startDate, language);
     const facts = localizeFacts(params, language);
 
-    const data = await resend.emails.send({
+    const data = await sendEmail(organizationId, {
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       replyTo: branding.companyEmail,
