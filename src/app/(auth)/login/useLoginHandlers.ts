@@ -26,7 +26,7 @@ import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
-import { startSecondFactor } from './secondFactorState';
+import { startSecondFactor, stopSigningIn } from './secondFactorState';
 import { type SecondFactorHandlers, useSecondFactorStep } from './useSecondFactorStep';
 
 import type { LoginState } from './loginTypes';
@@ -288,6 +288,28 @@ function useCompleteLogin(navigation: SignInNavigation): CompleteLoginFn {
   };
 }
 
+// Closing a picker signs the user out, so the loader must give way to the form.
+function useModalCloseHandlers(state: LoginState, setState: StateUpdater) {
+  const handleOrganizationClose = () => {
+    setState((prev) => ({ ...stopSigningIn(prev), showOrganizationModal: false }));
+    supabase.auth.signOut();
+  };
+
+  const handleRoleClose = () => {
+    const showOrg = state.userOrganizations.length > 1;
+    setState((prev) => ({
+      ...stopSigningIn(prev),
+      showRoleModal: false,
+      showOrganizationModal: showOrg,
+    }));
+    if (!showOrg) {
+      supabase.auth.signOut();
+    }
+  };
+
+  return { handleOrganizationClose, handleRoleClose };
+}
+
 function useModalHandlers(state: LoginState, context: SignInContext) {
   const { translate, setState, completeLogin } = context;
   const handleOrganizationSelect = async (organizationId: string) => {
@@ -326,20 +348,7 @@ function useModalHandlers(state: LoginState, context: SignInContext) {
     }
   };
 
-  const handleOrganizationClose = () => {
-    setState((prev) => ({ ...prev, showOrganizationModal: false }));
-    supabase.auth.signOut();
-  };
-
-  const handleRoleClose = () => {
-    const showOrg = state.userOrganizations.length > 1;
-    setState((prev) => ({ ...prev, showRoleModal: false, showOrganizationModal: showOrg }));
-    if (!showOrg) {
-      supabase.auth.signOut();
-    }
-  };
-
-  return { handleOrganizationSelect, handleRoleSelect, handleOrganizationClose, handleRoleClose };
+  return { handleOrganizationSelect, handleRoleSelect, ...useModalCloseHandlers(state, setState) };
 }
 
 // Everything after a signed-in session: used by the password form and by the
@@ -380,7 +389,7 @@ export function useLoginHandlers(
       return;
     }
     const sentToken = captcha.token;
-    setState((prev) => ({ ...prev, loading: true, error: '' }));
+    setState((prev) => ({ ...stopSigningIn(prev), loading: true, error: '' }));
     try {
       const signedIn = await signInThroughGateway({
         email: state.email,

@@ -9,6 +9,8 @@ import {
   cleanTotpCode,
   leaveSecondFactor,
   showRecoveryNotice,
+  startSigningIn,
+  stopSigningIn,
   switchSecondFactorKind,
 } from './secondFactorState';
 
@@ -56,11 +58,11 @@ function useRecoveryNoticeContinue(
     if (!userId) {
       return;
     }
-    setState((prev) => ({ ...prev, recoveryNoticeUserId: null, loading: true }));
+    setState((prev) => startSigningIn({ ...prev, recoveryNoticeUserId: null, loading: true }));
     try {
       await finishSignIn(userId);
     } catch {
-      setState((prev) => ({ ...prev, error: translate(GENERIC_ERROR_KEY) }));
+      setState((prev) => ({ ...stopSigningIn(prev), error: translate(GENERIC_ERROR_KEY) }));
     } finally {
       setState((prev) => ({ ...prev, loading: false }));
     }
@@ -91,7 +93,7 @@ export function useSecondFactorStep(
       return;
     }
     const sentToken = captcha.token;
-    setState((prev) => ({ ...prev, loading: true, error: '' }));
+    setState((prev) => ({ ...stopSigningIn(prev), loading: true, error: '' }));
     try {
       const signedIn = await signInThroughGateway({
         email: state.email,
@@ -109,10 +111,10 @@ export function useSecondFactorStep(
         setState((prev) => showRecoveryNotice(prev, signedIn.data.id));
         return;
       }
-      setState((prev) => leaveSecondFactor(prev));
+      setState((prev) => startSigningIn(prev));
       await finishSignIn(signedIn.data.id);
     } catch {
-      setState((prev) => ({ ...prev, error: translate(GENERIC_ERROR_KEY) }));
+      setState((prev) => ({ ...stopSigningIn(prev), error: translate(GENERIC_ERROR_KEY) }));
     } finally {
       setState((prev) => ({ ...prev, loading: false }));
     }
