@@ -1723,6 +1723,18 @@ function BrandingIconPreview({ url, alt }: { url: string; alt: string }) {
   );
 }
 
+function BrandingIconReadOnly({ iconUrl }: { iconUrl: string | null | undefined }) {
+  const translate = useTranslations('bookings.settings');
+  if (iconUrl) {
+    return <BrandingIconPreview url={iconUrl} alt={translate('branding.icon')} />;
+  }
+  return (
+    <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
+      {translate('branding.noIcon')}
+    </p>
+  );
+}
+
 function BrandingIconField({
   editingSection,
   settings,
@@ -1770,12 +1782,8 @@ function BrandingIconField({
           ) : null}
           <p className="text-xs text-gray-500">{translate('branding.iconHint')}</p>
         </div>
-      ) : settings?.branding_icon_url ? (
-        <BrandingIconPreview url={settings.branding_icon_url} alt={translate('branding.icon')} />
       ) : (
-        <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-          {translate('branding.noIcon')}
-        </p>
+        <BrandingIconReadOnly iconUrl={settings?.branding_icon_url} />
       )}
     </div>
   );
