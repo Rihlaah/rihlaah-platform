@@ -102,7 +102,8 @@ Response `200`:
     "button_color": "#112233"
   },
   "analytics": { "ga4_measurement_id": "G-ABC1234", "gtm_container_id": null, "meta_pixel_id": "1234567890" },
-  "payment": { "processor": "stripe", "online_ready": true }
+  "payment": { "processor": "stripe", "online_ready": true },
+  "complete_profile": { "url": null }
 }
 ```
 
@@ -111,6 +112,8 @@ Response `200`:
 - `analytics`: at most one of `ga4_measurement_id` / `gtm_container_id` is set (same choice as the booking page). A
   malformed id is `null`; the values are safe to put in a script tag.
 - `payment.processor`: `"stripe" | "mollie" | null`. `online_ready`: online payment can be taken right now.
+- `complete_profile.url`: the site's own page for the details of the travellers; `null` = our mails link to the
+  platform's page (§19).
 
 ## 3. `GET /trips`
 
