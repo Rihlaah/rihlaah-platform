@@ -13,6 +13,7 @@ import { diffAmendmentSnapshots } from './amendment/amendment-snapshot-diff';
 import { buildAmendmentCompletionBlock, buildAmendmentMoneyBlock } from './amendment-mail-blocks';
 import { fetchBookingForMail, resolveCurrentMainBooker } from './amendment-mail-recipient';
 import { fetchBookingBalance } from './booking-balance-service';
+import { completeProfileLink } from './complete-profile-link';
 
 import type { AmendmentSnapshot } from './amendment/amendment-snapshot-diff';
 import type { AmendmentMailInput } from './amendment-mail-input';
@@ -77,6 +78,15 @@ async function buildAttachments(
   return rendered.filter((attachment): attachment is AmendmentAttachment => attachment !== null);
 }
 
+async function completionUrlOf(
+  input: AmendmentMailInput,
+  organizationId: string,
+): Promise<string | null> {
+  return input.completionToken
+    ? completeProfileLink({ organizationId, token: input.completionToken })
+    : null;
+}
+
 /**
  * Mails the current main booker what an amendment changed (Was -> Is nu), what is
  * still to pay or comes back, the new invoice + credit note as PDFs, and the link
@@ -95,9 +105,10 @@ export async function sendBookingAmendmentEmail(
     after_snapshot: AmendmentSnapshot;
   };
   const recipient = resolveCurrentMainBooker(booking, after.pilgrims ?? []);
-  const [{ branding }, attachments] = await Promise.all([
+  const [{ branding }, attachments, completionUrl] = await Promise.all([
     getOrganizationBranding(booking.organization_id),
     buildAttachments(amendment.result, booking.id),
+    completionUrlOf(input, booking.organization_id),
   ]);
 
   // Card #703: the diff is written in the language of the recipient.
@@ -112,7 +123,11 @@ export async function sendBookingAmendmentEmail(
     bookingNumber: after.booking?.booking_number ?? booking.booking_number,
     diff: diffAmendmentSnapshots(before, after, language),
     money: buildAmendmentMoneyBlock({ input, balance }),
-    completion: buildAmendmentCompletionBlock({ input, after, result: amendment.result }),
+    completion: buildAmendmentCompletionBlock({
+      url: completionUrl,
+      after,
+      result: amendment.result,
+    }),
     attachments,
     branding,
     organizationId: booking.organization_id,

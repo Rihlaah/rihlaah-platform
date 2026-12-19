@@ -6,6 +6,7 @@ import {
   resolveMetaPixelId,
   resolveOrgAnalyticsMode,
 } from '@/lib/analytics/org-analytics-mode';
+import { findSiteCompleteProfileUrl } from '@/lib/repositories/sites/site-complete-profile-repository';
 import {
   findOrganizationProfile,
   type SiteOrganizationProfileRow,
@@ -86,18 +87,21 @@ function toBranding(orgSettings: OrgSettings | null, faviconUrl: string | null) 
 }
 
 export async function loadSiteConfig(site: SiteContext): Promise<SiteConfig> {
-  const [profile, orgSettings, analytics, faviconUrl, processor] = await Promise.all([
-    findOrganizationProfile(site.organizationId),
-    findOrganizationBookingSettings(site.organizationId),
-    fetchOrgAnalyticsConfig(site.organizationId),
-    fetchOrgFavicon(site.organizationId),
-    fetchProcessorMethodSettings(site.organizationId),
-  ]);
+  const [profile, orgSettings, analytics, faviconUrl, processor, completeProfileUrl] =
+    await Promise.all([
+      findOrganizationProfile(site.organizationId),
+      findOrganizationBookingSettings(site.organizationId),
+      fetchOrgAnalyticsConfig(site.organizationId),
+      fetchOrgFavicon(site.organizationId),
+      fetchProcessorMethodSettings(site.organizationId),
+      findSiteCompleteProfileUrl(site.organizationId),
+    ]);
   return {
     site: { id: site.siteId, name: site.siteName, integration_mode: 'api' },
     organization: toOrganization(profile),
     branding: toBranding(orgSettings, faviconUrl),
     analytics: toAnalytics(analytics),
     payment: toPayment(processor),
+    complete_profile: { url: completeProfileUrl },
   };
 }

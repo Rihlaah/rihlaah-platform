@@ -28,7 +28,16 @@ export async function parseSiteBody<Schema extends z.ZodType>(
     const details = [{ path: '', message: 'The body must be a JSON object' }];
     return { ok: false, response: siteValidationFailedWith(errors, details) };
   }
-  const parsed = schema.safeParse(json.body);
+  return checkSiteInput(schema, json.body, errors);
+}
+
+/** The same refusal for input that did not arrive as JSON (the fields of a multipart form). */
+export function checkSiteInput<Schema extends z.ZodType>(
+  schema: Schema,
+  input: unknown,
+  errors: RequestBookingErrors,
+): ParsedBody<z.output<Schema>> {
+  const parsed = schema.safeParse(input);
   return parsed.success
     ? { ok: true, data: parsed.data }
     : { ok: false, response: siteValidationFailed(errors, parsed.error), error: parsed.error };

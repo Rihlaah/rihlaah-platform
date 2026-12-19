@@ -11,6 +11,7 @@ import type { ZodError } from 'zod';
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
+const HTTP_GONE = 410;
 const HTTP_UNPROCESSABLE = 422;
 const HTTP_PAYLOAD_TOO_LARGE = 413;
 
@@ -21,6 +22,8 @@ const SITE_ONLY_CODES = {
     message: 'The site API is not enabled for this site.',
   },
   NOT_FOUND: { status: HTTP_NOT_FOUND, message: 'Not found.' },
+  LINK_USED: { status: HTTP_GONE, message: 'The link was used: the details are complete.' },
+  LINK_EXPIRED: { status: HTTP_GONE, message: 'The link has expired.' },
   ATTACHMENT_TOO_LARGE: {
     status: HTTP_PAYLOAD_TOO_LARGE,
     message: 'The attachment is larger than 3 MB.',

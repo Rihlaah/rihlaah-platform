@@ -11,6 +11,10 @@ import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { joinNames } from '@/lib/i18n/format';
 import { APP_LOCALE_HEADER } from '@/lib/i18n/locale-cookie';
 import { translatePilgrimMessage } from '@/lib/i18n/pilgrim-messages';
+import {
+  parseMedicalConditions,
+  withoutPlaceholderName,
+} from '@/lib/services/booking/completion-person-values';
 import { personTypeByName, roomPlacesFor } from '@/lib/services/booking/pricing/person-type-lookup';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { validateUploadSize } from '@/lib/utils/prepare-upload-file';
@@ -164,36 +168,6 @@ function sortPilgrims(
   return [...pilgrims].sort(comparePilgrims(personTypes));
 }
 
-function filterPlaceholderName(name: string | null | undefined): string {
-  if (!name) {
-    return '';
-  }
-  const trimmedName = name.trim();
-  if (
-    trimmedName === 'Mede-reiziger' ||
-    trimmedName === '(nog invullen)' ||
-    trimmedName === '(Nog invullen)'
-  ) {
-    return '';
-  }
-  return trimmedName;
-}
-
-function parseMedicalConditions(medisch: string | null): string[] {
-  if (!medisch) {
-    return [];
-  }
-  try {
-    const parsed = JSON.parse(medisch);
-    if (Array.isArray(parsed)) {
-      return parsed.filter((item): item is string => typeof item === 'string');
-    }
-    return [];
-  } catch {
-    return [];
-  }
-}
-
 function formatDateForInput(dateString: string | null): string {
   if (!dateString) {
     return '';
@@ -212,8 +186,8 @@ function formatDateForInput(dateString: string | null): string {
 function initializePilgrimPersonalData(pilgrim: BookingPilgrim) {
   return {
     gender: (pilgrim.gender as 'male' | 'female') || '',
-    firstName: filterPlaceholderName(pilgrim.first_name),
-    lastName: filterPlaceholderName(pilgrim.last_name),
+    firstName: withoutPlaceholderName(pilgrim.first_name),
+    lastName: withoutPlaceholderName(pilgrim.last_name),
     birthdate: pilgrim.birthdate || '',
     nationality: pilgrim.nationality || '',
     email: pilgrim.email || '',
@@ -823,8 +797,8 @@ function resolveMainBookerName(
   if (liveName) {
     return liveName;
   }
-  const dbFirst = filterPlaceholderName(mainBookerPilgrim.first_name);
-  const dbLast = filterPlaceholderName(mainBookerPilgrim.last_name);
+  const dbFirst = withoutPlaceholderName(mainBookerPilgrim.first_name);
+  const dbLast = withoutPlaceholderName(mainBookerPilgrim.last_name);
   return `${dbFirst} ${dbLast}`.trim() || fallbackName;
 }
 
@@ -838,8 +812,8 @@ function resolvePilgrimDisplayName(
   if (liveName) {
     return liveName;
   }
-  const dbFirst = filterPlaceholderName(pilgrim.first_name);
-  const dbLast = filterPlaceholderName(pilgrim.last_name);
+  const dbFirst = withoutPlaceholderName(pilgrim.first_name);
+  const dbLast = withoutPlaceholderName(pilgrim.last_name);
   return `${dbFirst} ${dbLast}`.trim() || fallbackName;
 }
 

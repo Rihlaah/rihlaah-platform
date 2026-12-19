@@ -76,7 +76,8 @@ describe('POST /api/internal/send-profile-reminder', () => {
     const res = await POST(makeRequest(validBody, { 'x-admin-secret': 'unit-admin-secret' }));
 
     expect(res.status).toBe(200);
-    expect(sendProfileReminderMock).toHaveBeenCalledWith(validBody);
+    const { completionLink: _ignored, ...forwarded } = validBody;
+    expect(sendProfileReminderMock).toHaveBeenCalledWith(forwarded);
   });
 
   it('returns 404 when the service throws InternalNotFoundError', async () => {

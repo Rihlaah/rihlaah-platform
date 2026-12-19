@@ -1,5 +1,6 @@
 import { EXTRA_CATEGORY_OPTIONS } from '@/lib/booking-settings/booking-categories';
 import * as OPTION_LIST_MODULE from '@/lib/i18n/option-labels';
+import { SPOKEN_LANGUAGE_CODES } from '@/lib/spoken-languages';
 import { CURATED_TIME_ZONES } from '@/lib/utils/time-zone/zone-options';
 
 import { keysOf, matchesIn, positions, propertyValuesOf, topKeysOf, valuesOf } from './domains';
@@ -20,6 +21,11 @@ const PERSON_CATEGORIES = ['adult', 'child', 'infant'];
 const REFUND_METHODS = ['method.cash', 'method.stripe', 'method.mollie', 'method.online'];
 const PAYMENT_DEADLINE_UNITS = ['dagen', 'uur', 'weken'];
 const EXPORT_TEXT = 'src/lib/exports/export-text.ts';
+
+const PERSON_TYPE_KEYS = PERSON_CATEGORIES.flatMap((category) =>
+  ['name', 'description', 'singular'].map((part) => `${category}.${part}`),
+);
+const SITE_COMPLETION = 'src/lib/services/sites/complete-profile';
 
 interface ListShape {
   group: string;
@@ -83,9 +89,7 @@ export const LIB_LOOKUPS: Lookup[] = [
   lookup(
     'src/lib/booking-settings/person-type-display.ts',
     'translate(`${person.category}.${name}`)',
-    PERSON_CATEGORIES.flatMap((category) =>
-      ['name', 'description', 'singular'].map((part) => `${category}.${part}`),
-    ),
+    PERSON_TYPE_KEYS,
     'public.booking.personTypes',
   ),
   lookup(
@@ -277,6 +281,25 @@ export const LIB_LOOKUPS: Lookup[] = [
     'translate(`${list.group}.${slug}`)',
     optionListKeys(),
     'options',
+  ),
+  // The site API translates with the catalog root, so these keys carry their namespace.
+  lookup(
+    `${SITE_COMPLETION}/site-completion-options.ts`,
+    'translate(`options.${key}`)',
+    optionListKeys(),
+    'options',
+  ),
+  lookup(
+    `${SITE_COMPLETION}/site-completion-options.ts`,
+    'translate(`pilgrims.spokenLanguages.names.${known}`)',
+    [...SPOKEN_LANGUAGE_CODES],
+    'pilgrims.spokenLanguages.names',
+  ),
+  lookup(
+    `${SITE_COMPLETION}/site-completion-view.ts`,
+    'translate(`public.booking.personTypes.${key}`)',
+    PERSON_TYPE_KEYS,
+    'public.booking.personTypes',
   ),
 ];
 

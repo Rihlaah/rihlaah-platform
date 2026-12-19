@@ -5,6 +5,7 @@ import {
   buildBookingLines,
   resolveBookingPersonTypes,
 } from '@/lib/services/booking/booking-line-builder';
+import { completeProfileLink } from '@/lib/services/booking/complete-profile-link';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import {
   calculateOfficeDeposit,
@@ -382,11 +383,6 @@ function buildCustomerName(booker: PilgrimRecord): string | null {
   return booker.first_name || null;
 }
 
-function buildPortalLink(token: string): string {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://app.rihlaah.com';
-  return `${siteUrl}/booking/complete-profile?token=${token}`;
-}
-
 // -----------------------------------------------------------
 // Lines assembly
 // -----------------------------------------------------------
@@ -547,7 +543,7 @@ export async function sendBookingConfirmation(
     outstandingAmount: paymentAmounts.outstandingAmount,
     isCashPayment: paymentInfo.isCashPayment,
     officeDeposit,
-    portalLink: buildPortalLink(input.token),
+    portalLink: await completeProfileLink(input),
     branding,
     ccOrganization: true,
     organizationId: input.organizationId,
