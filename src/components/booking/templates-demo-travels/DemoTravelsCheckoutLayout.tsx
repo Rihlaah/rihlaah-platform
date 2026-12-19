@@ -112,10 +112,32 @@ function ActionBar(props: { bar: ActionBarModel; step: 1 | 2; totalButton: React
 
 function SheetCloseButton({ onClose }: { onClose: () => void }) {
   return (
-    <button className="icon-btn sheet__close" type="button" aria-label="Sluiten" onClick={onClose}>
-      <Icon name="close" />
-    </button>
+    <>
+      <div className="sheet__handle" aria-hidden="true" />
+      <button
+        className="icon-btn sheet__close"
+        type="button"
+        aria-label="Sluiten"
+        onClick={onClose}
+      >
+        <Icon name="close" />
+      </button>
+    </>
   );
+}
+
+function focusSheetClose(panel: HTMLElement | null) {
+  panel?.querySelector<HTMLElement>('.sheet__close')?.focus();
+}
+
+// Escape closes the sheet; Tab stays inside it.
+function handleSheetKey(event: KeyboardEvent, close: () => void, panel: HTMLElement | null) {
+  if (event.key === 'Escape') {
+    close();
+  }
+  if (event.key === 'Tab') {
+    trapFocus(event, panel);
+  }
 }
 
 function SheetFrame(props: {
@@ -154,7 +176,7 @@ function ActionBarWithSheet(props: {
 
   useEffect(() => {
     if (isOpen) {
-      panelRef.current?.querySelector<HTMLElement>('.sheet__close')?.focus();
+      focusSheetClose(panelRef.current);
     }
   }, [isOpen]);
 
@@ -163,14 +185,7 @@ function ActionBarWithSheet(props: {
     openerRef.current?.focus();
   }
 
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === 'Escape') {
-      close();
-    }
-    if (event.key === 'Tab') {
-      trapFocus(event, panelRef.current);
-    }
-  }
+  const handleKeyDown = (event: KeyboardEvent) => handleSheetKey(event, close, panelRef.current);
 
   const totalButton = (
     <button
@@ -186,7 +201,6 @@ function ActionBarWithSheet(props: {
   );
   const panel = (
     <div className="sheet__panel panel" ref={panelRef}>
-      <div className="sheet__handle" aria-hidden="true" />
       <SheetCloseButton onClose={close} />
       {props.renderSummary('sheet')}
     </div>

@@ -267,6 +267,7 @@ function DiscountField({
   discount: DiscountValidationState;
 }) {
   const errorId = `discount-error-${variant}`;
+  const hasFeedback = !!(discount.discountError || discount.discountMessage);
   return (
     <div
       className={discount.showDiscountInput ? 'discount step1-only is-open' : 'discount step1-only'}
@@ -290,9 +291,7 @@ function DiscountField({
               autoComplete="off"
               value={discount.discountCode}
               aria-invalid={discount.discountError ? true : undefined}
-              aria-describedby={
-                discount.discountError || discount.discountMessage ? errorId : undefined
-              }
+              aria-describedby={hasFeedback ? errorId : undefined}
               onChange={(event) => discount.setDiscountCode(event.target.value.toUpperCase())}
             />
           </label>

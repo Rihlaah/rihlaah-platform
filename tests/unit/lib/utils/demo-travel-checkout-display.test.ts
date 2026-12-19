@@ -33,6 +33,10 @@ describe('extraFeatures', () => {
   });
 });
 
+const NEEDED_THREE = 3;
+const SELECTED_FIVE = 5;
+const CHEAPEST_ROOM_PRICE = 1900;
+
 describe('placesHint', () => {
   it('asks for persons first', () => {
     expect(placesHint(0, 0)).toBe('Selecteer eerst het aantal personen waarvoor u wilt boeken.');
@@ -43,8 +47,8 @@ describe('placesHint', () => {
   });
 
   it('names how many places are missing or too many', () => {
-    expect(placesHint(3, 2)).toMatch(/^Kies nog een kamertype voor 1 persoon:/);
-    expect(placesHint(2, 5)).toBe(
+    expect(placesHint(NEEDED_THREE, 2)).toMatch(/^Kies nog een kamertype voor 1 persoon:/);
+    expect(placesHint(2, SELECTED_FIVE)).toBe(
       'Het aantal personen in de kamers is 3 personen te veel. Pas de kamerkeuze aan.',
     );
   });
@@ -52,8 +56,8 @@ describe('placesHint', () => {
 
 describe('formatting', () => {
   it('formats whole euros and room quantities', () => {
-    expect(formatEuroWhole(1900)).toBe('€ 1.900');
+    expect(formatEuroWhole(CHEAPEST_ROOM_PRICE)).toBe('€ 1.900');
     expect(roomQuantityLabel(1)).toBe('1 persoon');
-    expect(roomQuantityLabel(3)).toBe('3 personen');
+    expect(roomQuantityLabel(NEEDED_THREE)).toBe('3 personen');
   });
 });
