@@ -1154,7 +1154,15 @@
       "removeLogo": "Remove logo",
       "noLogo": "No logo uploaded",
       "replaceLogo": "Replace logo",
-      "uploadLogoLabel": "Upload logo"
+      "uploadLogoLabel": "Upload logo",
+      "icon": "Company icon",
+      "currentIcon": "Current icon",
+      "uploadIcon": "Upload company icon",
+      "removeIcon": "Remove icon",
+      "noIcon": "No icon uploaded",
+      "replaceIcon": "Replace icon",
+      "uploadIconLabel": "Upload icon",
+      "iconHint": "Square image (for example 512 × 512). Shown round as the sender of messages in the app. Without an icon the logo is used."
     },
     "modal": {
       "title": "Trip information modal",
@@ -1184,6 +1192,8 @@
     "savedSuccess": "Settings saved successfully",
     "errorSave": "An error occurred while saving the settings",
     "errorUploadLogo": "An error occurred while uploading the logo",
+    "errorUploadIcon": "An error occurred while uploading the icon",
+    "errorIconNotSquare": "The icon must be square (as wide as it is tall)",
     "errorUploadCover": "An error occurred while uploading the cover photo",
     "errorOrganizationId": "Organisation ID is missing",
     "errorRoomTypeNotFound": "Room type not found",

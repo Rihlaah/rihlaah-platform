@@ -1154,7 +1154,15 @@
       "removeLogo": "إزالة الشعار",
       "noLogo": "لم يتم رفع شعار",
       "replaceLogo": "استبدال الشعار",
-      "uploadLogoLabel": "رفع الشعار"
+      "uploadLogoLabel": "رفع الشعار",
+      "icon": "أيقونة الشركة",
+      "currentIcon": "الأيقونة الحالية",
+      "uploadIcon": "رفع أيقونة الشركة",
+      "removeIcon": "إزالة الأيقونة",
+      "noIcon": "لم يتم رفع أيقونة",
+      "replaceIcon": "استبدال الأيقونة",
+      "uploadIconLabel": "رفع الأيقونة",
+      "iconHint": "صورة مربعة (مثلاً 512 × 512). تظهر دائرية كمرسل للرسائل في التطبيق. بدون أيقونة يُستخدم الشعار."
     },
     "modal": {
       "title": "نافذة معلومات الرحلة",
@@ -1184,6 +1192,8 @@
     "savedSuccess": "تم حفظ الإعدادات بنجاح",
     "errorSave": "حدث خطأ أثناء حفظ الإعدادات",
     "errorUploadLogo": "حدث خطأ أثناء رفع الشعار",
+    "errorUploadIcon": "حدث خطأ أثناء رفع الأيقونة",
+    "errorIconNotSquare": "يجب أن تكون الأيقونة مربعة (العرض يساوي الارتفاع)",
     "errorUploadCover": "حدث خطأ أثناء رفع صورة الغلاف",
     "errorOrganizationId": "معرف المنظمة مفقود",
     "errorRoomTypeNotFound": "لم يتم العثور على نوع الغرفة",
