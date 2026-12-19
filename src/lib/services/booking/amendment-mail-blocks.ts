@@ -79,22 +79,14 @@ export function readPersonsToComplete(
     .filter(Boolean);
 }
 
-function buildCompleteProfileUrl(token: string): string {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://app.rihlaah.com';
-  return `${siteUrl}/booking/complete-profile?token=${encodeURIComponent(token)}`;
-}
-
 export function buildAmendmentCompletionBlock(params: {
-  input: AmendmentMailInput;
+  /** The complete-profile link; null when nobody has to fill anything in. */
+  url: string | null;
   after: AmendmentSnapshot;
   result: Record<string, unknown> | null;
 }): AmendmentCompletionBlock | null {
-  if (!params.input.completionToken) {
+  if (!params.url) {
     return null;
   }
-  const names = readPersonsToComplete(params.after, params.result);
-  return {
-    names,
-    url: buildCompleteProfileUrl(params.input.completionToken),
-  };
+  return { names: readPersonsToComplete(params.after, params.result), url: params.url };
 }

@@ -9,6 +9,10 @@ const balanceMock = vi.fn();
 function chain(table: string) {
   const handler: ProxyHandler<object> = {
     get(_target, property) {
+      if (property === 'then') {
+        return (resolve: (value: unknown) => void) =>
+          resolve({ data: tables[table] ?? [], error: null });
+      }
       if (property === 'maybeSingle' || property === 'single') {
         return () => Promise.resolve({ data: tables[table] ?? null, error: null });
       }
@@ -180,6 +184,17 @@ describe('sendBookingAmendmentEmail', () => {
     const completion = sendMailMock.mock.calls[0]?.[0].completion;
     expect(completion.names).toEqual(['Karim Ouazzani']);
     expect(completion.url).toContain('/booking/complete-profile?token=tok-1');
+  });
+
+  it("links the website's own page when the organization has one", async () => {
+    tables.sites = [{ complete_profile_url: 'https://reizen.test/gegevens' }];
+    const { sendBookingAmendmentEmail } =
+      await import('@/lib/services/booking/amendment-mail-service');
+    await sendBookingAmendmentEmail({ ...baseInput, completionToken: 'tok-1' });
+    delete tables.sites;
+
+    const { completion } = sendMailMock.mock.calls[0][0];
+    expect(completion.url).toBe('https://reizen.test/gegevens?token=tok-1');
   });
 
   it('has no completion block without a token', async () => {

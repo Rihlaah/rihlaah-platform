@@ -52,6 +52,8 @@ function mapServiceError(error: unknown): NextResponse {
   return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'send-profile-reminder' });
 }
 
+// The caller (the reminder cron) still sends a `completionLink`; the platform makes the link itself,
+// because it can be a page on the organization's own website.
 export async function POST(request: NextRequest) {
   let organizationId: string | undefined;
   try {
@@ -65,7 +67,6 @@ export async function POST(request: NextRequest) {
       customerEmail: body.customerEmail,
       customerName: body.customerName,
       bookingNumber: body.bookingNumber,
-      completionLink: body.completionLink,
       expiresInHours: body.expiresInHours,
       organizationId: body.organizationId,
     });
