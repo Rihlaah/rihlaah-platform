@@ -71,6 +71,8 @@ const flightSummarySchema = z.object({
 const siteTextSchema = z.object({ label: text, value: text });
 
 const siteTripCardSchema = siteTripSummarySchema.extend({
+  booking_open: z.boolean(),
+  has_departed: z.boolean(),
   gallery_image_urls: z.array(text),
   promotion_label: nullableText,
   texts: z.array(siteTextSchema),

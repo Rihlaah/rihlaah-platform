@@ -1,11 +1,13 @@
 import 'server-only';
 
+import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import { findFlightsPerTrip } from '@/lib/repositories/sites/site-itinerary-repository';
 import {
   findMinPricePerTrip,
   findOpenTripRows,
   findOrganizationBookingSettings,
   type OpenTripRow,
+  type TripListScope,
 } from '@/lib/repositories/sites/site-trip-repository';
 import { resolveTripOrOrgValue } from '@/lib/services/booking/booking-page-config';
 import { isBookingPageOpen } from '@/lib/services/booking/booking-page-open';
@@ -25,14 +27,24 @@ import type { ModalConfig, OrgSettings } from '@/lib/services/booking/booking-pa
 import type { siteTripListResponseSchema } from '@/lib/validations/sites-v1-response.schema';
 import type { z } from 'zod';
 
-// Card #756: GET /trips. Every open trip of the key's organization: both
-// booking switches on and not departed (isBookingPageOpen, the booking page's
-// own rule); a trip without a slug has no URL and is left out.
+// Card #756: GET /trips. By default every open trip of the key's organization:
+// both booking switches on and not departed (isBookingPageOpen, the booking
+// page's own rule). The scope adds past trips and trips that are not bookable,
+// each marked by booking_open / has_departed so the site can filter itself. A
+// trip without a slug has no URL and is left out.
 
 type SiteTripSummary = z.input<typeof siteTripListResponseSchema>['trips'][number];
 
-function isListable(row: OpenTripRow): row is OpenTripRow & { slug: string } {
-  return Boolean(row.slug) && isBookingPageOpen(row.trip_booking_settings, row.start_date);
+function isListable(row: OpenTripRow, scope: TripListScope): row is OpenTripRow & { slug: string } {
+  if (!row.slug) {
+    return false;
+  }
+  const switchesOn = Boolean(
+    row.trip_booking_settings.enable_booking_url && row.trip_booking_settings.trip_is_bookable,
+  );
+  return (
+    (scope.includeClosed || switchesOn) && (scope.includePast || !hasTripDeparted(row.start_date))
+  );
 }
 
 // The trip's own modal config, else the organisation's: the booking page's rule.
@@ -55,8 +67,13 @@ function dialogFieldsOf(row: OpenTripRow, orgSettings: OrgSettings | null) {
   };
 }
 
-export async function listOpenTrips(organizationId: string): Promise<SiteTripSummary[]> {
-  const rows = (await findOpenTripRows(organizationId)).filter(isListable);
+export async function listOpenTrips(
+  organizationId: string,
+  scope: TripListScope = {},
+): Promise<SiteTripSummary[]> {
+  const rows = (await findOpenTripRows(organizationId, scope)).filter((row) =>
+    isListable(row, scope),
+  );
   const tripIds = rows.map((row) => row.id);
   const [minPrices, flightsPerTrip, orgSettings] = await Promise.all([
     findMinPricePerTrip(tripIds),
@@ -65,6 +82,8 @@ export async function listOpenTrips(organizationId: string): Promise<SiteTripSum
   ]);
   return rows.map((row) => ({
     ...toTripBasics(row, row.trip_booking_settings.is_sold_out),
+    booking_open: isBookingPageOpen(row.trip_booking_settings, row.start_date),
+    has_departed: hasTripDeparted(row.start_date),
     from_price_cents: nullableCentsOf(minPrices.get(row.id)),
     ...dialogFieldsOf(row, orgSettings),
     flights: toFlightsSummary(flightsPerTrip.get(row.id) ?? []),

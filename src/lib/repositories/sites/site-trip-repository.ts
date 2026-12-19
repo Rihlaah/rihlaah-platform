@@ -57,16 +57,33 @@ export interface OpenTripRow extends SiteTripRow {
   };
 }
 
-/** Trips of the organization with both booking switches on that have not departed, by start date. */
-export async function findOpenTripRows(organizationId: string): Promise<OpenTripRow[]> {
-  const result = await getSupabaseAdmin()
+/** What `findOpenTripRows` leaves out unless asked: trips that departed, trips whose booking is switched off. */
+export interface TripListScope {
+  includePast?: boolean;
+  includeClosed?: boolean;
+}
+
+/**
+ * Trips of the organization by start date. By default only those with both booking switches on that have not
+ * departed (the list a site always got); the scope widens it to past trips and/or trips that are not bookable.
+ */
+export async function findOpenTripRows(
+  organizationId: string,
+  scope: TripListScope = {},
+): Promise<OpenTripRow[]> {
+  let query = getSupabaseAdmin()
     .from('trips')
     .select(OPEN_TRIP_COLUMNS)
-    .eq('organization_id', organizationId)
-    .eq('trip_booking_settings.enable_booking_url', true)
-    .eq('trip_booking_settings.trip_is_bookable', true)
-    .gt('start_date', todayInTimeZone())
-    .order('start_date', { ascending: true });
+    .eq('organization_id', organizationId);
+  if (!scope.includeClosed) {
+    query = query
+      .eq('trip_booking_settings.enable_booking_url', true)
+      .eq('trip_booking_settings.trip_is_bookable', true);
+  }
+  if (!scope.includePast) {
+    query = query.gt('start_date', todayInTimeZone());
+  }
+  const result = await query.order('start_date', { ascending: true });
   return rowsOrThrow<OpenTripRow>(result, 'open trips');
 }
 
