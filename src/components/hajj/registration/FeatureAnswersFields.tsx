@@ -82,11 +82,20 @@ function ForSomeoneElse({ controller }: { controller: HajjRegistrationController
   );
 }
 
-function choiceOptions(translate: Translate, prefix: string, values: string[]) {
-  return values.map((value) => ({
-    value,
-    label: translate(`${prefix}${value[0].toUpperCase()}${value.slice(1)}`),
-  }));
+function nusukOptions(translate: Translate) {
+  return [
+    { value: 'no', label: translate('nusukNo') },
+    { value: 'yes', label: translate('nusukYes') },
+    { value: 'busy', label: translate('nusukBusy') },
+  ];
+}
+
+function wheelchairOptions(translate: Translate) {
+  return [
+    { value: 'no', label: translate('wheelchairNo') },
+    { value: 'far', label: translate('wheelchairFar') },
+    { value: 'always', label: translate('wheelchairAlways') },
+  ];
 }
 
 function ChoiceQuestions({ controller, features }: FeatureAnswersFieldsProps) {
@@ -100,7 +109,7 @@ function ChoiceQuestions({ controller, features }: FeatureAnswersFieldsProps) {
           path="nusuk_status"
           legend={translate('nusuk')}
           value={form.answers.nusuk_status}
-          options={choiceOptions(translate, 'nusuk', ['no', 'yes', 'busy'])}
+          options={nusukOptions(translate)}
           error={errors.nusuk_status}
           onChange={(value) => setAnswer('nusuk_status', value as HajjFormAnswers['nusuk_status'])}
         />
@@ -110,7 +119,7 @@ function ChoiceQuestions({ controller, features }: FeatureAnswersFieldsProps) {
           path="wheelchair"
           legend={translate('wheelchair')}
           value={form.answers.wheelchair}
-          options={choiceOptions(translate, 'wheelchair', ['no', 'far', 'always'])}
+          options={wheelchairOptions(translate)}
           error={errors.wheelchair}
           onChange={(value) => setAnswer('wheelchair', value as HajjFormAnswers['wheelchair'])}
         />

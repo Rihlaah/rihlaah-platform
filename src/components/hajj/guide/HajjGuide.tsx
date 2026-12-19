@@ -16,6 +16,7 @@ import {
   type DeviceRegistration,
   type GuideAction,
   type GuideProgress,
+  HAJJ_CHOOSE_STEP_EVENT,
   phaseProgressOf,
   REGISTER_STEP_KEY,
   showsRegistrationReminder,
@@ -60,6 +61,8 @@ export interface HajjGuideProps {
   // The photos per person for step 2, under its explanation. Without it step 2 is only the
   // explanation.
   photoToolSlot?: ReactNode;
+  // Card #763: false when the page shows its own "Waar bent u nu?" (the Demo Travel hero).
+  showWherePicker?: boolean;
 }
 
 function prefersReducedMotion(): boolean {
@@ -111,6 +114,20 @@ function useSelectStep(
     },
     [act, setIsDrawerOpen],
   );
+}
+
+/** A choice made outside the guide (the hero of the Demo Travel skin) opens that step. */
+function useChooseStepEvent(act: (action: GuideAction) => void) {
+  useEffect(() => {
+    const onChoose = (event: Event) => {
+      const stepKey = (event as CustomEvent<unknown>).detail;
+      if (typeof stepKey === 'string') {
+        act({ type: 'whereAmI', stepKey });
+      }
+    };
+    window.addEventListener(HAJJ_CHOOSE_STEP_EVENT, onChoose);
+    return () => window.removeEventListener(HAJJ_CHOOSE_STEP_EVENT, onChoose);
+  }, [act]);
 }
 
 function stepAfter(steps: HajjStep[], stepKey: string): string | null {
@@ -210,6 +227,7 @@ export default function HajjGuide(props: HajjGuideProps) {
     shouldMoveFocus,
   });
   useOpenStepViewOnLoad(currentStep.key, isRestored, cardRef);
+  useChooseStepEvent(act);
   const onSelect = useSelectStep(act, setIsDrawerOpen);
   const listProps = listPropsOf({ props, progress, currentKey: currentStep.key, onSelect });
 
@@ -328,9 +346,11 @@ function GuideTop({ props, progress, currentStep, onChoose, onOpenDrawer }: Guid
   return (
     <>
       <GuideIntro title={props.title} intro={props.intro} />
-      <div className="mb-6">
-        <GuideWherePicker steps={props.steps} currentKey={currentStep.key} onChoose={onChoose} />
-      </div>
+      {props.showWherePicker !== false && (
+        <div className="mb-6">
+          <GuideWherePicker steps={props.steps} currentKey={currentStep.key} onChoose={onChoose} />
+        </div>
+      )}
       <GuidePhaseBar
         phases={phaseProgressOf(props.steps, progress)}
         phaseLabels={props.phaseLabels}

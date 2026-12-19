@@ -132,7 +132,8 @@
         "nationality": "Nationality",
         "valid_until": "Passport valid until",
         "call_me": "Do you want a call about health?"
-      }
+      },
+      "notYet": "Not available yet."
     }
   },
   "api": {
@@ -779,7 +780,43 @@
       "closedTitle": "Pre-registration is closed",
       "opensTitle": "Pre-registration opens on {date}",
       "closedHelp": "Do you have a question? Contact {name}.",
-      "notOpenHelp": "You can already go through the steps below."
+      "notOpenHelp": "You can already go through the steps below.",
+      "days": {
+        "title": "The days of the hajj",
+        "intro": "The hajj lasts six days, from 8 to 13 Dhul-Hijjah. The exact dates follow the moon sighting and can shift by a day.",
+        "day": "Day {number}",
+        "note": "This explanation is general. Your guide tells you what applies to your package.",
+        "d1": {
+          "when": "8 Dhul-Hijjah",
+          "name": "To Mina",
+          "text": "Prayer and a night in the tents of Mina."
+        },
+        "d2": {
+          "when": "9 Dhul-Hijjah",
+          "name": "Arafat",
+          "text": "The most important day: stay on Arafat from noon until sunset, with supplications."
+        },
+        "d3": {
+          "when": "Night of 9 to 10",
+          "name": "Muzdalifah",
+          "text": "A night under the open sky and collecting pebbles."
+        },
+        "d4": {
+          "when": "10 Dhul-Hijjah",
+          "name": "Eid and Jamarat",
+          "text": "Stoning the large jamarah, the sacrifice and cutting the hair. Then the tawaf in Makkah."
+        },
+        "d5": {
+          "when": "11 and 12 Dhul-Hijjah",
+          "name": "Tashreeq in Mina",
+          "text": "Stone the three jamarat every day and stay in Mina."
+        },
+        "d6": {
+          "when": "12 or 13 Dhul-Hijjah",
+          "name": "Farewell",
+          "text": "The farewell tawaf, before you leave Makkah."
+        }
+      }
     },
     "photo": {
       "busy": "Working…",

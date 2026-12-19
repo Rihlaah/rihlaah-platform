@@ -4,11 +4,15 @@ import {
   DEMO_TRAVEL_CHECKOUT_TEMPLATE,
   normalizeCheckoutTemplateKey,
 } from '@/lib/utils/checkout-templates';
-import { CELEBRITY_SKIN_ID } from '@/lib/utils/hajj-landing-styles';
+import { CELEBRITY_SKIN_ID, DEMO_TRAVEL_SKIN_ID } from '@/lib/utils/hajj-landing-styles';
 import DemoTravelsBookingPage from '@/components/booking/templates-demo-travels/DemoTravelsBookingPage';
 import DemoTravelsCancelPage from '@/components/booking/templates-demo-travels/DemoTravelsCancelPage';
 import DemoTravelsNotFoundPage from '@/components/booking/templates-demo-travels/DemoTravelsNotFoundPage';
 import DemoTravelsSuccessPage from '@/components/booking/templates-demo-travels/DemoTravelsSuccessPage';
+import {
+  DemoTravelHajjFooter,
+  DemoTravelHajjHeader,
+} from '@/components/hajj/demo-travel/DemoTravelHajjFrame';
 
 import CelebrityHolidaysHadjBookingPage, {
   type CelebrityHolidaysHadjBookingPageProps,
@@ -179,6 +183,35 @@ const CUSTOM_HAJJ_TEMPLATES: Record<string, CustomHajjTemplate> = {
     Footer: CelebrityHolidaysHadjFooter,
   },
 };
+
+// Card #763: the Demo Travel Hajj pages (the reverse-proxied page of "Demo Travel - Reverse Proxy").
+// Noor colours, light only; the hero is its own component (DemoTravelHajjHero).
+const DEMO_TRAVEL_HAJJ_TEMPLATE: CustomHajjTemplate = {
+  skinId: DEMO_TRAVEL_SKIN_ID,
+  fontClassName: '',
+  contentClassName: '',
+  photos: null,
+  heroBandStyle: null,
+  theme: {
+    '--hajj-accent': '#b8933f',
+    '--hajj-accent-dark': '#765c27',
+    '--hajj-accent-text': '#10121f',
+    '--hajj-ink': '#171b2e',
+    '--hajj-ink-page': '#171b2e',
+    '--hajj-band': '#171b2e',
+    '--hajj-band-text': '#f6f1e8',
+    '--hajj-muted': '#454d78',
+    '--hajj-page': '#faf7f3',
+    '--hajj-surface': '#ffffff',
+    '--hajj-surface-deep': '#f1ebe0',
+    '--hajj-line': 'rgb(23 27 46 / 0.14)',
+    '--hajj-check-idle': '#a2aac6',
+  },
+  Header: DemoTravelHajjHeader,
+  Footer: DemoTravelHajjFooter,
+};
+
+CUSTOM_HAJJ_TEMPLATES[DEMO_TRAVEL_CHECKOUT_TEMPLATE] = DEMO_TRAVEL_HAJJ_TEMPLATE;
 
 export function resolveCustomHajjTemplate(
   templateKey: string | null | undefined,

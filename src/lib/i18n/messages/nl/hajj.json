@@ -132,7 +132,8 @@
         "nationality": "Nationaliteit",
         "valid_until": "Paspoort geldig tot",
         "call_me": "Wilt u gebeld worden over gezondheid?"
-      }
+      },
+      "notYet": "Nog niet beschikbaar."
     }
   },
   "api": {
@@ -779,7 +780,43 @@
       "closedTitle": "De vooraanmelding is gesloten",
       "opensTitle": "De vooraanmelding opent op {date}",
       "closedHelp": "Heeft u een vraag? Neem contact op met {name}.",
-      "notOpenHelp": "U kunt de stappen hieronder alvast doorlopen."
+      "notOpenHelp": "U kunt de stappen hieronder alvast doorlopen.",
+      "days": {
+        "title": "De dagen van de hadj",
+        "intro": "De hadj duurt zes dagen, van 8 tot en met 13 Dhul-Hijjah. De precieze data volgen de maanwaarneming en kunnen een dag verschuiven.",
+        "day": "Dag {number}",
+        "note": "Deze uitleg is algemeen. Uw begeleider vertelt wat voor uw pakket geldt.",
+        "d1": {
+          "when": "8 Dhul-Hijjah",
+          "name": "Naar Mina",
+          "text": "Gebed en overnachting in de tenten van Mina."
+        },
+        "d2": {
+          "when": "9 Dhul-Hijjah",
+          "name": "Arafat",
+          "text": "De belangrijkste dag: verblijf op Arafat vanaf de middag tot zonsondergang, met smeekbeden."
+        },
+        "d3": {
+          "when": "Nacht van 9 op 10",
+          "name": "Muzdalifah",
+          "text": "Overnachting onder de open hemel en kiezels verzamelen."
+        },
+        "d4": {
+          "when": "10 Dhul-Hijjah",
+          "name": "Eid en Jamarat",
+          "text": "Stenigen van de grote jamarah, offer en haren knippen. Daarna de tawaf in Makkah."
+        },
+        "d5": {
+          "when": "11 en 12 Dhul-Hijjah",
+          "name": "Tashreeq in Mina",
+          "text": "Elke dag de drie jamarat stenigen en in Mina blijven."
+        },
+        "d6": {
+          "when": "12 of 13 Dhul-Hijjah",
+          "name": "Afscheid",
+          "text": "De afscheidstawaf, voordat u Makkah verlaat."
+        }
+      }
     },
     "photo": {
       "busy": "Bezig…",
