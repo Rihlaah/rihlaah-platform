@@ -3,6 +3,11 @@ import { z } from 'zod';
 import { dutchText } from '@/lib/i18n/dutch-text';
 import { HAJJ_FEATURE_QUESTIONS, NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
 
+import {
+  createHajjSeasonContentSchema,
+  EMPTY_HAJJ_SEASON_CONTENT,
+} from './hajj-season-content.schema';
+
 import type { Translate } from '@/lib/i18n/translate';
 
 // Card #683: the season form of an organisation. One schema for the form and for the API routes.
@@ -173,6 +178,8 @@ export function createHajjSeasonInputSchema(translate: Translate) {
           questions: z.array(z.enum(HAJJ_FEATURE_QUESTIONS)),
         })
         .default(NO_HAJJ_FEATURES),
+      // The organiser's own guides, reviews, days and questions; absent = none.
+      content: createHajjSeasonContentSchema(translate).default(EMPTY_HAJJ_SEASON_CONTENT),
     })
     .superRefine((fields, context) => {
       for (const issue of rangeIssues(fields, translate)) {

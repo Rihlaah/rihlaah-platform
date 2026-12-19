@@ -59,9 +59,9 @@ interface SeasonWriteInput {
   translate?: Translate;
 }
 
-function parseSeasonInput({ input, translate }: SeasonWriteInput) {
+function parseSeasonInput({ input, translate }: SeasonWriteInput, storedContent: unknown = null) {
   const schema = translate ? createHajjSeasonInputSchema(translate) : hajjSeasonInputSchema;
-  return toSeasonPayload(schema.parse(input));
+  return toSeasonPayload(schema.parse(input), storedContent);
 }
 
 interface OpenedSeasons {
@@ -161,8 +161,8 @@ export async function updateHajjSeason(
   request: SeasonRequest & SeasonWriteInput,
 ): Promise<HajjSeasonDetail> {
   const opened = await openSeasons(request);
-  const payload = parseSeasonInput(request);
-  await requireSeasonRow(opened, request.seasonId);
+  const current = await requireSeasonRow(opened, request.seasonId);
+  const payload = parseSeasonInput(request, current.content);
   return detailOf(opened, await writeSeason(opened, request.seasonId, payload));
 }
 

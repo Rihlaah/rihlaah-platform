@@ -1,4 +1,5 @@
 import type { HajjSeasonFeatures } from '@/lib/types/hajj-season-features';
+import type { HajjSeasonContentInput } from '@/lib/validations/hajj-season-content.schema';
 
 // Card #683: what the browser receives from the season API. Client-safe: no row columns, only
 // the values the form shows and the facts the list needs.
@@ -22,6 +23,8 @@ export interface HajjSeasonFormValues {
   photoRequirement: string;
   maxPersons: string;
   features: HajjSeasonFeatures;
+  /** Guides, reviews, days and questions; empty lists = none (days: the default days). */
+  content: HajjSeasonContentInput;
 }
 
 /** Where the public page of a season lives. Absolute addresses are null when they cannot be known. */

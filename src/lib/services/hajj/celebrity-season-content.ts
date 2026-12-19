@@ -78,4 +78,6 @@ export const CELEBRITY_SEASON_CONTENT: HajjSeasonContent = {
   ],
   ritualGuideUrl: null,
   team: { guides: [], reviews: [] },
+  days: null,
+  customQuestions: [],
 };

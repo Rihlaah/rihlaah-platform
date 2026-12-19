@@ -40,6 +40,14 @@ export interface HajjGuideMember {
   role: string;
   text: string;
   languages: string;
+  photo: string | null;
+}
+
+export interface HajjCustomQuestionItem {
+  id: string;
+  label: string;
+  kind: 'text' | 'yes_no';
+  required: boolean;
 }
 
 export interface HajjReview {
@@ -77,6 +85,9 @@ export interface HajjPageData {
   faq: { question: string; answer: string }[];
   steps: HajjPageStep[];
   team: { guides: HajjGuideMember[]; reviews: HajjReview[] };
+  /** null = the six default days. */
+  days: { place: string; text: string }[] | null;
+  customQuestions: HajjCustomQuestionItem[];
   images: { hero: string; route: string[] };
 }
 
