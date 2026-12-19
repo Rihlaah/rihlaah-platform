@@ -31,6 +31,11 @@ import { type BookingBalance, summarizeBalanceOrUnpaid } from '@/lib/utils/booki
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { buildDateRange } from '@/lib/utils/date-utils';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
+import {
+  ORGANIZATION_FOOTER_COLUMNS,
+  type OrganizationFooterRow,
+  toOrganizationFooterDetails,
+} from '@/lib/utils/organization-footer-details';
 import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { filterMethodsForProcessor } from '@/lib/utils/payment-provider-enablement';
 import { normalizePaymentProviderKey } from '@/lib/utils/payment-provider-key';
@@ -97,7 +102,7 @@ interface TripRecord {
   end_date: string;
 }
 
-export interface OrganizationRecord {
+export interface OrganizationRecord extends OrganizationFooterRow {
   id: string;
   company_name: string;
   email: string | null;
@@ -178,7 +183,7 @@ export async function fetchOrganization(
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('organizations')
-    .select('id, company_name, email, phone, slug')
+    .select(`id, company_name, email, phone, slug, ${ORGANIZATION_FOOTER_COLUMNS}`)
     .eq('id', organizationId)
     .maybeSingle();
   return data ? ({ ...data, website: null } as OrganizationRecord) : null;
@@ -439,6 +444,7 @@ export function buildCustomCancelTemplateProps(
       email: organization.email || null,
       website: organization.website,
       logoUrl: branding.logoUrl,
+      ...toOrganizationFooterDetails(organization),
     },
     orgSlug: organization.slug || '',
     bookingId: booking.id,

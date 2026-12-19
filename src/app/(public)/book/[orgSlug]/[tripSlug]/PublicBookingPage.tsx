@@ -40,6 +40,11 @@ import { buildCanonicalBookingUrl, shortenMetaDescription } from '@/lib/utils/bo
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { isCelebrityHajjTemplate } from '@/lib/utils/checkout-templates';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
+import {
+  ORGANIZATION_FOOTER_COLUMNS,
+  type OrganizationFooterRow,
+  toOrganizationFooterDetails,
+} from '@/lib/utils/organization-footer-details';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
 import MobileBookingView from '@/components/booking/MobileBookingView';
@@ -89,7 +94,7 @@ interface AccommodationRecord {
   [key: string]: unknown;
 }
 
-interface OrganizationData {
+interface OrganizationData extends OrganizationFooterRow {
   company_name: string | null;
   website: string | null;
   email: string | null;
@@ -191,7 +196,7 @@ async function loadOrganizationData(organizationId: string): Promise<Organizatio
   // query and silently dropped the org name/phone/email on this page.
   const { data } = await supabase
     .from('organizations')
-    .select('company_name, email, phone')
+    .select(`company_name, email, phone, ${ORGANIZATION_FOOTER_COLUMNS}`)
     .eq('id', organizationId)
     .single();
   return data ? ({ ...data, website: null } as OrganizationData) : null;
@@ -568,6 +573,7 @@ function buildCustomTemplateProps(params: {
       email: params.organizationData?.email ?? null,
       website: params.organizationData?.website ?? null,
       logoUrl: params.branding.logoUrl,
+      ...toOrganizationFooterDetails(params.organizationData),
     },
     siblingTrips: params.siblingTrips,
     orgSlug: params.orgSlug,
