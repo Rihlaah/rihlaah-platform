@@ -18,7 +18,8 @@
       "season": "Seizoen",
       "registration": "Aanmelding",
       "contact": "Contact en partners",
-      "rules": "Documenten en groepsgrootte"
+      "rules": "Documenten en groepsgrootte",
+      "features": "Extra onderdelen"
     },
     "fields": {
       "label": "Naam",
@@ -98,6 +99,40 @@
       "state": "Dit seizoen kan in de huidige status niet worden gewijzigd.",
       "conflictHijriYear": "Deze organisatie heeft al een seizoen voor dit Hijri-jaar.",
       "conflictLabel": "Er bestaat al een seizoen met deze naam en dit jaar."
+    },
+    "features": {
+      "intro": "Zet onderdelen aan die op de aanmeldpagina van dit seizoen verschijnen. Staat alles uit, dan blijft de pagina zoals hij nu is.",
+      "dates": {
+        "label": "Dagen van de hadj",
+        "help": "Toont de dagen van de hadj met datum en uitleg."
+      },
+      "other": {
+        "label": "Aanmelden voor iemand anders",
+        "help": "Iemand kan een ander aanmelden, met de gegevens van de contactpersoon."
+      },
+      "questions": {
+        "label": "Extra vragen",
+        "help": "Vragen in het formulier. Kies hieronder welke."
+      },
+      "updates": {
+        "label": "Prijsberichten",
+        "help": "Bezoekers laten hun e-mail of WhatsApp achter om bericht te krijgen als de prijzen bekend zijn."
+      },
+      "device": {
+        "label": "Verder op een ander apparaat",
+        "help": "Bezoekers mailen zichzelf een link om verder te gaan."
+      },
+      "team": {
+        "label": "Begeleiders en ervaringen",
+        "help": "Toont de begeleiders en ervaringen van pelgrims."
+      },
+      "questionList": {
+        "nusuk": "Staat u al op Nusuk?",
+        "wheelchair": "Rolstoel nodig?",
+        "nationality": "Nationaliteit",
+        "valid_until": "Paspoort geldig tot",
+        "call_me": "Wilt u gebeld worden over gezondheid?"
+      }
     }
   },
   "api": {

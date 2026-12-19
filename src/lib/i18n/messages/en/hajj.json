@@ -18,7 +18,8 @@
       "season": "Season",
       "registration": "Registration",
       "contact": "Contact and partners",
-      "rules": "Documents and group size"
+      "rules": "Documents and group size",
+      "features": "Extra features"
     },
     "fields": {
       "label": "Name",
@@ -98,6 +99,40 @@
       "state": "This season cannot be changed in its current status.",
       "conflictHijriYear": "This organisation already has a season for this Hijri year.",
       "conflictLabel": "A season with this name and year already exists."
+    },
+    "features": {
+      "intro": "Switch on the parts that appear on the registration page of this season. With everything off the page stays as it is now.",
+      "dates": {
+        "label": "Days of the hajj",
+        "help": "Shows the days of the hajj with dates and explanation."
+      },
+      "other": {
+        "label": "Register for someone else",
+        "help": "Someone can register another person, with the details of a contact person."
+      },
+      "questions": {
+        "label": "Extra questions",
+        "help": "Questions in the form. Choose which below."
+      },
+      "updates": {
+        "label": "Price updates",
+        "help": "Visitors leave their e-mail or WhatsApp to be told when prices are known."
+      },
+      "device": {
+        "label": "Continue on another device",
+        "help": "Visitors e-mail themselves a link to continue."
+      },
+      "team": {
+        "label": "Guides and reviews",
+        "help": "Shows the guides and pilgrim reviews."
+      },
+      "questionList": {
+        "nusuk": "Are you already on Nusuk?",
+        "wheelchair": "Wheelchair needed?",
+        "nationality": "Nationality",
+        "valid_until": "Passport valid until",
+        "call_me": "Do you want a call about health?"
+      }
     }
   },
   "api": {
