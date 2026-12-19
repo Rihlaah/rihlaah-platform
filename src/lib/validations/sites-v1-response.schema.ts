@@ -39,6 +39,8 @@ export const siteConfigResponseSchema = z.object({
     processor: z.enum(['stripe', 'mollie']).nullable(),
     online_ready: z.boolean(),
   }),
+  /** The page our mails link to; null = the platform's own page. */
+  complete_profile: z.object({ url: nullableText }),
 });
 
 export const siteTripSummarySchema = z.object({

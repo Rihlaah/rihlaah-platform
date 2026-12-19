@@ -96,7 +96,17 @@ describe('GET /api/sites/v1/config', () => {
         meta_pixel_id: '1234567890',
       },
       payment: { processor: 'stripe', online_ready: true },
+      complete_profile: { url: null },
     });
+  });
+
+  it('answers the page our mails link to for the details of the travellers', async () => {
+    const url = 'https://test.demotravel.nl/gegevens';
+    mocks.db = createFakeDb(siteTables({ site: { complete_profile_url: url } }));
+
+    const response = await GET(siteRequest('/config'), segment({}));
+
+    expect((await response.json()).complete_profile).toEqual({ url });
   });
 
   it('reports a processor that cannot take payments as not ready', async () => {
