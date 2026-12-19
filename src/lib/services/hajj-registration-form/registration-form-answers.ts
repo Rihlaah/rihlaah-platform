@@ -1,3 +1,4 @@
+import { type HajjCustomQuestion } from '@/lib/types/hajj';
 import { type HajjSeasonFeatures, NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
 
 // Card #763: the answers of the optional season features in the registration form. They live in
@@ -16,6 +17,8 @@ export interface HajjFormAnswers {
   call_me: boolean;
   news_mail: boolean;
   news_wa: boolean;
+  /** Answers to the organiser's own questions, by question id. */
+  custom: Record<string, string | boolean>;
 }
 
 export const EMPTY_ANSWERS: HajjFormAnswers = {
@@ -30,6 +33,7 @@ export const EMPTY_ANSWERS: HajjFormAnswers = {
   call_me: false,
   news_mail: false,
   news_wa: false,
+  custom: {},
 };
 
 const NUSUK = ['', 'no', 'yes', 'busy'];
@@ -41,6 +45,27 @@ function text(value: unknown): string {
 
 function choice<T extends string>(value: unknown, allowed: string[]): T {
   return (allowed.includes(value as string) ? value : '') as T;
+}
+
+function storedCustom(raw: unknown): HajjFormAnswers['custom'] {
+  const entries =
+    raw && typeof raw === 'object'
+      ? Object.entries(raw).filter(
+          ([, answer]) => typeof answer === 'string' || typeof answer === 'boolean',
+        )
+      : [];
+  return Object.fromEntries(entries);
+}
+
+function customPayload(
+  answers: HajjFormAnswers,
+  questions: readonly HajjCustomQuestion[],
+): Record<string, unknown> {
+  const given = questions
+    .map((question) => [question.id, answers.custom[question.id]] as const)
+    .filter(([, answer]) => typeof answer === 'boolean' || (!!answer && answer.trim() !== ''))
+    .map(([id, answer]) => [id, typeof answer === 'string' ? answer.trim() : answer]);
+  return given.length > 0 ? { custom_answers: Object.fromEntries(given) } : {};
 }
 
 /** What localStorage held, as complete answers; anything odd is dropped. */
@@ -58,6 +83,7 @@ export function parseStoredAnswers(raw: unknown): HajjFormAnswers {
     call_me: stored.call_me === true,
     news_mail: stored.news_mail === true,
     news_wa: stored.news_wa === true,
+    custom: storedCustom(stored.custom),
   };
 }
 
@@ -95,10 +121,12 @@ function questionAnswers(
 export function answersPayload(
   answers: HajjFormAnswers,
   features: HajjSeasonFeatures = NO_HAJJ_FEATURES,
+  customQuestions: readonly HajjCustomQuestion[] = [],
 ): Record<string, unknown> {
   return {
     ...(features.other ? otherAnswers(answers) : {}),
     ...questionAnswers(answers, features),
     ...(features.updates ? { news_mail: answers.news_mail, news_wa: answers.news_wa } : {}),
+    ...customPayload(answers, customQuestions),
   };
 }

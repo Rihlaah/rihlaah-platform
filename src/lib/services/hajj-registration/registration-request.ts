@@ -2,6 +2,7 @@ import 'server-only';
 
 import { NextResponse } from 'next/server';
 
+import { mergeSeasonContent } from '@/lib/services/hajj/resolve-season-content';
 import { normalizeHajjFeatures } from '@/lib/types/hajj-season-features';
 import { parseHajjRegistration, toFieldErrors } from '@/lib/validations/hajj-registration-rules';
 
@@ -83,6 +84,7 @@ async function register(request: HajjRegistrationRequest): Promise<NextResponse>
       passportCopyRequirement: gate.season.passport_copy_requirement,
       photoRequirement: gate.season.photo_requirement,
       features: normalizeHajjFeatures(gate.season.features),
+      customQuestions: mergeSeasonContent(gate.season.content).customQuestions,
     },
     validation,
   );

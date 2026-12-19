@@ -8,6 +8,7 @@ import {
 } from './registration-form-answers';
 
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
+import type { HajjCustomQuestion } from '@/lib/types/hajj';
 import type { HajjSeasonFeatures } from '@/lib/types/hajj-season-features';
 import type { HajjGender } from '@/lib/validations/hajj-registration.schema';
 
@@ -169,7 +170,7 @@ export function isDraftReusable(draft: HajjDraftRef | null, now: number = Date.n
 export function toRegistrationPayload(
   form: HajjRegistrationForm,
   honeypot: string,
-  features?: HajjSeasonFeatures,
+  asked: { features?: HajjSeasonFeatures; customQuestions?: readonly HajjCustomQuestion[] } = {},
 ) {
   const usesDraft = hasDocuments(form);
   return {
@@ -186,7 +187,7 @@ export function toRegistrationPayload(
     draft_id: usesDraft ? (form.draft?.id ?? null) : null,
     draft_token: usesDraft ? (form.draft?.token ?? null) : null,
     website: honeypot,
-    ...answersPayload(form.answers, features),
+    ...answersPayload(form.answers, asked.features, asked.customQuestions),
   };
 }
 

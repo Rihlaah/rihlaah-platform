@@ -1314,6 +1314,12 @@
 .dts-root .x-team__f svg {
   width: 62%;
 }
+.dts-root .x-team__f img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
 .dts-root .x-team__r {
   font-weight: 650;
 }

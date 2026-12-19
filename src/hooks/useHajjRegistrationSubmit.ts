@@ -15,6 +15,7 @@ import {
 } from '@/lib/services/hajj-registration-form/registration-form-state';
 
 import type { DeviceRegistration } from '@/lib/services/hajj/guide-state';
+import type { HajjCustomQuestion } from '@/lib/types/hajj';
 import type { HajjSeasonFeatures } from '@/lib/types/hajj-season-features';
 
 // Card #683: sends the registration and turns every answer into what the form shows next.
@@ -36,6 +37,7 @@ export interface SubmitTarget {
   apiBase: string;
   seasonSlug: string;
   features: HajjSeasonFeatures;
+  customQuestions: HajjCustomQuestion[];
   onSuccess: (registration: DeviceRegistration) => void;
   onPhotosExpired: () => void;
 }
@@ -78,7 +80,7 @@ export function useHajjRegistrationSubmit(target: SubmitTarget) {
       setError(null);
       const result = await submitHajjRegistrationRequest(
         target.apiBase,
-        toRegistrationPayload(form, honeypot, target.features),
+        toRegistrationPayload(form, honeypot, target),
       );
       if (result.ok) {
         trackGaEvent('hajj_registration_submit', {

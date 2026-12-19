@@ -16,6 +16,7 @@ import { useHajjRegistrationForm } from '@/hooks/useHajjRegistrationForm';
 import ChoiceField from './ChoiceField';
 import CompanionStepper from './CompanionStepper';
 import ConsentField from './ConsentField';
+import CustomAnswersFields from './CustomAnswersFields';
 import ErrorSummary from './ErrorSummary';
 import FeatureAnswersFields from './FeatureAnswersFields';
 import FormIntro from './FormIntro';
@@ -232,6 +233,7 @@ export default function HajjRegistrationForm({ config, onRegistered }: HajjRegis
       <ErrorSummary errors={controller.errors} attempt={controller.failedAttempts} />
       <PersonalFields controller={controller} config={config} />
       <FeatureAnswersFields controller={controller} features={config.features} />
+      <CustomAnswersFields controller={controller} questions={config.customQuestions} />
       <MainBookerDocuments controller={controller} config={config} />
       <Honeypot value={honeypot} onChange={setHoneypot} />
       <SendPart controller={controller} config={config} />
