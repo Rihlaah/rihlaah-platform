@@ -1,4 +1,5 @@
 import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
+import { hajjFeaturesToJson, normalizeHajjFeatures } from '@/lib/types/hajj-season-features';
 
 import { amsterdamLocalToInstant, instantToAmsterdamLocal } from './amsterdam-time';
 
@@ -44,6 +45,7 @@ export function toSeasonPayload(input: HajjSeasonInput): HajjSeasonPayload {
     passport_copy_requirement: input.passportCopyRequirement,
     photo_requirement: input.photoRequirement,
     max_persons: input.maxPersons,
+    features: hajjFeaturesToJson(input.features),
   };
 }
 
@@ -66,6 +68,7 @@ function toFormValues(row: HajjSeasonRow): HajjSeasonFormValues {
     passportCopyRequirement: row.passport_copy_requirement,
     photoRequirement: row.photo_requirement,
     maxPersons: String(row.max_persons),
+    features: normalizeHajjFeatures(row.features),
   };
 }
 

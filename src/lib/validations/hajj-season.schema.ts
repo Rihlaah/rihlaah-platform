@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { dutchText } from '@/lib/i18n/dutch-text';
+import { HAJJ_FEATURE_QUESTIONS, NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
 
 import type { Translate } from '@/lib/i18n/translate';
 
@@ -161,6 +162,17 @@ export function createHajjSeasonInputSchema(translate: Translate) {
         HAJJ_MAX_PERSONS_MAX,
         translate('maxPersons', RANGE_LIMITS.persons),
       ),
+      // Card #763: absent = all off, so an older client keeps working.
+      features: z
+        .strictObject({
+          dates: z.boolean(),
+          other: z.boolean(),
+          updates: z.boolean(),
+          device: z.boolean(),
+          team: z.boolean(),
+          questions: z.array(z.enum(HAJJ_FEATURE_QUESTIONS)),
+        })
+        .default(NO_HAJJ_FEATURES),
     })
     .superRefine((fields, context) => {
       for (const issue of rangeIssues(fields, translate)) {

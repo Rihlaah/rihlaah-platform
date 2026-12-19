@@ -1,6 +1,8 @@
 // Public Hajj information page (card #683). Hand-written: the repository has no
 // generated database types. Nothing here carries a database id.
 
+import type { HajjSeasonFeatures } from './hajj-season-features';
+
 export type HajjSeasonStatus = 'draft' | 'published' | 'archived';
 export type HajjDocumentRequirement = 'required' | 'optional' | 'hidden';
 export type HajjRegistrationState = 'not_yet_open' | 'open' | 'closed';
@@ -115,6 +117,8 @@ export interface PublicHajjSeason {
   saudiPartnerNames: string[];
   passportCopyRequirement: HajjDocumentRequirement;
   photoRequirement: HajjDocumentRequirement;
+  // Card #763: the optional features of the season; all off for a season that has none.
+  features: HajjSeasonFeatures;
 }
 
 export interface PublicHajjSeasonView {

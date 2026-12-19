@@ -16,6 +16,7 @@ export interface HajjSeasonRow {
   passport_copy_requirement: string;
   photo_requirement: string;
   max_persons: number;
+  features?: unknown;
   hajj_registrations: Array<{ count: number }> | null;
 }
 
@@ -33,4 +34,5 @@ export interface HajjSeasonPayload {
   passport_copy_requirement: string;
   photo_requirement: string;
   max_persons: number;
+  features: Record<string, unknown>;
 }
