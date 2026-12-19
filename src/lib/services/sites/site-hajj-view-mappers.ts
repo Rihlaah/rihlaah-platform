@@ -68,6 +68,7 @@ function toSiteSeason(view: PublicHajjSeasonView) {
     saudi_partner_names: season.saudiPartnerNames,
     passport_copy_requirement: season.passportCopyRequirement,
     photo_requirement: season.photoRequirement,
+    features: season.features,
   };
 }
 
