@@ -93,6 +93,12 @@ function useFieldSetter(
   );
 }
 
+function withoutCustomErrors(errors: FieldErrors): FieldErrors {
+  return Object.fromEntries(
+    Object.entries(errors).filter(([path]) => !path.startsWith('custom_answers.')),
+  );
+}
+
 function useAnswerSetter(
   config: HajjRegistrationFormConfig,
   update: HajjRegistrationFormState['update'],
@@ -105,7 +111,7 @@ function useAnswerSetter(
       update((current) => withAnswer(current, key, value));
       setErrors((current) => {
         const { [key]: _removed, ...rest } = current;
-        return rest;
+        return key === 'custom' ? withoutCustomErrors(rest) : rest;
       });
     },
     [reportStart, setErrors, update],
@@ -134,13 +140,22 @@ function useSubmitTarget(
       apiBase: hajjApiBasePath(config.orgSlug, config.seasonSlug),
       seasonSlug: config.seasonSlug,
       features: config.features,
+      customQuestions: config.customQuestions,
       onSuccess: (registration: DeviceRegistration) => {
         discard();
         onRegistered(registration);
       },
       onPhotosExpired: () => update(withoutDocuments),
     }),
-    [config.orgSlug, config.seasonSlug, config.features, discard, onRegistered, update],
+    [
+      config.orgSlug,
+      config.seasonSlug,
+      config.features,
+      config.customQuestions,
+      discard,
+      onRegistered,
+      update,
+    ],
   );
 }
 

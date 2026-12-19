@@ -57,6 +57,8 @@ export function toDemoTravelPageData(
     faq: content.faq,
     steps,
     team: content.team,
+    days: content.days,
+    customQuestions: content.customQuestions,
     images,
   };
 }

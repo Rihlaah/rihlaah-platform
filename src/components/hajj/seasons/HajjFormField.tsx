@@ -86,3 +86,23 @@ export function HajjSelectField({ value, onChange, options, ...frame }: SelectFi
     </FieldFrame>
   );
 }
+
+interface TextAreaFieldProps extends Omit<FieldFrameProps, 'children'> {
+  value: string;
+  onChange: (value: string) => void;
+}
+
+export function HajjTextAreaField({ value, onChange, ...frame }: TextAreaFieldProps) {
+  return (
+    <FieldFrame {...frame}>
+      <textarea
+        id={frame.id}
+        rows={3}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={frame.errors?.length ? true : undefined}
+        className={inputClass(frame.errors)}
+      />
+    </FieldFrame>
+  );
+}

@@ -99,12 +99,45 @@ function MainBookerFacts({ registration }: HajjRegistrationFactsProps) {
   );
 }
 
+function answerText(
+  answer: string | boolean | null,
+  translate: (key: 'yes' | 'no' | 'notAnswered') => string,
+) {
+  if (answer === null || answer === '') {
+    return translate('notAnswered');
+  }
+  if (typeof answer === 'boolean') {
+    return answer ? translate('yes') : translate('no');
+  }
+  return answer;
+}
+
+function CustomAnswerFacts({ registration }: HajjRegistrationFactsProps) {
+  const translate = useTranslations('hajj.dashboard.facts');
+  if (registration.customAnswers.length === 0) {
+    return null;
+  }
+  return (
+    <FactsCard id="eigen-vragen" title={translate('customAnswers')}>
+      {registration.customAnswers.map((line) => (
+        <Fact
+          key={line.id}
+          label={line.question}
+          value={answerText(line.answer, translate)}
+          personal
+        />
+      ))}
+    </FactsCard>
+  );
+}
+
 /** Registration and main booker. Without a main booker row the contact details stand in. */
 export default function HajjRegistrationFacts({ registration }: HajjRegistrationFactsProps) {
   return (
     <>
       <RegistrationFacts registration={registration} />
       <MainBookerFacts registration={registration} />
+      <CustomAnswerFacts registration={registration} />
     </>
   );
 }

@@ -7,7 +7,7 @@ import {
 import { featureAnswerIssues, type FeatureAnswers } from './hajj-registration-feature-rules';
 
 import type { Translate } from '@/lib/i18n/translate';
-import type { HajjDocumentRequirement } from '@/lib/types/hajj';
+import type { HajjCustomQuestion, HajjDocumentRequirement } from '@/lib/types/hajj';
 import type { HajjSeasonFeatures } from '@/lib/types/hajj-season-features';
 import type { z } from 'zod';
 
@@ -22,6 +22,8 @@ export interface HajjRegistrationRules {
   photoRequirement: HajjDocumentRequirement;
   /** Card #763: the optional features of the season; off when absent. */
   features?: HajjSeasonFeatures;
+  /** The organiser's own questions of the season; none when absent. */
+  customQuestions?: HajjCustomQuestion[];
 }
 
 export interface HajjFieldIssue {
@@ -79,7 +81,11 @@ export function registrationRuleIssues(
   const hiddenMessage = translate('documentNotAsked');
   return [
     ...companionIssues(input.companion_count, rules, translate),
-    ...featureAnswerIssues(input, rules.features ?? NO_HAJJ_FEATURES, translate),
+    ...featureAnswerIssues(
+      input,
+      { features: rules.features ?? NO_HAJJ_FEATURES, customQuestions: rules.customQuestions },
+      translate,
+    ),
     ...documentIssue({
       requirement: rules.photoRequirement,
       path: input.photo_path,

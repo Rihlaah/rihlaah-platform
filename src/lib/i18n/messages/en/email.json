@@ -314,7 +314,10 @@
     "companions": "{count, plural, =0 {no travel companions} one {1 travel companion} other {{count} travel companions}}",
     "later": "{companyName} will ask you by e-mail later to complete the remaining details.",
     "steps": "On our page you can see step by step how the registration on Nusuk continues.",
-    "question": "Do you have a question? Then reply to this e-mail."
+    "question": "Do you have a question? Then reply to this e-mail.",
+    "answersTitle": "Your answers",
+    "yes": "Yes",
+    "no": "No"
   },
   "hajjProgressLink": {
     "subject": "Your link for {seasonLabel}",

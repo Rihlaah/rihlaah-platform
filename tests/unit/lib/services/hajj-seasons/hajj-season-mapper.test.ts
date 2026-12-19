@@ -138,6 +138,7 @@ describe('toSeasonDetail and toSeasonListItem', () => {
     expect(detail.values).toEqual({
       ...FORM,
       features: NO_HAJJ_FEATURES,
+      content: { guides: [], reviews: [], days: [], questions: [] },
       registrationOpensAt: '2027-04-10T18:00',
       whatsappNumber: '+31612345678',
       saudiPartnerNames: ['Al Safwa'],

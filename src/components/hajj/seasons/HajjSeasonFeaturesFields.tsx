@@ -25,7 +25,7 @@ const SWITCH_TEXT: Record<HajjFeatureSwitch, { label: TextOf; help: TextOf }> = 
 };
 
 // Stored and returned by the API, but the public page does not show them yet.
-const NOT_YET_AVAILABLE: HajjFeatureSwitch[] = ['device', 'team'];
+const NOT_YET_AVAILABLE: HajjFeatureSwitch[] = ['device'];
 
 const QUESTION_TEXT: Record<HajjFeatureQuestion, TextOf> = {
   nusuk: (text) => text('questionList.nusuk'),

@@ -12,7 +12,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 const SEASON_COLUMNS = `id, slug, label, hijri_year, status, expected_start_date, expected_end_date,
   registration_opens_at, registration_closes_at, contact, saudi_partner_names, privacy_url,
-  passport_copy_requirement, photo_requirement, max_persons, features, hajj_registrations(count)`;
+  passport_copy_requirement, photo_requirement, max_persons, features, content, hajj_registrations(count)`;
 
 export type HajjSeasonPatch = Partial<HajjSeasonPayload> | { status: 'draft' | 'published' };
 

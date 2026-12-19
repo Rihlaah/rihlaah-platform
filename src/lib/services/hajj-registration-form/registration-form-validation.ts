@@ -47,7 +47,7 @@ export function validateRegistrationForm(
   rules: HajjRegistrationRules,
   translate: Translate,
 ): FieldErrors {
-  const payload = toRegistrationPayload(form, '', rules.features);
+  const payload = toRegistrationPayload(form, '', rules);
   const parsed = createHajjRegistrationSchema(translate).safeParse(payload);
   const issues = [
     ...(parsed.success ? [] : zodIssuesToFieldIssues(parsed.error)),

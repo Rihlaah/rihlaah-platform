@@ -1,6 +1,7 @@
 import type { HajjRegistrationInput } from './hajj-registration.schema';
 import type { HajjFieldIssue } from './hajj-registration-rules';
 import type { Translate } from '@/lib/i18n/translate';
+import type { HajjCustomQuestion } from '@/lib/types/hajj';
 import type { HajjSeasonFeatures } from '@/lib/types/hajj-season-features';
 
 // Card #763: which answers of the optional season features a registration may carry. An answer
@@ -21,6 +22,7 @@ export type FeatureAnswers = Partial<
     | 'call_me'
     | 'news_mail'
     | 'news_wa'
+    | 'custom_answers'
   >
 >;
 type Answers = FeatureAnswers;
@@ -66,11 +68,45 @@ function missingContact(input: Answers, translate: Translate): HajjFieldIssue[] 
     .map((path): HajjFieldIssue => ({ path, message: translate('contactRequired') }));
 }
 
-export function featureAnswerIssues(
+function customAnswerIssues(
   input: Answers,
-  features: HajjSeasonFeatures,
+  questions: readonly HajjCustomQuestion[],
   translate: Translate,
 ): HajjFieldIssue[] {
+  const answers = input.custom_answers ?? {};
+  const unknown = Object.keys(answers)
+    .filter((id) => !questions.some((question) => question.id === id))
+    .map((id): HajjFieldIssue => ({
+      path: `custom_answers.${id}`,
+      message: translate('technical'),
+    }));
+  const wrong = questions.flatMap((question) =>
+    customAnswerIssue(question, answers[question.id], translate),
+  );
+  return [...unknown, ...wrong];
+}
+
+function customAnswerIssue(
+  question: HajjCustomQuestion,
+  answer: string | boolean | undefined,
+  translate: Translate,
+): HajjFieldIssue[] {
+  const path = `custom_answers.${question.id}`;
+  const empty = answer === undefined || answer === '';
+  if (empty) {
+    return question.required ? [{ path, message: translate('customRequired') }] : [];
+  }
+  const rightType =
+    question.kind === 'yes_no' ? typeof answer === 'boolean' : typeof answer === 'string';
+  return rightType ? [] : [{ path, message: translate('technical') }];
+}
+
+export function featureAnswerIssues(
+  input: Answers,
+  season: { features: HajjSeasonFeatures; customQuestions?: readonly HajjCustomQuestion[] },
+  translate: Translate,
+): HajjFieldIssue[] {
+  const { features, customQuestions = [] } = season;
   const asked = QUESTION_ANSWERS.filter(([, question]) =>
     features.questions.includes(question as never),
   ).map(([field]) => field);
@@ -83,6 +119,7 @@ export function featureAnswerIssues(
       ? missingContact(input, translate)
       : refused(OTHER_ANSWERS, input, translate)),
     ...(features.updates ? [] : refused(UPDATE_ANSWERS, input, translate)),
+    ...customAnswerIssues(input, customQuestions, translate),
   ];
 }
 
@@ -103,6 +140,10 @@ export function extrasOf(input: Answers): Record<string, unknown> {
     if (present(input[key])) {
       extras[key] = input[key];
     }
+  }
+  const custom = Object.entries(input.custom_answers ?? {}).filter(([, answer]) => answer !== '');
+  if (custom.length > 0) {
+    extras.custom = Object.fromEntries(custom);
   }
   return extras;
 }

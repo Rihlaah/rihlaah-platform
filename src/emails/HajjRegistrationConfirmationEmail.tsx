@@ -23,6 +23,8 @@ export interface HajjRegistrationConfirmationEmailProps {
   // Card #703: the number behind `companionsLabel`, written in the recipient's language.
   companionCount?: number;
   nextStepUrl: string;
+  /** The organiser's own questions with the answers of this registration. */
+  answers?: Array<{ question: string; answer: string | boolean }>;
   // Card #703: the recipient's language; without one the e-mail stays Dutch.
   language?: EmailLanguage;
 }
@@ -71,6 +73,29 @@ const RegistrationBlock = (props: RegistrationProps) => {
   );
 };
 
+const AnswersBlock = (props: RegistrationProps) => {
+  const { language, answers = [] } = props;
+  if (answers.length === 0) {
+    return null;
+  }
+  const { translate } = language;
+  const styles = directedStyles(baseStyles, language);
+  const yesNo = (answer: boolean) =>
+    answer ? translate('hajjRegistration.yes') : translate('hajjRegistration.no');
+  const answerText = (answer: string | boolean) =>
+    typeof answer === 'boolean' ? yesNo(answer) : answer;
+  return (
+    <Section style={styles.box} {...directionAttributes(language)}>
+      <Text style={styles.label}>{translate('hajjRegistration.answersTitle')}</Text>
+      {answers.map((line, index) => (
+        <Text key={index} style={index === answers.length - 1 ? styles.lastValue : styles.value}>
+          {isolated(language, `${line.question}: ${answerText(line.answer)}`)}
+        </Text>
+      ))}
+    </Section>
+  );
+};
+
 export const HajjRegistrationConfirmationEmail = ({
   language = DUTCH_EMAIL_LANGUAGE,
   ...props
@@ -94,6 +119,7 @@ export const HajjRegistrationConfirmationEmail = ({
       </Text>
       <Text style={styles.paragraph}>{translate('hajjRegistration.thanks', { companyName })}</Text>
       <RegistrationBlock {...props} language={language} />
+      <AnswersBlock {...props} language={language} />
       <Text style={styles.paragraph}>{translate('hajjRegistration.later', { companyName })}</Text>
       <Text style={styles.paragraph}>{translate('hajjRegistration.steps')}</Text>
       <Text style={styles.paragraph}>{translate('hajjRegistration.question')}</Text>

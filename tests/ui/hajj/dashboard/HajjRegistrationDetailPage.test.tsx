@@ -47,6 +47,7 @@ const DETAIL: HajjRegistrationDetail = {
   consentAt: '2026-12-01T10:29:00Z',
   companionCount: 2,
   contact: { firstName: 'Contact', lastName: 'Persoon', email: 'c@example.com', phone: '061' },
+  customAnswers: [],
   mainBooker: {
     firstName: 'Aisha',
     lastName: 'Jansen',

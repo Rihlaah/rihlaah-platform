@@ -23,6 +23,8 @@ export interface HajjFormValues {
   call_me: boolean;
   news_mail: boolean;
   news_wa: boolean;
+  /** Answers to the organiser's own questions, by question id. */
+  custom: Record<string, string | boolean>;
   consent: boolean;
 }
 
@@ -46,6 +48,7 @@ export const EMPTY_FORM: HajjFormValues = {
   call_me: false,
   news_mail: false,
   news_wa: false,
+  custom: {},
   consent: false,
 };
 
@@ -65,6 +68,7 @@ const PART_OF: [HajjFieldKey, HajjFormPart][] = [
   ['passport', 0],
   ['photo_path', 1],
   ['passport_path', 1],
+  ['custom', 1],
   ['consent', 2],
 ];
 
@@ -109,6 +113,10 @@ function phoneMessage({ phone }: HajjFormValues): string {
 
 const needs = (isMissing: boolean, message: string) => (isMissing ? message : '');
 
+function isAnswered(answer: string | boolean | undefined): boolean {
+  return typeof answer === 'boolean' || (typeof answer === 'string' && answer.trim() !== '');
+}
+
 const CHECKS: Partial<Record<HajjFieldKey, Check>> = {
   contact_name: (values, data) =>
     needs(
@@ -136,6 +144,12 @@ const CHECKS: Partial<Record<HajjFieldKey, Check>> = {
       data.requirements.passport === 'required' && !values.passport_path,
       'Voeg de foto van uw paspoort toe.',
     ),
+  custom: (values, data) => {
+    const missing = data.customQuestions.find(
+      (question) => question.required && !isAnswered(values.custom[question.id]),
+    );
+    return needs(!!missing, `Beantwoord de vraag: ${missing?.label ?? ''}`);
+  },
   consent: (values) => needs(!values.consent, 'Geef toestemming om uw aanmelding te versturen.'),
 };
 
@@ -209,12 +223,26 @@ function questionAnswers(
   );
 }
 
+function customAnswers(
+  values: HajjFormValues,
+  questions: HajjPageData['customQuestions'],
+): Record<string, unknown> {
+  const answers = questions
+    .filter((question) => isAnswered(values.custom[question.id]))
+    .map((question) => {
+      const answer = values.custom[question.id];
+      return [question.id, typeof answer === 'string' ? answer.trim() : answer];
+    });
+  return answers.length > 0 ? { custom_answers: Object.fromEntries(answers) } : {};
+}
+
 /** The request body: only the answers of the features that are on (the server refuses the rest). */
 export function toPayload(
   values: HajjFormValues,
-  features: HajjPageFeatures,
+  asked: Pick<HajjPageData, 'features' | 'customQuestions'>,
   website: string,
 ): Record<string, unknown> {
+  const { features, customQuestions: questions } = asked;
   return {
     first_name: values.first_name.trim(),
     last_name: values.last_name.trim(),
@@ -229,6 +257,7 @@ export function toPayload(
     ...(values.passport_path ? { passport_path: values.passport_path } : {}),
     ...(features.other ? contactAnswers(values) : {}),
     ...questionAnswers(values, features),
+    ...customAnswers(values, questions),
     ...(features.updates ? { news_mail: values.news_mail, news_wa: values.news_wa } : {}),
   };
 }
@@ -246,7 +275,7 @@ const SERVER_FIELD: Record<string, HajjFieldKey> = {
 /** The refusals of the server, on the fields of this form. */
 export function toFormErrors(fields: Record<string, string>): HajjFormErrors {
   const entries = Object.entries(fields).map(([name, message]) => [
-    SERVER_FIELD[name] ?? name,
+    name.startsWith('custom_answers') ? 'custom' : (SERVER_FIELD[name] ?? name),
     message,
   ]);
   return Object.fromEntries(entries.filter(([name]) => (name as string) in EMPTY_FORM));

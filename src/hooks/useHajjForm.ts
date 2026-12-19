@@ -211,7 +211,7 @@ function useSubmit(options: HajjFormOptions, answers: Answers, parts: ReturnType
     }
     setIsSending(true);
     transport.track?.('submit_attempt');
-    const result = await transport.submit(toPayload(values, data.features, website));
+    const result = await transport.submit(toPayload(values, data, website));
     setIsSending(false);
     if (!result.ok) {
       return refuse(result);

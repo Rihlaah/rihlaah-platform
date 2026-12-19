@@ -11,6 +11,7 @@ export interface HajjSeasonRow {
   status: string;
   expected_start_date: string | null;
   expected_end_date: string | null;
+  content?: unknown;
   hajj_registrations: { count: number }[] | null;
 }
 
@@ -67,6 +68,8 @@ export interface HajjRegistrationRow {
     hijri_year: number | null;
     passport_copy_requirement?: HajjDocumentRequirement | null;
     photo_requirement?: HajjDocumentRequirement | null;
+    content?: unknown;
   } | null;
+  extras?: unknown;
   persons: HajjRegistrationPersonRow[] | null;
 }

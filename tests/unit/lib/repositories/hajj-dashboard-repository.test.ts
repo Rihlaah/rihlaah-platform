@@ -149,7 +149,9 @@ describe('fetchHajjRegistrationRow', () => {
     await fetchHajjRegistrationRow(client, 'reg-1');
 
     const columns = String(calls.find((call) => call.method === 'select')?.args[0]);
-    expect(columns).toMatch(/hajj_seasons\([^)]*passport_copy_requirement, photo_requirement\)/);
+    expect(columns).toMatch(
+      /hajj_seasons\([^)]*passport_copy_requirement, photo_requirement(, content)?\)/,
+    );
     expect(columns).not.toContain('draft_id');
   });
 });

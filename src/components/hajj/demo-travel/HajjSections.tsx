@@ -37,8 +37,17 @@ export function DeviceSection({
   );
 }
 
-export function DaysSection({ hijriYear }: { hijriYear: number }) {
-  const { year, days } = hajjDaysOf(hijriYear);
+export function DaysSection({
+  hijriYear,
+  customDays,
+}: {
+  hijriYear: number;
+  customDays: HajjPageData['days'];
+}) {
+  const { year, days } = hajjDaysOf(
+    hijriYear,
+    customDays?.map((day) => [day.place, day.text] as const) ?? null,
+  );
   return (
     <section className="section x-days container" aria-labelledby="days-title">
       <div className="section-head">
@@ -104,10 +113,15 @@ export function TeamSection({ team }: { team: HajjPageData['team'] }) {
         <p className="lead">Deze mensen reizen met u mee.</p>
       </div>
       <ul className="x-team__p">
-        {team.guides.map((member) => (
-          <li key={member.role}>
+        {team.guides.map((member, index) => (
+          <li key={`${member.name}-${index}`}>
             <div className="x-team__f">
-              <Silhouette />
+              {member.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={member.photo} alt={member.name} loading="lazy" />
+              ) : (
+                <Silhouette />
+              )}
             </div>
             <h3 className="h3">{member.name}</h3>
             <p className="x-team__r">{member.role}</p>

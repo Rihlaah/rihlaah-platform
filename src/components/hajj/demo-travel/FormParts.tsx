@@ -5,6 +5,7 @@
 
 import { NATIONALITIES, partOf, RELATIONS } from '@/lib/services/hajj-demo-travel/hajj-form-values';
 
+import { CustomQuestions } from './CustomQuestions';
 import {
   CheckField,
   ChoiceField,
@@ -18,7 +19,10 @@ import { PhotoSlot } from './PhotoSlot';
 
 import type { DevicePhotosController } from '@/hooks/hajj-photo/useDevicePhotos';
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
-import type { HajjFieldKey } from '@/lib/services/hajj-demo-travel/hajj-form-values';
+import type {
+  HajjFieldKey,
+  HajjFormValues,
+} from '@/lib/services/hajj-demo-travel/hajj-form-values';
 import type { HajjPageData, HajjTransport } from '@/lib/services/hajj-demo-travel/hajj-page-types';
 
 interface PartProps {
@@ -325,6 +329,7 @@ export function PhotosPart(
       {data.features.questions.length > 0 && (
         <ExtraQuestions data={data} validUntilMinimum={validUntilMinimum} />
       )}
+      {data.customQuestions.length > 0 && <CustomQuestions questions={data.customQuestions} />}
     </>
   );
 }
@@ -339,7 +344,25 @@ function photoSummary(paths: { photo_path: string | null; passport_path: string 
   return paths.passport_path ? 'Paspoortkopie toegevoegd' : 'Nog niet toegevoegd';
 }
 
-function CheckList({ isOther }: { isOther: boolean }) {
+function answerText(answer: string | boolean | undefined): string {
+  if (typeof answer === 'boolean') {
+    return answer ? 'Ja' : 'Nee';
+  }
+  return answer?.trim() || 'Niet beantwoord';
+}
+
+function customRows(
+  values: HajjFormValues,
+  questions: HajjPageData['customQuestions'],
+): [string, string, HajjFieldKey][] {
+  return questions.map((question) => [
+    question.label,
+    answerText(values.custom[question.id]),
+    'custom',
+  ]);
+}
+
+function CheckList({ isOther, data }: { isOther: boolean; data: HajjPageData }) {
   const { values, setPart } = useFormController();
   const rows: [string, string, HajjFieldKey][] = [
     ['Naam', `${values.first_name} ${values.last_name}`, 'first_name'],
@@ -348,6 +371,7 @@ function CheckList({ isOther }: { isOther: boolean }) {
     ['Paspoortnummer', values.passport, 'passport'],
     ['Medereizigers', String(values.mates), 'first_name'],
     ['Foto’s', photoSummary(values), 'photo_path'],
+    ...customRows(values, data.customQuestions),
   ];
   if (isOther) {
     rows.unshift(['Contactpersoon', values.contact_name, 'contact_name']);
@@ -392,7 +416,7 @@ export function CheckPart({ data, isOther }: PartProps) {
   return (
     <section className="h-sec" data-part="2" hidden={part !== 2}>
       <h4 className="h-sec__title">Controle</h4>
-      {part === 2 && <CheckList isOther={isOther} />}
+      {part === 2 && <CheckList isOther={isOther} data={data} />}
       {data.features.updates && <NewsChoices />}
       <div>
         <CheckField name="consent">

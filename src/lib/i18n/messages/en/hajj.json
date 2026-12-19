@@ -19,7 +19,8 @@
       "registration": "Registration",
       "contact": "Contact and partners",
       "rules": "Documents and group size",
-      "features": "Extra features"
+      "features": "Extra features",
+      "content": "Days, guides, reviews and questions"
     },
     "fields": {
       "label": "Name",
@@ -91,7 +92,11 @@
       "https": "Enter a link that starts with https://.",
       "requirement": "Choose required, optional or do not ask.",
       "maxPersons": "Enter a number of people between {min} and {max}.",
-      "partnerName": "Enter a name."
+      "partnerName": "Enter a name.",
+      "contentRequired": "Fill in this field.",
+      "contentTooLong": "Use at most {max} characters.",
+      "contentCount": "Add at most {max} items.",
+      "contentInvalid": "This data did not arrive correctly. Please try again."
     },
     "api": {
       "checkFields": "Check the marked fields.",
@@ -134,6 +139,60 @@
         "call_me": "Do you want a call about health?"
       },
       "notYet": "Not available yet."
+    },
+    "content": {
+      "intro": "These lists show on the public page when the matching switch above is on. The guides and reviews need \"Guides and reviews\"; the days need \"Days of the hajj\"; your own questions appear in the registration form as soon as you add them.",
+      "list": {
+        "up": "Up",
+        "down": "Down",
+        "remove": "Remove"
+      },
+      "days": {
+        "title": "Days of the hajj",
+        "help": "Without your own days the page shows the six standard days (8 to 13 Dhul Hijjah). The first day gets the expected date; every next day follows.",
+        "defaultNote": "The six standard days are shown.",
+        "customize": "Write your own days",
+        "reset": "Back to the six standard days",
+        "add": "Add a day",
+        "item": "Day {number}",
+        "place": "Place",
+        "text": "Explanation"
+      },
+      "guides": {
+        "title": "Guides",
+        "help": "The people who travel along. Without a photo the page shows a silhouette.",
+        "add": "Add a guide",
+        "item": "Guide {number}",
+        "name": "Name",
+        "role": "Role",
+        "text": "Short text",
+        "languages": "Languages",
+        "languagesHelp": "For example: Dutch, Arabic and English",
+        "photo": "Photo",
+        "photoBusy": "Uploading…",
+        "photoFailed": "Uploading the photo failed. Try again.",
+        "photoRemove": "Remove photo"
+      },
+      "reviews": {
+        "title": "Reviews of pilgrims",
+        "help": "What earlier pilgrims said.",
+        "add": "Add a review",
+        "item": "Review {number}",
+        "quote": "What they said",
+        "author": "Who",
+        "authorHelp": "For example: Fatima, hajj 2025"
+      },
+      "questions": {
+        "title": "Your own questions",
+        "help": "Extra questions in the registration form. The answers appear in the registration, the export and the confirmation e-mail.",
+        "add": "Add a question",
+        "item": "Question {number}",
+        "label": "Question",
+        "kind": "Type of answer",
+        "kindText": "Free text",
+        "kindYesNo": "Yes or no",
+        "required": "Must be answered"
+      }
     }
   },
   "api": {
@@ -228,7 +287,11 @@
       "phone": "Phone",
       "passportNumber": "Passport number",
       "male": "Male",
-      "female": "Female"
+      "female": "Female",
+      "customAnswers": "Answers to your own questions",
+      "yes": "Yes",
+      "no": "No",
+      "notAnswered": "Not answered"
     },
     "documents": {
       "title": "Documents",
@@ -373,7 +436,8 @@
       "documentNotAsked": "This document is not requested.",
       "passportAgain": "Add the photo of your passport again.",
       "photoAgain": "Add your passport photo again.",
-      "contactRequired": "Fill in the details of the contact person."
+      "contactRequired": "Fill in the details of the contact person.",
+      "customRequired": "Answer this question."
     },
     "nusuk": {
       "messages": {
@@ -1037,7 +1101,10 @@
         "callMeHint": "We do not ask for medical details here. You will be called.",
         "updatesTitle": "Message when prices are known",
         "newsMail": "Send me an e-mail",
-        "newsWa": "Send me a WhatsApp message"
+        "newsWa": "Send me a WhatsApp message",
+        "optional": "optional",
+        "yes": "Yes",
+        "no": "No"
       }
     },
     "shell": {

@@ -72,6 +72,8 @@ export interface HajjTeamGuide {
   role: string;
   text: string;
   languages: string;
+  /** Public https address of the photo; null = the page shows a silhouette. */
+  photo: string | null;
 }
 
 export interface HajjTeamReview {
@@ -82,6 +84,23 @@ export interface HajjTeamReview {
 export interface HajjTeam {
   guides: HajjTeamGuide[];
   reviews: HajjTeamReview[];
+}
+
+// One day of the Hajj as the organiser wrote it. The date and the Hijri day number follow from the
+// position in the list.
+export interface HajjDayContent {
+  place: string;
+  text: string;
+}
+
+export type HajjCustomQuestionKind = 'text' | 'yes_no';
+
+// A question of the organiser on the registration form; the answer is kept in extras.custom[id].
+export interface HajjCustomQuestion {
+  id: string;
+  label: string;
+  kind: HajjCustomQuestionKind;
+  required: boolean;
 }
 
 export interface HajjSeasonContent {
@@ -96,6 +115,9 @@ export interface HajjSeasonContent {
   faq: HajjFaqItem[];
   ritualGuideUrl: string | null;
   team: HajjTeam;
+  /** null = the six default days of the Hajj. */
+  days: HajjDayContent[] | null;
+  customQuestions: HajjCustomQuestion[];
 }
 
 export interface PublicHajjBusiness {

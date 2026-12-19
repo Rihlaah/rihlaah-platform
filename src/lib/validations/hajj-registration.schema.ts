@@ -18,6 +18,7 @@ export const HAJJ_MAX_COMPANIONS = 49;
 
 const NAME_MAX_LENGTH = 100;
 const EMAIL_MAX_LENGTH = 254;
+const CUSTOM_ANSWER_MAX_LENGTH = 500;
 const RELATION_MAX_LENGTH = 60;
 const PATH_MAX_LENGTH = 300;
 const HONEYPOT_MAX_LENGTH = 500;
@@ -85,6 +86,16 @@ function extraAnswerShapes(technical: string) {
     call_me: z.boolean({ message: technical }).optional(),
     news_mail: z.boolean({ message: technical }).optional(),
     news_wa: z.boolean({ message: technical }).optional(),
+    // Answers to the organiser's own questions, by question id (the season decides which exist).
+    custom_answers: z
+      .record(
+        z.string().regex(/^[a-z0-9_]{1,40}$/, technical),
+        z.union([
+          z.string({ message: technical }).trim().max(CUSTOM_ANSWER_MAX_LENGTH),
+          z.boolean(),
+        ]),
+      )
+      .optional(),
   };
 }
 

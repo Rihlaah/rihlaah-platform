@@ -67,9 +67,16 @@ const contentSchema = z.object({
   ritual_guide_url: nullableText,
   // Card #763: shown while the season feature `team` is on; empty lists when nothing is filled in.
   team: z.object({
-    guides: z.array(z.object({ name: text, role: text, text, languages: text })),
+    guides: z.array(
+      z.object({ name: text, role: text, text, languages: text, photo: nullableText }),
+    ),
     reviews: z.array(z.object({ quote: text, author: text })),
   }),
+  // The organiser's own days (null = the six default days) and own questions.
+  days: z.array(z.object({ place: text, text })).nullable(),
+  custom_questions: z.array(
+    z.object({ id: text, label: text, kind: z.enum(['text', 'yes_no']), required: z.boolean() }),
+  ),
 });
 
 // Card #763: the optional features of the season, all booleans plus the asked questions.

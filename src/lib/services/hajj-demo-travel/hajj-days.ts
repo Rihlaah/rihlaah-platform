@@ -19,6 +19,10 @@ const DAYS = [
   ],
 ];
 
+export const DEFAULT_HAJJ_DAYS: ReadonlyArray<readonly [string, string]> = DAYS.map(
+  ([place, text]) => [place, text] as const,
+);
+
 const FIRST_DAY = 8;
 const HAJJ_MONTH = 12;
 const DAY_MS = 86_400_000;
@@ -70,9 +74,12 @@ export interface HajjDay {
   text: string;
 }
 
-export function hajjDaysOf(hijriYear: number): { year: number | null; days: HajjDay[] } {
+export function hajjDaysOf(
+  hijriYear: number,
+  customDays: ReadonlyArray<readonly [string, string]> | null = null,
+): { year: number | null; days: HajjDay[] } {
   const first = firstDayOf(hijriYear);
-  const days = DAYS.map(([place, text], index) => ({
+  const days = (customDays ?? DAYS).map(([place, text], index) => ({
     date: first === null ? null : DUTCH.format(new Date(first + index * DAY_MS)),
     hijri: `${FIRST_DAY + index} Dhul Hijjah`,
     place,

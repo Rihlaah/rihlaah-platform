@@ -3,6 +3,7 @@ import 'server-only';
 import { sendHajjRegistrationConfirmation } from '@/lib/email/hajj-registration';
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
+import { customAnswersOf } from '@/lib/services/hajj/custom-answers';
 import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { AFTER_REGISTRATION_ANCHOR } from '@/lib/utils/hajj-landing-styles';
@@ -41,6 +42,14 @@ function companionsOf(notice: HajjRegistrationNotice): string {
   return companionsLabel(notice.registration.companion_count);
 }
 
+/** The organiser's own questions that this registration answered, for the confirmation mail. */
+function answeredLinesOf(notice: HajjRegistrationNotice) {
+  const { registration, season } = notice;
+  return customAnswersOf(season.content, { custom: registration.custom_answers })
+    .filter((line) => line.answer !== null && line.answer !== '')
+    .map((line) => ({ question: line.question, answer: line.answer as string | boolean }));
+}
+
 function sendCustomerMail(notice: HajjRegistrationNotice, branding: EmailBranding) {
   const { season, registration } = notice;
   return sendHajjRegistrationConfirmation({
@@ -55,6 +64,7 @@ function sendCustomerMail(notice: HajjRegistrationNotice, branding: EmailBrandin
       companionsLabel: companionsOf(notice),
       companionCount: registration.companion_count,
       nextStepUrl: `${notice.links.seasonUrl}${AFTER_REGISTRATION_ANCHOR}`,
+      answers: answeredLinesOf(notice),
     },
   });
 }

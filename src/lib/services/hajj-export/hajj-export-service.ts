@@ -1,9 +1,13 @@
 import 'server-only';
 
-import { listHajjRegistrationRows } from '@/lib/repositories/hajj-dashboard-repository';
+import {
+  fetchHajjRegistrationExtras,
+  listHajjRegistrationRows,
+} from '@/lib/repositories/hajj-dashboard-repository';
+import { mergeSeasonContent } from '@/lib/services/hajj/resolve-season-content';
 import { openHajjSeasonReader } from '@/lib/services/hajj-dashboard/hajj-dashboard-service';
 
-import { buildHajjRegistrationsCsv } from './hajj-registrations-csv';
+import { buildHajjRegistrationsCsv, type CsvCustomAnswers } from './hajj-registrations-csv';
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { HajjListRpcRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-rows';
@@ -73,13 +77,26 @@ function amsterdamDay(moment: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: DATE_ZONE }).format(moment);
 }
 
+/** The organiser's own questions and the stored answers; undefined when the season has none. */
+async function customAnswersOfSeason(
+  client: SupabaseClient,
+  season: { id: string; content?: unknown },
+): Promise<CsvCustomAnswers | undefined> {
+  const { customQuestions: questions } = mergeSeasonContent(season.content);
+  if (questions.length === 0) {
+    return undefined;
+  }
+  return { questions, extrasById: await fetchHajjRegistrationExtras(client, season.id) };
+}
+
 export async function exportHajjRegistrations(
   request: HajjExportRequest,
 ): Promise<HajjExportResult> {
   const { client, season } = await openHajjSeasonReader(request);
   const rows = await readAllRows(client, season.id, request.search.trim());
+  const custom = await customAnswersOfSeason(client, season);
   return {
-    csv: buildHajjRegistrationsCsv(rows, request.translate),
+    csv: buildHajjRegistrationsCsv(rows, request.translate, custom),
     filename: `hadj-aanmeldingen-${season.slug}-${amsterdamDay(request.now)}.csv`,
   };
 }

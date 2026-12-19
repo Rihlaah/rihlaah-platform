@@ -1,3 +1,4 @@
+import type { CustomAnswerLine } from '@/lib/services/hajj/custom-answers';
 // Card #683: shapes of the organiser Hajj dashboard. These are what the browser receives, so they
 // never hold a storage path, a draft id or any other internal column: the documents are booleans.
 
@@ -70,4 +71,6 @@ export interface HajjRegistrationDetail {
   contact: { firstName: string; lastName: string; email: string; phone: string };
   /** Null when the registration has no main booker row. */
   mainBooker: HajjMainBooker | null;
+  /** The organiser's own questions of the season with this registration's answers. */
+  customAnswers: CustomAnswerLine[];
 }
