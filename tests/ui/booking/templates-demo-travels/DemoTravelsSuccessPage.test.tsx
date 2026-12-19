@@ -6,7 +6,7 @@ import type { CustomTemplateOrgInfo } from '@/components/booking/templates/Templ
 // next/font/google needs Next's bundler transform; Vitest imports the file raw.
 vi.mock('next/font/google', () => {
   const font = () => ({ className: 'font-mock', variable: 'font-variable-mock' });
-  return { Cinzel: font, Work_Sans: font, Oswald: font };
+  return { Mona_Sans: font, Oswald: font };
 });
 
 const { default: DemoTravelsSuccessPage } =
