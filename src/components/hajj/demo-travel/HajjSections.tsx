@@ -8,6 +8,8 @@ import { HajjIcon } from './HajjIcon';
 import { MailForm } from './MailForm';
 import { CommunityButton } from './RegistrationNotices';
 
+import type { GuidePhotos } from './team-photos';
+
 import type { HajjPageData, HajjTransport } from '@/lib/services/hajj-demo-travel/hajj-page-types';
 
 export function DeviceSection({
@@ -94,7 +96,22 @@ function Silhouette() {
   );
 }
 
-export function TeamSection({ team }: { team: HajjPageData['team'] }) {
+function TeamPhoto({ name, photos }: { name: string; photos?: GuidePhotos }) {
+  const source = photos?.[name];
+  if (!source) {
+    return <Silhouette />;
+  }
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={source} alt={name} loading="lazy" />;
+}
+
+export function TeamSection({
+  team,
+  photos,
+}: {
+  team: HajjPageData['team'];
+  photos?: GuidePhotos;
+}) {
   return (
     <section className="section x-team container" aria-labelledby="team-title">
       <div className="section-head">
@@ -107,7 +124,7 @@ export function TeamSection({ team }: { team: HajjPageData['team'] }) {
         {team.guides.map((member) => (
           <li key={member.role}>
             <div className="x-team__f">
-              <Silhouette />
+              <TeamPhoto name={member.name} photos={photos} />
             </div>
             <h3 className="h3">{member.name}</h3>
             <p className="x-team__r">{member.role}</p>

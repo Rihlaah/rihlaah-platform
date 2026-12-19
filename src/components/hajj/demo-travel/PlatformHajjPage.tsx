@@ -9,6 +9,7 @@ import { toDemoTravelPageData } from '@/lib/services/hajj-demo-travel/platform-p
 import { createPlatformTransport } from '@/lib/services/hajj-demo-travel/platform-transport';
 
 import { DemoTravelHajjPage } from './DemoTravelHajjPage';
+import { guidePhotosForOrganization } from './team-photos';
 
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
 
@@ -30,5 +31,9 @@ export default function PlatformHajjPage({ view }: { view: PublicHajjSeasonView 
     () => createPlatformTransport(orgSlug, seasonSlug),
     [orgSlug, seasonSlug],
   );
-  return <DemoTravelHajjPage data={data} transport={transport} />;
+  return <DemoTravelHajjPage
+      data={data}
+      transport={transport}
+      guidePhotos={guidePhotosForOrganization(orgSlug)}
+    />;
 }

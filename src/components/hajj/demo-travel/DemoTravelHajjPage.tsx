@@ -26,11 +26,13 @@ import {
   TrustSection,
 } from './HajjSections';
 
+import type { GuidePhotos } from './team-photos';
 import type { HajjPageData, HajjTransport } from '@/lib/services/hajj-demo-travel/hajj-page-types';
 
 interface DemoTravelHajjPageProps {
   data: HajjPageData;
   transport: HajjTransport;
+  guidePhotos?: GuidePhotos;
 }
 
 function WhatsappBubble({ number }: { number: string | null }) {
@@ -77,7 +79,7 @@ function StepsSection({ transport, ...route }: StepsSectionProps) {
   );
 }
 
-export function DemoTravelHajjPage({ data, transport }: DemoTravelHajjPageProps) {
+export function DemoTravelHajjPage({ data, transport, guidePhotos }: DemoTravelHajjPageProps) {
   const { features } = data;
   const guide = useHajjGuide(data, (type, stepKey) => transport.track?.(type, { stepKey }));
   const form = useHajjForm({
@@ -107,7 +109,7 @@ export function DemoTravelHajjPage({ data, transport }: DemoTravelHajjPageProps)
       <StepsSection {...shared} sent={form.sent} transport={transport} />
       {features.dates && <DaysSection hijriYear={data.hijriYear} />}
       <TrustSection trust={data.trust} />
-      {features.team && data.team.guides.length > 0 && <TeamSection team={data.team} />}
+      {features.team && data.team.guides.length > 0 && <TeamSection team={data.team} photos={guidePhotos} />}
       <PriceSection data={data} transport={transport} />
       <FaqSection data={data} transport={transport} />
       <WhatsappBubble number={data.whatsappNumber} />
