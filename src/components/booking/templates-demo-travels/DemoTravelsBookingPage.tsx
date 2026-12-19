@@ -7,17 +7,23 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { buildTripEventValues } from '@/lib/analytics/booking-event-values';
+import { placesHint } from '@/lib/utils/demo-travel-checkout-display';
 import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 import { type DiscountValidationState, useDiscountValidation } from '@/hooks/useDiscountValidation';
 
+import DemoTravelsCheckoutLayout, { type ActionBarModel } from './DemoTravelsCheckoutLayout';
 import DemoTravelsDetailsForm from './DemoTravelsDetailsForm';
 import DemoTravelsInfoPanels from './DemoTravelsInfoPanels';
 import DemoTravelsPayment from './DemoTravelsPayment';
 import DemoTravelsSelectionSections from './DemoTravelsSelectionSections';
 import DemoTravelsShell from './DemoTravelsShell';
-import DemoTravelsSummary, { type DemoTravelsSummaryProps } from './DemoTravelsSummary';
-import { DTS_BUTTON_STYLE, DTS_GHOST_BUTTON_CLASS } from './DemoTravelsTheme';
+import DemoTravelsSummary, {
+  type DemoTravelsSummaryProps,
+  resolveDepositAmount,
+  type SummaryVariant,
+} from './DemoTravelsSummary';
 import DemoTravelsTripHeader from './DemoTravelsTripHeader';
+import { formatEuro } from './DemoTravelsUi';
 
 import type { CustomCheckoutTemplateProps } from '@/components/booking/templates/TemplateRegistry';
 
@@ -42,10 +48,6 @@ interface CheckoutContext {
   prices: BookingPrices;
   discount: DiscountValidationState;
 }
-
-const NO_PERSONS_HINT = 'Selecteer eerst het aantal personen waarvoor u wilt boeken.';
-const ROOMS_MISMATCH_HINT =
-  'Aantal personen komt niet overeen met uw keuze. Pas eerst het aantal personen aan.';
 
 function buildHandlerDeps(params: {
   props: CustomCheckoutTemplateProps;
@@ -111,11 +113,12 @@ function useStepTwoHistory(state: BookingState) {
 function buildContinuation({ props, state, handlers, trackEvent }: CheckoutContext) {
   const roomPersons = handlers.getRoomPersonCount();
   const selectedSpots = handlers.getTotalSelectedSpots();
-  const isIncomplete = roomPersons === 0 || selectedSpots !== handlers.getBookedPlaceCount();
-  const mismatchHint = roomPersons === 0 ? NO_PERSONS_HINT : ROOMS_MISMATCH_HINT;
+  const bookedPlaces = handlers.getBookedPlaceCount();
+  const isIncomplete = roomPersons === 0 || selectedSpots !== bookedPlaces;
   return {
+    isIncomplete,
     canContinue: !props.isSoldOut && !isIncomplete,
-    hint: !props.isSoldOut && isIncomplete ? mismatchHint : null,
+    hint: props.isSoldOut ? null : placesHint(roomPersons === 0 ? 0 : bookedPlaces, selectedSpots),
     onContinue: () => {
       trackEvent('step_1_completed', {
         totalTravelers: roomPersons,
@@ -125,61 +128,6 @@ function buildContinuation({ props, state, handlers, trackEvent }: CheckoutConte
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
   };
-}
-
-function buildSummaryProps(context: CheckoutContext): DemoTravelsSummaryProps {
-  const { props, state, prices } = context;
-  const discountTotal = prices.discount + state.discountAmount;
-  return {
-    trip: {
-      tripName: props.trip.trip_name,
-      startDate: props.trip.start_date,
-      endDate: props.trip.end_date,
-      durationDays: props.durationDays,
-    },
-    selection: { ...state, ...props },
-    pricing: { subTotal: prices.subTotal, discountTotal, total: prices.subTotal - discountTotal },
-    payment: { ...props, ...state },
-    bookingStep: state.bookingStep,
-    discount: props.isSoldOut ? null : context.discount,
-    continuation: buildContinuation(context),
-    trackEvent: context.trackEvent,
-  };
-}
-
-function StepOneColumn({ props, state, handlers, trackEvent }: CheckoutContext) {
-  return (
-    <>
-      <DemoTravelsSelectionSections {...props} {...state} {...handlers} trackEvent={trackEvent} />
-      <DemoTravelsInfoPanels longInfo={props.longInfo} faq={props.faq} />
-    </>
-  );
-}
-
-function BackToSelectionButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      className={DTS_GHOST_BUTTON_CLASS}
-      style={DTS_BUTTON_STYLE}
-      onClick={onClick}
-    >
-      <svg
-        aria-hidden="true"
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M15 18l-6-6 6-6" />
-      </svg>
-      Terug naar overzicht
-    </button>
-  );
 }
 
 // Back through history when step 2 pushed an entry, so the browser's own
@@ -192,6 +140,62 @@ function returnToSelection(state: BookingState) {
   state.setBookingStep(1);
 }
 
+function buildSummaryProps(
+  context: CheckoutContext,
+  variant: SummaryVariant,
+): DemoTravelsSummaryProps {
+  const { props, state, prices } = context;
+  const continuation = buildContinuation(context);
+  const discountTotal = prices.discount + state.discountAmount;
+  return {
+    variant,
+    trip: {
+      tripName: props.trip.trip_name,
+      startDate: props.trip.start_date,
+      endDate: props.trip.end_date,
+      durationDays: props.durationDays,
+    },
+    selection: { ...state, ...props },
+    pricing: {
+      subTotal: prices.subTotal,
+      discountTotal,
+      total: prices.subTotal - discountTotal,
+      isPriced: !props.isSoldOut && !continuation.isIncomplete,
+    },
+    payment: { ...props, ...state },
+    bookingStep: state.bookingStep,
+    discount: props.isSoldOut ? null : context.discount,
+    continuation,
+    onEdit: () => returnToSelection(state),
+    trackEvent: context.trackEvent,
+  };
+}
+
+// The total of the sticky bar: dashes until the selection is priced.
+function barAmount(summary: DemoTravelsSummaryProps): string {
+  if (!summary.pricing.isPriced) {
+    return '—';
+  }
+  const deposit = resolveDepositAmount(summary.payment, summary.pricing.total);
+  return formatEuro(
+    summary.bookingStep === 2 && deposit !== null ? deposit : summary.pricing.total,
+  );
+}
+
+function buildActionBar(context: CheckoutContext): ActionBarModel {
+  const summary = buildSummaryProps(context, 'page');
+  const isDetailsStep = context.state.bookingStep === 2;
+  const submitLabel = context.state.isBooking ? 'Verwerken...' : 'Boeken';
+  return {
+    amount: barAmount(summary),
+    hint: summary.continuation.hint,
+    label: isDetailsStep ? submitLabel : 'Verder naar gegevens',
+    disabled: isDetailsStep ? context.state.isBooking : !summary.continuation.canContinue,
+    submit: isDetailsStep,
+    onAction: summary.continuation.onContinue,
+  };
+}
+
 function handleTermsChange(state: BookingState, accepted: boolean) {
   state.setTermsAccepted(accepted);
   if (accepted) {
@@ -199,10 +203,18 @@ function handleTermsChange(state: BookingState, accepted: boolean) {
   }
 }
 
+function StepOneColumn({ props, state, handlers, trackEvent }: CheckoutContext) {
+  return (
+    <>
+      <DemoTravelsSelectionSections {...props} {...state} {...handlers} trackEvent={trackEvent} />
+      <DemoTravelsInfoPanels longInfo={props.longInfo} faq={props.faq} />
+    </>
+  );
+}
+
 function StepTwoColumn({ props, state, handlers, trackEvent }: CheckoutContext) {
   return (
     <>
-      <BackToSelectionButton onClick={() => returnToSelection(state)} />
       <DemoTravelsDetailsForm form={{ ...state, trackEvent }} />
       <DemoTravelsPayment
         paymentProviders={props.paymentProviders}
@@ -245,25 +257,28 @@ function useCheckoutContext(props: CustomCheckoutTemplateProps): CheckoutContext
 // CSS: one tree, so every funnel event fires once.
 export default function DemoTravelsBookingPage(props: CustomCheckoutTemplateProps) {
   const context = useCheckoutContext(props);
-  const isDetailsStep = context.state.bookingStep === 2;
   return (
-    <DemoTravelsShell org={props.org} contentWidth="wide">
-      <DemoTravelsTripHeader
-        tripName={props.trip.trip_name}
-        startDate={props.trip.start_date}
-        endDate={props.trip.end_date}
-        durationDays={props.durationDays}
-        formattedPrice={props.formattedPrice}
-        hasPricedRooms={props.roomtypes.some((room) => (room.price_per_person || 0) > 0)}
+    <DemoTravelsShell org={props.org}>
+      <DemoTravelsCheckoutLayout
+        head={
+          <DemoTravelsTripHeader
+            tripName={props.trip.trip_name}
+            startDate={props.trip.start_date}
+            endDate={props.trip.end_date}
+            durationDays={props.durationDays}
+            imageUrl={props.headerImageUrl}
+            formattedPrice={props.formattedPrice}
+            hasPricedRooms={props.roomtypes.some((room) => (room.price_per_person || 0) > 0)}
+          />
+        }
+        step={context.state.bookingStep}
+        onBack={() => returnToSelection(context.state)}
+        onSubmit={context.handlers.submitBooking}
+        stepOne={<StepOneColumn {...context} />}
+        stepTwo={<StepTwoColumn {...context} />}
+        renderSummary={(variant) => <DemoTravelsSummary {...buildSummaryProps(context, variant)} />}
+        bar={buildActionBar(context)}
       />
-      <div className="grid grid-cols-1 items-start gap-7 min-[901px]:grid-cols-[3fr_2fr]">
-        <div className="flex min-w-0 flex-col gap-5">
-          {isDetailsStep ? <StepTwoColumn {...context} /> : <StepOneColumn {...context} />}
-        </div>
-        <div className="min-w-0 min-[901px]:sticky min-[901px]:top-[88px]">
-          <DemoTravelsSummary {...buildSummaryProps(context)} />
-        </div>
-      </div>
     </DemoTravelsShell>
   );
 }
