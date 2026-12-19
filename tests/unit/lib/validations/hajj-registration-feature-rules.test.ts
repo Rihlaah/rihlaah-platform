@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { toCreateRegistrationPayload } from '@/lib/services/hajj-registration/registration-submit-service';
 import { NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
-import { DUTCH_VALIDATION,hajjRegistrationSchema } from '@/lib/validations/hajj-registration-dutch';
+import {
+  DUTCH_VALIDATION,
+  hajjRegistrationSchema,
+} from '@/lib/validations/hajj-registration-dutch';
 import { parseHajjRegistration } from '@/lib/validations/hajj-registration-rules';
 
 import { hajjShortPayload } from '../../../stubs/hajj-registration-payload';

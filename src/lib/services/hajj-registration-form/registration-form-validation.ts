@@ -23,6 +23,14 @@ const FORM_ORDER = [
   'email',
   'phone',
   'passport_number',
+  'registered_for',
+  'contact_relation',
+  'contact_first_name',
+  'contact_last_name',
+  'nusuk_status',
+  'wheelchair',
+  'nationality',
+  'passport_expiry_date',
   'companion_count',
   'photo_path',
   'passport_path',
@@ -39,7 +47,7 @@ export function validateRegistrationForm(
   rules: HajjRegistrationRules,
   translate: Translate,
 ): FieldErrors {
-  const payload = toRegistrationPayload(form, '');
+  const payload = toRegistrationPayload(form, '', rules.features);
   const parsed = createHajjRegistrationSchema(translate).safeParse(payload);
   const issues = [
     ...(parsed.success ? [] : zodIssuesToFieldIssues(parsed.error)),

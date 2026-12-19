@@ -976,6 +976,31 @@
           "pasfoto": "Uw pasfoto",
           "passport": "Uw paspoortkopie"
         }
+      },
+      "extras": {
+        "registeredFor": "Voor wie meldt u aan?",
+        "self": "Voor mijzelf",
+        "other": "Voor iemand anders",
+        "relation": "Wat is uw relatie tot de reiziger?",
+        "relationHint": "Bijvoorbeeld zoon, dochter of vriend.",
+        "contactFirst": "Uw voornaam",
+        "contactLast": "Uw achternaam",
+        "contactNote": "Uw e-mailadres en telefoonnummer hieronder zijn die van u als contactpersoon. De naam, het paspoort en de foto zijn die van de reiziger.",
+        "nusuk": "Staat u al op Nusuk?",
+        "nusukNo": "Nee",
+        "nusukYes": "Ja",
+        "nusukBusy": "Bezig",
+        "wheelchair": "Heeft de reiziger een rolstoel nodig?",
+        "wheelchairNo": "Nee",
+        "wheelchairFar": "Voor lange afstanden",
+        "wheelchairAlways": "Altijd",
+        "nationality": "Nationaliteit (twee letters, bijvoorbeeld NL)",
+        "validUntil": "Paspoort geldig tot",
+        "callMe": "Bel mij over de gezondheid van de reiziger",
+        "callMeHint": "Wij vragen hier geen medische gegevens. U wordt gebeld.",
+        "updatesTitle": "Bericht bij bekende prijzen",
+        "newsMail": "Stuur mij een e-mail",
+        "newsWa": "Stuur mij een WhatsApp-bericht"
       }
     },
     "shell": {

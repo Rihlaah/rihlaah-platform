@@ -1,6 +1,14 @@
 import { isOwnDraftDocumentPath } from '@/lib/services/hajj-registration/draft-paths';
 
+import {
+  answersPayload,
+  EMPTY_ANSWERS,
+  type HajjFormAnswers,
+  parseStoredAnswers,
+} from './registration-form-answers';
+
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
+import type { HajjSeasonFeatures } from '@/lib/types/hajj-season-features';
 import type { HajjGender } from '@/lib/validations/hajj-registration.schema';
 
 // Card #683 (round 2): the state of the short registration form in guide step 1 and how it becomes
@@ -30,13 +38,15 @@ export interface HajjRegistrationForm {
   photo_path: string | null;
   consent: boolean;
   draft: HajjDraftRef | null;
+  // Card #763: answers of the optional season features.
+  answers: HajjFormAnswers;
 }
 
 export type HajjTextField = 'first_name' | 'last_name' | 'email' | 'phone' | 'passport_number';
 export type HajjDocumentField = 'passport_path' | 'photo_path';
 export type EditableField = Exclude<
   keyof HajjRegistrationForm,
-  'version' | 'draft' | HajjDocumentField
+  'version' | 'draft' | 'answers' | HajjDocumentField
 >;
 
 const TEXT_FIELDS: HajjTextField[] = [
@@ -65,6 +75,7 @@ export function createEmptyForm(): HajjRegistrationForm {
     photo_path: null,
     consent: false,
     draft: null,
+    answers: EMPTY_ANSWERS,
   };
 }
 
@@ -74,6 +85,15 @@ export function withField<Field extends EditableField>(
   value: HajjRegistrationForm[Field],
 ): HajjRegistrationForm {
   return { ...form, [field]: value };
+}
+
+/** Changes one answer of an optional season feature. */
+export function withAnswer<Key extends keyof HajjFormAnswers>(
+  form: HajjRegistrationForm,
+  key: Key,
+  value: HajjFormAnswers[Key],
+): HajjRegistrationForm {
+  return { ...form, answers: { ...form.answers, [key]: value } };
 }
 
 /** A whole number from 0 up to the season's maximum. */
@@ -146,7 +166,11 @@ export function isDraftReusable(draft: HajjDraftRef | null, now: number = Date.n
 }
 
 /** The body of POST registrations. The draft only travels with a photo. */
-export function toRegistrationPayload(form: HajjRegistrationForm, honeypot: string) {
+export function toRegistrationPayload(
+  form: HajjRegistrationForm,
+  honeypot: string,
+  features?: HajjSeasonFeatures,
+) {
   const usesDraft = hasDocuments(form);
   return {
     first_name: form.first_name,
@@ -162,6 +186,7 @@ export function toRegistrationPayload(form: HajjRegistrationForm, honeypot: stri
     draft_id: usesDraft ? (form.draft?.id ?? null) : null,
     draft_token: usesDraft ? (form.draft?.token ?? null) : null,
     website: honeypot,
+    ...answersPayload(form.answers, features),
   };
 }
 
@@ -212,6 +237,7 @@ export function parseStoredForm(raw: string | null): HajjRegistrationForm | null
       photo_path: storedPath(parsed.photo_path),
       consent: parsed.consent,
       draft: parsed.draft,
+      answers: parseStoredAnswers((parsed as { answers?: unknown }).answers),
     };
   } catch {
     return null;

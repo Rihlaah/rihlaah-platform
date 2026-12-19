@@ -976,6 +976,31 @@
           "pasfoto": "Your passport photo",
           "passport": "Your passport copy"
         }
+      },
+      "extras": {
+        "registeredFor": "Who are you registering?",
+        "self": "Myself",
+        "other": "Someone else",
+        "relation": "What is your relation to the traveller?",
+        "relationHint": "For example son, daughter or friend.",
+        "contactFirst": "Your first name",
+        "contactLast": "Your last name",
+        "contactNote": "The e-mail address and phone number below are yours as the contact person. The name, passport and photo are the traveller’s.",
+        "nusuk": "Are you already on Nusuk?",
+        "nusukNo": "No",
+        "nusukYes": "Yes",
+        "nusukBusy": "Busy with it",
+        "wheelchair": "Does the traveller need a wheelchair?",
+        "wheelchairNo": "No",
+        "wheelchairFar": "For long distances",
+        "wheelchairAlways": "Always",
+        "nationality": "Nationality (two letters, for example NL)",
+        "validUntil": "Passport valid until",
+        "callMe": "Call me about the traveller’s health",
+        "callMeHint": "We do not ask for medical details here. You will be called.",
+        "updatesTitle": "Message when prices are known",
+        "newsMail": "Send me an e-mail",
+        "newsWa": "Send me a WhatsApp message"
       }
     },
     "shell": {

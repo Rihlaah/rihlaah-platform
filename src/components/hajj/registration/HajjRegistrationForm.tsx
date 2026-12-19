@@ -17,6 +17,7 @@ import ChoiceField from './ChoiceField';
 import CompanionStepper from './CompanionStepper';
 import ConsentField from './ConsentField';
 import ErrorSummary from './ErrorSummary';
+import FeatureAnswersFields from './FeatureAnswersFields';
 import FormIntro from './FormIntro';
 import Honeypot from './Honeypot';
 import MainBookerDocuments from './MainBookerDocuments';
@@ -230,6 +231,7 @@ export default function HajjRegistrationForm({ config, onRegistered }: HajjRegis
       />
       <ErrorSummary errors={controller.errors} attempt={controller.failedAttempts} />
       <PersonalFields controller={controller} config={config} />
+      <FeatureAnswersFields controller={controller} features={config.features} />
       <MainBookerDocuments controller={controller} config={config} />
       <Honeypot value={honeypot} onChange={setHoneypot} />
       <SendPart controller={controller} config={config} />
