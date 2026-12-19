@@ -7,6 +7,8 @@ import type {
   HajjStep,
   HajjStepCopy,
   HajjStepCta,
+  HajjTeamGuide,
+  HajjTeamReview,
   HajjTrustItem,
 } from '@/lib/types/hajj';
 
@@ -71,6 +73,25 @@ function mergePrice(raw: unknown, fallback: HajjSeasonContent['price']) {
   };
 }
 
+function isTeamGuide(entry: unknown): entry is HajjTeamGuide {
+  const record = asRecord(entry);
+  return ['name', 'role', 'text', 'languages'].every((key) => typeof record?.[key] === 'string');
+}
+
+function isTeamReview(entry: unknown): entry is HajjTeamReview {
+  const record = asRecord(entry);
+  return typeof record?.quote === 'string' && typeof record?.author === 'string';
+}
+
+// The people and the reviews have no defaults: nothing is made up for an organization.
+function readTeam(raw: unknown): HajjSeasonContent['team'] {
+  const record = asRecord(raw);
+  return {
+    guides: listOf(record?.guides, isTeamGuide, []),
+    reviews: listOf(record?.reviews, isTeamReview, []),
+  };
+}
+
 function isText(entry: unknown): entry is string {
   return typeof entry === 'string' && entry.trim().length > 0;
 }
@@ -92,6 +113,7 @@ export function mergeSeasonContent(
     guideIntro: textOr(raw.guide_intro, defaults.guideIntro),
     faq: listOf(normalizeFaq(raw.faq), isFaqItem, defaults.faq),
     ritualGuideUrl: typeof raw.ritual_guide_url === 'string' ? raw.ritual_guide_url : null,
+    team: readTeam(raw.team),
   };
 }
 

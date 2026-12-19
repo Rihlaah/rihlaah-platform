@@ -14,6 +14,11 @@ export interface HajjOrganizationRow {
   email: string | null;
   phone: string | null;
   hajj_enabled: boolean;
+  address: string | null;
+  postal_code: string | null;
+  city: string | null;
+  coc_number: string | null;
+  vat_number: string | null;
 }
 
 export interface HajjOrganizationSettingsRow {
@@ -52,7 +57,8 @@ export interface HajjSeasonRow {
   features?: unknown;
 }
 
-const ORGANIZATION_COLUMNS = 'id, slug, company_name, email, phone, hajj_enabled';
+const ORGANIZATION_COLUMNS =
+  'id, slug, company_name, email, phone, hajj_enabled, address, postal_code, city, coc_number, vat_number';
 const SETTINGS_COLUMNS =
   'checkout_template, favicon_url, branding_logo_url, branding_header_background_color, branding_background_color, branding_button_color, branding_text_color, branding_header_image_url, ga_measurement_id, gtm_container_id, meta_pixel_id';
 const SEASON_COLUMNS =

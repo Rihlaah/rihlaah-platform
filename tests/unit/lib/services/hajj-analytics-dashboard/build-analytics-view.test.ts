@@ -73,6 +73,11 @@ describe('toAnalyticsSeasonContent', () => {
     email: null,
     phone: null,
     hajj_enabled: true,
+    address: null,
+    postal_code: null,
+    city: null,
+    coc_number: null,
+    vat_number: null,
   };
 
   it('uses the texts the visitors saw, with the organisation name filled in', () => {

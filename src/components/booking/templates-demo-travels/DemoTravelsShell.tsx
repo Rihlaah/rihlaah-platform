@@ -26,6 +26,8 @@ export interface DemoTravelsSiteContext {
   linkBase: string;
   isDark: boolean;
   setTheme: (theme: Theme) => void;
+  // The menu link of the page that is open, if it has one.
+  currentPath?: string;
 }
 
 function readStoredTheme(): Theme | null {
@@ -70,12 +72,14 @@ function useDemoTravelsSite(org: CustomTemplateOrgInfo) {
 
 interface DemoTravelsShellProps {
   org: CustomTemplateOrgInfo;
+  currentPath?: string;
   children: ReactNode;
 }
 
 // Page frame shared by every Demo Travel page. The `dts-root` class scopes the site stylesheet.
-export default function DemoTravelsShell({ org, children }: DemoTravelsShellProps) {
-  const { theme, site } = useDemoTravelsSite(org);
+export default function DemoTravelsShell({ org, currentPath, children }: DemoTravelsShellProps) {
+  const { theme, site: siteState } = useDemoTravelsSite(org);
+  const site = { ...siteState, currentPath };
   return (
     <div
       className={`dts-root ${DEMO_TRAVEL_FONT_VARIABLES} flex min-h-screen flex-col`}

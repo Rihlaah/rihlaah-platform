@@ -30,16 +30,6 @@ vi.mock('@/components/booking/templates/MetropolisFont', () => ({
   metropolis: { className: 'metropolis-mock' },
 }));
 
-// The Demo Travel Hajj header and footer (they load the same fonts).
-vi.mock('@/components/hajj/demo-travel/DemoTravelHajjFrame', () => ({
-  DemoTravelHajjHeader: function DemoTravelHajjHeaderMock() {
-    return null;
-  },
-  DemoTravelHajjFooter: function DemoTravelHajjFooterMock() {
-    return null;
-  },
-}));
-
 // The demotravel.nl template's pages (they load next/font/google fonts).
 vi.mock('@/components/booking/templates-demo-travels/DemoTravelsNotFoundPage', () => ({
   default: function DemoTravelsNotFoundPageMock() {
@@ -69,7 +59,7 @@ const {
   resolveCustomNotFoundTemplate,
   resolveCustomHajjTemplate,
 } = await import('@/components/booking/templates/TemplateRegistry');
-const { rendersCustomCheckoutTemplate, rendersCustomHajjTemplate } =
+const { isDemoTravelTemplate, rendersCustomCheckoutTemplate, rendersCustomHajjTemplate } =
   await import('@/lib/utils/checkout-templates');
 const { default: CelebrityHolidaysHadjNotFound } =
   await import('@/components/booking/templates/CelebrityHolidaysHadjNotFound');
@@ -247,6 +237,8 @@ describe('custom template keys known outside the registry', () => {
   });
 
   it.each(KEYS.map((key) => [key]))('agrees with the Hajj skin registry for %j', (key) => {
-    expect(rendersCustomHajjTemplate(key)).toBe(resolveCustomHajjTemplate(key) !== null);
+    // The Demo Travel Hajj page is a page of its own, not a skin.
+    const isOwnPage = resolveCustomHajjTemplate(key) !== null || isDemoTravelTemplate(key);
+    expect(rendersCustomHajjTemplate(key)).toBe(isOwnPage);
   });
 });

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 
-import { SITE_NAV_LINKS } from '@/lib/utils/demo-travel-site-links';
+import { SITE_NAV_LINKS, SITE_TAGLINE } from '@/lib/utils/demo-travel-site-links';
 
 import { DemoTravelsBrandMark } from './DemoTravelsBrandMark';
 import { Icon } from './DemoTravelsIcons';
@@ -26,6 +26,7 @@ function BrandText({ companyName }: { companyName: string }) {
           <span className="brand__travels"> {otherWords.join(' ').toUpperCase()}</span>
         )}
       </span>
+      <span className="brand__tagline">{SITE_TAGLINE}</span>
     </span>
   );
 }
@@ -145,6 +146,25 @@ function MenuSheetActions(props: {
   );
 }
 
+type Menu = ReturnType<typeof useMenu>;
+
+function MenuToggle({ open, toggle, toggleRef }: Pick<Menu, 'open' | 'toggle' | 'toggleRef'>) {
+  return (
+    <button
+      className="icon-btn menu-toggle"
+      type="button"
+      ref={toggleRef}
+      aria-expanded={open}
+      aria-controls="menu-sheet"
+      aria-label={open ? 'Menu sluiten' : 'Menu openen'}
+      onClick={toggle}
+    >
+      <Icon name="menu" className="icon--menu" />
+      <Icon name="close" className="icon--close" />
+    </button>
+  );
+}
+
 export default function DemoTravelsHeader({
   org,
   site,
@@ -160,29 +180,29 @@ export default function DemoTravelsHeader({
         <Brand org={org} homeHref={href('/')} />
         <nav className="site-nav" aria-label="Hoofdmenu">
           {SITE_NAV_LINKS.map((link) => (
-            <a key={link.path} className="nav-link" href={href(link.path)}>
+            <a
+              key={link.path}
+              className="nav-link"
+              href={href(link.path)}
+              aria-current={link.path === site.currentPath ? 'page' : undefined}
+            >
               {link.label}
             </a>
           ))}
         </nav>
         <ThemeToggle site={site} />
         {org.phone && <PhoneButton phone={org.phone} />}
-        <button
-          className="icon-btn menu-toggle"
-          type="button"
-          ref={toggleRef}
-          aria-expanded={open}
-          aria-controls="menu-sheet"
-          aria-label={open ? 'Menu sluiten' : 'Menu openen'}
-          onClick={toggle}
-        >
-          <Icon name="menu" className="icon--menu" />
-          <Icon name="close" className="icon--close" />
-        </button>
+        <MenuToggle open={open} toggle={toggle} toggleRef={toggleRef} />
       </div>
       <div className={open ? 'menu-sheet is-open' : 'menu-sheet'} id="menu-sheet">
         {SITE_NAV_LINKS.map((link) => (
-          <a key={link.path} className="menu-sheet__link" href={href(link.path)} onClick={close}>
+          <a
+            key={link.path}
+            className="menu-sheet__link"
+            href={href(link.path)}
+            aria-current={link.path === site.currentPath ? 'page' : undefined}
+            onClick={close}
+          >
             {link.label}
           </a>
         ))}

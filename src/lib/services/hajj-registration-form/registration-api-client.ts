@@ -133,3 +133,15 @@ export function submitHajjRegistrationRequest(
     body: JSON.stringify(payload),
   });
 }
+
+/** Card #763: the two forms with only an e-mail address (the link for another device, the prices). */
+export function sendHajjMailRequest(
+  url: string,
+  body: Record<string, string>,
+): Promise<HajjApiResult<{ ok: true }>> {
+  return send(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}

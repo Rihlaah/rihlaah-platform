@@ -18,6 +18,11 @@ const ORGANIZATION: HajjOrganizationRow = {
   email: 'info@example.test',
   phone: null,
   hajj_enabled: true,
+  address: null,
+  postal_code: null,
+  city: null,
+  coc_number: null,
+  vat_number: null,
 };
 
 const SEASON: HajjSeasonRow = {

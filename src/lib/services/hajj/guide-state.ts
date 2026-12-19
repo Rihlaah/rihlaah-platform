@@ -322,10 +322,6 @@ export function storageKeyFor(orgSlug: string, seasonSlug: string): string {
   return `rihlaah-hajj-${orgSlug}-${seasonSlug}`;
 }
 
-/** The three "Waar bent u nu?" choices (contract §4): step keys and the catalog key of their label. */
-// Card #763: a skin with its own "Waar bent u nu?" (the hero) asks the guide to open a step.
-export const HAJJ_CHOOSE_STEP_EVENT = 'hajj:choose-step';
-
 export const WHERE_AM_I_CHOICES = [
   { stepKey: REGISTER_STEP_KEY, labelKey: 'guide.where.choices.justStarted' },
   { stepKey: 'paspoort-en-pasfoto', labelKey: 'guide.where.choices.hasAccount' },

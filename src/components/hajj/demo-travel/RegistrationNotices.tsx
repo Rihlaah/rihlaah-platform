@@ -1,0 +1,95 @@
+// What stands in the place of the registration: closed or not open yet, the confirmation, and the
+// WhatsApp buttons.
+
+import { HajjIcon } from './HajjIcon';
+
+import type { HajjPageData } from '@/lib/services/hajj-demo-travel/hajj-page-types';
+
+const OPENING_DATE = new Intl.DateTimeFormat('nl-NL', {
+  timeZone: 'Europe/Amsterdam',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+function ContactLinks({ data }: { data: HajjPageData }) {
+  return (
+    <p className="h-state__links">
+      {data.email && (
+        <a className="h-a" href={`mailto:${data.email}`}>
+          {data.email}
+        </a>
+      )}{' '}
+      {data.phone && (
+        <a className="h-a" href={`tel:${data.phone.replace(/[^\d+]/g, '')}`}>
+          {data.phone}
+        </a>
+      )}
+    </p>
+  );
+}
+
+/** Nothing while the registration is open. */
+export function StateNotice({ data }: { data: HajjPageData }) {
+  if (data.state === 'open') {
+    return null;
+  }
+  const isClosed = data.state === 'closed';
+  const opensOn = data.opensAt ? OPENING_DATE.format(new Date(data.opensAt)) : null;
+  const opensTitle = opensOn
+    ? `De vooraanmelding opent op ${opensOn}`
+    : 'De vooraanmelding is nog niet open';
+  return (
+    <div className="notice h-state" role="status">
+      <HajjIcon name={isClosed ? 'info' : 'calendar'} />
+      <div>
+        <p>
+          <strong>{isClosed ? 'De vooraanmelding is gesloten' : opensTitle}</strong>
+        </p>
+        <p>
+          {isClosed
+            ? 'Heeft u een vraag? Neem contact op met Demo Travel.'
+            : 'U kunt de stappen hieronder alvast doorlopen.'}
+        </p>
+        {isClosed && <ContactLinks data={data} />}
+      </div>
+    </div>
+  );
+}
+
+export function Confirmation({ number }: { number: string }) {
+  return (
+    <div className="h-ok" tabIndex={-1}>
+      <span className="h-ok__icon">
+        <HajjIcon name="check" />
+      </span>
+      <h4 className="h3">U bent aangemeld</h4>
+      <p className="h-ok__no">
+        <span>Uw aanmeldnummer</span>
+        <strong>{number}</strong>
+      </p>
+      <p>
+        U krijgt een bevestiging per e-mail. Demo Travel vraagt u later per e-mail om de overige
+        gegevens aan te vullen.
+      </p>
+    </div>
+  );
+}
+
+export function CommunityButton({ url, className }: { url: string | null; className: string }) {
+  if (!url) {
+    return null;
+  }
+  return (
+    <a
+      className={className}
+      href={url}
+      target="_blank"
+      rel="noopener"
+      data-hajj-event="community_link_click"
+    >
+      <HajjIcon name="wa" />
+      <span>WhatsApp-community</span>
+    </a>
+  );
+}

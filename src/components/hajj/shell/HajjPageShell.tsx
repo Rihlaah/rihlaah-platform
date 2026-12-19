@@ -3,10 +3,11 @@ import { getTranslations } from 'next-intl/server';
 import { readCspNonce } from '@/lib/security/csp-nonce';
 import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
 import { customBookingDomainHostFor } from '@/lib/utils/booking-domain-utils';
-import { isCelebrityHajjTemplate } from '@/lib/utils/checkout-templates';
+import { isCelebrityHajjTemplate, isDemoTravelTemplate } from '@/lib/utils/checkout-templates';
 import { BODY_TEXT, SKIN_ATTRIBUTE } from '@/lib/utils/hajj-landing-styles';
 import { themeToStyle } from '@/lib/utils/hajj-theme';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
+import DemoTravelHajjShell from '@/components/hajj/demo-travel/DemoTravelHajjShell';
 
 import FloatingWhatsApp from './FloatingWhatsApp';
 import HajjClickTracker from './HajjClickTracker';
@@ -22,15 +23,43 @@ interface HajjPageShellProps {
   children: ReactNode;
 }
 
+// What every Hajj page has around it: the analytics and, for a draft, the preview banner.
+async function HajjPageTrackers({ view }: { view: PublicHajjSeasonView }) {
+  const nonce = await readCspNonce();
+  const translate = await getTranslations('hajj.public.shell');
+  return (
+    <>
+      <OrgAnalytics {...view.organization.analytics} nonce={nonce} />
+      <HajjViewTracker
+        orgSlug={view.organization.slug}
+        seasonSlug={view.season.slug}
+        isPreview={view.isPreview}
+        websiteHost={customBookingDomainHostFor(view.organization.slug)}
+      />
+      <HajjClickTracker />
+      {view.isPreview && <PreviewBanner text={translate('previewBanner')} />}
+    </>
+  );
+}
+
 // Header + page + footer in the organization's skin (D12), plus the
 // organization's own analytics. Every Hajj page renders inside it: the layout
 // wraps all of them, so pages never mount a shell themselves.
-export default async function HajjPageShell({ view, children }: HajjPageShellProps) {
+export default function HajjPageShell({ view, children }: HajjPageShellProps) {
+  if (isDemoTravelTemplate(view.organization.checkoutTemplate)) {
+    return (
+      <>
+        <HajjPageTrackers view={view} />
+        <DemoTravelHajjShell organization={view.organization}>{children}</DemoTravelHajjShell>
+      </>
+    );
+  }
+  return <SkinnedHajjShell view={view}>{children}</SkinnedHajjShell>;
+}
+
+function SkinnedHajjShell({ view, children }: HajjPageShellProps) {
   const skin = resolveHajjSkin(view.organization);
   const org = toTemplateOrg(view.organization);
-  const nonce = await readCspNonce();
-  const translate = await getTranslations('hajj.public.shell');
-
   return (
     <div
       {...{ [SKIN_ATTRIBUTE]: skin.skinId }}
@@ -41,15 +70,7 @@ export default async function HajjPageShell({ view, children }: HajjPageShellPro
         color: 'var(--hajj-muted)',
       }}
     >
-      <OrgAnalytics {...view.organization.analytics} nonce={nonce} />
-      <HajjViewTracker
-        orgSlug={view.organization.slug}
-        seasonSlug={view.season.slug}
-        isPreview={view.isPreview}
-        websiteHost={customBookingDomainHostFor(view.organization.slug)}
-      />
-      <HajjClickTracker />
-      {view.isPreview && <PreviewBanner text={translate('previewBanner')} />}
+      <HajjPageTrackers view={view} />
       <skin.Header org={org} />
       <div className={`flex-1 ${BODY_TEXT} ${skin.contentClassName}`}>
         <HajjCopyProvider informal={isCelebrityHajjTemplate(view.organization.checkoutTemplate)}>

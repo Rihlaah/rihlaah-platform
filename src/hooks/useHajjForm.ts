@@ -1,0 +1,246 @@
+'use client';
+
+// The state of the registration form in the hero card: typed answers (kept on this device until they
+// are sent), errors, the open part and the photos that were uploaded.
+
+import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
+
+import { clearDevicePhotos, saveDevicePhoto } from '@/lib/hajj-photo/device-photo-store';
+import {
+  CHECKED_FIELDS,
+  checkFields,
+  EMPTY_FORM,
+  type HajjFieldKey,
+  type HajjFormErrors,
+  type HajjFormPart,
+  type HajjFormValues,
+  parseStoredValues,
+  partOf,
+  PATH_FIELD,
+  toFormErrors,
+  toPayload,
+} from '@/lib/services/hajj-demo-travel/hajj-form-values';
+
+import { scrollToElement } from './useHajjGuide';
+
+import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
+import type {
+  HajjFailure,
+  HajjPageData,
+  HajjTransport,
+} from '@/lib/services/hajj-demo-travel/hajj-page-types';
+
+const PHOTOS_EXPIRED =
+  'Uw ingevulde gegevens staan nog klaar, maar uw foto’s waren verlopen. Voeg ze opnieuw toe.';
+const NO_PHOTOS = { photo_path: null, passport_path: null };
+const ALL_FIELDS = Object.keys(EMPTY_FORM) as HajjFieldKey[];
+
+export interface SentRegistration {
+  /** The traveller, when somebody else sent the registration. */
+  travellerName: string | null;
+  news: string[];
+}
+
+function focusField(field: HajjFieldKey) {
+  const element = document.getElementById(`f-${field}`);
+  scrollToElement(element, 'center');
+  const target = element?.matches('input, select')
+    ? element
+    : element?.querySelector<HTMLElement>('input, button');
+  target?.focus({ preventScroll: true });
+}
+
+function useStoredValues(data: HajjPageData) {
+  const [values, setValues] = useState<HajjFormValues>(EMPTY_FORM);
+  const [isRestored, setIsRestored] = useState(false);
+  const storageKey = `rihlaah-hajj-formulier-${data.orgSlug}-${data.seasonSlug}`;
+
+  useEffect(() => {
+    try {
+      const stored = parseStoredValues(window.localStorage.getItem(storageKey));
+      setValues({ ...stored, mates: Math.min(Math.max(stored.mates, 0), data.maxCompanions) });
+    } catch {
+      // Private mode: the answers last for this visit.
+    }
+    setIsRestored(true);
+  }, [storageKey, data.maxCompanions]);
+
+  useEffect(() => {
+    if (!isRestored) {
+      return;
+    }
+    try {
+      if (values === EMPTY_FORM) {
+        window.localStorage.removeItem(storageKey);
+      } else {
+        window.localStorage.setItem(storageKey, JSON.stringify(values));
+      }
+    } catch {
+      // Private mode.
+    }
+  }, [isRestored, storageKey, values]);
+
+  return [values, setValues] as const;
+}
+
+function sentRegistrationOf(values: HajjFormValues, data: HajjPageData): SentRegistration {
+  const isOther = data.features.other && values.who === 'other';
+  const news = [values.news_mail && 'per e-mail', values.news_wa && 'via WhatsApp'];
+  return {
+    travellerName: isOther ? `${values.first_name.trim()} ${values.last_name.trim()}` : null,
+    news: data.features.updates ? news.filter((way) => typeof way === 'string') : [],
+  };
+}
+
+/** The answers with their errors. */
+function useAnswers(data: HajjPageData) {
+  const [values, setValues] = useStoredValues(data);
+  const [errors, setErrors] = useState<HajjFormErrors>({});
+
+  /** Shows the errors of these fields and returns the fields that have one. */
+  const validate = (fields: HajjFieldKey[], next: HajjFormValues = values) => {
+    const found = checkFields(fields, next, data);
+    const cleared = Object.fromEntries(fields.map((field) => [field, undefined]));
+    setErrors((current) => ({ ...current, ...cleared, ...found }));
+    return fields.filter((field) => found[field]);
+  };
+  const change = <Field extends HajjFieldKey>(field: Field, value: HajjFormValues[Field]) => {
+    setValues((current) => ({ ...current, [field]: value }));
+    if (errors[field]) {
+      validate([field], { ...values, [field]: value });
+    }
+  };
+  const leave = (field: HajjFieldKey) => {
+    if (values[field]) {
+      validate([field]);
+    }
+  };
+  return { values, setValues, errors, setErrors, validate, change, leave };
+}
+
+type Answers = ReturnType<typeof useAnswers>;
+
+/** Which of the three parts is open. */
+function useParts({ validate }: Answers) {
+  const [part, setPartState] = useState<HajjFormPart>(0);
+  const setPart = (next: HajjFormPart) => {
+    flushSync(() => setPartState(next));
+    const card = document.querySelector('[data-hero-card]');
+    if (card && card.getBoundingClientRect().top < 0) {
+      card.scrollIntoView({ block: 'start' });
+    }
+  };
+  const showProblem = (field: HajjFieldKey) => {
+    setPart(partOf(field));
+    focusField(field);
+  };
+  const nextPart = () => {
+    const [problem] = validate(CHECKED_FIELDS.filter((field) => partOf(field) === part));
+    if (problem) {
+      focusField(problem);
+    } else {
+      setPart((part + 1) as HajjFormPart);
+    }
+  };
+  return { part, setPart, setPartState, showProblem, nextPart };
+}
+
+/** Sends a finished photo and keeps a copy on this device. */
+function usePhotoUpload(data: HajjPageData, transport: HajjTransport, answers: Answers) {
+  const { setValues, setErrors } = answers;
+  /** The text of what went wrong, or null. */
+  const takePhoto = async (kind: NusukPhotoKind, file: File): Promise<string | null> => {
+    const field = PATH_FIELD[kind];
+    let result = await transport.upload(kind, file);
+    if (!result.ok && result.code === 'DRAFT_EXPIRED') {
+      setValues((current) => ({ ...current, ...NO_PHOTOS }));
+      result = await transport.upload(kind, file);
+    }
+    if (!result.ok) {
+      return result.message;
+    }
+    const { path } = result;
+    setValues((current) => ({ ...current, [field]: path }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
+    await saveDevicePhoto(data, { personIndex: 0, kind, file });
+    transport.track?.('photo_added', { target: kind });
+    return null;
+  };
+  return takePhoto;
+}
+
+interface HajjFormOptions {
+  data: HajjPageData;
+  transport: HajjTransport;
+  onRegistered: (registration: { registrationNumber: string; companionCount: number }) => void;
+}
+
+/** Sends the registration and puts every refusal where the visitor can fix it. */
+function useSubmit(options: HajjFormOptions, answers: Answers, parts: ReturnType<typeof useParts>) {
+  const { data, transport, onRegistered } = options;
+  const { values, setValues, setErrors, validate } = answers;
+  const [notice, setNotice] = useState<string | null>(null);
+  const [isSending, setIsSending] = useState(false);
+  const [sent, setSent] = useState<SentRegistration | null>(null);
+
+  const refuse = (failure: HajjFailure) => {
+    transport.track?.('submit_error', { target: failure.code ?? 'server' });
+    if (failure.code === 'DRAFT_EXPIRED') {
+      setValues((current) => ({ ...current, ...NO_PHOTOS }));
+      setNotice(PHOTOS_EXPIRED);
+      return parts.setPart(1);
+    }
+    const refused = toFormErrors(failure.fields ?? {});
+    const field = ALL_FIELDS.find((name) => refused[name]);
+    if (!field) {
+      return setNotice(failure.message);
+    }
+    setErrors((current) => ({ ...current, ...refused }));
+    return parts.showProblem(field);
+  };
+
+  const submit = async (website: string) => {
+    setNotice(null);
+    if (parts.part < 2) {
+      return parts.nextPart();
+    }
+    const [problem] = validate(CHECKED_FIELDS);
+    if (problem) {
+      return parts.showProblem(problem);
+    }
+    setIsSending(true);
+    transport.track?.('submit_attempt');
+    const result = await transport.submit(toPayload(values, data.features, website));
+    setIsSending(false);
+    if (!result.ok) {
+      return refuse(result);
+    }
+    setSent(sentRegistrationOf(values, data));
+    setValues(EMPTY_FORM);
+    parts.setPartState(0);
+    const { registrationNumber } = result;
+    return onRegistered({ registrationNumber, companionCount: values.mates });
+  };
+  return { notice, setNotice, isSending, sent, submit };
+}
+
+export function useHajjForm(options: HajjFormOptions) {
+  const answers = useAnswers(options.data);
+  const parts = useParts(answers);
+  const takePhoto = usePhotoUpload(options.data, options.transport, answers);
+  const { setNotice, ...sending } = useSubmit(options, answers, parts);
+
+  const wipe = async () => {
+    answers.setValues(EMPTY_FORM);
+    answers.setErrors({});
+    setNotice(null);
+    parts.setPartState(0);
+    await clearDevicePhotos(options.data);
+  };
+  const { values, errors, change, leave } = answers;
+  const { part, setPart, nextPart } = parts;
+  return { values, errors, change, leave, part, setPart, nextPart, takePhoto, wipe, ...sending };
+}
+
+export type HajjFormController = ReturnType<typeof useHajjForm>;

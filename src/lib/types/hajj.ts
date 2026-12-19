@@ -66,6 +66,24 @@ export interface HajjFaqItem {
   answer: string;
 }
 
+// Card #763: the people who travel along and what pilgrims said (the "team" feature).
+export interface HajjTeamGuide {
+  name: string;
+  role: string;
+  text: string;
+  languages: string;
+}
+
+export interface HajjTeamReview {
+  quote: string;
+  author: string;
+}
+
+export interface HajjTeam {
+  guides: HajjTeamGuide[];
+  reviews: HajjTeamReview[];
+}
+
 export interface HajjSeasonContent {
   heroTitle: string;
   heroIntro: string;
@@ -77,6 +95,15 @@ export interface HajjSeasonContent {
   guideIntro: string;
   faq: HajjFaqItem[];
   ritualGuideUrl: string | null;
+  team: HajjTeam;
+}
+
+export interface PublicHajjBusiness {
+  address: string | null;
+  postalCode: string | null;
+  city: string | null;
+  cocNumber: string | null;
+  vatNumber: string | null;
 }
 
 export interface PublicHajjOrganization {
@@ -93,6 +120,8 @@ export interface PublicHajjOrganization {
   // The cover picture of the booking page; the generic Hajj hero shows it next to its card.
   headerImageUrl: string | null;
   faviconUrl: string | null;
+  // Card #763: what the Demo Travel footer shows, as on its booking page.
+  business: PublicHajjBusiness;
   analytics: {
     gaMeasurementId: string | null;
     gtmContainerId: string | null;
