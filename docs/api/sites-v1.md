@@ -42,6 +42,7 @@ Every error is JSON `{ "code": "…", "error": "<sentence>", …extra }`.
 | 403 | `SITE_API_DISABLED` | Site not `active`, site mode is not `api`, or organisation not active | — |
 | 404 | `NOT_FOUND` | Unknown slug or id, or one of another organisation; closed trip on `GET /trips/{slug}`; result without a valid proof | — |
 | 400 | `VALIDATION_FAILED` | Body or query does not fit the schema | `details: [{ "path": "room_selection.0.quantity", "message": "…" }]` (empty `path` = the whole body). A refusal from the booking service itself (for example a person count that does not fit the rooms) has no `details`. |
+| 410 | `LINK_USED`, `LINK_EXPIRED` | `/complete-profile/*`: the details were already sent, or the link is too old | — |
 | 413 | `ATTACHMENT_TOO_LARGE` | `POST /messages`: the attachment is over 3 MB decoded | — |
 | 422 | `MESSAGES_NOT_CONFIGURED` | `POST /messages`: the organisation has neither a contact email nor an email address | — |
 | 429 | `RATE_LIMITED` | Too many calls | `retry_after_seconds` (+ `Retry-After` header) |
@@ -50,7 +51,7 @@ Every error is JSON `{ "code": "…", "error": "<sentence>", …extra }`.
 | 503 | `PROVIDER_UNAVAILABLE` | Stripe or Mollie did not answer | — |
 | 500 | `INTERNAL` | Anything unexpected (logged; `POST /bookings` and checkout also raise a P1 alert) | — |
 
-`SITE_KEY_INVALID`, `SITE_API_DISABLED` and `NOT_FOUND` answer an English sentence; all other codes answer in the
+`SITE_KEY_INVALID`, `SITE_API_DISABLED`, `NOT_FOUND`, `LINK_USED` and `LINK_EXPIRED` answer an English sentence; all other codes answer in the
 request language. Code on `code`, never on the sentence.
 
 Failed key checks are limited per caller IP (first `X-Forwarded-For` entry): after 30 failed checks in 15 minutes
@@ -67,6 +68,10 @@ with a valid key are not affected.
 | `GET /bookings/{bookingId}/result` | 120 |
 | `POST /events` | 600 |
 | `POST /messages` | 5 |
+| `POST /complete-profile/open` | 60 |
+| `POST /complete-profile/draft` | 120 |
+| `POST /complete-profile/upload` | 60 |
+| `POST /complete-profile/submit` | 20 |
 | other `GET` endpoints | no per-visitor limit |
 
 ## 2. `GET /config`
@@ -989,3 +994,128 @@ Response `202`: `{ "status": "sent" }`.
 
 Errors: `400 VALIDATION_FAILED`, `401`/`403` (key), `413 ATTACHMENT_TOO_LARGE`, `422 MESSAGES_NOT_CONFIGURED`, `429`, `503 PROVIDER_UNAVAILABLE`
 (the mail provider refused), `500 INTERNAL`. Rate limit: 5 per 15 minutes per site and visitor IP.
+
+## 19. `POST /complete-profile/*`: the details of the travellers
+
+After a booking the main booker gets a mail with a link to fill in everybody's details. A site in API mode can show
+that form itself.
+
+**Which page the mails link to.** The admin app has the field "Pagina voor gegevens aanvullen" per website
+(`sites.complete_profile_url`, for example `https://www.example.nl/gegevens-aanvullen`). While it is filled in and the
+website is active and in API mode, the booking confirmation, the booking-change mail and the reminder link to
+`<address>?token=<token>`. In every other case they link to the platform's own page. `GET /config` answers the address
+in `complete_profile.url` (`null` = the platform's page). Fill it in after the page is live; emptying it switches back
+at once. A token works on both pages.
+
+Rules for the page:
+
+- **The token is a secret**: it opens passport details. Read it once, take it out of the address bar, and send it only
+  in a request body to your own server, which calls these endpoints with the site key.
+- No analytics, tag manager or pixel on this page; `Referrer-Policy: no-referrer`; `noindex`.
+- The answers hold no document addresses, only whether a document is there.
+
+All four endpoints are `POST` with the token in the body, and start with the same check: an unknown link, or one of
+another organisation, answers `404 NOT_FOUND`; a link that was completed `410 LINK_USED`; a link that is too old
+`410 LINK_EXPIRED`. Bodies are strict.
+
+### `POST /complete-profile/open`
+
+Body `{ "token": "…" }`. Response `200`:
+
+```json
+{
+  "booking": {
+    "number": "demo-travel-20261",
+    "version": 4,
+    "trip": { "name": "Umrah eind december", "start_date": "2026-12-22", "end_date": "2027-01-05" }
+  },
+  "main_booker": null,
+  "persons": [
+    {
+      "id": "…", "is_main_booker": true, "person_type": "Volwassene", "needs_room": true,
+      "first_name": "Yusuf", "last_name": "El Amrani", "email": "yusuf@example.com", "phone": "0612345678",
+      "country_code": "NL", "birthdate": null, "gender": null, "nationality": null,
+      "address": null, "postal_code": null, "city": null,
+      "passport_number": null, "passport_expiry_date": null,
+      "has_passport_document": false, "has_passport_photo": false,
+      "emergency_contact_name": null, "emergency_contact_mobile": null, "emergency_contact_relationship": null,
+      "medical_conditions": [], "wheelchair": null, "spoken_languages": [], "room": null
+    }
+  ],
+  "rooms": [{ "name": "2-persoonskamer", "places": 2 }],
+  "extras": [{ "code": "bag", "name": "Extra bagage", "quantity": 2, "needs_assignment": true, "assignments": [] }],
+  "options": {
+    "nationalities": [{ "value": "Nederlandse", "label": "Nederlandse" }],
+    "medical_conditions": [{ "value": "Geen medische aandoeningen", "label": "Geen medische aandoeningen" }],
+    "emergency_relationships": [{ "value": "Familie", "label": "Familie" }],
+    "spoken_languages": [{ "value": "nl", "label": "Nederlands" }],
+    "countries": [{ "code": "NL", "name": "Nederland", "dial_code": "+31", "flag": "🇳🇱" }]
+  }
+}
+```
+
+- `persons`: the main booker first. After a booking change a link can cover only some persons; then `main_booker` holds
+  the names, phone, address and emergency contact of the main booker, for "same as the main booker".
+- `options`: send back `value`, show `label` (in the request language).
+- `needs_room: false` (a baby): sleeps with the main booker, chooses no room.
+- `rooms[].places`: how many persons can choose that room.
+- `extras[].needs_assignment: false`: already divided; show it, do not send it.
+
+### `POST /complete-profile/draft`
+
+"Save and continue later". Body `{ "token": "…", "persons": [{ "id": "…", "first_name": "Samira", … }] }`: the fields of
+a person from `open`, each optional. An empty or missing field leaves what was saved. `room` and the division of the
+extras are part of `submit` only. Response `200` `{ "status": "saved" }`.
+
+### `POST /complete-profile/upload`
+
+`multipart/form-data`, one document of one person; it replaces an earlier one.
+
+| Field | Rules |
+|---|---|
+| `token`, `person_id` | from the link and `open` |
+| `kind` | `passport` (copy of the passport) \| `photo` (passport photo) |
+| `file` | `passport`: PDF, JPEG, PNG or WebP, under Vercel's 4.5 MB body limit. `photo`: JPEG of exactly 200 × 200 pixels, 5–100 KB |
+
+Convert HEIC and crop the photo in the browser. Response `200` `{ "status": "stored" }`. A wrong file answers
+`400 VALIDATION_FAILED` with a sentence for the visitor and no `details`.
+
+### `POST /complete-profile/submit`
+
+```json
+{
+  "token": "…",
+  "version": 4,
+  "persons": [
+    {
+      "id": "…", "first_name": "Samira", "last_name": "El Amrani", "birthdate": "1987-11-30", "gender": "female",
+      "nationality": "Nederlandse", "email": "samira@example.com", "use_main_booker_contact": false,
+      "phone": "0612345678", "country_code": "NL", "address": "Voorbeeldstraat 8", "postal_code": "1012 AB",
+      "city": "Amsterdam", "passport_number": "NX0000002", "passport_expiry_date": "2031-08-02",
+      "emergency_contact_name": "Karim", "emergency_contact_mobile": "0698765432",
+      "emergency_contact_relationship": "Familie", "medical_conditions": ["Geen medische aandoeningen"],
+      "wheelchair": false, "spoken_languages": ["nl"], "room": "2-persoonskamer"
+    }
+  ],
+  "extras": [{ "code": "bag", "assignments": [{ "person_id": "…", "quantity": 2 }] }]
+}
+```
+
+| Field | Rules |
+|---|---|
+| `version` | `booking.version` of `open` |
+| `persons` | every person of the link, exactly once, all fields filled in. For "same address" or "same emergency contact" send the main booker's values |
+| `use_main_booker_contact` | `true` for a fellow traveller without an own email address (a child, an older person): they use the main booker's app login. Send the main booker's `phone` and `country_code` and leave `email` out |
+| `email` | required otherwise, and different for every person |
+| `gender` | `male` \| `female` |
+| `spoken_languages` | at least one; the first is the main language |
+| `room` | `rooms[].name`; required with `needs_room`, at most `places` persons per room |
+| `extras` | every extra with `needs_assignment`, divided in full |
+
+Response `200` `{ "status": "completed", "booking_number": "…" }`. The travellers get their app login by mail; the link
+is used from then on.
+
+Errors, next to the ones of the link: `400 VALIDATION_FAILED` with `details` (`persons.1.room`,
+`persons.1.passport_document` = no copy uploaded), `409 BOOKING_VERSION_CONFLICT` (the booking changed while the form was
+open: save a draft and open the form again), `PASSPORT_PHOTO_MISSING` (`booking_pilgrim_ids`: the persons without a
+photo), `SPOKEN_LANGUAGE_REQUIRED` / `_INVALID` / `_NOT_OFFERED`, `QUANTITY_SUM_MISMATCH` and the other extras refusals.
