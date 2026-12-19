@@ -418,6 +418,24 @@ describe('createBooking server-side recompute (card #240 §8)', () => {
     expect(lastRpcArgs().p_pilgrims_count).toBe(EXPECTED_PILGRIMS);
   });
 
+  it('names the room from the trip when the request sends only the room id (site API)', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(
+      card240Params({
+        room_selection: [
+          { room_type_count_id: 'rtc-double', quantity: 2 },
+          { room_type_count_id: 'rtc-single', quantity: 1 },
+        ] as CreateBookingParams['room_selection'],
+      }),
+    );
+
+    expect(lastRpcArgs().p_room_selection).toEqual([
+      expect.objectContaining({ room_type: '2-persoons', room_type_label: '2-persoons' }),
+      expect.objectContaining({ room_type: '1-persoons', room_type_label: '1-persoons' }),
+    ]);
+  });
+
   it('overrides a tampered client total with the server amounts and warns', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { createBooking } = await importService();

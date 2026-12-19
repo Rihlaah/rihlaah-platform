@@ -497,7 +497,8 @@ function buildEnrichedRoom(
   return {
     room_type_count_id: room.room_type_count_id,
     room_type: roomTypeCount.room_type,
-    room_type_label: room.room_type_label,
+    // The site API sends only the room id; the RPC copies this label to each traveler's room.
+    room_type_label: room.room_type_label || roomTypeCount.room_type,
     quantity: room.quantity,
     occupancy: room.occupancy || room.quantity,
     unit_price_per_person: roomTypeCount.price_per_person || 0,
