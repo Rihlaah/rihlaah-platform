@@ -371,7 +371,8 @@
       "passportMissing": "Voeg de foto van uw paspoort toe.",
       "documentNotAsked": "Dit document wordt niet gevraagd.",
       "passportAgain": "Voeg de foto van uw paspoort opnieuw toe.",
-      "photoAgain": "Voeg uw pasfoto opnieuw toe."
+      "photoAgain": "Voeg uw pasfoto opnieuw toe.",
+      "contactRequired": "Vul de gegevens van de contactpersoon in."
     },
     "nusuk": {
       "messages": {

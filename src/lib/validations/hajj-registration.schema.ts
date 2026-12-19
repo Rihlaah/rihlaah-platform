@@ -18,6 +18,7 @@ export const HAJJ_MAX_COMPANIONS = 49;
 
 const NAME_MAX_LENGTH = 100;
 const EMAIL_MAX_LENGTH = 254;
+const RELATION_MAX_LENGTH = 60;
 const PATH_MAX_LENGTH = 300;
 const HONEYPOT_MAX_LENGTH = 500;
 const PHONE_PATTERN = /^\+?[0-9][0-9\s()-]{5,19}$/;
@@ -65,6 +66,28 @@ function companionCountSchema(translate: Translate) {
     .max(HAJJ_MAX_COMPANIONS, translate('companionMaximum', { maximum: HAJJ_MAX_COMPANIONS }));
 }
 
+// Card #763: the answers to the optional season features. Every one is optional here; whether a
+// season may receive it is a season rule (hajj-registration-rules.ts), like the documents.
+function extraAnswerShapes(technical: string) {
+  const short = (max: number) => z.string({ message: technical }).trim().max(max).optional();
+  return {
+    registered_for: z.enum(['self', 'other'], { message: technical }).optional(),
+    contact_relation: short(RELATION_MAX_LENGTH),
+    contact_first_name: short(NAME_MAX_LENGTH),
+    contact_last_name: short(NAME_MAX_LENGTH),
+    nusuk_status: z.enum(['no', 'yes', 'busy'], { message: technical }).optional(),
+    wheelchair: z.enum(['no', 'far', 'always'], { message: technical }).optional(),
+    nationality: z.string({ message: technical }).trim().length(2).toUpperCase().optional(),
+    passport_expiry_date: z
+      .string({ message: technical })
+      .regex(/^\d{4}-\d{2}-\d{2}$/, technical)
+      .optional(),
+    call_me: z.boolean({ message: technical }).optional(),
+    news_mail: z.boolean({ message: technical }).optional(),
+    news_wa: z.boolean({ message: technical }).optional(),
+  };
+}
+
 /** `translate` reads `hajj.public.validation`. */
 export function createHajjRegistrationSchema(translate: Translate) {
   const technical = translate('technical');
@@ -92,6 +115,7 @@ export function createHajjRegistrationSchema(translate: Translate) {
         .nullable()
         .optional(),
       website: z.string({ message: technical }).max(HONEYPOT_MAX_LENGTH).optional(),
+      ...extraAnswerShapes(technical),
     },
     { message: technical },
   );

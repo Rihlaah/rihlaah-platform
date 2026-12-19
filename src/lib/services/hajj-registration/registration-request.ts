@@ -2,6 +2,7 @@ import 'server-only';
 
 import { NextResponse } from 'next/server';
 
+import { normalizeHajjFeatures } from '@/lib/types/hajj-season-features';
 import { parseHajjRegistration, toFieldErrors } from '@/lib/validations/hajj-registration-rules';
 
 import { hajjApiError } from './hajj-api-responses';
@@ -81,6 +82,7 @@ async function register(request: HajjRegistrationRequest): Promise<NextResponse>
       maxPersons: gate.season.max_persons,
       passportCopyRequirement: gate.season.passport_copy_requirement,
       photoRequirement: gate.season.photo_requirement,
+      features: normalizeHajjFeatures(gate.season.features),
     },
     validation,
   );

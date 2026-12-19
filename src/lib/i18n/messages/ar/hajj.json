@@ -371,7 +371,8 @@
       "passportMissing": "أضف صورة جواز سفرك.",
       "documentNotAsked": "هذا المستند غير مطلوب.",
       "passportAgain": "أضف صورة جواز سفرك مرة أخرى.",
-      "photoAgain": "أضف صورتك الشخصية مرة أخرى."
+      "photoAgain": "أضف صورتك الشخصية مرة أخرى.",
+      "contactRequired": "أدخل بيانات جهة الاتصال."
     },
     "nusuk": {
       "messages": {

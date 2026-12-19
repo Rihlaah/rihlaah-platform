@@ -371,7 +371,8 @@
       "passportMissing": "Add the photo of your passport.",
       "documentNotAsked": "This document is not requested.",
       "passportAgain": "Add the photo of your passport again.",
-      "photoAgain": "Add your passport photo again."
+      "photoAgain": "Add your passport photo again.",
+      "contactRequired": "Fill in the details of the contact person."
     },
     "nusuk": {
       "messages": {

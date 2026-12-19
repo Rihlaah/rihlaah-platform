@@ -7,6 +7,7 @@ import {
 } from '@/lib/repositories/hajj-registration-repository';
 import { HAJJ_MAIN_BOOKER_PERSON_KEY } from '@/lib/validations/hajj-registration.schema';
 import { DUTCH_VALIDATION } from '@/lib/validations/hajj-registration-dutch';
+import { extrasOf } from '@/lib/validations/hajj-registration-feature-rules';
 
 import { hajjDraftFolder, isOwnDraftDocumentPath } from './draft-paths';
 import { isUsableHajjDraft } from './draft-service';
@@ -37,11 +38,25 @@ function toMainBooker(input: HajjRegistrationInput): Record<string, unknown> {
     first_name: input.first_name,
     last_name: input.last_name,
     gender: input.gender,
-    email: input.email,
-    phone: input.phone,
+    email: input.registered_for === 'other' ? null : input.email,
+    phone: input.registered_for === 'other' ? null : input.phone,
     passport_number: input.passport_number,
+    ...(input.nationality ? { nationality: input.nationality } : {}),
+    ...(input.passport_expiry_date ? { passport_expiry_date: input.passport_expiry_date } : {}),
     passport_path: input.passport_path ?? null,
     photo_path: input.photo_path ?? null,
+  };
+}
+
+// Registering for someone else: the form's e-mail and phone are the contact person's, with their
+// own name; the traveller is the person (card #763).
+function contactOf(input: HajjRegistrationInput): Record<string, unknown> {
+  const forOther = input.registered_for === 'other';
+  return {
+    first_name: forOther ? input.contact_first_name : input.first_name,
+    last_name: forOther ? input.contact_last_name : input.last_name,
+    email: input.email,
+    phone: input.phone,
   };
 }
 
@@ -52,15 +67,11 @@ export function toCreateRegistrationPayload(
 ): Record<string, unknown> {
   return {
     source: 'public',
-    contact: {
-      first_name: input.first_name,
-      last_name: input.last_name,
-      email: input.email,
-      phone: input.phone,
-    },
+    contact: contactOf(input),
     persons: [toMainBooker(input)],
     companion_count: input.companion_count,
     consent_at: now.toISOString(),
+    ...(Object.keys(extrasOf(input)).length ? { extras: extrasOf(input) } : {}),
   };
 }
 

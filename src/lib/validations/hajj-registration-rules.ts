@@ -1,10 +1,14 @@
+import { NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
+
 import {
   createHajjRegistrationSchema,
   type HajjRegistrationInput,
 } from './hajj-registration.schema';
+import { featureAnswerIssues, type FeatureAnswers } from './hajj-registration-feature-rules';
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { HajjDocumentRequirement } from '@/lib/types/hajj';
+import type { HajjSeasonFeatures } from '@/lib/types/hajj-season-features';
 import type { z } from 'zod';
 
 // Card #683: the rules of a Hajj registration that depend on the season: how many co-travellers
@@ -16,6 +20,8 @@ export interface HajjRegistrationRules {
   maxPersons: number;
   passportCopyRequirement: HajjDocumentRequirement;
   photoRequirement: HajjDocumentRequirement;
+  /** Card #763: the optional features of the season; off when absent. */
+  features?: HajjSeasonFeatures;
 }
 
 export interface HajjFieldIssue {
@@ -26,7 +32,8 @@ export interface HajjFieldIssue {
 export type HajjRuleFields = Pick<
   HajjRegistrationInput,
   'companion_count' | 'passport_path' | 'photo_path'
->;
+> &
+  FeatureAnswers;
 
 /** The main booker counts too: a season of max_persons leaves max_persons - 1 co-travellers. */
 export function maxCompanionsOf(rules: Pick<HajjRegistrationRules, 'maxPersons'>): number {
@@ -72,6 +79,7 @@ export function registrationRuleIssues(
   const hiddenMessage = translate('documentNotAsked');
   return [
     ...companionIssues(input.companion_count, rules, translate),
+    ...featureAnswerIssues(input, rules.features ?? NO_HAJJ_FEATURES, translate),
     ...documentIssue({
       requirement: rules.photoRequirement,
       path: input.photo_path,
