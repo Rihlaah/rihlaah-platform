@@ -10,7 +10,7 @@ env:
 jobs:
   security:
     name: Secret Scan
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,7 +33,7 @@ jobs:
 
   version-guard:
     name: Version guard
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: security
     timeout-minutes: 3
     steps:
@@ -52,7 +52,7 @@ jobs:
   # this is where pre-existing findings and rule-pack updates surface.
   sast:
     name: SAST (Semgrep)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     container:
       image: semgrep/semgrep
     steps:
@@ -70,7 +70,7 @@ jobs:
 
   e2e:
     name: E2E Tests
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: [security, version-guard]
     environment: staging
     steps:
@@ -91,6 +91,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-playwright-
       - name: Install Playwright system deps
+        # No sudo on the self-hosted runners; the host already carries the libraries.
+        if: runner.environment == 'github-hosted'
         run: pnpm exec playwright install-deps chromium
       - name: Install Playwright browsers (cache miss only)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -109,7 +111,7 @@ jobs:
 
   smoke-test:
     name: Smoke Test — staging.app.rihlaah.com
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: [e2e]
     environment: staging
     steps:
@@ -130,6 +132,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-playwright-
       - name: Install Playwright system deps
+        # No sudo on the self-hosted runners; the host already carries the libraries.
+        if: runner.environment == 'github-hosted'
         run: pnpm exec playwright install-deps chromium
       - name: Install Playwright browsers (cache miss only)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -141,7 +145,7 @@ jobs:
 
   dast:
     name: DAST (OWASP ZAP)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: [smoke-test]
     environment: staging
     permissions:
@@ -162,7 +166,7 @@ jobs:
 
   tag-rc:
     name: Tag release candidate
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: [version-guard, smoke-test]
     permissions:
       contents: write
