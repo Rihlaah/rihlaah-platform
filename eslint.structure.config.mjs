@@ -6,6 +6,7 @@ const structureConfig = [
   // Global ignores (standalone object = truly global in flat config)
   {
     ignores: [
+      '**/*.webp',
       'node_modules/**',
       '.next/**',
       'coverage/**',

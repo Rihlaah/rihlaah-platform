@@ -600,5 +600,20 @@ function accountMailCases(): GoldenCase[] {
         });
       },
     },
+    {
+      name: 'hajj-progress-link',
+      send: async () => {
+        const { sendHajjProgressLink } = await import('@/lib/email/hajj-progress-link');
+        return sendHajjProgressLink({
+          to: 'ahmed@example.test',
+          organizationId: ORGANIZATION_ID,
+          props: {
+            branding: BRANDING,
+            seasonLabel: 'Hadj 2027',
+            progressUrl: 'https://app.rihlaah.test/hadj/2027#verder=4.1-2-3',
+          } as never,
+        });
+      },
+    },
   ];
 }

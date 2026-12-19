@@ -1,0 +1,268 @@
+// The registration form of the Demo Travel Hajj page: its values, its checks and the request body.
+
+import type { HajjPageData, HajjPageFeatures } from './hajj-page-types';
+import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
+
+export interface HajjFormValues {
+  who: 'self' | 'other';
+  contact_name: string;
+  relation: string;
+  first_name: string;
+  last_name: string;
+  gender: '' | 'male' | 'female';
+  email: string;
+  phone: string;
+  passport: string;
+  mates: number;
+  photo_path: string | null;
+  passport_path: string | null;
+  nusuk: '' | 'no' | 'yes' | 'busy';
+  wheelchair: '' | 'no' | 'far' | 'always';
+  nationality: string;
+  valid_until: string;
+  call_me: boolean;
+  news_mail: boolean;
+  news_wa: boolean;
+  consent: boolean;
+}
+
+export const EMPTY_FORM: HajjFormValues = {
+  who: 'self',
+  contact_name: '',
+  relation: '',
+  first_name: '',
+  last_name: '',
+  gender: '',
+  email: '',
+  phone: '',
+  passport: '',
+  mates: 0,
+  photo_path: null,
+  passport_path: null,
+  nusuk: '',
+  wheelchair: '',
+  nationality: '',
+  valid_until: '',
+  call_me: false,
+  news_mail: false,
+  news_wa: false,
+  consent: false,
+};
+
+export type HajjFieldKey = keyof HajjFormValues;
+export type HajjFormErrors = Partial<Record<HajjFieldKey, string>>;
+export type HajjFormPart = 0 | 1 | 2;
+
+/** The questions with a check, in the order they are asked, and the part of the form they are in. */
+const PART_OF: [HajjFieldKey, HajjFormPart][] = [
+  ['contact_name', 0],
+  ['relation', 0],
+  ['first_name', 0],
+  ['last_name', 0],
+  ['gender', 0],
+  ['email', 0],
+  ['phone', 0],
+  ['passport', 0],
+  ['photo_path', 1],
+  ['passport_path', 1],
+  ['consent', 2],
+];
+
+export const CHECKED_FIELDS = PART_OF.map(([field]) => field);
+
+export function partOf(field: HajjFieldKey): HajjFormPart {
+  return PART_OF.find(([key]) => key === field)?.[1] ?? 0;
+}
+
+export const PATH_FIELD: Record<NusukPhotoKind, 'photo_path' | 'passport_path'> = {
+  pasfoto: 'photo_path',
+  passport: 'passport_path',
+};
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE = /^\+?[0-9][0-9\s()-]{7,19}$/;
+const PASSPORT_NUMBER = /^[A-Za-z0-9]{5,20}$/;
+const FULL_NAME = /\S+\s+\S+/;
+
+export const isEmail = (value: string) => EMAIL.test(value.trim());
+
+type Check = (values: HajjFormValues, data: HajjPageData) => string;
+
+const registersOther = (values: HajjFormValues, data: HajjPageData) =>
+  data.features.other && values.who === 'other';
+
+function emailMessage({ email }: HajjFormValues): string {
+  if (!email.trim()) {
+    return 'Vul uw e-mailadres in.';
+  }
+  return isEmail(email) ? '' : 'Vul een geldig e-mailadres in.';
+}
+
+function phoneMessage({ phone }: HajjFormValues): string {
+  if (!phone.trim()) {
+    return 'Vul uw telefoonnummer in.';
+  }
+  return PHONE.test(phone.trim())
+    ? ''
+    : 'Vul een geldig telefoonnummer in, bijvoorbeeld 0612345678.';
+}
+
+const needs = (isMissing: boolean, message: string) => (isMissing ? message : '');
+
+const CHECKS: Partial<Record<HajjFieldKey, Check>> = {
+  contact_name: (values, data) =>
+    needs(
+      registersOther(values, data) && !FULL_NAME.test(values.contact_name.trim()),
+      'Vul uw voornaam en achternaam in.',
+    ),
+  relation: (values, data) =>
+    needs(registersOther(values, data) && !values.relation, 'Kies uw relatie met de reiziger.'),
+  first_name: (values) =>
+    needs(!values.first_name.trim(), 'Vul uw voornaam in zoals in uw paspoort.'),
+  last_name: (values) =>
+    needs(!values.last_name.trim(), 'Vul uw achternaam in zoals in uw paspoort.'),
+  gender: (values) => needs(!values.gender, 'Kies man of vrouw.'),
+  email: emailMessage,
+  phone: phoneMessage,
+  passport: (values) =>
+    needs(
+      !PASSPORT_NUMBER.test(values.passport.replace(/\s/g, '')),
+      'Vul uw paspoortnummer in (letters en cijfers).',
+    ),
+  photo_path: (values, data) =>
+    needs(data.requirements.pasfoto === 'required' && !values.photo_path, 'Voeg uw pasfoto toe.'),
+  passport_path: (values, data) =>
+    needs(
+      data.requirements.passport === 'required' && !values.passport_path,
+      'Voeg de foto van uw paspoort toe.',
+    ),
+  consent: (values) => needs(!values.consent, 'Geef toestemming om uw aanmelding te versturen.'),
+};
+
+/** The errors of these fields; a field without one is left out. */
+export function checkFields(
+  fields: HajjFieldKey[],
+  values: HajjFormValues,
+  data: HajjPageData,
+): HajjFormErrors {
+  const errors: HajjFormErrors = {};
+  for (const field of fields) {
+    const message = CHECKS[field]?.(values, data) ?? '';
+    if (message) {
+      errors[field] = message;
+    }
+  }
+  return errors;
+}
+
+const OTHER_NATIONALITY = 'other';
+
+export const NATIONALITIES: [string, string][] = [
+  ['NL', 'Nederlandse'],
+  ['BE', 'Belgische'],
+  ['MA', 'Marokkaanse'],
+  ['TR', 'Turkse'],
+  [OTHER_NATIONALITY, 'Anders'],
+];
+
+export const RELATIONS = [
+  'Vader of moeder',
+  'Partner',
+  'Broer of zus',
+  'Kind',
+  'Ander familielid',
+  'Vriend of kennis',
+];
+
+function contactAnswers(values: HajjFormValues): Record<string, unknown> {
+  if (values.who !== 'other') {
+    return { registered_for: 'self' };
+  }
+  const [firstName, ...lastNames] = values.contact_name.trim().split(/\s+/);
+  return {
+    registered_for: 'other',
+    contact_relation: values.relation,
+    contact_first_name: firstName,
+    contact_last_name: lastNames.join(' '),
+  };
+}
+
+function questionAnswers(
+  values: HajjFormValues,
+  features: HajjPageFeatures,
+): Record<string, unknown> {
+  const answers: [boolean, string, unknown][] = [
+    [features.questions.includes('nusuk'), 'nusuk_status', values.nusuk],
+    [features.questions.includes('wheelchair'), 'wheelchair', values.wheelchair],
+    [
+      features.questions.includes('nationality') && values.nationality !== OTHER_NATIONALITY,
+      'nationality',
+      values.nationality,
+    ],
+    [features.questions.includes('valid_until'), 'passport_expiry_date', values.valid_until],
+    [features.questions.includes('call_me'), 'call_me', values.call_me],
+  ];
+  return Object.fromEntries(
+    answers
+      .filter(([isAsked, , value]) => isAsked && value !== '')
+      .map(([, key, value]) => [key, value]),
+  );
+}
+
+/** The request body: only the answers of the features that are on (the server refuses the rest). */
+export function toPayload(
+  values: HajjFormValues,
+  features: HajjPageFeatures,
+  website: string,
+): Record<string, unknown> {
+  return {
+    first_name: values.first_name.trim(),
+    last_name: values.last_name.trim(),
+    gender: values.gender,
+    email: values.email.trim(),
+    phone: values.phone.trim(),
+    passport_number: values.passport.replace(/\s/g, ''),
+    companion_count: values.mates,
+    consent: values.consent,
+    website,
+    ...(values.photo_path ? { photo_path: values.photo_path } : {}),
+    ...(values.passport_path ? { passport_path: values.passport_path } : {}),
+    ...(features.other ? contactAnswers(values) : {}),
+    ...questionAnswers(values, features),
+    ...(features.updates ? { news_mail: values.news_mail, news_wa: values.news_wa } : {}),
+  };
+}
+
+const SERVER_FIELD: Record<string, HajjFieldKey> = {
+  passport_number: 'passport',
+  companion_count: 'mates',
+  contact_first_name: 'contact_name',
+  contact_last_name: 'contact_name',
+  contact_relation: 'relation',
+  nusuk_status: 'nusuk',
+  passport_expiry_date: 'valid_until',
+};
+
+/** The refusals of the server, on the fields of this form. */
+export function toFormErrors(fields: Record<string, string>): HajjFormErrors {
+  const entries = Object.entries(fields).map(([name, message]) => [
+    SERVER_FIELD[name] ?? name,
+    message,
+  ]);
+  return Object.fromEntries(entries.filter(([name]) => (name as string) in EMPTY_FORM));
+}
+
+/** What localStorage held; a missing or odd value falls back to empty. */
+export function parseStoredValues(raw: string | null): HajjFormValues {
+  try {
+    const stored = JSON.parse(raw ?? 'null') as Partial<Record<HajjFieldKey, unknown>> | null;
+    const known = Object.entries(EMPTY_FORM).map(([key, empty]) => {
+      const value = stored?.[key as HajjFieldKey];
+      const isUsable = empty === null ? typeof value === 'string' : typeof value === typeof empty;
+      return [key, isUsable ? value : empty];
+    });
+    return { ...(Object.fromEntries(known) as HajjFormValues), consent: false };
+  } catch {
+    return EMPTY_FORM;
+  }
+}

@@ -72,6 +72,13 @@ function toPublicOrganization(
     textColor: row.branding_text_color,
     headerImageUrl: row.branding_header_image_url,
     faviconUrl: row.favicon_url,
+    business: {
+      address: organization.address,
+      postalCode: organization.postal_code,
+      city: organization.city,
+      cocNumber: organization.coc_number,
+      vatNumber: organization.vat_number,
+    },
     analytics: {
       gaMeasurementId: row.ga_measurement_id,
       gtmContainerId: row.gtm_container_id,

@@ -674,6 +674,8 @@ the season is matched by its **exact** slug within that organisation (old slugs 
 | `POST /hajj/seasons/{seasonSlug}/drafts/{draftId}/upload` | 60 |
 | `POST /hajj/seasons/{seasonSlug}/registrations` | 5 |
 | `POST /hajj/seasons/{seasonSlug}/events` | 3000 |
+| `POST /hajj/seasons/{seasonSlug}/progress-link` | 5 |
+| `POST /hajj/seasons/{seasonSlug}/price-updates` | 5 |
 | `GET` Hajj endpoints | no per-visitor limit |
 
 ## 12. `GET /hajj/seasons`
@@ -742,7 +744,11 @@ Response `200`:
     "guide_title": "…",
     "guide_intro": "…",
     "faq": [{ "question": "…", "answer": "…" }],
-    "ritual_guide_url": null
+    "ritual_guide_url": null,
+    "team": {
+      "guides": [{ "name": "…", "role": "…", "text": "…", "languages": "…" }],
+      "reviews": [{ "quote": "…", "author": "…" }]
+    }
   },
   "steps": [
     {
@@ -775,6 +781,7 @@ Response `200`:
   `companion_count` ≤ `max_persons - 1`. Every `season` field shown as `null` above is nullable.
 - Texts are plain text, not HTML. They may contain `[[Chip label]]` markers, which the platform page renders as a
   Nusuk button label.
+- `content.team`: shown while `season.features.team` is on; both lists are empty when nothing is filled in.
 - `steps[].place`: `organization` | `nusuk` | `wait`. `steps[].cta.target`: `photo_tool` (link to
   `{base_path}#<photo step anchor>` on the site), `status` or `url` (then `url` is set). `cta` and every field
   ending in `_label` or `_url` are nullable.
@@ -906,6 +913,26 @@ Request:
 
 The body is strict: any other field (an organisation or season id) refuses the whole batch with `400 INVALID`.
 Response `204` without a body. Errors: `404 NOT_FOUND`, `400 INVALID`, `429`, `500 INTERNAL`.
+
+### `POST /hajj/seasons/{seasonSlug}/progress-link`
+
+Only while `season.features.device` is on (else `404`). Mails the visitor a link to go on with the guide on another
+device: `{base_url}#verder=<progress>`, in the organisation's branding.
+
+```json
+{ "email": "visitor@example.com", "progress": "4.1-2-3", "base_url": "https://www.demotravel.nl/hadj/2027" }
+```
+
+`progress`: the number of the open step, a dot, then the numbers of the finished steps joined by `-` (`1.` = none).
+`base_url` as in §11. Response `200` `{ "ok": true }`. Errors: `400 VALIDATION_FAILED` (`base_url`), `404`,
+`422 INVALID` (`fields.email`), `429`, `500 INTERNAL` (the mail was not sent).
+
+### `POST /hajj/seasons/{seasonSlug}/price-updates`
+
+Only while `season.features.updates` is on (else `404`). Keeps the address of a visitor who wants a message when the
+prices are known; the organiser gets a dashboard alert. Nothing is mailed. Body `{ "email": "…" }`, response `200`
+`{ "ok": true }`, also for an address that is already known. Errors: `404`, `422 INVALID` (`fields.email`), `429`,
+`500 INTERNAL`.
 
 ## 18. `POST /messages`
 

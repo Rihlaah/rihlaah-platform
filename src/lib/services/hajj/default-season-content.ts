@@ -49,6 +49,7 @@ export function defaultSeasonContent(defaults: Translate): HajjSeasonContent {
     guideIntro: text('content.guideIntro'),
     faq: numbered(FAQ_ITEM_COUNT).map((position) => faqItemOf(text, position)),
     ritualGuideUrl: null,
+    team: { guides: [], reviews: [] },
   };
 }
 

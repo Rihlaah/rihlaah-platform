@@ -46,6 +46,15 @@ function toSiteContent(content: HajjSeasonContent) {
     guide_intro: content.guideIntro,
     faq: content.faq.map((item) => ({ question: item.question, answer: item.answer })),
     ritual_guide_url: content.ritualGuideUrl,
+    team: {
+      guides: content.team.guides.map(({ name, role, text, languages }) => ({
+        name,
+        role,
+        text,
+        languages,
+      })),
+      reviews: content.team.reviews.map(({ quote, author }) => ({ quote, author })),
+    },
   };
 }
 

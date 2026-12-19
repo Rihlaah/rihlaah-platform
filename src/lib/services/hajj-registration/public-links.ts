@@ -41,12 +41,12 @@ function knownPublicHost(headers: Headers): string | null {
   return candidates.find((host) => !!host && !!bookingBaseUrlFor(host)) ?? null;
 }
 
-export function buildHajjMailLinks(input: {
+/** The absolute season page on the host of the request (a host we serve), else on the app URL. */
+export function hajjSeasonPageUrl(input: {
   headers: Headers;
   orgSlug: string;
   seasonSlug: string;
-  registrationId: string;
-}): HajjMailLinks {
+}): string {
   const publicHost = knownPublicHost(input.headers);
   const origin = (publicHost && bookingBaseUrlFor(publicHost)) || siteUrl();
   const basePath = hajjPublicBasePath({
@@ -54,9 +54,17 @@ export function buildHajjMailLinks(input: {
     seasonSlug: input.seasonSlug,
     requestHosts: [publicHost],
   });
-  const dashboardPath = hajjRegistrationDashboardPath(input.registrationId);
+  return `${origin}${basePath}`;
+}
+
+export function buildHajjMailLinks(input: {
+  headers: Headers;
+  orgSlug: string;
+  seasonSlug: string;
+  registrationId: string;
+}): HajjMailLinks {
   return {
-    seasonUrl: `${origin}${basePath}`,
-    dashboardPath,
+    seasonUrl: hajjSeasonPageUrl(input),
+    dashboardPath: hajjRegistrationDashboardPath(input.registrationId),
   };
 }

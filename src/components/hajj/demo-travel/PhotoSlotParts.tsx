@@ -1,0 +1,113 @@
+'use client';
+
+// The first and the third screen of a photo slot: the tips with the buttons, and the Nusuk rules.
+
+import { type ChangeEvent, useRef } from 'react';
+
+import { classNames } from '@/lib/services/hajj-demo-travel/class-names';
+
+import { HajjIcon } from './HajjIcon';
+
+import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
+
+const TIPS: Record<NusukPhotoKind, string[]> = {
+  pasfoto: [
+    'Kies een foto van uzelf. JPG, PNG of HEIC, minimaal 480 x 640 pixels.',
+    'Kijk recht in de camera, met uw schouders in beeld.',
+    'Sta voor een lichte, effen achtergrond, zoals een witte muur.',
+    'Uw gezicht is helemaal zichtbaar: geen zonnebril of pet. Een hoofddoek mag, zolang uw gezicht vrij blijft.',
+  ],
+  passport: [
+    'Kies een foto van de gegevenspagina van uw paspoort. Een pdf werkt niet.',
+    'Leg uw paspoort geopend op een vlakke, effen ondergrond.',
+    'Fotografeer de pagina met uw foto en de twee regels onderaan (de coderegels).',
+    'Zorg voor goed licht, zonder weerspiegeling.',
+  ],
+};
+const RULES: Record<NusukPhotoKind, string[]> = {
+  pasfoto: ['Precies 480 x 640 pixels', 'PNG-bestand', 'Maximaal 1 MB'],
+  passport: ['Langste zijde maximaal 1200 pixels', 'JPG-bestand', 'Maximaal 1 MB'],
+};
+const PICK_LABEL = { pasfoto: 'Foto kiezen voor pasfoto', passport: 'Foto kiezen van paspoort' };
+const CAMERA_LABEL = { pasfoto: 'Selfie maken', passport: 'Foto maken met camera' };
+const ACCEPT = 'image/*,.heic,.heif';
+
+export function PhotoRules({ kind }: { kind: NusukPhotoKind }) {
+  return (
+    <ul className="h-rules">
+      {RULES[kind].map((rule) => (
+        <li key={rule}>
+          <HajjIcon name="check" />
+          <span>
+            <span className="visually-hidden">Voldoet: </span>
+            {rule}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+interface PhotoChooseProps {
+  kind: NusukPhotoKind;
+  isBusy: boolean;
+  onPick: (file: File) => void;
+}
+
+function PickButton(props: PhotoChooseProps & { isCamera: boolean }) {
+  const { kind, isBusy, isCamera, onPick } = props;
+  const input = useRef<HTMLInputElement>(null);
+  const label = isCamera ? CAMERA_LABEL[kind] : 'Foto kiezen';
+  const facing = kind === 'pasfoto' ? 'user' : 'environment';
+  const onChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) {
+      onPick(file);
+    }
+  };
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept={ACCEPT}
+        hidden
+        aria-label={isCamera ? CAMERA_LABEL[kind] : PICK_LABEL[kind]}
+        capture={isCamera ? facing : undefined}
+        onChange={onChange}
+      />
+      <button
+        type="button"
+        className={classNames('btn btn--secondary btn--sm', isCamera && 'h-cam')}
+        disabled={isBusy}
+        onClick={() => input.current?.click()}
+      >
+        <HajjIcon name={isCamera ? 'camera' : 'plus'} />
+        {isBusy && !isCamera ? 'Bezig…' : label}
+      </button>
+    </>
+  );
+}
+
+export function PhotoChoose(props: PhotoChooseProps) {
+  return (
+    <>
+      <details className="h-tips">
+        <summary>
+          Waar moet de foto aan voldoen?
+          <HajjIcon name="chevron-down" />
+        </summary>
+        <ul>
+          {TIPS[props.kind].map((tip) => (
+            <li key={tip}>{tip}</li>
+          ))}
+        </ul>
+      </details>
+      <div className="actions">
+        <PickButton {...props} isCamera={false} />
+        <PickButton {...props} isCamera />
+      </div>
+    </>
+  );
+}

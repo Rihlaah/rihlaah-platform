@@ -7,7 +7,6 @@
 export const SKIN_ATTRIBUTE = 'data-hajj-skin';
 export const CELEBRITY_SKIN_ID = 'celebrity';
 export const GENERIC_SKIN_ID = 'generic';
-export const DEMO_TRAVEL_SKIN_ID = 'demo-travel';
 
 // Content box: the booking page's 7xl box with its 16 / 24 / 32 px gutters; 1500 px with 20 / 50 px gutters on the Celebrity site.
 export const PAGE_CONTAINER =

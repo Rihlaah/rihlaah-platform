@@ -3,6 +3,8 @@ import {
   requirePublicHajjSeason,
 } from '@/lib/services/hajj/require-public-season';
 import { toHajjRegistrationFormConfig } from '@/lib/services/hajj-registration-form/registration-form-config';
+import { isDemoTravelTemplate } from '@/lib/utils/checkout-templates';
+import PlatformHajjPage from '@/components/hajj/demo-travel/PlatformHajjPage';
 import TravellerPhotos from '@/components/hajj/device-photos/TravellerPhotos';
 import HajjLanding from '@/components/hajj/landing/HajjLanding';
 import RegistrationNotice from '@/components/hajj/landing/RegistrationNotice';
@@ -15,6 +17,9 @@ interface HajjLandingPageProps {
 // The Hajj page: registering happens in guide step 1, the Nusuk tutorial in the other steps.
 export default async function HajjLandingPage({ params }: HajjLandingPageProps) {
   const view = await requirePublicHajjSeason(params);
+  if (isDemoTravelTemplate(view.organization.checkoutTemplate)) {
+    return <PlatformHajjPage view={view} />;
+  }
   return (
     <HajjLanding
       view={view}

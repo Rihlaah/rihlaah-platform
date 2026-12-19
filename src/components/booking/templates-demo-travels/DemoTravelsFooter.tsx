@@ -1,7 +1,7 @@
 // Demo Travel checkout template: the site footer of demotravel.nl, filled with the organization's own data.
 // Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
-import { SITE_NAV_LINKS } from '@/lib/utils/demo-travel-site-links';
+import { SITE_NAV_LINKS, SITE_TAGLINE } from '@/lib/utils/demo-travel-site-links';
 
 import { DemoTravelsFooterMark } from './DemoTravelsBrandMark';
 import { telHref } from './DemoTravelsUi';
@@ -10,7 +10,6 @@ import type { DemoTravelsSiteContext } from './DemoTravelsShell';
 import type { CustomTemplateOrgInfo } from '@/components/booking/templates/TemplateRegistry';
 
 // The demotravel.nl footer text that is site copy, not organization data.
-const FOOTER_TAGLINE = 'Umrah with care';
 const OPENING_HOURS = ['ma t/m vr 09:00 - 17:00', 'za 10:00 - 14:00'];
 
 function addressLines(org: CustomTemplateOrgInfo): string[] {
@@ -78,13 +77,18 @@ export default function DemoTravelsFooter({
       <div className="footer-tile">
         <div className="footer-brand">
           <DemoTravelsFooterMark className="footer-brand__mark" width={32} height={36} />
-          <p className="footer-brand__line">{FOOTER_TAGLINE}</p>
+          <p className="footer-brand__line">{SITE_TAGLINE}</p>
         </div>
         <div className="footer-cols">
           <nav className="footer-col" aria-label="Footer">
             <p className="footer-col__title">Pagina&apos;s</p>
             {SITE_NAV_LINKS.map((link) => (
-              <a key={link.path} className="footer-link" href={`${site.linkBase}${link.path}`}>
+              <a
+                key={link.path}
+                className="footer-link"
+                href={`${site.linkBase}${link.path}`}
+                aria-current={link.path === site.currentPath ? 'page' : undefined}
+              >
                 {link.label}
               </a>
             ))}

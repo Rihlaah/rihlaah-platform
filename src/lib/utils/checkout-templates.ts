@@ -37,6 +37,10 @@ export function isCelebrityHajjTemplate(value: string | null | undefined): boole
   return normalizeCheckoutTemplateKey(value) === CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE;
 }
 
+export function isDemoTravelTemplate(value: string | null | undefined): boolean {
+  return normalizeCheckoutTemplateKey(value) === DEMO_TRAVEL_CHECKOUT_TEMPLATE;
+}
+
 // Card #703: the keys whose public pages are an organisation's own template
 // (components/booking/templates*/). Those pages are not translated, so the
 // request locale must know them without importing a template component.
@@ -45,7 +49,7 @@ const CUSTOM_CHECKOUT_TEMPLATE_KEYS: readonly string[] = [
   CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE,
   DEMO_TRAVEL_CHECKOUT_TEMPLATE,
 ];
-// Card #763: the Demo Travel Hajj pages are its own skin as well (Dutch only, like the site).
+// Card #763: the Demo Travel Hajj page is its own page as well (Dutch only, like the site).
 const CUSTOM_HAJJ_TEMPLATE_KEYS: readonly string[] = [
   CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE,
   DEMO_TRAVEL_CHECKOUT_TEMPLATE,

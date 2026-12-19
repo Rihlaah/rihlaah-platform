@@ -315,5 +315,14 @@
     "later": "{companyName} will ask you by e-mail later to complete the remaining details.",
     "steps": "On our page you can see step by step how the registration on Nusuk continues.",
     "question": "Do you have a question? Then reply to this e-mail."
+  },
+  "hajjProgressLink": {
+    "subject": "Your link for {seasonLabel}",
+    "preview": "Continue with {seasonLabel} where you left off",
+    "headerTitle": "Continue on another device",
+    "cta": "Continue where you left off",
+    "intro": "You asked for this link on the Hajj page of {companyName}. Open this e-mail on the device you want to continue on.",
+    "privacy": "The link only remembers which step you were on. Your details, your passport number and your photos are not in it.",
+    "notRequested": "Did you not ask for this link? Then you can ignore this e-mail."
   }
 }
