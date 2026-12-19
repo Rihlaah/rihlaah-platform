@@ -1610,3 +1610,13 @@
   right: -22px;
   bottom: -22px;
 }
+
+/* Tailwind also has a .container, with a max-width per breakpoint; the design has none. */
+.dts-root:has(.h-dhero) .container {
+  max-width: none;
+}
+
+/* Tailwind takes the 1px above and below a date away. */
+.dts-root .h-form .field__input::-webkit-datetime-edit {
+  padding-block: 1px;
+}
