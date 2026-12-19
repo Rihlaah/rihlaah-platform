@@ -16,6 +16,7 @@ const SITE_PATHS = [
   '/api/sites/v1/config',
   '/api/sites/v1/trips',
   '/api/sites/v1/messages',
+  '/api/sites/v1/complete-profile/open',
   '/api/sites/v1/bookings/0f8fad5b-d9cb-469f-a165-70867728950e/checkout',
 ];
 
