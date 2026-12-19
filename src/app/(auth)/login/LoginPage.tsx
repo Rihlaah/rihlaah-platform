@@ -115,6 +115,46 @@ function LoginShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+// A correct code was accepted: show progress until the next page opens, so the
+// password form does not come back while the access checks and the redirect run.
+function SigningInView() {
+  const translate = useTranslations('auth.login');
+  return (
+    <LoginShell>
+      <div role="status" aria-live="polite" className="flex flex-col items-center gap-4 py-8">
+        <svg
+          className="h-10 w-10 animate-spin text-yellow-500"
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <circle
+            className="opacity-25"
+            cx="12"
+            cy="12"
+            r="10"
+            stroke="currentColor"
+            strokeWidth="4"
+          />
+          <path
+            className="opacity-75"
+            fill="currentColor"
+            d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+          />
+        </svg>
+        <p className="text-lg-custom text-muted-text">{translate('submitting')}</p>
+      </div>
+    </LoginShell>
+  );
+}
+
+// The loader gives way to a message or a picker the moment one needs the user.
+function isSigningIn(state: LoginState): boolean {
+  const needsUser = state.error !== '' || state.showOrganizationModal || state.showRoleModal;
+  return state.signingIn && !needsUser;
+}
+
 // Card #691: after the password, an account with 2FA gets the code step.
 interface SecondFactorStepProps {
   state: LoginState;
@@ -168,9 +208,11 @@ export default function LoginPage() {
 
   return (
     <>
-      {inSecondFactorStep ? (
+      {isSigningIn(state) && <SigningInView />}
+      {!isSigningIn(state) && inSecondFactorStep && (
         <SecondFactorStep state={state} handlers={handlers} captcha={captcha} />
-      ) : (
+      )}
+      {!isSigningIn(state) && !inSecondFactorStep && (
         <LoginFormView
           state={state}
           captcha={captcha}

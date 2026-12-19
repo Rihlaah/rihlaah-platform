@@ -18,6 +18,8 @@ export interface LoginState {
   secondFactorCode: string;
   /** Set after a recovery code was spent: 2FA is off, the user must read it. */
   recoveryNoticeUserId: string | null;
+  /** True from a correct code until the next page opens: the loader replaces the form. */
+  signingIn: boolean;
 }
 
 export const INITIAL_LOGIN_STATE: LoginState = {
@@ -34,4 +36,5 @@ export const INITIAL_LOGIN_STATE: LoginState = {
   secondFactor: null,
   secondFactorCode: '',
   recoveryNoticeUserId: null,
+  signingIn: false,
 };

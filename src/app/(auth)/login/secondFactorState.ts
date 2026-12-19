@@ -19,6 +19,16 @@ export function leaveSecondFactor(state: LoginState): LoginState {
   return { ...state, secondFactor: null, secondFactorCode: '', password: '' };
 }
 
+// After a correct code the page must not fall back to the password form while
+// the access checks and the redirect run: `signingIn` shows a loader instead.
+export function startSigningIn(state: LoginState): LoginState {
+  return { ...leaveSecondFactor(state), signingIn: true };
+}
+
+export function stopSigningIn(state: LoginState): LoginState {
+  return { ...state, signingIn: false };
+}
+
 export function showRecoveryNotice(state: LoginState, userId: string): LoginState {
   return { ...leaveSecondFactor(state), recoveryNoticeUserId: userId };
 }

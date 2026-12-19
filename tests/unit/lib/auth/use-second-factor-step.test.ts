@@ -66,6 +66,36 @@ describe('useSecondFactorStep submit', () => {
     expect(result.current.state.password).toBe('');
   });
 
+  it('shows the signing-in loader, not the password form, while the sign-in finishes', async () => {
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'u1' } });
+    let finish: () => void = () => {};
+    finishSignIn.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+    const { result } = harness();
+    let submitted: Promise<void> = Promise.resolve();
+    await act(async () => {
+      submitted = result.current.handlers.handleSecondFactorSubmit(submit());
+    });
+    expect(result.current.state).toMatchObject({
+      signingIn: true,
+      secondFactor: null,
+      password: '',
+    });
+    await act(async () => {
+      finish();
+      await submitted;
+    });
+    expect(result.current.state.signingIn).toBe(true);
+  });
+
+  it('drops the loader and shows the error when finishing the sign-in fails', async () => {
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'u1' } });
+    finishSignIn.mockRejectedValue(new Error('boom'));
+    const { result } = harness();
+    await act(async () => result.current.handlers.handleSecondFactorSubmit(submit()));
+    expect(result.current.state.signingIn).toBe(false);
+    expect(result.current.state.error).not.toBe('');
+  });
+
   it('sends a recovery code as recoveryCode', async () => {
     signInMock.mockResolvedValue({ ok: true, data: { id: 'u1' } });
     const { result } = harness({ secondFactor: 'recovery', secondFactorCode: 'ABCDE-FGH23' });
