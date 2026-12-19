@@ -2681,3 +2681,8 @@
     bottom: 8px;
   }
 }
+
+/* Platform addition: the retry tile of the payment-failed page sits under the status tile (the site has none). */
+.dts-root .result-state .result-retry {
+  grid-column: 1;
+}

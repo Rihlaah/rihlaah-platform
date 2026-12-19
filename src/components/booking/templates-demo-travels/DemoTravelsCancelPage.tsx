@@ -118,7 +118,7 @@ function RetryPaymentTile(cardProps: RetryPaymentCardProps) {
   const { isSubmitting, handleRetry } = useRetryHandler(cardProps);
 
   return (
-    <div className="result-steps">
+    <div className="result-retry">
       <section className="form-tile" aria-labelledby="tile-retry">
         <h2 className="form-tile__title h3" id="tile-retry">
           Betaalmethode

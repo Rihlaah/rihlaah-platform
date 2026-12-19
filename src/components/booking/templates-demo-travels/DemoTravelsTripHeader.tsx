@@ -26,14 +26,7 @@ export default function DemoTravelsTripHeader(props: DemoTravelsTripHeaderProps)
   return (
     <div className="trip-tile">
       {props.imageUrl && (
-        <Image
-          className="trip-tile__thumb"
-          src={props.imageUrl}
-          alt=""
-          width={640}
-          height={640}
-          quality={90}
-        />
+        <Image className="trip-tile__thumb" src={props.imageUrl} alt="" width={640} height={640} />
       )}
       <div className="trip-tile__body">
         <h1 className="trip-tile__name h2">{props.tripName}</h1>
