@@ -5,12 +5,12 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { zoomCropForTarget } from '@/lib/passport-photo/target-crop-geometry';
-import { PHOTO_EXAMPLES } from '@/lib/services/hajj-demo-travel/photo-examples';
 import { PASFOTO_TARGET } from '@/hooks/hajj-photo/useFinishPhoto';
 import { useNusukPhotoFlow } from '@/hooks/hajj-photo/useNusukPhotoFlow';
 
 import { HajjIcon } from './HajjIcon';
 import { PasfotoFrame, PassportFrame } from './PhotoCropFrame';
+import { PhotoExample } from './PhotoExample';
 import { PhotoChoose, PhotoRules } from './PhotoSlotParts';
 
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
@@ -85,7 +85,9 @@ function StillFrame(props: { kind: NusukPhotoKind; stage: Stage; url: string | n
           <img src={url} alt={alt} />
         </div>
       ) : (
-        <div className="h-frame__pic" dangerouslySetInnerHTML={{ __html: PHOTO_EXAMPLES[kind] }} />
+        <div className="h-frame__pic">
+          <PhotoExample kind={kind} />
+        </div>
       )}
     </div>
   );
