@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  resolveSiteLinkBase,
-  websiteOrigin,
-} from '@/components/booking/templates-demo-travels/demoTravelsSiteLinks';
+import { resolveSiteLinkBase, websiteOrigin } from '@/lib/utils/demo-travel-site-links';
 
 describe('websiteOrigin', () => {
   it('keeps only the origin of the organization website', () => {

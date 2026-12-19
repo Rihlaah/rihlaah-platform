@@ -6,7 +6,7 @@ import {
   personAgeLabel,
   placesHint,
   roomQuantityLabel,
-} from '@/components/booking/templates-demo-travels/demoTravelsDisplay';
+} from '@/lib/utils/demo-travel-checkout-display';
 
 describe('personAgeLabel', () => {
   it('prefers the age range over the description', () => {
