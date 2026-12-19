@@ -41,6 +41,16 @@ async function fetchOrgLogoUrl(organizationId: string): Promise<string | null> {
   return data?.branding_logo_url ?? null;
 }
 
+async function fetchOrgIconUrl(organizationId: string): Promise<string | null> {
+  const supabaseAdmin = getSupabaseAdmin();
+  const { data } = await supabaseAdmin
+    .from('organization_booking_settings')
+    .select('branding_icon_url')
+    .eq('organization_id', organizationId)
+    .maybeSingle();
+  return data?.branding_icon_url ?? null;
+}
+
 async function fetchOrgHeaderImageUrl(organizationId: string): Promise<string | null> {
   const supabaseAdmin = getSupabaseAdmin();
   const { data } = await supabaseAdmin
@@ -93,6 +103,33 @@ export async function uploadOrganizationLogo(params: OrgLogoUploadParams): Promi
 
   try {
     await upsertOrgBrandingField(organizationId, 'branding_logo_url', result.publicUrl);
+  } catch (upsertError) {
+    await cleanupStorageOnError(result.filePath);
+    throw upsertError;
+  }
+
+  return result;
+}
+
+/** The square company icon: the round sender avatar of organizer messages in the app. */
+export async function uploadOrganizationIcon(params: OrgLogoUploadParams): Promise<UploadResult> {
+  const { organizationId, file } = params;
+
+  await assertValidUploadFile(file, ORG_IMAGE_VALIDATION);
+
+  const existingIconUrl = await fetchOrgIconUrl(organizationId);
+  if (existingIconUrl) {
+    await cleanupOldFile(existingIconUrl, ORG_BUCKET);
+  }
+
+  const fileName = buildFileName(organizationId, file.name);
+  const result = await uploadFileToStorage(file, {
+    bucketName: ORG_BUCKET,
+    filePath: `icons/${fileName}`,
+  });
+
+  try {
+    await upsertOrgBrandingField(organizationId, 'branding_icon_url', result.publicUrl);
   } catch (upsertError) {
     await cleanupStorageOnError(result.filePath);
     throw upsertError;
