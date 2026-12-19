@@ -16,7 +16,7 @@ function KaabaShapes() {
 }
 
 /** The full mark of the header: arch, dashed route with arrow head, crescent moon, star and Kaaba. */
-export function BrandMark({ className, width, height }: MarkProps) {
+export function DemoTravelsBrandMark({ className, width, height }: MarkProps) {
   return (
     <svg
       className={className}
@@ -43,7 +43,7 @@ export function BrandMark({ className, width, height }: MarkProps) {
 }
 
 /** The reduced mark of the footer: the Kaaba under its arch. */
-export function FooterMark({ className, width, height }: MarkProps) {
+export function DemoTravelsFooterMark({ className, width, height }: MarkProps) {
   return (
     <svg
       className={className}

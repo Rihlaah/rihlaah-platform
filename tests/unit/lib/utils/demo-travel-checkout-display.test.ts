@@ -16,8 +16,8 @@ describe('personAgeLabel', () => {
   });
 
   it('handles an open-ended range', () => {
-    expect(personAgeLabel({ min_age: 12, max_age: null, description: null })).toBe('Vanaf 12 jaar');
-    expect(personAgeLabel({ min_age: null, max_age: 1, description: null })).toBe('T/m 1 jaar');
+    expect(personAgeLabel({ min_age: 12, max_age: null })).toBe('Vanaf 12 jaar');
+    expect(personAgeLabel({ min_age: null, max_age: 1 })).toBe('T/m 1 jaar');
   });
 
   it('falls back to the description, or nothing', () => {

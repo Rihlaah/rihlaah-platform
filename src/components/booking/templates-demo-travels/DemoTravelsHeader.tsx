@@ -1,82 +1,192 @@
-// Demo Travel checkout template (the Noor look of test.demotravel.nl).
+'use client';
+
+// Demo Travel checkout template: the site header of demotravel.nl (brand, nav, theme toggle, phone, mobile menu).
 // Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 
-import {
-  DTS_BUTTON_STYLE,
-  DTS_COLORS,
-  DTS_FONT_FAMILIES,
-  DTS_SECONDARY_PILL_CLASS,
-  DTS_SHADOWS,
-} from './DemoTravelsTheme';
-import { PhoneIcon, telHref } from './DemoTravelsUi';
+import { SITE_NAV_LINKS } from '@/lib/utils/demo-travel-site-links';
 
+import { DemoTravelsBrandMark } from './DemoTravelsBrandMark';
+import { Icon } from './DemoTravelsIcons';
+import { telHref } from './DemoTravelsUi';
+
+import type { DemoTravelsSiteContext } from './DemoTravelsShell';
 import type { CustomTemplateOrgInfo } from '@/components/booking/templates/TemplateRegistry';
 
-// The demotravel.nl wordmark style (Oswald 700, first word gold) applied to
-// the organization's own name when no logo has been uploaded.
-function Wordmark({ companyName }: { companyName: string }) {
+// The first word of the name in gold, the rest in navy: the wordmark of the site.
+function BrandText({ companyName }: { companyName: string }) {
   const [firstWord, ...otherWords] = companyName.trim().split(/\s+/);
-  const hasOtherWords = otherWords.length > 0;
   return (
-    <span
-      className="block truncate"
-      style={{
-        fontFamily: DTS_FONT_FAMILIES.wordmark,
-        fontWeight: 700,
-        fontSize: 20,
-        letterSpacing: '0.03em',
-        textTransform: 'uppercase',
-      }}
-    >
-      <span style={{ color: hasOtherWords ? DTS_COLORS.gold : DTS_COLORS.navy }}>{firstWord}</span>
-      {hasOtherWords && <span style={{ color: DTS_COLORS.navy }}> {otherWords.join(' ')}</span>}
+    <span className="brand__text">
+      <span className="brand__name">
+        <span className="brand__demo">{firstWord.toUpperCase()}</span>
+        {otherWords.length > 0 && (
+          <span className="brand__travels"> {otherWords.join(' ').toUpperCase()}</span>
+        )}
+      </span>
     </span>
   );
 }
 
-function OrgBrand({ org }: { org: CustomTemplateOrgInfo }) {
-  if (!org.logoUrl) {
-    return <Wordmark companyName={org.companyName} />;
-  }
+function Brand({ org, homeHref }: { org: CustomTemplateOrgInfo; homeHref: string }) {
   return (
-    <Image
-      src={org.logoUrl}
-      alt={org.companyName}
-      width={180}
-      height={45}
-      className="h-[45px] w-auto max-w-[180px] object-contain object-left"
-    />
-  );
-}
-
-function PhonePill({ phone }: { phone: string }) {
-  return (
-    <a
-      href={telHref(phone)}
-      className={`${DTS_SECONDARY_PILL_CLASS} shrink-0 whitespace-nowrap`}
-      style={DTS_BUTTON_STYLE}
-    >
-      <PhoneIcon />
-      {phone}
+    <a className="brand" href={homeHref}>
+      {org.logoUrl ? (
+        <Image
+          src={org.logoUrl}
+          alt={org.companyName}
+          width={180}
+          height={45}
+          className="h-[45px] w-auto max-w-[180px] object-contain object-left"
+        />
+      ) : (
+        <>
+          <DemoTravelsBrandMark className="brand__mark" width={40} height={45} />
+          <BrandText companyName={org.companyName} />
+        </>
+      )}
     </a>
   );
 }
 
-// Logo (or wordmark) left, phone pill right, in Noor's floating pill bar. No site
-// navigation: the organization's data has no website to link to.
-export default function DemoTravelHeader({ org }: { org: CustomTemplateOrgInfo }) {
+// Escape and a click outside the header close the open mobile menu.
+function useMenu() {
+  const [open, setOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') {
+        return;
+      }
+      setOpen(false);
+      toggleRef.current?.focus();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!headerRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [open]);
+
+  return {
+    open,
+    toggle: () => setOpen((value) => !value),
+    close: () => setOpen(false),
+    headerRef,
+    toggleRef,
+  };
+}
+
+function PhoneButton({ phone, onClick }: { phone: string; onClick?: () => void }) {
   return (
-    <header className="sticky top-3 z-20 mx-auto mt-3 w-[min(100%-2rem,1240px)]">
-      <div
-        className="flex min-h-16 items-center justify-between gap-4 rounded-full py-2 pr-2.5 pl-4 backdrop-blur-md sm:pl-6"
-        style={{ background: DTS_COLORS.headerGlass, boxShadow: DTS_SHADOWS.medium }}
-      >
-        <div className="min-w-0">
-          <OrgBrand org={org} />
-        </div>
-        {org.phone && <PhonePill phone={org.phone} />}
+    <a className="btn btn--secondary btn--sm site-phone" href={telHref(phone)} onClick={onClick}>
+      <Icon name="phone" />
+      <span>{phone}</span>
+    </a>
+  );
+}
+
+function ThemeToggle({ site }: { site: DemoTravelsSiteContext }) {
+  return (
+    <button
+      className="icon-btn theme-toggle"
+      type="button"
+      aria-pressed={site.isDark}
+      aria-label="Donker thema"
+      onClick={() => site.setTheme(site.isDark ? 'light' : 'dark')}
+    >
+      <Icon name="moon" className="icon--moon" />
+      <Icon name="sun" className="icon--sun" />
+    </button>
+  );
+}
+
+function MenuSheetActions(props: {
+  org: CustomTemplateOrgInfo;
+  site: DemoTravelsSiteContext;
+  onNavigate: () => void;
+}) {
+  const { org, site } = props;
+  return (
+    <div className="menu-sheet__actions">
+      {org.phone && (
+        <a
+          className="btn btn--primary btn--lg btn--block"
+          href={telHref(org.phone)}
+          onClick={props.onNavigate}
+        >
+          <Icon name="phone" />
+          <span>{org.phone}</span>
+        </a>
+      )}
+      <label className="menu-sheet__theme switch">
+        <span>Donker thema</span>
+        <input
+          className="switch__input theme-switch"
+          type="checkbox"
+          checked={site.isDark}
+          onChange={(event) => site.setTheme(event.target.checked ? 'dark' : 'light')}
+        />
+      </label>
+    </div>
+  );
+}
+
+export default function DemoTravelsHeader({
+  org,
+  site,
+}: {
+  org: CustomTemplateOrgInfo;
+  site: DemoTravelsSiteContext;
+}) {
+  const { open, toggle, close, headerRef, toggleRef } = useMenu();
+  const href = (path: string) => `${site.linkBase}${path}`;
+  return (
+    <header className="site-header" ref={headerRef}>
+      <div className="site-bar">
+        <Brand org={org} homeHref={href('/')} />
+        <nav className="site-nav" aria-label="Hoofdmenu">
+          {SITE_NAV_LINKS.map((link) => (
+            <a key={link.path} className="nav-link" href={href(link.path)}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+        <ThemeToggle site={site} />
+        {org.phone && <PhoneButton phone={org.phone} />}
+        <button
+          className="icon-btn menu-toggle"
+          type="button"
+          ref={toggleRef}
+          aria-expanded={open}
+          aria-controls="menu-sheet"
+          aria-label={open ? 'Menu sluiten' : 'Menu openen'}
+          onClick={toggle}
+        >
+          <Icon name="menu" className="icon--menu" />
+          <Icon name="close" className="icon--close" />
+        </button>
+      </div>
+      <div className={open ? 'menu-sheet is-open' : 'menu-sheet'} id="menu-sheet">
+        {SITE_NAV_LINKS.map((link) => (
+          <a key={link.path} className="menu-sheet__link" href={href(link.path)} onClick={close}>
+            {link.label}
+          </a>
+        ))}
+        <MenuSheetActions org={org} site={site} onNavigate={close} />
       </div>
     </header>
   );

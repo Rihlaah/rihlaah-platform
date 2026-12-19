@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { intlRenderers } from '../../../stubs/intl-render';
+import { stepperButton } from './stepper';
 
 import type { CustomCheckoutTemplateProps } from '@/components/booking/templates/TemplateRegistry';
 
@@ -91,13 +92,18 @@ afterEach(() => {
   Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
 });
 
+// The summary exists in the page, in the bottom sheet and as the sticky bar: the first one is the page's.
 function continueButton() {
-  return screen.getByRole('button', { name: 'Verder naar gegevens' });
+  return screen.getAllByRole('button', { name: 'Verder naar gegevens' })[0];
+}
+
+function bookButton() {
+  return screen.getAllByRole('button', { name: 'Boeken' })[0];
 }
 
 async function completeStepOne() {
-  await userEvent.click(screen.getByRole('button', { name: 'Meer Volwassenen' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Meer 2 Persoonskamer' }));
+  await userEvent.click(stepperButton('Volwassenen', 'Meer'));
+  await userEvent.click(stepperButton('2 Persoonskamer', 'Meer'));
   await userEvent.click(continueButton());
 }
 
@@ -135,15 +141,15 @@ describe('DemoTravelsBookingPage', () => {
     render(<DemoTravelsBookingPage {...baseProps} />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Umrah december' })).toBeInTheDocument();
-    expect(
-      screen.getByText('20 december 2026 – 29 december 2026 · 10 dagen · Vanaf € 2.395 p.p.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('20 december 2026 – 29 december 2026')).toBeInTheDocument();
+    expect(screen.getByText('10 dagen', { selector: '.trip-tile__fact span' })).toBeInTheDocument();
+    expect(screen.getByText('Vanaf € 2.395 p.p.')).toBeInTheDocument();
   });
 
   it('fires interaction_persons from the persons stepper', async () => {
     render(<DemoTravelsBookingPage {...baseProps} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Meer Volwassenen' }));
+    await userEvent.click(stepperButton('Volwassenen', 'Meer'));
 
     expect(trackEvent).toHaveBeenCalledWith('interaction_persons', {
       personType: 'Volwassenen',
@@ -156,14 +162,14 @@ describe('DemoTravelsBookingPage', () => {
 
     expect(continueButton()).toBeDisabled();
     expect(
-      screen.getByText('Selecteer eerst het aantal personen waarvoor u wilt boeken.'),
-    ).toBeInTheDocument();
+      screen.getAllByText('Selecteer eerst het aantal personen waarvoor u wilt boeken.').length,
+    ).toBeGreaterThan(0);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Meer Volwassenen' }));
+    await userEvent.click(stepperButton('Volwassenen', 'Meer'));
     expect(continueButton()).toBeDisabled();
-    expect(screen.getByText(/Aantal personen komt niet overeen met uw keuze/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Kies nog een kamertype voor 1 persoon/).length).toBeGreaterThan(0);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Meer 2 Persoonskamer' }));
+    await userEvent.click(stepperButton('2 Persoonskamer', 'Meer'));
     expect(continueButton()).toBeEnabled();
   });
 
@@ -196,14 +202,14 @@ describe('DemoTravelsBookingPage', () => {
     await completeStepOne();
     await fillMainBooker();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Boeken' }));
+    await userEvent.click(bookButton());
     expect(screen.getByText('U moet akkoord gaan met de algemene voorwaarden')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
 
     await userEvent.click(
       screen.getByRole('checkbox', { name: 'Ik ga akkoord met de algemene voorwaarden.' }),
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Boeken' }));
+    await userEvent.click(bookButton());
 
     await waitFor(() => expect(window.location.href).toBe('https://checkout.stripe.test/s1'));
     expect(fetchMock.mock.calls[0][0]).toBe('/api/booking/create');
@@ -228,12 +234,12 @@ describe('DemoTravelsBookingPage', () => {
       screen.getByRole('checkbox', { name: 'Ik ga akkoord met de algemene voorwaarden.' }),
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Boeken' }));
+    await userEvent.click(bookButton());
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Het starten van de betaling is mislukt');
     expect(alert).not.toHaveTextContent('Internal server error');
-    expect(screen.getByRole('button', { name: 'Boeken' })).toBeEnabled();
+    expect(bookButton()).toBeEnabled();
 
     await userEvent.click(screen.getByRole('button', { name: 'Opnieuw proberen' }));
 
@@ -261,7 +267,7 @@ describe('DemoTravelsBookingPage', () => {
       screen.getByRole('checkbox', { name: 'Ik ga akkoord met de algemene voorwaarden.' }),
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Boeken' }));
+    await userEvent.click(bookButton());
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
@@ -300,19 +306,19 @@ describe('DemoTravelsBookingPage', () => {
       .mockResolvedValueOnce(jsonResponse({ booking: { id: 'booking-1' } }))
       .mockResolvedValueOnce(jsonResponse({ url: 'https://checkout.stripe.test/s4' }));
     render(<DemoTravelsBookingPage {...baseProps} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Meer Volwassenen' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Meer 2 Persoonskamer' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Heb je een kortingscode?' }));
-    fireEvent.change(screen.getByLabelText('Kortingscode'), { target: { value: 'ZOMER' } });
-    await userEvent.click(screen.getByRole('button', { name: 'Pas toe' }));
-    await screen.findByText('Korting toegepast: -€ 100,00');
+    await userEvent.click(stepperButton('Volwassenen', 'Meer'));
+    await userEvent.click(stepperButton('2 Persoonskamer', 'Meer'));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Heb je een kortingscode?' })[0]);
+    fireEvent.change(screen.getAllByLabelText('Kortingscode')[0], { target: { value: 'ZOMER' } });
+    await userEvent.click(screen.getAllByRole('button', { name: 'Pas toe' })[0]);
+    await screen.findAllByText('Korting toegepast: -€ 100,00');
     await userEvent.click(continueButton());
     await fillMainBooker();
     await userEvent.click(
       screen.getByRole('checkbox', { name: 'Ik ga akkoord met de algemene voorwaarden.' }),
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Boeken' }));
+    await userEvent.click(bookButton());
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
@@ -336,7 +342,7 @@ describe('DemoTravelsBookingPage', () => {
     render(<DemoTravelsBookingPage {...baseProps} isSoldOut />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Deze reis is volgeboekt.');
-    expect(screen.queryByRole('button', { name: 'Meer Volwassenen' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Volwassenen' })).toBeNull();
     expect(continueButton()).toBeDisabled();
   });
 
@@ -357,5 +363,74 @@ describe('DemoTravelsBookingPage', () => {
       tripStartDate: '2026-12-20',
       fromPrice: 2395,
     });
+  });
+});
+
+describe('DemoTravelsBookingPage as the site shows it', () => {
+  it('shows the age range of a person type, not the price rule text', () => {
+    const props: CustomCheckoutTemplateProps = {
+      ...baseProps,
+      personTypes: [
+        {
+          name: 'Kinderen zonder bed',
+          description: '2 t/m 6 jaar. Standaard tarief van € 1375.',
+          min_age: 2,
+          max_age: 11,
+          active: true,
+          sortOrder: 1,
+          price_rule: { kind: 'fixed', amount: 1375 },
+          room_places: 0,
+        },
+      ],
+    };
+    render(<DemoTravelsBookingPage {...props} />);
+
+    expect(screen.getByText('2 t/m 11 jaar')).toBeInTheDocument();
+    expect(screen.queryByText(/Standaard tarief/)).toBeNull();
+    expect(screen.queryByText(/Vaste prijs/)).toBeNull();
+  });
+
+  it('lists extras with their price only, not the text fields', () => {
+    render(
+      <DemoTravelsBookingPage
+        {...baseProps}
+        extras={[
+          {
+            id: 'extra-1',
+            name: 'Diner',
+            text_field_1: 'Dagelijks',
+            price_per_person: 260,
+            price_type: 'per_person',
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Diner' })).toBeInTheDocument();
+    expect(screen.getByText('€ 260')).toBeInTheDocument();
+    expect(screen.queryByText('Dagelijks')).toBeNull();
+  });
+
+  it('asks for a selection instead of showing zero totals', async () => {
+    render(<DemoTravelsBookingPage {...baseProps} />);
+
+    expect(
+      screen.getAllByText('Kies personen en kamers om de prijs te zien.').length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText('Subtotaal')).toBeNull();
+
+    await userEvent.click(stepperButton('Volwassenen', 'Meer'));
+    await userEvent.click(stepperButton('2 Persoonskamer', 'Meer'));
+
+    expect(screen.getAllByText('Subtotaal').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Kies personen en kamers om de prijs te zien.')).toBeNull();
+  });
+
+  it('shows the two steps and the trip tile', () => {
+    render(<DemoTravelsBookingPage {...baseProps} headerImageUrl={null} />);
+
+    expect(screen.getByText('Stap 1 van 2')).toBeInTheDocument();
+    expect(screen.getByText('Gegevens en betaling')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Hoofdmenu' })).toBeInTheDocument();
   });
 });
