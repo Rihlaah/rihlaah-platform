@@ -65,6 +65,11 @@ const contentSchema = z.object({
   guide_intro: text,
   faq: z.array(z.object({ question: text, answer: text })),
   ritual_guide_url: nullableText,
+  // Card #763: shown while the season feature `team` is on; empty lists when nothing is filled in.
+  team: z.object({
+    guides: z.array(z.object({ name: text, role: text, text, languages: text })),
+    reviews: z.array(z.object({ quote: text, author: text })),
+  }),
 });
 
 // Card #763: the optional features of the season, all booleans plus the asked questions.

@@ -3,6 +3,7 @@ import {
   type HajjMailLinks,
 } from '@/lib/services/hajj-registration/public-links';
 import { hajjRegistrationDashboardPath } from '@/lib/utils/hajj-dashboard-paths';
+import { siteHajjBaseUrlSchema } from '@/lib/validations/sites-v1-hajj.schema';
 
 import { resolveSiteReturnBase } from './site-return-url';
 
@@ -41,6 +42,31 @@ export function resolveSiteHajjPage(input: {
   }
   const { pathname } = new URL(seasonUrl);
   return { basePath: pathname === '/' ? '' : pathname, seasonUrl };
+}
+
+export const SITE_BASE_URL_REFUSED = [
+  {
+    path: 'base_url',
+    message: 'Must be an https URL of this site (base_urls) without query or fragment',
+  },
+];
+
+/** The season page a write request names in `base_url` (null = refused), and the rest of its body. */
+export function siteHajjPageOfBody(input: {
+  body: unknown;
+  baseUrls: string[];
+  seasonSlug: string;
+}): { page: SiteHajjPage | null; rest: unknown } {
+  const { body, baseUrls, seasonSlug } = input;
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { page: neutralPage(seasonSlug), rest: body };
+  }
+  const { base_url: baseUrl, ...rest } = body as Record<string, unknown>;
+  const rawBaseUrl = siteHajjBaseUrlSchema.safeParse(baseUrl);
+  const page = rawBaseUrl.success
+    ? resolveSiteHajjPage({ rawBaseUrl: rawBaseUrl.data, baseUrls, seasonSlug })
+    : null;
+  return { page, rest };
 }
 
 /** The links of the confirmation mail: the site's season page, else the platform's (as today). */

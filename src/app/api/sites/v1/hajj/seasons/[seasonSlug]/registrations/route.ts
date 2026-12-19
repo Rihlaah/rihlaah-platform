@@ -12,28 +12,16 @@ import { answerHajjRegistration } from '@/lib/services/hajj-registration/registr
 import { siteValidationFailedWith } from '@/lib/services/sites/site-api-errors';
 import { draftIdOfBody, isDraftOfSeason } from '@/lib/services/sites/site-hajj-draft';
 import { siteHajjLanguage } from '@/lib/services/sites/site-hajj-language';
-import { resolveSiteHajjPage, siteHajjMailLinks } from '@/lib/services/sites/site-hajj-page';
+import {
+  SITE_BASE_URL_REFUSED,
+  siteHajjMailLinks,
+  siteHajjPageOfBody,
+} from '@/lib/services/sites/site-hajj-page';
 import { refuseWhenSiteRateLimited, SITE_RATE_LIMITS } from '@/lib/services/sites/site-rate-limit';
 import { withSiteAuth } from '@/lib/services/sites/with-site-auth';
-import { siteHajjBaseUrlSchema } from '@/lib/validations/sites-v1-hajj.schema';
 
 import type { SiteRequestContext } from '@/lib/services/sites/site-request-context';
 import type { NextResponse } from 'next/server';
-
-const BASE_URL_REFUSED = [
-  {
-    path: 'base_url',
-    message: 'Must be an https URL of this site (base_urls) without query or fragment',
-  },
-];
-
-function splitBaseUrl(body: unknown): { baseUrl: unknown; registration: unknown } {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return { baseUrl: undefined, registration: body };
-  }
-  const { base_url: baseUrl, ...registration } = body as Record<string, unknown>;
-  return { baseUrl, registration };
-}
 
 // A draft of another season (or organization) reads as unknown. A bot that filled the honeypot
 // still gets the public route's fake success, whatever draft it sent.
@@ -51,17 +39,13 @@ async function registerForSite(
   body: unknown,
 ): Promise<NextResponse> {
   const language = siteHajjLanguage(context.errors.locale);
-  const { baseUrl, registration } = splitBaseUrl(body);
-  const rawBaseUrl = siteHajjBaseUrlSchema.safeParse(baseUrl);
-  const page = rawBaseUrl.success
-    ? resolveSiteHajjPage({
-        rawBaseUrl: rawBaseUrl.data,
-        baseUrls: context.site.baseUrls,
-        seasonSlug: gate.season.slug,
-      })
-    : null;
+  const { page, rest: registration } = siteHajjPageOfBody({
+    body,
+    baseUrls: context.site.baseUrls,
+    seasonSlug: gate.season.slug,
+  });
   if (!page) {
-    return siteValidationFailedWith(context.errors, BASE_URL_REFUSED);
+    return siteValidationFailedWith(context.errors, SITE_BASE_URL_REFUSED);
   }
   if (await isForeignDraft(gate, registration)) {
     return hajjApiError('NOT_FOUND', language);

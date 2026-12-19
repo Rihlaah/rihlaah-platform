@@ -315,5 +315,14 @@
     "later": "{companyName} vraagt u later per e-mail om de overige gegevens aan te vullen.",
     "steps": "Op onze pagina ziet u stap voor stap hoe de inschrijving op Nusuk verder gaat.",
     "question": "Heeft u een vraag? Beantwoord dan deze e-mail."
+  },
+  "hajjProgressLink": {
+    "subject": "Uw link voor {seasonLabel}",
+    "preview": "Ga verder met {seasonLabel} waar u was",
+    "headerTitle": "Verder op een ander apparaat",
+    "cta": "Ga verder waar u was",
+    "intro": "U vroeg op de hadjpagina van {companyName} om deze link. Open deze e-mail op het apparaat waarop u verder wilt gaan.",
+    "privacy": "De link onthoudt alleen bij welke stap u was. Uw gegevens, uw paspoortnummer en uw foto's zitten er niet in.",
+    "notRequested": "Heeft u deze link niet aangevraagd? Dan kunt u deze e-mail negeren."
   }
 }
