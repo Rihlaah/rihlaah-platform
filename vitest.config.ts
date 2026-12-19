@@ -7,6 +7,9 @@ const EXCLUDED_TESTS = ['node_modules', '.next', 'tests/e2e', 'tests/perf'];
 
 export default defineConfig({
   plugins: [react()],
+  // Stylesheets imported by components (the Demo Travel template) are not needed to assert behaviour:
+  // an empty inline PostCSS config keeps Vite from loading postcss.config.mjs (Tailwind) in tests.
+  css: { postcss: { plugins: [] } },
   test: {
     globals: true,
     setupFiles: ['./tests/setup.ts'],
