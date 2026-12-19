@@ -1,5 +1,10 @@
 import { arePublicPagesOff } from '@/lib/services/sites/public-pages-rule';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import {
+  ORGANIZATION_FOOTER_COLUMNS,
+  type OrganizationFooterRow,
+  toOrganizationFooterDetails,
+} from '@/lib/utils/organization-footer-details';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 
 import type { CustomTemplateOrgInfo } from '@/components/booking/templates/TemplateRegistry';
@@ -40,7 +45,7 @@ const NEUTRAL_NOT_FOUND: BookingNotFoundBranding = {
   },
 };
 
-interface OrganizationContactRow {
+interface OrganizationContactRow extends OrganizationFooterRow {
   company_name: string | null;
   email: string | null;
   phone: string | null;
@@ -66,6 +71,7 @@ function toTemplateOrg(
     email: organization.email ?? null,
     website: null,
     logoUrl: settings?.branding_logo_url ?? null,
+    ...toOrganizationFooterDetails(organization),
   };
 }
 
@@ -74,7 +80,7 @@ async function loadBrandedNotFound(organizationId: string): Promise<BookingNotFo
   const [organizationResult, settingsResult] = await Promise.all([
     supabase
       .from('organizations')
-      .select('company_name, email, phone')
+      .select(`company_name, email, phone, ${ORGANIZATION_FOOTER_COLUMNS}`)
       .eq('id', organizationId)
       .maybeSingle<OrganizationContactRow>(),
     supabase

@@ -33,6 +33,11 @@ import {
 import { getSuccessVariant } from '@/lib/utils/booking-success-variant';
 import { buildDateRange } from '@/lib/utils/date-utils';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
+import {
+  ORGANIZATION_FOOTER_COLUMNS,
+  type OrganizationFooterRow,
+  toOrganizationFooterDetails,
+} from '@/lib/utils/organization-footer-details';
 import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import CancelledBookingContent from '@/components/booking/CancelledBookingContent';
@@ -90,7 +95,7 @@ interface TripRecord {
   slug: string | null;
 }
 
-interface OrganizationRecord {
+interface OrganizationRecord extends OrganizationFooterRow {
   id: string;
   company_name: string;
   email: string | null;
@@ -191,7 +196,7 @@ async function loadBookingRecords(
         .maybeSingle(),
       supabase
         .from('organizations')
-        .select('id, company_name, email, phone, slug')
+        .select(`id, company_name, email, phone, slug, ${ORGANIZATION_FOOTER_COLUMNS}`)
         .eq('id', booking.organization_id)
         .maybeSingle(),
       supabase
@@ -322,6 +327,7 @@ function buildCelebrityHolidaysHadjOrgInfo(
     email: organization.email || null,
     website: null,
     logoUrl: branding.logoUrl,
+    ...toOrganizationFooterDetails(organization),
   };
 }
 

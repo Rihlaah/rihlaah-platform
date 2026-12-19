@@ -122,6 +122,11 @@ describe('buildCustomSuccessTemplateProps', () => {
       email: 'info@demotravels.test',
       website: null,
       logoUrl: null,
+      address: null,
+      postalCode: null,
+      city: null,
+      cocNumber: null,
+      vatNumber: null,
     });
     expect(props.returnLink).toBe('/book/demo-travels/umrah-december');
     expect(props.booking).toEqual({

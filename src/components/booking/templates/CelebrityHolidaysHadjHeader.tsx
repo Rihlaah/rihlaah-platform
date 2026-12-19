@@ -19,6 +19,12 @@ export interface CelebrityHolidaysHadjOrgInfo {
   email: string | null;
   website: string | null;
   logoUrl: string | null;
+  // Printed by the Demo Travel footer; the Celebrity Hajj template ignores them.
+  address?: string | null;
+  postalCode?: string | null;
+  city?: string | null;
+  cocNumber?: string | null;
+  vatNumber?: string | null;
 }
 
 // Real absolute URLs from the celebrityhajj.nl nav (spec §6). "Umrah" has no
