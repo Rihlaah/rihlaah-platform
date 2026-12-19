@@ -314,7 +314,10 @@
     "companions": "{count, plural, =0 {geen medereizigers} one {1 medereiziger} other {{count} medereizigers}}",
     "later": "{companyName} vraagt u later per e-mail om de overige gegevens aan te vullen.",
     "steps": "Op onze pagina ziet u stap voor stap hoe de inschrijving op Nusuk verder gaat.",
-    "question": "Heeft u een vraag? Beantwoord dan deze e-mail."
+    "question": "Heeft u een vraag? Beantwoord dan deze e-mail.",
+    "answersTitle": "Uw antwoorden",
+    "yes": "Ja",
+    "no": "Nee"
   },
   "hajjProgressLink": {
     "subject": "Uw link voor {seasonLabel}",

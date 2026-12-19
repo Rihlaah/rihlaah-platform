@@ -1,7 +1,9 @@
 import { dutchText } from '@/lib/i18n/dutch-text';
+import { customAnswersOf } from '@/lib/services/hajj/custom-answers';
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { HajjListRpcRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-rows';
+import type { HajjCustomQuestion } from '@/lib/types/hajj';
 
 // Card #683: the CSV of the Hajj registrations of a season, built for the Dutch Excel: UTF-8 with a
 // BOM, `;` as separator, CRLF, every field quoted. A value that Excel would take for a formula gets
@@ -75,7 +77,33 @@ function hasMainBooker(row: HajjListRpcRow): boolean {
   return `${row.main_first_name ?? ''}${row.main_last_name ?? ''}`.trim() !== '';
 }
 
-function toCells(row: HajjListRpcRow, translate: Translate): string[] {
+/** The organiser's own questions (one column each) and the `extras` of every registration. */
+export interface CsvCustomAnswers {
+  questions: HajjCustomQuestion[];
+  extrasById: Map<string, unknown>;
+}
+
+function customCells(
+  row: HajjListRpcRow,
+  custom: CsvCustomAnswers | undefined,
+  translate: Translate,
+): string[] {
+  if (!custom) {
+    return [];
+  }
+  const lines = customAnswersOf(
+    { custom_questions: custom.questions },
+    custom.extrasById.get(row.registration_id),
+  );
+  return lines.map(({ answer }) => {
+    if (typeof answer === 'boolean') {
+      return yesNo(answer, translate);
+    }
+    return answer ?? '';
+  });
+}
+
+function toCells(row: HajjListRpcRow, translate: Translate, custom?: CsvCustomAnswers): string[] {
   const main = hasMainBooker(row);
   return [
     row.registration_number,
@@ -89,6 +117,7 @@ function toCells(row: HajjListRpcRow, translate: Translate): string[] {
     yesNo(row.has_photo, translate),
     yesNo(row.has_passport_copy, translate),
     formatAmsterdamDateTime(row.created_at),
+    ...customCells(row, custom, translate),
   ];
 }
 
@@ -99,8 +128,12 @@ function toLine(cells: string[]): string {
 export function buildHajjRegistrationsCsv(
   rows: HajjListRpcRow[],
   translate: Translate = DUTCH,
+  custom?: CsvCustomAnswers,
 ): string {
-  const headers = HEADER_KEYS.map((key) => translate(`headers.${key}`));
-  const lines = [headers, ...rows.map((row) => toCells(row, translate))].map(toLine);
+  const headers = [
+    ...HEADER_KEYS.map((key) => translate(`headers.${key}`)),
+    ...(custom?.questions.map((question) => question.label) ?? []),
+  ];
+  const lines = [headers, ...rows.map((row) => toCells(row, translate, custom))].map(toLine);
   return `${BOM}${lines.join(LINE_END)}${LINE_END}`;
 }

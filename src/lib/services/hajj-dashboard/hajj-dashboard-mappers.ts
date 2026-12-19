@@ -1,3 +1,4 @@
+import { customAnswersOf } from '@/lib/services/hajj/custom-answers';
 import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
 
 import type {
@@ -96,5 +97,6 @@ export function toRegistrationDetail(
       phone: row.contact_phone,
     },
     mainBooker: mainPerson ? toMainBooker(mainPerson, row.season) : null,
+    customAnswers: customAnswersOf(row.season?.content, row.extras),
   };
 }

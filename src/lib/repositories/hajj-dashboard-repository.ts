@@ -10,11 +10,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // organisation, so callers always pass the organisation they show.
 
 const SEASON_COLUMNS =
-  'id, label, slug, hijri_year, status, expected_start_date, expected_end_date, hajj_registrations(count)';
+  'id, label, slug, hijri_year, status, expected_start_date, expected_end_date, content, hajj_registrations(count)';
 
 const REGISTRATION_COLUMNS = `id, registration_number, status, source, created_at, consent_at, companion_count,
-  contact_first_name, contact_last_name, contact_email, contact_phone,
-  season:hajj_seasons(id, label, slug, hijri_year, passport_copy_requirement, photo_requirement),
+  contact_first_name, contact_last_name, contact_email, contact_phone, extras,
+  season:hajj_seasons(id, label, slug, hijri_year, passport_copy_requirement, photo_requirement, content),
   persons:hajj_registration_persons(id, sort_order, is_main_applicant, first_name, last_name, gender,
     email, phone, passport_number, passport_path, photo_path)`;
 
@@ -89,4 +89,31 @@ export async function fetchHajjRegistrationRow(
     throw failed('reading the registration', error);
   }
   return (data as unknown as HajjRegistrationRow | null) ?? null;
+}
+
+const EXTRAS_PAGE_SIZE = 1000;
+
+/** The `extras` of every registration of a season, by registration id (read as the signed-in user). */
+export async function fetchHajjRegistrationExtras(
+  client: SupabaseClient,
+  seasonId: string,
+): Promise<Map<string, unknown>> {
+  const extrasById = new Map<string, unknown>();
+  for (let from = 0; ; from += EXTRAS_PAGE_SIZE) {
+    const { data, error } = await client
+      .from('hajj_registrations')
+      .select('id, extras')
+      .eq('season_id', seasonId)
+      .order('id')
+      .range(from, from + EXTRAS_PAGE_SIZE - 1);
+    if (error) {
+      throw failed('reading the answers', error);
+    }
+    for (const row of data ?? []) {
+      extrasById.set(row.id as string, row.extras);
+    }
+    if ((data ?? []).length < EXTRAS_PAGE_SIZE) {
+      return extrasById;
+    }
+  }
 }
