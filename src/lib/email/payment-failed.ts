@@ -2,10 +2,11 @@
 
 import { PaymentFailedEmail } from '@/emails/PaymentFailedEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
 import { customerNameFor, tripNameFor } from './localized-facts';
 import { paymentFailedSubject } from './payment-email-subjects';
 import { resolveEmailLanguage } from './recipient-language';
+import { sendEmail } from './send-email';
 
 import type { EmailLanguage } from './email-language';
 import type { EmailBranding } from '@/emails/EmailLayout';
@@ -26,7 +27,7 @@ async function sendPaymentFailedMessage(
   params: SendBrandedPaymentFailedEmailParams,
   language: EmailLanguage,
 ) {
-  return resend.emails.send({
+  return sendEmail(params.organizationId, {
     from: `${params.branding.companyName} <bookings@mail.rihlaah.com>`,
     to: [params.to],
     replyTo: params.branding.companyEmail,

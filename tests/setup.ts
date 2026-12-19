@@ -33,3 +33,9 @@ vi.mock('next/headers', () => ({
   }),
   headers: () => new Headers(),
 }));
+
+// Mock: per-organisation mail sender lookup (a database RPC). Tests send through Rihlaah's default
+// sender unless they mock this module themselves (see tests/unit/lib/email/send-email.test.ts).
+vi.mock('@/lib/email/organization-sender', () => ({
+  getOrganizationSender: vi.fn(async () => null),
+}));

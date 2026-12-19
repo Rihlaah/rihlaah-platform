@@ -2,7 +2,8 @@ import 'server-only';
 
 import { SiteFormMessageEmail, siteFormMessageSubject } from '@/emails/SiteFormMessageEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
+import { sendEmail } from './send-email';
 import {
   attachmentLogSummary,
   attachmentNameOf,
@@ -80,7 +81,7 @@ export async function sendSiteFormMessage(
     siteFormMessageSubject({ formTitle: input.request.form_title, siteName }),
   );
   try {
-    const result = await resend.emails.send({
+    const result = await sendEmail(input.organizationId, {
       from: `"${siteName}" <${SENDER_ADDRESS}>`,
       to: [input.to],
       replyTo: input.request.reply_to,

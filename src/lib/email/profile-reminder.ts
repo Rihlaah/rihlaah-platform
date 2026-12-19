@@ -5,8 +5,9 @@ import {
   profileReminderSubject,
 } from '@/emails/ProfileCompletionReminderEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
 import { resolveEmailLanguage } from './recipient-language';
+import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -36,7 +37,7 @@ export const sendBrandedProfileReminder = async ({
     });
     const subject = profileReminderSubject(expiresInHours, bookingNumber, language);
 
-    const data = await resend.emails.send({
+    const data = await sendEmail(organizationId, {
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       replyTo: branding.companyEmail,

@@ -2,10 +2,11 @@
 
 import { InvoiceEmail, type InvoiceLine, invoiceSubject } from '@/emails/InvoiceEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
 import { type EmailLanguage } from './email-language';
 import { localizedAmount, localizedDate } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
+import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -79,7 +80,7 @@ export const sendInvoiceEmail = async (params: SendInvoiceEmailParams) => {
       organizationId: params.organizationId ?? null,
       email: to,
     });
-    const data = await resend.emails.send({
+    const data = await sendEmail(params.organizationId, {
       from: `${organization.name} <bookings@mail.rihlaah.com>`,
       to: [to],
       replyTo: organization.email,
@@ -122,7 +123,7 @@ export const sendBrandedInvoiceEmail = async (params: SendBrandedInvoiceEmailPar
       email: to,
     });
     const subject = invoiceSubject({ invoiceNumber, bookingNumber, isCreditNote, language });
-    const data = await resend.emails.send({
+    const data = await sendEmail(organizationId, {
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       replyTo: branding.companyEmail,

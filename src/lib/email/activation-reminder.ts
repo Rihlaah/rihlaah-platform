@@ -5,9 +5,10 @@ import {
   activationReminderSubject,
 } from '@/emails/AccountActivationReminderEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
 import { pilgrimNameFor, tripNameFor } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
+import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -45,7 +46,7 @@ export const sendBrandedActivationReminder = async ({
       language,
     });
 
-    const data = await resend.emails.send({
+    const data = await sendEmail(organizationId, {
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       replyTo: branding.companyEmail,

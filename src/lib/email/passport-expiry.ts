@@ -2,10 +2,11 @@
 
 import { PassportExpiryEmail, passportExpirySubject } from '@/emails/PassportExpiryEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
 import { localizedLinkExpiry } from './link-expiry';
 import { localizedDate, tripNameFor } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
+import { sendEmail } from './send-email';
 
 import type { EmailLanguage } from './email-language';
 import type { EmailBranding } from '@/emails/EmailLayout';
@@ -77,7 +78,7 @@ export async function sendBrandedPassportExpiryAlert(
       language,
     });
 
-    const result = await resend.emails.send({
+    const result = await sendEmail(organizationId, {
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       replyTo: branding.companyEmail,

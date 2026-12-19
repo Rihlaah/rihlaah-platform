@@ -2,10 +2,11 @@
 
 import { AccountActivationEmail, accountActivationSubject } from '@/emails/AccountActivationEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
 import { type EmailLanguage } from './email-language';
 import { localizedDate } from './localized-facts';
 import { groupRecipientsByLanguage, resolveEmailLanguage } from './recipient-language';
+import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
@@ -44,7 +45,7 @@ export const sendBrandedActivationEmail = async (params: SendBrandedActivationEm
     });
     const subject = accountActivationSubject(tripName, language);
 
-    const data = await resend.emails.send({
+    const data = await sendEmail(organizationId, {
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       replyTo: branding.companyEmail,
@@ -119,7 +120,7 @@ export const sendActivationEmail = async ({
     ]);
     const results = await Promise.all(
       groups.map((group) =>
-        resend.emails.send({
+        sendEmail(organizationId, {
           from: `${organization.name} <bookings@mail.rihlaah.com>`,
           to: group.to,
           cc: group.cc.length > 0 ? group.cc : undefined,
