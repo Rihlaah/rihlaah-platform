@@ -1154,7 +1154,15 @@
       "removeLogo": "Logo verwijderen",
       "noLogo": "Geen logo ge&uuml;pload",
       "replaceLogo": "Logo vervangen",
-      "uploadLogoLabel": "Logo uploaden"
+      "uploadLogoLabel": "Logo uploaden",
+      "icon": "Bedrijfsicoon",
+      "currentIcon": "Huidig icoon",
+      "uploadIcon": "Bedrijfsicoon uploaden",
+      "removeIcon": "Icoon verwijderen",
+      "noIcon": "Geen icoon geüpload",
+      "replaceIcon": "Icoon vervangen",
+      "uploadIconLabel": "Icoon uploaden",
+      "iconHint": "Vierkante afbeelding (bijvoorbeeld 512 × 512). Wordt rond getoond als afzender van berichten in de app. Zonder icoon wordt het logo gebruikt."
     },
     "modal": {
       "title": "Reisinformatie-modal",
@@ -1184,6 +1192,8 @@
     "savedSuccess": "Instellingen succesvol opgeslagen",
     "errorSave": "Er is een fout opgetreden bij het opslaan van de instellingen",
     "errorUploadLogo": "Er is een fout opgetreden bij het uploaden van het logo",
+    "errorUploadIcon": "Er is een fout opgetreden bij het uploaden van het icoon",
+    "errorIconNotSquare": "Het icoon moet vierkant zijn (even breed als hoog)",
     "errorUploadCover": "Er is een fout opgetreden bij het uploaden van de omslagfoto",
     "errorOrganizationId": "Organisatie ID ontbreekt",
     "errorRoomTypeNotFound": "Kamertype niet gevonden",

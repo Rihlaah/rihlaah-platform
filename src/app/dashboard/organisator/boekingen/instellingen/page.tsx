@@ -22,6 +22,7 @@ import {
   withLegacyTextFields,
 } from '@/lib/booking-settings/trip-text-items';
 import { resolveCurrentLogoUrl } from '@/lib/helpers/branding-logo';
+import { isSquareImage, readImageSize } from '@/lib/helpers/image-squareness';
 import {
   normalizePersonType,
   parsePersonsConfig,
@@ -105,6 +106,7 @@ interface OrganizationBookingSettings {
   id?: string;
   organization_id?: string;
   branding_logo_url?: string | null;
+  branding_icon_url?: string | null;
   branding_header_image_url?: string | null;
   branding_primary_color?: string | null;
   branding_secondary_color?: string | null;
@@ -271,6 +273,15 @@ function normalizeFaqs(faqs: FaqItem[]): FaqItem[] {
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml'];
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+
+async function validateIconFile(file: File, translate: Translate): Promise<string | null> {
+  const fileError = validateImageFile(file, translate);
+  if (fileError) {
+    return fileError;
+  }
+  const size = await readImageSize(file);
+  return size && isSquareImage(size) ? null : translate('errorIconNotSquare');
+}
 
 function validateImageFile(file: File, translate: Translate): string | null {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
@@ -1454,6 +1465,10 @@ interface BrandingSectionProps extends SectionProps {
   currentLogoUrl: string | null | undefined;
   onLogoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onLogoRemove: () => void;
+  uploadingIcon: boolean;
+  currentIconUrl: string | null | undefined;
+  onIconUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onIconRemove: () => void;
 }
 
 function BrandingSection({
@@ -1469,6 +1484,10 @@ function BrandingSection({
   currentLogoUrl,
   onLogoUpload,
   onLogoRemove,
+  uploadingIcon,
+  currentIconUrl,
+  onIconUpload,
+  onIconRemove,
 }: BrandingSectionProps) {
   const translate = useTranslations('bookings.settings');
   return (
@@ -1490,6 +1509,14 @@ function BrandingSection({
           uploadingLogo={uploadingLogo}
           onLogoUpload={onLogoUpload}
           onLogoRemove={onLogoRemove}
+        />
+        <BrandingIconField
+          editingSection={editingSection}
+          settings={settings}
+          currentIconUrl={currentIconUrl}
+          uploadingIcon={uploadingIcon}
+          onIconUpload={onIconUpload}
+          onIconRemove={onIconRemove}
         />
         <BrandingColorField
           label={translate('branding.headerFooter')}
@@ -1670,6 +1697,93 @@ function BrandingLogoField({
             </p>
           )}
         </div>
+      )}
+    </div>
+  );
+}
+
+interface BrandingIconFieldProps {
+  editingSection: string | null;
+  settings: OrganizationBookingSettings | null;
+  currentIconUrl: string | null | undefined;
+  uploadingIcon: boolean;
+  onIconUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onIconRemove: () => void;
+}
+
+function BrandingIconPreview({ url, alt }: { url: string; alt: string }) {
+  return (
+    <Image
+      src={url}
+      alt={alt}
+      width={96}
+      height={96}
+      className="mb-2 h-24 w-24 rounded border border-gray-200 bg-white object-cover"
+    />
+  );
+}
+
+function BrandingIconReadOnly({ iconUrl }: { iconUrl: string | null | undefined }) {
+  const translate = useTranslations('bookings.settings');
+  if (iconUrl) {
+    return <BrandingIconPreview url={iconUrl} alt={translate('branding.icon')} />;
+  }
+  return (
+    <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
+      {translate('branding.noIcon')}
+    </p>
+  );
+}
+
+function BrandingIconField({
+  editingSection,
+  settings,
+  currentIconUrl,
+  uploadingIcon,
+  onIconUpload,
+  onIconRemove,
+}: BrandingIconFieldProps) {
+  const translate = useTranslations('bookings.settings');
+  return (
+    <div>
+      <p className="mb-1 font-bold text-gray-800">{translate('branding.icon')}</p>
+      {editingSection === 'branding' ? (
+        <div className="space-y-3">
+          {currentIconUrl ? (
+            <BrandingIconPreview url={currentIconUrl} alt={translate('branding.currentIcon')} />
+          ) : null}
+          <div className="relative">
+            <input
+              type="file"
+              accept="image/jpeg,image/jpg,image/png,image/webp"
+              onChange={onIconUpload}
+              disabled={uploadingIcon}
+              aria-label={translate('branding.uploadIcon')}
+              className="hidden"
+              id="icon-upload-input"
+            />
+            <UploadButton
+              uploading={uploadingIcon}
+              hasExisting={!!currentIconUrl}
+              labelFor="icon-upload-input"
+              uploadingLabel={translate('uploading')}
+              replaceLabel={translate('branding.replaceIcon')}
+              uploadLabel={translate('branding.uploadIconLabel')}
+            />
+          </div>
+          {currentIconUrl ? (
+            <button
+              type="button"
+              onClick={onIconRemove}
+              className="rounded border border-red-300 bg-white px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-50"
+            >
+              {translate('branding.removeIcon')}
+            </button>
+          ) : null}
+          <p className="text-xs text-gray-500">{translate('branding.iconHint')}</p>
+        </div>
+      ) : (
+        <BrandingIconReadOnly iconUrl={settings?.branding_icon_url} />
       )}
     </div>
   );
@@ -2060,6 +2174,7 @@ export default function BoekingenInstellingenPage() {
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [editFormData, setEditFormData] = useState<OrganizationBookingSettings>({});
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingIcon, setUploadingIcon] = useState(false);
   const [uploadingHeaderImage, setUploadingHeaderImage] = useState(false);
   const [uploadingRoomTypeImages, setUploadingRoomTypeImages] = useState<Record<string, boolean>>(
     {},
@@ -2180,6 +2295,41 @@ export default function BoekingenInstellingenPage() {
 
   const handleLogoRemove = () => {
     setEditFormData((prev) => ({ ...prev, branding_logo_url: null }));
+  };
+
+  const handleIconUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const file = input.files?.[0];
+    if (!file || !user?.organization_id) {
+      return;
+    }
+    const validationError = await validateIconFile(file, translate);
+    if (validationError) {
+      setPageError(validationError);
+      input.value = '';
+      return;
+    }
+    try {
+      setUploadingIcon(true);
+      setPageError(null);
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('organizationId', user.organization_id as string);
+      const iconUrl = await uploadBrandingMutation.mutateAsync({
+        apiPath: '/api/upload/organization-icon',
+        formData,
+      });
+      setEditFormData((prev) => ({ ...prev, branding_icon_url: iconUrl }));
+    } catch (err: unknown) {
+      setPageError(err instanceof Error ? err.message : translate('errorUploadIcon'));
+    } finally {
+      setUploadingIcon(false);
+      input.value = '';
+    }
+  };
+
+  const handleIconRemove = () => {
+    setEditFormData((prev) => ({ ...prev, branding_icon_url: null }));
   };
 
   const handleHeaderImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -2335,6 +2485,10 @@ export default function BoekingenInstellingenPage() {
   }
 
   const currentLogoUrl = resolveCurrentLogoUrl(editFormData, settings);
+  const currentIconUrl =
+    'branding_icon_url' in editFormData
+      ? editFormData.branding_icon_url
+      : settings?.branding_icon_url;
   const currentHeaderImageUrl =
     editFormData.branding_header_image_url ?? settings?.branding_header_image_url;
 
@@ -2374,6 +2528,10 @@ export default function BoekingenInstellingenPage() {
               currentLogoUrl={currentLogoUrl}
               onLogoUpload={handleLogoUpload}
               onLogoRemove={handleLogoRemove}
+              uploadingIcon={uploadingIcon}
+              currentIconUrl={currentIconUrl}
+              onIconUpload={handleIconUpload}
+              onIconRemove={handleIconRemove}
             />
             <ModalSection
               {...sharedSectionProps}
