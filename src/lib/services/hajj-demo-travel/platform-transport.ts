@@ -1,3 +1,4 @@
+import { trackGaEvent } from '@/lib/analytics/ga';
 import {
   HAJJ_EVENT_TYPES,
   type HajjEventType,
@@ -15,6 +16,8 @@ import {
   type HajjDraftRef,
   isDraftReusable,
 } from '@/lib/services/hajj-registration-form/registration-form-state';
+
+import { createHajjGaTracker, type HajjGaTracker } from './ga-events';
 
 import type { HajjFailure, HajjTransport } from './hajj-page-types';
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
@@ -90,7 +93,9 @@ class StoredDraft {
   }
 }
 
-function track(type: string, detail: { stepKey?: string | null; target?: string | null } = {}) {
+type TrackDetail = { stepKey?: string | null; target?: string | null };
+
+function trackOwnStatistics(type: string, detail: TrackDetail = {}) {
   const eventType = HAJJ_EVENT_TYPES.find((known): known is HajjEventType => known === type);
   if (eventType === 'step_view' && detail.stepKey) {
     trackHajjStepView(detail.stepKey);
@@ -102,9 +107,16 @@ function track(type: string, detail: { stepKey?: string | null; target?: string 
   }
 }
 
+const trackWith = (ga: HajjGaTracker) => (type: string, detail?: TrackDetail) => {
+  trackOwnStatistics(type, detail);
+  ga.track(type, detail);
+};
+
 export function createPlatformTransport(orgSlug: string, seasonSlug: string): HajjTransport {
   const apiBase = hajjApiBasePath(orgSlug, seasonSlug);
   const storedDraft = new StoredDraft(apiBase, `rihlaah-hajj-concept-${orgSlug}-${seasonSlug}`);
+
+  const ga = createHajjGaTracker(seasonSlug, trackGaEvent);
 
   const upload = async (kind: NusukPhotoKind, file: File) => {
     const draft = await storedDraft.open();
@@ -130,6 +142,7 @@ export function createPlatformTransport(orgSlug: string, seasonSlug: string): Ha
       draft_token: draft?.token ?? null,
     });
     if (result.ok) {
+      ga.registered(payload.companion_count);
       storedDraft.forget();
       return { ok: true as const, registrationNumber: result.registration_number };
     }
@@ -149,6 +162,6 @@ export function createPlatformTransport(orgSlug: string, seasonSlug: string): Ha
     submit,
     sendDeviceLink: (email, progress) => mail('progress-link', { email, progress }),
     followPrices: (email) => mail('price-updates', { email }),
-    track,
+    track: trackWith(ga),
   };
 }
