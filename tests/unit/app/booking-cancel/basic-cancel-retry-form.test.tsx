@@ -16,6 +16,11 @@ const { intlWrapper } = await import('../../../stubs/intl-wrapper');
 
 const wrapper = await intlWrapper('nl');
 
+// Relative dates: a fixed date turns into a departed trip once the calendar passes it.
+const DAY_MS = 24 * 60 * 60 * 1000;
+const isoDay = (offsetDays: number) =>
+  new Date(Date.now() + offsetDays * DAY_MS).toISOString().slice(0, 10);
+
 type LoadedBookingData = Parameters<typeof BasicCancelContent>[0]['data'];
 
 function loadedData(bookingOverrides: Partial<LoadedBookingData['booking']> = {}) {
@@ -40,8 +45,8 @@ function loadedData(bookingOverrides: Partial<LoadedBookingData['booking']> = {}
       slug: 'umrah-december',
       trip_name: 'Umrah december',
       organization_id: 'org-1',
-      start_date: '2026-12-20',
-      end_date: '2026-12-29',
+      start_date: isoDay(30),
+      end_date: isoDay(39),
     },
     organization: {
       id: 'org-1',
