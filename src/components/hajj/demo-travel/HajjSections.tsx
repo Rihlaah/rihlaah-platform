@@ -121,7 +121,7 @@ function GuideList({ guides }: { guides: Team['guides'] }) {
           <h3 className="h3">{member.name}</h3>
           <p className="x-team__r">{member.role}</p>
           <p className="text-muted">{member.text}</p>
-          <p className="text-small">{`Spreekt: ${member.languages}`}</p>
+          {member.languages && <p className="text-small">{`Spreekt: ${member.languages}`}</p>}
         </li>
       ))}
     </ul>

@@ -6,6 +6,7 @@ import { TeamSection } from '@/components/hajj/demo-travel/HajjSections';
 // The season form promises the guides and the reviews of "Begeleiders en ervaringen" on every look;
 // on the Demo Travel look the reviews also show when the season has no guides.
 
+const GUIDE = { name: 'Yusuf Qa', role: 'Reisleider', text: '', languages: '', photo: null };
 const REVIEW = { quote: 'Alles was goed geregeld.', author: 'Fatima, hadj 2025' };
 
 describe('Demo Travel TeamSection', () => {
@@ -25,5 +26,18 @@ describe('Demo Travel TeamSection', () => {
     const { container } = render(<TeamSection team={{ guides: [], reviews: [] }} />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('leaves out the languages line when no languages were given', () => {
+    render(<TeamSection team={{ guides: [GUIDE], reviews: [] }} />);
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Uw begeleiders' })).toBeInTheDocument();
+    expect(screen.queryByText(/Spreekt/)).not.toBeInTheDocument();
+  });
+
+  it('shows the languages when given', () => {
+    render(<TeamSection team={{ guides: [{ ...GUIDE, languages: 'Nederlands' }], reviews: [] }} />);
+
+    expect(screen.getByText('Spreekt: Nederlands')).toBeInTheDocument();
   });
 });
