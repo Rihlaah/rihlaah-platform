@@ -1,6 +1,11 @@
 import { useTranslations } from 'next-intl';
 
-import { PAGE_CONTAINER, SECTION_SPACING } from '@/lib/utils/hajj-landing-styles';
+import {
+  LIST_CARD,
+  LIST_SECTION_TITLE,
+  PAGE_CONTAINER,
+  SECTION_SPACING,
+} from '@/lib/utils/hajj-landing-styles';
 
 import type { HajjDayContent } from '@/lib/types/hajj';
 
@@ -10,7 +15,6 @@ import type { HajjDayContent } from '@/lib/types/hajj';
 
 const DAY_NUMBERS = [1, 2, 3, 4, 5, 6] as const;
 const FIRST_HIJRI_DAY = 8;
-const DAY_CARD = 'rounded-2xl border border-[var(--hajj-line)] bg-[var(--hajj-surface)] p-6';
 const DAY_LABEL = 'text-sm font-semibold text-[var(--hajj-accent-dark)]';
 const DAY_NAME = 'mt-1 text-xl font-bold text-[var(--hajj-ink)]';
 
@@ -61,7 +65,7 @@ function StandardDays({ translate }: { translate: LandingTranslate }) {
   return DAY_NUMBERS.map((number) => {
     const day = dayText(translate, number);
     return (
-      <li key={number} className={DAY_CARD}>
+      <li key={number} className={LIST_CARD}>
         <p className={DAY_LABEL}>
           {translate('days.day', { number })} · {day.when}
         </p>
@@ -75,7 +79,7 @@ function StandardDays({ translate }: { translate: LandingTranslate }) {
 // Typed by the organisation, so the texts choose their own direction.
 function OwnDays({ translate, days }: { translate: LandingTranslate; days: HajjDayContent[] }) {
   return days.map((day, index) => (
-    <li key={index} className={DAY_CARD}>
+    <li key={index} className={LIST_CARD}>
       <p className={DAY_LABEL}>
         {translate('days.day', { number: index + 1 })} ·{' '}
         {translate('days.hijriDay', { day: FIRST_HIJRI_DAY + index })}
@@ -100,7 +104,7 @@ export default function HajjDaysSection({ days }: HajjDaysSectionProps) {
   return (
     <section aria-labelledby="hajj-days-title" className={SECTION_SPACING}>
       <div className={PAGE_CONTAINER}>
-        <h2 id="hajj-days-title" className="mb-3 text-3xl font-bold text-[var(--hajj-ink-page)]">
+        <h2 id="hajj-days-title" className={LIST_SECTION_TITLE}>
           {translate('days.title')}
         </h2>
         <p className="mb-8 max-w-3xl text-lg">{translate(days ? 'days.ownIntro' : 'days.intro')}</p>
