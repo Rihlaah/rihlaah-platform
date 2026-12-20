@@ -473,7 +473,8 @@
       "hotel": "Hotel",
       "selectHotel": "Selecteer hotel",
       "noHotels": "Er zijn nog geen hotels ingevoerd voor {city}.",
-      "none": "Geen verblijfinformatie beschikbaar"
+      "none": "Geen verblijfinformatie beschikbaar",
+      "imageAlt": "Afbeelding van de accommodatie"
     },
     "transport": {
       "route": "Route",

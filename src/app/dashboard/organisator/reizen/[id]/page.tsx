@@ -129,6 +129,7 @@ import ExportsCard from '@/components/organizer/exports/ExportsCard';
 import { buildExportRows } from '@/components/organizer/exports/TripExportRows';
 import FlightEndTime from '@/components/organizer/FlightEndTime';
 import FlightZoneField from '@/components/organizer/FlightZoneField';
+import HotelStandardImage from '@/components/organizer/HotelStandardImage';
 import OnlineBookableToggle from '@/components/organizer/OnlineBookableToggle';
 import PaymentReminderDaysRow from '@/components/organizer/PaymentReminderDaysRow';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
@@ -2928,6 +2929,7 @@ function TripDetailContent() {
           </div>
         </div>
       </div>
+      <HotelStandardImage />
     </div>
   );
 
