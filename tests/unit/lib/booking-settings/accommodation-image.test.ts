@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  accommodationImagePayload,
   resolveAccommodationImage,
   STANDARD_ACCOMMODATION_IMAGE_URL,
   uploadAccommodationImage,
@@ -92,5 +93,22 @@ describe('uploadAccommodationImage', () => {
     const outcome = await uploadAccommodationImage({ owner: { tripId: 'trip-1' }, file: photo() });
 
     expect(outcome).toEqual({ url: null, problem: { kind: 'server', message: 'Geen toegang' } });
+  });
+});
+
+describe('accommodationImagePayload', () => {
+  it('writes the own image when the row has one', () => {
+    expect(accommodationImagePayload({ image_url: 'https://cdn/own.jpg' })).toEqual({
+      image_url: 'https://cdn/own.jpg',
+    });
+  });
+
+  it('writes null when the image was removed, so the default returns', () => {
+    expect(accommodationImagePayload({ image_url: null })).toEqual({ image_url: null });
+    expect(accommodationImagePayload({ image_url: '' })).toEqual({ image_url: null });
+  });
+
+  it('leaves the image alone when the row never had the field', () => {
+    expect(accommodationImagePayload({})).toEqual({});
   });
 });
