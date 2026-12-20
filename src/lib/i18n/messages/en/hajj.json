@@ -849,6 +849,8 @@
         "title": "The days of the hajj",
         "intro": "The hajj lasts six days, from 8 to 13 Dhul-Hijjah. The exact dates follow the moon sighting and can shift by a day.",
         "day": "Day {number}",
+        "ownIntro": "This is how the days of your hajj go. The exact dates follow the moon sighting and can shift by a day.",
+        "hijriDay": "{day} Dhul-Hijjah",
         "note": "This explanation is general. Your guide tells you what applies to your package.",
         "d1": {
           "when": "8 Dhul-Hijjah",

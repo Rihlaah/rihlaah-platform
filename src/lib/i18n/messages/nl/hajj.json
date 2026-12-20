@@ -849,6 +849,8 @@
         "title": "De dagen van de hadj",
         "intro": "De hadj duurt zes dagen, van 8 tot en met 13 Dhul-Hijjah. De precieze data volgen de maanwaarneming en kunnen een dag verschuiven.",
         "day": "Dag {number}",
+        "ownIntro": "Zo verlopen de dagen van uw hadj. De precieze data volgen de maanwaarneming en kunnen een dag verschuiven.",
+        "hijriDay": "{day} Dhul-Hijjah",
         "note": "Deze uitleg is algemeen. Uw begeleider vertelt wat voor uw pakket geldt.",
         "d1": {
           "when": "8 Dhul-Hijjah",

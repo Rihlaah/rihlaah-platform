@@ -37,7 +37,7 @@ export default function HajjLanding({ view, registrationSlot, photoToolSlot }: H
       >
         <HajjHero view={view} photos={photos} />
       </div>
-      {season.features.dates && <HajjDaysSection />}
+      {season.features.dates && <HajjDaysSection days={content.days} />}
       <HelpBlock
         trust={content.trust}
         priceText={content.price.text}
