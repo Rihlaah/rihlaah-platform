@@ -41,7 +41,6 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
-import AccommodationImageField from '@/components/organizer/booking-settings/AccommodationImageField';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
 import { OrgSpokenLanguagesSection } from '@/components/organizer/booking-settings/SpokenLanguagesSettingsSections';
 import TripTextsField from '@/components/organizer/booking-settings/TripTextsField';
@@ -127,8 +126,6 @@ interface OrganizationBookingSettings {
   faq_default?: FaqItem[] | null;
   default_room_config?: DefaultRoomConfigItem[] | null;
   spoken_languages?: string[] | null;
-  /** Card #787: image of every accommodation without its own; null = the standard image. */
-  default_accommodation_image_url?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -1943,46 +1940,6 @@ function ModalHeaderImageField({
   );
 }
 
-interface AccommodationImageSectionProps extends SectionProps {
-  organizationId: string | null;
-  onError: (message: string | null) => void;
-}
-
-// Card #787: the image every accommodation without its own image shows, in the
-// platform and in the app. Saved with the section; none = the standard image.
-function AccommodationImageSection(props: AccommodationImageSectionProps) {
-  const { settings, editFormData, editingSection, onInputChange } = props;
-  const translate = useTranslations('trips.detail.accommodationImage');
-  const isEditing = editingSection === 'accommodatie-afbeelding';
-  const currentUrl =
-    isEditing && 'default_accommodation_image_url' in editFormData
-      ? editFormData.default_accommodation_image_url
-      : settings?.default_accommodation_image_url;
-  return (
-    <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
-      <SectionHeader
-        title={translate('settingsTitle')}
-        sectionKey="accommodatie-afbeelding"
-        editingSection={editingSection}
-        saving={props.saving}
-        onEdit={props.onEdit}
-        onCancel={props.onCancel}
-        onSave={props.onSave}
-      />
-      <p className="mb-3 text-sm text-gray-600">{translate('settingsDescription')}</p>
-      <AccommodationImageField
-        ownUrl={currentUrl}
-        defaultUrl={null}
-        isEditing={isEditing}
-        owner={props.organizationId ? { organizationId: props.organizationId } : null}
-        inputId="default-accommodation-image-input"
-        onChange={(url) => onInputChange('default_accommodation_image_url', url)}
-        onError={props.onError}
-      />
-    </div>
-  );
-}
-
 function AanbetalingSection({
   settings,
   editFormData,
@@ -2581,11 +2538,6 @@ export default function BoekingenInstellingenPage() {
               uploadingHeaderImage={uploadingHeaderImage}
               currentHeaderImageUrl={currentHeaderImageUrl}
               onHeaderImageUpload={handleHeaderImageUpload}
-            />
-            <AccommodationImageSection
-              {...sharedSectionProps}
-              organizationId={organizationId}
-              onError={setPageError}
             />
             <PersonenSection {...sharedSectionProps} />
             <OrgSpokenLanguagesSection {...sharedSectionProps} />

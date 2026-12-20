@@ -473,17 +473,8 @@
       "hotel": "Hotel",
       "selectHotel": "Select hotel",
       "noHotels": "No hotels have been entered for {city} yet.",
-      "none": "No accommodation information available"
-    },
-    "accommodationImage": {
-      "title": "Image",
-      "alt": "Accommodation image",
-      "add": "Upload image",
-      "hint": "One image, JPEG, PNG or WebP, at most 5 MB. Remove the image to choose another one.",
-      "organizationDefault": "Default image from the booking settings",
-      "standardDefault": "Rihlaah default image",
-      "settingsTitle": "Default accommodation image",
-      "settingsDescription": "Shown for every accommodation without its own image, in the platform and in the app."
+      "none": "No accommodation information available",
+      "imageAlt": "Accommodation image"
     },
     "transport": {
       "route": "Route",
