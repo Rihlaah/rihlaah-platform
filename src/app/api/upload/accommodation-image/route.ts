@@ -8,11 +8,9 @@ import {
   OrgAccessError,
   TripNotFoundOrForbidden,
 } from '@/lib/services/trip/trip-auth-guard';
-import {
-  type AccommodationImageOwner,
-  uploadAccommodationImage,
-} from '@/lib/services/upload/upload-accommodation-service';
+import { uploadAccommodationImage } from '@/lib/services/upload/upload-accommodation-service';
 
+import type { AccommodationImageOwner } from '@/lib/booking-settings/accommodation-image';
 import type { NextRequest } from 'next/server';
 
 // Card #787: `tripId` = the image of one accommodation of that trip;

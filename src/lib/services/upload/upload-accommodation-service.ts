@@ -10,6 +10,7 @@ import {
   TRIP_IMAGE_VALIDATION,
 } from '@/lib/services/upload/upload-trip-service';
 
+import type { AccommodationImageOwner } from '@/lib/booking-settings/accommodation-image';
 import type { UploadResult } from '@/lib/services/upload/file-upload-service';
 
 // Card #787: an accommodation image is stored like a trip cover photo (same
@@ -18,9 +19,6 @@ import type { UploadResult } from '@/lib/services/upload/file-upload-service';
 // organisation's default in the booking settings.
 
 export const ACCOMMODATION_IMAGE_FOLDER = 'accommodation-images';
-
-/** Whose image it is: one accommodation of a trip, or the organisation's default. */
-export type AccommodationImageOwner = { tripId: string } | { organizationId: string };
 
 function fileNamePrefix(owner: AccommodationImageOwner): string {
   return 'tripId' in owner ? `trip_${owner.tripId}` : `org_${owner.organizationId}_default`;
