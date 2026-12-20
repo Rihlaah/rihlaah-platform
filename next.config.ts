@@ -6,6 +6,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 import { adminAreaRedirects } from '@/lib/auth/admin-app-redirect';
 import { resolveBuildInfo } from '@/lib/build-info';
 import { posthogProxyRewrites } from '@/lib/observability/posthog/posthog-proxy';
+import { hostPinnedCorsHeaderRule } from '@/lib/security/host-pinned-cors';
 import { bookingServerActionOrigins } from '@/lib/utils/booking-domain-utils';
 
 import type { NextConfig } from 'next';
@@ -170,16 +171,7 @@ const nextConfig: NextConfig = {
         source: '/:linkPage(reset-password|e-mail-bevestigen|e-mail-herstellen)',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
-      {
-        // ZAP baseline rule 10098: Vercel serves prerendered pages and
-        // /_next/static output with `Access-Control-Allow-Origin: *`. Nothing
-        // reads this app cross-origin (the partner proxies forward /_next on
-        // their own host), and `headers()` can only set a header, not remove
-        // it, so pin it to the requesting host instead of the wildcard.
-        source: '/:path*',
-        has: [{ type: 'host', value: '(?<host>.*)' }],
-        headers: [{ key: 'Access-Control-Allow-Origin', value: 'https://:host' }],
-      },
+      hostPinnedCorsHeaderRule(),
     ];
   },
 };
