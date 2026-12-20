@@ -845,6 +845,13 @@
       "opensTitle": "Pre-registration opens on {date}",
       "closedHelp": "Do you have a question? Contact {name}.",
       "notOpenHelp": "You can already go through the steps below.",
+      "team": {
+        "guidesTitle": "Your guides",
+        "guidesIntro": "These people travel with you.",
+        "photoAlt": "Photo of {name}",
+        "speaks": "Speaks:",
+        "reviewsTitle": "Experiences of pilgrims"
+      },
       "days": {
         "title": "The days of the hajj",
         "intro": "The hajj lasts six days, from 8 to 13 Dhul-Hijjah. The exact dates follow the moon sighting and can shift by a day.",
