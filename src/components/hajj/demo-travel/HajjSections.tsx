@@ -103,7 +103,60 @@ function Silhouette() {
   );
 }
 
-export function TeamSection({ team }: { team: HajjPageData['team'] }) {
+type Team = HajjPageData['team'];
+
+function GuideList({ guides }: { guides: Team['guides'] }) {
+  return (
+    <ul className="x-team__p">
+      {guides.map((member, index) => (
+        <li key={`${member.name}-${index}`}>
+          <div className="x-team__f">
+            {member.photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={member.photo} alt={member.name} loading="lazy" />
+            ) : (
+              <Silhouette />
+            )}
+          </div>
+          <h3 className="h3">{member.name}</h3>
+          <p className="x-team__r">{member.role}</p>
+          <p className="text-muted">{member.text}</p>
+          <p className="text-small">{`Spreekt: ${member.languages}`}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ReviewList({ reviews }: { reviews: Team['reviews'] }) {
+  return reviews.map((review, index) => (
+    <figure key={index}>
+      <blockquote>{review.quote}</blockquote>
+      <figcaption>{review.author}</figcaption>
+    </figure>
+  ));
+}
+
+// Without guides the reviews are the section, under their own title.
+function ReviewsOnly({ reviews }: { reviews: Team['reviews'] }) {
+  return (
+    <section className="section x-team container" aria-labelledby="team-title">
+      <div className="section-head">
+        <h2 className="h2" id="team-title">
+          Ervaringen van pelgrims
+        </h2>
+      </div>
+      <div className="x-team__q">
+        <ReviewList reviews={reviews} />
+      </div>
+    </section>
+  );
+}
+
+export function TeamSection({ team }: { team: Team }) {
+  if (team.guides.length === 0) {
+    return team.reviews.length > 0 ? <ReviewsOnly reviews={team.reviews} /> : null;
+  }
   return (
     <section className="section x-team container" aria-labelledby="team-title">
       <div className="section-head">
@@ -112,33 +165,11 @@ export function TeamSection({ team }: { team: HajjPageData['team'] }) {
         </h2>
         <p className="lead">Deze mensen reizen met u mee.</p>
       </div>
-      <ul className="x-team__p">
-        {team.guides.map((member, index) => (
-          <li key={`${member.name}-${index}`}>
-            <div className="x-team__f">
-              {member.photo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={member.photo} alt={member.name} loading="lazy" />
-              ) : (
-                <Silhouette />
-              )}
-            </div>
-            <h3 className="h3">{member.name}</h3>
-            <p className="x-team__r">{member.role}</p>
-            <p className="text-muted">{member.text}</p>
-            <p className="text-small">{`Spreekt: ${member.languages}`}</p>
-          </li>
-        ))}
-      </ul>
+      <GuideList guides={team.guides} />
       {team.reviews.length > 0 && (
         <div className="x-team__q">
           <h3 className="h3">Ervaringen van pelgrims</h3>
-          {team.reviews.map((review, index) => (
-            <figure key={index}>
-              <blockquote>{review.quote}</blockquote>
-              <figcaption>{review.author}</figcaption>
-            </figure>
-          ))}
+          <ReviewList reviews={team.reviews} />
         </div>
       )}
     </section>
