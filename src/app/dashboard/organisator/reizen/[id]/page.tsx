@@ -10,6 +10,7 @@ import { Plane } from 'lucide-react';
 
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { pilgrimHasExtra } from '@/lib/booking-extras/trip-extras-list';
+import { accommodationImagePayload } from '@/lib/booking-settings/accommodation-image';
 import {
   bookingSettingsErrorMessage,
   extraCategoryLabel,
@@ -115,6 +116,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
+import AccommodationImageField from '@/components/organizer/booking-settings/AccommodationImageField';
 import BookingAddressRows from '@/components/organizer/booking-settings/BookingAddressRows';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
 import FaqGroupInput, {
@@ -150,6 +152,7 @@ import {
   useActiveAirports,
   useActiveCities,
 } from '@/hooks/queries/useReferenceData';
+import { useOrgBookingSettings } from '@/hooks/queries/useSettings';
 import {
   useDeleteTrip,
   useMedicalNeeds,
@@ -300,6 +303,8 @@ interface AccommodationDisplay {
   check_out_time?: string;
   /** IANA zone of the stay; '' while the form has no zone for it yet. */
   time_zone?: string | null;
+  /** Card #787: the stay's own image; null = the organisation default. */
+  image_url?: string | null;
 }
 
 interface AccommodationHotelRowState {
@@ -589,6 +594,13 @@ function TripDetailContent() {
   const refreshGroups = useRefreshGroups(tripId);
   const createGroup = useCreateGroup(tripId);
   const guidesQuery = useGuides(trip?.organization_id ?? undefined);
+  const orgBookingSettingsQuery = useOrgBookingSettings(trip?.organization_id ?? '');
+  // Card #787: the image of every accommodation without its own; null = the standard image.
+  const organizationAccommodationImageUrl =
+    (
+      orgBookingSettingsQuery.data as
+        { default_accommodation_image_url?: string | null } | undefined
+    )?.default_accommodation_image_url ?? null;
 
   // Sub-resource reads (error-UX preserved by branching, not try/catch).
   const roomOccupancyQuery = useRoomOccupancy(tripId);
@@ -1904,6 +1916,7 @@ function TripDetailContent() {
       cities,
       deviceZone: readDeviceTimeZone(),
     }),
+    image_url: acc.image_url ?? null,
   });
 
   const initTripBasicEditData = () => {
@@ -2014,7 +2027,11 @@ function TripDetailContent() {
       payload.check_out_time = accommodation.check_out_time;
     }
 
-    return { ...payload, ...zoneFieldPayload(accommodation.time_zone) };
+    return {
+      ...payload,
+      ...zoneFieldPayload(accommodation.time_zone),
+      ...accommodationImagePayload(accommodation),
+    };
   };
 
   const buildAccommodationUpdatePayload = (
@@ -2039,7 +2056,11 @@ function TripDetailContent() {
     if (accommodation.check_out_time !== undefined) {
       updatePayload.check_out_time = accommodation.check_out_time || null;
     }
-    return { ...updatePayload, ...zoneFieldPayload(accommodation.time_zone) };
+    return {
+      ...updatePayload,
+      ...zoneFieldPayload(accommodation.time_zone),
+      ...accommodationImagePayload(accommodation),
+    };
   };
 
   const saveAccommodationChanges = async (options: {
@@ -2719,6 +2740,16 @@ function TripDetailContent() {
     setEditData({ ...editData, accommodations: updated });
   };
 
+  // Card #787: by id, as a functional update, so a slow upload never undoes other edits.
+  const updateAccommodationImage = (accommodationId: string, url: string | null) => {
+    setEditData((previous) => ({
+      ...previous,
+      accommodations: (previous.accommodations ?? []).map((row: AccommodationDisplay) =>
+        row.id === accommodationId ? { ...row, image_url: url } : row,
+      ),
+    }));
+  };
+
   const updateAccommodationCity = (index: number, cityName: string) => {
     const updated = [...editData.accommodations];
     // Changing the city invalidates the previously selected hotel.
@@ -2898,6 +2929,22 @@ function TripDetailContent() {
     );
   };
 
+  // Card #787: the stay's own image, else the organisation default (shown as the default).
+  const renderAccommodationImageField = (accommodation: AccommodationDisplay, index: number) => (
+    <div className="mt-6">
+      <p className="text-lg font-bold text-gray-900">{translate('accommodationImage.title')}</p>
+      <AccommodationImageField
+        ownUrl={accommodation.image_url}
+        defaultUrl={organizationAccommodationImageUrl}
+        isEditing={isAccommodationEditMode}
+        owner={trip ? { tripId: trip.id } : null}
+        inputId={`accommodation-image-${index}`}
+        onChange={(url) => updateAccommodationImage(accommodation.id, url)}
+        onError={setError}
+      />
+    </div>
+  );
+
   const renderAccommodationCard = (accommodation: AccommodationDisplay, index: number) => (
     <div key={accommodation.id} className="rounded-lg border border-gray-200 p-4">
       <SectionTitle
@@ -2928,6 +2975,7 @@ function TripDetailContent() {
           </div>
         </div>
       </div>
+      {renderAccommodationImageField(accommodation, index)}
     </div>
   );
 
