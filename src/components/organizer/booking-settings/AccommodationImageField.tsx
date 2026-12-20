@@ -29,12 +29,8 @@ interface AccommodationImageFieldProps {
 }
 
 const MAX_IMAGES = 1;
-const DEFAULT_LABEL_KEYS: Record<Exclude<AccommodationImageSource, 'own'>, string> = {
-  organization: 'organizationDefault',
-  standard: 'standardDefault',
-};
 
-function DefaultImage(props: { url: string; source: 'organization' | 'standard' }) {
+function DefaultImage(props: { url: string; source: Exclude<AccommodationImageSource, 'own'> }) {
   const translate = useTranslations('trips.detail.accommodationImage');
   return (
     <figure className="w-40 space-y-1">
@@ -46,7 +42,9 @@ function DefaultImage(props: { url: string; source: 'organization' | 'standard' 
         className="h-24 w-40 rounded border border-gray-200 bg-white object-cover"
       />
       <figcaption className="text-xs text-gray-500">
-        {translate(DEFAULT_LABEL_KEYS[props.source])}
+        {props.source === 'organization'
+          ? translate('organizationDefault')
+          : translate('standardDefault')}
       </figcaption>
     </figure>
   );
