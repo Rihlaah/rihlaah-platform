@@ -9,7 +9,9 @@ import { resolveHajjSkin } from '@/components/hajj/shell/HajjSkin';
 
 import FaqBlock from './FaqBlock';
 import HajjDaysSection from './HajjDaysSection';
+import HajjGuidesSection from './HajjGuidesSection';
 import HajjHero from './HajjHero';
+import HajjReviewsSection from './HajjReviewsSection';
 import HelpBlock from './HelpBlock';
 
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
@@ -23,8 +25,8 @@ interface HajjLandingProps {
   photoToolSlot?: ReactNode;
 }
 
-// The public information page of a season: hero, "Zo helpt ... u", the step
-// guide and the FAQ. It renders inside HajjPageShell.
+// The public information page of a season: hero, the days, "Zo helpt ... u", the
+// guides and reviews, the step guide and the FAQ. It renders inside HajjPageShell.
 export default function HajjLanding({ view, registrationSlot, photoToolSlot }: HajjLandingProps) {
   const { season, organization, content } = view;
   const skin = resolveHajjSkin(organization);
@@ -37,12 +39,14 @@ export default function HajjLanding({ view, registrationSlot, photoToolSlot }: H
       >
         <HajjHero view={view} photos={photos} />
       </div>
-      {season.features.dates && <HajjDaysSection />}
+      {season.features.dates && <HajjDaysSection days={content.days} />}
       <HelpBlock
         trust={content.trust}
         priceText={content.price.text}
         photo={photos?.help ?? null}
       />
+      {season.features.team && <HajjGuidesSection guides={content.team.guides} />}
+      {season.features.team && <HajjReviewsSection reviews={content.team.reviews} />}
       <div className={`${SECTION_SPACING} ${GUIDE_SECTION_PADDING}`}>
         <div className={PAGE_CONTAINER}>
           <HajjGuide

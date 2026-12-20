@@ -845,10 +845,19 @@
       "opensTitle": "De vooraanmelding opent op {date}",
       "closedHelp": "Heeft u een vraag? Neem contact op met {name}.",
       "notOpenHelp": "U kunt de stappen hieronder alvast doorlopen.",
+      "team": {
+        "guidesTitle": "Uw begeleiders",
+        "guidesIntro": "Deze mensen reizen met u mee.",
+        "photoAlt": "Foto van {name}",
+        "speaks": "Spreekt:",
+        "reviewsTitle": "Ervaringen van pelgrims"
+      },
       "days": {
         "title": "De dagen van de hadj",
         "intro": "De hadj duurt zes dagen, van 8 tot en met 13 Dhul-Hijjah. De precieze data volgen de maanwaarneming en kunnen een dag verschuiven.",
         "day": "Dag {number}",
+        "ownIntro": "Zo verlopen de dagen van uw hadj. De precieze data volgen de maanwaarneming en kunnen een dag verschuiven.",
+        "hijriDay": "{day} Dhul-Hijjah",
         "note": "Deze uitleg is algemeen. Uw begeleider vertelt wat voor uw pakket geldt.",
         "d1": {
           "when": "8 Dhul-Hijjah",

@@ -107,7 +107,7 @@ export function DemoTravelHajjPage({ data, transport }: DemoTravelHajjPageProps)
       <StepsSection {...shared} sent={form.sent} transport={transport} />
       {features.dates && <DaysSection hijriYear={data.hijriYear} customDays={data.days} />}
       <TrustSection trust={data.trust} />
-      {features.team && data.team.guides.length > 0 && <TeamSection team={data.team} />}
+      {features.team && <TeamSection team={data.team} />}
       <PriceSection data={data} transport={transport} />
       <FaqSection data={data} transport={transport} />
       <WhatsappBubble number={data.whatsappNumber} />
