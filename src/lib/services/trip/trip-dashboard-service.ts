@@ -23,7 +23,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 const TRIP_FLIGHT_DASHBOARD_COLUMNS = '*';
 
 const TRIP_ACCOMMODATION_DASHBOARD_COLUMNS =
-  'id, trip_id, city, hotel_name, check_in_date, check_out_date, check_in_time, check_out_time, time_zone';
+  'id, trip_id, city, hotel_name, check_in_date, check_out_date, check_in_time, check_out_time, time_zone, accommodation_id';
 
 const TRIP_TRANSPORT_DASHBOARD_COLUMNS =
   'id, trip_id, route_name, transport_type, transport_date, transport_time, time_zone';
