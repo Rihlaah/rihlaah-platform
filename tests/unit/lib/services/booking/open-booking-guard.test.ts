@@ -42,6 +42,95 @@ function callsTo(table: string, method: string): Call[] {
   return calls.filter((call) => call.table === table && call.method === method);
 }
 
+const KEY = '55555555-5555-4555-8555-555555555555';
+const OTHER_KEY = '66666666-6666-4666-8666-666666666666';
+
+function earlierBooking(id: string, keys: string[]) {
+  return {
+    bookings: {
+      id,
+      created_at: '2026-10-01T10:00:00Z',
+      booking_create_requests: keys.map((idempotency_key) => ({ idempotency_key })),
+    },
+  };
+}
+
+// UC-PLAT-879: parallel requests with one Idempotency-Key must end in one
+// booking. A request that supersedes the booking its twin just made frees the
+// key again (the database treats a cancelled booking's key as free) and a second
+// booking follows.
+describe('supersedeOpenBookingsForEmail with an idempotency key (UC-PLAT-879)', () => {
+  beforeEach(() => {
+    calls.length = 0;
+    expireMock.mockReset().mockResolvedValue(undefined);
+    results.booking_pilgrims = { data: [], error: null };
+    results.booking_payments = { data: [], error: null };
+    results.bookings = { data: null, error: null };
+  });
+
+  it('leaves the pending booking that the same key made untouched', async () => {
+    results.booking_pilgrims = { data: [earlierBooking('bk-same-key', [KEY])], error: null };
+
+    await supersedeOpenBookingsForEmail({ ...LOOKUP, idempotencyKey: KEY });
+
+    expect(callsTo('bookings', 'update')).toHaveLength(0);
+    expect(callsTo('booking_payments', 'in')).toHaveLength(0);
+    expect(expireMock).not.toHaveBeenCalled();
+  });
+
+  it('still cancels the earlier bookings that another key or no key made', async () => {
+    results.booking_pilgrims = {
+      data: [
+        earlierBooking('bk-same-key', [KEY]),
+        earlierBooking('bk-other-key', [OTHER_KEY]),
+        earlierBooking('bk-no-key', []),
+      ],
+      error: null,
+    };
+
+    await supersedeOpenBookingsForEmail({ ...LOOKUP, idempotencyKey: KEY });
+
+    expect(callsTo('bookings', 'in')[0].args).toEqual(['id', ['bk-other-key', 'bk-no-key']]);
+    expect(expireMock).toHaveBeenCalledWith([
+      { organizationId: 'org-1', bookingId: 'bk-other-key', createdAt: '2026-10-01T10:00:00Z' },
+      { organizationId: 'org-1', bookingId: 'bk-no-key', createdAt: '2026-10-01T10:00:00Z' },
+    ]);
+  });
+
+  it('does not let the booking of the same key trigger the paid-booking refusal', async () => {
+    results.booking_pilgrims = { data: [earlierBooking('bk-same-key', [KEY])], error: null };
+    results.booking_payments = { data: [{ id: 'pay-1' }], error: null };
+
+    await expect(
+      supersedeOpenBookingsForEmail({ ...LOOKUP, idempotencyKey: KEY }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('reads which key made each earlier booking in the same query, so no write can slip in between', async () => {
+    await supersedeOpenBookingsForEmail({ ...LOOKUP, idempotencyKey: KEY });
+
+    expect(callsTo('booking_pilgrims', 'select')[0].args).toEqual([
+      'bookings!inner(id, created_at, booking_create_requests(idempotency_key))',
+    ]);
+  });
+
+  it('keeps the plain lookup and cancels every earlier booking when the request has no key', async () => {
+    results.booking_pilgrims = { data: EARLIER, error: null };
+
+    await supersedeOpenBookingsForEmail(LOOKUP);
+    await supersedeOpenBookingsForEmail({ ...LOOKUP, idempotencyKey: null });
+
+    expect(callsTo('booking_pilgrims', 'select').map((call) => call.args)).toEqual([
+      ['bookings!inner(id, created_at)'],
+      ['bookings!inner(id, created_at)'],
+    ]);
+    expect(callsTo('bookings', 'in').map((call) => call.args)).toEqual([
+      ['id', ['bk-old']],
+      ['id', ['bk-old']],
+    ]);
+  });
+});
+
 describe('supersedeOpenBookingsForEmail', () => {
   beforeEach(() => {
     calls.length = 0;

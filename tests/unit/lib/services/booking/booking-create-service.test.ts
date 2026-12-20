@@ -656,6 +656,7 @@ describe('createBooking refusals before any write (card #297, #448)', () => {
       organizationId: 'org-1',
       tripId: 'trip-1',
       email: 'fatima@example.com',
+      idempotencyKey: null,
     });
   });
 });
@@ -927,6 +928,25 @@ describe('createBooking idempotency key (UC-CHAOS-003)', () => {
       p_organization_id: 'org-1',
       p_trip_id: 'trip-1',
       p_idempotency_key: IDEMPOTENCY_KEY,
+    });
+  });
+});
+
+// UC-PLAT-879: five parallel requests with one key must give one booking. A twin may
+// commit its booking while this request is still being checked; superseding that
+// booking would free the key in rpc_create_public_booking and a second booking
+// would follow. The supersede step must know the key to leave that booking alone.
+describe('createBooking supersede with an idempotency key (UC-PLAT-879)', () => {
+  it('tells the supersede step which key the request carries', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(baseParams(), { idempotencyKey: IDEMPOTENCY_KEY });
+
+    expect(supersedeMock).toHaveBeenCalledWith({
+      organizationId: 'org-1',
+      tripId: 'trip-1',
+      email: 'fatima@example.com',
+      idempotencyKey: IDEMPOTENCY_KEY,
     });
   });
 });
