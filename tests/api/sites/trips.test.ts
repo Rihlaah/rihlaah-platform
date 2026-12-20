@@ -316,6 +316,29 @@ describe('GET /api/sites/v1/trips', () => {
       ]);
     });
 
+    it('lists a departed trip whose bookable switch backend #579 turned off (UC-PLAT-875)', async () => {
+      mocks.findOpenTripRows.mockResolvedValue([
+        ...rows(),
+        {
+          ...TRIP,
+          id: 'departed',
+          slug: 'departed',
+          start_date: '2001-03-01',
+          end_date: '2001-03-10',
+          trip_booking_settings: switches(true, false),
+        },
+      ]);
+
+      expect(await slugsOf('/trips?include_past=true')).toEqual(['open', 'past', 'departed']);
+      expect(await slugsOf('/trips')).toEqual(['open']);
+      const response = await listTrips(siteRequest('/trips?include_past=true'), segment({}));
+      const trips = ((await response.json()) as { trips: Record<string, unknown>[] }).trips;
+      expect(trips.find((t) => t.slug === 'departed')).toMatchObject({
+        has_departed: true,
+        booking_open: false,
+      });
+    });
+
     it('adds the trips that are not bookable with include_closed=true and marks them', async () => {
       mocks.findOpenTripRows.mockResolvedValue(rows());
 
