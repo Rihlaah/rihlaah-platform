@@ -93,3 +93,16 @@ export async function uploadAccommodationImage(input: {
     return { url: null, problem: { kind: 'server', message: null } };
   }
 }
+
+/**
+ * The `image_url` to save for an accommodation row of the trip form: its own
+ * image, or null when it was removed (the default returns). A row without the
+ * field leaves the stored image alone.
+ */
+export function accommodationImagePayload(row: { image_url?: string | null }): {
+  image_url?: string | null;
+} {
+  return 'image_url' in row && row.image_url !== undefined
+    ? { image_url: filled(row.image_url) }
+    : {};
+}
