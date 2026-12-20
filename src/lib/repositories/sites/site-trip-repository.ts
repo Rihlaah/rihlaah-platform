@@ -76,9 +76,10 @@ export async function findOpenTripRows(
     .select(OPEN_TRIP_COLUMNS)
     .eq('organization_id', organizationId);
   if (!scope.includeClosed) {
-    query = query
-      .eq('trip_booking_settings.enable_booking_url', true)
-      .eq('trip_booking_settings.trip_is_bookable', true);
+    query = query.eq('trip_booking_settings.enable_booking_url', true);
+    if (!scope.includePast) {
+      query = query.eq('trip_booking_settings.trip_is_bookable', true);
+    }
   }
   if (!scope.includePast) {
     query = query.gt('start_date', todayInTimeZone());

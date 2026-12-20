@@ -39,12 +39,12 @@ function isListable(row: OpenTripRow, scope: TripListScope): row is OpenTripRow 
   if (!row.slug) {
     return false;
   }
-  const switchesOn = Boolean(
-    row.trip_booking_settings.enable_booking_url && row.trip_booking_settings.trip_is_bookable,
-  );
-  return (
-    (scope.includeClosed || switchesOn) && (scope.includePast || !hasTripDeparted(row.start_date))
-  );
+  const departed = hasTripDeparted(row.start_date);
+  // Backend #579 switches trip_is_bookable off at departure, so a departed trip counts as open
+  // when its booking URL switch is on.
+  const bookable = row.trip_booking_settings.trip_is_bookable || departed;
+  const switchesOn = Boolean(row.trip_booking_settings.enable_booking_url && bookable);
+  return (scope.includeClosed || switchesOn) && (scope.includePast || !departed);
 }
 
 // The trip's own modal config, else the organisation's: the booking page's rule.
