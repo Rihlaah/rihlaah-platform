@@ -32,7 +32,8 @@ interface TripPhotoListOptions {
   onRemoved?: (url: string) => void;
 }
 
-function useProblemMessage(max: number): (problem: TripPhotoProblem) => string {
+/** The message of a refused or failed trip photo upload, in the page's language. */
+export function useTripPhotoProblemMessage(max: number): (problem: TripPhotoProblem) => string {
   const translate = useTranslations('trips.detail.bookingSettings');
   return useCallback(
     (problem) => {
@@ -53,7 +54,7 @@ function useProblemMessage(max: number): (problem: TripPhotoProblem) => string {
 
 export function useTripPhotoList(options: TripPhotoListOptions) {
   const { tripId, kind, urls, max, onChange, onError, onRemoved } = options;
-  const describeProblem = useProblemMessage(max);
+  const describeProblem = useTripPhotoProblemMessage(max);
   const [busy, setBusy] = useState(false);
 
   const addFiles = useCallback(
