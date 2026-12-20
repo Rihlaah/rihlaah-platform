@@ -475,6 +475,16 @@
       "noHotels": "Er zijn nog geen hotels ingevoerd voor {city}.",
       "none": "Geen verblijfinformatie beschikbaar"
     },
+    "accommodationImage": {
+      "title": "Afbeelding",
+      "alt": "Afbeelding van de accommodatie",
+      "add": "Afbeelding uploaden",
+      "hint": "Eén afbeelding, JPEG, PNG of WebP, maximaal 5 MB. Verwijder de afbeelding om een andere te kiezen.",
+      "organizationDefault": "Standaardafbeelding uit de boekingsinstellingen",
+      "standardDefault": "Standaardafbeelding van Rihlaah",
+      "settingsTitle": "Standaardafbeelding accommodaties",
+      "settingsDescription": "Getoond bij elke accommodatie zonder eigen afbeelding, in het platform en in de app."
+    },
     "transport": {
       "route": "Route",
       "type": "Transporttype",
