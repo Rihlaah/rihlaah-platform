@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { cityOptions, findCityIdByName, hotelOptions } from '@/lib/utils/accommodation-options';
+import {
+  accommodationLinkPayload,
+  cityOptions,
+  findCityIdByName,
+  hotelOptions,
+} from '@/lib/utils/accommodation-options';
 
 import type { Accommodation, City } from '@/lib/types';
 
@@ -142,5 +147,84 @@ describe('hotelOptions', () => {
 
   it('returns an empty array when the city name does not match any city', () => {
     expect(hotelOptions({ accommodations, cities, cityName: 'Onbekend' })).toEqual([]);
+  });
+});
+
+// Card #787: a stay is linked to the hotel master data by id, so a renamed hotel keeps its image.
+describe('accommodationLinkPayload', () => {
+  const cities = [
+    makeCity({ id: 'city-mekka', name: 'Mekka' }),
+    makeCity({ id: 'city-medina', name: 'Medina' }),
+  ];
+  const accommodations = [
+    makeAccommodation({ id: 'hotel-swiss', city_id: 'city-mekka', name: 'Swissotel Makkah' }),
+    makeAccommodation({ id: 'hotel-pullman', city_id: 'city-medina', name: 'Pullman Zamzam' }),
+  ];
+  const lists = { accommodations, cities };
+
+  it('links a hotel picked from the list of its city', () => {
+    const payload = accommodationLinkPayload({
+      ...lists,
+      current: { city: 'Mekka', hotel_name: 'Swissotel Makkah' },
+    });
+
+    expect(payload).toEqual({ accommodation_id: 'hotel-swiss' });
+  });
+
+  it('matches the name ignoring case and surrounding spaces', () => {
+    const payload = accommodationLinkPayload({
+      ...lists,
+      current: { city: ' mekka ', hotel_name: '  swissotel makkah ' },
+    });
+
+    expect(payload).toEqual({ accommodation_id: 'hotel-swiss' });
+  });
+
+  it('does not link a hotel of another city with the same name', () => {
+    const payload = accommodationLinkPayload({
+      ...lists,
+      current: { city: 'Medina', hotel_name: 'Swissotel Makkah' },
+    });
+
+    expect(payload).toEqual({ accommodation_id: null });
+  });
+
+  it('clears the link for a hotel that is not in the list', () => {
+    const payload = accommodationLinkPayload({
+      ...lists,
+      current: { city: 'Mekka', hotel_name: 'Mijn eigen hotel' },
+    });
+
+    expect(payload).toEqual({ accommodation_id: null });
+  });
+
+  it('clears the link when the hotel was reset after a city change', () => {
+    const payload = accommodationLinkPayload({
+      ...lists,
+      current: { city: 'Medina', hotel_name: '' },
+      stored: { city: 'Mekka', hotel_name: 'Swissotel Makkah' },
+    });
+
+    expect(payload).toEqual({ accommodation_id: null });
+  });
+
+  it('moves the link to the newly picked hotel', () => {
+    const payload = accommodationLinkPayload({
+      ...lists,
+      current: { city: 'Medina', hotel_name: 'Pullman Zamzam' },
+      stored: { city: 'Mekka', hotel_name: 'Swissotel Makkah' },
+    });
+
+    expect(payload).toEqual({ accommodation_id: 'hotel-pullman' });
+  });
+
+  it('leaves the stored link alone when the stay did not change and its hotel is no longer listed', () => {
+    const payload = accommodationLinkPayload({
+      ...lists,
+      current: { city: 'Mekka', hotel_name: 'Oud hotel (inactief)' },
+      stored: { city: 'Mekka', hotel_name: 'Oud hotel (inactief)' },
+    });
+
+    expect(payload).toEqual({});
   });
 });

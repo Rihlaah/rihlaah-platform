@@ -143,6 +143,8 @@ export interface TripAccommodation {
   check_out_time?: string;
   /** IANA zone of the stay's place, derived from the city (card #681); null when unknown. */
   time_zone?: string | null;
+  /** Card #787: the hotel of the master data this stay is linked to; null = free text. */
+  accommodation_id?: string | null;
   created_at: string;
   updated_at: string;
 }

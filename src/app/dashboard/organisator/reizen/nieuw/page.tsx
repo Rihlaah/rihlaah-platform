@@ -10,7 +10,11 @@ import { lookupFlightAction } from '@/lib/actions/flight-lookup';
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { guideService, tripService } from '@/lib/database';
 import { todayInTimeZone } from '@/lib/helpers/trip-archive';
-import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
+import {
+  accommodationLinkPayload,
+  cityOptions,
+  hotelOptions,
+} from '@/lib/utils/accommodation-options';
 import {
   airlineOptions,
   airportLabel,
@@ -1620,6 +1624,12 @@ export default function NieuweReisPage() {
         check_out_date: city.check_out_date,
         check_in_time: city.check_in_time,
         check_out_time: city.check_out_time,
+        // Card #787: a hotel picked from the list is linked to the hotel master data.
+        ...accommodationLinkPayload({
+          accommodations,
+          cities,
+          current: { city: city.city, hotel_name: city.hotel_name },
+        }),
       });
     }
   };
