@@ -14,7 +14,7 @@ import type { UploadResult } from '@/lib/services/upload/file-upload-service';
 
 // SVG is intentionally excluded: this bucket ('organization-logos') is public,
 // and inline SVG can carry <script>/onload markup (stored XSS).
-export const TRIP_IMAGE_VALIDATION = {
+const TRIP_IMAGE_VALIDATION = {
   allowedTypes: IMAGE_TYPES,
   maxSizeBytes: FIVE_MB,
   typeErrorMessage: 'Alleen JPEG, PNG en WebP bestanden zijn toegestaan',
@@ -103,7 +103,7 @@ export const TRIP_PHOTO_FOLDERS: Record<TripPhotoKind, string> = {
 };
 
 // The extension follows the validated type, never the client's file name.
-export const IMAGE_EXTENSIONS: Record<string, string> = {
+const IMAGE_EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/jpg': 'jpg',
   'image/png': 'png',
