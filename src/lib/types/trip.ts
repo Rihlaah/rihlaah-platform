@@ -143,8 +143,6 @@ export interface TripAccommodation {
   check_out_time?: string;
   /** IANA zone of the stay's place, derived from the city (card #681); null when unknown. */
   time_zone?: string | null;
-  /** Card #787: the stay's own image; null = the organisation's default accommodation image. */
-  image_url?: string | null;
   created_at: string;
   updated_at: string;
 }
