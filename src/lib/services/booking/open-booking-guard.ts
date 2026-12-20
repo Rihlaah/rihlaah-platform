@@ -18,21 +18,45 @@ interface OpenBookingLookup {
   organizationId: string;
   tripId: string;
   email: string;
+  // UC-PLAT-879: the Idempotency-Key of the request in progress. A booking made
+  // with this key is the answer to this request, never an earlier booking.
+  idempotencyKey?: string | null;
 }
 
 interface PendingBookingRow {
-  bookings: { id: string; created_at: string };
+  bookings: {
+    id: string;
+    created_at: string;
+    booking_create_requests?: { idempotency_key: string }[];
+  };
 }
+
+const PLAIN_BOOKING_COLUMNS = 'bookings!inner(id, created_at)';
+// The key rows come in the same statement as the bookings, so one snapshot
+// tells which key made which booking.
+const KEYED_BOOKING_COLUMNS =
+  'bookings!inner(id, created_at, booking_create_requests(idempotency_key))';
 
 // ilike treats % and _ as wildcards; "_" is common in e-mail addresses.
 function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, (character) => `\\${character}`);
 }
 
+function wasMadeWithKey(
+  row: PendingBookingRow,
+  idempotencyKey: string | null | undefined,
+): boolean {
+  if (!idempotencyKey) {
+    return false;
+  }
+  const requests = row.bookings.booking_create_requests ?? [];
+  return requests.some((request) => request.idempotency_key === idempotencyKey);
+}
+
 async function fetchPendingBookings(lookup: OpenBookingLookup): Promise<ReplacedBooking[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('booking_pilgrims')
-    .select('bookings!inner(id, created_at)')
+    .select(lookup.idempotencyKey ? KEYED_BOOKING_COLUMNS : PLAIN_BOOKING_COLUMNS)
     .eq('type', 'main')
     .ilike('email', escapeLikePattern(lookup.email.trim()))
     .eq('bookings.organization_id', lookup.organizationId)
@@ -42,11 +66,13 @@ async function fetchPendingBookings(lookup: OpenBookingLookup): Promise<Replaced
   if (error) {
     throw new Error(`open booking lookup failed: ${error.message}`);
   }
-  return ((data ?? []) as unknown as PendingBookingRow[]).map((row) => ({
-    organizationId: lookup.organizationId,
-    bookingId: row.bookings.id,
-    createdAt: row.bookings.created_at,
-  }));
+  return ((data ?? []) as unknown as PendingBookingRow[])
+    .filter((row) => !wasMadeWithKey(row, lookup.idempotencyKey))
+    .map((row) => ({
+      organizationId: lookup.organizationId,
+      bookingId: row.bookings.id,
+      createdAt: row.bookings.created_at,
+    }));
 }
 
 async function hasPaymentThatBlocks(bookingIds: string[]): Promise<boolean> {
