@@ -70,7 +70,11 @@ import {
   parsePersonsConfig,
   validatePersonType,
 } from '@/lib/types/person-type';
-import { cityOptions, hotelOptions } from '@/lib/utils/accommodation-options';
+import {
+  accommodationLinkPayload,
+  cityOptions,
+  hotelOptions,
+} from '@/lib/utils/accommodation-options';
 import { formatDateNumeric, formatDateShortWeekday } from '@/lib/utils/date-time';
 import {
   airlineOptions,
@@ -1991,6 +1995,15 @@ function TripDetailContent() {
     sectionInitializers[section]?.();
   };
 
+  // Card #787: the stay's link to the hotel master data, from the city and hotel it now holds.
+  const accommodationLinkFor = (accommodation: AccommodationDisplay) =>
+    accommodationLinkPayload({
+      accommodations,
+      cities,
+      current: { city: accommodation.city, hotel_name: accommodation.hotel_name },
+      stored: trip?.accommodations?.find((stay) => stay.id === accommodation.id),
+    });
+
   const buildNewAccommodationPayload = (
     accommodation: AccommodationDisplay,
     fallbackStartDate: string | undefined,
@@ -2015,7 +2028,11 @@ function TripDetailContent() {
       payload.check_out_time = accommodation.check_out_time;
     }
 
-    return { ...payload, ...zoneFieldPayload(accommodation.time_zone) };
+    return {
+      ...payload,
+      ...zoneFieldPayload(accommodation.time_zone),
+      ...accommodationLinkFor(accommodation),
+    };
   };
 
   const buildAccommodationUpdatePayload = (
@@ -2040,7 +2057,11 @@ function TripDetailContent() {
     if (accommodation.check_out_time !== undefined) {
       updatePayload.check_out_time = accommodation.check_out_time || null;
     }
-    return { ...updatePayload, ...zoneFieldPayload(accommodation.time_zone) };
+    return {
+      ...updatePayload,
+      ...zoneFieldPayload(accommodation.time_zone),
+      ...accommodationLinkFor(accommodation),
+    };
   };
 
   const saveAccommodationChanges = async (options: {
@@ -2150,9 +2171,13 @@ function TripDetailContent() {
           check_in_time: accommodation.check_in_time || null,
           check_out_time: accommodation.check_out_time || null,
           ...zoneFieldPayload(accommodation.time_zone),
+          ...accommodationLinkFor(accommodation),
         });
       } else {
-        await tripService.updateAccommodation(accommodation.id, withStorableZone(accommodation));
+        await tripService.updateAccommodation(accommodation.id, {
+          ...withStorableZone(accommodation),
+          ...accommodationLinkFor(accommodation),
+        });
       }
     }
 
