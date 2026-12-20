@@ -573,7 +573,10 @@ type SubmitCancellationParams = {
   setLoading: (v: boolean) => void;
   setError: (v: string | null) => void;
   setSuccessData: (v: SuccessData | null) => void;
+  /** `bookings.cancel` namespace: validation messages. */
   translate: Translate;
+  /** `bookings` namespace: API error mapping and the generic failure. */
+  translateBookings: Translate;
 };
 
 async function callCancelMutation(vars: {
@@ -604,7 +607,7 @@ function buildSuccessData(
   };
 }
 
-async function executeSubmitCancellation(params: SubmitCancellationParams) {
+export async function executeSubmitCancellation(params: SubmitCancellationParams) {
   const {
     cancelBookingMutation,
     bookingId,
@@ -617,6 +620,7 @@ async function executeSubmitCancellation(params: SubmitCancellationParams) {
     setError,
     setSuccessData,
     translate,
+    translateBookings,
   } = params;
   try {
     setLoading(true);
@@ -643,8 +647,8 @@ async function executeSubmitCancellation(params: SubmitCancellationParams) {
   } catch (err: unknown) {
     setError(
       err instanceof Error
-        ? translateBookingMessage(err.message, translate)
-        : translate('cancel.failed'),
+        ? translateBookingMessage(err.message, translateBookings)
+        : translateBookings('cancel.failed'),
     );
   } finally {
     setLoading(false);
@@ -695,6 +699,7 @@ function useCancelBookingForm(params: CancelFormHookParams): CancelFormHookResul
   const submitInFlight = useRef(false);
   const cancelMutation = useCancelBooking();
   const translateCancel = useTranslations('bookings.cancel');
+  const translateBookings = useTranslations('bookings');
 
   useEffect(() => {
     if (!isOpen) {
@@ -731,6 +736,7 @@ function useCancelBookingForm(params: CancelFormHookParams): CancelFormHookResul
       setError,
       setSuccessData,
       translate: translateCancel,
+      translateBookings,
     });
 
   return { form, dispatch, loading, handleSubmit };
