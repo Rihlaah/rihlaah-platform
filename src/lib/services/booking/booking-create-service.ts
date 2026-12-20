@@ -80,6 +80,8 @@ async function createNewBooking(
     organizationId: params.organization_id,
     tripId: params.trip_id,
     email: mainBooker.email,
+    // UC-PLAT-879: a twin's booking with this key is this request's answer, not an earlier booking.
+    idempotencyKey,
   });
   const discount = await priceDiscountAndCheckTotal(params, priced);
 
