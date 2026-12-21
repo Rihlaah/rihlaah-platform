@@ -5,6 +5,7 @@ import {
   cityOptions,
   findCityIdByName,
   hotelOptions,
+  stayHotelImageUrl,
 } from '@/lib/utils/accommodation-options';
 
 import type { Accommodation, City } from '@/lib/types';
@@ -226,5 +227,32 @@ describe('accommodationLinkPayload', () => {
     });
 
     expect(payload).toEqual({});
+  });
+});
+
+describe('stayHotelImageUrl', () => {
+  const cities = [makeCity()];
+  const hotel = makeAccommodation({ image_url: 'https://example.test/a.jpg' });
+
+  it('uses the image of the linked hotel, whatever the stay text says', () => {
+    const stay = { city: 'Mekka', hotel_name: 'Other text', accommodation_id: 'acc-1' };
+    expect(stayHotelImageUrl({ accommodations: [hotel], cities, stay })).toBe(
+      'https://example.test/a.jpg',
+    );
+  });
+
+  it('finds an unlinked stay by city and name', () => {
+    const stay = { city: 'Mekka', hotel_name: ' swissotel  makkah ' };
+    expect(stayHotelImageUrl({ accommodations: [hotel], cities, stay })).toBe(
+      'https://example.test/a.jpg',
+    );
+  });
+
+  it('is null for a hotel without an image or a free-text stay', () => {
+    const noImage = makeAccommodation({ image_url: null });
+    const linked = { city: 'Mekka', hotel_name: 'x', accommodation_id: 'acc-1' };
+    const free = { city: 'Mekka', hotel_name: 'Eigen hotel' };
+    expect(stayHotelImageUrl({ accommodations: [noImage], cities, stay: linked })).toBeNull();
+    expect(stayHotelImageUrl({ accommodations: [hotel], cities, stay: free })).toBeNull();
   });
 });
