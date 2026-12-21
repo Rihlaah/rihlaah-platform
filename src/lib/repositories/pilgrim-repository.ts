@@ -488,7 +488,8 @@ export const pilgrimService = {
     const { data, error } = await supabase
       .from('pilgrims')
       .select('*')
-      .order('last_name', { ascending: true });
+      .order('last_name', { ascending: true })
+      .order('id', { ascending: true });
 
     if (error) {
       throw new Error(`Database error: ${error.message}`);
@@ -513,7 +514,8 @@ export const pilgrimService = {
       `,
       )
       .eq('organization_id', organizationId)
-      .order('last_name', { ascending: true });
+      .order('last_name', { ascending: true })
+      .order('id', { ascending: true });
 
     if (error) {
       throw new Error(`Database error: ${error.message}`);

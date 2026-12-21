@@ -386,7 +386,9 @@ export const tripService = {
       `,
       )
       .eq('organization_id', organizationId)
-      .order('start_date', { ascending: false });
+      .order('start_date', { ascending: false })
+      // Unique final key: many trips share a start date and the page shows this order as is.
+      .order('id', { ascending: true });
 
     if (error) {
       throw new Error(`Database error: ${error.message}`);

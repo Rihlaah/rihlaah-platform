@@ -112,6 +112,9 @@ async function fetchPilgrimPage(options: PilgrimListOptions): Promise<PilgrimWit
   } else {
     dataQuery = dataQuery.order('created_at', { ascending: false });
   }
+  // Unique final key: ties (equal names, rows created in one statement) must not change
+  // order between requests or between pages.
+  dataQuery = dataQuery.order('id', { ascending: true });
 
   const { data, error } = await dataQuery;
   if (error) {
