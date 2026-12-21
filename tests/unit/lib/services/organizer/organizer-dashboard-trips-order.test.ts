@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getOrganizerDashboardTrips } from '@/lib/services/organizer/organizer-dashboard-trips-service';
+
 // The dashboard shows the two soonest upcoming trips of this list. Many trips share a start
 // date, so the query needs a unique final sort key, or two organizers of the same organization
 // can be shown different trips (UC-PLAT-017).
@@ -36,9 +38,6 @@ beforeEach(() => {
 
 describe('getOrganizerDashboardTrips', () => {
   it('orders by start date (newest first), then by id as a stable tie-break', async () => {
-    const { getOrganizerDashboardTrips } =
-      await import('@/lib/services/organizer/organizer-dashboard-trips-service');
-
     await getOrganizerDashboardTrips({ authHeader: 'Bearer token', organizationId: ORG_ID });
 
     expect(orderCalls).toEqual([

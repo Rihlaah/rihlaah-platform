@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { usePilgrims } from '@/hooks/queries/usePilgrims';
+
 // /pelgrims renders the DB order as is. Fixtures and imports create many pilgrims in
 // one statement (same created_at, same last name), so the query needs a unique final
 // sort key, or pages and organizers see the same rows in a different order (UC-PLAT-017).
@@ -42,7 +44,6 @@ function createWrapper() {
 }
 
 async function loadPilgrimPage(sortField: string | null, sortDirection: 'asc' | 'desc') {
-  const { usePilgrims } = await import('@/hooks/queries/usePilgrims');
   const { result } = renderHook(
     () =>
       usePilgrims({

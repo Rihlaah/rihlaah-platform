@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { pilgrimService } from '@/lib/repositories/pilgrim-repository';
+
 // Pilgrim lists ordered by last name alone tie on equal names (for example fixtures),
 // so the order can change between requests. A unique final key keeps it stable.
 
@@ -37,16 +39,12 @@ beforeEach(() => {
 
 describe('pilgrimService list order', () => {
   it('getAll orders by last name, then by id', async () => {
-    const { pilgrimService } = await import('@/lib/repositories/pilgrim-repository');
-
     await pilgrimService.getAll();
 
     expect(orderCalls).toEqual(LAST_NAME_THEN_ID);
   });
 
   it('getByOrganizationId orders by last name, then by id', async () => {
-    const { pilgrimService } = await import('@/lib/repositories/pilgrim-repository');
-
     await pilgrimService.getByOrganizationId(ORGANIZATION_ID);
 
     expect(orderCalls).toEqual(LAST_NAME_THEN_ID);
