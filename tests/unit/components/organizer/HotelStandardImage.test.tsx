@@ -16,8 +16,8 @@ const ALT_TEXT: Record<EnabledLocale, string> = {
   ar: 'صورة مكان الإقامة',
 };
 
-async function renderImage(locale: EnabledLocale) {
-  render(<HotelStandardImage />, { wrapper: await intlWrapper(locale) });
+async function renderImage(locale: EnabledLocale, imageUrl?: string | null) {
+  render(<HotelStandardImage imageUrl={imageUrl} />, { wrapper: await intlWrapper(locale) });
 }
 
 describe('HotelStandardImage', () => {
@@ -27,6 +27,15 @@ describe('HotelStandardImage', () => {
     const image = screen.getByRole('img', { name: ALT_TEXT.nl });
     expect(decodeURIComponent(image.getAttribute('src') ?? '')).toContain(
       '/images/accommodation-default.jpg',
+    );
+  });
+
+  it('shows the hotel image when there is one', async () => {
+    await renderImage('nl', 'https://example.test/hotel.jpg');
+
+    const image = screen.getByRole('img', { name: ALT_TEXT.nl });
+    expect(decodeURIComponent(image.getAttribute('src') ?? '')).toContain(
+      'https://example.test/hotel.jpg',
     );
   });
 
