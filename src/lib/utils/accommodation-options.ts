@@ -128,3 +128,24 @@ export function accommodationLinkPayload(params: AccommodationLinkParams): {
   const { stored, current } = params;
   return stored && isSamePlace(stored, current) ? {} : { accommodation_id: null };
 }
+
+interface StayImageParams {
+  accommodations: Accommodation[];
+  cities: City[];
+  stay: StayPlace & { accommodation_id?: string | null };
+}
+
+/**
+ * Card #787: the master hotel's image for a trip stay. A linked stay uses its hotel; an unlinked
+ * stay finds the hotel by city and name. Null (= the standard image) when there is no hotel or the
+ * hotel has no image.
+ */
+export function stayHotelImageUrl(params: StayImageParams): string | null {
+  const { accommodations, cities, stay } = params;
+  const linked = stay.accommodation_id
+    ? accommodations.find((accommodation) => accommodation.id === stay.accommodation_id)
+    : undefined;
+  const hotelId = linked ? linked.id : findHotelId({ accommodations, cities, current: stay });
+  const hotel = accommodations.find((accommodation) => accommodation.id === hotelId);
+  return hotel?.image_url?.trim() || null;
+}

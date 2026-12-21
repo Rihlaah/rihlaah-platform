@@ -74,6 +74,7 @@ import {
   accommodationLinkPayload,
   cityOptions,
   hotelOptions,
+  stayHotelImageUrl,
 } from '@/lib/utils/accommodation-options';
 import { formatDateNumeric, formatDateShortWeekday } from '@/lib/utils/date-time';
 import {
@@ -305,6 +306,7 @@ interface AccommodationDisplay {
   check_out_time?: string;
   /** IANA zone of the stay; '' while the form has no zone for it yet. */
   time_zone?: string | null;
+  accommodation_id?: string | null;
 }
 
 interface AccommodationHotelRowState {
@@ -2954,7 +2956,9 @@ function TripDetailContent() {
           </div>
         </div>
       </div>
-      <HotelStandardImage />
+      <HotelStandardImage
+        imageUrl={stayHotelImageUrl({ accommodations, cities, stay: accommodation })}
+      />
     </div>
   );
 
