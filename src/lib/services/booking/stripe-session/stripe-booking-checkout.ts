@@ -44,12 +44,19 @@ export async function runStripeBookingCheckout(
   input: StripeBookingCheckoutInput,
 ): Promise<CheckoutResult> {
   const context = buildSessionContext(input);
-  const rows = await fetchInitiatedStripeSessions(input.booking.id);
-  const reusable = await settleStoredSessions(rows, context);
+  const reusable = await reuseStoredSession(input.booking.id, context);
   if (reusable) {
     return reusable;
   }
-  return createStoredSession(input);
+  return createStoredSession(input, context);
+}
+
+async function reuseStoredSession(
+  bookingId: string,
+  context: SessionContext,
+): Promise<CheckoutResult | null> {
+  const rows = await fetchInitiatedStripeSessions(bookingId);
+  return settleStoredSessions(rows, context);
 }
 
 function buildSessionContext(input: StripeBookingCheckoutInput): SessionContext {
@@ -149,13 +156,27 @@ async function expireUnstoredSessions(input: StripeBookingCheckoutInput): Promis
   );
 }
 
-async function createStoredSession(input: StripeBookingCheckoutInput): Promise<CheckoutResult> {
+// UC-CHAOS-031: the first read (before the claim) is only a fast path. A call
+// that read nothing may claim the booking after the first call attached its
+// session, so the stored sessions are read again once the claim is held. The
+// claim row has no session id yet, so that read never returns it. A reusable
+// session means this call's row is not needed: it is discarded and both calls
+// answer with the same session.
+async function createStoredSession(
+  input: StripeBookingCheckoutInput,
+  context: SessionContext,
+): Promise<CheckoutResult> {
   const rowId = await initiateStripePayment({
     bookingId: input.booking.id,
     amount: input.paymentAmount,
     paymentType: input.paymentMethod === 'deposit' ? 'deposit' : 'full',
   });
   try {
+    const reusable = await reuseStoredSession(input.booking.id, context);
+    if (reusable) {
+      await discardInitiatedRow(rowId);
+      return reusable;
+    }
     await expireUnstoredSessions(input);
     const outcome = await startStripeCheckout(input);
     await attachStripeSession(rowId, outcome.externalId);
