@@ -5,6 +5,7 @@ import {
   buildCommonEventParams,
   buildTripEventValues,
   lowestRoomPrice,
+  tripItemCategories,
   tripItemCategory,
 } from '@/lib/analytics/booking-event-values';
 
@@ -28,6 +29,30 @@ describe('tripItemCategory', () => {
       expect(tripItemCategory(value)).toBeUndefined();
     },
   );
+});
+
+describe('tripItemCategories', () => {
+  it('prefers the GA4 label and picks up the package label', () => {
+    expect(
+      tripItemCategories('2027-01-01', [
+        { label: '  ga4   CATEGORIE ', value: 'Hadj' },
+        { label: 'Maand', value: 'Januari / Ramadan' },
+        { label: 'Pakket', value: 'Budgetpakketten januari' },
+      ]),
+    ).toEqual({ category: 'Hadj', category2: 'Budgetpakketten januari' });
+  });
+
+  it('falls back to Maand, then the Dutch start month', () => {
+    expect(
+      tripItemCategories('2027-01-01', [
+        { label: 'GA4 categorie', value: '  ' },
+        { label: 'MAAND', value: 'Februari / Ramadan' },
+      ]),
+    ).toEqual({ category: 'Februari / Ramadan' });
+    expect(tripItemCategories('2027-01-01', [{ label: 'Pakket', value: ' ' }])).toEqual({
+      category: 'Januari',
+    });
+  });
 });
 
 describe('lowestRoomPrice', () => {

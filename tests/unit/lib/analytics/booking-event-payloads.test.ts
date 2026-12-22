@@ -23,6 +23,20 @@ const META_CONTENT = {
 };
 
 describe('GA4 payload builders', () => {
+  it('includes the optional second category on every item', () => {
+    const trip = { ...TRIP, category2: 'Budget' };
+    for (const payload of [
+      buildGaViewItem(trip, FROM_PRICE),
+      buildGaCartEvent(trip, TOTAL),
+      buildGaPurchase(trip, { orderId: 'BK-1', amount: TOTAL }),
+    ]) {
+      expect(payload.items[0]).toMatchObject({
+        item_category: 'December',
+        item_category2: 'Budget',
+      });
+    }
+    expect(buildGaViewItem(TRIP, FROM_PRICE).items[0]).not.toHaveProperty('item_category2');
+  });
   it('builds view_item with the from price', () => {
     expect(buildGaViewItem(TRIP, FROM_PRICE)).toEqual({
       event_category: 'ecommerce',
