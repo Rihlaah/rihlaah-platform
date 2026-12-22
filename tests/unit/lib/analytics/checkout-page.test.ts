@@ -23,16 +23,18 @@ describe('checkout page attribution', () => {
     });
   });
 
-  it('falls back to the last checkout only for the same trip', () => {
+  it('falls back to the last checkout only for the same booking and trip', () => {
     rememberCheckoutPage('booking-1', 'trip-1', {
       href: 'https://example.nl/product/one/',
       title: 'One',
     });
-    expect(readCheckoutPage('missing', 'trip-1', fallback)).toEqual({
+    sessionStorage.removeItem('checkout-page-booking-1');
+    expect(readCheckoutPage('booking-1', 'trip-1', fallback)).toEqual({
       href: 'https://example.nl/product/one/',
       title: 'One',
     });
-    expect(readCheckoutPage('missing', 'trip-2', fallback)).toEqual(fallback);
+    expect(readCheckoutPage('booking-1', 'trip-2', fallback)).toEqual(fallback);
+    expect(readCheckoutPage('missing', 'trip-1', fallback)).toEqual(fallback);
   });
 
   it('ignores malformed or invalid stored data', () => {

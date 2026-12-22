@@ -19,6 +19,8 @@ import RoomSelectionSection from './RoomSelectionSection';
 import TimelineGrid from './TimelineGrid';
 import { type Tab, useBookingFormState, useBookingHandlers } from './useBookingFlow';
 
+import type { TripTextItem } from '@/lib/booking-settings/trip-text-items';
+
 interface FaqItem {
   question?: string;
   answer?: string;
@@ -72,6 +74,7 @@ interface TabNavigationProps {
   paymentProviders?: PaymentProviders;
   tripId?: string;
   tripSlug?: string;
+  texts?: TripTextItem[];
   organizationId?: string;
   isVolgeboekt?: boolean;
 }
@@ -611,7 +614,11 @@ export default function TabNavigation(rawProps: TabNavigationProps) {
     tripSlug: props.tripSlug,
     tripName: props.tripName,
     bookingTotal,
-    ...buildTripEventValues({ startDate: props.startDate, roomtypes: props.roomtypes }),
+    ...buildTripEventValues({
+      startDate: props.startDate,
+      roomtypes: props.roomtypes,
+      texts: props.texts,
+    }),
   });
 
   const handlers = useBookingHandlers(

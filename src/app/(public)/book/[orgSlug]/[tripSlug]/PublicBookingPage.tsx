@@ -416,6 +416,7 @@ function buildBookingViewProps(params: {
     buttonColor: branding.buttonColor,
     headerBackgroundColor: branding.headerBackgroundColor,
     modalConfig: bookingConfig.modalConfig,
+    texts: bookingConfig.texts,
     longInfo: params.resolvedLongInfo,
     faq: bookingConfig.faq,
     flights: params.flights,

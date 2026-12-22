@@ -106,6 +106,7 @@ describe('BookingSuccessTracker (card #480)', () => {
       'checkout-page-bk-1',
       JSON.stringify({
         tripId: 'trip-1',
+        bookingId: 'bk-1',
         href: 'https://celebrityhajj.nl/product/demo/?from=home',
         title: 'Demo checkout',
       }),

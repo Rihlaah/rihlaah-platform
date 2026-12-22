@@ -57,18 +57,6 @@ export function lowestRoomPrice(
   return prices.length > 0 ? Math.min(...prices) : undefined;
 }
 
-interface AmountPaidNowInput {
-  paymentMethod: string | null;
-  depositAmount: number | null;
-  totalAmount: number | null;
-}
-
-/** What the customer pays at checkout: the deposit for deposit bookings, else the total. */
-export function amountPaidNow(input: AmountPaidNowInput): number {
-  const amount = input.paymentMethod === 'deposit' ? input.depositAmount : input.totalAmount;
-  return amount ?? 0;
-}
-
 export interface CommonEventParams {
   page_title: string;
   event_url: string;

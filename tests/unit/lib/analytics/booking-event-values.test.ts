@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  amountPaidNow,
   buildCommonEventParams,
   buildTripEventValues,
   lowestRoomPrice,
@@ -10,7 +9,6 @@ import {
 } from '@/lib/analytics/booking-event-values';
 
 const CHEAPEST = 1999;
-const DEPOSIT = 300;
 const ONLY_PRICED = 700;
 
 describe('tripItemCategory', () => {
@@ -76,24 +74,6 @@ describe('lowestRoomPrice', () => {
     expect(lowestRoomPrice([])).toBeUndefined();
     expect(lowestRoomPrice(undefined)).toBeUndefined();
     expect(lowestRoomPrice([{ price_per_person: 5, is_bookable: false }])).toBeUndefined();
-  });
-});
-
-describe('amountPaidNow', () => {
-  it('is the deposit for a deposit booking', () => {
-    expect(
-      amountPaidNow({ paymentMethod: 'deposit', depositAmount: DEPOSIT, totalAmount: 1000 }),
-    ).toBe(DEPOSIT);
-  });
-
-  it.each(['full', 'cash', null])('is the total for %s bookings', (paymentMethod) => {
-    expect(amountPaidNow({ paymentMethod, depositAmount: DEPOSIT, totalAmount: 1000 })).toBe(1000);
-  });
-
-  it('falls back to 0 when the amount is unknown', () => {
-    expect(amountPaidNow({ paymentMethod: 'deposit', depositAmount: null, totalAmount: 5 })).toBe(
-      0,
-    );
   });
 });
 

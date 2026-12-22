@@ -12,7 +12,6 @@ import {
 
 const FROM_PRICE = 1999;
 const TOTAL = 4200;
-const DEPOSIT = 300;
 const TRIP = { id: 'hadj-2026', name: 'Hadj 2026', category: 'December' };
 const ITEM = { item_id: 'hadj-2026', item_name: 'Hadj 2026', item_category: 'December' };
 const META_CONTENT = {
@@ -55,13 +54,13 @@ describe('GA4 payload builders', () => {
     });
   });
 
-  it('builds purchase with the transaction id and the amount paid now', () => {
-    expect(buildGaPurchase(TRIP, { orderId: 'BK-1', amount: DEPOSIT })).toEqual({
+  it('builds purchase with the transaction id and the order total', () => {
+    expect(buildGaPurchase(TRIP, { orderId: 'BK-1', amount: TOTAL })).toEqual({
       event_category: 'ecommerce',
       transaction_id: 'BK-1',
       currency: 'EUR',
-      value: DEPOSIT,
-      items: [{ ...ITEM, quantity: 1, price: DEPOSIT }],
+      value: TOTAL,
+      items: [{ ...ITEM, quantity: 1, price: TOTAL }],
     });
   });
 });
@@ -93,12 +92,12 @@ describe('Meta payload builders', () => {
     });
   });
 
-  it('builds Purchase with order_id and the amount paid now', () => {
-    expect(buildMetaPurchase(TRIP, { orderId: 'BK-1', amount: DEPOSIT })).toEqual({
+  it('builds Purchase with order_id and the order total', () => {
+    expect(buildMetaPurchase(TRIP, { orderId: 'BK-1', amount: TOTAL })).toEqual({
       ...META_CONTENT,
-      contents: [{ id: 'hadj-2026', quantity: 1, item_price: DEPOSIT }],
+      contents: [{ id: 'hadj-2026', quantity: 1, item_price: TOTAL }],
       num_items: 1,
-      value: DEPOSIT,
+      value: TOTAL,
       currency: 'EUR',
       order_id: 'BK-1',
     });

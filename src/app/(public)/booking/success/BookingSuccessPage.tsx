@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
+import { resolveTripTexts, type TripTextItem } from '@/lib/booking-settings/trip-text-items';
 import { toEnabledLocale } from '@/lib/i18n/locale-registry';
 import { isLanguageChoiceOffered } from '@/lib/i18n/server/language-choice';
 import { getResultLanguage } from '@/lib/i18n/server/result-language';
@@ -24,6 +25,7 @@ import { claimPurchaseEventIfDue } from '@/lib/services/booking/purchase-event-c
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { type BookingBalance, summarizeBalanceOrUnpaid } from '@/lib/utils/booking-balance-summary';
+import { buildCanonicalBookingUrl } from '@/lib/utils/booking-page-meta';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import {
   DUTCH_RESULT_LANGUAGE,
@@ -93,6 +95,7 @@ interface TripRecord {
   start_date: string | null;
   end_date: string | null;
   slug: string | null;
+  trip_code?: string | null;
 }
 
 interface OrganizationRecord extends OrganizationFooterRow {
@@ -157,6 +160,14 @@ function buildReturnLink(organization: OrganizationRecord, tripSlug: string | nu
   return `/book/${orgSlug}/${tripSlug || 'trip'}`;
 }
 
+function checkoutUrlOf(organization: OrganizationRecord, trip: TripRecord): string | null {
+  return buildCanonicalBookingUrl({
+    appOrigin: process.env.NEXT_PUBLIC_SITE_URL,
+    orgSlug: organization.slug || organization.company_name.toLowerCase().replace(/\s+/g, '-'),
+    tripSlug: trip.slug || trip.trip_code || trip.id,
+  });
+}
+
 interface BookingData {
   booking: BookingRecord;
   trip: TripRecord;
@@ -168,6 +179,24 @@ interface BookingData {
   travelersCount: number;
   // public.booking_balance; null when it could not be read.
   balance?: BookingBalance | null;
+  tripTexts?: TripTextItem[];
+}
+
+async function loadTripTexts(organizationId: string, tripId: string): Promise<TripTextItem[]> {
+  const supabase = getSupabaseAdmin();
+  const [organization, trip] = await Promise.all([
+    supabase
+      .from('organization_booking_settings')
+      .select('modal_config')
+      .eq('organization_id', organizationId)
+      .maybeSingle(),
+    supabase
+      .from('trip_booking_settings')
+      .select('modal_config_override')
+      .eq('trip_id', tripId)
+      .maybeSingle(),
+  ]);
+  return resolveTripTexts(organization.data?.modal_config, trip.data?.modal_config_override);
 }
 
 async function loadBookingRecords(
@@ -191,7 +220,7 @@ async function loadBookingRecords(
     await Promise.all([
       supabase
         .from('trips')
-        .select('id, trip_name, start_date, end_date, slug')
+        .select('id, trip_name, start_date, end_date, slug, trip_code')
         .eq('id', booking.trip_id)
         .maybeSingle(),
       supabase
@@ -236,11 +265,12 @@ async function loadBookingData(bookingId: string): Promise<BookingData | null> {
     return null;
   }
   const { booking } = records;
-  const [travelersCount, balance] = await Promise.all([
+  const [travelersCount, balance, tripTexts] = await Promise.all([
     fetchTravelerCount(booking.id, booking.pilgrims_count),
     fetchBookingBalance(booking.id),
+    loadTripTexts(booking.organization_id, booking.trip_id).catch(() => []),
   ]);
-  return { ...records, travelersCount, balance };
+  return { ...records, travelersCount, balance, tripTexts };
 }
 
 function resultQueryOf(params: Awaited<PageProps['searchParams']>): string {
@@ -343,10 +373,14 @@ export function buildSuccessViewProps(
   return {
     booking,
     branding,
-    returnLink: buildReturnLink(organization, trip.slug),
+    returnLink: buildReturnLink(organization, trip.slug || trip.trip_code || trip.id),
     tripName: trip.trip_name,
     tripSlug: trip.slug,
     tripStartDate: trip.start_date,
+    tripTexts: data.tripTexts,
+    checkoutUrl: checkoutUrlOf(organization, trip),
+    checkoutTitle:
+      buildBookingPageTitle(trip.trip_name, organization.company_name) ?? trip.trip_name,
     dateRange: buildDateRange(trip.start_date, trip.end_date, language),
     displayPaymentMethod: resolveDisplayPaymentMethod(booking, method, paymentLabelsOf(language)),
     paidAmount: summary.paid,
@@ -428,6 +462,10 @@ function PurchaseTracker({ props, send }: { props: SuccessViewProps; send: boole
       tripStartDate={props.tripStartDate}
       paymentMethod={props.booking.payment_method}
       depositAmount={props.booking.deposit_amount}
+      tripTexts={props.tripTexts}
+      checkoutUrl={props.checkoutUrl ?? undefined}
+      checkoutPath={props.returnLink}
+      checkoutTitle={props.checkoutTitle}
     />
   );
 }

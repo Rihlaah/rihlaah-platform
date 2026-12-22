@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { toast } from 'sonner';
 
+import { rememberCheckoutPage } from '@/lib/analytics/checkout-page';
 import { toEnabledLocale } from '@/lib/i18n/locale-registry';
 import {
   calculateBookingPrice,
@@ -538,6 +539,12 @@ export function useBookingHandlers(deps: {
     deps.trackEvent('purchase_attempt', { method: deps.paymentProvider }).catch(() => {});
     try {
       const bookingId = await createOrRetryPendingBooking();
+      if (deps.tripId) {
+        rememberCheckoutPage(bookingId, deps.tripId, {
+          href: window.location.href,
+          title: document.title,
+        });
+      }
       const isCash =
         deps.paymentProvider === 'cash' || deps.paymentProvider === 'Contant betalen op kantoor';
       if (isCash) {
