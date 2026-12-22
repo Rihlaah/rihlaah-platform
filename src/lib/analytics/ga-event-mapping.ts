@@ -1,7 +1,8 @@
 import { buildGaCartEvent, buildGaViewItem, type TripSubject } from './booking-event-payloads';
-import { tripItemCategory } from './booking-event-values';
+import { tripItemCategories } from './booking-event-values';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
+import type { TripTextItem } from '@/lib/booking-settings/trip-text-items';
 
 // Pure mapping from the internal booking-funnel events (useBookingAnalytics)
 // to the GA4 events fired via trackGaEvent (see ./ga.ts). Kept side-effect
@@ -27,6 +28,7 @@ export interface GaMappingContext {
   // Trip start date (item_category = its Dutch month) and the headline price
   // (cheapest bookable room, the value of view_item / ViewContent).
   tripStartDate?: string | null;
+  tripTexts?: readonly TripTextItem[];
   fromPrice?: number;
 }
 
@@ -37,7 +39,7 @@ export function buildTripSubject(context: GaMappingContext): TripSubject | null 
   return {
     id: context.tripSlug,
     name: context.tripName,
-    category: tripItemCategory(context.tripStartDate),
+    ...tripItemCategories(context.tripStartDate, context.tripTexts),
   };
 }
 

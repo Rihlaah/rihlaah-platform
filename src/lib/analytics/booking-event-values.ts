@@ -1,6 +1,8 @@
 // Pure helpers behind the values the booking-funnel events share (GA4 and the
 // Meta pixel). No DOM access here, so they unit-test without a browser.
 
+import { textLabelKey, type TripTextItem } from '@/lib/booking-settings/trip-text-items';
+
 const DUTCH_MONTH_NAMES = [
   'Januari',
   'Februari',
@@ -22,6 +24,21 @@ const MONTH_IN_ISO_DATE = /^\d{4}-(\d{2})/;
 export function tripItemCategory(startDate: string | null | undefined): string | undefined {
   const monthNumber = Number(MONTH_IN_ISO_DATE.exec(startDate ?? '')?.[1]);
   return DUTCH_MONTH_NAMES[monthNumber - 1];
+}
+
+function textValue(texts: readonly TripTextItem[] | undefined, label: string): string | undefined {
+  const value = texts?.find((item) => textLabelKey(item.label) === textLabelKey(label))?.value;
+  return value?.trim() || undefined;
+}
+
+export function tripItemCategories(
+  startDate: string | null | undefined,
+  texts?: readonly TripTextItem[],
+): { category?: string; category2?: string } {
+  const category =
+    textValue(texts, 'GA4 categorie') ?? textValue(texts, 'Maand') ?? tripItemCategory(startDate);
+  const category2 = textValue(texts, 'Pakket');
+  return { category, ...(category2 ? { category2 } : {}) };
 }
 
 interface PricedRoomType {
@@ -81,6 +98,11 @@ export function buildCommonEventParams(page: PageLocation): CommonEventParams {
 export function buildTripEventValues(trip: {
   startDate: string | null | undefined;
   roomtypes: readonly PricedRoomType[] | undefined;
+  texts?: readonly TripTextItem[];
 }) {
-  return { tripStartDate: trip.startDate, fromPrice: lowestRoomPrice(trip.roomtypes) };
+  return {
+    tripStartDate: trip.startDate,
+    fromPrice: lowestRoomPrice(trip.roomtypes),
+    ...(trip.texts ? { tripTexts: trip.texts } : {}),
+  };
 }
