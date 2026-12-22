@@ -82,6 +82,8 @@ describe('BookingSuccessTracker (card #480)', () => {
       value: 1000,
       currency: 'EUR',
       order_id: 'RH-1001',
+      page_title: 'Umrah | CH',
+      event_url: 'book.rihlaah.com/ch/umrah',
     });
   });
 
@@ -132,7 +134,11 @@ describe('BookingSuccessTracker (card #480)', () => {
     );
     expect(trackMetaEvent).toHaveBeenCalledWith(
       'Purchase',
-      expect.objectContaining({ category_name: 'Ramadan' }),
+      expect.objectContaining({
+        category_name: 'Ramadan',
+        page_title: 'Demo checkout',
+        event_url: 'celebrityhajj.nl/product/demo/',
+      }),
     );
   });
 
