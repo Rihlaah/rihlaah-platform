@@ -335,7 +335,11 @@ function buildCelebrityHolidaysHadjGaConfig(
     tripSlug: props.tripSlug,
     tripName: props.trip.trip_name,
     bookingTotal,
-    ...buildTripEventValues({ startDate: props.trip.start_date, roomtypes: props.roomtypes }),
+    ...buildTripEventValues({
+      startDate: props.trip.start_date,
+      roomtypes: props.roomtypes,
+      texts: props.texts,
+    }),
   };
 }
 

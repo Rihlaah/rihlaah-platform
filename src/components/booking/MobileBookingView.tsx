@@ -8,6 +8,7 @@ import DOMPurify from 'dompurify';
 import { toast } from 'sonner';
 
 import { buildTripEventValues } from '@/lib/analytics/booking-event-values';
+import { rememberCheckoutPage } from '@/lib/analytics/checkout-page';
 import { type EnabledLocale, toEnabledLocale } from '@/lib/i18n/locale-registry';
 import { countBookedPlaces, countRoomPersons } from '@/lib/services/booking/pricing';
 import { activePersonTypes } from '@/lib/types/person-type';
@@ -529,11 +530,18 @@ async function createOrRetryPendingBooking(
   bookingData: ReturnType<typeof buildBookingData>,
   messages: FlowMessages,
 ): Promise<string> {
-  return createOrReuseBooking({
+  const bookingId = await createOrReuseBooking({
     pendingRef: pendingBooking,
     payload: bookingData,
     createBooking: (data, idempotencyKey) => createBooking(data, idempotencyKey, messages),
   });
+  if (bookingData.trip_id) {
+    rememberCheckoutPage(bookingId, bookingData.trip_id, {
+      href: window.location.href,
+      title: document.title,
+    });
+  }
+  return bookingId;
 }
 
 const HTTP_SERVER_ERROR = 500;
@@ -562,7 +570,6 @@ async function submitBookingAndRedirect(config: {
     config.bookingData,
     messages,
   );
-
   if (
     config.paymentProvider === 'cash' ||
     config.paymentProvider === 'Contant betalen op kantoor'
@@ -804,7 +811,11 @@ function buildMobileGaConfig(params: {
     tripSlug: props.tripSlug,
     tripName: props.trip.trip_name,
     bookingTotal,
-    ...buildTripEventValues({ startDate: props.trip.start_date, roomtypes: props.roomtypes }),
+    ...buildTripEventValues({
+      startDate: props.trip.start_date,
+      roomtypes: props.roomtypes,
+      texts: props.texts,
+    }),
     // DesktopBookingView's TabNavigation tree is always mounted alongside
     // this one (CSS-only hidden/block split) and already mirrors view_page —
     // firing it here too would double-count view_item per page load.

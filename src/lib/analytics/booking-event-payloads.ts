@@ -9,11 +9,19 @@ export interface TripSubject {
   id: string;
   name: string;
   category?: string;
+  category2?: string;
 }
 
 function gaItems(trip: TripSubject, price: number | undefined) {
   return [
-    { item_id: trip.id, item_name: trip.name, quantity: 1, price, item_category: trip.category },
+    {
+      item_id: trip.id,
+      item_name: trip.name,
+      quantity: 1,
+      price,
+      item_category: trip.category,
+      ...(trip.category2 ? { item_category2: trip.category2 } : {}),
+    },
   ];
 }
 

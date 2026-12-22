@@ -27,6 +27,22 @@ afterEach(() => {
 });
 
 describe('trackGaEvent in gtag mode', () => {
+  it('lets checkout page fields override the current success page for purchase', () => {
+    const gtag = vi.fn();
+    window.gtag = gtag;
+    const page = {
+      page_location: 'https://example.nl/product/a/',
+      page_path: '/product/a/',
+      page_title: 'Checkout',
+      event_url: 'example.nl/product/a/',
+    };
+    trackGaEvent('purchase', { ...VIEW_ITEM_PARAMS, ...page });
+    expect(gtag).toHaveBeenCalledWith('event', 'purchase', {
+      ...COMMON,
+      ...VIEW_ITEM_PARAMS,
+      ...page,
+    });
+  });
   it('forwards the event to gtag unchanged', () => {
     const gtag = vi.fn();
     window.gtag = gtag;
@@ -42,6 +58,20 @@ describe('trackGaEvent in gtag mode', () => {
 });
 
 describe('trackGaEvent in GTM mode', () => {
+  it('puts overridden page fields beside ecommerce for purchase', () => {
+    window.__orgAnalyticsTransport = 'gtm';
+    const page = {
+      page_location: 'https://example.nl/product/a/',
+      page_path: '/product/a/',
+      page_title: 'Checkout',
+      event_url: 'example.nl/product/a/',
+    };
+    trackGaEvent('purchase', { ...VIEW_ITEM_PARAMS, ...page });
+    expect(window.dataLayer).toEqual([
+      { ecommerce: null },
+      { event: 'purchase', ecommerce: VIEW_ITEM_PARAMS, ...COMMON, ...page },
+    ]);
+  });
   it.each([...GA4_ECOMMERCE_EVENTS])(
     'clears the previous ecommerce object, then pushes %s under ecommerce',
     (eventName) => {

@@ -244,7 +244,11 @@ function useCheckoutContext(props: CustomCheckoutTemplateProps): CheckoutContext
     tripSlug: props.tripSlug,
     tripName: props.trip.trip_name,
     bookingTotal: prices.total,
-    ...buildTripEventValues({ startDate: props.trip.start_date, roomtypes: props.roomtypes }),
+    ...buildTripEventValues({
+      startDate: props.trip.start_date,
+      roomtypes: props.roomtypes,
+      texts: props.texts,
+    }),
   });
   const handlers = useBookingHandlers(buildHandlerDeps({ props, state, trackEvent, router }));
   const discount = useTemplateDiscount(props, state, prices);

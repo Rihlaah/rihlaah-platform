@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
+import type { TripTextItem } from '@/lib/booking-settings/trip-text-items';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 import TabNavigation from '@/app/(public)/book/[orgSlug]/[tripSlug]/TabNavigation';
@@ -91,6 +92,7 @@ export interface DesktopBookingViewProps {
 
   // Config
   modalConfig: ModalConfig;
+  texts?: TripTextItem[];
 
   // TabNavigation props
   longInfo: string | null;
@@ -395,6 +397,7 @@ export default function DesktopBookingView(props: DesktopBookingViewProps) {
         extras={rest.extras}
         tripId={rest.tripId}
         tripSlug={rest.tripSlug}
+        texts={rest.texts}
         organizationId={rest.organizationId}
         isVolgeboekt={isSoldOut}
       />
