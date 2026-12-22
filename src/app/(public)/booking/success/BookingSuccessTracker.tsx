@@ -69,8 +69,13 @@ function fireAnalyticsPurchase(props: BookingSuccessTrackerProps): void {
     title: props.checkoutTitle ?? props.tripName,
   };
   const page = readCheckoutPage(props.bookingId, props.tripId, fallback);
-  trackGaEvent('purchase', { ...buildGaPurchase(trip, purchase), ...checkoutPageParams(page) });
-  trackMetaEvent('Purchase', buildMetaPurchase(trip, purchase));
+  const pageParams = checkoutPageParams(page);
+  trackGaEvent('purchase', { ...buildGaPurchase(trip, purchase), ...pageParams });
+  trackMetaEvent('Purchase', {
+    ...buildMetaPurchase(trip, purchase),
+    page_title: pageParams.page_title,
+    event_url: pageParams.event_url,
+  });
 }
 
 export default function BookingSuccessTracker(props: BookingSuccessTrackerProps) {
