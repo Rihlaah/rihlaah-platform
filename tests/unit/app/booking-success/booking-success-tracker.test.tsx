@@ -25,6 +25,8 @@ const PROPS = {
   tripStartDate: '2026-12-10',
   paymentMethod: 'full' as string | null,
   depositAmount: 300 as number | null,
+  checkoutUrl: 'https://book.rihlaah.com/ch/umrah',
+  checkoutTitle: 'Umrah | CH',
 };
 
 beforeEach(() => {
@@ -55,6 +57,10 @@ describe('BookingSuccessTracker (card #480)', () => {
       transaction_id: 'RH-1001',
       currency: 'EUR',
       value: 1000,
+      page_location: 'https://book.rihlaah.com/ch/umrah',
+      page_path: '/ch/umrah',
+      page_title: 'Umrah | CH',
+      event_url: 'book.rihlaah.com/ch/umrah',
       items: [
         {
           item_id: 'umrah',
@@ -79,13 +85,53 @@ describe('BookingSuccessTracker (card #480)', () => {
     });
   });
 
-  it('reports the deposit as the value of a deposit booking', () => {
+  it('reports the order total as the value of a deposit booking', () => {
     render(<BookingSuccessTracker {...PROPS} paymentMethod="deposit" />);
 
-    expect(trackGaEvent).toHaveBeenCalledWith('purchase', expect.objectContaining({ value: 300 }));
+    expect(trackGaEvent).toHaveBeenCalledWith(
+      'purchase',
+      expect.objectContaining({ value: 1000, items: [expect.objectContaining({ price: 1000 })] }),
+    );
     expect(trackMetaEvent).toHaveBeenCalledWith(
       'Purchase',
-      expect.objectContaining({ value: 300 }),
+      expect.objectContaining({
+        value: 1000,
+        contents: [expect.objectContaining({ item_price: 1000 })],
+      }),
+    );
+  });
+
+  it('uses the stored checkout page and labelled categories', () => {
+    sessionStorage.setItem(
+      'checkout-page-bk-1',
+      JSON.stringify({
+        tripId: 'trip-1',
+        href: 'https://celebrityhajj.nl/product/demo/?from=home',
+        title: 'Demo checkout',
+      }),
+    );
+    render(
+      <BookingSuccessTracker
+        {...PROPS}
+        tripTexts={[
+          { label: 'GA4 categorie', value: 'Ramadan' },
+          { label: 'Pakket', value: 'Budget' },
+        ]}
+      />,
+    );
+    expect(trackGaEvent).toHaveBeenCalledWith(
+      'purchase',
+      expect.objectContaining({
+        page_location: 'https://celebrityhajj.nl/product/demo/?from=home',
+        page_path: '/product/demo/',
+        page_title: 'Demo checkout',
+        event_url: 'celebrityhajj.nl/product/demo/',
+        items: [expect.objectContaining({ item_category: 'Ramadan', item_category2: 'Budget' })],
+      }),
+    );
+    expect(trackMetaEvent).toHaveBeenCalledWith(
+      'Purchase',
+      expect.objectContaining({ category_name: 'Ramadan' }),
     );
   });
 
