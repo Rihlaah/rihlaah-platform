@@ -206,6 +206,13 @@ describe('both hotels of a stay', () => {
     expect(address.getByRole('button', { name: 'Pelgrim uit ander hotel' })).toBeEnabled();
   });
 
+  it('stays on screen while the rooms reload after a move', () => {
+    mocks.states.voco = { ...(mocks.states.voco as object), loading: true };
+    renderPage();
+
+    expect(screen.getAllByRole('region')).toHaveLength(2);
+  });
+
   it('labels who booked another hotel', () => {
     renderPage();
 
