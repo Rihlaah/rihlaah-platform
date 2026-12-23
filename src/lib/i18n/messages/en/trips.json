@@ -698,7 +698,8 @@
     "fallbackOrganization": "the company"
   },
   "leadGuide": {
-    "label": "Guide",
+    "label": "Lead guide",
+    "help": "This guide leads the trip, can see the whole trip in the app and is shown to the pilgrims as lead guide. If you choose nobody, the first guide of the first group is the lead guide.",
     "optional": "(optional)",
     "none": "No guide"
   },
@@ -818,7 +819,8 @@
       "tripNamePlaceholder": "E.g. Umrah December 2025",
       "startDate": "Start date",
       "endDate": "End date",
-      "guide": "Guide",
+      "guide": "Lead guide",
+      "guideHelp": "This guide leads the trip, can see the whole trip in the app and is shown to the pilgrims as lead guide. If you choose nobody, the first guide of the first group is the lead guide.",
       "optional": "(optional)",
       "selectGuide": "Select guide",
       "cityCount": "Number of cities"

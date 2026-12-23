@@ -60,6 +60,7 @@ export default function TripLeadGuideField({
       </label>
       <select
         id="trip-lead-guide"
+        aria-describedby="trip-lead-guide-help"
         value={leadGuideId ?? ''}
         disabled={disabled}
         onChange={(event) => onChange(toLeadGuideChange(guides, event.target.value))}
@@ -72,6 +73,9 @@ export default function TripLeadGuideField({
           </option>
         ))}
       </select>
+      <p id="trip-lead-guide-help" className="mt-1 text-sm text-gray-500">
+        {translate('help')}
+      </p>
     </>
   );
 }

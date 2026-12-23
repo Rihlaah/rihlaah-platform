@@ -698,7 +698,8 @@
     "fallbackOrganization": "de organisatie"
   },
   "leadGuide": {
-    "label": "Begeleider",
+    "label": "Hoofdbegeleider",
+    "help": "Deze begeleider leidt de reis, kan de hele reis in de app zien en wordt aan de pelgrims getoond als hoofdbegeleider. Kies je niemand, dan is de eerste begeleider van de eerste groep de hoofdbegeleider.",
     "optional": "(optioneel)",
     "none": "Geen begeleider"
   },
@@ -818,7 +819,8 @@
       "tripNamePlaceholder": "Bijv. Umrah december 2025",
       "startDate": "Startdatum",
       "endDate": "Einddatum",
-      "guide": "Begeleider",
+      "guide": "Hoofdbegeleider",
+      "guideHelp": "Deze begeleider leidt de reis, kan de hele reis in de app zien en wordt aan de pelgrims getoond als hoofdbegeleider. Kies je niemand, dan is de eerste begeleider van de eerste groep de hoofdbegeleider.",
       "optional": "(optioneel)",
       "selectGuide": "Selecteer begeleider",
       "cityCount": "Aantal steden"
