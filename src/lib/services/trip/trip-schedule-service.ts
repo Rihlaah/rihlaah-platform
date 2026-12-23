@@ -8,6 +8,7 @@ import {
   isInvalidTimeZoneFailure,
   resolveActivityTimeZone,
 } from './activity-time-zone';
+import { type ActivityPair, pairWithExisting } from './trip-schedule-matching';
 
 export interface ActivityData {
   trip_id: string;
@@ -442,59 +443,6 @@ async function fetchExistingSystemActivities(tripId: string): Promise<ActivityDa
   return (data ?? []) as ActivityData[];
 }
 
-const TIME_FORMAT_LENGTH = 5;
-
-function buildActivityKey(date: string, time: string, name: string): string {
-  const normalizedTijd = time ? time.substring(0, TIME_FORMAT_LENGTH) : '';
-  const normalizedName = name ? name.trim() : '';
-  return `${date}_${normalizedTijd}_${normalizedName}`;
-}
-
-function buildDatumNaamKey(date: string, name: string): string {
-  const normalizedName = name ? name.trim() : '';
-  return `${date}_${normalizedName}`;
-}
-
-function buildExistingActivityMaps(existingActivities: ActivityData[]): {
-  byKey: Map<string, ActivityData>;
-  byDatumNaam: Map<string, ActivityData>;
-} {
-  const byKey = new Map<string, ActivityData>();
-  const byDatumNaam = new Map<string, ActivityData>();
-
-  for (const activity of existingActivities) {
-    const key = buildActivityKey(activity.date, activity.time, activity.name);
-    byKey.set(key, activity);
-
-    const dateNaamKey = buildDatumNaamKey(activity.date, activity.name);
-    const existing = byDatumNaam.get(dateNaamKey);
-    const hasOpmerkingen = activity.remarks && activity.remarks !== '';
-    if (!existing || hasOpmerkingen) {
-      byDatumNaam.set(dateNaamKey, activity);
-    }
-  }
-
-  return { byKey, byDatumNaam };
-}
-
-function preserveOpmerkingen(
-  activities: ActivityData[],
-  byKey: Map<string, ActivityData>,
-  byDatumNaam: Map<string, ActivityData>,
-): ActivityData[] {
-  return activities.map((activity) => {
-    const key = buildActivityKey(activity.date, activity.time, activity.name);
-    const dateNaamKey = buildDatumNaamKey(activity.date, activity.name);
-    const matched = byKey.get(key) ?? byDatumNaam.get(dateNaamKey);
-
-    if (matched?.remarks && matched.remarks !== '') {
-      return { ...activity, remarks: matched.remarks };
-    }
-
-    return activity;
-  });
-}
-
 async function insertActivities(activities: ActivityData[]): Promise<ActivityData[]> {
   const { data, error } = await getSupabaseAdmin().from('activities').insert(activities).select();
 
@@ -515,30 +463,9 @@ async function deleteActivitiesById(ids: string[]): Promise<void> {
 
 type ActivityWithId = ActivityData & { id: string };
 
-function resolvePreservedOpmerkingen(
-  newOpmerkingen: string | null | undefined,
-  existingOpmerkingen: string | null | undefined,
-): string | null {
-  const newIsEmpty = !newOpmerkingen || newOpmerkingen === null;
-  return newIsEmpty && existingOpmerkingen ? existingOpmerkingen : (newOpmerkingen ?? null);
-}
-
-function classifyActivityForUpsert(
-  newActivity: ActivityData,
-  byKey: Map<string, ActivityData>,
-  byDatumNaam: Map<string, ActivityData>,
-): { toUpdate: ActivityWithId | null; toInsert: ActivityData | null } {
-  const key = buildActivityKey(newActivity.date, newActivity.time, newActivity.name);
-  const dateNaamKey = buildDatumNaamKey(newActivity.date, newActivity.name);
-  const matched = byKey.get(key) ?? byDatumNaam.get(dateNaamKey);
-  const matchedWithId = matched as (ActivityData & { id?: string }) | undefined;
-
-  if (matchedWithId?.id) {
-    const remarks = resolvePreservedOpmerkingen(newActivity.remarks, matched?.remarks);
-    return { toUpdate: { ...newActivity, id: matchedWithId.id, remarks }, toInsert: null };
-  }
-
-  return { toUpdate: null, toInsert: newActivity };
+/** The generated item with the remark its existing item carries. */
+function withKeptRemarks({ activity, existing }: ActivityPair): ActivityData {
+  return { ...activity, remarks: activity.remarks || existing?.remarks || null };
 }
 
 async function persistUpdatedActivities(toUpdate: ActivityWithId[]): Promise<void> {
@@ -565,18 +492,18 @@ async function upsertActivities(
   newActivities: ActivityData[],
   existingActivities: ActivityData[],
 ): Promise<ActivityData[]> {
-  const { byKey, byDatumNaam } = buildExistingActivityMaps(existingActivities);
   const existingIds = new Set<string>();
   const toUpdate: ActivityWithId[] = [];
   const toInsert: ActivityData[] = [];
 
-  for (const newActivity of newActivities) {
-    const classified = classifyActivityForUpsert(newActivity, byKey, byDatumNaam);
-    if (classified.toUpdate) {
-      toUpdate.push(classified.toUpdate);
-      existingIds.add(classified.toUpdate.id);
-    } else if (classified.toInsert) {
-      toInsert.push(classified.toInsert);
+  for (const pair of pairWithExisting(newActivities, existingActivities)) {
+    const activity = withKeptRemarks(pair);
+    const { id } = (pair.existing ?? {}) as Partial<ActivityWithId>;
+    if (id) {
+      toUpdate.push({ ...activity, id });
+      existingIds.add(id);
+    } else {
+      toInsert.push(activity);
     }
   }
 
@@ -663,14 +590,11 @@ export async function generateBulkActivities(
   }
 
   const generatedActivities = generateActivitiesFromTripData(trip);
-  const { byKey, byDatumNaam } = buildExistingActivityMaps(existingActivities);
-  const activitiesWithOpmerkingen = preserveOpmerkingen(generatedActivities, byKey, byDatumNaam);
-
-  if (overwrite && existingActivities.length > 0) {
-    return upsertActivities(tripId, activitiesWithOpmerkingen, existingActivities);
+  if (existingActivities.length > 0) {
+    return upsertActivities(tripId, generatedActivities, existingActivities);
   }
 
-  return insertActivities(activitiesWithOpmerkingen);
+  return insertActivities(generatedActivities);
 }
 
 async function fetchGuideId(authUserId: string): Promise<string | null> {
