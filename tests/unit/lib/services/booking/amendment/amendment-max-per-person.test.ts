@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { priceAmendment } from '@/lib/services/booking/amendment/amendment-pricer';
 
-import { BAGGAGE, booking, changes, extraLine, person, tripOffer } from './amendment-fixtures';
+import { BAGGAGE, booking, changes, extraLine, IDS, person, tripOffer } from './amendment-fixtures';
 
 import type {
   ExtraOffer,
@@ -65,6 +65,24 @@ describe('amendment extras and the maximum per person (card #795)', () => {
     const pricing = priceAmendment(
       booking({ persons: [nadia, yassin] }),
       changes(setFor(nadia.id, 1), { currentTrip: tripOffer('T1', { extras: [offer] }) }),
+    );
+    expect(pricing.extrasSelection).toMatchObject([{ extra_code: BAGGAGE, max_per_person: 1 }]);
+  });
+
+  it('takes the maximum of the new trip on a trip change, also without a recorded one', () => {
+    const offer: ExtraOffer = {
+      code: BAGGAGE,
+      name: 'Extra bagage 23 kg',
+      price_type: 'per_person',
+      unit_price: BAG_PRICE,
+      max_per_person: 1,
+    };
+    const pricing = priceAmendment(
+      booked({}),
+      changes(
+        { trip_change: { to_trip_id: IDS.trip2 } },
+        { targetTrip: tripOffer('T2', { extras: [offer] }) },
+      ),
     );
     expect(pricing.extrasSelection).toMatchObject([{ extra_code: BAGGAGE, max_per_person: 1 }]);
   });
