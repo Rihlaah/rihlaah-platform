@@ -35,16 +35,21 @@ export function renameHotelInRoute(
     .join('');
 }
 
-/** The subset of `rows` whose route mentions the old hotel, already renamed. */
+/** A segment text to replace, and what replaces it. */
+export type RouteRename = [previous: string, next: string];
+
+/** The subset of `rows` whose route mentions one of the old texts, already renamed. */
 export function renamedTransportRoutes(
   rows: TransportRouteRow[],
-  previousHotelName: string,
-  nextHotelName: string,
+  renames: RouteRename[],
 ): TransportRouteRow[] {
   return rows
     .map((row) => ({
       id: row.id,
-      route_name: renameHotelInRoute(row.route_name, previousHotelName, nextHotelName),
+      route_name: renames.reduce(
+        (routeName, [previous, next]) => renameHotelInRoute(routeName, previous, next),
+        row.route_name,
+      ),
     }))
     .filter((renamed, index) => renamed.route_name !== rows[index].route_name);
 }

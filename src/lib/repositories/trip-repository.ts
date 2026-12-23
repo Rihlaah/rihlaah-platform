@@ -26,10 +26,18 @@ import {
 } from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 import { renamedTransportRoutes } from '@/lib/utils/transport-route-utils';
+import { stayLabelOf } from '@/lib/utils/upgrade-hotels';
 
 import { subscriptionPlanService } from './subscription-repository';
 import { tripSettingsService } from './trip-settings-repository';
+import {
+  fetchHotelReferences,
+  fetchTripStayHotels,
+  HotelInUseError,
+  isHotelInUseRefusal,
+} from './upgrade-hotel-repository';
 
+import type { TripStayHotel } from './upgrade-hotel-repository';
 import type { ArchivableTrip } from '@/lib/helpers/trip-archive';
 import type {
   GroupGuide,
@@ -41,7 +49,7 @@ import type {
   TripTransport,
   TripWithDetails,
 } from '@/lib/types';
-import type { TransportRouteRow } from '@/lib/utils/transport-route-utils';
+import type { RouteRename, TransportRouteRow } from '@/lib/utils/transport-route-utils';
 
 // ============================================================
 // Trip Repository
@@ -241,21 +249,52 @@ type TripSettingsData = {
 };
 
 /**
- * Transport routes only carry the hotel as free text ("<from> > <to>"), so a
+ * Transport routes only carry the hotels as free text ("<from> > <to>"), so a
  * hotel change on an accommodation would otherwise leave every route that names
  * the old hotel pointing at a hotel the trip no longer uses (card #249).
  */
+async function renameInTransportRoutes(tripId: string, renames: RouteRename[]): Promise<void> {
+  const routes = await fetchTransportRoutes(tripId);
+  const renamed = renamedTransportRoutes(routes, renames);
+  await Promise.all(renamed.map((route) => updateTransportRouteName(route.id, route.route_name)));
+}
+
+/** The stay as routes name it before and after a change to its hotels (card #801). */
+function stayRename(before: TripStayHotel[], after: TripStayHotel[], hotelId: string): RouteRename {
+  const changed =
+    before.find((hotel) => hotel.id === hotelId) ?? after.find((h) => h.id === hotelId);
+  const standardId = changed?.upgrade_of_id ?? hotelId;
+  return [stayLabelOf(before, standardId), stayLabelOf(after, standardId)];
+}
+
 async function syncTransportRoutesForHotelChange(
-  tripId: string,
-  previousHotelName: string,
-  nextHotelName: string | undefined,
+  change: { tripId: string; hotelId: string; previousName: string },
+  nextName: string | undefined,
 ): Promise<void> {
-  if (nextHotelName === undefined || nextHotelName === previousHotelName) {
+  const { tripId, hotelId, previousName } = change;
+  if (nextName === undefined || nextName === previousName) {
     return;
   }
-  const routes = await fetchTransportRoutes(tripId);
-  const renamed = renamedTransportRoutes(routes, previousHotelName, nextHotelName);
-  await Promise.all(renamed.map((route) => updateTransportRouteName(route.id, route.route_name)));
+  const hotels = await fetchTripStayHotels(tripId);
+  const before = hotels.map((hotel) =>
+    hotel.id === hotelId ? { ...hotel, hotel_name: previousName } : hotel,
+  );
+  const after = hotels.map((hotel) =>
+    hotel.id === hotelId ? { ...hotel, hotel_name: nextName } : hotel,
+  );
+  await renameInTransportRoutes(tripId, [
+    stayRename(before, after, hotelId),
+    [previousName, nextName],
+  ]);
+}
+
+async function removeFromTransportRoutes(
+  tripId: string,
+  hotelsBefore: TripStayHotel[],
+  hotelId: string,
+): Promise<void> {
+  const after = hotelsBefore.filter((hotel) => hotel.id !== hotelId);
+  await renameInTransportRoutes(tripId, [stayRename(hotelsBefore, after, hotelId)]);
 }
 
 async function fetchTransportRoutes(tripId: string): Promise<TransportRouteRow[]> {
@@ -743,18 +782,45 @@ export const tripService = {
     }
 
     await syncTransportRoutesForHotelChange(
-      accommodation.trip_id,
-      accommodation.hotel_name ?? '',
+      {
+        tripId: accommodation.trip_id,
+        hotelId: accommodationId,
+        previousName: accommodation.hotel_name ?? '',
+      },
       accommodationData.hotel_name,
     );
 
     return data as TripAccommodation;
   },
 
+  /** Card #801: only the hotel is sent; the database copies city, dates, times and zone. */
+  async createUpgradeHotel(
+    tripId: string,
+    hotel: { upgrade_of_id: string; hotel_name: string; accommodation_id?: string | null },
+  ): Promise<void> {
+    if (await this.isArchived(tripId)) {
+      throw new TripArchivedError();
+    }
+
+    const before = await fetchTripStayHotels(tripId);
+    const now = new Date().toISOString();
+    const { error } = await supabase
+      .from('trip_accommodations')
+      .insert({ trip_id: tripId, ...hotel, created_at: now, updated_at: now });
+    if (error) {
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    const after = await fetchTripStayHotels(tripId);
+    await renameInTransportRoutes(tripId, [
+      [stayLabelOf(before, hotel.upgrade_of_id), stayLabelOf(after, hotel.upgrade_of_id)],
+    ]);
+  },
+
   async deleteAccommodation(accommodationId: string): Promise<void> {
     const { data: accommodation, error: fetchError } = await supabase
       .from('trip_accommodations')
-      .select('trip_id')
+      .select('*')
       .eq('id', accommodationId)
       .single();
 
@@ -767,10 +833,20 @@ export const tripService = {
       throw new TripArchivedError();
     }
 
+    const hotelsBefore = accommodation.upgrade_of_id
+      ? await fetchTripStayHotels(accommodation.trip_id)
+      : [];
     const { error } = await supabase.from('trip_accommodations').delete().eq('id', accommodationId);
 
+    if (error && isHotelInUseRefusal(error)) {
+      throw new HotelInUseError(await fetchHotelReferences(accommodation.trip_id, accommodationId));
+    }
     if (error) {
       throw new Error(`Database error: ${error.message}`);
+    }
+
+    if (accommodation.upgrade_of_id) {
+      await removeFromTransportRoutes(accommodation.trip_id, hotelsBefore, accommodationId);
     }
   },
 
