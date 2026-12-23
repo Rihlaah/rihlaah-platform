@@ -31,9 +31,9 @@ import { stayLabelOf } from '@/lib/utils/upgrade-hotels';
 import { subscriptionPlanService } from './subscription-repository';
 import { tripSettingsService } from './trip-settings-repository';
 import {
-  fetchHotelReferences,
   fetchTripStayHotels,
   HotelInUseError,
+  hotelReferencesFrom,
   isHotelInUseRefusal,
 } from './upgrade-hotel-repository';
 
@@ -838,7 +838,7 @@ export const tripService = {
     const { error } = await supabase.from('trip_accommodations').delete().eq('id', accommodationId);
 
     if (error && isHotelInUseRefusal(error)) {
-      throw new HotelInUseError(await fetchHotelReferences(accommodation.trip_id, accommodationId));
+      throw new HotelInUseError(hotelReferencesFrom(error.details, accommodation.hotel_name ?? ''));
     }
     if (error) {
       throw new Error(`Database error: ${error.message}`);

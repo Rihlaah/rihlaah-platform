@@ -2,7 +2,7 @@ import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
 import { supabase } from '@/lib/supabase/client';
 
 /**
- * Card #801: the hotels of a trip with their upgrade links, and what still refers to a hotel.
+ * Card #801: the hotels of a trip with their upgrade links, and why a hotel cannot be deleted.
  * Reads run with the organiser's own client.
  */
 
@@ -28,16 +28,52 @@ export class HotelInUseError extends Error {
   }
 }
 
-// PLACEHOLDER until the backend card (UPGR4) confirms how it refuses the delete.
-const HOTEL_IN_USE_MARKERS = ['TRIP_ACCOMMODATION_IN_USE'];
+const HOTEL_IN_USE_CODES = [
+  'ACCOMMODATION_HAS_UPGRADE_HOTEL',
+  'ACCOMMODATION_USED_BY_BOOKING',
+  'ACCOMMODATION_USED_BY_EXTRA',
+];
 const FOREIGN_KEY_VIOLATION = '23503';
 
 /** The one place that recognises the database's refusal to delete a hotel. */
 export function isHotelInUseRefusal(error: { message: string; code?: string }): boolean {
   return (
     error.code === FOREIGN_KEY_VIOLATION ||
-    HOTEL_IN_USE_MARKERS.some((marker) => error.message.includes(marker))
+    HOTEL_IN_USE_CODES.some((code) => error.message.includes(code))
   );
+}
+
+/** The `details` of an ACCOMMODATION_* refusal (backend card UPGR4). */
+interface RefusalDetails {
+  hotel_name?: string;
+  upgrade_hotels?: string[];
+  booking_numbers?: string[];
+  extras?: string[];
+}
+
+function parseDetails(details: string | null | undefined): RefusalDetails {
+  try {
+    return (JSON.parse(details ?? '') as RefusalDetails | null) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** What blocks the delete; another foreign key only tells which hotel it is. */
+export function hotelReferencesFrom(
+  details: string | null | undefined,
+  hotelName: string,
+): HotelReferences {
+  const parsed = parseDetails(details);
+  const name = parsed.hotel_name ?? hotelName;
+  const upgradeNames = parsed.upgrade_hotels ?? [];
+  return {
+    hotelName: name,
+    standardName: upgradeNames.length > 0 ? name : null,
+    upgradeNames,
+    extraNames: parsed.extras ?? [],
+    bookingNumbers: parsed.booking_numbers ?? [],
+  };
 }
 
 const UPGRADE_HOTEL_REFUSALS = [
@@ -86,46 +122,4 @@ export async function fetchUpgradePrices(tripId: string): Promise<Map<string, nu
       .filter((extra) => isUpgradeExtra(extra) && extra.trip_accommodation_id)
       .map((extra) => [extra.trip_accommodation_id as string, extra.price_per_person ?? 0]),
   );
-}
-
-async function fetchBookingNumbersUsing(tripId: string, hotelId: string): Promise<string[]> {
-  const { data } = await supabase
-    .from('bookings')
-    .select('booking_number, extras_selection')
-    .eq('trip_id', tripId);
-  const rows = (data ?? []) as Array<{ booking_number: string; extras_selection: unknown }>;
-  return rows
-    .filter(
-      (row) =>
-        Array.isArray(row.extras_selection) &&
-        (row.extras_selection as ExtraLink[]).some(
-          (extra) => extra.trip_accommodation_id === hotelId,
-        ),
-    )
-    .map((row) => row.booking_number)
-    .sort();
-}
-
-export async function fetchHotelReferences(
-  tripId: string,
-  hotelId: string,
-): Promise<HotelReferences> {
-  const [hotels, extras, bookingNumbers] = await Promise.all([
-    fetchTripStayHotels(tripId),
-    fetchTripExtras(tripId),
-    fetchBookingNumbersUsing(tripId, hotelId),
-  ]);
-  const hotel = hotels.find((row) => row.id === hotelId);
-  const standardId = hotel?.upgrade_of_id ?? hotelId;
-  const upgrades = hotels.filter((row) => row.upgrade_of_id === standardId);
-  const standard = hotels.find((row) => row.id === standardId);
-  return {
-    hotelName: hotel?.hotel_name ?? '',
-    standardName: upgrades.length > 0 ? (standard?.hotel_name ?? null) : null,
-    upgradeNames: upgrades.map((row) => row.hotel_name ?? ''),
-    extraNames: extras
-      .filter((extra) => extra.trip_accommodation_id === hotelId)
-      .map((extra) => extra.name ?? ''),
-    bookingNumbers,
-  };
 }
