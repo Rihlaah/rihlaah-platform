@@ -390,6 +390,15 @@ describe('a pilgrim deliberately placed in another hotel than booked', () => {
     place('d', 'address-2', true);
   }
 
+  it('takes the baby of a kept main booker into the same room', async () => {
+    setupDeviation([{ id: 'baby', booking: 'D1', roomType: null, hotel: ADDRESS }]);
+
+    await runBoth();
+    await runBoth();
+
+    expect(roomsByPilgrim()).toEqual({ d: ['address-2'], baby: ['address-2'] });
+  });
+
   it('is kept by a new run of both hotels and not placed again in VOCO', async () => {
     setupDeviation(SPLIT);
 

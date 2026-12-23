@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { planHotelRun } from '@/lib/services/room-assignment/hotel-stays';
+import { attachBabiesBesideKept } from '@/lib/services/room-assignment/kept-room-occupants';
 import { allocate, attachBabiesToBookingRooms } from '@/lib/services/room-assignment/room-matcher';
 
 import {
@@ -128,5 +129,20 @@ describe('one booking split over two hotels (card #803)', () => {
     const again = runBothHotels([...pilgrims].reverse(), stays);
 
     expect(again.reverse()).toEqual(first);
+  });
+
+  it('puts the baby in the room of a main booker who is kept in that hotel', () => {
+    const [main, other, baby] = family(2, 1);
+    const allocation = allocate({
+      pilgrims: [other],
+      rooms: tripleRooms(VOCO),
+      roomTypePlaces: LEGACY_ROOM_TYPE_PLACES,
+    });
+    const kept = [{ pilgrim_id: main.id, room_availability_id: 'address-2' }];
+    const here = { ...allocation, assignments: [] };
+
+    attachBabiesBesideKept([baby], here, { kept, pilgrims: [main, other, baby] });
+
+    expect(here.assignments).toEqual([{ pilgrim_id: baby.id, room_availability_id: 'address-2' }]);
   });
 });
