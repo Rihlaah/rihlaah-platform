@@ -377,6 +377,8 @@
       "duplicatePersonChange": "تم تعديل شخص مرتين.",
       "personTypeUnknown": "نوع الشخص غير موجود في هذه الرحلة ({persons}).",
       "extraNotAvailable": "هذه الإضافة غير متاحة في هذه الرحلة: {extras}.",
+      "extraMaxPerPerson": "وحدة واحدة كحد أقصى لكل شخص من: {extras}.",
+      "extraQuantityExceeded": "تم اختيار أكثر مما يسمح به عدد الأشخاص: {extras}.",
       "fallback": "لا يمكن تطبيق هذا التعديل ({code})."
     },
     "priceSource": {

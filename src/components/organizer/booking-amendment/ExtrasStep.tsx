@@ -5,6 +5,7 @@ import {
   activeOffer,
   baselineExtraQuantity,
   effectiveExtraQuantity,
+  extraMaxPerPerson,
   fullName,
   remainingPersons,
   type WizardContext,
@@ -32,8 +33,13 @@ function QuantityField(
   const { state, context, dispatch, ownerKey, extra } = props;
   const id = `amendment-extra-${ownerKey ?? 'booking'}-${extra.code}`;
   const value = effectiveExtraQuantity(state, context.base, { ownerKey, code: extra.code });
+  // The pool holds at most one per person for an extra with a maximum of 1.
+  const max =
+    extraMaxPerPerson(state, context, extra.code) === 1
+      ? remainingPersons(state, context).length
+      : MAX_EXTRA_QUANTITY;
   const change = (text: string) => {
-    const quantity = Math.min(Math.max(Math.trunc(Number(text) || 0), 0), MAX_EXTRA_QUANTITY);
+    const quantity = Math.min(Math.max(Math.trunc(Number(text) || 0), 0), max);
     dispatch({ type: 'setExtra', ownerKey, code: extra.code, quantity });
   };
   return (
@@ -43,7 +49,7 @@ function QuantityField(
         id={id}
         type="number"
         min={0}
-        max={MAX_EXTRA_QUANTITY}
+        max={max}
         value={value}
         onChange={(event) => change(event.target.value)}
       />
@@ -143,7 +149,10 @@ function PersonExtras(props: StepProps & { extras: ExtraOffer[] }) {
   return (
     <ExtrasMatrix
       persons={persons}
-      extras={props.extras}
+      extras={props.extras.map((extra) => ({
+        ...extra,
+        maxPerPerson: extraMaxPerPerson(state, context, extra.code),
+      }))}
       quantityOf={(ownerKey, code) =>
         effectiveExtraQuantity(state, context.base, { ownerKey, code })
       }

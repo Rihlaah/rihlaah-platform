@@ -122,6 +122,10 @@ const ERROR_TEXTS: Record<string, IssueText> = {
     translate('errors.personTypeUnknown', { persons: personsOf(issue) }),
   EXTRA_NOT_AVAILABLE: (issue, translate) =>
     translate('errors.extraNotAvailable', { extras: extrasOf(issue) }),
+  EXTRA_MAX_PER_PERSON: (issue, translate) =>
+    translate('errors.extraMaxPerPerson', { extras: extrasOf(issue) }),
+  EXTRA_QUANTITY_EXCEEDED: (issue, translate) =>
+    translate('errors.extraQuantityExceeded', { extras: extrasOf(issue) }),
 };
 
 export function warningText(

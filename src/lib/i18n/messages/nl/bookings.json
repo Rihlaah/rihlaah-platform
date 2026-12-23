@@ -377,6 +377,8 @@
       "duplicatePersonChange": "Een persoon is twee keer gewijzigd.",
       "personTypeUnknown": "Het persoonstype bestaat niet bij deze reis ({persons}).",
       "extraNotAvailable": "Deze extra is niet beschikbaar bij deze reis: {extras}.",
+      "extraMaxPerPerson": "Maximaal 1 per persoon van: {extras}.",
+      "extraQuantityExceeded": "Meer gekozen dan voor dit aantal personen kan: {extras}.",
       "fallback": "Deze wijziging kan niet worden toegepast ({code})."
     },
     "priceSource": {

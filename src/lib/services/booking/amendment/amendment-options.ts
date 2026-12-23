@@ -57,6 +57,8 @@ export interface AmendmentOptionExtra {
   name: string;
   price_type: string;
   quantity: number;
+  /** Card #795: absent when the booking recorded no maximum. */
+  max_per_person?: number | null;
 }
 
 export interface AmendmentOptionPersonType {
@@ -142,6 +144,7 @@ function optionExtras(pricing: AmendmentPricing): AmendmentOptionExtra[] {
     name: holding.name,
     price_type: holding.priceType,
     quantity: holdingQuantity(holding),
+    ...(holding.maxPerPerson !== undefined && { max_per_person: holding.maxPerPerson }),
   }));
 }
 

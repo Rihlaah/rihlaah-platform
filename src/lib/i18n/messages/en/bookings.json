@@ -377,6 +377,8 @@
       "duplicatePersonChange": "A person has been changed twice.",
       "personTypeUnknown": "The person type does not exist on this trip ({persons}).",
       "extraNotAvailable": "This extra is not available on this trip: {extras}.",
+      "extraMaxPerPerson": "At most 1 per person of: {extras}.",
+      "extraQuantityExceeded": "More chosen than this number of persons can have: {extras}.",
       "fallback": "This change cannot be applied ({code})."
     },
     "priceSource": {
