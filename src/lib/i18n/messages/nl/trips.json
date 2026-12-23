@@ -1314,5 +1314,41 @@
     "pilgrimsAlt": "Pelgrims",
     "locationAlt": "Locatie",
     "navigateAlt": "Navigeer"
+  },
+  "upgradeHotel": {
+    "add": "Upgradehotel toevoegen",
+    "title": "Upgradehotel",
+    "remove": "Verwijderen",
+    "hotel": "Hotel",
+    "selectHotel": "Selecteer hotel",
+    "price": "+ {price} p.p.",
+    "follows": "Datums en tijden volgen {hotel}: {from} tot {until}.",
+    "followsNoDates": "Datums en tijden volgen {hotel}.",
+    "roomType": "{size}-persoonskamer",
+    "missingRoomType": "<b>Let op:</b> {upgrade} heeft geen boekbare <b>{rooms}</b>, {standard} wel. Pelgrims met een {roomsEither} en een upgrade kunnen niet worden ingedeeld.",
+    "missingHotel": "Kies een upgradehotel of verwijder de regel.",
+    "archivedBadge": "Gearchiveerd",
+    "archivedNotice": "Deze reis is gearchiveerd. Hotels, upgradehotel en extra's zijn alleen te bekijken.",
+    "column": "Upgradehotel",
+    "choose": "Kies een upgradehotel",
+    "option": "{hotel} ({city})",
+    "required": "* verplicht",
+    "extraNeedsHotel": "Kies een upgradehotel voor elke extra van de categorie Hotel-upgrade.",
+    "bookable": "Boekbaar",
+    "notBookable": "Niet boekbaar",
+    "templateHint": "Sjabloon zonder hotel. Kies per reis een upgradehotel; pas dan kunnen klanten dit boeken.",
+    "inUse": {
+      "title": "{hotel} kan niet worden verwijderd",
+      "intro": "Er verwijzen nog gegevens naar dit hotel:",
+      "extra": "extra <b>{name}</b>",
+      "bookings": "{count, plural, one {# boeking} other {# boekingen}} met deze upgrade ({numbers})",
+      "upgradeHotel": "upgradehotel <b>{name}</b>",
+      "other": "andere gegevens van deze reis",
+      "bookingsAdvice": "Haal eerst de upgrade van deze boekingen af en verwijder daarna de extra.",
+      "extraAdvice": "Verwijder eerst de extra.",
+      "attached": "{standard} kan niet weg zolang {upgrade} eraan hangt.",
+      "viewBookings": "Bekijk boekingen",
+      "close": "Sluiten"
+    }
   }
 }

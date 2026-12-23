@@ -1314,5 +1314,41 @@
     "pilgrimsAlt": "Pilgrims",
     "locationAlt": "Location",
     "navigateAlt": "Go to the trip"
+  },
+  "upgradeHotel": {
+    "add": "Add upgrade hotel",
+    "title": "Upgrade hotel",
+    "remove": "Remove",
+    "hotel": "Hotel",
+    "selectHotel": "Select hotel",
+    "price": "+ {price} p.p.",
+    "follows": "Dates and times follow {hotel}: {from} until {until}.",
+    "followsNoDates": "Dates and times follow {hotel}.",
+    "roomType": "{size}-person room",
+    "missingRoomType": "<b>Note:</b> {upgrade} has no bookable <b>{rooms}</b>, {standard} does. Pilgrims with a {roomsEither} and an upgrade cannot be assigned a room.",
+    "missingHotel": "Choose an upgrade hotel or remove the row.",
+    "archivedBadge": "Archived",
+    "archivedNotice": "This trip is archived. Hotels, the upgrade hotel and extras can only be viewed.",
+    "column": "Upgrade hotel",
+    "choose": "Choose an upgrade hotel",
+    "option": "{hotel} ({city})",
+    "required": "* required",
+    "extraNeedsHotel": "Choose an upgrade hotel for every extra in the category Hotel upgrade.",
+    "bookable": "Bookable",
+    "notBookable": "Not bookable",
+    "templateHint": "Template without a hotel. Choose an upgrade hotel per trip; only then can customers book it.",
+    "inUse": {
+      "title": "{hotel} cannot be deleted",
+      "intro": "Data still refers to this hotel:",
+      "extra": "extra <b>{name}</b>",
+      "bookings": "{count, plural, one {# booking} other {# bookings}} with this upgrade ({numbers})",
+      "upgradeHotel": "upgrade hotel <b>{name}</b>",
+      "other": "other data of this trip",
+      "bookingsAdvice": "First take the upgrade off these bookings, then delete the extra.",
+      "extraAdvice": "Delete the extra first.",
+      "attached": "{standard} cannot be removed while {upgrade} is attached to it.",
+      "viewBookings": "View bookings",
+      "close": "Close"
+    }
   }
 }
