@@ -3,6 +3,7 @@ import {
   maxExtraQuantity,
   resolveMaxPerPerson,
 } from '@/lib/booking-settings/booking-categories';
+import { fetchTripHotels } from '@/lib/repositories/hotel-stay-repository';
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -168,7 +169,7 @@ export async function priceBookingSelections(
   assertExtraLimits(selections.enrichedExtras, {
     persons: countAllTravelers(params, pilgrimsCount),
     personsWithBed: pilgrimsCount,
-    extrasConfig: context.extrasConfig,
+    stays: await upgradeStaysByName(params.trip_id, context.extrasConfig),
   });
   if (options.checkPaymentMethod !== false) {
     assertPaymentMethodOffered({
@@ -237,7 +238,7 @@ async function enrichAndValidateSelections(params: BookingPricingParams, context
 interface ExtraLimitContext {
   persons: number;
   personsWithBed: number;
-  extrasConfig: Map<string, ExtraConfig>;
+  stays: Map<string, string>;
 }
 
 /** Card #802: the hotel each hotel upgrade books, by the name of the extra. */
@@ -249,20 +250,34 @@ function upgradeHotelsByName(extrasConfig: Map<string, ExtraConfig>): Map<string
   );
 }
 
+/** The stay (its standard hotel) each hotel upgrade belongs to, by the name of the extra. */
+async function upgradeStaysByName(
+  tripId: string,
+  extrasConfig: Map<string, ExtraConfig>,
+): Promise<Map<string, string>> {
+  const hotelsByName = upgradeHotelsByName(extrasConfig);
+  if (hotelsByName.size === 0) {
+    return hotelsByName;
+  }
+  const hotels = await fetchTripHotels(tripId);
+  const stayOf = (hotelId: string) =>
+    hotels.find((hotel) => hotel.id === hotelId)?.upgradeOfId ?? hotelId;
+  return new Map([...hotelsByName].map(([name, hotelId]) => [name, stayOf(hotelId)]));
+}
+
 // Card #795: at most max x number of persons of an extra, over all its lines. Card #802: the
-// upgrades of one hotel count together, against the persons with a bed only.
+// upgrades of one stay count together, against the persons with a bed only.
 function assertExtraLimits(
   extras: EnrichedExtraSelection[] | null,
-  { persons, personsWithBed, extrasConfig }: ExtraLimitContext,
+  { persons, personsWithBed, stays }: ExtraLimitContext,
 ): void {
-  const hotels = upgradeHotelsByName(extrasConfig);
-  const totalKey = (name: string) => hotels.get(name) ?? name;
+  const totalKey = (name: string) => stays.get(name) ?? name;
   const totals = new Map<string, number>();
   for (const extra of extras ?? []) {
     totals.set(totalKey(extra.name), (totals.get(totalKey(extra.name)) ?? 0) + extra.quantity);
   }
   const exceeded = (extras ?? []).some((extra) => {
-    const limit = maxExtraQuantity(extra, hotels.has(extra.name) ? personsWithBed : persons);
+    const limit = maxExtraQuantity(extra, stays.has(extra.name) ? personsWithBed : persons);
     return (totals.get(totalKey(extra.name)) ?? 0) > limit;
   });
   if (exceeded) {
