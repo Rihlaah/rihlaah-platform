@@ -45,6 +45,7 @@
     "SPOKEN_LANGUAGE_REQUIRED": "Kies minstens één taal voor iedere reiziger.",
     "SPOKEN_LANGUAGE_INVALID": "De gekozen talen zijn ongeldig. Kies de talen opnieuw.",
     "SPOKEN_LANGUAGE_NOT_OFFERED": "Een gekozen taal wordt niet aangeboden voor deze reis. Kies een andere taal.",
+    "EXTRA_LINE_MISMATCH": "Een gekozen extra klopt niet. Vernieuw de pagina en kies uw extra's opnieuw.",
     "HOTEL_UPGRADE_NEEDS_BED": "Deze upgrade is alleen voor reizigers met een bed. Pas de verdeling aan.",
     "EXTRA_UPGRADE_HOTEL_REQUIRED": "Deze hotelupgrade is niet beschikbaar op deze reis."
   },

@@ -220,6 +220,10 @@ export const API_ERROR_CODES = {
     status: HTTP_BAD_REQUEST,
     message: dutchApiError('EXTRA_MAX_PER_PERSON'),
   },
+  EXTRA_LINE_MISMATCH: {
+    status: HTTP_BAD_REQUEST,
+    message: dutchApiError('EXTRA_LINE_MISMATCH'),
+  },
   HOTEL_UPGRADE_NEEDS_BED: {
     status: HTTP_BAD_REQUEST,
     message: dutchApiError('HOTEL_UPGRADE_NEEDS_BED'),

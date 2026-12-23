@@ -45,6 +45,7 @@
     "SPOKEN_LANGUAGE_REQUIRED": "Choose at least one language for every traveller.",
     "SPOKEN_LANGUAGE_INVALID": "The chosen languages are invalid. Choose the languages again.",
     "SPOKEN_LANGUAGE_NOT_OFFERED": "A chosen language is not offered for this trip. Choose another language.",
+    "EXTRA_LINE_MISMATCH": "A chosen extra is not right. Refresh the page and choose your extras again.",
     "HOTEL_UPGRADE_NEEDS_BED": "This upgrade is only for travellers with a bed. Adjust the distribution.",
     "EXTRA_UPGRADE_HOTEL_REQUIRED": "This hotel upgrade is not available on this trip."
   },
