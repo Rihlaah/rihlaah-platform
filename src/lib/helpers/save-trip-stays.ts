@@ -42,6 +42,13 @@ interface SaveTripStaysInput<Row extends StayFormRow> {
   writer: StayWriter<Row>;
 }
 
+/** Refuses the save before anything is written while a new upgrade row has no hotel. */
+export function assertUpgradeHotelsChosen(rows: StayFormRow[]): void {
+  if (rows.some((row) => row.upgrade_of_id && !row.hotel_name)) {
+    throw new UpgradeHotelMissingError();
+  }
+}
+
 const isNewRow = (row: StayFormRow) => row.id.startsWith('new-');
 
 export async function deleteStays(
@@ -81,9 +88,7 @@ export async function saveTripStays<Row extends StayFormRow>(
 ): Promise<void> {
   const rows = input.rows.filter((row) => !input.deletedIds.includes(row.id));
   const upgrades = rows.filter((row) => row.upgrade_of_id);
-  if (upgrades.some((row) => !row.hotel_name)) {
-    throw new UpgradeHotelMissingError();
-  }
+  assertUpgradeHotelsChosen(rows);
 
   await deleteStays(input.deletedIds, input.stored, input.writer.remove);
 
