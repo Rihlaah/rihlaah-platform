@@ -934,7 +934,7 @@
       },
       "upgrades": {
         "title": "Nog niet alle upgrades zijn toegewezen",
-        "intro": "Bij deze boekingen is de hotelupgrade betaald maar nog niet aan een pelgrim gekoppeld. Deze pelgrims worden nu in <b>{hotel}</b> ingedeeld.",
+        "intro": "Bij deze boekingen is de hotelupgrade betaald maar nog niet aan een pelgrim gekoppeld. Deze pelgrims worden nu in <strong>{hotel}</strong> ingedeeld.",
         "booking": "{number} · familie {name}",
         "unassigned": "{count, plural, one {# upgrade} other {# upgrades}} niet toegewezen",
         "assignFirst": "Eerst toewijzen",
@@ -942,7 +942,7 @@
       },
       "rerun": {
         "title": "Automatische indeling opnieuw uitvoeren?",
-        "intro": "De huidige indeling van <b>{hotel}</b> wordt gewist.",
+        "intro": "De huidige indeling van <strong>{hotel}</strong> wordt gewist.",
         "kept": "{count, plural, one {Deze pelgrim is bewust in een ander hotel geplaatst dan geboekt en blijft staan; het bed telt als bezet:} other {Deze pelgrims zijn bewust in een ander hotel geplaatst dan geboekt en blijven staan; de bedden tellen als bezet:}}",
         "keptRoom": "{name} · geboekt {booked} · kamer {room} in {hotel}",
         "keptHotel": "{name} · geboekt {booked} · in {hotel}",

@@ -934,7 +934,7 @@
       },
       "upgrades": {
         "title": "Not all upgrades are assigned yet",
-        "intro": "These bookings paid for the hotel upgrade but it is not linked to a pilgrim yet. These pilgrims are now placed in <b>{hotel}</b>.",
+        "intro": "These bookings paid for the hotel upgrade but it is not linked to a pilgrim yet. These pilgrims are now placed in <strong>{hotel}</strong>.",
         "booking": "{number} · family {name}",
         "unassigned": "{count, plural, one {# upgrade} other {# upgrades}} not assigned",
         "assignFirst": "Assign first",
@@ -942,7 +942,7 @@
       },
       "rerun": {
         "title": "Run the automatic allocation again?",
-        "intro": "The current allocation of <b>{hotel}</b> is cleared.",
+        "intro": "The current allocation of <strong>{hotel}</strong> is cleared.",
         "kept": "{count, plural, one {This pilgrim was placed on purpose in another hotel than booked and stays; the bed counts as taken:} other {These pilgrims were placed on purpose in another hotel than booked and stay; the beds count as taken:}}",
         "keptRoom": "{name} · booked {booked} · room {room} in {hotel}",
         "keptHotel": "{name} · booked {booked} · in {hotel}",

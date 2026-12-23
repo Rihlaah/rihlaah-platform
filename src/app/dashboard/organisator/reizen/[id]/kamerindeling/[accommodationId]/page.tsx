@@ -20,6 +20,7 @@ import { useAppLocale } from '@/hooks/useAppLocale';
 
 import RoomAvailabilitySection from './room-availability-section';
 import PageModals from './room-modals';
+import StayBoard, { stayBoardHotels } from './stay/stay-board';
 import { useOccupancyPersonTypes } from './use-occupancy-person-types';
 import {
   type RoomManagementHandlers,
@@ -434,6 +435,12 @@ export default function RoomManagementPage() {
 
   if (state.error) {
     return <ErrorScreen message={state.error} onBack={handlers.handleNavigateBack} />;
+  }
+
+  // Card #803: a city with an upgrade hotel shows both hotels side by side.
+  const stayHotels = stayBoardHotels(state.trip, state.accommodationId);
+  if (state.trip && stayHotels) {
+    return <StayBoard tripId={state.tripId} trip={state.trip} hotels={stayHotels} />;
   }
 
   return (
