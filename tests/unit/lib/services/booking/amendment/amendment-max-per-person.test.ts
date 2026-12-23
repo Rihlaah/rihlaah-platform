@@ -1,4 +1,3 @@
-/* eslint-disable no-magic-numbers -- test amounts and quantities */
 import { describe, expect, it } from 'vitest';
 
 import { priceAmendment } from '@/lib/services/booking/amendment/amendment-pricer';
@@ -10,13 +9,16 @@ import type {
   ExtrasSelectionLine,
 } from '@/lib/services/booking/amendment/amendment-types';
 
+const BAG_PRICE = 90;
+const OVER_THE_MAXIMUM = 3;
+
 const nadia = person(1, ['Nadia', 'El Idrissi'], { type: 'main' });
 const yassin = person(2, ['Yassin', 'Bakkali']);
 
 function booked(line: Partial<ExtrasSelectionLine>) {
   return booking({
     persons: [nadia, yassin],
-    extrasSelection: [{ ...extraLine(BAGGAGE, 1, 90), ...line }],
+    extrasSelection: [{ ...extraLine(BAGGAGE, 1, BAG_PRICE), ...line }],
     personExtras: [],
   });
 }
@@ -35,7 +37,7 @@ describe('amendment extras and the maximum per person (card #795)', () => {
   });
 
   it('leaves a booking without a recorded maximum unchanged', () => {
-    const pricing = priceAmendment(booked({}), changes(setFor(nadia.id, 3)));
+    const pricing = priceAmendment(booked({}), changes(setFor(nadia.id, OVER_THE_MAXIMUM)));
     expect(limitCodes(pricing)).toEqual([]);
   });
 
@@ -57,7 +59,7 @@ describe('amendment extras and the maximum per person (card #795)', () => {
       code: BAGGAGE,
       name: 'Extra bagage 23 kg',
       price_type: 'per_person',
-      unit_price: 90,
+      unit_price: BAG_PRICE,
       max_per_person: 1,
     };
     const pricing = priceAmendment(

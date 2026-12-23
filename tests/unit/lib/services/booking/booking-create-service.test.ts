@@ -1082,6 +1082,9 @@ describe('site API quote equals booking create', () => {
   });
 });
 
+const OVER_THE_LIMIT = 3;
+const SUITCASES = 4;
+
 describe('createBooking extra limits (card #795)', () => {
   const travelers = { Volwassenen: 2 };
   const rooms = [{ room_type_count_id: 'rtc-1', quantity: 2 }];
@@ -1106,7 +1109,7 @@ describe('createBooking extra limits (card #795)', () => {
   it('refuses more than max x persons before writing anything', async () => {
     const { createBooking } = await importService();
 
-    await expect(createBooking(params(3, 'dinner'))).rejects.toMatchObject({
+    await expect(createBooking(params(OVER_THE_LIMIT, 'dinner'))).rejects.toMatchObject({
       code: 'EXTRA_QUANTITY_EXCEEDED',
     });
     expect(supersedeMock).not.toHaveBeenCalled();
@@ -1128,9 +1131,9 @@ describe('createBooking extra limits (card #795)', () => {
   it('books an unlimited extra and records the maximum on every line', async () => {
     const { createBooking } = await importService();
 
-    await createBooking(params(4, 'case'));
+    await createBooking(params(SUITCASES, 'case'));
 
     const args = rpcMock.mock.calls.at(-1)?.[1];
-    expect(args?.p_extras_selection).toMatchObject([{ quantity: 4, max_per_person: null }]);
+    expect(args?.p_extras_selection).toMatchObject([{ quantity: SUITCASES, max_per_person: null }]);
   });
 });

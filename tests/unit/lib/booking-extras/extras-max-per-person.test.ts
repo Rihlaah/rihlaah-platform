@@ -8,6 +8,8 @@ import {
 
 import type { BookedExtraAssignment } from '@/lib/booking-extras/extras-assignment';
 
+const MANY = 5;
+
 const extra: BookedExtraAssignment = {
   extra_code: 'dinner',
   extra_name: 'Diner',
@@ -33,7 +35,7 @@ describe('maximum per person when assigning extras (card #795)', () => {
     expect(changeQuantity(full, { ...change, maxPerPerson: 1 })).toBe(full);
     expect(changeQuantity(full, { ...change, maxPerPerson: null }).dinner.p1).toBe(2);
     expect(canAssignMore({ max_per_person: 1 }, 1)).toBe(false);
-    expect(canAssignMore({}, 5)).toBe(true);
+    expect(canAssignMore({}, MANY)).toBe(true);
   });
 
   it('still allows 2 pilgrims with 4 suitcases, divided 3 + 1', () => {
