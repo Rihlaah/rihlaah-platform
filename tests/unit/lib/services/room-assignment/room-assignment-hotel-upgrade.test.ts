@@ -342,6 +342,40 @@ describe('automatic room assignment with an upgrade hotel', () => {
   });
 });
 
+describe('a booked room type that the hotel does not have', () => {
+  beforeEach(() => {
+    setup({ pilgrims: SPLIT });
+    world.rooms = world.rooms.map((room) =>
+      room.hotel === ADDRESS ? { ...room, type: DOUBLE } : room,
+    );
+  });
+
+  it('leaves the pilgrim unplaced and says why', async () => {
+    await runBoth();
+
+    expect(roomsByPilgrim().a).toEqual([]);
+    expect(reasonsByHotel.get(ADDRESS)).toEqual([
+      {
+        pilgrim_id: 'a',
+        reason:
+          'Dit hotel heeft geen kamers van het type 3-persoons. Voeg zo’n kamer toe of wijs handmatig een kamer toe.',
+      },
+    ]);
+  });
+
+  it('keeps the usual reason when the hotel has the type but it is full', async () => {
+    world.rooms.push({ id: 'address-9', hotel: ADDRESS, type: TRIPLE });
+    world.pilgrims = [
+      ...world.pilgrims,
+      ...['x', 'y', 'z'].map((id) => ({ id, booking: 'X1', hotel: ADDRESS })),
+    ];
+
+    await run(ADDRESS);
+
+    expect(reasonsByHotel.get(ADDRESS)?.[0]?.reason).toContain('Geen 3-persoons meer beschikbaar.');
+  });
+});
+
 describe('a pilgrim deliberately placed in another hotel than booked', () => {
   // d booked VOCO and was placed by hand, with the confirmation, in The Address.
   const D: PilgrimFixture = { id: 'd', booking: 'D1' };
