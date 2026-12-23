@@ -64,7 +64,7 @@ import { calculateTripStatus, getTripStatusColor } from '@/lib/helpers/trip-util
 import { appLocaleHeaders } from '@/lib/i18n/browser-locale';
 import { formatCurrency as formatCurrencyForLocale } from '@/lib/i18n/format';
 import { queryKeys } from '@/lib/query-keys';
-import { HotelInUseError } from '@/lib/repositories/upgrade-hotel-repository';
+import { HotelInUseError, upgradeHotelErrorKey } from '@/lib/repositories/upgrade-hotel-repository';
 import { resolveRoomTypeImageUrl } from '@/lib/services/booking/room-type-image-resolver';
 import { applyChangedRoomPhotos } from '@/lib/services/booking/room-type-photo-save';
 import {
@@ -2338,7 +2338,8 @@ function TripDetailContent() {
         return;
       }
       const errorMessage = err instanceof Error ? err.message : translate('errors.saveFailed');
-      setError(errorMessage);
+      const refusal = upgradeHotelErrorKey(errorMessage);
+      setError(refusal ? translateUpgradeHotel(`errors.${refusal}`) : errorMessage);
     }
   };
 

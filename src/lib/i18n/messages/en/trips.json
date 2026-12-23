@@ -1139,7 +1139,11 @@
       "personTypeCategoryInvalid": "Choose a valid category for every person type (adult, child or infant).",
       "personTypeAgeInvalid": "The ages of a person type are invalid. Check the minimum and maximum age.",
       "extraCategoryInvalid": "Choose a valid category for every extra.",
-      "validationError": "Check the data you entered, such as the categories and ages, and try again."
+      "validationError": "Check the data you entered, such as the categories and ages, and try again.",
+      "upgradeHotelRequired": "Choose an upgrade hotel for every hotel upgrade.",
+      "upgradeHotelInvalid": "The chosen upgrade hotel does not belong to this trip. Choose it again.",
+      "upgradePriceType": "A hotel upgrade is always priced per person.",
+      "maxPerPersonInvalid": "The maximum per person of an extra is invalid."
     },
     "ui": {
       "category": "Category",
@@ -1349,6 +1353,10 @@
       "attached": "{standard} cannot be removed while {upgrade} is attached to it.",
       "viewBookings": "View bookings",
       "close": "Close"
+    },
+    "errors": {
+      "otherTrip": "The upgrade hotel must belong to a hotel of this trip.",
+      "nested": "An upgrade hotel cannot have its own upgrade hotel."
     }
   }
 }

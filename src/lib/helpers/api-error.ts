@@ -228,6 +228,10 @@ export const API_ERROR_CODES = {
     status: HTTP_BAD_REQUEST,
     message: dutchApiError('EXTRA_QUANTITY_EXCEEDED'),
   },
+  EXTRA_UPGRADE_HOTEL_REQUIRED: {
+    status: HTTP_BAD_REQUEST,
+    message: dutchApiError('EXTRA_UPGRADE_HOTEL_REQUIRED'),
+  },
   INTERNAL: {
     status: HTTP_INTERNAL_SERVER_ERROR,
     message: dutchApiError('INTERNAL'),

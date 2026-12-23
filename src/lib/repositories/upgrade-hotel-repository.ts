@@ -40,6 +40,16 @@ export function isHotelInUseRefusal(error: { message: string; code?: string }): 
   );
 }
 
+const UPGRADE_HOTEL_REFUSALS = [
+  ['UPGRADE_HOTEL_OTHER_TRIP', 'otherTrip'],
+  ['UPGRADE_HOTEL_NESTED', 'nested'],
+] as const;
+
+/** The message key (trips.upgradeHotel.errors) for a refused hotel save, else null. */
+export function upgradeHotelErrorKey(message: string) {
+  return UPGRADE_HOTEL_REFUSALS.find(([code]) => message.includes(code))?.[1] ?? null;
+}
+
 export async function fetchTripStayHotels(tripId: string): Promise<TripStayHotel[]> {
   const { data, error } = await supabase
     .from('trip_accommodations')

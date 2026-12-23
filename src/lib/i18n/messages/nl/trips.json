@@ -1139,7 +1139,11 @@
       "personTypeCategoryInvalid": "Kies bij elk persoonstype een geldige categorie (volwassene, kind of baby).",
       "personTypeAgeInvalid": "De leeftijden van een persoonstype zijn ongeldig. Controleer de minimum- en maximumleeftijd.",
       "extraCategoryInvalid": "Kies bij elke extra een geldige categorie.",
-      "validationError": "Controleer de ingevoerde gegevens, zoals de categorieën en leeftijden, en probeer het opnieuw."
+      "validationError": "Controleer de ingevoerde gegevens, zoals de categorieën en leeftijden, en probeer het opnieuw.",
+      "upgradeHotelRequired": "Kies bij elke hotelupgrade een upgradehotel.",
+      "upgradeHotelInvalid": "Het gekozen upgradehotel hoort niet bij deze reis. Kies het opnieuw.",
+      "upgradePriceType": "Een hotelupgrade wordt altijd per persoon berekend.",
+      "maxPerPersonInvalid": "Het maximum per persoon van een extra is ongeldig."
     },
     "ui": {
       "category": "Categorie",
@@ -1349,6 +1353,10 @@
       "attached": "{standard} kan niet weg zolang {upgrade} eraan hangt.",
       "viewBookings": "Bekijk boekingen",
       "close": "Sluiten"
+    },
+    "errors": {
+      "otherTrip": "Het upgradehotel moet bij een hotel van deze reis horen.",
+      "nested": "Een upgradehotel kan geen eigen upgradehotel hebben."
     }
   }
 }

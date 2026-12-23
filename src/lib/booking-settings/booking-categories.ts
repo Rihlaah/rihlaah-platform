@@ -282,6 +282,10 @@ const BACKEND_ERROR_KEYS: ReadonlyArray<readonly [string, string]> = [
   ['PERSON_TYPE_CATEGORY_INVALID', 'personTypeCategoryInvalid'],
   ['PERSON_TYPE_AGE_INVALID', 'personTypeAgeInvalid'],
   ['EXTRA_CATEGORY_INVALID', 'extraCategoryInvalid'],
+  ['EXTRA_UPGRADE_HOTEL_REQUIRED', 'upgradeHotelRequired'],
+  ['EXTRA_UPGRADE_HOTEL_INVALID', 'upgradeHotelInvalid'],
+  ['EXTRA_PRICE_TYPE_INVALID', 'upgradePriceType'],
+  ['EXTRA_MAX_PER_PERSON_INVALID', 'maxPerPersonInvalid'],
   ['Validation error', 'validationError'],
 ];
 
