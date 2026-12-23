@@ -71,13 +71,13 @@ describe('the hotel upgrade on the booking page', () => {
   it('refuses a person without a bed and says where that person sleeps', async () => {
     const user = renderEditor();
     await user.click(screen.getByRole('button', { name: 'Bewerken' }));
+    expect(screen.getByTestId('upgrade-roomless')).toHaveTextContent(
+      'Noor heeft geen bed en kan geen hotelupgrade krijgen. Noor slaapt in het hotel van de hoofdboeker, Khalid (The Address).',
+    );
     await user.click(screen.getByRole('button', { name: /Minder:.*Khalid/ }));
 
     expect(screen.getByRole('button', { name: /Meer:.*Noor/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Meer:.*Samira/ })).toBeEnabled();
-    expect(screen.getByTestId('upgrade-roomless')).toHaveTextContent(
-      'Noor heeft geen bed en kan geen hotelupgrade krijgen. Noor slaapt in het hotel van de hoofdboeker, Khalid (The Address).',
-    );
   });
 
   it('warns that the room is released and checks the rooms after saving', async () => {
