@@ -17,8 +17,8 @@ import {
   listKeptPilgrims,
   planHotelRun,
 } from './hotel-stays';
-import { seatKeptPilgrims } from './kept-room-occupants';
-import { allocate, attachBabiesToBookingRooms, normalizeRoomType } from './room-matcher';
+import { attachBabiesBesideKept, seatKeptPilgrims } from './kept-room-occupants';
+import { allocate, normalizeRoomType } from './room-matcher';
 import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
 import { replaceUnplacedReasons } from './unplaced-reasons-store';
 import { fetchUpgradeStay } from './upgrade-stay-fetch-service';
@@ -280,7 +280,8 @@ function allocateOutsideFrozenRooms({
   const pool = hotelPool.filter((pilgrim) => !frozen.occupantIds.has(pilgrim.id));
   const { adults, babies } = partitionPilgrims(pool);
   const allocation = allocate({ pilgrims: adults, rooms, roomTypePlaces });
-  attachBabiesToBookingRooms(babies, allocation, pool);
+  const kept = keptOccupants.filter((occupant) => keptIds.has(occupant.pilgrim_id));
+  attachBabiesBesideKept(babies, allocation, { kept, pilgrims });
   if (upgradeStay) {
     const hotelRoomTypes = roomRows.map((row) => row.room_type);
     allocation.unassigned = explainMissingRoomTypes(allocation.unassigned, hotelRoomTypes);
