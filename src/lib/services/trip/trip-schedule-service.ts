@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { standardHotels, upgradeHotelsOf } from '@/lib/utils/upgrade-hotels';
 
 import {
   INVALID_TIME_ZONE,
@@ -24,6 +25,8 @@ export interface ActivityData {
   response_type?: string | null;
   target_group?: string | null;
   is_manual?: boolean;
+  /** The standard hotel of the stay of a check-in or check-out item (card #805). */
+  stay_accommodation_id?: string | null;
 }
 
 export interface CreateSingleActivityInput {
@@ -66,6 +69,9 @@ interface FlightSegment {
 }
 
 interface AccommodationRecord {
+  id?: string;
+  /** Set on an upgrade hotel: the standard hotel of its stay. */
+  upgrade_of_id?: string | null;
   city: string;
   hotel_name: string;
   check_in_date: string;
@@ -257,103 +263,95 @@ function findTransportsNotOnDates(
   );
 }
 
-function generateFirstAccommodationActivities(
+const FIRST_CHECKIN_TIME = '14:00';
+const LATER_CHECKIN_TIME = '18:30';
+const DEFAULT_CHECKOUT_TIME = '13:00';
+const APP_HINT = 'Houd de app in de gaten voor verdere instructies van je begeleider.';
+
+/** A standard hotel with the names of all hotels of its stay. */
+interface Stay {
+  hotel: AccommodationRecord;
+  hotelNames: string[];
+}
+
+function staysOf(sortedAccommodations: AccommodationRecord[]): Stay[] {
+  return standardHotels(sortedAccommodations).map((hotel) => ({
+    hotel,
+    hotelNames: [
+      hotel.hotel_name,
+      ...upgradeHotelsOf(sortedAccommodations, hotel.id ?? '')
+        .map((upgrade) => upgrade.hotel_name)
+        .sort((first, second) => first.localeCompare(second)),
+    ],
+  }));
+}
+
+/** "VOCO of The Address"; the server recognises "A, B of C" for more hotels. */
+function hotelChoice(names: string[]): string {
+  const last = names[names.length - 1];
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} of ${last}` : last;
+}
+
+function stayLinkOf(hotel: AccommodationRecord): { stay_accommodation_id?: string } {
+  return hotel.id ? { stay_accommodation_id: hotel.id } : {};
+}
+
+// The server compares a generated item with these defaults: only the first stay
+// of the trip (by date) checks in at 14:00.
+function buildCheckIn(tripId: string, stay: Stay, firstDate: string): ActivityData {
+  const { hotel } = stay;
+  const defaultTime = hotel.check_in_date > firstDate ? LATER_CHECKIN_TIME : FIRST_CHECKIN_TIME;
+  return buildActivityWithType({
+    trip_id: tripId,
+    date: hotel.check_in_date,
+    time: hotel.check_in_time ?? defaultTime,
+    name: `Inchecken hotel ${hotel.city}`,
+    description: `Inchecken in ${hotelChoice(stay.hotelNames)}. ${APP_HINT}`,
+    remarks: null,
+    ...zoneOf(hotel),
+    ...stayLinkOf(hotel),
+  });
+}
+
+function buildCheckOut(tripId: string, stay: Stay): ActivityData {
+  const { hotel } = stay;
+  return buildActivityWithType({
+    trip_id: tripId,
+    date: hotel.check_out_date,
+    time: hotel.check_out_time ?? DEFAULT_CHECKOUT_TIME,
+    name: `Uitchecken hotel ${hotel.city}`,
+    description: `Uitchecken uit ${hotelChoice(stay.hotelNames)}. ${APP_HINT}`,
+    remarks: null,
+    ...zoneOf(hotel),
+    ...stayLinkOf(hotel),
+  });
+}
+
+// Transfers of the first arrival come before its check-in, transfers of a
+// check-out day after the check-out. Each day is placed once.
+function generateStayActivities(
   tripId: string,
-  accommodation: AccommodationRecord,
-  transportsFromAirport: TransportRecord[],
+  stays: Stay[],
+  sortedTransport: TransportRecord[],
 ): ActivityData[] {
-  const activities: ActivityData[] = [];
+  const firstDate = stays[0].hotel.check_in_date;
+  const consumedDates: string[] = [];
+  const transportsOf = (date: string) => {
+    if (consumedDates.includes(date)) {
+      return [];
+    }
+    consumedDates.push(date);
+    return generateTransportActivities(tripId, findTransportsOnDate(sortedTransport, date));
+  };
 
-  activities.push(...generateTransportActivities(tripId, transportsFromAirport));
-
-  activities.push(
-    buildActivityWithType({
-      trip_id: tripId,
-      date: accommodation.check_in_date,
-      time: accommodation.check_in_time ?? '14:00',
-      name: `Inchecken hotel ${accommodation.city}`,
-      description: `Inchecken in ${accommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
-      remarks: null,
-      ...zoneOf(accommodation),
-    }),
-  );
-
-  return activities;
-}
-
-function generateCheckoutWithTransport(
-  tripId: string,
-  accommodation: AccommodationRecord,
-  transportsOnDay: TransportRecord[],
-): ActivityData[] {
-  const activities: ActivityData[] = [];
-
-  activities.push(
-    buildActivityWithType({
-      trip_id: tripId,
-      date: accommodation.check_out_date,
-      time: accommodation.check_out_time ?? '13:00',
-      name: `Uitchecken hotel ${accommodation.city}`,
-      description: `Uitchecken uit ${accommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
-      remarks: null,
-      ...zoneOf(accommodation),
-    }),
-  );
-
-  activities.push(...generateTransportActivities(tripId, transportsOnDay));
-
-  return activities;
-}
-
-const DEFAULT_SECOND_CHECKIN_TIME = '18:30';
-
-interface TwoAccommodationParams {
-  tripId: string;
-  firstAccommodation: AccommodationRecord;
-  secondAccommodation: AccommodationRecord;
-  sortedTransport: TransportRecord[];
-}
-
-function generateSecondAccommodationActivities(params: TwoAccommodationParams): ActivityData[] {
-  const { tripId, firstAccommodation, secondAccommodation, sortedTransport } = params;
-  const activities: ActivityData[] = [];
-  const checkoutTransports = findTransportsOnDate(
-    sortedTransport,
-    firstAccommodation.check_out_date,
-  );
-  activities.push(...generateCheckoutWithTransport(tripId, firstAccommodation, checkoutTransports));
-
-  activities.push(
-    buildActivityWithType({
-      trip_id: tripId,
-      date: secondAccommodation.check_in_date,
-      time: secondAccommodation.check_in_time ?? DEFAULT_SECOND_CHECKIN_TIME,
-      name: `Inchecken hotel ${secondAccommodation.city}`,
-      description: `Inchecken in ${secondAccommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
-      remarks: null,
-      ...zoneOf(secondAccommodation),
-    }),
-  );
-
-  const airportTransports = findTransportsOnDate(
-    sortedTransport,
-    secondAccommodation.check_out_date,
-  );
-  activities.push(...generateCheckoutWithTransport(tripId, secondAccommodation, airportTransports));
-  return activities;
-}
-
-function buildConsumedTransportDates(sortedAccommodations: AccommodationRecord[]): string[] {
-  const firstAccommodation = sortedAccommodations[0];
-  const consumedDates = [firstAccommodation.check_in_date];
-
-  if (sortedAccommodations.length > 1) {
-    consumedDates.push(firstAccommodation.check_out_date, sortedAccommodations[1].check_out_date);
-  } else {
-    consumedDates.push(firstAccommodation.check_out_date);
+  const activities = transportsOf(firstDate);
+  for (const stay of stays) {
+    activities.push(buildCheckIn(tripId, stay, firstDate), buildCheckOut(tripId, stay));
+    activities.push(...transportsOf(stay.hotel.check_out_date));
   }
 
-  return consumedDates;
+  const unmatched = findTransportsNotOnDates(sortedTransport, consumedDates);
+  return [...activities, ...generateTransportActivities(tripId, unmatched)];
 }
 
 function generateAccommodationActivities(
@@ -361,45 +359,11 @@ function generateAccommodationActivities(
   sortedAccommodations: AccommodationRecord[],
   sortedTransport: TransportRecord[],
 ): ActivityData[] {
-  if (sortedAccommodations.length === 0) {
+  const stays = staysOf(sortedAccommodations);
+  if (stays.length === 0) {
     return generateTransportActivities(tripId, sortedTransport);
   }
-
-  const firstAccommodation = sortedAccommodations[0];
-  const transportsFromAirport = findTransportsOnDate(
-    sortedTransport,
-    firstAccommodation.check_in_date,
-  );
-  const activities = generateFirstAccommodationActivities(
-    tripId,
-    firstAccommodation,
-    transportsFromAirport,
-  );
-
-  if (sortedAccommodations.length > 1) {
-    activities.push(
-      ...generateSecondAccommodationActivities({
-        tripId,
-        firstAccommodation,
-        secondAccommodation: sortedAccommodations[1],
-        sortedTransport,
-      }),
-    );
-  } else {
-    const airportTransports = findTransportsOnDate(
-      sortedTransport,
-      firstAccommodation.check_out_date,
-    );
-    activities.push(
-      ...generateCheckoutWithTransport(tripId, firstAccommodation, airportTransports),
-    );
-  }
-
-  const consumedDates = buildConsumedTransportDates(sortedAccommodations);
-  const unmatchedTransports = findTransportsNotOnDates(sortedTransport, consumedDates);
-  activities.push(...generateTransportActivities(tripId, unmatchedTransports));
-
-  return activities;
+  return generateStayActivities(tripId, stays, sortedTransport);
 }
 
 function sortTripData(trip: TripWithDetails): {
