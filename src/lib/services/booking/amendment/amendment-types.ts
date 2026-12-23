@@ -103,6 +103,8 @@ export interface AmendmentBooking {
   personExtras: PersonExtraRow[];
   /** pilgrim ids with a room assignment on the booking's current trip. */
   assignedPilgrimIds: string[];
+  /** Card #804: read on a trip with a hotel upgrade only. */
+  assignedHotels?: Map<string, string[]>;
 }
 
 export interface AmendmentChanges {
@@ -161,6 +163,8 @@ export interface AmendmentIssue {
   persons?: string[];
   person?: string;
   extras?: Array<{ name: string; quantity: number }> | string[];
+  /** Card #804 */
+  city?: string;
 }
 
 export interface AmendmentLine {

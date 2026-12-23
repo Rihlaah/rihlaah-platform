@@ -77,3 +77,17 @@ export function releasedRooms(
       .map((person) => ({ name: person.name, city: stay[0].upgrade.city }));
   });
 }
+
+/** Each room type once; a row the booking already holds wins over its twin in another hotel. */
+export function oncePerType<Row extends { id: string; room_type: string }>(
+  rows: Row[],
+  bookedIds: ReadonlySet<string>,
+): Row[] {
+  const chosen = new Map<string, Row>();
+  for (const row of rows) {
+    if (!chosen.has(row.room_type) || bookedIds.has(row.id)) {
+      chosen.set(row.room_type, row);
+    }
+  }
+  return [...chosen.values()];
+}

@@ -1,10 +1,15 @@
 /** Card #804: what the amendment pricer checks and records for hotel upgrades. */
 
-import { stayUpgradeOverflow, upgradeOffersOf } from '@/lib/booking-amendment/upgrade-rules';
+import {
+  releasedRooms,
+  stayUpgradeOverflow,
+  upgradeOffersOf,
+} from '@/lib/booking-amendment/upgrade-rules';
 import { UPGRADE_CATEGORY } from '@/lib/booking-settings/booking-categories';
 
 import { holdingQuantity } from './amendment-extra-holdings';
 
+import type { PricingContext } from './amendment-context';
 import type {
   AmendmentIssue,
   AmendmentPerson,
@@ -49,4 +54,27 @@ export function withUpgradeHotels(
     const hotelId = line.trip_accommodation_id ?? hotels.get(line.extra_code);
     return hotelId ? { ...line, category: UPGRADE_CATEGORY, trip_accommodation_id: hotelId } : line;
   });
+}
+
+/** Card #804: the rooms that a changed upgrade frees. */
+export function roomReleaseWarnings(
+  context: PricingContext,
+  persons: AmendmentPerson[],
+  holdings: { oldHoldings: ExtraHolding[]; holdings: ExtraHolding[] },
+): AmendmentIssue[] {
+  const quantityIn = (list: ExtraHolding[]) => (ownerKey: string, code: string) =>
+    list
+      .filter((item) => item.ownerKey === ownerKey && item.extraCode === code)
+      .reduce((total, item) => total + holdingQuantity(item), 0);
+  const assigned = persons.map((person) => ({
+    key: person.key,
+    name: person.name,
+    assignedHotelIds: context.booking.assignedHotels?.get(person.pilgrimId ?? ''),
+  }));
+  return releasedRooms(
+    assigned,
+    context.offer.extras,
+    quantityIn(holdings.oldHoldings),
+    quantityIn(holdings.holdings),
+  ).map(({ name, city }) => ({ code: 'HOTEL_UPGRADE_ROOM_RELEASED', person: name, city }));
 }

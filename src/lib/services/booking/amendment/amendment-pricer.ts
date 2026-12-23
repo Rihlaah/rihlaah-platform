@@ -10,7 +10,7 @@ import {
   buildTravelersSelection,
   computeAmounts,
 } from './amendment-selections';
-import { upgradeErrors, withUpgradeHotels } from './amendment-upgrades';
+import { roomReleaseWarnings, upgradeErrors, withUpgradeHotels } from './amendment-upgrades';
 import { mainBookerErrors, noChangesErrors, roomPlacesErrors } from './amendment-validation';
 
 import type {
@@ -125,6 +125,7 @@ export function priceAmendment(
     warnings: [
       ...roomAssignmentWarnings(rooms.persons, context),
       ...extras.warnings,
+      ...(context.tripChanged ? [] : roomReleaseWarnings(context, rooms.persons, extras)),
       ...discountStep.warnings,
     ],
     errors: validationErrors({ context, people, rooms, extras, roomSelection }),
