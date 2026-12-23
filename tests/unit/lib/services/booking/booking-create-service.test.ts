@@ -26,6 +26,14 @@ let readErrors: Record<string, { message: string }>;
 const insertMock = vi.fn();
 const supersedeMock = vi.fn(async (_lookup: unknown) => undefined);
 
+vi.mock('@/lib/repositories/hotel-stay-repository', () => ({
+  fetchTripHotels: async () => [
+    { id: 'acc-voco', upgradeOfId: null },
+    { id: 'acc-address', upgradeOfId: 'acc-voco' },
+    { id: 'acc-fairmont', upgradeOfId: 'acc-voco' },
+  ],
+}));
+
 vi.mock('@/lib/services/booking/open-booking-guard', () => ({
   supersedeOpenBookingsForEmail: (lookup: unknown) => supersedeMock(lookup),
 }));
@@ -1177,6 +1185,22 @@ describe('createBooking with a hotel upgrade (card #802)', () => {
   });
 
   it('adds up two upgrade extras of the same hotel', async () => {
+    const extras = [
+      { name: 'Upgrade', quantity: 2 },
+      { name: 'Upgrade plus', quantity: 1 },
+    ];
+
+    expect(await refusalCodeOf(familyWithBaby(extras))).toBe('EXTRA_QUANTITY_EXCEEDED');
+  });
+
+  it('adds up the upgrades of two upgrade hotels of one stay', async () => {
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      extras_config: [
+        UPGRADE_EXTRA,
+        { ...SECOND_UPGRADE_EXTRA, trip_accommodation_id: 'acc-fairmont' },
+      ],
+    };
     const extras = [
       { name: 'Upgrade', quantity: 2 },
       { name: 'Upgrade plus', quantity: 1 },
