@@ -160,11 +160,15 @@ export function applyExtraCategory<T extends object>(
   return { ...extra, category, max_per_person: defaultMaxPerPerson(category) };
 }
 
-/** Save payload: every extra carries max_per_person explicitly (1 or null). */
+/**
+ * Save payload: every extra carries max_per_person explicitly (1 or null). The database refuses a
+ * hotel upgrade that is not priced per person.
+ */
 export function withExplicitMaxPerPerson<T extends ExtraLimitFields>(
   extra: T,
 ): T & { max_per_person: ExtraMaxPerPerson } {
-  return { ...extra, max_per_person: resolveMaxPerPerson(extra) };
+  const perPerson = isUpgradeExtra(extra) && 'price_type' in extra && { price_type: 'per_person' };
+  return { ...extra, ...perPerson, max_per_person: resolveMaxPerPerson(extra) };
 }
 
 /** The label of an extra's category: Dutch, or in the language of `translate` (namespace trips.categories). */
