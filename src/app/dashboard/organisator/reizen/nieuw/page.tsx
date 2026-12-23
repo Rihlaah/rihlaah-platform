@@ -1829,6 +1829,7 @@ export default function NieuweReisPage() {
             </label>
             <select
               id="lead_guide_id"
+              aria-describedby="lead_guide_help"
               value={formData.lead_guide_id}
               onChange={(e) => handleInputChange('lead_guide_id', e.target.value)}
               className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
@@ -1840,6 +1841,9 @@ export default function NieuweReisPage() {
                 </option>
               ))}
             </select>
+            <p id="lead_guide_help" className="mt-1 text-sm text-gray-500">
+              {translate('step1.guideHelp')}
+            </p>
           </div>
           <div>
             <label className="mb-2 block text-lg text-gray-700">
