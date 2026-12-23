@@ -5,6 +5,7 @@ import {
   standardHotels,
   stayHotelLabel,
   stayLabelOf,
+  stayRouteName,
   upgradeHotelsOf,
 } from '@/lib/utils/upgrade-hotels';
 
@@ -43,5 +44,16 @@ describe('upgrade hotels (card #801)', () => {
     ];
     expect(missingUpgradeRoomTypes(standard, upgrade)).toEqual(['4-persoons']);
     expect(missingUpgradeRoomTypes(standard, standard)).toEqual([]);
+  });
+});
+
+describe('the name of a stay in a new transport route', () => {
+  it('names both hotels, else the hotel, else the city, else the fallback', () => {
+    const city = { city: 'Mekka', hotel_name: 'VOCO', upgrade_hotel_name: 'The Address' };
+
+    expect(stayRouteName(city, 'Hotel Stad 2')).toBe('VOCO / The Address');
+    expect(stayRouteName({ ...city, upgrade_hotel_name: undefined }, 'Hotel Stad 2')).toBe('VOCO');
+    expect(stayRouteName({ city: 'Mekka', hotel_name: '' }, 'Hotel Stad 2')).toBe('Mekka');
+    expect(stayRouteName(undefined, 'Hotel Stad 2')).toBe('Hotel Stad 2');
   });
 });
