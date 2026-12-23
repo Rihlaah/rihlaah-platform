@@ -232,6 +232,19 @@ describe('assignPilgrimToRoomAction', () => {
     );
     expect(result).toEqual({ ok: true, assignment: null });
   });
+
+  it('passes the confirmation of another hotel on', async () => {
+    loadContextSources.mockResolvedValue(SOURCES);
+    assertAccommodationOwnership.mockResolvedValue(ORGANIZER);
+    assignPilgrimToRoom.mockResolvedValue({ ok: true, assignment: null });
+
+    await assignPilgrimToRoomAction('room-1', 'p1', true);
+
+    expect(assignPilgrimToRoom).toHaveBeenCalledWith(
+      expect.objectContaining({ otherHotelConfirmed: true }),
+      SOURCES,
+    );
+  });
 });
 
 describe('assignGuideToRoomAction', () => {

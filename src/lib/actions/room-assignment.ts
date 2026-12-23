@@ -97,7 +97,7 @@ export async function assignPilgrimToRoomAction(
       pilgrimId,
       userClient,
       assignedBy: caller.actorId,
-      otherHotelConfirmed: otherHotelConfirmed === true,
+      ...(otherHotelConfirmed === true ? { otherHotelConfirmed: true } : {}),
     };
     return await localizeResult(await assignPilgrimToRoom(request, sources));
   } catch (error) {
