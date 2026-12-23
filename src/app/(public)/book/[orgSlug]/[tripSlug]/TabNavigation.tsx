@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import DOMPurify from 'dompurify';
 
 import { buildTripEventValues } from '@/lib/analytics/booking-event-values';
+import { countAllPersons } from '@/lib/booking-extras/extra-limits';
 import { DEFAULT_PERSON_TYPES, type PersonTypeConfig } from '@/lib/types/person-type';
 import { type EventType, useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 
@@ -1079,6 +1080,7 @@ function Step1SelectionContent(props: Step1SelectionContentProps) {
         {...colors}
         selectedExtras={props.selectedExtras}
         updateExtra={props.updateExtra}
+        personCount={countAllPersons(props.travelers)}
         isVolgeboekt={props.isVolgeboekt}
         trackEvent={props.trackEvent}
       />

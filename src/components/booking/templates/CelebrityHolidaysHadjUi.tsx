@@ -213,6 +213,8 @@ interface StepperProps {
   onIncrement: () => void;
   onDecrement: () => void;
   disabled?: boolean;
+  /** Only the increment button is off. */
+  atMaximum?: boolean;
 }
 
 function SpinnerButton({
@@ -244,7 +246,13 @@ function SpinnerButton({
 // Reference number spinner (card #214): an 85x66 creamPale field, 20px
 // radius, transparent 1px border (gold on focus), the value 24px / 700 at
 // 12px from the left, and 25px chevron buttons stacked at the right edge.
-export function Stepper({ value, onIncrement, onDecrement, disabled = false }: StepperProps) {
+export function Stepper({
+  value,
+  onIncrement,
+  onDecrement,
+  disabled = false,
+  atMaximum = false,
+}: StepperProps) {
   return (
     <div
       className={`relative h-[66px] w-[85px] shrink-0 rounded-[20px] border border-transparent select-none focus-within:border-[#D2B252] ${disabled ? 'opacity-50' : ''}`}
@@ -256,7 +264,12 @@ export function Stepper({ value, onIncrement, onDecrement, disabled = false }: S
       >
         {value}
       </span>
-      <SpinnerButton top="top-[7px]" onClick={onIncrement} disabled={disabled} label="Verhogen">
+      <SpinnerButton
+        top="top-[7px]"
+        onClick={onIncrement}
+        disabled={disabled || atMaximum}
+        label="Verhogen"
+      >
         <ChevronUp className="h-5 w-5" strokeWidth={2.5} />
       </SpinnerButton>
       <SpinnerButton

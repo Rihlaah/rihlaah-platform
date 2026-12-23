@@ -93,9 +93,17 @@ describe('room selection section', () => {
 
 describe('extras section', () => {
   it('words the title and both price kinds in English', async () => {
-    render(<ExtrasSection extras={[...extras]} selectedExtras={{}} updateExtra={vi.fn()} />, {
-      wrapper: await intlWrapper('en'),
-    });
+    render(
+      <ExtrasSection
+        extras={[...extras]}
+        selectedExtras={{}}
+        updateExtra={vi.fn()}
+        personCount={2}
+      />,
+      {
+        wrapper: await intlWrapper('en'),
+      },
+    );
 
     expect(screen.getByRole('heading', { name: '3. Extras' })).toBeInTheDocument();
     expect(screen.getByText('Per person')).toBeInTheDocument();
@@ -104,9 +112,17 @@ describe('extras section', () => {
   });
 
   it('words the section in Arabic', async () => {
-    render(<ExtrasSection extras={[...extras]} selectedExtras={{}} updateExtra={vi.fn()} />, {
-      wrapper: await intlWrapper('ar'),
-    });
+    render(
+      <ExtrasSection
+        extras={[...extras]}
+        selectedExtras={{}}
+        updateExtra={vi.fn()}
+        personCount={2}
+      />,
+      {
+        wrapper: await intlWrapper('ar'),
+      },
+    );
 
     expect(screen.getByRole('heading', { name: '3. الإضافات' })).toBeInTheDocument();
     expect(screen.getByText('للشخص الواحد')).toBeInTheDocument();

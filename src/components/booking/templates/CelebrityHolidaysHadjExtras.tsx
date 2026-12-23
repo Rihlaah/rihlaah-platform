@@ -2,6 +2,8 @@
 
 import Image from 'next/image';
 
+import { canAddExtra } from '@/lib/booking-extras/extra-limits';
+
 import {
   CHH_CARD_SHADOW,
   CHH_COLORS,
@@ -26,6 +28,8 @@ interface CelebrityHolidaysHadjExtrasProps {
   extras: ExtraItem[];
   selectedExtras: Record<string, number>;
   updateExtra: (key: string, delta: number) => void;
+  /** Card #795: all travellers; caps how many of an extra can be chosen. */
+  personCount: number;
   isSoldOut: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
@@ -141,6 +145,7 @@ function ExtraCardControl({
   extraKey,
   count,
   updateExtra,
+  personCount,
   isSoldOut,
   trackEvent,
 }: {
@@ -149,6 +154,7 @@ function ExtraCardControl({
   extraKey: string;
   count: number;
   updateExtra: (key: string, delta: number) => void;
+  personCount: number;
   isSoldOut: boolean;
   trackEvent?: CelebrityHolidaysHadjExtrasProps['trackEvent'];
 }) {
@@ -172,6 +178,7 @@ function ExtraCardControl({
         trackExtraIncrement(trackEvent, extraKey);
       }}
       onDecrement={() => updateExtra(extraKey, -1)}
+      atMaximum={!canAddExtra(extra, count, personCount)}
       disabled={isSoldOut}
     />
   );
@@ -182,6 +189,7 @@ function ExtraCard({
   extraKey,
   count,
   updateExtra,
+  personCount,
   isSoldOut,
   trackEvent,
 }: {
@@ -189,6 +197,7 @@ function ExtraCard({
   extraKey: string;
   count: number;
   updateExtra: (key: string, delta: number) => void;
+  personCount: number;
   isSoldOut: boolean;
   trackEvent?: CelebrityHolidaysHadjExtrasProps['trackEvent'];
 }) {
@@ -214,6 +223,7 @@ function ExtraCard({
           extraKey={extraKey}
           count={count}
           updateExtra={updateExtra}
+          personCount={personCount}
           isSoldOut={isSoldOut}
           trackEvent={trackEvent}
         />
@@ -238,6 +248,7 @@ export default function CelebrityHolidaysHadjExtras(props: CelebrityHolidaysHadj
               extraKey={extraKey}
               count={props.selectedExtras[extraKey] || 0}
               updateExtra={props.updateExtra}
+              personCount={props.personCount}
               isSoldOut={props.isSoldOut}
               trackEvent={props.trackEvent}
             />

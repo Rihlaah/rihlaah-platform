@@ -3,6 +3,7 @@
 // Demo Travel checkout template: step 1 of the checkout (persons, rooms, extras) in the site's markup.
 // Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
+import { canAddExtra, countAllPersons } from '@/lib/booking-extras/extra-limits';
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
 import { buildExtraSelectionKey } from '@/lib/utils/booking-extra-key';
 import {
@@ -52,6 +53,7 @@ function Stepper(props: {
   value: number;
   onDecrement: () => void;
   onIncrement: () => void;
+  atMaximum?: boolean;
 }) {
   return (
     <div className="stepper" role="group" aria-label={props.label}>
@@ -65,7 +67,13 @@ function Stepper(props: {
         <Icon name="minus" />
       </button>
       <span className="stepper__value">{props.value}</span>
-      <button className="stepper__btn" type="button" aria-label="Meer" onClick={props.onIncrement}>
+      <button
+        className="stepper__btn"
+        type="button"
+        aria-label="Meer"
+        disabled={props.atMaximum}
+        onClick={props.onIncrement}
+      >
         <Icon name="plus" />
       </button>
     </div>
@@ -259,6 +267,7 @@ function ExtraControl(props: {
       value={count}
       onDecrement={() => selection.updateExtra(extraKey, -1)}
       onIncrement={increment}
+      atMaximum={!canAddExtra(props.extra, count, countAllPersons(selection.travelers))}
     />
   );
 }

@@ -5,6 +5,8 @@ import { useTranslations } from 'next-intl';
 
 import { Check, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 
+import { canAddExtra } from '@/lib/booking-extras/extra-limits';
+
 import type { EventType } from '@/hooks/useBookingAnalytics';
 
 interface Extra {
@@ -19,6 +21,8 @@ interface Extra {
   unit_price?: number;
   price_type?: 'per_person' | 'per_booking';
   is_active?: boolean;
+  category?: string | null;
+  max_per_person?: number | null;
   [key: string]: unknown;
 }
 
@@ -30,6 +34,8 @@ interface ExtrasSectionProps {
   buttonColor?: string | null;
   selectedExtras: Record<string, number>;
   updateExtra: (code: string, delta: number) => void;
+  /** Card #795: all travellers; caps how many of an extra can be chosen. */
+  personCount: number;
   isVolgeboekt?: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
@@ -43,6 +49,7 @@ interface ExtraCardProps {
   backgroundColor?: string | null;
   buttonColor?: string | null;
   updateExtra: (code: string, delta: number) => void;
+  personCount: number;
   isVolgeboekt: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
@@ -53,6 +60,7 @@ interface ExtraCounterProps {
   textColor?: string | null;
   backgroundColor?: string | null;
   updateExtra: (code: string, delta: number) => void;
+  isAtMaximum: boolean;
   isVolgeboekt: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
@@ -132,12 +140,14 @@ function ExtraInfo({ name, textFields, textColor, buttonColor }: ExtraInfoProps)
 function ExtraCounterButtons({
   textColor,
   isVolgeboekt,
+  isAtMaximum,
   isDecrementDisabled,
   onIncrement,
   onDecrement,
 }: {
   textColor?: string | null;
   isVolgeboekt: boolean;
+  isAtMaximum: boolean;
   isDecrementDisabled: boolean;
   onIncrement: () => void;
   onDecrement: () => void;
@@ -148,9 +158,9 @@ function ExtraCounterButtons({
     <div className="flex flex-col gap-1">
       <button
         onClick={onIncrement}
-        className={`transition-opacity hover:opacity-60 ${isVolgeboekt ? 'cursor-not-allowed opacity-50' : ''}`}
+        className={`transition-opacity hover:opacity-60 ${isVolgeboekt || isAtMaximum ? 'cursor-not-allowed opacity-50' : ''}`}
         type="button"
-        disabled={isVolgeboekt}
+        disabled={isVolgeboekt || isAtMaximum}
       >
         <ChevronUp className="h-5 w-5" style={iconStyle} />
       </button>
@@ -175,6 +185,7 @@ function ExtraCounter({
   textColor,
   backgroundColor,
   updateExtra,
+  isAtMaximum,
   isVolgeboekt,
   trackEvent,
 }: ExtraCounterProps) {
@@ -198,6 +209,7 @@ function ExtraCounter({
       <ExtraCounterButtons
         textColor={textColor}
         isVolgeboekt={isVolgeboekt}
+        isAtMaximum={isAtMaximum}
         isDecrementDisabled={isDecrementDisabled}
         onIncrement={handleIncrement}
         onDecrement={() => updateExtra(extraKey, -1)}
@@ -234,6 +246,7 @@ function ExtraCard({
   backgroundColor,
   buttonColor,
   updateExtra,
+  personCount,
   isVolgeboekt,
   trackEvent,
 }: ExtraCardProps) {
@@ -246,6 +259,7 @@ function ExtraCard({
     textColor,
     backgroundColor,
     updateExtra,
+    isAtMaximum: !canAddExtra(extra, currentCount, personCount),
     isVolgeboekt,
     trackEvent,
   };
@@ -295,6 +309,7 @@ export default function ExtrasSection({
   buttonColor,
   selectedExtras,
   updateExtra,
+  personCount,
   isVolgeboekt = false,
   trackEvent,
 }: ExtrasSectionProps) {
@@ -326,6 +341,7 @@ export default function ExtrasSection({
               backgroundColor={backgroundColor}
               buttonColor={buttonColor}
               updateExtra={updateExtra}
+              personCount={personCount}
               isVolgeboekt={isVolgeboekt}
               trackEvent={trackEvent}
             />

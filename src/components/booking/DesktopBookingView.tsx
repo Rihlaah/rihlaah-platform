@@ -32,6 +32,8 @@ export interface BookingExtra {
   is_active?: boolean;
   price_per_person?: number;
   unit_price?: number;
+  category?: string | null;
+  max_per_person?: number | null;
   [key: string]: unknown;
 }
 

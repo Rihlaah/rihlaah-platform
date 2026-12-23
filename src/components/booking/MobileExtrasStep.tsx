@@ -4,6 +4,7 @@ import React from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
+import { canAddExtra } from '@/lib/booking-extras/extra-limits';
 import { formatNumber } from '@/lib/i18n/format';
 import { type EnabledLocale } from '@/lib/i18n/locale-registry';
 import { useAppLocale } from '@/hooks/useAppLocale';
@@ -14,6 +15,8 @@ interface MobileExtrasStepProps {
   extras: BookingExtra[];
   selectedExtras: Record<string, number>;
   updateExtra: (code: string, delta: number) => void;
+  /** Card #795: all travellers; caps how many of an extra can be chosen. */
+  personCount: number;
   isSoldOut: boolean;
   backgroundColor: string;
   buttonColor: string | null;
@@ -23,6 +26,7 @@ interface ExtraCardProps {
   extra: BookingExtra;
   currentCount: number;
   onUpdate: (delta: number) => void;
+  isAtMaximum: boolean;
   isSoldOut: boolean;
   backgroundColor: string;
   buttonColor: string | null;
@@ -37,6 +41,7 @@ interface VerticalCounterProps {
   value: number;
   onIncrement: () => void;
   onDecrement: () => void;
+  isAtMaximum: boolean;
   isSoldOut: boolean;
   backgroundColor: string;
 }
@@ -176,12 +181,13 @@ function VerticalCounter({
   value,
   onIncrement,
   onDecrement,
+  isAtMaximum,
   isSoldOut,
   backgroundColor,
 }: VerticalCounterProps) {
   const translate = useTranslations('public.booking.mobile');
   const soldOutClass = isSoldOut ? 'opacity-50' : '';
-  const incrementClass = isSoldOut ? 'cursor-not-allowed opacity-50' : '';
+  const incrementClass = isSoldOut || isAtMaximum ? 'cursor-not-allowed opacity-50' : '';
 
   return (
     <div className="flex w-16 shrink-0 items-center justify-center bg-white py-2 pe-2">
@@ -193,7 +199,7 @@ function VerticalCounter({
           onClick={onIncrement}
           className={`flex h-1/3 min-h-[30px] w-full items-center justify-center text-gray-600 transition-colors hover:text-gray-900 active:bg-black/5 ${incrementClass}`}
           type="button"
-          disabled={isSoldOut}
+          disabled={isSoldOut || isAtMaximum}
           aria-label={translate('more')}
         >
           <ChevronUpIcon />
@@ -221,6 +227,7 @@ function ExtraCard({
   extra,
   currentCount,
   onUpdate,
+  isAtMaximum,
   isSoldOut,
   backgroundColor,
   buttonColor,
@@ -252,6 +259,7 @@ function ExtraCard({
         value={currentCount}
         onIncrement={() => onUpdate(1)}
         onDecrement={() => onUpdate(-1)}
+        isAtMaximum={isAtMaximum}
         isSoldOut={isSoldOut}
         backgroundColor={backgroundColor}
       />
@@ -281,6 +289,7 @@ export default function MobileExtrasStep({
   extras,
   selectedExtras,
   updateExtra,
+  personCount,
   isSoldOut,
   backgroundColor,
   buttonColor,
@@ -306,6 +315,7 @@ export default function MobileExtrasStep({
               extra={extra}
               currentCount={currentCount}
               onUpdate={(delta) => updateExtra(extraKey, delta)}
+              isAtMaximum={!canAddExtra(extra, currentCount, personCount)}
               isSoldOut={isSoldOut}
               backgroundColor={backgroundColor}
               buttonColor={buttonColor}

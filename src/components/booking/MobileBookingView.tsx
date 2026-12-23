@@ -749,6 +749,7 @@ function BookingStepOne(props: any) {
         extras={props.extras}
         selectedExtras={props.selectedExtras}
         updateExtra={props.updateExtra}
+        personCount={countAllPersons(props.travelers)}
         isSoldOut={props.isSoldOut}
         backgroundColor={props.backgroundColor}
         buttonColor={props.buttonColor}
