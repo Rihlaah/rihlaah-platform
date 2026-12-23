@@ -109,6 +109,11 @@ Recipes, the full worked timeline and the forced-update policy
 (`app_version_policy`) are in `docs/versioning-and-compatibility.md` in the
 Rihlaah workspace docs.
 
+Platform 3.0.0 marks the Rihlaah 3 generation, together with mobile 3.0.0, backend 3.0.0 and the
+shared packages `rihlaah_data`, `rihlaah_core` and `rihlaah_ui` 3.0.0. Nothing changes for users or
+data. The step from 1.x was set once by hand, by the product owner's decision of 2026-12-23; from
+3.0.0 on the version bot computes every version again.
+
 ## Related repos
 
 The schema and every edge function this app calls live in
