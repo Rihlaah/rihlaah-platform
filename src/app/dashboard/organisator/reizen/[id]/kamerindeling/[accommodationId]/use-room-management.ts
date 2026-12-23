@@ -22,7 +22,10 @@ import {
 } from '@/hooks/queries/useRooms';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import { loadStayScope, unplacedPilgrims } from './stay-scope';
+
 import type { RoomRemovalRoom } from '@/lib/helpers/room-removal-message';
+import type { UpgradeStay } from '@/lib/services/room-assignment/hotel-stays';
 import type {
   Pilgrim,
   RoomAvailability,
@@ -238,7 +241,7 @@ function enrichRoomWithBookings(
 async function fetchEnrichedRoomData(
   accommodationId: string,
   tripId: string,
-): Promise<RoomAvailability[]> {
+): Promise<{ rooms: RoomAvailability[]; bookingMap: Map<string, string | null> }> {
   // Perf: the room availability fetch (keyed by accommodationId) and the
   // trip_pilgrims booking fetch (keyed by tripId) are independent. Run them
   // concurrently so the kamerindeling tab paints after the slower of the two
@@ -254,13 +257,26 @@ async function fetchEnrichedRoomData(
     bookings?.map((booking) => [booking.pilgrim_id, booking.room_type_booked]) ?? [],
   );
 
-  return rooms.map((room) => enrichRoomWithBookings(room, bookingMap));
+  return { rooms: rooms.map((room) => enrichRoomWithBookings(room, bookingMap)), bookingMap };
+}
+
+/** The booked room type of each unplaced pilgrim: the stay page explains a missing type with it. */
+function withBookedRoomType(
+  pilgrims: Pilgrim[],
+  bookingMap: Map<string, string | null>,
+): Pilgrim[] {
+  return pilgrims.map((pilgrim) => ({
+    ...pilgrim,
+    room_type_booked: bookingMap.get(pilgrim.id) ?? null,
+  }));
 }
 
 interface LoadRoomAvailabilityDataParams {
   accommodationId: string;
   tripId: string;
   tripPilgrims: Pilgrim[];
+  hotels: TripAccommodation[];
+  onUpgradeStayLoaded: (upgradeStay: UpgradeStay | null) => void;
   onRoomAvailabilityLoaded: (data: RoomAvailability[]) => void;
   onUnassignedLoaded: (data: Pilgrim[]) => void;
 }
@@ -269,10 +285,16 @@ async function loadRoomAvailabilityData({
   accommodationId,
   tripId,
   tripPilgrims,
+  hotels,
+  onUpgradeStayLoaded,
   onRoomAvailabilityLoaded,
   onUnassignedLoaded,
 }: LoadRoomAvailabilityDataParams): Promise<RoomAvailabilityResult> {
-  const enrichedData = await fetchEnrichedRoomData(accommodationId, tripId);
+  const [{ rooms: enrichedData, bookingMap }, scope] = await Promise.all([
+    fetchEnrichedRoomData(accommodationId, tripId),
+    loadStayScope(hotels, accommodationId, tripId),
+  ]);
+  onUpgradeStayLoaded(scope?.upgradeStay ?? null);
   onRoomAvailabilityLoaded(enrichedData);
 
   const assignedPilgrimIds = new Set<string>();
@@ -282,7 +304,8 @@ async function loadRoomAvailabilityData({
     });
   });
 
-  const unassigned = tripPilgrims.filter((pilgrim) => !assignedPilgrimIds.has(pilgrim.id));
+  const unplaced = unplacedPilgrims(tripPilgrims, assignedPilgrimIds, scope);
+  const unassigned = scope ? withBookedRoomType(unplaced, bookingMap) : unplaced;
   onUnassignedLoaded(unassigned);
 
   const manualRemovalLog: ManualRemovalEntry[] =
@@ -336,6 +359,8 @@ export interface RoomManagementState {
   roomTypes: RoomTypeEntry[];
   tripId: string;
   accommodationId: string;
+  /** Card #803: who booked which hotel of this stay; null for a stay with one hotel. */
+  upgradeStay: UpgradeStay | null;
 }
 
 export interface RoomManagementHandlers {
@@ -359,7 +384,10 @@ export interface RoomManagementHandlers {
 }
 
 // eslint-disable-next-line max-lines-per-function -- custom hook for page state management
-export function useRoomManagement(): {
+export function useRoomManagement(
+  /** Card #803: the page of a stay loads each hotel, not only the one of the URL. */
+  hotelId?: string,
+): {
   state: RoomManagementState;
   handlers: RoomManagementHandlers;
 } {
@@ -367,7 +395,7 @@ export function useRoomManagement(): {
   const params = useParams();
   const router = useRouter();
   const tripId = params.id as string;
-  const accommodationId = params.accommodationId as string;
+  const accommodationId = hotelId ?? (params.accommodationId as string);
 
   const { data: currentUser } = useCurrentUser();
   const user = currentUser ?? null;
@@ -403,6 +431,7 @@ export function useRoomManagement(): {
   const [copying, setCopying] = useState(false);
   const [hasAccommodationsWithRoomData, setHasAccommodationsWithRoomData] = useState(false);
   const [roomTypes, setRoomTypes] = useState<RoomTypeEntry[]>(DEFAULT_ROOM_TYPES);
+  const [upgradeStay, setUpgradeStay] = useState<UpgradeStay | null>(null);
 
   useDashboardGuard();
 
@@ -414,6 +443,8 @@ export function useRoomManagement(): {
           accommodationId,
           tripId,
           tripPilgrims,
+          hotels: tripData?.accommodations ?? trip?.accommodations ?? [],
+          onUpgradeStayLoaded: setUpgradeStay,
           onRoomAvailabilityLoaded: setRoomAvailability,
           onUnassignedLoaded: setUnassignedPilgrims,
         });
@@ -422,7 +453,7 @@ export function useRoomManagement(): {
         return { unassigned: [], manualRemovalLog: [], enrichedData: [] };
       }
     },
-    [accommodationId, tripId, trip?.pilgrims, translate],
+    [accommodationId, tripId, trip?.pilgrims, trip?.accommodations, translate],
   );
 
   const loadRoomTypeCounts = useCallback(async () => {
@@ -458,6 +489,8 @@ export function useRoomManagement(): {
             accommodationId,
             tripId,
             tripPilgrims: tripData.pilgrims || [],
+            hotels: tripData.accommodations || [],
+            onUpgradeStayLoaded: setUpgradeStay,
             onRoomAvailabilityLoaded: setRoomAvailability,
             onUnassignedLoaded: setUnassignedPilgrims,
           }),
@@ -700,6 +733,7 @@ export function useRoomManagement(): {
     roomTypes,
     tripId,
     accommodationId,
+    upgradeStay,
   };
 
   const handlers: RoomManagementHandlers = {
