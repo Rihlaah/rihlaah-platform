@@ -1,0 +1,53 @@
+/**
+ * Card #801: a stay has one standard hotel and optionally an upgrade hotel, which points to it
+ * with `upgrade_of_id`. Cities are counted by standard hotels only.
+ */
+
+export interface StayHotelRow {
+  id: string;
+  hotel_name?: string | null;
+  upgrade_of_id?: string | null;
+}
+
+/** Separates the hotels of one stay in a transport route text. */
+const STAY_HOTEL_SEPARATOR = ' / ';
+
+export function standardHotels<T extends { upgrade_of_id?: string | null }>(stays: T[]): T[] {
+  return stays.filter((stay) => !stay.upgrade_of_id);
+}
+
+export function upgradeHotelsOf<T extends { upgrade_of_id?: string | null }>(
+  stays: T[],
+  standardId: string,
+): T[] {
+  return stays.filter((stay) => stay.upgrade_of_id === standardId);
+}
+
+export function stayHotelLabel(standardName: string, upgradeNames: string[]): string {
+  return [standardName, ...upgradeNames].filter(Boolean).join(STAY_HOTEL_SEPARATOR);
+}
+
+/** "VOCO / The Address" for the stay of the given standard hotel. */
+export function stayLabelOf(stays: StayHotelRow[], standardId: string): string {
+  const standard = stays.find((stay) => stay.id === standardId);
+  const upgradeNames = upgradeHotelsOf(stays, standardId).map((stay) => stay.hotel_name ?? '');
+  return stayHotelLabel(standard?.hotel_name ?? '', upgradeNames);
+}
+
+export interface BookableRoomType {
+  room_type: string;
+  is_bookable?: boolean | null;
+}
+
+function bookableTypes(rows: BookableRoomType[]): Set<string> {
+  return new Set(rows.filter((row) => row.is_bookable).map((row) => row.room_type));
+}
+
+/** Bookable room types of the standard hotel that the upgrade hotel cannot offer. */
+export function missingUpgradeRoomTypes(
+  standard: BookableRoomType[],
+  upgrade: BookableRoomType[],
+): string[] {
+  const offered = bookableTypes(upgrade);
+  return [...bookableTypes(standard)].filter((roomType) => !offered.has(roomType)).sort();
+}

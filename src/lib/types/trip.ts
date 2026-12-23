@@ -145,6 +145,8 @@ export interface TripAccommodation {
   time_zone?: string | null;
   /** Card #787: the hotel of the master data this stay is linked to; null = free text. */
   accommodation_id?: string | null;
+  /** Card #801: set on an upgrade hotel, to the standard hotel of the same trip. */
+  upgrade_of_id?: string | null;
   created_at: string;
   updated_at: string;
 }
