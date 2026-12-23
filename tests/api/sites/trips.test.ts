@@ -826,3 +826,19 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
     ).toEqual([null, null]);
   });
 });
+
+describe('GET /api/sites/v1/trips/{tripSlug} with an upgrade hotel (card #802)', () => {
+  it('gives the standard hotel of the stay only and asks only its rooms', async () => {
+    mocks.findAccommodations.mockResolvedValue([
+      { id: 'acc-1', city: 'Makkah', hotel_name: 'Hotel', upgrade_of_id: null },
+      { id: 'acc-2', city: 'Makkah', hotel_name: 'Upgrade hotel', upgrade_of_id: 'acc-1' },
+    ]);
+
+    const request = siteRequest('/trips/umrah-maart');
+    const response = await getTrip(request, segment({ tripSlug: 'umrah-maart' }));
+    const body = await response.json();
+
+    expect(body.accommodations).toHaveLength(1);
+    expect(mocks.findOfferedRoomTypes).toHaveBeenCalledWith(['acc-1']);
+  });
+});

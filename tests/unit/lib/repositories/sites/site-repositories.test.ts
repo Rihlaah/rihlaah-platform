@@ -73,6 +73,19 @@ describe('site repositories', () => {
     expect([...(await tripRepository.findTripRoomTypeIds('t1'))]).toEqual(['r1']);
   });
 
+  it('takes the lowest price of a trip from its standard hotels only', async () => {
+    mocks.db!.tables.trip_accommodations = [
+      { id: 'acc-1', trip_id: 't1', upgrade_of_id: null },
+      { id: 'acc-up', trip_id: 't1', upgrade_of_id: 'acc-1' },
+    ];
+    mocks.db!.tables.room_type_counts = [
+      { accommodation_id: 'acc-up', price_per_person: 100, is_bookable: true },
+      { accommodation_id: 'acc-1', price_per_person: 1500, is_bookable: true },
+    ];
+
+    expect((await tripRepository.findMinPricePerTrip(['t1'])).get('t1')).toBe(1500);
+  });
+
   it('never selects every column', async () => {
     await Promise.all([
       tripRepository.findTripBySlug({ organizationId: 'org-a', slug: 'umrah' }),
@@ -81,6 +94,7 @@ describe('site repositories', () => {
       tripRepository.findAccommodations('t1'),
       tripRepository.findOfferedRoomTypes(['acc-1']),
       tripRepository.findTripRoomTypeIds('t1'),
+      tripRepository.findMinPricePerTrip(['t1']),
       itineraryRepository.findItinerary('t1'),
       itineraryRepository.findFlightsPerTrip(['t1']),
       organizationRepository.findOrganizationProfile('org-a'),
