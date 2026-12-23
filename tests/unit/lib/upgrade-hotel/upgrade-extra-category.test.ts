@@ -44,3 +44,20 @@ describe('extra category Hotel-upgrade (card #801)', () => {
     expect(upgradeExtrasHaveHotel([{ category: 'hotel_upgrade' }], ['address'])).toBe(false);
   });
 });
+
+describe('the price type of a hotel upgrade', () => {
+  it('is saved per person, also when another one was stored', () => {
+    const extra = { category: 'hotel_upgrade', price_type: 'per_booking' };
+
+    expect(withExplicitMaxPerPerson(extra)).toMatchObject({
+      price_type: 'per_person',
+      max_per_person: 1,
+    });
+  });
+
+  it('stays as it is on another extra', () => {
+    const extra = { category: 'other', price_type: 'per_booking' };
+
+    expect(withExplicitMaxPerPerson(extra).price_type).toBe('per_booking');
+  });
+});
