@@ -1357,7 +1357,8 @@
     },
     "errors": {
       "otherTrip": "The upgrade hotel must belong to a hotel of this trip.",
-      "nested": "An upgrade hotel cannot have its own upgrade hotel."
+      "nested": "An upgrade hotel cannot have its own upgrade hotel.",
+      "hasRoomAssignments": "This hotel already has a room allocation, so it cannot be linked as an upgrade hotel. First take the pilgrims out of the rooms of this hotel."
     }
   }
 }

@@ -79,6 +79,7 @@ export function hotelReferencesFrom(
 const UPGRADE_HOTEL_REFUSALS = [
   ['UPGRADE_HOTEL_OTHER_TRIP', 'otherTrip'],
   ['UPGRADE_HOTEL_NESTED', 'nested'],
+  ['UPGRADE_HOTEL_HAS_ROOM_ASSIGNMENTS', 'hasRoomAssignments'],
 ] as const;
 
 /** The message key (trips.upgradeHotel.errors) for a refused hotel save, else null. */

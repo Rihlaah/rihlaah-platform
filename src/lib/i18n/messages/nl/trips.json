@@ -1357,7 +1357,8 @@
     },
     "errors": {
       "otherTrip": "Het upgradehotel moet bij een hotel van deze reis horen.",
-      "nested": "Een upgradehotel kan geen eigen upgradehotel hebben."
+      "nested": "Een upgradehotel kan geen eigen upgradehotel hebben.",
+      "hasRoomAssignments": "Dit hotel heeft al een kamerindeling en kan daarom niet als upgradehotel worden gekoppeld. Haal eerst de pelgrims uit de kamers van dit hotel."
     }
   }
 }
