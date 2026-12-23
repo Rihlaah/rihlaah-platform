@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   type BookedExtraAssignment,
+  extractExtrasErrorCode,
   splitExtras,
   withRecordedUpgrade,
 } from '@/lib/booking-extras/extras-assignment';
+import { API_ERROR_CODES } from '@/lib/helpers/api-error';
 
 // Card #802: a family of two adults and a baby; only the adults have a bed.
 const PERSONS = 3;
@@ -62,5 +64,14 @@ describe('assigning a hotel upgrade (card #802)', () => {
       booked,
     ]);
     expect(withRecordedUpgrade([booked], null)).toEqual([booked]);
+  });
+});
+
+describe('a refused upgrade (card #802)', () => {
+  it('reads the placeholder code of the database and words it in Dutch', () => {
+    const code = extractExtrasErrorCode('EXTRA_PILGRIM_WITHOUT_BED');
+
+    expect(code).toBe('EXTRA_PILGRIM_WITHOUT_BED');
+    expect(code && API_ERROR_CODES[code].message).toContain('bed');
   });
 });
