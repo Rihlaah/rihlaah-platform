@@ -1287,6 +1287,7 @@
     "roomFull": "This room is full.",
     "roomMenOnly": "This room is for men.",
     "roomWomenOnly": "This room is for women.",
+    "otherHotelBooked": "This pilgrim booked another hotel. Confirm the placement first.",
     "guideNotOnTrip": "This guide does not belong to this trip.",
     "guideAlreadyInRoom": "This guide is already in a room of this hotel.",
     "guideGenderUnknown": "This guide's gender is not filled in. Fill it in on the guide or choose a room without a gender.",

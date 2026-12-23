@@ -9,9 +9,15 @@ import {
   fetchAssignmentRoom,
   fetchAssignmentTripPilgrim,
 } from './manual-assignment-context';
-import { evaluateManualAssignment, refusalFromRpcMessage } from './manual-assignment-rules';
+import {
+  evaluateManualAssignment,
+  OTHER_HOTEL_CODE,
+  otherHotelRefusal,
+  refusalFromRpcMessage,
+} from './manual-assignment-rules';
 
 import type { ContextSources } from './manual-assignment-context';
+import type { RoomRefusal } from './manual-assignment-rules';
 import type { TripRefusal } from '@/lib/services/trip/trip-refusals';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -32,7 +38,7 @@ export const FORBIDDEN_REFUSAL: TripRefusal = {
 export const GENERIC_REFUSAL: TripRefusal = { code: 'INTERNAL', error: REFUSAL_DUTCH_TEXT.generic };
 
 export type ManualAssignmentResult =
-  { ok: true; assignment: Record<string, unknown> | null } | ({ ok: false } & TripRefusal);
+  { ok: true; assignment: Record<string, unknown> | null } | ({ ok: false } & RoomRefusal);
 
 export interface ManualAssignmentRequest {
   roomAvailabilityId: string;
@@ -40,9 +46,11 @@ export interface ManualAssignmentRequest {
   /** Session client of the caller: the RPC checks auth.uid(). */
   userClient: SupabaseClient;
   assignedBy: string | null;
+  /** Card #803: the organizer confirmed a placement in another hotel than booked. */
+  otherHotelConfirmed?: boolean;
 }
 
-export function refused(refusal: TripRefusal): ManualAssignmentResult {
+export function refused(refusal: RoomRefusal): ManualAssignmentResult {
   return { ok: false, ...refusal };
 }
 
@@ -65,22 +73,27 @@ export async function loadContextSources(
 
 async function insertAssignmentDirectly(
   request: ManualAssignmentRequest,
-): Promise<{ message: string } | null> {
-  const { error } = await getSupabaseAdmin().from('room_assignments').insert({
-    room_availability_id: request.roomAvailabilityId,
-    pilgrim_id: request.pilgrimId,
-    assigned_by: request.assignedBy,
-  });
+): Promise<{ message: string; details?: string | null } | null> {
+  const { error } = await getSupabaseAdmin()
+    .from('room_assignments')
+    .insert({
+      room_availability_id: request.roomAvailabilityId,
+      pilgrim_id: request.pilgrimId,
+      assigned_by: request.assignedBy,
+      ...(request.otherHotelConfirmed ? { other_hotel_confirmed: true } : {}),
+    });
   return error ?? null;
 }
 
 async function writeAssignment(
   request: ManualAssignmentRequest,
   tripPilgrimId: string,
-): Promise<TripRefusal | null> {
+): Promise<RoomRefusal | null> {
+  // The third parameter is only sent when needed: a database without it knows no upgrade hotel.
   const { error } = await request.userClient.rpc(ASSIGN_ROOM_RPC, {
     p_trip_pilgrim_id: tripPilgrimId,
     p_room_availability_id: request.roomAvailabilityId,
+    ...(request.otherHotelConfirmed ? { p_other_hotel_confirmed: true } : {}),
   });
   // Until the backend RPC is deployed, fall back to the pre-checked insert.
   const writeError =
@@ -89,6 +102,9 @@ async function writeAssignment(
     return null;
   }
   reportRepositoryError('manual-room-assignment.write', writeError);
+  if (writeError.message === OTHER_HOTEL_CODE) {
+    return otherHotelRefusal(writeError.details);
+  }
   return refusalFromRpcMessage(writeError.message) ?? GENERIC_REFUSAL;
 }
 
