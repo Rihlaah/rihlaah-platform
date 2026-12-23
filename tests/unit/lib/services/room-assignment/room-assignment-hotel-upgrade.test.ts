@@ -342,6 +342,82 @@ describe('automatic room assignment with an upgrade hotel', () => {
   });
 });
 
+describe('a pilgrim deliberately placed in another hotel than booked', () => {
+  // d booked VOCO and was placed by hand, with the confirmation, in The Address.
+  const D: PilgrimFixture = { id: 'd', booking: 'D1' };
+
+  function setupDeviation(pilgrims: PilgrimFixture[] = [], together?: boolean): void {
+    setup({ pilgrims: [{ ...D, together }, ...pilgrims] });
+    place('d', 'address-2', true);
+  }
+
+  it('is kept by a new run of both hotels and not placed again in VOCO', async () => {
+    setupDeviation(SPLIT);
+
+    await runBoth();
+    await runBoth();
+
+    expect(roomsByPilgrim()).toEqual({
+      a: ['address-1'],
+      b: ['voco-1'],
+      c: ['voco-1'],
+      d: ['address-2'],
+    });
+    expect([...world.placed.values()].find((entry) => entry.pilgrim === 'd')?.confirmed).toBe(true);
+    expect(reasonsByHotel.get(VOCO)).toEqual([]);
+  });
+
+  it('counts the bed as taken and keeps the other beds of the room available', async () => {
+    const others = ['x', 'y', 'z'].map((id) => ({
+      id,
+      booking: `B-${id}`,
+      hotel: ADDRESS,
+      together: false,
+    }));
+    setupDeviation(others, false);
+    world.rooms = world.rooms.filter((room) => room.hotel === VOCO || room.id === 'address-2');
+
+    await run(ADDRESS);
+
+    const rooms = roomsByPilgrim();
+    expect([rooms.x, rooms.y, rooms.z].filter((entry) => entry.length === 1)).toHaveLength(2);
+    expect(assignmentRows((entry) => entry.room === 'address-2')).toHaveLength(3);
+    expect(genderByRoom.get('address-2')).toBe('Male');
+  });
+
+  it('locks the gender of the room the pilgrim is in', async () => {
+    setup({
+      pilgrims: [
+        { ...D, together: false },
+        { id: 'w', booking: 'W1', hotel: ADDRESS, gender: 'female', together: false },
+      ],
+    });
+    place('d', 'address-2', true);
+    world.rooms = world.rooms.filter((room) => room.id === 'address-2');
+
+    await run(ADDRESS);
+
+    expect(roomsByPilgrim().w).toEqual([]);
+  });
+
+  it('keeps the room to its own booking when "samenreizen" is on', async () => {
+    setupDeviation([{ id: 'x', booking: 'X1', hotel: ADDRESS }]);
+
+    await run(ADDRESS);
+
+    expect(roomsByPilgrim().x).toEqual(['address-1']);
+  });
+
+  it('clears other manual placements, as today', async () => {
+    setup({ pilgrims: SPLIT });
+    place('b', 'voco-3');
+
+    await runBoth();
+
+    expect(roomsByPilgrim().b).toEqual(['voco-1']);
+  });
+});
+
 describe('automatic room assignment on a trip with one hotel per city', () => {
   beforeEach(() => {
     setup({
