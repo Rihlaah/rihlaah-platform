@@ -1,3 +1,4 @@
+import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
 import { dutchText } from '@/lib/i18n/dutch-text';
 
 import type { ApiErrorCode } from '@/lib/helpers/api-error';
@@ -23,6 +24,9 @@ export interface BookedExtraAssignment {
   assignments: ExtraAssignmentEntry[];
   /** Card #795: recorded at booking time; 1, or null / absent = no limit. */
   max_per_person?: number | null;
+  /** Card #802: recorded at booking time, on a hotel upgrade only. */
+  category?: string;
+  trip_accommodation_id?: string | null;
 }
 
 /** Entered amounts: extra code -> booking pilgrim id -> quantity. */
@@ -48,18 +52,29 @@ export function isAutoAssignmentRule(bookedQuantity: number, pilgrimCount: numbe
  * If the rule applies but the rows are missing (legacy booking), the booker
  * is asked after all so completion cannot fail on it.
  */
-export function needsManualAssignment(extra: BookedExtraAssignment, pilgrimCount: number): boolean {
+export function needsManualAssignment(
+  extra: BookedExtraAssignment,
+  pilgrimCount: number,
+  bedCount: number = pilgrimCount,
+): boolean {
+  // Card #802: a hotel upgrade is handed out among the persons with a bed only.
+  const assignable = isUpgradeExtra(extra) ? bedCount : pilgrimCount;
   const autoAssigned =
-    isAutoAssignmentRule(extra.booked_quantity, pilgrimCount) &&
+    isAutoAssignmentRule(extra.booked_quantity, assignable) &&
     extra.assigned_quantity === extra.booked_quantity;
   return !autoAssigned;
 }
 
-export function splitExtras(extras: BookedExtraAssignment[], pilgrimCount: number) {
-  return {
-    manual: extras.filter((extra) => needsManualAssignment(extra, pilgrimCount)),
-    automatic: extras.filter((extra) => !needsManualAssignment(extra, pilgrimCount)),
-  };
+export function splitExtras(
+  extras: BookedExtraAssignment[],
+  pilgrimCount: number,
+  bedCount: number = pilgrimCount,
+) {
+  // A partial link without a person with a bed has no one to give an upgrade to.
+  const shown = extras.filter((extra) => bedCount > 0 || !isUpgradeExtra(extra));
+  const isManual = (extra: BookedExtraAssignment) =>
+    needsManualAssignment(extra, pilgrimCount, bedCount);
+  return { manual: shown.filter(isManual), automatic: shown.filter((extra) => !isManual(extra)) };
 }
 
 // Card #703: the sentence is in the language of the page; without a translator it is Dutch.
@@ -108,6 +123,8 @@ interface SelectionLine {
   code?: string;
   name?: string;
   max_per_person?: number | null;
+  category?: string;
+  trip_accommodation_id?: string | null;
 }
 
 function isLineOf(line: SelectionLine, extra: BookedExtraAssignment): boolean {
@@ -129,6 +146,25 @@ export function withRecordedMaximum<T extends BookedExtraAssignment>(
       (line) => line.max_per_person !== undefined && isLineOf(line, extra),
     );
     return recorded ? { ...extra, max_per_person: recorded.max_per_person } : extra;
+  });
+}
+
+/**
+ * Card #802: marks the booked hotel upgrades, as `extras_selection` recorded them, with their
+ * hotel and a maximum of one per person.
+ */
+export function withRecordedUpgrade<T extends BookedExtraAssignment>(
+  extras: T[],
+  selection: unknown,
+): T[] {
+  const lines = (Array.isArray(selection) ? selection : []) as SelectionLine[];
+  return extras.map((extra) => {
+    const line = lines.find((candidate) => isUpgradeExtra(candidate) && isLineOf(candidate, extra));
+    if (!line) {
+      return extra;
+    }
+    const { category, trip_accommodation_id } = line;
+    return { ...extra, category, trip_accommodation_id, max_per_person: 1 };
   });
 }
 

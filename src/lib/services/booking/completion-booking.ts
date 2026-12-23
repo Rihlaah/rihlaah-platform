@@ -1,4 +1,4 @@
-import { withRecordedMaximum } from '@/lib/booking-extras/extras-assignment';
+import { withRecordedMaximum, withRecordedUpgrade } from '@/lib/booking-extras/extras-assignment';
 import { scopeExtrasToPersons } from '@/lib/booking-extras/partial-extras';
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -184,7 +184,10 @@ export async function loadBookedExtras(
 ) {
   try {
     const booked = await fetchBookingExtrasAssignment({ bookingId: booking.id, token });
-    const extras = withRecordedMaximum(booked, booking.extras_selection);
+    const extras = withRecordedUpgrade(
+      withRecordedMaximum(booked, booking.extras_selection),
+      booking.extras_selection,
+    );
     return scope.isPartial ? scopeExtrasToPersons(extras, scope.bookingPilgrimIds) : extras;
   } catch (error) {
     console.error('[complete-profile] could not load booked extras', error);
