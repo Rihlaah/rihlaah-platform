@@ -1,3 +1,4 @@
+import { maxExtraQuantity, resolveMaxPerPerson } from '@/lib/booking-settings/booking-categories';
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -160,6 +161,7 @@ export async function priceBookingSelections(
 ): Promise<PricedBookingSelections> {
   const pilgrimsCount = resolveValidPilgrimsCount(params, context.personTypes);
   const selections = await enrichAndValidateSelections(params, context);
+  assertExtraLimits(selections.enrichedExtras, countAllTravelers(params, pilgrimsCount));
   if (options.checkPaymentMethod !== false) {
     assertPaymentMethodOffered({
       paymentProvider: params.payment_provider,
@@ -222,6 +224,20 @@ async function enrichAndValidateSelections(params: BookingPricingParams, context
     rooms: enrichedRooms,
   });
   return { enrichedRooms, enrichedExtras };
+}
+
+// Card #795: at most max x number of persons of an extra, over all its lines.
+function assertExtraLimits(extras: EnrichedExtraSelection[] | null, personCount: number): void {
+  const totals = new Map<string, number>();
+  for (const extra of extras ?? []) {
+    totals.set(extra.name, (totals.get(extra.name) ?? 0) + extra.quantity);
+  }
+  const exceeded = (extras ?? []).some(
+    (extra) => (totals.get(extra.name) ?? 0) > maxExtraQuantity(extra, personCount),
+  );
+  if (exceeded) {
+    throw new BookingRefusalError('EXTRA_QUANTITY_EXCEEDED');
+  }
 }
 
 function countAllTravelers(params: BookingPricingParams, pilgrimsFallback: number): number {
@@ -441,6 +457,8 @@ interface RawExtraConfig {
   max_quantity?: number;
   is_default_selected?: boolean;
   is_active?: boolean;
+  category?: string | null;
+  max_per_person?: number | null;
 }
 
 function buildExtrasConfigMap(rawExtras: unknown[]): Map<string, ExtraConfig> {
@@ -469,6 +487,7 @@ function parseRawExtraConfig(extra: RawExtraConfig): ExtraConfig | null {
     max_quantity: extra.max_quantity || 0,
     is_default_selected: extra.is_default_selected || false,
     is_active: true,
+    max_per_person: resolveMaxPerPerson(extra),
   };
 }
 
@@ -573,6 +592,7 @@ function buildEnrichedExtra(extra: RawExtraSelection, config: ExtraConfig): Enri
     price_type: config.price_type,
     quantity: extra.quantity,
     total_price: totalPrice,
+    max_per_person: config.max_per_person,
   };
 }
 

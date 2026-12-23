@@ -43,6 +43,8 @@ export interface ExtraConfig {
   max_quantity: number;
   is_default_selected: boolean;
   is_active: boolean;
+  /** Card #795: null = unlimited. */
+  max_per_person: 1 | null;
 }
 
 export interface EnrichedExtraSelection {
@@ -52,6 +54,8 @@ export interface EnrichedExtraSelection {
   price_type: string;
   quantity: number;
   total_price: number;
+  /** Card #795: snapshot of the maximum at booking time. */
+  max_per_person: 1 | null;
 }
 
 export interface BookingCreateResult {
