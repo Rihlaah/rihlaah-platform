@@ -39,6 +39,20 @@ describe('HotelStandardImage', () => {
     );
   });
 
+  // Card #792: every image gets the frame of the app's room card (104x80, centre crop).
+  it.each([undefined, 'https://example.test/panorama.jpg'])(
+    'shows the picture %s in the app format',
+    async (imageUrl) => {
+      await renderImage('nl', imageUrl);
+
+      const image = screen.getByRole('img', { name: ALT_TEXT.nl });
+      expect(image.getAttribute('width')).toBe('208');
+      expect(image.getAttribute('height')).toBe('160');
+      expect(image.classList).toContain('aspect-[13/10]');
+      expect(image.classList).toContain('object-cover');
+    },
+  );
+
   it.each(['nl', 'en', 'ar'] as const)('describes the picture in %s', async (locale) => {
     await renderImage(locale);
 

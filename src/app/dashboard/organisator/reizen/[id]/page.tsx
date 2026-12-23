@@ -2932,33 +2932,40 @@ function TripDetailContent() {
         title={translate('accommodation.cityTitle', { number: index + 1 })}
         className="mb-4"
       />
-      <div className="grid grid-cols-[minmax(200px,400px)_auto_1fr] gap-y-6">
-        <div className="max-w-[400px] space-y-6">
-          <div>
-            <p className="text-lg font-bold text-gray-900">{translate('accommodation.city')}</p>
-            {renderAccommodationCityField(accommodation, index)}
+      {/* The image sits beside the stay details and wraps below them when there is no room. */}
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="grid min-w-[min(100%,560px)] flex-1 grid-cols-[minmax(200px,400px)_auto_1fr] gap-y-6">
+          <div className="max-w-[400px] space-y-6">
+            <div>
+              <p className="text-lg font-bold text-gray-900">{translate('accommodation.city')}</p>
+              {renderAccommodationCityField(accommodation, index)}
+            </div>
+            <div>
+              <p className="text-lg font-bold text-gray-900">
+                {translate('accommodation.checkIn')}
+              </p>
+              {renderAccommodationCheckinField(accommodation, index)}
+            </div>
+            {isAccommodationEditMode && renderAccommodationZoneField(accommodation, index)}
           </div>
-          <div>
-            <p className="text-lg font-bold text-gray-900">{translate('accommodation.checkIn')}</p>
-            {renderAccommodationCheckinField(accommodation, index)}
+          <div className="w-27"></div>
+          <div className="space-y-6">
+            <div>
+              <p className="text-lg font-bold text-gray-900">{translate('accommodation.hotel')}</p>
+              {renderAccommodationHotelField(accommodation, index)}
+            </div>
+            <div>
+              <p className="text-lg font-bold text-gray-900">
+                {translate('accommodation.checkOut')}
+              </p>
+              {renderAccommodationCheckoutField(accommodation, index)}
+            </div>
           </div>
-          {isAccommodationEditMode && renderAccommodationZoneField(accommodation, index)}
         </div>
-        <div className="w-27"></div>
-        <div className="space-y-6">
-          <div>
-            <p className="text-lg font-bold text-gray-900">{translate('accommodation.hotel')}</p>
-            {renderAccommodationHotelField(accommodation, index)}
-          </div>
-          <div>
-            <p className="text-lg font-bold text-gray-900">{translate('accommodation.checkOut')}</p>
-            {renderAccommodationCheckoutField(accommodation, index)}
-          </div>
-        </div>
+        <HotelStandardImage
+          imageUrl={stayHotelImageUrl({ accommodations, cities, stay: accommodation })}
+        />
       </div>
-      <HotelStandardImage
-        imageUrl={stayHotelImageUrl({ accommodations, cities, stay: accommodation })}
-      />
     </div>
   );
 
