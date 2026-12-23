@@ -1319,3 +1319,29 @@ describe('createBooking resolves each extra line to one extra', () => {
     expect(bookedExtras()).toMatchObject([{ extra_code: 'extra-water-2', unit_price: 8 }]);
   });
 });
+
+describe('createBooking follows the database on an extra line', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fixtures.orgSettings = { ...fixtures.orgSettings, extras_config: PRICED_EXTRAS };
+  });
+
+  it('takes the extra that both the code and the name point at', async () => {
+    const twin = { id: 'dinner', code: 'late', name: 'Avondeten', unit_price: CASE_PRICE };
+    fixtures.orgSettings = { ...fixtures.orgSettings, extras_config: [...PRICED_EXTRAS, twin] };
+
+    expect(
+      await refusalCodeOf(oneTraveller({ extra_code: 'dinner', name: 'Avondeten' })),
+    ).toBeNull();
+    expect(bookedExtras()).toMatchObject([{ extra_code: 'late', unit_price: CASE_PRICE }]);
+  });
+
+  it.each(['EXTRA_LINE_MISMATCH', 'EXTRA_NOT_AVAILABLE'])(
+    'passes on the database refusal %s',
+    async (code) => {
+      rpcResult = { data: null, error: { message: code } };
+
+      expect(await refusalCodeOf(oneTraveller({ extra_code: 'dinner' }))).toBe(code);
+    },
+  );
+});
