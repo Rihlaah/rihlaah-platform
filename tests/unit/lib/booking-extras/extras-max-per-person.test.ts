@@ -6,7 +6,9 @@ import {
   withRecordedMaximum,
 } from '@/lib/booking-extras/extras-assignment';
 
-const extra = {
+import type { BookedExtraAssignment } from '@/lib/booking-extras/extras-assignment';
+
+const extra: BookedExtraAssignment = {
   extra_code: 'dinner',
   extra_name: 'Diner',
   booked_quantity: 2,
