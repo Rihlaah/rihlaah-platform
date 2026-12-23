@@ -13,7 +13,7 @@ vi.mock('@/lib/services/booking/amendment-mail-service', () => ({
   sendBookingAmendmentEmail: sendAmendmentMock,
 }));
 vi.mock('@/lib/services/booking/partial-room-alert-service', () => ({
-  resolvePartialRoomAlertsIfFilled: resolvePartialRoomsMock,
+  syncPartialRoomAlertsAfterAmendment: resolvePartialRoomsMock,
 }));
 vi.mock('@/lib/services/booking/refund-notice-service', () => ({
   sendRefundNoticeEmail: sendRefundMock,
