@@ -11,13 +11,14 @@ import {
   fetchFrozenRoomOccupants,
   planFrozenRooms,
 } from './frozen-guide-rooms';
-import { planHotelRun } from './hotel-stays';
+import { keptPilgrimIds, planHotelRun } from './hotel-stays';
+import { seatKeptPilgrims } from './kept-room-occupants';
 import { allocate, attachBabiesToBookingRooms, normalizeRoomType } from './room-matcher';
 import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
 import { replaceUnplacedReasons } from './unplaced-reasons-store';
 import { fetchUpgradeStay } from './upgrade-stay-fetch-service';
 
-import type { FrozenRoomsPlan } from './frozen-guide-rooms';
+import type { FrozenRoomOccupant, FrozenRoomsPlan } from './frozen-guide-rooms';
 import type { UpgradeStay } from './hotel-stays';
 import type {
   AllocationOutcome,
@@ -96,11 +97,15 @@ function normalizeGender(value: string | null | undefined): 'male' | 'female' {
   return lowered === 'female' ? 'female' : 'male';
 }
 
-/** Wipes the accommodation's pilgrim assignments, except those of the frozen guide rooms. */
+/**
+ * Wipes the accommodation's pilgrim assignments, except those of the frozen guide rooms and of
+ * the pilgrims that are kept.
+ */
 async function wipeExistingAssignmentsForAccommodation(
   accommodationId: string,
   frozenRoomIds: ReadonlySet<string>,
-): Promise<void> {
+  keptIds: string[],
+): Promise<string[]> {
   const supabase = getSupabaseAdmin();
   const { data: roomRows, error: fetchError } = await supabase
     .from('room_availability')
@@ -111,15 +116,16 @@ async function wipeExistingAssignmentsForAccommodation(
   }
   const roomIds = (roomRows || []).map((row) => row.id).filter((id) => !frozenRoomIds.has(id));
   if (roomIds.length === 0) {
-    return;
+    return roomIds;
   }
-  const { error: deleteError } = await supabase
-    .from('room_assignments')
-    .delete()
-    .in('room_availability_id', roomIds);
+  const wipe = supabase.from('room_assignments').delete().in('room_availability_id', roomIds);
+  const { error: deleteError } = await (keptIds.length > 0
+    ? wipe.not('pilgrim_id', 'in', `(${keptIds.join(',')})`)
+    : wipe);
   if (deleteError) {
     throw new Error(`Wipe Assignments Error: ${deleteError.message}`);
   }
+  return roomIds;
 }
 
 async function persistAssignments(
@@ -238,6 +244,8 @@ interface AllocationInputs {
   frozen: FrozenRoomsPlan;
   upgradeStay: UpgradeStay | null;
   accommodationId: string;
+  /** Assignments that survived the wipe in rooms that are not frozen. */
+  keptOccupants: FrozenRoomOccupant[];
 }
 
 /**
@@ -251,10 +259,17 @@ function allocateOutsideFrozenRooms({
   frozen,
   upgradeStay,
   accommodationId,
+  keptOccupants,
 }: AllocationInputs) {
   const rooms = buildRoomDefinitions(
     roomRows.filter((row) => !frozen.roomIds.has(row.id)),
     roomTypePlaces,
+  );
+  const keptIds = new Set(keptPilgrimIds(upgradeStay, accommodationId));
+  seatKeptPilgrims(
+    rooms,
+    keptOccupants,
+    partitionPilgrims(pilgrims.filter((pilgrim) => keptIds.has(pilgrim.id))).adults,
   );
   const { pool: hotelPool } = planHotelRun({ pilgrims, upgradeStay, accommodationId });
   const pool = hotelPool.filter((pilgrim) => !frozen.occupantIds.has(pilgrim.id));
@@ -275,12 +290,18 @@ export async function performAutomaticRoomAssignment(
     const upgradeStay = await fetchUpgradeStay(accommodationId, tripId);
     const frozenRooms = await fetchFrozenGuideRooms(accommodationId);
     const frozenRoomIds = frozenRooms.map((room) => room.roomId);
-    await wipeExistingAssignmentsForAccommodation(accommodationId, new Set(frozenRoomIds));
-    const [roomRows, pilgrims, roomTypePlaces, occupants] = await Promise.all([
+    const keptIds = keptPilgrimIds(upgradeStay, accommodationId);
+    const openRoomIds = await wipeExistingAssignmentsForAccommodation(
+      accommodationId,
+      new Set(frozenRoomIds),
+      keptIds,
+    );
+    const [roomRows, pilgrims, roomTypePlaces, occupants, keptOccupants] = await Promise.all([
       fetchRooms(accommodationId),
       fetchPilgrims(tripId),
       getRoomTypePlacesForAccommodation(accommodationId),
       fetchFrozenRoomOccupants(frozenRoomIds),
+      fetchFrozenRoomOccupants(keptIds.length > 0 ? openRoomIds : []),
     ]);
     if (pilgrims.length === 0) {
       await replaceUnplacedReasons(accommodationId, []);
@@ -294,6 +315,7 @@ export async function performAutomaticRoomAssignment(
       frozen,
       upgradeStay,
       accommodationId,
+      keptOccupants,
     });
     await persistAssignments(allocation.assignments, assignedBy);
     await persistRoomGenderTypes([...allocation.roomGenderUpdates, ...frozen.genderUpdates]);
