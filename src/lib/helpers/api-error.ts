@@ -220,6 +220,11 @@ export const API_ERROR_CODES = {
     status: HTTP_BAD_REQUEST,
     message: dutchApiError('EXTRA_MAX_PER_PERSON'),
   },
+  // Card #802: placeholder until backend card UPGR4 names its refusal of a person without a bed.
+  EXTRA_PILGRIM_WITHOUT_BED: {
+    status: HTTP_BAD_REQUEST,
+    message: dutchApiError('EXTRA_PILGRIM_WITHOUT_BED'),
+  },
   EXTRA_QUANTITY_EXCEEDED: {
     status: HTTP_BAD_REQUEST,
     message: dutchApiError('EXTRA_QUANTITY_EXCEEDED'),

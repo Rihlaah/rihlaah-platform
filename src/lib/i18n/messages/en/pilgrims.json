@@ -528,7 +528,8 @@
       "DUPLICATE_PILGRIM": "A traveller appears twice in the assignment. Refresh the page and try again.",
       "PILGRIM_NOT_IN_BOOKING": "A traveller does not belong to this booking. Refresh the page and try again.",
       "QUANTITY_SUM_MISMATCH": "The number of assigned items does not match the number of booked items.",
-      "BOOKING_EXTRAS_UNASSIGNED": "First assign all booked extras to travellers before you save the data."
+      "BOOKING_EXTRAS_UNASSIGNED": "First assign all booked extras to travellers before you save the data.",
+      "EXTRA_PILGRIM_WITHOUT_BED": "This upgrade is only for travellers with a bed. Adjust the distribution."
     }
   },
   "makeIndependentModal": {
