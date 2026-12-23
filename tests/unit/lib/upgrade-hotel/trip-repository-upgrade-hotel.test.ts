@@ -11,9 +11,8 @@ type Row = Record<string, unknown>;
 let tripStatus = 'planned';
 let hotels: Row[] = [];
 let routes: { id: string; route_name: string }[] = [];
-let bookings: Row[] = [];
 let extras: Row[] = [];
-let deleteError: { message: string; code?: string } | null = null;
+let deleteError: { message: string; code?: string; details?: string } | null = null;
 const inserted: Row[] = [];
 
 const byFilters = (rows: Row[], filters: Row) =>
@@ -54,7 +53,7 @@ function run(table: string, op: string, payload: Row | undefined, filters: Row) 
   if (table === 'trip_booking_settings') {
     return { data: [{ extras_config_override: extras }], error: null };
   }
-  return { data: bookings, error: null };
+  return { data: [], error: null };
 }
 
 function chain(table: string, op: string, payload?: Row) {
@@ -101,7 +100,6 @@ beforeEach(() => {
   tripStatus = 'planned';
   hotels = [hotel('voco', 'VOCO'), hotel('address', 'The Address', 'voco')];
   routes = [{ id: 'r1', route_name: 'Jayden Hotel > VOCO / The Address' }];
-  bookings = [];
   extras = [];
   deleteError = null;
   inserted.length = 0;
@@ -147,29 +145,59 @@ describe('transport routes of a stay with an upgrade hotel', () => {
 });
 
 describe('a hotel that is still referred to', () => {
-  it('says what refers to it', async () => {
-    deleteError = { message: 'violates foreign key constraint', code: '23503' };
-    extras = [{ name: 'Hotel-upgrade The Address', trip_accommodation_id: 'address' }];
-    bookings = [
-      {
-        trip_id: 'trip',
-        booking_number: 'BK-1',
-        extras_selection: [{ trip_accommodation_id: 'address' }],
-      },
-      { trip_id: 'trip', booking_number: 'BK-2', extras_selection: null },
-    ];
-
-    const failure = await tripService.deleteAccommodation('address').catch((error) => error);
-
+  const refusal = (code: string, details: Row) => ({
+    message: code,
+    code: 'P0001',
+    details: JSON.stringify(details),
+  });
+  const refusedReferences = async (hotelId: string) => {
+    const failure = await tripService.deleteAccommodation(hotelId).catch((error) => error);
     expect(failure).toBeInstanceOf(HotelInUseError);
-    expect((failure as HotelInUseError).references).toEqual({
-      hotelName: 'The Address',
+    return (failure as HotelInUseError).references;
+  };
+
+  it.each(['ACCOMMODATION_USED_BY_BOOKING', 'ACCOMMODATION_USED_BY_EXTRA'])(
+    'says what refers to it on %s',
+    async (code) => {
+      deleteError = refusal(code, {
+        hotel_name: 'The Address',
+        upgrade_hotels: [],
+        booking_numbers: ['BK-1'],
+        extras: ['Hotel-upgrade The Address'],
+      });
+
+      expect(await refusedReferences('address')).toEqual({
+        hotelName: 'The Address',
+        standardName: null,
+        upgradeNames: [],
+        extraNames: ['Hotel-upgrade The Address'],
+        bookingNumbers: ['BK-1'],
+      });
+      expect(routeNames()).toEqual(['Jayden Hotel > VOCO / The Address']);
+    },
+  );
+
+  it('names the upgrade hotel that hangs on a standard hotel', async () => {
+    deleteError = refusal('ACCOMMODATION_HAS_UPGRADE_HOTEL', {
+      hotel_name: 'VOCO',
+      upgrade_hotels: ['The Address'],
+      booking_numbers: [],
+      extras: [],
+    });
+
+    expect(await refusedReferences('voco')).toMatchObject({
       standardName: 'VOCO',
       upgradeNames: ['The Address'],
-      extraNames: ['Hotel-upgrade The Address'],
-      bookingNumbers: ['BK-1'],
     });
-    expect(routeNames()).toEqual(['Jayden Hotel > VOCO / The Address']);
+  });
+
+  it('still explains a refusal of another reference', async () => {
+    deleteError = { message: 'violates foreign key constraint', code: '23503' };
+
+    expect(await refusedReferences('address')).toMatchObject({
+      hotelName: 'The Address',
+      bookingNumbers: [],
+    });
   });
 
   it('keeps other database errors as they were', async () => {
