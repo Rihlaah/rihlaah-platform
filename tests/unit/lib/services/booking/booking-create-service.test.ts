@@ -1230,3 +1230,89 @@ describe('createBooking with a hotel upgrade (card #802)', () => {
     expect(await refusalCodeOf(baseParams())).toBe('ROOM_NOT_BOOKABLE');
   });
 });
+
+// --- Card #802 review: one line, one extra -----------------------------------
+
+const DINNER = { id: 'extra-dinner', code: 'dinner', name: 'Diner', category: 'dinner' };
+const PRICED_EXTRAS = [
+  { ...DINNER, unit_price: 10 },
+  { id: 'extra-case', code: 'case', name: 'Koffer', category: 'baggage', unit_price: 20 },
+  { ...UPGRADE_EXTRA, id: 'extra-upgrade' },
+  { ...UPGRADE_EXTRA, id: 'extra-old', code: 'old', name: 'Oude upgrade', is_active: false },
+  { id: 'extra-water', name: 'Water', category: 'other', unit_price: 5 },
+];
+
+function oneTraveller(line: Record<string, unknown>) {
+  return baseParams({ extras_selection: [{ quantity: 1, ...line }] });
+}
+
+function bookedExtras() {
+  return createRpcCalls().at(-1)?.[1].p_extras_selection;
+}
+
+describe('createBooking resolves each extra line to one extra', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fixtures.orgSettings = { ...fixtures.orgSettings, extras_config: PRICED_EXTRAS };
+  });
+
+  it.each([
+    ['the id of the upgrade with the name of a cheap extra', 'extra-upgrade', 'Diner'],
+    ['the id of a limited extra with the name of an unlimited one', 'extra-dinner', 'Koffer'],
+    ['the code of one extra with the name of another', 'dinner', 'Koffer'],
+    ['the id of an inactive upgrade with the name of a cheap extra', 'extra-old', 'Diner'],
+  ])('refuses %s', async (_case, code, name) => {
+    expect(await refusalCodeOf(oneTraveller({ extra_code: code, name }))).toBe(
+      'EXTRA_LINE_MISMATCH',
+    );
+    expect(createRpcCalls()).toHaveLength(0);
+  });
+
+  it.each([
+    ['name', { name: 'Oude upgrade' }],
+    ['id', { extra_code: 'extra-old' }],
+    ['code', { extra_code: 'old' }],
+  ])('never books an inactive extra by its %s', async (_key, line) => {
+    const { createBooking } = await importService();
+
+    await expect(createBooking(oneTraveller(line))).rejects.toMatchObject({
+      localized: { key: 'public.apiMessages.extraUnavailable' },
+    });
+    expect(createRpcCalls()).toHaveLength(0);
+  });
+
+  it.each([
+    ['its code', { extra_code: 'dinner' }, 'dinner', 10],
+    ['its id', { extra_code: 'extra-dinner' }, 'dinner', 10],
+    ['its name as code', { extra_code: 'Diner' }, 'dinner', 10],
+    ['its name only', { name: 'diner ' }, 'dinner', 10],
+    ['code and name', { extra_code: 'case', name: 'Koffer' }, 'case', 20],
+    ['an outdated code and its name', { extra_code: 'gone', name: 'Koffer' }, 'case', 20],
+    ['the id of an extra without a code', { extra_code: 'extra-water' }, 'Water', 5],
+    ['the name of an extra without a code', { extra_code: 'Water' }, 'Water', 5],
+  ])('prices a line with %s and sends the own code', async (_case, line, code, price) => {
+    expect(await refusalCodeOf(oneTraveller(line))).toBeNull();
+    expect(bookedExtras()).toMatchObject([{ extra_code: code, unit_price: price }]);
+  });
+
+  it('counts a line sent by id against the maximum of its extra', async () => {
+    const params = oneTraveller({ extra_code: 'extra-dinner', quantity: 2 });
+
+    expect(await refusalCodeOf(params)).toBe('EXTRA_QUANTITY_EXCEEDED');
+  });
+
+  it('counts an upgrade sent by id against the persons with a bed', async () => {
+    const params = familyWithBaby([]);
+    params.extras_selection = [{ extra_code: 'extra-upgrade', quantity: 3 }];
+
+    expect(await refusalCodeOf(params)).toBe('EXTRA_QUANTITY_EXCEEDED');
+  });
+
+  it('sends the id when two extras share a name and have no code', async () => {
+    const twin = { id: 'extra-water-2', name: 'Water', category: 'other', unit_price: 8 };
+    fixtures.orgSettings = { ...fixtures.orgSettings, extras_config: [...PRICED_EXTRAS, twin] };
+
+    expect(await refusalCodeOf(oneTraveller({ extra_code: 'extra-water-2' }))).toBeNull();
+    expect(bookedExtras()).toMatchObject([{ extra_code: 'extra-water-2', unit_price: 8 }]);
+  });
+});
