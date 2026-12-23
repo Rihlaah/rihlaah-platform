@@ -92,6 +92,20 @@ describe('the room that an upgrade releases', () => {
     ]);
   });
 
+  it('keeps the room of a person who already sleeps in the new booked hotel', () => {
+    const elsewhere = [{ key: 'a', name: 'Fatima', assignedHotelIds: [UPGRADE.upgrade.hotel_id] }];
+
+    expect(
+      releasedRooms({ persons: elsewhere, offers: [UPGRADE], before: () => 0, after: () => 1 }),
+    ).toEqual([]);
+  });
+
+  it('keeps the room in the standard hotel when the upgrade is removed again', () => {
+    expect(releasedRooms({ persons, offers: [UPGRADE], before: () => 1, after: () => 0 })).toEqual(
+      [],
+    );
+  });
+
   it('releases nothing without a change', () => {
     expect(releasedRooms({ persons, offers: [UPGRADE], before: () => 1, after: () => 1 })).toEqual(
       [],
