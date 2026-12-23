@@ -267,7 +267,7 @@ function withBookedRoomType(
 ): Pilgrim[] {
   return pilgrims.map((pilgrim) => ({
     ...pilgrim,
-    room_type_booked: bookingMap.get(pilgrim.id) ?? null,
+    room_type_booked: (bookingMap.get(pilgrim.id) ?? null) as Pilgrim['room_type_booked'],
   }));
 }
 
