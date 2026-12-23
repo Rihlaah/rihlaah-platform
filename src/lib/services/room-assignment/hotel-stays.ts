@@ -1,0 +1,75 @@
+/**
+ * Card #803: which pilgrims belong to which hotel when a stay has an upgrade hotel. Pure logic on
+ * the rows of the backend function `trip_pilgrim_stays`; the matcher itself knows nothing of hotels.
+ */
+
+export interface TripHotel {
+  id: string;
+  /** The standard hotel this hotel upgrades; null for a standard hotel. */
+  upgradeOfId: string | null;
+}
+
+export interface PilgrimStay {
+  pilgrimId: string;
+  /** The standard hotel that identifies the stay. */
+  stayAccommodationId: string;
+  bookedAccommodationId: string;
+  /** The hotel where the pilgrim has a room in this stay, otherwise the booked hotel. */
+  actualAccommodationId: string;
+  hasBed: boolean;
+  /** True when the pilgrim was placed in another hotel than booked on purpose. */
+  otherHotelConfirmed: boolean;
+}
+
+/** A stay with an upgrade hotel. A stay without one is passed as null: nothing to filter. */
+export interface UpgradeStay {
+  stayId: string;
+  stays: PilgrimStay[];
+}
+
+interface HotelRunInput<Pilgrim> {
+  pilgrims: Pilgrim[];
+  upgradeStay: UpgradeStay | null;
+  accommodationId: string;
+}
+
+/** Without a row a pilgrim booked the standard hotel. */
+function bookedHotelResolver(upgradeStay: UpgradeStay): (pilgrimId: string) => string {
+  const booked = new Map(
+    upgradeStay.stays.map((stay) => [stay.pilgrimId, stay.bookedAccommodationId]),
+  );
+  return (pilgrimId) => booked.get(pilgrimId) ?? upgradeStay.stayId;
+}
+
+export function isDeliberatelyElsewhere(stay: PilgrimStay): boolean {
+  return stay.otherHotelConfirmed && stay.actualAccommodationId !== stay.bookedAccommodationId;
+}
+
+/** The pilgrims of the stay that were deliberately placed in another hotel than booked. */
+export function deviatingStays(upgradeStay: UpgradeStay | null): PilgrimStay[] {
+  return upgradeStay ? upgradeStay.stays.filter(isDeliberatelyElsewhere) : [];
+}
+
+/** The deliberately placed pilgrims whose room is in this hotel: a new run keeps them. */
+export function keptPilgrimIds(upgradeStay: UpgradeStay | null, accommodationId: string): string[] {
+  return deviatingStays(upgradeStay)
+    .filter((stay) => stay.actualAccommodationId === accommodationId)
+    .map((stay) => stay.pilgrimId);
+}
+
+/** The pilgrims a run of this hotel has to place. */
+export function planHotelRun<Pilgrim extends { id: string }>({
+  pilgrims,
+  upgradeStay,
+  accommodationId,
+}: HotelRunInput<Pilgrim>): { pool: Pilgrim[] } {
+  if (!upgradeStay) {
+    return { pool: pilgrims };
+  }
+  const bookedHotel = bookedHotelResolver(upgradeStay);
+  const elsewhere = new Set(deviatingStays(upgradeStay).map((stay) => stay.pilgrimId));
+  const pool = pilgrims.filter(
+    (pilgrim) => bookedHotel(pilgrim.id) === accommodationId && !elsewhere.has(pilgrim.id),
+  );
+  return { pool };
+}
