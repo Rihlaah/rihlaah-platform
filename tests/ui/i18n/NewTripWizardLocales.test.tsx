@@ -59,4 +59,13 @@ describe('new trip wizard', () => {
     expect(screen.getByText('الخطوة 1 من 5 - بيانات الرحلة')).toBeInTheDocument();
     expect(screen.getByText('اسم الرحلة')).toBeInTheDocument();
   });
+
+  it.each([
+    ['nl', /Hoofdbegeleider/, /^Deze begeleider leidt de reis/],
+    ['en', /Lead guide/, /^This guide leads the trip/],
+    ['ar', /المرشد الرئيسي/, /^هذا المرشد يقود الرحلة/],
+  ] as const)('names the head begeleider field in %s', async (locale, label, help) => {
+    render(<NieuweReisPage />, { wrapper: await intlWrapper(locale) });
+    expect(await screen.findByLabelText(label)).toHaveAccessibleDescription(help);
+  });
 });
