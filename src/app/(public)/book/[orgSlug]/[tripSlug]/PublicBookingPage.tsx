@@ -320,10 +320,7 @@ const fetchTripSettings = cache(loadTripSettings);
 
 async function fetchAccommodations(tripId: string): Promise<AccommodationRecord[]> {
   const supabase = getSupabaseAdmin();
-  const { data } = await supabase
-    .from('trip_accommodations')
-    .select('id, city, hotel_name, check_in_date, check_out_date')
-    .eq('trip_id', tripId);
+  const { data } = await supabase.from('trip_accommodations').select('*').eq('trip_id', tripId);
   return (data as AccommodationRecord[]) || [];
 }
 
