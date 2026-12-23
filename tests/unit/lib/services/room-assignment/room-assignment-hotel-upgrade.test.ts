@@ -270,7 +270,7 @@ const SPLIT: PilgrimFixture[] = [
 beforeEach(() => {
   reasonsByHotel.clear();
   genderByRoom.clear();
-  staysRpcMock.mockClear();
+  staysRpcMock.mockReset();
 });
 
 describe('automatic room assignment with an upgrade hotel', () => {
@@ -315,6 +315,21 @@ describe('automatic room assignment with an upgrade hotel', () => {
       b: ['address-1'],
       baby: ['address-1'],
     });
+  });
+
+  it('reads the booked hotels again before the insert', async () => {
+    setup({ pilgrims: SPLIT.map(({ id, booking }) => ({ id, booking })) });
+    // The upgrade of `b` is assigned while the run is busy.
+    staysRpcMock
+      .mockImplementationOnce(() => {})
+      .mockImplementationOnce(() => {
+        world.pilgrims[1].hotel = ADDRESS;
+      });
+
+    await run(VOCO);
+
+    expect(roomsByPilgrim().b).toEqual([]);
+    expect(roomsByPilgrim().a).toHaveLength(1);
   });
 
   it('gives the same result when both hotels are run again', async () => {
