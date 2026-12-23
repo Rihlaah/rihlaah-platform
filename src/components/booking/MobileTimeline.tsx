@@ -7,6 +7,7 @@ import { formatDayMonthShort } from '@/lib/i18n/format';
 import { directionOf, type EnabledLocale } from '@/lib/i18n/locale-registry';
 import { formatBookingDateRange } from '@/lib/utils/booking-date-text';
 import { isIntercityTransport, toYMD } from '@/lib/utils/booking-transport-utils';
+import UpgradeHotelBadge from '@/components/booking/UpgradeHotelBadge';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { BookingAccommodation } from '@/components/booking/DesktopBookingView';
@@ -415,9 +416,17 @@ function AccommodationItem({ accommodation, getPosition, itemStyle }: Accommodat
     >
       <div className="mb-0.5 flex w-full flex-col items-center">
         <TimelineIcon src="/travel/verblijf.png" alt={translate('stayAlt')} />
-        <span className="line-clamp-2 text-[9px] font-bold">
+        <span
+          className={`${accommodation.upgrade_hotel_name ? 'line-clamp-1' : 'line-clamp-2'} text-[9px] font-bold`}
+        >
           <bdi>{accommodation.hotel_name || accommodation.city}</bdi>
         </span>
+        {accommodation.upgrade_hotel_name && (
+          <UpgradeHotelBadge
+            hotel={accommodation.upgrade_hotel_name}
+            className="mt-0.5 line-clamp-2 px-1 text-[8px]"
+          />
+        )}
       </div>
       <div className="mt-auto text-[8px] opacity-80">{translate('nights', { count: nights })}</div>
     </div>

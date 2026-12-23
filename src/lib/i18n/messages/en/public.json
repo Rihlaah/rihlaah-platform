@@ -126,7 +126,8 @@
       "umrahAlt": "Umrah",
       "umrahActivity": "Performing the Umrah",
       "unknownCity": "City unknown",
-      "regionLabel": "Trip schedule"
+      "regionLabel": "Trip schedule",
+      "upgradePossible": "Upgrade available: {hotel}"
     },
     "priceRule": {
       "fixed": "Fixed price €{amount}",

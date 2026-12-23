@@ -126,7 +126,8 @@
       "umrahAlt": "Umrah",
       "umrahActivity": "Verrichten van de Umrah",
       "unknownCity": "Stad onbekend",
-      "regionLabel": "Reisschema"
+      "regionLabel": "Reisschema",
+      "upgradePossible": "Upgrade mogelijk: {hotel}"
     },
     "priceRule": {
       "fixed": "Vaste prijs € {amount}",

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { formatDayMonthShort } from '@/lib/i18n/format';
 import { formatBookingDateRange } from '@/lib/utils/booking-date-text';
+import UpgradeHotelBadge from '@/components/booking/UpgradeHotelBadge';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useLeftToRight } from '@/hooks/useMoney';
 
@@ -21,6 +22,8 @@ interface AccommodationItem {
   check_out_date?: string;
   hotel_name?: string;
   city?: string;
+  /** Card #802: set when an upgrade hotel can be booked for this stay. */
+  upgrade_hotel_name?: string;
 }
 
 interface TransportItem {
@@ -329,6 +332,12 @@ function AccommodationCell({
           {translate('stayIn', { hotel: isolate(acc.hotel_name ?? '') })}
         </span>
         <span className="font-medium opacity-90">{translate('nights', { count: nights })}</span>
+        {acc.upgrade_hotel_name && (
+          <UpgradeHotelBadge
+            hotel={acc.upgrade_hotel_name}
+            className="mt-1.5 self-start px-2 py-0.5 text-xs"
+          />
+        )}
       </div>
     </div>
   );
@@ -673,9 +682,13 @@ type TimelineGridContentProps = Omit<TimelineGridProps, 'textColor' | 'activitie
 };
 
 function buildGridStyle(props: TimelineGridContentProps): React.CSSProperties {
+  // Card #802: the stay row grows when a stay also names its upgrade hotel.
+  const hasUpgrade = props.accommodations.some((acc) => acc.upgrade_hotel_name);
   return {
     gridTemplateColumns: props.gridTemplateCols,
-    gridTemplateRows: '40px repeat(4, 80px)',
+    gridTemplateRows: hasUpgrade
+      ? '40px 80px minmax(80px, auto) repeat(2, 80px)'
+      : '40px repeat(4, 80px)',
     borderInlineStart: `1px solid ${props.headerBackgroundColor || '#000000'}`,
   };
 }

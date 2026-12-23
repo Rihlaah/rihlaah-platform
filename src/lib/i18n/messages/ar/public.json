@@ -126,7 +126,8 @@
       "umrahAlt": "العمرة",
       "umrahActivity": "أداء العمرة",
       "unknownCity": "المدينة غير معروفة",
-      "regionLabel": "جدول الرحلة"
+      "regionLabel": "جدول الرحلة",
+      "upgradePossible": "الترقية متاحة: {hotel}"
     },
     "priceRule": {
       "fixed": "سعر ثابت {amount} €",

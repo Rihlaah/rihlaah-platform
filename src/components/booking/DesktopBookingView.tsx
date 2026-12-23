@@ -41,6 +41,8 @@ export interface BookingAccommodation {
   check_in_date?: string;
   city?: string;
   hotel_name?: string;
+  /** Card #802: set when an upgrade hotel can be booked for this stay. */
+  upgrade_hotel_name?: string;
   [key: string]: unknown;
 }
 
