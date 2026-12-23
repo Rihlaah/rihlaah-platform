@@ -43,3 +43,21 @@ export async function fetchBookingsWithUnassignedHotelUpgrades(
     unassignedCount: row.unassigned_count,
   }));
 }
+
+/** The last name of each booking's main booker, to recognise the booking; empty when unreadable. */
+export async function fetchMainBookerLastNames(bookingIds: string[]): Promise<Map<string, string>> {
+  if (bookingIds.length === 0) {
+    return new Map();
+  }
+  const { data, error } = await getSupabaseAdmin()
+    .from('booking_pilgrims')
+    .select('booking_id, last_name')
+    .in('booking_id', bookingIds)
+    .eq('type', 'main');
+  if (error) {
+    console.error('[hotel-upgrade-report] could not read the main bookers', error);
+    return new Map();
+  }
+  const rows = (data ?? []) as Array<{ booking_id: string; last_name: string | null }>;
+  return new Map(rows.flatMap((row) => (row.last_name ? [[row.booking_id, row.last_name]] : [])));
+}
