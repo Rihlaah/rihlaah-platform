@@ -41,6 +41,7 @@ import type {
   BookedExtraAssignment,
   ExtraAssignmentPayload,
 } from '@/lib/booking-extras/extras-assignment';
+import type { UpgradeStay } from '@/lib/booking-extras/upgrade-stay';
 import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 import type { Translate } from '@/lib/i18n/translate';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
@@ -92,6 +93,8 @@ interface CompleteProfileFormProps {
   organization: Organization;
   personTypes: PersonTypeConfig[];
   extras?: BookedExtraAssignment[];
+  /** Card #802: the upgrade hotels of the trip, when an upgrade is booked. */
+  upgradeStays?: UpgradeStay[];
   /** Card #647: the link covers only the persons in `booking.booking_pilgrims`. */
   isPartial?: boolean;
 }
@@ -1754,28 +1757,39 @@ function ProfileForm({
 }
 
 const NO_EXTRAS: BookedExtraAssignment[] = [];
+const NO_STAYS: UpgradeStay[] = [];
 
 interface ExtrasSectionInput {
   extrasState: ExtrasAssignmentState;
   formState: UseCompleteProfileFormResult;
   settings: Settings;
+  upgradeStays: UpgradeStay[];
 }
 
-function FormExtrasSection({ extrasState, formState, settings }: ExtrasSectionInput) {
+function FormExtrasSection(props: ExtrasSectionInput & { personTypes: PersonTypeConfig[] }) {
+  const { extrasState, formState, settings, personTypes, upgradeStays } = props;
   const translate = useTranslations('public.completeProfile');
-  const pilgrims = formState.sortedPilgrims.map((pilgrim, index) => ({
-    id: pilgrim.id,
-    name: resolvePilgrimDisplayName(
-      pilgrim,
-      formState.formData,
-      translate('form.pilgrimFallback', { number: index + 1 }),
-    ),
-  }));
+  const pilgrims = formState.sortedPilgrims.map((pilgrim, index) => {
+    const data = formState.formData[pilgrim.id];
+    return {
+      id: pilgrim.id,
+      name: resolvePilgrimDisplayName(
+        pilgrim,
+        formState.formData,
+        translate('form.pilgrimFallback', { number: index + 1 }),
+      ),
+      firstName: data?.firstName || withoutPlaceholderName(pilgrim.first_name),
+      lastName: data?.lastName || withoutPlaceholderName(pilgrim.last_name),
+      hasBed: !isRoomlessPilgrim(pilgrim, personTypes),
+      isMainBooker: pilgrim.type === 'main',
+    };
+  });
   return (
     <ExtrasAssignmentSection
       manualExtras={extrasState.manualExtras}
       automaticExtras={extrasState.automaticExtras}
       pilgrims={pilgrims}
+      upgradeStays={upgradeStays}
       quantities={extrasState.quantities}
       settings={settings}
       onChange={extrasState.change}
@@ -1827,7 +1841,7 @@ function FormSections({ booking, personTypes, ...extras }: FormSectionsInput) {
   return (
     <>
       {roomSection}
-      <FormExtrasSection {...extras} />
+      <FormExtrasSection {...extras} personTypes={personTypes} />
       {/* #650: next to the save buttons the person just pressed, not at the top. */}
       {extras.formState.isVersionConflict && (
         <VersionConflictNotice buttonColor={extras.settings.buttonColor} />
@@ -1843,9 +1857,12 @@ export default function CompleteProfileForm({
   organization,
   personTypes,
   extras = NO_EXTRAS,
+  upgradeStays = NO_STAYS,
   isPartial = false,
 }: CompleteProfileFormProps) {
-  const extrasState = useExtrasAssignment(extras, booking.booking_pilgrims?.length ?? 0);
+  const pilgrims = booking.booking_pilgrims ?? [];
+  const bedCount = pilgrims.filter((pilgrim) => !isRoomlessPilgrim(pilgrim, personTypes)).length;
+  const extrasState = useExtrasAssignment(extras, pilgrims.length, bedCount);
   const formState = useCompleteProfileForm({ booking, token, personTypes, extrasState });
   if (formState.isSubmitted) {
     return <SuccessView email={organization.email} phone={organization.phone} />;
@@ -1869,6 +1886,7 @@ export default function CompleteProfileForm({
           extrasState={extrasState}
           formState={formState}
           settings={settings}
+          upgradeStays={upgradeStays}
         />
       }
       notices={<FormNotices formState={formState} settings={settings} isPartial={isPartial} />}

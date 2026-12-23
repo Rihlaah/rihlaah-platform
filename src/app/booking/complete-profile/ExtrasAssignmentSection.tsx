@@ -142,6 +142,35 @@ function ExtraBlock(props: ExtraBlockProps) {
   );
 }
 
+function AutoAssignedList({
+  extras,
+  travellers,
+}: {
+  extras: BookedExtraAssignment[];
+  travellers: number;
+}) {
+  const translate = useTranslations('public.completeProfile.extras');
+  const locale = useAppLocale();
+  if (extras.length === 0) {
+    return null;
+  }
+  return (
+    <ul className="mt-6 space-y-1 text-sm text-gray-600" data-testid="extras-auto-assigned">
+      {extras.map((extra) => (
+        <li key={extra.extra_code} className="break-words">
+          {
+            describeAutoAssignedExtra(
+              { ...extra, extra_name: isolateLeftToRight(extra.extra_name, locale) },
+              travellers,
+              translate,
+            ).text
+          }
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 const stayOf = (extra: BookedExtraAssignment, stays: UpgradeStay[]) =>
   isUpgradeExtra(extra)
     ? stays.find((stay) => stay.upgradeHotelId === extra.trip_accommodation_id)
@@ -176,7 +205,6 @@ export default function ExtrasAssignmentSection({
   onChange,
 }: ExtrasAssignmentSectionProps) {
   const translate = useTranslations('public.completeProfile.extras');
-  const locale = useAppLocale();
   if (manualExtras.length === 0 && automaticExtras.length === 0) {
     return null;
   }
@@ -200,21 +228,7 @@ export default function ExtrasAssignmentSection({
       </div>
       {manualExtras.some(isUpgradeExtra) && <RoomlessNote pilgrims={pilgrims} />}
       <EveryoneHasUpgrade pilgrims={pilgrims} stays={sharedStays} />
-      {sentences.length > 0 && (
-        <ul className="mt-6 space-y-1 text-sm text-gray-600" data-testid="extras-auto-assigned">
-          {sentences.map((extra) => (
-            <li key={extra.extra_code} className="break-words">
-              {
-                describeAutoAssignedExtra(
-                  { ...extra, extra_name: isolateLeftToRight(extra.extra_name, locale) },
-                  pilgrims.length,
-                  translate,
-                ).text
-              }
-            </li>
-          ))}
-        </ul>
-      )}
+      <AutoAssignedList extras={sentences} travellers={pilgrims.length} />
     </div>
   );
 }

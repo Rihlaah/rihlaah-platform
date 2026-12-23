@@ -1,6 +1,8 @@
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 
+import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
+import { fetchUpgradeStays } from '@/lib/repositories/hotel-stay-repository';
 import { BookingTokenError } from '@/lib/services/booking/booking-errors';
 import { scopeBookingToToken } from '@/lib/services/booking/complete-profile-scope';
 import {
@@ -288,6 +290,11 @@ interface RenderFormInput {
   scope: CompletionTokenScope;
 }
 
+/** Card #802: read only when the booking holds a hotel upgrade. */
+async function loadUpgradeStays(tripId: string | undefined, extras: { category?: string }[]) {
+  return tripId && extras.some(isUpgradeExtra) ? fetchUpgradeStays(tripId) : [];
+}
+
 async function renderProfileForm({ booking: fullBooking, token, scope }: RenderFormInput) {
   const [[orgResult, settingsResult], personTypes, extras, spokenLanguages] = await Promise.all([
     fetchOrgAndSettings(fullBooking.organization_id),
@@ -295,6 +302,7 @@ async function renderProfileForm({ booking: fullBooking, token, scope }: RenderF
     loadBookedExtras(fullBooking, token, scope),
     fetchCompletionSpokenLanguages(token),
   ]);
+  const upgradeStays = await loadUpgradeStays(fullBooking.trip?.id, extras);
   const booking = scope.isPartial
     ? scopeBookingToToken(fullBooking, scope, personTypes)
     : fullBooking;
@@ -332,6 +340,7 @@ async function renderProfileForm({ booking: fullBooking, token, scope }: RenderF
           organization={organization}
           personTypes={personTypes}
           extras={extras}
+          upgradeStays={upgradeStays}
           isPartial={scope.isPartial}
         />
       </SpokenLanguagesOptionsProvider>{' '}
