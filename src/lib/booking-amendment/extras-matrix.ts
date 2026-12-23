@@ -6,9 +6,18 @@
 /** The most of one extra a person can get; the number input used to enforce the same limit. */
 export const MAX_EXTRA_QUANTITY = 50;
 
-/** One stepper click: `delta` more or less, kept between 0 and `MAX_EXTRA_QUANTITY`. */
-export function stepExtraQuantity(value: number, delta: number): number {
-  return Math.min(Math.max(value + delta, 0), MAX_EXTRA_QUANTITY);
+/** The most one person can get of an extra with this maximum per person (card #795). */
+export function personQuantityLimit(maxPerPerson: number | null | undefined): number {
+  return maxPerPerson === 1 ? 1 : MAX_EXTRA_QUANTITY;
+}
+
+/** One stepper click: `delta` more or less, kept between 0 and `max`. */
+export function stepExtraQuantity(
+  value: number,
+  delta: number,
+  max: number = MAX_EXTRA_QUANTITY,
+): number {
+  return Math.min(Math.max(value + delta, 0), max);
 }
 
 const ZERO_WIDTH_NON_JOINER = '\u200c';
@@ -35,6 +44,8 @@ export interface MatrixPerson {
 export interface MatrixExtra {
   code: string;
   name: string;
+  /** Card #795: 1 = a person gets it once. */
+  maxPerPerson?: number | null;
 }
 
 export type QuantityOf = (ownerKey: string, code: string) => number;

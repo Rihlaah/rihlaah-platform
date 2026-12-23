@@ -56,6 +56,10 @@ export function parseExtrasSelection(raw: unknown): ExtrasSelectionLine[] {
       price_type: toText(line.price_type) || 'per_person',
       quantity: toNumber(line.quantity),
       total_price: toNumber(line.total_price),
+      // Card #795: kept only when the booking recorded it.
+      ...(line.max_per_person !== undefined && {
+        max_per_person: line.max_per_person === null ? null : toNumber(line.max_per_person),
+      }),
     };
   });
 }

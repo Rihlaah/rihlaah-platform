@@ -1,3 +1,5 @@
+import { personQuantityLimit } from '@/lib/booking-amendment/extras-matrix';
+
 import QuantityStepper from './QuantityStepper';
 
 import type {
@@ -32,6 +34,7 @@ export default function ExtraRow({ extra, persons, quantityOf, onChange }: Extra
             extraName={extra.name}
             personName={person.name}
             testId={`extras-cell-${person.key}-${extra.code}`}
+            max={personQuantityLimit(extra.maxPerPerson)}
             onChange={(quantity) => onChange(person.key, extra.code, quantity)}
           />
         </td>

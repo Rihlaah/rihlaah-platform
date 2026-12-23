@@ -45,7 +45,14 @@ function rowUnitPrice(
 
 function lineMeta(code: string, lines: ExtrasSelectionLine[]) {
   const line = lines.find((item) => item.extra_code === code);
-  return { name: line?.name || code, priceType: line?.price_type || 'per_person' };
+  const recorded = lines.find(
+    (item) => item.extra_code === code && item.max_per_person !== undefined,
+  );
+  return {
+    name: line?.name || code,
+    priceType: line?.price_type || 'per_person',
+    ...(recorded && { maxPerPerson: recorded.max_per_person }),
+  };
 }
 
 function bookingChunk(quantity: number, unitPrice: number): PriceChunk {

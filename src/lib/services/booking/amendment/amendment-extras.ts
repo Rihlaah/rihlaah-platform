@@ -105,6 +105,7 @@ function newHolding(ownerKey: string | null, code: string, offer: ExtraOffer | u
     extraCode: code,
     name: offer?.name || code,
     priceType: offer?.price_type || 'per_person',
+    maxPerPerson: offer?.max_per_person,
     chunks: [],
   };
 }
@@ -162,6 +163,7 @@ function repriceForTrip(state: ExtrasState, offers: ExtraOffer[]): void {
         ...holding,
         name: offer.name || holding.name,
         priceType: offer.price_type,
+        maxPerPerson: offer.max_per_person,
         chunks: [chunk],
       },
     ];
@@ -178,6 +180,29 @@ function exceedsPersonsWarning(holdings: ExtraHolding[], personCount: number): A
   }
   const exceeds = [...totals.values()].some((total) => total > personCount);
   return exceeds ? [{ code: 'EXTRAS_EXCEED_PERSONS' }] : [];
+}
+
+// Card #795: an extra with a maximum of 1 goes to a person once, and at most
+// once per person of the booking. Extras without a recorded maximum are free.
+function maxPerPersonErrors(holdings: ExtraHolding[], personCount: number): AmendmentIssue[] {
+  const limited = holdings.filter((holding) => holding.maxPerPerson === 1);
+  const totals = new Map<string, { name: string; quantity: number }>();
+  for (const holding of limited) {
+    const quantity = (totals.get(holding.extraCode)?.quantity ?? 0) + holdingQuantity(holding);
+    totals.set(holding.extraCode, { name: holding.name, quantity });
+  }
+  const twice = limited.filter(
+    (holding) => holding.ownerKey !== null && holdingQuantity(holding) > 1,
+  );
+  const tooMany = [...totals.values()].filter((total) => total.quantity > personCount);
+  return [
+    ...(twice.length > 0
+      ? [{ code: 'EXTRA_MAX_PER_PERSON', extras: twice.map((holding) => holding.name) }]
+      : []),
+    ...(tooMany.length > 0
+      ? [{ code: 'EXTRA_QUANTITY_EXCEEDED', extras: tooMany.map((total) => total.name) }]
+      : []),
+  ];
 }
 
 /**
@@ -204,6 +229,6 @@ export function applyExtrasChanges(
     oldHoldings,
     holdings,
     warnings: [...state.warnings, ...exceedsPersonsWarning(holdings, people.persons.length)],
-    errors: state.errors,
+    errors: [...state.errors, ...maxPerPersonErrors(holdings, people.persons.length)],
   };
 }

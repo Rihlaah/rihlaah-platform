@@ -1,3 +1,4 @@
+import { resolveMaxPerPerson } from '@/lib/booking-settings/booking-categories';
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -23,6 +24,8 @@ interface RawExtraConfig {
   unit_price?: number;
   price_per_person?: number;
   is_active?: boolean;
+  category?: string | null;
+  max_per_person?: number | null;
 }
 
 const TRIP_COLUMNS = 'id, trip_name, start_date, end_date, status, organization_id';
@@ -97,6 +100,7 @@ function toExtraOffer(raw: RawExtraConfig): ExtraOffer | null {
     name: raw.name || code,
     price_type: raw.price_type || 'per_person',
     unit_price: Number(raw.unit_price ?? raw.price_per_person ?? 0) || 0,
+    max_per_person: resolveMaxPerPerson(raw),
   };
 }
 

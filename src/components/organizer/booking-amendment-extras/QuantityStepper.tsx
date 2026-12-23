@@ -10,6 +10,7 @@ interface QuantityStepperProps {
   extraName: string;
   personName: string;
   testId: string;
+  max?: number;
   onChange: (quantity: number) => void;
 }
 
@@ -20,7 +21,7 @@ const FILLED_CLASSES = 'border-yellow-300 bg-yellow-50';
 const EMPTY_CLASSES = 'border-gray-200 bg-gray-100';
 
 export default function QuantityStepper(props: QuantityStepperProps) {
-  const { value, extraName, personName, testId, onChange } = props;
+  const { value, extraName, personName, testId, max = MAX_EXTRA_QUANTITY, onChange } = props;
   const { translate } = useAmendmentText();
   const labelValues = { extra: extraName, person: personName };
   return (
@@ -47,9 +48,9 @@ export default function QuantityStepper(props: QuantityStepperProps) {
       <button
         type="button"
         className={BUTTON_CLASSES}
-        disabled={value >= MAX_EXTRA_QUANTITY}
+        disabled={value >= max}
         aria-label={translate('extrasStep.increase', labelValues)}
-        onClick={() => onChange(stepExtraQuantity(value, 1))}
+        onClick={() => onChange(stepExtraQuantity(value, 1, max))}
       >
         <span aria-hidden="true">+</span>
       </button>

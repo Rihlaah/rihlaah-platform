@@ -21,6 +21,8 @@ export interface ExtrasSelectionLine {
   price_type: string;
   quantity: number;
   total_price: number;
+  /** Card #795: recorded at booking time; absent on older bookings. */
+  max_per_person?: number | null;
 }
 
 export interface BookingPersonRow {
@@ -61,6 +63,8 @@ export interface ExtraOffer {
   name: string;
   price_type: string;
   unit_price: number;
+  /** Card #795: 1, or null = unlimited. */
+  max_per_person?: number | null;
 }
 
 /** The current prices and configuration of one trip. */
@@ -139,6 +143,8 @@ export interface ExtraHolding {
   extraCode: string;
   name: string;
   priceType: string;
+  /** Card #795: absent on a booking without a recorded maximum. */
+  maxPerPerson?: number | null;
   chunks: PriceChunk[];
 }
 
