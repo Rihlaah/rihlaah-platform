@@ -11,13 +11,16 @@ import {
   type ExtraQuantities,
   findIncompleteExtras,
   withRecordedMaximum,
+  withRecordedUpgrade,
 } from '@/lib/booking-extras/extras-assignment';
 import {
   EXTRAS_SAVED_MESSAGE,
   findChangedExtras,
   organizerExtrasErrorMessage,
 } from '@/lib/booking-extras/organizer-extras-edit';
+import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
 import {
+  requestPartialRoomCheck,
   useBookingExtrasAssignment,
   useSaveExtraAssignment,
 } from '@/hooks/queries/useBookedExtras';
@@ -35,6 +38,19 @@ async function savePayloads(
   } catch (error) {
     return organizerExtrasErrorMessage(error instanceof Error ? error.message : '');
   }
+}
+
+/** Saves the extras that changed; the Dutch error of the first failure, or null. */
+function saveChanged(
+  extras: BookedExtraAssignment[],
+  quantities: ExtraQuantities,
+  saveOne: (variables: { payload: ExtraAssignmentPayload }) => Promise<unknown>,
+): Promise<string | null> {
+  const changedCodes = findChangedExtras(extras, quantities);
+  const payloads = buildAssignmentPayloads(extras, quantities).filter((payload) =>
+    changedCodes.includes(payload.extra_code),
+  );
+  return savePayloads(payloads, saveOne);
 }
 
 function useExtrasMessages() {
@@ -73,6 +89,17 @@ function useExtraQuantities(
   return { quantities, step, restart };
 }
 
+function hasChangedUpgrade(extras: BookedExtraAssignment[], changedCodes: string[]): boolean {
+  return extras.some((extra) => isUpgradeExtra(extra) && changedCodes.includes(extra.extra_code));
+}
+
+// The assignment is saved; a failing check must not undo that message.
+function checkRoomsAgain(bookingId: string): void {
+  void requestPartialRoomCheck(bookingId).catch((error: unknown) => {
+    console.error('partial-room check failed', error);
+  });
+}
+
 /** Editing state of one booking's extras: entered quantities, validation and save. */
 export function useBookingExtrasEditing(
   bookingId: string,
@@ -81,12 +108,16 @@ export function useBookingExtrasEditing(
 ) {
   const extrasQuery = useBookingExtrasAssignment(bookingId);
   const saveAssignment = useSaveExtraAssignment(bookingId, tripId);
-  const extras = withRecordedMaximum(extrasQuery.data ?? [], extrasSelection);
+  const extras = withRecordedUpgrade(
+    withRecordedMaximum(extrasQuery.data ?? [], extrasSelection),
+    extrasSelection,
+  );
   const { quantities, step, restart } = useExtraQuantities(extrasQuery.data, extras);
   const { errorMessage, savedMessage, setErrorMessage, setSavedMessage, clearMessages } =
     useExtrasMessages();
 
   const changedCodes = findChangedExtras(extras, quantities);
+  const upgradeChanged = hasChangedUpgrade(extras, changedCodes);
 
   const change = (extraCode: string, pilgrimId: string, delta: 1 | -1) => {
     if (step(extraCode, pilgrimId, delta)) {
@@ -101,13 +132,13 @@ export function useBookingExtrasEditing(
 
   const save = async (): Promise<boolean> => {
     clearMessages();
-    const payloads = buildAssignmentPayloads(extras, quantities).filter((payload) =>
-      changedCodes.includes(payload.extra_code),
-    );
-    const failure = await savePayloads(payloads, saveAssignment.mutateAsync);
+    const failure = await saveChanged(extras, quantities, saveAssignment.mutateAsync);
     setErrorMessage(failure);
     if (!failure) {
       setSavedMessage(EXTRAS_SAVED_MESSAGE);
+      if (upgradeChanged) {
+        checkRoomsAgain(bookingId);
+      }
     }
     return !failure;
   };
@@ -120,6 +151,7 @@ export function useBookingExtrasEditing(
     isSaving: saveAssignment.isPending,
     hasIncompleteExtras: findIncompleteExtras(extras, quantities).length > 0,
     hasChanges: changedCodes.length > 0,
+    upgradeChanged,
     change,
     reset,
     save,

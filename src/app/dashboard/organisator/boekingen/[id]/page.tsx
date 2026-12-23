@@ -15,6 +15,7 @@ import {
 import { translateBookingMessage } from '@/lib/i18n/booking-messages';
 import { formatCurrency as formatCurrencyForLocale } from '@/lib/i18n/format';
 import { type BookingLine, buildBookingLines } from '@/lib/services/booking/booking-line-builder';
+import { roomPlacesFor } from '@/lib/services/booking/pricing/person-type-lookup';
 import { supabase } from '@/lib/supabase/client';
 import { resolvePersonTypes } from '@/lib/types/person-type';
 import { GENERIC_ERROR_MESSAGE } from '@/lib/utils/backend-error-message';
@@ -1624,8 +1625,12 @@ interface BookingExtrasSectionProps {
 
 function BookingExtrasSection({ booking, bookingId }: BookingExtrasSectionProps) {
   const translate = useTranslations('bookings.list');
+  const personTypes = resolvePersonTypes(booking.person_types ?? null, null);
   const pilgrims = booking.pilgrims.map((pilgrim) => ({
     id: pilgrim.id,
+    isMain: pilgrim.type === 'main',
+    hasBed:
+      (pilgrim.room_places ?? roomPlacesFor(personTypes, pilgrim.person_type_label ?? '')) > 0,
     name:
       [pilgrim.first_name, pilgrim.last_name].filter(Boolean).join(' ') ||
       translate('unknownMainBooker'),

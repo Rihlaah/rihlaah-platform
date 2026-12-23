@@ -530,6 +530,13 @@
       "QUANTITY_SUM_MISMATCH": "Het aantal toegewezen stuks komt niet overeen met het aantal geboekte stuks.",
       "BOOKING_EXTRAS_UNASSIGNED": "Wijs eerst alle geboekte extra’s toe aan reizigers voordat u de gegevens opslaat.",
       "HOTEL_UPGRADE_NEEDS_BED": "Deze upgrade is alleen voor reizigers met een bed. Pas de verdeling aan."
+    },
+    "upgrade": {
+      "roomless": "{name} heeft geen bed en kan geen hotelupgrade krijgen. {name} slaapt in het hotel van de hoofdboeker, {main}{hotel, select, none {} other { ({hotel})}}.",
+      "release": "Wie van hotel wisselt, verliest de kamer in die stad: die wordt vrijgemaakt. Kamers in andere steden blijven staan.",
+      "unassigned": "{count, plural, one {# hotelupgrade is} other {# hotelupgrades zijn}} nog niet toegewezen. Kies de pelgrim vóór je de kamers indeelt.",
+      "recheck": "Daarna wordt opnieuw gecontroleerd op onvolledig gevulde kamers.",
+      "adminEntered": "Ingevoerd in rihlaah-admin"
     }
   },
   "makeIndependentModal": {
