@@ -3,6 +3,8 @@
  * with `upgrade_of_id`. Cities are counted by standard hotels only.
  */
 
+import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
+
 export interface StayHotelRow {
   id: string;
   hotel_name?: string | null;
@@ -62,4 +64,29 @@ interface NewStay {
 export function stayRouteName(stay: NewStay | undefined, fallback: string): string {
   const hotels = stayHotelLabel(stay?.hotel_name ?? '', [stay?.upgrade_hotel_name ?? '']);
   return hotels || stay?.city || fallback;
+}
+
+interface UpgradeLink {
+  category?: string | null;
+  trip_accommodation_id?: string | null;
+  is_active?: boolean | null;
+}
+
+/**
+ * Card #802: the stays the booking page shows, one per standard hotel. A stay names its upgrade
+ * hotel only when an extra of the trip books it.
+ */
+export function timelineStays<T extends StayHotelRow>(
+  accommodations: T[],
+  extras: UpgradeLink[],
+): Array<T & { upgrade_hotel_name?: string }> {
+  const offered = new Set(
+    extras
+      .filter((extra) => isUpgradeExtra(extra) && extra.is_active !== false)
+      .map((extra) => extra.trip_accommodation_id),
+  );
+  return standardHotels(accommodations).map((stay) => {
+    const upgrade = upgradeHotelsOf(accommodations, stay.id).find((hotel) => offered.has(hotel.id));
+    return upgrade?.hotel_name ? { ...stay, upgrade_hotel_name: upgrade.hotel_name } : stay;
+  });
 }
