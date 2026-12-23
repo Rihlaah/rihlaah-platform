@@ -216,7 +216,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({ from: (table: string) => TABLES[table](), rpc }),
 }));
 
-const { performAutomaticRoomAssignment } =
+const { fetchKeptPilgrims, performAutomaticRoomAssignment } =
   await import('@/lib/services/room-assignment/room-assignment-service');
 
 function setup(overrides: Partial<World>): void {
@@ -399,6 +399,22 @@ describe('a pilgrim deliberately placed in another hotel than booked', () => {
     });
     expect([...world.placed.values()].find((entry) => entry.pilgrim === 'd')?.confirmed).toBe(true);
     expect(reasonsByHotel.get(VOCO)).toEqual([]);
+  });
+
+  it('is named for the confirmation dialog of either hotel', async () => {
+    setupDeviation(SPLIT);
+
+    for (const hotel of [VOCO, ADDRESS]) {
+      await expect(fetchKeptPilgrims(hotel, TRIP_ID)).resolves.toEqual([
+        {
+          pilgrimId: 'd',
+          firstName: 'd',
+          lastName: 'Test',
+          bookedAccommodationId: VOCO,
+          actualAccommodationId: ADDRESS,
+        },
+      ]);
+    }
   });
 
   it('counts the bed as taken and keeps the other beds of the room available', async () => {
