@@ -151,7 +151,9 @@
       "photoAlt": "Extra foto",
       "perBooking": "Per boeking",
       "perPerson": "Per persoon",
-      "price": "€ {price}"
+      "price": "€ {price}",
+      "upgradeMaximum": "Maximum bereikt: {count, plural, one {# persoon} other {# personen}} met een bed",
+      "upgradeMaximumShort": "Maximum bereikt"
     },
     "form": {
       "title": "Gegevens hoofdboeker",

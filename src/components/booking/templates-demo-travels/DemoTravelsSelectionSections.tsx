@@ -14,6 +14,7 @@ import {
 // Exported, non-JSX room-name helper ("2-persoons" -> "2 Persoonskamer");
 // shared on purpose so both templates name rooms identically.
 import { formatRoomTypeName } from '@/components/booking/templates/CelebrityHolidaysHadjUi';
+import UpgradeMaximumHint from '@/components/booking/UpgradeMaximumHint';
 
 import { Icon } from './DemoTravelsIcons';
 
@@ -105,6 +106,7 @@ function OptionTile(props: {
   selected: boolean;
   helper?: string;
   inline?: boolean;
+  note?: ReactNode;
   children: ReactNode;
 }) {
   const classes = [
@@ -124,6 +126,7 @@ function OptionTile(props: {
           <h3 className="option__title">{props.title}</h3>
         </div>
         <FeatureList features={props.features} />
+        {props.note}
       </div>
       <p className="option__price">
         <span className="option__price-value">{props.price}</span>
@@ -294,6 +297,13 @@ function ExtraOption(props: {
       price={formatEuroWhole(price)}
       priceUnit={isPerBooking ? 'Per boeking' : 'Per persoon'}
       selected={(props.selection.selectedExtras[props.extraKey] || 0) > 0}
+      note={
+        <UpgradeMaximumHint
+          extra={extra}
+          count={props.selection.selectedExtras[props.extraKey] || 0}
+          persons={countExtraPersons(props.selection.travelers, props.selection.personTypes)}
+        />
+      }
     >
       <ExtraControl {...props} isToggle={isPerBooking || price === 0} />
     </OptionTile>

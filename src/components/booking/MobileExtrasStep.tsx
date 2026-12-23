@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { canAddExtra, type ExtraPersons } from '@/lib/booking-extras/extra-limits';
 import { formatNumber } from '@/lib/i18n/format';
 import { type EnabledLocale } from '@/lib/i18n/locale-registry';
+import UpgradeMaximumHint from '@/components/booking/UpgradeMaximumHint';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { BookingExtra } from '@/components/booking/DesktopBookingView';
@@ -30,6 +31,7 @@ interface ExtraCardProps {
   isSoldOut: boolean;
   backgroundColor: string;
   buttonColor: string | null;
+  hint: React.ReactNode;
 }
 
 interface ExtraFeaturesListProps {
@@ -231,6 +233,7 @@ function ExtraCard({
   isSoldOut,
   backgroundColor,
   buttonColor,
+  hint,
 }: ExtraCardProps) {
   const translate = useTranslations('public.booking');
   const locale = useAppLocale();
@@ -247,6 +250,7 @@ function ExtraCard({
           <bdi>{extra.name}</bdi>
         </div>
         <ExtraFeaturesList features={features} buttonColor={buttonColor} />
+        {hint}
         <div className="mt-auto pt-1 text-sm font-bold">
           {translate('extras.price', { price: formatPrice(price, locale) })}{' '}
           <span className="text-[10px] font-normal text-gray-400">
@@ -319,6 +323,15 @@ export default function MobileExtrasStep({
               isSoldOut={isSoldOut}
               backgroundColor={backgroundColor}
               buttonColor={buttonColor}
+              hint={
+                <UpgradeMaximumHint
+                  extra={extra}
+                  count={currentCount}
+                  persons={persons}
+                  short
+                  className="text-[10px]"
+                />
+              }
             />
           );
         })}

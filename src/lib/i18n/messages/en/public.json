@@ -151,7 +151,9 @@
       "photoAlt": "Extra photo",
       "perBooking": "Per booking",
       "perPerson": "Per person",
-      "price": "€{price}"
+      "price": "€{price}",
+      "upgradeMaximum": "Maximum reached: {count, plural, one {# person} other {# persons}} with a bed",
+      "upgradeMaximumShort": "Maximum reached"
     },
     "form": {
       "title": "Main booker details",

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Check, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 
 import { canAddExtra, type ExtraPersons } from '@/lib/booking-extras/extra-limits';
+import UpgradeMaximumHint from '@/components/booking/UpgradeMaximumHint';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
 
@@ -81,6 +82,7 @@ interface ExtraInfoProps {
   textFields: (string | null | undefined)[];
   textColor?: string | null;
   buttonColor?: string | null;
+  hint?: React.ReactNode;
 }
 
 interface ExtraPriceActionProps {
@@ -126,13 +128,14 @@ function ExtraFeatureList({ textFields, textColor, buttonColor }: ExtraFeatureLi
   );
 }
 
-function ExtraInfo({ name, textFields, textColor, buttonColor }: ExtraInfoProps) {
+function ExtraInfo({ name, textFields, textColor, buttonColor, hint }: ExtraInfoProps) {
   return (
     <div className="grow pt-2">
       <h3 className="mb-4 text-2xl font-bold" style={{ color: textColor || '#000' }}>
         <bdi>{name}</bdi>
       </h3>
       <ExtraFeatureList textFields={textFields} textColor={textColor} buttonColor={buttonColor} />
+      {hint}
     </div>
   );
 }
@@ -276,6 +279,14 @@ function ExtraCard({
         textFields={textFields}
         textColor={textColor}
         buttonColor={buttonColor}
+        hint={
+          <UpgradeMaximumHint
+            extra={extra}
+            count={currentCount}
+            persons={persons}
+            className="mt-3 text-sm"
+          />
+        }
       />
       <ExtraPriceAction
         price={price}

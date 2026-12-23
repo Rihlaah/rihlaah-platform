@@ -3,6 +3,7 @@
 import Image from 'next/image';
 
 import { canAddExtra, type ExtraPersons } from '@/lib/booking-extras/extra-limits';
+import UpgradeMaximumHint from '@/components/booking/UpgradeMaximumHint';
 
 import {
   CHH_CARD_SHADOW,
@@ -71,7 +72,7 @@ function ExtraCardImage({ extra }: { extra: ExtraItem }) {
   );
 }
 
-function ExtraCardInfo({ extra }: { extra: ExtraItem }) {
+function ExtraCardInfo({ extra, hint }: { extra: ExtraItem; hint: React.ReactNode }) {
   return (
     <div className="flex-1 pt-[15px]">
       <h3
@@ -85,6 +86,7 @@ function ExtraCardInfo({ extra }: { extra: ExtraItem }) {
           <CheckLine key={line} text={line} />
         ))}
       </div>
+      {hint}
     </div>
   );
 }
@@ -214,7 +216,17 @@ function ExtraCard({
       }}
     >
       <ExtraCardImage extra={extra} />
-      <ExtraCardInfo extra={extra} />
+      <ExtraCardInfo
+        extra={extra}
+        hint={
+          <UpgradeMaximumHint
+            extra={extra}
+            count={count}
+            persons={persons}
+            className="mt-3 text-[16px]"
+          />
+        }
+      />
       <div className="flex items-center justify-between gap-4 sm:w-[191px] sm:flex-col sm:items-end sm:gap-[34px] sm:py-[15px]">
         <ExtraCardPrice price={price} perBooking={extra.price_type === 'per_booking'} />
         <ExtraCardControl
