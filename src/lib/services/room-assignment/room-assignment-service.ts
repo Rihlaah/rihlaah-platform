@@ -152,6 +152,22 @@ async function persistAssignments(
   }
 }
 
+/**
+ * The database refuses the whole insert for one pilgrim who booked another hotel meanwhile, so the
+ * stays are read once more right before it.
+ */
+async function stillBookedHere(
+  assignments: AssignmentResult[],
+  accommodationId: string,
+  tripId: string,
+): Promise<AssignmentResult[]> {
+  const upgradeStay = await fetchUpgradeStay(accommodationId, tripId);
+  const pilgrims = assignments.map((assignment) => ({ id: assignment.pilgrim_id }));
+  const { pool } = planHotelRun({ pilgrims, upgradeStay, accommodationId });
+  const bookedHere = new Set(pool.map((pilgrim) => pilgrim.id));
+  return assignments.filter((assignment) => bookedHere.has(assignment.pilgrim_id));
+}
+
 async function persistRoomGenderTypes(updates: RoomGenderUpdate[]): Promise<void> {
   const supabase = getSupabaseAdmin();
   for (const update of updates) {
@@ -368,7 +384,10 @@ export async function performAutomaticRoomAssignment(
       frozen,
       accommodationId,
     });
-    await persistAssignments(allocation.assignments, assignedBy);
+    const toInsert = inputs.upgradeStay
+      ? await stillBookedHere(allocation.assignments, accommodationId, tripId)
+      : allocation.assignments;
+    await persistAssignments(toInsert, assignedBy);
     await persistRoomGenderTypes([...allocation.roomGenderUpdates, ...frozen.genderUpdates]);
     await replaceUnplacedReasons(accommodationId, allocation.unassigned);
     return buildSuccessOutcome(allocation, rooms);
