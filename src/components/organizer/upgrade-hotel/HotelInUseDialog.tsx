@@ -14,7 +14,7 @@ interface HotelInUseDialogProps {
 
 function ReferenceList({ references }: { references: HotelReferences }) {
   const translate = useTranslations('trips.upgradeHotel.inUse');
-  const bold = (chunks: React.ReactNode) => <b>{chunks}</b>;
+  const strong = (chunks: React.ReactNode) => <strong>{chunks}</strong>;
   const { extraNames, bookingNumbers, upgradeNames, hotelName } = references;
   const attached = upgradeNames.filter((name) => name !== hotelName);
   const nothing = extraNames.length + bookingNumbers.length + attached.length === 0;
@@ -22,7 +22,7 @@ function ReferenceList({ references }: { references: HotelReferences }) {
   return (
     <ul className="my-2 list-disc ps-5">
       {extraNames.map((name) => (
-        <li key={name}>{translate.rich('extra', { name, b: bold })}</li>
+        <li key={name}>{translate.rich('extra', { name, strong })}</li>
       ))}
       {bookingNumbers.length > 0 && (
         <li>
@@ -33,7 +33,7 @@ function ReferenceList({ references }: { references: HotelReferences }) {
         </li>
       )}
       {attached.map((name) => (
-        <li key={name}>{translate.rich('upgradeHotel', { name, b: bold })}</li>
+        <li key={name}>{translate.rich('upgradeHotel', { name, strong })}</li>
       ))}
       {nothing && <li>{translate('other')}</li>}
     </ul>

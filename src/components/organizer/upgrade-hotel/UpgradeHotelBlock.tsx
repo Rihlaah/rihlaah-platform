@@ -40,7 +40,7 @@ function MissingRoomTypeWarning(props: { upgrade: string; standard: string; room
         standard: props.standard,
         rooms: list('conjunction'),
         roomsEither: list('disjunction'),
-        b: (chunks) => <b>{chunks}</b>,
+        strong: (chunks) => <strong>{chunks}</strong>,
       })}
     </p>
   );

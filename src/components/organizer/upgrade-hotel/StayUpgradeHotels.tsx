@@ -57,9 +57,35 @@ function newUpgradeRow<Row extends StayRow>(standard: Row): Row {
   } as Row;
 }
 
+/** What can be changed about an upgrade row while its stay is edited. */
+function editActions<Row extends StayRow>(props: StayUpgradeHotelsProps<Row>, upgrade: Row) {
+  const { standard, rows, cities, accommodations, onChange } = props;
+  if (!onChange) {
+    return undefined;
+  }
+  const options = hotelOptions({
+    accommodations,
+    cities,
+    cityName: standard.city,
+    currentHotelName: upgrade.hotel_name,
+  }).filter((option) => option.value !== standard.hotel_name);
+  return {
+    options,
+    onHotelChange: (hotelName: string) =>
+      onChange(
+        rows.map((row) => (row.id === upgrade.id ? { ...row, hotel_name: hotelName } : row)),
+      ),
+    onRemove: () =>
+      onChange(
+        rows.filter((row) => row.id !== upgrade.id),
+        upgrade.id.startsWith('new-') ? undefined : upgrade.id,
+      ),
+  };
+}
+
 /** The upgrade hotel of one city and the line that adds it (card #801). */
 export default function StayUpgradeHotels<Row extends StayRow>(props: StayUpgradeHotelsProps<Row>) {
-  const { standard, rows, cities, accommodations, roomTypes, prices, onChange, locked } = props;
+  const { standard, rows, roomTypes, prices, onChange, locked } = props;
   const locale = useLocale();
   const upgrades = upgradeHotelsOf(rows, standard.id);
   const from = formatMoment(locale, standard.check_in_date, standard.check_in_time);
@@ -74,25 +100,6 @@ export default function StayUpgradeHotels<Row extends StayRow>(props: StayUpgrad
       : [];
   };
 
-  const editOf = (upgrade: Row) =>
-    onChange && {
-      options: hotelOptions({
-        accommodations,
-        cities,
-        cityName: standard.city,
-        currentHotelName: upgrade.hotel_name,
-      }).filter((option) => option.value !== standard.hotel_name),
-      onHotelChange: (hotelName: string) =>
-        onChange(
-          rows.map((row) => (row.id === upgrade.id ? { ...row, hotel_name: hotelName } : row)),
-        ),
-      onRemove: () =>
-        onChange(
-          rows.filter((row) => row.id !== upgrade.id),
-          upgrade.id.startsWith('new-') ? undefined : upgrade.id,
-        ),
-    };
-
   return (
     <>
       {upgrades.map((upgrade) => (
@@ -103,7 +110,7 @@ export default function StayUpgradeHotels<Row extends StayRow>(props: StayUpgrad
           price={prices?.get(upgrade.id)}
           follows={follows}
           missingRoomTypes={missing(upgrade.id)}
-          edit={editOf(upgrade)}
+          edit={editActions(props, upgrade)}
         />
       ))}
       {upgrades.length === 0 && (onChange || locked) && (

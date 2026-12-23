@@ -261,8 +261,7 @@ async function renameInTransportRoutes(tripId: string, renames: RouteRename[]): 
 
 /** The stay as routes name it before and after a change to its hotels (card #801). */
 function stayRename(before: TripStayHotel[], after: TripStayHotel[], hotelId: string): RouteRename {
-  const changed =
-    before.find((hotel) => hotel.id === hotelId) ?? after.find((h) => h.id === hotelId);
+  const changed = [...before, ...after].find((hotel) => hotel.id === hotelId);
   const standardId = changed?.upgrade_of_id ?? hotelId;
   return [stayLabelOf(before, standardId), stayLabelOf(after, standardId)];
 }
