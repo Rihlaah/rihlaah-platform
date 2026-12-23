@@ -1,7 +1,8 @@
 /**
- * Which configured extra a booking line means, resolved the way the database does: the line's
- * code against code, then id, then name; else the line's name. The price, the limits and the
- * code sent to the database all come from that one extra.
+ * Which configured extra a booking line means, resolved the way the database does: the extra
+ * that both the line's code and its name point at; else the line's code against code, then id,
+ * then name; else the line's name. The price, the limits and the code sent to the database all
+ * come from that one extra.
  */
 
 export interface ConfiguredExtra {
@@ -35,6 +36,9 @@ function preferActive<Extra extends ConfiguredExtra>(candidates: Extra[]): Extra
   return candidates.find(isActive) ?? candidates[0];
 }
 
+const pointsAt = (extra: ConfiguredExtra, identifier: string) =>
+  IDENTIFIER_KEYS.some((key) => extra[key] === identifier);
+
 function byIdentifier<Extra extends ConfiguredExtra>(
   extras: Extra[],
   identifier: string,
@@ -57,17 +61,28 @@ function ownCode<Extra extends ConfiguredExtra>(extras: Extra[], extra: Extra): 
   return unambiguous || extra.id || extra.code || extra.name || '';
 }
 
+/** The extra the line means; null when its code and its name point to different extras. */
+function matchLine<Extra extends ConfiguredExtra>(
+  line: ExtraLine,
+  extras: Extra[],
+): Extra | null | undefined {
+  const identifier = line.extra_code || line.code;
+  const byCode = identifier ? byIdentifier(extras, identifier) : undefined;
+  const byName = line.name ? extras.filter((extra) => sameName(extra, line.name as string)) : [];
+  if (!byCode || byName.length === 0) {
+    return byCode ?? preferActive(byName);
+  }
+  return preferActive(byName.filter((extra) => pointsAt(extra, identifier as string))) ?? null;
+}
+
 export function resolveExtraLine<Extra extends ConfiguredExtra>(
   line: ExtraLine,
   extras: Extra[],
 ): ExtraLineResolution<Extra> {
-  const identifier = line.extra_code || line.code;
-  const byCode = identifier ? byIdentifier(extras, identifier) : undefined;
-  const byName = line.name ? extras.filter((extra) => sameName(extra, line.name as string)) : [];
-  if (byCode && byName.length > 0 && !byName.includes(byCode)) {
+  const extra = matchLine(line, extras);
+  if (extra === null) {
     return { refusal: 'mismatch' };
   }
-  const extra = byCode ?? preferActive(byName);
   if (!extra || !isActive(extra)) {
     return { refusal: 'unavailable' };
   }
