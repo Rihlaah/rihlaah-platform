@@ -466,59 +466,66 @@ export function useRoomManagement(
     }
   }, [accommodationId, translate]);
 
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const loadData = useCallback(
+    async (keepError: boolean = false) => {
+      try {
+        setLoading(true);
+        if (!keepError) {
+          setError(null);
+        }
 
-      const tripData = await tripService.getWithDetails(tripId);
-      setTrip(tripData);
+        const tripData = await tripService.getWithDetails(tripId);
+        setTrip(tripData);
 
-      const accommodationData = tripData.accommodations?.find((acc) => acc.id === accommodationId);
-      if (!accommodationData) {
-        setError(translate('accommodationNotFound'));
-        return;
+        const accommodationData = tripData.accommodations?.find(
+          (acc) => acc.id === accommodationId,
+        );
+        if (!accommodationData) {
+          setError(translate('accommodationNotFound'));
+          return;
+        }
+        setAccommodation(accommodationData);
+
+        const [accommodationsResult, roomTypeCountsData, roomData, persistentReasons] =
+          await Promise.all([
+            loadAccommodationsWithRoomData(tripId, accommodationId),
+            roomTypeCountsService.getByAccommodationId(accommodationId),
+            loadRoomAvailabilityData({
+              accommodationId,
+              tripId,
+              tripPilgrims: tripData.pilgrims || [],
+              hotels: tripData.accommodations || [],
+              onUpgradeStayLoaded: setUpgradeStay,
+              onRoomAvailabilityLoaded: setRoomAvailability,
+              onUnassignedLoaded: setUnassignedPilgrims,
+            }),
+            unassignedPilgrimReasonsService.getByAccommodationId(accommodationId),
+          ]);
+
+        setHasAccommodationsWithRoomData(accommodationsResult.hasData);
+        setRoomTypeCounts(roomTypeCountsData);
+        setRoomTypes(buildRoomTypesFromCounts(roomTypeCountsData));
+
+        const hasExistingAssignments = roomData.enrichedData?.some(
+          (room) => room.assignments && room.assignments.length > 0,
+        );
+
+        const combinedReasons = buildCombinedReasons({
+          unassigned: roomData.unassigned,
+          persistentReasons: persistentReasons as PilgrimReasonRecord[],
+          manualRemovalLog: roomData.manualRemovalLog,
+          hasExistingAssignments: hasExistingAssignments ?? false,
+        });
+
+        setUnassignedPilgrimsWithReasons(combinedReasons);
+      } catch {
+        setError(translate('loadData'));
+      } finally {
+        setLoading(false);
       }
-      setAccommodation(accommodationData);
-
-      const [accommodationsResult, roomTypeCountsData, roomData, persistentReasons] =
-        await Promise.all([
-          loadAccommodationsWithRoomData(tripId, accommodationId),
-          roomTypeCountsService.getByAccommodationId(accommodationId),
-          loadRoomAvailabilityData({
-            accommodationId,
-            tripId,
-            tripPilgrims: tripData.pilgrims || [],
-            hotels: tripData.accommodations || [],
-            onUpgradeStayLoaded: setUpgradeStay,
-            onRoomAvailabilityLoaded: setRoomAvailability,
-            onUnassignedLoaded: setUnassignedPilgrims,
-          }),
-          unassignedPilgrimReasonsService.getByAccommodationId(accommodationId),
-        ]);
-
-      setHasAccommodationsWithRoomData(accommodationsResult.hasData);
-      setRoomTypeCounts(roomTypeCountsData);
-      setRoomTypes(buildRoomTypesFromCounts(roomTypeCountsData));
-
-      const hasExistingAssignments = roomData.enrichedData?.some(
-        (room) => room.assignments && room.assignments.length > 0,
-      );
-
-      const combinedReasons = buildCombinedReasons({
-        unassigned: roomData.unassigned,
-        persistentReasons: persistentReasons as PilgrimReasonRecord[],
-        manualRemovalLog: roomData.manualRemovalLog,
-        hasExistingAssignments: hasExistingAssignments ?? false,
-      });
-
-      setUnassignedPilgrimsWithReasons(combinedReasons);
-    } catch {
-      setError(translate('loadData'));
-    } finally {
-      setLoading(false);
-    }
-  }, [tripId, accommodationId, translate]);
+    },
+    [tripId, accommodationId, translate],
+  );
 
   useEffect(() => {
     if (user) {
@@ -528,7 +535,8 @@ export function useRoomManagement(
 
   useEffect(() => {
     const handleRoomDataChanged = () => {
-      loadData();
+      // A column of a stay reloads after its own write too: its message has to survive that.
+      loadData(Boolean(hotelId));
     };
     if (typeof window !== 'undefined') {
       window.addEventListener('roomDataChanged', handleRoomDataChanged);
@@ -536,7 +544,7 @@ export function useRoomManagement(
         window.removeEventListener('roomDataChanged', handleRoomDataChanged);
       };
     }
-  }, [loadData]);
+  }, [loadData, hotelId]);
 
   const handleEditAvailability = () => {
     if (trip?.status === 'archived') {
