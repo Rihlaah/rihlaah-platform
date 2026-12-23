@@ -1137,3 +1137,72 @@ describe('createBooking extra limits (card #795)', () => {
     expect(args?.p_extras_selection).toMatchObject([{ quantity: SUITCASES, max_per_person: null }]);
   });
 });
+
+// --- Card #802: hotel upgrades -----------------------------------------------
+
+const UPGRADE_EXTRA = {
+  name: 'Upgrade',
+  category: 'hotel_upgrade',
+  trip_accommodation_id: 'acc-address',
+  price_per_person: 600,
+};
+const SECOND_UPGRADE_EXTRA = { ...UPGRADE_EXTRA, name: 'Upgrade plus' };
+
+function familyWithBaby(extras: Array<{ name: string; quantity: number }>) {
+  return baseParams({
+    travelers: { Volwassenen: 2, "Baby's": 1 },
+    room_selection: [{ room_type_count_id: 'rtc-1', room_type_label: 'Dubbel', quantity: 2 }],
+    extras_selection: extras,
+  } as Partial<CreateBookingParams>);
+}
+
+describe('createBooking with a hotel upgrade (card #802)', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      extras_config: [UPGRADE_EXTRA, SECOND_UPGRADE_EXTRA],
+    };
+  });
+
+  it('books one upgrade per person with a bed', async () => {
+    expect(await refusalCodeOf(familyWithBaby([{ name: 'Upgrade', quantity: 2 }]))).toBeNull();
+  });
+
+  it('refuses an upgrade for the baby, although the booking has three persons', async () => {
+    expect(await refusalCodeOf(familyWithBaby([{ name: 'Upgrade', quantity: 3 }]))).toBe(
+      'EXTRA_QUANTITY_EXCEEDED',
+    );
+    expect(createRpcCalls()).toHaveLength(0);
+  });
+
+  it('adds up two upgrade extras of the same hotel', async () => {
+    const extras = [
+      { name: 'Upgrade', quantity: 2 },
+      { name: 'Upgrade plus', quantity: 1 },
+    ];
+
+    expect(await refusalCodeOf(familyWithBaby(extras))).toBe('EXTRA_QUANTITY_EXCEEDED');
+  });
+
+  it('refuses an upgrade without a linked hotel as unavailable', async () => {
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      extras_config: [{ ...UPGRADE_EXTRA, trip_accommodation_id: null }],
+    };
+
+    expect(await refusalCodeOf(familyWithBaby([{ name: 'Upgrade', quantity: 1 }]))).not.toBeNull();
+    expect(createRpcCalls()).toHaveLength(0);
+  });
+
+  it('refuses a room type of the upgrade hotel itself', async () => {
+    fixtures.roomTypeCounts = [
+      {
+        ...fixtures.roomTypeCounts[0],
+        trip_accommodations: { upgrade_of_id: 'acc-voco' },
+      },
+    ];
+
+    expect(await refusalCodeOf(baseParams())).toBe('ROOM_NOT_BOOKABLE');
+  });
+});
