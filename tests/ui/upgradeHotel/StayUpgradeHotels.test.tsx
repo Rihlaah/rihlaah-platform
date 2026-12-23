@@ -6,6 +6,8 @@ import StayUpgradeHotels from '@/components/organizer/upgrade-hotel/StayUpgradeH
 
 import { intlWrapper } from '../../stubs/intl-wrapper';
 
+vi.mock('@/hooks/useDeviceTimeZone', () => ({ useDeviceTimeZone: () => 'Europe/Amsterdam' }));
+
 const voco = {
   id: 'voco',
   city: 'Mekka',
@@ -58,7 +60,7 @@ describe('the upgrade hotel within a city (card #801)', () => {
     );
 
     expect(container).toHaveTextContent(
-      'Datums en tijden volgen VOCO: 18 feb 16:00 tot 23 feb 12:00.',
+      'Datums en tijden volgen VOCO: 18-02-2027 16:00 tot 23-02-2027 12:00.',
     );
     expect(container).toHaveTextContent('The Address heeft geen boekbare 4-persoonskamer');
     expect(screen.queryByRole('option', { name: 'VOCO' })).not.toBeInTheDocument();
@@ -66,6 +68,40 @@ describe('the upgrade hotel within a city (card #801)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Verwijderen' }));
     expect(onChange).toHaveBeenCalledWith([voco], 'address');
+  });
+
+  it('shows the times on the clock the card of the standard hotel uses', async () => {
+    const riyadh = {
+      ...voco,
+      time_zone: 'Asia/Riyadh',
+      check_in_time: '22:00:00',
+      check_out_time: '03:00:00',
+    };
+    const wrapper = await intlWrapper('nl');
+    const { container } = render(
+      <StayUpgradeHotels standard={riyadh} rows={[riyadh, address]} {...master} />,
+      { wrapper },
+    );
+
+    expect(container).toHaveTextContent(
+      'Datums en tijden volgen VOCO: 18-02-2027 20:00 tot 23-02-2027 01:00.',
+    );
+  });
+
+  it('keeps the times of the input fields while the stay is edited', async () => {
+    const riyadh = { ...voco, time_zone: 'Asia/Riyadh' };
+    const wrapper = await intlWrapper('nl');
+    const { container } = render(
+      <StayUpgradeHotels
+        standard={riyadh}
+        rows={[riyadh, address]}
+        {...master}
+        onChange={vi.fn()}
+      />,
+      { wrapper },
+    );
+
+    expect(container).toHaveTextContent('18-02-2027 16:00 tot 23-02-2027 12:00.');
   });
 
   it('shows nothing to add on a trip that is only read', async () => {
