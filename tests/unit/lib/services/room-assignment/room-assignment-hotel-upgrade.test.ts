@@ -11,7 +11,8 @@ const VOCO = 'voco';
 const ADDRESS = 'address';
 const TRIPLE = '3-persoons';
 const DOUBLE = '2-persoons';
-const PLACES: Record<string, number> = { [TRIPLE]: 3, [DOUBLE]: 2 };
+const TRIPLE_BEDS = 3;
+const PLACES: Record<string, number> = { [TRIPLE]: TRIPLE_BEDS, [DOUBLE]: 2 };
 
 interface PilgrimFixture {
   id: string;
@@ -226,7 +227,11 @@ function setup(overrides: Partial<World>): void {
       { id: ADDRESS, upgrade_of_id: VOCO },
     ],
     rooms: [VOCO, ADDRESS].flatMap((hotel) =>
-      [1, 2, 3].map((number) => ({ id: `${hotel}-${number}`, hotel, type: TRIPLE })),
+      Array.from({ length: TRIPLE_BEDS }, (_, index) => index + 1).map((number) => ({
+        id: `${hotel}-${number}`,
+        hotel,
+        type: TRIPLE,
+      })),
     ),
     pilgrims: [],
     guideRooms: [],
@@ -431,7 +436,7 @@ describe('a pilgrim deliberately placed in another hotel than booked', () => {
 
     const rooms = roomsByPilgrim();
     expect([rooms.x, rooms.y, rooms.z].filter((entry) => entry.length === 1)).toHaveLength(2);
-    expect(assignmentRows((entry) => entry.room === 'address-2')).toHaveLength(3);
+    expect(assignmentRows((entry) => entry.room === 'address-2')).toHaveLength(TRIPLE_BEDS);
     expect(genderByRoom.get('address-2')).toBe('Male');
   });
 
