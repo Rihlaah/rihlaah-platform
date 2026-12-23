@@ -42,7 +42,11 @@ function HotelStatus({ hotel, status }: { hotel: RoomsHotel; status: HotelRoomSt
   const nameId = useId();
   const isUpgrade = Boolean(hotel.upgrade_of_id);
   return (
-    <div role="group" aria-labelledby={nameId} className="grid grid-cols-1 content-start gap-4">
+    <div
+      role="group"
+      aria-labelledby={nameId}
+      className="grid min-w-0 grid-cols-1 content-start gap-4 break-words"
+    >
       <div>
         <p className="text-lg font-bold text-gray-900">{translate('accommodation.hotel')}</p>
         <p dir="auto" className="text-lg text-gray-900">
@@ -75,7 +79,8 @@ function StayCard<Hotel extends RoomsHotel>({
   return (
     <div className="flex flex-col rounded-lg border border-gray-200 p-4">
       <SectionTitle title={standard.city} className="mb-4" />
-      <div className="grid grid-cols-2 gap-4">
+      {/* Two columns while each can be 13rem wide, else the hotels stack. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(13rem,50%_-_0.5rem)),1fr))] gap-x-4 gap-y-8">
         {hotels.map((hotel) => (
           <HotelStatus key={hotel.id} hotel={hotel} status={statusOf(hotel.id)} />
         ))}
