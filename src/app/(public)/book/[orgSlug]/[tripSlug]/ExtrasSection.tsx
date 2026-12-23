@@ -82,7 +82,7 @@ interface ExtraInfoProps {
   textFields: (string | null | undefined)[];
   textColor?: string | null;
   buttonColor?: string | null;
-  hint?: React.ReactNode;
+  maximum: { extra: Extra; count: number; persons: ExtraPersons };
 }
 
 interface ExtraPriceActionProps {
@@ -128,14 +128,14 @@ function ExtraFeatureList({ textFields, textColor, buttonColor }: ExtraFeatureLi
   );
 }
 
-function ExtraInfo({ name, textFields, textColor, buttonColor, hint }: ExtraInfoProps) {
+function ExtraInfo({ name, textFields, textColor, buttonColor, maximum }: ExtraInfoProps) {
   return (
     <div className="grow pt-2">
       <h3 className="mb-4 text-2xl font-bold" style={{ color: textColor || '#000' }}>
         <bdi>{name}</bdi>
       </h3>
       <ExtraFeatureList textFields={textFields} textColor={textColor} buttonColor={buttonColor} />
-      {hint}
+      <UpgradeMaximumHint {...maximum} className="mt-3 text-sm" />
     </div>
   );
 }
@@ -279,14 +279,7 @@ function ExtraCard({
         textFields={textFields}
         textColor={textColor}
         buttonColor={buttonColor}
-        hint={
-          <UpgradeMaximumHint
-            extra={extra}
-            count={currentCount}
-            persons={persons}
-            className="mt-3 text-sm"
-          />
-        }
+        maximum={{ extra, count: currentCount, persons }}
       />
       <ExtraPriceAction
         price={price}

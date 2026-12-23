@@ -72,7 +72,13 @@ function ExtraCardImage({ extra }: { extra: ExtraItem }) {
   );
 }
 
-function ExtraCardInfo({ extra, hint }: { extra: ExtraItem; hint: React.ReactNode }) {
+interface ExtraCardInfoProps {
+  extra: ExtraItem;
+  count: number;
+  persons: ExtraPersons;
+}
+
+function ExtraCardInfo({ extra, count, persons }: ExtraCardInfoProps) {
   return (
     <div className="flex-1 pt-[15px]">
       <h3
@@ -86,7 +92,12 @@ function ExtraCardInfo({ extra, hint }: { extra: ExtraItem; hint: React.ReactNod
           <CheckLine key={line} text={line} />
         ))}
       </div>
-      {hint}
+      <UpgradeMaximumHint
+        extra={extra}
+        count={count}
+        persons={persons}
+        className="mt-3 text-[16px]"
+      />
     </div>
   );
 }
@@ -216,17 +227,7 @@ function ExtraCard({
       }}
     >
       <ExtraCardImage extra={extra} />
-      <ExtraCardInfo
-        extra={extra}
-        hint={
-          <UpgradeMaximumHint
-            extra={extra}
-            count={count}
-            persons={persons}
-            className="mt-3 text-[16px]"
-          />
-        }
-      />
+      <ExtraCardInfo extra={extra} count={count} persons={persons} />
       <div className="flex items-center justify-between gap-4 sm:w-[191px] sm:flex-col sm:items-end sm:gap-[34px] sm:py-[15px]">
         <ExtraCardPrice price={price} perBooking={extra.price_type === 'per_booking'} />
         <ExtraCardControl

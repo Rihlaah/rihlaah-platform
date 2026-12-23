@@ -9,11 +9,15 @@ export default function UpgradeHotelBadge({
   hotel,
   className,
 }: {
-  hotel: string;
+  /** Absent: the stay has no upgrade hotel and nothing is shown. */
+  hotel?: string;
   className: string;
 }) {
   const translate = useTranslations('public.booking.timeline');
   const isolate = useLeftToRight();
+  if (!hotel) {
+    return null;
+  }
   return (
     <span className={`rounded-[5px] bg-[#fdc700] font-bold text-black ${className}`}>
       {translate('upgradePossible', { hotel: isolate(hotel) })}

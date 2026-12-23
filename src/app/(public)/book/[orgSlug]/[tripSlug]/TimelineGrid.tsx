@@ -332,12 +332,10 @@ function AccommodationCell({
           {translate('stayIn', { hotel: isolate(acc.hotel_name ?? '') })}
         </span>
         <span className="font-medium opacity-90">{translate('nights', { count: nights })}</span>
-        {acc.upgrade_hotel_name && (
-          <UpgradeHotelBadge
-            hotel={acc.upgrade_hotel_name}
-            className="mt-1.5 self-start px-2 py-0.5 text-xs"
-          />
-        )}
+        <UpgradeHotelBadge
+          hotel={acc.upgrade_hotel_name}
+          className="mt-1.5 self-start px-2 py-0.5 text-xs"
+        />
       </div>
     </div>
   );

@@ -41,6 +41,8 @@ beforeEach(() => {
   });
 });
 
+const STANDARD_PRICE = 1500;
+
 describe('site repositories', () => {
   it('finds a trip by slug only within the given organization', async () => {
     const trip = await tripRepository.findTripBySlug({ organizationId: 'org-b', slug: 'umrah' });
@@ -80,10 +82,10 @@ describe('site repositories', () => {
     ];
     mocks.db!.tables.room_type_counts = [
       { accommodation_id: 'acc-up', price_per_person: 100, is_bookable: true },
-      { accommodation_id: 'acc-1', price_per_person: 1500, is_bookable: true },
+      { accommodation_id: 'acc-1', price_per_person: STANDARD_PRICE, is_bookable: true },
     ];
 
-    expect((await tripRepository.findMinPricePerTrip(['t1'])).get('t1')).toBe(1500);
+    expect((await tripRepository.findMinPricePerTrip(['t1'])).get('t1')).toBe(STANDARD_PRICE);
   });
 
   it('never selects every column', async () => {
