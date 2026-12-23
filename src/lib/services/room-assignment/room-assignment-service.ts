@@ -11,11 +11,14 @@ import {
   fetchFrozenRoomOccupants,
   planFrozenRooms,
 } from './frozen-guide-rooms';
+import { planHotelRun } from './hotel-stays';
 import { allocate, attachBabiesToBookingRooms, normalizeRoomType } from './room-matcher';
 import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
 import { replaceUnplacedReasons } from './unplaced-reasons-store';
+import { fetchUpgradeStay } from './upgrade-stay-fetch-service';
 
 import type { FrozenRoomsPlan } from './frozen-guide-rooms';
+import type { UpgradeStay } from './hotel-stays';
 import type {
   AllocationOutcome,
   AssignmentResult,
@@ -233,6 +236,8 @@ interface AllocationInputs {
   pilgrims: PilgrimForAssignment[];
   roomTypePlaces: RoomTypePlaces;
   frozen: FrozenRoomsPlan;
+  upgradeStay: UpgradeStay | null;
+  accommodationId: string;
 }
 
 /**
@@ -244,12 +249,15 @@ function allocateOutsideFrozenRooms({
   pilgrims,
   roomTypePlaces,
   frozen,
+  upgradeStay,
+  accommodationId,
 }: AllocationInputs) {
   const rooms = buildRoomDefinitions(
     roomRows.filter((row) => !frozen.roomIds.has(row.id)),
     roomTypePlaces,
   );
-  const pool = pilgrims.filter((pilgrim) => !frozen.occupantIds.has(pilgrim.id));
+  const { pool: hotelPool } = planHotelRun({ pilgrims, upgradeStay, accommodationId });
+  const pool = hotelPool.filter((pilgrim) => !frozen.occupantIds.has(pilgrim.id));
   const { adults, babies } = partitionPilgrims(pool);
   const allocation = allocate({ pilgrims: adults, rooms, roomTypePlaces });
   attachBabiesToBookingRooms(babies, allocation, pool);
@@ -263,6 +271,8 @@ export async function performAutomaticRoomAssignment(
   assignedBy: string | null,
 ): Promise<RoomAssignmentOutcome> {
   try {
+    // Read before the wipe: the stays derive the actual hotel from the current assignments.
+    const upgradeStay = await fetchUpgradeStay(accommodationId, tripId);
     const frozenRooms = await fetchFrozenGuideRooms(accommodationId);
     const frozenRoomIds = frozenRooms.map((room) => room.roomId);
     await wipeExistingAssignmentsForAccommodation(accommodationId, new Set(frozenRoomIds));
@@ -282,6 +292,8 @@ export async function performAutomaticRoomAssignment(
       pilgrims,
       roomTypePlaces,
       frozen,
+      upgradeStay,
+      accommodationId,
     });
     await persistAssignments(allocation.assignments, assignedBy);
     await persistRoomGenderTypes([...allocation.roomGenderUpdates, ...frozen.genderUpdates]);
