@@ -216,6 +216,14 @@ export const API_ERROR_CODES = {
     status: HTTP_BAD_REQUEST,
     message: dutchApiError('PILGRIM_NOT_IN_BOOKING'),
   },
+  EXTRA_MAX_PER_PERSON: {
+    status: HTTP_BAD_REQUEST,
+    message: dutchApiError('EXTRA_MAX_PER_PERSON'),
+  },
+  EXTRA_QUANTITY_EXCEEDED: {
+    status: HTTP_BAD_REQUEST,
+    message: dutchApiError('EXTRA_QUANTITY_EXCEEDED'),
+  },
   INTERNAL: {
     status: HTTP_INTERNAL_SERVER_ERROR,
     message: dutchApiError('INTERNAL'),

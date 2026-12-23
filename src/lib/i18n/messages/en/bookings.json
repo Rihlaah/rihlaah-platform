@@ -35,6 +35,8 @@
     "EXTRAS_ASSIGNMENT_FORBIDDEN": "You may not assign the extras of this booking.",
     "EXTRAS_ASSIGNMENT_LOCKED": "The extras of this booking can no longer be changed.",
     "EXTRA_NOT_IN_BOOKING": "One of the extras does not belong to this booking. Refresh the page and try again.",
+    "EXTRA_MAX_PER_PERSON": "Each person can have at most 1 of this extra. Adjust the distribution.",
+    "EXTRA_QUANTITY_EXCEEDED": "You chose more of an extra than this number of persons can have. Lower the quantity.",
     "INVALID_ASSIGNMENTS": "The assignment of the extras is not valid. Check the quantities.",
     "INVALID_QUANTITY": "A quantity for the extras is not valid. Use whole numbers of 0 or more.",
     "DUPLICATE_PILGRIM": "A traveller appears twice in the assignment. Refresh the page and try again.",

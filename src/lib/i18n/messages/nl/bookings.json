@@ -35,6 +35,8 @@
     "EXTRAS_ASSIGNMENT_FORBIDDEN": "U mag de extra’s van deze boeking niet toewijzen.",
     "EXTRAS_ASSIGNMENT_LOCKED": "De extra’s van deze boeking kunnen niet meer worden gewijzigd.",
     "EXTRA_NOT_IN_BOOKING": "Een van de extra’s hoort niet bij deze boeking. Ververs de pagina en probeer het opnieuw.",
+    "EXTRA_MAX_PER_PERSON": "Van deze extra kan elke persoon er maximaal 1 krijgen. Pas de verdeling aan.",
+    "EXTRA_QUANTITY_EXCEEDED": "U heeft meer van een extra gekozen dan voor dit aantal personen kan. Verlaag het aantal.",
     "INVALID_ASSIGNMENTS": "De toewijzing van de extra’s is ongeldig. Controleer de aantallen.",
     "INVALID_QUANTITY": "Een aantal bij de extra’s is ongeldig. Gebruik hele aantallen van 0 of meer.",
     "DUPLICATE_PILGRIM": "Een reiziger komt dubbel voor in de toewijzing. Ververs de pagina en probeer het opnieuw.",
