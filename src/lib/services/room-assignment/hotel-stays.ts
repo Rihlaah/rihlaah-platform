@@ -3,6 +3,8 @@
  * the rows of the backend function `trip_pilgrim_stays`; the matcher itself knows nothing of hotels.
  */
 
+import type { UnassignedReason } from './types';
+
 export interface TripHotel {
   id: string;
   /** The standard hotel this hotel upgrades; null for a standard hotel. */
@@ -79,4 +81,20 @@ export function planHotelRun<Pilgrim extends { id: string }>({
     (pilgrim) => bookedHotel(pilgrim.id) === accommodationId && !elsewhere.has(pilgrim.id),
   );
   return { pool };
+}
+
+/**
+ * In a stay with two hotels "no room of this type left" is not enough: say that this hotel does
+ * not have the type at all.
+ */
+export function explainMissingRoomTypes(
+  reasons: UnassignedReason[],
+  hotelRoomTypes: string[],
+): UnassignedReason[] {
+  const types = new Set(hotelRoomTypes);
+  return reasons.map((reason) =>
+    reason.reason_code === 'NO_ROOM_OF_TYPE' && !types.has(reason.room_type)
+      ? { ...reason, reason_code: 'ROOM_TYPE_NOT_IN_HOTEL' }
+      : reason,
+  );
 }

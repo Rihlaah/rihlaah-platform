@@ -11,7 +11,7 @@ import {
   fetchFrozenRoomOccupants,
   planFrozenRooms,
 } from './frozen-guide-rooms';
-import { keptPilgrimIds, planHotelRun } from './hotel-stays';
+import { explainMissingRoomTypes, keptPilgrimIds, planHotelRun } from './hotel-stays';
 import { seatKeptPilgrims } from './kept-room-occupants';
 import { allocate, attachBabiesToBookingRooms, normalizeRoomType } from './room-matcher';
 import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
@@ -276,6 +276,10 @@ function allocateOutsideFrozenRooms({
   const { adults, babies } = partitionPilgrims(pool);
   const allocation = allocate({ pilgrims: adults, rooms, roomTypePlaces });
   attachBabiesToBookingRooms(babies, allocation, pool);
+  if (upgradeStay) {
+    const hotelRoomTypes = roomRows.map((row) => row.room_type);
+    allocation.unassigned = explainMissingRoomTypes(allocation.unassigned, hotelRoomTypes);
+  }
   return { allocation, rooms };
 }
 
