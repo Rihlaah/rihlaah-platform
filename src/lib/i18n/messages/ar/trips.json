@@ -1153,7 +1153,8 @@
       "remove": "حذف",
       "ageFrom": "من {min} سنة",
       "ageRange": "من {min} إلى {max} سنة",
-      "maxPerPersonFixed": "ثابت لهذه الفئة"
+      "maxPerPersonFixed": "ثابت لهذه الفئة",
+      "maxPerPersonFixedValue": "1 (ثابت)"
     },
     "priceKind": {
       "none": "سعر الغرفة",

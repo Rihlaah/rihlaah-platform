@@ -1153,7 +1153,8 @@
       "remove": "Remove",
       "ageFrom": "from {min} years",
       "ageRange": "{min} to {max} years",
-      "maxPerPersonFixed": "Fixed for this category"
+      "maxPerPersonFixed": "Fixed for this category",
+      "maxPerPersonFixedValue": "1 (fixed)"
     },
     "priceKind": {
       "none": "Room price",

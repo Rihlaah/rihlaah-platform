@@ -1153,7 +1153,8 @@
       "remove": "Verwijderen",
       "ageFrom": "vanaf {min} jaar",
       "ageRange": "{min} t/m {max} jaar",
-      "maxPerPersonFixed": "Vast voor deze categorie"
+      "maxPerPersonFixed": "Vast voor deze categorie",
+      "maxPerPersonFixedValue": "1 (vast)"
     },
     "priceKind": {
       "none": "Kamerprijs",
