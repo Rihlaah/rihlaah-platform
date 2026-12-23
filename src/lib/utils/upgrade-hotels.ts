@@ -51,3 +51,15 @@ export function missingUpgradeRoomTypes(
   const offered = bookableTypes(upgrade);
   return [...bookableTypes(standard)].filter((roomType) => !offered.has(roomType)).sort();
 }
+
+interface NewStay {
+  city?: string;
+  hotel_name?: string;
+  upgrade_hotel_name?: string;
+}
+
+/** How a new transport route names a stay: "VOCO / The Address", else the city. */
+export function stayRouteName(stay: NewStay | undefined, fallback: string): string {
+  const hotels = stayHotelLabel(stay?.hotel_name ?? '', [stay?.upgrade_hotel_name ?? '']);
+  return hotels || stay?.city || fallback;
+}
