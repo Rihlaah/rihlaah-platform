@@ -23,6 +23,8 @@ export interface RoomTypeCount {
   is_bookable: boolean;
   count: number;
   price_label: string;
+  /** Card #802: the hotel of the row; an upgrade hotel's rooms cannot be booked. */
+  trip_accommodations?: { upgrade_of_id?: string | null } | null;
 }
 
 export interface EnrichedRoomSelection {
@@ -45,6 +47,8 @@ export interface ExtraConfig {
   is_active: boolean;
   /** Card #795: null = unlimited. */
   max_per_person: 1 | null;
+  /** Card #802: set on a hotel upgrade, the hotel it books. */
+  upgrade_hotel_id?: string;
 }
 
 export interface EnrichedExtraSelection {

@@ -54,7 +54,8 @@ export function assertTripBookable(trip: TripBookability | null, now: Date = new
 
 export function assertRoomsBookable(rooms: Iterable<RoomTypeCount>): void {
   for (const room of rooms) {
-    if (room.is_bookable === false) {
+    // Card #802: room types and prices come from standard hotels only.
+    if (room.is_bookable === false || room.trip_accommodations?.upgrade_of_id) {
       throw new BookingRefusalError('ROOM_NOT_BOOKABLE');
     }
   }

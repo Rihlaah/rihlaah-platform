@@ -1,4 +1,8 @@
-import { maxExtraQuantity, resolveMaxPerPerson } from '@/lib/booking-settings/booking-categories';
+import {
+  isUpgradeExtra,
+  maxExtraQuantity,
+  resolveMaxPerPerson,
+} from '@/lib/booking-settings/booking-categories';
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -161,7 +165,11 @@ export async function priceBookingSelections(
 ): Promise<PricedBookingSelections> {
   const pilgrimsCount = resolveValidPilgrimsCount(params, context.personTypes);
   const selections = await enrichAndValidateSelections(params, context);
-  assertExtraLimits(selections.enrichedExtras, countAllTravelers(params, pilgrimsCount));
+  assertExtraLimits(selections.enrichedExtras, {
+    persons: countAllTravelers(params, pilgrimsCount),
+    personsWithBed: pilgrimsCount,
+    extrasConfig: context.extrasConfig,
+  });
   if (options.checkPaymentMethod !== false) {
     assertPaymentMethodOffered({
       paymentProvider: params.payment_provider,
@@ -226,15 +234,37 @@ async function enrichAndValidateSelections(params: BookingPricingParams, context
   return { enrichedRooms, enrichedExtras };
 }
 
-// Card #795: at most max x number of persons of an extra, over all its lines.
-function assertExtraLimits(extras: EnrichedExtraSelection[] | null, personCount: number): void {
+interface ExtraLimitContext {
+  persons: number;
+  personsWithBed: number;
+  extrasConfig: Map<string, ExtraConfig>;
+}
+
+/** Card #802: the hotel each hotel upgrade books, by the name of the extra. */
+function upgradeHotelsByName(extrasConfig: Map<string, ExtraConfig>): Map<string, string> {
+  return new Map(
+    [...extrasConfig.values()].flatMap((config) =>
+      config.upgrade_hotel_id ? [[config.name, config.upgrade_hotel_id] as const] : [],
+    ),
+  );
+}
+
+// Card #795: at most max x number of persons of an extra, over all its lines. Card #802: the
+// upgrades of one hotel count together, against the persons with a bed only.
+function assertExtraLimits(
+  extras: EnrichedExtraSelection[] | null,
+  { persons, personsWithBed, extrasConfig }: ExtraLimitContext,
+): void {
+  const hotels = upgradeHotelsByName(extrasConfig);
+  const totalKey = (name: string) => hotels.get(name) ?? name;
   const totals = new Map<string, number>();
   for (const extra of extras ?? []) {
-    totals.set(extra.name, (totals.get(extra.name) ?? 0) + extra.quantity);
+    totals.set(totalKey(extra.name), (totals.get(totalKey(extra.name)) ?? 0) + extra.quantity);
   }
-  const exceeded = (extras ?? []).some(
-    (extra) => (totals.get(extra.name) ?? 0) > maxExtraQuantity(extra, personCount),
-  );
+  const exceeded = (extras ?? []).some((extra) => {
+    const limit = maxExtraQuantity(extra, hotels.has(extra.name) ? personsWithBed : persons);
+    return (totals.get(totalKey(extra.name)) ?? 0) > limit;
+  });
   if (exceeded) {
     throw new BookingRefusalError('EXTRA_QUANTITY_EXCEEDED');
   }
@@ -426,7 +456,9 @@ async function fetchRoomTypeCounts(
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('room_type_counts')
-    .select('id, room_type, price_per_person, is_bookable, count, price_label')
+    .select(
+      'id, room_type, price_per_person, is_bookable, count, price_label, trip_accommodations(*)',
+    )
     .in('id', ids);
 
   if (error) {
@@ -459,6 +491,14 @@ interface RawExtraConfig {
   is_active?: boolean;
   category?: string | null;
   max_per_person?: number | null;
+  trip_accommodation_id?: string | null;
+}
+
+/** Card #802: only a hotel upgrade carries a hotel. */
+function upgradeHotelOf(extra: RawExtraConfig): { upgrade_hotel_id?: string } {
+  return isUpgradeExtra(extra) && extra.trip_accommodation_id
+    ? { upgrade_hotel_id: extra.trip_accommodation_id }
+    : {};
 }
 
 function buildExtrasConfigMap(rawExtras: unknown[]): Map<string, ExtraConfig> {
@@ -488,6 +528,7 @@ function parseRawExtraConfig(extra: RawExtraConfig): ExtraConfig | null {
     is_default_selected: extra.is_default_selected || false,
     is_active: true,
     max_per_person: resolveMaxPerPerson(extra),
+    ...upgradeHotelOf(extra),
   };
 }
 
