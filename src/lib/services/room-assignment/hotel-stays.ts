@@ -43,7 +43,7 @@ export function findUpgradeStayId(hotels: TripHotel[], accommodationId: string):
 }
 
 /** Without a row a pilgrim booked the standard hotel. */
-function bookedHotelResolver(upgradeStay: UpgradeStay): (pilgrimId: string) => string {
+export function bookedHotelResolver(upgradeStay: UpgradeStay): (pilgrimId: string) => string {
   const booked = new Map(
     upgradeStay.stays.map((stay) => [stay.pilgrimId, stay.bookedAccommodationId]),
   );
