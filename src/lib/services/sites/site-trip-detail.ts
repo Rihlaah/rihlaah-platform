@@ -20,6 +20,7 @@ import { isBookingPageOpen } from '@/lib/services/booking/booking-page-open';
 import { groupRoomTypes } from '@/lib/services/booking/room-type-grouping';
 import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
+import { standardHotels } from '@/lib/utils/upgrade-hotels';
 
 import { toSiteAccommodation, toSiteItinerary } from './site-itinerary-mappers';
 import {
@@ -71,10 +72,12 @@ export async function findOpenTrip(input: {
 }
 
 async function loadTripRows(tripId: string) {
-  const [accommodations, itinerary] = await Promise.all([
+  const [allAccommodations, itinerary] = await Promise.all([
     findAccommodations(tripId),
     findItinerary(tripId),
   ]);
+  // Card #802: one stay per hotel block; rooms and prices come from the standard hotels only.
+  const accommodations = standardHotels(allAccommodations);
   const roomTypes = await findOfferedRoomTypes(accommodations.map((row) => row.id));
   return { accommodations, itinerary, roomTypes };
 }

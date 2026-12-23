@@ -2,6 +2,7 @@ import 'server-only';
 
 import { todayInTimeZone } from '@/lib/helpers/trip-archive';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { standardHotels } from '@/lib/utils/upgrade-hotels';
 
 import { rowOrThrow, rowsOrThrow } from './site-read-result';
 
@@ -175,14 +176,15 @@ export async function findMinPricePerTrip(tripIds: string[]): Promise<Map<string
   if (tripIds.length === 0) {
     return minPrices;
   }
-  const accommodations = rowsOrThrow<{ id: string; trip_id: string }>(
+  const accommodations = rowsOrThrow<{ id: string; trip_id: string; upgrade_of_id?: string }>(
     await getSupabaseAdmin()
       .from('trip_accommodations')
-      .select('id, trip_id')
+      .select('id, trip_id, upgrade_of_id')
       .in('trip_id', tripIds),
     'accommodations of trips',
   );
-  const tripOf = new Map(accommodations.map((row) => [row.id, row.trip_id]));
+  // Card #802: the price of a trip comes from its standard hotels only.
+  const tripOf = new Map(standardHotels(accommodations).map((row) => [row.id, row.trip_id]));
   const rooms = await findOfferedRoomTypes([...tripOf.keys()]);
   for (const room of rooms) {
     const tripId = tripOf.get(room.accommodation_id);
