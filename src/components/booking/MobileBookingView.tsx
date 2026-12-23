@@ -876,15 +876,9 @@ function useMobileBookingState(props: DesktopBookingViewProps) {
     buildMobileGaConfig({ selection, props }),
   );
 
-  const handlers = useMobileBookingHandlers({
-    form,
-    selection,
-    roomtypes,
-    personTypes,
-    extras: props.extras,
-    trackEvent,
-    tripId,
-  });
+  const { extras } = props;
+  const handlerInput = { form, selection, roomtypes, personTypes, extras, trackEvent, tripId };
+  const handlers = useMobileBookingHandlers(handlerInput);
   const computed = useMobileBookingComputed({ form, selection, trip, personTypes });
   const handleSubmit = useMobileSubmitHandler({
     props,
