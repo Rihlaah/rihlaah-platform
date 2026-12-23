@@ -45,7 +45,7 @@
     "SPOKEN_LANGUAGE_REQUIRED": "Choose at least one language for every traveller.",
     "SPOKEN_LANGUAGE_INVALID": "The chosen languages are invalid. Choose the languages again.",
     "SPOKEN_LANGUAGE_NOT_OFFERED": "A chosen language is not offered for this trip. Choose another language.",
-    "EXTRA_PILGRIM_WITHOUT_BED": "This upgrade is only for travellers with a bed. Adjust the distribution."
+    "HOTEL_UPGRADE_NEEDS_BED": "This upgrade is only for travellers with a bed. Adjust the distribution."
   },
   "labels": {
     "status": {
