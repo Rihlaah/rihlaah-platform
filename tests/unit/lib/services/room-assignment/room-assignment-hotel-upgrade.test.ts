@@ -363,7 +363,7 @@ describe('a booked room type that the hotel does not have', () => {
       {
         pilgrim_id: 'a',
         reason:
-          'Dit hotel heeft geen kamers van het type 3-persoons. Voeg zo’n kamer toe of wijs handmatig een kamer toe.',
+          'Dit hotel heeft geen kamers van het geboekte kamertype. Voeg zo’n kamer toe of wijs handmatig een kamer toe.',
       },
     ]);
   });
