@@ -909,6 +909,57 @@
     }
   },
   "rooms": {
+    "stay": {
+      "title": "Kamerindeling {city}",
+      "subtitle": "Sleep een pelgrim naar een kamer. Naar het andere hotel slepen vraagt om bevestiging.",
+      "cities": "Steden",
+      "cityWithHotels": "{city} · {count} hotels",
+      "standard": "Standaard",
+      "upgrade": "Upgrade",
+      "assign": "Automatisch indelen",
+      "otherHotel": "Pelgrim uit ander hotel",
+      "otherHotelBooked": "Ander hotel geboekt",
+      "unplaced": "Niet geplaatst ({count})",
+      "dragHint": "sleep naar een kamer",
+      "dragInstructions": "Druk op spatie om de pelgrim op te pakken, ga met de pijltjestoetsen naar een kamer en druk weer op spatie om te plaatsen. Escape annuleert.",
+      "room": "Kamer {number}",
+      "loading": "Bezig met laden",
+      "missingRoomType": "Geen {roomType}kamer in {hotel}. Voeg dit kamertype toe bij Kamerbeschikbaarheid of plaats {name} handmatig.",
+      "confirm": {
+        "title": "Pelgrim uit ander hotel plaatsen",
+        "question": "{name} heeft {booked} geboekt. Toch in {hotel} plaatsen?",
+        "leaves": "{name} verdwijnt uit kamer {room} in {hotel}.",
+        "unchanged": "De boeking en de prijs veranderen niet.",
+        "place": "Toch plaatsen"
+      },
+      "upgrades": {
+        "title": "Nog niet alle upgrades zijn toegewezen",
+        "intro": "Bij deze boekingen is de hotelupgrade betaald maar nog niet aan een pelgrim gekoppeld. Deze pelgrims worden nu in <b>{hotel}</b> ingedeeld.",
+        "booking": "{number} · familie {name}",
+        "unassigned": "{count, plural, one {# upgrade} other {# upgrades}} niet toegewezen",
+        "assignFirst": "Eerst toewijzen",
+        "anyway": "Toch indelen"
+      },
+      "rerun": {
+        "title": "Automatische indeling opnieuw uitvoeren?",
+        "intro": "De huidige indeling van <b>{hotel}</b> wordt gewist.",
+        "kept": "{count, plural, one {Deze pelgrim is bewust in een ander hotel geplaatst dan geboekt en blijft staan; het bed telt als bezet:} other {Deze pelgrims zijn bewust in een ander hotel geplaatst dan geboekt en blijven staan; de bedden tellen als bezet:}}",
+        "keptRoom": "{name} · geboekt {booked} · kamer {room} in {hotel}",
+        "keptHotel": "{name} · geboekt {booked} · in {hotel}",
+        "rest": "Andere handmatige plaatsingen vervallen. Kamers met een begeleider blijven staan.",
+        "start": "Opnieuw indelen"
+      },
+      "picker": {
+        "title": "Pelgrim uit ander hotel",
+        "pilgrim": "Pelgrim",
+        "room": "Kamer in {hotel}",
+        "choosePilgrim": "Kies een pelgrim",
+        "chooseRoom": "Kies een kamer",
+        "roomOption": "Kamer {number} ({type}, {taken}/{places})",
+        "none": "Niemand uit een ander hotel kan hier worden geplaatst.",
+        "next": "Verder"
+      }
+    },
     "page": {
       "fallbackTitle": "Kamerindeling",
       "back": "Terug",

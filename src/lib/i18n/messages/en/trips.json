@@ -909,6 +909,57 @@
     }
   },
   "rooms": {
+    "stay": {
+      "title": "Room allocation {city}",
+      "subtitle": "Drag a pilgrim to a room. Dragging to the other hotel asks for confirmation.",
+      "cities": "Cities",
+      "cityWithHotels": "{city} · {count} hotels",
+      "standard": "Standard",
+      "upgrade": "Upgrade",
+      "assign": "Assign automatically",
+      "otherHotel": "Pilgrim from another hotel",
+      "otherHotelBooked": "Booked another hotel",
+      "unplaced": "Not placed ({count})",
+      "dragHint": "drag to a room",
+      "dragInstructions": "Press space to pick up the pilgrim, use the arrow keys to go to a room and press space again to place. Escape cancels.",
+      "room": "Room {number}",
+      "loading": "Loading",
+      "missingRoomType": "No {roomType} room in {hotel}. Add this room type under Room availability or place {name} by hand.",
+      "confirm": {
+        "title": "Place a pilgrim from another hotel",
+        "question": "{name} booked {booked}. Place in {hotel} anyway?",
+        "leaves": "{name} leaves room {room} in {hotel}.",
+        "unchanged": "The booking and the price do not change.",
+        "place": "Place anyway"
+      },
+      "upgrades": {
+        "title": "Not all upgrades are assigned yet",
+        "intro": "These bookings paid for the hotel upgrade but it is not linked to a pilgrim yet. These pilgrims are now placed in <b>{hotel}</b>.",
+        "booking": "{number} · family {name}",
+        "unassigned": "{count, plural, one {# upgrade} other {# upgrades}} not assigned",
+        "assignFirst": "Assign first",
+        "anyway": "Run anyway"
+      },
+      "rerun": {
+        "title": "Run the automatic allocation again?",
+        "intro": "The current allocation of <b>{hotel}</b> is cleared.",
+        "kept": "{count, plural, one {This pilgrim was placed on purpose in another hotel than booked and stays; the bed counts as taken:} other {These pilgrims were placed on purpose in another hotel than booked and stay; the beds count as taken:}}",
+        "keptRoom": "{name} · booked {booked} · room {room} in {hotel}",
+        "keptHotel": "{name} · booked {booked} · in {hotel}",
+        "rest": "Other manual placements are cleared. Rooms with a guide stay as they are.",
+        "start": "Assign again"
+      },
+      "picker": {
+        "title": "Pilgrim from another hotel",
+        "pilgrim": "Pilgrim",
+        "room": "Room in {hotel}",
+        "choosePilgrim": "Choose a pilgrim",
+        "chooseRoom": "Choose a room",
+        "roomOption": "Room {number} ({type}, {taken}/{places})",
+        "none": "Nobody from another hotel can be placed here.",
+        "next": "Continue"
+      }
+    },
     "page": {
       "fallbackTitle": "Room allocation",
       "back": "Back",
