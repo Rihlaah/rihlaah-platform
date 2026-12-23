@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { releasedRooms, stayUpgradeOverflow } from '@/lib/booking-amendment/upgrade-rules';
+import {
+  oncePerType,
+  releasedRooms,
+  stayUpgradeOverflow,
+} from '@/lib/booking-amendment/upgrade-rules';
 import { priceAmendment } from '@/lib/services/booking/amendment/amendment-pricer';
 
 import { booking, changes, person, tripOffer } from './amendment-fixtures';
@@ -102,5 +106,20 @@ describe('the room that an upgrade releases', () => {
         () => 1,
       ),
     ).toEqual([]);
+  });
+});
+
+describe('room types of a trip with an upgrade hotel', () => {
+  it('lists each type once, keeping the booked one', () => {
+    const rows = [
+      { id: 'medina-3', room_type: '3-persoons' },
+      { id: 'voco-3', room_type: '3-persoons' },
+      { id: 'voco-2', room_type: '2-persoons' },
+    ];
+
+    expect(oncePerType(rows, new Set(['voco-3'])).map((row) => row.id)).toEqual([
+      'voco-3',
+      'voco-2',
+    ]);
   });
 });
