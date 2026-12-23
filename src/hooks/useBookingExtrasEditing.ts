@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import {
+  type BookedExtraAssignment,
   buildAssignmentPayloads,
   buildInitialQuantities,
   changeQuantity,
@@ -46,6 +47,32 @@ function useExtrasMessages() {
   return { errorMessage, savedMessage, setErrorMessage, setSavedMessage, clearMessages };
 }
 
+/** The entered quantities, restarted whenever the booked extras are (re)loaded. */
+function useExtraQuantities(
+  loaded: BookedExtraAssignment[] | undefined,
+  extras: BookedExtraAssignment[],
+) {
+  const [quantities, setQuantities] = useState<ExtraQuantities>({});
+
+  useEffect(() => {
+    setQuantities(buildInitialQuantities(loaded ?? []));
+  }, [loaded]);
+
+  const step = (extraCode: string, pilgrimId: string, delta: 1 | -1) => {
+    const extra = extras.find((candidate) => candidate.extra_code === extraCode);
+    if (!extra) {
+      return false;
+    }
+    const { booked_quantity: bookedQuantity, max_per_person: maxPerPerson } = extra;
+    const change = { extraCode, pilgrimId, delta, bookedQuantity, maxPerPerson };
+    setQuantities((current) => changeQuantity(current, change));
+    return true;
+  };
+  const restart = () => setQuantities(buildInitialQuantities(extras));
+
+  return { quantities, step, restart };
+}
+
 /** Editing state of one booking's extras: entered quantities, validation and save. */
 export function useBookingExtrasEditing(
   bookingId: string,
@@ -55,36 +82,21 @@ export function useBookingExtrasEditing(
   const extrasQuery = useBookingExtrasAssignment(bookingId);
   const saveAssignment = useSaveExtraAssignment(bookingId, tripId);
   const extras = withRecordedMaximum(extrasQuery.data ?? [], extrasSelection);
-  const [quantities, setQuantities] = useState<ExtraQuantities>({});
+  const { quantities, step, restart } = useExtraQuantities(extrasQuery.data, extras);
   const { errorMessage, savedMessage, setErrorMessage, setSavedMessage, clearMessages } =
     useExtrasMessages();
-
-  useEffect(() => {
-    setQuantities(buildInitialQuantities(extrasQuery.data ?? []));
-  }, [extrasQuery.data]);
 
   const changedCodes = findChangedExtras(extras, quantities);
 
   const change = (extraCode: string, pilgrimId: string, delta: 1 | -1) => {
-    const extra = extras.find((candidate) => candidate.extra_code === extraCode);
-    if (!extra) {
-      return;
+    if (step(extraCode, pilgrimId, delta)) {
+      setSavedMessage(null);
     }
-    setSavedMessage(null);
-    setQuantities((current) =>
-      changeQuantity(current, {
-        extraCode,
-        pilgrimId,
-        delta,
-        bookedQuantity: extra.booked_quantity,
-        maxPerPerson: extra.max_per_person,
-      }),
-    );
   };
 
   const reset = () => {
     clearMessages();
-    setQuantities(buildInitialQuantities(extras));
+    restart();
   };
 
   const save = async (): Promise<boolean> => {
