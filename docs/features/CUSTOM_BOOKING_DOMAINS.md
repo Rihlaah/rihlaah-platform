@@ -22,7 +22,7 @@ Server Actions, `/_next`, images, CSP, Stripe return URLs — is same-origin.
 2. **Our Vercel project:** attach the domain to `rihlaah-platform`.
 3. **`BOOKING_CUSTOM_DOMAINS`** — append `<host>=<orgSlug>`:
    ```
-   BOOKING_CUSTOM_DOMAINS="product.demotravel.nl=umrah-travel,product.celebrityhajj.nl=celebrityhajj"
+   BOOKING_CUSTOM_DOMAINS="product.demotravel.nl=demo-travel,product.celebrityhajj.nl=celebrityhajj"
    ```
    Server-side only, read at request time in `src/lib/utils/booking-domain-utils.ts`.
    Unregistered hosts are ignored entirely — the variable is the allowlist, which

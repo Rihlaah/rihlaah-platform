@@ -55,7 +55,7 @@ function hostnameOf(host: string): string {
 }
 
 // Custom booking domains, as "<host>=<orgSlug>" pairs:
-//   BOOKING_CUSTOM_DOMAINS="product.demotravel.nl=umrah-travel,product.celebrityhajj.nl=celebrityhajj"
+//   BOOKING_CUSTOM_DOMAINS="product.demotravel.nl=demo-travel,product.celebrityhajj.nl=celebrityhajj"
 // Adding an organization is one environment-variable entry and a DNS record on
 // their side; no code change. Read through a cache keyed on the raw value so
 // tests can vary it between cases without reaching into module state.
