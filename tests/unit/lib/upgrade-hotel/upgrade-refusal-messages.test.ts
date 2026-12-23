@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { bookingSettingsErrorMessage } from '@/lib/booking-settings/booking-categories';
 import { isApiErrorCode } from '@/lib/helpers/api-error';
 import { upgradeHotelErrorKey } from '@/lib/repositories/upgrade-hotel-repository';
+
+vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
 
 describe('refusals of the upgrade hotel', () => {
   it('passes on a booking refused because the extra has no hotel', () => {
