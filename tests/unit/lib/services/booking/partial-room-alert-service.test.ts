@@ -72,7 +72,7 @@ function setCapacities(rows: Array<[string, number]>): void {
 }
 
 beforeEach(() => {
-  tables = {};
+  tables = { trip_accommodations: { data: [], error: null } };
   raiseOrgAlertMock.mockReset().mockResolvedValue('created');
   updateMock.mockReset();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
