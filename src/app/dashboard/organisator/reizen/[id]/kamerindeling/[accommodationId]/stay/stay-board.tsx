@@ -19,6 +19,7 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 
+import RoomSearchField from '../room-search';
 import MoveConfirmDialog from './move-confirm-dialog';
 import OtherHotelPicker from './other-hotel-picker';
 import StayColumn from './stay-column';
@@ -96,7 +97,13 @@ function useBoard({ tripId, hotels }: StayBoardProps) {
 
 type Board = ReturnType<typeof useBoard>;
 
-function StayColumns({ board, props }: { board: Board; props: StayBoardProps }) {
+interface StayColumnsProps {
+  board: Board;
+  props: StayBoardProps;
+  searchQuery: string;
+}
+
+function StayColumns({ board, props, searchQuery }: StayColumnsProps) {
   const translate = useTranslations('trips.rooms.stay');
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -126,6 +133,7 @@ function StayColumns({ board, props }: { board: Board; props: StayBoardProps }) 
             hotels={props.hotels}
             upgradeStay={board.upgradeStay}
             placementOf={(pilgrimId) => placementOf(board.columns, pilgrimId)}
+            searchQuery={searchQuery}
             onReport={board.report}
             onOtherHotel={board.setPickerHotelId}
           />
@@ -174,23 +182,29 @@ function BoardDialogs({ board, props }: { board: Board; props: StayBoardProps })
 export default function StayBoard(props: StayBoardProps) {
   const translate = useTranslations('trips.rooms.stay');
   const board = useBoard(props);
+  const [searchQuery, setSearchQuery] = useState('');
   const [{ id: stayId, city }] = props.hotels;
   return (
     <div className="min-h-screen bg-gray-50" data-ph-mask>
       <OrganizerHeader currentPage="reizen" />
       <PageContainer>
         <PageTitle title={translate('title', { city })} subtitle={translate('subtitle')} />
-        <CityTabs
-          tripId={props.tripId}
-          accommodations={props.trip.accommodations}
-          currentStayId={stayId}
-        />
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <CityTabs
+            tripId={props.tripId}
+            accommodations={props.trip.accommodations}
+            currentStayId={stayId}
+          />
+          <div className="relative mb-6">
+            <RoomSearchField value={searchQuery} onChange={setSearchQuery} />
+          </div>
+        </div>
         {board.moves.error && (
           <p role="alert" className="mb-4 rounded-lg bg-red-50 p-4 text-red-800">
             {board.moves.error}
           </p>
         )}
-        <StayColumns board={board} props={props} />
+        <StayColumns board={board} props={props} searchQuery={searchQuery} />
         <BoardDialogs board={board} props={props} />
       </PageContainer>
     </div>

@@ -9,7 +9,6 @@ import {
   countBedsTaken,
 } from '@/lib/utils/room-occupancy-label';
 import DataField from '@/components/forms/DataField';
-import InputField from '@/components/forms/InputField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
@@ -20,6 +19,7 @@ import { useAppLocale } from '@/hooks/useAppLocale';
 
 import RoomAvailabilitySection from './room-availability-section';
 import PageModals from './room-modals';
+import RoomSearchField, { filterRoomsBySearch } from './room-search';
 import StayBoard, { stayBoardHotels } from './stay/stay-board';
 import { useOccupancyPersonTypes } from './use-occupancy-person-types';
 import {
@@ -30,39 +30,6 @@ import {
 } from './use-room-management';
 
 import type { Pilgrim, RoomAvailability } from '@/lib/types';
-
-function matchesRoomSearch(room: RoomAvailability, searchTerm: string): boolean {
-  if (room.room_number.toLowerCase().includes(searchTerm)) {
-    return true;
-  }
-  if (room.room_type.toLowerCase().includes(searchTerm)) {
-    return true;
-  }
-  if (!room.assignments || room.assignments.length === 0) {
-    return false;
-  }
-  return room.assignments.some((assignment) => {
-    const pilgrim = assignment.pilgrim;
-    if (!pilgrim) {
-      return false;
-    }
-    const fullName = `${pilgrim.first_name || ''} ${pilgrim.last_name || ''}`.toLowerCase();
-    return (
-      fullName.includes(searchTerm) ||
-      (pilgrim.first_name || '').toLowerCase().includes(searchTerm) ||
-      (pilgrim.last_name || '').toLowerCase().includes(searchTerm)
-    );
-  });
-}
-
-function filterRoomsBySearch(rooms: RoomAvailability[], searchQuery: string): RoomAvailability[] {
-  const trimmed = searchQuery.trim();
-  if (!trimmed) {
-    return rooms;
-  }
-  const searchTerm = trimmed.toLowerCase();
-  return rooms.filter((room) => matchesRoomSearch(room, searchTerm));
-}
 
 function LoadingScreen() {
   return (
@@ -279,7 +246,6 @@ function RoomIndelingSection({
 }: RoomIndeligSectionProps) {
   const translate = useTranslations('trips.rooms.allocation');
   const translateAvailability = useTranslations('trips.rooms.availability');
-  const translateCommon = useTranslations('common');
   return (
     <div className="mb-6 rounded-lg bg-white p-6 shadow">
       <div className="mb-6 flex items-center justify-between">
@@ -297,28 +263,7 @@ function RoomIndelingSection({
             />
           )}
           {roomAvailability.length > 0 && (
-            <div className="flex items-center space-x-2 rtl:space-x-reverse">
-              <InputField
-                type="text"
-                value={searchQuery}
-                onChange={handlers.setSearchQuery}
-                placeholder={translateCommon('actions.search')}
-                className="ps-10 pe-4"
-              />
-              <svg
-                className="absolute start-3 top-2.5 h-5 w-5 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
-            </div>
+            <RoomSearchField value={searchQuery} onChange={handlers.setSearchQuery} />
           )}
         </div>
       </div>

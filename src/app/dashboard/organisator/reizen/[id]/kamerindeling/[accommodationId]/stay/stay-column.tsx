@@ -9,6 +9,7 @@ import EditButton from '@/components/ui/EditButton';
 
 import RoomAvailabilitySection from '../room-availability-section';
 import PageModals from '../room-modals';
+import { filterRoomsBySearch } from '../room-search';
 import { useRoomManagement } from '../use-room-management';
 import RunDialogs, { type StayNames } from './run-dialogs';
 import StayRoomCard from './stay-room-card';
@@ -26,6 +27,7 @@ export interface StayColumnProps {
   hotels: StayHotel[];
   upgradeStay: UpgradeStay | null;
   placementOf: (pilgrimId: string) => RoomPlacement | null;
+  searchQuery: string;
   onReport: (hotelId: string, data: ColumnData) => void;
   onOtherHotel: (hotelId: string) => void;
 }
@@ -136,10 +138,13 @@ function ColumnRooms({ column, props }: { column: Column; props: StayColumnProps
   const { state } = column;
   const disabled = state.trip?.status === 'archived';
   const isBookedElsewhere = bookedElsewhere(props.upgradeStay, props.hotel.id);
+  const rooms = filterRoomsBySearch(state.roomAvailability, props.searchQuery);
+  const noMatches = state.roomAvailability.length > 0 && rooms.length === 0;
   return (
     <>
       {state.roomAvailability.length === 0 && <p className="text-gray-500">{translate('empty')}</p>}
-      {state.roomAvailability.map((room) => (
+      {noMatches && <p className="text-gray-500">{translate('noMatches')}</p>}
+      {rooms.map((room) => (
         <StayRoomCard
           key={room.id}
           hotelId={props.hotel.id}
