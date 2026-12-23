@@ -1081,3 +1081,56 @@ describe('site API quote equals booking create', () => {
     expect(await refusalCodeOf({ ...booked, expected_total_cents: quote.total_cents })).toBeNull();
   });
 });
+
+describe('createBooking extra limits (card #795)', () => {
+  const travelers = { Volwassenen: 2 };
+  const rooms = [{ room_type_count_id: 'rtc-1', quantity: 2 }];
+  const params = (quantity: number, code: string) =>
+    baseParams({
+      travelers,
+      room_selection: rooms as CreateBookingParams['room_selection'],
+      extras_selection: [{ extra_code: code, quantity }],
+      pilgrims_count: 2,
+    });
+
+  beforeEach(() => {
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      extras_config: [
+        { code: 'dinner', name: 'Diner', category: 'dinner', unit_price: 10 },
+        { code: 'case', name: 'Koffer', category: 'baggage', unit_price: 20 },
+      ],
+    };
+  });
+
+  it('refuses more than max x persons before writing anything', async () => {
+    const { createBooking } = await importService();
+
+    await expect(createBooking(params(3, 'dinner'))).rejects.toMatchObject({
+      code: 'EXTRA_QUANTITY_EXCEEDED',
+    });
+    expect(supersedeMock).not.toHaveBeenCalled();
+  });
+
+  it('adds the quantities of repeated lines of one extra', async () => {
+    const { createBooking } = await importService();
+    const repeated = params(2, 'dinner');
+    repeated.extras_selection = [
+      { extra_code: 'dinner', quantity: 2 },
+      { extra_code: 'dinner', quantity: 1 },
+    ];
+
+    await expect(createBooking(repeated)).rejects.toMatchObject({
+      code: 'EXTRA_QUANTITY_EXCEEDED',
+    });
+  });
+
+  it('books an unlimited extra and records the maximum on every line', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(params(4, 'case'));
+
+    const args = rpcMock.mock.calls.at(-1)?.[1];
+    expect(args?.p_extras_selection).toMatchObject([{ quantity: 4, max_per_person: null }]);
+  });
+});
