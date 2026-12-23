@@ -42,8 +42,9 @@ function useVideoFrameAllowed(): boolean {
 }
 
 // The page is cross-origin isolated (COEP credentialless, next.config.ts): YouTube's embed does not opt
-// in, so the frame must be an anonymous iframe. React 19 passes the unknown attribute on as a string.
-const CREDENTIALLESS_ATTRIBUTE = { credentialless: '' };
+// in, so the frame must be an anonymous iframe. React 19.3 knows the attribute as a boolean and drops it
+// for an empty string. It is spread because @types/react does not declare it.
+const CREDENTIALLESS_ATTRIBUTE = { credentialless: true };
 
 function VideoFrame({ videoId }: { videoId: string }) {
   return (
