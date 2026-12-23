@@ -1124,6 +1124,7 @@
       "visa": "Visum",
       "insurance": "Verzekering",
       "assistance": "Assistentie",
+      "hotel_upgrade": "Hotel-upgrade",
       "other": "Overig"
     },
     "messages": {
@@ -1151,7 +1152,8 @@
       "priceRule": "Prijsregel",
       "remove": "Verwijderen",
       "ageFrom": "vanaf {min} jaar",
-      "ageRange": "{min} t/m {max} jaar"
+      "ageRange": "{min} t/m {max} jaar",
+      "maxPerPersonFixed": "Vast voor deze categorie"
     },
     "priceKind": {
       "none": "Kamerprijs",

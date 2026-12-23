@@ -1124,6 +1124,7 @@
       "visa": "Visa",
       "insurance": "Insurance",
       "assistance": "Assistance",
+      "hotel_upgrade": "Hotel upgrade",
       "other": "Other"
     },
     "messages": {
@@ -1151,7 +1152,8 @@
       "priceRule": "Price rule",
       "remove": "Remove",
       "ageFrom": "from {min} years",
-      "ageRange": "{min} to {max} years"
+      "ageRange": "{min} to {max} years",
+      "maxPerPersonFixed": "Fixed for this category"
     },
     "priceKind": {
       "none": "Room price",

@@ -31,6 +31,7 @@ export type ExtraCategory =
   | 'visa'
   | 'insurance'
   | 'assistance'
+  | 'hotel_upgrade'
   | 'other';
 
 export interface AgeBounds {
@@ -62,6 +63,7 @@ export const EXTRA_CATEGORY_OPTIONS: CategoryOption<ExtraCategory>[] = [
   { value: 'visa', label: categoryText('extra.visa') },
   { value: 'insurance', label: categoryText('extra.insurance') },
   { value: 'assistance', label: categoryText('extra.assistance') },
+  { value: 'hotel_upgrade', label: categoryText('extra.hotel_upgrade') },
   { value: 'other', label: categoryText('extra.other') },
 ];
 
@@ -103,7 +105,41 @@ export function defaultMaxPerPerson(category: string | null | undefined): ExtraM
   return category === 'baggage' || category === 'other' ? null : 1;
 }
 
+/** Card #801: the extra that books an upgrade hotel. */
+export function isUpgradeExtra(extra: { category?: string | null }): boolean {
+  return extra.category === 'hotel_upgrade';
+}
+
+export interface UpgradeExtraFields {
+  category?: string | null;
+  /** The upgrade hotel of the trip; absent on an organisation template. */
+  trip_accommodation_id?: string | null;
+}
+
+/** An upgrade extra without a hotel is a template and cannot be booked. */
+export function isBookableExtra(extra: UpgradeExtraFields): boolean {
+  return !isUpgradeExtra(extra) || Boolean(extra.trip_accommodation_id);
+}
+
+/** True when every upgrade extra points to one of the trip's upgrade hotels. */
+export function upgradeExtrasHaveHotel(
+  extras: UpgradeExtraFields[],
+  upgradeHotelIds: string[],
+): boolean {
+  return extras
+    .filter(isUpgradeExtra)
+    .every((extra) => upgradeHotelIds.includes(extra.trip_accommodation_id ?? ''));
+}
+
+/** A pilgrim sleeps in one hotel, so the maximum of this category cannot be changed. */
+export function hasFixedMaxPerPerson(extra: ExtraLimitFields): boolean {
+  return isUpgradeExtra(extra);
+}
+
 export function resolveMaxPerPerson(extra: ExtraLimitFields): ExtraMaxPerPerson {
+  if (hasFixedMaxPerPerson(extra)) {
+    return 1;
+  }
   if (extra.max_per_person === null) {
     return null;
   }

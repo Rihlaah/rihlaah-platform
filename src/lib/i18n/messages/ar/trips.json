@@ -1124,6 +1124,7 @@
       "visa": "التأشيرة",
       "insurance": "التأمين",
       "assistance": "المساعدة",
+      "hotel_upgrade": "ترقية الفندق",
       "other": "أخرى"
     },
     "messages": {
@@ -1151,7 +1152,8 @@
       "priceRule": "قاعدة السعر",
       "remove": "حذف",
       "ageFrom": "من {min} سنة",
-      "ageRange": "من {min} إلى {max} سنة"
+      "ageRange": "من {min} إلى {max} سنة",
+      "maxPerPersonFixed": "ثابت لهذه الفئة"
     },
     "priceKind": {
       "none": "سعر الغرفة",
