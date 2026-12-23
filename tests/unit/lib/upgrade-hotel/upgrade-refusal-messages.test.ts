@@ -26,6 +26,7 @@ describe('refusals of the upgrade hotel', () => {
   it.each([
     ['Database error: UPGRADE_HOTEL_OTHER_TRIP', 'otherTrip'],
     ['Database error: UPGRADE_HOTEL_NESTED', 'nested'],
+    ['Database error: UPGRADE_HOTEL_HAS_ROOM_ASSIGNMENTS', 'hasRoomAssignments'],
     ['Database error: something else', null],
   ])('recognises the refusal in %s', (message, key) => {
     expect(upgradeHotelErrorKey(message)).toBe(key);
