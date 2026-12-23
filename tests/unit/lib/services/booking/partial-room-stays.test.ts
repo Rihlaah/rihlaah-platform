@@ -8,6 +8,8 @@ import {
 } from '@/lib/services/booking/partial-room-rule';
 import { findStayGaps, hasUnassignedUpgrades } from '@/lib/services/booking/partial-room-stays';
 
+import type { StayOccupant } from '@/lib/services/booking/partial-room-stays';
+
 const TRIPLE = '3-persoons';
 const THREE = 3;
 const TITLE = 'Niet volledig gevulde 3-persoonskamer in The Address';
@@ -30,7 +32,7 @@ const CAPACITIES = HOTELS.map((row) => ({
 }));
 const family = ['Yusuf', 'Fatima', 'Adam'].map((name) => ({ id: name, name, roomType: TRIPLE }));
 
-const gapsFor = (holdings: Record<string, string>, occupants = family) =>
+const gapsFor = (holdings: Record<string, string>, occupants: StayOccupant[] = family) =>
   findStayGaps({
     hotels: HOTELS,
     capacities: CAPACITIES,
