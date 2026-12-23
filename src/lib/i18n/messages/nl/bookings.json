@@ -362,7 +362,8 @@
       "discountRemovedPayMore": "De korting vervalt: de pelgrim moet bijbetalen.",
       "extrasNotInNewTrip": "Deze extra's bestaan niet bij de nieuwe reis en vervallen: {extras}.",
       "discountRemovedNewTrip": "De kortingscode geldt niet voor de nieuwe reis; de korting vervalt.",
-      "fallback": "Let op ({code})."
+      "fallback": "Let op ({code}).",
+      "roomReleased": "De kamer van {person} in {city} wordt vrijgemaakt. Kamers in andere steden blijven staan."
     },
     "errors": {
       "roomTypeRequired": "Kies een kamertype voor {persons}.",
@@ -381,7 +382,8 @@
       "extraNotAvailable": "Deze extra is niet beschikbaar bij deze reis: {extras}.",
       "extraMaxPerPerson": "Maximaal 1 per persoon van: {extras}.",
       "extraQuantityExceeded": "Meer gekozen dan voor dit aantal personen kan: {extras}.",
-      "fallback": "Deze wijziging kan niet worden toegepast ({code})."
+      "fallback": "Deze wijziging kan niet worden toegepast ({code}).",
+      "upgradeNeedsBed": "Geen bed, dus geen hotelupgrade: {persons}."
     },
     "priceSource": {
       "booking": "prijs van toen",
@@ -513,6 +515,14 @@
       "mailSent": "Mail verstuurd",
       "noMail": "Er is geen mail verstuurd",
       "close": "Sluiten"
+    },
+    "upgrade": {
+      "priceHint": "{price} p.p. · max. 1",
+      "roomless": "{name} heeft geen bed en kan geen hotelupgrade krijgen. {name} slaapt in het hotel van de hoofdboeker, {main}{hotel, select, none {} other { ({hotel})}}.",
+      "droppedTitle": "Deze reis heeft geen upgrade",
+      "dropped": "{trip} heeft geen upgradehotel in {city}. De {extra} van {person} vervalt en de prijs daalt met {amount}.",
+      "otherTrip": "Andere reis kiezen",
+      "continue": "Doorgaan zonder upgrade"
     }
   },
   "refund": {

@@ -14,6 +14,7 @@ import { MAX_EXTRA_QUANTITY } from '@/lib/booking-amendment/extras-matrix';
 import ExtrasMatrix from '@/components/organizer/booking-amendment-extras/ExtrasMatrix';
 import { useAmendmentText } from '@/hooks/useAmendmentText';
 
+import UpgradeNotes from './UpgradeNotes';
 import { FieldLabel, TextInput } from './WizardControls';
 
 import type { WizardAction, WizardState } from '@/lib/booking-amendment/amendment-wizard-state';
@@ -209,6 +210,7 @@ export default function ExtrasStep(props: StepProps) {
         <RemovedExtrasChoice key={person.booking_pilgrim_id} {...props} person={person} />
       ))}
       <PersonExtras {...props} extras={perPerson} />
+      <UpgradeNotes state={props.state} context={props.context} extras={extras} />
       <BookingExtras {...props} perPerson={perPerson} perBooking={perBooking} />
       {extras.length === 0 && (
         <p className="text-sm text-gray-600">{translate('extrasStep.none')}</p>

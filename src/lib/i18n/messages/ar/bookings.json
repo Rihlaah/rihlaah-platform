@@ -362,7 +362,8 @@
       "discountRemovedPayMore": "يسقط الخصم: يجب على المسافر دفع مبلغ إضافي.",
       "extrasNotInNewTrip": "هذه الإضافات غير موجودة في الرحلة الجديدة وستسقط: {extras}.",
       "discountRemovedNewTrip": "رمز الخصم لا ينطبق على الرحلة الجديدة؛ يسقط الخصم.",
-      "fallback": "تنبيه ({code})."
+      "fallback": "تنبيه ({code}).",
+      "roomReleased": "سيتم إخلاء غرفة {person} في {city}. تبقى الغرف في المدن الأخرى."
     },
     "errors": {
       "roomTypeRequired": "اختر نوع غرفة لـ {persons}.",
@@ -381,7 +382,8 @@
       "extraNotAvailable": "هذه الإضافة غير متاحة في هذه الرحلة: {extras}.",
       "extraMaxPerPerson": "وحدة واحدة كحد أقصى لكل شخص من: {extras}.",
       "extraQuantityExceeded": "تم اختيار أكثر مما يسمح به عدد الأشخاص: {extras}.",
-      "fallback": "لا يمكن تطبيق هذا التعديل ({code})."
+      "fallback": "لا يمكن تطبيق هذا التعديل ({code}).",
+      "upgradeNeedsBed": "لا سرير، إذن لا ترقية فندق: {persons}."
     },
     "priceSource": {
       "booking": "السعر وقتها",
@@ -513,6 +515,14 @@
       "mailSent": "تم إرسال البريد",
       "noMail": "لم يتم إرسال بريد",
       "close": "إغلاق"
+    },
+    "upgrade": {
+      "priceHint": "{price} للشخص · بحد أقصى 1",
+      "roomless": "{name} ليس لديه سرير ولا يمكنه الحصول على ترقية الفندق. ينام {name} في فندق صاحب الحجز الرئيسي {main}{hotel, select, none {} other { ({hotel})}}.",
+      "droppedTitle": "هذه الرحلة لا تتضمن ترقية",
+      "dropped": "لا يوجد في {trip} فندق ترقية في {city}. ستلغى {extra} الخاصة بـ {person} وينخفض السعر بمقدار {amount}.",
+      "otherTrip": "اختيار رحلة أخرى",
+      "continue": "المتابعة دون ترقية"
     }
   },
   "refund": {

@@ -99,6 +99,8 @@ const WARNING_TEXTS: Record<string, IssueText> = {
   EXTRAS_NOT_IN_NEW_TRIP: (issue, translate) =>
     translate('warnings.extrasNotInNewTrip', { extras: extrasOf(issue) }),
   DISCOUNT_REMOVED_NEW_TRIP: (_issue, translate) => translate('warnings.discountRemovedNewTrip'),
+  HOTEL_UPGRADE_ROOM_RELEASED: (issue, translate) =>
+    translate('warnings.roomReleased', { person: issue.person ?? '', city: issue.city ?? '' }),
 };
 
 const ERROR_TEXTS: Record<string, IssueText> = {
@@ -124,6 +126,8 @@ const ERROR_TEXTS: Record<string, IssueText> = {
     translate('errors.extraNotAvailable', { extras: extrasOf(issue) }),
   EXTRA_MAX_PER_PERSON: (issue, translate) =>
     translate('errors.extraMaxPerPerson', { extras: extrasOf(issue) }),
+  HOTEL_UPGRADE_NEEDS_BED: (issue, translate) =>
+    translate('errors.upgradeNeedsBed', { persons: personsOf(issue) }),
   EXTRA_QUANTITY_EXCEEDED: (issue, translate) =>
     translate('errors.extraQuantityExceeded', { extras: extrasOf(issue) }),
 };

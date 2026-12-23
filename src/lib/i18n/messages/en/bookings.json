@@ -362,7 +362,8 @@
       "discountRemovedPayMore": "The discount no longer applies: the pilgrim has to pay more.",
       "extrasNotInNewTrip": "These extras do not exist on the new trip and are removed: {extras}.",
       "discountRemovedNewTrip": "The discount code does not apply to the new trip; the discount is removed.",
-      "fallback": "Note ({code})."
+      "fallback": "Note ({code}).",
+      "roomReleased": "The room of {person} in {city} is released. Rooms in other cities stay."
     },
     "errors": {
       "roomTypeRequired": "Choose a room type for {persons}.",
@@ -381,7 +382,8 @@
       "extraNotAvailable": "This extra is not available on this trip: {extras}.",
       "extraMaxPerPerson": "At most 1 per person of: {extras}.",
       "extraQuantityExceeded": "More chosen than this number of persons can have: {extras}.",
-      "fallback": "This change cannot be applied ({code})."
+      "fallback": "This change cannot be applied ({code}).",
+      "upgradeNeedsBed": "No bed, so no hotel upgrade: {persons}."
     },
     "priceSource": {
       "booking": "price at the time",
@@ -513,6 +515,14 @@
       "mailSent": "Email sent",
       "noMail": "No email was sent",
       "close": "Close"
+    },
+    "upgrade": {
+      "priceHint": "{price} p.p. · max. 1",
+      "roomless": "{name} has no bed and cannot get a hotel upgrade. {name} sleeps in the hotel of the main booker, {main}{hotel, select, none {} other { ({hotel})}}.",
+      "droppedTitle": "This trip has no upgrade",
+      "dropped": "{trip} has no upgrade hotel in {city}. The {extra} of {person} lapses and the price goes down by {amount}.",
+      "otherTrip": "Choose another trip",
+      "continue": "Continue without upgrade"
     }
   },
   "refund": {
