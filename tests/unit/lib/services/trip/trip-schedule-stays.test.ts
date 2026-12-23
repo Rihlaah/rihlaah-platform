@@ -35,6 +35,8 @@ function bus(route: string, date: string) {
   };
 }
 
+const TRANSPORT_COUNT = 5;
+
 function programme(hotels: Hotel[], transport: ReturnType<typeof bus>[] = []) {
   const accommodations = hotels.map((row) => ({
     check_in_time: null,
@@ -131,7 +133,9 @@ describe('generated programme per stay (card #805)', () => {
       ],
     );
 
-    expect(activities.filter((item) => item.stay_accommodation_id === undefined)).toHaveLength(5);
+    expect(activities.filter((item) => item.stay_accommodation_id === undefined)).toHaveLength(
+      TRANSPORT_COUNT,
+    );
     expect(activities.map((item) => item.name)).toEqual([
       'Airport',
       'Inchecken hotel Mekka',
