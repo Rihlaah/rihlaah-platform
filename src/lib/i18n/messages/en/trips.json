@@ -1143,6 +1143,8 @@
     "ui": {
       "category": "Category",
       "chooseCategory": "Choose category…",
+      "maxPerPerson": "Maximum per person",
+      "unlimited": "Unlimited",
       "minAge": "Minimum age",
       "maxAge": "Maximum age",
       "noMaximum": "no maximum",

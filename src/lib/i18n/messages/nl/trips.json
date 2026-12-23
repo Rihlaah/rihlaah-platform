@@ -1143,6 +1143,8 @@
     "ui": {
       "category": "Categorie",
       "chooseCategory": "Kies categorie…",
+      "maxPerPerson": "Maximaal per persoon",
+      "unlimited": "Onbeperkt",
       "minAge": "Minimumleeftijd",
       "maxAge": "Maximumleeftijd",
       "noMaximum": "geen maximum",

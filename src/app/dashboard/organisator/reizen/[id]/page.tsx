@@ -11,11 +11,14 @@ import { Plane } from 'lucide-react';
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { pilgrimHasExtra } from '@/lib/booking-extras/trip-extras-list';
 import {
+  applyExtraCategory,
   bookingSettingsErrorMessage,
   extraCategoryLabel,
   extrasHaveValidCategories,
   personTypesHaveValidCategories,
+  resolveMaxPerPerson,
   withCompleteAgeBounds,
+  withExplicitMaxPerPerson,
 } from '@/lib/booking-settings/booking-categories';
 import {
   faqGroupsIn,
@@ -122,6 +125,8 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import BookingAddressRows from '@/components/organizer/booking-settings/BookingAddressRows';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
+import ExtraMaxPerPersonSelect from '@/components/organizer/booking-settings/ExtraMaxPerPersonSelect';
+import ExtraMaxPerPersonValue from '@/components/organizer/booking-settings/ExtraMaxPerPersonValue';
 import FaqGroupInput, {
   FaqGroupOptions,
 } from '@/components/organizer/booking-settings/FaqGroupInput';
@@ -173,7 +178,7 @@ import { useSessionGuard } from '@/hooks/useSessionGuard';
 import { useTripExtrasFilter } from '@/hooks/useTripExtrasFilter';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
-import type { ExtraCategory } from '@/lib/booking-settings/booking-categories';
+import type { ExtraCategory, ExtraMaxPerPerson } from '@/lib/booking-settings/booking-categories';
 import type { Translate } from '@/lib/i18n/translate';
 import type { ActivityData } from '@/lib/services/trip/trip-schedule-service';
 import type {
@@ -273,6 +278,7 @@ interface ExtraConfigItem {
   id?: string;
   code?: string;
   category?: ExtraCategory | null;
+  max_per_person?: ExtraMaxPerPerson;
   name?: string;
   text_field_1?: string;
   text_field_2?: string;
@@ -1684,9 +1690,9 @@ function TripDetailContent() {
     }
 
     if (payload.extras_config_override && Array.isArray(payload.extras_config_override)) {
-      payload.extras_config_override = stripTemporaryIds(
-        payload.extras_config_override,
-      ) as ExtraConfigItem[];
+      payload.extras_config_override = (
+        stripTemporaryIds(payload.extras_config_override) as ExtraConfigItem[]
+      ).map(withExplicitMaxPerPerson);
     }
 
     if (payload.faq && Array.isArray(payload.faq)) {
@@ -3295,6 +3301,7 @@ function TripDetailContent() {
     ...extra,
     id: generateExtraId(extra.id, index),
     category: extra.category ?? null,
+    max_per_person: resolveMaxPerPerson(extra),
     name: extra.name ?? '',
     text_field_1: extra.text_field_1 ?? '',
     text_field_2: extra.text_field_2 ?? '',
@@ -3322,11 +3329,14 @@ function TripDetailContent() {
     setBookingEditData({ extras_config_override: normalizedExtras });
   };
 
-  const updateExtrasConfigField = (index: number, field: keyof ExtraConfigItem, value: unknown) => {
+  const patchExtrasConfig = (index: number, patch: Partial<ExtraConfigItem>) => {
     const updated = [...(bookingEditData.extras_config_override || [])];
-    updated[index] = { ...updated[index], [field]: value };
+    updated[index] = { ...updated[index], ...patch };
     setBookingEditData({ ...bookingEditData, extras_config_override: updated });
   };
+
+  const updateExtrasConfigField = (index: number, field: keyof ExtraConfigItem, value: unknown) =>
+    patchExtrasConfig(index, { [field]: value });
 
   const renderExtrasEditImageCell = (extra: ExtraConfigItem, index: number) => {
     const uploadKey = extra.id || index;
@@ -3426,7 +3436,13 @@ function TripDetailContent() {
       <td className="px-4 py-2">
         <ExtraCategorySelect
           value={extra.category}
-          onChange={(category) => updateExtrasConfigField(index, 'category', category)}
+          onChange={(category) => patchExtrasConfig(index, applyExtraCategory({}, category))}
+        />
+      </td>
+      <td className="px-4 py-2">
+        <ExtraMaxPerPersonSelect
+          extra={extra}
+          onChange={(maximum) => updateExtrasConfigField(index, 'max_per_person', maximum)}
         />
       </td>
       <td className="px-4 py-2">{renderExtrasEditImageCell(extra, index)}</td>
@@ -6064,6 +6080,9 @@ function TripDetailContent() {
                                 {translate('bookingSettings.headers.category')}
                               </th>
                               <th className="px-4 py-2 text-start font-bold text-gray-800">
+                                {translateCategories('ui.maxPerPerson')}
+                              </th>
+                              <th className="px-4 py-2 text-start font-bold text-gray-800">
                                 {translate('bookingSettings.headers.photo')}
                               </th>
                               <th className="px-4 py-2 text-start font-bold text-gray-800">
@@ -6096,7 +6115,7 @@ function TripDetailContent() {
                               )
                             ) : (
                               <tr>
-                                <td colSpan={10} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={11} className="px-4 py-4 text-center text-gray-500">
                                   {translate('bookingSettings.noExtras')}
                                 </td>
                               </tr>
@@ -6157,6 +6176,9 @@ function TripDetailContent() {
                               {translate('bookingSettings.headers.category')}
                             </th>
                             <th className="px-4 py-2 text-start font-bold text-gray-800">
+                              {translateCategories('ui.maxPerPerson')}
+                            </th>
+                            <th className="px-4 py-2 text-start font-bold text-gray-800">
                               {translate('bookingSettings.headers.photo')}
                             </th>
                             <th className="px-4 py-2 text-start font-bold text-gray-800">
@@ -6192,6 +6214,9 @@ function TripDetailContent() {
                                   <td className="px-4 py-2 text-gray-600">{extra.name || '-'}</td>
                                   <td className="px-4 py-2 text-gray-600">
                                     {extraCategoryLabel(extra.category, translateCategories)}
+                                  </td>
+                                  <td className="px-4 py-2 text-gray-600">
+                                    <ExtraMaxPerPersonValue extra={extra} />
                                   </td>
                                   <td className="px-4 py-2">
                                     {extra.image_url ? (

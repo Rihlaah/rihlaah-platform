@@ -1143,6 +1143,8 @@
     "ui": {
       "category": "الفئة",
       "chooseCategory": "اختر الفئة…",
+      "maxPerPerson": "الحد الأقصى لكل شخص",
+      "unlimited": "غير محدود",
       "minAge": "الحد الأدنى للعمر",
       "maxAge": "الحد الأقصى للعمر",
       "noMaximum": "بلا حد أقصى",
