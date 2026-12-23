@@ -69,9 +69,9 @@ describe('assigning a hotel upgrade (card #802)', () => {
 
 describe('a refused upgrade (card #802)', () => {
   it('reads the placeholder code of the database and words it in Dutch', () => {
-    const code = extractExtrasErrorCode('EXTRA_PILGRIM_WITHOUT_BED');
+    const code = extractExtrasErrorCode('HOTEL_UPGRADE_NEEDS_BED');
 
-    expect(code).toBe('EXTRA_PILGRIM_WITHOUT_BED');
+    expect(code).toBe('HOTEL_UPGRADE_NEEDS_BED');
     expect(code && API_ERROR_CODES[code].message).toContain('bed');
   });
 });
