@@ -23,7 +23,9 @@ const shared = { extras, selectedExtras, updateExtra: vi.fn() };
 const templates: Array<[string, (personCount: number) => React.ReactElement, () => HTMLElement]> = [
   [
     'default desktop',
-    (personCount) => <ExtrasSection {...shared} personCount={personCount} />,
+    (personCount) => (
+      <ExtrasSection {...shared} persons={{ all: personCount, withBed: personCount }} />
+    ),
     () => screen.getAllByRole('button')[0],
   ],
   [
@@ -31,7 +33,7 @@ const templates: Array<[string, (personCount: number) => React.ReactElement, () 
     (personCount) => (
       <MobileExtrasStep
         {...shared}
-        personCount={personCount}
+        persons={{ all: personCount, withBed: personCount }}
         isSoldOut={false}
         backgroundColor="#fff"
         buttonColor={null}
@@ -42,7 +44,11 @@ const templates: Array<[string, (personCount: number) => React.ReactElement, () 
   [
     'Celebrity Hajj',
     (personCount) => (
-      <CelebrityHolidaysHadjExtras {...shared} personCount={personCount} isSoldOut={false} />
+      <CelebrityHolidaysHadjExtras
+        {...shared}
+        persons={{ all: personCount, withBed: personCount }}
+        isSoldOut={false}
+      />
     ),
     () => screen.getByRole('button', { name: 'Verhogen' }),
   ],

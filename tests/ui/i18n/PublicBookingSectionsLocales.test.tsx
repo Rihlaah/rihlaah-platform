@@ -98,7 +98,7 @@ describe('extras section', () => {
         extras={[...extras]}
         selectedExtras={{}}
         updateExtra={vi.fn()}
-        personCount={2}
+        persons={{ all: 2, withBed: 2 }}
       />,
       {
         wrapper: await intlWrapper('en'),
@@ -117,7 +117,7 @@ describe('extras section', () => {
         extras={[...extras]}
         selectedExtras={{}}
         updateExtra={vi.fn()}
-        personCount={2}
+        persons={{ all: 2, withBed: 2 }}
       />,
       {
         wrapper: await intlWrapper('ar'),

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { buildTripEventValues } from '@/lib/analytics/booking-event-values';
-import { countAllPersons } from '@/lib/booking-extras/extra-limits';
+import { countExtraPersons } from '@/lib/booking-extras/extra-limits';
 import { readGalleryImageUrls } from '@/lib/booking-settings/trip-photo-lists';
 import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 import { type DiscountValidationState, useDiscountValidation } from '@/hooks/useDiscountValidation';
@@ -219,7 +219,7 @@ function StepOneSections({
         extras={props.extras}
         selectedExtras={state.selectedExtras}
         updateExtra={handlers.updateExtra}
-        personCount={countAllPersons(state.travelers)}
+        persons={countExtraPersons(state.travelers, props.personTypes)}
         isSoldOut={props.isSoldOut}
         trackEvent={trackEvent}
       />

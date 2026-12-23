@@ -11,7 +11,7 @@ import { buildTripEventValues } from '@/lib/analytics/booking-event-values';
 import { rememberCheckoutPage } from '@/lib/analytics/checkout-page';
 import {
   clampExtraSelection,
-  countAllPersons,
+  countExtraPersons,
   stepExtraSelection,
 } from '@/lib/booking-extras/extra-limits';
 import { type EnabledLocale, toEnabledLocale } from '@/lib/i18n/locale-registry';
@@ -749,7 +749,7 @@ function BookingStepOne(props: any) {
         extras={props.extras}
         selectedExtras={props.selectedExtras}
         updateExtra={props.updateExtra}
-        personCount={countAllPersons(props.travelers)}
+        persons={countExtraPersons(props.travelers, props.personTypes)}
         isSoldOut={props.isSoldOut}
         backgroundColor={props.backgroundColor}
         buttonColor={props.buttonColor}
@@ -973,7 +973,7 @@ function handleTravelerUpdate(params: {
   }
   selection.setTravelers((prev) => ({ ...prev, [name]: newValue }));
   if (delta < 0) {
-    const persons = countAllPersons({ ...selection.travelers, [name]: newValue });
+    const persons = countExtraPersons({ ...selection.travelers, [name]: newValue }, personTypes);
     selection.setSelectedExtras((prev) =>
       clampExtraSelection(prev, extraLookup(params.extras), persons),
     );
@@ -1043,7 +1043,7 @@ function useMobileBookingHandlers(config: {
           key: code,
           delta,
           findExtra: extraLookup(extras),
-          personCount: countAllPersons(selection.travelers),
+          persons: countExtraPersons(selection.travelers, personTypes),
         }),
       );
     },
@@ -1306,6 +1306,7 @@ function BookingTabContent(layoutProps: any) {
         buttonColor={props.buttonColor}
         personsList={computed.personsList}
         travelers={selection.travelers}
+        personTypes={props.personTypes}
         updateTraveler={handlers.updateTraveler}
         isSoldOut={props.isSoldOut}
         backgroundColor={props.backgroundColor}

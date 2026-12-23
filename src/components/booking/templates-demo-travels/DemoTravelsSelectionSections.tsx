@@ -3,7 +3,7 @@
 // Demo Travel checkout template: step 1 of the checkout (persons, rooms, extras) in the site's markup.
 // Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
-import { canAddExtra, countAllPersons } from '@/lib/booking-extras/extra-limits';
+import { canAddExtra, countExtraPersons } from '@/lib/booking-extras/extra-limits';
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
 import { buildExtraSelectionKey } from '@/lib/utils/booking-extra-key';
 import {
@@ -267,7 +267,13 @@ function ExtraControl(props: {
       value={count}
       onDecrement={() => selection.updateExtra(extraKey, -1)}
       onIncrement={increment}
-      atMaximum={!canAddExtra(props.extra, count, countAllPersons(selection.travelers))}
+      atMaximum={
+        !canAddExtra(
+          props.extra,
+          count,
+          countExtraPersons(selection.travelers, selection.personTypes),
+        )
+      }
     />
   );
 }

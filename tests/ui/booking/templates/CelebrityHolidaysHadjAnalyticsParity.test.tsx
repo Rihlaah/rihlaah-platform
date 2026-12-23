@@ -108,7 +108,7 @@ describe('CelebrityHolidaysHadj template analytics parity', () => {
 
     render(
       <CelebrityHolidaysHadjExtras
-        personCount={2}
+        persons={{ all: 2, withBed: 2 }}
         extras={[{ id: 'extra-1', name: 'Reisverzekering', price_per_person: 25 }]}
         selectedExtras={{}}
         updateExtra={updateExtra}
@@ -133,7 +133,7 @@ describe('CelebrityHolidaysHadj template analytics parity', () => {
 
     render(
       <CelebrityHolidaysHadjExtras
-        personCount={2}
+        persons={{ all: 2, withBed: 2 }}
         extras={[{ id: 'extra-2', name: 'Late check-out', price_type: 'per_booking' }]}
         selectedExtras={{}}
         updateExtra={updateExtra}

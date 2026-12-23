@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { Check, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 
-import { canAddExtra } from '@/lib/booking-extras/extra-limits';
+import { canAddExtra, type ExtraPersons } from '@/lib/booking-extras/extra-limits';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
 
@@ -34,8 +34,8 @@ interface ExtrasSectionProps {
   buttonColor?: string | null;
   selectedExtras: Record<string, number>;
   updateExtra: (code: string, delta: number) => void;
-  /** Card #795: all travellers; caps how many of an extra can be chosen. */
-  personCount: number;
+  /** Card #795: the travellers; caps how many of an extra can be chosen. */
+  persons: ExtraPersons;
   isVolgeboekt?: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
@@ -49,7 +49,7 @@ interface ExtraCardProps {
   backgroundColor?: string | null;
   buttonColor?: string | null;
   updateExtra: (code: string, delta: number) => void;
-  personCount: number;
+  persons: ExtraPersons;
   isVolgeboekt: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
@@ -246,7 +246,7 @@ function ExtraCard({
   backgroundColor,
   buttonColor,
   updateExtra,
-  personCount,
+  persons,
   isVolgeboekt,
   trackEvent,
 }: ExtraCardProps) {
@@ -259,7 +259,7 @@ function ExtraCard({
     textColor,
     backgroundColor,
     updateExtra,
-    isAtMaximum: !canAddExtra(extra, currentCount, personCount),
+    isAtMaximum: !canAddExtra(extra, currentCount, persons),
     isVolgeboekt,
     trackEvent,
   };
@@ -309,7 +309,7 @@ export default function ExtrasSection({
   buttonColor,
   selectedExtras,
   updateExtra,
-  personCount,
+  persons,
   isVolgeboekt = false,
   trackEvent,
 }: ExtrasSectionProps) {
@@ -341,7 +341,7 @@ export default function ExtrasSection({
               backgroundColor={backgroundColor}
               buttonColor={buttonColor}
               updateExtra={updateExtra}
-              personCount={personCount}
+              persons={persons}
               isVolgeboekt={isVolgeboekt}
               trackEvent={trackEvent}
             />

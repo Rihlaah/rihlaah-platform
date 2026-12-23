@@ -4,7 +4,7 @@ import React from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
-import { canAddExtra } from '@/lib/booking-extras/extra-limits';
+import { canAddExtra, type ExtraPersons } from '@/lib/booking-extras/extra-limits';
 import { formatNumber } from '@/lib/i18n/format';
 import { type EnabledLocale } from '@/lib/i18n/locale-registry';
 import { useAppLocale } from '@/hooks/useAppLocale';
@@ -15,8 +15,8 @@ interface MobileExtrasStepProps {
   extras: BookingExtra[];
   selectedExtras: Record<string, number>;
   updateExtra: (code: string, delta: number) => void;
-  /** Card #795: all travellers; caps how many of an extra can be chosen. */
-  personCount: number;
+  /** Card #795: the travellers; caps how many of an extra can be chosen. */
+  persons: ExtraPersons;
   isSoldOut: boolean;
   backgroundColor: string;
   buttonColor: string | null;
@@ -289,7 +289,7 @@ export default function MobileExtrasStep({
   extras,
   selectedExtras,
   updateExtra,
-  personCount,
+  persons,
   isSoldOut,
   backgroundColor,
   buttonColor,
@@ -315,7 +315,7 @@ export default function MobileExtrasStep({
               extra={extra}
               currentCount={currentCount}
               onUpdate={(delta) => updateExtra(extraKey, delta)}
-              isAtMaximum={!canAddExtra(extra, currentCount, personCount)}
+              isAtMaximum={!canAddExtra(extra, currentCount, persons)}
               isSoldOut={isSoldOut}
               backgroundColor={backgroundColor}
               buttonColor={buttonColor}

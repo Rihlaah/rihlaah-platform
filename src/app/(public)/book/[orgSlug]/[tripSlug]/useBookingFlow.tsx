@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { rememberCheckoutPage } from '@/lib/analytics/checkout-page';
 import {
   clampExtraSelection,
-  countAllPersons,
+  countExtraPersons,
   stepExtraSelection,
 } from '@/lib/booking-extras/extra-limits';
 import { toEnabledLocale } from '@/lib/i18n/locale-registry';
@@ -353,7 +353,11 @@ export function useBookingHandlers(deps: {
   // Card #795: removing a person also removes the extras that person could not have.
   function lowerExtrasToPersons(travelers: Record<string, number>) {
     deps.setSelectedExtras((selected) =>
-      clampExtraSelection(selected, extraLookup(deps.extras), countAllPersons(travelers)),
+      clampExtraSelection(
+        selected,
+        extraLookup(deps.extras),
+        countExtraPersons(travelers, deps.personTypes),
+      ),
     );
   }
 
@@ -367,7 +371,7 @@ export function useBookingHandlers(deps: {
         key: code,
         delta,
         findExtra: extraLookup(deps.extras),
-        personCount: countAllPersons(deps.travelers),
+        persons: countExtraPersons(deps.travelers, deps.personTypes),
       }),
     );
   }

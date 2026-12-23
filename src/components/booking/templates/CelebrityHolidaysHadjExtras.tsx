@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 
-import { canAddExtra } from '@/lib/booking-extras/extra-limits';
+import { canAddExtra, type ExtraPersons } from '@/lib/booking-extras/extra-limits';
 
 import {
   CHH_CARD_SHADOW,
@@ -28,8 +28,8 @@ interface CelebrityHolidaysHadjExtrasProps {
   extras: ExtraItem[];
   selectedExtras: Record<string, number>;
   updateExtra: (key: string, delta: number) => void;
-  /** Card #795: all travellers; caps how many of an extra can be chosen. */
-  personCount: number;
+  /** Card #795: the travellers; caps how many of an extra can be chosen. */
+  persons: ExtraPersons;
   isSoldOut: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
@@ -145,7 +145,7 @@ function ExtraCardControl({
   extraKey,
   count,
   updateExtra,
-  personCount,
+  persons,
   isSoldOut,
   trackEvent,
 }: {
@@ -154,7 +154,7 @@ function ExtraCardControl({
   extraKey: string;
   count: number;
   updateExtra: (key: string, delta: number) => void;
-  personCount: number;
+  persons: ExtraPersons;
   isSoldOut: boolean;
   trackEvent?: CelebrityHolidaysHadjExtrasProps['trackEvent'];
 }) {
@@ -178,7 +178,7 @@ function ExtraCardControl({
         trackExtraIncrement(trackEvent, extraKey);
       }}
       onDecrement={() => updateExtra(extraKey, -1)}
-      atMaximum={!canAddExtra(extra, count, personCount)}
+      atMaximum={!canAddExtra(extra, count, persons)}
       disabled={isSoldOut}
     />
   );
@@ -189,7 +189,7 @@ function ExtraCard({
   extraKey,
   count,
   updateExtra,
-  personCount,
+  persons,
   isSoldOut,
   trackEvent,
 }: {
@@ -197,7 +197,7 @@ function ExtraCard({
   extraKey: string;
   count: number;
   updateExtra: (key: string, delta: number) => void;
-  personCount: number;
+  persons: ExtraPersons;
   isSoldOut: boolean;
   trackEvent?: CelebrityHolidaysHadjExtrasProps['trackEvent'];
 }) {
@@ -223,7 +223,7 @@ function ExtraCard({
           extraKey={extraKey}
           count={count}
           updateExtra={updateExtra}
-          personCount={personCount}
+          persons={persons}
           isSoldOut={isSoldOut}
           trackEvent={trackEvent}
         />
@@ -248,7 +248,7 @@ export default function CelebrityHolidaysHadjExtras(props: CelebrityHolidaysHadj
               extraKey={extraKey}
               count={props.selectedExtras[extraKey] || 0}
               updateExtra={props.updateExtra}
-              personCount={props.personCount}
+              persons={props.persons}
               isSoldOut={props.isSoldOut}
               trackEvent={props.trackEvent}
             />

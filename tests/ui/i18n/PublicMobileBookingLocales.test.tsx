@@ -112,7 +112,7 @@ describe('mobile steps in English', () => {
   it('words the extras step', async () => {
     render(
       <MobileExtrasStep
-        personCount={2}
+        persons={{ all: 2, withBed: 2 }}
         extras={extras}
         selectedExtras={{}}
         updateExtra={vi.fn()}
@@ -209,7 +209,7 @@ describe('mobile steps in Arabic', () => {
 
     render(
       <MobileExtrasStep
-        personCount={2}
+        persons={{ all: 2, withBed: 2 }}
         extras={extras}
         selectedExtras={{}}
         updateExtra={vi.fn()}
