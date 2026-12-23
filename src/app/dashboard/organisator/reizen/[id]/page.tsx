@@ -15,8 +15,10 @@ import {
   bookingSettingsErrorMessage,
   extraCategoryLabel,
   extrasHaveValidCategories,
+  isUpgradeExtra,
   personTypesHaveValidCategories,
   resolveMaxPerPerson,
+  upgradeExtrasHaveHotel,
   withCompleteAgeBounds,
   withExplicitMaxPerPerson,
 } from '@/lib/booking-settings/booking-categories';
@@ -156,6 +158,7 @@ import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
 import TripLeadGuideField from '@/components/organizer/TripLeadGuideField';
 import HotelInUseDialog from '@/components/organizer/upgrade-hotel/HotelInUseDialog';
 import StayUpgradeHotels from '@/components/organizer/upgrade-hotel/StayUpgradeHotels';
+import UpgradeHotelField from '@/components/organizer/upgrade-hotel/UpgradeHotelField';
 import PieChart from '@/components/PieChart';
 import DatedPlaceTime from '@/components/time-zone/DatedPlaceTime';
 import TimeZoneSelect from '@/components/time-zone/TimeZoneSelect';
@@ -292,6 +295,8 @@ interface ExtraConfigItem {
   code?: string;
   category?: ExtraCategory | null;
   max_per_person?: ExtraMaxPerPerson;
+  /** Card #801: the upgrade hotel a Hotel-upgrade extra books. */
+  trip_accommodation_id?: string;
   name?: string;
   text_field_1?: string;
   text_field_2?: string;
@@ -614,6 +619,19 @@ function TripDetailContent() {
   const hasUpgradeHotels = Boolean(
     trip?.accommodations?.some((stay: TripAccommodation) => stay.upgrade_of_id),
   );
+  const upgradeHotels = (trip?.accommodations ?? []).filter(
+    (stay: TripAccommodation) => stay.upgrade_of_id,
+  );
+  // Why the extras cannot be saved yet, or undefined when they can.
+  const extrasProblem = (extras: ExtraConfigItem[] = []): string | undefined => {
+    if (!extrasHaveValidCategories(extras)) {
+      return translate('bookingSettings.errors.extraCategoryRequired');
+    }
+    const upgradeHotelIds = upgradeHotels.map((stay: TripAccommodation) => stay.id);
+    return upgradeExtrasHaveHotel(extras, upgradeHotelIds)
+      ? undefined
+      : translateUpgradeHotel('extraNeedsHotel');
+  };
   const [hotelInUse, setHotelInUse] = useState<HotelReferences | null>(null);
   const tripHasDeparted = hasTripDeparted(trip?.start_date);
 
@@ -1851,8 +1869,9 @@ function TripDetailContent() {
       return;
     }
 
-    if (!extrasHaveValidCategories(bookingEditData.extras_config_override || [])) {
-      setBookingSettingsError(translate('bookingSettings.errors.extraCategoryRequired'));
+    const extraError = extrasProblem(bookingEditData.extras_config_override);
+    if (extraError) {
+      setBookingSettingsError(extraError);
       return;
     }
 
@@ -3552,9 +3571,23 @@ function TripDetailContent() {
       <td className="px-4 py-2">
         <ExtraCategorySelect
           value={extra.category}
-          onChange={(category) => patchExtrasConfig(index, applyExtraCategory({}, category))}
+          onChange={(category) =>
+            patchExtrasConfig(index, {
+              ...applyExtraCategory({}, category),
+              ...(category === 'hotel_upgrade' ? {} : { trip_accommodation_id: undefined }),
+            })
+          }
         />
       </td>
+      {showsUpgradeColumn(bookingEditData.extras_config_override) && (
+        <td className="px-4 py-2">
+          <UpgradeHotelField
+            extra={extra}
+            hotels={upgradeHotels}
+            onChange={(hotelId) => updateExtrasConfigField(index, 'trip_accommodation_id', hotelId)}
+          />
+        </td>
+      )}
       <td className="px-4 py-2">
         <ExtraMaxPerPersonSelect
           extra={extra}
@@ -5618,13 +5651,9 @@ function TripDetailContent() {
                           onClick={saveBookingSettings}
                           disabled={
                             bookingSettingsSaving ||
-                            !extrasHaveValidCategories(bookingEditData.extras_config_override || [])
+                            Boolean(extrasProblem(bookingEditData.extras_config_override))
                           }
-                          title={
-                            !extrasHaveValidCategories(bookingEditData.extras_config_override || [])
-                              ? translate('bookingSettings.errors.extraCategoryRequired')
-                              : undefined
-                          }
+                          title={extrasProblem(bookingEditData.extras_config_override)}
                           className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
                         >
                           {bookingSettingsSaving
@@ -6211,6 +6240,11 @@ function TripDetailContent() {
                               <th className="px-4 py-2 text-start font-bold text-gray-800">
                                 {translate('bookingSettings.headers.category')}
                               </th>
+                              {showsUpgradeColumn(bookingEditData.extras_config_override) && (
+                                <th className="px-4 py-2 text-start font-bold text-gray-800">
+                                  {translateUpgradeHotel('column')}
+                                </th>
+                              )}
                               <th className="px-4 py-2 text-start font-bold text-gray-800">
                                 {translateCategories('ui.maxPerPerson')}
                               </th>
@@ -6307,6 +6341,13 @@ function TripDetailContent() {
                             <th className="px-4 py-2 text-start font-bold text-gray-800">
                               {translate('bookingSettings.headers.category')}
                             </th>
+                            {showsUpgradeColumn(
+                              getMergedSetting('extras_config_override', 'extras_config', []),
+                            ) && (
+                              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                                {translateUpgradeHotel('column')}
+                              </th>
+                            )}
                             <th className="px-4 py-2 text-start font-bold text-gray-800">
                               {translateCategories('ui.maxPerPerson')}
                             </th>
@@ -6347,6 +6388,11 @@ function TripDetailContent() {
                                   <td className="px-4 py-2 text-gray-600">
                                     {extraCategoryLabel(extra.category, translateCategories)}
                                   </td>
+                                  {showsUpgradeColumn(extrasConfig) && (
+                                    <td className="px-4 py-2">
+                                      <UpgradeHotelField extra={extra} hotels={upgradeHotels} />
+                                    </td>
+                                  )}
                                   <td className="px-4 py-2 text-gray-600">
                                     <ExtraMaxPerPersonValue extra={extra} />
                                   </td>
@@ -7589,6 +7635,11 @@ function hasRoomWithoutPrice(roomTypes: RoomConfigTemplate[] | undefined): boole
   return (roomTypes ?? []).some(
     (room) => !room.price_per_person && room.price_per_person !== undefined,
   );
+}
+
+/** The "Upgradehotel" column is shown only when an extra books one (card #801). */
+function showsUpgradeColumn(extras: unknown): boolean {
+  return Array.isArray(extras) && (extras as ExtraConfigItem[]).some(isUpgradeExtra);
 }
 
 export default function TripDetailPage() {
