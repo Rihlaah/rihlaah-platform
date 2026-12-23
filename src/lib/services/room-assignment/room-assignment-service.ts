@@ -11,7 +11,12 @@ import {
   fetchFrozenRoomOccupants,
   planFrozenRooms,
 } from './frozen-guide-rooms';
-import { explainMissingRoomTypes, keptPilgrimIds, planHotelRun } from './hotel-stays';
+import {
+  explainMissingRoomTypes,
+  keptPilgrimIds,
+  listKeptPilgrims,
+  planHotelRun,
+} from './hotel-stays';
 import { seatKeptPilgrims } from './kept-room-occupants';
 import { allocate, attachBabiesToBookingRooms, normalizeRoomType } from './room-matcher';
 import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
@@ -281,6 +286,34 @@ function allocateOutsideFrozenRooms({
     allocation.unassigned = explainMissingRoomTypes(allocation.unassigned, hotelRoomTypes);
   }
   return { allocation, rooms };
+}
+
+export interface KeptPilgrimName {
+  pilgrimId: string;
+  firstName: string;
+  lastName: string;
+  bookedAccommodationId: string;
+  actualAccommodationId: string;
+}
+
+/**
+ * Card #803: who a new run of this stay leaves in another hotel than booked. The caller checks
+ * the organizer's access to the accommodation first.
+ */
+export async function fetchKeptPilgrims(
+  accommodationId: string,
+  tripId: string,
+): Promise<KeptPilgrimName[]> {
+  const [upgradeStay, pilgrims] = await Promise.all([
+    fetchUpgradeStay(accommodationId, tripId),
+    fetchPilgrims(tripId),
+  ]);
+  return listKeptPilgrims(pilgrims, upgradeStay).map(({ pilgrim, ...hotels }) => ({
+    pilgrimId: pilgrim.id,
+    firstName: pilgrim.first_name,
+    lastName: pilgrim.last_name,
+    ...hotels,
+  }));
 }
 
 export async function performAutomaticRoomAssignment(

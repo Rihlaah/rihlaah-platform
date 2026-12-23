@@ -98,3 +98,41 @@ export function explainMissingRoomTypes(
       : reason,
   );
 }
+
+interface UnplacedInput<Pilgrim> extends HotelRunInput<Pilgrim> {
+  /** Pilgrims with a room in any hotel of the stay. */
+  placedPilgrimIds: string[];
+}
+
+/** "Niet geplaatst" of a hotel: booked here and without a room in any hotel of the stay. */
+export function listUnplacedPilgrims<Pilgrim extends { id: string }>({
+  pilgrims,
+  upgradeStay,
+  accommodationId,
+  placedPilgrimIds,
+}: UnplacedInput<Pilgrim>): Pilgrim[] {
+  const placed = new Set(placedPilgrimIds);
+  const bookedHotel = upgradeStay ? bookedHotelResolver(upgradeStay) : () => accommodationId;
+  return pilgrims.filter(
+    (pilgrim) => bookedHotel(pilgrim.id) === accommodationId && !placed.has(pilgrim.id),
+  );
+}
+
+export interface KeptPilgrim<Pilgrim> {
+  pilgrim: Pilgrim;
+  bookedAccommodationId: string;
+  actualAccommodationId: string;
+}
+
+/** The pilgrims a new run of the stay leaves where they are, to name them beforehand. */
+export function listKeptPilgrims<Pilgrim extends { id: string }>(
+  pilgrims: Pilgrim[],
+  upgradeStay: UpgradeStay | null,
+): KeptPilgrim<Pilgrim>[] {
+  const pilgrimsById = new Map(pilgrims.map((pilgrim) => [pilgrim.id, pilgrim]));
+  return deviatingStays(upgradeStay).flatMap((stay) => {
+    const pilgrim = pilgrimsById.get(stay.pilgrimId);
+    const { bookedAccommodationId, actualAccommodationId } = stay;
+    return pilgrim ? [{ pilgrim, bookedAccommodationId, actualAccommodationId }] : [];
+  });
+}
