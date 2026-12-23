@@ -47,6 +47,20 @@ describe('the room cards of a trip with an upgrade hotel', () => {
     );
   });
 
+  it('lets the two hotels stack when the card is too narrow for both (card #795)', async () => {
+    await renderCards();
+
+    const standard = screen.getByRole('group', { name: 'VOCO' });
+    const upgrade = screen.getByRole('group', { name: 'The Address' });
+    const columns = standard.parentElement;
+    expect(columns).toBe(upgrade.parentElement);
+    expect(columns).not.toHaveClass('grid-cols-2');
+    expect(columns?.className).toContain('repeat(auto-fit,minmax(min(100%,max(13rem,');
+    expect(columns).toHaveClass('gap-x-4', 'gap-y-8');
+    expect(standard).toHaveClass('min-w-0', 'break-words');
+    expect(upgrade).toHaveClass('min-w-0', 'break-words');
+  });
+
   it('opens the page of the stay with its one button', async () => {
     const onView = vi.fn();
     await renderCards(onView);
