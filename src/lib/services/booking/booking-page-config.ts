@@ -1,3 +1,4 @@
+import { isBookableExtra } from '@/lib/booking-settings/booking-categories';
 import { resolveTripTexts, type TripTextItem } from '@/lib/booking-settings/trip-text-items';
 import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 import {
@@ -13,6 +14,8 @@ import type { RoomTypeConfig } from './room-type-grouping';
 // same values.
 
 export interface ExtraConfig {
+  /** Card #801: the upgrade hotel a Hotel-upgrade extra books. */
+  trip_accommodation_id?: string | null;
   code?: string;
   id?: string;
   name?: string;
@@ -243,5 +246,6 @@ export function resolveExtrasConfig(
   if (!Array.isArray(rawExtras)) {
     return [];
   }
-  return sortExtrasByOrder(deduplicateExtras(rawExtras as ExtraConfig[]));
+  const bookable = (rawExtras as ExtraConfig[]).filter(isBookableExtra);
+  return sortExtrasByOrder(deduplicateExtras(bookable));
 }

@@ -1,4 +1,4 @@
-import { resolveMaxPerPerson } from '@/lib/booking-settings/booking-categories';
+import { isBookableExtra, resolveMaxPerPerson } from '@/lib/booking-settings/booking-categories';
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -18,6 +18,7 @@ interface TripRow {
 }
 
 interface RawExtraConfig {
+  trip_accommodation_id?: string | null;
   code?: string;
   name?: string;
   price_type?: string;
@@ -123,7 +124,10 @@ async function fetchExtraOffers(
   ]);
   const raw = tripSettings.data?.extras_config_override || orgSettings.data?.extras_config;
   const list: RawExtraConfig[] = Array.isArray(raw) ? raw : [];
-  return list.map(toExtraOffer).filter((offer): offer is ExtraOffer => offer !== null);
+  return list
+    .filter(isBookableExtra)
+    .map(toExtraOffer)
+    .filter((offer): offer is ExtraOffer => offer !== null);
 }
 
 /** Today's room prices, extras and person types of a trip. */

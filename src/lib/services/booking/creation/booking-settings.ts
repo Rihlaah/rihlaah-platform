@@ -1,8 +1,10 @@
+import { isBookableExtra } from '@/lib/booking-settings/booking-categories';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 
 import { BookingRpcError } from '../booking-errors';
 
+import type { UpgradeExtraFields } from '@/lib/booking-settings/booking-categories';
 import type { PaymentProviders } from '@/lib/utils/payment-provider-enablement';
 
 // Load-gate PR 8 (P3.2): the booking settings one booking-create request needs,
@@ -109,6 +111,10 @@ export function depositFromSettings(settings: BookingSettings): DepositSettings 
 // A trip override list wins, even an empty one; otherwise the organization's
 // list, and no list at all means no extras.
 export function rawExtrasConfigFromSettings(settings: BookingSettings): unknown[] {
+  return configuredExtras(settings).filter((extra) => isBookableExtra(extra as UpgradeExtraFields));
+}
+
+function configuredExtras(settings: BookingSettings): unknown[] {
   const tripOverride = settings.trip?.extras_config_override;
   if (tripOverride && Array.isArray(tripOverride)) {
     return tripOverride;

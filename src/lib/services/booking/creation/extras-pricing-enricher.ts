@@ -1,3 +1,4 @@
+import { isBookableExtra } from '@/lib/booking-settings/booking-categories';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 interface ExtrasSelectionInput {
@@ -28,6 +29,7 @@ export interface EnrichedExtra {
 }
 
 interface RawExtraConfig {
+  trip_accommodation_id?: string | null;
   code?: string;
   name?: string;
   description?: string;
@@ -87,7 +89,7 @@ async function fetchExtrasConfig(
   const configArray: RawExtraConfig[] = Array.isArray(rawConfig) ? rawConfig : [];
 
   const map = new Map<string, ExtraConfig>();
-  for (const raw of configArray) {
+  for (const raw of configArray.filter(isBookableExtra)) {
     const config = buildExtraConfig(raw);
     if (config) {
       map.set(config.code, config);
