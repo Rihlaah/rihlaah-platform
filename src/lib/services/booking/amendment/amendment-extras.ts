@@ -99,13 +99,24 @@ function trimChunks(chunks: PriceChunk[], quantity: number): PriceChunk[] {
   return compactChunks(trimmed);
 }
 
-function newHolding(ownerKey: string | null, code: string, offer: ExtraOffer | undefined) {
+// A code the booking already holds keeps what the booking recorded (nothing on
+// an older booking); a new code takes the maximum of the trip today.
+function maximumFor(context: PricingContext, code: string, offer: ExtraOffer | undefined) {
+  const lines = context.booking.extrasSelection.filter((line) => line.extra_code === code);
+  if (lines.length === 0) {
+    return offer?.max_per_person;
+  }
+  return lines.find((line) => line.max_per_person !== undefined)?.max_per_person;
+}
+
+function newHolding(ownerKey: string | null, code: string, context: PricingContext) {
+  const offer = context.offer.extras.find((extra) => extra.code === code);
   return {
     ownerKey,
     extraCode: code,
     name: offer?.name || code,
     priceType: offer?.price_type || 'per_person',
-    maxPerPerson: offer?.max_per_person,
+    maxPerPerson: maximumFor(context, code, offer),
     chunks: [],
   };
 }
@@ -116,7 +127,7 @@ function setQuantity(state: ExtrasState, change: AmendmentExtrasChange, context:
   const existing = state.holdings.find(
     (holding) => holding.ownerKey === ownerKey && holding.extraCode === change.extra_code,
   );
-  const holding = existing ?? newHolding(ownerKey, change.extra_code, offer);
+  const holding = existing ?? newHolding(ownerKey, change.extra_code, context);
   const held = holdingQuantity(holding);
   if (change.quantity > held && !offer) {
     state.errors.push({ code: 'EXTRA_NOT_AVAILABLE', extras: [holding.name] });
