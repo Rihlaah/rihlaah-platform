@@ -1637,6 +1637,7 @@ function BookingExtrasSection({ booking, bookingId }: BookingExtrasSectionProps)
       tripStartDate={booking.trip?.start_date}
       isCancelled={booking.booking_status === 'cancelled'}
       pilgrims={pilgrims}
+      extrasSelection={booking.extras_selection}
     />
   );
 }

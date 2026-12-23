@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { Minus, Plus } from 'lucide-react';
 
-import { remainingToAssign } from '@/lib/booking-extras/extras-assignment';
+import { canAssignMore, remainingToAssign } from '@/lib/booking-extras/extras-assignment';
 import { translateExtrasMessage } from '@/lib/booking-extras/extras-messages';
 import {
   buildExtrasSummaryRows,
@@ -32,6 +32,8 @@ interface BookingExtrasEditorProps {
   tripStartDate: string | null | undefined;
   isCancelled: boolean;
   pilgrims: BookingExtrasPilgrim[];
+  /** Card #795: `bookings.extras_selection`, which records the maximum per person. */
+  extrasSelection?: unknown;
 }
 
 export const EXTRAS_LOCKED_NOTICE =
@@ -116,7 +118,7 @@ function ExtraBlock({ extra, pilgrims, quantities, isLocked, onChange }: ExtraBl
                   })}
                   value={value}
                   canDecrease={value > 0}
-                  canIncrease={remaining > 0}
+                  canIncrease={remaining > 0 && canAssignMore(extra, value)}
                   onChange={(delta) => onChange(pilgrim.id, delta)}
                 />
               )}
@@ -312,8 +314,9 @@ export default function BookingExtrasEditor({
   tripStartDate,
   isCancelled,
   pilgrims,
+  extrasSelection,
 }: BookingExtrasEditorProps) {
-  const editing = useBookingExtrasEditing(bookingId, tripId);
+  const editing = useBookingExtrasEditing(bookingId, tripId, extrasSelection);
   const isLocked = isCancelled || isExtrasEditLocked(tripStartDate);
   const [isEditing, setIsEditing] = useState(false);
   useWarnOnUnsavedChanges(isEditing && editing.hasChanges);

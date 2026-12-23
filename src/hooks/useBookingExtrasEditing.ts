@@ -9,6 +9,7 @@ import {
   type ExtraAssignmentPayload,
   type ExtraQuantities,
   findIncompleteExtras,
+  withRecordedMaximum,
 } from '@/lib/booking-extras/extras-assignment';
 import {
   EXTRAS_SAVED_MESSAGE,
@@ -46,10 +47,14 @@ function useExtrasMessages() {
 }
 
 /** Editing state of one booking's extras: entered quantities, validation and save. */
-export function useBookingExtrasEditing(bookingId: string, tripId: string | undefined) {
+export function useBookingExtrasEditing(
+  bookingId: string,
+  tripId: string | undefined,
+  extrasSelection?: unknown,
+) {
   const extrasQuery = useBookingExtrasAssignment(bookingId);
   const saveAssignment = useSaveExtraAssignment(bookingId, tripId);
-  const extras = extrasQuery.data ?? [];
+  const extras = withRecordedMaximum(extrasQuery.data ?? [], extrasSelection);
   const [quantities, setQuantities] = useState<ExtraQuantities>({});
   const { errorMessage, savedMessage, setErrorMessage, setSavedMessage, clearMessages } =
     useExtrasMessages();
@@ -61,13 +66,19 @@ export function useBookingExtrasEditing(bookingId: string, tripId: string | unde
   const changedCodes = findChangedExtras(extras, quantities);
 
   const change = (extraCode: string, pilgrimId: string, delta: 1 | -1) => {
-    const bookedQuantity = extras.find((extra) => extra.extra_code === extraCode)?.booked_quantity;
-    if (bookedQuantity === undefined) {
+    const extra = extras.find((candidate) => candidate.extra_code === extraCode);
+    if (!extra) {
       return;
     }
     setSavedMessage(null);
     setQuantities((current) =>
-      changeQuantity(current, { extraCode, pilgrimId, delta, bookedQuantity }),
+      changeQuantity(current, {
+        extraCode,
+        pilgrimId,
+        delta,
+        bookedQuantity: extra.booked_quantity,
+        maxPerPerson: extra.max_per_person,
+      }),
     );
   };
 

@@ -21,6 +21,8 @@ export interface BookedExtraAssignment {
   booked_quantity: number;
   assigned_quantity: number;
   assignments: ExtraAssignmentEntry[];
+  /** Card #795: recorded at booking time; 1, or null / absent = no limit. */
+  max_per_person?: number | null;
 }
 
 /** Entered amounts: extra code -> booking pilgrim id -> quantity. */
@@ -93,15 +95,60 @@ export function remainingToAssign(
   return bookedQuantity - assignedTotal(pilgrimQuantities);
 }
 
+/** Card #795: whether a pilgrim holding `quantity` of the extra may get one more. */
+export function canAssignMore(
+  extra: Pick<BookedExtraAssignment, 'max_per_person'>,
+  quantity: number,
+): boolean {
+  return extra.max_per_person !== 1 || quantity < 1;
+}
+
+interface SelectionLine {
+  extra_code?: string;
+  code?: string;
+  name?: string;
+  max_per_person?: number | null;
+}
+
+function isLineOf(line: SelectionLine, extra: BookedExtraAssignment): boolean {
+  const code = line.extra_code || line.code;
+  return code === extra.extra_code || line.name === extra.extra_name;
+}
+
+/**
+ * Card #795: adds the maximum the booking recorded in `extras_selection` to the
+ * booked extras. A booking without a recorded maximum stays unchanged.
+ */
+export function withRecordedMaximum<T extends BookedExtraAssignment>(
+  extras: T[],
+  selection: unknown,
+): T[] {
+  const lines = (Array.isArray(selection) ? selection : []) as SelectionLine[];
+  return extras.map((extra) => {
+    const recorded = lines.find(
+      (line) => line.max_per_person !== undefined && isLineOf(line, extra),
+    );
+    return recorded ? { ...extra, max_per_person: recorded.max_per_person } : extra;
+  });
+}
+
 export function changeQuantity(
   quantities: ExtraQuantities,
-  change: { extraCode: string; pilgrimId: string; delta: 1 | -1; bookedQuantity: number },
+  change: {
+    extraCode: string;
+    pilgrimId: string;
+    delta: 1 | -1;
+    bookedQuantity: number;
+    maxPerPerson?: number | null;
+  },
 ): ExtraQuantities {
   const current = quantities[change.extraCode] ?? {};
   const previous = current[change.pilgrimId] ?? 0;
   const remaining = remainingToAssign(change.bookedQuantity, current);
   const next = previous + change.delta;
-  if (next < 0 || (change.delta > 0 && remaining <= 0)) {
+  const isFull =
+    remaining <= 0 || !canAssignMore({ max_per_person: change.maxPerPerson }, previous);
+  if (next < 0 || (change.delta > 0 && isFull)) {
     return quantities;
   }
   return { ...quantities, [change.extraCode]: { ...current, [change.pilgrimId]: next } };

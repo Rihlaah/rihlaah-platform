@@ -45,6 +45,7 @@ export function useExtrasAssignment(
           pilgrimId,
           delta,
           bookedQuantity: extra.booked_quantity,
+          maxPerPerson: extra.max_per_person,
         }),
       );
     },

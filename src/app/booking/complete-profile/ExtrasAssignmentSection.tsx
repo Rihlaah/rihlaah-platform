@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Minus, Plus } from 'lucide-react';
 
 import {
+  canAssignMore,
   describeAutoAssignedExtra,
   remainingToAssign,
 } from '@/lib/booking-extras/extras-assignment';
@@ -110,7 +111,7 @@ function ExtraBlock({ extra, pilgrims, quantities, buttonColor, onChange }: Extr
               })}
               value={quantities[pilgrim.id] ?? 0}
               canDecrease={(quantities[pilgrim.id] ?? 0) > 0}
-              canIncrease={remaining > 0}
+              canIncrease={remaining > 0 && canAssignMore(extra, quantities[pilgrim.id] ?? 0)}
               buttonColor={buttonColor}
               onChange={(delta) => onChange(pilgrim.id, delta)}
             />

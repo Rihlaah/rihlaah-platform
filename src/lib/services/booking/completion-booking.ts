@@ -1,3 +1,4 @@
+import { withRecordedMaximum } from '@/lib/booking-extras/extras-assignment';
 import { scopeExtrasToPersons } from '@/lib/booking-extras/partial-extras';
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -49,6 +50,8 @@ export interface CompletionBooking {
   main_booker_context?: CompletionPilgrim | null;
   room_selection: CompletionRoom[] | null;
   person_types_snapshot: unknown;
+  /** Card #795: records the maximum per person of every booked extra. */
+  extras_selection?: unknown;
   trip: {
     id: string;
     trip_name: string | null;
@@ -70,7 +73,7 @@ export async function fetchTokenWithBooking(token: string): Promise<TokenWithBoo
     .select(
       `id, booking_id, expires_at, used_at,
       bookings!inner(
-        id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, version, room_selection, person_types_snapshot,
+        id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, version, room_selection, extras_selection, person_types_snapshot,
         trip:trips!left(id, trip_name, start_date, end_date),
         booking_pilgrims(id, pilgrim_id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, passport_photo_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair, spoken_languages)
       )`,
@@ -180,7 +183,8 @@ export async function loadBookedExtras(
   scope: CompletionTokenScope,
 ) {
   try {
-    const extras = await fetchBookingExtrasAssignment({ bookingId: booking.id, token });
+    const booked = await fetchBookingExtrasAssignment({ bookingId: booking.id, token });
+    const extras = withRecordedMaximum(booked, booking.extras_selection);
     return scope.isPartial ? scopeExtrasToPersons(extras, scope.bookingPilgrimIds) : extras;
   } catch (error) {
     console.error('[complete-profile] could not load booked extras', error);
