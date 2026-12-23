@@ -33,6 +33,13 @@ interface HotelRunInput<Pilgrim> {
   accommodationId: string;
 }
 
+/** The standard hotel of the accommodation's stay when that stay has an upgrade hotel. */
+export function findUpgradeStayId(hotels: TripHotel[], accommodationId: string): string | null {
+  const stayId = hotels.find((hotel) => hotel.id === accommodationId)?.upgradeOfId;
+  const standardId = stayId ?? accommodationId;
+  return hotels.some((hotel) => hotel.upgradeOfId === standardId) ? standardId : null;
+}
+
 /** Without a row a pilgrim booked the standard hotel. */
 function bookedHotelResolver(upgradeStay: UpgradeStay): (pilgrimId: string) => string {
   const booked = new Map(
