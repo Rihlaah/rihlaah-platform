@@ -238,6 +238,12 @@ export const DASHBOARD_LOOKUPS: Lookup[] = [
     under('bookingSettings.paymentMethods.', valuesOf(TRIP_PAGE, 'PAYMENT_METHOD_LABEL_KEYS')),
     'trips.detail',
   ),
+  lookup(
+    TRIP_PAGE,
+    'translateUpgradeHotel(`errors.${refusal}`)',
+    ['errors.otherTrip', 'errors.nested'],
+    'trips.upgradeHotel',
+  ),
   lookup(TRIP_PAGE, 'translateStatus(status)', TRIP_STATUSES, 'trips.status'),
   lookup(`${D}/reizen/page.tsx`, 'translateStatus(status)', TRIP_STATUSES, 'trips.status'),
   lookup(
