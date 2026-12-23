@@ -1,9 +1,11 @@
 'use client';
 
-import { useLocale } from 'next-intl';
-
 import { hotelOptions } from '@/lib/utils/accommodation-options';
+import { formatDateNumeric } from '@/lib/utils/date-time';
+import { describePlaceTime } from '@/lib/utils/time-zone/place-time';
 import { missingUpgradeRoomTypes, upgradeHotelsOf } from '@/lib/utils/upgrade-hotels';
+import { useAppLocale } from '@/hooks/useAppLocale';
+import { useDeviceTimeZone } from '@/hooks/useDeviceTimeZone';
 
 import AddUpgradeHotelLine from './AddUpgradeHotelLine';
 import UpgradeHotelBlock from './UpgradeHotelBlock';
@@ -20,6 +22,7 @@ export interface StayRow {
   check_in_time?: string;
   check_out_date?: string;
   check_out_time?: string;
+  time_zone?: string | null;
 }
 
 interface StayUpgradeHotelsProps<Row extends StayRow> {
@@ -38,14 +41,24 @@ interface StayUpgradeHotelsProps<Row extends StayRow> {
   locked?: boolean;
 }
 
-function formatMoment(locale: string, date?: string, time?: string): string {
-  if (!date) {
-    return '';
-  }
-  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
-    new Date(`${date}T12:00:00`),
-  );
-  return [day, time?.slice(0, 5)].filter(Boolean).join(' ');
+/**
+ * Check-in and check-out as the card of the standard hotel shows them: on the viewer's clock, or
+ * as typed while the stay is edited (the card then shows the input fields).
+ */
+function useFollowedMoments(standard: StayRow, isEditing: boolean) {
+  const locale = useAppLocale();
+  const deviceZone = useDeviceTimeZone();
+  const zone = isEditing ? null : standard.time_zone;
+  const moment = (date?: string, time?: string) => {
+    if (!date) {
+      return '';
+    }
+    const view = describePlaceTime({ date, time, zone, deviceZone });
+    return [formatDateNumeric(view.date, undefined, locale), view.time].filter(Boolean).join(' ');
+  };
+  const from = moment(standard.check_in_date, standard.check_in_time);
+  const until = moment(standard.check_out_date, standard.check_out_time);
+  return from && until ? { from, until } : null;
 }
 
 function newUpgradeRow<Row extends StayRow>(standard: Row): Row {
@@ -86,11 +99,8 @@ function editActions<Row extends StayRow>(props: StayUpgradeHotelsProps<Row>, up
 /** The upgrade hotel of one city and the line that adds it (card #801). */
 export default function StayUpgradeHotels<Row extends StayRow>(props: StayUpgradeHotelsProps<Row>) {
   const { standard, rows, roomTypes, prices, onChange, locked } = props;
-  const locale = useLocale();
   const upgrades = upgradeHotelsOf(rows, standard.id);
-  const from = formatMoment(locale, standard.check_in_date, standard.check_in_time);
-  const until = formatMoment(locale, standard.check_out_date, standard.check_out_time);
-  const follows = from && until ? { from, until } : null;
+  const follows = useFollowedMoments(standard, Boolean(onChange));
 
   const missing = (upgradeId: string) => {
     const standardTypes = roomTypes?.[standard.id];
