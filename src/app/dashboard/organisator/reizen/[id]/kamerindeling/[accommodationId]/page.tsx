@@ -429,18 +429,19 @@ export default function RoomManagementPage() {
   const { state, handlers } = useRoomManagement();
   const filteredRoomAvailability = filterRoomsBySearch(state.roomAvailability, state.searchQuery);
 
+  // Card #803: a city with an upgrade hotel shows both hotels side by side. It comes before the
+  // loading screen: a reload after a move must not take the two columns away.
+  const stayHotels = stayBoardHotels(state.trip, state.accommodationId);
+  if (state.trip && stayHotels) {
+    return <StayBoard tripId={state.tripId} trip={state.trip} hotels={stayHotels} />;
+  }
+
   if (state.loading) {
     return <LoadingScreen />;
   }
 
   if (state.error) {
     return <ErrorScreen message={state.error} onBack={handlers.handleNavigateBack} />;
-  }
-
-  // Card #803: a city with an upgrade hotel shows both hotels side by side.
-  const stayHotels = stayBoardHotels(state.trip, state.accommodationId);
-  if (state.trip && stayHotels) {
-    return <StayBoard tripId={state.tripId} trip={state.trip} hotels={stayHotels} />;
   }
 
   return (
