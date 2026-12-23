@@ -99,10 +99,8 @@ export interface ExtraLimitFields {
   max_per_person?: number | null;
 }
 
-const UNLIMITED_EXTRA_CATEGORIES: ReadonlyArray<string> = ['baggage', 'other'];
-
 export function defaultMaxPerPerson(category: string | null | undefined): ExtraMaxPerPerson {
-  return category && UNLIMITED_EXTRA_CATEGORIES.includes(category) ? null : 1;
+  return category === 'baggage' || category === 'other' ? null : 1;
 }
 
 export function resolveMaxPerPerson(extra: ExtraLimitFields): ExtraMaxPerPerson {
