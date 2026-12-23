@@ -6,6 +6,7 @@ import { buildRoomRemovalMessage } from '@/lib/helpers/room-removal-message';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import { useAppLocale } from '@/hooks/useAppLocale';
+import { useLeftToRight } from '@/hooks/useMoney';
 
 import {
   type AccommodationOption,
@@ -125,9 +126,11 @@ interface PageModalsProps {
   handlers: RoomManagementHandlers;
   /** Card #803: the page of a stay asks its own questions before the run. */
   onStartAssignment?: () => void;
+  /** Set on the page of a stay, where the start question must say which hotel it is about. */
+  hotelName?: string;
 }
 
-function CopyModals({ state, handlers }: Omit<PageModalsProps, 'onStartAssignment'>) {
+function CopyModals({ state, handlers }: Pick<PageModalsProps, 'state' | 'handlers'>) {
   const translate = useTranslations('trips.rooms.modals');
   const translateCopy = useTranslations('trips.rooms.copy');
   const translateCommon = useTranslations('common');
@@ -169,11 +172,13 @@ export default function PageModals({
   state,
   handlers,
   onStartAssignment = handlers.handleStartRoomAssignment,
+  hotelName,
 }: PageModalsProps) {
   const translate = useTranslations('trips.rooms.modals');
   const translateRemoval = useTranslations('trips.rooms.removal');
   const translateCommon = useTranslations('common');
   const locale = useAppLocale();
+  const isolate = useLeftToRight();
   const {
     showRoomRemovalModal,
     pendingRoomChanges,
@@ -198,7 +203,11 @@ export default function PageModals({
         isOpen={showConfirmationModal}
         onCancel={handlers.handleCancelRoomAssignment}
         onConfirm={onStartAssignment}
-        title={translate('startTitle')}
+        title={
+          hotelName
+            ? translate('startTitleHotel', { hotel: isolate(hotelName) })
+            : translate('startTitle')
+        }
         message={translate('startMessage')}
         confirmButtonText={translate('startConfirm')}
         cancelButtonText={translate('startLater')}

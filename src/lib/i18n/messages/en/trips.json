@@ -1006,6 +1006,7 @@
     "modals": {
       "removeTitle": "Remove rooms?",
       "startTitle": "Start the room allocation?",
+      "startTitleHotel": "Start the room allocation for {hotel}?",
       "startMessage": "The travellers have already been added and the room availability has been entered. Rooms with a guide in them stay unchanged. Do you want to start the automatic room allocation now, based on this data?",
       "startConfirm": "Start",
       "startLater": "Later",

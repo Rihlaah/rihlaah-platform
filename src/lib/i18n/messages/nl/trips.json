@@ -1006,6 +1006,7 @@
     "modals": {
       "removeTitle": "Kamers verwijderen?",
       "startTitle": "Kamerindeling starten?",
+      "startTitleHotel": "Kamerindeling voor {hotel} starten?",
       "startMessage": "De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Kamers waar een begeleider in staat blijven ongewijzigd. Wil je nu de automatische kamerverdeling starten op basis van deze gegevens?",
       "startConfirm": "Start",
       "startLater": "Later",

@@ -211,7 +211,12 @@ export default function StayColumn(props: StayColumnProps) {
       ) : (
         <p className="text-gray-500">{translate('loading')}</p>
       )}
-      <PageModals state={state} handlers={handlers} onStartAssignment={startRun} />
+      <PageModals
+        state={state}
+        handlers={handlers}
+        onStartAssignment={startRun}
+        hotelName={props.hotel.name}
+      />
       <RunDialogs gate={gate} names={names} onAssignFirst={(href) => router.push(href)} />
     </section>
   );
