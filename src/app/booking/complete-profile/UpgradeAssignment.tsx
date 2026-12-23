@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { remainingToAssign } from '@/lib/booking-extras/extras-assignment';
 import { isolateLeftToRight } from '@/lib/i18n/bidi';
-import { joinNames } from '@/lib/i18n/format';
+import { formatList } from '@/lib/i18n/format';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { ExtrasPilgrimOption } from './ExtrasAssignmentSection';
@@ -21,7 +21,7 @@ function useNames() {
   const locale = useAppLocale();
   const isolate = (text: string) => isolateLeftToRight(text, locale);
   const list = (pilgrims: ExtrasPilgrimOption[]) =>
-    joinNames(
+    formatList(
       pilgrims.map((pilgrim) => isolate(firstNameOf(pilgrim))),
       locale,
     );
