@@ -157,6 +157,7 @@ import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeRead
 import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
 import TripLeadGuideField from '@/components/organizer/TripLeadGuideField';
 import HotelInUseDialog from '@/components/organizer/upgrade-hotel/HotelInUseDialog';
+import StayRoomCards from '@/components/organizer/upgrade-hotel/StayRoomCards';
 import StayUpgradeHotels from '@/components/organizer/upgrade-hotel/StayUpgradeHotels';
 import UpgradeHotelField from '@/components/organizer/upgrade-hotel/UpgradeHotelField';
 import PieChart from '@/components/PieChart';
@@ -4791,61 +4792,69 @@ function TripDetailContent() {
               </div>
 
               <div className="grid grid-cols-2 gap-6">
-                {trip.accommodations.map((accommodation) => (
-                  <div key={accommodation.id} className="rounded-lg border border-gray-200 p-4">
-                    <SectionTitle title={accommodation.city} className="mb-4" />
-                    <div className="grid grid-cols-1 gap-4">
-                      <div>
-                        <p className="text-lg font-bold text-gray-900">
-                          {translate('accommodation.hotel')}
-                        </p>
-                        <p dir="auto" className="text-lg text-gray-900">
-                          <bdi>{accommodation.hotel_name}</bdi>
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-lg font-bold text-gray-900">
-                          {translate('rooms.availability')}
-                        </p>
-                        <p className="text-lg text-gray-900">
-                          {accommodationData[accommodation.id]?.roomTypeCounts?.length > 0
-                            ? translate('rooms.entered')
-                            : translate('rooms.notEntered')}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-lg font-bold text-gray-900">
-                          {translate('sections.rooms')}
-                        </p>
-                        <p className="text-lg text-gray-900">
-                          {(() => {
-                            const roomTypeCounts =
-                              accommodationData[accommodation.id]?.roomTypeCounts?.length || 0;
-                            const roomAssignments =
-                              accommodationData[accommodation.id]?.roomAssignments?.length || 0;
+                <StayRoomCards
+                  accommodations={trip.accommodations}
+                  statusOf={(id) => ({
+                    hasRoomTypes: Boolean(accommodationData[id]?.roomTypeCounts?.length),
+                    hasAssignments: Boolean(accommodationData[id]?.roomAssignments?.length),
+                  })}
+                  onView={handleRoomManagementClick}
+                  renderHotel={(accommodation) => (
+                    <div key={accommodation.id} className="rounded-lg border border-gray-200 p-4">
+                      <SectionTitle title={accommodation.city} className="mb-4" />
+                      <div className="grid grid-cols-1 gap-4">
+                        <div>
+                          <p className="text-lg font-bold text-gray-900">
+                            {translate('accommodation.hotel')}
+                          </p>
+                          <p dir="auto" className="text-lg text-gray-900">
+                            <bdi>{accommodation.hotel_name}</bdi>
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-lg font-bold text-gray-900">
+                            {translate('rooms.availability')}
+                          </p>
+                          <p className="text-lg text-gray-900">
+                            {accommodationData[accommodation.id]?.roomTypeCounts?.length > 0
+                              ? translate('rooms.entered')
+                              : translate('rooms.notEntered')}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-lg font-bold text-gray-900">
+                            {translate('sections.rooms')}
+                          </p>
+                          <p className="text-lg text-gray-900">
+                            {(() => {
+                              const roomTypeCounts =
+                                accommodationData[accommodation.id]?.roomTypeCounts?.length || 0;
+                              const roomAssignments =
+                                accommodationData[accommodation.id]?.roomAssignments?.length || 0;
 
-                            // Kamerindeling is alleen ingevoerd als er kamers zijn EN er assignments zijn
-                            if (roomTypeCounts > 0 && roomAssignments > 0) {
-                              return translate('rooms.entered');
-                            } else if (roomTypeCounts > 0) {
-                              return translate('rooms.notEntered');
-                            } else {
-                              return translate('rooms.notEntered');
-                            }
-                          })()}
-                        </p>
-                      </div>
-                      <div className="mt-4 flex justify-center">
-                        <button
-                          onClick={() => handleRoomManagementClick(accommodation.id)}
-                          className="w-3/5 rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
-                        >
-                          {translateCommon('actions.view')}
-                        </button>
+                              // Kamerindeling is alleen ingevoerd als er kamers zijn EN er assignments zijn
+                              if (roomTypeCounts > 0 && roomAssignments > 0) {
+                                return translate('rooms.entered');
+                              } else if (roomTypeCounts > 0) {
+                                return translate('rooms.notEntered');
+                              } else {
+                                return translate('rooms.notEntered');
+                              }
+                            })()}
+                          </p>
+                        </div>
+                        <div className="mt-4 flex justify-center">
+                          <button
+                            onClick={() => handleRoomManagementClick(accommodation.id)}
+                            className="w-3/5 rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
+                          >
+                            {translateCommon('actions.view')}
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  )}
+                />
               </div>
             </div>
 
