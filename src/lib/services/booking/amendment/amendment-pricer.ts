@@ -10,6 +10,7 @@ import {
   buildTravelersSelection,
   computeAmounts,
 } from './amendment-selections';
+import { upgradeErrors, withUpgradeHotels } from './amendment-upgrades';
 import { mainBookerErrors, noChangesErrors, roomPlacesErrors } from './amendment-validation';
 
 import type {
@@ -52,6 +53,7 @@ function validationErrors(input: {
     ...people.errors,
     ...roomErrors,
     ...extras.errors,
+    ...upgradeErrors(extras.holdings, rooms.persons, context.offer.extras),
     ...mainBookerErrors(rooms.persons, people.mainBookerKey),
     ...noChangesErrors({
       context,
@@ -64,7 +66,10 @@ function validationErrors(input: {
 
 function selectionsFor(context: PricingContext, rooms: RoomsResult, extras: ExtrasResult) {
   const roomSelection = buildRoomSelection(rooms.persons, context.booking.roomSelection);
-  const extrasSelection = buildExtrasSelection(extras.holdings, context.booking.extrasSelection);
+  const extrasSelection = withUpgradeHotels(
+    buildExtrasSelection(extras.holdings, context.booking.extrasSelection),
+    context.offer.extras,
+  );
   const amounts = computeAmounts({
     persons: rooms.persons,
     roomSelection,

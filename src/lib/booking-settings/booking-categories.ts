@@ -105,9 +105,11 @@ export function defaultMaxPerPerson(category: string | null | undefined): ExtraM
   return category === 'baggage' || category === 'other' ? null : 1;
 }
 
+export const UPGRADE_CATEGORY = 'hotel_upgrade';
+
 /** Card #801: the extra that books an upgrade hotel. */
 export function isUpgradeExtra(extra: { category?: string | null }): boolean {
-  return extra.category === 'hotel_upgrade';
+  return extra.category === UPGRADE_CATEGORY;
 }
 
 export interface UpgradeExtraFields {

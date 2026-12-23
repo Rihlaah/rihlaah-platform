@@ -60,6 +60,11 @@ export function parseExtrasSelection(raw: unknown): ExtrasSelectionLine[] {
       ...(line.max_per_person !== undefined && {
         max_per_person: line.max_per_person === null ? null : toNumber(line.max_per_person),
       }),
+      // Card #804: an upgrade line keeps its hotel.
+      ...(toText(line.category) && { category: toText(line.category) }),
+      ...(toText(line.trip_accommodation_id) && {
+        trip_accommodation_id: toText(line.trip_accommodation_id),
+      }),
     };
   });
 }

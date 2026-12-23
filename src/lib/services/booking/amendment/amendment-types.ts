@@ -1,5 +1,6 @@
 import type { AmendmentDiscountAction, AmendmentRequest } from './amendment-request.schema';
 import type { DiscountSnapshot } from './discount-snapshot';
+import type { UpgradeInfo } from '@/lib/booking-amendment/upgrade-rules';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 /** `booking` = the price stored at booking time, `current` = today's trip price. */
@@ -23,6 +24,9 @@ export interface ExtrasSelectionLine {
   total_price: number;
   /** Card #795: recorded at booking time; absent on older bookings. */
   max_per_person?: number | null;
+  /** Card #804: on a hotel upgrade line. */
+  category?: string;
+  trip_accommodation_id?: string;
 }
 
 export interface BookingPersonRow {
@@ -65,6 +69,8 @@ export interface ExtraOffer {
   unit_price: number;
   /** Card #795: 1, or null = unlimited. */
   max_per_person?: number | null;
+  /** Card #804: set on a hotel upgrade. */
+  upgrade?: UpgradeInfo;
 }
 
 /** The current prices and configuration of one trip. */
@@ -73,6 +79,8 @@ export interface TripOffer {
   roomTypes: RoomTypeOffer[];
   extras: ExtraOffer[];
   personTypes: PersonTypeConfig[];
+  /** Card #804 */
+  hasUpgradeHotel?: boolean;
 }
 
 /** The booking as it is now, read from the database (step 1 of the pricer). */
