@@ -1,4 +1,5 @@
 import {
+  isBookableExtra,
   isUpgradeExtra,
   maxExtraQuantity,
   resolveMaxPerPerson,
@@ -19,12 +20,13 @@ import {
 import { refusalFromRpcMessage } from './creation/booking-rpc-refusals';
 import {
   type BookingSettings,
+  configuredExtrasFromSettings,
   depositFromSettings,
   type DepositSettings,
   fetchBookingSettings,
   personTypesFromSettings,
-  rawExtrasConfigFromSettings,
 } from './creation/booking-settings';
+import { resolveExtraLine } from './creation/extra-line-resolver';
 import { assertPaymentMethodOffered } from './creation/payment-method-guard';
 import {
   assertExpectedTotal,
@@ -118,7 +120,8 @@ export interface BookingContext {
   tripCode: string;
   personTypes: PersonTypeConfig[];
   deposit: DepositSettings;
-  extrasConfig: Map<string, ExtraConfig>;
+  /** Every configured extra, inactive ones included: a line is resolved over all of them. */
+  extrasConfig: RawExtraConfig[];
   bookability: BookabilityContext;
 }
 
@@ -220,7 +223,7 @@ function contextFromSettings(settings: BookingSettings) {
   return {
     personTypes: personTypesFromSettings(settings),
     deposit: depositFromSettings(settings),
-    extrasConfig: buildExtrasConfigMap(rawExtrasConfigFromSettings(settings)),
+    extrasConfig: configuredExtrasFromSettings(settings) as RawExtraConfig[],
   };
 }
 
@@ -242,18 +245,19 @@ interface ExtraLimitContext {
 }
 
 /** Card #802: the hotel each hotel upgrade books, by the name of the extra. */
-function upgradeHotelsByName(extrasConfig: Map<string, ExtraConfig>): Map<string, string> {
+function upgradeHotelsByName(extrasConfig: RawExtraConfig[]): Map<string, string> {
   return new Map(
-    [...extrasConfig.values()].flatMap((config) =>
-      config.upgrade_hotel_id ? [[config.name, config.upgrade_hotel_id] as const] : [],
-    ),
+    extrasConfig.flatMap((extra) => {
+      const { upgrade_hotel_id: hotelId } = upgradeHotelOf(extra);
+      return hotelId && extra.is_active !== false ? [[extra.name || '', hotelId] as const] : [];
+    }),
   );
 }
 
 /** The stay (its standard hotel) each hotel upgrade belongs to, by the name of the extra. */
 async function upgradeStaysByName(
   tripId: string,
-  extrasConfig: Map<string, ExtraConfig>,
+  extrasConfig: RawExtraConfig[],
 ): Promise<Map<string, string>> {
   const hotelsByName = upgradeHotelsByName(extrasConfig);
   if (hotelsByName.size === 0) {
@@ -308,10 +312,7 @@ async function priceDiscountAndCheckTotal(
   return discount;
 }
 
-async function enrichSelections(
-  params: BookingPricingParams,
-  extrasConfigMap: Map<string, ExtraConfig>,
-) {
+async function enrichSelections(params: BookingPricingParams, extrasConfig: RawExtraConfig[]) {
   const roomTypeCountsMap = await fetchRoomTypeCounts(params.room_selection);
   assertRoomsBookable(roomTypeCountsMap.values());
   return {
@@ -321,7 +322,7 @@ async function enrichSelections(
     }),
     enrichedExtras: enrichExtrasSelection({
       extrasSelection: params.extras_selection,
-      extrasConfigMap,
+      extrasConfig,
     }),
   };
 }
@@ -496,6 +497,7 @@ function buildRoomTypeCountsMap(data: RoomTypeCount[]): Map<string, RoomTypeCoun
 
 interface RawExtraConfig {
   code?: string;
+  id?: string;
   name?: string;
   description?: string;
   price_type?: string;
@@ -516,23 +518,8 @@ function upgradeHotelOf(extra: RawExtraConfig): { upgrade_hotel_id?: string } {
     : {};
 }
 
-function buildExtrasConfigMap(rawExtras: unknown[]): Map<string, ExtraConfig> {
-  const map = new Map<string, ExtraConfig>();
-  for (const raw of rawExtras) {
-    const parsed = parseRawExtraConfig(raw as RawExtraConfig);
-    if (parsed) {
-      map.set(parsed.code, parsed);
-    }
-  }
-  return map;
-}
-
-function parseRawExtraConfig(extra: RawExtraConfig): ExtraConfig | null {
-  const code = extra.code || extra.name;
-  if (!code || extra.is_active === false) {
-    return null;
-  }
-
+/** The extra as it is priced; `code` is what the database gets. */
+function toExtraConfig(extra: RawExtraConfig, code: string): ExtraConfig {
   return {
     code,
     name: extra.name || '',
@@ -591,40 +578,42 @@ interface RawExtraSelection {
 
 function enrichExtrasSelection(input: {
   extrasSelection: CreateBookingParams['extras_selection'];
-  extrasConfigMap: Map<string, ExtraConfig>;
+  extrasConfig: RawExtraConfig[];
 }): EnrichedExtraSelection[] | null {
   if (!input.extrasSelection?.length) {
     return null;
   }
-  return input.extrasSelection.map((extra) => enrichSingleExtra(extra, input.extrasConfigMap));
+  return input.extrasSelection.map((extra) => enrichSingleExtra(extra, input.extrasConfig));
 }
 
 function enrichSingleExtra(
   extra: RawExtraSelection,
-  configMap: Map<string, ExtraConfig>,
+  extrasConfig: RawExtraConfig[],
 ): EnrichedExtraSelection {
-  const config = findExtraConfig(extra, configMap);
+  const config = findExtraConfig(extra, extrasConfig);
   validateExtraUnitPrice(config);
-  return buildEnrichedExtra(extra, config);
+  return buildEnrichedExtra(extra.quantity, config);
 }
 
 const UNAVAILABLE_EXTRA_MESSAGE: LocalizedMessage = { key: 'public.apiMessages.extraUnavailable' };
 
-function findExtraConfig(
-  extra: RawExtraSelection,
-  configMap: Map<string, ExtraConfig>,
-): ExtraConfig {
-  const lookupKey = extra.extra_code || extra.name || extra.code || '';
-  const config = configMap.get(lookupKey) || (extra.name ? configMap.get(extra.name) : undefined);
+/** An extra without a code or a name, or an upgrade without its hotel, is not on sale. */
+function isOnSale(extra: RawExtraConfig): boolean {
+  return Boolean(extra.code || extra.name) && isBookableExtra(extra);
+}
 
-  if (!config) {
-    console.warn('[booking/create] unknown extra code', {
-      lookupKey,
-      availableCodes: Array.from(configMap.keys()),
+function findExtraConfig(extra: RawExtraSelection, extrasConfig: RawExtraConfig[]): ExtraConfig {
+  const resolution = resolveExtraLine(extra, extrasConfig);
+  if ('refusal' in resolution && resolution.refusal === 'mismatch') {
+    throw new BookingRefusalError('EXTRA_LINE_MISMATCH');
+  }
+  if ('refusal' in resolution || !isOnSale(resolution.extra)) {
+    console.warn('[booking/create] unavailable extra', {
+      lookupKey: extra.extra_code || extra.name || extra.code,
     });
     throw new BookingValidationError(UNAVAILABLE_EXTRA_MESSAGE);
   }
-  return config;
+  return toExtraConfig(resolution.extra, resolution.code);
 }
 
 function validateExtraUnitPrice(config: ExtraConfig): void {
@@ -634,19 +623,20 @@ function validateExtraUnitPrice(config: ExtraConfig): void {
   }
 }
 
-function buildEnrichedExtra(extra: RawExtraSelection, config: ExtraConfig): EnrichedExtraSelection {
+// The database gets the resolved extra's own code, never the visitor's value.
+function buildEnrichedExtra(quantity: number, config: ExtraConfig): EnrichedExtraSelection {
   const totalPrice = calculateExtraTotalPrice({
     unitPrice: config.unit_price,
     priceType: config.price_type,
-    quantity: extra.quantity,
+    quantity,
   });
 
   return {
-    extra_code: extra.extra_code,
+    extra_code: config.code,
     name: config.name,
     unit_price: config.unit_price,
     price_type: config.price_type,
-    quantity: extra.quantity,
+    quantity,
     total_price: totalPrice,
     max_per_person: config.max_per_person,
   };

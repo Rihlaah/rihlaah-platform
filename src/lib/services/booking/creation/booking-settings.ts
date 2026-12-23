@@ -111,10 +111,12 @@ export function depositFromSettings(settings: BookingSettings): DepositSettings 
 // A trip override list wins, even an empty one; otherwise the organization's
 // list, and no list at all means no extras.
 export function rawExtrasConfigFromSettings(settings: BookingSettings): unknown[] {
-  return configuredExtras(settings).filter((extra) => isBookableExtra(extra as UpgradeExtraFields));
+  return configuredExtrasFromSettings(settings).filter((extra) =>
+    isBookableExtra(extra as UpgradeExtraFields),
+  );
 }
 
-function configuredExtras(settings: BookingSettings): unknown[] {
+export function configuredExtrasFromSettings(settings: BookingSettings): unknown[] {
   const tripOverride = settings.trip?.extras_config_override;
   if (tripOverride && Array.isArray(tripOverride)) {
     return tripOverride;
