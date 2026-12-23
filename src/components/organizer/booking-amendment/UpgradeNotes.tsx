@@ -57,17 +57,17 @@ function ReleaseNotes({ state, context, extras }: NotesProps) {
     assignedHotelIds: context.base.persons.find((item) => item.booking_pilgrim_id === person.key)
       ?.assigned_hotel_ids,
   }));
-  const released = releasedRooms(
+  const released = releasedRooms({
     persons,
-    extras,
-    (ownerKey, code) =>
+    offers: extras,
+    before: (ownerKey, code) =>
       context.base.extras_held.some(
         (item) => item.booking_pilgrim_id === ownerKey && item.extra_code === code,
       )
         ? 1
         : 0,
-    (ownerKey, code) => effectiveExtraQuantity(state, context.base, { ownerKey, code }),
-  );
+    after: (ownerKey, code) => effectiveExtraQuantity(state, context.base, { ownerKey, code }),
+  });
   if (released.length === 0) {
     return null;
   }

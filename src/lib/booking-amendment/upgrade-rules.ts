@@ -61,12 +61,17 @@ export interface ReleasedRoom {
 }
 
 /** Who loses the room in which city, because their hotel for that stay changes. */
-export function releasedRooms(
-  persons: AssignedPerson[],
-  offers: UpgradeOfferLike[],
-  before: Quantity,
-  after: Quantity,
-): ReleasedRoom[] {
+export function releasedRooms({
+  persons,
+  offers,
+  before,
+  after,
+}: {
+  persons: AssignedPerson[];
+  offers: UpgradeOfferLike[];
+  before: Quantity;
+  after: Quantity;
+}): ReleasedRoom[] {
   return byStay(offers).flatMap((stay) => {
     const hotels = stay.flatMap(({ upgrade }) => [upgrade.standard_hotel_id, upgrade.hotel_id]);
     const changed = (key: string) =>

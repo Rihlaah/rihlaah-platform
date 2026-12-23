@@ -87,25 +87,15 @@ describe('the room that an upgrade releases', () => {
   ];
 
   it('names the city of a person who sleeps in that stay', () => {
-    expect(
-      releasedRooms(
-        persons,
-        [UPGRADE],
-        () => 0,
-        () => 1,
-      ),
-    ).toEqual([{ name: 'Fatima', city: 'Mekka' }]);
+    expect(releasedRooms({ persons, offers: [UPGRADE], before: () => 0, after: () => 1 })).toEqual([
+      { name: 'Fatima', city: 'Mekka' },
+    ]);
   });
 
   it('releases nothing without a change', () => {
-    expect(
-      releasedRooms(
-        persons,
-        [UPGRADE],
-        () => 1,
-        () => 1,
-      ),
-    ).toEqual([]);
+    expect(releasedRooms({ persons, offers: [UPGRADE], before: () => 1, after: () => 1 })).toEqual(
+      [],
+    );
   });
 });
 

@@ -131,11 +131,19 @@ function upgradeInfo(raw: RawExtraConfig, hotels: HotelRow[]): UpgradeInfo | nul
     : null;
 }
 
+/** An upgrade without its hotel on this trip cannot be booked. */
+function isOfferable(raw: RawExtraConfig, upgrade: UpgradeInfo | null): boolean {
+  return raw.is_active !== false && !(isUpgradeExtra(raw) && !upgrade);
+}
+
+function unitPriceOf(raw: RawExtraConfig): number {
+  return Number(raw.unit_price ?? raw.price_per_person ?? 0) || 0;
+}
+
 function toExtraOffer(raw: RawExtraConfig, hotels: HotelRow[]): ExtraOffer | null {
   const code = raw.code || raw.name;
   const upgrade = isUpgradeExtra(raw) ? upgradeInfo(raw, hotels) : null;
-  // An upgrade without its hotel on this trip cannot be booked.
-  if (!code || raw.is_active === false || (isUpgradeExtra(raw) && !upgrade)) {
+  if (!code || !isOfferable(raw, upgrade)) {
     return null;
   }
   return {
@@ -143,7 +151,7 @@ function toExtraOffer(raw: RawExtraConfig, hotels: HotelRow[]): ExtraOffer | nul
     code,
     name: raw.name || code,
     price_type: raw.price_type || 'per_person',
-    unit_price: Number(raw.unit_price ?? raw.price_per_person ?? 0) || 0,
+    unit_price: unitPriceOf(raw),
     max_per_person: resolveMaxPerPerson(raw),
   };
 }

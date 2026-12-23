@@ -2322,25 +2322,29 @@ function TripDetailContent() {
       setDeletedAccommodationIds([]);
       setError(null);
     } catch (err: unknown) {
-      if (isUnauthorizedFailure(err)) {
-        sessionGuard.handleSessionExpired();
-        return;
-      }
-      if (err instanceof HotelInUseError) {
-        // Some stays may already be deleted: show the trip as it is stored now.
-        handleCancelEdit();
-        setHotelInUse(err.references);
-        await reloadTripAfterSave();
-        return;
-      }
-      if (err instanceof UpgradeHotelMissingError) {
-        setError(translateUpgradeHotel('missingHotel'));
-        return;
-      }
-      const errorMessage = err instanceof Error ? err.message : translate('errors.saveFailed');
-      const refusal = upgradeHotelErrorKey(errorMessage);
-      setError(refusal ? translateUpgradeHotel(`errors.${refusal}`) : errorMessage);
+      await handleSaveFailure(err);
     }
+  };
+
+  const handleSaveFailure = async (err: unknown) => {
+    if (isUnauthorizedFailure(err)) {
+      sessionGuard.handleSessionExpired();
+      return;
+    }
+    if (err instanceof HotelInUseError) {
+      // Some stays may already be deleted: show the trip as it is stored now.
+      handleCancelEdit();
+      setHotelInUse(err.references);
+      await reloadTripAfterSave();
+      return;
+    }
+    if (err instanceof UpgradeHotelMissingError) {
+      setError(translateUpgradeHotel('missingHotel'));
+      return;
+    }
+    const errorMessage = err instanceof Error ? err.message : translate('errors.saveFailed');
+    const refusal = upgradeHotelErrorKey(errorMessage);
+    setError(refusal ? translateUpgradeHotel(`errors.${refusal}`) : errorMessage);
   };
 
   const handleCancelEdit = () => {

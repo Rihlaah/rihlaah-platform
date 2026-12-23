@@ -100,6 +100,14 @@ function checkRoomsAgain(bookingId: string): void {
   });
 }
 
+/** The assignment rows with what the booking recorded about maximum and upgrade hotel. */
+function recordedExtras<Row extends Parameters<typeof withRecordedMaximum>[0][number]>(
+  data: Row[] | undefined,
+  selection: unknown,
+): Row[] {
+  return withRecordedUpgrade(withRecordedMaximum(data ?? [], selection), selection);
+}
+
 /** Editing state of one booking's extras: entered quantities, validation and save. */
 export function useBookingExtrasEditing(
   bookingId: string,
@@ -108,10 +116,7 @@ export function useBookingExtrasEditing(
 ) {
   const extrasQuery = useBookingExtrasAssignment(bookingId);
   const saveAssignment = useSaveExtraAssignment(bookingId, tripId);
-  const extras = withRecordedUpgrade(
-    withRecordedMaximum(extrasQuery.data ?? [], extrasSelection),
-    extrasSelection,
-  );
+  const extras = recordedExtras(extrasQuery.data, extrasSelection);
   const { quantities, step, restart } = useExtraQuantities(extrasQuery.data, extras);
   const { errorMessage, savedMessage, setErrorMessage, setSavedMessage, clearMessages } =
     useExtrasMessages();

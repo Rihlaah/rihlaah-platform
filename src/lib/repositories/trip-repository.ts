@@ -378,6 +378,16 @@ async function updateFlightIfUnchanged(
   return data as TripFlight;
 }
 
+/** Why a hotel delete was refused: what still uses the hotel, else the database error. */
+function deleteHotelError(
+  error: { message: string; code?: string; details?: string | null },
+  hotelName: string,
+): Error {
+  return isHotelInUseRefusal(error)
+    ? new HotelInUseError(hotelReferencesFrom(error.details, hotelName))
+    : new Error(`Database error: ${error.message}`);
+}
+
 export const tripService = {
   async isArchived(tripId: string): Promise<boolean> {
     return isTripArchived(await fetchTripArchiveFields(tripId));
@@ -837,11 +847,8 @@ export const tripService = {
       : [];
     const { error } = await supabase.from('trip_accommodations').delete().eq('id', accommodationId);
 
-    if (error && isHotelInUseRefusal(error)) {
-      throw new HotelInUseError(hotelReferencesFrom(error.details, accommodation.hotel_name ?? ''));
-    }
     if (error) {
-      throw new Error(`Database error: ${error.message}`);
+      throw deleteHotelError(error, accommodation.hotel_name ?? '');
     }
 
     if (accommodation.upgrade_of_id) {

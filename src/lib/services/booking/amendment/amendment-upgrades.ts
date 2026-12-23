@@ -71,10 +71,10 @@ export function roomReleaseWarnings(
     name: person.name,
     assignedHotelIds: context.booking.assignedHotels?.get(person.pilgrimId ?? ''),
   }));
-  return releasedRooms(
-    assigned,
-    context.offer.extras,
-    quantityIn(holdings.oldHoldings),
-    quantityIn(holdings.holdings),
-  ).map(({ name, city }) => ({ code: 'HOTEL_UPGRADE_ROOM_RELEASED', person: name, city }));
+  return releasedRooms({
+    persons: assigned,
+    offers: context.offer.extras,
+    before: quantityIn(holdings.oldHoldings),
+    after: quantityIn(holdings.holdings),
+  }).map(({ name, city }) => ({ code: 'HOTEL_UPGRADE_ROOM_RELEASED', person: name, city }));
 }
