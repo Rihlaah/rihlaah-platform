@@ -29,10 +29,12 @@ import {
   zonePatchForAirport,
   zonePatchFromLookup,
 } from '@/lib/utils/flight-zones';
+import { stayRouteName } from '@/lib/utils/upgrade-hotels';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import FlightZoneField from '@/components/organizer/FlightZoneField';
+import StayUpgradeHotels from '@/components/organizer/upgrade-hotel/StayUpgradeHotels';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
   useActiveAccommodations,
@@ -49,6 +51,7 @@ import { isStep1Complete, toLeadGuideId } from './step1-fields';
 import { resolveSubmitError } from './submit-error';
 import { resolveTripDateError } from './trip-date-error';
 
+import type { StayRow } from '@/components/organizer/upgrade-hotel/StayUpgradeHotels';
 import type { Translate } from '@/lib/i18n/translate';
 import type { FlightData } from '@/lib/services/flight/flight-lookup-service';
 import type {
@@ -72,6 +75,8 @@ interface TripCreationData {
   cities: Array<{
     city: string;
     hotel_name: string;
+    /** Card #801: undefined = no upgrade hotel row; '' = the row has no hotel yet. */
+    upgrade_hotel_name?: string;
     check_in_date: string;
     check_out_date: string;
     check_in_time: string;
@@ -273,7 +278,7 @@ function buildBusTransportSegment(input: BusTransportInput): CityBuildResult {
     : { check_out_time: busDepartureTime };
 
   transportRecords.push({
-    route_name: `${fromCity.hotel_name || fromCity.city || `Hotel Stad ${cityIndex + 1}`} > ${toCity.hotel_name || toCity.city || `Hotel Stad ${cityIndex + 2}`}`,
+    route_name: `${stayRouteName(fromCity, `Hotel Stad ${cityIndex + 1}`)} > ${stayRouteName(toCity, `Hotel Stad ${cityIndex + 2}`)}`,
     transport_type: 'Bus',
     transport_date: busDate,
     transport_time: busDepartureTime,
@@ -304,8 +309,8 @@ function buildTrainTransportRecords(input: TrainRecordInput): TransportRecord[] 
   const { fromCity, toCity, cityIndex, busDate, trainDepartureTime } = input;
   const bus1Result = calculateDateTime(busDate, trainDepartureTime, -3);
   const bus2Result = calculateDateTime(busDate, trainDepartureTime, 3);
-  const fromLabel = fromCity.hotel_name || fromCity.city || `Hotel Stad ${cityIndex + 1}`;
-  const toLabel = toCity.hotel_name || toCity.city || `Hotel Stad ${cityIndex + 2}`;
+  const fromLabel = stayRouteName(fromCity, `Hotel Stad ${cityIndex + 1}`);
+  const toLabel = stayRouteName(toCity, `Hotel Stad ${cityIndex + 2}`);
   return [
     {
       route_name: `${fromLabel} > Station ${fromCity.city || `Stad ${cityIndex + 1}`}`,
@@ -441,7 +446,7 @@ function areAllFlightSegmentsComplete(segments: FlightSegmentData[]): boolean {
 }
 
 function isCityStayComplete(city: TripCreationData['cities'][number]): boolean {
-  return Boolean(city.city && city.hotel_name && city.nights > 0);
+  return Boolean(city.city && city.hotel_name && city.nights > 0 && city.upgrade_hotel_name !== '');
 }
 
 function areAllCityStaysComplete(formData: TripCreationData): boolean {
@@ -567,7 +572,7 @@ function applyArrivalTransferStep(
   }
 
   transportRecords.push({
-    route_name: `${lastSegment.arrival_airport} > ${prev.cities[0]?.hotel_name || prev.cities[0]?.city || 'Hotel Stad 1'}`,
+    route_name: `${lastSegment.arrival_airport} > ${stayRouteName(prev.cities[0], 'Hotel Stad 1')}`,
     transport_type: 'Bus',
     transport_date: resolved.date,
     transport_time: resolved.time,
@@ -691,7 +696,7 @@ function applyDepartureTransferStep(
     newData.departureTransferTime = pickupResult.time;
   }
 
-  const lastCityLabel = lastCity.hotel_name || lastCity.city || `Hotel Stad ${lastCityIndex + 1}`;
+  const lastCityLabel = stayRouteName(lastCity, `Hotel Stad ${lastCityIndex + 1}`);
   transportRecords.push({
     route_name: `${lastCityLabel} > ${firstTerugvlucht.departure_airport}`,
     transport_type: 'Bus',
@@ -1203,11 +1208,54 @@ export default function NieuweReisPage() {
           return city;
         }
         // Changing the city invalidates the previously selected hotel.
-        return field === 'city'
-          ? { ...city, city: value as string, hotel_name: '' }
-          : { ...city, [field]: value };
+        if (field === 'city') {
+          return { ...city, city: value as string, hotel_name: '', upgrade_hotel_name: undefined };
+        }
+        const changed = { ...city, [field]: value };
+        return field === 'hotel_name' && value === city.upgrade_hotel_name
+          ? { ...changed, upgrade_hotel_name: '' }
+          : changed;
       }),
     }));
+  };
+
+  const handleUpgradeHotelChange = (index: number, hotelName: string | undefined) => {
+    setFormData((prev) => ({
+      ...prev,
+      cities: prev.cities.map((city, i) =>
+        i === index ? { ...city, upgrade_hotel_name: hotelName } : city,
+      ),
+    }));
+  };
+
+  // Card #801: the upgrade hotel of a city, as the rows the shared section works with.
+  const renderUpgradeHotel = (city: TripCreationData['cities'][number], index: number) => {
+    if (!city.hotel_name) {
+      return null;
+    }
+    const standard = { ...city, id: `city-${index}` };
+    const upgrade =
+      city.upgrade_hotel_name === undefined
+        ? []
+        : [
+            {
+              ...standard,
+              id: `new-upgrade-${index}`,
+              upgrade_of_id: standard.id,
+              hotel_name: city.upgrade_hotel_name,
+            },
+          ];
+    return (
+      <StayUpgradeHotels<StayRow>
+        standard={standard}
+        rows={[standard, ...upgrade]}
+        cities={cities}
+        accommodations={accommodations}
+        onChange={(rows) =>
+          handleUpgradeHotelChange(index, rows.find((row) => row.upgrade_of_id)?.hotel_name)
+        }
+      />
+    );
   };
 
   const handleTransportModeChange = (index: number, mode: 'bus' | 'train' | '', time?: string) => {
@@ -1617,7 +1665,7 @@ export default function NieuweReisPage() {
       if (!city.city || !city.hotel_name) {
         continue;
       }
-      await tripService.createAccommodation(tripId, {
+      const stay = await tripService.createAccommodation(tripId, {
         city: city.city,
         hotel_name: city.hotel_name,
         check_in_date: city.check_in_date,
@@ -1631,6 +1679,17 @@ export default function NieuweReisPage() {
           current: { city: city.city, hotel_name: city.hotel_name },
         }),
       });
+      if (city.upgrade_hotel_name) {
+        await tripService.createUpgradeHotel(tripId, {
+          upgrade_of_id: stay.id,
+          hotel_name: city.upgrade_hotel_name,
+          ...accommodationLinkPayload({
+            accommodations,
+            cities,
+            current: { city: city.city, hotel_name: city.upgrade_hotel_name },
+          }),
+        });
+      }
     }
   };
 
@@ -2497,6 +2556,7 @@ export default function NieuweReisPage() {
                   />
                 </div>
               </div>
+              {renderUpgradeHotel(city, index)}
             </div>
           );
         })}
