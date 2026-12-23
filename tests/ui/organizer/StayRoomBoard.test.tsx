@@ -186,6 +186,16 @@ async function drag(pilgrimId: string, hotelId: string, roomId: string) {
 }
 
 describe('both hotels of a stay', () => {
+  it('names the hotel in the question after saving its room availability', () => {
+    mocks.states.addr = {
+      ...(mocks.states.addr as object),
+      showConfirmationModal: true,
+    };
+    renderPage();
+
+    expect(screen.getByText('Kamerindeling voor The Address starten?')).toBeInTheDocument();
+  });
+
   it('shows each hotel with its own badge, actions and unplaced pilgrims', () => {
     renderPage();
 
