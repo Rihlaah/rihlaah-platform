@@ -60,7 +60,18 @@ export interface ReleasedRoom {
   city: string;
 }
 
-/** Who loses the room in which city, because their hotel for that stay changes. */
+/** The hotels a person books for this stay: the held upgrade hotels, else the standard hotel. */
+function bookedHotels(stay: Stay[], personKey: string, held: Quantity): string[] {
+  const upgrades = stay.filter((offer) => held(personKey, offer.code) > 0);
+  return upgrades.length > 0
+    ? upgrades.map((offer) => offer.upgrade.hotel_id)
+    : [stay[0].upgrade.standard_hotel_id];
+}
+
+/**
+ * Who loses the room in which city: the hotel they book for that stay changes and their room is
+ * in another hotel of the stay than the new one (the backend keeps a room in the new one).
+ */
 export function releasedRooms({
   persons,
   offers,
@@ -76,9 +87,13 @@ export function releasedRooms({
     const hotels = stay.flatMap(({ upgrade }) => [upgrade.standard_hotel_id, upgrade.hotel_id]);
     const changed = (key: string) =>
       stay.some((offer) => before(key, offer.code) > 0 !== after(key, offer.code) > 0);
+    const sleepsElsewhere = ({ key, assignedHotelIds = [] }: AssignedPerson) => {
+      const booked = bookedHotels(stay, key, after);
+      return assignedHotelIds.some((id) => hotels.includes(id) && !booked.includes(id));
+    };
     return persons
-      .filter((person) => person.assignedHotelIds?.some((id) => hotels.includes(id)))
       .filter((person) => changed(person.key))
+      .filter(sleepsElsewhere)
       .map((person) => ({ name: person.name, city: stay[0].upgrade.city }));
   });
 }
