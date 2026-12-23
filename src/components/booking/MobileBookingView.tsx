@@ -9,6 +9,11 @@ import { toast } from 'sonner';
 
 import { buildTripEventValues } from '@/lib/analytics/booking-event-values';
 import { rememberCheckoutPage } from '@/lib/analytics/checkout-page';
+import {
+  clampExtraSelection,
+  countAllPersons,
+  stepExtraSelection,
+} from '@/lib/booking-extras/extra-limits';
 import { type EnabledLocale, toEnabledLocale } from '@/lib/i18n/locale-registry';
 import { countBookedPlaces, countRoomPersons } from '@/lib/services/booking/pricing';
 import { activePersonTypes } from '@/lib/types/person-type';
@@ -36,7 +41,10 @@ import type { DesktopBookingViewProps } from './DesktopBookingView';
 import type { Translate } from '@/lib/i18n/translate';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
-import { calculateBookingPrices } from '@/app/(public)/book/[orgSlug]/[tripSlug]/bookingPriceUtils';
+import {
+  calculateBookingPrices,
+  extraLookup,
+} from '@/app/(public)/book/[orgSlug]/[tripSlug]/bookingPriceUtils';
 import BookingSummary from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingSummary';
 import { buildTravelersState } from '@/app/(public)/book/[orgSlug]/[tripSlug]/useBookingFlow';
 
@@ -872,6 +880,7 @@ function useMobileBookingState(props: DesktopBookingViewProps) {
     selection,
     roomtypes,
     personTypes,
+    extras: props.extras,
     trackEvent,
     tripId,
   });
@@ -945,6 +954,7 @@ function handleTravelerUpdate(params: {
   translate: Translate;
   selection: ReturnType<typeof useSelectionState>;
   personTypes: PersonTypeConfig[];
+  extras: DesktopBookingViewProps['extras'];
   trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'];
   tripId: string | undefined;
   name: string;
@@ -967,6 +977,12 @@ function handleTravelerUpdate(params: {
     void trackEvent('interaction_persons', { delta, personType: name });
   }
   selection.setTravelers((prev) => ({ ...prev, [name]: newValue }));
+  if (delta < 0) {
+    const persons = countAllPersons({ ...selection.travelers, [name]: newValue });
+    selection.setSelectedExtras((prev) =>
+      clampExtraSelection(prev, extraLookup(params.extras), persons),
+    );
+  }
 }
 
 function handleRoomUpdate(params: {
@@ -1005,22 +1021,36 @@ function useMobileBookingHandlers(config: {
   selection: ReturnType<typeof useSelectionState>;
   roomtypes: DesktopBookingViewProps['roomtypes'];
   personTypes: PersonTypeConfig[];
+  extras: DesktopBookingViewProps['extras'];
   trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'];
   tripId: string | undefined;
 }) {
-  const { form, selection, roomtypes, personTypes, trackEvent, tripId } = config;
+  const { form, selection, roomtypes, personTypes, extras, trackEvent, tripId } = config;
   const translate = useTranslations('public.booking');
 
   return {
     updateTraveler: (name: string, delta: number) =>
-      handleTravelerUpdate({ translate, selection, personTypes, trackEvent, tripId, name, delta }),
+      handleTravelerUpdate({
+        translate,
+        selection,
+        personTypes,
+        extras,
+        trackEvent,
+        tripId,
+        name,
+        delta,
+      }),
     updateRoom: (roomTypeId: string, delta: number) =>
       handleRoomUpdate({ translate, selection, roomtypes, personTypes, roomTypeId, delta }),
     updateExtra: (code: string, delta: number) => {
-      selection.setSelectedExtras((prev) => ({
-        ...prev,
-        [code]: Math.max(0, (prev[code] || 0) + delta),
-      }));
+      selection.setSelectedExtras((prev) =>
+        stepExtraSelection(prev, {
+          key: code,
+          delta,
+          findExtra: extraLookup(extras),
+          personCount: countAllPersons(selection.travelers),
+        }),
+      );
     },
     handleBirthdateChange: (e: React.ChangeEvent<HTMLInputElement>) => {
       form.setDateOfBirth(formatBirthdateInput(e.target.value));
