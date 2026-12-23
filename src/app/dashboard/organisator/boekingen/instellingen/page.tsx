@@ -11,6 +11,7 @@ import {
   bookingSettingsErrorMessage,
   extraCategoryLabel,
   extrasHaveValidCategories,
+  isUpgradeExtra,
   personTypesHaveValidCategories,
   resolveMaxPerPerson,
   withCompleteAgeBounds,
@@ -51,6 +52,10 @@ import { OrgSpokenLanguagesSection } from '@/components/organizer/booking-settin
 import TripTextsField from '@/components/organizer/booking-settings/TripTextsField';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
+import {
+  ExtraTemplateBadge,
+  ExtraTemplateHint,
+} from '@/components/organizer/upgrade-hotel/ExtraTemplateStatus';
 import RichTextEditor from '@/components/ui/RichTextEditor';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
@@ -81,6 +86,8 @@ interface ExtraConfigItem {
   code?: string;
   category?: ExtraCategory | null;
   max_per_person?: ExtraMaxPerPerson;
+  /** Card #801: only set on a trip; an organisation template has no hotel. */
+  trip_accommodation_id?: string | null;
   name: string;
   text_field_1?: string;
   text_field_2?: string;
@@ -1153,6 +1160,7 @@ function ExtrasEditTable({
           </tbody>
         </table>
       </ScrollRegion>
+      <ExtraTemplateHint extras={extras} />
       <button
         type="button"
         onClick={onAdd}
@@ -1174,6 +1182,7 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
   const categoryTranslate = useTranslations('trips.categories');
   const maxPerPersonTranslate = useTranslations('trips.categories.ui');
   const translate = useTranslations('bookings.settings');
+  const showBookable = extras.some(isUpgradeExtra);
   return (
     <ScrollRegion label={translate('extras.title')}>
       <table className="min-w-full">
@@ -1216,7 +1225,10 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
             extras.map((extra, index) => (
               <tr key={extra.id ?? index} className="border-b border-gray-100">
                 <td className="px-4 py-2 text-gray-600">{extra.order ?? index + 1}</td>
-                <td className="px-4 py-2 text-gray-600">{extra.name || '-'}</td>
+                <td className="px-4 py-2 text-gray-600">
+                  {extra.name || '-'}
+                  <ExtraTemplateBadge extra={extra} show={showBookable} />
+                </td>
                 <td className="px-4 py-2 text-gray-600">
                   {extraCategoryLabel(extra.category, categoryTranslate)}
                 </td>
@@ -1256,6 +1268,7 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
           )}
         </tbody>
       </table>
+      <ExtraTemplateHint extras={extras} />
     </ScrollRegion>
   );
 }
