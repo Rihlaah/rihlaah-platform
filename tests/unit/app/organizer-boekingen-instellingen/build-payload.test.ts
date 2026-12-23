@@ -61,3 +61,18 @@ describe('buildPayload', () => {
     expect(buildPayload({ welcome_text: 'Welkom' })).toEqual({ welcome_text: 'Welkom' });
   });
 });
+
+// Card #795: the maximum per person is always saved explicitly.
+describe('buildPayload extras', () => {
+  it('writes max_per_person as 1 or null on every extra', () => {
+    const payload = buildPayload({
+      extras_config: [
+        { name: 'Diner', category: 'dinner' },
+        { name: 'Koffer', category: 'baggage' },
+        { name: 'Visum', category: 'visa', max_per_person: null },
+      ],
+    });
+
+    expect(payload.extras_config?.map((extra) => extra.max_per_person)).toEqual([1, null, null]);
+  });
+});
