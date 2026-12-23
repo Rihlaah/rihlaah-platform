@@ -1234,12 +1234,15 @@ describe('createBooking with a hotel upgrade (card #802)', () => {
 // --- Card #802 review: one line, one extra -----------------------------------
 
 const DINNER = { id: 'extra-dinner', code: 'dinner', name: 'Diner', category: 'dinner' };
+const DINNER_PRICE = 10;
+const CASE_PRICE = 20;
+const WATER_PRICE = 5;
 const PRICED_EXTRAS = [
-  { ...DINNER, unit_price: 10 },
-  { id: 'extra-case', code: 'case', name: 'Koffer', category: 'baggage', unit_price: 20 },
+  { ...DINNER, unit_price: DINNER_PRICE },
+  { id: 'extra-case', code: 'case', name: 'Koffer', category: 'baggage', unit_price: CASE_PRICE },
   { ...UPGRADE_EXTRA, id: 'extra-upgrade' },
   { ...UPGRADE_EXTRA, id: 'extra-old', code: 'old', name: 'Oude upgrade', is_active: false },
-  { id: 'extra-water', name: 'Water', category: 'other', unit_price: 5 },
+  { id: 'extra-water', name: 'Water', category: 'other', unit_price: WATER_PRICE },
 ];
 
 function oneTraveller(line: Record<string, unknown>) {
@@ -1282,14 +1285,14 @@ describe('createBooking resolves each extra line to one extra', () => {
   });
 
   it.each([
-    ['its code', { extra_code: 'dinner' }, 'dinner', 10],
-    ['its id', { extra_code: 'extra-dinner' }, 'dinner', 10],
-    ['its name as code', { extra_code: 'Diner' }, 'dinner', 10],
-    ['its name only', { name: 'diner ' }, 'dinner', 10],
-    ['code and name', { extra_code: 'case', name: 'Koffer' }, 'case', 20],
-    ['an outdated code and its name', { extra_code: 'gone', name: 'Koffer' }, 'case', 20],
-    ['the id of an extra without a code', { extra_code: 'extra-water' }, 'Water', 5],
-    ['the name of an extra without a code', { extra_code: 'Water' }, 'Water', 5],
+    ['its code', { extra_code: 'dinner' }, 'dinner', DINNER_PRICE],
+    ['its id', { extra_code: 'extra-dinner' }, 'dinner', DINNER_PRICE],
+    ['its name as code', { extra_code: 'Diner' }, 'dinner', DINNER_PRICE],
+    ['its name only', { name: 'diner ' }, 'dinner', DINNER_PRICE],
+    ['code and name', { extra_code: 'case', name: 'Koffer' }, 'case', CASE_PRICE],
+    ['an outdated code and its name', { extra_code: 'gone', name: 'Koffer' }, 'case', CASE_PRICE],
+    ['the id of an extra without a code', { extra_code: 'extra-water' }, 'Water', WATER_PRICE],
+    ['the name of an extra without a code', { extra_code: 'Water' }, 'Water', WATER_PRICE],
   ])('prices a line with %s and sends the own code', async (_case, line, code, price) => {
     expect(await refusalCodeOf(oneTraveller(line))).toBeNull();
     expect(bookedExtras()).toMatchObject([{ extra_code: code, unit_price: price }]);
