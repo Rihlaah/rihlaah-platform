@@ -90,6 +90,49 @@ export interface ExtraCategoryFields {
   category?: ExtraCategory | null;
 }
 
+/** Card #795: how many of an extra one person can have; null = unlimited. */
+export type ExtraMaxPerPerson = 1 | null;
+
+export interface ExtraLimitFields {
+  category?: string | null;
+  /** A missing key is legacy and means the category default; null is unlimited. */
+  max_per_person?: number | null;
+}
+
+const UNLIMITED_EXTRA_CATEGORIES: ReadonlyArray<string> = ['baggage', 'other'];
+
+export function defaultMaxPerPerson(category: string | null | undefined): ExtraMaxPerPerson {
+  return category && UNLIMITED_EXTRA_CATEGORIES.includes(category) ? null : 1;
+}
+
+export function resolveMaxPerPerson(extra: ExtraLimitFields): ExtraMaxPerPerson {
+  if (extra.max_per_person === null) {
+    return null;
+  }
+  return extra.max_per_person === 1 ? 1 : defaultMaxPerPerson(extra.category);
+}
+
+/** The most of an extra a booking of `personCount` persons can hold. */
+export function maxExtraQuantity(extra: ExtraLimitFields, personCount: number): number {
+  const perPerson = resolveMaxPerPerson(extra);
+  return perPerson === null ? Number.POSITIVE_INFINITY : perPerson * personCount;
+}
+
+/** Choosing a category prefills the maximum; the organiser can change it afterwards. */
+export function applyExtraCategory<T extends object>(
+  extra: T,
+  category: ExtraCategory | undefined,
+): T & { category: ExtraCategory | undefined; max_per_person: ExtraMaxPerPerson } {
+  return { ...extra, category, max_per_person: defaultMaxPerPerson(category) };
+}
+
+/** Save payload: every extra carries max_per_person explicitly (1 or null). */
+export function withExplicitMaxPerPerson<T extends ExtraLimitFields>(
+  extra: T,
+): T & { max_per_person: ExtraMaxPerPerson } {
+  return { ...extra, max_per_person: resolveMaxPerPerson(extra) };
+}
+
 /** The label of an extra's category: Dutch, or in the language of `translate` (namespace trips.categories). */
 export function extraCategoryLabel(
   category: ExtraCategory | null | undefined,
