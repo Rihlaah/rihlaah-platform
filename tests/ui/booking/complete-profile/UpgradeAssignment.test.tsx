@@ -134,9 +134,8 @@ describe('everyone with a bed has the upgrade', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(plain(summary)).toContain('Familie Bouzid');
     expect(plain(summary)).toContain('Iedereen met een bed heeft de upgrade');
-    expect(plain(summary)).toContain(
-      'Khalid en Samira slapen in Mekka in The Address. Noor slaapt bij de hoofdboeker.',
-    );
+    expect(plain(summary)).toContain('Khalid en Samira slapen in Mekka in The Address.');
+    expect(plain(summary)).toContain('Noor slaapt bij de hoofdboeker.');
     expect(plain(summary)).toContain('De vraag wie de upgrade krijgt wordt overgeslagen.');
     expect(screen.queryByTestId('extras-auto-assigned')).not.toBeInTheDocument();
   });

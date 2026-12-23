@@ -1,5 +1,7 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { standardHotels, upgradeHotelsOf } from '@/lib/utils/upgrade-hotels';
 
+import type { UpgradeStay } from '@/lib/booking-extras/upgrade-stay';
 import type { PilgrimStay, TripHotel } from '@/lib/services/room-assignment/hotel-stays';
 
 /**
@@ -32,6 +34,35 @@ export async function fetchTripHotels(tripId: string): Promise<TripHotel[]> {
   }
   const rows = (data ?? []) as Array<{ id: string; upgrade_of_id: string | null }>;
   return rows.map((row) => ({ id: row.id, upgradeOfId: row.upgrade_of_id }));
+}
+
+interface HotelRow {
+  id: string;
+  hotel_name: string | null;
+  city: string | null;
+  upgrade_of_id?: string | null;
+}
+
+/** Card #802: empty when the hotels cannot be read, so the profile form keeps working. */
+export async function fetchUpgradeStays(tripId: string): Promise<UpgradeStay[]> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('trip_accommodations')
+    // `*` so the read keeps working on a database without the upgrade column.
+    .select('*')
+    .eq('trip_id', tripId);
+  if (error) {
+    console.error('[hotel-stay-repository] could not read the upgrade hotels', error);
+    return [];
+  }
+  const hotels = (data ?? []) as HotelRow[];
+  return standardHotels(hotels).flatMap((standard) =>
+    upgradeHotelsOf(hotels, standard.id).map((upgrade) => ({
+      upgradeHotelId: upgrade.id,
+      upgradeHotelName: upgrade.hotel_name ?? '',
+      standardHotelName: standard.hotel_name ?? '',
+      city: standard.city ?? '',
+    })),
+  );
 }
 
 function toPilgrimStay(row: StayRow): PilgrimStay {

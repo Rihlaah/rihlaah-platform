@@ -564,7 +564,16 @@
       "remaining": "المتبقي للتوزيع: {remaining}",
       "ofBooked": "(من أصل {booked} محجوزة)",
       "autoAssignedSingle": "تم توزيع {name} ({quantity}×) لك.",
-      "autoAssignedEach": "تم توزيع {name} ({quantity}×) تلقائيا: واحدة لكل شخص."
+      "autoAssignedEach": "تم توزيع {name} ({quantity}×) تلقائيا: واحدة لكل شخص.",
+      "maxOnePerPerson": "· بحد أقصى 1 لكل شخص",
+      "splitTitle": "تقيمون في {city} في فنادق مختلفة.",
+      "splitWho": "{upgraded} في {upgradeHotel}، و{others} في {standardHotel}.",
+      "roomlessNote": "{count, plural, one {{names} بدون سرير ولا يظهر في هذه القائمة، ويرافق صاحب الحجز {booker}.} other {{names} بدون سرير ولا يظهرون في هذه القائمة، ويرافقون صاحب الحجز {booker}.}}",
+      "roomlessSleeps": "{count, plural, one {{names} ينام مع صاحب الحجز.} other {{names} ينامون مع صاحب الحجز.}}",
+      "family": "عائلة {name}",
+      "everyoneHasUpgrade": "كل من له سرير حصل على الترقية",
+      "sleepIn": "{count, plural, one {{names} يقيم في {city} في <strong>{hotel}</strong>.} other {{names} يقيمون في {city} في <strong>{hotel}</strong>.}}",
+      "questionSkipped": "تم تخطي سؤال من يحصل على الترقية."
     },
     "spokenLanguages": {
       "title": "اللغات المحكية",
