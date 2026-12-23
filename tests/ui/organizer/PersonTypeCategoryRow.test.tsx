@@ -93,10 +93,10 @@ describe('PersonTypeEditRow category and ages', () => {
 });
 
 describe('ExtraCategorySelect', () => {
-  it('lists the 11 categories and shows a message while empty', () => {
+  it('lists the 12 categories and shows a message while empty', () => {
     renderInDutch(<ExtraCategorySelect value={undefined} onChange={() => undefined} />);
 
-    expect(screen.getAllByRole('option')).toHaveLength(12);
+    expect(screen.getAllByRole('option')).toHaveLength(13);
     expect(screen.getByRole('alert')).toHaveTextContent('Kies een categorie voor deze extra.');
   });
 
