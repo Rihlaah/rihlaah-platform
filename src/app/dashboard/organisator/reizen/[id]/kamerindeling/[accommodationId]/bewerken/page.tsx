@@ -22,6 +22,7 @@ import { useAppLocale } from '@/hooks/useAppLocale';
 import { useOccupancyPersonTypes } from '../use-occupancy-person-types';
 import { translateRoomEditError } from './room-edit-errors';
 import {
+  type EditRoomAssignmentState,
   isRoomFull,
   occupancyButtonTitle,
   useEditRoomAssignment,
@@ -375,6 +376,7 @@ function RoomAssignmentContent({ state, handlers }: RoomAssignmentContentProps) 
                     editingRoomName={editingRoomName}
                     saving={saving}
                     tripGuides={tripGuides}
+                    upgradeStay={state.upgradeStay}
                     onRemovePilgrim={handlers.handleRemovePilgrim}
                     onRemoveGuide={handlers.handleRemoveGuide}
                     onDeleteRoom={handlers.handleDeleteRoom}
@@ -508,11 +510,32 @@ function RoomListTable({
   );
 }
 
+interface OtherHotelLabelProps {
+  upgradeStay: EditRoomAssignmentState['upgradeStay'];
+  pilgrimId: string;
+  hotelId: string;
+}
+
+/** Card #803: a pilgrim in this hotel who booked the other hotel of the stay. */
+function OtherHotelLabel({ upgradeStay, pilgrimId, hotelId }: OtherHotelLabelProps) {
+  const translate = useTranslations('trips.rooms.stay');
+  const stay = upgradeStay?.stays.find((entry) => entry.pilgrimId === pilgrimId);
+  if (!stay || stay.bookedAccommodationId === hotelId) {
+    return null;
+  }
+  return (
+    <span className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+      {translate('otherHotelBooked')}
+    </span>
+  );
+}
+
 interface SelectedRoomContentProps {
   selectedRoom: RoomAvailability;
   editingRoomName: boolean;
   saving: boolean;
   tripGuides: GroupGuide[];
+  upgradeStay: EditRoomAssignmentState['upgradeStay'];
   onRemovePilgrim: (assignmentId: string, pilgrimId: string) => void;
   onRemoveGuide: (assignmentId: string) => void;
   onDeleteRoom: () => void;
@@ -523,6 +546,7 @@ function SelectedRoomContent({
   editingRoomName,
   saving,
   tripGuides,
+  upgradeStay,
   onRemovePilgrim,
   onRemoveGuide,
   onDeleteRoom,
@@ -544,6 +568,11 @@ function SelectedRoomContent({
           >
             <span className="text-gray-800">
               {assignment.pilgrim?.first_name} {assignment.pilgrim?.last_name}
+              <OtherHotelLabel
+                upgradeStay={upgradeStay}
+                pilgrimId={assignment.pilgrim_id}
+                hotelId={selectedRoom.accommodation_id}
+              />
             </span>
             <button
               onClick={() => onRemovePilgrim(assignment.id, assignment.pilgrim_id)}
