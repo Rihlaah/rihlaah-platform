@@ -77,12 +77,12 @@ describe('hotel upgrade in the amendment wizard', () => {
       await screen.findByTestId(`amendment-step-${step}`);
     }
 
-    expect(screen.getByRole('button', { name: /Meer.*Noor/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /voor Noor.*verhogen/ })).toBeDisabled();
     expect(screen.getByText(/€.*600.*p\.p\. · max\. 1/)).toBeInTheDocument();
     expect(screen.getByTestId('amendment-upgrade-roomless')).toHaveTextContent(
       'Noor Amrani heeft geen bed en kan geen hotelupgrade krijgen.',
     );
-    await user.click(screen.getByRole('button', { name: /Meer.*Yusuf/ }));
+    await user.click(screen.getByRole('button', { name: /voor Yusuf.*verhogen/ }));
 
     expect(screen.getByTestId('amendment-upgrade-release')).toHaveTextContent(
       'De kamer van Yusuf Amrani in Mekka wordt vrijgemaakt.',
