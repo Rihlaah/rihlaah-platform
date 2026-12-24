@@ -95,7 +95,9 @@ function buildDeleteRoomMessage(selectedRoom: RoomAvailability, translate: Trans
   const occupants = describeRoomOccupants(selectedRoom, translate);
   const number = selectedRoom.room_number;
   if (occupants) {
-    return translate('deleteModal.messageWithOccupants', { number, occupants });
+    const count =
+      (selectedRoom.assignments?.length ?? 0) + (selectedRoom.guide_assignments?.length ?? 0);
+    return translate('deleteModal.messageWithOccupants', { number, occupants, count });
   }
   return translate('deleteModal.message', { number });
 }

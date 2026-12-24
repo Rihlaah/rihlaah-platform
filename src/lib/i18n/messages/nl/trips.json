@@ -1004,7 +1004,7 @@
       "title": "Kamerdata overnemen",
       "intro": "Selecteer de accommodatie waarvan je de kamerbeschikbaarheid en kamerindeling wilt overnemen:",
       "none": "Geen andere accommodaties met kamerdata gevonden.",
-      "roomTypesAvailable": "{count} kamertype(n) beschikbaar"
+      "roomTypesAvailable": "{count, plural, one {{count} kamertype beschikbaar} other {{count} kamertypes beschikbaar}}"
     },
     "modals": {
       "removeTitle": "Kamers verwijderen?",
@@ -1021,7 +1021,7 @@
       "lead": "De volgende kamers worden verwijderd: {rooms}.",
       "unknown": "Onbekend",
       "room": "Kamer {number} ({type})",
-      "pilgrimsRemoved": "{count} pelgrims worden uit hun kamer gehaald.",
+      "pilgrimsRemoved": "{count, plural, one {{count} pelgrim wordt uit de kamer gehaald.} other {{count} pelgrims worden uit hun kamer gehaald.}}",
       "oneGuide": "In kamer {number} staat begeleider {names}. Als je de kamer verwijdert, vervalt deze plaatsing.",
       "manyGuides": "In kamer {number} staan begeleiders {names}. Als je de kamer verwijdert, vervallen deze plaatsingen.",
       "unknownGuide": "Begeleider"
@@ -1087,9 +1087,9 @@
       "deleteModal": {
         "title": "Kamer verwijderen",
         "message": "Weet je zeker dat je kamer {number} wilt verwijderen?",
-        "messageWithOccupants": "Weet je zeker dat je kamer {number} wilt verwijderen? De {occupants} in deze kamer worden uit de kamer verwijderd.",
-        "pilgrims": "{count} pelgrim(s)",
-        "guides": "{count} begeleider(s)",
+        "messageWithOccupants": "Weet je zeker dat je kamer {number} wilt verwijderen? {occupants} in deze kamer {count, plural, one {wordt} other {worden}} uit de kamer verwijderd.",
+        "pilgrims": "{count, plural, one {{count} pelgrim} other {{count} pelgrims}}",
+        "guides": "{count, plural, one {{count} begeleider} other {{count} begeleiders}}",
         "and": "{first} en {second}"
       },
       "guides": {
