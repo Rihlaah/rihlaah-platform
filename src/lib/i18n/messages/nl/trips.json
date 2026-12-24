@@ -766,6 +766,9 @@
     "cancel": "Annuleer"
   },
   "notifications": {
+    "overduePayment": {
+      "departsIn": "Reis vertrekt over {days, plural, one {{days} dag} other {{days} dagen}}."
+    },
     "partialRoom": {
       "placesBooked": "{remainder, plural, one {{remainder} van de {places} plekken is geboekt} other {{remainder} van de {places} plekken zijn geboekt}}"
     },

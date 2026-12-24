@@ -766,6 +766,9 @@
     "cancel": "إلغاء"
   },
   "notifications": {
+    "overduePayment": {
+      "departsIn": "تنطلق الرحلة خلال {days, plural, zero {{days} يوم} one {يوم واحد} two {يومين} few {{days} أيام} many {{days} يوما} other {{days} يوم}}."
+    },
     "partialRoom": {
       "placesBooked": "{remainder, plural, zero {لم يتم حجز أي مكان من أصل {places}} one {تم حجز مكان واحد من أصل {places}} two {تم حجز مكانين من أصل {places}} few {تم حجز {remainder} أماكن من أصل {places}} many {تم حجز {remainder} مكانا من أصل {places}} other {تم حجز {remainder} مكان من أصل {places}}}"
     },

@@ -766,6 +766,9 @@
     "cancel": "Cancel"
   },
   "notifications": {
+    "overduePayment": {
+      "departsIn": "The trip leaves in {days, plural, one {{days} day} other {{days} days}}."
+    },
     "partialRoom": {
       "placesBooked": "{remainder, plural, one {{remainder} of the {places} places is booked} other {{remainder} of the {places} places are booked}}"
     },
