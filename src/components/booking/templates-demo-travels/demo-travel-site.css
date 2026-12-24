@@ -1571,6 +1571,8 @@
   font-weight: 650;
   letter-spacing: 0;
   line-height: 1.25;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .dts-root .option__features {
   display: flex;
@@ -1661,6 +1663,16 @@
     grid-area: control;
     padding: 0;
     border: 0;
+  }
+}
+/* Too narrow for the name beside the stepper: the stepper goes underneath. */
+@media (max-width: 359px) {
+  .dts-root .option--inline {
+    grid-template-areas:
+      'info'
+      'price'
+      'control';
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (min-width: 600px) {
