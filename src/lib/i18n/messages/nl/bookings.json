@@ -463,7 +463,9 @@
       "decrease": "{extra} voor {person} verlagen",
       "notAssigned": "{extra} — nog niet toegewezen",
       "perBooking": "Per boeking",
-      "none": "Deze reis heeft geen extra's."
+      "none": "Deze reis heeft geen extra's.",
+      "upgradeTitle": "Hotelupgrade",
+      "upgradePrice": "{price} per persoon × {count, plural, one {{count} persoon} other {{count} personen}} met een bed = {total}"
     },
     "discountStep": {
       "currentCode": "Huidige kortingscode:",
@@ -521,10 +523,9 @@
       "close": "Sluiten"
     },
     "upgrade": {
-      "priceHint": "{price} p.p. · max. 1",
       "roomless": "{name} heeft geen bed en kan geen hotelupgrade krijgen. {name} slaapt in het hotel van de hoofdboeker, {main}{hotel, select, none {} other { ({hotel})}}.",
       "droppedTitle": "Deze reis heeft geen upgrade",
-      "dropped": "{trip} heeft geen upgradehotel in {city}. De {extra} van {person} vervalt en de prijs daalt met {amount}.",
+      "dropped": "{trip} heeft geen upgradehotel in {city}. De {extra} vervalt voor de hele boeking en de prijs daalt met {amount}.",
       "otherTrip": "Andere reis kiezen",
       "continue": "Doorgaan zonder upgrade"
     }

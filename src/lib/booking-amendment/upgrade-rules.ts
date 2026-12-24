@@ -46,6 +46,18 @@ export function stayUpgradeOverflow(
   });
 }
 
+/** Card #812: the codes of the other upgrade hotels of the same stay (the same standard hotel). */
+export function otherUpgradesOfSameStay(offers: UpgradeOfferLike[], code: string): string[] {
+  const chosen = upgradeOffersOf(offers).find((offer) => offer.code === code);
+  return upgradeOffersOf(offers)
+    .filter(
+      (offer) =>
+        offer.code !== code &&
+        offer.upgrade.standard_hotel_id === chosen?.upgrade.standard_hotel_id,
+    )
+    .map((offer) => offer.code);
+}
+
 function quantityOf(quantities: Array<{ code: string; quantity: number }>, code: string): number {
   return quantities
     .filter((line) => line.code === code)

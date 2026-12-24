@@ -463,7 +463,9 @@
       "decrease": "تقليل {extra} لـ {person}",
       "notAssigned": "{extra} — لم يتم تعيينه بعد",
       "perBooking": "لكل حجز",
-      "none": "لا توجد إضافات في هذه الرحلة."
+      "none": "لا توجد إضافات في هذه الرحلة.",
+      "upgradeTitle": "ترقية الفندق",
+      "upgradePrice": "{price} للشخص × {count, plural, zero {لا أحد لديه سرير} one {شخص واحد لديه سرير} two {شخصان لديهما سرير} few {{count} أشخاص لديهم سرير} many {{count} شخصا لديهم سرير} other {{count} شخص لديهم سرير}} = {total}"
     },
     "discountStep": {
       "currentCode": "رمز الخصم الحالي:",
@@ -521,10 +523,9 @@
       "close": "إغلاق"
     },
     "upgrade": {
-      "priceHint": "{price} للشخص · بحد أقصى 1",
       "roomless": "{name} ليس لديه سرير ولا يمكنه الحصول على ترقية الفندق. ينام {name} في فندق صاحب الحجز الرئيسي {main}{hotel, select, none {} other { ({hotel})}}.",
       "droppedTitle": "هذه الرحلة لا تتضمن ترقية",
-      "dropped": "لا يوجد في {trip} فندق ترقية في {city}. ستلغى {extra} الخاصة بـ {person} وينخفض السعر بمقدار {amount}.",
+      "dropped": "لا يوجد في {trip} فندق ترقية في {city}. ستلغى {extra} لكامل الحجز وينخفض السعر بمقدار {amount}.",
       "otherTrip": "اختيار رحلة أخرى",
       "continue": "المتابعة دون ترقية"
     }

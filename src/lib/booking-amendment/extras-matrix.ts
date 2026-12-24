@@ -39,8 +39,6 @@ export function sumQuantities(quantities: number[]): number {
 export interface MatrixPerson {
   key: string;
   name: string;
-  /** Card #804: 0 = no bed. */
-  roomPlaces?: number;
 }
 
 export interface MatrixExtra {
@@ -48,9 +46,6 @@ export interface MatrixExtra {
   name: string;
   /** Card #795: 1 = a person gets it once. */
   maxPerPerson?: number | null;
-  /** Card #804: a hotel upgrade, shown with its price; a person without a bed cannot get it. */
-  upgrade?: object;
-  unit_price?: number;
 }
 
 export type QuantityOf = (ownerKey: string, code: string) => number;
