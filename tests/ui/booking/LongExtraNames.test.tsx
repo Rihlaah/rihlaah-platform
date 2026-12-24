@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_PERSON_TYPES } from '@/lib/types/person-type';
 import MobileExtrasStep from '@/components/booking/MobileExtrasStep';
+import MobileTimeline from '@/components/booking/MobileTimeline';
 import CelebrityHolidaysHadjOrderPanel from '@/components/booking/templates/CelebrityHolidaysHadjOrderPanel';
 import CelebrityHolidaysHadjSummary from '@/components/booking/templates/CelebrityHolidaysHadjSummary';
 
@@ -142,5 +143,41 @@ describe('a long extra name on the Demo Travel option tile', () => {
   it('puts the stepper under the name on a screen narrower than 360px', () => {
     const narrow = css.split('@media (max-width: 359px)')[1] ?? '';
     expect(narrow).toMatch(/grid-template-areas:\s*'info'\s*'price'\s*'control';/);
+  });
+});
+
+describe('a long upgrade hotel on the mobile timeline', () => {
+  const stay = {
+    hotel_name: 'VOCO',
+    city: 'Mekka',
+    check_in_date: '2027-03-01',
+    check_out_date: '2027-03-02',
+  };
+  const renderStay = (accommodation: Record<string, string>) =>
+    render(
+      <MobileTimeline
+        trip={{ start_date: '2027-03-01', end_date: '2027-03-02' }}
+        days={[new Date('2027-03-01')]}
+        flights={[]}
+        accommodations={[accommodation]}
+        transport={[]}
+        activities={[]}
+        buttonColor={null}
+      />,
+    );
+
+  it('is named in full, on a stay block that grows', () => {
+    renderStay({ ...stay, upgrade_hotel_name: 'Address Jabal Omar Makkah Hotel' });
+
+    const hint = screen.getByText(/Upgrade mogelijk: .*Makkah Hotel/);
+    expect(cuttingClasses(hint)).toEqual([]);
+    expect(hint).toHaveClass('max-w-full', 'break-words');
+    expect(screen.getByText('VOCO').closest('.absolute')).toHaveClass('h-auto', 'min-h-20');
+  });
+
+  it('leaves the block of a stay without upgrade hotel as it was', () => {
+    renderStay(stay);
+
+    expect(screen.getByText('VOCO').closest('.absolute')).toHaveClass('h-20');
   });
 });
