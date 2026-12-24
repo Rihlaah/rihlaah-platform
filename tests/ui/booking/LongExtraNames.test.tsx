@@ -1,26 +1,30 @@
-import { render, screen } from '@testing-library/react';
+import { render as renderBare, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_PERSON_TYPES } from '@/lib/types/person-type';
 import MobileExtrasStep from '@/components/booking/MobileExtrasStep';
 import CelebrityHolidaysHadjOrderPanel from '@/components/booking/templates/CelebrityHolidaysHadjOrderPanel';
+import CelebrityHolidaysHadjSummary from '@/components/booking/templates/CelebrityHolidaysHadjSummary';
 
-import type * as NextIntl from 'next-intl';
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
+import type { ReactElement } from 'react';
+
+import BookingSummary from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingSummary';
 
 // A hotel upgrade carries the hotel in its name, so the name of an extra can be long. A customer
 // has to read all of it: it wraps and is never cut off.
 
-vi.mock('next-intl', async (importOriginal) => ({
-  ...(await importOriginal<typeof NextIntl>()),
-  useLocale: () => 'nl',
-  useTranslations: () => (key: string) => key,
-}));
+vi.mock('@/lib/actions/validate-discount', () => ({ validateDiscountCode: vi.fn() }));
 
 const NAME = 'Upgrade The Address Jabal Omar Makkah Hotel';
 const extras = [{ name: NAME, category: 'hotel_upgrade', price_per_person: 150 }];
 const selectedExtras = { [`extra-0-${NAME}`]: 2 };
 const shared = { extras, selectedExtras, updateExtra: vi.fn() };
 const persons = { all: 2, withBed: 2 };
+
+const wrapper = await intlWrapper('nl');
+const render = (element: ReactElement) => renderBare(element, { wrapper });
 
 const CUTS_TEXT = /(^| )(truncate|text-ellipsis|whitespace-nowrap|line-clamp-\d+)( |$)/;
 
@@ -75,5 +79,48 @@ describe('a long extra name on the Celebrity Hajj order card', () => {
     expect(row).toHaveClass('min-h-[22px]', 'gap-3');
     expect(row).not.toHaveClass('h-[22px]');
     expect(row.lastElementChild).toHaveClass('shrink-0');
+  });
+});
+
+const summary = {
+  ...selection,
+  startDate: '2027-03-01',
+  endDate: '2027-03-10',
+  durationDays: 10,
+  totalTravelers: 2,
+  totalBookedPlaces: 2,
+  totalSelectedSpots: 2,
+  bookingStep: 1 as const,
+  setBookingStep: vi.fn(),
+  setPaymentRegulation: vi.fn(),
+  isSoldOut: false,
+};
+
+const summaries: Array<[string, ReactElement, string]> = [
+  ['Celebrity Hajj', <CelebrityHolidaysHadjSummary key="chh" {...summary} />, NAME],
+  [
+    'default',
+    <BookingSummary
+      key="default"
+      {...summary}
+      tripId="t"
+      organizationId="o"
+      discountCodeId={null}
+      setDiscountCodeId={vi.fn()}
+      setDiscountAmount={vi.fn()}
+    />,
+    NAME,
+  ],
+];
+
+describe.each(summaries)('a long extra name in the %s summary', (_name, element, label) => {
+  it('wraps and stays apart from its quantity', () => {
+    render(element);
+
+    const name = screen.getByText((_, node) => node?.textContent?.replace(/:$/, '') === label, {
+      selector: 'span',
+    });
+    expect(cuttingClasses(name)).toEqual([]);
+    expect(name.parentElement).toHaveClass('gap-3');
   });
 });
