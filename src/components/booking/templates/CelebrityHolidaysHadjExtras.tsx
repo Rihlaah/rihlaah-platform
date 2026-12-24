@@ -2,8 +2,14 @@
 
 import Image from 'next/image';
 
-import { canAddExtra, type ExtraPersons } from '@/lib/booking-extras/extra-limits';
-import UpgradeMaximumHint from '@/components/booking/UpgradeMaximumHint';
+import {
+  canAddExtra,
+  canSelectUpgrade,
+  type ExtraPersons,
+  upgradeToggleDelta,
+} from '@/lib/booking-extras/extra-limits';
+import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
+import UpgradeWholeBookingNote from '@/components/booking/UpgradeWholeBookingNote';
 
 import {
   CHH_CARD_SHADOW,
@@ -72,13 +78,7 @@ function ExtraCardImage({ extra }: { extra: ExtraItem }) {
   );
 }
 
-interface ExtraCardInfoProps {
-  extra: ExtraItem;
-  count: number;
-  persons: ExtraPersons;
-}
-
-function ExtraCardInfo({ extra, count, persons }: ExtraCardInfoProps) {
+function ExtraCardInfo({ extra }: { extra: ExtraItem }) {
   return (
     <div className="flex-1 pt-[15px]">
       <h3
@@ -92,11 +92,10 @@ function ExtraCardInfo({ extra, count, persons }: ExtraCardInfoProps) {
           <CheckLine key={line} text={line} />
         ))}
       </div>
-      <UpgradeMaximumHint
+      <UpgradeWholeBookingNote
         extra={extra}
-        count={count}
-        persons={persons}
         className="mt-3 text-[16px]"
+        style={{ color: CHH_COLORS.muted }}
       />
     </div>
   );
@@ -121,10 +120,12 @@ function ExtraCheckboxControl({
   count,
   onSelect,
   onClear,
+  disabled = false,
 }: {
   count: number;
   onSelect: () => void;
   onClear: () => void;
+  disabled?: boolean;
 }) {
   const label = count > 0 ? 'Geselecteerd' : 'Selecteer';
   return (
@@ -137,6 +138,7 @@ function ExtraCheckboxControl({
           checked={count > 0}
           onChange={(value) => (value ? onSelect() : onClear())}
           label={label}
+          disabled={disabled}
         />
       </span>
     </div>
@@ -152,16 +154,7 @@ function trackExtraIncrement(
   }
 }
 
-function ExtraCardControl({
-  extra,
-  price,
-  extraKey,
-  count,
-  updateExtra,
-  persons,
-  isSoldOut,
-  trackEvent,
-}: {
+interface ExtraCardControlProps {
   extra: ExtraItem;
   price: number;
   extraKey: string;
@@ -170,7 +163,32 @@ function ExtraCardControl({
   persons: ExtraPersons;
   isSoldOut: boolean;
   trackEvent?: CelebrityHolidaysHadjExtrasProps['trackEvent'];
-}) {
+}
+
+// Card #811: the box of a hotel upgrade selects every person with a bed, not one.
+function UpgradeCheckboxControl(props: ExtraCardControlProps) {
+  const { extraKey, count, updateExtra, persons, isSoldOut, trackEvent } = props;
+  const toggle = () => {
+    updateExtra(extraKey, upgradeToggleDelta(count, persons));
+    if (count === 0) {
+      trackExtraIncrement(trackEvent, extraKey);
+    }
+  };
+  return (
+    <ExtraCheckboxControl
+      count={count}
+      onSelect={toggle}
+      onClear={toggle}
+      disabled={isSoldOut || !canSelectUpgrade(persons)}
+    />
+  );
+}
+
+function ExtraCardControl(props: ExtraCardControlProps) {
+  const { extra, price, extraKey, count, updateExtra, persons, isSoldOut, trackEvent } = props;
+  if (isUpgradeExtra(extra)) {
+    return <UpgradeCheckboxControl {...props} />;
+  }
   if (isCheckboxControl(extra, price)) {
     return (
       <ExtraCheckboxControl
@@ -227,7 +245,7 @@ function ExtraCard({
       }}
     >
       <ExtraCardImage extra={extra} />
-      <ExtraCardInfo extra={extra} count={count} persons={persons} />
+      <ExtraCardInfo extra={extra} />
       <div className="flex items-center justify-between gap-4 sm:w-[191px] sm:flex-col sm:items-end sm:gap-[34px] sm:py-[15px]">
         <ExtraCardPrice price={price} perBooking={extra.price_type === 'per_booking'} />
         <ExtraCardControl

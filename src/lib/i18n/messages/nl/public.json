@@ -153,8 +153,6 @@
       "perBooking": "Per boeking",
       "perPerson": "Per persoon",
       "price": "€ {price}",
-      "upgradeMaximum": "Maximum bereikt: {count, plural, one {# persoon} other {# personen}} met een bed",
-      "upgradeMaximumShort": "Maximum bereikt",
       "select": "Selecteer",
       "selected": "Geselecteerd",
       "selectExtra": "Selecteer {name}",

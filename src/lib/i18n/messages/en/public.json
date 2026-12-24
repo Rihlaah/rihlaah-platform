@@ -153,8 +153,6 @@
       "perBooking": "Per booking",
       "perPerson": "Per person",
       "price": "€{price}",
-      "upgradeMaximum": "Maximum reached: {count, plural, one {# person} other {# persons}} with a bed",
-      "upgradeMaximumShort": "Maximum reached",
       "select": "Select",
       "selected": "Selected",
       "selectExtra": "Select {name}",

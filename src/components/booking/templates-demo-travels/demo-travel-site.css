@@ -1065,6 +1065,10 @@
   border-color: var(--gold);
   background: var(--gold);
 }
+.dts-root .switch__input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
 .dts-root .switch__input:checked::after {
   background: var(--on-gold);
   transform: translateX(20px);
@@ -1580,6 +1584,11 @@
   grid-column: 1 / -1;
   gap: var(--space-1) var(--space-4);
   margin-top: calc(-1 * var(--space-1));
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.dts-root .option__note {
+  margin: 0;
   color: var(--ink-muted);
   font-size: var(--text-sm);
 }
