@@ -766,6 +766,9 @@
     "cancel": "إلغاء"
   },
   "notifications": {
+    "partialRoom": {
+      "placesBooked": "{remainder, plural, zero {لم يتم حجز أي مكان من أصل {places}} one {تم حجز مكان واحد من أصل {places}} two {تم حجز مكانين من أصل {places}} few {تم حجز {remainder} أماكن من أصل {places}} many {تم حجز {remainder} مكانا من أصل {places}} other {تم حجز {remainder} مكان من أصل {places}}}"
+    },
     "title": "الإشعارات",
     "loading": "جار التحميل...",
     "totalOpen": "إجمالي المفتوح",

@@ -766,6 +766,9 @@
     "cancel": "Cancel"
   },
   "notifications": {
+    "partialRoom": {
+      "placesBooked": "{remainder, plural, one {{remainder} of the {places} places is booked} other {{remainder} of the {places} places are booked}}"
+    },
     "title": "Notifications",
     "loading": "Loading...",
     "totalOpen": "Total open",

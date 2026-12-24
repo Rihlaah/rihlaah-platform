@@ -766,6 +766,9 @@
     "cancel": "Annuleer"
   },
   "notifications": {
+    "partialRoom": {
+      "placesBooked": "{remainder, plural, one {{remainder} van de {places} plekken is geboekt} other {{remainder} van de {places} plekken zijn geboekt}}"
+    },
     "title": "Meldingen",
     "loading": "Laden...",
     "totalOpen": "Totaal openstaand",
