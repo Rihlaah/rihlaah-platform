@@ -1,6 +1,4 @@
 import { upgradeOffersOf } from '@/lib/booking-amendment/upgrade-rules';
-import { isTripArchived } from '@/lib/helpers/trip-archive';
-import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 
 import { fetchAssignedHotels } from './amendment-assigned-hotels';
 import {
@@ -12,12 +10,8 @@ import {
   fetchPersonExtraRows,
 } from './amendment-booking-loader';
 import { parsePersonExtras, toAmendmentBooking } from './amendment-booking-parser';
-import {
-  AmendmentDataError,
-  type AmendmentRefusalCode,
-  AmendmentRefusalError,
-} from './amendment-errors';
-import { fetchOrganizationTrip, loadTripOffer, type TripRow } from './amendment-trip-loader';
+import { AmendmentDataError, AmendmentRefusalError } from './amendment-errors';
+import { fetchOrganizationTrip, loadTripOffer } from './amendment-trip-loader';
 
 import type { AmendmentRequest } from './amendment-request.schema';
 import type { AmendmentBooking, AmendmentChanges } from './amendment-types';
@@ -31,24 +25,6 @@ export interface AmendmentTarget {
 export interface LoadedAmendment {
   booking: AmendmentBooking;
   changes: AmendmentChanges;
-}
-
-const CURRENT_TRIP_REFUSALS = { departed: 'TRIP_DEPARTED', archived: 'TRIP_ARCHIVED' } as const;
-const TARGET_TRIP_REFUSALS = {
-  departed: 'TARGET_TRIP_DEPARTED',
-  archived: 'TARGET_TRIP_ARCHIVED',
-} as const;
-
-function assertTripOpen(
-  trip: TripRow,
-  codes: { departed: AmendmentRefusalCode; archived: AmendmentRefusalCode },
-): void {
-  if (isTripArchived(trip)) {
-    throw new AmendmentRefusalError(codes.archived);
-  }
-  if (hasTripDeparted(trip.start_date)) {
-    throw new AmendmentRefusalError(codes.departed);
-  }
 }
 
 function assertBookingAmendable(row: Record<string, unknown>, request: AmendmentRequest): void {
@@ -65,7 +41,6 @@ async function loadCurrentTrip(row: Record<string, unknown>, organizationId: str
   if (!trip) {
     throw new AmendmentDataError('booking trip not found');
   }
-  assertTripOpen(trip, CURRENT_TRIP_REFUSALS);
   return trip;
 }
 
@@ -78,14 +53,13 @@ async function loadTargetTrip(target: AmendmentTarget, currentTripId: string) {
   if (!trip) {
     throw new AmendmentRefusalError('TRIP_OTHER_ORGANIZATION');
   }
-  assertTripOpen(trip, TARGET_TRIP_REFUSALS);
   return trip;
 }
 
 /**
  * Reads everything the pricer needs and refuses a booking that may not be
- * amended (cancelled, departed or archived trip, stale version). The database
- * re-checks all of it in rpc_apply_booking_amendment.
+ * amended (cancelled, stale version). The dates and status of the trip do not
+ * matter (#814). The database re-checks all of it in rpc_apply_booking_amendment.
  */
 export async function loadAmendmentInput(target: AmendmentTarget): Promise<LoadedAmendment> {
   const row = await fetchOrganizationBooking(target.bookingId, target.organizationId);

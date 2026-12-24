@@ -342,14 +342,10 @@
     "confirming": "Bezig…",
     "discardChanges": "Wijzigingen verwerpen? Wat je in deze wizard hebt ingevuld gaat verloren.",
     "messages": {
-      "tripLocked": "De reis is vertrokken; boekingen kunnen niet meer gewijzigd worden",
-      "tripLockedServer": "De reis is vertrokken; boekingen kunnen niet meer gewijzigd worden.",
       "bookingCancelled": "Deze boeking is geannuleerd en kan niet meer gewijzigd worden",
       "bookingCancelledServer": "Deze boeking is geannuleerd.",
       "bookingNotFound": "Boeking niet gevonden.",
       "tripOtherOrganization": "De gekozen reis hoort niet bij deze organisatie.",
-      "targetTripDeparted": "De gekozen reis is al vertrokken.",
-      "targetTripArchived": "De gekozen reis is gearchiveerd.",
       "versionMismatchServer": "De boeking is intussen gewijzigd. Laad de pagina opnieuw.",
       "inProgress": "Er wordt op dit moment al een wijziging van deze boeking verwerkt. Probeer het over een paar minuten opnieuw.",
       "versionConflict": "De boeking is intussen gewijzigd. De gegevens zijn opnieuw geladen; controleer de wijziging en bevestig opnieuw.",
@@ -408,6 +404,8 @@
       "current": "Huidige reis:",
       "moveTo": "Verplaatsen naar reis",
       "noChange": "Geen wijziging",
+      "departed": "Vertrokken",
+      "archived": "Gearchiveerd",
       "onePersonHint": "Wil je één persoon naar een andere reis verplaatsen? Verwijder die persoon uit deze boeking en maak een nieuwe boeking voor de andere reis."
     },
     "personsStep": {
@@ -475,6 +473,7 @@
     "overview": {
       "tripChange": "Reis: {from} → {to}",
       "sendPaymentLink": "Stuur betaallink voor het openstaande bedrag",
+      "paymentLinkUnpayable": "De reis is vertrokken; een betaallink kan niet meer betaald worden. Registreer een betaling handmatig.",
       "calculating": "Overzicht berekenen…",
       "description": "Omschrijving",
       "old": "Oud",

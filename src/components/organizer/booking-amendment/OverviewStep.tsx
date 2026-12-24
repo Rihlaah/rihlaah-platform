@@ -1,5 +1,6 @@
 'use client';
 
+import { isPaymentLinkUnpayable } from '@/lib/booking-amendment/amendment-payment-link';
 import { useAmendmentText } from '@/hooks/useAmendmentText';
 
 import CreditChoice from './CreditChoice';
@@ -48,17 +49,36 @@ function TripChange({ context, preview }: { context: WizardContext; preview: Ame
   );
 }
 
-function PaymentLinkCheckbox({ state, dispatch }: Pick<OverviewStepProps, 'state' | 'dispatch'>) {
+const UNPAYABLE_ID = 'amendment-payment-link-unpayable';
+
+/** Card #814: off and disabled, with the reason, when the link could not be paid. */
+function PaymentLinkCheckbox({
+  state,
+  context,
+  dispatch,
+}: Pick<OverviewStepProps, 'state' | 'context' | 'dispatch'>) {
   const { translate } = useAmendmentText();
+  const unpayable = isPaymentLinkUnpayable(state, context);
   return (
-    <label className="flex items-center gap-2">
-      <input
-        type="checkbox"
-        checked={state.sendPaymentLink}
-        onChange={(event) => dispatch({ type: 'setSendPaymentLink', value: event.target.checked })}
-      />
-      {translate('overview.sendPaymentLink')}
-    </label>
+    <div>
+      <label className={`flex items-center gap-2 ${unpayable ? 'text-gray-500' : ''}`}>
+        <input
+          type="checkbox"
+          checked={state.sendPaymentLink && !unpayable}
+          disabled={unpayable}
+          aria-describedby={unpayable ? UNPAYABLE_ID : undefined}
+          onChange={(event) =>
+            dispatch({ type: 'setSendPaymentLink', value: event.target.checked })
+          }
+        />
+        {translate('overview.sendPaymentLink')}
+      </label>
+      {unpayable && (
+        <p id={UNPAYABLE_ID} className="mt-1 text-sm text-gray-600">
+          {translate('overview.paymentLinkUnpayable')}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -82,7 +102,11 @@ function PreviewBody(props: OverviewStepProps & { preview: AmendmentPreview }) {
         />
       )}
       {preview.balance_after > 0 && (
-        <PaymentLinkCheckbox state={props.state} dispatch={props.dispatch} />
+        <PaymentLinkCheckbox
+          state={props.state}
+          context={props.context}
+          dispatch={props.dispatch}
+        />
       )}
     </>
   );

@@ -89,8 +89,6 @@ describe('POST /api/organizer/bookings/[bookingId]/amendments/preview', () => {
   });
 
   it.each([
-    ['TRIP_DEPARTED', 409],
-    ['TRIP_ARCHIVED', 409],
     ['BOOKING_CANCELLED', 409],
     ['BOOKING_NOT_FOUND', 404],
   ] as const)('answers %s with { code, error }', async (code, status) => {

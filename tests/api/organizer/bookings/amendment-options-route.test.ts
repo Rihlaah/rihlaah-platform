@@ -62,12 +62,12 @@ describe('GET /api/organizer/bookings/[bookingId]/amendments/options', () => {
   it('passes refusals as { code, error }', async () => {
     const { AmendmentRefusalError } =
       await import('@/lib/services/booking/amendment/amendment-errors');
-    loadAmendmentOptions.mockRejectedValue(new AmendmentRefusalError('TRIP_DEPARTED'));
+    loadAmendmentOptions.mockRejectedValue(new AmendmentRefusalError('BOOKING_CANCELLED'));
     const res = await callRoute();
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({
-      code: 'TRIP_DEPARTED',
-      error: 'De reis is vertrokken; boekingen kunnen niet meer gewijzigd worden.',
+      code: 'BOOKING_CANCELLED',
+      error: 'Deze boeking is geannuleerd.',
     });
   });
 

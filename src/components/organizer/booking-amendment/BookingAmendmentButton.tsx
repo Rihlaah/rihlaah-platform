@@ -16,7 +16,7 @@ const REASON_ID = 'booking-amend-blocked-reason';
 /** Card #646 §1: "Boeking wijzigen", disabled with the reason when the booking cannot change. */
 export default function BookingAmendmentButton({ booking, onOpen }: BookingAmendmentButtonProps) {
   const text = useAmendmentText();
-  const reason = amendmentBlockReason(booking, undefined, text);
+  const reason = amendmentBlockReason(booking, text);
   return (
     <div className="flex flex-col">
       <button

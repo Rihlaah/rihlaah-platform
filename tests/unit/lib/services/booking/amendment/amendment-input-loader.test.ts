@@ -61,13 +61,10 @@ describe('loadAmendmentInput — refusals', () => {
   });
 
   it.each([
-    ['BOOKING_CANCELLED', { booking_status: 'cancelled' }, {}],
-    ['VERSION_MISMATCH', { version: 8 }, {}],
-    ['TRIP_DEPARTED', {}, { start_date: PAST, end_date: '2099-01-01' }],
-    ['TRIP_ARCHIVED', {}, { status: 'archived' }],
-  ])('refuses with %s', async (code, bookingOverrides, tripOverrides) => {
+    ['BOOKING_CANCELLED', { booking_status: 'cancelled' }],
+    ['VERSION_MISMATCH', { version: 8 }],
+  ])('refuses with %s', async (code, bookingOverrides) => {
     fetchOrganizationBooking.mockResolvedValue({ ...bookingRow, ...bookingOverrides });
-    fetchOrganizationTrip.mockImplementation(async (id: string) => tripRow(id, tripOverrides));
     await expect(load()).rejects.toMatchObject({ name: 'AmendmentRefusalError', code });
   });
 
@@ -80,13 +77,15 @@ describe('loadAmendmentInput — refusals', () => {
     });
   });
 
-  it('refuses a departed target trip', async () => {
-    fetchOrganizationTrip.mockImplementation(async (id: string) =>
-      tripRow(id, id === IDS.trip2 ? { start_date: PAST } : {}),
-    );
-    await expect(load({ trip_change: { to_trip_id: IDS.trip2 } })).rejects.toMatchObject({
-      code: 'TARGET_TRIP_DEPARTED',
-    });
+  it.each([
+    ['departed', { start_date: PAST }],
+    ['ended', { start_date: PAST, end_date: PAST }],
+    ['archived', { status: 'archived' }],
+  ])('#814: loads a booking on, and a move to, a trip that is %s', async (_label, overrides) => {
+    fetchOrganizationTrip.mockImplementation(async (id: string) => tripRow(id, overrides));
+    expect((await load()).booking.version).toBe(7);
+    const moved = await load({ trip_change: { to_trip_id: IDS.trip2 } });
+    expect(moved.changes.targetTrip?.trip.id).toBe(IDS.trip2);
   });
 
   it('loads the target trip offer on a trip change', async () => {

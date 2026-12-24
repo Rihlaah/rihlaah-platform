@@ -10,7 +10,6 @@ import type { AmendmentIssue } from '@/lib/services/booking/amendment/amendment-
 
 const dutch = DUTCH_AMENDMENT_TEXT.translate;
 
-export const TRIP_LOCKED_TEXT = dutch('messages.tripLocked');
 export const BOOKING_CANCELLED_TEXT = dutch('messages.bookingCancelled');
 export const AMENDMENT_IN_PROGRESS_TEXT = dutch('messages.inProgress');
 export const VERSION_CONFLICT_TEXT = dutch('messages.versionConflict');
@@ -19,8 +18,6 @@ export const GENERIC_AMENDMENT_ERROR = dutch('messages.generic');
 
 /** API refusal codes the wizard words itself; other codes show the server's `error`. */
 const REFUSAL_KEYS: Record<string, string> = {
-  TRIP_DEPARTED: 'tripLocked',
-  TRIP_ARCHIVED: 'tripLocked',
   BOOKING_CANCELLED: 'bookingCancelled',
   AMENDMENT_IN_PROGRESS: 'inProgress',
   VERSION_MISMATCH: 'versionConflict',
@@ -46,14 +43,10 @@ export function refusalText(
  * wizard's own texts), in the language of `text`; anything else passes through.
  */
 const SERVER_SENTENCE_KEYS = [
-  'tripLocked',
-  'tripLockedServer',
   'bookingCancelled',
   'bookingCancelledServer',
   'bookingNotFound',
   'tripOtherOrganization',
-  'targetTripDeparted',
-  'targetTripArchived',
   'versionMismatchServer',
   'inProgress',
   'versionConflict',

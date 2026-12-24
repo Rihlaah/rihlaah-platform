@@ -27,10 +27,14 @@ interface TripStepProps {
   targetError: string | null;
 }
 
-/** Card #646 step 0 — Reis: keep the trip or move the whole booking to another open trip. */
+/** Card #646 step 0 — Reis: keep the trip or move the whole booking to another trip. */
 export default function TripStep({ state, context, dispatch, targetError }: TripStepProps) {
   const { base } = context;
   const { translate, locale } = useAmendmentText();
+  const pastLabels = {
+    departed: translate('tripStep.departed'),
+    archived: translate('tripStep.archived'),
+  };
   return (
     <div className="space-y-4" data-testid="amendment-step-trip">
       <p className="text-gray-800">
@@ -48,6 +52,7 @@ export default function TripStep({ state, context, dispatch, targetError }: Trip
           {base.trips.map((trip) => (
             <option key={trip.id} value={trip.id}>
               {describeTrip(trip, locale)}
+              {trip.past && ` · ${pastLabels[trip.past]}`}
             </option>
           ))}
         </SelectInput>

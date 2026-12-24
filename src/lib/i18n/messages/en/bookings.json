@@ -342,14 +342,10 @@
     "confirming": "Working…",
     "discardChanges": "Discard changes? What you entered in this wizard will be lost.",
     "messages": {
-      "tripLocked": "The trip has departed; bookings can no longer be changed",
-      "tripLockedServer": "The trip has departed; bookings can no longer be changed.",
       "bookingCancelled": "This booking has been cancelled and can no longer be changed",
       "bookingCancelledServer": "This booking has been cancelled.",
       "bookingNotFound": "Booking not found.",
       "tripOtherOrganization": "The chosen trip does not belong to this organisation.",
-      "targetTripDeparted": "The chosen trip has already departed.",
-      "targetTripArchived": "The chosen trip has been archived.",
       "versionMismatchServer": "The booking has changed in the meantime. Reload the page.",
       "inProgress": "A change to this booking is already being processed. Try again in a few minutes.",
       "versionConflict": "The booking has changed in the meantime. The data has been reloaded; check the change and confirm again.",
@@ -408,6 +404,8 @@
       "current": "Current trip:",
       "moveTo": "Move to trip",
       "noChange": "No change",
+      "departed": "Departed",
+      "archived": "Archived",
       "onePersonHint": "Do you want to move one person to another trip? Remove that person from this booking and create a new booking for the other trip."
     },
     "personsStep": {
@@ -475,6 +473,7 @@
     "overview": {
       "tripChange": "Trip: {from} → {to}",
       "sendPaymentLink": "Send a payment link for the outstanding amount",
+      "paymentLinkUnpayable": "The trip has departed; a payment link can no longer be paid. Register a payment manually.",
       "calculating": "Calculating overview…",
       "description": "Description",
       "old": "Old",

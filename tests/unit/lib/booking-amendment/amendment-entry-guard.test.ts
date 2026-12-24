@@ -2,48 +2,38 @@ import { describe, expect, it } from 'vitest';
 
 import {
   AMENDMENT_IN_PROGRESS_TEXT,
+  BOOKING_CANCELLED_TEXT,
   errorText,
   refusalText,
-  TRIP_LOCKED_TEXT,
   warningText,
 } from '@/lib/booking-amendment/amendment-copy';
 import { amendmentBlockReason } from '@/lib/booking-amendment/amendment-entry-guard';
 
-const NOW = new Date('2026-11-30T10:00:00Z');
-
-function booking(
-  trip: { start_date?: string; end_date?: string; status?: string },
-  status = 'confirmed',
-) {
-  return { booking_status: status, trip: { end_date: '2027-12-31', ...trip } };
-}
-
 describe('amendmentBlockReason', () => {
-  it('allows a booking on a trip that has not started', () => {
-    expect(amendmentBlockReason(booking({ start_date: '2026-12-30' }), NOW)).toBeNull();
+  it.each(['confirmed', 'pending'])('allows a %s booking', (status) => {
+    expect(amendmentBlockReason({ booking_status: status })).toBeNull();
   });
 
-  it('G1: blocks when the trip starts today (Europe/Amsterdam)', () => {
-    expect(amendmentBlockReason(booking({ start_date: '2026-11-30' }), NOW)).toBe(
-      'De reis is vertrokken; boekingen kunnen niet meer gewijzigd worden',
-    );
-  });
-
-  it('G2: blocks an archived trip with the same text', () => {
-    const archived = booking({ start_date: '2026-12-30', status: 'archived' });
-    expect(amendmentBlockReason(archived, NOW)).toBe(TRIP_LOCKED_TEXT);
+  it('#814: does not look at the dates or the status of the trip', () => {
+    const trips = [
+      { start_date: '2020-01-01', end_date: '2099-01-01', status: 'active' },
+      { start_date: '2020-01-01', end_date: '2020-01-15', status: 'active' },
+      { start_date: '2099-01-01', end_date: '2099-01-15', status: 'archived' },
+    ];
+    for (const trip of trips) {
+      const booking = { booking_status: 'confirmed', trip };
+      expect(amendmentBlockReason(booking)).toBeNull();
+    }
   });
 
   it('blocks a cancelled booking', () => {
-    const cancelled = booking({ start_date: '2026-12-30' }, 'cancelled');
-    expect(amendmentBlockReason(cancelled, NOW)).toContain('geannuleerd');
+    expect(amendmentBlockReason({ booking_status: 'cancelled' })).toBe(BOOKING_CANCELLED_TEXT);
   });
 });
 
 describe('amendment copy', () => {
   it('words the API refusal codes itself and falls back to the server text', () => {
-    expect(refusalText('TRIP_DEPARTED', 'x')).toBe(TRIP_LOCKED_TEXT);
-    expect(refusalText('TRIP_ARCHIVED', null)).toBe(TRIP_LOCKED_TEXT);
+    expect(refusalText('BOOKING_CANCELLED', 'x')).toBe(BOOKING_CANCELLED_TEXT);
     expect(refusalText('AMENDMENT_IN_PROGRESS', null)).toBe(AMENDMENT_IN_PROGRESS_TEXT);
     expect(refusalText('SOMETHING_ELSE', 'Servertekst')).toBe('Servertekst');
     expect(refusalText(null, null)).toContain('fout opgetreden');

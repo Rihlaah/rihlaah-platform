@@ -1,6 +1,4 @@
 import { oncePerType, upgradeOffersOf } from '@/lib/booking-amendment/upgrade-rules';
-import { isTripArchived } from '@/lib/helpers/trip-archive';
-import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { fetchOrganizationBooking } from './amendment-booking-loader';
@@ -9,6 +7,7 @@ import { chunksAmount, holdingQuantity } from './amendment-extra-holdings';
 import { loadAmendmentInput } from './amendment-input-loader';
 import { priceAmendment } from './amendment-pricer';
 import { amendmentRequestSchema } from './amendment-request.schema';
+import { type PastTripLabel, pastTripLabel, sortTripChoices } from './amendment-trip-choices';
 import { toTripSummary, type TripRow } from './amendment-trip-loader';
 
 import type {
@@ -36,6 +35,11 @@ export interface AmendmentOptionTrip {
   name: string;
   start_date: string | null;
   end_date: string | null;
+}
+
+/** Card #814: a trip to move to; `past` is set when it departed or is archived. */
+export interface AmendmentTripChoice extends AmendmentOptionTrip {
+  past?: PastTripLabel;
 }
 
 export interface AmendmentOptionPerson {
@@ -74,11 +78,12 @@ export interface AmendmentOptionPersonType {
 
 export interface AmendmentOptions {
   version: number;
+  booking_status: string;
   current_trip: AmendmentOptionTrip;
   /** The trip whose room types, extras and person types are listed. */
   offer_trip: AmendmentOptionTrip;
-  /** Other trips of the organization that have not departed and are not archived. */
-  trips: AmendmentOptionTrip[];
+  /** Every other trip of the organization, upcoming trips first. */
+  trips: AmendmentTripChoice[];
   room_types: RoomTypeOffer[];
   extras: ExtraOffer[];
   person_types: AmendmentOptionPersonType[];
@@ -101,11 +106,12 @@ function optionTrip(trip: TripSummary): AmendmentOptionTrip {
   return { id: trip.id, name: trip.name, start_date: trip.start_date, end_date: trip.end_date };
 }
 
-function isOpenTrip(row: TripRow): boolean {
-  return !isTripArchived(row) && !hasTripDeparted(row.start_date);
+function tripChoice(row: TripRow): AmendmentTripChoice {
+  const past = pastTripLabel(row);
+  return { ...optionTrip(toTripSummary(row)), ...(past && { past }) };
 }
 
-async function fetchOpenTrips(organizationId: string): Promise<AmendmentOptionTrip[]> {
+async function fetchTripChoices(organizationId: string): Promise<AmendmentTripChoice[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('trips')
     .select(TRIP_COLUMNS)
@@ -114,9 +120,7 @@ async function fetchOpenTrips(organizationId: string): Promise<AmendmentOptionTr
   if (error) {
     throw new AmendmentDataError(`trips read failed: ${error.message}`);
   }
-  return ((data ?? []) as TripRow[])
-    .filter(isOpenTrip)
-    .map((row) => optionTrip(toTripSummary(row)));
+  return sortTripChoices((data ?? []) as TripRow[]).map(tripChoice);
 }
 
 function optionPerson(row: BookingPersonRow, person: AmendmentPerson): AmendmentOptionPerson {
@@ -183,14 +187,16 @@ function optionRoomTypes(offer: TripOffer, persons: AmendmentOptionPerson[]): Ro
 
 function buildOptions(input: {
   booking: AmendmentBooking;
+  bookingStatus: string;
   pricing: AmendmentPricing;
   offer: TripOffer;
-  trips: AmendmentOptionTrip[];
+  trips: AmendmentTripChoice[];
 }): AmendmentOptions {
   const { booking, pricing, offer } = input;
   const persons = optionPersons(booking, pricing);
   return {
     version: booking.version,
+    booking_status: input.bookingStatus,
     current_trip: optionTrip(pricing.oldTrip),
     offer_trip: optionTrip(offer.trip),
     trips: input.trips.filter((trip) => trip.id !== pricing.oldTrip.id),
@@ -204,7 +210,7 @@ function buildOptions(input: {
   };
 }
 
-/** Refuses like the preview: cancelled booking, departed/archived (target) trip, other org. */
+/** Refuses like the preview: cancelled booking, target trip of another organization. */
 export async function loadAmendmentOptions(
   target: AmendmentOptionsTarget,
 ): Promise<AmendmentOptions> {
@@ -215,9 +221,10 @@ export async function loadAmendmentOptions(
   });
   const [{ booking, changes }, trips] = await Promise.all([
     loadAmendmentInput({ ...target, request }),
-    fetchOpenTrips(target.organizationId),
+    fetchTripChoices(target.organizationId),
   ]);
   const pricing = priceAmendment(booking, changes);
   const offer = changes.targetTrip ?? changes.currentTrip;
-  return buildOptions({ booking, pricing, offer, trips });
+  const bookingStatus = String(row.booking_status);
+  return buildOptions({ booking, bookingStatus, pricing, offer, trips });
 }

@@ -7,21 +7,14 @@ import BookingAmendmentButton from '@/components/organizer/booking-amendment/Boo
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
-// Card #646 §1, test plan G1/G2: the button is disabled with the explanation.
+// Card #646 §1, #814 (test plan G1/G2): only a cancelled booking is closed, with the explanation.
 
 const wrapper = await intlWrapper('nl');
 
-const LOCKED = 'De reis is vertrokken; boekingen kunnen niet meer gewijzigd worden';
-
 function renderButton(trip: Record<string, string>, bookingStatus = 'confirmed') {
   const onOpen = vi.fn();
-  render(
-    <BookingAmendmentButton
-      booking={{ booking_status: bookingStatus, trip: { end_date: '2099-12-31', ...trip } }}
-      onOpen={onOpen}
-    />,
-    { wrapper },
-  );
+  const booking = { booking_status: bookingStatus, trip: { end_date: '2099-12-31', ...trip } };
+  render(<BookingAmendmentButton booking={booking} onOpen={onOpen} />, { wrapper });
   return { onOpen, button: screen.getByRole('button', { name: 'Boeking wijzigen' }) };
 }
 
@@ -34,16 +27,15 @@ describe('BookingAmendmentButton', () => {
     expect(screen.queryByTestId('booking-amend-blocked')).not.toBeInTheDocument();
   });
 
-  it('G1: is disabled with the text when the trip has departed', () => {
-    const { button } = renderButton({ start_date: '2020-01-01' });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAccessibleDescription(LOCKED);
-  });
-
-  it('G2: is disabled with the same text when the trip is archived', () => {
-    const { button } = renderButton({ start_date: '2099-01-01', status: 'archived' });
-    expect(button).toBeDisabled();
-    expect(screen.getByTestId('booking-amend-blocked')).toHaveTextContent(LOCKED);
+  it.each([
+    ['G1: has departed', { start_date: '2020-01-01' }],
+    ['ended', { start_date: '2020-01-01', end_date: '2020-01-15' }],
+    ['G2: is archived', { start_date: '2099-01-01', status: 'archived' }],
+  ])('opens the wizard when the trip %s', (_label, trip) => {
+    const { onOpen, button } = renderButton(trip);
+    fireEvent.click(button);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('booking-amend-blocked')).not.toBeInTheDocument();
   });
 
   it('is disabled for a cancelled booking', () => {
