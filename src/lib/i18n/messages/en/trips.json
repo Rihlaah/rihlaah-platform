@@ -766,6 +766,12 @@
     "cancel": "Cancel"
   },
   "notifications": {
+    "overduePayment": {
+      "departsIn": "The trip leaves in {days, plural, one {{days} day} other {{days} days}}."
+    },
+    "partialRoom": {
+      "placesBooked": "{remainder, plural, one {{remainder} of the {places} places is booked} other {{remainder} of the {places} places are booked}}"
+    },
     "title": "Notifications",
     "loading": "Loading...",
     "totalOpen": "Total open",
@@ -1001,7 +1007,7 @@
       "title": "Copy room data",
       "intro": "Select the accommodation whose room availability and room allocation you want to copy:",
       "none": "No other accommodations with room data found.",
-      "roomTypesAvailable": "{count} room type(s) available"
+      "roomTypesAvailable": "{count, plural, one {{count} room type available} other {{count} room types available}}"
     },
     "modals": {
       "removeTitle": "Remove rooms?",
@@ -1018,7 +1024,7 @@
       "lead": "The following rooms will be removed: {rooms}.",
       "unknown": "Unknown",
       "room": "Room {number} ({type})",
-      "pilgrimsRemoved": "{count} travellers will be taken out of their room.",
+      "pilgrimsRemoved": "{count, plural, one {{count} traveller will be taken out of their room.} other {{count} travellers will be taken out of their room.}}",
       "oneGuide": "Guide {names} is placed in room {number}. If you remove the room, this placement lapses.",
       "manyGuides": "Guides {names} are placed in room {number}. If you remove the room, these placements lapse.",
       "unknownGuide": "Guide"
@@ -1084,7 +1090,7 @@
       "deleteModal": {
         "title": "Delete room",
         "message": "Are you sure you want to delete room {number}?",
-        "messageWithOccupants": "Are you sure you want to delete room {number}? The {occupants} in this room are removed from the room.",
+        "messageWithOccupants": "Are you sure you want to delete room {number}? {occupants} in this room {count, plural, one {is} other {are}} removed from the room.",
         "pilgrims": "{count, plural, one {1 pilgrim} other {{count} pilgrims}}",
         "guides": "{count, plural, one {1 guide} other {{count} guides}}",
         "and": "{first} and {second}"

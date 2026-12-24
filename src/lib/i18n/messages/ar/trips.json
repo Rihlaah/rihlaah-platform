@@ -766,6 +766,12 @@
     "cancel": "إلغاء"
   },
   "notifications": {
+    "overduePayment": {
+      "departsIn": "تنطلق الرحلة خلال {days, plural, zero {{days} يوم} one {يوم واحد} two {يومين} few {{days} أيام} many {{days} يوما} other {{days} يوم}}."
+    },
+    "partialRoom": {
+      "placesBooked": "{remainder, plural, zero {لم يتم حجز أي مكان من أصل {places}} one {تم حجز مكان واحد من أصل {places}} two {تم حجز مكانين من أصل {places}} few {تم حجز {remainder} أماكن من أصل {places}} many {تم حجز {remainder} مكانا من أصل {places}} other {تم حجز {remainder} مكان من أصل {places}}}"
+    },
     "title": "الإشعارات",
     "loading": "جار التحميل...",
     "totalOpen": "إجمالي المفتوح",
@@ -1001,7 +1007,7 @@
       "title": "نسخ بيانات الغرف",
       "intro": "اختر الإقامة التي تريد نسخ توفر الغرف وتوزيعها منها:",
       "none": "لم يتم العثور على إقامات أخرى تحتوي على بيانات غرف.",
-      "roomTypesAvailable": "{count} نوع/أنواع غرف متاحة"
+      "roomTypesAvailable": "{count, plural, zero {لا توجد أنواع غرف متاحة} one {نوع غرف واحد متاح} two {نوعا غرف متاحان} few {{count} أنواع غرف متاحة} many {{count} نوع غرف متاح} other {{count} نوع غرف متاح}}"
     },
     "modals": {
       "removeTitle": "حذف الغرف؟",
@@ -1018,7 +1024,7 @@
       "lead": "سيتم حذف الغرف التالية: {rooms}.",
       "unknown": "غير معروف",
       "room": "الغرفة {number} ({type})",
-      "pilgrimsRemoved": "سيتم إخراج {count} من المسافرين من غرفهم.",
+      "pilgrimsRemoved": "{count, plural, one {سيتم إخراج مسافر واحد من غرفته.} two {سيتم إخراج مسافرين من غرفتهما.} other {سيتم إخراج {count} من المسافرين من غرفهم.}}",
       "oneGuide": "يوجد المرشد {names} في الغرفة {number}. إذا حذفت الغرفة، يسقط هذا التوزيع.",
       "manyGuides": "يوجد المرشدون {names} في الغرفة {number}. إذا حذفت الغرفة، تسقط هذه التوزيعات.",
       "unknownGuide": "مرشد"
@@ -1084,7 +1090,7 @@
       "deleteModal": {
         "title": "حذف الغرفة",
         "message": "هل أنت متأكد أنك تريد حذف الغرفة {number}؟",
-        "messageWithOccupants": "هل أنت متأكد أنك تريد حذف الغرفة {number}؟ ستتم إزالة {occupants} من هذه الغرفة.",
+        "messageWithOccupants": "هل أنت متأكد أنك تريد حذف الغرفة {number}؟ {count, plural, other {ستتم إزالة {occupants} من هذه الغرفة.}}",
         "pilgrims": "{count, plural, zero {لا مسافرين} one {مسافر واحد} two {مسافران} few {{count} مسافرين} many {{count} مسافرا} other {{count} مسافر}}",
         "guides": "{count, plural, zero {لا مرشدين} one {مرشد واحد} two {مرشدان} few {{count} مرشدين} many {{count} مرشدا} other {{count} مرشد}}",
         "and": "{first} و{second}"

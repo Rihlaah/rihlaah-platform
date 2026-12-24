@@ -446,7 +446,7 @@ function ExtrasSummaryStep1({
         {uniqueExtras.map(({ extra, originalIndex }) => {
           const extraKey = buildExtraKey(extra, originalIndex);
           return (
-            <div key={extraKey} className="flex justify-between">
+            <div key={extraKey} className="flex justify-between gap-3">
               <span className="text-gray-600">
                 <bdi>{extra.name}</bdi>:
               </span>

@@ -21,6 +21,9 @@ const FLIGHT_ITEM_HEIGHT = 80;
 const FLIGHT_ITEM_SPACING = 4;
 const TRANSPORT_BASE_TOP = 224;
 const TRANSPORT_STACK_OFFSET = 24;
+const ACTIVITY_TOP = 320;
+/** The extra room a one-night stay with an upgrade hotel takes to name that hotel. */
+const NARROW_UPGRADE_SHIFT = 56;
 
 const BASE_ITEM_CLASS =
   'absolute rounded-lg text-white px-1 py-1 flex flex-col items-center justify-center shadow-sm z-10 text-center leading-tight whitespace-normal overflow-hidden';
@@ -67,6 +70,7 @@ interface TransportItemsProps {
 }
 
 interface ActivityItemsProps {
+  top: number;
   activities: Record<string, unknown>[];
   getPosition: (dateStr: string | null) => number;
   itemStyle: React.CSSProperties;
@@ -398,20 +402,33 @@ interface AccommodationItemInput {
   itemStyle: React.CSSProperties;
 }
 
+function nightsOf(accommodation: BookingAccommodation): number {
+  return Math.round(
+    (new Date(accommodation.check_out_date as string).getTime() -
+      new Date(accommodation.check_in_date as string).getTime()) /
+      DAY_MS,
+  );
+}
+
+/** How far the rows under the stays move down, so no grown block is covered. */
+function rowShiftFor(accommodations: BookingAccommodation[]): number {
+  const grows = accommodations?.some((stay) => stay.upgrade_hotel_name && nightsOf(stay) <= 1);
+  return grows ? NARROW_UPGRADE_SHIFT : 0;
+}
+
 function AccommodationItem({ accommodation, getPosition, itemStyle }: AccommodationItemInput) {
   const translate = useTranslations('public.booking.timeline');
   const startPos = getPosition(accommodation.check_in_date as string);
   const endPos = getPosition(accommodation.check_out_date as string);
   const width = Math.max(endPos - startPos, COLUMN_WIDTH);
-  const nights = Math.round(
-    (new Date(accommodation.check_out_date as string).getTime() -
-      new Date(accommodation.check_in_date as string).getTime()) /
-      DAY_MS,
-  );
+  const nights = nightsOf(accommodation);
+
+  // The block grows for the upgrade hotel, whose name must be read in full.
+  const heightClass = accommodation.upgrade_hotel_name ? 'h-auto min-h-20' : 'h-20';
 
   return (
     <div
-      className={`${BASE_ITEM_CLASS} top-32 z-20 h-20`}
+      className={`${BASE_ITEM_CLASS} top-32 z-20 ${heightClass}`}
       style={{ ...itemStyle, insetInlineStart: `${startPos + 2}px`, width: `${width - 4}px` }}
     >
       <div className="mb-0.5 flex w-full flex-col items-center">
@@ -424,7 +441,7 @@ function AccommodationItem({ accommodation, getPosition, itemStyle }: Accommodat
         {accommodation.upgrade_hotel_name && (
           <UpgradeHotelBadge
             hotel={accommodation.upgrade_hotel_name}
-            className="mt-0.5 line-clamp-2 px-1 text-[8px]"
+            className="mt-0.5 max-w-full px-1 text-[8px] break-words"
           />
         )}
       </div>
@@ -455,7 +472,8 @@ function TransportItems({
   return (
     <div key={`transport-day-${dayIndex}`}>
       {dailyTransports.map((transportItem, index) => {
-        const currentTop = TRANSPORT_BASE_TOP + index * TRANSPORT_STACK_OFFSET;
+        const currentTop =
+          TRANSPORT_BASE_TOP + rowShiftFor(accommodations) + index * TRANSPORT_STACK_OFFSET;
         const label = buildTransportLabel(transportItem, accommodations, wording);
         return (
           <TransportItem
@@ -526,7 +544,7 @@ function TransportItem({
   );
 }
 
-function ActivityItems({ activities, getPosition, itemStyle }: ActivityItemsProps) {
+function ActivityItems({ activities, top, getPosition, itemStyle }: ActivityItemsProps) {
   const umrahActivities = activities?.filter(isUmrahActivity) || [];
 
   return (
@@ -539,6 +557,7 @@ function ActivityItems({ activities, getPosition, itemStyle }: ActivityItemsProp
           <ActivityItem
             key={`act-${index}`}
             activity={activity}
+            top={top}
             getPosition={getPosition}
             itemStyle={itemStyle}
           />
@@ -549,19 +568,21 @@ function ActivityItems({ activities, getPosition, itemStyle }: ActivityItemsProp
 }
 
 interface ActivityItemInput {
+  top: number;
   activity: Record<string, unknown>;
   getPosition: (dateStr: string | null) => number;
   itemStyle: React.CSSProperties;
 }
 
-function ActivityItem({ activity, getPosition, itemStyle }: ActivityItemInput) {
+function ActivityItem({ activity, top, getPosition, itemStyle }: ActivityItemInput) {
   const translate = useTranslations('public.booking.timeline');
   const position = getPosition(activity.datum as string);
   return (
     <div
-      className={`${BASE_ITEM_CLASS} top-80 h-20`}
+      className={`${BASE_ITEM_CLASS} h-20`}
       style={{
         ...itemStyle,
+        top: `${top}px`,
         insetInlineStart: `${position + 2}px`,
         width: `${COLUMN_WIDTH - 4}px`,
       }}
@@ -630,7 +651,12 @@ function TimelineItemsGroup({
           itemStyle={itemStyle}
         />
       ))}
-      <ActivityItems activities={activities} getPosition={getPosition} itemStyle={itemStyle} />
+      <ActivityItems
+        activities={activities}
+        top={ACTIVITY_TOP + rowShiftFor(accommodations)}
+        getPosition={getPosition}
+        itemStyle={itemStyle}
+      />
     </>
   );
 }
@@ -648,7 +674,7 @@ function TimelineCanvas({
 }: TimelineCanvasProps) {
   const translate = useTranslations('public.booking.timeline');
   const gridStyle = {
-    height: `${CONTAINER_HEIGHT}px`,
+    height: `${CONTAINER_HEIGHT + rowShiftFor(accommodations)}px`,
     width: `${timelineWidth}px`,
     minWidth: '100%',
   };

@@ -158,7 +158,7 @@ function StatBar({ label, count, percentage, icon, activeIcon, unitLabel }: Stat
   useEffect(() => {
     const updateWidth = () => {
       if (containerRef.current) {
-        setContainerWidth(containerRef.current.offsetWidth);
+        setContainerWidth(containerRef.current.clientWidth);
       }
     };
 
@@ -170,13 +170,13 @@ function StatBar({ label, count, percentage, icon, activeIcon, unitLabel }: Stat
   return (
     <div
       ref={containerRef}
-      className="relative h-14 w-full overflow-hidden rounded-lg border-2 border-yellow-500 bg-yellow-500/15"
+      className="relative w-full overflow-hidden rounded-lg border-2 border-yellow-500 bg-yellow-500/15"
     >
-      <div className="absolute inset-0 flex items-center justify-between px-6 text-yellow-600">
+      <div className="relative flex min-h-13 items-center justify-between px-6 py-0.5 text-yellow-600">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div className="flex-shrink-0 text-yellow-500">{icon}</div>
           <div className="min-w-0">
-            <div className="truncate text-base font-semibold">{label}</div>
+            <div className="text-base font-semibold break-words">{label}</div>
             <div className="text-base opacity-80">
               {count} {unit}
             </div>
@@ -192,7 +192,7 @@ function StatBar({ label, count, percentage, icon, activeIcon, unitLabel }: Stat
         style={{ width: `${percentage}%` }}
       >
         <div
-          className="absolute start-0 top-0 flex h-full items-center justify-between px-6 text-white"
+          className="absolute start-0 top-0 flex h-full items-center justify-between px-6 py-0.5 text-white"
           style={{
             width: containerWidth > 0 ? `${containerWidth}px` : '100%',
           }}
@@ -200,7 +200,7 @@ function StatBar({ label, count, percentage, icon, activeIcon, unitLabel }: Stat
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <div className="flex-shrink-0 text-white opacity-90">{activeIcon || icon}</div>
             <div className="min-w-0">
-              <div className="truncate text-base font-semibold">{label}</div>
+              <div className="text-base font-semibold break-words">{label}</div>
               <div className="text-base opacity-90">
                 {count} {unit}
               </div>

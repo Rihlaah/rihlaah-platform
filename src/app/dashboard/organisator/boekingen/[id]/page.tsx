@@ -419,7 +419,12 @@ function ProductsCard({ booking }: ProductsCardProps) {
   const productData = buildProductLines(booking, { products: translate, lines: translateLines });
 
   const columns: Column<ProductLine>[] = [
-    { header: translate('product'), accessor: 'label', className: 'text-left' },
+    {
+      header: translate('product'),
+      accessor: 'label',
+      // Wraps: the name of an extra can carry a whole hotel name.
+      className: 'min-w-40 text-left whitespace-normal',
+    },
     { header: translate('quantity'), render: (item) => <span>{item.quantity}</span> },
     {
       header: translate('price'),

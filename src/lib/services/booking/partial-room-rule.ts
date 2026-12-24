@@ -1,6 +1,8 @@
 // Card #652: pure rule that finds room types a booking leaves partially filled.
 // No I/O here; partial-room-alert-service.ts feeds it and raises the alerts.
 
+import { dutchText } from '@/lib/i18n/dutch-text';
+
 /** Days before the trip start by which the organizer should have settled the gap. */
 export const PARTIAL_ROOM_DEADLINE_DAYS = 7;
 
@@ -141,9 +143,14 @@ export function buildPartialRoomMessage(input: PartialRoomMessageInput): string 
   const { bookingNumber, gap, mainBookerName, deadline } = input;
   const city = gap.city ? ` (${gap.city})` : '';
   const where = gap.hotelName ? ` in ${gap.hotelName}${city}` : '';
+  // The alert is stored as Dutch text; the verb follows the count through the catalog.
+  const booked = dutchText('trips.notifications.partialRoom')('placesBooked', {
+    remainder: gap.remainder,
+    places: gap.places,
+  });
   const base =
     `Boeking ${bookingNumber} bevat een ${gap.roomType}kamer${where} die niet volledig gevuld is: ` +
-    `${gap.remainder} van de ${gap.places} plekken is geboekt (${gap.names.join(', ')}). ` +
+    `${booked} (${gap.names.join(', ')}). ` +
     `Neem contact op met hoofdboeker ${mainBookerName} over een mogelijke kameraanpassing. ` +
     'Pas de boeking aan, annuleer, of deel de pelgrim(s) handmatig in bij een andere boeking.';
   return deadline ? `${base} Uiterste datum: ${deadline}.` : base;

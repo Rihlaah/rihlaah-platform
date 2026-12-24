@@ -1,3 +1,4 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { checkerOutcomeFor, raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { fetchBookingBalance } from '@/lib/services/booking/booking-balance-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -58,6 +59,9 @@ async function createOverduePaymentAlert(
   booking: OverdueBooking,
   daysRemaining: number,
 ): Promise<'created' | 'skipped' | 'ignored'> {
+  const departsIn = dutchText('trips.notifications.overduePayment')('departsIn', {
+    days: daysRemaining,
+  });
   const outcome = await raiseOrgAlert(getSupabaseAdmin(), {
     organizationId: booking.organization_id,
     tripId: booking.trip_id,
@@ -65,7 +69,7 @@ async function createOverduePaymentAlert(
     category: 'financial',
     urgency: 'high',
     title: 'Betalingstermijn verstreken',
-    message: `Betaling voor boeking ${booking.booking_number} nog niet volledig. Reis vertrekt over ${daysRemaining} dagen. Neem contact op met hoofdboeker.`,
+    message: `Betaling voor boeking ${booking.booking_number} nog niet volledig. ${departsIn} Neem contact op met hoofdboeker.`,
     actionLink: `/dashboard/organisator/boekingen/${booking.id}`,
   });
   return checkerOutcomeFor(outcome);

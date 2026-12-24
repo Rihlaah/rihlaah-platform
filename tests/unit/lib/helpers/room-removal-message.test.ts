@@ -26,7 +26,7 @@ describe('buildRoomRemovalMessage', () => {
     });
 
     expect(message).toBe(
-      'De volgende kamers worden verwijderd: Kamer 101 (2-persoons). 1 pelgrims worden uit hun kamer gehaald.',
+      'De volgende kamers worden verwijderd: Kamer 101 (2-persoons). 1 pelgrim wordt uit de kamer gehaald.',
     );
   });
 
@@ -67,7 +67,7 @@ describe('buildRoomRemovalMessage', () => {
     });
 
     expect(message).toBe(
-      'De volgende kamers worden verwijderd: Kamer 103 (2-persoons). 1 pelgrims worden uit hun kamer gehaald. In kamer 103 staat begeleider Amina Bakker. Als je de kamer verwijdert, vervalt deze plaatsing.',
+      'De volgende kamers worden verwijderd: Kamer 103 (2-persoons). 1 pelgrim wordt uit de kamer gehaald. In kamer 103 staat begeleider Amina Bakker. Als je de kamer verwijdert, vervalt deze plaatsing.',
     );
   });
 

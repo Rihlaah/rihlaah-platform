@@ -456,7 +456,7 @@
       "pilgrimCount": "{count, plural, one {{count} pelgrim} other {{count} pelgrims}}",
       "extraColumn": "Extra",
       "totalRow": "Totaal extra's",
-      "bookingTotal": "Totaal boeking: {count} extra's",
+      "bookingTotal": "Totaal boeking: {count, plural, one {{count} extra} other {{count} extra's}}",
       "increase": "{extra} voor {person} verhogen",
       "decrease": "{extra} voor {person} verlagen",
       "notAssigned": "{extra} — nog niet toegewezen",

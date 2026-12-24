@@ -184,7 +184,7 @@ describe('ExtrasMatrix — Arabic and English', () => {
     const user = await renderMatrix({}, 'en');
     expect(screen.getByRole('heading', { name: 'Extras per pilgrim' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Increase Diner for Omar Benali' }));
-    expect(screen.getByText('Booking total: 1 extras')).toBeInTheDocument();
+    expect(screen.getByText('Booking total: 1 extra')).toBeInTheDocument();
   });
 });
 

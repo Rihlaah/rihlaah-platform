@@ -240,3 +240,28 @@ describe('PLAT-225: an open duplicate raised by a concurrent run', () => {
     expect(result.alertsSkipped).toBe(1);
   });
 });
+
+describe('the days until departure in the alert text', () => {
+  // the checker counts the days from local midnight; the server runs in UTC
+  beforeEach(() => {
+    vi.stubEnv('TZ', 'UTC');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    [1, 'Reis vertrekt over 1 dag.'],
+    [DAYS_INSIDE_WINDOW, 'Reis vertrekt over 3 dagen.'],
+  ])('are written to agree with %i', async (days, sentence) => {
+    bookingsFixture = [makeBooking({ trip: { id: 'trip-1', start_date: daysFromNow(days) } })];
+
+    const { checkOverduePayments } = await import('@/lib/services/cron/overdue-payments-checker');
+    await checkOverduePayments();
+
+    expect(raiseAlertMock).toHaveBeenCalledWith(
+      'rpc_raise_org_alert',
+      expect.objectContaining({ p_message: expect.stringContaining(sentence) }),
+    );
+  });
+});

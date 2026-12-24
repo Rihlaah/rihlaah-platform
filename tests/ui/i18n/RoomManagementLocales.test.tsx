@@ -75,7 +75,7 @@ describe('room removal message', () => {
   it('reads in English', async () => {
     const translate = await translatorFor('en', 'trips.rooms.removal');
     expect(buildRoomRemovalMessage(summary, translate, 'en')).toBe(
-      'The following rooms will be removed: Room 101 (2-persoons). 1 travellers will be taken out of their room.',
+      'The following rooms will be removed: Room 101 (2-persoons). 1 traveller will be taken out of their room.',
     );
   });
 

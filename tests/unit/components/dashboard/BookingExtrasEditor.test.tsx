@@ -155,4 +155,13 @@ describe('BookingExtrasEditor', () => {
       extrasData[0].assignments = [{ booking_pilgrim_id: 'a', quantity: 2 }];
     }
   });
+
+  it('wraps a long extra name in the summary table', () => {
+    renderEditor('2999-01-01');
+
+    expect(screen.getByRole('cell', { name: 'Diner' })).toHaveClass(
+      'whitespace-normal',
+      'min-w-40',
+    );
+  });
 });

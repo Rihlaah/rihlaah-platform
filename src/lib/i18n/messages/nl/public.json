@@ -118,7 +118,7 @@
       "flightAlt": "Vlucht",
       "stayAlt": "Verblijf",
       "stayIn": "Verblijf in {hotel}",
-      "nights": "{count} nachten",
+      "nights": "{count, plural, one {{count} nacht} other {{count} nachten}}",
       "transportAlt": "Transport",
       "tripFromTo": "Reis van {from} naar {to}",
       "startFallback": "Start",

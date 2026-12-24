@@ -241,7 +241,7 @@ describe('Kamerindeling wijzigen: refusals and deleting a room', () => {
 
     expect(
       screen.getByText(
-        'Weet je zeker dat je kamer 101 wilt verwijderen? De 1 pelgrim(s) en 1 begeleider(s) in deze kamer worden uit de kamer verwijderd.',
+        'Weet je zeker dat je kamer 101 wilt verwijderen? 1 pelgrim en 1 begeleider in deze kamer worden uit de kamer verwijderd.',
       ),
     ).toBeInTheDocument();
   });
@@ -251,7 +251,7 @@ describe('Kamerindeling wijzigen: refusals and deleting a room', () => {
 
     expect(
       screen.getByText(
-        'Weet je zeker dat je kamer 102 wilt verwijderen? De 1 pelgrim(s) in deze kamer worden uit de kamer verwijderd.',
+        'Weet je zeker dat je kamer 102 wilt verwijderen? 1 pelgrim in deze kamer wordt uit de kamer verwijderd.',
       ),
     ).toBeInTheDocument();
   });

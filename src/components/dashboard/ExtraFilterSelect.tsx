@@ -43,7 +43,7 @@ export default function ExtraFilterSelect({ options, value, onChange }: ExtraFil
         onClick={() => setIsOpen((open) => !open)}
         className="flex w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-left focus:ring-2 focus:ring-yellow-400 focus:outline-none"
       >
-        <span className="min-w-0 truncate">{selected ? selected.label : 'Extra'}</span>
+        <span className="min-w-0 break-words">{selected ? selected.label : 'Extra'}</span>
         <span aria-hidden="true">▾</span>
       </button>
       {isOpen && (
