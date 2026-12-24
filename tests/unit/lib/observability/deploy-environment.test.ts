@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { releaseName, resolveDeployEnvironment } from '@/lib/observability/deploy-environment';
+import {
+  currentReleaseName,
+  resolveDeployEnvironment,
+} from '@/lib/observability/deploy-environment';
 
 describe('resolveDeployEnvironment', () => {
   it.each([
@@ -49,12 +52,24 @@ describe('resolveDeployEnvironment', () => {
   });
 });
 
-describe('releaseName', () => {
-  it('joins the version and the build', () => {
-    expect(releaseName('1.4.0', 'abc1234')).toBe('rihlaah-platform@1.4.0+abc1234');
+describe('currentReleaseName', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
-  it('copes with a missing version or build', () => {
-    expect(releaseName(undefined, undefined)).toBe('rihlaah-platform@unknown');
+  it.each([
+    ['1.5.0-dev', 'rihlaah-platform@1.5.0-dev+abc1234'],
+    ['1.5.0-rc', 'rihlaah-platform@1.5.0-rc+abc1234'],
+    ['1.5.0', 'rihlaah-platform@1.5.0+abc1234'],
+  ])('joins the version %s and the build', (versionLabel, expected) => {
+    vi.stubEnv('NEXT_PUBLIC_APP_VERSION_LABEL', versionLabel);
+    vi.stubEnv('NEXT_PUBLIC_APP_BUILD', 'abc1234');
+    expect(currentReleaseName()).toBe(expected);
+  });
+
+  it('copes with a missing version and build', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_VERSION_LABEL', undefined);
+    vi.stubEnv('NEXT_PUBLIC_APP_BUILD', undefined);
+    expect(currentReleaseName()).toBe('rihlaah-platform@unknown');
   });
 });

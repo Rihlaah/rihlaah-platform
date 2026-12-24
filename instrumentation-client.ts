@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
 
-import { releaseName } from '@/lib/observability/deploy-environment';
+import { currentReleaseName } from '@/lib/observability/deploy-environment';
 import { isForeignScriptError } from '@/lib/observability/foreign-script-error';
 import {
   browserDeployEnvironment,
@@ -41,7 +41,7 @@ if (dsn) {
   Sentry.init({
     dsn,
     environment: browserDeployEnvironment(),
-    release: releaseName(process.env.NEXT_PUBLIC_APP_VERSION, process.env.NEXT_PUBLIC_APP_BUILD),
+    release: currentReleaseName(),
     tracesSampleRate: TRACES_SAMPLE_RATE,
     replaysSessionSampleRate: REPLAY_SAMPLE_RATE,
     replaysOnErrorSampleRate: REPLAY_SAMPLE_RATE,

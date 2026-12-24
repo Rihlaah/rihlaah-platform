@@ -1,6 +1,9 @@
 import * as Sentry from '@sentry/nextjs';
 
-import { releaseName, resolveDeployEnvironment } from '@/lib/observability/deploy-environment';
+import {
+  currentReleaseName,
+  resolveDeployEnvironment,
+} from '@/lib/observability/deploy-environment';
 import {
   scrubSentryBreadcrumb,
   scrubSentryEvent,
@@ -27,7 +30,7 @@ export async function register(): Promise<void> {
         vercelEnv: process.env.VERCEL_ENV,
         gitBranch: process.env.VERCEL_GIT_COMMIT_REF,
       }),
-      release: releaseName(process.env.NEXT_PUBLIC_APP_VERSION, process.env.NEXT_PUBLIC_APP_BUILD),
+      release: currentReleaseName(),
       tracesSampleRate: TRACES_SAMPLE_RATE,
       beforeSend: scrubSentryEvent,
       beforeBreadcrumb: scrubSentryBreadcrumb,

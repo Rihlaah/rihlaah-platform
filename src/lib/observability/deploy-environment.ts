@@ -50,8 +50,15 @@ export function resolveDeployEnvironment(sources: DeployEnvironmentSources): Dep
   return hostEnvironment ?? environmentFromBuild(sources.vercelEnv, sources.gitBranch);
 }
 
-/** The Sentry release name; #669 uploads source maps under the same name. */
-export function releaseName(version: string | undefined, build: string | undefined): string {
-  const base = `rihlaah-platform@${version ?? 'unknown'}`;
+function releaseName(versionLabel: string | undefined, build: string | undefined): string {
+  const base = `rihlaah-platform@${versionLabel ?? 'unknown'}`;
   return build ? `${base}+${build}` : base;
+}
+
+/**
+ * The Sentry release name of this build, the only place that makes it: browser,
+ * server and edge use it, and a source-map upload (#669) must use it too.
+ */
+export function currentReleaseName(): string {
+  return releaseName(process.env.NEXT_PUBLIC_APP_VERSION_LABEL, process.env.NEXT_PUBLIC_APP_BUILD);
 }
