@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { render as renderBare, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -122,5 +124,23 @@ describe.each(summaries)('a long extra name in the %s summary', (_name, element,
     });
     expect(cuttingClasses(name)).toEqual([]);
     expect(name.parentElement).toHaveClass('gap-3');
+  });
+});
+
+// jsdom does not lay out, so the two rules that keep the Demo Travel tile readable are read
+// from its stylesheet.
+describe('a long extra name on the Demo Travel option tile', () => {
+  const css = readFileSync(
+    'src/components/booking/templates-demo-travels/demo-travel-site.css',
+    'utf8',
+  );
+
+  it('breaks a long word instead of running under the stepper', () => {
+    expect(css).toMatch(/\.option__title \{[^}]*overflow-wrap: anywhere;/);
+  });
+
+  it('puts the stepper under the name on a screen narrower than 360px', () => {
+    const narrow = css.split('@media (max-width: 359px)')[1] ?? '';
+    expect(narrow).toMatch(/grid-template-areas:\s*'info'\s*'price'\s*'control';/);
   });
 });
