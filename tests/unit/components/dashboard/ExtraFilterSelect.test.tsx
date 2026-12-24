@@ -28,6 +28,14 @@ describe('ExtraFilterSelect', () => {
     expect(screen.getByRole('button', { name: /lange naam \(4\)/ })).toHaveClass('break-words');
   });
 
+  it('shows the whole name of the chosen extra, wrapping', () => {
+    render(<ExtraFilterSelect options={options} value="bag" onChange={vi.fn()} />, { wrapper });
+
+    const chosen = screen.getByText(/lange naam \(4\)/);
+    expect(chosen).toHaveClass('min-w-0', 'break-words');
+    expect(chosen).not.toHaveClass('truncate');
+  });
+
   it('reports the chosen extra and clears with "Alle extra’s"', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
