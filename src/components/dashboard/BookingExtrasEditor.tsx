@@ -207,7 +207,11 @@ function EditorMessages({ errorMessage, savedMessage }: EditorMessagesProps) {
 
 function summaryColumns(translate: Translate): Column<ExtrasSummaryRow>[] {
   return [
-    { header: translate('columns.extra'), accessor: 'extraName', className: 'text-start' },
+    {
+      header: translate('columns.extra'),
+      accessor: 'extraName',
+      className: 'min-w-40 text-start whitespace-normal',
+    },
     { header: translate('columns.quantity'), render: (row) => <span>{row.quantity}</span> },
     {
       header: translate('columns.pilgrim'),
