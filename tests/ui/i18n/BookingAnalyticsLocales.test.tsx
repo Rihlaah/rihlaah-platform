@@ -19,6 +19,8 @@ const ANALYTICS = {
   timeToConvert: [{ avg_seconds: 300, total_conversions: 5 }],
 };
 
+const BOOKINGS = vi.hoisted(() => [] as Array<Record<string, unknown>>);
+
 vi.mock('@/hooks/queries/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: { organization_id: 'o1' }, isPending: false }),
 }));
@@ -29,7 +31,7 @@ vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: vi.fn() }));
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
 vi.mock('@/lib/repositories/booking-analytics-repository', () => ({
   fetchAnalyticsTrips: async () => [{ id: 't1', trip_name: 'Umrah mei', start_date: '2099-05-01' }],
-  fetchAnalyticsBookings: async () => [],
+  fetchAnalyticsBookings: async () => BOOKINGS,
   fetchAnalyticsRoomTypes: async () => [],
 }));
 vi.mock('@/lib/supabase/client', () => ({
@@ -53,5 +55,25 @@ describe('booking analytics page', () => {
     expect(screen.getByText(insight)).toBeInTheDocument();
     expect(screen.getAllByText(sessions).length).toBeGreaterThan(0);
     expect(document.querySelector(`[title^="${day} 00:00"]`)).not.toBeNull();
+  });
+
+  it('shows a long extra name in full on its bar', async () => {
+    const name = 'Upgrade The Address Jabal Omar Makkah Hotel';
+    BOOKINGS.push({
+      trip_id: 't1',
+      created_at: new Date().toISOString(),
+      extras_selection: [{ name }],
+      room_selection: [],
+    });
+
+    render(<BookingAnalyticsPage />, { wrapper: await intlWrapper('nl') });
+
+    // The bar draws its label twice: on the empty part and on the filled part.
+    const labels = await screen.findAllByText(name);
+    expect(labels).toHaveLength(2);
+    for (const label of labels) {
+      expect(label).toHaveClass('break-words');
+      expect(label).not.toHaveClass('truncate');
+    }
   });
 });
