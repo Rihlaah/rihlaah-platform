@@ -139,6 +139,24 @@ function heldQuantity(base: AmendmentOptions, ownerKey: string | null, code: str
     .reduce((total, item) => total + item.quantity, 0);
 }
 
+/**
+ * Card #795: the maximum per person of an extra, as the server prices it: what
+ * the booking recorded for an extra it holds, else the trip's maximum today.
+ */
+export function extraMaxPerPerson(
+  state: WizardState,
+  context: WizardContext,
+  code: string,
+): number | null | undefined {
+  const held = state.tripId
+    ? []
+    : context.base.extras_held.filter((item) => item.extra_code === code);
+  if (held.length > 0) {
+    return held.find((item) => item.max_per_person !== undefined)?.max_per_person;
+  }
+  return activeOffer(state, context).extras.find((extra) => extra.code === code)?.max_per_person;
+}
+
 /** What the owner holds before the organizer edits it: booked + extras moved onto it. */
 export function baselineExtraQuantity(
   state: WizardState,

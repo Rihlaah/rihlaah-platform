@@ -5,13 +5,21 @@ import { useTranslations } from 'next-intl';
 
 import { Minus, Plus } from 'lucide-react';
 
-import { remainingToAssign } from '@/lib/booking-extras/extras-assignment';
+import { canAssignMore, remainingToAssign } from '@/lib/booking-extras/extras-assignment';
 import { translateExtrasMessage } from '@/lib/booking-extras/extras-messages';
 import {
   buildExtrasSummaryRows,
   type ExtrasSummaryRow,
 } from '@/lib/booking-extras/extras-summary-rows';
 import { isExtrasEditLocked } from '@/lib/booking-extras/organizer-extras-edit';
+import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
+import {
+  RoomlessUpgradeNote,
+  RoomReleaseNote,
+  unassignedUpgradeCount,
+  UnassignedUpgradeWarning,
+  type UpgradePilgrim,
+} from '@/components/dashboard/BookingUpgradeNotices';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import SectionTitle from '@/components/layout/SectionTitle';
 import EditButton from '@/components/ui/EditButton';
@@ -21,10 +29,7 @@ import { useBookingExtrasEditing } from '@/hooks/useBookingExtrasEditing';
 import type { Translate } from '@/lib/i18n/translate';
 import type { BookingExtrasAssignmentRow } from '@/lib/repositories/booked-extras-repository';
 
-export interface BookingExtrasPilgrim {
-  id: string;
-  name: string;
-}
+export type BookingExtrasPilgrim = UpgradePilgrim;
 
 interface BookingExtrasEditorProps {
   bookingId: string;
@@ -32,6 +37,8 @@ interface BookingExtrasEditorProps {
   tripStartDate: string | null | undefined;
   isCancelled: boolean;
   pilgrims: BookingExtrasPilgrim[];
+  /** Card #795: `bookings.extras_selection`, which records the maximum per person. */
+  extrasSelection?: unknown;
 }
 
 export const EXTRAS_LOCKED_NOTICE =
@@ -87,6 +94,8 @@ interface ExtraBlockProps {
 function ExtraBlock({ extra, pilgrims, quantities, isLocked, onChange }: ExtraBlockProps) {
   const translate = useTranslations('pilgrims.bookingExtras');
   const remaining = remainingToAssign(extra.booked_quantity, quantities);
+  // Card #804: a hotel upgrade goes to persons with a bed only.
+  const needsBed = isUpgradeExtra(extra);
   return (
     <section aria-label={extra.extra_name} data-testid={`extra-section-${extra.extra_code}`}>
       <h3 className="font-semibold break-words text-gray-900">
@@ -116,7 +125,11 @@ function ExtraBlock({ extra, pilgrims, quantities, isLocked, onChange }: ExtraBl
                   })}
                   value={value}
                   canDecrease={value > 0}
-                  canIncrease={remaining > 0}
+                  canIncrease={
+                    remaining > 0 &&
+                    canAssignMore(extra, value) &&
+                    !(needsBed && pilgrim.hasBed === false)
+                  }
                   onChange={(delta) => onChange(pilgrim.id, delta)}
                 />
               )}
@@ -273,13 +286,14 @@ function ExtrasHeader({ canEdit, onEdit }: ExtrasHeaderProps) {
 }
 
 interface ExtrasEditFormProps {
+  tripId: string | undefined;
   editing: ReturnType<typeof useBookingExtrasEditing>;
   pilgrims: BookingExtrasPilgrim[];
   onSave: () => void;
   onCancel: () => void;
 }
 
-function ExtrasEditForm({ editing, pilgrims, onSave, onCancel }: ExtrasEditFormProps) {
+function ExtrasEditForm({ tripId, editing, pilgrims, onSave, onCancel }: ExtrasEditFormProps) {
   return (
     <>
       <div className="space-y-6">
@@ -293,7 +307,14 @@ function ExtrasEditForm({ editing, pilgrims, onSave, onCancel }: ExtrasEditFormP
             onChange={(pilgrimId, delta) => editing.change(extra.extra_code, pilgrimId, delta)}
           />
         ))}
+        <RoomlessUpgradeNote
+          tripId={tripId}
+          extras={editing.extras}
+          pilgrims={pilgrims}
+          quantities={editing.quantities}
+        />
       </div>
+      <RoomReleaseNote isShown={editing.upgradeChanged} />
       <EditorFooter
         isSaving={editing.isSaving}
         hasIncompleteExtras={editing.hasIncompleteExtras}
@@ -312,8 +333,9 @@ export default function BookingExtrasEditor({
   tripStartDate,
   isCancelled,
   pilgrims,
+  extrasSelection,
 }: BookingExtrasEditorProps) {
-  const editing = useBookingExtrasEditing(bookingId, tripId);
+  const editing = useBookingExtrasEditing(bookingId, tripId, extrasSelection);
   const isLocked = isCancelled || isExtrasEditLocked(tripStartDate);
   const [isEditing, setIsEditing] = useState(false);
   useWarnOnUnsavedChanges(isEditing && editing.hasChanges);
@@ -336,8 +358,15 @@ export default function BookingExtrasEditor({
     <div className="mb-6 rounded-xl bg-white p-6 shadow-sm" data-testid="booking-extras-editor">
       <ExtrasHeader canEdit={!isLocked && !isEditing} onEdit={() => setIsEditing(true)} />
       {isLocked && <LockedNotice />}
+      {!isLocked && (
+        <UnassignedUpgradeWarning
+          bookingId={bookingId}
+          count={unassignedUpgradeCount(editing.extras, editing.quantities)}
+        />
+      )}
       {isEditing && !isLocked ? (
         <ExtrasEditForm
+          tripId={tripId}
           editing={editing}
           pilgrims={pilgrims}
           onSave={handleSave}

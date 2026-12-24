@@ -46,6 +46,7 @@ import {
   toOrganizationFooterDetails,
 } from '@/lib/utils/organization-footer-details';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
+import { standardHotels, timelineStays } from '@/lib/utils/upgrade-hotels';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
 import MobileBookingView from '@/components/booking/MobileBookingView';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
@@ -91,6 +92,8 @@ interface AccommodationRecord {
   hotel_name: string;
   check_in_date: string;
   check_out_date: string;
+  /** Card #801: set on an upgrade hotel. */
+  upgrade_of_id?: string | null;
   [key: string]: unknown;
 }
 
@@ -242,9 +245,14 @@ async function fetchMinPricePerTrip(tripIds: string[]): Promise<Map<string, numb
   const supabase = getSupabaseAdmin();
   const { data: accommodations } = await supabase
     .from('trip_accommodations')
-    .select('id, trip_id')
+    // `*` so the read keeps working on a database without the upgrade column.
+    .select('*')
     .in('trip_id', tripIds);
-  const accommodationList = (accommodations as { id: string; trip_id: string }[] | null) ?? [];
+  // Card #802: the price of a trip comes from its standard hotels only.
+  const accommodationList = standardHotels(
+    (accommodations as { id: string; trip_id: string; upgrade_of_id?: string | null }[] | null) ??
+      [],
+  );
   if (accommodationList.length === 0) {
     return minPrices;
   }
@@ -320,10 +328,7 @@ const fetchTripSettings = cache(loadTripSettings);
 
 async function fetchAccommodations(tripId: string): Promise<AccommodationRecord[]> {
   const supabase = getSupabaseAdmin();
-  const { data } = await supabase
-    .from('trip_accommodations')
-    .select('id, city, hotel_name, check_in_date, check_out_date')
-    .eq('trip_id', tripId);
+  const { data } = await supabase.from('trip_accommodations').select('*').eq('trip_id', tripId);
   return (data as AccommodationRecord[]) || [];
 }
 
@@ -446,7 +451,8 @@ async function fetchBookingData(
   orgSettings: OrgSettings | null,
 ) {
   const accommodations = await fetchAccommodations(trip.id);
-  const accommodationIds = accommodations.map((acc) => acc.id);
+  // Card #802: room types come from the standard hotels only.
+  const accommodationIds = standardHotels(accommodations).map((acc) => acc.id);
   const roomTypesData = await fetchRoomTypes(accommodationIds);
 
   const roomtypes = groupRoomTypes({
@@ -603,7 +609,7 @@ function buildViewPropsFromBookingData(params: {
     bookingConfig: params.bookingConfig,
     roomtypes: bookingData.roomtypes,
     extrasConfig: params.extrasConfig,
-    accommodations: bookingData.accommodations,
+    accommodations: timelineStays(bookingData.accommodations, params.extrasConfig),
     flights: bookingData.flights,
     transport: bookingData.transport,
     activities: bookingData.activities,

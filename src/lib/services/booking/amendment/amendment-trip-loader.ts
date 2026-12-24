@@ -1,9 +1,15 @@
+import {
+  isBookableExtra,
+  isUpgradeExtra,
+  resolveMaxPerPerson,
+} from '@/lib/booking-settings/booking-categories';
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { AmendmentDataError } from './amendment-errors';
 
 import type { ExtraOffer, RoomTypeOffer, TripOffer, TripSummary } from './amendment-types';
+import type { UpgradeInfo } from '@/lib/booking-amendment/upgrade-rules';
 
 type AdminClient = ReturnType<typeof getSupabaseAdmin>;
 
@@ -17,12 +23,15 @@ interface TripRow {
 }
 
 interface RawExtraConfig {
+  trip_accommodation_id?: string | null;
   code?: string;
   name?: string;
   price_type?: string;
   unit_price?: number;
   price_per_person?: number;
   is_active?: boolean;
+  category?: string | null;
+  max_per_person?: number | null;
 }
 
 const TRIP_COLUMNS = 'id, trip_name, start_date, end_date, status, organization_id';
@@ -68,8 +77,31 @@ export async function fetchTripAccommodationIds(
   return ((data ?? []) as Array<{ id: string }>).map((row) => row.id);
 }
 
-async function fetchRoomTypeOffers(client: AdminClient, tripId: string): Promise<RoomTypeOffer[]> {
-  const accommodationIds = await fetchTripAccommodationIds(client, tripId);
+interface HotelRow {
+  id: string;
+  hotel_name?: string | null;
+  city?: string | null;
+  upgrade_of_id?: string | null;
+}
+
+async function fetchTripHotelRows(client: AdminClient, tripId: string): Promise<HotelRow[]> {
+  // `*` so the read keeps working on a database without the upgrade column.
+  const { data, error } = await client
+    .from('trip_accommodations')
+    .select('*')
+    .eq('trip_id', tripId);
+  if (error) {
+    throw new AmendmentDataError(`accommodations read failed: ${error.message}`);
+  }
+  return (data ?? []) as HotelRow[];
+}
+
+/** Card #804: room types come from the standard hotels, never from an upgrade hotel. */
+async function fetchRoomTypeOffers(
+  client: AdminClient,
+  hotels: HotelRow[],
+): Promise<RoomTypeOffer[]> {
+  const accommodationIds = hotels.filter((hotel) => !hotel.upgrade_of_id).map((hotel) => hotel.id);
   if (accommodationIds.length === 0) {
     return [];
   }
@@ -87,16 +119,40 @@ async function fetchRoomTypeOffers(client: AdminClient, tripId: string): Promise
   }));
 }
 
-function toExtraOffer(raw: RawExtraConfig): ExtraOffer | null {
+function upgradeInfo(raw: RawExtraConfig, hotels: HotelRow[]): UpgradeInfo | null {
+  const hotel = hotels.find((row) => row.id === raw.trip_accommodation_id);
+  return hotel?.upgrade_of_id
+    ? {
+        hotel_id: hotel.id,
+        hotel_name: hotel.hotel_name ?? '',
+        standard_hotel_id: hotel.upgrade_of_id,
+        city: hotel.city ?? '',
+      }
+    : null;
+}
+
+/** An upgrade without its hotel on this trip cannot be booked. */
+function isOfferable(raw: RawExtraConfig, upgrade: UpgradeInfo | null): boolean {
+  return raw.is_active !== false && !(isUpgradeExtra(raw) && !upgrade);
+}
+
+function unitPriceOf(raw: RawExtraConfig): number {
+  return Number(raw.unit_price ?? raw.price_per_person ?? 0) || 0;
+}
+
+function toExtraOffer(raw: RawExtraConfig, hotels: HotelRow[]): ExtraOffer | null {
   const code = raw.code || raw.name;
-  if (!code || raw.is_active === false) {
+  const upgrade = isUpgradeExtra(raw) ? upgradeInfo(raw, hotels) : null;
+  if (!code || !isOfferable(raw, upgrade)) {
     return null;
   }
   return {
+    ...(upgrade && { upgrade }),
     code,
     name: raw.name || code,
     price_type: raw.price_type || 'per_person',
-    unit_price: Number(raw.unit_price ?? raw.price_per_person ?? 0) || 0,
+    unit_price: unitPriceOf(raw),
+    max_per_person: resolveMaxPerPerson(raw),
   };
 }
 
@@ -104,6 +160,7 @@ function toExtraOffer(raw: RawExtraConfig): ExtraOffer | null {
 async function fetchExtraOffers(
   client: AdminClient,
   trip: { id: string; organizationId: string },
+  hotels: HotelRow[],
 ): Promise<ExtraOffer[]> {
   const [tripSettings, orgSettings] = await Promise.all([
     client
@@ -119,18 +176,29 @@ async function fetchExtraOffers(
   ]);
   const raw = tripSettings.data?.extras_config_override || orgSettings.data?.extras_config;
   const list: RawExtraConfig[] = Array.isArray(raw) ? raw : [];
-  return list.map(toExtraOffer).filter((offer): offer is ExtraOffer => offer !== null);
+  return list
+    .filter(isBookableExtra)
+    .map((extra) => toExtraOffer(extra, hotels))
+    .filter((offer): offer is ExtraOffer => offer !== null);
 }
 
 /** Today's room prices, extras and person types of a trip. */
 export async function loadTripOffer(trip: TripRow): Promise<TripOffer> {
   const client = getSupabaseAdmin();
+  const hotels = await fetchTripHotelRows(client, trip.id);
   const [roomTypes, extras, personTypes] = await Promise.all([
-    fetchRoomTypeOffers(client, trip.id),
-    fetchExtraOffers(client, { id: trip.id, organizationId: trip.organization_id }),
+    fetchRoomTypeOffers(client, hotels),
+    fetchExtraOffers(client, { id: trip.id, organizationId: trip.organization_id }, hotels),
     fetchPersonTypesForTrip(client, trip.organization_id, trip.id),
   ]);
-  return { trip: toTripSummary(trip), roomTypes, extras, personTypes };
+  const hasUpgradeHotel = hotels.some((hotel) => hotel.upgrade_of_id);
+  return {
+    trip: toTripSummary(trip),
+    roomTypes,
+    extras,
+    personTypes,
+    ...(hasUpgradeHotel && { hasUpgradeHotel }),
+  };
 }
 
 export type { TripRow };

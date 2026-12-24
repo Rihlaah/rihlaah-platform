@@ -3,6 +3,7 @@
 import { DEFAULT_ORGANIZATION_TIME_ZONE, formatDateNumeric } from '@/lib/utils/date-time';
 import { useAmendmentText } from '@/hooks/useAmendmentText';
 
+import UpgradeDroppedDialog from './UpgradeDroppedDialog';
 import { FieldLabel, SelectInput, WizardNotice } from './WizardControls';
 
 import type { WizardContext } from '@/lib/booking-amendment/amendment-wizard-persons';
@@ -53,6 +54,7 @@ export default function TripStep({ state, context, dispatch, targetError }: Trip
       </div>
       <p className="text-sm text-gray-600">{translate('tripStep.onePersonHint')}</p>
       {targetError && <WizardNotice tone="error">{targetError}</WizardNotice>}
+      <UpgradeDroppedDialog state={state} context={context} dispatch={dispatch} />
     </div>
   );
 }

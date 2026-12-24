@@ -19,6 +19,8 @@ export interface ExtraItem {
   text_field_3?: string | null;
   image_url?: string | null;
   is_active?: boolean;
+  category?: string | null;
+  max_per_person?: number | null;
   price_per_person?: number;
   unit_price?: number;
   price_type?: 'per_person' | 'per_booking';
@@ -82,6 +84,11 @@ export function findExtraByKey(key: string, extras: ExtraItem[]): ExtraItem | nu
   const uniqueExtras = buildUniqueExtrasMap(extras);
   const found = uniqueExtras.find(({ originalIndex }) => originalIndex === index);
   return found?.extra ?? null;
+}
+
+/** Card #795: the lookup the extra limits use to find the extra of a selection key. */
+export function extraLookup(extras: ExtraItem[]) {
+  return (key: string): ExtraItem | null => findExtraByKey(key, extras);
 }
 
 export function calculateExtraPrice(extra: ExtraItem, count: number): number {

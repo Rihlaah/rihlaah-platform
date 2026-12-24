@@ -60,6 +60,11 @@ const TOKEN_ROW = {
   },
 };
 
+const HOTELS = [
+  { id: 'voco', hotel_name: 'VOCO', city: 'Mekka', upgrade_of_id: null },
+  { id: 'address', hotel_name: 'The Address', city: 'Mekka', upgrade_of_id: 'voco' },
+];
+
 function chain(result: { data: unknown; error: unknown }) {
   const builder: Record<string, unknown> = {};
   for (const method of ['select', 'eq', 'in']) {
@@ -80,6 +85,9 @@ vi.mock('@/lib/supabase/admin', () => ({
       }
       if (table === 'organizations') {
         return chain({ data: { id: 'org-1', company_name: 'Reizen' }, error: null });
+      }
+      if (table === 'trip_accommodations') {
+        return chain({ data: HOTELS, error: null });
       }
       return chain({ data: table === 'pilgrims' ? [] : null, error: null });
     },
@@ -198,5 +206,32 @@ describe('CompleteProfilePage', () => {
     const props = lastFormProps();
     expect(props.isPartial).toBe(false);
     expect(props.booking.booking_pilgrims).toHaveLength(3);
+  });
+
+  it('gives the form the upgrade hotels of the trip for a booked upgrade (card #802)', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'no view' } });
+    const booking = TOKEN_ROW.bookings as Record<string, unknown>;
+    booking.extras_selection = [{ extra_code: 'up', category: 'hotel_upgrade' }];
+    fetchExtras.mockResolvedValue([{ ...EXTRAS[0], extra_code: 'up', assignments: [] }]);
+
+    await renderPage();
+    delete booking.extras_selection;
+
+    expect(lastFormProps()).toHaveProperty('upgradeStays', [
+      {
+        upgradeHotelId: 'address',
+        upgradeHotelName: 'The Address',
+        standardHotelName: 'VOCO',
+        city: 'Mekka',
+      },
+    ]);
+  });
+
+  it('gives the form no upgrade hotels without a booked upgrade', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'no view' } });
+
+    await renderPage();
+
+    expect(lastFormProps()).toHaveProperty('upgradeStays', []);
   });
 });

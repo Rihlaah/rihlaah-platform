@@ -909,6 +909,57 @@
     }
   },
   "rooms": {
+    "stay": {
+      "title": "توزيع الغرف {city}",
+      "subtitle": "اسحب المعتمر إلى غرفة. السحب إلى الفندق الآخر يتطلب التأكيد.",
+      "cities": "المدن",
+      "cityWithHotels": "{city} · عدد الفنادق: {count}",
+      "standard": "أساسي",
+      "upgrade": "ترقية",
+      "assign": "توزيع تلقائي",
+      "otherHotel": "معتمر من فندق آخر",
+      "otherHotelBooked": "حجز فندقا آخر",
+      "unplaced": "غير مسكنين ({count})",
+      "dragHint": "اسحب إلى غرفة",
+      "dragInstructions": "اضغط على المسافة لالتقاط المعتمر، وانتقل بمفاتيح الأسهم إلى غرفة ثم اضغط على المسافة مرة أخرى للتسكين. مفتاح الهروب يلغي.",
+      "room": "غرفة {number}",
+      "loading": "جار التحميل",
+      "missingRoomType": "لا توجد غرفة {roomType} في {hotel}. أضف هذا النوع ضمن توفر الغرف أو سكن {name} يدويا.",
+      "confirm": {
+        "title": "تسكين معتمر من فندق آخر",
+        "question": "حجز {name} فندق {booked}. هل تريد التسكين في {hotel} رغم ذلك؟",
+        "leaves": "سيغادر {name} الغرفة {room} في {hotel}.",
+        "unchanged": "لا يتغير الحجز ولا السعر.",
+        "place": "تسكين رغم ذلك"
+      },
+      "upgrades": {
+        "title": "لم يتم تخصيص كل الترقيات بعد",
+        "intro": "دفعت هذه الحجوزات ترقية الفندق ولم تربط بمعتمر بعد. سيتم تسكين هؤلاء المعتمرين الآن في <strong>{hotel}</strong>.",
+        "booking": "{number} · عائلة {name}",
+        "unassigned": "ترقيات غير مخصصة: {count}",
+        "assignFirst": "خصص أولا",
+        "anyway": "وزع رغم ذلك"
+      },
+      "rerun": {
+        "title": "هل تريد إعادة التوزيع التلقائي؟",
+        "intro": "سيتم مسح التوزيع الحالي لـ <strong>{hotel}</strong>.",
+        "kept": "معتمرون سكنوا عمدا في فندق غير المحجوز ويبقون فيه، وأسرتهم تحسب مشغولة: {count}",
+        "keptRoom": "{name} · الحجز {booked} · الغرفة {room} في {hotel}",
+        "keptHotel": "{name} · الحجز {booked} · في {hotel}",
+        "rest": "تلغى عمليات التسكين اليدوية الأخرى. تبقى الغرف التي فيها مرشد كما هي.",
+        "start": "أعد التوزيع"
+      },
+      "picker": {
+        "title": "معتمر من فندق آخر",
+        "pilgrim": "المعتمر",
+        "room": "الغرفة في {hotel}",
+        "choosePilgrim": "اختر معتمرا",
+        "chooseRoom": "اختر غرفة",
+        "roomOption": "غرفة {number} ({type}، {taken}/{places})",
+        "none": "لا يوجد من فندق آخر من يمكن تسكينه هنا.",
+        "next": "متابعة"
+      }
+    },
     "page": {
       "fallbackTitle": "توزيع الغرف",
       "back": "رجوع",
@@ -955,6 +1006,7 @@
     "modals": {
       "removeTitle": "حذف الغرف؟",
       "startTitle": "بدء توزيع الغرف؟",
+      "startTitleHotel": "بدء توزيع الغرف في {hotel}؟",
       "startMessage": "تمت إضافة المسافرين وإدخال توفر الغرف. تبقى الغرف التي يوجد فيها مرشد دون تغيير. هل تريد بدء التوزيع التلقائي للغرف الآن بناء على هذه البيانات؟",
       "startConfirm": "ابدأ",
       "startLater": "لاحقا",
@@ -1124,6 +1176,7 @@
       "visa": "التأشيرة",
       "insurance": "التأمين",
       "assistance": "المساعدة",
+      "hotel_upgrade": "ترقية الفندق",
       "other": "أخرى"
     },
     "messages": {
@@ -1138,18 +1191,26 @@
       "personTypeCategoryInvalid": "اختر فئة صالحة لكل نوع شخص (بالغ أو طفل أو رضيع).",
       "personTypeAgeInvalid": "أعمار نوع الشخص غير صالحة. تحقق من الحد الأدنى والأقصى للعمر.",
       "extraCategoryInvalid": "اختر فئة صالحة لكل إضافة.",
-      "validationError": "تحقق من البيانات المدخلة، مثل الفئات والأعمار، ثم حاول مرة أخرى."
+      "validationError": "تحقق من البيانات المدخلة، مثل الفئات والأعمار، ثم حاول مرة أخرى.",
+      "upgradeHotelRequired": "اختر فندق ترقية لكل ترقية فندق.",
+      "upgradeHotelInvalid": "فندق الترقية المختار لا يتبع هذه الرحلة. اختره من جديد.",
+      "upgradePriceType": "تحتسب ترقية الفندق دائما لكل شخص.",
+      "maxPerPersonInvalid": "الحد الأقصى لكل شخص في إحدى الإضافات غير صالح."
     },
     "ui": {
       "category": "الفئة",
       "chooseCategory": "اختر الفئة…",
+      "maxPerPerson": "الحد الأقصى لكل شخص",
+      "unlimited": "غير محدود",
       "minAge": "الحد الأدنى للعمر",
       "maxAge": "الحد الأقصى للعمر",
       "noMaximum": "بلا حد أقصى",
       "priceRule": "قاعدة السعر",
       "remove": "حذف",
       "ageFrom": "من {min} سنة",
-      "ageRange": "من {min} إلى {max} سنة"
+      "ageRange": "من {min} إلى {max} سنة",
+      "maxPerPersonFixed": "ثابت لهذه الفئة",
+      "maxPerPersonFixedValue": "1 (ثابت)"
     },
     "priceKind": {
       "none": "سعر الغرفة",
@@ -1278,6 +1339,7 @@
     "roomFull": "هذه الغرفة ممتلئة.",
     "roomMenOnly": "هذه الغرفة للرجال.",
     "roomWomenOnly": "هذه الغرفة للنساء.",
+    "otherHotelBooked": "حجز هذا المعتمر فندقا آخر. أكد التسكين أولا.",
     "guideNotOnTrip": "هذا المرشد لا ينتمي إلى هذه الرحلة.",
     "guideAlreadyInRoom": "هذا المرشد موجود بالفعل في غرفة في هذا الفندق.",
     "guideGenderUnknown": "لم يتم إدخال جنس هذا المرشد. أدخله في بيانات المرشد أو اختر غرفة بدون تحديد الجنس.",
@@ -1309,5 +1371,46 @@
     "pilgrimsAlt": "المسافرون",
     "locationAlt": "الموقع",
     "navigateAlt": "انتقل إلى الرحلة"
+  },
+  "upgradeHotel": {
+    "add": "إضافة فندق الترقية",
+    "title": "فندق الترقية",
+    "remove": "إزالة",
+    "hotel": "الفندق",
+    "selectHotel": "اختر الفندق",
+    "price": "+ {price} للشخص",
+    "follows": "تتبع التواريخ والأوقات {hotel}: من {from} إلى {until}.",
+    "followsNoDates": "تتبع التواريخ والأوقات {hotel}.",
+    "roomType": "غرفة لـ {size} أشخاص",
+    "missingRoomType": "<strong>تنبيه:</strong> لا توجد في {upgrade} <strong>{rooms}</strong> قابلة للحجز، بينما توجد في {standard}. لا يمكن تسكين المعتمرين الذين حجزوا {roomsEither} مع الترقية.",
+    "missingHotel": "اختر فندق الترقية أو احذف السطر.",
+    "archivedBadge": "مؤرشفة",
+    "archivedNotice": "هذه الرحلة مؤرشفة. يمكن فقط عرض الفنادق وفندق الترقية والإضافات.",
+    "column": "فندق الترقية",
+    "choose": "اختر فندق الترقية",
+    "option": "{hotel} ({city})",
+    "required": "* إلزامي",
+    "extraNeedsHotel": "اختر فندق الترقية لكل إضافة من فئة ترقية الفندق.",
+    "bookable": "قابلة للحجز",
+    "notBookable": "غير قابلة للحجز",
+    "templateHint": "قالب بدون فندق. اختر فندق الترقية لكل رحلة، وعندها فقط يستطيع العملاء حجزه.",
+    "inUse": {
+      "title": "لا يمكن حذف {hotel}",
+      "intro": "لا تزال هناك بيانات مرتبطة بهذا الفندق:",
+      "extra": "الإضافة <strong>{name}</strong>",
+      "bookings": "حجوزات بهذه الترقية: {count} ({numbers})",
+      "upgradeHotel": "فندق الترقية <strong>{name}</strong>",
+      "other": "بيانات أخرى لهذه الرحلة",
+      "bookingsAdvice": "أزل الترقية من هذه الحجوزات أولا ثم احذف الإضافة.",
+      "extraAdvice": "احذف الإضافة أولا.",
+      "attached": "لا يمكن حذف {standard} ما دام {upgrade} مرتبطا به.",
+      "viewBookings": "عرض الحجوزات",
+      "close": "إغلاق"
+    },
+    "errors": {
+      "otherTrip": "يجب أن يتبع فندق الترقية أحد فنادق هذه الرحلة.",
+      "nested": "لا يمكن أن يكون لفندق الترقية فندق ترقية خاص به.",
+      "hasRoomAssignments": "لهذا الفندق توزيع غرف بالفعل، لذلك لا يمكن ربطه كفندق ترقية. أخرج المعتمرين من غرف هذا الفندق أولا."
+    }
   }
 }

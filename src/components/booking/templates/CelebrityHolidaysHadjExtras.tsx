@@ -2,6 +2,9 @@
 
 import Image from 'next/image';
 
+import { canAddExtra, type ExtraPersons } from '@/lib/booking-extras/extra-limits';
+import UpgradeMaximumHint from '@/components/booking/UpgradeMaximumHint';
+
 import {
   CHH_CARD_SHADOW,
   CHH_COLORS,
@@ -26,6 +29,8 @@ interface CelebrityHolidaysHadjExtrasProps {
   extras: ExtraItem[];
   selectedExtras: Record<string, number>;
   updateExtra: (key: string, delta: number) => void;
+  /** Card #795: the travellers; caps how many of an extra can be chosen. */
+  persons: ExtraPersons;
   isSoldOut: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
@@ -67,7 +72,13 @@ function ExtraCardImage({ extra }: { extra: ExtraItem }) {
   );
 }
 
-function ExtraCardInfo({ extra }: { extra: ExtraItem }) {
+interface ExtraCardInfoProps {
+  extra: ExtraItem;
+  count: number;
+  persons: ExtraPersons;
+}
+
+function ExtraCardInfo({ extra, count, persons }: ExtraCardInfoProps) {
   return (
     <div className="flex-1 pt-[15px]">
       <h3
@@ -81,6 +92,12 @@ function ExtraCardInfo({ extra }: { extra: ExtraItem }) {
           <CheckLine key={line} text={line} />
         ))}
       </div>
+      <UpgradeMaximumHint
+        extra={extra}
+        count={count}
+        persons={persons}
+        className="mt-3 text-[16px]"
+      />
     </div>
   );
 }
@@ -141,6 +158,7 @@ function ExtraCardControl({
   extraKey,
   count,
   updateExtra,
+  persons,
   isSoldOut,
   trackEvent,
 }: {
@@ -149,6 +167,7 @@ function ExtraCardControl({
   extraKey: string;
   count: number;
   updateExtra: (key: string, delta: number) => void;
+  persons: ExtraPersons;
   isSoldOut: boolean;
   trackEvent?: CelebrityHolidaysHadjExtrasProps['trackEvent'];
 }) {
@@ -172,6 +191,7 @@ function ExtraCardControl({
         trackExtraIncrement(trackEvent, extraKey);
       }}
       onDecrement={() => updateExtra(extraKey, -1)}
+      atMaximum={!canAddExtra(extra, count, persons)}
       disabled={isSoldOut}
     />
   );
@@ -182,6 +202,7 @@ function ExtraCard({
   extraKey,
   count,
   updateExtra,
+  persons,
   isSoldOut,
   trackEvent,
 }: {
@@ -189,6 +210,7 @@ function ExtraCard({
   extraKey: string;
   count: number;
   updateExtra: (key: string, delta: number) => void;
+  persons: ExtraPersons;
   isSoldOut: boolean;
   trackEvent?: CelebrityHolidaysHadjExtrasProps['trackEvent'];
 }) {
@@ -205,7 +227,7 @@ function ExtraCard({
       }}
     >
       <ExtraCardImage extra={extra} />
-      <ExtraCardInfo extra={extra} />
+      <ExtraCardInfo extra={extra} count={count} persons={persons} />
       <div className="flex items-center justify-between gap-4 sm:w-[191px] sm:flex-col sm:items-end sm:gap-[34px] sm:py-[15px]">
         <ExtraCardPrice price={price} perBooking={extra.price_type === 'per_booking'} />
         <ExtraCardControl
@@ -214,6 +236,7 @@ function ExtraCard({
           extraKey={extraKey}
           count={count}
           updateExtra={updateExtra}
+          persons={persons}
           isSoldOut={isSoldOut}
           trackEvent={trackEvent}
         />
@@ -238,6 +261,7 @@ export default function CelebrityHolidaysHadjExtras(props: CelebrityHolidaysHadj
               extraKey={extraKey}
               count={props.selectedExtras[extraKey] || 0}
               updateExtra={props.updateExtra}
+              persons={props.persons}
               isSoldOut={props.isSoldOut}
               trackEvent={props.trackEvent}
             />

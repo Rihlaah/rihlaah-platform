@@ -21,6 +21,7 @@ interface TripInfo {
 interface TripAccommodationRef {
   id: string;
   trip_id: string;
+  upgrade_of_id?: string | null;
   trips: TripInfo | null;
 }
 
@@ -38,7 +39,7 @@ async function fetchUnpricedRooms(): Promise<UnpricedRoomRecord[] | null> {
     .from('room_type_counts')
     .select(
       `id, room_type, count, price_per_person, accommodation_id,
-       trip_accommodations!inner(id, trip_id, trips!inner(id, trip_name, organization_id, status))`,
+       trip_accommodations!inner(*, trips!inner(id, trip_name, organization_id, status))`,
     )
     .gt('count', 0)
     .or('price_per_person.is.null,price_per_person.lte.0');
@@ -49,8 +50,12 @@ async function fetchUnpricedRooms(): Promise<UnpricedRoomRecord[] | null> {
   return (data as unknown as UnpricedRoomRecord[]) ?? [];
 }
 
+// Card #801: upgrade hotels are priced by their extra, not per room type.
 function filterActiveRooms(rooms: UnpricedRoomRecord[]): UnpricedRoomRecord[] {
   return rooms.filter((room) => {
+    if (room.trip_accommodations?.upgrade_of_id) {
+      return false;
+    }
     const trip = room.trip_accommodations?.trips;
     return trip && trip.status !== 'archived' && trip.status !== 'cancelled';
   });

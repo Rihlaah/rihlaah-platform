@@ -11,11 +11,20 @@ import {
   fetchFrozenRoomOccupants,
   planFrozenRooms,
 } from './frozen-guide-rooms';
-import { allocate, attachBabiesToBookingRooms, normalizeRoomType } from './room-matcher';
+import {
+  explainMissingRoomTypes,
+  keptPilgrimIds,
+  listKeptPilgrims,
+  planHotelRun,
+} from './hotel-stays';
+import { attachBabiesBesideKept, seatKeptPilgrims } from './kept-room-occupants';
+import { allocate, normalizeRoomType } from './room-matcher';
 import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
 import { replaceUnplacedReasons } from './unplaced-reasons-store';
+import { fetchUpgradeStay } from './upgrade-stay-fetch-service';
 
-import type { FrozenRoomsPlan } from './frozen-guide-rooms';
+import type { FrozenRoomOccupant, FrozenRoomsPlan } from './frozen-guide-rooms';
+import type { UpgradeStay } from './hotel-stays';
 import type {
   AllocationOutcome,
   AssignmentResult,
@@ -93,11 +102,15 @@ function normalizeGender(value: string | null | undefined): 'male' | 'female' {
   return lowered === 'female' ? 'female' : 'male';
 }
 
-/** Wipes the accommodation's pilgrim assignments, except those of the frozen guide rooms. */
+/**
+ * Wipes the accommodation's pilgrim assignments, except those of the frozen guide rooms and of
+ * the pilgrims that are kept.
+ */
 async function wipeExistingAssignmentsForAccommodation(
   accommodationId: string,
   frozenRoomIds: ReadonlySet<string>,
-): Promise<void> {
+  keptIds: string[],
+): Promise<string[]> {
   const supabase = getSupabaseAdmin();
   const { data: roomRows, error: fetchError } = await supabase
     .from('room_availability')
@@ -108,15 +121,16 @@ async function wipeExistingAssignmentsForAccommodation(
   }
   const roomIds = (roomRows || []).map((row) => row.id).filter((id) => !frozenRoomIds.has(id));
   if (roomIds.length === 0) {
-    return;
+    return roomIds;
   }
-  const { error: deleteError } = await supabase
-    .from('room_assignments')
-    .delete()
-    .in('room_availability_id', roomIds);
+  const wipe = supabase.from('room_assignments').delete().in('room_availability_id', roomIds);
+  const { error: deleteError } = await (keptIds.length > 0
+    ? wipe.not('pilgrim_id', 'in', `(${keptIds.join(',')})`)
+    : wipe);
   if (deleteError) {
     throw new Error(`Wipe Assignments Error: ${deleteError.message}`);
   }
+  return roomIds;
 }
 
 async function persistAssignments(
@@ -136,6 +150,22 @@ async function persistAssignments(
   if (error) {
     throw new Error(`Save Assignments Error: ${error.message}`);
   }
+}
+
+/**
+ * The database refuses the whole insert for one pilgrim who booked another hotel meanwhile, so the
+ * stays are read once more right before it.
+ */
+async function stillBookedHere(
+  assignments: AssignmentResult[],
+  accommodationId: string,
+  tripId: string,
+): Promise<AssignmentResult[]> {
+  const upgradeStay = await fetchUpgradeStay(accommodationId, tripId);
+  const pilgrims = assignments.map((assignment) => ({ id: assignment.pilgrim_id }));
+  const { pool } = planHotelRun({ pilgrims, upgradeStay, accommodationId });
+  const bookedHere = new Set(pool.map((pilgrim) => pilgrim.id));
+  return assignments.filter((assignment) => bookedHere.has(assignment.pilgrim_id));
 }
 
 async function persistRoomGenderTypes(updates: RoomGenderUpdate[]): Promise<void> {
@@ -233,6 +263,10 @@ interface AllocationInputs {
   pilgrims: PilgrimForAssignment[];
   roomTypePlaces: RoomTypePlaces;
   frozen: FrozenRoomsPlan;
+  upgradeStay: UpgradeStay | null;
+  accommodationId: string;
+  /** Assignments that survived the wipe in rooms that are not frozen. */
+  keptOccupants: FrozenRoomOccupant[];
 }
 
 /**
@@ -244,16 +278,91 @@ function allocateOutsideFrozenRooms({
   pilgrims,
   roomTypePlaces,
   frozen,
+  upgradeStay,
+  accommodationId,
+  keptOccupants,
 }: AllocationInputs) {
   const rooms = buildRoomDefinitions(
     roomRows.filter((row) => !frozen.roomIds.has(row.id)),
     roomTypePlaces,
   );
-  const pool = pilgrims.filter((pilgrim) => !frozen.occupantIds.has(pilgrim.id));
+  const keptIds = new Set(keptPilgrimIds(upgradeStay, accommodationId));
+  seatKeptPilgrims(
+    rooms,
+    keptOccupants,
+    partitionPilgrims(pilgrims.filter((pilgrim) => keptIds.has(pilgrim.id))).adults,
+  );
+  const { pool: hotelPool } = planHotelRun({ pilgrims, upgradeStay, accommodationId });
+  const pool = hotelPool.filter((pilgrim) => !frozen.occupantIds.has(pilgrim.id));
   const { adults, babies } = partitionPilgrims(pool);
   const allocation = allocate({ pilgrims: adults, rooms, roomTypePlaces });
-  attachBabiesToBookingRooms(babies, allocation, pool);
+  const kept = keptOccupants.filter((occupant) => keptIds.has(occupant.pilgrim_id));
+  attachBabiesBesideKept(babies, allocation, { kept, pilgrims });
+  if (upgradeStay) {
+    const hotelRoomTypes = roomRows.map((row) => row.room_type);
+    allocation.unassigned = explainMissingRoomTypes(allocation.unassigned, hotelRoomTypes);
+  }
   return { allocation, rooms };
+}
+
+/**
+ * Clears the hotel for a new run and reads what the run needs. The stays are read before the wipe:
+ * they derive the actual hotel from the current assignments.
+ */
+async function wipeAndLoadInputs(accommodationId: string, tripId: string) {
+  const upgradeStay = await fetchUpgradeStay(accommodationId, tripId);
+  const frozenRooms = await fetchFrozenGuideRooms(accommodationId);
+  const frozenRoomIds = frozenRooms.map((room) => room.roomId);
+  const keptIds = keptPilgrimIds(upgradeStay, accommodationId);
+  const openRoomIds = await wipeExistingAssignmentsForAccommodation(
+    accommodationId,
+    new Set(frozenRoomIds),
+    keptIds,
+  );
+  const [roomRows, pilgrims, roomTypePlaces, occupants, keptOccupants] = await Promise.all([
+    fetchRooms(accommodationId),
+    fetchPilgrims(tripId),
+    getRoomTypePlacesForAccommodation(accommodationId),
+    fetchFrozenRoomOccupants(frozenRoomIds),
+    fetchFrozenRoomOccupants(keptIds.length > 0 ? openRoomIds : []),
+  ]);
+  return {
+    upgradeStay,
+    frozenRooms,
+    roomRows,
+    pilgrims,
+    roomTypePlaces,
+    occupants,
+    keptOccupants,
+  };
+}
+
+export interface KeptPilgrimName {
+  pilgrimId: string;
+  firstName: string;
+  lastName: string;
+  bookedAccommodationId: string;
+  actualAccommodationId: string;
+}
+
+/**
+ * Card #803: who a new run of this stay leaves in another hotel than booked. The caller checks
+ * the organizer's access to the accommodation first.
+ */
+export async function fetchKeptPilgrims(
+  accommodationId: string,
+  tripId: string,
+): Promise<KeptPilgrimName[]> {
+  const [upgradeStay, pilgrims] = await Promise.all([
+    fetchUpgradeStay(accommodationId, tripId),
+    fetchPilgrims(tripId),
+  ]);
+  return listKeptPilgrims(pilgrims, upgradeStay).map(({ pilgrim, ...hotels }) => ({
+    pilgrimId: pilgrim.id,
+    firstName: pilgrim.first_name,
+    lastName: pilgrim.last_name,
+    ...hotels,
+  }));
 }
 
 export async function performAutomaticRoomAssignment(
@@ -263,27 +372,22 @@ export async function performAutomaticRoomAssignment(
   assignedBy: string | null,
 ): Promise<RoomAssignmentOutcome> {
   try {
-    const frozenRooms = await fetchFrozenGuideRooms(accommodationId);
-    const frozenRoomIds = frozenRooms.map((room) => room.roomId);
-    await wipeExistingAssignmentsForAccommodation(accommodationId, new Set(frozenRoomIds));
-    const [roomRows, pilgrims, roomTypePlaces, occupants] = await Promise.all([
-      fetchRooms(accommodationId),
-      fetchPilgrims(tripId),
-      getRoomTypePlacesForAccommodation(accommodationId),
-      fetchFrozenRoomOccupants(frozenRoomIds),
-    ]);
+    const inputs = await wipeAndLoadInputs(accommodationId, tripId);
+    const { pilgrims, frozenRooms, occupants } = inputs;
     if (pilgrims.length === 0) {
       await replaceUnplacedReasons(accommodationId, []);
       return buildEmptyOutcome();
     }
     const frozen = planFrozenRooms({ frozenRooms, occupants, pilgrims });
     const { allocation, rooms } = allocateOutsideFrozenRooms({
-      roomRows,
-      pilgrims,
-      roomTypePlaces,
+      ...inputs,
       frozen,
+      accommodationId,
     });
-    await persistAssignments(allocation.assignments, assignedBy);
+    const toInsert = inputs.upgradeStay
+      ? await stillBookedHere(allocation.assignments, accommodationId, tripId)
+      : allocation.assignments;
+    await persistAssignments(toInsert, assignedBy);
     await persistRoomGenderTypes([...allocation.roomGenderUpdates, ...frozen.genderUpdates]);
     await replaceUnplacedReasons(accommodationId, allocation.unassigned);
     return buildSuccessOutcome(allocation, rooms);

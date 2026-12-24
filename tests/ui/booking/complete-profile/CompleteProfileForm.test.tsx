@@ -357,3 +357,31 @@ describe('CompleteProfileForm with a legacy booking (DEFAULT_PERSON_TYPES)', () 
     expect(babyControl?.textContent).toBe('Zelfde kamer als Amina Booker');
   });
 });
+
+describe('CompleteProfileForm with a hotel upgrade (card #802)', () => {
+  it('offers the upgrade to the persons with a bed only', () => {
+    const upgrade = {
+      extra_code: 'up',
+      extra_name: 'Upgrade',
+      booked_quantity: 1,
+      assigned_quantity: 0,
+      assignments: [],
+      category: 'hotel_upgrade',
+    };
+    render(
+      <CompleteProfileForm
+        booking={buildBooking([mainBooker, kindMetBed, baby])}
+        token="tok"
+        settings={SETTINGS}
+        organization={ORGANIZATION}
+        personTypes={FOUR_TYPE_CONFIG}
+        extras={[upgrade]}
+      />,
+      { wrapper },
+    );
+
+    const section = screen.getByTestId('extra-section-up');
+    expect(within(section).getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByTestId('extras-roomless-note')).toHaveTextContent(/Nora.*Amina/);
+  });
+});

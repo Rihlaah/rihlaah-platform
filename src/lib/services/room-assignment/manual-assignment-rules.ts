@@ -96,6 +96,39 @@ const REFUSAL_BY_RPC_MESSAGE: Record<string, TripRefusal> = {
   GUIDE_GENDER_UNKNOWN: GUIDE_GENDER_UNKNOWN_REFUSAL,
 };
 
+export const OTHER_HOTEL_CODE = 'PILGRIM_BOOKED_OTHER_HOTEL';
+
+/** The hotel names of a refused placement, so the screen can ask for the confirmation. */
+export interface OtherHotelNames {
+  hotelName: string;
+  bookedHotelName: string;
+}
+
+export type RoomRefusal = TripRefusal & { otherHotel?: OtherHotelNames };
+
+/** Only the two names leave the server; anything else in the details stays behind. */
+function otherHotelNames(details: string | null | undefined): OtherHotelNames | undefined {
+  try {
+    const parsed = JSON.parse(details ?? '') as Record<string, unknown> | null;
+    const hotelName = parsed?.hotel_name;
+    const bookedHotelName = parsed?.booked_hotel_name;
+    return typeof hotelName === 'string' && typeof bookedHotelName === 'string'
+      ? { hotelName, bookedHotelName }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The refusal of a placement in another hotel than booked, without a confirmation. */
+export function otherHotelRefusal(details: string | null | undefined): RoomRefusal {
+  return {
+    code: OTHER_HOTEL_CODE,
+    error: REFUSAL_DUTCH_TEXT.otherHotelBooked,
+    otherHotel: otherHotelNames(details),
+  };
+}
+
 /** Maps a RAISE message of `rpc_assign_pilgrim_room` or `rpc_assign_guide_room` to its refusal, else null. */
 export function refusalFromRpcMessage(message: string | undefined): TripRefusal | null {
   if (!message) {

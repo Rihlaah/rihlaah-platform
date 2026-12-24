@@ -26,6 +26,14 @@ let readErrors: Record<string, { message: string }>;
 const insertMock = vi.fn();
 const supersedeMock = vi.fn(async (_lookup: unknown) => undefined);
 
+vi.mock('@/lib/repositories/hotel-stay-repository', () => ({
+  fetchTripHotels: async () => [
+    { id: 'acc-voco', upgradeOfId: null },
+    { id: 'acc-address', upgradeOfId: 'acc-voco' },
+    { id: 'acc-fairmont', upgradeOfId: 'acc-voco' },
+  ],
+}));
+
 vi.mock('@/lib/services/booking/open-booking-guard', () => ({
   supersedeOpenBookingsForEmail: (lookup: unknown) => supersedeMock(lookup),
 }));
@@ -1080,4 +1088,260 @@ describe('site API quote equals booking create', () => {
     };
     expect(await refusalCodeOf({ ...booked, expected_total_cents: quote.total_cents })).toBeNull();
   });
+});
+
+const OVER_THE_LIMIT = 3;
+const SUITCASES = 4;
+
+describe('createBooking extra limits (card #795)', () => {
+  const travelers = { Volwassenen: 2 };
+  const rooms = [{ room_type_count_id: 'rtc-1', quantity: 2 }];
+  const params = (quantity: number, code: string) =>
+    baseParams({
+      travelers,
+      room_selection: rooms as CreateBookingParams['room_selection'],
+      extras_selection: [{ extra_code: code, quantity }],
+      pilgrims_count: 2,
+    });
+
+  beforeEach(() => {
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      extras_config: [
+        { code: 'dinner', name: 'Diner', category: 'dinner', unit_price: 10 },
+        { code: 'case', name: 'Koffer', category: 'baggage', unit_price: 20 },
+      ],
+    };
+  });
+
+  it('refuses more than max x persons before writing anything', async () => {
+    const { createBooking } = await importService();
+
+    await expect(createBooking(params(OVER_THE_LIMIT, 'dinner'))).rejects.toMatchObject({
+      code: 'EXTRA_QUANTITY_EXCEEDED',
+    });
+    expect(supersedeMock).not.toHaveBeenCalled();
+  });
+
+  it('adds the quantities of repeated lines of one extra', async () => {
+    const { createBooking } = await importService();
+    const repeated = params(2, 'dinner');
+    repeated.extras_selection = [
+      { extra_code: 'dinner', quantity: 2 },
+      { extra_code: 'dinner', quantity: 1 },
+    ];
+
+    await expect(createBooking(repeated)).rejects.toMatchObject({
+      code: 'EXTRA_QUANTITY_EXCEEDED',
+    });
+  });
+
+  it('books an unlimited extra and records the maximum on every line', async () => {
+    const { createBooking } = await importService();
+
+    await createBooking(params(SUITCASES, 'case'));
+
+    const args = rpcMock.mock.calls.at(-1)?.[1];
+    expect(args?.p_extras_selection).toMatchObject([{ quantity: SUITCASES, max_per_person: null }]);
+  });
+});
+
+// --- Card #802: hotel upgrades -----------------------------------------------
+
+const UPGRADE_EXTRA = {
+  name: 'Upgrade',
+  category: 'hotel_upgrade',
+  trip_accommodation_id: 'acc-address',
+  price_per_person: 600,
+};
+const SECOND_UPGRADE_EXTRA = { ...UPGRADE_EXTRA, name: 'Upgrade plus' };
+
+function familyWithBaby(extras: Array<{ name: string; quantity: number }>) {
+  return baseParams({
+    travelers: { Volwassenen: 2, "Baby's": 1 },
+    room_selection: [{ room_type_count_id: 'rtc-1', room_type_label: 'Dubbel', quantity: 2 }],
+    extras_selection: extras,
+  } as Partial<CreateBookingParams>);
+}
+
+describe('createBooking with a hotel upgrade (card #802)', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      extras_config: [UPGRADE_EXTRA, SECOND_UPGRADE_EXTRA],
+    };
+  });
+
+  it('books one upgrade per person with a bed', async () => {
+    expect(await refusalCodeOf(familyWithBaby([{ name: 'Upgrade', quantity: 2 }]))).toBeNull();
+  });
+
+  it('refuses an upgrade for the baby, although the booking has three persons', async () => {
+    expect(await refusalCodeOf(familyWithBaby([{ name: 'Upgrade', quantity: 3 }]))).toBe(
+      'EXTRA_QUANTITY_EXCEEDED',
+    );
+    expect(createRpcCalls()).toHaveLength(0);
+  });
+
+  it('adds up two upgrade extras of the same hotel', async () => {
+    const extras = [
+      { name: 'Upgrade', quantity: 2 },
+      { name: 'Upgrade plus', quantity: 1 },
+    ];
+
+    expect(await refusalCodeOf(familyWithBaby(extras))).toBe('EXTRA_QUANTITY_EXCEEDED');
+  });
+
+  it('adds up the upgrades of two upgrade hotels of one stay', async () => {
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      extras_config: [
+        UPGRADE_EXTRA,
+        { ...SECOND_UPGRADE_EXTRA, trip_accommodation_id: 'acc-fairmont' },
+      ],
+    };
+    const extras = [
+      { name: 'Upgrade', quantity: 2 },
+      { name: 'Upgrade plus', quantity: 1 },
+    ];
+
+    expect(await refusalCodeOf(familyWithBaby(extras))).toBe('EXTRA_QUANTITY_EXCEEDED');
+  });
+
+  it('refuses an upgrade without a linked hotel as unavailable', async () => {
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      extras_config: [{ ...UPGRADE_EXTRA, trip_accommodation_id: null }],
+    };
+
+    expect(await refusalCodeOf(familyWithBaby([{ name: 'Upgrade', quantity: 1 }]))).not.toBeNull();
+    expect(createRpcCalls()).toHaveLength(0);
+  });
+
+  it('refuses a room type of the upgrade hotel itself', async () => {
+    fixtures.roomTypeCounts = [
+      {
+        ...fixtures.roomTypeCounts[0],
+        trip_accommodations: { upgrade_of_id: 'acc-voco' },
+      },
+    ];
+
+    expect(await refusalCodeOf(baseParams())).toBe('ROOM_NOT_BOOKABLE');
+  });
+});
+
+// --- Card #802 review: one line, one extra -----------------------------------
+
+const DINNER = { id: 'extra-dinner', code: 'dinner', name: 'Diner', category: 'dinner' };
+const DINNER_PRICE = 10;
+const CASE_PRICE = 20;
+const WATER_PRICE = 5;
+const PRICED_EXTRAS = [
+  { ...DINNER, unit_price: DINNER_PRICE },
+  { id: 'extra-case', code: 'case', name: 'Koffer', category: 'baggage', unit_price: CASE_PRICE },
+  { ...UPGRADE_EXTRA, id: 'extra-upgrade' },
+  { ...UPGRADE_EXTRA, id: 'extra-old', code: 'old', name: 'Oude upgrade', is_active: false },
+  { id: 'extra-water', name: 'Water', category: 'other', unit_price: WATER_PRICE },
+];
+
+function oneTraveller(line: Record<string, unknown>) {
+  return baseParams({ extras_selection: [{ quantity: 1, ...line }] });
+}
+
+function bookedExtras() {
+  return createRpcCalls().at(-1)?.[1].p_extras_selection;
+}
+
+describe('createBooking resolves each extra line to one extra', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fixtures.orgSettings = { ...fixtures.orgSettings, extras_config: PRICED_EXTRAS };
+  });
+
+  it.each([
+    ['the id of the upgrade with the name of a cheap extra', 'extra-upgrade', 'Diner'],
+    ['the id of a limited extra with the name of an unlimited one', 'extra-dinner', 'Koffer'],
+    ['the code of one extra with the name of another', 'dinner', 'Koffer'],
+    ['the id of an inactive upgrade with the name of a cheap extra', 'extra-old', 'Diner'],
+  ])('refuses %s', async (_case, code, name) => {
+    expect(await refusalCodeOf(oneTraveller({ extra_code: code, name }))).toBe(
+      'EXTRA_LINE_MISMATCH',
+    );
+    expect(createRpcCalls()).toHaveLength(0);
+  });
+
+  it.each([
+    ['name', { name: 'Oude upgrade' }],
+    ['id', { extra_code: 'extra-old' }],
+    ['code', { extra_code: 'old' }],
+  ])('never books an inactive extra by its %s', async (_key, line) => {
+    const { createBooking } = await importService();
+
+    await expect(createBooking(oneTraveller(line))).rejects.toMatchObject({
+      localized: { key: 'public.apiMessages.extraUnavailable' },
+    });
+    expect(createRpcCalls()).toHaveLength(0);
+  });
+
+  it.each([
+    ['its code', { extra_code: 'dinner' }, 'dinner', DINNER_PRICE],
+    ['its id', { extra_code: 'extra-dinner' }, 'dinner', DINNER_PRICE],
+    ['its name as code', { extra_code: 'Diner' }, 'dinner', DINNER_PRICE],
+    ['its name only', { name: 'diner ' }, 'dinner', DINNER_PRICE],
+    ['code and name', { extra_code: 'case', name: 'Koffer' }, 'case', CASE_PRICE],
+    ['an outdated code and its name', { extra_code: 'gone', name: 'Koffer' }, 'case', CASE_PRICE],
+    ['the id of an extra without a code', { extra_code: 'extra-water' }, 'Water', WATER_PRICE],
+    ['the name of an extra without a code', { extra_code: 'Water' }, 'Water', WATER_PRICE],
+  ])('prices a line with %s and sends the own code', async (_case, line, code, price) => {
+    expect(await refusalCodeOf(oneTraveller(line))).toBeNull();
+    expect(bookedExtras()).toMatchObject([{ extra_code: code, unit_price: price }]);
+  });
+
+  it('counts a line sent by id against the maximum of its extra', async () => {
+    const params = oneTraveller({ extra_code: 'extra-dinner', quantity: 2 });
+
+    expect(await refusalCodeOf(params)).toBe('EXTRA_QUANTITY_EXCEEDED');
+  });
+
+  it('counts an upgrade sent by id against the persons with a bed', async () => {
+    const params = familyWithBaby([]);
+    params.extras_selection = [{ extra_code: 'extra-upgrade', quantity: 3 }];
+
+    expect(await refusalCodeOf(params)).toBe('EXTRA_QUANTITY_EXCEEDED');
+  });
+
+  it('sends the id when two extras share a name and have no code', async () => {
+    const twin = { id: 'extra-water-2', name: 'Water', category: 'other', unit_price: 8 };
+    fixtures.orgSettings = { ...fixtures.orgSettings, extras_config: [...PRICED_EXTRAS, twin] };
+
+    expect(await refusalCodeOf(oneTraveller({ extra_code: 'extra-water-2' }))).toBeNull();
+    expect(bookedExtras()).toMatchObject([{ extra_code: 'extra-water-2', unit_price: 8 }]);
+  });
+});
+
+describe('createBooking follows the database on an extra line', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fixtures.orgSettings = { ...fixtures.orgSettings, extras_config: PRICED_EXTRAS };
+  });
+
+  it('takes the extra that both the code and the name point at', async () => {
+    const twin = { id: 'dinner', code: 'late', name: 'Avondeten', unit_price: CASE_PRICE };
+    fixtures.orgSettings = { ...fixtures.orgSettings, extras_config: [...PRICED_EXTRAS, twin] };
+
+    expect(
+      await refusalCodeOf(oneTraveller({ extra_code: 'dinner', name: 'Avondeten' })),
+    ).toBeNull();
+    expect(bookedExtras()).toMatchObject([{ extra_code: 'late', unit_price: CASE_PRICE }]);
+  });
+
+  it.each(['EXTRA_LINE_MISMATCH', 'EXTRA_NOT_AVAILABLE'])(
+    'passes on the database refusal %s',
+    async (code) => {
+      rpcResult = { data: null, error: { message: code } };
+
+      expect(await refusalCodeOf(oneTraveller({ extra_code: 'dinner' }))).toBe(code);
+    },
+  );
 });

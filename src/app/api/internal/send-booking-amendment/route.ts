@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { parseAmendmentMailInput } from '@/lib/services/booking/amendment-mail-input';
 import { sendBookingAmendmentEmail } from '@/lib/services/booking/amendment-mail-service';
-import { resolvePartialRoomAlertsIfFilled } from '@/lib/services/booking/partial-room-alert-service';
+import { syncPartialRoomAlertsAfterAmendment } from '@/lib/services/booking/partial-room-alert-service';
 import {
   mapInternalError,
   readAuthorizedJsonBody,
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     ({ bookingId } = input);
     // #650: an amendment can fill a partially filled room; close those notices
     // before the mail, so a mail failure never leaves them open. Never throws.
-    await resolvePartialRoomAlertsIfFilled(input.bookingId);
+    await syncPartialRoomAlertsAfterAmendment(input.bookingId);
     const result = await sendBookingAmendmentEmail(input);
     return NextResponse.json({ success: true, message: result.message });
   } catch (error: unknown) {

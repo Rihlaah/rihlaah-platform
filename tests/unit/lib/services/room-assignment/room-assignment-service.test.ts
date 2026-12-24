@@ -111,6 +111,10 @@ const fromMock = vi.fn((table: string) => {
   if (table === 'room_type_counts') {
     return makeRoomTypeCountsBuilder();
   }
+  // Card #803: no hotel of the trip is an upgrade hotel, so nothing is filtered.
+  if (table === 'trip_accommodations') {
+    return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
+  }
   throw new Error(`Unexpected table in test: ${table}`);
 });
 

@@ -1,0 +1,34 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
+import { isBookableExtra, isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
+
+import type { UpgradeExtraFields } from '@/lib/booking-settings/booking-categories';
+
+/** Whether an organisation extra can be booked (card #801). */
+export function ExtraTemplateBadge(props: { extra: UpgradeExtraFields; show?: boolean }) {
+  const { extra, show = true } = props;
+  const translate = useTranslations('trips.upgradeHotel');
+  if (!show) {
+    return null;
+  }
+  const bookable = isBookableExtra(extra);
+  return (
+    <span
+      className={`ms-2 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${
+        bookable ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'
+      }`}
+    >
+      {translate(bookable ? 'bookable' : 'notBookable')}
+    </span>
+  );
+}
+
+/** Explains the template when the organisation has a Hotel-upgrade extra. */
+export function ExtraTemplateHint({ extras }: { extras: UpgradeExtraFields[] }) {
+  const translate = useTranslations('trips.upgradeHotel');
+  return extras.some(isUpgradeExtra) ? (
+    <p className="mt-2 text-sm text-gray-600">{translate('templateHint')}</p>
+  ) : null;
+}

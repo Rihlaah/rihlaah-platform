@@ -79,6 +79,8 @@ export async function runAutomaticRoomAssignment(
 export async function assignPilgrimToRoomAction(
   roomAvailabilityId: string,
   pilgrimId: string,
+  /** Card #803: place although the pilgrim booked another hotel of the stay. */
+  otherHotelConfirmed: boolean = false,
 ): Promise<ManualAssignmentResult> {
   const sources = await loadContextSources(roomAvailabilityId, pilgrimId);
   if (!sources) {
@@ -90,7 +92,13 @@ export async function assignPilgrimToRoomAction(
       sources.tripId,
     );
     const userClient = await createSupabaseServerClient();
-    const request = { roomAvailabilityId, pilgrimId, userClient, assignedBy: caller.actorId };
+    const request = {
+      roomAvailabilityId,
+      pilgrimId,
+      userClient,
+      assignedBy: caller.actorId,
+      ...(otherHotelConfirmed === true ? { otherHotelConfirmed: true } : {}),
+    };
     return await localizeResult(await assignPilgrimToRoom(request, sources));
   } catch (error) {
     if (error instanceof OrgAccessError) {

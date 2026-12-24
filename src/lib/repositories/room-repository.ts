@@ -74,7 +74,12 @@ interface AccommodationWithRoomData {
 export class RoomAssignmentRefusedError extends Error {
   readonly code: string;
 
-  constructor(code: string, message: string) {
+  constructor(
+    code: string,
+    message: string,
+    /** Card #803: set when another hotel was booked, to ask for the confirmation. */
+    readonly otherHotel?: { hotelName: string; bookedHotelName: string },
+  ) {
     super(message);
     this.name = 'RoomAssignmentRefusedError';
     this.code = code;
@@ -856,14 +861,18 @@ export const roomAssignmentService = {
    * server enforces archived trip, gender lock and capacity. A refusal
    * throws `RoomAssignmentRefusedError` whose message is the Dutch copy.
    */
-  async assignPilgrim(assignmentData: { room_availability_id: string; pilgrim_id: string }) {
+  async assignPilgrim(assignmentData: {
+    room_availability_id: string;
+    pilgrim_id: string;
+    other_hotel_confirmed?: boolean;
+  }) {
     const { assignPilgrimToRoomAction } = await import('@/lib/actions/room-assignment');
-    const result = await assignPilgrimToRoomAction(
-      assignmentData.room_availability_id,
-      assignmentData.pilgrim_id,
-    );
+    const { room_availability_id: roomId, pilgrim_id: pilgrimId } = assignmentData;
+    const result = await (assignmentData.other_hotel_confirmed
+      ? assignPilgrimToRoomAction(roomId, pilgrimId, true)
+      : assignPilgrimToRoomAction(roomId, pilgrimId));
     if (!result.ok) {
-      throw new RoomAssignmentRefusedError(result.code, result.error);
+      throw new RoomAssignmentRefusedError(result.code, result.error, result.otherHotel);
     }
     return result.assignment as RoomAssignment | null;
   },

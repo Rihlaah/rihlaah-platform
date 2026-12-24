@@ -25,12 +25,14 @@ import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useTripDetails } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import { loadStayScope, unplacedPilgrims } from '../stay-scope';
 import { ROOM_EDIT_ERRORS } from './room-edit-errors';
 import { useGuideRoomAssignment } from './use-guide-room-assignment';
 import { usePilgrimAssignment } from './use-pilgrim-assignment';
 
 import type { TripGuideEntry } from '@/lib/helpers/room-guides';
 import type { Translate } from '@/lib/i18n/translate';
+import type { UpgradeStay } from '@/lib/services/room-assignment/hotel-stays';
 import type {
   GroupGuide,
   Pilgrim,
@@ -242,6 +244,8 @@ export interface EditRoomAssignmentState {
   /** Card #680: the guides of the trip and the room of this hotel each one sits in. */
   guideEntries: TripGuideEntry[];
   tripGuides: GroupGuide[];
+  /** Card #803: who booked which hotel of this stay; null for a stay with one hotel. */
+  upgradeStay?: UpgradeStay | null;
 }
 
 export interface EditRoomAssignmentHandlers {
@@ -327,6 +331,7 @@ interface RoomDataLoaderResult {
   selectedRoom: RoomAvailability | null;
   setSelectedRoom: Dispatch<SetStateAction<RoomAvailability | null>>;
   loading: boolean;
+  upgradeStay: UpgradeStay | null;
   loadRoomData: (showLoader?: boolean) => Promise<void>;
 }
 
@@ -342,12 +347,14 @@ interface RoomStateUpdaters {
   setUnassignedPilgrims: Dispatch<SetStateAction<Pilgrim[]>>;
   setSelectedRoom: Dispatch<SetStateAction<RoomAvailability | null>>;
   setLoading: Dispatch<SetStateAction<boolean>>;
+  setUpgradeStay: Dispatch<SetStateAction<UpgradeStay | null>>;
 }
 
 interface FetchRoomStateParams {
   accommodationId: string;
   tripId: string;
   pilgrims: Pilgrim[];
+  hotels: TripAccommodation[];
   showLoader: boolean;
   updaters: RoomStateUpdaters;
   onError: (msg: string) => void;
@@ -357,6 +364,7 @@ async function fetchAndUpdateRoomState({
   accommodationId,
   tripId,
   pilgrims,
+  hotels,
   showLoader,
   updaters,
   onError,
@@ -365,10 +373,14 @@ async function fetchAndUpdateRoomState({
     if (showLoader) {
       updaters.setLoading(true);
     }
-    const enrichedRooms = await fetchEnrichedRooms(accommodationId, tripId);
+    const [enrichedRooms, scope] = await Promise.all([
+      fetchEnrichedRooms(accommodationId, tripId),
+      loadStayScope(hotels, accommodationId, tripId),
+    ]);
+    updaters.setUpgradeStay(scope?.upgradeStay ?? null);
     updaters.setRoomAvailability(enrichedRooms);
     const assignedIds = collectAssignedPilgrimIds(enrichedRooms);
-    updaters.setUnassignedPilgrims(pilgrims.filter((pilgrim) => !assignedIds.has(pilgrim.id)));
+    updaters.setUnassignedPilgrims(unplacedPilgrims(pilgrims, assignedIds, scope));
     updaters.setSelectedRoom((prev) => resolveSelectedRoomAfterReload(enrichedRooms, prev));
   } catch {
     if (showLoader) {
@@ -391,20 +403,28 @@ function useRoomDataLoader({
   const [unassignedPilgrims, setUnassignedPilgrims] = useState<Pilgrim[]>([]);
   const [selectedRoom, setSelectedRoom] = useState<RoomAvailability | null>(null);
   const [loading, setLoading] = useState(true);
+  const [upgradeStay, setUpgradeStay] = useState<UpgradeStay | null>(null);
 
   const loadRoomData = useCallback(
     async (showLoader: boolean = true) => {
-      const updaters = { setRoomAvailability, setUnassignedPilgrims, setSelectedRoom, setLoading };
+      const updaters = {
+        setRoomAvailability,
+        setUnassignedPilgrims,
+        setSelectedRoom,
+        setLoading,
+        setUpgradeStay,
+      };
       await fetchAndUpdateRoomState({
         accommodationId,
         tripId,
         pilgrims: trip?.pilgrims ?? [],
+        hotels: trip?.accommodations ?? [],
         showLoader,
         updaters,
         onError,
       });
     },
-    [accommodationId, tripId, trip?.pilgrims, onError],
+    [accommodationId, tripId, trip?.pilgrims, trip?.accommodations, onError],
   );
 
   useEffect(() => {
@@ -421,6 +441,7 @@ function useRoomDataLoader({
     selectedRoom,
     setSelectedRoom,
     loading,
+    upgradeStay,
     loadRoomData,
   };
 }
@@ -664,6 +685,7 @@ interface AssembledStateParams {
   showDeleteRoomModal: boolean;
   guideEntries: TripGuideEntry[];
   tripGuides: GroupGuide[];
+  upgradeStay: UpgradeStay | null;
 }
 
 function buildRoomAssignmentState(params: AssembledStateParams): EditRoomAssignmentState {
@@ -889,6 +911,7 @@ function assembleResult(params: AssembleResultParams): {
     showDeleteRoomModal: deleteRoom.showDeleteRoomModal,
     guideEntries: guideHandlers.entries,
     tripGuides: guideHandlers.tripGuides,
+    upgradeStay: roomData.upgradeStay,
   });
   const handlers = buildRoomAssignmentHandlers({
     roomNameResult,

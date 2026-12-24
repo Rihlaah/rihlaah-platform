@@ -31,6 +31,7 @@ export type ExtraCategory =
   | 'visa'
   | 'insurance'
   | 'assistance'
+  | 'hotel_upgrade'
   | 'other';
 
 export interface AgeBounds {
@@ -62,6 +63,7 @@ export const EXTRA_CATEGORY_OPTIONS: CategoryOption<ExtraCategory>[] = [
   { value: 'visa', label: categoryText('extra.visa') },
   { value: 'insurance', label: categoryText('extra.insurance') },
   { value: 'assistance', label: categoryText('extra.assistance') },
+  { value: 'hotel_upgrade', label: categoryText('extra.hotel_upgrade') },
   { value: 'other', label: categoryText('extra.other') },
 ];
 
@@ -88,6 +90,87 @@ export interface PersonTypeCategoryFields {
 
 export interface ExtraCategoryFields {
   category?: ExtraCategory | null;
+}
+
+/** Card #795: how many of an extra one person can have; null = unlimited. */
+export type ExtraMaxPerPerson = 1 | null;
+
+export interface ExtraLimitFields {
+  category?: string | null;
+  /** A missing key is legacy and means the category default; null is unlimited. */
+  max_per_person?: number | null;
+}
+
+export function defaultMaxPerPerson(category: string | null | undefined): ExtraMaxPerPerson {
+  return category === 'baggage' || category === 'other' ? null : 1;
+}
+
+export const UPGRADE_CATEGORY = 'hotel_upgrade';
+
+/** Card #801: the extra that books an upgrade hotel. */
+export function isUpgradeExtra(extra: { category?: string | null }): boolean {
+  return extra.category === UPGRADE_CATEGORY;
+}
+
+export interface UpgradeExtraFields {
+  category?: string | null;
+  /** The upgrade hotel of the trip; absent on an organisation template. */
+  trip_accommodation_id?: string | null;
+}
+
+/** An upgrade extra without a hotel is a template and cannot be booked. */
+export function isBookableExtra(extra: UpgradeExtraFields): boolean {
+  return !isUpgradeExtra(extra) || Boolean(extra.trip_accommodation_id);
+}
+
+/** True when every upgrade extra points to one of the trip's upgrade hotels. */
+export function upgradeExtrasHaveHotel(
+  extras: UpgradeExtraFields[],
+  upgradeHotelIds: string[],
+): boolean {
+  return extras
+    .filter(isUpgradeExtra)
+    .every((extra) => upgradeHotelIds.includes(extra.trip_accommodation_id ?? ''));
+}
+
+/** A pilgrim sleeps in one hotel, so the maximum of this category cannot be changed. */
+export function hasFixedMaxPerPerson(extra: ExtraLimitFields): boolean {
+  return isUpgradeExtra(extra);
+}
+
+export function resolveMaxPerPerson(extra: ExtraLimitFields): ExtraMaxPerPerson {
+  if (hasFixedMaxPerPerson(extra)) {
+    return 1;
+  }
+  if (extra.max_per_person === null) {
+    return null;
+  }
+  return extra.max_per_person === 1 ? 1 : defaultMaxPerPerson(extra.category);
+}
+
+/** The most of an extra a booking of `personCount` persons can hold. */
+export function maxExtraQuantity(extra: ExtraLimitFields, personCount: number): number {
+  const perPerson = resolveMaxPerPerson(extra);
+  return perPerson === null ? Number.POSITIVE_INFINITY : perPerson * personCount;
+}
+
+/** Choosing a category prefills the maximum; the organiser can change it afterwards. */
+export function applyExtraCategory<T extends object>(
+  extra: T,
+  category: ExtraCategory | undefined,
+): T & { category: ExtraCategory | undefined; max_per_person: ExtraMaxPerPerson } {
+  return { ...extra, category, max_per_person: defaultMaxPerPerson(category) };
+}
+
+/**
+ * Save payload: every extra carries max_per_person explicitly (1 or null). The database refuses a
+ * hotel upgrade that is not priced per person.
+ */
+export function withExplicitMaxPerPerson<T extends ExtraLimitFields>(
+  extra: T,
+): T & { max_per_person: ExtraMaxPerPerson } {
+  const perPerson = isUpgradeExtra(extra) && 'price_type' in extra && { price_type: 'per_person' };
+  return { ...extra, ...perPerson, max_per_person: resolveMaxPerPerson(extra) };
 }
 
 /** The label of an extra's category: Dutch, or in the language of `translate` (namespace trips.categories). */
@@ -205,6 +288,10 @@ const BACKEND_ERROR_KEYS: ReadonlyArray<readonly [string, string]> = [
   ['PERSON_TYPE_CATEGORY_INVALID', 'personTypeCategoryInvalid'],
   ['PERSON_TYPE_AGE_INVALID', 'personTypeAgeInvalid'],
   ['EXTRA_CATEGORY_INVALID', 'extraCategoryInvalid'],
+  ['EXTRA_UPGRADE_HOTEL_REQUIRED', 'upgradeHotelRequired'],
+  ['EXTRA_UPGRADE_HOTEL_INVALID', 'upgradeHotelInvalid'],
+  ['EXTRA_PRICE_TYPE_INVALID', 'upgradePriceType'],
+  ['EXTRA_MAX_PER_PERSON_INVALID', 'maxPerPersonInvalid'],
   ['Validation error', 'validationError'],
 ];
 

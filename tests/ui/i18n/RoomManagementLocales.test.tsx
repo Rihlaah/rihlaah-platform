@@ -27,6 +27,8 @@ const state = {
   selectedSourceAccommodation: '',
 };
 
+// The page of a stay reaches the data layer, which makes a client on import.
+vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
 vi.mock(
   '@/app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/use-room-management',
   () => ({

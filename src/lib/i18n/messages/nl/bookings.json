@@ -35,6 +35,8 @@
     "EXTRAS_ASSIGNMENT_FORBIDDEN": "U mag de extra’s van deze boeking niet toewijzen.",
     "EXTRAS_ASSIGNMENT_LOCKED": "De extra’s van deze boeking kunnen niet meer worden gewijzigd.",
     "EXTRA_NOT_IN_BOOKING": "Een van de extra’s hoort niet bij deze boeking. Ververs de pagina en probeer het opnieuw.",
+    "EXTRA_MAX_PER_PERSON": "Van deze extra kan elke persoon er maximaal 1 krijgen. Pas de verdeling aan.",
+    "EXTRA_QUANTITY_EXCEEDED": "U heeft meer van een extra gekozen dan voor dit aantal personen kan. Verlaag het aantal.",
     "INVALID_ASSIGNMENTS": "De toewijzing van de extra’s is ongeldig. Controleer de aantallen.",
     "INVALID_QUANTITY": "Een aantal bij de extra’s is ongeldig. Gebruik hele aantallen van 0 of meer.",
     "DUPLICATE_PILGRIM": "Een reiziger komt dubbel voor in de toewijzing. Ververs de pagina en probeer het opnieuw.",
@@ -42,7 +44,11 @@
     "INTERNAL": "Er is een fout opgetreden. Probeer het later opnieuw.",
     "SPOKEN_LANGUAGE_REQUIRED": "Kies minstens één taal voor iedere reiziger.",
     "SPOKEN_LANGUAGE_INVALID": "De gekozen talen zijn ongeldig. Kies de talen opnieuw.",
-    "SPOKEN_LANGUAGE_NOT_OFFERED": "Een gekozen taal wordt niet aangeboden voor deze reis. Kies een andere taal."
+    "SPOKEN_LANGUAGE_NOT_OFFERED": "Een gekozen taal wordt niet aangeboden voor deze reis. Kies een andere taal.",
+    "EXTRA_NOT_AVAILABLE": "Een gekozen extra is niet meer beschikbaar. Vernieuw de pagina en kies uw extra's opnieuw.",
+    "EXTRA_LINE_MISMATCH": "Een gekozen extra klopt niet. Vernieuw de pagina en kies uw extra's opnieuw.",
+    "HOTEL_UPGRADE_NEEDS_BED": "Deze upgrade is alleen voor reizigers met een bed. Pas de verdeling aan.",
+    "EXTRA_UPGRADE_HOTEL_REQUIRED": "Deze hotelupgrade is niet beschikbaar op deze reis."
   },
   "labels": {
     "status": {
@@ -358,7 +364,8 @@
       "discountRemovedPayMore": "De korting vervalt: de pelgrim moet bijbetalen.",
       "extrasNotInNewTrip": "Deze extra's bestaan niet bij de nieuwe reis en vervallen: {extras}.",
       "discountRemovedNewTrip": "De kortingscode geldt niet voor de nieuwe reis; de korting vervalt.",
-      "fallback": "Let op ({code})."
+      "fallback": "Let op ({code}).",
+      "roomReleased": "De kamer van {person} in {city} wordt vrijgemaakt. Kamers in andere steden blijven staan."
     },
     "errors": {
       "roomTypeRequired": "Kies een kamertype voor {persons}.",
@@ -375,7 +382,10 @@
       "duplicatePersonChange": "Een persoon is twee keer gewijzigd.",
       "personTypeUnknown": "Het persoonstype bestaat niet bij deze reis ({persons}).",
       "extraNotAvailable": "Deze extra is niet beschikbaar bij deze reis: {extras}.",
-      "fallback": "Deze wijziging kan niet worden toegepast ({code})."
+      "extraMaxPerPerson": "Maximaal 1 per persoon van: {extras}.",
+      "extraQuantityExceeded": "Meer gekozen dan voor dit aantal personen kan: {extras}.",
+      "fallback": "Deze wijziging kan niet worden toegepast ({code}).",
+      "upgradeNeedsBed": "Geen bed, dus geen hotelupgrade: {persons}."
     },
     "priceSource": {
       "booking": "prijs van toen",
@@ -507,6 +517,14 @@
       "mailSent": "Mail verstuurd",
       "noMail": "Er is geen mail verstuurd",
       "close": "Sluiten"
+    },
+    "upgrade": {
+      "priceHint": "{price} p.p. · max. 1",
+      "roomless": "{name} heeft geen bed en kan geen hotelupgrade krijgen. {name} slaapt in het hotel van de hoofdboeker, {main}{hotel, select, none {} other { ({hotel})}}.",
+      "droppedTitle": "Deze reis heeft geen upgrade",
+      "dropped": "{trip} heeft geen upgradehotel in {city}. De {extra} van {person} vervalt en de prijs daalt met {amount}.",
+      "otherTrip": "Andere reis kiezen",
+      "continue": "Doorgaan zonder upgrade"
     }
   },
   "refund": {

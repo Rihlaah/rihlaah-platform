@@ -23,6 +23,7 @@ const refusalMessages = knownMessages('trips.refusals', [
   'roomFull',
   'roomMenOnly',
   'roomWomenOnly',
+  'otherHotelBooked',
   'guideNotOnTrip',
   'guideAlreadyInRoom',
   'guideGenderUnknown',

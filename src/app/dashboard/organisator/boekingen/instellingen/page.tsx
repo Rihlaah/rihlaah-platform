@@ -7,11 +7,15 @@ import { useTranslations } from 'next-intl';
 import DOMPurify from 'dompurify';
 
 import {
+  applyExtraCategory,
   bookingSettingsErrorMessage,
   extraCategoryLabel,
   extrasHaveValidCategories,
+  isUpgradeExtra,
   personTypesHaveValidCategories,
+  resolveMaxPerPerson,
   withCompleteAgeBounds,
+  withExplicitMaxPerPerson,
 } from '@/lib/booking-settings/booking-categories';
 import {
   editableTextItems,
@@ -42,10 +46,16 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
+import ExtraMaxPerPersonSelect from '@/components/organizer/booking-settings/ExtraMaxPerPersonSelect';
+import ExtraMaxPerPersonValue from '@/components/organizer/booking-settings/ExtraMaxPerPersonValue';
 import { OrgSpokenLanguagesSection } from '@/components/organizer/booking-settings/SpokenLanguagesSettingsSections';
 import TripTextsField from '@/components/organizer/booking-settings/TripTextsField';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
+import {
+  ExtraTemplateBadge,
+  ExtraTemplateHint,
+} from '@/components/organizer/upgrade-hotel/ExtraTemplateStatus';
 import RichTextEditor from '@/components/ui/RichTextEditor';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
@@ -56,7 +66,7 @@ import {
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
-import type { ExtraCategory } from '@/lib/booking-settings/booking-categories';
+import type { ExtraCategory, ExtraMaxPerPerson } from '@/lib/booking-settings/booking-categories';
 import type { Translate } from '@/lib/i18n/translate';
 import type { PersonTypeConfig, PersonTypeConfigInput } from '@/lib/types/person-type';
 
@@ -75,6 +85,9 @@ interface ExtraConfigItem {
   id?: string;
   code?: string;
   category?: ExtraCategory | null;
+  max_per_person?: ExtraMaxPerPerson;
+  /** Card #801: only set on a trip; an organisation template has no hotel. */
+  trip_accommodation_id?: string | null;
   name: string;
   text_field_1?: string;
   text_field_2?: string;
@@ -196,6 +209,9 @@ export function buildPayload(
       const stripped = stripIdFromArrayField(value);
       (payload as Record<string, unknown>)[key] =
         key === 'persons_config' && stripped ? stripped.map(withCompleteAgeBounds) : stripped;
+      if (key === 'extras_config' && stripped) {
+        (payload as Record<string, unknown>)[key] = stripped.map(withExplicitMaxPerPerson);
+      }
     } else {
       (payload as Record<string, unknown>)[key] = value;
     }
@@ -240,6 +256,7 @@ export function normalizeExtras(extras: ExtraConfigItem[]): ExtraConfigItem[] {
     ...extra,
     id: extra.id ?? generateId('extra'),
     category: extra.category ?? null,
+    max_per_person: resolveMaxPerPerson(extra),
     name: extra.name ?? '',
     text_field_1: extra.text_field_1 ?? '',
     text_field_2: extra.text_field_2 ?? '',
@@ -954,7 +971,13 @@ function ExtraEditRow({
       <td className="px-4 py-2">
         <ExtraCategorySelect
           value={extra.category}
-          onChange={(category) => onUpdate(index, { category })}
+          onChange={(category) => onUpdate(index, applyExtraCategory({}, category))}
+        />
+      </td>
+      <td className="px-4 py-2">
+        <ExtraMaxPerPersonSelect
+          extra={extra}
+          onChange={(maximum) => onUpdate(index, { max_per_person: maximum })}
         />
       </td>
       <td className="px-4 py-2">
@@ -1055,6 +1078,7 @@ function ExtrasEditTable({
   onImageUpload,
 }: ExtrasEditTableProps) {
   const guideListTranslate = useTranslations('trips.guideListToggle');
+  const maxPerPersonTranslate = useTranslations('trips.categories.ui');
   const translate = useTranslations('bookings.settings');
   function updateExtra(index: number, patch: Partial<ExtraConfigItem>) {
     const updated = [...extras];
@@ -1082,6 +1106,9 @@ function ExtrasEditTable({
               </th>
               <th className="px-4 py-2 text-start font-bold text-gray-800">
                 {translate('col.category')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {maxPerPersonTranslate('maxPerPerson')}
               </th>
               <th className="px-4 py-2 text-start font-bold text-gray-800">
                 {translate('col.photo')}
@@ -1125,7 +1152,7 @@ function ExtrasEditTable({
               })
             ) : (
               <tr>
-                <td colSpan={10} className="px-4 py-4 text-center text-gray-500">
+                <td colSpan={11} className="px-4 py-4 text-center text-gray-500">
                   {translate('extras.empty')}
                 </td>
               </tr>
@@ -1133,6 +1160,7 @@ function ExtrasEditTable({
           </tbody>
         </table>
       </ScrollRegion>
+      <ExtraTemplateHint extras={extras} />
       <button
         type="button"
         onClick={onAdd}
@@ -1152,7 +1180,9 @@ interface ExtrasReadTableProps {
 function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
   const guideListTranslate = useTranslations('trips.guideListToggle');
   const categoryTranslate = useTranslations('trips.categories');
+  const maxPerPersonTranslate = useTranslations('trips.categories.ui');
   const translate = useTranslations('bookings.settings');
+  const showBookable = extras.some(isUpgradeExtra);
   return (
     <ScrollRegion label={translate('extras.title')}>
       <table className="min-w-full">
@@ -1166,6 +1196,9 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
             </th>
             <th className="px-4 py-2 text-start font-bold text-gray-800">
               {translate('col.category')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {maxPerPersonTranslate('maxPerPerson')}
             </th>
             <th className="px-4 py-2 text-start font-bold text-gray-800">
               {translate('col.photo')}
@@ -1192,9 +1225,15 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
             extras.map((extra, index) => (
               <tr key={extra.id ?? index} className="border-b border-gray-100">
                 <td className="px-4 py-2 text-gray-600">{extra.order ?? index + 1}</td>
-                <td className="px-4 py-2 text-gray-600">{extra.name || '-'}</td>
+                <td className="px-4 py-2 text-gray-600">
+                  {extra.name || '-'}
+                  <ExtraTemplateBadge extra={extra} show={showBookable} />
+                </td>
                 <td className="px-4 py-2 text-gray-600">
                   {extraCategoryLabel(extra.category, categoryTranslate)}
+                </td>
+                <td className="px-4 py-2 text-gray-600">
+                  <ExtraMaxPerPersonValue extra={extra} />
                 </td>
                 <td className="px-4 py-2">
                   {extra.image_url ? (
@@ -1229,6 +1268,7 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
           )}
         </tbody>
       </table>
+      <ExtraTemplateHint extras={extras} />
     </ScrollRegion>
   );
 }

@@ -5,6 +5,7 @@ import {
   activeOffer,
   baselineExtraQuantity,
   effectiveExtraQuantity,
+  extraMaxPerPerson,
   fullName,
   remainingPersons,
   type WizardContext,
@@ -13,6 +14,7 @@ import { MAX_EXTRA_QUANTITY } from '@/lib/booking-amendment/extras-matrix';
 import ExtrasMatrix from '@/components/organizer/booking-amendment-extras/ExtrasMatrix';
 import { useAmendmentText } from '@/hooks/useAmendmentText';
 
+import UpgradeNotes from './UpgradeNotes';
 import { FieldLabel, TextInput } from './WizardControls';
 
 import type { WizardAction, WizardState } from '@/lib/booking-amendment/amendment-wizard-state';
@@ -32,8 +34,13 @@ function QuantityField(
   const { state, context, dispatch, ownerKey, extra } = props;
   const id = `amendment-extra-${ownerKey ?? 'booking'}-${extra.code}`;
   const value = effectiveExtraQuantity(state, context.base, { ownerKey, code: extra.code });
+  // The pool holds at most one per person for an extra with a maximum of 1.
+  const max =
+    extraMaxPerPerson(state, context, extra.code) === 1
+      ? remainingPersons(state, context).length
+      : MAX_EXTRA_QUANTITY;
   const change = (text: string) => {
-    const quantity = Math.min(Math.max(Math.trunc(Number(text) || 0), 0), MAX_EXTRA_QUANTITY);
+    const quantity = Math.min(Math.max(Math.trunc(Number(text) || 0), 0), max);
     dispatch({ type: 'setExtra', ownerKey, code: extra.code, quantity });
   };
   return (
@@ -43,7 +50,7 @@ function QuantityField(
         id={id}
         type="number"
         min={0}
-        max={MAX_EXTRA_QUANTITY}
+        max={max}
         value={value}
         onChange={(event) => change(event.target.value)}
       />
@@ -143,7 +150,10 @@ function PersonExtras(props: StepProps & { extras: ExtraOffer[] }) {
   return (
     <ExtrasMatrix
       persons={persons}
-      extras={props.extras}
+      extras={props.extras.map((extra) => ({
+        ...extra,
+        maxPerPerson: extraMaxPerPerson(state, context, extra.code),
+      }))}
       quantityOf={(ownerKey, code) =>
         effectiveExtraQuantity(state, context.base, { ownerKey, code })
       }
@@ -200,6 +210,7 @@ export default function ExtrasStep(props: StepProps) {
         <RemovedExtrasChoice key={person.booking_pilgrim_id} {...props} person={person} />
       ))}
       <PersonExtras {...props} extras={perPerson} />
+      <UpgradeNotes state={props.state} context={props.context} extras={extras} />
       <BookingExtras {...props} perPerson={perPerson} perBooking={perBooking} />
       {extras.length === 0 && (
         <p className="text-sm text-gray-600">{translate('extrasStep.none')}</p>

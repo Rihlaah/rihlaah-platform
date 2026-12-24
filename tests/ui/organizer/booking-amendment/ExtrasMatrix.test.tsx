@@ -187,3 +187,21 @@ describe('ExtrasMatrix — Arabic and English', () => {
     expect(screen.getByText('Booking total: 1 extras')).toBeInTheDocument();
   });
 });
+
+describe('ExtrasMatrix — maximum per person (card #795)', () => {
+  it('stops at 1 for an extra with a maximum of 1', async () => {
+    const wrapper = await intlWrapper('nl');
+    render(
+      <ExtrasMatrix
+        persons={PERSONS.slice(0, 1)}
+        extras={[{ code: 'DINER', name: 'Diner', maxPerPerson: 1 }]}
+        quantityOf={() => 1}
+        onChange={() => undefined}
+      />,
+      { wrapper },
+    );
+    const cell = screen.getByTestId('extras-cell-nadia-DINER');
+
+    expect(within(cell).getAllByRole('button')[1]).toBeDisabled();
+  });
+});

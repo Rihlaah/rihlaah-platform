@@ -38,7 +38,12 @@ export interface AssignmentResult {
 }
 
 export type UnassignedReasonCode =
-  'NO_ROOM_OF_TYPE' | 'NO_ROOM_FOR_GENDER' | 'BOOKING_EXCLUSIVITY_CONFLICT' | 'CAPACITY_EXHAUSTED';
+  | 'NO_ROOM_OF_TYPE'
+  | 'NO_ROOM_FOR_GENDER'
+  | 'BOOKING_EXCLUSIVITY_CONFLICT'
+  | 'CAPACITY_EXHAUSTED'
+  /** Card #803: a stay with an upgrade hotel, where this hotel has no room of the booked type. */
+  | 'ROOM_TYPE_NOT_IN_HOTEL';
 
 /**
  * Why the matcher left a pilgrim unplaced: a stable code plus the parameters

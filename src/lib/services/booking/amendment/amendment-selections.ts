@@ -51,7 +51,11 @@ export function buildExtrasSelection(
         quantity: 0,
         total_price: 0,
       };
-      lines.set(key, { ...line, quantity: line.quantity + chunk.quantity });
+      lines.set(key, {
+        ...line,
+        ...(holding.maxPerPerson !== undefined && { max_per_person: holding.maxPerPerson }),
+        quantity: line.quantity + chunk.quantity,
+      });
     }
   }
   return [...lines.values()].filter((line) => line.quantity > 0).map(withTotal);

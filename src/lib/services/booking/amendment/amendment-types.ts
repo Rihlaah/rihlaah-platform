@@ -1,5 +1,6 @@
 import type { AmendmentDiscountAction, AmendmentRequest } from './amendment-request.schema';
 import type { DiscountSnapshot } from './discount-snapshot';
+import type { UpgradeInfo } from '@/lib/booking-amendment/upgrade-rules';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 /** `booking` = the price stored at booking time, `current` = today's trip price. */
@@ -21,6 +22,11 @@ export interface ExtrasSelectionLine {
   price_type: string;
   quantity: number;
   total_price: number;
+  /** Card #795: recorded at booking time; absent on older bookings. */
+  max_per_person?: number | null;
+  /** Card #804: on a hotel upgrade line. */
+  category?: string;
+  trip_accommodation_id?: string;
 }
 
 export interface BookingPersonRow {
@@ -61,6 +67,10 @@ export interface ExtraOffer {
   name: string;
   price_type: string;
   unit_price: number;
+  /** Card #795: 1, or null = unlimited. */
+  max_per_person?: number | null;
+  /** Card #804: set on a hotel upgrade. */
+  upgrade?: UpgradeInfo;
 }
 
 /** The current prices and configuration of one trip. */
@@ -69,6 +79,8 @@ export interface TripOffer {
   roomTypes: RoomTypeOffer[];
   extras: ExtraOffer[];
   personTypes: PersonTypeConfig[];
+  /** Card #804 */
+  hasUpgradeHotel?: boolean;
 }
 
 /** The booking as it is now, read from the database (step 1 of the pricer). */
@@ -91,6 +103,8 @@ export interface AmendmentBooking {
   personExtras: PersonExtraRow[];
   /** pilgrim ids with a room assignment on the booking's current trip. */
   assignedPilgrimIds: string[];
+  /** Card #804: read on a trip with a hotel upgrade only. */
+  assignedHotels?: Map<string, string[]>;
 }
 
 export interface AmendmentChanges {
@@ -139,6 +153,8 @@ export interface ExtraHolding {
   extraCode: string;
   name: string;
   priceType: string;
+  /** Card #795: absent on a booking without a recorded maximum. */
+  maxPerPerson?: number | null;
   chunks: PriceChunk[];
 }
 
@@ -147,6 +163,8 @@ export interface AmendmentIssue {
   persons?: string[];
   person?: string;
   extras?: Array<{ name: string; quantity: number }> | string[];
+  /** Card #804 */
+  city?: string;
 }
 
 export interface AmendmentLine {

@@ -256,3 +256,31 @@ describe('Kamerindeling wijzigen: refusals and deleting a room', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('Kamerindeling wijzigen: a pilgrim of the other hotel', () => {
+  const upgradeStay = {
+    stayId: 'acc-0',
+    stays: [
+      {
+        pilgrimId: 'pilgrim-r2',
+        stayAccommodationId: 'acc-0',
+        bookedAccommodationId: 'acc-0',
+        actualAccommodationId: 'acc-1',
+        hasBed: true,
+        otherHotelConfirmed: true,
+      },
+    ],
+  };
+
+  it('labels the pilgrim who booked another hotel', () => {
+    renderPage({ upgradeStay, accommodation: { id: 'acc-1' } as never });
+
+    expect(screen.getByText('Ander hotel geboekt')).toBeInTheDocument();
+  });
+
+  it('labels nobody in a city with one hotel', () => {
+    renderPage({ upgradeStay: null });
+
+    expect(screen.queryByText('Ander hotel geboekt')).not.toBeInTheDocument();
+  });
+});

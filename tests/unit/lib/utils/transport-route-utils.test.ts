@@ -63,13 +63,13 @@ describe('renamedTransportRoutes', () => {
   ];
 
   it('returns only the rows whose route changed, with the new text', () => {
-    expect(renamedTransportRoutes(rows, OLD_HOTEL, NEW_HOTEL)).toEqual([
+    expect(renamedTransportRoutes(rows, [[OLD_HOTEL, NEW_HOTEL]])).toEqual([
       { id: 'arrival', route_name: `${AIRPORT} > ${NEW_HOTEL}` },
       { id: 'departure', route_name: `${NEW_HOTEL} > Station Tetouane` },
     ]);
   });
 
   it('returns an empty list when no route names the hotel', () => {
-    expect(renamedTransportRoutes(rows, 'Hilton Mekka', NEW_HOTEL)).toEqual([]);
+    expect(renamedTransportRoutes(rows, [['Hilton Mekka', NEW_HOTEL]])).toEqual([]);
   });
 });

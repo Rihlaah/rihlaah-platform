@@ -99,12 +99,24 @@ function trimChunks(chunks: PriceChunk[], quantity: number): PriceChunk[] {
   return compactChunks(trimmed);
 }
 
-function newHolding(ownerKey: string | null, code: string, offer: ExtraOffer | undefined) {
+// A code the booking already holds keeps what the booking recorded (nothing on
+// an older booking); a new code takes the maximum of the trip today.
+function maximumFor(context: PricingContext, code: string, offer: ExtraOffer | undefined) {
+  const lines = context.booking.extrasSelection.filter((line) => line.extra_code === code);
+  if (lines.length === 0) {
+    return offer?.max_per_person;
+  }
+  return lines.find((line) => line.max_per_person !== undefined)?.max_per_person;
+}
+
+function newHolding(ownerKey: string | null, code: string, context: PricingContext) {
+  const offer = context.offer.extras.find((extra) => extra.code === code);
   return {
     ownerKey,
     extraCode: code,
     name: offer?.name || code,
     priceType: offer?.price_type || 'per_person',
+    maxPerPerson: maximumFor(context, code, offer),
     chunks: [],
   };
 }
@@ -115,7 +127,7 @@ function setQuantity(state: ExtrasState, change: AmendmentExtrasChange, context:
   const existing = state.holdings.find(
     (holding) => holding.ownerKey === ownerKey && holding.extraCode === change.extra_code,
   );
-  const holding = existing ?? newHolding(ownerKey, change.extra_code, offer);
+  const holding = existing ?? newHolding(ownerKey, change.extra_code, context);
   const held = holdingQuantity(holding);
   if (change.quantity > held && !offer) {
     state.errors.push({ code: 'EXTRA_NOT_AVAILABLE', extras: [holding.name] });
@@ -162,6 +174,7 @@ function repriceForTrip(state: ExtrasState, offers: ExtraOffer[]): void {
         ...holding,
         name: offer.name || holding.name,
         priceType: offer.price_type,
+        maxPerPerson: offer.max_per_person,
         chunks: [chunk],
       },
     ];
@@ -178,6 +191,29 @@ function exceedsPersonsWarning(holdings: ExtraHolding[], personCount: number): A
   }
   const exceeds = [...totals.values()].some((total) => total > personCount);
   return exceeds ? [{ code: 'EXTRAS_EXCEED_PERSONS' }] : [];
+}
+
+// Card #795: an extra with a maximum of 1 goes to a person once, and at most
+// once per person of the booking. Extras without a recorded maximum are free.
+function maxPerPersonErrors(holdings: ExtraHolding[], personCount: number): AmendmentIssue[] {
+  const limited = holdings.filter((holding) => holding.maxPerPerson === 1);
+  const totals = new Map<string, { name: string; quantity: number }>();
+  for (const holding of limited) {
+    const quantity = (totals.get(holding.extraCode)?.quantity ?? 0) + holdingQuantity(holding);
+    totals.set(holding.extraCode, { name: holding.name, quantity });
+  }
+  const twice = limited.filter(
+    (holding) => holding.ownerKey !== null && holdingQuantity(holding) > 1,
+  );
+  const tooMany = [...totals.values()].filter((total) => total.quantity > personCount);
+  return [
+    ...(twice.length > 0
+      ? [{ code: 'EXTRA_MAX_PER_PERSON', extras: twice.map((holding) => holding.name) }]
+      : []),
+    ...(tooMany.length > 0
+      ? [{ code: 'EXTRA_QUANTITY_EXCEEDED', extras: tooMany.map((total) => total.name) }]
+      : []),
+  ];
 }
 
 /**
@@ -204,6 +240,6 @@ export function applyExtrasChanges(
     oldHoldings,
     holdings,
     warnings: [...state.warnings, ...exceedsPersonsWarning(holdings, people.persons.length)],
-    errors: state.errors,
+    errors: [...state.errors, ...maxPerPersonErrors(holdings, people.persons.length)],
   };
 }

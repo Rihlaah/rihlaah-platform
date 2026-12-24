@@ -1,10 +1,11 @@
+import { oncePerType, upgradeOffersOf } from '@/lib/booking-amendment/upgrade-rules';
 import { isTripArchived } from '@/lib/helpers/trip-archive';
 import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { fetchOrganizationBooking } from './amendment-booking-loader';
 import { AmendmentDataError } from './amendment-errors';
-import { holdingQuantity } from './amendment-extra-holdings';
+import { chunksAmount, holdingQuantity } from './amendment-extra-holdings';
 import { loadAmendmentInput } from './amendment-input-loader';
 import { priceAmendment } from './amendment-pricer';
 import { amendmentRequestSchema } from './amendment-request.schema';
@@ -49,6 +50,8 @@ export interface AmendmentOptionPerson {
   room_type: string | null;
   /** #650: the booking-time price per person of that room; null without a room. */
   room_unit_price: number | null;
+  /** Card #804: hotels in which the person has a room, on a trip with a hotel upgrade. */
+  assigned_hotel_ids?: string[];
 }
 
 export interface AmendmentOptionExtra {
@@ -57,6 +60,10 @@ export interface AmendmentOptionExtra {
   name: string;
   price_type: string;
   quantity: number;
+  /** Card #795: absent when the booking recorded no maximum. */
+  max_per_person?: number | null;
+  /** Card #804: what a hotel upgrade costs on this booking. */
+  amount?: number;
 }
 
 export interface AmendmentOptionPersonType {
@@ -132,16 +139,27 @@ function optionPersons(booking: AmendmentBooking, pricing: AmendmentPricing) {
   const byKey = new Map(pricing.persons.map((person) => [person.key, person] as const));
   return booking.persons
     .filter((row) => byKey.has(row.id))
-    .map((row) => optionPerson(row, byKey.get(row.id) as AmendmentPerson));
+    .map((row) => ({
+      ...optionPerson(row, byKey.get(row.id) as AmendmentPerson),
+      ...(row.pilgrim_id &&
+        booking.assignedHotels?.has(row.pilgrim_id) && {
+          assigned_hotel_ids: booking.assignedHotels.get(row.pilgrim_id),
+        }),
+    }));
 }
 
-function optionExtras(pricing: AmendmentPricing): AmendmentOptionExtra[] {
+function optionExtras(pricing: AmendmentPricing, offer: TripOffer): AmendmentOptionExtra[] {
+  const upgrades = new Set(upgradeOffersOf(offer.extras).map((extra) => extra.code));
   return pricing.oldExtraHoldings.map((holding) => ({
+    ...(upgrades.has(holding.extraCode) && {
+      amount: chunksAmount(holding.chunks, holding.priceType),
+    }),
     booking_pilgrim_id: holding.ownerKey,
     extra_code: holding.extraCode,
     name: holding.name,
     price_type: holding.priceType,
     quantity: holdingQuantity(holding),
+    ...(holding.maxPerPerson !== undefined && { max_per_person: holding.maxPerPerson }),
   }));
 }
 
@@ -155,6 +173,14 @@ function optionPersonTypes(offer: TripOffer): AmendmentOptionPersonType[] {
     }));
 }
 
+function optionRoomTypes(offer: TripOffer, persons: AmendmentOptionPerson[]): RoomTypeOffer[] {
+  if (!offer.hasUpgradeHotel) {
+    return offer.roomTypes;
+  }
+  const booked = new Set(persons.flatMap((person) => person.room_type_count_id ?? []));
+  return oncePerType(offer.roomTypes, booked);
+}
+
 function buildOptions(input: {
   booking: AmendmentBooking;
   pricing: AmendmentPricing;
@@ -162,16 +188,17 @@ function buildOptions(input: {
   trips: AmendmentOptionTrip[];
 }): AmendmentOptions {
   const { booking, pricing, offer } = input;
+  const persons = optionPersons(booking, pricing);
   return {
     version: booking.version,
     current_trip: optionTrip(pricing.oldTrip),
     offer_trip: optionTrip(offer.trip),
     trips: input.trips.filter((trip) => trip.id !== pricing.oldTrip.id),
-    room_types: offer.roomTypes,
+    room_types: optionRoomTypes(offer, persons),
     extras: offer.extras,
     person_types: optionPersonTypes(offer),
-    persons: optionPersons(booking, pricing),
-    extras_held: optionExtras(pricing),
+    persons,
+    extras_held: optionExtras(pricing, offer),
     discount_code: booking.discountCode,
     room_type_suggestions: pricing.roomTypeSuggestions,
   };

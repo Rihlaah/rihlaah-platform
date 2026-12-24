@@ -1,6 +1,8 @@
+import { upgradeOffersOf } from '@/lib/booking-amendment/upgrade-rules';
 import { isTripArchived } from '@/lib/helpers/trip-archive';
 import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 
+import { fetchAssignedHotels } from './amendment-assigned-hotels';
 import {
   discountAppliesToTrip,
   fetchAssignedPilgrimIds,
@@ -110,6 +112,9 @@ export async function loadAmendmentInput(target: AmendmentTarget): Promise<Loade
     discountCode: codeRow?.code ?? null,
     assignedPilgrimIds,
   });
+  if (upgradeOffersOf(currentTrip.extras).length > 0) {
+    booking.assignedHotels = await fetchAssignedHotels(pilgrimIds);
+  }
   return {
     booking,
     changes: {

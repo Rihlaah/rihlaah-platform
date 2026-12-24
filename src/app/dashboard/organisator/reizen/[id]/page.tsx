@@ -11,11 +11,16 @@ import { Plane } from 'lucide-react';
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { pilgrimHasExtra } from '@/lib/booking-extras/trip-extras-list';
 import {
+  applyExtraCategory,
   bookingSettingsErrorMessage,
   extraCategoryLabel,
   extrasHaveValidCategories,
+  isUpgradeExtra,
   personTypesHaveValidCategories,
+  resolveMaxPerPerson,
+  upgradeExtrasHaveHotel,
   withCompleteAgeBounds,
+  withExplicitMaxPerPerson,
 } from '@/lib/booking-settings/booking-categories';
 import {
   faqGroupsIn,
@@ -47,12 +52,19 @@ import {
   stepPaymentReminderDays,
 } from '@/lib/helpers/payment-reminder-days';
 import { hasRole } from '@/lib/helpers/role-utils';
+import {
+  assertUpgradeHotelsChosen,
+  deleteStays,
+  saveTripStays,
+  UpgradeHotelMissingError,
+} from '@/lib/helpers/save-trip-stays';
 import { isTripArchived } from '@/lib/helpers/trip-archive';
 import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import { calculateTripStatus, getTripStatusColor } from '@/lib/helpers/trip-utils';
 import { appLocaleHeaders } from '@/lib/i18n/browser-locale';
 import { formatCurrency as formatCurrencyForLocale } from '@/lib/i18n/format';
 import { queryKeys } from '@/lib/query-keys';
+import { HotelInUseError, upgradeHotelErrorKey } from '@/lib/repositories/upgrade-hotel-repository';
 import { resolveRoomTypeImageUrl } from '@/lib/services/booking/room-type-image-resolver';
 import { applyChangedRoomPhotos } from '@/lib/services/booking/room-type-photo-save';
 import {
@@ -95,6 +107,7 @@ import {
 } from '@/lib/utils/time-zone/item-zones';
 import { findStayZone } from '@/lib/utils/time-zone/stay-zone';
 import { summarizeConfirmedBookings } from '@/lib/utils/trip-booking-stats';
+import { standardHotels } from '@/lib/utils/upgrade-hotels';
 import { isUuid } from '@/lib/utils/uuid';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -122,6 +135,8 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import BookingAddressRows from '@/components/organizer/booking-settings/BookingAddressRows';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
+import ExtraMaxPerPersonSelect from '@/components/organizer/booking-settings/ExtraMaxPerPersonSelect';
+import ExtraMaxPerPersonValue from '@/components/organizer/booking-settings/ExtraMaxPerPersonValue';
 import FaqGroupInput, {
   FaqGroupOptions,
 } from '@/components/organizer/booking-settings/FaqGroupInput';
@@ -141,6 +156,10 @@ import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEdit
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
 import TripLeadGuideField from '@/components/organizer/TripLeadGuideField';
+import HotelInUseDialog from '@/components/organizer/upgrade-hotel/HotelInUseDialog';
+import StayRoomCards from '@/components/organizer/upgrade-hotel/StayRoomCards';
+import StayUpgradeHotels from '@/components/organizer/upgrade-hotel/StayUpgradeHotels';
+import UpgradeHotelField from '@/components/organizer/upgrade-hotel/UpgradeHotelField';
 import PieChart from '@/components/PieChart';
 import DatedPlaceTime from '@/components/time-zone/DatedPlaceTime';
 import TimeZoneSelect from '@/components/time-zone/TimeZoneSelect';
@@ -171,10 +190,13 @@ import { useLeftToRight } from '@/hooks/useMoney';
 import { useRemovedTripPhotoUrls } from '@/hooks/useRemovedTripPhotoUrls';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 import { useTripExtrasFilter } from '@/hooks/useTripExtrasFilter';
+import { useUpgradeHotelPrices } from '@/hooks/useUpgradeHotelPrices';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
-import type { ExtraCategory } from '@/lib/booking-settings/booking-categories';
+import type { ExtraCategory, ExtraMaxPerPerson } from '@/lib/booking-settings/booking-categories';
+import type { StayWriter } from '@/lib/helpers/save-trip-stays';
 import type { Translate } from '@/lib/i18n/translate';
+import type { HotelReferences } from '@/lib/repositories/upgrade-hotel-repository';
 import type { ActivityData } from '@/lib/services/trip/trip-schedule-service';
 import type {
   Booking,
@@ -273,6 +295,9 @@ interface ExtraConfigItem {
   id?: string;
   code?: string;
   category?: ExtraCategory | null;
+  max_per_person?: ExtraMaxPerPerson;
+  /** Card #801: the upgrade hotel a Hotel-upgrade extra books. */
+  trip_accommodation_id?: string;
   name?: string;
   text_field_1?: string;
   text_field_2?: string;
@@ -307,6 +332,8 @@ interface AccommodationDisplay {
   /** IANA zone of the stay; '' while the form has no zone for it yet. */
   time_zone?: string | null;
   accommodation_id?: string | null;
+  /** Card #801: set on an upgrade hotel. */
+  upgrade_of_id?: string | null;
 }
 
 interface AccommodationHotelRowState {
@@ -589,6 +616,24 @@ function TripDetailContent() {
   const loading = userPending || tripDetailsQuery.isPending || (!trip && !tripDetailsQuery.isError);
   // Card #506: archived (status or end date passed) trips show no edit controls.
   const tripIsArchived = isTripArchived(trip);
+  const translateUpgradeHotel = useTranslations('trips.upgradeHotel');
+  const hasUpgradeHotels = Boolean(
+    trip?.accommodations?.some((stay: TripAccommodation) => stay.upgrade_of_id),
+  );
+  const upgradeHotels = (trip?.accommodations ?? []).filter(
+    (stay: TripAccommodation) => stay.upgrade_of_id,
+  );
+  // Why the extras cannot be saved yet, or undefined when they can.
+  const extrasProblem = (extras: ExtraConfigItem[] = []): string | undefined => {
+    if (!extrasHaveValidCategories(extras)) {
+      return translate('bookingSettings.errors.extraCategoryRequired');
+    }
+    const upgradeHotelIds = upgradeHotels.map((stay: TripAccommodation) => stay.id);
+    return upgradeExtrasHaveHotel(extras, upgradeHotelIds)
+      ? undefined
+      : translateUpgradeHotel('extraNeedsHotel');
+  };
+  const [hotelInUse, setHotelInUse] = useState<HotelReferences | null>(null);
   const tripHasDeparted = hasTripDeparted(trip?.start_date);
 
   // Scoped mutation hooks (invalidate per the README map).
@@ -692,6 +737,18 @@ function TripDetailContent() {
   const [bookingSettingsError, setBookingSettingsError] = useState<string | null>(null);
   const [bookingSettingsSuccess, setBookingSettingsSuccess] = useState<string | null>(null);
   const [editingBookingSection, setEditingBookingSection] = useState<string | null>(null);
+  const upgradePrices = useUpgradeHotelPrices(
+    tripId,
+    hasUpgradeHotels,
+    `${activeTab}:${editingBookingSection}`,
+  );
+  const roomTypesByStay = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(accommodationData).map(([stayId, data]) => [stayId, data.roomTypeCounts]),
+      ),
+    [accommodationData],
+  );
   const [bookingEditData, setBookingEditData] = useState<BookingEditRecord>({});
   // Cover and gallery photos taken out of a list during an edit: their files are
   // deleted after the save, and forgotten when the edit ends without a save.
@@ -1684,9 +1741,9 @@ function TripDetailContent() {
     }
 
     if (payload.extras_config_override && Array.isArray(payload.extras_config_override)) {
-      payload.extras_config_override = stripTemporaryIds(
-        payload.extras_config_override,
-      ) as ExtraConfigItem[];
+      payload.extras_config_override = (
+        stripTemporaryIds(payload.extras_config_override) as ExtraConfigItem[]
+      ).map(withExplicitMaxPerPerson);
     }
 
     if (payload.faq && Array.isArray(payload.faq)) {
@@ -1813,8 +1870,9 @@ function TripDetailContent() {
       return;
     }
 
-    if (!extrasHaveValidCategories(bookingEditData.extras_config_override || [])) {
-      setBookingSettingsError(translate('bookingSettings.errors.extraCategoryRequired'));
+    const extraError = extrasProblem(bookingEditData.extras_config_override);
+    if (extraError) {
+      setBookingSettingsError(extraError);
       return;
     }
 
@@ -1899,6 +1957,7 @@ function TripDetailContent() {
   // The zone shown for a stay: its own, else the one of its city (card #681).
   const toAccommodationEditRow = (acc: TripAccommodation) => ({
     id: acc.id,
+    ...(acc.upgrade_of_id ? { upgrade_of_id: acc.upgrade_of_id } : {}),
     city: acc.city,
     hotel_name: acc.hotel_name,
     check_in_date: acc.check_in_date,
@@ -2066,30 +2125,46 @@ function TripDetailContent() {
     };
   };
 
+  // Card #801: upgrade hotels are written after their standard hotel, with the hotel only.
+  const stayWriter = (
+    tripId: string,
+    saveStandard: (row: AccommodationDisplay) => Promise<string>,
+  ): StayWriter<AccommodationDisplay> => ({
+    remove: (id) => tripService.deleteAccommodation(id),
+    saveStandard,
+    createUpgrade: (hotel) => tripService.createUpgradeHotel(tripId, hotel),
+    updateUpgrade: async (id, hotel) => {
+      await tripService.updateAccommodation(id, hotel);
+    },
+    linkFor: (row, city) => accommodationLinkFor({ ...row, city }),
+  });
+
   const saveAccommodationChanges = async (options: {
     tripId: string;
     accommodations: AccommodationDisplay[];
     startDate: string | undefined;
     endDate: string | undefined;
   }) => {
-    for (const accommodationId of deletedAccommodationIds) {
-      await tripService.deleteAccommodation(accommodationId);
-    }
-
-    for (const accommodation of options.accommodations) {
-      if (accommodation.id && accommodation.id.startsWith('new-')) {
-        const newPayload = buildNewAccommodationPayload(
-          accommodation,
-          options.startDate,
-          options.endDate,
-        );
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await tripService.createAccommodation(options.tripId, newPayload as any);
-      } else if (accommodation.id) {
+    await saveTripStays({
+      rows: options.accommodations,
+      deletedIds: [],
+      stored: trip?.accommodations ?? [],
+      writer: stayWriter(options.tripId, async (accommodation) => {
+        if (accommodation.id.startsWith('new-')) {
+          const newPayload = buildNewAccommodationPayload(
+            accommodation,
+            options.startDate,
+            options.endDate,
+          );
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const created = await tripService.createAccommodation(options.tripId, newPayload as any);
+          return created?.id ?? accommodation.id;
+        }
         const updatePayload = buildAccommodationUpdatePayload(accommodation);
         await tripService.updateAccommodation(accommodation.id, updatePayload);
-      }
-    }
+        return accommodation.id;
+      }),
+    });
   };
 
   // Card #562: an archived trip may only be renamed; its dates stay locked.
@@ -2112,6 +2187,12 @@ function TripDetailContent() {
     const { accommodations: _accommodations, ...tripUpdateData } = editData;
     const datesChanged =
       editData.start_date !== trip.start_date || editData.end_date !== trip.end_date;
+
+    // Deletes come first, so a refused hotel delete writes nothing (card #801).
+    assertUpgradeHotelsChosen(editData.accommodations ?? []);
+    await deleteStays(deletedAccommodationIds, trip.accommodations, (id) =>
+      tripService.deleteAccommodation(id),
+    );
 
     await tripService.update(trip.id, tripUpdateData);
 
@@ -2163,29 +2244,31 @@ function TripDetailContent() {
     if (!trip) {
       return;
     }
-    for (const accommodation of editData.accommodations) {
-      if (accommodation.id && accommodation.id.startsWith('new-')) {
-        await tripService.createAccommodation(trip.id, {
-          city: accommodation.city,
-          hotel_name: accommodation.hotel_name,
-          check_in_date: accommodation.check_in_date,
-          check_out_date: accommodation.check_out_date,
-          check_in_time: accommodation.check_in_time || null,
-          check_out_time: accommodation.check_out_time || null,
-          ...zoneFieldPayload(accommodation.time_zone),
-          ...accommodationLinkFor(accommodation),
-        });
-      } else {
+    await saveTripStays<AccommodationDisplay>({
+      rows: editData.accommodations,
+      deletedIds: deletedAccommodationIds,
+      stored: trip.accommodations,
+      writer: stayWriter(trip.id, async (accommodation) => {
+        if (accommodation.id && accommodation.id.startsWith('new-')) {
+          const created = await tripService.createAccommodation(trip.id, {
+            city: accommodation.city,
+            hotel_name: accommodation.hotel_name,
+            check_in_date: accommodation.check_in_date as string,
+            check_out_date: accommodation.check_out_date as string,
+            check_in_time: accommodation.check_in_time || undefined,
+            check_out_time: accommodation.check_out_time || undefined,
+            ...zoneFieldPayload(accommodation.time_zone),
+            ...accommodationLinkFor(accommodation),
+          });
+          return created?.id ?? accommodation.id;
+        }
         await tripService.updateAccommodation(accommodation.id, {
           ...withStorableZone(accommodation),
           ...accommodationLinkFor(accommodation),
         });
-      }
-    }
-
-    for (const accommodationId of deletedAccommodationIds) {
-      await tripService.deleteAccommodation(accommodationId);
-    }
+        return accommodation.id;
+      }),
+    });
   };
 
   const saveTransportSection = async () => {
@@ -2240,13 +2323,29 @@ function TripDetailContent() {
       setDeletedAccommodationIds([]);
       setError(null);
     } catch (err: unknown) {
-      if (isUnauthorizedFailure(err)) {
-        sessionGuard.handleSessionExpired();
-        return;
-      }
-      const errorMessage = err instanceof Error ? err.message : translate('errors.saveFailed');
-      setError(errorMessage);
+      await handleSaveFailure(err);
     }
+  };
+
+  const handleSaveFailure = async (err: unknown) => {
+    if (isUnauthorizedFailure(err)) {
+      sessionGuard.handleSessionExpired();
+      return;
+    }
+    if (err instanceof HotelInUseError) {
+      // Some stays may already be deleted: show the trip as it is stored now.
+      handleCancelEdit();
+      setHotelInUse(err.references);
+      await reloadTripAfterSave();
+      return;
+    }
+    if (err instanceof UpgradeHotelMissingError) {
+      setError(translateUpgradeHotel('missingHotel'));
+      return;
+    }
+    const errorMessage = err instanceof Error ? err.message : translate('errors.saveFailed');
+    const refusal = upgradeHotelErrorKey(errorMessage);
+    setError(refusal ? translateUpgradeHotel(`errors.${refusal}`) : errorMessage);
   };
 
   const handleCancelEdit = () => {
@@ -2758,7 +2857,12 @@ function TripDetailContent() {
       deviceZone: readDeviceTimeZone(),
     });
     updated[index] = { ...updated[index], city: cityName, hotel_name: '', time_zone };
-    setEditData({ ...editData, accommodations: updated });
+    // Card #801: its upgrade hotel is in the old city too.
+    const stayId = updated[index].id;
+    const rows = updated.map((row: AccommodationDisplay) =>
+      row.upgrade_of_id === stayId ? { ...row, city: cityName, hotel_name: '' } : row,
+    );
+    setEditData({ ...editData, accommodations: rows });
   };
 
   const renderAccommodationCityField = (accommodation: AccommodationDisplay, index: number) => {
@@ -2926,10 +3030,44 @@ function TripDetailContent() {
     );
   };
 
-  const renderAccommodationCard = (accommodation: AccommodationDisplay, index: number) => (
+  // The stay as the form holds it, else as stored.
+  const shownStay = (accommodation: AccommodationDisplay): AccommodationDisplay =>
+    (isAccommodationEditMode &&
+      editData.accommodations?.find((row: AccommodationDisplay) => row.id === accommodation.id)) ||
+    accommodation;
+
+  const changeStayRows = (rows: AccommodationDisplay[], removedId?: string) => {
+    setEditData({ ...editData, accommodations: rows });
+    if (removedId) {
+      setDeletedAccommodationIds([...deletedAccommodationIds, removedId]);
+    }
+  };
+
+  const renderUpgradeHotels = (accommodation: AccommodationDisplay) => (
+    <StayUpgradeHotels
+      standard={shownStay(accommodation)}
+      rows={
+        (isAccommodationEditMode && editData.accommodations) ||
+        ((trip?.accommodations ?? []) as AccommodationDisplay[])
+      }
+      cities={cities}
+      accommodations={accommodations}
+      roomTypes={roomTypesByStay}
+      prices={upgradePrices}
+      onChange={isAccommodationEditMode ? changeStayRows : undefined}
+      locked={tripIsArchived && hasUpgradeHotels}
+    />
+  );
+
+  // `position` is the city number; the fields are addressed by their row in the form.
+  const renderAccommodationCard = (
+    accommodation: AccommodationDisplay,
+    position: number,
+    index: number,
+  ) => (
     <div key={accommodation.id} className="rounded-lg border border-gray-200 p-4">
       <SectionTitle
-        title={translate('accommodation.cityTitle', { number: index + 1 })}
+        title={translate('accommodation.cityTitle', { number: position + 1 })}
         className="mb-4"
       />
       {/* The image sits beside the stay details and wraps below them when there is no room. */}
@@ -2966,17 +3104,26 @@ function TripDetailContent() {
           imageUrl={stayHotelImageUrl({ accommodations, cities, stay: accommodation })}
         />
       </div>
+      {renderUpgradeHotels(accommodation)}
     </div>
   );
 
+  // One card per city: an upgrade hotel is shown inside its standard hotel's card (card #801).
   const resolveAccommodationsToDisplay = () => {
     if (isAccommodationEditMode && editData.accommodations) {
-      return editData.accommodations.filter(
+      return standardHotels<AccommodationDisplay>(editData.accommodations).filter(
         (acc: AccommodationDisplay) => !deletedAccommodationIds.includes(acc.id),
       );
     }
-    return trip?.accommodations || [];
+    return standardHotels<AccommodationDisplay>(trip?.accommodations || []);
   };
+
+  const formRowIndex = (accommodation: AccommodationDisplay, position: number): number =>
+    isAccommodationEditMode && editData.accommodations
+      ? editData.accommodations.findIndex(
+          (row: AccommodationDisplay) => row.id === accommodation.id,
+        )
+      : position;
 
   const resolveAccommodationsShouldShow = (accommodationsToDisplay: AccommodationDisplay[]) => {
     const steden = editData.city_count || trip?.city_count || 0;
@@ -3295,6 +3442,7 @@ function TripDetailContent() {
     ...extra,
     id: generateExtraId(extra.id, index),
     category: extra.category ?? null,
+    max_per_person: resolveMaxPerPerson(extra),
     name: extra.name ?? '',
     text_field_1: extra.text_field_1 ?? '',
     text_field_2: extra.text_field_2 ?? '',
@@ -3322,11 +3470,14 @@ function TripDetailContent() {
     setBookingEditData({ extras_config_override: normalizedExtras });
   };
 
-  const updateExtrasConfigField = (index: number, field: keyof ExtraConfigItem, value: unknown) => {
+  const patchExtrasConfig = (index: number, patch: Partial<ExtraConfigItem>) => {
     const updated = [...(bookingEditData.extras_config_override || [])];
-    updated[index] = { ...updated[index], [field]: value };
+    updated[index] = { ...updated[index], ...patch };
     setBookingEditData({ ...bookingEditData, extras_config_override: updated });
   };
+
+  const updateExtrasConfigField = (index: number, field: keyof ExtraConfigItem, value: unknown) =>
+    patchExtrasConfig(index, { [field]: value });
 
   const renderExtrasEditImageCell = (extra: ExtraConfigItem, index: number) => {
     const uploadKey = extra.id || index;
@@ -3426,7 +3577,27 @@ function TripDetailContent() {
       <td className="px-4 py-2">
         <ExtraCategorySelect
           value={extra.category}
-          onChange={(category) => updateExtrasConfigField(index, 'category', category)}
+          onChange={(category) =>
+            patchExtrasConfig(index, {
+              ...applyExtraCategory({}, category),
+              ...(category === 'hotel_upgrade' ? {} : { trip_accommodation_id: undefined }),
+            })
+          }
+        />
+      </td>
+      {showsUpgradeColumn(bookingEditData.extras_config_override) && (
+        <td className="px-4 py-2">
+          <UpgradeHotelField
+            extra={extra}
+            hotels={upgradeHotels}
+            onChange={(hotelId) => updateExtrasConfigField(index, 'trip_accommodation_id', hotelId)}
+          />
+        </td>
+      )}
+      <td className="px-4 py-2">
+        <ExtraMaxPerPersonSelect
+          extra={extra}
+          onChange={(maximum) => updateExtrasConfigField(index, 'max_per_person', maximum)}
         />
       </td>
       <td className="px-4 py-2">{renderExtrasEditImageCell(extra, index)}</td>
@@ -3867,7 +4038,9 @@ function TripDetailContent() {
                           const newAantalSteden = parseInt(e.target.value);
                           const currentAccommodations =
                             editData.accommodations || trip?.accommodations || [];
-                          const currentAccommodationsCount = currentAccommodations.length;
+                          // Card #801: an upgrade hotel is not a city.
+                          const currentAccommodationsCount =
+                            standardHotels<AccommodationDisplay>(currentAccommodations).length;
 
                           // If increasing city_count
                           if (newAantalSteden > currentAccommodationsCount) {
@@ -4254,6 +4427,11 @@ function TripDetailContent() {
                     trip?.status !== 'archived' && (
                       <EditButton onClick={() => handleEditClick('verblijf')} />
                     )}
+                  {tripIsArchived && hasUpgradeHotels && (
+                    <span className="rounded-full bg-gray-100 px-3 py-1 text-sm font-semibold text-gray-700">
+                      {translateUpgradeHotel('archivedBadge')}
+                    </span>
+                  )}
                 </div>
                 {isAccommodationEditMode && (
                   <div className="flex items-center space-x-2 rtl:space-x-reverse">
@@ -4281,9 +4459,18 @@ function TripDetailContent() {
                 }
                 return (
                   <div className="space-y-6">
+                    {tripIsArchived && hasUpgradeHotels && (
+                      <p className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-blue-900">
+                        {translateUpgradeHotel('archivedNotice')}
+                      </p>
+                    )}
                     {accommodationsToDisplay.map(
-                      (accommodation: AccommodationDisplay, index: number) =>
-                        renderAccommodationCard(accommodation, index),
+                      (accommodation: AccommodationDisplay, position: number) =>
+                        renderAccommodationCard(
+                          accommodation,
+                          position,
+                          formRowIndex(accommodation, position),
+                        ),
                     )}
                   </div>
                 );
@@ -4605,61 +4792,69 @@ function TripDetailContent() {
               </div>
 
               <div className="grid grid-cols-2 gap-6">
-                {trip.accommodations.map((accommodation) => (
-                  <div key={accommodation.id} className="rounded-lg border border-gray-200 p-4">
-                    <SectionTitle title={accommodation.city} className="mb-4" />
-                    <div className="grid grid-cols-1 gap-4">
-                      <div>
-                        <p className="text-lg font-bold text-gray-900">
-                          {translate('accommodation.hotel')}
-                        </p>
-                        <p dir="auto" className="text-lg text-gray-900">
-                          <bdi>{accommodation.hotel_name}</bdi>
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-lg font-bold text-gray-900">
-                          {translate('rooms.availability')}
-                        </p>
-                        <p className="text-lg text-gray-900">
-                          {accommodationData[accommodation.id]?.roomTypeCounts?.length > 0
-                            ? translate('rooms.entered')
-                            : translate('rooms.notEntered')}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-lg font-bold text-gray-900">
-                          {translate('sections.rooms')}
-                        </p>
-                        <p className="text-lg text-gray-900">
-                          {(() => {
-                            const roomTypeCounts =
-                              accommodationData[accommodation.id]?.roomTypeCounts?.length || 0;
-                            const roomAssignments =
-                              accommodationData[accommodation.id]?.roomAssignments?.length || 0;
+                <StayRoomCards
+                  accommodations={trip.accommodations}
+                  statusOf={(id) => ({
+                    hasRoomTypes: Boolean(accommodationData[id]?.roomTypeCounts?.length),
+                    hasAssignments: Boolean(accommodationData[id]?.roomAssignments?.length),
+                  })}
+                  onView={handleRoomManagementClick}
+                  renderHotel={(accommodation) => (
+                    <div key={accommodation.id} className="rounded-lg border border-gray-200 p-4">
+                      <SectionTitle title={accommodation.city} className="mb-4" />
+                      <div className="grid grid-cols-1 gap-4">
+                        <div>
+                          <p className="text-lg font-bold text-gray-900">
+                            {translate('accommodation.hotel')}
+                          </p>
+                          <p dir="auto" className="text-lg text-gray-900">
+                            <bdi>{accommodation.hotel_name}</bdi>
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-lg font-bold text-gray-900">
+                            {translate('rooms.availability')}
+                          </p>
+                          <p className="text-lg text-gray-900">
+                            {accommodationData[accommodation.id]?.roomTypeCounts?.length > 0
+                              ? translate('rooms.entered')
+                              : translate('rooms.notEntered')}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-lg font-bold text-gray-900">
+                            {translate('sections.rooms')}
+                          </p>
+                          <p className="text-lg text-gray-900">
+                            {(() => {
+                              const roomTypeCounts =
+                                accommodationData[accommodation.id]?.roomTypeCounts?.length || 0;
+                              const roomAssignments =
+                                accommodationData[accommodation.id]?.roomAssignments?.length || 0;
 
-                            // Kamerindeling is alleen ingevoerd als er kamers zijn EN er assignments zijn
-                            if (roomTypeCounts > 0 && roomAssignments > 0) {
-                              return translate('rooms.entered');
-                            } else if (roomTypeCounts > 0) {
-                              return translate('rooms.notEntered');
-                            } else {
-                              return translate('rooms.notEntered');
-                            }
-                          })()}
-                        </p>
-                      </div>
-                      <div className="mt-4 flex justify-center">
-                        <button
-                          onClick={() => handleRoomManagementClick(accommodation.id)}
-                          className="w-3/5 rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
-                        >
-                          {translateCommon('actions.view')}
-                        </button>
+                              // Kamerindeling is alleen ingevoerd als er kamers zijn EN er assignments zijn
+                              if (roomTypeCounts > 0 && roomAssignments > 0) {
+                                return translate('rooms.entered');
+                              } else if (roomTypeCounts > 0) {
+                                return translate('rooms.notEntered');
+                              } else {
+                                return translate('rooms.notEntered');
+                              }
+                            })()}
+                          </p>
+                        </div>
+                        <div className="mt-4 flex justify-center">
+                          <button
+                            onClick={() => handleRoomManagementClick(accommodation.id)}
+                            className="w-3/5 rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
+                          >
+                            {translateCommon('actions.view')}
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  )}
+                />
               </div>
             </div>
 
@@ -5470,13 +5665,9 @@ function TripDetailContent() {
                           onClick={saveBookingSettings}
                           disabled={
                             bookingSettingsSaving ||
-                            !extrasHaveValidCategories(bookingEditData.extras_config_override || [])
+                            Boolean(extrasProblem(bookingEditData.extras_config_override))
                           }
-                          title={
-                            !extrasHaveValidCategories(bookingEditData.extras_config_override || [])
-                              ? translate('bookingSettings.errors.extraCategoryRequired')
-                              : undefined
-                          }
+                          title={extrasProblem(bookingEditData.extras_config_override)}
                           className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
                         >
                           {bookingSettingsSaving
@@ -6063,6 +6254,14 @@ function TripDetailContent() {
                               <th className="px-4 py-2 text-start font-bold text-gray-800">
                                 {translate('bookingSettings.headers.category')}
                               </th>
+                              {showsUpgradeColumn(bookingEditData.extras_config_override) && (
+                                <th className="px-4 py-2 text-start font-bold text-gray-800">
+                                  {translateUpgradeHotel('column')}
+                                </th>
+                              )}
+                              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                                {translateCategories('ui.maxPerPerson')}
+                              </th>
                               <th className="px-4 py-2 text-start font-bold text-gray-800">
                                 {translate('bookingSettings.headers.photo')}
                               </th>
@@ -6096,7 +6295,7 @@ function TripDetailContent() {
                               )
                             ) : (
                               <tr>
-                                <td colSpan={10} className="px-4 py-4 text-center text-gray-500">
+                                <td colSpan={11} className="px-4 py-4 text-center text-gray-500">
                                   {translate('bookingSettings.noExtras')}
                                 </td>
                               </tr>
@@ -6156,6 +6355,16 @@ function TripDetailContent() {
                             <th className="px-4 py-2 text-start font-bold text-gray-800">
                               {translate('bookingSettings.headers.category')}
                             </th>
+                            {showsUpgradeColumn(
+                              getMergedSetting('extras_config_override', 'extras_config', []),
+                            ) && (
+                              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                                {translateUpgradeHotel('column')}
+                              </th>
+                            )}
+                            <th className="px-4 py-2 text-start font-bold text-gray-800">
+                              {translateCategories('ui.maxPerPerson')}
+                            </th>
                             <th className="px-4 py-2 text-start font-bold text-gray-800">
                               {translate('bookingSettings.headers.photo')}
                             </th>
@@ -6192,6 +6401,14 @@ function TripDetailContent() {
                                   <td className="px-4 py-2 text-gray-600">{extra.name || '-'}</td>
                                   <td className="px-4 py-2 text-gray-600">
                                     {extraCategoryLabel(extra.category, translateCategories)}
+                                  </td>
+                                  {showsUpgradeColumn(extrasConfig) && (
+                                    <td className="px-4 py-2">
+                                      <UpgradeHotelField extra={extra} hotels={upgradeHotels} />
+                                    </td>
+                                  )}
+                                  <td className="px-4 py-2 text-gray-600">
+                                    <ExtraMaxPerPersonValue extra={extra} />
                                   </td>
                                   <td className="px-4 py-2">
                                     {extra.image_url ? (
@@ -7096,6 +7313,12 @@ function TripDetailContent() {
         </div>
       )}
 
+      <HotelInUseDialog
+        references={hotelInUse}
+        onClose={() => setHotelInUse(null)}
+        onViewBookings={() => router.push('/dashboard/organisator/boekingen')}
+      />
+
       {/* Delete Accommodation Modal */}
       <StandardModal
         isOpen={showDeleteAccommodationModal}
@@ -7123,7 +7346,7 @@ function TripDetailContent() {
           <div className="max-h-[400px] space-y-3 overflow-y-auto">
             {(() => {
               const currentAccommodations = editData.accommodations || trip?.accommodations || [];
-              return currentAccommodations.map(
+              return standardHotels<AccommodationDisplay>(currentAccommodations).map(
                 (accommodation: AccommodationDisplay, index: number) => (
                   <div
                     key={accommodation.id}
@@ -7221,13 +7444,21 @@ function TripDetailContent() {
                   editData.accommodations ||
                   trip?.accommodations ||
                   []
-                ).filter((acc: AccommodationDisplay) => !accommodationsToDelete.includes(acc.id));
+                ).filter(
+                  (acc: AccommodationDisplay) =>
+                    !accommodationsToDelete.includes(acc.id) &&
+                    // An unsaved upgrade hotel leaves with its city.
+                    !(
+                      acc.id.startsWith('new-') &&
+                      accommodationsToDelete.includes(acc.upgrade_of_id ?? '')
+                    ),
+                );
 
                 // Mark accommodations for deletion (only if they have real IDs, not temporary ones)
                 const realIdsToDelete = accommodationsToDelete.filter(
                   (id) => !id.startsWith('new-'),
                 );
-                setDeletedAccommodationIds(realIdsToDelete);
+                setDeletedAccommodationIds([...deletedAccommodationIds, ...realIdsToDelete]);
 
                 // Update editData with remaining accommodations and final city_count
                 setEditData({
@@ -7418,6 +7649,11 @@ function hasRoomWithoutPrice(roomTypes: RoomConfigTemplate[] | undefined): boole
   return (roomTypes ?? []).some(
     (room) => !room.price_per_person && room.price_per_person !== undefined,
   );
+}
+
+/** The "Upgradehotel" column is shown only when an extra books one (card #801). */
+function showsUpgradeColumn(extras: unknown): boolean {
+  return Array.isArray(extras) && (extras as ExtraConfigItem[]).some(isUpgradeExtra);
 }
 
 export default function TripDetailPage() {

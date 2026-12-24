@@ -35,6 +35,8 @@
     "EXTRAS_ASSIGNMENT_FORBIDDEN": "لا يمكنك تخصيص إضافات هذا الحجز.",
     "EXTRAS_ASSIGNMENT_LOCKED": "لم يعد من الممكن تغيير إضافات هذا الحجز.",
     "EXTRA_NOT_IN_BOOKING": "إحدى الإضافات لا تخص هذا الحجز. أعد تحميل الصفحة وحاول مرة أخرى.",
+    "EXTRA_MAX_PER_PERSON": "يمكن لكل شخص الحصول على وحدة واحدة كحد أقصى من هذه الإضافة. عدل التوزيع.",
+    "EXTRA_QUANTITY_EXCEEDED": "اخترت من إحدى الإضافات أكثر مما يسمح به عدد الأشخاص. قلل الكمية.",
     "INVALID_ASSIGNMENTS": "تخصيص الإضافات غير صالح. راجع الكميات.",
     "INVALID_QUANTITY": "كمية إحدى الإضافات غير صالحة. استخدم أعدادا صحيحة تساوي 0 أو أكثر.",
     "DUPLICATE_PILGRIM": "يظهر أحد المسافرين مرتين في التخصيص. أعد تحميل الصفحة وحاول مرة أخرى.",
@@ -42,7 +44,11 @@
     "INTERNAL": "حدث خطأ. حاول مرة أخرى لاحقا.",
     "SPOKEN_LANGUAGE_REQUIRED": "اختر لغة واحدة على الأقل لكل مسافر.",
     "SPOKEN_LANGUAGE_INVALID": "اللغات المختارة غير صالحة. اختر اللغات مرة أخرى.",
-    "SPOKEN_LANGUAGE_NOT_OFFERED": "إحدى اللغات المختارة غير متاحة لهذه الرحلة. اختر لغة أخرى."
+    "SPOKEN_LANGUAGE_NOT_OFFERED": "إحدى اللغات المختارة غير متاحة لهذه الرحلة. اختر لغة أخرى.",
+    "EXTRA_NOT_AVAILABLE": "إحدى الإضافات المختارة لم تعد متاحة. حدث الصفحة واختر الإضافات من جديد.",
+    "EXTRA_LINE_MISMATCH": "إحدى الإضافات المختارة غير صحيحة. حدث الصفحة واختر الإضافات من جديد.",
+    "HOTEL_UPGRADE_NEEDS_BED": "هذه الترقية للمسافرين الذين لديهم سرير فقط. عدل التوزيع.",
+    "EXTRA_UPGRADE_HOTEL_REQUIRED": "ترقية الفندق هذه غير متاحة في هذه الرحلة."
   },
   "labels": {
     "status": {
@@ -358,7 +364,8 @@
       "discountRemovedPayMore": "يسقط الخصم: يجب على المسافر دفع مبلغ إضافي.",
       "extrasNotInNewTrip": "هذه الإضافات غير موجودة في الرحلة الجديدة وستسقط: {extras}.",
       "discountRemovedNewTrip": "رمز الخصم لا ينطبق على الرحلة الجديدة؛ يسقط الخصم.",
-      "fallback": "تنبيه ({code})."
+      "fallback": "تنبيه ({code}).",
+      "roomReleased": "سيتم إخلاء غرفة {person} في {city}. تبقى الغرف في المدن الأخرى."
     },
     "errors": {
       "roomTypeRequired": "اختر نوع غرفة لـ {persons}.",
@@ -375,7 +382,10 @@
       "duplicatePersonChange": "تم تعديل شخص مرتين.",
       "personTypeUnknown": "نوع الشخص غير موجود في هذه الرحلة ({persons}).",
       "extraNotAvailable": "هذه الإضافة غير متاحة في هذه الرحلة: {extras}.",
-      "fallback": "لا يمكن تطبيق هذا التعديل ({code})."
+      "extraMaxPerPerson": "وحدة واحدة كحد أقصى لكل شخص من: {extras}.",
+      "extraQuantityExceeded": "تم اختيار أكثر مما يسمح به عدد الأشخاص: {extras}.",
+      "fallback": "لا يمكن تطبيق هذا التعديل ({code}).",
+      "upgradeNeedsBed": "لا سرير، إذن لا ترقية فندق: {persons}."
     },
     "priceSource": {
       "booking": "السعر وقتها",
@@ -507,6 +517,14 @@
       "mailSent": "تم إرسال البريد",
       "noMail": "لم يتم إرسال بريد",
       "close": "إغلاق"
+    },
+    "upgrade": {
+      "priceHint": "{price} للشخص · بحد أقصى 1",
+      "roomless": "{name} ليس لديه سرير ولا يمكنه الحصول على ترقية الفندق. ينام {name} في فندق صاحب الحجز الرئيسي {main}{hotel, select, none {} other { ({hotel})}}.",
+      "droppedTitle": "هذه الرحلة لا تتضمن ترقية",
+      "dropped": "لا يوجد في {trip} فندق ترقية في {city}. ستلغى {extra} الخاصة بـ {person} وينخفض السعر بمقدار {amount}.",
+      "otherTrip": "اختيار رحلة أخرى",
+      "continue": "المتابعة دون ترقية"
     }
   },
   "refund": {

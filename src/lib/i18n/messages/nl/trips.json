@@ -909,6 +909,57 @@
     }
   },
   "rooms": {
+    "stay": {
+      "title": "Kamerindeling {city}",
+      "subtitle": "Sleep een pelgrim naar een kamer. Naar het andere hotel slepen vraagt om bevestiging.",
+      "cities": "Steden",
+      "cityWithHotels": "{city} · {count} hotels",
+      "standard": "Standaard",
+      "upgrade": "Upgrade",
+      "assign": "Automatisch indelen",
+      "otherHotel": "Pelgrim uit ander hotel",
+      "otherHotelBooked": "Ander hotel geboekt",
+      "unplaced": "Niet geplaatst ({count})",
+      "dragHint": "sleep naar een kamer",
+      "dragInstructions": "Druk op spatie om de pelgrim op te pakken, ga met de pijltjestoetsen naar een kamer en druk weer op spatie om te plaatsen. Escape annuleert.",
+      "room": "Kamer {number}",
+      "loading": "Bezig met laden",
+      "missingRoomType": "Geen {roomType}kamer in {hotel}. Voeg dit kamertype toe bij Kamerbeschikbaarheid of plaats {name} handmatig.",
+      "confirm": {
+        "title": "Pelgrim uit ander hotel plaatsen",
+        "question": "{name} heeft {booked} geboekt. Toch in {hotel} plaatsen?",
+        "leaves": "{name} verdwijnt uit kamer {room} in {hotel}.",
+        "unchanged": "De boeking en de prijs veranderen niet.",
+        "place": "Toch plaatsen"
+      },
+      "upgrades": {
+        "title": "Nog niet alle upgrades zijn toegewezen",
+        "intro": "Bij deze boekingen is de hotelupgrade betaald maar nog niet aan een pelgrim gekoppeld. Deze pelgrims worden nu in <strong>{hotel}</strong> ingedeeld.",
+        "booking": "{number} · familie {name}",
+        "unassigned": "{count, plural, one {# upgrade} other {# upgrades}} niet toegewezen",
+        "assignFirst": "Eerst toewijzen",
+        "anyway": "Toch indelen"
+      },
+      "rerun": {
+        "title": "Automatische indeling opnieuw uitvoeren?",
+        "intro": "De huidige indeling van <strong>{hotel}</strong> wordt gewist.",
+        "kept": "{count, plural, one {Deze pelgrim is bewust in een ander hotel geplaatst dan geboekt en blijft staan; het bed telt als bezet:} other {Deze pelgrims zijn bewust in een ander hotel geplaatst dan geboekt en blijven staan; de bedden tellen als bezet:}}",
+        "keptRoom": "{name} · geboekt {booked} · kamer {room} in {hotel}",
+        "keptHotel": "{name} · geboekt {booked} · in {hotel}",
+        "rest": "Andere handmatige plaatsingen vervallen. Kamers met een begeleider blijven staan.",
+        "start": "Opnieuw indelen"
+      },
+      "picker": {
+        "title": "Pelgrim uit ander hotel",
+        "pilgrim": "Pelgrim",
+        "room": "Kamer in {hotel}",
+        "choosePilgrim": "Kies een pelgrim",
+        "chooseRoom": "Kies een kamer",
+        "roomOption": "Kamer {number} ({type}, {taken}/{places})",
+        "none": "Niemand uit een ander hotel kan hier worden geplaatst.",
+        "next": "Verder"
+      }
+    },
     "page": {
       "fallbackTitle": "Kamerindeling",
       "back": "Terug",
@@ -955,6 +1006,7 @@
     "modals": {
       "removeTitle": "Kamers verwijderen?",
       "startTitle": "Kamerindeling starten?",
+      "startTitleHotel": "Kamerindeling voor {hotel} starten?",
       "startMessage": "De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Kamers waar een begeleider in staat blijven ongewijzigd. Wil je nu de automatische kamerverdeling starten op basis van deze gegevens?",
       "startConfirm": "Start",
       "startLater": "Later",
@@ -1124,6 +1176,7 @@
       "visa": "Visum",
       "insurance": "Verzekering",
       "assistance": "Assistentie",
+      "hotel_upgrade": "Hotel-upgrade",
       "other": "Overig"
     },
     "messages": {
@@ -1138,18 +1191,26 @@
       "personTypeCategoryInvalid": "Kies bij elk persoonstype een geldige categorie (volwassene, kind of baby).",
       "personTypeAgeInvalid": "De leeftijden van een persoonstype zijn ongeldig. Controleer de minimum- en maximumleeftijd.",
       "extraCategoryInvalid": "Kies bij elke extra een geldige categorie.",
-      "validationError": "Controleer de ingevoerde gegevens, zoals de categorieën en leeftijden, en probeer het opnieuw."
+      "validationError": "Controleer de ingevoerde gegevens, zoals de categorieën en leeftijden, en probeer het opnieuw.",
+      "upgradeHotelRequired": "Kies bij elke hotelupgrade een upgradehotel.",
+      "upgradeHotelInvalid": "Het gekozen upgradehotel hoort niet bij deze reis. Kies het opnieuw.",
+      "upgradePriceType": "Een hotelupgrade wordt altijd per persoon berekend.",
+      "maxPerPersonInvalid": "Het maximum per persoon van een extra is ongeldig."
     },
     "ui": {
       "category": "Categorie",
       "chooseCategory": "Kies categorie…",
+      "maxPerPerson": "Maximaal per persoon",
+      "unlimited": "Onbeperkt",
       "minAge": "Minimumleeftijd",
       "maxAge": "Maximumleeftijd",
       "noMaximum": "geen maximum",
       "priceRule": "Prijsregel",
       "remove": "Verwijderen",
       "ageFrom": "vanaf {min} jaar",
-      "ageRange": "{min} t/m {max} jaar"
+      "ageRange": "{min} t/m {max} jaar",
+      "maxPerPersonFixed": "Vast voor deze categorie",
+      "maxPerPersonFixedValue": "1 (vast)"
     },
     "priceKind": {
       "none": "Kamerprijs",
@@ -1278,6 +1339,7 @@
     "roomFull": "Deze kamer is vol.",
     "roomMenOnly": "Deze kamer is voor mannen.",
     "roomWomenOnly": "Deze kamer is voor vrouwen.",
+    "otherHotelBooked": "Deze pelgrim heeft een ander hotel geboekt. Bevestig eerst de plaatsing.",
     "guideNotOnTrip": "Deze begeleider hoort niet bij deze reis.",
     "guideAlreadyInRoom": "Deze begeleider staat al in een kamer van dit hotel.",
     "guideGenderUnknown": "Het geslacht van deze begeleider is niet ingevuld. Vul dit in bij de begeleider of kies een kamer zonder geslacht.",
@@ -1309,5 +1371,46 @@
     "pilgrimsAlt": "Pelgrims",
     "locationAlt": "Locatie",
     "navigateAlt": "Navigeer"
+  },
+  "upgradeHotel": {
+    "add": "Upgradehotel toevoegen",
+    "title": "Upgradehotel",
+    "remove": "Verwijderen",
+    "hotel": "Hotel",
+    "selectHotel": "Selecteer hotel",
+    "price": "+ {price} p.p.",
+    "follows": "Datums en tijden volgen {hotel}: {from} tot {until}.",
+    "followsNoDates": "Datums en tijden volgen {hotel}.",
+    "roomType": "{size}-persoonskamer",
+    "missingRoomType": "<strong>Let op:</strong> {upgrade} heeft geen boekbare <strong>{rooms}</strong>, {standard} wel. Pelgrims met een {roomsEither} en een upgrade kunnen niet worden ingedeeld.",
+    "missingHotel": "Kies een upgradehotel of verwijder de regel.",
+    "archivedBadge": "Gearchiveerd",
+    "archivedNotice": "Deze reis is gearchiveerd. Hotels, upgradehotel en extra's zijn alleen te bekijken.",
+    "column": "Upgradehotel",
+    "choose": "Kies een upgradehotel",
+    "option": "{hotel} ({city})",
+    "required": "* verplicht",
+    "extraNeedsHotel": "Kies een upgradehotel voor elke extra van de categorie Hotel-upgrade.",
+    "bookable": "Boekbaar",
+    "notBookable": "Niet boekbaar",
+    "templateHint": "Sjabloon zonder hotel. Kies per reis een upgradehotel; pas dan kunnen klanten dit boeken.",
+    "inUse": {
+      "title": "{hotel} kan niet worden verwijderd",
+      "intro": "Er verwijzen nog gegevens naar dit hotel:",
+      "extra": "extra <strong>{name}</strong>",
+      "bookings": "{count, plural, one {# boeking} other {# boekingen}} met deze upgrade ({numbers})",
+      "upgradeHotel": "upgradehotel <strong>{name}</strong>",
+      "other": "andere gegevens van deze reis",
+      "bookingsAdvice": "Haal eerst de upgrade van deze boekingen af en verwijder daarna de extra.",
+      "extraAdvice": "Verwijder eerst de extra.",
+      "attached": "{standard} kan niet weg zolang {upgrade} eraan hangt.",
+      "viewBookings": "Bekijk boekingen",
+      "close": "Sluiten"
+    },
+    "errors": {
+      "otherTrip": "Het upgradehotel moet bij een hotel van deze reis horen.",
+      "nested": "Een upgradehotel kan geen eigen upgradehotel hebben.",
+      "hasRoomAssignments": "Dit hotel heeft al een kamerindeling en kan daarom niet als upgradehotel worden gekoppeld. Haal eerst de pelgrims uit de kamers van dit hotel."
+    }
   }
 }

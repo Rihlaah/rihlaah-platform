@@ -4,8 +4,10 @@ import React from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
+import { canAddExtra, type ExtraPersons } from '@/lib/booking-extras/extra-limits';
 import { formatNumber } from '@/lib/i18n/format';
 import { type EnabledLocale } from '@/lib/i18n/locale-registry';
+import UpgradeMaximumHint from '@/components/booking/UpgradeMaximumHint';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { BookingExtra } from '@/components/booking/DesktopBookingView';
@@ -14,6 +16,8 @@ interface MobileExtrasStepProps {
   extras: BookingExtra[];
   selectedExtras: Record<string, number>;
   updateExtra: (code: string, delta: number) => void;
+  /** Card #795: the travellers; caps how many of an extra can be chosen. */
+  persons: ExtraPersons;
   isSoldOut: boolean;
   backgroundColor: string;
   buttonColor: string | null;
@@ -23,9 +27,11 @@ interface ExtraCardProps {
   extra: BookingExtra;
   currentCount: number;
   onUpdate: (delta: number) => void;
+  isAtMaximum: boolean;
   isSoldOut: boolean;
   backgroundColor: string;
   buttonColor: string | null;
+  hint: React.ReactNode;
 }
 
 interface ExtraFeaturesListProps {
@@ -37,6 +43,7 @@ interface VerticalCounterProps {
   value: number;
   onIncrement: () => void;
   onDecrement: () => void;
+  isAtMaximum: boolean;
   isSoldOut: boolean;
   backgroundColor: string;
 }
@@ -176,12 +183,13 @@ function VerticalCounter({
   value,
   onIncrement,
   onDecrement,
+  isAtMaximum,
   isSoldOut,
   backgroundColor,
 }: VerticalCounterProps) {
   const translate = useTranslations('public.booking.mobile');
   const soldOutClass = isSoldOut ? 'opacity-50' : '';
-  const incrementClass = isSoldOut ? 'cursor-not-allowed opacity-50' : '';
+  const incrementClass = isSoldOut || isAtMaximum ? 'cursor-not-allowed opacity-50' : '';
 
   return (
     <div className="flex w-16 shrink-0 items-center justify-center bg-white py-2 pe-2">
@@ -193,7 +201,7 @@ function VerticalCounter({
           onClick={onIncrement}
           className={`flex h-1/3 min-h-[30px] w-full items-center justify-center text-gray-600 transition-colors hover:text-gray-900 active:bg-black/5 ${incrementClass}`}
           type="button"
-          disabled={isSoldOut}
+          disabled={isSoldOut || isAtMaximum}
           aria-label={translate('more')}
         >
           <ChevronUpIcon />
@@ -221,9 +229,11 @@ function ExtraCard({
   extra,
   currentCount,
   onUpdate,
+  isAtMaximum,
   isSoldOut,
   backgroundColor,
   buttonColor,
+  hint,
 }: ExtraCardProps) {
   const translate = useTranslations('public.booking');
   const locale = useAppLocale();
@@ -240,6 +250,7 @@ function ExtraCard({
           <bdi>{extra.name}</bdi>
         </div>
         <ExtraFeaturesList features={features} buttonColor={buttonColor} />
+        {hint}
         <div className="mt-auto pt-1 text-sm font-bold">
           {translate('extras.price', { price: formatPrice(price, locale) })}{' '}
           <span className="text-[10px] font-normal text-gray-400">
@@ -252,6 +263,7 @@ function ExtraCard({
         value={currentCount}
         onIncrement={() => onUpdate(1)}
         onDecrement={() => onUpdate(-1)}
+        isAtMaximum={isAtMaximum}
         isSoldOut={isSoldOut}
         backgroundColor={backgroundColor}
       />
@@ -281,6 +293,7 @@ export default function MobileExtrasStep({
   extras,
   selectedExtras,
   updateExtra,
+  persons,
   isSoldOut,
   backgroundColor,
   buttonColor,
@@ -306,9 +319,19 @@ export default function MobileExtrasStep({
               extra={extra}
               currentCount={currentCount}
               onUpdate={(delta) => updateExtra(extraKey, delta)}
+              isAtMaximum={!canAddExtra(extra, currentCount, persons)}
               isSoldOut={isSoldOut}
               backgroundColor={backgroundColor}
               buttonColor={buttonColor}
+              hint={
+                <UpgradeMaximumHint
+                  extra={extra}
+                  count={currentCount}
+                  persons={persons}
+                  short
+                  className="text-[10px]"
+                />
+              }
             />
           );
         })}

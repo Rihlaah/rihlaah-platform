@@ -6,6 +6,11 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { rememberCheckoutPage } from '@/lib/analytics/checkout-page';
+import {
+  clampExtraSelection,
+  countExtraPersons,
+  stepExtraSelection,
+} from '@/lib/booking-extras/extra-limits';
 import { toEnabledLocale } from '@/lib/i18n/locale-registry';
 import {
   calculateBookingPrice,
@@ -35,6 +40,7 @@ import {
   buildExtraLines,
   buildRoomLines,
   type ExtraItem,
+  extraLookup,
   findExtraByKey,
   type RoomTypeItem,
 } from './bookingPriceUtils';
@@ -339,6 +345,20 @@ export function useBookingHandlers(deps: {
       deps.trackEvent('interaction_start', { source: 'persons', personType: name }).catch(() => {});
     }
     updateStateMap(deps.setTravelers, name, delta);
+    if (delta < 0) {
+      lowerExtrasToPersons({ ...deps.travelers, [name]: newValue });
+    }
+  }
+
+  // Card #795: removing a person also removes the extras that person could not have.
+  function lowerExtrasToPersons(travelers: Record<string, number>) {
+    deps.setSelectedExtras((selected) =>
+      clampExtraSelection(
+        selected,
+        extraLookup(deps.extras),
+        countExtraPersons(travelers, deps.personTypes),
+      ),
+    );
   }
 
   function updateRoom(roomId: string, delta: number) {
@@ -346,7 +366,14 @@ export function useBookingHandlers(deps: {
   }
 
   function updateExtra(code: string, delta: number) {
-    updateStateMap(deps.setSelectedExtras, code, delta);
+    deps.setSelectedExtras((selected) =>
+      stepExtraSelection(selected, {
+        key: code,
+        delta,
+        findExtra: extraLookup(deps.extras),
+        persons: countExtraPersons(deps.travelers, deps.personTypes),
+      }),
+    );
   }
 
   function handleRoomChange(roomId: string, delta: number) {

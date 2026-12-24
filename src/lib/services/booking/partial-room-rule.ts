@@ -6,6 +6,7 @@ export const PARTIAL_ROOM_DEADLINE_DAYS = 7;
 
 export const PARTIAL_ROOM_TITLE_PREFIX = 'Niet volledig gevulde ';
 export const PARTIAL_ROOM_TITLE_SUFFIX = 'kamer';
+const PARTIAL_ROOM_HOTEL_SEPARATOR = ' in ';
 
 export interface PartialRoomOccupant {
   /** `booking_pilgrims.preferred_roomtype`; null or empty for babies. */
@@ -23,6 +24,9 @@ export interface PartialRoomGap {
   places: number;
   /** Names of the persons that sit in that partially filled room. */
   names: string[];
+  /** Card #804: only on a trip with an upgrade hotel. */
+  hotelName?: string;
+  city?: string;
 }
 
 export interface PartialRoomFindings {
@@ -31,19 +35,37 @@ export interface PartialRoomFindings {
   unknownRoomTypes: string[];
 }
 
-export function buildPartialRoomTitle(roomType: string): string {
-  return `${PARTIAL_ROOM_TITLE_PREFIX}${roomType}${PARTIAL_ROOM_TITLE_SUFFIX}`;
+/** Stable per room type (and hotel): open alerts are deduplicated on the title. */
+export function buildPartialRoomTitle(roomType: string, hotelName?: string): string {
+  const title = `${PARTIAL_ROOM_TITLE_PREFIX}${roomType}${PARTIAL_ROOM_TITLE_SUFFIX}`;
+  return hotelName ? `${title}${PARTIAL_ROOM_HOTEL_SEPARATOR}${hotelName}` : title;
+}
+
+export interface PartialRoomTitle {
+  roomType: string;
+  /** Null on a trip without an upgrade hotel. */
+  hotelName: string | null;
 }
 
 /** Inverse of buildPartialRoomTitle; null when the title is not a partial-room title. */
-export function parseRoomTypeFromTitle(title: string): string | null {
-  const matches =
-    title.startsWith(PARTIAL_ROOM_TITLE_PREFIX) && title.endsWith(PARTIAL_ROOM_TITLE_SUFFIX);
-  if (!matches) {
+export function parsePartialRoomTitle(title: string): PartialRoomTitle | null {
+  if (!title.startsWith(PARTIAL_ROOM_TITLE_PREFIX)) {
     return null;
   }
-  const roomType = title.slice(PARTIAL_ROOM_TITLE_PREFIX.length, -PARTIAL_ROOM_TITLE_SUFFIX.length);
-  return roomType.length > 0 ? roomType : null;
+  const rest = title.slice(PARTIAL_ROOM_TITLE_PREFIX.length);
+  const marker = `${PARTIAL_ROOM_TITLE_SUFFIX}${PARTIAL_ROOM_HOTEL_SEPARATOR}`;
+  const at = rest.indexOf(marker);
+  if (at > 0) {
+    return { roomType: rest.slice(0, at), hotelName: rest.slice(at + marker.length) };
+  }
+  const roomType = rest.endsWith(PARTIAL_ROOM_TITLE_SUFFIX)
+    ? rest.slice(0, -PARTIAL_ROOM_TITLE_SUFFIX.length)
+    : '';
+  return roomType ? { roomType, hotelName: null } : null;
+}
+
+export function parseRoomTypeFromTitle(title: string): string | null {
+  return parsePartialRoomTitle(title)?.roomType ?? null;
 }
 
 function groupByRoomType(occupants: readonly PartialRoomOccupant[]): Map<string, string[]> {
@@ -117,8 +139,10 @@ export interface PartialRoomMessageInput {
 
 export function buildPartialRoomMessage(input: PartialRoomMessageInput): string {
   const { bookingNumber, gap, mainBookerName, deadline } = input;
+  const city = gap.city ? ` (${gap.city})` : '';
+  const where = gap.hotelName ? ` in ${gap.hotelName}${city}` : '';
   const base =
-    `Boeking ${bookingNumber} bevat een ${gap.roomType}kamer die niet volledig gevuld is: ` +
+    `Boeking ${bookingNumber} bevat een ${gap.roomType}kamer${where} die niet volledig gevuld is: ` +
     `${gap.remainder} van de ${gap.places} plekken is geboekt (${gap.names.join(', ')}). ` +
     `Neem contact op met hoofdboeker ${mainBookerName} over een mogelijke kameraanpassing. ` +
     'Pas de boeking aan, annuleer, of deel de pelgrim(s) handmatig in bij een andere boeking.';

@@ -3,6 +3,7 @@
 // Demo Travel checkout template: step 1 of the checkout (persons, rooms, extras) in the site's markup.
 // Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
+import { canAddExtra, countExtraPersons } from '@/lib/booking-extras/extra-limits';
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
 import { buildExtraSelectionKey } from '@/lib/utils/booking-extra-key';
 import {
@@ -13,6 +14,7 @@ import {
 // Exported, non-JSX room-name helper ("2-persoons" -> "2 Persoonskamer");
 // shared on purpose so both templates name rooms identically.
 import { formatRoomTypeName } from '@/components/booking/templates/CelebrityHolidaysHadjUi';
+import UpgradeMaximumHint from '@/components/booking/UpgradeMaximumHint';
 
 import { Icon } from './DemoTravelsIcons';
 
@@ -52,6 +54,7 @@ function Stepper(props: {
   value: number;
   onDecrement: () => void;
   onIncrement: () => void;
+  atMaximum?: boolean;
 }) {
   return (
     <div className="stepper" role="group" aria-label={props.label}>
@@ -65,7 +68,13 @@ function Stepper(props: {
         <Icon name="minus" />
       </button>
       <span className="stepper__value">{props.value}</span>
-      <button className="stepper__btn" type="button" aria-label="Meer" onClick={props.onIncrement}>
+      <button
+        className="stepper__btn"
+        type="button"
+        aria-label="Meer"
+        disabled={props.atMaximum}
+        onClick={props.onIncrement}
+      >
         <Icon name="plus" />
       </button>
     </div>
@@ -97,6 +106,7 @@ function OptionTile(props: {
   selected: boolean;
   helper?: string;
   inline?: boolean;
+  note?: ReactNode;
   children: ReactNode;
 }) {
   const classes = [
@@ -116,6 +126,7 @@ function OptionTile(props: {
           <h3 className="option__title">{props.title}</h3>
         </div>
         <FeatureList features={props.features} />
+        {props.note}
       </div>
       <p className="option__price">
         <span className="option__price-value">{props.price}</span>
@@ -259,6 +270,13 @@ function ExtraControl(props: {
       value={count}
       onDecrement={() => selection.updateExtra(extraKey, -1)}
       onIncrement={increment}
+      atMaximum={
+        !canAddExtra(
+          props.extra,
+          count,
+          countExtraPersons(selection.travelers, selection.personTypes),
+        )
+      }
     />
   );
 }
@@ -279,6 +297,13 @@ function ExtraOption(props: {
       price={formatEuroWhole(price)}
       priceUnit={isPerBooking ? 'Per boeking' : 'Per persoon'}
       selected={(props.selection.selectedExtras[props.extraKey] || 0) > 0}
+      note={
+        <UpgradeMaximumHint
+          extra={extra}
+          count={props.selection.selectedExtras[props.extraKey] || 0}
+          persons={countExtraPersons(props.selection.travelers, props.selection.personTypes)}
+        />
+      }
     >
       <ExtraControl {...props} isToggle={isPerBooking || price === 0} />
     </OptionTile>

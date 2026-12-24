@@ -26,10 +26,11 @@ export interface ExtrasAssignmentState {
 export function useExtrasAssignment(
   extras: BookedExtraAssignment[],
   pilgrimCount: number,
+  bedCount: number = pilgrimCount,
 ): ExtrasAssignmentState {
   const { manual, automatic } = useMemo(
-    () => splitExtras(extras, pilgrimCount),
-    [extras, pilgrimCount],
+    () => splitExtras(extras, pilgrimCount, bedCount),
+    [extras, pilgrimCount, bedCount],
   );
   const [quantities, setQuantities] = useState(() => buildInitialQuantities(manual));
 
@@ -45,6 +46,7 @@ export function useExtrasAssignment(
           pilgrimId,
           delta,
           bookedQuantity: extra.booked_quantity,
+          maxPerPerson: extra.max_per_person,
         }),
       );
     },
