@@ -40,6 +40,14 @@ const aisha = person(2, ['Aisha', 'A']);
 const omar = person(3, ['Omar', 'A']);
 const noor = person(4, ['Noor', 'A'], { person_type_label: "Baby's" });
 const adults = [yusuf, aisha, omar];
+const NEW_ADULT = {
+  client_ref: 'nieuw-1',
+  first_name: 'Samir',
+  last_name: 'A',
+  gender: 'male',
+  date_of_birth: '2001-01-20',
+  person_type_label: 'Volwassenen',
+};
 
 function offerOf(...extras: ExtraOffer[]) {
   return tripOffer('T1', { extras });
@@ -144,17 +152,9 @@ describe('an amendment that gives the upgrade to part of the persons with a bed'
   });
 
   it('refuses a new person with a bed who does not get the upgrade the booking has', () => {
-    const newAdult = {
-      client_ref: 'nieuw-1',
-      first_name: 'Samir',
-      last_name: 'A',
-      gender: 'male',
-      date_of_birth: '2001-01-20',
-      person_type_label: 'Volwassenen',
-    };
     const pricing = priceAmendment(
       booking({ persons: adults, ...heldBy(adults) }),
-      changes({ add: [newAdult] }, trip),
+      changes({ add: [NEW_ADULT] }, trip),
     );
 
     expect(codesOf(pricing)).toContain('HOTEL_UPGRADE_WHOLE_BOOKING');
@@ -162,19 +162,11 @@ describe('an amendment that gives the upgrade to part of the persons with a bed'
 
   it('prices the upgrade of a new person today and keeps the price of the others', () => {
     const today = { ...UPGRADE, unit_price: 700 };
-    const newAdult = {
-      client_ref: 'nieuw-1',
-      first_name: 'Samir',
-      last_name: 'A',
-      gender: 'male',
-      date_of_birth: '2001-01-20',
-      person_type_label: 'Volwassenen',
-    };
     const pricing = priceAmendment(
       booking({ persons: adults, ...heldBy(adults) }),
       changes(
         {
-          add: [newAdult],
+          add: [NEW_ADULT],
           extras_changes: [{ client_ref: 'nieuw-1', extra_code: 'UP', quantity: 1 }],
         },
         { currentTrip: offerOf(today) },
@@ -200,6 +192,65 @@ describe('an amendment that gives the upgrade to part of the persons with a bed'
     );
 
     expect(codesOf(pricing)).not.toContain('HOTEL_UPGRADE_WHOLE_BOOKING');
+  });
+});
+
+describe('the test plan of card #812 in numbers', () => {
+  const child = person(5, ['Layla', 'A'], { person_type_label: 'Kinderen' });
+  const kinderen = {
+    name: 'Kinderen',
+    label_singular: 'Kind',
+    active: true,
+    price_rule: { kind: 'none' as const },
+    room_places: 1,
+  };
+  const family = [yusuf, aisha, child, noor];
+  const trip = { currentTrip: offerOf(UPGRADE) };
+
+  function familyBooking(holders: Array<{ id: string }> = []) {
+    const base = booking({ persons: family, ...heldBy(holders) });
+    return { ...base, personTypes: [...base.personTypes, kinderen] };
+  }
+
+  it('switching it on for 2 adults and a child with a bed, next to a baby, costs 1800', () => {
+    const pricing = priceAmendment(
+      familyBooking(),
+      changes({ extras_changes: [yusuf, aisha, child].map((owner) => give(owner.id)) }, trip),
+    );
+
+    expect(codesOf(pricing)).not.toContain('HOTEL_UPGRADE_WHOLE_BOOKING');
+    expect(pricing.amounts.extrasAmount).toBe(1800);
+  });
+
+  it('adding an adult who gets it costs 600 more for the upgrade', () => {
+    const holders = [yusuf, aisha, child];
+    const pricing = priceAmendment(
+      familyBooking(holders),
+      changes(
+        {
+          add: [{ ...NEW_ADULT, client_ref: 'nieuw-1' }],
+          extras_changes: [{ client_ref: 'nieuw-1', extra_code: 'UP', quantity: 1 }],
+        },
+        trip,
+      ),
+    );
+
+    expect(codesOf(pricing)).not.toContain('HOTEL_UPGRADE_WHOLE_BOOKING');
+    expect(pricing.amounts.extrasAmount).toBe(1800 + PRICE);
+  });
+
+  it('adding a baby without a bed to a booking with the upgrade adds no surcharge', () => {
+    const holders = [yusuf, aisha, child];
+    const pricing = priceAmendment(
+      familyBooking(holders),
+      changes(
+        { add: [{ ...NEW_ADULT, client_ref: 'nieuw-1', person_type_label: "Baby's" }] },
+        trip,
+      ),
+    );
+
+    expect(codesOf(pricing)).not.toContain('HOTEL_UPGRADE_WHOLE_BOOKING');
+    expect(pricing.amounts.extrasAmount).toBe(1800);
   });
 });
 
