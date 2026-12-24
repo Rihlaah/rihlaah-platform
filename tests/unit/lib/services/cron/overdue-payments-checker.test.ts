@@ -242,6 +242,14 @@ describe('PLAT-225: an open duplicate raised by a concurrent run', () => {
 });
 
 describe('the days until departure in the alert text', () => {
+  // the checker counts the days from local midnight; the server runs in UTC
+  beforeEach(() => {
+    vi.stubEnv('TZ', 'UTC');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it.each([
     [1, 'Reis vertrekt over 1 dag.'],
     [3, 'Reis vertrekt over 3 dagen.'],
