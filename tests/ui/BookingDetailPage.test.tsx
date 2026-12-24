@@ -240,6 +240,27 @@ describe('Card #242: booking detail page renders the discount-code product line'
   });
 });
 
+describe('a long extra name in the product table of the booking', () => {
+  it('wraps instead of pushing the amounts off the screen', async () => {
+    const name = 'Upgrade The Address Jabal Omar Makkah Hotel';
+    useBookingMock.mockReturnValue({
+      data: {
+        booking: {
+          ...bookingFixture,
+          extras_selection: [{ name, quantity: 1, unit_price: 150, total_price: 150 }],
+        },
+      },
+      isPending: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    expect(await screen.findByRole('cell', { name })).toHaveClass('whitespace-normal', 'min-w-40');
+  });
+});
+
 // UC-PLAT-246: at 390 px the three "Beheer" buttons sat in one non-wrapping
 // row (~480 px), widening the whole document to 520 px behind the cancel modal.
 describe('UC-PLAT-246: booking detail Beheer actions fit a 390 px viewport', () => {
