@@ -55,7 +55,7 @@ function SummaryRow({
 }) {
   return (
     <div
-      className={`flex items-center justify-between font-medium ${
+      className={`flex items-center justify-between gap-3 font-medium ${
         dense ? 'text-[18px] leading-[24px]' : 'py-[5px] text-[16px] leading-[18px] md:text-[18px]'
       }`}
       style={{ color: CHH_COLORS.muted }}
