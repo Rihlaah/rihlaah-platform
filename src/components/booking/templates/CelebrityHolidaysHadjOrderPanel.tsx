@@ -165,10 +165,7 @@ function OrderRowLine({ row }: { row: OrderRow }) {
       <span className="font-semibold" style={{ color: ROW_LABEL_COLOR }}>
         {row.label}
       </span>
-      <span
-        className={`shrink-0 ${row.bold ? 'font-bold' : 'font-normal'}`}
-        style={{ color: ROW_VALUE_COLOR }}
-      >
+      <span className={row.bold ? 'font-bold' : 'font-normal'} style={{ color: ROW_VALUE_COLOR }}>
         {row.value}
       </span>
     </div>

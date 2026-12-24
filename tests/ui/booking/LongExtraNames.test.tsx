@@ -81,7 +81,8 @@ describe('a long extra name on the Celebrity Hajj order card', () => {
     const row = screen.getByText(`${NAME}:`).parentElement as HTMLElement;
     expect(row).toHaveClass('min-h-[22px]', 'gap-3');
     expect(row).not.toHaveClass('h-[22px]');
-    expect(row.lastElementChild).toHaveClass('shrink-0');
+    // a text value such as the payment option must still be able to wrap
+    expect(row.lastElementChild).not.toHaveClass('shrink-0');
   });
 });
 
