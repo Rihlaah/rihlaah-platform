@@ -252,7 +252,7 @@ describe('the days until departure in the alert text', () => {
 
   it.each([
     [1, 'Reis vertrekt over 1 dag.'],
-    [3, 'Reis vertrekt over 3 dagen.'],
+    [DAYS_INSIDE_WINDOW, 'Reis vertrekt over 3 dagen.'],
   ])('are written to agree with %i', async (days, sentence) => {
     bookingsFixture = [makeBooking({ trip: { id: 'trip-1', start_date: daysFromNow(days) } })];
 
