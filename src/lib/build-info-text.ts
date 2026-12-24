@@ -9,12 +9,12 @@ import type { Translate } from '@/lib/i18n/translate';
 
 /** The footer sentence; `translate` is the `common` translator. Version and build stay left-to-right. */
 export function formatBuildInfo(
-  { version, build }: BuildInfo,
+  { versionLabel, build }: Pick<BuildInfo, 'versionLabel' | 'build'>,
   translate: Translate,
   locale: EnabledLocale,
 ): string {
   return translate('footer.build', {
-    version: isolateLeftToRight(version, locale),
+    version: isolateLeftToRight(versionLabel, locale),
     build: isolateLeftToRight(build, locale),
   });
 }
