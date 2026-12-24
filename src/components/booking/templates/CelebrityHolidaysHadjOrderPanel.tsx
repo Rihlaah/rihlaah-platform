@@ -161,11 +161,14 @@ function buildRows(props: CelebrityHolidaysHadjOrderPanelProps, amounts: OrderAm
 // 400 and the payment option / amount due 700, values right-aligned.
 function OrderRowLine({ row }: { row: OrderRow }) {
   return (
-    <div className="flex h-[22px] items-center justify-between text-[16px] leading-[21px]">
+    <div className="flex min-h-[22px] items-center justify-between gap-3 text-[16px] leading-[21px]">
       <span className="font-semibold" style={{ color: ROW_LABEL_COLOR }}>
         {row.label}
       </span>
-      <span className={row.bold ? 'font-bold' : 'font-normal'} style={{ color: ROW_VALUE_COLOR }}>
+      <span
+        className={`shrink-0 ${row.bold ? 'font-bold' : 'font-normal'}`}
+        style={{ color: ROW_VALUE_COLOR }}
+      >
         {row.value}
       </span>
     </div>
