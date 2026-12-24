@@ -1,20 +1,13 @@
-import { useState } from 'react';
-
-import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import {
-  type BookedExtraAssignment,
-  buildInitialQuantities,
-  changeQuantity,
-} from '@/lib/booking-extras/extras-assignment';
+import { type BookedExtraAssignment } from '@/lib/booking-extras/extras-assignment';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
 import ExtrasAssignmentSection from '@/app/booking/complete-profile/ExtrasAssignmentSection';
 
-// Card #802: who sleeps in the upgrade hotel. A family of two adults and a baby.
+// Card #802 and #811: who sleeps in the upgrade hotel. A family of two adults and a baby.
 
 let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
 
@@ -42,6 +35,8 @@ const person = (firstName: string, hasBed = true, isMainBooker = false) => ({
 
 const FAMILY = [person('Khalid', true, true), person('Samira'), person('Noor', false)];
 
+const THREE_UPGRADES = 3;
+
 const STAY = {
   upgradeHotelId: 'address',
   upgradeHotelName: 'The Address',
@@ -60,31 +55,12 @@ const upgrade = (booked: number): BookedExtraAssignment => ({
   trip_accommodation_id: 'address',
 });
 
-function Manual({ pilgrims = FAMILY }) {
-  const [quantities, setQuantities] = useState(buildInitialQuantities([upgrade(1)]));
-  return (
-    <ExtrasAssignmentSection
-      manualExtras={[upgrade(1)]}
-      automaticExtras={[]}
-      pilgrims={pilgrims}
-      upgradeStays={[STAY]}
-      quantities={quantities}
-      settings={SETTINGS}
-      onChange={(extraCode, pilgrimId, delta) =>
-        setQuantities((previous) =>
-          changeQuantity(previous, { extraCode, pilgrimId, delta, bookedQuantity: 1 }),
-        )
-      }
-    />
-  );
-}
-
-function renderAutomatic() {
+function renderAutomatic(pilgrims = FAMILY, booked = 2) {
   render(
     <ExtrasAssignmentSection
       manualExtras={[]}
-      automaticExtras={[upgrade(2)]}
-      pilgrims={FAMILY}
+      automaticExtras={[upgrade(booked)]}
+      pilgrims={pilgrims}
       upgradeStays={[STAY]}
       quantities={{}}
       settings={SETTINGS}
@@ -96,36 +72,6 @@ function renderAutomatic() {
 
 const plain = (element: HTMLElement) => element.textContent?.replace(/[\u2066-\u2069]/g, '');
 
-describe('choosing who gets the upgrade', () => {
-  it('lists only the persons with a bed and explains where the baby goes', () => {
-    render(<Manual />, { wrapper });
-    const section = screen.getByTestId('extra-section-up');
-
-    expect(within(section).getAllByRole('listitem')).toHaveLength(2);
-    expect(plain(section)).toContain('max. 1 per persoon');
-    expect(plain(screen.getByTestId('extras-roomless-note'))).toBe(
-      'Noor heeft geen bed en staat niet in deze lijst. Noor gaat mee met de hoofdboeker, Khalid.',
-    );
-  });
-
-  it('says that the booking sleeps in different hotels once the upgrade is given out', async () => {
-    render(<Manual />, { wrapper });
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByLabelText(/Meer: .* voor .*Khalid/));
-
-    expect(plain(screen.getByRole('alert'))).toBe(
-      'Jullie slapen in Mekka in verschillende hotels. Khalid in The Address, Samira in VOCO.',
-    );
-  });
-
-  it('leaves the note out when everyone has a bed', () => {
-    render(<Manual pilgrims={FAMILY.slice(0, 2)} />, { wrapper });
-
-    expect(screen.queryByTestId('extras-roomless-note')).not.toBeInTheDocument();
-  });
-});
-
 describe('everyone with a bed has the upgrade', () => {
   it('shows who has it instead of asking', () => {
     renderAutomatic();
@@ -136,7 +82,25 @@ describe('everyone with a bed has the upgrade', () => {
     expect(plain(summary)).toContain('Iedereen met een bed heeft de upgrade');
     expect(plain(summary)).toContain('Khalid en Samira slapen in Mekka in The Address.');
     expect(plain(summary)).toContain('Noor slaapt bij de hoofdboeker.');
-    expect(plain(summary)).toContain('De vraag wie de upgrade krijgt wordt overgeslagen.');
     expect(screen.queryByTestId('extras-auto-assigned')).not.toBeInTheDocument();
+  });
+
+  it('no longer says that the question is skipped or that the booking is split', () => {
+    renderAutomatic();
+    const section = screen.getByTestId('extras-assignment');
+
+    expect(plain(section)).not.toContain('De vraag wie de upgrade krijgt wordt overgeslagen.');
+    expect(plain(section)).not.toContain('verschillende hotels');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows the persons of a link for part of the booking without asking', () => {
+    // The link of Samira and Noor: the whole booking has three upgrades, this link two persons.
+    renderAutomatic(FAMILY.slice(1), THREE_UPGRADES);
+    const summary = screen.getByTestId('upgrade-everyone');
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(plain(summary)).toContain('Iedereen met een bed heeft de upgrade');
+    expect(plain(summary)).toContain('Samira slaapt in Mekka in The Address.');
   });
 });

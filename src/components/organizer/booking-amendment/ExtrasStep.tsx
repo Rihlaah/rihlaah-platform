@@ -11,10 +11,12 @@ import {
   type WizardContext,
 } from '@/lib/booking-amendment/amendment-wizard-persons';
 import { MAX_EXTRA_QUANTITY } from '@/lib/booking-amendment/extras-matrix';
+import { upgradeOffersOf } from '@/lib/booking-amendment/upgrade-rules';
 import ExtrasMatrix from '@/components/organizer/booking-amendment-extras/ExtrasMatrix';
 import { useAmendmentText } from '@/hooks/useAmendmentText';
 
 import UpgradeNotes from './UpgradeNotes';
+import UpgradeSwitches from './UpgradeSwitches';
 import { FieldLabel, TextInput } from './WizardControls';
 
 import type { WizardAction, WizardState } from '@/lib/booking-amendment/amendment-wizard-state';
@@ -89,9 +91,14 @@ function BookingExtraCheckbox({
   );
 }
 
+/** What a removed person's extras are; the upgrade lapses with the person, so it is not listed. */
 function heldSummary(context: WizardContext, id: string): string {
+  const upgrades = new Set(upgradeOffersOf(context.base.extras).map((offer) => offer.code));
   return context.base.extras_held
-    .filter((item) => item.booking_pilgrim_id === id && item.quantity > 0)
+    .filter(
+      (item) =>
+        item.booking_pilgrim_id === id && item.quantity > 0 && !upgrades.has(item.extra_code),
+    )
     .map((item) => `${item.quantity}× ${item.name}`)
     .join(', ');
 }
@@ -193,12 +200,15 @@ function BookingExtras(props: StepProps & { perPerson: ExtraOffer[]; perBooking:
   );
 }
 
-/** Card #646 step 3 — Extra's: per-person quantities, booking-level extras, extras of removed persons. */
+/**
+ * Card #646 step 3 — Extra's: per-person quantities, booking-level extras, extras of removed persons.
+ * Card #812: a hotel upgrade is one checkbox for the whole booking, not a quantity per person.
+ */
 export default function ExtrasStep(props: StepProps) {
   const { translate } = useAmendmentText();
   const extras = activeOffer(props.state, props.context).extras;
   const perBooking = extras.filter((extra) => extra.price_type === 'per_booking');
-  const perPerson = extras.filter((extra) => extra.price_type !== 'per_booking');
+  const perPerson = extras.filter((extra) => extra.price_type !== 'per_booking' && !extra.upgrade);
   const removedWithExtras = props.context.base.persons.filter(
     (person) =>
       props.state.removed[person.booking_pilgrim_id] &&
@@ -210,6 +220,7 @@ export default function ExtrasStep(props: StepProps) {
         <RemovedExtrasChoice key={person.booking_pilgrim_id} {...props} person={person} />
       ))}
       <PersonExtras {...props} extras={perPerson} />
+      <UpgradeSwitches {...props} />
       <UpgradeNotes state={props.state} context={props.context} extras={extras} />
       <BookingExtras {...props} perPerson={perPerson} perBooking={perBooking} />
       {extras.length === 0 && (

@@ -7,6 +7,7 @@ import {
   stayLabelOf,
   stayRouteName,
   upgradeHotelsOf,
+  withUpgradeStays,
 } from '@/lib/utils/upgrade-hotels';
 
 const stays = [
@@ -55,5 +56,24 @@ describe('the name of a stay in a new transport route', () => {
     expect(stayRouteName({ ...city, upgrade_hotel_name: undefined }, 'Hotel Stad 2')).toBe('VOCO');
     expect(stayRouteName({ city: 'Mekka', hotel_name: '' }, 'Hotel Stad 2')).toBe('Mekka');
     expect(stayRouteName(undefined, 'Hotel Stad 2')).toBe('Hotel Stad 2');
+  });
+});
+
+describe('the stay of an upgrade extra (card #811)', () => {
+  const upgrade = {
+    name: 'The Address',
+    category: 'hotel_upgrade',
+    trip_accommodation_id: 'address',
+  };
+
+  it('names the standard hotel an upgrade extra belongs to', () => {
+    expect(withUpgradeStays([upgrade], stays)).toEqual([{ ...upgrade, upgrade_stay_id: 'voco' }]);
+  });
+
+  it('leaves another extra and an upgrade without a known hotel as they are', () => {
+    const dinner = { name: 'Diner', category: 'dinner' };
+    const unknown = { ...upgrade, trip_accommodation_id: 'gone' };
+
+    expect(withUpgradeStays([dinner, unknown], stays)).toEqual([dinner, unknown]);
   });
 });

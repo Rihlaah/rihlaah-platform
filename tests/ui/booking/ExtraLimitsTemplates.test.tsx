@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_PERSON_TYPES } from '@/lib/types/person-type';
 import MobileExtrasStep from '@/components/booking/MobileExtrasStep';
 import CelebrityHolidaysHadjExtras from '@/components/booking/templates/CelebrityHolidaysHadjExtras';
 import DemoTravelsSelectionSections from '@/components/booking/templates-demo-travels/DemoTravelsSelectionSections';
@@ -81,70 +80,5 @@ describe.each(templates)('%s extras plus button (card #795)', (_name, renderAt, 
   it('is enabled below the maximum', () => {
     render(renderAt(3));
     expect(plus()).toBeEnabled();
-  });
-});
-
-const upgradeExtras = [
-  {
-    name: 'Upgrade',
-    category: 'hotel_upgrade',
-    trip_accommodation_id: 'address',
-    price_per_person: 600,
-  },
-];
-const family = { all: 3, withBed: 2 };
-
-describe('the upgrade maximum (card #802)', () => {
-  const upgrade = {
-    extras: upgradeExtras,
-    selectedExtras: { 'extra-0-Upgrade': 2 },
-    updateExtra: vi.fn(),
-  };
-
-  it('stops at the persons with a bed and says so on the default desktop page', () => {
-    render(<ExtrasSection {...upgrade} persons={family} />);
-    expect(screen.getAllByRole('button')[0]).toBeDisabled();
-    expect(screen.getByText('upgradeMaximum')).toBeInTheDocument();
-  });
-
-  it('says so in short on the default mobile page', () => {
-    render(
-      <MobileExtrasStep
-        {...upgrade}
-        persons={family}
-        isSoldOut={false}
-        backgroundColor="#fff"
-        buttonColor={null}
-      />,
-    );
-    expect(screen.getByText('upgradeMaximumShort')).toBeInTheDocument();
-  });
-
-  it('says so on the Celebrity Hajj page', () => {
-    render(<CelebrityHolidaysHadjExtras {...upgrade} persons={family} isSoldOut={false} />);
-    expect(screen.getByText('upgradeMaximum')).toBeInTheDocument();
-  });
-
-  it('says so on the Demo Travel page', () => {
-    render(
-      <DemoTravelsSelectionSections
-        {...upgrade}
-        personTypes={DEFAULT_PERSON_TYPES}
-        travelers={{ Volwassenen: 2, "Baby's": 1 }}
-        roomtypes={[]}
-        selectedRooms={{}}
-        isSoldOut={false}
-        updateTraveler={vi.fn()}
-        handleRoomChange={vi.fn()}
-        trackEvent={vi.fn(async () => {})}
-      />,
-    );
-    expect(screen.getByText('upgradeMaximum')).toBeInTheDocument();
-  });
-
-  it('says nothing below the maximum or for another extra', () => {
-    render(<ExtrasSection {...upgrade} persons={{ all: 3, withBed: 3 }} />);
-    render(<ExtrasSection {...shared} persons={{ all: 2, withBed: 2 }} />);
-    expect(screen.queryByText('upgradeMaximum')).not.toBeInTheDocument();
   });
 });

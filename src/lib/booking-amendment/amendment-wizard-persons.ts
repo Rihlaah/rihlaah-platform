@@ -1,6 +1,7 @@
 import { dutchText } from '@/lib/i18n/dutch-text';
 
 import { extraKey, type WizardState } from './amendment-wizard-state';
+import { assignUpgrade, type UpgradeAssignment, upgradeOffersOf } from './upgrade-rules';
 
 import type {
   AmendmentOptionPerson,
@@ -133,7 +134,12 @@ export function roomPriceFor(
   return Number(roomType.price_per_person) || 0;
 }
 
-function heldQuantity(base: AmendmentOptions, ownerKey: string | null, code: string): number {
+/** What the booking holds for an owner today (a removed person's extras are not moved here). */
+export function heldQuantity(
+  base: AmendmentOptions,
+  ownerKey: string | null,
+  code: string,
+): number {
   return base.extras_held
     .filter((item) => item.booking_pilgrim_id === ownerKey && item.extra_code === code)
     .reduce((total, item) => total + item.quantity, 0);
@@ -176,4 +182,96 @@ export function effectiveExtraQuantity(
 ): number {
   const chosen = state.extras[extraKey(owner.ownerKey, owner.code)];
   return chosen ?? baselineExtraQuantity(state, base, owner);
+}
+
+/** Card #812: the hotel upgrades of the trip the steps show; they are for the whole booking. */
+export function activeUpgrades(state: WizardState, context: WizardContext) {
+  return upgradeOffersOf(activeOffer(state, context).extras);
+}
+
+export function isActiveUpgrade(state: WizardState, context: WizardContext, code: string) {
+  return activeUpgrades(state, context).some((offer) => offer.code === code);
+}
+
+/** The booking's trip offers this code as a hotel upgrade; on another trip without it, it lapses. */
+function isUpgradeOfBooking(context: WizardContext, code: string): boolean {
+  return upgradeOffersOf(context.base.extras).some((offer) => offer.code === code);
+}
+
+/** The upgrade is on: as the organizer set it, else when the booking holds it today. */
+export function upgradeIsOn(state: WizardState, context: WizardContext, code: string): boolean {
+  const chosen = state.upgrades[code];
+  if (chosen !== undefined) {
+    return chosen;
+  }
+  const holders = [null, ...context.base.persons.map((person) => person.booking_pilgrim_id)];
+  return holders.some((ownerKey) => heldQuantity(context.base, ownerKey, code) > 0);
+}
+
+/** Who holds the upgrade once the persons and the switch are as the wizard has them. */
+export function upgradeAssignment(
+  state: WizardState,
+  context: WizardContext,
+  code: string,
+): UpgradeAssignment {
+  return assignUpgrade({
+    on: upgradeIsOn(state, context, code),
+    holders: remainingPersons(state, context).map((person) => ({
+      key: person.key,
+      hasBed: person.roomPlaces > 0,
+      isNew: person.isNew,
+      held: heldQuantity(context.base, person.key, code),
+    })),
+    pool: heldQuantity(context.base, null, code),
+  });
+}
+
+/**
+ * What an owner holds of an extra after the change. A hotel upgrade follows the persons with a
+ * bed as they are now (card #812); any other extra is what the organizer entered.
+ */
+export function quantityAfterChange(
+  state: WizardState,
+  context: WizardContext,
+  owner: { ownerKey: string | null; code: string },
+): number {
+  if (!isActiveUpgrade(state, context, owner.code)) {
+    return isUpgradeOfBooking(context, owner.code)
+      ? 0
+      : effectiveExtraQuantity(state, context.base, owner);
+  }
+  const assignment = upgradeAssignment(state, context, owner.code);
+  return owner.ownerKey === null ? assignment.pool : (assignment.persons[owner.ownerKey] ?? 0);
+}
+
+function upgradePriceOf(
+  context: { state: WizardState; wizard: WizardContext },
+  person: WizardPerson,
+  extra: { code: string; unit_price: number },
+): number {
+  const { state, wizard } = context;
+  const held = state.tripId
+    ? undefined
+    : wizard.base.extras_held.find(
+        (item) => item.booking_pilgrim_id === person.key && item.extra_code === extra.code,
+      );
+  return held?.amount ?? extra.unit_price;
+}
+
+/**
+ * Card #812: what the upgrade costs for the persons with a bed as they are now. A person who
+ * holds it keeps the price of their booking; an added person, and everyone on another trip, pays
+ * the price of today.
+ */
+export function upgradeTotal(
+  state: WizardState,
+  context: WizardContext,
+  extra: { code: string; unit_price: number },
+): { persons: number; total: number } {
+  const withBed = remainingPersons(state, context).filter((person) => person.roomPlaces > 0);
+  const total = withBed.reduce(
+    (sum, person) => sum + upgradePriceOf({ state, wizard: context }, person, extra),
+    0,
+  );
+  return { persons: withBed.length, total: Math.round(total * 100) / 100 };
 }

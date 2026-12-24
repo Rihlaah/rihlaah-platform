@@ -48,8 +48,10 @@ export interface WizardState {
   mainBooker: string | null;
   /** Chosen room type per person key. */
   rooms: Record<string, string>;
-  /** Chosen quantity per `extraKey(ownerKey, code)`. */
+  /** Chosen quantity per `extraKey(ownerKey, code)`; hotel upgrades are in `upgrades`. */
   extras: Record<string, number>;
+  /** Card #812: the hotel upgrades the organizer switched on or off, by extra code. */
+  upgrades: Record<string, boolean>;
   discount: { action: DiscountAction; code: string };
   credit: CreditForm;
   sendPaymentLink: boolean;
@@ -71,6 +73,7 @@ export type WizardAction =
   | { type: 'setRemovedExtras'; bookingPilgrimId: string; choice: RemovedPerson }
   | { type: 'setRoom'; key: string; roomTypeCountId: string }
   | { type: 'setExtra'; ownerKey: string | null; code: string; quantity: number }
+  | { type: 'setUpgrade'; code: string; on: boolean }
   | { type: 'setDiscount'; action: DiscountAction; code: string }
   | { type: 'setCredit'; credit: CreditForm }
   | { type: 'setSendPaymentLink'; value: boolean };
@@ -92,6 +95,7 @@ export function initialWizardState(): WizardState {
     mainBooker: null,
     rooms: {},
     extras: {},
+    upgrades: {},
     discount: { action: 'keep', code: '' },
     credit: { type: 'full', online: '', cash: '' },
     sendPaymentLink: true,
@@ -230,6 +234,10 @@ const HANDLERS: { [K in WizardAction['type']]: (s: WizardState, a: ActionOf<K>) 
     ...state,
     extras: { ...state.extras, [extraKey(action.ownerKey, action.code)]: action.quantity },
   }),
+  setUpgrade: (state, action) => ({
+    ...state,
+    upgrades: { ...state.upgrades, [action.code]: action.on },
+  }),
   setDiscount: (state, action) => ({
     ...state,
     discount: { action: action.action, code: action.code },
@@ -251,6 +259,7 @@ const CHANGE_FIELDS = [
   'mainBooker',
   'rooms',
   'extras',
+  'upgrades',
   'discount',
 ] as const;
 

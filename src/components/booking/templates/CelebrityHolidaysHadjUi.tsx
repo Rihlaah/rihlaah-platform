@@ -292,15 +292,22 @@ interface GoldChoiceProps {
 
 // 24px rounded square (8px radius): pale gold while idle, solid gold with a
 // white tick once checked -- the reference's custom checkbox (card #220).
-export function GoldCheckbox({ checked, onChange, label }: GoldChoiceProps) {
+// Card #811: a disabled box (hotel upgrade without a person with a bed) is dimmed.
+export function GoldCheckbox({
+  checked,
+  onChange,
+  label,
+  disabled = false,
+}: GoldChoiceProps & { disabled?: boolean }) {
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={checked}
       aria-label={label}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="relative h-6 w-6 shrink-0 rounded-[8px] transition-colors"
+      className="relative h-6 w-6 shrink-0 rounded-[8px] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
       style={{ backgroundColor: checked ? CHH_COLORS.gold : CHH_COLORS.checkIdle }}
     >
       {checked && (

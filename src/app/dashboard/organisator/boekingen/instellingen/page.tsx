@@ -55,6 +55,7 @@ import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeRead
 import {
   ExtraTemplateBadge,
   ExtraTemplateHint,
+  UpgradeWholeBookingHint,
 } from '@/components/organizer/upgrade-hotel/ExtraTemplateStatus';
 import RichTextEditor from '@/components/ui/RichTextEditor';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
@@ -973,6 +974,7 @@ function ExtraEditRow({
           value={extra.category}
           onChange={(category) => onUpdate(index, applyExtraCategory({}, category))}
         />
+        <UpgradeWholeBookingHint extra={extra} />
       </td>
       <td className="px-4 py-2">
         <ExtraMaxPerPersonSelect
@@ -1231,6 +1233,7 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
                 </td>
                 <td className="px-4 py-2 text-gray-600">
                   {extraCategoryLabel(extra.category, categoryTranslate)}
+                  <UpgradeWholeBookingHint extra={extra} />
                 </td>
                 <td className="px-4 py-2 text-gray-600">
                   <ExtraMaxPerPersonValue extra={extra} />

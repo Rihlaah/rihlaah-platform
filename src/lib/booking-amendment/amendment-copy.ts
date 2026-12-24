@@ -24,6 +24,7 @@ const REFUSAL_KEYS: Record<string, string> = {
   BOOKING_VERSION_CONFLICT: 'versionConflict',
   PRICE_CHANGED: 'priceChanged',
   ONLINE_EXCEEDS_REFUNDABLE: 'onlineExceedsRefundable',
+  HOTEL_UPGRADE_WHOLE_BOOKING: 'upgradeWholeBooking',
 };
 
 export function refusalText(
@@ -123,6 +124,7 @@ const ERROR_TEXTS: Record<string, IssueText> = {
     translate('errors.upgradeNeedsBed', { persons: personsOf(issue) }),
   EXTRA_QUANTITY_EXCEEDED: (issue, translate) =>
     translate('errors.extraQuantityExceeded', { extras: extrasOf(issue) }),
+  HOTEL_UPGRADE_WHOLE_BOOKING: (_issue, translate) => translate('messages.upgradeWholeBooking'),
 };
 
 export function warningText(

@@ -20,7 +20,6 @@ import {
 } from '@/lib/booking-extras/organizer-extras-edit';
 import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
 import {
-  requestPartialRoomCheck,
   useBookingExtrasAssignment,
   useSaveExtraAssignment,
 } from '@/hooks/queries/useBookedExtras';
@@ -89,17 +88,6 @@ function useExtraQuantities(
   return { quantities, step, restart };
 }
 
-function hasChangedUpgrade(extras: BookedExtraAssignment[], changedCodes: string[]): boolean {
-  return extras.some((extra) => isUpgradeExtra(extra) && changedCodes.includes(extra.extra_code));
-}
-
-// The assignment is saved; a failing check must not undo that message.
-function checkRoomsAgain(bookingId: string): void {
-  void requestPartialRoomCheck(bookingId).catch((error: unknown) => {
-    console.error('partial-room check failed', error);
-  });
-}
-
 /** The assignment rows with what the booking recorded about maximum and upgrade hotel. */
 function recordedExtras<Row extends Parameters<typeof withRecordedMaximum>[0][number]>(
   data: Row[] | undefined,
@@ -122,7 +110,8 @@ export function useBookingExtrasEditing(
     useExtrasMessages();
 
   const changedCodes = findChangedExtras(extras, quantities);
-  const upgradeChanged = hasChangedUpgrade(extras, changedCodes);
+  // Card #812: a hotel upgrade is for the whole booking and is not assigned here.
+  const assignable = extras.filter((extra) => !isUpgradeExtra(extra));
 
   const change = (extraCode: string, pilgrimId: string, delta: 1 | -1) => {
     if (step(extraCode, pilgrimId, delta)) {
@@ -141,9 +130,6 @@ export function useBookingExtrasEditing(
     setErrorMessage(failure);
     if (!failure) {
       setSavedMessage(EXTRAS_SAVED_MESSAGE);
-      if (upgradeChanged) {
-        checkRoomsAgain(bookingId);
-      }
     }
     return !failure;
   };
@@ -154,9 +140,8 @@ export function useBookingExtrasEditing(
     errorMessage,
     savedMessage,
     isSaving: saveAssignment.isPending,
-    hasIncompleteExtras: findIncompleteExtras(extras, quantities).length > 0,
+    hasIncompleteExtras: findIncompleteExtras(assignable, quantities).length > 0,
     hasChanges: changedCodes.length > 0,
-    upgradeChanged,
     change,
     reset,
     save,

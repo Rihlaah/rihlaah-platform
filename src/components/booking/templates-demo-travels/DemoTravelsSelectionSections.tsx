@@ -3,7 +3,13 @@
 // Demo Travel checkout template: step 1 of the checkout (persons, rooms, extras) in the site's markup.
 // Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
-import { canAddExtra, countExtraPersons } from '@/lib/booking-extras/extra-limits';
+import {
+  canAddExtra,
+  canSelectUpgrade,
+  countExtraPersons,
+  upgradeToggleDelta,
+} from '@/lib/booking-extras/extra-limits';
+import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
 import { buildExtraSelectionKey } from '@/lib/utils/booking-extra-key';
 import {
@@ -14,7 +20,7 @@ import {
 // Exported, non-JSX room-name helper ("2-persoons" -> "2 Persoonskamer");
 // shared on purpose so both templates name rooms identically.
 import { formatRoomTypeName } from '@/components/booking/templates/CelebrityHolidaysHadjUi';
-import UpgradeMaximumHint from '@/components/booking/UpgradeMaximumHint';
+import UpgradeWholeBookingNote from '@/components/booking/UpgradeWholeBookingNote';
 
 import { Icon } from './DemoTravelsIcons';
 
@@ -230,28 +236,63 @@ function RoomsTile(props: DemoTravelsSelectionProps) {
   );
 }
 
-function BookingSwitch(props: { name: string; selected: boolean; onToggle: () => void }) {
+function BookingSwitch(props: {
+  name: string;
+  selected: boolean;
+  onToggle: () => void;
+  disabled?: boolean;
+  /** What the switch says once it is on; "Selecteer" when absent. */
+  selectedLabel?: string;
+}) {
+  const label = props.selected && props.selectedLabel ? props.selectedLabel : 'Selecteer';
   return (
     <label className="switch">
-      <span className="switch__label">Selecteer</span>
+      <span className="switch__label">{label}</span>
       <input
         className="switch__input"
         type="checkbox"
         aria-label={`Selecteer ${props.name}`}
         checked={props.selected}
+        disabled={props.disabled}
         onChange={props.onToggle}
       />
     </label>
   );
 }
 
-function ExtraControl(props: {
+interface ExtraControlProps {
   extra: ExtraItem;
   extraKey: string;
   isToggle: boolean;
   selection: DemoTravelsSelectionProps;
-}) {
+}
+
+// Card #811: the switch of a hotel upgrade selects every person with a bed, not one.
+function UpgradeSwitch({ extra, extraKey, selection }: ExtraControlProps) {
+  const persons = countExtraPersons(selection.travelers, selection.personTypes);
+  const count = selection.selectedExtras[extraKey] || 0;
+  const toggle = () => {
+    selection.updateExtra(extraKey, upgradeToggleDelta(count, persons));
+    if (count === 0) {
+      track(selection.trackEvent, 'interaction_extras', { extraKey, delta: 1 });
+    }
+  };
+  return (
+    <BookingSwitch
+      name={extra.name || 'Extra'}
+      selected={count > 0}
+      selectedLabel="Geselecteerd"
+      onToggle={toggle}
+      disabled={selection.isSoldOut || !canSelectUpgrade(persons)}
+    />
+  );
+}
+
+function ExtraControl(props: ExtraControlProps) {
   const { extraKey, selection } = props;
+  if (isUpgradeExtra(props.extra)) {
+    return <UpgradeSwitch {...props} />;
+  }
   const name = props.extra.name || 'Extra';
   const count = selection.selectedExtras[extraKey] || 0;
   const increment = () => {
@@ -297,13 +338,7 @@ function ExtraOption(props: {
       price={formatEuroWhole(price)}
       priceUnit={isPerBooking ? 'Per boeking' : 'Per persoon'}
       selected={(props.selection.selectedExtras[props.extraKey] || 0) > 0}
-      note={
-        <UpgradeMaximumHint
-          extra={extra}
-          count={props.selection.selectedExtras[props.extraKey] || 0}
-          persons={countExtraPersons(props.selection.travelers, props.selection.personTypes)}
-        />
-      }
+      note={<UpgradeWholeBookingNote extra={extra} className="option__note" />}
     >
       <ExtraControl {...props} isToggle={isPerBooking || price === 0} />
     </OptionTile>

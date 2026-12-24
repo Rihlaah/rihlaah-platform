@@ -938,14 +938,6 @@
         "unchanged": "The booking and the price do not change.",
         "place": "Place anyway"
       },
-      "upgrades": {
-        "title": "Not all upgrades are assigned yet",
-        "intro": "These bookings paid for the hotel upgrade but it is not linked to a pilgrim yet. These pilgrims are now placed in <strong>{hotel}</strong>.",
-        "booking": "{number} · family {name}",
-        "unassigned": "{count, plural, one {# upgrade} other {# upgrades}} not assigned",
-        "assignFirst": "Assign first",
-        "anyway": "Run anyway"
-      },
       "rerun": {
         "title": "Run the automatic allocation again?",
         "intro": "The current allocation of <strong>{hotel}</strong> is cleared.",
@@ -1400,6 +1392,7 @@
     "bookable": "Bookable",
     "notBookable": "Not bookable",
     "templateHint": "Template without a hotel. Choose an upgrade hotel per trip; only then can customers book it.",
+    "wholeBooking": "Applies to the whole booking: everyone with a bed pays this surcharge.",
     "inUse": {
       "title": "{hotel} cannot be deleted",
       "intro": "Data still refers to this hotel:",

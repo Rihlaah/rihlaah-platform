@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  effectiveExtraQuantity,
+  quantityAfterChange,
   remainingPersons,
   type WizardContext,
 } from '@/lib/booking-amendment/amendment-wizard-persons';
@@ -13,7 +13,7 @@ import { WizardNotice } from './WizardControls';
 import type { WizardState } from '@/lib/booking-amendment/amendment-wizard-state';
 import type { ExtraOffer } from '@/lib/services/booking/amendment/amendment-types';
 
-/** Card #804: under the extras matrix, who cannot get an upgrade and which room is released. */
+/** Card #804: under the upgrade checkboxes, who cannot get an upgrade and which room is released. */
 
 interface NotesProps {
   state: WizardState;
@@ -31,8 +31,7 @@ function RoomlessNotes({ state, context, extras }: NotesProps) {
     return null;
   }
   const held = upgradeOffersOf(extras).find(
-    (extra) =>
-      effectiveExtraQuantity(state, context.base, { ownerKey: main.key, code: extra.code }) > 0,
+    (extra) => quantityAfterChange(state, context, { ownerKey: main.key, code: extra.code }) > 0,
   );
   const hotel = held?.upgrade.hotel_name || 'none';
   return (
@@ -66,7 +65,7 @@ function ReleaseNotes({ state, context, extras }: NotesProps) {
       )
         ? 1
         : 0,
-    after: (ownerKey, code) => effectiveExtraQuantity(state, context.base, { ownerKey, code }),
+    after: (ownerKey, code) => quantityAfterChange(state, context, { ownerKey, code }),
   });
   if (released.length === 0) {
     return null;

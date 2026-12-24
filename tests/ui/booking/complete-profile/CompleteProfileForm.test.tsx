@@ -358,16 +358,24 @@ describe('CompleteProfileForm with a legacy booking (DEFAULT_PERSON_TYPES)', () 
   });
 });
 
-describe('CompleteProfileForm with a hotel upgrade (card #802)', () => {
-  it('offers the upgrade to the persons with a bed only', () => {
-    const upgrade = {
-      extra_code: 'up',
-      extra_name: 'Upgrade',
-      booked_quantity: 1,
-      assigned_quantity: 0,
-      assignments: [],
-      category: 'hotel_upgrade',
-    };
+describe('CompleteProfileForm with a hotel upgrade (card #802, #811)', () => {
+  const upgrade = {
+    extra_code: 'up',
+    extra_name: 'Upgrade',
+    booked_quantity: 2,
+    assigned_quantity: 2,
+    assignments: [],
+    category: 'hotel_upgrade',
+    trip_accommodation_id: 'address',
+  };
+  const stay = {
+    upgradeHotelId: 'address',
+    upgradeHotelName: 'The Address',
+    standardHotelName: 'VOCO',
+    city: 'Mekka',
+  };
+
+  it('does not ask who gets the upgrade and says where the baby sleeps', () => {
     render(
       <CompleteProfileForm
         booking={buildBooking([mainBooker, kindMetBed, baby])}
@@ -376,12 +384,15 @@ describe('CompleteProfileForm with a hotel upgrade (card #802)', () => {
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
         extras={[upgrade]}
+        upgradeStays={[stay]}
       />,
       { wrapper },
     );
 
-    const section = screen.getByTestId('extra-section-up');
-    expect(within(section).getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.queryByTestId('extra-section-up')).not.toBeInTheDocument();
+    expect(screen.getByTestId('upgrade-everyone')).toHaveTextContent(
+      'Iedereen met een bed heeft de upgrade',
+    );
     expect(screen.getByTestId('extras-roomless-note')).toHaveTextContent(/Nora.*Amina/);
   });
 });

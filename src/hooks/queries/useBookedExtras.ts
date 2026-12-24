@@ -5,14 +5,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import {
   fetchBookingExtrasAssignment,
-  fetchIsAdminEntered,
   fetchTripExtrasSummary,
   fetchTripPilgrimExtras,
   saveExtraAssignment,
 } from '@/lib/repositories/booked-extras-repository';
 import { fetchTripStayHotels } from '@/lib/repositories/upgrade-hotel-repository';
-
-import { authHeaders, fetchAccessToken } from './useBookings';
 
 import type { ExtraAssignmentPayload } from '@/lib/booking-extras/extras-assignment';
 
@@ -63,16 +60,6 @@ export function useSaveExtraAssignment(bookingId: string, tripId: string | undef
   });
 }
 
-/** Card #804: whether rihlaah-admin entered the booking. */
-export function useIsAdminEnteredBooking(bookingId: string): boolean {
-  const query = useQuery({
-    queryKey: [...queryKeys.bookings.detail(bookingId), 'admin-entered'] as const,
-    queryFn: () => fetchIsAdminEntered(bookingId),
-    staleTime: staleTimes.standard,
-  });
-  return query.data ?? false;
-}
-
 /** Card #804: hotel names of a trip by id. */
 export function useTripHotelNames(tripId: string | undefined): Map<string, string> {
   const query = useQuery({
@@ -82,13 +69,4 @@ export function useTripHotelNames(tripId: string | undefined): Map<string, strin
     staleTime: staleTimes.standard,
   });
   return new Map((query.data ?? []).map((hotel) => [hotel.id, hotel.hotel_name ?? '']));
-}
-
-/** Card #804: the server checks for partially filled rooms again. Best effort. */
-export async function requestPartialRoomCheck(bookingId: string): Promise<void> {
-  const accessToken = await fetchAccessToken();
-  await fetch(`/api/organizer/bookings/${bookingId}/partial-room-check`, {
-    method: 'POST',
-    headers: authHeaders(accessToken),
-  });
 }

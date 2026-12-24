@@ -46,7 +46,7 @@ import {
   toOrganizationFooterDetails,
 } from '@/lib/utils/organization-footer-details';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
-import { standardHotels, timelineStays } from '@/lib/utils/upgrade-hotels';
+import { standardHotels, timelineStays, withUpgradeStays } from '@/lib/utils/upgrade-hotels';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
 import MobileBookingView from '@/components/booking/MobileBookingView';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
@@ -608,7 +608,7 @@ function buildViewPropsFromBookingData(params: {
     branding: params.branding,
     bookingConfig: params.bookingConfig,
     roomtypes: bookingData.roomtypes,
-    extrasConfig: params.extrasConfig,
+    extrasConfig: withUpgradeStays(params.extrasConfig, bookingData.accommodations),
     accommodations: timelineStays(bookingData.accommodations, params.extrasConfig),
     flights: bookingData.flights,
     transport: bookingData.transport,

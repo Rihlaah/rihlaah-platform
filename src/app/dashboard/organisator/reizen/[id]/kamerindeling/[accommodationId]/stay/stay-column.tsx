@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { isDeliberatelyElsewhere } from '@/lib/services/room-assignment/hotel-stays';
@@ -187,7 +186,6 @@ function ColumnBody({ column, props }: { column: Column; props: StayColumnProps 
 
 export default function StayColumn(props: StayColumnProps) {
   const column = useColumn(props);
-  const router = useRouter();
   const translate = useTranslations('trips.rooms.stay');
   const { state, handlers, gate, startRun, error } = column;
   const names: StayNames = {
@@ -217,7 +215,7 @@ export default function StayColumn(props: StayColumnProps) {
         onStartAssignment={startRun}
         hotelName={props.hotel.name}
       />
-      <RunDialogs gate={gate} names={names} onAssignFirst={(href) => router.push(href)} />
+      <RunDialogs gate={gate} names={names} />
     </section>
   );
 }

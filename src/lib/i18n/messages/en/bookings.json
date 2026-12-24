@@ -48,7 +48,8 @@
     "EXTRA_NOT_AVAILABLE": "A chosen extra is no longer available. Refresh the page and choose your extras again.",
     "EXTRA_LINE_MISMATCH": "A chosen extra is not right. Refresh the page and choose your extras again.",
     "HOTEL_UPGRADE_NEEDS_BED": "This upgrade is only for travellers with a bed. Adjust the distribution.",
-    "EXTRA_UPGRADE_HOTEL_REQUIRED": "This hotel upgrade is not available on this trip."
+    "EXTRA_UPGRADE_HOTEL_REQUIRED": "This hotel upgrade is not available on this trip.",
+    "HOTEL_UPGRADE_WHOLE_BOOKING": "A hotel upgrade applies to the whole booking: everyone with a bed gets the upgrade."
   },
   "labels": {
     "status": {
@@ -351,7 +352,8 @@
       "versionConflict": "The booking has changed in the meantime. The data has been reloaded; check the change and confirm again.",
       "priceChanged": "The price of this change has changed. The overview has been updated; check the new total and confirm again.",
       "generic": "An error occurred. Please try again later.",
-      "onlineExceedsRefundable": "The excess can only be refunded in cash or by bank transfer"
+      "onlineExceedsRefundable": "The excess can only be refunded in cash or by bank transfer",
+      "upgradeWholeBooking": "A hotel upgrade applies to the whole booking: everyone with a bed gets the upgrade."
     },
     "warnings": {
       "roomAssignmentLost": "The room allocation is lost for {persons}. Allocate {count, plural, one {this person} other {these people}} again after the change.",
@@ -459,7 +461,9 @@
       "decrease": "Decrease {extra} for {person}",
       "notAssigned": "{extra} — not yet assigned",
       "perBooking": "Per booking",
-      "none": "This trip has no extras."
+      "none": "This trip has no extras.",
+      "upgradeTitle": "Hotel upgrade",
+      "upgradePrice": "{price} per person × {count, plural, one {{count} person} other {{count} persons}} with a bed = {total}"
     },
     "discountStep": {
       "currentCode": "Current discount code:",
@@ -518,10 +522,9 @@
       "close": "Close"
     },
     "upgrade": {
-      "priceHint": "{price} p.p. · max. 1",
       "roomless": "{name} has no bed and cannot get a hotel upgrade. {name} sleeps in the hotel of the main booker, {main}{hotel, select, none {} other { ({hotel})}}.",
       "droppedTitle": "This trip has no upgrade",
-      "dropped": "{trip} has no upgrade hotel in {city}. The {extra} of {person} lapses and the price goes down by {amount}.",
+      "dropped": "{trip} has no upgrade hotel in {city}. The {extra} lapses for the whole booking and the price goes down by {amount}.",
       "otherTrip": "Choose another trip",
       "continue": "Continue without upgrade"
     }

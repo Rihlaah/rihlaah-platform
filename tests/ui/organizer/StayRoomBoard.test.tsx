@@ -11,28 +11,24 @@ import RoomManagementPage from '@/app/dashboard/organisator/reizen/[id]/kamerind
 
 /**
  * Card #803, design B3: both hotels of a stay side by side, with the confirmation of a move to the
- * other hotel and the two questions before an automatic run.
+ * other hotel and the question before an automatic run.
  */
 
 const mocks = vi.hoisted(() => ({
   assignPilgrim: vi.fn(),
   getKept: vi.fn(),
-  getUpgrades: vi.fn(),
-  push: vi.fn(),
   runs: { voco: vi.fn(), addr: vi.fn() } as Record<string, ReturnType<typeof vi.fn>>,
   states: {} as Record<string, unknown>,
   dragEnd: null as null | ((event: unknown) => void),
 }));
 
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
 vi.mock('@/lib/database', () => ({
   roomAssignmentService: { assignPilgrim: mocks.assignPilgrim },
 }));
 vi.mock('@/lib/actions/upgrade-stay', () => ({
   getKeptPilgrimsAction: mocks.getKept,
-  getUnassignedUpgradesAction: mocks.getUpgrades,
 }));
 vi.mock('@dnd-kit/core', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -156,7 +152,6 @@ beforeAll(async () => {
 beforeEach(() => {
   mocks.assignPilgrim.mockReset().mockResolvedValue(null);
   mocks.getKept.mockReset().mockResolvedValue([]);
-  mocks.getUpgrades.mockReset().mockResolvedValue([]);
   mocks.runs.voco.mockReset();
   mocks.runs.addr.mockReset();
   mocks.states.voco = hotelState('voco', [room('v412', '412', [ADAM])], [BILAL]);
@@ -338,30 +333,6 @@ describe('the automatic run of one hotel', () => {
     await userEvent.click(column(hotel).getByRole('button', { name: 'Automatisch indelen' }));
   }
 
-  it('first names the bookings with an upgrade that has no pilgrim', async () => {
-    mocks.getUpgrades.mockResolvedValue([
-      {
-        bookingId: 'b151',
-        bookingNumber: 'BK-2027-0151',
-        familyName: 'Ouali',
-        accommodationId: 'addr',
-        unassignedCount: 1,
-      },
-    ]);
-    renderPage();
-
-    await assign('VOCO');
-
-    expect(screen.getByRole('link', { name: 'BK-2027-0151 · familie Ouali' })).toHaveAttribute(
-      'href',
-      '/dashboard/organisator/boekingen/b151',
-    );
-    expect(screen.getByText(/1 upgrade niet toegewezen/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Eerst toewijzen' }));
-    expect(mocks.push).toHaveBeenCalledWith('/dashboard/organisator/boekingen/b151');
-    expect(mocks.runs.voco).not.toHaveBeenCalled();
-  });
-
   it('names who stays before a new run', async () => {
     mocks.getKept.mockResolvedValue([KEPT]);
     renderPage();
@@ -374,6 +345,17 @@ describe('the automatic run of one hotel', () => {
     expect(mocks.runs.addr).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Opnieuw indelen' }));
     await waitFor(() => expect(mocks.runs.addr).toHaveBeenCalled());
+  });
+
+  it('asks only what a new run clears, never about upgrades without a pilgrim', async () => {
+    mocks.getKept.mockResolvedValue([KEPT]);
+    renderPage();
+
+    await assign('VOCO');
+
+    expect(screen.getByRole('button', { name: 'Opnieuw indelen' })).toBeInTheDocument();
+    expect(screen.queryByText('Nog niet alle upgrades zijn toegewezen')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Eerst toewijzen' })).not.toBeInTheDocument();
   });
 
   it('runs at once on an empty hotel without open questions', async () => {

@@ -32,3 +32,13 @@ export function ExtraTemplateHint({ extras }: { extras: UpgradeExtraFields[] }) 
     <p className="mt-2 text-sm text-gray-600">{translate('templateHint')}</p>
   ) : null;
 }
+
+/** Card #812: a hotel upgrade is charged to everyone with a bed, whoever the booking gives it to. */
+export function UpgradeWholeBookingHint({ extra }: { extra: UpgradeExtraFields }) {
+  const translate = useTranslations('trips.upgradeHotel');
+  return isUpgradeExtra(extra) ? (
+    <p data-testid="upgrade-whole-booking-hint" className="mt-1 max-w-xs text-xs text-gray-600">
+      {translate('wholeBooking')}
+    </p>
+  ) : null;
+}

@@ -533,10 +533,7 @@
     },
     "upgrade": {
       "roomless": "{name} has no bed and cannot get a hotel upgrade. {name} sleeps in the hotel of the main booker, {main}{hotel, select, none {} other { ({hotel})}}.",
-      "release": "Whoever changes hotel loses the room in that city: it is released. Rooms in other cities stay.",
-      "unassigned": "{count, plural, one {# hotel upgrade is} other {# hotel upgrades are}} not assigned yet. Choose the pilgrim before you allocate the rooms.",
-      "recheck": "Afterwards the partially filled rooms are checked again.",
-      "adminEntered": "Entered in rihlaah-admin"
+      "wholeBooking": "Applies to the whole booking. Change it with Change booking."
     }
   },
   "makeIndependentModal": {

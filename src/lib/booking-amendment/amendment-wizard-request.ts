@@ -2,8 +2,12 @@ import { buildCreditChoice } from './amendment-credit-form';
 import { isPaymentLinkUnpayable } from './amendment-payment-link';
 import {
   activeOffer,
+  activeUpgrades,
   baselineExtraQuantity,
+  heldQuantity,
+  isActiveUpgrade,
   mainBookerMustChange,
+  quantityAfterChange,
   remainingPersons,
   type WizardContext,
 } from './amendment-wizard-persons';
@@ -113,17 +117,45 @@ function isLiveOwner(ownerKey: string | null, state: WizardState, context: Wizar
   return exists && !state.removed[ownerKey];
 }
 
-function buildExtrasChanges(state: WizardState, context: WizardContext): AmendmentExtrasChange[] {
+function buildExtraQuantityChanges(
+  state: WizardState,
+  context: WizardContext,
+): AmendmentExtrasChange[] {
   const offered = new Set(activeOffer(state, context).extras.map((extra) => extra.code));
   return Object.entries(state.extras)
     .map(([key, quantity]) => ({ ...parseExtraKey(key), quantity }))
-    .filter((entry) => offered.has(entry.code) && isLiveOwner(entry.ownerKey, state, context))
+    .filter((entry) => offered.has(entry.code) && !isActiveUpgrade(state, context, entry.code))
+    .filter((entry) => isLiveOwner(entry.ownerKey, state, context))
     .filter((entry) => entry.quantity !== baselineExtraQuantity(state, context.base, entry))
     .map((entry) => ({
       ...ownerRef(entry.ownerKey, state),
       extra_code: entry.code,
       quantity: entry.quantity,
     }));
+}
+
+/**
+ * Card #812: a hotel upgrade is sent per person, derived from the persons as they are after
+ * the change. Only what differs from the booking is sent: a person who holds it keeps their
+ * price, and the upgrade of a removed person lapses on the server.
+ */
+function buildUpgradeChanges(state: WizardState, context: WizardContext): AmendmentExtrasChange[] {
+  const owners = [null, ...remainingPersons(state, context).map((person) => person.key)];
+  return activeUpgrades(state, context).flatMap((offer) =>
+    owners
+      .map((ownerKey) => ({ ownerKey, code: offer.code }))
+      .map((owner) => ({ ...owner, quantity: quantityAfterChange(state, context, owner) }))
+      .filter((owner) => owner.quantity !== heldQuantity(context.base, owner.ownerKey, owner.code))
+      .map((owner) => ({
+        ...ownerRef(owner.ownerKey, state),
+        extra_code: owner.code,
+        quantity: owner.quantity,
+      })),
+  );
+}
+
+function buildExtrasChanges(state: WizardState, context: WizardContext): AmendmentExtrasChange[] {
+  return [...buildExtraQuantityChanges(state, context), ...buildUpgradeChanges(state, context)];
 }
 
 function buildDiscount(state: WizardState): AmendmentRequest['discount'] {

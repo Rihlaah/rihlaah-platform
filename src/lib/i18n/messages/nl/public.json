@@ -153,8 +153,10 @@
       "perBooking": "Per boeking",
       "perPerson": "Per persoon",
       "price": "€ {price}",
-      "upgradeMaximum": "Maximum bereikt: {count, plural, one {# persoon} other {# personen}} met een bed",
-      "upgradeMaximumShort": "Maximum bereikt"
+      "select": "Selecteer",
+      "selected": "Geselecteerd",
+      "selectExtra": "Selecteer {name}",
+      "upgradeWholeBooking": "Geldt voor alle personen met een bed in deze boeking."
     },
     "form": {
       "title": "Gegevens hoofdboeker",
@@ -565,15 +567,11 @@
       "ofBooked": "(van {booked} geboekt)",
       "autoAssignedSingle": "{name} ({quantity}×) is aan u toegewezen.",
       "autoAssignedEach": "{name} ({quantity}×) is automatisch toegewezen: één per persoon.",
-      "maxOnePerPerson": "· max. 1 per persoon",
-      "splitTitle": "Jullie slapen in {city} in verschillende hotels.",
-      "splitWho": "{upgraded} in {upgradeHotel}, {others} in {standardHotel}.",
       "roomlessNote": "{count, plural, one {{names} heeft geen bed en staat niet in deze lijst. {names} gaat mee met de hoofdboeker, {booker}.} other {{names} hebben geen bed en staan niet in deze lijst. {names} gaan mee met de hoofdboeker, {booker}.}}",
       "roomlessSleeps": "{count, plural, one {{names} slaapt bij de hoofdboeker.} other {{names} slapen bij de hoofdboeker.}}",
       "family": "Familie {name}",
       "everyoneHasUpgrade": "Iedereen met een bed heeft de upgrade",
-      "sleepIn": "{count, plural, one {{names} slaapt in {city} in <strong>{hotel}</strong>.} other {{names} slapen in {city} in <strong>{hotel}</strong>.}}",
-      "questionSkipped": "De vraag wie de upgrade krijgt wordt overgeslagen."
+      "sleepIn": "{count, plural, one {{names} slaapt in {city} in <strong>{hotel}</strong>.} other {{names} slapen in {city} in <strong>{hotel}</strong>.}}"
     },
     "spokenLanguages": {
       "title": "Gesproken talen",

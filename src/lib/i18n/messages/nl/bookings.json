@@ -48,7 +48,8 @@
     "EXTRA_NOT_AVAILABLE": "Een gekozen extra is niet meer beschikbaar. Vernieuw de pagina en kies uw extra's opnieuw.",
     "EXTRA_LINE_MISMATCH": "Een gekozen extra klopt niet. Vernieuw de pagina en kies uw extra's opnieuw.",
     "HOTEL_UPGRADE_NEEDS_BED": "Deze upgrade is alleen voor reizigers met een bed. Pas de verdeling aan.",
-    "EXTRA_UPGRADE_HOTEL_REQUIRED": "Deze hotelupgrade is niet beschikbaar op deze reis."
+    "EXTRA_UPGRADE_HOTEL_REQUIRED": "Deze hotelupgrade is niet beschikbaar op deze reis.",
+    "HOTEL_UPGRADE_WHOLE_BOOKING": "Een hotelupgrade geldt voor de hele boeking: iedereen met een bed krijgt de upgrade."
   },
   "labels": {
     "status": {
@@ -351,7 +352,8 @@
       "versionConflict": "De boeking is intussen gewijzigd. De gegevens zijn opnieuw geladen; controleer de wijziging en bevestig opnieuw.",
       "priceChanged": "De prijs van deze wijziging is veranderd. Het overzicht is bijgewerkt; controleer het nieuwe totaal en bevestig opnieuw.",
       "generic": "Er is een fout opgetreden. Probeer het later opnieuw.",
-      "onlineExceedsRefundable": "Het meerdere kan alleen contant of per overboeking terugbetaald worden"
+      "onlineExceedsRefundable": "Het meerdere kan alleen contant of per overboeking terugbetaald worden",
+      "upgradeWholeBooking": "Een hotelupgrade geldt voor de hele boeking: iedereen met een bed krijgt de upgrade."
     },
     "warnings": {
       "roomAssignmentLost": "De kamerindeling vervalt voor {persons}. Deel {count, plural, one {deze persoon} other {deze personen}} na de wijziging opnieuw in.",
@@ -459,7 +461,9 @@
       "decrease": "{extra} voor {person} verlagen",
       "notAssigned": "{extra} — nog niet toegewezen",
       "perBooking": "Per boeking",
-      "none": "Deze reis heeft geen extra's."
+      "none": "Deze reis heeft geen extra's.",
+      "upgradeTitle": "Hotelupgrade",
+      "upgradePrice": "{price} per persoon × {count, plural, one {{count} persoon} other {{count} personen}} met een bed = {total}"
     },
     "discountStep": {
       "currentCode": "Huidige kortingscode:",
@@ -518,10 +522,9 @@
       "close": "Sluiten"
     },
     "upgrade": {
-      "priceHint": "{price} p.p. · max. 1",
       "roomless": "{name} heeft geen bed en kan geen hotelupgrade krijgen. {name} slaapt in het hotel van de hoofdboeker, {main}{hotel, select, none {} other { ({hotel})}}.",
       "droppedTitle": "Deze reis heeft geen upgrade",
-      "dropped": "{trip} heeft geen upgradehotel in {city}. De {extra} van {person} vervalt en de prijs daalt met {amount}.",
+      "dropped": "{trip} heeft geen upgradehotel in {city}. De {extra} vervalt voor de hele boeking en de prijs daalt met {amount}.",
       "otherTrip": "Andere reis kiezen",
       "continue": "Doorgaan zonder upgrade"
     }

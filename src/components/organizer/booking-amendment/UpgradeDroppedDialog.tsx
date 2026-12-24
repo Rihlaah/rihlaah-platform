@@ -1,7 +1,7 @@
 'use client';
 
 import { formatEuro } from '@/lib/booking-amendment/amendment-money-input';
-import { fullName, type WizardContext } from '@/lib/booking-amendment/amendment-wizard-persons';
+import { type WizardContext } from '@/lib/booking-amendment/amendment-wizard-persons';
 import { upgradeOffersOf } from '@/lib/booking-amendment/upgrade-rules';
 import StandardModal from '@/components/modals/StandardModal';
 import { useAmendmentText } from '@/hooks/useAmendmentText';
@@ -19,19 +19,25 @@ interface DialogProps {
   dispatch: Dispatch<WizardAction>;
 }
 
-/** The held upgrades that the target trip does not offer. */
+/** The held upgrades that the target trip does not offer, with what they cost the whole booking. */
 function droppedUpgrades({ state, context }: DialogProps) {
   const { base, target } = context;
   if (!state.tripId || !target) {
     return [];
   }
   const offered = new Set(target.extras.map((extra) => extra.code));
-  const lapsing = upgradeOffersOf(base.extras).filter((extra) => !offered.has(extra.code));
-  return lapsing.flatMap((extra) =>
-    base.extras_held
-      .filter((item) => item.extra_code === extra.code)
-      .map((item) => ({ extra, item })),
-  );
+  return upgradeOffersOf(base.extras)
+    .filter((extra) => !offered.has(extra.code))
+    .map((extra) => ({
+      extra,
+      held: base.extras_held.filter((item) => item.extra_code === extra.code),
+    }))
+    .filter(({ held }) => held.length > 0)
+    .map(({ extra, held }) => ({
+      extra,
+      name: held[0].name,
+      amount: held.reduce((sum, item) => sum + (item.amount ?? 0), 0),
+    }));
 }
 
 export default function UpgradeDroppedDialog(props: DialogProps) {
@@ -42,10 +48,6 @@ export default function UpgradeDroppedDialog(props: DialogProps) {
     return null;
   }
   const trip = context.target.offer_trip.name;
-  const nameOf = (id: string | null) => {
-    const person = context.base.persons.find((item) => item.booking_pilgrim_id === id);
-    return person ? fullName(person.first_name, person.last_name, context.unknownName) : '';
-  };
   const otherTrip = () => dispatch({ type: 'selectTrip', tripId: null });
   return (
     <StandardModal
@@ -56,14 +58,13 @@ export default function UpgradeDroppedDialog(props: DialogProps) {
       maxWidth="md"
     >
       <div data-testid="amendment-upgrade-dropped" className="space-y-3">
-        {dropped.map(({ extra, item }) => (
-          <p key={`${item.booking_pilgrim_id}-${extra.code}`} className="text-gray-800">
+        {dropped.map(({ extra, name, amount }) => (
+          <p key={extra.code} className="text-gray-800">
             {translate('upgrade.dropped', {
               trip,
               city: extra.upgrade.city,
-              extra: item.name,
-              person: nameOf(item.booking_pilgrim_id),
-              amount: formatEuro(item.amount ?? 0, locale),
+              extra: name,
+              amount: formatEuro(amount, locale),
             })}
           </p>
         ))}
