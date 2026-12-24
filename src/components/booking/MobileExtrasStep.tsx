@@ -4,10 +4,17 @@ import React from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
-import { canAddExtra, type ExtraPersons } from '@/lib/booking-extras/extra-limits';
+import {
+  canAddExtra,
+  canSelectUpgrade,
+  type ExtraPersons,
+  upgradeToggleDelta,
+} from '@/lib/booking-extras/extra-limits';
+import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
 import { formatNumber } from '@/lib/i18n/format';
 import { type EnabledLocale } from '@/lib/i18n/locale-registry';
-import UpgradeMaximumHint from '@/components/booking/UpgradeMaximumHint';
+import ExtraSelectCheckbox from '@/components/booking/ExtraSelectCheckbox';
+import UpgradeWholeBookingNote from '@/components/booking/UpgradeWholeBookingNote';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { BookingExtra } from '@/components/booking/DesktopBookingView';
@@ -26,12 +33,11 @@ interface MobileExtrasStepProps {
 interface ExtraCardProps {
   extra: BookingExtra;
   currentCount: number;
+  persons: ExtraPersons;
   onUpdate: (delta: number) => void;
-  isAtMaximum: boolean;
   isSoldOut: boolean;
   backgroundColor: string;
   buttonColor: string | null;
-  hint: React.ReactNode;
 }
 
 interface ExtraFeaturesListProps {
@@ -225,16 +231,47 @@ function VerticalCounter({
   );
 }
 
-function ExtraCard({
+// Card #811: a hotel upgrade is for the whole booking, so it is a checkbox, not a counter.
+function UpgradeToggle({
   extra,
   currentCount,
+  persons,
   onUpdate,
-  isAtMaximum,
   isSoldOut,
-  backgroundColor,
   buttonColor,
-  hint,
-}: ExtraCardProps) {
+}: Omit<ExtraCardProps, 'backgroundColor'>) {
+  return (
+    <div className="flex w-20 shrink-0 items-center justify-center bg-white px-1 py-2">
+      <ExtraSelectCheckbox
+        stacked
+        name={String(extra.name ?? '')}
+        checked={currentCount > 0}
+        disabled={isSoldOut || !canSelectUpgrade(persons)}
+        onChange={() => onUpdate(upgradeToggleDelta(currentCount, persons))}
+        accentColor={buttonColor}
+      />
+    </div>
+  );
+}
+
+function ExtraControl(props: ExtraCardProps) {
+  if (isUpgradeExtra(props.extra)) {
+    return <UpgradeToggle {...props} />;
+  }
+  return (
+    <VerticalCounter
+      value={props.currentCount}
+      onIncrement={() => props.onUpdate(1)}
+      onDecrement={() => props.onUpdate(-1)}
+      isAtMaximum={!canAddExtra(props.extra, props.currentCount, props.persons)}
+      isSoldOut={props.isSoldOut}
+      backgroundColor={props.backgroundColor}
+    />
+  );
+}
+
+function ExtraCard(props: ExtraCardProps) {
+  const { extra, buttonColor } = props;
   const translate = useTranslations('public.booking');
   const locale = useAppLocale();
   const price = getExtraPrice(extra);
@@ -250,7 +287,7 @@ function ExtraCard({
           <bdi>{extra.name}</bdi>
         </div>
         <ExtraFeaturesList features={features} buttonColor={buttonColor} />
-        {hint}
+        <UpgradeWholeBookingNote extra={extra} className="mb-1 text-[10px] font-medium" />
         <div className="mt-auto pt-1 text-sm font-bold">
           {translate('extras.price', { price: formatPrice(price, locale) })}{' '}
           <span className="text-[10px] font-normal text-gray-400">
@@ -259,14 +296,7 @@ function ExtraCard({
         </div>
       </div>
 
-      <VerticalCounter
-        value={currentCount}
-        onIncrement={() => onUpdate(1)}
-        onDecrement={() => onUpdate(-1)}
-        isAtMaximum={isAtMaximum}
-        isSoldOut={isSoldOut}
-        backgroundColor={backgroundColor}
-      />
+      <ExtraControl {...props} />
     </div>
   );
 }
@@ -318,20 +348,11 @@ export default function MobileExtrasStep({
               key={extraKey}
               extra={extra}
               currentCount={currentCount}
+              persons={persons}
               onUpdate={(delta) => updateExtra(extraKey, delta)}
-              isAtMaximum={!canAddExtra(extra, currentCount, persons)}
               isSoldOut={isSoldOut}
               backgroundColor={backgroundColor}
               buttonColor={buttonColor}
-              hint={
-                <UpgradeMaximumHint
-                  extra={extra}
-                  count={currentCount}
-                  persons={persons}
-                  short
-                  className="text-[10px]"
-                />
-              }
             />
           );
         })}

@@ -154,7 +154,11 @@
       "perPerson": "للشخص الواحد",
       "price": "{price} €",
       "upgradeMaximum": "تم بلوغ الحد الأقصى: {count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصا} other {# شخص}} لديهم سرير",
-      "upgradeMaximumShort": "تم بلوغ الحد الأقصى"
+      "upgradeMaximumShort": "تم بلوغ الحد الأقصى",
+      "select": "اختر",
+      "selected": "تم الاختيار",
+      "selectExtra": "اختر {name}",
+      "upgradeWholeBooking": "ينطبق على جميع الأشخاص الذين لديهم سرير في هذا الحجز."
     },
     "form": {
       "title": "بيانات صاحب الحجز الرئيسي",

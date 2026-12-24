@@ -101,13 +101,14 @@ describe('the upgrade maximum (card #802)', () => {
     updateExtra: vi.fn(),
   };
 
-  it('stops at the persons with a bed and says so on the default desktop page', () => {
+  it('has no counter and no maximum hint on the default desktop page', () => {
     render(<ExtrasSection {...upgrade} persons={family} />);
-    expect(screen.getAllByRole('button')[0]).toBeDisabled();
-    expect(screen.getByText('upgradeMaximum')).toBeInTheDocument();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getByRole('checkbox')).toBeEnabled();
+    expect(screen.queryByText('upgradeMaximum')).not.toBeInTheDocument();
   });
 
-  it('says so in short on the default mobile page', () => {
+  it('has no counter and no maximum hint on the default mobile page', () => {
     render(
       <MobileExtrasStep
         {...upgrade}
@@ -117,7 +118,9 @@ describe('the upgrade maximum (card #802)', () => {
         buttonColor={null}
       />,
     );
-    expect(screen.getByText('upgradeMaximumShort')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox')).toBeEnabled();
+    expect(screen.queryByText('upgradeMaximumShort')).not.toBeInTheDocument();
   });
 
   it('says so on the Celebrity Hajj page', () => {

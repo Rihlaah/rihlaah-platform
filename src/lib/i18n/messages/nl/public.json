@@ -154,7 +154,11 @@
       "perPerson": "Per persoon",
       "price": "€ {price}",
       "upgradeMaximum": "Maximum bereikt: {count, plural, one {# persoon} other {# personen}} met een bed",
-      "upgradeMaximumShort": "Maximum bereikt"
+      "upgradeMaximumShort": "Maximum bereikt",
+      "select": "Selecteer",
+      "selected": "Geselecteerd",
+      "selectExtra": "Selecteer {name}",
+      "upgradeWholeBooking": "Geldt voor alle personen met een bed in deze boeking."
     },
     "form": {
       "title": "Gegevens hoofdboeker",
