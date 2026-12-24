@@ -533,10 +533,7 @@
     },
     "upgrade": {
       "roomless": "{name} heeft geen bed en kan geen hotelupgrade krijgen. {name} slaapt in het hotel van de hoofdboeker, {main}{hotel, select, none {} other { ({hotel})}}.",
-      "release": "Wie van hotel wisselt, verliest de kamer in die stad: die wordt vrijgemaakt. Kamers in andere steden blijven staan.",
-      "unassigned": "{count, plural, one {# hotelupgrade is} other {# hotelupgrades zijn}} nog niet toegewezen. Kies de pelgrim vóór je de kamers indeelt.",
-      "recheck": "Daarna wordt opnieuw gecontroleerd op onvolledig gevulde kamers.",
-      "adminEntered": "Ingevoerd in rihlaah-admin"
+      "wholeBooking": "Geldt voor de hele boeking. Wijzig dit via Boeking wijzigen."
     }
   },
   "makeIndependentModal": {

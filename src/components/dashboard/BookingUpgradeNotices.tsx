@@ -3,11 +3,11 @@
 import { useTranslations } from 'next-intl';
 
 import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
-import { useIsAdminEnteredBooking, useTripHotelNames } from '@/hooks/queries/useBookedExtras';
+import { useTripHotelNames } from '@/hooks/queries/useBookedExtras';
 
 import type { BookingExtrasAssignmentRow } from '@/lib/repositories/booked-extras-repository';
 
-/** Card #804: the notices of a hotel upgrade on the booking page. */
+/** Card #804: the notices of a hotel upgrade on the booking page; card #812 made it read-only. */
 
 export interface UpgradePilgrim {
   id: string;
@@ -18,8 +18,6 @@ export interface UpgradePilgrim {
 }
 
 type UpgradeRow = BookingExtrasAssignmentRow & { trip_accommodation_id?: string | null };
-
-const WARNING_CLASSES = 'rounded bg-amber-50 p-3 text-sm text-amber-800';
 
 interface RoomlessProps {
   tripId: string | undefined;
@@ -55,58 +53,12 @@ export function RoomlessUpgradeNote(props: RoomlessProps) {
   return <RoomlessList {...props} extras={extras} />;
 }
 
-function AdminBadge({ bookingId }: { bookingId: string }) {
+/** Card #812: a hotel upgrade is for the whole booking, so the booking page only shows it. */
+export function UpgradeChangeViaAmendmentNote() {
   const translate = useTranslations('pilgrims.bookingExtras.upgrade');
-  if (!useIsAdminEnteredBooking(bookingId)) {
-    return null;
-  }
   return (
-    <span className="inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700">
-      {translate('adminEntered')}
-    </span>
-  );
-}
-
-export function unassignedUpgradeCount(
-  extras: BookingExtrasAssignmentRow[],
-  quantities: Record<string, Record<string, number>>,
-): number {
-  return extras.filter(isUpgradeExtra).reduce((total, extra) => {
-    const assigned = Object.values(quantities[extra.extra_code] ?? {}).reduce(
-      (sum, quantity) => sum + quantity,
-      0,
-    );
-    return total + Math.max(extra.booked_quantity - assigned, 0);
-  }, 0);
-}
-
-export function UnassignedUpgradeWarning({
-  bookingId,
-  count,
-}: {
-  bookingId: string;
-  count: number;
-}) {
-  const translate = useTranslations('pilgrims.bookingExtras.upgrade');
-  if (count === 0) {
-    return null;
-  }
-  return (
-    <div className="mb-4 space-y-2">
-      <AdminBadge bookingId={bookingId} />
-      <p data-testid="upgrade-unassigned" className={WARNING_CLASSES}>
-        {translate('unassigned', { count })}
-      </p>
-      <p className="text-sm text-gray-600">{translate('recheck')}</p>
-    </div>
-  );
-}
-
-export function RoomReleaseNote({ isShown }: { isShown: boolean }) {
-  const translate = useTranslations('pilgrims.bookingExtras.upgrade');
-  return isShown ? (
-    <p data-testid="upgrade-release" className={`mt-4 ${WARNING_CLASSES}`}>
-      {translate('release')}
+    <p data-testid="upgrade-whole-booking" className="text-sm text-gray-600">
+      {translate('wholeBooking')}
     </p>
-  ) : null;
+  );
 }

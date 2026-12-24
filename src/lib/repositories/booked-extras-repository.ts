@@ -58,14 +58,3 @@ export async function saveExtraAssignment(
     throw new BookedExtrasRpcError(error.message);
   }
 }
-
-/** Card #804: false when the column cannot be read; it only decides a badge. */
-export async function fetchIsAdminEntered(bookingId: string): Promise<boolean> {
-  const { data } = await supabase
-    .from('bookings')
-    .select('created_by_admin_auth_user_id')
-    .eq('id', bookingId)
-    .maybeSingle();
-  const row = data as { created_by_admin_auth_user_id?: string | null } | null;
-  return Boolean(row?.created_by_admin_auth_user_id);
-}

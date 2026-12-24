@@ -15,9 +15,7 @@ import { isExtrasEditLocked } from '@/lib/booking-extras/organizer-extras-edit';
 import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
 import {
   RoomlessUpgradeNote,
-  RoomReleaseNote,
-  unassignedUpgradeCount,
-  UnassignedUpgradeWarning,
+  UpgradeChangeViaAmendmentNote,
   type UpgradePilgrim,
 } from '@/components/dashboard/BookingUpgradeNotices';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -91,16 +89,33 @@ interface ExtraBlockProps {
   onChange: (pilgrimId: string, delta: 1 | -1) => void;
 }
 
+function ExtraBlockHeading({ name }: { name: string }) {
+  return (
+    <h3 className="font-semibold break-words text-gray-900">
+      <bdi>{name}</bdi>
+    </h3>
+  );
+}
+
+/** Card #812: a hotel upgrade is for the whole booking; change it with "Boeking wijzigen". */
+function UpgradeBlock({ extra }: { extra: BookingExtrasAssignmentRow }) {
+  return (
+    <section aria-label={extra.extra_name} data-testid={`extra-section-${extra.extra_code}`}>
+      <ExtraBlockHeading name={extra.extra_name} />
+      <UpgradeChangeViaAmendmentNote />
+    </section>
+  );
+}
+
 function ExtraBlock({ extra, pilgrims, quantities, isLocked, onChange }: ExtraBlockProps) {
   const translate = useTranslations('pilgrims.bookingExtras');
   const remaining = remainingToAssign(extra.booked_quantity, quantities);
-  // Card #804: a hotel upgrade goes to persons with a bed only.
-  const needsBed = isUpgradeExtra(extra);
+  if (isUpgradeExtra(extra)) {
+    return <UpgradeBlock extra={extra} />;
+  }
   return (
     <section aria-label={extra.extra_name} data-testid={`extra-section-${extra.extra_code}`}>
-      <h3 className="font-semibold break-words text-gray-900">
-        <bdi>{extra.extra_name}</bdi>
-      </h3>
+      <ExtraBlockHeading name={extra.extra_name} />
       <p className="mb-2 text-sm text-gray-600" data-testid={`extra-remaining-${extra.extra_code}`}>
         {translate('remaining', { count: remaining })}
         <span className="text-gray-500">
@@ -125,11 +140,7 @@ function ExtraBlock({ extra, pilgrims, quantities, isLocked, onChange }: ExtraBl
                   })}
                   value={value}
                   canDecrease={value > 0}
-                  canIncrease={
-                    remaining > 0 &&
-                    canAssignMore(extra, value) &&
-                    !(needsBed && pilgrim.hasBed === false)
-                  }
+                  canIncrease={remaining > 0 && canAssignMore(extra, value)}
                   onChange={(delta) => onChange(pilgrim.id, delta)}
                 />
               )}
@@ -318,7 +329,6 @@ function ExtrasEditForm({ tripId, editing, pilgrims, onSave, onCancel }: ExtrasE
           quantities={editing.quantities}
         />
       </div>
-      <RoomReleaseNote isShown={editing.upgradeChanged} />
       <EditorFooter
         isSaving={editing.isSaving}
         hasIncompleteExtras={editing.hasIncompleteExtras}
@@ -328,6 +338,20 @@ function ExtrasEditForm({ tripId, editing, pilgrims, onSave, onCancel }: ExtrasE
       />
     </>
   );
+}
+
+/** Card #812: outside edit mode, a booking with a hotel upgrade says it is for the whole booking. */
+function UpgradeNoteWhenViewing({
+  extras,
+  isEditing,
+}: {
+  extras: BookingExtrasAssignmentRow[];
+  isEditing: boolean;
+}) {
+  if (isEditing || !extras.some(isUpgradeExtra)) {
+    return null;
+  }
+  return <UpgradeChangeViaAmendmentNote />;
 }
 
 /** Organiser editor for who gets which booked extra; read-only from the trip's start date. */
@@ -357,17 +381,15 @@ export default function BookingExtrasEditor({
   if (editing.extras.length === 0) {
     return null;
   }
+  const hasAssignable = editing.extras.some((extra) => !isUpgradeExtra(extra));
 
   return (
     <div className="mb-6 rounded-xl bg-white p-6 shadow-sm" data-testid="booking-extras-editor">
-      <ExtrasHeader canEdit={!isLocked && !isEditing} onEdit={() => setIsEditing(true)} />
+      <ExtrasHeader
+        canEdit={!isLocked && !isEditing && hasAssignable}
+        onEdit={() => setIsEditing(true)}
+      />
       {isLocked && <LockedNotice />}
-      {!isLocked && (
-        <UnassignedUpgradeWarning
-          bookingId={bookingId}
-          count={unassignedUpgradeCount(editing.extras, editing.quantities)}
-        />
-      )}
       {isEditing && !isLocked ? (
         <ExtrasEditForm
           tripId={tripId}
@@ -379,6 +401,7 @@ export default function BookingExtrasEditor({
       ) : (
         <ExtrasSummary extras={editing.extras} pilgrims={pilgrims} />
       )}
+      <UpgradeNoteWhenViewing extras={editing.extras} isEditing={isEditing} />
       <EditorMessages errorMessage={editing.errorMessage} savedMessage={editing.savedMessage} />
     </div>
   );
