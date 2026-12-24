@@ -38,3 +38,23 @@ describe('the places of a partly filled room', () => {
     );
   });
 });
+
+describe('the counted sentences of the room screens', () => {
+  it('agree with the number of pilgrims taken out of a removed room', () => {
+    const translate = dutchText('trips.rooms.removal');
+
+    expect(translate('pilgrimsRemoved', { count: 1 })).toBe(
+      '1 pelgrim wordt uit de kamer gehaald.',
+    );
+    expect(translate('pilgrimsRemoved', { count: 2 })).toBe(
+      '2 pelgrims worden uit hun kamer gehaald.',
+    );
+  });
+
+  it('agree with the number of room types on a hotel to copy from', () => {
+    const translate = dutchText('trips.rooms.copy');
+
+    expect(translate('roomTypesAvailable', { count: 1 })).toBe('1 kamertype beschikbaar');
+    expect(translate('roomTypesAvailable', { count: 3 })).toBe('3 kamertypes beschikbaar');
+  });
+});
