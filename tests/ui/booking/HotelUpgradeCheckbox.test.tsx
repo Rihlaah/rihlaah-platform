@@ -150,8 +150,8 @@ const views: ViewCase[] = [
         )}
       </Stateful>
     ),
-    // The switch keeps the label of the design and shows its state itself.
-    onLabel: 'Selecteer',
+    // Card #812: the upgrade switch says "Geselecteerd" once it is on, as the other views do.
+    onLabel: 'Geselecteerd',
     translatesLabel: false,
     hidesExtrasWhenSoldOut: true,
     otherExtraPlus: () => screen.getAllByRole('button', { name: 'Meer' }).at(-1) as HTMLElement,

@@ -241,10 +241,13 @@ function BookingSwitch(props: {
   selected: boolean;
   onToggle: () => void;
   disabled?: boolean;
+  /** What the switch says once it is on; "Selecteer" when absent. */
+  selectedLabel?: string;
 }) {
+  const label = props.selected && props.selectedLabel ? props.selectedLabel : 'Selecteer';
   return (
     <label className="switch">
-      <span className="switch__label">Selecteer</span>
+      <span className="switch__label">{label}</span>
       <input
         className="switch__input"
         type="checkbox"
@@ -278,6 +281,7 @@ function UpgradeSwitch({ extra, extraKey, selection }: ExtraControlProps) {
     <BookingSwitch
       name={extra.name || 'Extra'}
       selected={count > 0}
+      selectedLabel="Geselecteerd"
       onToggle={toggle}
       disabled={selection.isSoldOut || !canSelectUpgrade(persons)}
     />
