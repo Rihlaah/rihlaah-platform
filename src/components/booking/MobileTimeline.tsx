@@ -409,9 +409,12 @@ function AccommodationItem({ accommodation, getPosition, itemStyle }: Accommodat
       DAY_MS,
   );
 
+  // The block grows for the upgrade hotel, whose name must be read in full.
+  const heightClass = accommodation.upgrade_hotel_name ? 'h-auto min-h-20' : 'h-20';
+
   return (
     <div
-      className={`${BASE_ITEM_CLASS} top-32 z-20 h-20`}
+      className={`${BASE_ITEM_CLASS} top-32 z-20 ${heightClass}`}
       style={{ ...itemStyle, insetInlineStart: `${startPos + 2}px`, width: `${width - 4}px` }}
     >
       <div className="mb-0.5 flex w-full flex-col items-center">
@@ -424,7 +427,7 @@ function AccommodationItem({ accommodation, getPosition, itemStyle }: Accommodat
         {accommodation.upgrade_hotel_name && (
           <UpgradeHotelBadge
             hotel={accommodation.upgrade_hotel_name}
-            className="mt-0.5 line-clamp-2 px-1 text-[8px]"
+            className="mt-0.5 max-w-full px-1 text-[8px] break-words"
           />
         )}
       </div>
