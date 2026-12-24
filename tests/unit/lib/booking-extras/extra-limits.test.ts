@@ -83,6 +83,8 @@ describe('the upgrade limit (card #802): persons with a bed', () => {
 
 describe('the hotel upgrade is for the whole booking (card #811)', () => {
   const PRICE = 600;
+  const BEDS = 3;
+  const BEDS_WITH_ADDED_ADULT = 4;
   const upgradeExtra = {
     name: 'Upgrade',
     category: 'hotel_upgrade',
@@ -127,25 +129,25 @@ describe('the hotel upgrade is for the whole booking (card #811)', () => {
   it('sets the quantity to the persons with a bed when it is selected', () => {
     const selected = tick({}, UPGRADE);
 
-    expect(selected).toEqual({ [UPGRADE]: 3 });
-    expect(totalOf(selected)).toBe(3 * PRICE);
+    expect(selected).toEqual({ [UPGRADE]: BEDS });
+    expect(totalOf(selected)).toBe(BEDS * PRICE);
   });
 
   it('follows the persons with a bed up and down', () => {
-    const selected = { [UPGRADE]: 3 };
+    const selected = { [UPGRADE]: BEDS };
     const fourAdults = personsOf({ Volwassenen: 3, Kinderen: 1, "Baby's": 1 });
     const two = personsOf({ Volwassenen: 1, Kinderen: 1, "Baby's": 1 });
 
     const raised = syncExtraSelection(selected, lookup, fourAdults);
-    expect(raised).toEqual({ [UPGRADE]: 4 });
-    expect(totalOf(raised)).toBe(4 * PRICE);
+    expect(raised).toEqual({ [UPGRADE]: BEDS_WITH_ADDED_ADULT });
+    expect(totalOf(raised)).toBe(BEDS_WITH_ADDED_ADULT * PRICE);
     const lowered = syncExtraSelection(raised, lookup, two);
     expect(lowered).toEqual({ [UPGRADE]: 2 });
     expect(totalOf(lowered)).toBe(2 * PRICE);
   });
 
   it('changes nothing when a baby without a bed is added', () => {
-    const selected = { [UPGRADE]: 3 };
+    const selected = { [UPGRADE]: BEDS };
     const withTwoBabies = personsOf({ Volwassenen: 2, Kinderen: 1, "Baby's": 2 });
 
     expect(syncExtraSelection(selected, lookup, withTwoBabies)).toBe(selected);
@@ -158,7 +160,7 @@ describe('the hotel upgrade is for the whole booking (card #811)', () => {
   });
 
   it('switches off when it is unticked', () => {
-    const selected = tick({ [UPGRADE]: 3 }, UPGRADE);
+    const selected = tick({ [UPGRADE]: BEDS }, UPGRADE);
 
     expect(selected).toEqual({ [UPGRADE]: 0 });
     expect(totalOf(selected)).toBe(0);
@@ -167,7 +169,7 @@ describe('the hotel upgrade is for the whole booking (card #811)', () => {
   it('switches off when the last person with a bed is removed', () => {
     const onlyBabies = personsOf({ Volwassenen: 0, Kinderen: 0, "Baby's": 1 });
 
-    expect(syncExtraSelection({ [UPGRADE]: 3 }, lookup, onlyBabies)).toEqual({ [UPGRADE]: 0 });
+    expect(syncExtraSelection({ [UPGRADE]: BEDS }, lookup, onlyBabies)).toEqual({ [UPGRADE]: 0 });
   });
 
   it('cannot be selected without a person with a bed', () => {
@@ -181,22 +183,22 @@ describe('the hotel upgrade is for the whole booking (card #811)', () => {
   it('turns any step of an upgrade into on (the persons with a bed) or off', () => {
     const change = { key: UPGRADE, findExtra: lookup, persons: family };
 
-    expect(stepExtraSelection({}, { ...change, delta: 1 })).toEqual({ [UPGRADE]: 3 });
-    expect(stepExtraSelection({ [UPGRADE]: 3 }, { ...change, delta: -1 })).toEqual({
+    expect(stepExtraSelection({}, { ...change, delta: 1 })).toEqual({ [UPGRADE]: BEDS });
+    expect(stepExtraSelection({ [UPGRADE]: BEDS }, { ...change, delta: -1 })).toEqual({
       [UPGRADE]: 0,
     });
   });
 
   it('switches the first upgrade off when a second hotel of the same stay is selected', () => {
-    const selected = tick({ [UPGRADE]: 3 }, SAME_STAY);
+    const selected = tick({ [UPGRADE]: BEDS }, SAME_STAY);
 
-    expect(selected).toEqual({ [UPGRADE]: 0, [SAME_STAY]: 3 });
+    expect(selected).toEqual({ [UPGRADE]: 0, [SAME_STAY]: BEDS });
   });
 
   it('keeps an upgrade of another stay and other extras when one is selected', () => {
-    const selected = tick({ [UPGRADE]: 3, [OTHER_STAY]: 3, [BAGGAGE]: 2 }, SAME_STAY);
+    const selected = tick({ [UPGRADE]: 3, [OTHER_STAY]: BEDS, [BAGGAGE]: 2 }, SAME_STAY);
 
-    expect(selected).toEqual({ [UPGRADE]: 0, [OTHER_STAY]: 3, [BAGGAGE]: 2, [SAME_STAY]: 3 });
+    expect(selected).toEqual({ [UPGRADE]: 0, [OTHER_STAY]: BEDS, [BAGGAGE]: 2, [SAME_STAY]: BEDS });
   });
 
   it('leaves another extra with its counter and its maximum per person', () => {
@@ -205,6 +207,6 @@ describe('the hotel upgrade is for the whole booking (card #811)', () => {
 
     expect(raised).toEqual({ [BAGGAGE]: 2 });
     expect(syncExtraSelection(raised, lookup, personsOf({ Volwassenen: 5 }))).toBe(raised);
-    expect(canAddExtra(baggage, 99, family)).toBe(true);
+    expect(canAddExtra(baggage, MANY, family)).toBe(true);
   });
 });
