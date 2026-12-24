@@ -90,3 +90,24 @@ export function timelineStays<T extends StayHotelRow>(
     return upgrade?.hotel_name ? { ...stay, upgrade_hotel_name: upgrade.hotel_name } : stay;
   });
 }
+
+interface UpgradeExtraLink {
+  category?: string | null;
+  trip_accommodation_id?: string | null;
+}
+
+/**
+ * Card #811: names the stay (its standard hotel) of every upgrade extra, so the booking page can
+ * switch the first upgrade off when a second upgrade hotel of the same stay is selected.
+ */
+export function withUpgradeStays<T extends UpgradeExtraLink>(
+  extras: T[],
+  stays: StayHotelRow[],
+): Array<T & { upgrade_stay_id?: string }> {
+  return extras.map((extra) => {
+    const hotel = isUpgradeExtra(extra)
+      ? stays.find((stay) => stay.id === extra.trip_accommodation_id)
+      : undefined;
+    return hotel?.upgrade_of_id ? { ...extra, upgrade_stay_id: hotel.upgrade_of_id } : extra;
+  });
+}

@@ -21,6 +21,8 @@ export interface ExtraItem {
   is_active?: boolean;
   category?: string | null;
   max_per_person?: number | null;
+  /** Card #811: the standard hotel of the stay an upgrade extra belongs to. */
+  upgrade_stay_id?: string | null;
   price_per_person?: number;
   unit_price?: number;
   price_type?: 'per_person' | 'per_booking';
