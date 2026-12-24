@@ -70,7 +70,7 @@ describe('ExtrasStep — matrix', () => {
     expect(within(table).queryByRole('rowheader', { name: 'Luchthaventransfer' })).toBeNull();
     const held = screen.getByRole('status', { name: 'Extra bagage 23 kg — Yassin Bakkali' });
     expect(held).toHaveTextContent('1');
-    expect(screen.getByText("Totaal boeking: 1 extra's")).toBeInTheDocument();
+    expect(screen.getByText('Totaal boeking: 1 extra')).toBeInTheDocument();
   });
 
   it('sends the quantity the organizer steps to with the amendment', async () => {

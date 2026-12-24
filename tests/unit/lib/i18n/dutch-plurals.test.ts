@@ -58,3 +58,19 @@ describe('the counted sentences of the room screens', () => {
     expect(translate('roomTypesAvailable', { count: 3 })).toBe('3 kamertypes beschikbaar');
   });
 });
+
+describe('the counted sentences of the upgrade screens', () => {
+  it('agree with the nights of a stay on the booking timeline', () => {
+    const translate = dutchText('public.booking.timeline');
+
+    expect(translate('nights', { count: 1 })).toBe('1 nacht');
+    expect(translate('nights', { count: 6 })).toBe('6 nachten');
+  });
+
+  it('agree with the extras total while changing a booking', () => {
+    const translate = dutchText('bookings.amend.extrasStep');
+
+    expect(translate('bookingTotal', { count: 1 })).toBe('Totaal boeking: 1 extra');
+    expect(translate('bookingTotal', { count: 4 })).toBe("Totaal boeking: 4 extra's");
+  });
+});
