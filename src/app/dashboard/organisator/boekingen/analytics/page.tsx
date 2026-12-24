@@ -172,7 +172,7 @@ function StatBar({ label, count, percentage, icon, activeIcon, unitLabel }: Stat
       ref={containerRef}
       className="relative w-full overflow-hidden rounded-lg border-2 border-yellow-500 bg-yellow-500/15"
     >
-      <div className="relative flex min-h-13 items-center justify-between px-6 py-1 text-yellow-600">
+      <div className="relative flex min-h-13 items-center justify-between px-6 py-0.5 text-yellow-600">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div className="flex-shrink-0 text-yellow-500">{icon}</div>
           <div className="min-w-0">
@@ -192,7 +192,7 @@ function StatBar({ label, count, percentage, icon, activeIcon, unitLabel }: Stat
         style={{ width: `${percentage}%` }}
       >
         <div
-          className="absolute start-0 top-0 flex h-full items-center justify-between px-6 py-1 text-white"
+          className="absolute start-0 top-0 flex h-full items-center justify-between px-6 py-0.5 text-white"
           style={{
             width: containerWidth > 0 ? `${containerWidth}px` : '100%',
           }}
