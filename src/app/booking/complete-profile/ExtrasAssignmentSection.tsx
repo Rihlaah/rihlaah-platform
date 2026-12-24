@@ -13,7 +13,7 @@ import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
 import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
-import { EveryoneHasUpgrade, hasBed, RoomlessNote, SplitHotelsAlert } from './UpgradeAssignment';
+import { EveryoneHasUpgrade } from './UpgradeAssignment';
 
 import type { Settings } from './ProfileFormFields';
 import type {
@@ -90,15 +90,11 @@ interface ExtraBlockProps {
   pilgrims: ExtrasPilgrimOption[];
   quantities: Record<string, number>;
   buttonColor: string;
-  stay?: UpgradeStay;
   onChange: (pilgrimId: string, delta: 1 | -1) => void;
 }
 
 function ExtraBlock(props: ExtraBlockProps) {
-  const { extra, pilgrims, quantities, buttonColor, stay, onChange } = props;
-  // Card #802: a hotel upgrade is for persons with a bed only.
-  const isUpgrade = isUpgradeExtra(extra);
-  const choosable = isUpgrade ? pilgrims.filter(hasBed) : pilgrims;
+  const { extra, pilgrims, quantities, buttonColor, onChange } = props;
   const translate = useTranslations('public.completeProfile.extras');
   const translateStepper = useTranslations('pilgrims.bookingExtras');
   const locale = useAppLocale();
@@ -114,11 +110,10 @@ function ExtraBlock(props: ExtraBlockProps) {
         <span className="font-normal text-gray-500">
           {' '}
           {translate('ofBooked', { booked: extra.booked_quantity })}
-          {isUpgrade && ` ${translate('maxOnePerPerson')}`}
         </span>
       </p>
       <ul className="divide-y divide-gray-100">
-        {choosable.map((pilgrim) => (
+        {pilgrims.map((pilgrim) => (
           <li key={pilgrim.id} className="flex items-center justify-between gap-4 py-2">
             <span className="min-w-0 text-base break-words text-gray-700">{pilgrim.name}</span>
             <Stepper
@@ -135,9 +130,6 @@ function ExtraBlock(props: ExtraBlockProps) {
           </li>
         ))}
       </ul>
-      {stay && stay.city && (
-        <SplitHotelsAlert extra={extra} stay={stay} pilgrims={pilgrims} quantities={quantities} />
-      )}
     </section>
   );
 }
@@ -176,17 +168,18 @@ const stayOf = (extra: BookedExtraAssignment, stays: UpgradeStay[]) =>
     ? stays.find((stay) => stay.upgradeHotelId === extra.trip_accommodation_id)
     : undefined;
 
-/** Card #802: the upgrades that everyone with a bed has, when there is more than one traveller. */
+/**
+ * Card #802, #811: the upgrades that everyone with a bed has, when there is more than one
+ * traveller. An upgrade is for the whole booking, so a link for part of the persons shows it too.
+ */
 function splitSharedUpgrades(
   automaticExtras: BookedExtraAssignment[],
   pilgrims: ExtrasPilgrimOption[],
   stays: UpgradeStay[],
 ) {
-  const bedCount = pilgrims.filter(hasBed).length;
   const shared = automaticExtras.flatMap((extra) => {
     const stay = stayOf(extra, stays);
-    const isShared = pilgrims.length > 1 && extra.booked_quantity === bedCount;
-    return stay?.city && isShared ? [{ extra, stay }] : [];
+    return stay?.city && pilgrims.length > 1 ? [{ extra, stay }] : [];
   });
   const sharedExtras = new Set(shared.map((entry) => entry.extra));
   return {
@@ -221,12 +214,10 @@ export default function ExtrasAssignmentSection({
             pilgrims={pilgrims}
             quantities={quantities[extra.extra_code] ?? {}}
             buttonColor={settings.buttonColor}
-            stay={stayOf(extra, upgradeStays)}
             onChange={(pilgrimId, delta) => onChange(extra.extra_code, pilgrimId, delta)}
           />
         ))}
       </div>
-      {manualExtras.some(isUpgradeExtra) && <RoomlessNote pilgrims={pilgrims} />}
       <EveryoneHasUpgrade pilgrims={pilgrims} stays={sharedStays} />
       <AutoAssignedList extras={sentences} travellers={pilgrims.length} />
     </div>

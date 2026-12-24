@@ -116,12 +116,12 @@ function personOf(person: CompletionPilgrim, { form, choices, translate }: Perso
   };
 }
 
-function extraOf(extra: BookedExtraAssignment, personCount: number, bedCount: number) {
+function extraOf(extra: BookedExtraAssignment, personCount: number) {
   return {
     code: extra.extra_code,
     name: extra.extra_name,
     quantity: extra.booked_quantity,
-    needs_assignment: needsManualAssignment(extra, personCount, bedCount),
+    needs_assignment: needsManualAssignment(extra, personCount),
     assignments: extra.assignments.map((entry) => ({
       person_id: entry.booking_pilgrim_id,
       quantity: entry.quantity,
@@ -133,7 +133,6 @@ export function completionViewOf(form: CompletionForm, language: ViewLanguage): 
   const { booking, persons, mainBookerElsewhere } = form;
   const choices = completionOptions(form.spokenLanguages, language);
   const context = { form, choices, translate: language.translate };
-  const bedCount = persons.filter((person) => needsRoom(person, form.personTypes)).length;
   return {
     booking: {
       number: booking.booking_number,
@@ -147,7 +146,7 @@ export function completionViewOf(form: CompletionForm, language: ViewLanguage): 
     main_booker: mainBookerElsewhere && contactOf(mainBookerElsewhere, choices),
     persons: persons.map((person) => personOf(person, context)),
     rooms: roomPlacesOf(booking),
-    extras: form.extras.map((extra) => extraOf(extra, persons.length, bedCount)),
+    extras: form.extras.map((extra) => extraOf(extra, persons.length)),
     options: choices,
   };
 }

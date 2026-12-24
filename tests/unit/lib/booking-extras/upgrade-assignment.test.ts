@@ -3,14 +3,17 @@ import { describe, expect, it } from 'vitest';
 import {
   type BookedExtraAssignment,
   extractExtrasErrorCode,
+  needsManualAssignment,
   splitExtras,
   withRecordedUpgrade,
 } from '@/lib/booking-extras/extras-assignment';
+import { scopeExtrasToPersons } from '@/lib/booking-extras/partial-extras';
 import { API_ERROR_CODES } from '@/lib/helpers/api-error';
 
 // Card #802: a family of two adults and a baby; only the adults have a bed.
 const PERSONS = 3;
 const BEDS = 2;
+const THREE_BEDS = 3;
 
 function upgrade(booked: number, assigned = 0): BookedExtraAssignment {
   return {
@@ -30,10 +33,30 @@ describe('assigning a hotel upgrade (card #802)', () => {
     expect(splitExtras([extra], PERSONS, BEDS)).toEqual({ manual: [], automatic: [extra] });
   });
 
-  it('asks when only some persons with a bed have it', () => {
-    const extra = upgrade(1);
+  it('never asks who gets the upgrade (card #811)', () => {
+    const everyone = upgrade(BEDS, BEDS);
+    const nobodyYet = upgrade(BEDS);
+    const legacyPartial = upgrade(1);
 
-    expect(splitExtras([extra], PERSONS, BEDS).manual).toEqual([extra]);
+    for (const extra of [everyone, nobodyYet, legacyPartial]) {
+      expect(needsManualAssignment(extra, PERSONS)).toBe(false);
+      expect(splitExtras([extra], PERSONS, BEDS)).toEqual({ manual: [], automatic: [extra] });
+    }
+  });
+
+  it('asks nothing of a link for part of the persons, with or without assignments', () => {
+    const rows = ['khalid', 'samira', 'omar'].map((id) => ({
+      booking_pilgrim_id: id,
+      quantity: 1,
+    }));
+    const assigned = { ...upgrade(THREE_BEDS, THREE_BEDS), assignments: rows };
+    const unassigned = upgrade(THREE_BEDS);
+
+    for (const whole of [assigned, unassigned]) {
+      const scoped = scopeExtrasToPersons([whole], ['khalid']);
+
+      expect(splitExtras(scoped, 1, 1)).toEqual({ manual: [], automatic: scoped });
+    }
   });
 
   it('asks nothing of a link without a person with a bed', () => {

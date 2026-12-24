@@ -567,15 +567,11 @@
       "ofBooked": "(of {booked} booked)",
       "autoAssignedSingle": "{name} ({quantity}×) has been assigned to you.",
       "autoAssignedEach": "{name} ({quantity}×) has been assigned automatically: one per person.",
-      "maxOnePerPerson": "· max. 1 per person",
-      "splitTitle": "You are staying in different hotels in {city}.",
-      "splitWho": "{upgraded} in {upgradeHotel}, {others} in {standardHotel}.",
       "roomlessNote": "{count, plural, one {{names} has no bed and is not in this list. {names} stays with the main booker, {booker}.} other {{names} have no bed and are not in this list. {names} stay with the main booker, {booker}.}}",
       "roomlessSleeps": "{count, plural, one {{names} sleeps with the main booker.} other {{names} sleep with the main booker.}}",
       "family": "{name} family",
       "everyoneHasUpgrade": "Everyone with a bed has the upgrade",
-      "sleepIn": "{count, plural, one {{names} is staying in <strong>{hotel}</strong> in {city}.} other {{names} are staying in <strong>{hotel}</strong> in {city}.}}",
-      "questionSkipped": "The question who gets the upgrade is skipped."
+      "sleepIn": "{count, plural, one {{names} is staying in <strong>{hotel}</strong> in {city}.} other {{names} are staying in <strong>{hotel}</strong> in {city}.}}"
     },
     "spokenLanguages": {
       "title": "Spoken languages",

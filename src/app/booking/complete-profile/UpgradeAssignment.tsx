@@ -2,20 +2,18 @@
 
 import { useTranslations } from 'next-intl';
 
-import { remainingToAssign } from '@/lib/booking-extras/extras-assignment';
 import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { formatList } from '@/lib/i18n/format';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { ExtrasPilgrimOption } from './ExtrasAssignmentSection';
-import type { BookedExtraAssignment } from '@/lib/booking-extras/extras-assignment';
 import type { UpgradeStay } from '@/lib/booking-extras/upgrade-stay';
 
-/** Card #802: what the form says about who sleeps where with a hotel upgrade. */
+/** Card #802, #811: what the form says about who sleeps where with a hotel upgrade. */
 
 const firstNameOf = (pilgrim: ExtrasPilgrimOption) => pilgrim.firstName || pilgrim.name;
 
-export const hasBed = (pilgrim: ExtrasPilgrimOption) => pilgrim.hasBed !== false;
+const hasBed = (pilgrim: ExtrasPilgrimOption) => pilgrim.hasBed !== false;
 
 function useNames() {
   const locale = useAppLocale();
@@ -29,7 +27,7 @@ function useNames() {
 }
 
 /** Says that the persons without a bed are not listed, and with whom they sleep. */
-export function RoomlessNote({ pilgrims }: { pilgrims: ExtrasPilgrimOption[] }) {
+function RoomlessNote({ pilgrims }: { pilgrims: ExtrasPilgrimOption[] }) {
   const translate = useTranslations('public.completeProfile.extras');
   const fallbackBooker = useTranslations('pilgrims.detail.dependent')('mainBooker');
   const { isolate, list } = useNames();
@@ -44,40 +42,6 @@ export function RoomlessNote({ pilgrims }: { pilgrims: ExtrasPilgrimOption[] }) 
         count: roomless.length,
         names: list(roomless),
         booker: booker ? isolate(firstNameOf(booker)) : fallbackBooker,
-      })}
-    </p>
-  );
-}
-
-interface SplitAlertProps {
-  extra: BookedExtraAssignment;
-  stay: UpgradeStay;
-  pilgrims: ExtrasPilgrimOption[];
-  quantities: Record<string, number>;
-}
-
-/** Shown once every upgrade has a person and the persons with a bed do not all have one. */
-export function SplitHotelsAlert({ extra, stay, pilgrims, quantities }: SplitAlertProps) {
-  const translate = useTranslations('public.completeProfile.extras');
-  const { isolate, list } = useNames();
-  const sleepers = pilgrims.filter(hasBed);
-  const upgraded = sleepers.filter((pilgrim) => (quantities[pilgrim.id] ?? 0) > 0);
-  const others = sleepers.filter((pilgrim) => !upgraded.includes(pilgrim));
-  const isComplete = remainingToAssign(extra.booked_quantity, quantities) === 0;
-  if (!isComplete || upgraded.length === 0 || others.length === 0) {
-    return null;
-  }
-  return (
-    <p
-      className="mt-4 rounded-lg border border-[#fee685] bg-[#fffbeb] p-3 text-sm text-[#7b3306]"
-      role="alert"
-    >
-      <strong>{translate('splitTitle', { city: isolate(stay.city) })}</strong>{' '}
-      {translate('splitWho', {
-        upgraded: list(upgraded),
-        upgradeHotel: isolate(stay.upgradeHotelName),
-        others: list(others),
-        standardHotel: isolate(stay.standardHotelName),
       })}
     </p>
   );
@@ -152,7 +116,6 @@ function EveryoneCard({
       {roomless.length > 0 && (
         <p>{translate('roomlessSleeps', { count: roomless.length, names: list(roomless) })}</p>
       )}
-      <p className="mt-2 text-sm text-gray-500">{translate('questionSkipped')}</p>
     </div>
   );
 }

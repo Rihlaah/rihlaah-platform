@@ -51,16 +51,15 @@ export function isAutoAssignmentRule(bookedQuantity: number, pilgrimCount: numbe
  * An extra needs a question unless the backend already auto-assigned it.
  * If the rule applies but the rows are missing (legacy booking), the booker
  * is asked after all so completion cannot fail on it.
+ * Card #811: a hotel upgrade is for everyone with a bed in the whole booking, so nobody is ever
+ * asked who gets it, whatever part of the booking the link is for.
  */
-export function needsManualAssignment(
-  extra: BookedExtraAssignment,
-  pilgrimCount: number,
-  bedCount: number = pilgrimCount,
-): boolean {
-  // Card #802: a hotel upgrade is handed out among the persons with a bed only.
-  const assignable = isUpgradeExtra(extra) ? bedCount : pilgrimCount;
+export function needsManualAssignment(extra: BookedExtraAssignment, pilgrimCount: number): boolean {
+  if (isUpgradeExtra(extra)) {
+    return false;
+  }
   const autoAssigned =
-    isAutoAssignmentRule(extra.booked_quantity, assignable) &&
+    isAutoAssignmentRule(extra.booked_quantity, pilgrimCount) &&
     extra.assigned_quantity === extra.booked_quantity;
   return !autoAssigned;
 }
@@ -72,8 +71,7 @@ export function splitExtras(
 ) {
   // A partial link without a person with a bed has no one to give an upgrade to.
   const shown = extras.filter((extra) => bedCount > 0 || !isUpgradeExtra(extra));
-  const isManual = (extra: BookedExtraAssignment) =>
-    needsManualAssignment(extra, pilgrimCount, bedCount);
+  const isManual = (extra: BookedExtraAssignment) => needsManualAssignment(extra, pilgrimCount);
   return { manual: shown.filter(isManual), automatic: shown.filter((extra) => !isManual(extra)) };
 }
 
