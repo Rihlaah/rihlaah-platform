@@ -1392,6 +1392,7 @@
     "bookable": "Boekbaar",
     "notBookable": "Niet boekbaar",
     "templateHint": "Sjabloon zonder hotel. Kies per reis een upgradehotel; pas dan kunnen klanten dit boeken.",
+    "wholeBooking": "Geldt voor de hele boeking: iedereen met een bed betaalt deze toeslag.",
     "inUse": {
       "title": "{hotel} kan niet worden verwijderd",
       "intro": "Er verwijzen nog gegevens naar dit hotel:",

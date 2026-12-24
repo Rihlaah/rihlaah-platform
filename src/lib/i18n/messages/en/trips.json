@@ -1392,6 +1392,7 @@
     "bookable": "Bookable",
     "notBookable": "Not bookable",
     "templateHint": "Template without a hotel. Choose an upgrade hotel per trip; only then can customers book it.",
+    "wholeBooking": "Applies to the whole booking: everyone with a bed pays this surcharge.",
     "inUse": {
       "title": "{hotel} cannot be deleted",
       "intro": "Data still refers to this hotel:",

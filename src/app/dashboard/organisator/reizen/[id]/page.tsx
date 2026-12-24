@@ -156,6 +156,7 @@ import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEdit
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
 import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
 import TripLeadGuideField from '@/components/organizer/TripLeadGuideField';
+import { UpgradeWholeBookingHint } from '@/components/organizer/upgrade-hotel/ExtraTemplateStatus';
 import HotelInUseDialog from '@/components/organizer/upgrade-hotel/HotelInUseDialog';
 import StayRoomCards from '@/components/organizer/upgrade-hotel/StayRoomCards';
 import StayUpgradeHotels from '@/components/organizer/upgrade-hotel/StayUpgradeHotels';
@@ -3584,6 +3585,7 @@ function TripDetailContent() {
             })
           }
         />
+        <UpgradeWholeBookingHint extra={extra} />
       </td>
       {showsUpgradeColumn(bookingEditData.extras_config_override) && (
         <td className="px-4 py-2">
@@ -6401,6 +6403,7 @@ function TripDetailContent() {
                                   <td className="px-4 py-2 text-gray-600">{extra.name || '-'}</td>
                                   <td className="px-4 py-2 text-gray-600">
                                     {extraCategoryLabel(extra.category, translateCategories)}
+                                    <UpgradeWholeBookingHint extra={extra} />
                                   </td>
                                   {showsUpgradeColumn(extrasConfig) && (
                                     <td className="px-4 py-2">
