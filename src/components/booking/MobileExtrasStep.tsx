@@ -246,7 +246,7 @@ function ExtraCard({
       <ExtraImage extra={extra} />
 
       <div className="flex min-w-0 flex-1 flex-col justify-center p-3">
-        <div className="mb-1.5 truncate text-sm font-bold">
+        <div className="mb-1.5 text-sm font-bold break-words">
           <bdi>{extra.name}</bdi>
         </div>
         <ExtraFeaturesList features={features} buttonColor={buttonColor} />
