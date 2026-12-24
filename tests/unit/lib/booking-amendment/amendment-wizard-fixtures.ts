@@ -80,10 +80,12 @@ export function options(input: {
   extras?: AmendmentOptionExtra[];
   discountCode?: string | null;
   offerTrip?: string;
+  bookingStatus?: string;
 }): AmendmentOptions {
   const offerTrip = input.offerTrip ?? TRIP1;
   return {
     version: 7,
+    booking_status: input.bookingStatus ?? 'confirmed',
     current_trip: trip(TRIP1),
     offer_trip: trip(offerTrip),
     trips: [trip(TRIP2)],

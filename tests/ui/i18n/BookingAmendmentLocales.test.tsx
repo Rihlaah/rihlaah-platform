@@ -65,13 +65,9 @@ describe('booking amendment screens in English', () => {
   });
 
   it('words the blocked button in English', async () => {
-    render(
-      <BookingAmendmentButton
-        booking={{ booking_status: 'cancelled', trip: null }}
-        onOpen={vi.fn()}
-      />,
-      { wrapper: await intlWrapper('en') },
-    );
+    render(<BookingAmendmentButton booking={{ booking_status: 'cancelled' }} onOpen={vi.fn()} />, {
+      wrapper: await intlWrapper('en'),
+    });
 
     expect(screen.getByRole('button', { name: 'Change booking' })).toBeDisabled();
     expect(screen.getByTestId('booking-amend-blocked')).toHaveTextContent(

@@ -1,4 +1,5 @@
 import { buildCreditChoice } from './amendment-credit-form';
+import { isPaymentLinkUnpayable } from './amendment-payment-link';
 import {
   activeOffer,
   baselineExtraQuantity,
@@ -163,7 +164,8 @@ export interface PreviewMoney {
 
 /**
  * The apply body: the request plus the total the overview showed, the credit
- * choice (B19) and whether to send a payment link (only when money is open).
+ * choice (B19) and whether to send a payment link (only when money is open and
+ * the link can be paid).
  * Null while the credit amounts are not valid.
  */
 export function buildApplyRequest(input: {
@@ -180,6 +182,7 @@ export function buildApplyRequest(input: {
     ...buildAmendmentRequest(state, context),
     expected_total: preview.expected_total,
     credit_choice: creditChoice,
-    send_payment_link: preview.balance_after > 0 && state.sendPaymentLink,
+    send_payment_link:
+      preview.balance_after > 0 && state.sendPaymentLink && !isPaymentLinkUnpayable(state, context),
   };
 }

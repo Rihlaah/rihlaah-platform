@@ -48,12 +48,16 @@ const bookingA = booking({
   personExtras: [personExtra(yassin.id, 1), personExtra(samira.id, 1)],
 });
 
-function tripRow(id: string, start: string, status = 'active') {
+const DEPARTED_TRIP = '00000000-0000-4000-8000-000000000099';
+const ARCHIVED_TRIP = '00000000-0000-4000-8000-000000000098';
+const ENDED_TRIP = '00000000-0000-4000-8000-000000000097';
+
+function tripRow(id: string, start: string, status = 'active', end = '2099-12-31') {
   return {
     id,
     trip_name: `Reis ${id.slice(-2)}`,
     start_date: start,
-    end_date: '2099-12-31',
+    end_date: end,
     status,
     organization_id: IDS.org,
   };
@@ -67,15 +71,18 @@ async function load(tripId: string | null = null) {
 
 describe('loadAmendmentOptions', () => {
   beforeEach(() => {
-    fetchOrganizationBooking.mockReset().mockResolvedValue({ id: IDS.booking, version: 7 });
+    fetchOrganizationBooking
+      .mockReset()
+      .mockResolvedValue({ id: IDS.booking, version: 7, booking_status: 'pending' });
     loadAmendmentInput.mockReset().mockResolvedValue({ booking: bookingA, changes: changes({}) });
     tripRows
       .mockReset()
       .mockReturnValue([
         tripRow(IDS.trip1, '2099-01-01'),
         tripRow(IDS.trip2, '2099-02-01'),
-        tripRow('00000000-0000-4000-8000-000000000099', '2020-01-01'),
-        tripRow('00000000-0000-4000-8000-000000000098', '2099-03-01', 'archived'),
+        tripRow(DEPARTED_TRIP, '2020-01-01'),
+        tripRow(ARCHIVED_TRIP, '2099-03-01', 'archived'),
+        tripRow(ENDED_TRIP, '2019-01-01', 'active', '2019-01-15'),
       ]);
   });
 
@@ -110,10 +117,19 @@ describe('loadAmendmentOptions', () => {
     ]);
   });
 
-  it('offers only other open trips of the organization', async () => {
+  it('#814: offers every other trip, upcoming first, and labels the past ones', async () => {
     const options = await load();
-    expect(options.trips.map((trip) => trip.id)).toEqual([IDS.trip2]);
+    expect(options.trips.map((trip) => [trip.id, trip.past])).toEqual([
+      [IDS.trip2, undefined],
+      [ARCHIVED_TRIP, 'archived'],
+      [DEPARTED_TRIP, 'departed'],
+      [ENDED_TRIP, 'archived'],
+    ]);
     expect(options.current_trip.id).toBe(IDS.trip1);
+  });
+
+  it('#814: passes the booking status for the payment link', async () => {
+    expect((await load()).booking_status).toBe('pending');
   });
 
   it('lists the target trip’s offer and room suggestions on a trip change', async () => {
