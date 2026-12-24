@@ -1231,6 +1231,96 @@ describe('createBooking with a hotel upgrade (card #802)', () => {
   });
 });
 
+// --- Card #811: a hotel upgrade is for the whole booking ---------------------
+
+const WHOLE_BOOKING = 'HOTEL_UPGRADE_WHOLE_BOOKING';
+const THREE_BEDS = 3;
+
+// 2 adults and 1 child with a bed, 1 baby without one: 3 persons with a bed.
+function threeBedsWithBaby(extras: Array<{ name: string; quantity: number }>) {
+  return baseParams({
+    travelers: { Volwassenen: 2, Kinderen: 1, "Baby's": 1 },
+    room_selection: [
+      { room_type_count_id: 'rtc-1', room_type_label: 'Drie', quantity: THREE_BEDS },
+    ],
+    extras_selection: extras,
+  } as Partial<CreateBookingParams>);
+}
+
+describe('createBooking with a hotel upgrade for the whole booking (card #811)', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      extras_config: [UPGRADE_EXTRA, SECOND_UPGRADE_EXTRA],
+    };
+  });
+
+  it.each([1, 2])('refuses %i upgrades for 3 persons with a bed', async (quantity) => {
+    const params = threeBedsWithBaby([{ name: 'Upgrade', quantity }]);
+
+    expect(await refusalCodeOf(params)).toBe(WHOLE_BOOKING);
+    expect(createRpcCalls()).toHaveLength(0);
+  });
+
+  it.each([0, THREE_BEDS])('books %i upgrades for 3 persons with a bed', async (quantity) => {
+    const params = threeBedsWithBaby([{ name: 'Upgrade', quantity }]);
+
+    expect(await refusalCodeOf(params)).toBeNull();
+  });
+
+  it('adds up the lines of one upgrade before it checks them', async () => {
+    const lines = [
+      { name: 'Upgrade', quantity: 2 },
+      { name: 'Upgrade', quantity: 1 },
+    ];
+
+    expect(await refusalCodeOf(threeBedsWithBaby(lines))).toBeNull();
+    expect(await refusalCodeOf(threeBedsWithBaby(lines.slice(0, 1)))).toBe(WHOLE_BOOKING);
+  });
+
+  it('refuses one person with a bed of two, whatever the baby does', async () => {
+    expect(await refusalCodeOf(familyWithBaby([{ name: 'Upgrade', quantity: 1 }]))).toBe(
+      WHOLE_BOOKING,
+    );
+  });
+
+  it('keeps the maximum refusal for a quantity above the persons with a bed', async () => {
+    const params = threeBedsWithBaby([{ name: 'Upgrade', quantity: THREE_BEDS + 1 }]);
+
+    expect(await refusalCodeOf(params)).toBe('EXTRA_QUANTITY_EXCEEDED');
+  });
+
+  it('refuses a second upgrade hotel of the same stay next to the first', async () => {
+    const both = [
+      { name: 'Upgrade', quantity: THREE_BEDS },
+      { name: 'Upgrade plus', quantity: THREE_BEDS },
+    ];
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      extras_config: [
+        UPGRADE_EXTRA,
+        { ...SECOND_UPGRADE_EXTRA, trip_accommodation_id: 'acc-fairmont' },
+      ],
+    };
+
+    expect(await refusalCodeOf(threeBedsWithBaby(both))).toBe('EXTRA_QUANTITY_EXCEEDED');
+  });
+
+  it('leaves the quantity of another extra alone', async () => {
+    fixtures.orgSettings = {
+      ...fixtures.orgSettings,
+      extras_config: [UPGRADE_EXTRA, { code: 'case', name: 'Koffer', category: 'baggage' }],
+    };
+    const params = threeBedsWithBaby([
+      { name: 'Upgrade', quantity: THREE_BEDS },
+      { name: 'Koffer', quantity: 1 },
+    ]);
+
+    expect(await refusalCodeOf(params)).toBeNull();
+  });
+});
+
 // --- Card #802 review: one line, one extra -----------------------------------
 
 const DINNER = { id: 'extra-dinner', code: 'dinner', name: 'Diner', category: 'dinner' };

@@ -48,7 +48,8 @@
     "EXTRA_NOT_AVAILABLE": "Een gekozen extra is niet meer beschikbaar. Vernieuw de pagina en kies uw extra's opnieuw.",
     "EXTRA_LINE_MISMATCH": "Een gekozen extra klopt niet. Vernieuw de pagina en kies uw extra's opnieuw.",
     "HOTEL_UPGRADE_NEEDS_BED": "Deze upgrade is alleen voor reizigers met een bed. Pas de verdeling aan.",
-    "EXTRA_UPGRADE_HOTEL_REQUIRED": "Deze hotelupgrade is niet beschikbaar op deze reis."
+    "EXTRA_UPGRADE_HOTEL_REQUIRED": "Deze hotelupgrade is niet beschikbaar op deze reis.",
+    "HOTEL_UPGRADE_WHOLE_BOOKING": "Een hotelupgrade geldt voor de hele boeking: iedereen met een bed krijgt de upgrade."
   },
   "labels": {
     "status": {

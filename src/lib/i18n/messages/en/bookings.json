@@ -48,7 +48,8 @@
     "EXTRA_NOT_AVAILABLE": "A chosen extra is no longer available. Refresh the page and choose your extras again.",
     "EXTRA_LINE_MISMATCH": "A chosen extra is not right. Refresh the page and choose your extras again.",
     "HOTEL_UPGRADE_NEEDS_BED": "This upgrade is only for travellers with a bed. Adjust the distribution.",
-    "EXTRA_UPGRADE_HOTEL_REQUIRED": "This hotel upgrade is not available on this trip."
+    "EXTRA_UPGRADE_HOTEL_REQUIRED": "This hotel upgrade is not available on this trip.",
+    "HOTEL_UPGRADE_WHOLE_BOOKING": "A hotel upgrade applies to the whole booking: everyone with a bed gets the upgrade."
   },
   "labels": {
     "status": {

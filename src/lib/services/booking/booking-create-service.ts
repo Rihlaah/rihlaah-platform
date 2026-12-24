@@ -271,7 +271,7 @@ async function upgradeStaysByName(
 
 // Card #795: at most max x number of persons of an extra, over all its lines. Card #802: the
 // upgrades of one stay count together, against the persons with a bed only.
-function assertExtraLimits(
+function assertWithinMaximum(
   extras: EnrichedExtraSelection[] | null,
   { persons, personsWithBed, stays }: ExtraLimitContext,
 ): void {
@@ -287,6 +287,28 @@ function assertExtraLimits(
   if (exceeded) {
     throw new BookingRefusalError('EXTRA_QUANTITY_EXCEEDED');
   }
+}
+
+// Card #811: a hotel upgrade is booked for the whole booking: 0, or one for every person with a
+// bed. All lines of one upgrade count together; a quantity above the beds is refused before.
+function assertUpgradesForWholeBooking(
+  extras: EnrichedExtraSelection[] | null,
+  { personsWithBed, stays }: ExtraLimitContext,
+): void {
+  const quantities = new Map<string, number>();
+  for (const extra of extras ?? []) {
+    quantities.set(extra.name, (quantities.get(extra.name) ?? 0) + extra.quantity);
+  }
+  const isPartial = ([name, quantity]: [string, number]) =>
+    stays.has(name) && quantity > 0 && quantity !== personsWithBed;
+  if ([...quantities].some(isPartial)) {
+    throw new BookingRefusalError('HOTEL_UPGRADE_WHOLE_BOOKING');
+  }
+}
+
+function assertExtraLimits(extras: EnrichedExtraSelection[] | null, limits: ExtraLimitContext) {
+  assertWithinMaximum(extras, limits);
+  assertUpgradesForWholeBooking(extras, limits);
 }
 
 function countAllTravelers(params: BookingPricingParams, pilgrimsFallback: number): number {
