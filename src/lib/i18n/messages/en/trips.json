@@ -938,14 +938,6 @@
         "unchanged": "The booking and the price do not change.",
         "place": "Place anyway"
       },
-      "upgrades": {
-        "title": "Not all upgrades are assigned yet",
-        "intro": "These bookings paid for the hotel upgrade but it is not linked to a pilgrim yet. These pilgrims are now placed in <strong>{hotel}</strong>.",
-        "booking": "{number} · family {name}",
-        "unassigned": "{count, plural, one {# upgrade} other {# upgrades}} not assigned",
-        "assignFirst": "Assign first",
-        "anyway": "Run anyway"
-      },
       "rerun": {
         "title": "Run the automatic allocation again?",
         "intro": "The current allocation of <strong>{hotel}</strong> is cleared.",

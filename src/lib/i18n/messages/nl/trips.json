@@ -938,14 +938,6 @@
         "unchanged": "De boeking en de prijs veranderen niet.",
         "place": "Toch plaatsen"
       },
-      "upgrades": {
-        "title": "Nog niet alle upgrades zijn toegewezen",
-        "intro": "Bij deze boekingen is de hotelupgrade betaald maar nog niet aan een pelgrim gekoppeld. Deze pelgrims worden nu in <strong>{hotel}</strong> ingedeeld.",
-        "booking": "{number} · familie {name}",
-        "unassigned": "{count, plural, one {# upgrade} other {# upgrades}} niet toegewezen",
-        "assignFirst": "Eerst toewijzen",
-        "anyway": "Toch indelen"
-      },
       "rerun": {
         "title": "Automatische indeling opnieuw uitvoeren?",
         "intro": "De huidige indeling van <strong>{hotel}</strong> wordt gewist.",
