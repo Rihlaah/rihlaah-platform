@@ -356,7 +356,8 @@
       "versionConflict": "De boeking is intussen gewijzigd. De gegevens zijn opnieuw geladen; controleer de wijziging en bevestig opnieuw.",
       "priceChanged": "De prijs van deze wijziging is veranderd. Het overzicht is bijgewerkt; controleer het nieuwe totaal en bevestig opnieuw.",
       "generic": "Er is een fout opgetreden. Probeer het later opnieuw.",
-      "onlineExceedsRefundable": "Het meerdere kan alleen contant of per overboeking terugbetaald worden"
+      "onlineExceedsRefundable": "Het meerdere kan alleen contant of per overboeking terugbetaald worden",
+      "upgradeWholeBooking": "Een hotelupgrade geldt voor de hele boeking: iedereen met een bed krijgt de upgrade."
     },
     "warnings": {
       "roomAssignmentLost": "De kamerindeling vervalt voor {persons}. Deel {count, plural, one {deze persoon} other {deze personen}} na de wijziging opnieuw in.",

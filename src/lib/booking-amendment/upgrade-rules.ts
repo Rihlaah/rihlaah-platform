@@ -46,6 +46,30 @@ export function stayUpgradeOverflow(
   });
 }
 
+function quantityOf(quantities: Array<{ code: string; quantity: number }>, code: string): number {
+  return quantities
+    .filter((line) => line.code === code)
+    .reduce((sum, line) => sum + line.quantity, 0);
+}
+
+/**
+ * Card #812: the names of the upgrades that go to only part of the persons with a bed. An upgrade
+ * is held for everyone with a bed or by nobody; the lines of one upgrade count together. More than
+ * the persons with a bed is `stayUpgradeOverflow`'s refusal.
+ */
+export function partialUpgrades(
+  offers: UpgradeOfferLike[],
+  quantities: Array<{ code: string; quantity: number }>,
+  personsWithBed: number,
+): string[] {
+  return upgradeOffersOf(offers)
+    .filter((offer) => {
+      const held = quantityOf(quantities, offer.code);
+      return held > 0 && held < personsWithBed;
+    })
+    .map((offer) => offer.name);
+}
+
 export interface AssignedPerson {
   key: string;
   name: string;

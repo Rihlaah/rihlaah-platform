@@ -1,3 +1,5 @@
+import { upgradeOffersOf } from '@/lib/booking-amendment/upgrade-rules';
+
 import { newPersonKey, personKeyOf, type PricingContext } from './amendment-context';
 import { bookedExtraHoldings, compactChunks, holdingQuantity } from './amendment-extra-holdings';
 
@@ -65,6 +67,30 @@ function removedExtrasWarning(person: AmendmentPerson, held: ExtraHolding[]): Am
   };
 }
 
+/** Card #812: the hotel upgrades of the booking's trip and of the trip it moves to. */
+function upgradeCodesOf(context: PricingContext): Set<string> {
+  const offers = [...context.currentTrip.extras, ...context.offer.extras];
+  return new Set(upgradeOffersOf(offers).map((offer) => offer.code));
+}
+
+/**
+ * What a removed person's extras become: they go to `target`, except a hotel upgrade, which
+ * belongs to the whole booking and lapses with the person (card #812).
+ */
+function afterRemoval(
+  holdings: ExtraHolding[],
+  removed: AmendmentPerson,
+  move: { target: string | null; upgrades: Set<string> },
+): ExtraHolding[] {
+  return holdings.flatMap((holding) => {
+    if (holding.ownerKey !== removed.key) {
+      return [holding];
+    }
+    const moves = move.target && !move.upgrades.has(holding.extraCode);
+    return moves ? [{ ...holding, ownerKey: move.target }] : [];
+  });
+}
+
 function handleRemovedPerson(
   state: ExtrasState,
   removed: AmendmentPerson,
@@ -81,11 +107,10 @@ function handleRemovedPerson(
   if (item?.extras === 'reassign' && !target) {
     state.errors.push({ code: 'PERSON_NOT_IN_BOOKING', person: removed.name });
   }
-  state.holdings = target
-    ? state.holdings.map((holding) =>
-        holding.ownerKey === removed.key ? { ...holding, ownerKey: target } : holding,
-      )
-    : state.holdings.filter((holding) => holding.ownerKey !== removed.key);
+  state.holdings = afterRemoval(state.holdings, removed, {
+    target,
+    upgrades: upgradeCodesOf(context),
+  });
 }
 
 function trimChunks(chunks: PriceChunk[], quantity: number): PriceChunk[] {

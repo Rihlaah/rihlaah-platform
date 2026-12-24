@@ -1,6 +1,7 @@
 /** Card #804: what the amendment pricer checks and records for hotel upgrades. */
 
 import {
+  partialUpgrades,
   releasedRooms,
   stayUpgradeOverflow,
   upgradeOffersOf,
@@ -18,6 +19,7 @@ import type {
   ExtrasSelectionLine,
 } from './amendment-types';
 
+/** Card #812: after the change every upgrade is held for everyone with a bed or by nobody. */
 export function upgradeErrors(
   holdings: ExtraHolding[],
   persons: AmendmentPerson[],
@@ -29,16 +31,19 @@ export function upgradeErrors(
       person.roomPlaces <= 0 &&
       holdings.some((holding) => holding.ownerKey === person.key && codes.has(holding.extraCode)),
   );
-  const overflow = stayUpgradeOverflow(
-    offers,
-    holdings.map((holding) => ({ code: holding.extraCode, quantity: holdingQuantity(holding) })),
-    persons.filter((person) => person.roomPlaces > 0).length,
-  );
+  const quantities = holdings.map((holding) => ({
+    code: holding.extraCode,
+    quantity: holdingQuantity(holding),
+  }));
+  const personsWithBed = persons.filter((person) => person.roomPlaces > 0).length;
+  const overflow = stayUpgradeOverflow(offers, quantities, personsWithBed);
+  const partial = partialUpgrades(offers, quantities, personsWithBed);
   return [
     ...(roomless.length > 0
       ? [{ code: 'HOTEL_UPGRADE_NEEDS_BED', persons: roomless.map((person) => person.name) }]
       : []),
     ...(overflow.length > 0 ? [{ code: 'EXTRA_QUANTITY_EXCEEDED', extras: overflow }] : []),
+    ...(partial.length > 0 ? [{ code: 'HOTEL_UPGRADE_WHOLE_BOOKING', extras: partial }] : []),
   ];
 }
 

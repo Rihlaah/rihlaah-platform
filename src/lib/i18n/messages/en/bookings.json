@@ -356,7 +356,8 @@
       "versionConflict": "The booking has changed in the meantime. The data has been reloaded; check the change and confirm again.",
       "priceChanged": "The price of this change has changed. The overview has been updated; check the new total and confirm again.",
       "generic": "An error occurred. Please try again later.",
-      "onlineExceedsRefundable": "The excess can only be refunded in cash or by bank transfer"
+      "onlineExceedsRefundable": "The excess can only be refunded in cash or by bank transfer",
+      "upgradeWholeBooking": "A hotel upgrade applies to the whole booking: everyone with a bed gets the upgrade."
     },
     "warnings": {
       "roomAssignmentLost": "The room allocation is lost for {persons}. Allocate {count, plural, one {this person} other {these people}} again after the change.",
