@@ -7,9 +7,9 @@ import { toast } from 'sonner';
 
 import { rememberCheckoutPage } from '@/lib/analytics/checkout-page';
 import {
-  clampExtraSelection,
   countExtraPersons,
   stepExtraSelection,
+  syncExtraSelection,
 } from '@/lib/booking-extras/extra-limits';
 import { toEnabledLocale } from '@/lib/i18n/locale-registry';
 import {
@@ -345,15 +345,14 @@ export function useBookingHandlers(deps: {
       deps.trackEvent('interaction_start', { source: 'persons', personType: name }).catch(() => {});
     }
     updateStateMap(deps.setTravelers, name, delta);
-    if (delta < 0) {
-      lowerExtrasToPersons({ ...deps.travelers, [name]: newValue });
-    }
+    syncExtrasToPersons({ ...deps.travelers, [name]: newValue });
   }
 
   // Card #795: removing a person also removes the extras that person could not have.
-  function lowerExtrasToPersons(travelers: Record<string, number>) {
+  // Card #811: a selected hotel upgrade follows the persons with a bed, up and down.
+  function syncExtrasToPersons(travelers: Record<string, number>) {
     deps.setSelectedExtras((selected) =>
-      clampExtraSelection(
+      syncExtraSelection(
         selected,
         extraLookup(deps.extras),
         countExtraPersons(travelers, deps.personTypes),

@@ -178,7 +178,7 @@ describe('the hotel upgrade is for the whole booking (card #811)', () => {
     expect(tick({}, UPGRADE, onlyBabies)).toEqual({ [UPGRADE]: 0 });
   });
 
-  it('keeps a quantity of one step at the persons with a bed whatever the step was', () => {
+  it('turns any step of an upgrade into on (the persons with a bed) or off', () => {
     const change = { key: UPGRADE, findExtra: lookup, persons: family };
 
     expect(stepExtraSelection({}, { ...change, delta: 1 })).toEqual({ [UPGRADE]: 3 });

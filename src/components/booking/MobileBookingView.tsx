@@ -10,9 +10,9 @@ import { toast } from 'sonner';
 import { buildTripEventValues } from '@/lib/analytics/booking-event-values';
 import { rememberCheckoutPage } from '@/lib/analytics/checkout-page';
 import {
-  clampExtraSelection,
   countExtraPersons,
   stepExtraSelection,
+  syncExtraSelection,
 } from '@/lib/booking-extras/extra-limits';
 import { type EnabledLocale, toEnabledLocale } from '@/lib/i18n/locale-registry';
 import { countBookedPlaces, countRoomPersons } from '@/lib/services/booking/pricing';
@@ -972,12 +972,11 @@ function handleTravelerUpdate(params: {
     void trackEvent('interaction_persons', { delta, personType: name });
   }
   selection.setTravelers((prev) => ({ ...prev, [name]: newValue }));
-  if (delta < 0) {
-    const persons = countExtraPersons({ ...selection.travelers, [name]: newValue }, personTypes);
-    selection.setSelectedExtras((prev) =>
-      clampExtraSelection(prev, extraLookup(params.extras), persons),
-    );
-  }
+  // Card #811: a selected hotel upgrade follows the persons with a bed, up and down.
+  const persons = countExtraPersons({ ...selection.travelers, [name]: newValue }, personTypes);
+  selection.setSelectedExtras((prev) =>
+    syncExtraSelection(prev, extraLookup(params.extras), persons),
+  );
 }
 
 function handleRoomUpdate(params: {
