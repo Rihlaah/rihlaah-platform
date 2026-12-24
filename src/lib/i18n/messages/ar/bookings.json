@@ -456,7 +456,7 @@
       "pilgrimCount": "{count, plural, one {مسافر واحد} other {{count} مسافرين}}",
       "extraColumn": "الإضافة",
       "totalRow": "إجمالي الإضافات",
-      "bookingTotal": "إجمالي الحجز: {count} إضافات",
+      "bookingTotal": "إجمالي الحجز: {count, plural, zero {لا إضافات} one {إضافة واحدة} two {إضافتان} few {{count} إضافات} many {{count} إضافة} other {{count} إضافة}}",
       "increase": "زيادة {extra} لـ {person}",
       "decrease": "تقليل {extra} لـ {person}",
       "notAssigned": "{extra} — لم يتم تعيينه بعد",

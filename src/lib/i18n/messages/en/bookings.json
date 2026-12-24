@@ -456,7 +456,7 @@
       "pilgrimCount": "{count, plural, one {{count} pilgrim} other {{count} pilgrims}}",
       "extraColumn": "Extra",
       "totalRow": "Total extras",
-      "bookingTotal": "Booking total: {count} extras",
+      "bookingTotal": "Booking total: {count, plural, one {{count} extra} other {{count} extras}}",
       "increase": "Increase {extra} for {person}",
       "decrease": "Decrease {extra} for {person}",
       "notAssigned": "{extra} — not yet assigned",
