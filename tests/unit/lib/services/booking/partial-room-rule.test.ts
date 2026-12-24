@@ -119,6 +119,22 @@ describe('formatPartialRoomDeadline', () => {
 });
 
 describe('buildPartialRoomMessage', () => {
+  const bookedPlaces = (remainder: number) =>
+    buildPartialRoomMessage({
+      bookingNumber: 'BK-1',
+      gap: { roomType: '3-persoons', remainder, places: THREE, names: ['Mohammed Test'] },
+      mainBookerName: 'Mohammed Test',
+      deadline: null,
+    });
+
+  it('says "is geboekt" for exactly one place', () => {
+    expect(bookedPlaces(1)).toContain('1 van de 3 plekken is geboekt');
+  });
+
+  it('says "zijn geboekt" for more than one place', () => {
+    expect(bookedPlaces(2)).toContain('2 van de 3 plekken zijn geboekt');
+  });
+
   it('fills the card template', () => {
     const message = buildPartialRoomMessage({
       bookingNumber: 'BK-1',

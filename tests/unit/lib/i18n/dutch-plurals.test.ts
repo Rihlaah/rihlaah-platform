@@ -1,6 +1,9 @@
+import { createTranslator } from 'next-intl';
+
 import { describe, expect, it } from 'vitest';
 
 import { dutchText } from '@/lib/i18n/dutch-text';
+import englishTrips from '@/lib/i18n/messages/en/trips.json';
 import { formatDayOffset } from '@/lib/utils/time-zone/flight-timing';
 
 // Card #703: the Dutch plurals read exactly as they did before translation.
@@ -16,5 +19,22 @@ describe('Dutch plurals', () => {
     const translate = dutchText('trips.create.timeline');
     expect(translate('nights', { count: 1 })).toBe('1 nacht');
     expect(translate('nights', { count: 2 })).toBe('2 nachten');
+  });
+});
+
+describe('the places of a partly filled room', () => {
+  it('follow the count in English', () => {
+    const translate = createTranslator({
+      locale: 'en',
+      messages: { trips: englishTrips },
+      namespace: 'trips.notifications.partialRoom',
+    });
+
+    expect(translate('placesBooked', { remainder: 1, places: 3 })).toBe(
+      '1 of the 3 places is booked',
+    );
+    expect(translate('placesBooked', { remainder: 2, places: 3 })).toBe(
+      '2 of the 3 places are booked',
+    );
   });
 });
