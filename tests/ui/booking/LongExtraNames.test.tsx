@@ -153,14 +153,25 @@ describe('a long upgrade hotel on the mobile timeline', () => {
     check_in_date: '2027-03-01',
     check_out_date: '2027-03-02',
   };
-  const renderStay = (accommodation: Record<string, string>) =>
+  const train = {
+    route_name: 'Medina - Mekka trein',
+    transport_type: 'trein',
+    transport_date: '2027-03-01',
+  };
+  /** The top of the positioned block around a text, in pixels. */
+  const topOf = (text: RegExp) =>
+    (screen.getByText(text).closest('.absolute') as HTMLElement).style.top;
+  const renderStay = (
+    accommodation: Record<string, string>,
+    transport: Array<Record<string, string>> = [],
+  ) =>
     render(
       <MobileTimeline
         trip={{ start_date: '2027-03-01', end_date: '2027-03-02' }}
         days={[new Date('2027-03-01')]}
         flights={[]}
         accommodations={[accommodation]}
-        transport={[]}
+        transport={transport}
         activities={[]}
         buttonColor={null}
       />,
@@ -179,5 +190,17 @@ describe('a long upgrade hotel on the mobile timeline', () => {
     renderStay(stay);
 
     expect(screen.getByText('VOCO').closest('.absolute')).toHaveClass('h-20');
+  });
+
+  it('moves the transport of that day down, so it does not cover a grown one-night stay', () => {
+    renderStay({ ...stay, upgrade_hotel_name: 'Address Jabal Omar Makkah Hotel' }, [train]);
+
+    expect(topOf(/trein/i)).toBe('280px');
+  });
+
+  it('keeps the transport where it was when no stay grows', () => {
+    renderStay(stay, [train]);
+
+    expect(topOf(/trein/i)).toBe('224px');
   });
 });
