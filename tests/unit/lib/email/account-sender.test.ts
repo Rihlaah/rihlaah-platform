@@ -11,13 +11,13 @@ describe('the sender of an account mail', () => {
   });
 
   it.each([
-    ['Al Noor Reizen', 'Al Noor Reizen <bookings@mail.rihlaah.com>'],
-    ['Rihlaah Support', 'Rihlaah Support <bookings@mail.rihlaah.com>'],
-    ['Noor, Hajj & Umrah B.V.', '"Noor, Hajj & Umrah B.V." <bookings@mail.rihlaah.com>'],
-    ['Evil <ceo@bank.nl>', '"Evil ceo@bank.nl" <bookings@mail.rihlaah.com>'],
-    ['Al Noor\r\nBcc: x@y.nl', '"Al Noor Bcc: x@y.nl" <bookings@mail.rihlaah.com>'],
-    ['Al "Noor" \\', 'Al Noor <bookings@mail.rihlaah.com>'],
-    ['النور للسفر', 'النور للسفر <bookings@mail.rihlaah.com>'],
+    ['Al Noor Reizen', 'Al Noor Reizen <noreply@mail.rihlaah.com>'],
+    ['Rihlaah Support', 'Rihlaah Support <noreply@mail.rihlaah.com>'],
+    ['Noor, Hajj & Umrah B.V.', '"Noor, Hajj & Umrah B.V." <noreply@mail.rihlaah.com>'],
+    ['Evil <ceo@bank.nl>', '"Evil ceo@bank.nl" <noreply@mail.rihlaah.com>'],
+    ['Al Noor\r\nBcc: x@y.nl', '"Al Noor Bcc: x@y.nl" <noreply@mail.rihlaah.com>'],
+    ['Al "Noor" \\', 'Al Noor <noreply@mail.rihlaah.com>'],
+    ['النور للسفر', 'النور للسفر <noreply@mail.rihlaah.com>'],
   ])('is another address for the company %j, in a header it cannot break', (name, header) => {
     expect(companyAccountFromHeader(name)).toBe(header);
   });

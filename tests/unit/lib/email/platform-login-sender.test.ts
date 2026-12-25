@@ -134,7 +134,7 @@ describe.each(CASES)('the %s mail', (name, link) => {
     await SENDERS[name]({});
 
     expect(mocks.rihlaahSend.mock.calls[0][0].from).toBe(
-      'Al Noor Reizen <bookings@mail.rihlaah.com>',
+      'Al Noor Reizen <noreply@mail.rihlaah.com>',
     );
   });
 });
