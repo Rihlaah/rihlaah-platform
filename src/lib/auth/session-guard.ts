@@ -1,3 +1,4 @@
+import { SESSION_IDLE_NOTICE, SESSION_MAX_AGE_NOTICE } from '@/lib/auth/session-limits/limits';
 import { dutchText } from '@/lib/i18n/dutch-text';
 
 /**
@@ -151,6 +152,8 @@ const LOGIN_NOTICE_KEYS: Record<string, string> = {
   account_deactivated: 'session.accountDeactivated',
   [WEB_ACCESS_DENIED_NOTICE]: WEB_ACCESS_DENIED_KEY,
   session_expired: SESSION_EXPIRED_KEY,
+  [SESSION_IDLE_NOTICE]: 'session.idleTimeout',
+  [SESSION_MAX_AGE_NOTICE]: 'session.maxAge',
 };
 
 /** Catalog key (namespace `auth`) of the notice for the `?error=` code on the login URL. */
