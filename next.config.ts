@@ -67,10 +67,11 @@ function readLocalGitSha() {
 
 // Card #557: the footer under every page shows these, so a reported problem
 // can be tied to an exact deployment. Resolved once at build time.
-const { version, build } = resolveBuildInfo({
+const { version, versionLabel, build } = resolveBuildInfo({
   version: readPackageVersion(),
   vercelSha: process.env.VERCEL_GIT_COMMIT_SHA,
   gitSha: readLocalGitSha(),
+  gitBranch: process.env.VERCEL_GIT_COMMIT_REF,
 });
 
 // Card #650: the invoice PDF embeds font files it reads from disk at runtime
@@ -89,6 +90,8 @@ const nextConfig: NextConfig = {
   ),
   env: {
     NEXT_PUBLIC_APP_VERSION: version,
+    // Card #755: with the release channel (`1.5.0-dev`), for the footer and Sentry.
+    NEXT_PUBLIC_APP_VERSION_LABEL: versionLabel,
     NEXT_PUBLIC_APP_BUILD: build,
     // Card #667: the browser derives its Sentry/PostHog environment from
     // these when its host is not a known app host.

@@ -43,7 +43,8 @@ console errors and HTTP 5xx responses. Run with `node scripts/route-health-sweep
 ### ci/next-version.sh
 
 Computes the next version from commit titles (used by `version-pr.yml` and the
-staging and main version guards); `next-version.test.sh` tests it.
+staging and main version guards) and makes the develop, staging and main tags;
+`next-version.test.sh` tests it.
 
 ### generate-invoice-dua-outline.py
 

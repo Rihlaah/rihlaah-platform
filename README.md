@@ -69,8 +69,14 @@ for instance — run no quality workflow, so gate those locally.
 ## Versioning and app contracts
 
 - **Version file and tags:** `package.json` `version`; tags are `platform-v`
-  (`platform-vX.Y.Z-rc.N` on staging, `platform-vX.Y.Z` on main). `-rc.N` is a
-  git tag only.
+  (`platform-vX.Y.Z-dev.N` on develop, `platform-vX.Y.Z-rc.N` on staging,
+  `platform-vX.Y.Z` on main). `-dev.N` and `-rc.N` are git tags only; never
+  delete or move one, or a number could come to mean two commits.
+- **Release channel on the site:** the footer and the Sentry release show
+  `X.Y.Z-dev` on develop, `X.Y.Z-rc` on staging and plain `X.Y.Z` elsewhere,
+  from the branch Vercel builds (`src/lib/build-info.ts`). Vercel cannot know
+  `N`: look up the tag on the commit in the footer. A failed `Tag develop` job
+  is only a warning; the next push to develop numbers the missed commits.
 - **Bump from the PR title:** `!` (or a `BREAKING CHANGE:` footer) is MAJOR,
   `feat` is MINOR, anything else is PATCH (`release:` never bumps). The squash
   commit takes the PR title, so use the highest-impact type in the PR. Titles
