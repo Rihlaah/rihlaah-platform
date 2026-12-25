@@ -38,6 +38,7 @@ export async function loadGoldenSenders(): Promise<void> {
     import('@/lib/email/booking-confirmation'),
     import('@/lib/email/guide-activation'),
     import('@/lib/email/guide-added'),
+    import('@/lib/email/hajj-allocation'),
     import('@/lib/email/hajj-package-request'),
     import('@/lib/email/hajj-registration'),
     import('@/lib/email/invoice'),
@@ -616,6 +617,24 @@ function accountMailCases(): GoldenCase[] {
             companionCount: 2,
             nextStepUrl: 'https://app.rihlaah.test/hadj/2027#na-aanmelding',
           } as never,
+        });
+      },
+    },
+    {
+      name: 'hajj-allocation',
+      send: async () => {
+        const { sendHajjAllocation } = await import('@/lib/email/hajj-allocation');
+        return sendHajjAllocation({
+          to: 'ahmed@example.test',
+          organizationId: ORGANIZATION_ID,
+          props: {
+            branding: BRANDING,
+            contactName: 'Ahmed Al-Hassan',
+            registrationNumber: 'HJ-2027-0042',
+            tripName: 'Hadj mei 2027',
+            startDate: '2027-05-10',
+            endDate: '2027-06-01',
+          },
         });
       },
     },
