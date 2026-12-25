@@ -100,6 +100,7 @@ export default function HajjTravellerFields(props: HajjTravellerProps) {
           label={translate(`fields.${name}`)}
           path={`persons.${index}.${name}`}
           type={INPUT_TYPES[name]}
+          hint={name === 'email' && !person.isMainApplicant ? translate('emailHint') : undefined}
           value={person[name]}
           onChange={(value) => onChange({ ...person, [name]: value })}
         />

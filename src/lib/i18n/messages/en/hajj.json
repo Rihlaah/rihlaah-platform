@@ -446,7 +446,8 @@
         "sibling": "Brother or sister",
         "other": "Other"
       },
-      "reload": "Reload the registration"
+      "reload": "Reload the registration",
+      "emailHint": "Without an email address the traveller is linked to the main applicant’s account."
     },
     "actions": {
       "title": "Status",

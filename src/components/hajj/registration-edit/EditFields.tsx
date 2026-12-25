@@ -32,16 +32,20 @@ interface FieldProps {
 function Field({
   label,
   path,
+  hint,
   control,
 }: {
   label: string;
   path: string;
+  hint?: string;
   control: (props: ControlProps) => ReactNode;
 }) {
   const id = useId();
   const refusals = useContext(FieldRefusalsContext);
   const refused = refusals.fields.includes(path);
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const described = [hint && hintId, refused && errorId].filter(Boolean).join(' ');
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium text-gray-700">
@@ -50,8 +54,14 @@ function Field({
       {control({
         id,
         className: INPUT_CLASS,
-        ...(refused ? { 'aria-invalid': true, 'aria-describedby': errorId } : {}),
+        'aria-describedby': described || undefined,
+        ...(refused ? { 'aria-invalid': true } : {}),
       })}
+      {hint && (
+        <span id={hintId} className="text-sm text-gray-600">
+          {hint}
+        </span>
+      )}
       {refused && (
         <span id={errorId} className="text-sm text-red-700">
           {refusals.message}
@@ -67,11 +77,13 @@ export function TextField({
   value,
   onChange,
   type = 'text',
-}: FieldProps & { type?: 'text' | 'email' | 'tel' | 'date' }) {
+  hint,
+}: FieldProps & { type?: 'text' | 'email' | 'tel' | 'date'; hint?: string }) {
   return (
     <Field
       label={label}
       path={path}
+      hint={hint}
       control={(props) => (
         <input
           {...props}

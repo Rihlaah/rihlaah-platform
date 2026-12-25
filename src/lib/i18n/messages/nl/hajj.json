@@ -446,7 +446,8 @@
         "sibling": "Broer of zus",
         "other": "Anders"
       },
-      "reload": "Registratie opnieuw laden"
+      "reload": "Registratie opnieuw laden",
+      "emailHint": "Zonder e-mailadres wordt de reiziger aan het account van de hoofdaanvrager gekoppeld."
     },
     "actions": {
       "title": "Status",
