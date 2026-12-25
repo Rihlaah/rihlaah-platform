@@ -35,6 +35,13 @@ const ROW = {
   hasPhoto: true,
   hasPassportCopy: false,
   createdAt: '2026-12-01T10:30:00Z',
+  status: 'new',
+  packageName: null,
+  missing: [],
+  changedByCustomer: false,
+  packageRequestSentAt: null,
+  reminderCount: 0,
+  submittedAt: null,
 };
 
 const REGISTRATION: HajjRegistrationDetail = {
@@ -63,6 +70,21 @@ describe('registrations table', () => {
     expect(screen.getByText(yes)).toBeInTheDocument();
     expect(screen.getByText(no)).toBeInTheDocument();
     expect(screen.getByText('HAJ-2027-05-0001')).toBeInTheDocument();
+  });
+});
+
+describe('registration status', () => {
+  it.each([
+    ['nl', 'Geen pakket', 'Compleet'],
+    ['en', 'No package', 'Complete'],
+    ['ar', 'بدون باقة', 'مكتمل'],
+  ] as const)('shows the %s status and completeness', async (locale, status, complete) => {
+    render(<HajjRegistrationsTable rows={[{ ...ROW, status: 'no_package' }]} />, {
+      wrapper: await intlWrapper(locale),
+    });
+
+    expect(screen.getByText(status)).toBeInTheDocument();
+    expect(screen.getByText(complete)).toBeInTheDocument();
   });
 });
 
