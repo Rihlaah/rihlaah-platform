@@ -176,6 +176,18 @@ export const HAJJ_LOOKUPS: Lookup[] = [
     'hajj',
   ),
   lookup(
+    'src/lib/services/hajj-conversion/bulk-service.ts',
+    'translate(`dashboard.api.${HAJJ_REFUSALS[error.code].messageKey}`)',
+    under('dashboard.api.', propertyValuesOf(REFUSAL_CODES, 'HAJJ_REFUSALS', 'messageKey')),
+    'hajj',
+  ),
+  lookup(
+    'src/lib/services/hajj-conversion/bulk-service.ts',
+    'translate(`dashboard.api.${HAJJ_REFUSALS.REGISTRATION_NOT_FOUND.messageKey}`)',
+    ['dashboard.api.registrationNotFound'],
+    'hajj',
+  ),
+  lookup(
     'src/components/hajj/registration-status/HajjStatusPanel.tsx',
     'translate(key)',
     [...valuesOf(STATUS_REASON, 'REASON_KEYS'), ...valuesOf(STATUS_REASON, 'UNKNOWN_KEY')],
