@@ -11,13 +11,28 @@ export interface PrivateLinkPage {
   isToken: (value: string | null | undefined) => value is string;
 }
 
+const PASSPORT_UPDATE_TOKEN = /^[0-9a-f]{48}$/;
+
+function isPassportUpdateToken(value: string | null | undefined): value is string {
+  return typeof value === 'string' && PASSPORT_UPDATE_TOKEN.test(value);
+}
+
 export const COMPLETE_PROFILE_LINK: PrivateLinkPage = {
   path: '/booking/complete-profile',
   cookiePrefix: 'complete_profile_token_',
   isToken: isUuid,
 };
 
-export const PRIVATE_LINK_PAGES: readonly PrivateLinkPage[] = [COMPLETE_PROFILE_LINK];
+export const PASSPORT_UPDATE_LINK: PrivateLinkPage = {
+  path: '/pelgrim/update-passport',
+  cookiePrefix: 'passport_update_token_',
+  isToken: isPassportUpdateToken,
+};
+
+export const PRIVATE_LINK_PAGES: readonly PrivateLinkPage[] = [
+  COMPLETE_PROFILE_LINK,
+  PASSPORT_UPDATE_LINK,
+];
 
 /** The private page an address opens, also when it is written with a trailing slash. */
 export function privateLinkPageAt(pathname: string): PrivateLinkPage | null {

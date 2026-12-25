@@ -5,7 +5,7 @@ import {
   privateLinkHandle,
   privateLinkTokenOf,
 } from '@/lib/private-link/link-cookie';
-import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
+import { COMPLETE_PROFILE_LINK, PASSPORT_UPDATE_LINK } from '@/lib/private-link/private-link-pages';
 
 // The page behind the mailed "gegevens aanvullen" link keeps its token in a cookie; the address
 // only holds a handle that says which cookie belongs to this tab.
@@ -67,6 +67,15 @@ describe('privateLinkTokenOf', () => {
       [privateLinkCookieName(COMPLETE_PROFILE_LINK, handle)]: SECOND_TOKEN,
     });
 
+    expect(privateLinkTokenOf(COMPLETE_PROFILE_LINK, handle, readCookie)).toBeNull();
+  });
+
+  it('never reads the cookie of another page', () => {
+    const token = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718';
+    const handle = privateLinkHandle(token);
+    const readCookie = cookieJar({ [privateLinkCookieName(PASSPORT_UPDATE_LINK, handle)]: token });
+
+    expect(privateLinkTokenOf(PASSPORT_UPDATE_LINK, handle, readCookie)).toBe(token);
     expect(privateLinkTokenOf(COMPLETE_PROFILE_LINK, handle, readCookie)).toBeNull();
   });
 

@@ -61,7 +61,6 @@ const { POST: saveDraftRoute } = await import('@/app/api/booking/save-draft/rout
 const { POST: passportUpdateRoute } = await import('@/app/api/public/passport-update/route');
 
 const BOOKING_ID = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
-const PASSPORT_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718';
 const CUSTOM_TEMPLATES = ['celebrity-holidays-hajj', 'demo-travels'];
 
 function organizationWith(checkoutTemplate: string | null) {
@@ -184,12 +183,13 @@ describe('a call from a page without a known organisation or language', () => {
   });
 });
 
-describe('a call from the profile completion page', () => {
-  // That page sends no Referer, so the proxy forwards no page: only the language header is left.
-  function fromCompletionPage(languageHeader: Record<string, string>) {
-    request.headers = new Headers({ 'accept-language': 'de-DE', ...languageHeader });
-  }
+// The pages behind a mailed link send no Referer, so the proxy forwards no page: only the language
+// header is left.
+function fromPrivatePage(languageHeader: Record<string, string>) {
+  request.headers = new Headers({ 'accept-language': 'de-DE', ...languageHeader });
+}
 
+describe('a call from the profile completion page', () => {
   async function saveDraftAnswer() {
     const response = await saveDraftRoute(
       jsonRequest('/api/booking/save-draft', 'POST', { token: 'x' }),
@@ -201,7 +201,7 @@ describe('a call from the profile completion page', () => {
     'follows the language of the page, also for an organisation with the %s template',
     async (template) => {
       organizationWith(template);
-      fromCompletionPage(ARABIC);
+      fromPrivatePage(ARABIC);
 
       const { status, body } = await saveDraftAnswer();
 
@@ -212,15 +212,13 @@ describe('a call from the profile completion page', () => {
 
   it('answers Dutch for a page language of Dutch', async () => {
     organizationWith('celebrity-holidays-hajj');
-    fromCompletionPage({ 'x-app-locale': 'nl' });
+    fromPrivatePage({ 'x-app-locale': 'nl' });
 
     expect(await saveDraftAnswer()).toEqual(await developAnswer(saveDraftSchema, { token: 'x' }));
   });
 });
 
 describe('a call from the passport update page', () => {
-  const PASSPORT_PAGE: PublicPageContext = { kind: 'passport-update-page', token: PASSPORT_TOKEN };
-
   async function passportUpdateAnswer() {
     const formData = new FormData();
     formData.append('token', 'not-a-token');
@@ -237,7 +235,7 @@ describe('a call from the passport update page', () => {
     'follows the language of the page, also for an organisation with the %s template',
     async (template) => {
       organizationWith(template);
-      fromPage(PASSPORT_PAGE, ARABIC);
+      fromPrivatePage(ARABIC);
 
       const { status, body } = await passportUpdateAnswer();
 

@@ -114,6 +114,53 @@ describe('the mailed complete-profile link', () => {
   });
 });
 
+describe('the mailed passport update link', () => {
+  const PASSPORT_PAGE = '/pelgrim/update-passport';
+  const PASSPORT_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718';
+  const PASSPORT_HANDLE = privateLinkHandle(PASSPORT_TOKEN);
+
+  it.each([PASSPORT_PAGE, `${PASSPORT_PAGE}/`])(
+    'moves the token of %s to a cookie of that page',
+    async (path) => {
+      const response = await open(`https://app.rihlaah.com${path}?token=${PASSPORT_TOKEN}`);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get('location')).toBe(
+        `https://app.rihlaah.com${PASSPORT_PAGE}?link=${PASSPORT_HANDLE}`,
+      );
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+      expect(response.cookies.getAll()).toEqual([
+        expect.objectContaining({
+          name: `passport_update_token_${PASSPORT_HANDLE}`,
+          value: PASSPORT_TOKEN,
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: true,
+          path: PASSPORT_PAGE,
+        }),
+      ]);
+    },
+  );
+
+  it.each([
+    ['a uuid, the token of the other page', TOKEN],
+    ['a token of another length', PASSPORT_TOKEN.slice(1)],
+    ['a token in capitals', PASSPORT_TOKEN.toUpperCase()],
+  ])('does not redirect for %s', async (_case, token) => {
+    const response = await open(`https://app.rihlaah.com${PASSPORT_PAGE}?token=${token}`);
+
+    expect(response.headers.get('location')).toBeNull();
+    expect(response.cookies.getAll()).toEqual([]);
+  });
+
+  it('is not a token for the profile completion page', async () => {
+    const response = await open(`https://app.rihlaah.com${PAGE}?token=${PASSPORT_TOKEN}`);
+
+    expect(response.headers.get('location')).toBeNull();
+  });
+});
+
 describe('no redirect', () => {
   it.each([
     ['without a token', `${PAGE}`],

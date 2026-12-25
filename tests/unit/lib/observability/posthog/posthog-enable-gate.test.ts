@@ -67,12 +67,14 @@ describe('shouldEnablePosthog', () => {
     expect(shouldEnablePosthog({ ...PUBLIC_PROD, pathname })).toBe(false);
   });
 
-  it.each(['/booking/complete-profile', '/booking/complete-profile/'])(
-    'stays off on the profile completion page %s',
-    (pathname) => {
-      expect(shouldEnablePosthog({ ...PUBLIC_PROD, pathname })).toBe(false);
-    },
-  );
+  it.each([
+    '/booking/complete-profile',
+    '/booking/complete-profile/',
+    '/pelgrim/update-passport',
+    '/pelgrim/update-passport/',
+  ])('stays off on the page behind a mailed link %s', (pathname) => {
+    expect(shouldEnablePosthog({ ...PUBLIC_PROD, pathname })).toBe(false);
+  });
 
   it.each([
     '/',

@@ -3,7 +3,11 @@ import {
   privateLinkTokenOf,
   type ReadCookie,
 } from '@/lib/private-link/link-cookie';
-import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
+import {
+  COMPLETE_PROFILE_LINK,
+  PASSPORT_UPDATE_LINK,
+  type PrivateLinkPage,
+} from '@/lib/private-link/private-link-pages';
 import { bookingOrgSlugFromPath } from '@/lib/services/booking/booking-org-slug-header';
 import { bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
 import { isUuid } from '@/lib/utils/uuid';
@@ -30,9 +34,6 @@ const HAJJ_PREFIX = '/hadj/';
 const BOOKING_RESULT_PATHS = new Set(['/booking/success', '/booking/cancel', '/booking/return']);
 const PAY_PAGE_PATH = /^\/pay\/([^/]+)$/;
 const BOOKING_API_PATH = /^\/api\/booking\/([^/]+)\/(?:checkout|payment-method)$/;
-const UPDATE_PASSPORT_PATH = '/pelgrim/update-passport';
-// Completion links hold a UUID, passport-update links 48 hex characters.
-const PASSPORT_UPDATE_TOKEN = /^[0-9a-f]{48}$/;
 
 function withoutTrailingSlash(pathname: string): string {
   return pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
@@ -43,21 +44,14 @@ function bookingResultContext(searchParams: URLSearchParams): PublicPageContext 
   return isUuid(bookingId) ? { kind: 'booking-result', bookingId } : null;
 }
 
-// The token of this page never stays in its address: `?link=` names the cookie that holds it.
-function completionPageContext(
-  searchParams: URLSearchParams,
-  readCookie: ReadCookie,
+// The token of these pages never stays in their address: `?link=` names the cookie that holds it.
+function privatePageContext(
+  page: PrivateLinkPage,
+  kind: 'completion-page' | 'passport-update-page',
+  { searchParams, readCookie }: { searchParams: URLSearchParams; readCookie: ReadCookie },
 ): PublicPageContext | null {
-  const link = searchParams.get(PRIVATE_LINK_PARAM);
-  const token = privateLinkTokenOf(COMPLETE_PROFILE_LINK, link, readCookie);
-  return token ? { kind: 'completion-page', token } : null;
-}
-
-function passportUpdatePageContext(searchParams: URLSearchParams): PublicPageContext | null {
-  const token = searchParams.get('token');
-  return token && PASSPORT_UPDATE_TOKEN.test(token)
-    ? { kind: 'passport-update-page', token }
-    : null;
+  const token = privateLinkTokenOf(page, searchParams.get(PRIVATE_LINK_PARAM), readCookie);
+  return token ? { kind, token } : null;
 }
 
 function pathIdContext(
@@ -91,10 +85,16 @@ export function publicPageContextOf(
     return bookingResultContext(searchParams);
   }
   if (trimmedPath === COMPLETE_PROFILE_LINK.path) {
-    return completionPageContext(searchParams, readCookie);
+    return privatePageContext(COMPLETE_PROFILE_LINK, 'completion-page', {
+      searchParams,
+      readCookie,
+    });
   }
-  if (trimmedPath === UPDATE_PASSPORT_PATH) {
-    return passportUpdatePageContext(searchParams);
+  if (trimmedPath === PASSPORT_UPDATE_LINK.path) {
+    return privatePageContext(PASSPORT_UPDATE_LINK, 'passport-update-page', {
+      searchParams,
+      readCookie,
+    });
   }
   const idContext = idInPathContext(trimmedPath);
   if (idContext) {
@@ -125,8 +125,8 @@ function servedPathOf(pathname: string, host: string | null): string | null {
  * booking" names no organisation itself; the page that made it does, so a
  * custom-template page gets Dutch answers and a default page its own language.
  * Only the path and query are read, the host just says how to read the path.
- * The profile completion page sends no Referer: its calls name their language
- * themselves (x-app-locale), and that page is never a custom template.
+ * The pages behind a mailed link send no Referer: their calls name their
+ * language themselves (x-app-locale), and they are never a custom template.
  */
 export function publicPageContextOfReferer(
   referer: string | null,
@@ -167,8 +167,7 @@ function isTokenContext(value: Record<string, unknown>): boolean {
   }
   return (
     value.kind === 'passport-update-page' &&
-    typeof value.token === 'string' &&
-    PASSPORT_UPDATE_TOKEN.test(value.token)
+    PASSPORT_UPDATE_LINK.isToken(value.token as string | undefined)
   );
 }
 
