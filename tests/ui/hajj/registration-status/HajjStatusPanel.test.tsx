@@ -39,6 +39,18 @@ beforeEach(() => {
 
 describe('HajjStatusPanel', () => {
   it.each([
+    ['new', true],
+    ['package_bought', true],
+    ['no_package', true],
+    ['cancelled', false],
+    ['converted', false],
+  ] as const)('offers the personal link for status %s: %s', (status, offered) => {
+    renderPanel({ status });
+
+    expect(button('Link (opnieuw) sturen') !== null).toBe(offered);
+  });
+
+  it.each([
     ['new', ['Geen pakket', 'Annuleren'], ['Heropenen']],
     ['no_package', ['Annuleren', 'Heropenen'], ['Geen pakket']],
     ['cancelled', ['Heropenen'], ['Geen pakket', 'Annuleren']],

@@ -39,6 +39,9 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({ downloadHajjFile: vi.fn() }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
+vi.mock('@/components/hajj/package-request/HajjBulkPackageRequest', () => ({
+  default: ({ seasonSlug }: { seasonSlug: string }) => <button>Vragen {seasonSlug}</button>,
+}));
 vi.mock('@/components/hajj/registration-add/HajjAddRegistration', () => ({
   default: ({ seasonSlug }: { seasonSlug: string }) => <button>Toevoegen {seasonSlug}</button>,
 }));
