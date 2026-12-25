@@ -1,3 +1,4 @@
+import { isAccountPagesUrl } from '@/lib/helpers/account-pages-url';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { AppOfLogin } from '@/lib/types/app-of-login';
@@ -15,6 +16,10 @@ interface LoginAccountPagesRow {
   api_host: string | null;
 }
 
+function usableUrl(url: string | null): string | null {
+  return url && isAccountPagesUrl(url) ? url : null;
+}
+
 /** Throws when it cannot be read: a guess would send an app login to the Rihlaah pages. */
 export async function findAppOfLogin(authUserId: string): Promise<AppOfLogin> {
   const { data, error } = await getSupabaseAdmin().rpc('login_account_pages', {
@@ -27,7 +32,7 @@ export async function findAppOfLogin(authUserId: string): Promise<AppOfLogin> {
   return {
     appId: row.app_id,
     appName: row.app_name,
-    accountPagesUrl: row.account_pages_url,
+    accountPagesUrl: usableUrl(row.account_pages_url),
     androidStoreUrl: row.android_store_url,
     iosStoreUrl: row.ios_store_url,
     linkScheme: row.link_scheme,
