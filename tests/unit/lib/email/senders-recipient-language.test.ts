@@ -26,6 +26,10 @@ vi.mock('@/lib/email/client', () => ({
   resend: { emails: { send: sendMock } },
   logEmailToDB: logMock,
 }));
+// No look of its own (the Celebrity one speaks with "je": hajj-mail-voice.test.ts).
+vi.mock('@/lib/repositories/hajj-season-repository', () => ({
+  findHajjOrganizationSettings: async () => null,
+}));
 vi.mock('@/lib/repositories/locale/recipient-locale-repository', () => ({
   resolveRecipientLocale: localeMock,
 }));
