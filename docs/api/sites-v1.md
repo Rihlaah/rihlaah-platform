@@ -15,7 +15,7 @@ Source: `src/app/api/sites/v1/**`, services in `src/lib/services/sites/`, schema
 | Header | Where | Meaning |
 |---|---|---|
 | `Authorization: Bearer rsk_…` | every call, required | The site key: `rsk_` + 43 base64url characters (`^rsk_[A-Za-z0-9_-]{43}$`). The scheme word is case-insensitive. |
-| `X-Rihlaah-Visitor-IP: <ip>` | every call, recommended | The visitor's IP (IPv4 or IPv6), taken by the site server from its hosting platform's trusted header. Only used for rate limits, and only after the key is valid. Missing or not an IP: the site's own counter (`site:<siteId>`) is used. |
+| `X-Rihlaah-Visitor-IP: <ip>` | every call, recommended; **required** on `/account/*` (§21) | The visitor's IP (IPv4 or IPv6), taken by the site server from its hosting platform's trusted header. Only used for rate limits, and only after the key is valid. Missing or not an IP: the site's own counter (`site:<siteId>`) is used. |
 | `Accept-Language` | optional | Language of the `error` sentences of booking codes: `nl`, `en`, `ar`, …; else the organisation's `default_locale`; else Dutch. |
 | `Idempotency-Key: <uuid>` | `POST /bookings`, recommended | A retry with the same key after a lost answer returns the same booking instead of a second one. Not a UUID: ignored. |
 | `Content-Type: application/json` | every `POST` | Bodies are JSON. |
@@ -78,6 +78,15 @@ with a valid key are not affected.
 | `POST /hajj/package/save` | 20 |
 | `POST /hajj/package/upload` | 60 |
 | `POST /hajj/package/no-package` | 20 |
+| `POST /account/forgot-password` | 5 |
+| `POST /account/reset-password/validate` | 60 |
+| `POST /account/reset-password` | 30 |
+| `POST /account/activation/validate` | 60 |
+| `POST /account/activation` | 30 |
+| `POST /account/activation/resend` | 30 |
+| `POST /account/email-change/validate` | 60 |
+| `POST /account/email-change/confirm` | 30 |
+| `POST /account/email-change/undo` | 30 |
 | other `GET` endpoints | no per-visitor limit |
 
 ## 2. `GET /config`
@@ -1328,3 +1337,129 @@ not fit answers `400 VALIDATION_FAILED` with `details: [{ "path": "file", "messa
 
 Body `{ "token": "…" }`: "I did not buy a package (with this organisation)". Ask for a confirmation first. Response
 `200`: the object of `open` with `registration.status: "no_package"`. The customer can still save a package afterwards.
+
+## 21. `POST /account/*`: the account pages of the company's own app
+
+A company with its own app has its own logins. The links in their mails (reset password, activation, e-mail change)
+open pages on the company's website, and those pages use these nine endpoints. They only work for a site whose company
+has an own app that is not disabled; else every one of them answers `403 ACCOUNT_PAGES_UNAVAILABLE`. A token only works
+on the site of the app its login belongs to: any other token, also a Rihlaah one, reads as unknown (`404 INVALID_LINK`).
+
+### Which address the mails link to
+
+The admin app has one field per app, "Accountpagina's" (`client_apps.account_pages_url`): an https address that is a
+**prefix**, for example `https://www.example.nl/account`. The mails append these fixed paths, with the token in the
+query (`?token=…`):
+
+| Path | Mail | Token lifetime |
+|---|---|---|
+| `/forgot-password` | (no token; the page a visitor opens to ask for a mail) | — |
+| `/reset-password` | reset password, sign-in blocked | 30 minutes |
+| `/activeren` | activate the account | 14 days |
+| `/e-mail-bevestigen` | confirm a new address | 60 minutes |
+| `/e-mail-herstellen` | undo an address change | 7 days |
+
+While the field is empty, no such mail is sent to the app's logins. There is no fallback to Rihlaah's pages. Fill it in
+when the five pages are live.
+
+### Page rules
+
+- **Server-side calls only.** The browser talks to your server; your server calls these endpoints with the site key.
+- **The token is a secret.** Read it from the address once and remove it from the address bar before anything else
+  loads. Send it only in a request body. Never log it, never put it in a redirect or another address.
+- `noindex`, `Referrer-Policy: no-referrer`.
+- No analytics, tag manager, pixel or other third-party request on these pages. The only exception is the captcha
+  widget.
+- Send `X-Rihlaah-Visitor-IP` with the visitor's address, taken from your hosting platform's trusted header. Without a
+  valid IPv4 or IPv6 address the call is refused (`400 VISITOR_IP_REQUIRED`): there is no shared limit for a site.
+- **Captcha:** Cloudflare Turnstile. Show the widget on the request-reset page, and on the activation page when you
+  offer "send a new link" (or show it once an answer is `CAPTCHA_REQUIRED` / `CAPTCHA_FAILED`). Send its response as
+  `captcha_token`. The widget's site key is an environment value of your site; the site's host name has to be allowed on
+  the widget. A response can be used once: reset the widget after every call.
+- Do not tell the visitor more than the answer says: a "forgot password" page always says that a mail was sent **if**
+  the address is known.
+- After activation or a reset, offer "open the app" (`<link_scheme>://login`) and the store links of `app`. Both store
+  links and the scheme can be `null`: show nothing for a missing one.
+
+### Errors of these endpoints
+
+Next to `SITE_KEY_INVALID`, `SITE_API_DISABLED`, `VALIDATION_FAILED` and `INTERNAL` (§1). The `error` sentence is
+English except for `RATE_LIMITED`; code on `code`.
+
+| Status | `code` | When | Extra fields |
+|---|---|---|---|
+| 400 | `VISITOR_IP_REQUIRED` | `X-Rihlaah-Visitor-IP` is missing or not an IP address | — |
+| 403 | `ACCOUNT_PAGES_UNAVAILABLE` | The company has no own app, or it is disabled. Show a neutral "not available" page | — |
+| 404 | `INVALID_LINK` | Unknown or malformed token, or a token of another app | — |
+| 410 | `LINK_EXPIRED` | The link is too old, or a newer one replaced it | — |
+| 410 | `LINK_USED` | The link was used | `activation/validate` only: `app_only`, `app` |
+| 409 | `TOKEN_STILL_VALID` | `activation/resend` with a link that still works | — |
+| 409 | `ALREADY_ACTIVATED` | `activation/resend` for an account that is active already | `app` |
+| 409 | `CHANGE_NOT_POSSIBLE` | E-mail change: nothing could be changed (for example the address was taken or changed again meanwhile) | — |
+| 422 | `WEAK_PASSWORD` | The password does not meet the rule | `problems`: any of `too_short` (under 8 characters), `too_long` (over 72 bytes), `missing_uppercase`, `missing_lowercase`, `missing_digit`, `missing_symbol`, `leaked` (known from a data leak). Can be empty |
+| 422 | `SAME_PASSWORD` | A reset to the password the account has now | — |
+| 428 | `CAPTCHA_REQUIRED` | Too many tries without a captcha: show the widget and send again with `captcha_token` | — |
+| 428 | `CAPTCHA_FAILED` | The captcha was not accepted: reset the widget | — |
+| 429 | `RATE_LIMITED` | Too many calls of this visitor | `retry_after_seconds` (+ `Retry-After`) |
+| 503 | `SERVICE_UNAVAILABLE` | The account service did not answer, or a mail could not be sent. Try again later | — |
+
+Limits are per site and visitor IP (table in §1). The account service also limits by the visitor IP, so the visitor's
+own address matters.
+
+### The `app` object
+
+```json
+{ "android_store_url": "https://play.google.com/store/apps/details?id=…", "ios_store_url": null, "link_scheme": "nl.example.app" }
+```
+
+### `POST /account/forgot-password`
+
+Body `{ "email": "…", "captcha_token": "…", "locale": "nl" }` (`captcha_token` and `locale` optional; `locale` is
+accepted and not used yet). Response `200` `{ "status": "accepted" }`.
+
+The answer is the same for a known address, an unknown one, an account that gets no mail and a failure of the account
+service, and takes at least one second. Only `RATE_LIMITED`, `CAPTCHA_REQUIRED` and `CAPTCHA_FAILED` differ (and the
+errors of the site key, the visitor IP and `ACCOUNT_PAGES_UNAVAILABLE`, which do not depend on the address). The account
+service itself sends at most 3 mails per address and takes at most 5 requests per visitor in 15 minutes, silently.
+
+### `POST /account/reset-password/validate`
+
+Body `{ "token": "…" }`. Response `200` `{ "status": "valid" }`; else `INVALID_LINK`, `LINK_EXPIRED` or `LINK_USED`.
+Never uses the link up.
+
+### `POST /account/reset-password`
+
+Body `{ "token": "…", "password": "…" }`. Response `200` `{ "status": "password_set", "app": {…} }`. The link is used up
+and every session of the account ends. `WEAK_PASSWORD` and `SAME_PASSWORD` leave the link usable.
+
+### `POST /account/activation/validate`
+
+Body `{ "token": "…" }`. Response `200`:
+
+```json
+{ "status": "valid", "display_name": "Samira", "app_only": true, "app": { "android_store_url": "…", "ios_store_url": "…", "link_scheme": "…" } }
+```
+
+`display_name` can be `null`. `app_only`: the account is used in the app only. Else `INVALID_LINK`, `LINK_EXPIRED`
+(offer a new link with `resend`) or `LINK_USED` (already active: offer the app). Never uses the link up.
+
+### `POST /account/activation`
+
+Body `{ "token": "…", "password": "…" }`. Response `200` `{ "status": "activated", "app": {…} }`. `WEAK_PASSWORD` leaves
+the link usable.
+
+### `POST /account/activation/resend`
+
+Body `{ "token": "…", "captcha_token": "…" }` (`captcha_token` optional), with the **expired or replaced** token of the
+link. Mails a new link. Response `200` `{ "status": "sent", "expires_at": "2027-01-08T10:00:00+00:00" }`
+(`expires_at` can be `null`).
+
+### `POST /account/email-change/validate`
+
+Body `{ "token": "…", "purpose": "confirm" }` (`/e-mail-bevestigen`) or `"undo"` (`/e-mail-herstellen`). Response `200`
+`{ "status": "valid" }`; else `INVALID_LINK`, `LINK_EXPIRED` or `LINK_USED`.
+
+### `POST /account/email-change/confirm` and `/account/email-change/undo`
+
+Body `{ "token": "…" }`, on the visitor's button press (never on page load: mail scanners open links). Response `200`
+`{ "status": "confirmed" }` or `{ "status": "undone" }`. Every session of the account ends.
