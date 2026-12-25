@@ -122,7 +122,6 @@ async function runGroupImports(
   groups: BookingGroup[],
   scope: ImportScope,
 ): Promise<ImportedBookingResult[]> {
-  await ensureAppAcceptsPeople(scope.organizationId);
   const results: ImportedBookingResult[] = [];
   for (const group of groups) {
     results.push(await importBookingGroup(group, scope));
@@ -193,6 +192,8 @@ export async function runCsvImport(input: CsvImportInput): Promise<CsvImportOutc
   if (parsed.length > MAX_ROWS) {
     throw new CsvImportTooManyRowsError(parsed.length);
   }
+  // The preview too: it must not promise an import that will be refused.
+  await ensureAppAcceptsPeople(input.organizationId);
 
   const { validRows, rowErrors } = validateParsedRows(parsed);
   const groups = groupByBookingReference(validRows);
