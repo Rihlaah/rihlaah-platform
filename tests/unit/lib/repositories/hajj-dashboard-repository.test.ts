@@ -4,6 +4,7 @@ import {
   fetchHajjRegistrationRow,
   fetchHajjSeasonRows,
   fetchOrganizationHajjEnabled,
+  fetchOrganizationHasHajjTrips,
   listHajjRegistrationRows,
 } from '@/lib/repositories/hajj-dashboard-repository';
 
@@ -20,7 +21,7 @@ interface FakeResult {
 function fakeClient(result: FakeResult) {
   const calls: { method: string; args: unknown[] }[] = [];
   const builder: Record<string, unknown> = {};
-  for (const method of ['select', 'eq', 'order']) {
+  for (const method of ['select', 'eq', 'order', 'limit']) {
     builder[method] = vi.fn((...args: unknown[]) => {
       calls.push({ method, args });
       return builder;
@@ -61,6 +62,30 @@ describe('fetchOrganizationHajjEnabled', () => {
   it('throws on a database error', async () => {
     await expect(
       fetchOrganizationHajjEnabled(fakeClient(FAILED).client, 'org-1'),
+    ).rejects.toThrow();
+  });
+});
+
+describe('fetchOrganizationHasHajjTrips', () => {
+  it('looks for one Hajj trip of the named organisation', async () => {
+    const { client, calls } = fakeClient(OK([{ id: 'trip-1' }]));
+
+    await expect(fetchOrganizationHasHajjTrips(client, 'org-1')).resolves.toBe(true);
+    expect(calls).toContainEqual({ method: 'from', args: ['trips'] });
+    expect(calls).toContainEqual({ method: 'eq', args: ['organization_id', 'org-1'] });
+    expect(calls).toContainEqual({ method: 'eq', args: ['type', 'hajj'] });
+    expect(calls).toContainEqual({ method: 'limit', args: [1] });
+  });
+
+  it('is false without one', async () => {
+    await expect(fetchOrganizationHasHajjTrips(fakeClient(OK([])).client, 'org-1')).resolves.toBe(
+      false,
+    );
+  });
+
+  it('throws on a database error', async () => {
+    await expect(
+      fetchOrganizationHasHajjTrips(fakeClient(FAILED).client, 'org-1'),
     ).rejects.toThrow();
   });
 });

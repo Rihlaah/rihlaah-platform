@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   authenticateOrganizer: vi.fn(),
   createBearerUserClient: vi.fn(),
   fetchOrganizationHajjEnabled: vi.fn(),
+  fetchOrganizationHasHajjTrips: vi.fn(),
   fetchHajjSeasonRows: vi.fn(),
   listHajjRegistrationRows: vi.fn(),
   fetchHajjRegistrationRow: vi.fn(),
@@ -32,6 +33,7 @@ vi.mock('@/lib/services/organizer/organizer-auth', () => ({
 vi.mock('@/lib/supabase/bearer', () => ({ createBearerUserClient: mocks.createBearerUserClient }));
 vi.mock('@/lib/repositories/hajj-dashboard-repository', () => ({
   fetchOrganizationHajjEnabled: mocks.fetchOrganizationHajjEnabled,
+  fetchOrganizationHasHajjTrips: mocks.fetchOrganizationHasHajjTrips,
   fetchHajjSeasonRows: mocks.fetchHajjSeasonRows,
   listHajjRegistrationRows: mocks.listHajjRegistrationRows,
   fetchHajjRegistrationRow: mocks.fetchHajjRegistrationRow,
@@ -118,9 +120,27 @@ describe('getHajjModuleStatus', () => {
 
     const status = await getHajjModuleStatus({ authHeader: AUTH_HEADER, organizationId: ORG_ID });
 
-    expect(status).toEqual({ enabled: false });
+    expect(status).toEqual({ enabled: false, hasTrips: false });
     expect(mocks.createBearerUserClient).toHaveBeenCalledWith('access-token');
     expect(mocks.fetchOrganizationHajjEnabled).toHaveBeenCalledWith(USER_CLIENT, ORG_ID);
+  });
+
+  // Card #766: with the module off, existing Hajj trips stay reachable.
+  it('tells that an organisation with the module off still has Hajj trips', async () => {
+    mocks.fetchOrganizationHajjEnabled.mockResolvedValue(false);
+    mocks.fetchOrganizationHasHajjTrips.mockResolvedValue(true);
+
+    const status = await getHajjModuleStatus({ authHeader: AUTH_HEADER, organizationId: ORG_ID });
+
+    expect(status).toEqual({ enabled: false, hasTrips: true });
+    expect(mocks.fetchOrganizationHasHajjTrips).toHaveBeenCalledWith(USER_CLIENT, ORG_ID);
+  });
+
+  it('does not look for Hajj trips with the module on', async () => {
+    const status = await getHajjModuleStatus({ authHeader: AUTH_HEADER, organizationId: ORG_ID });
+
+    expect(status).toEqual({ enabled: true });
+    expect(mocks.fetchOrganizationHasHajjTrips).not.toHaveBeenCalled();
   });
 
   it('lets an authentication failure through', async () => {
