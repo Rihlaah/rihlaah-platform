@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { adminGapKey, type AdminSecondFactorGap } from '@/lib/auth/admin-second-factor';
+import { clearRecordedActivity } from '@/lib/auth/session-limits/browser-activity';
 import { supabase } from '@/lib/supabase/client';
 
 const ADMIN_APP_URL = process.env.NEXT_PUBLIC_ADMIN_URL?.trim().replace(/\/+$/, '') ?? '';
@@ -16,6 +17,7 @@ export default function AdminSecondFactorNotice({ gap }: { gap: AdminSecondFacto
   const translateNavigation = useTranslations('navigation.user');
   const signOutAndReturn = async () => {
     await supabase.auth.signOut();
+    clearRecordedActivity();
     router.push('/login');
   };
   return (

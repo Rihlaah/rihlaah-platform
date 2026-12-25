@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { clearRecordedActivity } from '@/lib/auth/session-limits/browser-activity';
 import { getUserData } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import {
@@ -179,6 +180,7 @@ interface RoleSelectionContext {
 
 async function signOutAndRedirectToLogin(router: ReturnType<typeof useRouter>): Promise<void> {
   await supabase.auth.signOut();
+  clearRecordedActivity();
   router.replace('/login');
 }
 

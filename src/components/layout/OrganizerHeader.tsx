@@ -14,6 +14,7 @@ import {
   MARKETER_HOME_PATH,
   MARKETER_ROLE,
 } from '@/lib/auth/platform-access';
+import { clearRecordedActivity } from '@/lib/auth/session-limits/browser-activity';
 import { getUserData } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
@@ -395,6 +396,7 @@ async function signOutAndRedirect(
   }
   clearCurrentOrganizationId();
   await supabase.auth.signOut();
+  clearRecordedActivity();
   // `replace`: the dashboard must not stay in the back-stack after a sign-out.
   replaceRoute('/login');
 }
