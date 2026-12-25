@@ -756,6 +756,16 @@ function isDependentPilgrim(pilgrim: BookingPilgrimRecord): boolean {
   return pilgrim.type !== 'main' && !resolvePilgrimEmail(pilgrim);
 }
 
+/** What became of one booked pilgrim's activation. */
+type PilgrimActivationStatus = 'activated' | 'skipped' | 'account_pages_missing';
+
+export interface BookingActivationCounts {
+  activated: number;
+  skipped: number;
+  /** Card #819: active, but no mail went out: the app of the login has no account pages. */
+  accountPagesMissing: number;
+}
+
 // Standalone entry point for triggering activation emails for an entire
 // booking outside the self-service completion flow (admin manual-booking
 // wizard, Card #282). Reuses the same context-building and per-pilgrim
@@ -763,12 +773,15 @@ function isDependentPilgrim(pilgrim: BookingPilgrimRecord): boolean {
 export async function activatePilgrimsForBooking(input: {
   bookingId: string;
   organizationId: string;
-}): Promise<{ activated: number; skipped: number }> {
+}): Promise<BookingActivationCounts> {
   const context = await buildPostCompletionContext({ ...input, enrichedPilgrims: [], tripId: '' });
   const statuses = await activatePilgrims(context);
+  const countOf = (wanted: PilgrimActivationStatus) =>
+    statuses.filter((status) => status === wanted).length;
   return {
-    activated: statuses.filter((status) => status === 'activated').length,
-    skipped: statuses.filter((status) => status === 'skipped').length,
+    activated: countOf('activated'),
+    skipped: countOf('skipped'),
+    accountPagesMissing: countOf('account_pages_missing'),
   };
 }
 
@@ -825,7 +838,7 @@ interface PilgrimActivationInput {
 
 async function processSinglePilgrimActivation(
   input: PilgrimActivationInput,
-): Promise<'activated' | 'skipped'> {
+): Promise<PilgrimActivationStatus> {
   if (!input.pilgrim.pilgrim_id) {
     return 'skipped';
   }
@@ -848,17 +861,19 @@ async function processSinglePilgrimActivation(
   await updatePilgrimStatus(userRecord.id, input.organizationId);
   const isActive = await checkUserIsActive(userRecord.id);
 
-  const emailTask = isActive ? mailActivation(input, userRecord.id, email) : Promise.resolve();
+  const statusTask = isActive
+    ? mailActivation(input, userRecord.id, email)
+    : Promise.resolve<PilgrimActivationStatus>('skipped');
 
-  await Promise.all([emailTask, raiseDocumentAlerts(input)]);
-  return isActive ? 'activated' : 'skipped';
+  const [status] = await Promise.all([statusTask, raiseDocumentAlerts(input)]);
+  return status;
 }
 
 async function mailActivation(
   input: PilgrimActivationInput,
   userId: string,
   email: string,
-): Promise<void> {
+): Promise<PilgrimActivationStatus> {
   const outcome = await sendActivationEmail({
     userId,
     email,
@@ -869,9 +884,11 @@ async function mailActivation(
     organizationId: input.organizationId,
     branding: input.branding,
   });
-  if (outcome === 'no_account_pages') {
-    await alertNoAccountPages(input);
+  if (outcome !== 'no_account_pages') {
+    return 'activated';
   }
+  await alertNoAccountPages(input);
+  return 'account_pages_missing';
 }
 
 // Card #819: the completion is a visitor's, so the company's staff learn of the missing mail here.

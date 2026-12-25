@@ -16,6 +16,7 @@ interface PilgrimActivationResult {
   success: boolean;
   activated: number;
   skipped: number;
+  accountPagesMissing: number;
 }
 
 // -----------------------------------------------------------
@@ -62,7 +63,7 @@ export async function sendPilgrimActivation(
   validatePilgrimActivationInput(input);
   await verifyBookingBelongsToOrganization(input);
 
-  const { activated, skipped } = await activatePilgrimsForBooking(input);
+  const counts = await activatePilgrimsForBooking(input);
 
-  return { success: true, activated, skipped };
+  return { success: true, ...counts };
 }
