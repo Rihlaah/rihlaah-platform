@@ -140,12 +140,18 @@ interface RenderOptions {
   locale?: EnabledLocale;
   informal?: boolean;
   isOpen?: boolean;
+  /** The season offers "Voor iemand anders". */
+  other?: boolean;
 }
 
-async function renderGuide({ locale = 'nl', informal = false, isOpen = true }: RenderOptions = {}) {
-  const slot = (
-    <HajjRegistrationStep config={{ ...CONFIG, isOpen }} notice={<p>Nog niet open</p>} />
-  );
+async function renderGuide({
+  locale = 'nl',
+  informal = false,
+  isOpen = true,
+  other = false,
+}: RenderOptions = {}) {
+  const config = { ...CONFIG, isOpen, features: { ...NO_HAJJ_FEATURES, other } };
+  const slot = <HajjRegistrationStep config={config} notice={<p>Nog niet open</p>} />;
   return render(
     <HajjCopyProvider informal={informal}>
       <HajjGuide
@@ -316,5 +322,87 @@ describe('register somebody else', () => {
     expect(screen.getByText(/Eerder aangemeld:/)).toHaveTextContent(`${FIRST}, ${SECOND}`);
     await userEvent.click(button('Nog iemand aanmelden'));
     expect(await screen.findByLabelText('Voornaam')).toHaveValue('');
+  });
+});
+
+describe('who the registration is for', () => {
+  const MYSELF = 'Voor mijzelf';
+  const SOMEONE_ELSE = 'Voor iemand anders';
+  const CHOOSE = 'Kies voor wie u deze aanmelding doet.';
+  const radio = (name: string) => screen.getByRole('radio', { name });
+  const send = () => userEvent.click(button('Aanmelding versturen'));
+  const registrationsOf = (fetchMock: ReturnType<typeof stubApi>) =>
+    fetchMock.mock.calls
+      .filter(([url]) => url.endsWith('/registrations'))
+      .map((call) => JSON.parse((call as unknown as [string, { body: string }])[1].body));
+
+  async function openAnother(options: RenderOptions = {}) {
+    storeRegistration();
+    const view = await renderGuide({ other: true, ...options });
+    await userEvent.click(button('Nog iemand aanmelden'));
+    await screen.findByLabelText('Voornaam');
+    return view;
+  }
+
+  it('is the visitor on the first registration', async () => {
+    await renderGuide({ other: true });
+
+    expect(await screen.findByRole('radio', { name: MYSELF })).toBeChecked();
+  });
+
+  it('is not chosen for a further person, who cannot be sent without the choice', async () => {
+    const fetchMock = stubApi();
+    await openAnother();
+    expect(radio(MYSELF)).not.toBeChecked();
+    expect(radio(SOMEONE_ELSE)).not.toBeChecked();
+
+    await fillForm();
+    await send();
+
+    expect(await screen.findByRole('link', { name: CHOOSE })).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Voor wie meldt u aan?' }),
+    ).toHaveAccessibleDescription(CHOOSE);
+    expect(registrationsOf(fetchMock)).toEqual([]);
+
+    await userEvent.click(radio(MYSELF));
+    expect(screen.queryByText(CHOOSE)).not.toBeInTheDocument();
+    await send();
+
+    expect(await screen.findByText(SECOND)).toBeInTheDocument();
+    expect(registrationsOf(fetchMock)).toMatchObject([{ registered_for: 'self' }]);
+  });
+
+  it('asks it with "je" on the Celebrity look', async () => {
+    stubApi();
+    await openAnother({ informal: true });
+    await fillForm();
+    await send();
+
+    expect(
+      await screen.findByRole('link', { name: 'Kies voor wie je deze aanmelding doet.' }),
+    ).toBeInTheDocument();
+  });
+
+  it('is not chosen again after clearing the data', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await openAnother();
+    await userEvent.click(radio(SOMEONE_ELSE));
+
+    await userEvent.click(button('Gegevens wissen'));
+
+    expect(radio(MYSELF)).not.toBeChecked();
+    expect(radio(SOMEONE_ELSE)).not.toBeChecked();
+  });
+
+  it('keeps the choice of a half-typed form after a reload', async () => {
+    const { unmount } = await openAnother();
+    await userEvent.click(radio(SOMEONE_ELSE));
+    unmount();
+
+    await renderGuide({ other: true });
+    await userEvent.click(button('Nog iemand aanmelden'));
+
+    expect(await screen.findByRole('radio', { name: SOMEONE_ELSE })).toBeChecked();
   });
 });
