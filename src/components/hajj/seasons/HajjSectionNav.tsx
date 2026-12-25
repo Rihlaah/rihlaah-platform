@@ -37,7 +37,8 @@ export function isHajjTabActive(tabHref: string, pathname: string): boolean {
 }
 
 function tabClass(active: boolean): string {
-  const base = 'border-b-2 px-1 py-3 text-base font-medium transition-colors';
+  const base =
+    'shrink-0 whitespace-nowrap border-b-2 px-1 py-3 text-base font-medium transition-colors';
   return active
     ? `${base} border-yellow-500 text-gray-900`
     : `${base} border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900`;
@@ -49,7 +50,8 @@ export default function HajjSectionNav({ tripsOnly = false }: { tripsOnly?: bool
   const translate = useTranslations('hajj.nav');
   return (
     <nav aria-label={translate('label')} className="border-b border-gray-200 bg-white">
-      <div className="mx-auto flex max-w-screen-2xl gap-6 px-4 sm:px-6 lg:px-8">
+      {/* On a narrow phone the tabs scroll in this row; the page itself does not. */}
+      <div className="mx-auto flex max-w-screen-2xl gap-4 overflow-x-auto px-4 sm:gap-6 sm:px-6 lg:px-8">
         {TABS.filter((tab) => !tripsOnly || tab.href === HAJJ_TRIPS_PATH).map((tab) => {
           const active = isHajjTabActive(tab.href, pathname);
           return (
