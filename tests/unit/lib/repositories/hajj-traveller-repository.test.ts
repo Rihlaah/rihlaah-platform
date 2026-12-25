@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   countRegistrationTravellers,
   fetchOrganizerTrip,
+  fetchPilgrimLogins,
   fetchTripTraveller,
 } from '@/lib/repositories/hajj-traveller-repository';
 
@@ -17,7 +18,7 @@ function clientAnswering(result: object) {
   const builder: Record<string, unknown> = {
     then: (resolve: (value: unknown) => unknown) => Promise.resolve(result).then(resolve),
   };
-  for (const method of ['from', 'select', 'eq', 'maybeSingle']) {
+  for (const method of ['from', 'select', 'eq', 'in', 'maybeSingle']) {
     builder[method] = (...args: unknown[]) => {
       calls.push([method, ...args]);
       return builder;
@@ -54,6 +55,17 @@ describe('hajj traveller reads', () => {
     ).resolves.toBe(TRAVELLERS);
     expect(calls).toContainEqual(['eq', 'trip_id', 't-1']);
     expect(calls).toContainEqual(['eq', 'hajj_registration_id', 'r-1']);
+  });
+
+  it('reads the logins of pilgrims of the organisation', async () => {
+    const { client, calls } = clientAnswering({ data: [{ id: 'p-1' }], error: null });
+
+    await expect(
+      fetchPilgrimLogins(client, { pilgrimIds: ['p-1'], organizationId: 'org-1' }),
+    ).resolves.toEqual([{ id: 'p-1' }]);
+    expect(calls).toContainEqual(['from', 'pilgrims']);
+    expect(calls).toContainEqual(['eq', 'organization_id', 'org-1']);
+    expect(calls).toContainEqual(['in', 'id', ['p-1']]);
   });
 
   it('throws when a read fails', async () => {

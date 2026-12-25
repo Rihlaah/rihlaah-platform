@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   fetchOrganizationHajjEnabled: vi.fn(),
   fetchHajjActionRegistration: vi.fn(),
   previewHajjConversionRpc: vi.fn(),
+  fetchPilgrimLogins: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -25,6 +26,9 @@ vi.mock('@/lib/repositories/hajj-dashboard-repository', () => ({
 }));
 vi.mock('@/lib/repositories/hajj-dashboard-action-repository', () => ({
   fetchHajjActionRegistration: mocks.fetchHajjActionRegistration,
+}));
+vi.mock('@/lib/repositories/hajj-traveller-repository', () => ({
+  fetchPilgrimLogins: mocks.fetchPilgrimLogins,
 }));
 vi.mock('@/lib/repositories/hajj-conversion-repository', () => ({
   previewHajjConversionRpc: mocks.previewHajjConversionRpc,
@@ -77,7 +81,12 @@ beforeEach(() => {
   mocks.authenticateOrganizer.mockResolvedValue({ userId: 'auth-1', organizationId: 'org-1' });
   mocks.createBearerUserClient.mockReturnValue(USER_CLIENT);
   mocks.fetchOrganizationHajjEnabled.mockResolvedValue(true);
-  mocks.fetchHajjActionRegistration.mockResolvedValue({ id: ID, status: 'package_bought' });
+  mocks.fetchHajjActionRegistration.mockResolvedValue({
+    id: ID,
+    status: 'package_bought',
+    persons: [{ id: 'person-1', email: 'ahmed@example.test' }],
+  });
+  mocks.fetchPilgrimLogins.mockResolvedValue([]);
   mocks.previewHajjConversionRpc.mockResolvedValue(preview());
 });
 
@@ -105,6 +114,7 @@ describe('GET conversion preview', () => {
           roomType: '2-persoons',
           match: null,
           alreadyOnTrip: false,
+          account: 'own',
         },
       ],
       missing: [],
@@ -222,5 +232,68 @@ describe('GET conversion preview', () => {
 
     expect(response.status).toBe(404);
     expect((await response.json()).code).toBe('REGISTRATION_NOT_FOUND');
+  });
+});
+
+// Card #772: a traveller has an account of their own, or is linked to the main applicant's.
+const MAIN_PILGRIM = { id: 'p-1', email: 'ahmed@example.test', auth_user_id: 'auth-main' };
+
+function twoTravellers(email: string | null, matched: boolean) {
+  const match = (id: string) =>
+    matched ? { id, first_name: 'Ahmed', last_name: 'Ali', matched_by: 'previous' } : null;
+  mocks.fetchHajjActionRegistration.mockResolvedValue({
+    id: ID,
+    status: 'package_bought',
+    persons: [
+      { id: 'person-1', email: null },
+      { id: 'person-2', email },
+    ],
+  });
+  mocks.previewHajjConversionRpc.mockResolvedValue(
+    preview({
+      persons: [
+        person({ matched_pilgrim: match('p-1') }),
+        person({
+          person_id: 'person-2',
+          is_main_applicant: false,
+          matched_pilgrim: match('p-2'),
+        }),
+      ],
+    }),
+  );
+}
+
+async function accounts(): Promise<string[]> {
+  const body = await (await GET(request(), CONTEXT)).json();
+  return body.persons.map((line: { account: string }) => line.account);
+}
+
+describe('GET conversion preview: whose account', () => {
+  it.each([
+    ['an e-mail address', 'sara@example.test', 'own'],
+    ['only spaces as address', '  ', 'linked'],
+    ['no e-mail address', null, 'linked'],
+  ])('judges a new traveller with %s', async (_label, email, expected) => {
+    twoTravellers(email, false);
+
+    // The main applicant has the contact address.
+    expect(await accounts()).toEqual(['own', expected]);
+    expect(mocks.fetchPilgrimLogins).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['has an e-mail address', { email: 'sara@example.test', auth_user_id: null }, 'own'],
+    ['signs in alone', { email: null, auth_user_id: 'auth-sara' }, 'own'],
+    ['was linked before', { email: null, auth_user_id: 'auth-main' }, 'linked'],
+    ['has neither', { email: null, auth_user_id: null }, 'linked'],
+  ])('judges an existing pilgrim who %s', async (_label, pilgrim, expected) => {
+    twoTravellers(null, true);
+    mocks.fetchPilgrimLogins.mockResolvedValue([MAIN_PILGRIM, { id: 'p-2', ...pilgrim }]);
+
+    expect(await accounts()).toEqual(['own', expected]);
+    expect(mocks.fetchPilgrimLogins).toHaveBeenCalledWith(USER_CLIENT, {
+      organizationId: 'org-1',
+      pilgrimIds: ['p-1', 'p-2'],
+    });
   });
 });

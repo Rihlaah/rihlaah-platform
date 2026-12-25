@@ -37,6 +37,7 @@ function person(overrides: object = {}) {
     roomType: '2-persoons',
     match: null,
     alreadyOnTrip: false,
+    account: 'own',
     ...overrides,
   };
 }
@@ -112,7 +113,12 @@ describe('conversion: check screen', () => {
             match: { name: 'Sara Ali', by: 'name', nameDiffers: false },
             alreadyOnTrip: true,
           }),
-          person({ personId: 'person-3', name: 'Omar Ali', isMainApplicant: false }),
+          person({
+            personId: 'person-3',
+            name: 'Omar Ali',
+            isMainApplicant: false,
+            account: 'linked',
+          }),
         ],
       }),
     );
@@ -128,6 +134,8 @@ describe('conversion: check screen', () => {
       'zelfde naam en geboortedatum',
     );
     expect(screen.getByText('Nieuwe pelgrim')).toBeInTheDocument();
+    expect(screen.getAllByText('Eigen account')).toHaveLength(2);
+    expect(screen.getByText('Wordt gekoppeld aan de hoofdaanvrager')).toBeInTheDocument();
     expect(screen.getByText('Staat al op deze reis')).toBeInTheDocument();
     expect(screen.getAllByText(/hoort bij een bestaande pelgrim met een andere naam/)).toHaveLength(
       1,
