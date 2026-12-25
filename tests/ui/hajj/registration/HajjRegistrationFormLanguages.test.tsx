@@ -170,6 +170,82 @@ describe('the field messages in the Celebrity Hajj voice', () => {
     }
   });
 
+  // The API writes its sentences with "u" for every client; the Celebrity page rewords them.
+  async function fillAndSend(informal: boolean, fetchMock: ReturnType<typeof vi.fn>) {
+    vi.stubGlobal('fetch', fetchMock);
+    await renderForm('nl', informal);
+    const user = userEvent.setup({ delay: null });
+    await user.type(screen.getByLabelText(LABELS.nl.first), 'Aisha');
+    await user.type(document.getElementById('hajj-last_name') as HTMLElement, 'Bakker');
+    await user.click(screen.getByRole('radio', { name: LABELS.nl.male }));
+    await user.type(screen.getByLabelText(LABELS.nl.email), 'aisha@example.test');
+    await user.type(document.getElementById('hajj-phone') as HTMLElement, '0612345678');
+    await user.type(document.getElementById('hajj-passport_number') as HTMLElement, 'NX0011234');
+    await user.click(document.getElementById('hajj-consent') as HTMLElement);
+    await user.click(screen.getByRole('button', { name: LABELS.nl.submit }));
+  }
+
+  const sendFilled = (informal: boolean, status: number, body: object) =>
+    fillAndSend(informal, vi.fn().mockResolvedValue({ ok: false, status, json: async () => body }));
+
+  const REFUSED_FIELDS = {
+    code: 'INVALID',
+    error: 'Niet alle gegevens zijn goed ingevuld. Controleer het formulier.',
+    fields: {
+      passport_number: 'Vul uw paspoortnummer in (letters en cijfers).',
+      companion_count: 'U kunt met maximaal 2 medereizigers aanmelden.',
+    },
+  };
+
+  it('says "je" in the field messages the API answers', async () => {
+    await sendFilled(true, 422, REFUSED_FIELDS);
+
+    expect(
+      await screen.findByRole('link', { name: 'Vul je paspoortnummer in (letters en cijfers).' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Je kunt met maximaal 2 medereizigers aanmelden.' }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      409,
+      'DUPLICATE',
+      'U heeft zich al geregistreerd. Wilt u uw registratie wijzigen? Neem dan contact met ons op.',
+      'Je hebt je al geregistreerd. Wil je je registratie wijzigen? Neem dan contact met ons op.',
+    ],
+    [
+      422,
+      'DRAFT_EXPIRED',
+      'Uw foto’s zijn niet meer bij ons bekend. Voeg de foto’s opnieuw toe en probeer het nog eens.',
+      'Je foto’s zijn niet meer bij ons bekend. Voeg de foto’s opnieuw toe en probeer het nog eens.',
+    ],
+  ])('says "je" in the API answer %i %s', async (status, code, sent, shown) => {
+    await sendFilled(true, status, { code, error: sent });
+
+    expect(await screen.findByText(shown)).toBeInTheDocument();
+    expect(screen.queryByText(sent)).not.toBeInTheDocument();
+  });
+
+  it('shows the API answer unchanged in every other look', async () => {
+    await sendFilled(false, 422, REFUSED_FIELDS);
+
+    expect(
+      await screen.findByRole('link', { name: 'Vul uw paspoortnummer in (letters en cijfers).' }),
+    ).toBeInTheDocument();
+  });
+
+  it('says "je" when there is no connection', async () => {
+    await fillAndSend(true, vi.fn().mockRejectedValue(new Error('offline')));
+
+    expect(
+      await screen.findByText(
+        'Er is geen verbinding. Controleer je internet en probeer het opnieuw.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('keeps "u" in every other look', async () => {
     const alert = await sendEmpty(false);
 
