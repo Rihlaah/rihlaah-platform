@@ -7,6 +7,7 @@ import {
   packageFormOf,
   packageSaveBody,
   readField,
+  setNoEmail,
   setRoomPerPerson,
   writeField,
 } from '@/lib/services/hajj-package/page/package-form';
@@ -187,5 +188,60 @@ describe('the body of "save"', () => {
         packageSaveBody({ ...filledForm(), companions: [newTraveller('n')] }, PACKAGE_TOKEN),
       ).success,
     ).toBe(false);
+  });
+});
+
+// Card #772: a traveller without an address of their own is linked to the main applicant.
+function adultForm(status: 'new' | 'package_bought', email: string | null): PackageForm {
+  const adult = { ...CHILD, person_type: 'adult' as const, relationship: 'partner', email };
+  return packageFormOf(view({ registration: { status }, persons: [packagePerson(), adult] }));
+}
+
+describe('the "no own e-mail address" choice', () => {
+  it.each([
+    ['a stored adult without an address once the package is bought', 'package_bought', null, true],
+    ['a stored adult before that', 'new', null, false],
+    ['a stored adult with an address', 'package_bought', 'a@example.test', false],
+  ] as const)('is set for %s', (_label, status, email, expected) => {
+    expect(adultForm(status, email).companions[0]?.no_email).toBe(expected);
+  });
+
+  it('is off for a child and for a new traveller', () => {
+    const form = packageFormOf(
+      view({ registration: { status: 'package_bought' }, persons: [packagePerson(), CHILD] }),
+    );
+
+    expect(form.companions[0]?.no_email).toBe(false);
+    expect(newTraveller('n').no_email).toBe(false);
+  });
+
+  it('empties the address when chosen, and keeps it otherwise', () => {
+    const form = adultForm('new', 'a@example.test');
+
+    expect(setNoEmail(form, 0, true).companions[0]).toMatchObject({ no_email: true, email: '' });
+    expect(setNoEmail(form, 0, false).companions[0]).toMatchObject({ email: 'a@example.test' });
+  });
+
+  it('is forgotten when the traveller becomes a child', () => {
+    const child = writeField(
+      adultForm('package_bought', null),
+      'companions.0.person_type',
+      'child',
+    );
+
+    expect(child.companions[0]).toMatchObject({ person_type: 'child', no_email: false });
+    expect(writeField(child, 'companions.0.person_type', 'adult').companions[0]?.no_email).toBe(
+      false,
+    );
+  });
+
+  it('sends no address for that traveller, and never the choice itself', () => {
+    const [traveller] = packageSaveBody(
+      adultForm('package_bought', null),
+      PACKAGE_TOKEN,
+    ).companions;
+
+    expect(traveller?.email).toBeNull();
+    expect(traveller).not.toHaveProperty('no_email');
   });
 });

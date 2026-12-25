@@ -55,6 +55,12 @@ const traveller = (number: number) =>
 const ownDetails = () => within(screen.getByRole('region', { name: 'Uw gegevens' }));
 const save = () => user().click(screen.getByRole('button', { name: 'Opslaan' }));
 
+const emailOf = (number: number) => traveller(number).getByLabelText('E-mailadres');
+const noEmailOf = (number: number) =>
+  traveller(number).getByRole('checkbox', {
+    name: 'Deze reiziger heeft geen eigen e-mailadres',
+  });
+
 async function addTraveller() {
   await user().click(screen.getByRole('button', { name: 'Medereiziger toevoegen' }));
 }
@@ -64,6 +70,7 @@ async function fillRequired(number: number) {
   await user().type(traveller(number).getByLabelText('Achternaam (zoals in paspoort)'), 'Haddad');
   await user().click(traveller(number).getByRole('radio', { name: 'Vrouw' }));
   await user().type(traveller(number).getByLabelText('Paspoortnummer'), 'nc 123456');
+  await user().type(emailOf(number), `amina${number}@example.test`);
 }
 
 describe('the package choice', () => {
@@ -157,14 +164,17 @@ describe('saving', () => {
     await openForm();
     await user().click(screen.getByRole('radio', { name: /Comfort/ }));
     await addTraveller();
-    expect(traveller(1).getByLabelText('E-mailadres (optioneel)')).toHaveValue('');
+    expect(emailOf(1)).toHaveValue('');
     expect(traveller(1).getByLabelText('Telefoonnummer (optioneel)')).toHaveValue('');
 
     await fillRequired(1);
     await save();
 
     await waitFor(() => expect(api.callsOf('save')).toHaveLength(1));
-    expect(api.bodyOf('save').companions[0]).toMatchObject({ email: '', phone: '' });
+    expect(api.bodyOf('save').companions[0]).toMatchObject({
+      email: 'amina1@example.test',
+      phone: '',
+    });
   });
 
   it('shows the server’s reason when it refuses', async () => {
@@ -270,6 +280,124 @@ describe('the travellers', () => {
     );
 
     expect(options.map((option) => option.textContent)).toEqual(['Volwassene', 'Kind']);
+  });
+});
+
+// Card #772: every traveller has an address of their own or is linked to the main applicant.
+describe('the e-mail address of a traveller', () => {
+  const REQUIRED = 'Vul een e-mailadres in, of kies ‘geen eigen e-mailadres’.';
+  const TAKEN =
+    'Dit e-mailadres is al gebruikt, door uzelf of door een andere reiziger. ' +
+    'Gebruik voor elke reiziger een eigen e-mailadres.';
+  const LINKED_HINT =
+    'Deze reiziger wordt dan aan uw account gekoppeld: u ziet zijn of haar reis in de app.';
+  const CHILD_HINT = 'Zonder e-mailadres wordt het kind aan uw account gekoppeld.';
+
+  async function openTraveller() {
+    await openForm();
+    await user().click(screen.getByRole('radio', { name: /Comfort/ }));
+    await addTraveller();
+    await fillRequired(1);
+    await user().clear(emailOf(1));
+  }
+
+  const sentTraveller = async () => {
+    await save();
+    await waitFor(() => expect(api.callsOf('save')).toHaveLength(1));
+    return api.bodyOf('save').companions[0];
+  };
+
+  it('is asked of an adult, at the field', async () => {
+    await openTraveller();
+
+    await save();
+
+    expect(traveller(1).getByText(REQUIRED)).toBeInTheDocument();
+    expect(emailOf(1)).toHaveAttribute('aria-invalid', 'true');
+    expect(api.callsOf('save')).toHaveLength(0);
+  });
+
+  it('is left out on request, and the field is emptied and closed', async () => {
+    await openTraveller();
+    await user().type(emailOf(1), 'amina@example.test');
+
+    await user().click(noEmailOf(1));
+
+    expect(noEmailOf(1)).toHaveAccessibleDescription(LINKED_HINT);
+    expect(emailOf(1)).toBeDisabled();
+    expect(emailOf(1)).toHaveValue('');
+    expect(await sentTraveller()).toMatchObject({ email: null });
+  });
+
+  it('is optional for a child, who has no choice to make', async () => {
+    await openTraveller();
+    await user().click(noEmailOf(1));
+
+    await user().selectOptions(traveller(1).getByLabelText('Volwassene of kind'), 'child');
+
+    expect(traveller(1).queryByRole('checkbox')).not.toBeInTheDocument();
+    const field = traveller(1).getByLabelText('E-mailadres (optioneel)');
+    expect(field).toBeEnabled();
+    expect(field).toHaveAccessibleDescription(CHILD_HINT);
+    expect(await sentTraveller()).toMatchObject({ person_type: 'child', email: '' });
+  });
+
+  it('is asked again when the child turns out to be an adult', async () => {
+    await openTraveller();
+    await user().click(noEmailOf(1));
+    const kind = () => traveller(1).getByLabelText('Volwassene of kind');
+    await user().selectOptions(kind(), 'child');
+    await user().selectOptions(kind(), 'adult');
+
+    expect(noEmailOf(1)).not.toBeChecked();
+    await save();
+
+    expect(traveller(1).getByText(REQUIRED)).toBeInTheDocument();
+  });
+
+  it('is not the main applicant’s', async () => {
+    await openTraveller();
+    await user().type(emailOf(1), 'Yusuf@Example.test');
+
+    await save();
+
+    expect(traveller(1).getByText(TAKEN)).toBeInTheDocument();
+    expect(api.callsOf('save')).toHaveLength(0);
+  });
+
+  it('is not that of another traveller', async () => {
+    await openTraveller();
+    await user().type(emailOf(1), 'amina2@example.test');
+    await addTraveller();
+    await fillRequired(2);
+
+    await save();
+
+    expect(traveller(2).getByText(TAKEN)).toBeInTheDocument();
+    expect(traveller(1).queryByText(TAKEN)).not.toBeInTheDocument();
+    expect(api.callsOf('save')).toHaveLength(0);
+  });
+
+  it('counts as left out for a stored adult without one once the package is bought', async () => {
+    const view = openView({
+      registration: { status: 'package_bought', package_id: PACKAGE_ID },
+      persons: [
+        packagePerson(),
+        packagePerson({
+          id: CHILD_PERSON_ID,
+          sort_order: 1,
+          is_main_applicant: false,
+          email: null,
+        }),
+      ],
+    });
+    api.answers.open = { body: view };
+    await renderPackagePage();
+    await loaded();
+    await user().click(screen.getByRole('button', { name: 'Aanpassen' }));
+
+    expect(noEmailOf(1)).toBeChecked();
+    expect(emailOf(1)).toBeDisabled();
   });
 });
 

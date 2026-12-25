@@ -237,6 +237,34 @@ describe('a saved package', () => {
     expect(screen.getByRole('button', { name: 'Opslaan' })).toBeInTheDocument();
   });
 
+  it('shows per traveller the address, or that they are linked to the account', async () => {
+    const companion = { is_main_applicant: false, first_name: 'Maryam' };
+    api.answers.open = {
+      body: openView({
+        registration: { status: 'package_bought', package_id: PACKAGE_ID },
+        persons: [
+          packagePerson(),
+          packagePerson({ ...companion, id: CHILD_PERSON_ID, sort_order: 1, email: null }),
+          packagePerson({
+            ...companion,
+            id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+            sort_order: 2,
+            first_name: 'Idris',
+            email: 'idris@example.test',
+          }),
+        ],
+      }),
+    };
+    await renderPackagePage();
+    await loaded();
+
+    const summary = screen.getByRole('region', { name: 'Uw doorgegeven gegevens' });
+    const [main, linked, own] = within(summary).getAllByRole('listitem');
+    expect(main).toHaveTextContent(/^Yusuf El Amrani$/);
+    expect(linked).toHaveTextContent('Gekoppeld aan uw account');
+    expect(own).toHaveTextContent('idris@example.test');
+  });
+
   it('says when nothing is missing', async () => {
     api.answers.open = { body: { ...saved(), missing: [] } };
 
