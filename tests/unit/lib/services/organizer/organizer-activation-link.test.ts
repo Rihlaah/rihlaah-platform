@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   sendBrandedActivationEmail: vi.fn(),
   usersRows: [] as { id: string }[],
   ilikePatterns: [] as unknown[],
+  loginAppFilters: [] as unknown[],
 }));
 
 vi.mock('@/lib/services/auth/account-activation-service', () => ({
@@ -23,7 +24,12 @@ vi.mock('@/lib/supabase/admin', () => ({
         eq: () => ({
           ilike: (_column: string, pattern: unknown) => {
             mocks.ilikePatterns.push(pattern);
-            return { limit: async () => ({ data: mocks.usersRows, error: null }) };
+            return {
+              is: (column: string, value: unknown) => {
+                mocks.loginAppFilters.push([column, value]);
+                return { limit: async () => ({ data: mocks.usersRows, error: null }) };
+              },
+            };
           },
         }),
       }),
@@ -37,6 +43,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.usersRows = [{ id: 'user-9' }];
   mocks.ilikePatterns = [];
+  mocks.loginAppFilters = [];
   mocks.sendBrandedActivationEmail.mockResolvedValue({ success: true });
 });
 
@@ -78,5 +85,10 @@ describe('organizer e-mail lookups (card #587, F5)', () => {
     await isOrganizerOfOrganization('a_b%c@example.com', 'org-1');
 
     expect(mocks.ilikePatterns).toEqual(['a\\_b\\%c@example.com', 'a\\_b\\%c@example.com']);
+    // Card #817: never the row of the same address on a company's own app.
+    expect(mocks.loginAppFilters).toEqual([
+      ['login_app_id', null],
+      ['login_app_id', null],
+    ]);
   });
 });
