@@ -27,6 +27,7 @@ vi.mock('@/hooks/useSessionGuard', () => ({
   }),
 }));
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => <div /> }));
+vi.mock('@/components/organizer/OwnAppSignInNotice', () => ({ default: () => null }));
 
 function renderPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });

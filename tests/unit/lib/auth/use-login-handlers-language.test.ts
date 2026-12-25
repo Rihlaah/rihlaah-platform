@@ -35,7 +35,7 @@ vi.mock('@/lib/services/locale/sign-in-navigation', async (importOriginal) => ({
   openPageInNewLanguage,
 }));
 
-let usersTableRows: { role: string | string[] }[] = [];
+let usersTableRows: { role: string | string[]; login_app_id: string | null }[] = [];
 const signInMock = vi.fn();
 vi.mock('@/lib/services/auth/flows/sign-in-client', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -102,7 +102,7 @@ function setBrowserLanguages(languages: string[]) {
 }
 
 beforeEach(() => {
-  usersTableRows = [{ role: ['organizer'] }];
+  usersTableRows = [{ role: ['organizer'], login_app_id: null }];
   signInMock.mockReset().mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
   getUserOrganizationsMock.mockReset().mockResolvedValue([makeOrganization('org-1')]);
   getUserByAuthIdAndOrganizationMock
@@ -135,7 +135,7 @@ describe('language after sign-in: the saved language is not the one on screen', 
 
   it('does the same on the way to the admin organisation picker', async () => {
     syncLocaleMock.mockResolvedValue('ar');
-    usersTableRows = [{ role: ['admin'] }];
+    usersTableRows = [{ role: ['admin'], login_app_id: null }];
     const { result } = await renderIn('nl');
     await signIn(result);
 

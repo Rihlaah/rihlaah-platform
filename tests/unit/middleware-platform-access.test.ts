@@ -68,7 +68,7 @@ function grantActingOrg(organizationId: string) {
 
 function signInWith(...rows: string[][]) {
   authUser = { id: 'auth-user-1' };
-  roleRows = rows.map((role) => ({ role, status: 'active' }));
+  roleRows = rows.map((role) => ({ role, status: 'active', login_app_id: null }));
 }
 
 beforeEach(() => {

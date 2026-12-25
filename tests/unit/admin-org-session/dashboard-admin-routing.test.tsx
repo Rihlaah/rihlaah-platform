@@ -28,7 +28,7 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({}),
 }));
 
-let usersTableRows: { role: string | string[] }[] = [];
+let usersTableRows: { role: string | string[]; login_app_id: string | null }[] = [];
 const getUserMock = vi.fn();
 const onAuthStateChangeMock = vi.fn();
 
@@ -90,7 +90,7 @@ beforeEach(() => {
 
 describe('DashboardPage admin routing (card #281)', () => {
   it('routes a grant-less admin to the org picker without checking organizations', async () => {
-    usersTableRows = [{ role: ['admin'] }];
+    usersTableRows = [{ role: ['admin'], login_app_id: null }];
     fetchAdminGrantMock.mockResolvedValue(null);
 
     render(<DashboardPage />, { wrapper });
@@ -100,7 +100,7 @@ describe('DashboardPage admin routing (card #281)', () => {
   });
 
   it('persists the grant org/role and routes a granted admin straight to the organizer dashboard', async () => {
-    usersTableRows = [{ role: ['admin'] }];
+    usersTableRows = [{ role: ['admin'], login_app_id: null }];
     fetchAdminGrantMock.mockResolvedValue({
       sessionId: 'session-1',
       organizationId: 'org-1',
@@ -113,5 +113,19 @@ describe('DashboardPage admin routing (card #281)', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/dashboard/organisator'));
     expect(setCurrentOrganizationIdMock).toHaveBeenCalledWith('org-1');
     expect(setCurrentRoleMock).toHaveBeenCalledWith('organizer');
+  });
+});
+
+// Card #817: the login of a company's own app has no role on the platform.
+describe('DashboardPage for the login of a company app', () => {
+  it('never treats it as an admin', async () => {
+    usersTableRows = [{ role: ['admin'], login_app_id: 'demotravel' }];
+    getUserOrganizationsMock.mockResolvedValue([]);
+
+    render(<DashboardPage />, { wrapper });
+
+    await waitFor(() => expect(getUserOrganizationsMock).toHaveBeenCalled());
+    expect(fetchAdminGrantMock).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalledWith('/select-organization');
   });
 });

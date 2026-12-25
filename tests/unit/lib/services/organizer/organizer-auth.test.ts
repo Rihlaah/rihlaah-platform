@@ -10,6 +10,7 @@ interface UserRow {
   organization_id: string | null;
   role: string[];
   status: string;
+  login_app_id: string | null;
 }
 
 const ORGANIZER_ROW: UserRow = {
@@ -17,6 +18,7 @@ const ORGANIZER_ROW: UserRow = {
   organization_id: 'org-a',
   role: ['organizer'],
   status: 'active',
+  login_app_id: null,
 };
 let userRows: UserRow[] = [ORGANIZER_ROW];
 
@@ -81,6 +83,7 @@ describe('authenticateOrganizer', () => {
   describe('only an active organizer row counts (card #818)', () => {
     it.each([
       ['a marketer', { role: ['marketer'] }],
+      ['a login of a company app', { login_app_id: 'demotravel' }],
       ['a guide', { role: ['guide'] }],
       ['a pilgrim', { role: ['pilgrim'] }],
       ['a blocked organizer', { status: 'inactive' }],

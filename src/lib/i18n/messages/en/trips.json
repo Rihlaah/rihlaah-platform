@@ -115,6 +115,7 @@
       }
     },
     "detail": {
+      "appOrganizerStatusConfirm": "This person is also a mobile organizer. The status applies to that access too. Continue?",
       "travelStatus": {
         "planned": "Planned",
         "on_trip": "On trip",

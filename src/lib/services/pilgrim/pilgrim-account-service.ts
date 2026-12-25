@@ -3,6 +3,7 @@
 // row for a pilgrim, flipping a pilgrim's status, and sending the
 // activation email once they're active.
 
+import { RIHLAAH_LOGIN_APP_ID } from '@/lib/auth/login-app';
 import { provisionAccount, ProvisionAccountError } from '@/lib/auth/provision-account';
 import { sendBrandedActivationEmail } from '@/lib/email';
 import { issueActivationLink } from '@/lib/services/auth/account-activation-service';
@@ -11,6 +12,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { formatDateDutch } from '@/lib/utils/date-utils';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
+import type { AppLogin } from '@/lib/auth/provision-account';
 
 // --- Auth user management ---
 
@@ -18,19 +20,20 @@ import type { EmailBranding } from '@/emails/EmailLayout';
  * Card #587: the login of a booked pilgrim comes from the backend function
  * `provision-account` (exact lookup, no usable password on a new login). The
  * public completion flow has no signed-in actor, so `actorAuthUserId` is null.
+ * Pass the whole answer on to `ensurePublicUser` (card #817).
  */
 export async function provisionPilgrimLogin(
   email: string,
   organizationId: string,
-): Promise<string> {
+): Promise<AppLogin> {
   try {
-    const account = await provisionAccount({
+    const { authUserId, appId } = await provisionAccount({
       email,
       organizationId,
       role: 'pilgrim',
       actorAuthUserId: null,
     });
-    return account.authUserId;
+    return { authUserId, appId };
   } catch (error) {
     if (error instanceof ProvisionAccountError) {
       throw new BookingRpcError(`Failed to provision the pilgrim login (${error.errorCode})`);
@@ -42,7 +45,8 @@ export async function provisionPilgrimLogin(
 // --- Public user management ---
 
 export interface EnsurePublicUserInput {
-  authUserId: string;
+  /** The login exactly as provisioning returned it. */
+  login: AppLogin;
   email: string;
   organizationId: string;
   firstName: string;
@@ -51,22 +55,45 @@ export interface EnsurePublicUserInput {
 
 // One auth user owns one users row per organization, so an auth user that
 // already has a row at another organization still gets a row here.
+//
+// Card #817: the login of a company's own app has its own row, found by the login
+// only. The row of the same address on the Rihlaah login may be the organizer's
+// and keeps its login and its roles.
 export async function ensurePublicUser(input: EnsurePublicUserInput): Promise<void> {
-  const existing = await findExistingPublicUser({
-    organizationId: input.organizationId,
-    email: input.email,
-  });
-
-  if (existing) {
-    await updateAuthUserIdIfNeeded({
-      existingUserId: existing.id,
-      existingAuthId: existing.auth_user_id,
-      newAuthId: input.authUserId,
-    });
+  if (input.login.appId === RIHLAAH_LOGIN_APP_ID) {
+    await ensureRihlaahUser(input);
     return;
   }
+  if (!(await hasUserRowOfLogin(input))) {
+    await insertPublicUser(input);
+  }
+}
 
-  await insertPublicUser(input);
+async function ensureRihlaahUser(input: EnsurePublicUserInput): Promise<void> {
+  const existing = await findRihlaahUserByEmail(input);
+  if (!existing) {
+    await insertPublicUser(input);
+    return;
+  }
+  await updateAuthUserIdIfNeeded({
+    existingUserId: existing.id,
+    existingAuthId: existing.auth_user_id,
+    newAuthId: input.login.authUserId,
+  });
+}
+
+async function hasUserRowOfLogin(input: EnsurePublicUserInput): Promise<boolean> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('users')
+    .select('id')
+    .eq('organization_id', input.organizationId)
+    .eq('auth_user_id', input.login.authUserId)
+    .limit(1);
+
+  if (error) {
+    throw new BookingRpcError(`Failed to check existing user: ${error.message}`);
+  }
+  return (data ?? []).length > 0;
 }
 
 interface ExistingUser {
@@ -74,7 +101,7 @@ interface ExistingUser {
   auth_user_id: string | null;
 }
 
-async function findExistingPublicUser(input: {
+async function findRihlaahUserByEmail(input: {
   organizationId: string;
   email: string;
 }): Promise<ExistingUser | null> {
@@ -84,6 +111,7 @@ async function findExistingPublicUser(input: {
     .select('id, auth_user_id')
     .eq('organization_id', input.organizationId)
     .eq('email', input.email)
+    .is('login_app_id', null)
     .maybeSingle();
 
   if (error && error.code !== 'PGRST116') {
@@ -117,7 +145,7 @@ async function insertPublicUser(input: EnsurePublicUserInput): Promise<void> {
   const { error } = await supabase
     .from('users')
     .insert({
-      auth_user_id: input.authUserId,
+      auth_user_id: input.login.authUserId,
       organization_id: input.organizationId,
       email: input.email,
       first_name: input.firstName?.trim() || null,
@@ -140,13 +168,16 @@ async function handlePublicUserInsertError(
   if (!isUniqueViolation(error)) {
     throw new BookingRpcError(`Failed to create public user: ${error.message}`);
   }
-  const found = await findExistingPublicUser({
-    organizationId: input.organizationId,
-    email: input.email,
-  });
-  if (!found) {
+  if (!(await racerStoredUserRow(input))) {
     warnUsersRowEmailConflict(input);
   }
+}
+
+async function racerStoredUserRow(input: EnsurePublicUserInput): Promise<boolean> {
+  if (input.login.appId === RIHLAAH_LOGIN_APP_ID) {
+    return (await findRihlaahUserByEmail(input)) !== null;
+  }
+  return hasUserRowOfLogin(input);
 }
 
 function isUniqueViolation(error: { code: string; message: string }): boolean {
@@ -157,13 +188,13 @@ function isUniqueViolation(error: { code: string; message: string }): boolean {
   );
 }
 
-// The (organization_id, lower(email)) index holds a row the exact-case lookup
-// missed. Booking completion must not fail for this, so surface it and go on.
+// The unique index on organization, address and app of the login holds a row the
+// lookup missed. Booking completion must not fail for this, so surface it and go on.
 function warnUsersRowEmailConflict(input: EnsurePublicUserInput): void {
   console.warn('[booking-completion] users row not created: email already taken in organization', {
     organizationId: input.organizationId,
     email: input.email,
-    authUserId: input.authUserId,
+    authUserId: input.login.authUserId,
   });
 }
 

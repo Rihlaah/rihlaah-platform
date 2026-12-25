@@ -36,7 +36,9 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   tableResults = {
     users: {
-      data: [{ organization_id: 'org-1', role: ['marketer'], status: 'active' }],
+      data: [
+        { organization_id: 'org-1', role: ['marketer'], login_app_id: null, status: 'active' },
+      ],
       error: null,
     },
     organizations: { data: null, error: null },

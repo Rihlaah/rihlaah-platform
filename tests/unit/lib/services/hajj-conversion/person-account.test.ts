@@ -59,7 +59,7 @@ const PILGRIM = {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.fetchConversionPilgrim.mockResolvedValue({ ...PILGRIM });
-  mocks.provisionAccount.mockResolvedValue({ authUserId: 'auth-new' });
+  mocks.provisionAccount.mockResolvedValue({ authUserId: 'auth-new', appId: 'demotravel' });
   mocks.findPilgrimUserRecord.mockResolvedValue({ id: 'user-1', status: 'active' });
   mocks.checkUserIsActive.mockResolvedValue(true);
   mocks.issueActivationLink.mockResolvedValue({ kind: 'issued', link: 'https://app.test/a' });
@@ -83,7 +83,7 @@ describe('a new pilgrim with an e-mail address', () => {
       actorAuthUserId: 'organizer-auth',
     });
     expect(mocks.ensurePublicUser).toHaveBeenCalledWith({
-      authUserId: 'auth-new',
+      login: { authUserId: 'auth-new', appId: 'demotravel' },
       email: 'ahmed@example.test',
       organizationId: 'org-1',
       firstName: 'Ahmed',

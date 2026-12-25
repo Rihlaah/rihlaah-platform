@@ -39,6 +39,7 @@ vi.mock('@/lib/supabase/client', () => ({
   },
 }));
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
+vi.mock('@/components/organizer/OwnAppSignInNotice', () => ({ default: () => null }));
 vi.mock('@/components/organizer/AccountActivationResendButton', () => ({ default: () => null }));
 vi.mock('@/components/modals/StaffPasswordResetModal', () => ({ default: () => null }));
 vi.mock('@/components/modals/ReauthDialog', () => ({ default: () => null }));

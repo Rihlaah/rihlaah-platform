@@ -12,7 +12,7 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key';
 
 type CookieToSet = { name: string; value: string; options?: Record<string, unknown> };
 type CookieAdapter = { setAll: (cookies: CookieToSet[]) => void };
-type RoleRow = { role: string[] | string | null; status: string };
+type RoleRow = { role: string[] | string | null; status: string; login_app_id: string | null };
 type QueryResult<T> = { data: T; error: { code: string } | null };
 
 let authUser: { id: string } | null = null;
@@ -78,11 +78,11 @@ function signInWithRows(...rows: RoleRow[]) {
 }
 
 function active(...role: string[]): RoleRow {
-  return { role, status: 'active' };
+  return { role, status: 'active', login_app_id: null };
 }
 
 function inactive(...role: string[]): RoleRow {
-  return { role, status: 'inactive' };
+  return { role, status: 'inactive', login_app_id: null };
 }
 
 function expectLoginRedirect(response: Response, error: string) {
@@ -142,7 +142,19 @@ describe('proxy — logins without a web role are refused on the server', () => 
 
     await middleware(requestFor('/dashboard'));
 
-    expect(selectedColumns).toHaveBeenCalledWith('role, status');
+    expect(selectedColumns).toHaveBeenCalledWith('role, status, login_app_id');
+  });
+});
+
+// Card #817: the backend never gives an app login a platform role; if it ever
+// happened, the proxy still refuses it.
+describe('proxy — the login of a company app is refused whatever its roles say', () => {
+  it.each(['organizer', 'marketer', 'admin', 'guide', 'pilgrim'])('%s', async (role) => {
+    signInWithRows({ ...active(role), login_app_id: 'demotravel' });
+
+    const response = await middleware(requestFor('/api/trips'));
+
+    expect(response.status).toBe(403);
   });
 });
 

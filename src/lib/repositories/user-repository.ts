@@ -1,9 +1,11 @@
+import { isPlatformLoginRow } from '@/lib/auth/login-app';
 import {
   formatGuideName,
   GROUP_GUIDES_EMBED,
   type GroupGuideLink,
   guidesFromLinks,
 } from '@/lib/helpers/group-guides';
+import { isAppOrganizerOnly } from '@/lib/helpers/role-utils';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { supabase } from '@/lib/supabase/client';
 
@@ -814,7 +816,7 @@ export const userService = {
   async getUserOrganizations(authUserId: string): Promise<UserOrganization[]> {
     const { data, error } = await supabase
       .from('users')
-      .select('organization_id, role, status')
+      .select('organization_id, role, status, login_app_id')
       .eq('auth_user_id', authUserId)
       .eq('status', 'active')
       .not('organization_id', 'is', null);
@@ -823,11 +825,13 @@ export const userService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    if (!data || data.length === 0) {
-      return [];
-    }
+    // Card #817: rows of an app login are no choice on the platform, and neither
+    // is a row that only exists for the app organizer role.
+    const platformRows = (data ?? [])
+      .filter(isPlatformLoginRow)
+      .filter((row) => !isAppOrganizerOnly(row.role ?? []));
 
-    const organizationPromises = data.map(async (user) => {
+    const organizationPromises = platformRows.map(async (user) => {
       try {
         return await buildOrganizationEntry(user.organization_id, user.role, user.status);
       } catch {

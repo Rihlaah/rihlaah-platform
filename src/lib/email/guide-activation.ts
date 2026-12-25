@@ -14,6 +14,11 @@ interface SendBrandedGuideActivationEmailParams {
   activationLink: string;
   branding: EmailBranding;
   organizationId?: string | null;
+  /**
+   * False writes the app activation in the company's style (mobile organizer,
+   * card #817). Left out, the template infers its audience as before.
+   */
+  isOrganizer?: boolean;
 }
 
 export const sendBrandedGuideActivationEmail = async ({
@@ -22,6 +27,7 @@ export const sendBrandedGuideActivationEmail = async ({
   activationLink,
   branding,
   organizationId,
+  isOrganizer,
 }: SendBrandedGuideActivationEmailParams) => {
   try {
     const language = await resolveEmailLanguage({
@@ -41,6 +47,7 @@ export const sendBrandedGuideActivationEmail = async ({
         activationLink,
         branding,
         language,
+        isOrganizer,
       }),
     });
 

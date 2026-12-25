@@ -6,6 +6,7 @@ import {
   type AdminActingContext,
   resolveActingContext,
 } from '@/lib/auth/acting-context';
+import { isPlatformLoginRow } from '@/lib/auth/login-app';
 import { canActAsOrganizer, resolvePlatformAccess } from '@/lib/auth/platform-access';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { hasRole } from '@/lib/helpers/role-utils';
@@ -171,11 +172,11 @@ async function fetchCookieSession(): Promise<CallerSession | null> {
 async function fetchDbUserForOrganization(authUserId: string, organizationId: string) {
   const { data, error } = await getSupabaseAdmin()
     .from('users')
-    .select('id, role, organization_id')
+    .select('id, role, organization_id, login_app_id')
     .eq('auth_user_id', authUserId)
     .eq('organization_id', organizationId)
     .maybeSingle();
-  if (error || !data) {
+  if (error || !data || !isPlatformLoginRow(data)) {
     return null;
   }
   return data;
@@ -186,12 +187,12 @@ type DbUserRow = { id: string; role: string[]; organization_id: string };
 async function fetchAllDbUserRows(authUserId: string): Promise<DbUserRow[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('users')
-    .select('id, role, organization_id')
+    .select('id, role, organization_id, login_app_id')
     .eq('auth_user_id', authUserId);
   if (error || !data) {
     return [];
   }
-  return data;
+  return data.filter(isPlatformLoginRow);
 }
 
 // Prefer the organizer row of the organisation the request acts in; fall back

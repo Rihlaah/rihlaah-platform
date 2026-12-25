@@ -200,14 +200,14 @@ async function provisionOwnAccount({
   email,
   actorAuthUserId,
 }: ProvisionRequest): Promise<ProvisionedAccount> {
-  const { authUserId, created } = await provisionAccount({
+  const { authUserId, appId, created } = await provisionAccount({
     email,
     organizationId: pilgrim.organization_id,
     role: 'pilgrim',
     actorAuthUserId,
   });
   await ensurePublicUser({
-    authUserId,
+    login: { authUserId, appId },
     email,
     organizationId: pilgrim.organization_id,
     firstName: pilgrim.first_name ?? '',

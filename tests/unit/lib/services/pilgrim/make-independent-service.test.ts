@@ -181,6 +181,7 @@ beforeEach(() => {
   });
   provisionAccountMock.mockResolvedValue({
     authUserId: NEW_AUTH_USER_ID,
+    appId: 'rihlaah',
     created: true,
     neverSignedIn: true,
   });
@@ -219,7 +220,7 @@ describe('makePilgrimIndependent', () => {
       actorAuthUserId: ACTOR_AUTH_USER_ID,
     });
     expect(accountMocks.ensurePublicUser).toHaveBeenCalledWith({
-      authUserId: NEW_AUTH_USER_ID,
+      login: { authUserId: NEW_AUTH_USER_ID, appId: 'rihlaah' },
       email: 'nieuw@example.test',
       organizationId: ORGANIZATION_ID,
       firstName: 'Yusuf',
@@ -271,6 +272,7 @@ describe('makePilgrimIndependent', () => {
   it('reuses an existing auth user instead of creating one', async () => {
     provisionAccountMock.mockResolvedValue({
       authUserId: EXISTING_AUTH_USER_ID,
+      appId: 'rihlaah',
       created: false,
       neverSignedIn: false,
     });
@@ -330,6 +332,7 @@ describe('makePilgrimIndependent', () => {
   it('keeps a reused auth user when the RPC fails', async () => {
     provisionAccountMock.mockResolvedValue({
       authUserId: EXISTING_AUTH_USER_ID,
+      appId: 'rihlaah',
       created: false,
       neverSignedIn: false,
     });

@@ -1,3 +1,4 @@
+import { APP_ORGANIZER_ROLE } from '@/lib/helpers/role-utils';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { deleteStorageFiles, extractStoragePath } from '../storage/storage-path-extractor';
@@ -160,13 +161,40 @@ async function deletePilgrimRecord(pilgrimId: string): Promise<void> {
   }
 }
 
+// Card #817: the row can also be the person's mobile organizer role. That role
+// stays; only the pilgrim role goes.
 async function deletePublicUserRecord(pilgrim: PilgrimRecord): Promise<void> {
   const supabase = getSupabaseAdmin();
+  const row = await findUserRow(pilgrim);
+  if (row?.role?.includes(APP_ORGANIZER_ROLE)) {
+    const { error } = await supabase
+      .from('users')
+      .update({ role: row.role.filter((role) => role !== 'pilgrim') })
+      .eq('id', row.id);
+    if (error) {
+      throw new Error(`Failed to take the pilgrim role off the users row: ${error.message}`);
+    }
+    return;
+  }
   await supabase
     .from('users')
     .delete()
     .eq('auth_user_id', pilgrim.auth_user_id!)
     .eq('organization_id', pilgrim.organization_id);
+}
+
+async function findUserRow(pilgrim: PilgrimRecord) {
+  const { data, error } = await getSupabaseAdmin()
+    .from('users')
+    .select('id, role')
+    .eq('auth_user_id', pilgrim.auth_user_id!)
+    .eq('organization_id', pilgrim.organization_id)
+    .maybeSingle();
+  // Unknown roles: better keep a row than take another role away with it.
+  if (error) {
+    throw error;
+  }
+  return data as { id: string; role: string[] | null } | null;
 }
 
 export class PilgrimNotFoundError extends Error {

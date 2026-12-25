@@ -1,7 +1,7 @@
 import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type AdminActingContext, resolveActingContext } from '@/lib/auth/acting-context';
-import { canActAsOrganizer } from '@/lib/auth/platform-access';
+import { isActiveOrganizerRow, type OrganizerRowFacts } from '@/lib/auth/organizer-row';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
@@ -42,11 +42,9 @@ async function verifySupabaseUser(
   return { userId: user.id, userClient };
 }
 
-interface OrganizationRow {
+interface OrganizationRow extends OrganizerRowFacts {
   id: string;
   organization_id: string | null;
-  role: string[] | null;
-  status: string | null;
 }
 
 interface OrganizerRow {
@@ -64,7 +62,7 @@ interface OrganizerAuthOptions {
  * the analytics page, and guides and pilgrims do not work on the platform.
  */
 function toOrganizerRow(row: OrganizationRow): OrganizerRow[] {
-  if (!row.organization_id || row.status !== 'active' || !canActAsOrganizer(row.role)) {
+  if (!row.organization_id || !isActiveOrganizerRow(row)) {
     return [];
   }
   return [{ dbUserId: row.id, organizationId: row.organization_id }];
@@ -76,7 +74,7 @@ async function fetchOrganizerRows(
 ): Promise<OrganizerRow[]> {
   let query = getSupabaseAdmin()
     .from('users')
-    .select('id, organization_id, role, status')
+    .select('id, organization_id, role, status, login_app_id')
     .eq('auth_user_id', authUserId);
   if (requestedOrganizationId) {
     query = query.eq('organization_id', requestedOrganizationId);

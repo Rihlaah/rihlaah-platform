@@ -11,6 +11,8 @@ const ACTIVITY_MODAL = `${C}/modals/ActivityEditModal.tsx`;
 const NOTE_FIELDS = `${C}/modals/NoteFormFields.tsx`;
 const REAUTH = `${C}/modals/ReauthDialog.tsx`;
 const MOLLIE = `${C}/organizer/MollieConnectSection.tsx`;
+const APP_ORGANIZERS = `${C}/organizer/mobile-organizers`;
+const APP_ORGANIZER_TABLE = `${APP_ORGANIZERS}/MobileOrganizerTable.tsx`;
 const CATEGORIES = 'trips.categories';
 const STATE = 'src/lib/booking-amendment/amendment-wizard-state.ts';
 const REFUND_STATUS_KEYS = ['status.done', 'status.inProgress', 'status.waiting', 'status.failed'];
@@ -19,6 +21,24 @@ const PERSON_CATEGORIES = ['adult', 'child', 'infant'];
 const EXTRA_CATEGORIES = unionOf('src/lib/booking-settings/booking-categories.ts', 'ExtraCategory');
 
 export const COMPONENT_LOOKUPS: Lookup[] = [
+  lookup(
+    `${APP_ORGANIZERS}/AddMobileOrganizerForm.tsx`,
+    'translate(field.name)',
+    ['firstName', 'lastName', 'email'],
+    'organizerUsers.mobileOrganizers',
+  ),
+  lookup(
+    APP_ORGANIZER_TABLE,
+    'translate(STATUS_KEYS[status])',
+    valuesOf(APP_ORGANIZER_TABLE, 'STATUS_KEYS'),
+    'organizerUsers.mobileOrganizers',
+  ),
+  lookup(
+    `${APP_ORGANIZERS}/MobileOrganizersSection.tsx`,
+    'translate(question)',
+    ['confirmSharedBlock', 'confirmSharedUnblock'],
+    'organizerUsers.mobileOrganizers',
+  ),
   lookup(
     `${C}/organizer/booking-settings/TripTextItemsEditor.tsx`,
     'translate(`errors.${problem}`)',
