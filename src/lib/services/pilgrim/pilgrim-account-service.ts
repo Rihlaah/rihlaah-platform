@@ -75,11 +75,13 @@ async function ensureRihlaahUser(input: EnsurePublicUserInput): Promise<void> {
     await insertPublicUser(input);
     return;
   }
-  await updateAuthUserIdIfNeeded({
-    existingUserId: existing.id,
-    existingAuthId: existing.auth_user_id,
-    newAuthId: input.login.authUserId,
-  });
+  if (existing.auth_user_id === null) {
+    await linkRowWithoutLogin(existing.id, input.login.authUserId);
+    return;
+  }
+  if (existing.auth_user_id !== input.login.authUserId) {
+    warnUsersRowEmailConflict(input);
+  }
 }
 
 async function hasUserRowOfLogin(input: EnsurePublicUserInput): Promise<boolean> {
@@ -120,20 +122,13 @@ async function findRihlaahUserByEmail(input: {
   return data as ExistingUser | null;
 }
 
-async function updateAuthUserIdIfNeeded(input: {
-  existingUserId: string;
-  existingAuthId: string | null;
-  newAuthId: string;
-}): Promise<void> {
-  if (input.existingAuthId === input.newAuthId) {
-    return;
-  }
-
-  const supabase = getSupabaseAdmin();
-  const { error } = await supabase
+/** Card #816: a row that has a login keeps it. An address alone never moves it to another login. */
+async function linkRowWithoutLogin(userRowId: string, authUserId: string): Promise<void> {
+  const { error } = await getSupabaseAdmin()
     .from('users')
-    .update({ auth_user_id: input.newAuthId })
-    .eq('id', input.existingUserId);
+    .update({ auth_user_id: authUserId })
+    .eq('id', userRowId)
+    .is('auth_user_id', null);
 
   if (error) {
     throw new BookingRpcError(`Failed to update auth_user_id: ${error.message}`);
@@ -188,8 +183,8 @@ function isUniqueViolation(error: { code: string; message: string }): boolean {
   );
 }
 
-// The unique index on organization, address and app of the login holds a row the
-// lookup missed. Booking completion must not fail for this, so surface it and go on.
+// The address already has a row in the company that this login did not get: it belongs to another
+// login, or the lookup missed it. Booking completion must not fail for this, so surface it and go on.
 function warnUsersRowEmailConflict(input: EnsurePublicUserInput): void {
   console.warn('[booking-completion] users row not created: email already taken in organization', {
     organizationId: input.organizationId,

@@ -8,9 +8,6 @@ const updateMock = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/supabase/client', () => ({
   supabase: {
     from: () => ({
-      select: () => ({
-        eq: () => ({ single: async () => ({ data: { status: 'active' }, error: null }) }),
-      }),
       update: (payload: Record<string, unknown>) => {
         updateMock(payload);
         return {
@@ -21,11 +18,6 @@ vi.mock('@/lib/supabase/client', () => ({
       },
     }),
   },
-}));
-vi.mock('@/lib/repositories/organizer-repository', () => ({ organizerService: {} }));
-vi.mock('@/lib/repositories/subscription-repository', () => ({
-  organizationSubscriptionService: {},
-  subscriptionPlanService: {},
 }));
 
 const { organizationService } = await import('@/lib/repositories/organization-repository');
