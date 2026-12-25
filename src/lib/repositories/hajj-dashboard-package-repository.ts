@@ -106,3 +106,41 @@ export async function stampHajjPackageRequest(key: {
     throw failed('stamping the request', error);
   }
 }
+
+export interface HajjDueReminder {
+  registration_id: string;
+  organization_id: string;
+  season_id: string;
+  reminder_number: number;
+}
+
+/**
+ * The reminders that are due, counted as sent in the same statement: each one is handed out once.
+ * Call it once per run.
+ */
+export async function claimHajjPackageReminders(): Promise<HajjDueReminder[]> {
+  const { data, error } = await getSupabaseAdmin().rpc('rpc_claim_hajj_package_reminders');
+  if (error) {
+    throw failed('claiming the reminders', error);
+  }
+  return (data ?? []) as HajjDueReminder[];
+}
+
+export type HajjReminderRecipient = HajjPackageRecipient & { submitted_at: string | null };
+
+/** Service role: the cron has no signed-in user. */
+export async function fetchHajjReminderRecipient(key: {
+  registrationId: string;
+  organizationId: string;
+}): Promise<HajjReminderRecipient | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('hajj_registrations')
+    .select(`${RECIPIENT_COLUMNS}, submitted_at`)
+    .eq('id', key.registrationId)
+    .eq('organization_id', key.organizationId)
+    .maybeSingle();
+  if (error) {
+    throw failed('reading the registration', error);
+  }
+  return (data as unknown as HajjReminderRecipient | null) ?? null;
+}
