@@ -76,6 +76,35 @@ function Buttons({
   );
 }
 
+interface QuestionProps {
+  kind: Exclude<HajjTravellerState['kind'], 'normal'>;
+  name: string;
+  needsReason: boolean;
+  reason: HajjRemovalReason | null;
+  onChoose: (reason: HajjRemovalReason) => void;
+}
+
+/** What the dialog asks, by what is known about the traveller. */
+function Question({ kind, name, needsReason, reason, onChoose }: QuestionProps) {
+  const translate = useTranslations('hajj.dashboard.removal');
+  if (kind === 'checking') {
+    return <p role="status">{translate('checking')}</p>;
+  }
+  if (kind === 'failed') {
+    return null;
+  }
+  if (!needsReason) {
+    return <p>{translate('message', { name })}</p>;
+  }
+  return (
+    <ReasonChoice
+      legend={translate('lastTraveller', { name })}
+      chosen={reason}
+      onChoose={onChoose}
+    />
+  );
+}
+
 interface RemovalProps {
   tripId: string;
   pilgrim: { id: string; name: string };
@@ -93,28 +122,24 @@ function Removal({ tripId, pilgrim, traveller, onClose, onRemoved }: RemovalProp
     onRemoved,
     onClose,
   });
-  const known = traveller.kind === 'hajj';
-  const needsReason = reasonAsked || (known && traveller.lastTraveller);
+  const needsReason = reasonAsked || (traveller.kind === 'hajj' && traveller.lastTraveller);
   const shownError = traveller.kind === 'failed' ? translate('checkFailed') : error;
-  const name = pilgrim.name;
   return (
     <div className="flex flex-col gap-4 text-start" {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}>
-      {traveller.kind === 'checking' && <p role="status">{translate('checking')}</p>}
-      {known && needsReason && (
-        <ReasonChoice
-          legend={translate('lastTraveller', { name })}
-          chosen={reason}
-          onChoose={setReason}
-        />
-      )}
-      {known && !needsReason && <p>{translate('message', { name })}</p>}
+      <Question
+        kind={traveller.kind}
+        name={pilgrim.name}
+        needsReason={needsReason}
+        reason={reason}
+        onChoose={setReason}
+      />
       {shownError && (
         <p role="alert" className="text-sm font-medium text-red-700">
           {shownError}
         </p>
       )}
       <Buttons
-        disabled={!known || sending || (needsReason && !reason)}
+        disabled={traveller.kind !== 'hajj' || sending || (needsReason && !reason)}
         sending={sending}
         onCancel={onClose}
         onConfirm={() => void remove(needsReason ? reason : null)}

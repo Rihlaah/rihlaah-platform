@@ -10,6 +10,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Card #773: what the removal dialog needs to know, read with the organiser's own client.
 
+const TRAVELLERS = 3;
+
 function clientAnswering(result: object) {
   const calls: unknown[][] = [];
   const builder: Record<string, unknown> = {
@@ -45,11 +47,11 @@ describe('hajj traveller reads', () => {
   });
 
   it('counts the travellers of one registration on the trip', async () => {
-    const { client, calls } = clientAnswering({ count: 3, error: null });
+    const { client, calls } = clientAnswering({ count: TRAVELLERS, error: null });
 
     await expect(
       countRegistrationTravellers(client, { tripId: 't-1', registrationId: 'r-1' }),
-    ).resolves.toBe(3);
+    ).resolves.toBe(TRAVELLERS);
     expect(calls).toContainEqual(['eq', 'trip_id', 't-1']);
     expect(calls).toContainEqual(['eq', 'hajj_registration_id', 'r-1']);
   });
