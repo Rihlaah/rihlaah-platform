@@ -247,7 +247,8 @@
       "noSeason": "Deze organisatie heeft nog geen Hadj-seizoen.",
       "noRegistrations": "Er zijn nog geen aanmeldingen voor dit seizoen.",
       "noResults": "Geen aanmeldingen gevonden voor “{search}”.",
-      "emptyPage": "Er zijn geen aanmeldingen op deze pagina."
+      "emptyPage": "Er zijn geen aanmeldingen op deze pagina.",
+      "noStatusResults": "Er zijn geen aanmeldingen met deze status."
     },
     "search": {
       "label": "Zoeken",
@@ -264,7 +265,14 @@
       "passportCopy": "Paspoortkopie",
       "createdAt": "Aangemeld op",
       "yes": "Ja",
-      "no": "Nee"
+      "no": "Nee",
+      "status": "Status",
+      "package": "Pakket",
+      "completeness": "Volledigheid",
+      "linkSentAt": "Link verstuurd op",
+      "reminders": "Herinneringen",
+      "submittedAt": "Gegevens ontvangen op",
+      "changedByCustomer": "Gewijzigd door klant"
     },
     "pagination": {
       "label": "Paginering",
@@ -323,6 +331,34 @@
       "no_package": "Geen pakket",
       "converted": "Ingedeeld",
       "cancelled": "Geannuleerd"
+    },
+    "missing": {
+      "complete": "Compleet",
+      "unknown": "Onbekend",
+      "separator": ",",
+      "package": "Pakket",
+      "packageTrip": "Reis bij het pakket",
+      "nusukReference": "Nusuk-referentie",
+      "nusukConfirmation": "Nusuk-bevestiging",
+      "address": "Adres",
+      "passportValidity": "Paspoort niet lang genoeg geldig",
+      "emergencyContact": "Noodcontact",
+      "nusukAccountEmail": "Nusuk-e-mailadres",
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "gender": "Geslacht",
+      "dateOfBirth": "Geboortedatum",
+      "nationality": "Nationaliteit",
+      "passportNumber": "Paspoortnummer",
+      "passportExpiry": "Geldigheid paspoort",
+      "passportCopy": "Paspoortkopie",
+      "photo": "Pasfoto",
+      "roomType": "Kamertype",
+      "other": "Overige gegevens"
+    },
+    "filter": {
+      "status": "Status",
+      "allStatuses": "Alle statussen"
     }
   },
   "analytics": {

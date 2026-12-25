@@ -18,11 +18,27 @@ const API_RESPONSES = 'src/lib/services/hajj-registration/hajj-api-responses.ts'
 const DEFAULT_CONTENT = 'src/lib/services/hajj/default-season-content.ts';
 const DEFAULT_STEPS = 'src/lib/services/hajj/default-season-steps.ts';
 const STATUS_RULES = 'src/lib/services/hajj-dashboard/registration-status.ts';
+const MISSING_LABELS = 'src/lib/services/hajj-dashboard/missing-labels.ts';
 const SEASON_HTTP = 'src/lib/services/hajj-seasons/hajj-season-http.ts';
 const PACKAGE_SCHEMA = 'src/lib/validations/hajj-package.schema.ts';
 const HAJJ_PUBLIC_UI = ['src/components/hajj', 'src/app/(public)/hajj'];
 
 export const HAJJ_LOOKUPS: Lookup[] = [
+  lookup('src/components/hajj/dashboard/HajjCompleteness.tsx', 'translate(missingKeyOf(item))', [
+    ...valuesOf(MISSING_LABELS, 'CODE_KEYS'),
+    ...valuesOf(MISSING_LABELS, 'PERSON_FIELD_KEYS'),
+    ...valuesOf(MISSING_LABELS, 'OTHER_KEY'),
+  ]),
+  lookup(
+    'src/components/hajj/dashboard/HajjStatusBadge.tsx',
+    'translate(`status.${status}`)',
+    under('status.', valuesOf(STATUS_RULES, 'HAJJ_REGISTRATION_STATUSES')),
+  ),
+  lookup(
+    'src/components/hajj/dashboard/HajjStatusFilter.tsx',
+    'translate(`status.${status}`)',
+    under('status.', valuesOf(STATUS_RULES, 'HAJJ_REGISTRATION_STATUSES')),
+  ),
   lookup(
     'src/app/api/organizer/hajj/registrations/export/route.ts',
     'translate(`csv.${key}`)',

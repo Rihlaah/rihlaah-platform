@@ -148,7 +148,7 @@ describe('HajjRegistrationsPage', () => {
 
     expect(screen.getByText('12 aanmeldingen')).toBeInTheDocument();
     expect(screen.getByText('Hadj mei 2027')).toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Seizoen')).not.toBeInTheDocument();
   });
 
   it('asks the query for the state in the URL', () => {

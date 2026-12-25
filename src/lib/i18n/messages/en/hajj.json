@@ -247,7 +247,8 @@
       "noSeason": "This organisation does not have a Hajj season yet.",
       "noRegistrations": "There are no registrations for this season yet.",
       "noResults": "No registrations found for “{search}”.",
-      "emptyPage": "There are no registrations on this page."
+      "emptyPage": "There are no registrations on this page.",
+      "noStatusResults": "There are no registrations with this status."
     },
     "search": {
       "label": "Search",
@@ -264,7 +265,14 @@
       "passportCopy": "Passport copy",
       "createdAt": "Registered on",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "status": "Status",
+      "package": "Package",
+      "completeness": "Completeness",
+      "linkSentAt": "Link sent on",
+      "reminders": "Reminders",
+      "submittedAt": "Details received on",
+      "changedByCustomer": "Changed by customer"
     },
     "pagination": {
       "label": "Pagination",
@@ -323,6 +331,34 @@
       "no_package": "No package",
       "converted": "Assigned",
       "cancelled": "Cancelled"
+    },
+    "missing": {
+      "complete": "Complete",
+      "unknown": "Unknown",
+      "separator": ",",
+      "package": "Package",
+      "packageTrip": "Trip for the package",
+      "nusukReference": "Nusuk reference",
+      "nusukConfirmation": "Nusuk confirmation",
+      "address": "Address",
+      "passportValidity": "Passport not valid long enough",
+      "emergencyContact": "Emergency contact",
+      "nusukAccountEmail": "Nusuk e-mail address",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "gender": "Gender",
+      "dateOfBirth": "Date of birth",
+      "nationality": "Nationality",
+      "passportNumber": "Passport number",
+      "passportExpiry": "Passport expiry date",
+      "passportCopy": "Passport copy",
+      "photo": "Photo",
+      "roomType": "Room type",
+      "other": "Other details"
+    },
+    "filter": {
+      "status": "Status",
+      "allStatuses": "All statuses"
     }
   },
   "analytics": {
