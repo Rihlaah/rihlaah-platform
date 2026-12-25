@@ -433,7 +433,7 @@ describe('adding a mobile organizer to a company with a disabled app', () => {
   it('tells the staff why when provision-account refuses', async () => {
     const { ProvisionAccountError } = await import('@/lib/auth/provision-account');
     provisioned.mockImplementationOnce(() => {
-      throw new ProvisionAccountError(422, 'app_disabled');
+      throw new ProvisionAccountError(409, 'app_disabled');
     });
 
     const response = await add();
@@ -451,4 +451,38 @@ describe('adding a mobile organizer to a company with a disabled app', () => {
     expect(await response.json()).toEqual(refusal);
     expect(sendMail).not.toHaveBeenCalled();
   });
+});
+
+// Card #819: 23514 has several reasons; only the detail says which one.
+describe('a database rule that refuses the app organizer row', () => {
+  const refuse = (details: string) => {
+    db().peopleRefusal = { code: '23514', message: 'refused', details };
+  };
+
+  it.each([
+    ['a new row', () => undefined],
+    ['a row that gets the role', () => db().tables.users?.push(person(['guide']))],
+  ])('names the role mix for %s', async (_what, seed) => {
+    seed();
+    refuse('role_mix');
+
+    const response = await add();
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: 'ALREADY_ORGANIZER' });
+  });
+
+  it.each(['app_not_active', 'organization_sender', 'login_app'])(
+    'answers %s with the general failure, not the role mix',
+    async (details) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      refuse(details);
+
+      const response = await add();
+
+      expect(response.status).toBe(500);
+      expect(await response.json()).not.toHaveProperty('code', 'ALREADY_ORGANIZER');
+      expect(sendMail).not.toHaveBeenCalled();
+    },
+  );
 });

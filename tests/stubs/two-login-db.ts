@@ -21,6 +21,8 @@ export interface TwoLoginDb {
   rpcCalls: { name: string; args: Row }[];
   /** The backend's refusal of a disabled app, on new or changed users, guides and pilgrims rows. */
   appDisabled: boolean;
+  /** Another refusal of the database on new or changed users, guides and pilgrims rows. */
+  peopleRefusal: Failure | null;
   /** Makes the next insert into this table fail. */
   failInsertInto: string | null;
   /** Makes every read of this table fail. */
@@ -89,13 +91,15 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
     return taken ? { code: '23505', message: 'duplicate key value' } : null;
   }
 
-  const disabledRefusal = (table: string): Answer | null =>
-    db.appDisabled && APP_PEOPLE_TABLES.includes(table)
-      ? { data: null, error: { code: '23514', message: 'refused', details: 'app_disabled' } }
-      : null;
+  const disabled = { code: '23514', message: 'refused', details: 'app_disabled' };
+
+  const peopleRefusal = (table: string): Answer | null => {
+    const error = db.appDisabled ? disabled : db.peopleRefusal;
+    return error && APP_PEOPLE_TABLES.includes(table) ? { data: null, error } : null;
+  };
 
   function insert(table: string, values: Row): Answer {
-    const refused = disabledRefusal(table);
+    const refused = peopleRefusal(table);
     if (refused) {
       return refused;
     }
@@ -112,7 +116,7 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
   }
 
   function update(table: string, matches: Row[], patch: Row): Answer {
-    const refused = disabledRefusal(table);
+    const refused = peopleRefusal(table);
     if (refused) {
       return refused;
     }
@@ -234,6 +238,7 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
     deletedLogins: [],
     rpcCalls: [],
     appDisabled: false,
+    peopleRefusal: null,
     failInsertInto: null,
     failSelectFrom: null,
     failNextSelectFrom: null,
