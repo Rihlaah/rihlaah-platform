@@ -25,6 +25,8 @@ export type ActivationErrorCode =
   | 'unauthorized'
   | 'forbidden'
   | 'send_failed'
+  // Staff mode only (card #819): the app of the login has no account pages.
+  | 'account_pages_missing'
   | 'captcha_required'
   | 'captcha_failed'
   | 'try_again'
@@ -68,6 +70,7 @@ const KNOWN_ERROR_CODES = new Set<string>([
   'unauthorized',
   'forbidden',
   'send_failed',
+  'account_pages_missing',
   'captcha_required',
   'captcha_failed',
   'try_again',

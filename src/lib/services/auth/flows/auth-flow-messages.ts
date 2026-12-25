@@ -38,6 +38,7 @@ const FLOW_ERROR_KEYS: Readonly<Record<string, string>> = {
   email_unavailable: GENERIC_FLOW_KEY,
   email_in_use: GENERIC_FLOW_KEY,
   no_login: 'flowErrors.noLogin',
+  account_pages_missing: 'flowErrors.accountPagesMissing',
   token_not_usable: 'flowErrors.tokenNotUsable',
   rate_limited: 'flowErrors.rateLimited',
   mfa_code_invalid: 'flowErrors.mfaCodeInvalid',

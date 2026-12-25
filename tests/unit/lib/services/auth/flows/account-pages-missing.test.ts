@@ -20,6 +20,7 @@ const TEXTS = [
 ] as const;
 
 beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://project.supabase.test');
   vi.stubGlobal(
     'fetch',
     vi.fn(async () =>
@@ -28,7 +29,10 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe.each(TEXTS)('account pages missing (%s)', (locale, text) => {
   it('is said for a staff password reset', async () => {

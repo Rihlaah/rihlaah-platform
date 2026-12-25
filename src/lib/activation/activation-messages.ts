@@ -23,6 +23,7 @@ const ACTIVATION_ERROR_KEYS: Record<ActivationErrorCode, string> = {
   unauthorized: 'flowErrors.unauthorized',
   forbidden: 'activation.errors.forbidden',
   send_failed: 'activation.errors.sendFailed',
+  account_pages_missing: 'flowErrors.accountPagesMissing',
   captcha_required: 'flowErrors.captchaRequired',
   captcha_failed: 'flowErrors.captchaFailed',
   try_again: GENERIC_ERROR_KEY,
