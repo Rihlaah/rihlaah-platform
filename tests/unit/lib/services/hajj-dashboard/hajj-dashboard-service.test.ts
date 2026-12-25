@@ -110,6 +110,7 @@ beforeEach(() => {
   mocks.authenticateOrganizer.mockResolvedValue({ organizationId: ORG_ID });
   mocks.createBearerUserClient.mockReturnValue(USER_CLIENT);
   mocks.fetchOrganizationHajjEnabled.mockResolvedValue(true);
+  mocks.fetchOrganizationHasHajjTrips.mockResolvedValue(false);
   mocks.fetchHajjSeasonRows.mockResolvedValue([LATEST, OLDER]);
   mocks.listHajjRegistrationRows.mockResolvedValue([]);
 });
