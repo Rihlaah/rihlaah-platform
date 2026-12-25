@@ -5,12 +5,14 @@ import {
   activationReminderSubject,
 } from '@/emails/AccountActivationReminderEmail';
 
+import { brandingForApp } from './app-branding';
 import { logEmailToDB } from './client';
 import { pilgrimNameFor, tripNameFor } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
 import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
+import type { AppOfLogin } from '@/lib/types/app-of-login';
 
 interface SendBrandedActivationReminderParams {
   to: string;
@@ -22,6 +24,8 @@ interface SendBrandedActivationReminderParams {
   branding: EmailBranding;
   bookingId?: string | null;
   organizationId?: string | null;
+  /** Card #819: only for a login of another app than Rihlaah. */
+  app?: AppOfLogin;
 }
 
 export const sendBrandedActivationReminder = async ({
@@ -30,10 +34,12 @@ export const sendBrandedActivationReminder = async ({
   tripName,
   loginLink,
   daysUntilTrip,
-  branding,
+  branding: companyBranding,
   bookingId,
   organizationId,
+  app,
 }: SendBrandedActivationReminderParams) => {
+  const branding = brandingForApp(companyBranding, app);
   try {
     const language = await resolveEmailLanguage({
       organizationId: organizationId ?? null,
@@ -58,6 +64,7 @@ export const sendBrandedActivationReminder = async ({
         daysUntilTrip,
         branding,
         language,
+        app,
       }),
     });
 

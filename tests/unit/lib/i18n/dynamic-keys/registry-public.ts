@@ -143,6 +143,18 @@ export const PUBLIC_LOOKUPS: Lookup[] = [
   ),
   lookup(
     `${EMAILS}/AccountActivationEmail.tsx`,
+    'translate(`accountActivation.introNoTrip${suffix}`)',
+    ['accountActivation.introNoTrip', 'accountActivation.introNoTripNoStore'],
+    'email',
+  ),
+  lookup(
+    `${EMAILS}/AccountActivationEmail.tsx`,
+    'translate(`accountActivation.introTrip${suffix}`)',
+    ['accountActivation.introTrip', 'accountActivation.introTripNoStore'],
+    'email',
+  ),
+  lookup(
+    `${EMAILS}/AccountActivationEmail.tsx`,
     'translate(standInKey(isOrganizer))',
     ['common.fallbackUserName', 'common.fallbackBookerName'],
     'email',

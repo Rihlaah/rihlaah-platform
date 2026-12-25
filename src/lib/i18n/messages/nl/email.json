@@ -197,10 +197,10 @@
   },
   "accountActivation": {
     "subjectTrip": "Activeer je account voor {tripName}",
-    "subjectNoTrip": "Activeer je Rihlaah account",
+    "subjectNoTrip": "Activeer je {appName} account",
     "headerTitle": "Activeer je account",
     "cta": "Activeer mijn account",
-    "introNoTrip": "Je account voor <strong>Rihlaah</strong> is nu beschikbaar! Om je goed te kunnen begeleiden tijdens je reis, gebruiken wij een mobiele app. Download de app via de knoppen hieronder en activeer daarna je account met de knop onderaan deze e-mail.",
+    "introNoTrip": "Je account voor <strong>{appName}</strong> is nu beschikbaar! Om je goed te kunnen begeleiden tijdens je reis, gebruiken wij een mobiele app. Download de app via de knoppen hieronder en activeer daarna je account met de knop onderaan deze e-mail.",
     "introTrip": "Binnenkort vindt jouw reis <name>{tripName}</name> plaats{withPeriod, select, yes { (van <bidi>{start}</bidi> t/m <bidi>{end}</bidi>)} other {}}. Om je goed te kunnen begeleiden tijdens de reis, gebruiken wij een mobiele app. Download de app via de knoppen hieronder en activeer daarna je account met de knop onderaan deze e-mail.",
     "introOrganizer": "Je account voor <strong>Rihlaah</strong> is nu beschikbaar! We hebben een persoonlijk account voor je aangemaakt zodat je toegang hebt tot het platform.",
     "instructions": "Klik op de knop hieronder om je account te activeren en een wachtwoord in te stellen.",
@@ -213,14 +213,17 @@
     "pilgrimFeature1": "• Je reisschema bekijken",
     "pilgrimFeature2": "• Belangrijke documenten downloaden",
     "pilgrimFeature3": "• Reisinformatie en updates ontvangen",
-    "pilgrimFeature4": "• Contact opnemen met je reisorganisatie"
+    "pilgrimFeature4": "• Contact opnemen met je reisorganisatie",
+    "introNoTripNoStore": "Je account voor <strong>{appName}</strong> is nu beschikbaar! Om je goed te kunnen begeleiden tijdens je reis, gebruiken wij de {appName} app. Activeer je account met de knop onderaan deze e-mail.",
+    "introTripNoStore": "Binnenkort vindt jouw reis <name>{tripName}</name> plaats{withPeriod, select, yes { (van <bidi>{start}</bidi> t/m <bidi>{end}</bidi>)} other {}}. Om je goed te kunnen begeleiden tijdens de reis, gebruiken wij de {appName} app. Activeer je account met de knop onderaan deze e-mail."
   },
   "appBadges": {
-    "title": "Download de Rihlaah app",
+    "title": "Download de {appName} app",
     "hint": "Scan de QR-code met je telefoon of klik op de knop.",
     "qrAppStore": "QR-code App Store",
     "qrGooglePlay": "QR-code Google Play",
-    "fallback": "Zie je geen knoppen? Zoek naar <strong>Rihlaah</strong> in de <appStore>App Store</appStore> of <googlePlay>Google Play</googlePlay>."
+    "fallback": "Zie je geen knoppen? Zoek naar <strong>{appName}</strong> in de <appStore>App Store</appStore> of <googlePlay>Google Play</googlePlay>.",
+    "fallbackOneStore": "Zie je geen knop? Zoek naar <strong>{appName}</strong> in de <store>{storeName}</store>."
   },
   "activationReminder": {
     "subjectToday": "Log in voor je {tripName} reis — je vertrekt vandaag!",
@@ -231,7 +234,7 @@
     "today": "Je reis <name>{tripName}</name> begint vandaag! Log nu in om begeleiding en realtime updates te ontvangen.",
     "tomorrow": "Je reis <name>{tripName}</name> begint morgen. Log vandaag nog in zodat je begeleiding en updates kunt ontvangen tijdens je reis.",
     "days": "Je reis <name>{tripName}</name> begint over <strong>{count, plural, one {1 dag} other {{count} dagen}}</strong>. We zien dat je nog niet bent ingelogd in de app. Log in zodat je niets mist.",
-    "badgesTitle": "Heb je de Rihlaah app al gedownload?",
+    "badgesTitle": "Heb je de {appName} app al gedownload?",
     "whyTitle": "Waarom inloggen belangrijk is:",
     "why1": "• Ontvang realtime updates over je reis",
     "why2": "• Bekijk je reisschema en belangrijke documenten",
@@ -243,10 +246,11 @@
     "subject": "Je bent toegevoegd als begeleider bij {organizationName}",
     "headerTitle": "Je bent toegevoegd als begeleider",
     "cta": "Inloggen op Dashboard",
-    "added": "De organization <name>{organizationName}</name> heeft je toegevoegd als begeleider op het Rihlaah platform.",
-    "existingAccount": "We hebben geconstateerd dat je al een Rihlaah-account hebt. Je hoeft geen nieuw account aan te maken.",
+    "added": "De organization <name>{organizationName}</name> heeft je toegevoegd als begeleider op het {appName} platform.",
+    "existingAccount": "We hebben geconstateerd dat je al een {appName}-account hebt. Je hoeft geen nieuw account aan te maken.",
     "login": "Je kunt met je bestaande inloggegevens inloggen om toegang te krijgen tot de omgeving van <name>{organizationName}</name>.",
-    "help": "Ben je je wachtwoord vergeten? Klik dan op 'Wachtwoord vergeten' op de inlogpagina."
+    "help": "Ben je je wachtwoord vergeten? Klik dan op 'Wachtwoord vergeten' op de inlogpagina.",
+    "ctaApp": "Open de app"
   },
   "profileReminder": {
     "subjectUrgent": "Urgent: We hebben je gegevens nodig voor je boeking!",

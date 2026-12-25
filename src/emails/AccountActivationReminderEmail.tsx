@@ -2,12 +2,16 @@ import * as React from 'react';
 
 import { Section, Text } from '@react-email/components';
 
+import { brandingForApp, RIHLAAH_APP_NAME } from '@/lib/email/app-branding';
 import { directedStyles } from '@/lib/email/directed-styles';
 import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+import { withApiHost } from '@/lib/email/image-host';
 
 import { AppDownloadBadges, resolveEmailAssetsBaseUrl } from './AppDownloadBadges';
 import { directionAttributes, richTagsFor } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
+
+import type { AppOfLogin } from '@/lib/types/app-of-login';
 
 // ============================================
 // Types
@@ -21,6 +25,8 @@ interface AccountActivationReminderEmailProps {
   branding: EmailBranding;
   // Card #703: the recipient's language; without one the e-mail stays Dutch.
   language?: EmailLanguage;
+  // Card #819: only for a login of another app than Rihlaah.
+  app?: AppOfLogin;
 }
 
 interface LanguageProps {
@@ -97,15 +103,17 @@ export const AccountActivationReminderEmail = ({
   daysUntilTrip,
   branding,
   language = DUTCH_EMAIL_LANGUAGE,
+  app,
 }: AccountActivationReminderEmailProps) => {
   const { translate } = language;
+  const appName = app?.appName ?? RIHLAAH_APP_NAME;
   return (
     <EmailLayout
       previewText={activationReminderSubject({ tripName, daysUntilTrip, language })}
       headerTitle={translate('activationReminder.headerTitle')}
-      branding={branding}
+      branding={brandingForApp(branding, app)}
       language={language}
-      cta={{ text: translate('activationReminder.cta'), link: loginLink }}
+      cta={loginLink ? { text: translate('activationReminder.cta'), link: loginLink } : undefined}
     >
       <Section style={baseStyles.section}>
         <Text style={baseStyles.greeting}>{translate('common.greeting', { name: firstName })}</Text>
@@ -113,9 +121,10 @@ export const AccountActivationReminderEmail = ({
       </Section>
 
       <AppDownloadBadges
-        assetBaseUrl={resolveEmailAssetsBaseUrl()}
-        title={translate('activationReminder.badgesTitle')}
+        assetBaseUrl={withApiHost(resolveEmailAssetsBaseUrl(), app?.apiHost ?? null)}
+        title={translate('activationReminder.badgesTitle', { appName })}
         language={language}
+        app={app}
       />
 
       <WhyLoginSection language={language} />

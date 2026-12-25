@@ -2,11 +2,13 @@
 
 import { GuideAddedEmail, guideAddedSubject } from '@/emails/GuideAddedEmail';
 
+import { brandingForApp } from './app-branding';
 import { logEmailToDB } from './client';
 import { resolveEmailLanguage } from './recipient-language';
 import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
+import type { AppOfLogin } from '@/lib/types/app-of-login';
 
 interface SendBrandedGuideAddedEmailParams {
   to: string;
@@ -15,15 +17,19 @@ interface SendBrandedGuideAddedEmailParams {
   organizationName: string | null;
   branding: EmailBranding;
   organizationId?: string | null;
+  /** Card #819: only for a login of another app than Rihlaah. */
+  app?: AppOfLogin;
 }
 
 export const sendBrandedGuideAddedEmail = async ({
   to,
   firstName,
   organizationName,
-  branding,
+  branding: companyBranding,
   organizationId,
+  app,
 }: SendBrandedGuideAddedEmailParams) => {
+  const branding = brandingForApp(companyBranding, app);
   try {
     const language = await resolveEmailLanguage({
       organizationId: organizationId ?? null,
@@ -42,6 +48,7 @@ export const sendBrandedGuideAddedEmail = async ({
         organizationName: resolvedName,
         branding,
         language,
+        app,
       }),
     });
 

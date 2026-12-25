@@ -197,10 +197,10 @@
   },
   "accountActivation": {
     "subjectTrip": "تفعيل حسابك للرحلة {tripName}",
-    "subjectNoTrip": "تفعيل حسابك في Rihlaah",
+    "subjectNoTrip": "تفعيل حسابك في {appName}",
     "headerTitle": "تفعيل حسابك",
     "cta": "تفعيل حسابي",
-    "introNoTrip": "حسابك في <strong>Rihlaah</strong> أصبح جاهزا! لمرافقتك خلال رحلتك نستخدم تطبيقا للجوال. قم بتنزيل التطبيق من الأزرار أدناه ثم قم بتفعيل حسابك بالزر الموجود أسفل هذه الرسالة.",
+    "introNoTrip": "حسابك في <strong>{appName}</strong> أصبح جاهزا! لمرافقتك خلال رحلتك نستخدم تطبيقا للجوال. قم بتنزيل التطبيق من الأزرار أدناه ثم قم بتفعيل حسابك بالزر الموجود أسفل هذه الرسالة.",
     "introTrip": "تقترب رحلتك <name>{tripName}</name>{withPeriod, select, yes { (من <bidi>{start}</bidi> إلى <bidi>{end}</bidi>)} other {}}. لمرافقتك خلال الرحلة نستخدم تطبيقا للجوال. قم بتنزيل التطبيق من الأزرار أدناه ثم قم بتفعيل حسابك بالزر الموجود أسفل هذه الرسالة.",
     "introOrganizer": "حسابك في <strong>Rihlaah</strong> أصبح جاهزا! أنشأنا لك حسابا شخصيا لتتمكن من الوصول إلى المنصة.",
     "instructions": "اضغط على الزر أدناه لتفعيل حسابك وتعيين كلمة مرور.",
@@ -213,14 +213,17 @@
     "pilgrimFeature1": "• عرض برنامج رحلتك",
     "pilgrimFeature2": "• تنزيل المستندات المهمة",
     "pilgrimFeature3": "• استلام معلومات الرحلة والتحديثات",
-    "pilgrimFeature4": "• التواصل مع الشركة المنظمة لرحلتك"
+    "pilgrimFeature4": "• التواصل مع الشركة المنظمة لرحلتك",
+    "introNoTripNoStore": "حسابك في <strong>{appName}</strong> أصبح جاهزا! لمرافقتك خلال رحلتك نستخدم تطبيق {appName}. قم بتفعيل حسابك بالزر الموجود أسفل هذه الرسالة.",
+    "introTripNoStore": "تقترب رحلتك <name>{tripName}</name>{withPeriod, select, yes { (من <bidi>{start}</bidi> إلى <bidi>{end}</bidi>)} other {}}. لمرافقتك خلال الرحلة نستخدم تطبيق {appName}. قم بتفعيل حسابك بالزر الموجود أسفل هذه الرسالة."
   },
   "appBadges": {
-    "title": "تنزيل تطبيق Rihlaah",
+    "title": "تنزيل تطبيق {appName}",
     "hint": "امسح رمز QR بهاتفك أو اضغط على الزر.",
     "qrAppStore": "رمز QR لمتجر App Store",
     "qrGooglePlay": "رمز QR لمتجر Google Play",
-    "fallback": "لا تظهر لك الأزرار؟ ابحث عن <strong>Rihlaah</strong> في <appStore>App Store</appStore> أو <googlePlay>Google Play</googlePlay>."
+    "fallback": "لا تظهر لك الأزرار؟ ابحث عن <strong>{appName}</strong> في <appStore>App Store</appStore> أو <googlePlay>Google Play</googlePlay>.",
+    "fallbackOneStore": "ألا يظهر لك الزر؟ ابحث عن <strong>{appName}</strong> في <store>{storeName}</store>."
   },
   "activationReminder": {
     "subjectToday": "تسجيل الدخول لرحلتك {tripName} — موعد مغادرتك اليوم!",
@@ -231,7 +234,7 @@
     "today": "تبدأ رحلتك <name>{tripName}</name> اليوم! قم بتسجيل الدخول الآن لتتلقى الإرشاد والتحديثات الفورية.",
     "tomorrow": "تبدأ رحلتك <name>{tripName}</name> غدا. قم بتسجيل الدخول اليوم لتتمكن من تلقي الإرشاد والتحديثات خلال رحلتك.",
     "days": "تبدأ رحلتك <name>{tripName}</name> بعد <strong>{count, plural, zero {{count} يوم} one {يوم واحد} two {يومين} few {{count} أيام} many {{count} يوما} other {{count} يوم}}</strong>. نلاحظ أنك لم تسجل الدخول إلى التطبيق بعد. قم بتسجيل الدخول حتى لا يفوتك شيء.",
-    "badgesTitle": "هل حملت تطبيق Rihlaah بالفعل؟",
+    "badgesTitle": "هل حملت تطبيق {appName} بالفعل؟",
     "whyTitle": "لماذا تسجيل الدخول مهم:",
     "why1": "• تلقي تحديثات فورية عن رحلتك",
     "why2": "• عرض برنامج رحلتك والمستندات المهمة",
@@ -243,10 +246,11 @@
     "subject": "تمت إضافتك كمرشد لدى {organizationName}",
     "headerTitle": "تمت إضافتك كمرشد",
     "cta": "تسجيل الدخول إلى لوحة التحكم",
-    "added": "قامت الشركة <name>{organizationName}</name> بإضافتك كمرشد على منصة Rihlaah.",
-    "existingAccount": "لاحظنا أن لديك حسابا في Rihlaah بالفعل. لست بحاجة إلى إنشاء حساب جديد.",
+    "added": "قامت الشركة <name>{organizationName}</name> بإضافتك كمرشد على منصة {appName}.",
+    "existingAccount": "لاحظنا أن لديك حسابا في {appName} بالفعل. لست بحاجة إلى إنشاء حساب جديد.",
     "login": "يمكنك تسجيل الدخول ببيانات الدخول الحالية للوصول إلى بيئة <name>{organizationName}</name>.",
-    "help": "هل نسيت كلمة المرور؟ اضغط على «نسيت كلمة المرور» في صفحة تسجيل الدخول."
+    "help": "هل نسيت كلمة المرور؟ اضغط على «نسيت كلمة المرور» في صفحة تسجيل الدخول.",
+    "ctaApp": "افتح التطبيق"
   },
   "profileReminder": {
     "subjectUrgent": "عاجل: نحتاج إلى بياناتك لإتمام حجزك!",

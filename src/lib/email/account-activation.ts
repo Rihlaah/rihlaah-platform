@@ -2,6 +2,7 @@
 
 import { AccountActivationEmail, accountActivationSubject } from '@/emails/AccountActivationEmail';
 
+import { brandingForApp } from './app-branding';
 import { logEmailToDB } from './client';
 import { type EmailLanguage } from './email-language';
 import { localizedDate } from './localized-facts';
@@ -9,6 +10,7 @@ import { groupRecipientsByLanguage, resolveEmailLanguage } from './recipient-lan
 import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
+import type { AppOfLogin } from '@/lib/types/app-of-login';
 
 interface SendBrandedActivationEmailParams {
   to: string;
@@ -25,6 +27,8 @@ interface SendBrandedActivationEmailParams {
   ccOrganization?: boolean;
   organizationId?: string | null;
   isOrganizer?: boolean;
+  /** Card #819: only for a login of another app than Rihlaah. */
+  app?: AppOfLogin;
 }
 
 function localizedTripDates(params: SendBrandedActivationEmailParams, language: EmailLanguage) {
@@ -36,14 +40,15 @@ function localizedTripDates(params: SendBrandedActivationEmailParams, language: 
 }
 
 export const sendBrandedActivationEmail = async (params: SendBrandedActivationEmailParams) => {
-  const { to, firstName, tripName, activationLink, branding, organizationId, isOrganizer } = params;
+  const { to, firstName, tripName, activationLink, organizationId, isOrganizer, app } = params;
+  const branding = brandingForApp(params.branding, app);
 
   try {
     const language = await resolveEmailLanguage({
       organizationId: organizationId ?? null,
       email: to,
     });
-    const subject = accountActivationSubject(tripName, language);
+    const subject = accountActivationSubject(tripName, language, app?.appName);
 
     const data = await sendEmail(organizationId, {
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
@@ -58,6 +63,7 @@ export const sendBrandedActivationEmail = async (params: SendBrandedActivationEm
         branding,
         isOrganizer,
         language,
+        app,
       }),
     });
 

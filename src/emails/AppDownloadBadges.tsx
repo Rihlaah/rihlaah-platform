@@ -2,9 +2,12 @@ import * as React from 'react';
 
 import { Column, Img, Link, Row, Section, Text } from '@react-email/components';
 
+import { RIHLAAH_APP_NAME } from '@/lib/email/app-branding';
 import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
 
 import { richTagsFor } from './EmailBidi';
+
+import type { AppOfLogin } from '@/lib/types/app-of-login';
 
 // ============================================
 // Constants
@@ -50,6 +53,8 @@ interface AppDownloadBadgesProps {
   title?: string;
   // Card #703: the recipient's language; without one the block stays Dutch.
   language?: EmailLanguage;
+  // Card #819: only for a login of another app than Rihlaah.
+  app?: AppOfLogin;
 }
 
 interface StoreColumnProps {
@@ -106,6 +111,7 @@ const TextFallback = ({ language }: { language: EmailLanguage }) => (
   <Text style={styles.fallbackText}>
     {language.translate.rich('appBadges.fallback', {
       ...richTagsFor(language),
+      appName: RIHLAAH_APP_NAME,
       appStore: storeLink(IOS_APP_STORE_URL),
       googlePlay: storeLink(ANDROID_PLAY_STORE_URL),
     })}
@@ -113,16 +119,104 @@ const TextFallback = ({ language }: { language: EmailLanguage }) => (
 );
 
 // ============================================
+// The badges of another app (card #819): one per store it has a link for, without a QR code (our
+// QR images lead to the Rihlaah app), and nothing when it has no link at all.
+// ============================================
+
+interface AppStore {
+  url: string;
+  storeName: string;
+  badgePath: string;
+  badgeAlt: string;
+  badgeWidth: number;
+}
+
+function storesOf({ iosStoreUrl, androidStoreUrl }: AppOfLogin): AppStore[] {
+  const stores = [
+    {
+      url: iosStoreUrl,
+      storeName: 'App Store',
+      badgePath: '/badges/app-store-badge.png',
+      badgeAlt: 'Download on the App Store',
+      badgeWidth: APP_STORE_BADGE_WIDTH,
+    },
+    {
+      url: androidStoreUrl,
+      storeName: 'Google Play',
+      badgePath: '/badges/google-play-badge.png',
+      badgeAlt: 'Get it on Google Play',
+      badgeWidth: GOOGLE_PLAY_BADGE_WIDTH,
+    },
+  ];
+  return stores.flatMap(({ url, ...store }) => (url ? [{ ...store, url }] : []));
+}
+
+export const hasStoreLinks = (app: AppOfLogin): boolean => storesOf(app).length > 0;
+
+const AppFallback = ({
+  stores,
+  appName,
+  language,
+}: {
+  stores: AppStore[];
+  appName: string;
+  language: EmailLanguage;
+}) => {
+  const [first, second] = stores;
+  const tags = { ...richTagsFor(language), appName };
+  const text = second
+    ? language.translate.rich('appBadges.fallback', {
+        ...tags,
+        appStore: storeLink(first.url),
+        googlePlay: storeLink(second.url),
+      })
+    : language.translate.rich('appBadges.fallbackOneStore', {
+        ...tags,
+        storeName: first.storeName,
+        store: storeLink(first.url),
+      });
+  return <Text style={styles.fallbackText}>{text}</Text>;
+};
+
+const AppBadges = ({ app, assetBaseUrl, title, language }: Required<AppDownloadBadgesProps>) => {
+  const stores = storesOf(app);
+  if (stores.length === 0) {
+    return null;
+  }
+  return (
+    <Section style={styles.section}>
+      <Text style={styles.title}>{title}</Text>
+      <Row>
+        {stores.map((store) => (
+          <Column key={store.storeName} align="center" style={styles.storeColumn}>
+            <Link href={store.url}>
+              <Img
+                src={`${assetBaseUrl}${store.badgePath}`}
+                width={store.badgeWidth}
+                height={BADGE_HEIGHT}
+                alt={store.badgeAlt}
+                style={styles.badgeImage}
+              />
+            </Link>
+          </Column>
+        ))}
+      </Row>
+      <AppFallback stores={stores} appName={app.appName} language={language} />
+    </Section>
+  );
+};
+
+// ============================================
 // App Download Badges Component
 // ============================================
 
-export const AppDownloadBadges = ({
+const RihlaahBadges = ({
   assetBaseUrl,
   title,
-  language = DUTCH_EMAIL_LANGUAGE,
-}: AppDownloadBadgesProps) => (
+  language,
+}: Required<Omit<AppDownloadBadgesProps, 'app'>>) => (
   <Section style={styles.section}>
-    <Text style={styles.title}>{title ?? language.translate('appBadges.title')}</Text>
+    <Text style={styles.title}>{title}</Text>
     <HintText language={language} />
     <Row>
       <StoreColumn
@@ -145,6 +239,18 @@ export const AppDownloadBadges = ({
     <TextFallback language={language} />
   </Section>
 );
+
+export const AppDownloadBadges = ({
+  assetBaseUrl,
+  title,
+  language = DUTCH_EMAIL_LANGUAGE,
+  app,
+}: AppDownloadBadgesProps) => {
+  const appName = app?.appName ?? RIHLAAH_APP_NAME;
+  const heading = title ?? language.translate('appBadges.title', { appName });
+  const props = { assetBaseUrl, title: heading, language };
+  return app ? <AppBadges {...props} app={app} /> : <RihlaahBadges {...props} />;
+};
 
 // ============================================
 // Styles
