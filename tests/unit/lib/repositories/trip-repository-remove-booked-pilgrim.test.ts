@@ -90,4 +90,27 @@ describe('tripService.removePilgrimFromTrip booking guard', () => {
       message: 'Deze pelgrim hoort bij een boeking — wijzig de boeking',
     });
   });
+
+  // Card #773: a traveller of a converted hajj registration leaves through the hajj function only.
+  it('refuses a hajj traveller before removing rooms, groups or the trip row', async () => {
+    tripPilgrimRow = { booking_pilgrim_id: null, hajj_registration_id: 'reg-1' };
+
+    await expect(tripService.removePilgrimFromTrip(TRIP_ID, PILGRIM_ID)).rejects.toMatchObject({
+      name: 'TripPilgrimHajjError',
+      code: 'HAJJ_PILGRIM_REMOVE_VIA_RPC',
+      message:
+        'Deze pelgrim komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw.',
+    });
+    expect(removeFromRoomsMock).not.toHaveBeenCalled();
+    expect(deletedTables).toEqual([]);
+  });
+
+  it('maps the database HAJJ_PILGRIM_REMOVE_VIA_RPC error to TripPilgrimHajjError', async () => {
+    tripPilgrimRow = { booking_pilgrim_id: null };
+    deleteError = { message: 'HAJJ_PILGRIM_REMOVE_VIA_RPC' };
+
+    await expect(tripService.removePilgrimFromTrip(TRIP_ID, PILGRIM_ID)).rejects.toMatchObject({
+      name: 'TripPilgrimHajjError',
+    });
+  });
 });
