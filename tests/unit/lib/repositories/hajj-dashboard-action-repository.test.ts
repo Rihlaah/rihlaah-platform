@@ -1,0 +1,100 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+// Card #770: the read before an organiser action (as the signed-in user) and the service role calls
+// that follow it.
+
+const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => ({ rpc: mocks.rpc }) }));
+
+const { fetchHajjActionRegistration, setHajjRegistrationStatus } =
+  await import('@/lib/repositories/hajj-dashboard-action-repository');
+
+function userClient(result: { data: unknown; error: { message: string } | null }) {
+  const calls: unknown[][] = [];
+  const builder: Record<string, unknown> = {};
+  for (const method of ['from', 'select', 'eq']) {
+    builder[method] = vi.fn((...args: unknown[]) => {
+      calls.push([method, ...args]);
+      return builder;
+    });
+  }
+  builder.maybeSingle = vi.fn(async () => result);
+  return { client: builder as unknown as SupabaseClient, calls };
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+});
+
+describe('fetchHajjActionRegistration', () => {
+  it('filters on the id and on the organisation, and reads no path, token or draft', async () => {
+    const { client, calls } = userClient({ data: { id: 'reg-1' }, error: null });
+
+    await expect(
+      fetchHajjActionRegistration(client, { registrationId: 'reg-1', organizationId: 'org-1' }),
+    ).resolves.toEqual({ id: 'reg-1' });
+
+    expect(calls).toContainEqual(['from', 'hajj_registrations']);
+    expect(calls).toContainEqual(['eq', 'id', 'reg-1']);
+    expect(calls).toContainEqual(['eq', 'organization_id', 'org-1']);
+    const columns = String(calls.find(([method]) => method === 'select')?.[1]);
+    expect(columns).not.toMatch(/_path|token|draft_id/);
+  });
+
+  it('is null when the registration is not visible and throws on an error', async () => {
+    const params = { registrationId: 'reg-1', organizationId: 'org-1' };
+
+    await expect(
+      fetchHajjActionRegistration(userClient({ data: null, error: null }).client, params),
+    ).resolves.toBeNull();
+    await expect(
+      fetchHajjActionRegistration(
+        userClient({ data: null, error: { message: 'boom' } }).client,
+        params,
+      ),
+    ).rejects.toThrow('boom');
+  });
+});
+
+describe('setHajjRegistrationStatus', () => {
+  const params = {
+    registrationId: 'reg-1',
+    organizationId: 'org-1',
+    action: 'cancel' as const,
+    reason: 'Ziek',
+  };
+
+  it('calls the status function', async () => {
+    mocks.rpc.mockResolvedValue({ data: { id: 'reg-1', status: 'cancelled' }, error: null });
+
+    await expect(setHajjRegistrationStatus(params)).resolves.toEqual({
+      ok: true,
+      data: { id: 'reg-1', status: 'cancelled' },
+    });
+    expect(mocks.rpc).toHaveBeenCalledWith('rpc_set_hajj_registration_status', {
+      p_registration_id: 'reg-1',
+      p_organization_id: 'org-1',
+      p_action: 'cancel',
+      p_reason: 'Ziek',
+    });
+  });
+
+  it('answers a refusal of the database as its code', async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: 'INVALID_STATUS_CHANGE' } });
+
+    await expect(setHajjRegistrationStatus(params)).resolves.toEqual({
+      ok: false,
+      code: 'INVALID_STATUS_CHANGE',
+    });
+  });
+
+  it('throws on any other error', async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: 'connection lost' } });
+
+    await expect(setHajjRegistrationStatus(params)).rejects.toThrow('connection lost');
+  });
+});
