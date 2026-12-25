@@ -3,20 +3,36 @@ import { NextResponse } from 'next/server';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { validateStrictCronAuth } from '@/lib/services/cron/cron-auth-guard';
-import { sendDuePackageReminders } from '@/lib/services/hajj-package-request/send-reminders';
+import {
+  type HajjReminderFailure,
+  sendDuePackageReminders,
+} from '@/lib/services/hajj-package-request/send-reminders';
 
 import type { NextRequest } from 'next/server';
 
 // Card #769: called daily by the database job `hajj-package-reminders`. One mail after the other.
 export const maxDuration = 300;
 
-async function reportFailures(failed: number): Promise<void> {
-  if (failed > 0) {
+/** Registration numbers only: no name, address or link leaves in an alert. */
+function failureMessage(failures: HajjReminderFailure[]): string {
+  const numbers = failures.flatMap((failure) => failure.registrationNumber ?? []);
+  const unread = failures.length - numbers.length;
+  const named = unread ? [...numbers, `${unread} without a number (see the logs)`] : numbers;
+  return `${failures.length} reminder(s) failed and are not offered again, send the link by hand: ${named.join(', ')}`;
+}
+
+/** One alert per organisation, because a registration number is only unique within one. */
+async function reportFailures(failures: HajjReminderFailure[]): Promise<void> {
+  const organizations = new Set(failures.map((failure) => failure.organizationId));
+  for (const organizationId of organizations) {
     await sendAlert({
       severity: 'P3',
       eventKey: 'cron.hajj-package-reminders.failed',
       title: 'Hajj package reminders could not be sent',
-      message: `${failed} reminder(s) failed and are not offered again`,
+      message: failureMessage(
+        failures.filter((failure) => failure.organizationId === organizationId),
+      ),
+      organizationId,
     });
   }
 }
@@ -32,8 +48,8 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const run = await sendDuePackageReminders();
-    await reportFailures(run.failed);
+    const { run, failures } = await sendDuePackageReminders();
+    await reportFailures(failures);
     return NextResponse.json({ success: true, ...run });
   } catch (error: unknown) {
     void sendAlert({

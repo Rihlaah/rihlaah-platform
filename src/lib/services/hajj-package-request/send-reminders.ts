@@ -18,33 +18,51 @@ export interface HajjReminderRun {
   skipped: number;
 }
 
-async function remind(due: HajjDueReminder): Promise<HajjPackageMailOutcome> {
-  const organizationId = due.organization_id;
-  const registration = await fetchHajjReminderRecipient({
-    registrationId: due.registration_id,
-    organizationId,
-  });
-  // Looked at again before a new token replaces the one in the customer's mailbox.
-  if (registration?.status !== 'new' || registration.submitted_at) {
-    return 'skipped';
-  }
-  return mailHajjPackageLink({ organizationId, registration, reminder: true });
+export interface HajjReminderFailure {
+  organizationId: string;
+  /** Null when the registration could not be read. */
+  registrationNumber: string | null;
 }
 
-async function remindSafely(due: HajjDueReminder): Promise<HajjPackageMailOutcome> {
+interface Reminded {
+  outcome: HajjPackageMailOutcome;
+  registrationNumber: string | null;
+}
+
+async function remind(due: HajjDueReminder): Promise<Reminded> {
+  const organizationId = due.organization_id;
+  let registrationNumber: string | null = null;
   try {
-    return await remind(due);
+    const registration = await fetchHajjReminderRecipient({
+      registrationId: due.registration_id,
+      organizationId,
+    });
+    // Looked at again before a new token replaces the one in the customer's mailbox.
+    if (registration?.status !== 'new' || registration.submitted_at) {
+      return { outcome: 'skipped', registrationNumber };
+    }
+    registrationNumber = registration.registration_number;
+    const mail = { organizationId, registration, reminder: true };
+    return { outcome: await mailHajjPackageLink(mail), registrationNumber };
   } catch (error: unknown) {
     console.error(`[hajj-package-reminders] ${due.registration_id} failed`, error);
-    return 'failed';
+    return { outcome: 'failed', registrationNumber };
   }
 }
 
-export async function sendDuePackageReminders(): Promise<HajjReminderRun> {
+export async function sendDuePackageReminders(): Promise<{
+  run: HajjReminderRun;
+  failures: HajjReminderFailure[];
+}> {
   const claimed = await claimHajjPackageReminders();
   const run: HajjReminderRun = { claimed: claimed.length, sent: 0, failed: 0, skipped: 0 };
+  const failures: HajjReminderFailure[] = [];
   for (const due of claimed) {
-    run[await remindSafely(due)] += 1;
+    const { outcome, registrationNumber } = await remind(due);
+    run[outcome] += 1;
+    if (outcome === 'failed') {
+      failures.push({ organizationId: due.organization_id, registrationNumber });
+    }
   }
-  return run;
+  return { run, failures };
 }
