@@ -10,6 +10,7 @@ import {
   type HajjStatusAction,
   statusActionsFor,
 } from '@/lib/services/hajj-dashboard/registration-status';
+import { statusReasonKeyOf } from '@/lib/services/hajj-dashboard/status-reason';
 import { buildHajjTripHref } from '@/lib/utils/hajj-dashboard-paths';
 import HajjStatusBadge from '@/components/hajj/dashboard/HajjStatusBadge';
 import HajjSendLinkButton from '@/components/hajj/package-request/HajjSendLinkButton';
@@ -80,6 +81,16 @@ function ConvertedNotice({ tripId }: { tripId: string | null }) {
   );
 }
 
+function StatusReason({ reason }: { reason: string }) {
+  const translate = useTranslations('hajj.dashboard.reason');
+  const key = statusReasonKeyOf(reason);
+  return (
+    <p className="text-sm break-words text-gray-700" {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}>
+      {key ? translate(key) : reason}
+    </p>
+  );
+}
+
 /** Card #770: where the registration stands and what the organiser can do with it. */
 export default function HajjStatusPanel({
   registration,
@@ -99,11 +110,7 @@ export default function HajjStatusPanel({
       <div>
         <HajjStatusBadge status={registration.status} />
       </div>
-      {registration.statusReason && (
-        <p className="text-sm break-words text-gray-700" {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}>
-          {registration.statusReason}
-        </p>
-      )}
+      {registration.statusReason && <StatusReason reason={registration.statusReason} />}
       {canSendPackageLink(registration.status) && (
         <HajjSendLinkButton registrationId={registration.id} label={link('resendLink')} />
       )}

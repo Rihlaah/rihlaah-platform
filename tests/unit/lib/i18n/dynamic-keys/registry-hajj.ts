@@ -19,6 +19,7 @@ const DEFAULT_CONTENT = 'src/lib/services/hajj/default-season-content.ts';
 const DEFAULT_STEPS = 'src/lib/services/hajj/default-season-steps.ts';
 const STATUS_RULES = 'src/lib/services/hajj-dashboard/registration-status.ts';
 const MISSING_LABELS = 'src/lib/services/hajj-dashboard/missing-labels.ts';
+const STATUS_REASON = 'src/lib/services/hajj-dashboard/status-reason.ts';
 const ACTION_RESPONSES = 'src/lib/services/hajj-registration-actions/responses.ts';
 const REFUSAL_CODES = 'src/lib/services/hajj-registration-actions/refusals.ts';
 const SEASON_HTTP = 'src/lib/services/hajj-seasons/hajj-season-http.ts';
@@ -173,6 +174,12 @@ export const HAJJ_LOOKUPS: Lookup[] = [
     'translate(`dashboard.api.${refusal.messageKey}`)',
     under('dashboard.api.', propertyValuesOf(REFUSAL_CODES, 'HAJJ_REFUSALS', 'messageKey')),
     'hajj',
+  ),
+  lookup(
+    'src/components/hajj/registration-status/HajjStatusPanel.tsx',
+    'translate(key)',
+    [...valuesOf(STATUS_REASON, 'REASON_KEYS'), ...valuesOf(STATUS_REASON, 'UNKNOWN_KEY')],
+    'hajj.dashboard.reason',
   ),
   lookup('src/components/hajj/dashboard/HajjCompleteness.tsx', 'translate(missingKeyOf(item))', [
     ...valuesOf(MISSING_LABELS, 'CODE_KEYS'),

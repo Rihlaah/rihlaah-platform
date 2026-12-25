@@ -12,6 +12,7 @@ const CODE_KEYS: Record<string, string> = {
   PASSPORT_NOT_VALID: 'passportValidity',
   EMERGENCY_CONTACT_MISSING: 'emergencyContact',
   NUSUK_ACCOUNT_EMAIL_MISSING: 'nusukAccountEmail',
+  DUPLICATE_PILGRIM: 'duplicatePilgrim',
 };
 
 const PERSON_FIELD_KEYS: Record<string, string> = {

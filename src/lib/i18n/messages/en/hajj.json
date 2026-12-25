@@ -357,7 +357,8 @@
       "passportCopy": "Passport copy",
       "photo": "Photo",
       "roomType": "Room type",
-      "other": "Other details"
+      "other": "Other details",
+      "duplicatePilgrim": "Duplicate traveller"
     },
     "filter": {
       "status": "Status",
@@ -482,6 +483,14 @@
       "sendLink": "Send link",
       "resendLink": "Send link (again)",
       "sent": "The link has been sent."
+    },
+    "reason": {
+      "customer": "Reported by the customer",
+      "wrongTrip": "Wrong trip",
+      "droppedOut": "Customer drops out",
+      "tripDeleted": "Trip deleted",
+      "pilgrimDeleted": "Pilgrim deleted",
+      "unknown": "Unknown reason"
     }
   },
   "analytics": {

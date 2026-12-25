@@ -357,7 +357,8 @@
       "passportCopy": "Paspoortkopie",
       "photo": "Pasfoto",
       "roomType": "Kamertype",
-      "other": "Overige gegevens"
+      "other": "Overige gegevens",
+      "duplicatePilgrim": "Dubbele reiziger"
     },
     "filter": {
       "status": "Status",
@@ -482,6 +483,14 @@
       "sendLink": "Link sturen",
       "resendLink": "Link (opnieuw) sturen",
       "sent": "De link is verstuurd."
+    },
+    "reason": {
+      "customer": "Doorgegeven door de klant",
+      "wrongTrip": "Verkeerde reis",
+      "droppedOut": "Klant valt af",
+      "tripDeleted": "Reis verwijderd",
+      "pilgrimDeleted": "Pelgrim verwijderd",
+      "unknown": "Onbekende reden"
     }
   },
   "analytics": {

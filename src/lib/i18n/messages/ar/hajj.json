@@ -357,7 +357,8 @@
       "passportCopy": "نسخة جواز السفر",
       "photo": "الصورة الشخصية",
       "roomType": "نوع الغرفة",
-      "other": "بيانات أخرى"
+      "other": "بيانات أخرى",
+      "duplicatePilgrim": "مسافر مكرر"
     },
     "filter": {
       "status": "الحالة",
@@ -482,6 +483,14 @@
       "sendLink": "إرسال الرابط",
       "resendLink": "إرسال الرابط (من جديد)",
       "sent": "تم إرسال الرابط."
+    },
+    "reason": {
+      "customer": "أبلغ العميل بذلك",
+      "wrongTrip": "رحلة خاطئة",
+      "droppedOut": "انسحب العميل",
+      "tripDeleted": "حذفت الرحلة",
+      "pilgrimDeleted": "حذف الحاج",
+      "unknown": "سبب غير معروف"
     }
   },
   "analytics": {
