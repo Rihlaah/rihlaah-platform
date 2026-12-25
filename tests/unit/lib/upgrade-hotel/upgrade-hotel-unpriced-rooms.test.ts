@@ -50,3 +50,18 @@ describe('Kamertype mist prijs and upgrade hotels (card #801)', () => {
     expect(raiseOrgAlert).toHaveBeenCalledTimes(1);
   });
 });
+
+// Card #766: a Hajj trip has no prices by design.
+describe('Kamertype mist prijs and Hajj trips', () => {
+  beforeEach(() => raiseOrgAlert.mockReset());
+
+  it('raises no alert for a room of a Hajj trip', async () => {
+    const hajjRoom = room('2', null);
+    hajjRoom.trip_accommodations.trips = { ...trip, type: 'hajj' };
+    rooms = [hajjRoom];
+
+    await checkUnpricedRooms();
+
+    expect(raiseOrgAlert).not.toHaveBeenCalled();
+  });
+});
