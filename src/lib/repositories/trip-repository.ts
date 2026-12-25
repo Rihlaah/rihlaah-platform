@@ -26,6 +26,7 @@ import {
 } from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 import { renamedTransportRoutes } from '@/lib/utils/transport-route-utils';
+import { type TripType, UMRAH_TRIP_TYPE } from '@/lib/utils/trip-type';
 import { stayLabelOf } from '@/lib/utils/upgrade-hotels';
 
 import { subscriptionPlanService } from './subscription-repository';
@@ -414,7 +415,11 @@ export const tripService = {
   // the denormalised columns on `trips`, which are not kept in sync by any
   // trigger and were rendering as 0 / stale.
   // Used by: reizen list page, kortingscodes page, organisator dashboard.
-  async getSummaryByOrganizationId(organizationId: string): Promise<Trip[]> {
+  // Card #766: the Umrah lists show Umrah trips; only the Hadj section asks for Hajj trips.
+  async getSummaryByOrganizationId(
+    organizationId: string,
+    type: TripType = UMRAH_TRIP_TYPE,
+  ): Promise<Trip[]> {
     const { data, error } = await supabase
       .from('trips')
       .select(
@@ -434,6 +439,7 @@ export const tripService = {
       `,
       )
       .eq('organization_id', organizationId)
+      .eq('type', type)
       .order('start_date', { ascending: false })
       // Unique final key: many trips share a start date and the page shows this order as is.
       .order('id', { ascending: true });
