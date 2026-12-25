@@ -27,6 +27,18 @@ const HAJJ_PUBLIC_UI = ['src/components/hajj', 'src/app/(public)/hajj'];
 
 export const HAJJ_LOOKUPS: Lookup[] = [
   lookup(
+    'src/emails/HajjPackageRequestEmail.tsx',
+    "translate(params.reminder ? 'hajjPackageRequest.reminderSubject' : 'hajjPackageRequest.subject')",
+    ['hajjPackageRequest.reminderSubject', 'hajjPackageRequest.subject'],
+    'email',
+  ),
+  lookup(
+    'src/emails/HajjPackageRequestEmail.tsx',
+    "translate(props.reminder ? 'hajjPackageRequest.reminderIntro' : 'hajjPackageRequest.intro')",
+    ['hajjPackageRequest.reminderIntro', 'hajjPackageRequest.intro'],
+    'email',
+  ),
+  lookup(
     'src/components/hajj/registration-add/HajjAddRegistrationForm.tsx',
     'edit(`fields.${name}`)',
     under(

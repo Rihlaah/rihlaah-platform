@@ -376,7 +376,8 @@
       "invalidRoomType": "This room type is not offered by the chosen package.",
       "invalidPersonType": "This type of traveller is not valid.",
       "tooManyPersons": "There are too many persons on this registration.",
-      "invalidDocument": "The document could not be attached. Add it again."
+      "invalidDocument": "The document could not be attached. Add it again.",
+      "mailNotSent": "The e-mail could not be sent. Please try again later."
     },
     "edit": {
       "title": "Details",

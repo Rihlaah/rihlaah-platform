@@ -1,0 +1,71 @@
+import 'server-only';
+
+import { sendHajjPackageRequest } from '@/lib/email/hajj-package-request';
+import {
+  type HajjPackageRecipient,
+  issueHajjAccessToken,
+} from '@/lib/repositories/hajj-dashboard-package-repository';
+import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
+import { hajjPackageLink } from '@/lib/services/hajj-package-link/package-link';
+import { HajjRegistrationActionError } from '@/lib/services/hajj-registration-actions/action-error';
+
+// Card #769: one mail with a fresh personal link. The token lives only in this function and in the
+// mail: it is not returned, not stored and not logged.
+
+export type HajjPackageMailOutcome =
+  | 'sent'
+  | 'failed'
+  /** Nothing to send to: closed meanwhile, or without an e-mail address. */
+  | 'skipped';
+
+export interface HajjPackageMail {
+  organizationId: string;
+  registration: HajjPackageRecipient;
+  reminder: boolean;
+}
+
+async function deliver(mail: HajjPackageMail, token: string): Promise<boolean> {
+  const { organizationId, registration, reminder } = mail;
+  const season = registration.season;
+  if (!season) {
+    return false;
+  }
+  const packageUrl = await hajjPackageLink({ organizationId, seasonSlug: season.slug, token });
+  const { branding } = await getOrganizationBranding(organizationId);
+  const name = `${registration.contact_first_name} ${registration.contact_last_name}`.trim();
+  const { success } = await sendHajjPackageRequest({
+    to: registration.contact_email ?? '',
+    organizationId,
+    props: {
+      branding,
+      contactName: name,
+      registrationNumber: registration.registration_number,
+      seasonLabel: season.label,
+      packageUrl,
+      reminder,
+    },
+  });
+  return success;
+}
+
+export async function mailHajjPackageLink(mail: HajjPackageMail): Promise<HajjPackageMailOutcome> {
+  const { registration } = mail;
+  if (!registration.contact_email) {
+    return 'skipped';
+  }
+  const issued = await issueHajjAccessToken(registration.id);
+  if (!issued.ok) {
+    if (issued.code === 'HAJJ_MODULE_DISABLED') {
+      throw new HajjRegistrationActionError(issued.code);
+    }
+    return 'skipped';
+  }
+  try {
+    return (await deliver(mail, issued.data)) ? 'sent' : 'failed';
+  } catch (error: unknown) {
+    // Only the kind of error: its text could hold the link.
+    const kind = error instanceof Error ? error.name : typeof error;
+    console.error(`[hajj-package-request] mail for ${registration.id} failed: ${kind}`);
+    return 'failed';
+  }
+}

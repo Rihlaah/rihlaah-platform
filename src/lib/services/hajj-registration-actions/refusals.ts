@@ -15,6 +15,8 @@ export const HAJJ_REFUSALS = {
   INVALID_PERSON_TYPE: { status: 422, messageKey: 'invalidPersonType' },
   TOO_MANY_PERSONS: { status: 422, messageKey: 'tooManyPersons' },
   INVALID_DOCUMENT_PATH: { status: 422, messageKey: 'invalidDocument' },
+  // Not a code of the database: the mail provider did not take the mail (card #769).
+  MAIL_NOT_SENT: { status: 502, messageKey: 'mailNotSent' },
 } as const;
 
 export type HajjRefusalCode = keyof typeof HAJJ_REFUSALS;

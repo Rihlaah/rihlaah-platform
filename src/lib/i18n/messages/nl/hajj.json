@@ -376,7 +376,8 @@
       "invalidRoomType": "Dit kamertype hoort niet bij het gekozen pakket.",
       "invalidPersonType": "Dit soort reiziger is niet geldig.",
       "tooManyPersons": "Er staan te veel personen op deze aanmelding.",
-      "invalidDocument": "Het document kon niet worden gekoppeld. Voeg het opnieuw toe."
+      "invalidDocument": "Het document kon niet worden gekoppeld. Voeg het opnieuw toe.",
+      "mailNotSent": "De e-mail kon niet worden verzonden. Probeer het later opnieuw."
     },
     "edit": {
       "title": "Gegevens",

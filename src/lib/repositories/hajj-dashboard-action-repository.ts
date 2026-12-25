@@ -14,7 +14,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 const ACTION_COLUMNS = `id, status, registration_number, season_id, submitted_at,
   contact_first_name, contact_last_name, contact_email,
-  season:hajj_seasons(slug),
+  season:hajj_seasons(slug, label),
   persons:hajj_registration_persons(id, sort_order, is_main_applicant)`;
 
 export interface HajjActionPerson {
@@ -32,7 +32,7 @@ export interface HajjActionRegistration {
   contact_first_name: string;
   contact_last_name: string;
   contact_email: string;
-  season: { slug: string } | null;
+  season: { slug: string; label: string } | null;
   persons: HajjActionPerson[] | null;
 }
 
