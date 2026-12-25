@@ -225,6 +225,15 @@ describe('runCsvImport for a company whose app is disabled', () => {
     expect(insertedRecords).toEqual([]);
   });
 
+  it('refuses the preview too', async () => {
+    rpcMock.mockResolvedValue({ data: true, error: null });
+
+    await expect(
+      runCsvImport(importInput({ fileBuffer: csv(), dryRun: true })),
+    ).rejects.toMatchObject({ errorCode: 'app_disabled' });
+    expect(insertedRecords).toEqual([]);
+  });
+
   it('imports nothing when the app state cannot be read', async () => {
     rpcMock.mockResolvedValue({ data: null, error: { message: 'timeout' } });
 
