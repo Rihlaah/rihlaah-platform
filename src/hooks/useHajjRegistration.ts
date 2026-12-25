@@ -40,9 +40,21 @@ import type { HajjFormAnswers } from '@/lib/services/hajj-registration-form/regi
 
 type SetErrors = (change: (current: FieldErrors) => FieldErrors) => void;
 
-/** The field messages of the API, in the voice of the page. */
-function inVoice(fields: FieldErrors, sentence: (text: string) => string): FieldErrors {
-  return Object.fromEntries(Object.entries(fields).map(([path, text]) => [path, sentence(text)]));
+function useVisibleErrors(errors: FieldErrors, form: HajjRegistrationForm) {
+  return useMemo(() => withoutAnsweredDocumentErrors(errors, form), [errors, form]);
+}
+
+/** Shows the fields the API refused, in the voice of the page. */
+function useRefusedFields(
+  update: HajjRegistrationFormState['update'],
+  showErrors: (found: FieldErrors) => void,
+) {
+  const sentence = useHajjSentence();
+  return (fields: Record<string, string>) => {
+    update((current) => withoutRefusedDocuments(current, Object.keys(fields)));
+    const worded = Object.entries(fields).map(([path, text]) => [path, sentence(text)]);
+    showErrors(Object.fromEntries(worded));
+  };
 }
 
 // A photo added after a failed send answers its error: drop it from the fields and the summary
@@ -206,7 +218,7 @@ export function useHajjRegistration({
     update,
   });
   const submission = useHajjRegistrationSubmit(useSubmitTarget(config, state, onRegistered));
-  const sentence = useHajjSentence();
+  const showRefused = useRefusedFields(update, showErrors);
 
   const submit = useCallback(
     async (honeypot: string) => {
@@ -221,18 +233,16 @@ export function useHajjRegistration({
       }
       const failure = await submission.submit(checked, honeypot);
       if (failure?.kind === 'invalid') {
-        update((current) => withoutRefusedDocuments(current, Object.keys(failure.fields)));
-        showErrors(inVoice(failure.fields, sentence));
+        showRefused(failure.fields);
       }
     },
-    [config, form, sentence, showErrors, submission, translate, update],
+    [config, form, showErrors, showRefused, submission, translate, update],
   );
 
   const setCompanionCount = useCompanionCountSetter(config, setField);
-  const visibleErrors = useMemo(() => withoutAnsweredDocumentErrors(errors, form), [errors, form]);
   return {
     form,
-    errors: visibleErrors,
+    errors: useVisibleErrors(errors, form),
     failedAttempts,
     setField,
     setAnswer,

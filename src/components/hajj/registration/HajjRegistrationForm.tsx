@@ -213,6 +213,15 @@ function ClearDataLine({ isAnother, onClear }: ClearDataLineProps) {
   );
 }
 
+/** The controller of the form, with its field messages in the voice of the page. */
+function useFormController(
+  input: Omit<Parameters<typeof useHajjRegistration>[0], 'translate'>,
+): HajjRegistrationController {
+  const copy = useHajjCopy();
+  const validation: Translate = (key, values) => copy(`validation.${key}`, values);
+  return useHajjRegistration({ ...input, translate: validation });
+}
+
 interface HajjRegistrationFormProps {
   config: HajjRegistrationFormConfig;
   onRegistered: (registration: DeviceRegistration) => void;
@@ -230,17 +239,10 @@ export default function HajjRegistrationForm({
   labelledBy = 'guide-step-title',
 }: HajjRegistrationFormProps) {
   const copy = useHajjCopy();
-  const validation: Translate = (key, values) => copy(`validation.${key}`, values);
   const state = useHajjRegistrationForm(
     hajjRegistrationStorageKey(config.orgSlug, config.seasonSlug),
   );
-  const controller = useHajjRegistration({
-    config,
-    state,
-    onRegistered,
-    translate: validation,
-    isAnother,
-  });
+  const controller = useFormController({ config, state, onRegistered, isAnother });
   const [honeypot, setHoneypot] = useState('');
   if (!state.isRestored) {
     return <p role="status">{copy('registration.loading')}</p>;
