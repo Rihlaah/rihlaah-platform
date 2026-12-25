@@ -51,12 +51,19 @@ const WITHOUT_ACCOUNT: ReadonlySet<HajjAccountOutcome> = new Set([
   'failed',
   'no_email',
   'no_account_pages',
+  'app_disabled',
 ]);
 
 type ConvertedPilgrim = HajjConversionProblems['persons'][number];
 
 function accountProblem({ account, name }: ConvertedPilgrim, registrationNumber: string) {
   const start = `Bij het omzetten van aanmelding ${registrationNumber}`;
+  if (account === 'app_disabled') {
+    return {
+      title: 'Hadj: account niet aangemaakt',
+      message: `${start} is geen account gemaakt voor ${name}. De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.`,
+    };
+  }
   return account === 'no_account_pages'
     ? {
         title: 'Geen activatiemail verstuurd',

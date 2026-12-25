@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isAppDisabled } from '@/lib/auth/app-disabled';
 import { provisionAccount } from '@/lib/auth/provision-account';
 import { sendBrandedActivationEmail } from '@/lib/email/account-activation';
 import {
@@ -161,7 +162,7 @@ export async function activateHajjAccount(
     return await activate(pilgrimId, context);
   } catch (error: unknown) {
     console.error(`[hajj-conversion] account of pilgrim ${pilgrimId} failed`, error);
-    return 'failed';
+    return isAppDisabled(error) ? 'app_disabled' : 'failed';
   }
 }
 

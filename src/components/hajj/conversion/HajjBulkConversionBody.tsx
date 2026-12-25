@@ -23,6 +23,7 @@ const REPORTED: ReadonlySet<HajjAccountOutcome> = new Set([
   'failed',
   'no_email',
   'no_account_pages',
+  'app_disabled',
   'linked',
 ]);
 
