@@ -57,7 +57,7 @@ describe('sendBrandedPaymentLinkEmail', () => {
 
     const call = resendSendMock.mock.calls[0]![0];
     expect(call.to).toEqual(['pilgrim@example.test']);
-    expect(call.from).toBe('Test Org <bookings@mail.rihlaah.com>');
+    expect(call.from).toBe('Test Org <notifications@mail.rihlaah.com>');
     expect(call.replyTo).toBe('org@example.test');
     expect(call.subject).toBe('Betaallink voor je Umrah 2026 reis');
     expect(call.react).toBeDefined();

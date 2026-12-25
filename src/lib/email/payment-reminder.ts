@@ -8,6 +8,7 @@ import { type EmailLanguage } from './email-language';
 import { bookerNameFor, tripNameFor } from './localized-facts';
 import { localizePaymentDeadline } from './payment-deadline';
 import { resolveEmailLanguage } from './recipient-language';
+import { rihlaahFrom } from './rihlaah-sender';
 import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
@@ -68,7 +69,7 @@ export const sendBrandedPaymentReminder = async (params: SendBrandedPaymentRemin
     const facts = localizeFacts(params, language);
 
     const data = await sendEmail(organizationId, {
-      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      from: rihlaahFrom(branding.companyName),
       to: [to],
       replyTo: branding.companyEmail,
       subject,

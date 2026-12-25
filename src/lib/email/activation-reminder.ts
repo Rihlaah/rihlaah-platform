@@ -8,6 +8,7 @@ import {
 import { logEmailToDB } from './client';
 import { pilgrimNameFor, tripNameFor } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
+import { rihlaahFrom } from './rihlaah-sender';
 import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
@@ -47,7 +48,7 @@ export const sendBrandedActivationReminder = async ({
     });
 
     const data = await sendEmail(organizationId, {
-      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      from: rihlaahFrom(branding.companyName),
       to: [to],
       replyTo: branding.companyEmail,
       subject,

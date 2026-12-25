@@ -111,7 +111,7 @@ describe('sendSiteFormMessage', () => {
     expect(result).toEqual({ success: true });
     const call = resendSendMock.mock.calls[0]![0];
     expect(call.to).toEqual(['info@test.nl']);
-    expect(call.from).toBe('"Demo Travel" <bookings@mail.rihlaah.com>');
+    expect(call.from).toBe('"Demo Travel" <notifications@mail.rihlaah.com>');
     expect(call.replyTo).toBe('jan@example.com');
     expect(call.subject).toBe('Contactformulier via Demo Travel');
     expect(logEmailToDBMock).toHaveBeenCalledWith({
@@ -134,7 +134,7 @@ describe('sendSiteFormMessage', () => {
 
     const call = resendSendMock.mock.calls[0]![0];
     expect(call.subject).toBe('Contactformulier via Celebrity Hajj');
-    expect(call.from).toBe('"Celebrity Hajj" <bookings@mail.rihlaah.com>');
+    expect(call.from).toBe('"Celebrity Hajj" <notifications@mail.rihlaah.com>');
   });
 
   it('keeps the subject within the limit', async () => {
@@ -161,7 +161,9 @@ describe('sendSiteFormMessage', () => {
     await sendSiteFormMessage({ ...input, request: { ...request, style: { name: hostile } } });
 
     const call = resendSendMock.mock.calls[0]![0];
-    expect(call.from).toBe('"Evil ceo@bank.nl , Bcc: x@y.nl Travel" <bookings@mail.rihlaah.com>');
+    expect(call.from).toBe(
+      '"Evil ceo@bank.nl , Bcc: x@y.nl Travel" <notifications@mail.rihlaah.com>',
+    );
     expect(call.subject).not.toMatch(/[\r\n]/);
   });
 
@@ -183,7 +185,9 @@ describe('sendSiteFormMessage', () => {
     const { sendSiteFormMessage } = await import('@/lib/email/site-form-message');
     await sendSiteFormMessage({ ...input, request: { ...request, style: { name: '<>"' } } });
 
-    expect(resendSendMock.mock.calls[0]![0].from).toBe('"Rihlaah" <bookings@mail.rihlaah.com>');
+    expect(resendSendMock.mock.calls[0]![0].from).toBe(
+      '"Rihlaah" <notifications@mail.rihlaah.com>',
+    );
   });
 
   it('reports a refusal of the provider without logging the mail or any field value', async () => {
