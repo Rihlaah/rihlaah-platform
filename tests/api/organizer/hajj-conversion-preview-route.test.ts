@@ -297,3 +297,19 @@ describe('GET conversion preview: whose account', () => {
     });
   });
 });
+
+// The conversion writes an entered address only to a pilgrim without a login.
+describe('GET conversion preview: an address entered for an existing pilgrim', () => {
+  it.each([
+    ['was linked before', 'auth-main', 'linked'],
+    ['has no login yet', null, 'own'],
+  ])('judges a pilgrim who %s', async (_label, authUserId, expected) => {
+    twoTravellers('sara@example.test', true);
+    mocks.fetchPilgrimLogins.mockResolvedValue([
+      MAIN_PILGRIM,
+      { id: 'p-2', email: null, auth_user_id: authUserId },
+    ]);
+
+    expect(await accounts()).toEqual(['own', expected]);
+  });
+});
