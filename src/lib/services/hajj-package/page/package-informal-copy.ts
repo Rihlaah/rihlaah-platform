@@ -32,6 +32,9 @@ export const INFORMAL_PACKAGE_NL: Readonly<Record<string, string>> = {
     'Voeg iedereen toe die met je meereist. Je kunt met maximaal {max} personen reizen, jezelf meegerekend.',
   'travellers.full': 'Je hebt het maximale aantal personen bereikt.',
   'fields.relationship': 'Relatie tot jou',
+  'travellers.noEmailHint':
+    'Deze reiziger wordt dan aan je account gekoppeld: je ziet zijn of haar reis in de app.',
+  'travellers.childEmailHint': 'Zonder e-mailadres wordt het kind aan je account gekoppeld.',
   'documents.received':
     'Al ontvangen. Voeg alleen een nieuw bestand toe als je het wilt vervangen.',
   passportWarning:
@@ -41,10 +44,13 @@ export const INFORMAL_PACKAGE_NL: Readonly<Record<string, string>> = {
   saveFailed: 'Opslaan is niet gelukt. Controleer je internetverbinding en probeer het opnieuw.',
   'summary.title': 'Je doorgegeven gegevens',
   'summary.you': 'Jij',
+  'summary.linked': 'Gekoppeld aan je account',
   'missing.complete': 'Alles is compleet. Je hoeft niets meer te doen.',
   'missing.package': 'Je pakket',
   'missing.nusukEmail': 'Het e-mailadres van je Nusuk-account',
   'validation.packageRequired': 'Kies het pakket dat je hebt gekocht.',
+  'validation.emailTaken':
+    'Dit e-mailadres is al gebruikt, door jezelf of door een andere reiziger. Gebruik voor elke reiziger een eigen e-mailadres.',
 };
 
 export function informalPackageCopyOf(

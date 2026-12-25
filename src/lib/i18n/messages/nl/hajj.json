@@ -1422,7 +1422,9 @@
         "emailInvalid": "Vul een geldig e-mailadres in.",
         "phoneInvalid": "Vul een geldig telefoonnummer in, bijvoorbeeld 0612345678.",
         "countryInvalid": "Kies een land uit de lijst.",
-        "companionMaximum": "Dit zijn te veel medereizigers."
+        "companionMaximum": "Dit zijn te veel medereizigers.",
+        "emailRequired": "Vul een e-mailadres in, of kies ‘geen eigen e-mailadres’.",
+        "emailTaken": "Dit e-mailadres is al gebruikt, door uzelf of door een andere reiziger. Gebruik voor elke reiziger een eigen e-mailadres."
       },
       "pageTitle": "Pakketgegevens | {organization}",
       "title": "Uw pakket en reizigers",
@@ -1512,7 +1514,10 @@
         "add": "Medereiziger toevoegen",
         "remove": "Verwijderen",
         "removeLabel": "Medereiziger {number} verwijderen",
-        "full": "U heeft het maximale aantal personen bereikt."
+        "full": "U heeft het maximale aantal personen bereikt.",
+        "noEmail": "Deze reiziger heeft geen eigen e-mailadres",
+        "noEmailHint": "Deze reiziger wordt dan aan uw account gekoppeld: u ziet zijn of haar reis in de app.",
+        "childEmailHint": "Zonder e-mailadres wordt het kind aan uw account gekoppeld."
       },
       "fields": {
         "person_type": "Volwassene of kind",
@@ -1526,7 +1531,8 @@
         "passport_expiry_date": "Paspoort geldig tot",
         "email": "E-mailadres (optioneel)",
         "phone": "Telefoonnummer (optioneel)",
-        "choose": "Maak een keuze"
+        "choose": "Maak een keuze",
+        "travellerEmail": "E-mailadres"
       },
       "personTypes": {
         "adult": "Volwassene",
@@ -1567,7 +1573,8 @@
         "notYet": "Nog niet",
         "travellers": "Reizigers",
         "you": "U",
-        "edit": "Aanpassen"
+        "edit": "Aanpassen",
+        "linked": "Gekoppeld aan uw account"
       },
       "missing": {
         "title": "Nog nodig",

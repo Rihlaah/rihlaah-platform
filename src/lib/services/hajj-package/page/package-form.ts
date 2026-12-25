@@ -43,6 +43,8 @@ export interface PackageTravellerFields
   key: string;
   id?: string;
   person_type: string;
+  /** Card #772: an adult without an address of their own, linked to the main applicant. */
+  no_email: boolean;
 }
 
 export interface PackageForm {
@@ -76,19 +78,31 @@ function personFields(person: Partial<HajjPackagePerson>): PackagePersonFields {
   };
 }
 
-function travellerFields(person: HajjPackagePerson): PackageTravellerFields {
+function travellerFields(
+  person: HajjPackagePerson,
+  isPackageBought: boolean,
+): PackageTravellerFields {
+  const isAdult = person.person_type === 'adult';
   return {
     ...personFields(person),
     ...textsOf(person, TRAVELLER_FIELDS),
     key: person.id,
     id: person.id,
-    person_type: person.person_type === 'adult' ? 'adult' : 'child',
+    person_type: isAdult ? 'adult' : 'child',
+    // Saved without an address after the package was bought: that was the choice then.
+    no_email: isPackageBought && isAdult && !person.email,
   };
 }
 
 /** A new traveller starts blank: no contact details are taken over from the main applicant. */
 export function newTraveller(key: string): PackageTravellerFields {
-  return { ...personFields({}), ...textsOf({}, TRAVELLER_FIELDS), key, person_type: 'adult' };
+  return {
+    ...personFields({}),
+    ...textsOf({}, TRAVELLER_FIELDS),
+    key,
+    person_type: 'adult',
+    no_email: false,
+  };
 }
 
 export function packageFormOf(view: HajjPackageOpenView): PackageForm {
@@ -110,7 +124,7 @@ export function packageFormOf(view: HajjPackageOpenView): PackageForm {
     emergency: textsOf(registration.emergency, EMERGENCY_FIELDS),
     companions: [...travellers]
       .sort((first, second) => first.sort_order - second.sort_order)
-      .map(travellerFields),
+      .map((person) => travellerFields(person, registration.status === 'package_bought')),
   };
 }
 
@@ -123,16 +137,33 @@ export function readField(form: PackageForm, path: string): string {
   return typeof value === 'string' ? value : '';
 }
 
-function written(node: unknown, [key, ...rest]: string[], value: string): unknown {
+function written(node: unknown, [key, ...rest]: string[], value: unknown): unknown {
   const next = rest.length ? written((node as Node)[key!], rest, value) : value;
   return Array.isArray(node)
     ? node.map((item, index) => (String(index) === key ? next : item))
     : { ...(node as Node), [key!]: next };
 }
 
-/** A copy of the form with one field changed. */
+/** A copy of the form with one field changed. A child has no "no own address" choice. */
 export function writeField(form: PackageForm, path: string, value: string): PackageForm {
-  return written(form, path.split('.'), value) as PackageForm;
+  const keys = path.split('.');
+  const next = written(form, keys, value) as PackageForm;
+  const isNowChild = keys.at(-1) === 'person_type' && value === 'child';
+  return isNowChild
+    ? (written(next, [...keys.slice(0, -1), 'no_email'], false) as PackageForm)
+    : next;
+}
+
+/** Choosing "no own e-mail address" empties the field. */
+export function setNoEmail(form: PackageForm, index: number, isChosen: boolean): PackageForm {
+  return {
+    ...form,
+    companions: form.companions.map((traveller, position) =>
+      position === index
+        ? { ...traveller, no_email: isChosen, email: isChosen ? '' : traveller.email }
+        : traveller,
+    ),
+  };
 }
 
 function withRoomTypes(form: PackageForm, roomOf: (current: string) => string): PackageForm {
@@ -175,9 +206,10 @@ function mainBody(form: PackageForm) {
 }
 
 function travellerBody(traveller: PackageTravellerFields, perPerson: boolean) {
-  const { key: _key, ...fields } = traveller;
+  const { key: _key, no_email: isLinked, ...fields } = traveller;
   return {
     ...fields,
+    email: isLinked ? null : fields.email,
     relationship: fields.relationship || null,
     room_type: perPerson ? fields.room_type || null : null,
   };

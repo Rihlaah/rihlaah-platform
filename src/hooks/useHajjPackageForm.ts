@@ -7,6 +7,7 @@ import {
   type PackageFailure,
   savePackage,
 } from '@/lib/services/hajj-package/page/package-api-client';
+import { travellerEmailProblems } from '@/lib/services/hajj-package/page/package-email';
 import {
   type PackageForm,
   packageFormOf,
@@ -20,6 +21,7 @@ import type {
   HajjPackageOpenView,
   HajjPackageView,
 } from '@/lib/services/hajj-package/package-types';
+import type { PackageCopy } from '@/lib/services/hajj-package/page/package-missing';
 
 // Card #768: the state of the package form. It checks with the schema of the route before sending;
 // incomplete data is fine, only what "save" cannot do without is refused.
@@ -47,20 +49,34 @@ function useSubmitState() {
   return { errors, failure, attempt, isSaving, setIsSaving, report };
 }
 
+/** The addresses the main applicant signs in or is written to with. */
+function mainAddresses({ registration, persons }: HajjPackageOpenView) {
+  return [registration.contact.email, persons.find((person) => person.is_main_applicant)?.email];
+}
+
+/** The errors of the route's schema, and of the address rule that only this form has. */
+function formErrors(input: PackageFormInput, form: PackageForm, copy: PackageCopy) {
+  const schema = packageSaveSchema((key) => copy(key.slice(SCHEMA_PREFIX.length)));
+  const checked = schema.safeParse(packageSaveBody(form, input.token));
+  const errors = checked.success ? {} : packageFieldMessages(checked.error);
+  const problems = travellerEmailProblems(form, mainAddresses(input.view));
+  for (const [path, problem] of Object.entries(problems)) {
+    errors[path] ??= copy(`validation.${problem}`);
+  }
+  return errors;
+}
+
 function useSubmit(input: PackageFormInput, form: PackageForm) {
   const copy = useHajjPackageCopy();
   const state = useSubmitState();
   const submit = async () => {
-    const body = packageSaveBody(form, input.token);
-    const schema = packageSaveSchema((key) => copy(key.slice(SCHEMA_PREFIX.length)));
-    const checked = schema.safeParse(body);
-    if (!checked.success) {
-      state.report(packageFieldMessages(checked.error));
+    const errors = formErrors(input, form, copy);
+    state.report(errors);
+    if (Object.keys(errors).length) {
       return;
     }
-    state.report({});
     state.setIsSaving(true);
-    const reply = await savePackage(input.orgSlug, body);
+    const reply = await savePackage(input.orgSlug, packageSaveBody(form, input.token));
     state.setIsSaving(false);
     if (reply.ok) {
       input.onSaved(reply.data);

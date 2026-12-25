@@ -4,6 +4,7 @@ import { readField } from '@/lib/services/hajj-package/page/package-form';
 import {
   FIELD_CONTROL,
   FIELD_ERROR,
+  FIELD_HINT,
   FIELD_INPUT,
   FIELD_LABEL,
   FIELD_ROW,
@@ -20,6 +21,9 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react
 interface FieldFrameProps {
   path: string;
   label: string;
+  hint?: string;
+  /** What belongs directly under the field. */
+  below?: ReactNode;
   children: (control: {
     id: string;
     name: string;
@@ -29,9 +33,10 @@ interface FieldFrameProps {
   }) => ReactNode;
 }
 
-function FieldFrame({ path, label, children }: FieldFrameProps) {
+function FieldFrame({ path, label, hint, below, children }: FieldFrameProps) {
   const error = usePackageForm().errors[path];
   const id = hajjFieldId(path);
+  const described = [hint && `${id}-hint`, error && hajjErrorId(path)].filter(Boolean).join(' ');
   return (
     <div className={FIELD_ROW}>
       <label htmlFor={id} className={FIELD_LABEL}>
@@ -43,13 +48,19 @@ function FieldFrame({ path, label, children }: FieldFrameProps) {
           name: path,
           className: FIELD_INPUT,
           'aria-invalid': error ? true : undefined,
-          'aria-describedby': error ? hajjErrorId(path) : undefined,
+          'aria-describedby': described || undefined,
         })}
+        {hint && (
+          <p id={`${id}-hint`} className={FIELD_HINT}>
+            {hint}
+          </p>
+        )}
         {error && (
           <p id={hajjErrorId(path)} className={FIELD_ERROR}>
             {error}
           </p>
         )}
+        {below}
       </div>
     </div>
   );
@@ -57,13 +68,14 @@ function FieldFrame({ path, label, children }: FieldFrameProps) {
 
 type PackageInputProps = Pick<
   InputHTMLAttributes<HTMLInputElement>,
-  'type' | 'autoComplete' | 'inputMode' | 'maxLength' | 'dir'
-> & { path: string; label: string };
+  'type' | 'autoComplete' | 'inputMode' | 'maxLength' | 'dir' | 'disabled'
+> &
+  Pick<FieldFrameProps, 'path' | 'label' | 'hint' | 'below'>;
 
-export function PackageInput({ path, label, ...input }: PackageInputProps) {
+export function PackageInput({ path, label, hint, below, ...input }: PackageInputProps) {
   const { form, set } = usePackageForm();
   return (
-    <FieldFrame path={path} label={label}>
+    <FieldFrame path={path} label={label} hint={hint} below={below}>
       {(control) => (
         <input
           {...control}

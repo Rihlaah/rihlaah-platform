@@ -14,6 +14,7 @@ import { usePackageForm } from '@/hooks/useHajjPackageForm';
 import PackageDocuments from './PackageDocuments';
 import { PackageInput, PackageSelect } from './PackageFields';
 import PersonFields from './PersonFields';
+import TravellerEmailField from './TravellerEmailField';
 
 // "self" is the main applicant, who is not in this list.
 const TRAVELLER_RELATIONSHIPS = HAJJ_RELATIONSHIPS.filter((relation) => relation !== 'self');
@@ -68,17 +69,12 @@ function PassportNameFields({ index }: { index: number }) {
   );
 }
 
-function ContactFields({ prefix }: { prefix: string }) {
+function ContactFields({ index }: { index: number }) {
   const copy = useHajjPackageCopy();
+  const prefix = `companions.${index}`;
   return (
     <>
-      <PackageInput
-        path={`${prefix}.email`}
-        label={copy('fields.email')}
-        type="email"
-        autoComplete="off"
-        dir="ltr"
-      />
+      <TravellerEmailField index={index} />
       <PackageInput
         path={`${prefix}.phone`}
         label={copy('fields.phone')}
@@ -124,7 +120,7 @@ export default function TravellerCard({ index, onRemove }: TravellerCardProps) {
       <KindFields prefix={prefix} />
       <PassportNameFields index={index} />
       <PersonFields prefix={prefix} stored={stored} />
-      <ContactFields prefix={prefix} />
+      <ContactFields index={index} />
       <PackageDocuments
         prefix={prefix}
         personKey={traveller.key}

@@ -1422,7 +1422,9 @@
         "emailInvalid": "Enter a valid email address.",
         "phoneInvalid": "Enter a valid phone number, for example 0612345678.",
         "countryInvalid": "Choose a country from the list.",
-        "companionMaximum": "These are too many travellers."
+        "companionMaximum": "These are too many travellers.",
+        "emailRequired": "Enter an email address, or choose ‘no email address of their own’.",
+        "emailTaken": "This email address is already used, by you or by another traveller. Use a separate email address for each traveller."
       },
       "pageTitle": "Package details | {organization}",
       "title": "Your package and travellers",
@@ -1512,7 +1514,10 @@
         "add": "Add a traveller",
         "remove": "Remove",
         "removeLabel": "Remove traveller {number}",
-        "full": "You have reached the maximum number of persons."
+        "full": "You have reached the maximum number of persons.",
+        "noEmail": "This traveller has no email address of their own",
+        "noEmailHint": "This traveller is then linked to your account: you see their trip in the app.",
+        "childEmailHint": "Without an email address the child is linked to your account."
       },
       "fields": {
         "person_type": "Adult or child",
@@ -1526,7 +1531,8 @@
         "passport_expiry_date": "Passport valid until",
         "email": "Email address (optional)",
         "phone": "Phone number (optional)",
-        "choose": "Choose"
+        "choose": "Choose",
+        "travellerEmail": "Email address"
       },
       "personTypes": {
         "adult": "Adult",
@@ -1567,7 +1573,8 @@
         "notYet": "Not yet",
         "travellers": "Travellers",
         "you": "You",
-        "edit": "Change"
+        "edit": "Change",
+        "linked": "Linked to your account"
       },
       "missing": {
         "title": "Still needed",

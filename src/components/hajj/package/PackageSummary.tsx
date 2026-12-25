@@ -20,6 +20,8 @@ function useSummaryRows(view: HajjPackageOpenView): [string, ReactNode][] {
     id: person.id,
     name: personName(person, copy('summary.you')),
     room: person.room_type ? roomName(person.room_type) : null,
+    // How a traveller gets into the app; the main applicant is the account.
+    signIn: person.is_main_applicant ? null : person.email || copy('summary.linked'),
   }));
   return [
     [
@@ -39,6 +41,11 @@ function useSummaryRows(view: HajjPackageOpenView): [string, ReactNode][] {
           <li key={person.id}>
             <bdi>{person.name}</bdi>
             {person.room && ` (${person.room})`}
+            {person.signIn && (
+              <span className="block text-sm">
+                <bdi>{person.signIn}</bdi>
+              </span>
+            )}
           </li>
         ))}
       </ul>,
