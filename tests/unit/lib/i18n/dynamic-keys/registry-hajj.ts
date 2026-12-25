@@ -26,6 +26,24 @@ const PACKAGE_SCHEMA = 'src/lib/validations/hajj-package.schema.ts';
 const HAJJ_PUBLIC_UI = ['src/components/hajj', 'src/app/(public)/hajj'];
 
 export const HAJJ_LOOKUPS: Lookup[] = [
+  lookup(
+    'src/components/hajj/registration-add/HajjAddRegistrationForm.tsx',
+    'edit(`fields.${name}`)',
+    under(
+      'fields.',
+      valuesOf('src/components/hajj/registration-add/HajjAddRegistrationForm.tsx', 'TEXT_FIELDS'),
+    ),
+    'hajj.dashboard.edit',
+  ),
+  lookup(
+    'src/components/hajj/registration-add/HajjAddRegistrationForm.tsx',
+    'edit(`gender.${value}`)',
+    under(
+      'gender.',
+      valuesOf('src/components/hajj/registration-add/HajjAddRegistrationForm.tsx', 'GENDERS'),
+    ),
+    'hajj.dashboard.edit',
+  ),
   lookup('src/components/hajj/registration-edit/HajjContactSections.tsx', 'translate(section)', [
     'contact',
     'address',

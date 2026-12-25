@@ -10,6 +10,7 @@ import {
   type HajjListState,
   parseHajjListParams,
 } from '@/lib/utils/hajj-dashboard-paths';
+import HajjAddRegistration from '@/components/hajj/registration-add/HajjAddRegistration';
 import PageTitle from '@/components/layout/PageTitle';
 import { useHajjRegistrations } from '@/hooks/queries/useHajjDashboard';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
@@ -105,6 +106,7 @@ function ListToolbar(props: ListToolbarProps) {
           status={state.status}
           total={data.total}
         />
+        <HajjAddRegistration seasonSlug={data.season.slug} />
       </div>
     </div>
   );

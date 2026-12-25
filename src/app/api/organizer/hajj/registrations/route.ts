@@ -2,6 +2,11 @@ import { hajjCallerOf, hajjErrorResponse, hajjJson } from '@/lib/helpers/hajj-da
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { listHajjDashboardRegistrations } from '@/lib/services/hajj-dashboard/hajj-dashboard-service';
 import { parseRegistrationStatus } from '@/lib/services/hajj-dashboard/registration-status';
+import { addHajjRegistration } from '@/lib/services/hajj-registration-actions/manual-add-service';
+import {
+  hajjActionErrorResponse,
+  readJsonBody,
+} from '@/lib/services/hajj-registration-actions/responses';
 
 import type { NextRequest } from 'next/server';
 
@@ -20,5 +25,18 @@ export async function GET(request: NextRequest) {
     return hajjJson(result);
   } catch (error: unknown) {
     return hajjErrorResponse(error, await getRequestTranslator('hajj'));
+  }
+}
+
+/** Card #770: adds a registration by hand. */
+export async function POST(request: NextRequest) {
+  try {
+    const added = await addHajjRegistration({
+      ...hajjCallerOf(request),
+      body: await readJsonBody(request),
+    });
+    return hajjJson(added);
+  } catch (error: unknown) {
+    return hajjActionErrorResponse(error, await getRequestTranslator('hajj'));
   }
 }

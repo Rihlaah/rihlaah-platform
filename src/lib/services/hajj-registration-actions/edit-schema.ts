@@ -13,7 +13,7 @@ const COUNTRY_PATTERN = /^[A-Z]{2}$/;
 const PASSPORT_PATTERN = /^[A-Z0-9]{5,20}$/;
 
 const text = z.string().trim().max(TEXT_MAX);
-const required = text.min(1);
+export const requiredText = text.min(1);
 const orNull = (value: string) => value || null;
 const optional = text.transform(orNull);
 
@@ -30,6 +30,12 @@ const country = z
   .refine((value) => value === '' || COUNTRY_PATTERN.test(value))
   .transform(orNull);
 
+/** Stored as Nusuk shows it: upper case, without spaces. */
+export const passportNumber = z
+  .string()
+  .transform((value) => value.replace(/\s+/g, '').toUpperCase())
+  .pipe(z.string().regex(PASSPORT_PATTERN));
+
 const roomType = z
   .union([z.literal(''), z.enum(HAJJ_ROOM_TYPES)])
   .transform((value) => value || null);
@@ -39,18 +45,15 @@ const personSchema = z.object({
   isMainApplicant: z.boolean(),
   personType: z.enum(['adult', 'child']),
   relationship: z.enum(['', 'self', 'partner', 'child', 'parent', 'sibling', 'other']),
-  firstName: required,
-  lastName: required,
+  firstName: requiredText,
+  lastName: requiredText,
   gender: z.enum(['male', 'female']),
   dateOfBirth: matching(DATE_PATTERN),
   nationality: country,
   email: z.string().trim().pipe(email).transform(orNull),
   phone: optional,
   nusukAccountEmail: z.string().trim().pipe(email).transform(orNull),
-  passportNumber: z
-    .string()
-    .transform((value) => value.replace(/\s+/g, '').toUpperCase())
-    .pipe(z.string().regex(PASSPORT_PATTERN)),
+  passportNumber,
   passportExpiryDate: matching(DATE_PATTERN),
   roomType,
 });
@@ -64,10 +67,10 @@ function hasOneMainApplicantFirst(persons: Person[]): boolean {
 
 export const registrationEditSchema = z.object({
   contact: z.object({
-    firstName: required,
-    lastName: required,
+    firstName: requiredText,
+    lastName: requiredText,
     email: z.string().trim().pipe(z.email()),
-    phone: required,
+    phone: requiredText,
   }),
   address: z.object({
     street: optional,

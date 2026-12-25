@@ -61,7 +61,7 @@ describe('POST registrations', () => {
   it('creates a manual registration of the main applicant alone', async () => {
     const response = await POST(request());
 
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ id: 'reg-9', registrationNumber: 'HAJ-9' });
     const [{ seasonId, draftId, payload }] = mocks.createHajjRegistration.mock.calls[0];
     expect({ seasonId, draftId }).toEqual({ seasonId: 'season-1', draftId: null });

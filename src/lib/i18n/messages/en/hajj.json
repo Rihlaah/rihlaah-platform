@@ -452,6 +452,16 @@
       "failed": "That did not work. Please try again.",
       "converted": "This registration has been placed on a trip. The details can no longer be changed here.",
       "toTrip": "Go to the Hajj trip"
+    },
+    "add": {
+      "button": "Add a registration",
+      "title": "Add a registration",
+      "intro": "Enter the details of the main applicant. You can complete the rest afterwards.",
+      "submit": "Add",
+      "close": "Close",
+      "added": "Registration {number} has been added.",
+      "open": "Open the registration",
+      "failed": "Adding failed. Please try again."
     }
   },
   "analytics": {

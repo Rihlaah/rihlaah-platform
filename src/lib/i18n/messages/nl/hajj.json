@@ -452,6 +452,16 @@
       "failed": "Het is niet gelukt. Probeer het opnieuw.",
       "converted": "Deze aanmelding is ingedeeld op een reis. De gegevens kunnen hier niet meer worden gewijzigd.",
       "toTrip": "Naar de Hadj-reis"
+    },
+    "add": {
+      "button": "Registratie toevoegen",
+      "title": "Registratie toevoegen",
+      "intro": "Vul de gegevens van de hoofdaanvrager in. De overige gegevens kunt u daarna aanvullen.",
+      "submit": "Toevoegen",
+      "close": "Sluiten",
+      "added": "Aanmelding {number} is toegevoegd.",
+      "open": "Aanmelding openen",
+      "failed": "Toevoegen is niet gelukt. Probeer het opnieuw."
     }
   },
   "analytics": {
