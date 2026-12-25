@@ -2,7 +2,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFakeDb, type FakeDb, fakeSupabaseClient } from './fake-site-db';
-import { segment, SITE_KEY, siteRequest, siteTables } from './site-fixtures';
+import {
+  KEY_ID,
+  segment,
+  sha256Hex,
+  SITE_KEY,
+  siteRequest,
+  siteTables,
+  UNKNOWN_SITE_KEY,
+} from './site-fixtures';
 
 import type { SharedRateLimitInput } from '@/lib/helpers/shared-rate-limit';
 
@@ -61,11 +69,11 @@ const fetchMock = vi.fn();
 let visitor = 0;
 
 /** Every call names a visitor nobody has seen before. */
-async function callAsNewVisitor(route: typeof forgotPassword, body: unknown) {
+async function callAsNewVisitor(route: typeof forgotPassword, body: unknown, key = SITE_KEY) {
   visitor += 1;
   const request = siteRequest('/account/x', {
     method: 'POST',
-    key: SITE_KEY,
+    key,
     body,
     headers: {
       'x-rihlaah-visitor-ip': `10.${visitor >> 16}.${(visitor >> 8) & 255}.${visitor & 255}`,
@@ -77,7 +85,7 @@ async function callAsNewVisitor(route: typeof forgotPassword, body: unknown) {
 
 /** As if the site had made this many calls before. */
 function seedHits(name: string, count: number) {
-  mocks.hits.set(`sites:${SITE_ID}:${name}|all-visitors`, count);
+  mocks.hits.set(`sites:${SITE_ID}:${KEY_ID}:${name}|all-visitors`, count);
 }
 
 beforeEach(() => {
@@ -157,7 +165,7 @@ describe('all account calls of a site', () => {
       await call();
     }
 
-    expect(mocks.hits.get(`sites:${SITE_ID}:account-forgot-total|all-visitors`)).toBe(5);
+    expect(mocks.hits.get(`sites:${SITE_ID}:${KEY_ID}:account-forgot-total|all-visitors`)).toBe(5);
     expect(mocks.sendAlert).not.toHaveBeenCalled();
   });
 });
@@ -175,11 +183,51 @@ describe('a site at its limit', () => {
     expect(alert).toMatchObject({
       severity: 'P2',
       eventKey: 'api.sites.account.site-limit',
-      dedupKey: `api.sites.account.site-limit:${SITE_ID}:account-forgot-total`,
-      context: { siteId: SITE_ID, limitName: 'account-forgot-total', limit: MAIL_LIMIT },
+      dedupKey: `api.sites.account.site-limit:${SITE_ID}:${KEY_ID}:account-forgot-total`,
+      context: {
+        siteId: SITE_ID,
+        keyId: KEY_ID,
+        limitName: 'account-forgot-total',
+        limit: MAIL_LIMIT,
+      },
     });
     expect(alert.organizationId).toBeTruthy();
     expect(JSON.stringify(alert)).not.toMatch(/samira|10\.0\./);
+  });
+});
+
+describe('a site that replaces its key', () => {
+  const NEW_KEY_ID = '55555555-5555-4555-8555-555555555555';
+
+  beforeEach(() => {
+    const [oldKey] = siteTables().site_api_keys;
+    mocks.db!.tables.site_api_keys.push({
+      ...oldKey,
+      id: NEW_KEY_ID,
+      key_hash: sha256Hex(UNKNOWN_SITE_KEY),
+    });
+  });
+
+  it.each([
+    ['all calls', 'account-total', TOTAL_LIMIT],
+    ['the mails in 15 minutes', 'account-forgot-total', MAIL_LIMIT],
+    ['the mails in a day', 'account-forgot-total-day', MAIL_DAY_LIMIT],
+  ])('starts with fresh counters for %s', async (_what, bucket, limit) => {
+    seedHits(bucket, limit);
+    const body = { email: 'samira@example.test' };
+
+    expect((await callAsNewVisitor(forgotPassword, body)).status).toBe(429);
+    expect((await callAsNewVisitor(forgotPassword, body, UNKNOWN_SITE_KEY)).status).toBe(200);
+  });
+
+  it('never puts the key itself in a counter or an alert', async () => {
+    seedHits('account-total', TOTAL_LIMIT);
+
+    await callAsNewVisitor(validateReset, { token: TOKEN });
+    await callAsNewVisitor(validateReset, { token: TOKEN }, UNKNOWN_SITE_KEY);
+
+    const written = JSON.stringify([[...mocks.hits.keys()], mocks.sendAlert.mock.calls]);
+    expect(written).not.toContain('rsk_');
   });
 });
 
