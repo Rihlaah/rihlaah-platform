@@ -5,6 +5,7 @@ import {
   type GroupGuideLink,
   guidesFromLinks,
 } from '@/lib/helpers/group-guides';
+import { isAppOrganizerOnly } from '@/lib/helpers/role-utils';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { supabase } from '@/lib/supabase/client';
 
@@ -824,8 +825,11 @@ export const userService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    // Card #817: rows of an app login are no choice on the platform.
-    const platformRows = (data ?? []).filter(isPlatformLoginRow);
+    // Card #817: rows of an app login are no choice on the platform, and neither
+    // is a row that only exists for the app organizer role.
+    const platformRows = (data ?? [])
+      .filter(isPlatformLoginRow)
+      .filter((row) => !isAppOrganizerOnly(row.role ?? []));
 
     const organizationPromises = platformRows.map(async (user) => {
       try {

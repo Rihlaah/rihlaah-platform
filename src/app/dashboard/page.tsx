@@ -13,6 +13,7 @@ import {
   MARKETER_ROLE,
   resolvePlatformAccess,
 } from '@/lib/auth/platform-access';
+import { fetchDefaultWebUser } from '@/lib/auth/user-data';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import {
@@ -147,10 +148,10 @@ export default function DashboardPage() {
       await routeByResolvedRole(dbUser.role);
     };
 
-    const handleSingleOrganization = async (authUser: User) => {
+    const handleSingleOrganization = async (authUser: User, organizations: UserOrganization[]) => {
       await updateLastLogin();
 
-      const dbUser = await userService.getById(authUser.id);
+      const dbUser = await fetchDefaultWebUser(authUser.id, organizations);
 
       if (!dbUser) {
         router.replace('/login');
@@ -194,7 +195,7 @@ export default function DashboardPage() {
         }
 
         try {
-          await handleSingleOrganization(user);
+          await handleSingleOrganization(user, organizations);
         } catch {
           router.replace('/login');
         }
