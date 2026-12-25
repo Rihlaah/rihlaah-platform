@@ -40,12 +40,14 @@ vi.mock('@/lib/services/branding/branding-service', () => ({
   getOrganizationBranding: mocks.getOrganizationBranding,
 }));
 
-const { activateHajjAccount } = await import('@/lib/services/hajj-conversion/person-account');
+const { activateHajjAccount, readHajjLogin } =
+  await import('@/lib/services/hajj-conversion/person-account');
 
 const CONTEXT = {
   organizationId: 'org-1',
   actorAuthUserId: 'organizer-auth',
   trip: { id: 'trip-1', name: 'Hadj 2027', start_date: '2027-05-10', end_date: '2027-06-01' },
+  mainAuthUserId: null as string | null,
 };
 const PILGRIM = {
   email: 'ahmed@example.test',
@@ -142,26 +144,79 @@ describe('a pilgrim with a login already', () => {
   });
 });
 
+// The booking flow's dependant rule: without an address of their own a traveller signs in as the
+// main applicant, with no users row and no mail of their own.
 describe('a traveller without an e-mail address', () => {
-  it('gets no login and never the address of someone else', async () => {
-    mocks.fetchConversionPilgrim.mockResolvedValue({ ...PILGRIM, email: null });
-
-    await expect(activateHajjAccount('pilgrim-2', CONTEXT)).resolves.toBe('no_email');
-    expect(mocks.provisionAccount).not.toHaveBeenCalled();
-    expect(mocks.ensurePublicUser).not.toHaveBeenCalled();
-    expect(mocks.sendBrandedActivationEmail).not.toHaveBeenCalled();
-  });
-
-  it('keeps the status of a login it shares up to date', async () => {
+  const WITH_MAIN = { ...CONTEXT, mainAuthUserId: 'auth-main' };
+  const travellerWith = (authUserId: string | null) =>
     mocks.fetchConversionPilgrim.mockResolvedValue({
       ...PILGRIM,
       email: null,
-      auth_user_id: 'auth-main',
+      auth_user_id: authUserId,
     });
 
-    await expect(activateHajjAccount('pilgrim-2', CONTEXT)).resolves.toBe('no_email');
-    expect(mocks.updatePilgrimStatus).toHaveBeenCalledWith('user-1', 'org-1');
+  beforeEach(() => {
+    travellerWith(null);
+  });
+
+  function nothingOfTheirOwn() {
+    expect(mocks.provisionAccount).not.toHaveBeenCalled();
+    expect(mocks.ensurePublicUser).not.toHaveBeenCalled();
     expect(mocks.sendBrandedActivationEmail).not.toHaveBeenCalled();
+  }
+
+  it('is linked to the login of the main applicant', async () => {
+    await expect(activateHajjAccount('pilgrim-2', WITH_MAIN)).resolves.toBe('linked');
+
+    expect(mocks.linkPilgrimLogin).toHaveBeenCalledWith({
+      pilgrimId: 'pilgrim-2',
+      organizationId: 'org-1',
+      authUserId: 'auth-main',
+    });
+    expect(mocks.updatePilgrimStatus).toHaveBeenCalledWith('user-1', 'org-1');
+    nothingOfTheirOwn();
+  });
+
+  it('stays linked at a second conversion', async () => {
+    travellerWith('auth-main');
+
+    await expect(activateHajjAccount('pilgrim-2', WITH_MAIN)).resolves.toBe('linked');
+    expect(mocks.linkPilgrimLogin).not.toHaveBeenCalled();
+    nothingOfTheirOwn();
+  });
+
+  it('keeps a login of their own', async () => {
+    travellerWith('auth-old');
+
+    await expect(activateHajjAccount('pilgrim-2', WITH_MAIN)).resolves.toBe('ready');
+    expect(mocks.linkPilgrimLogin).not.toHaveBeenCalled();
+    nothingOfTheirOwn();
+  });
+
+  it('has no account while the main applicant has none to link to', async () => {
+    await expect(activateHajjAccount('pilgrim-2', CONTEXT)).resolves.toBe('no_email');
+    expect(mocks.linkPilgrimLogin).not.toHaveBeenCalled();
+    nothingOfTheirOwn();
+  });
+
+  it('answers "failed" when linking fails', async () => {
+    mocks.linkPilgrimLogin.mockRejectedValue(new Error('down'));
+
+    await expect(activateHajjAccount('pilgrim-2', WITH_MAIN)).resolves.toBe('failed');
+  });
+});
+
+describe('the login of the main applicant', () => {
+  it('is read from the pilgrim', async () => {
+    mocks.fetchConversionPilgrim.mockResolvedValue({ ...PILGRIM, auth_user_id: 'auth-main' });
+
+    await expect(readHajjLogin('pilgrim-1', 'org-1')).resolves.toBe('auth-main');
+  });
+
+  it('is unknown, without failing the conversion, when the read fails', async () => {
+    mocks.fetchConversionPilgrim.mockRejectedValue(new Error('down'));
+
+    await expect(readHajjLogin('pilgrim-1', 'org-1')).resolves.toBeNull();
   });
 });
 

@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   convertHajjRegistrationRpc: vi.fn(),
   copyHajjDocuments: vi.fn(),
   activateHajjAccount: vi.fn(),
+  readHajjLogin: vi.fn(),
   sendHajjAllocation: vi.fn(),
   getOrganizationBranding: vi.fn(),
   raiseOrgAlert: vi.fn(),
@@ -39,6 +40,7 @@ vi.mock('@/lib/services/hajj-conversion/copy-documents', () => ({
 }));
 vi.mock('@/lib/services/hajj-conversion/person-account', () => ({
   activateHajjAccount: mocks.activateHajjAccount,
+  readHajjLogin: mocks.readHajjLogin,
 }));
 vi.mock('@/lib/email/hajj-allocation', () => ({ sendHajjAllocation: mocks.sendHajjAllocation }));
 vi.mock('@/lib/services/branding/branding-service', () => ({
@@ -121,6 +123,7 @@ beforeEach(() => {
   });
   mocks.copyHajjDocuments.mockResolvedValue([copy('copied')]);
   mocks.activateHajjAccount.mockResolvedValue('invited');
+  mocks.readHajjLogin.mockResolvedValue('auth-main');
   mocks.sendHajjAllocation.mockResolvedValue({ success: true });
   mocks.getOrganizationBranding.mockResolvedValue({ branding: { companyName: 'Al Noor' } });
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -154,10 +157,12 @@ describe('POST conversion', () => {
         ['person-2', 'Sara Ali'],
       ]),
     );
+    const context = { organizationId: 'org-1', actorAuthUserId: 'auth-1', trip: TRIP };
     expect(mocks.activateHajjAccount.mock.calls).toEqual([
-      ['pilgrim-1', { organizationId: 'org-1', actorAuthUserId: 'auth-1', trip: TRIP }],
-      ['pilgrim-2', { organizationId: 'org-1', actorAuthUserId: 'auth-1', trip: TRIP }],
+      ['pilgrim-1', { ...context, mainAuthUserId: null }],
+      ['pilgrim-2', { ...context, mainAuthUserId: 'auth-main' }],
     ]);
+    expect(mocks.readHajjLogin).toHaveBeenCalledWith('pilgrim-1', 'org-1');
     expect(mocks.sendHajjAllocation).toHaveBeenCalledTimes(1);
     expect(mocks.sendHajjAllocation).toHaveBeenCalledWith({
       to: 'contact@example.test',
@@ -181,6 +186,43 @@ describe('POST conversion', () => {
       mail: 'sent',
     });
     expect(mocks.raiseOrgAlert).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST conversion: travellers without an e-mail address', () => {
+  it('sets up the main applicant first, so that the others can be linked', async () => {
+    mocks.convertHajjRegistrationRpc.mockResolvedValue({
+      ok: true,
+      data: {
+        registration_id: ID,
+        trip: TRIP,
+        persons: [converted('person-2', 'pilgrim-2'), converted('person-1', 'pilgrim-1')],
+        documents: [],
+      },
+    });
+    mocks.activateHajjAccount.mockResolvedValueOnce('invited').mockResolvedValueOnce('linked');
+
+    const body = await (await POST(request(), CONTEXT)).json();
+
+    expect(mocks.activateHajjAccount.mock.calls.map(([pilgrimId]) => pilgrimId)).toEqual([
+      'pilgrim-1',
+      'pilgrim-2',
+    ]);
+    expect(body.persons.map((line: { account: string }) => line.account)).toEqual([
+      'invited',
+      'linked',
+    ]);
+    expect(mocks.raiseOrgAlert).not.toHaveBeenCalled();
+  });
+
+  it('raises the account alert for a traveller who could not be linked', async () => {
+    mocks.activateHajjAccount.mockResolvedValueOnce('invited').mockResolvedValueOnce('no_email');
+
+    await POST(request(), CONTEXT);
+
+    expect(mocks.raiseOrgAlert.mock.calls.map(([, alert]) => alert)).toEqual([
+      expect.objectContaining({ pilgrimId: 'pilgrim-2', title: 'Hadj: account niet aangemaakt' }),
+    ]);
   });
 });
 
