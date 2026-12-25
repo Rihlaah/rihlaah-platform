@@ -6,11 +6,13 @@ import {
   fetchHajjPackageSitePages,
 } from '@/lib/repositories/hajj-dashboard-site-repository';
 import { hajjSeasonPageUrl } from '@/lib/services/hajj-registration/public-links';
+import { hajjOwnDomainSeasonUrl } from '@/lib/services/hajj-seasons/hajj-season-addresses';
 
 // Card #769: the one place that decides which "pakketgegevens doorgeven" page a mail links to, the
 // same way as `completeProfileLink`. An organisation whose website runs on the site API and has its
-// own page gets that page; everyone else gets ours. The token opens the registration on both, so
-// ours is always a safe answer, also when the website cannot be read.
+// own page gets that page; one with its own booking domain gets ours there, like its booking and
+// Hajj pages; everyone else gets ours on the app host. The token opens the registration on all of
+// them, so ours is always a safe answer, also when the website cannot be read.
 
 const SEASON_PLACEHOLDER = '{season}';
 const WEB_ADDRESS_PATTERN = /^https?:\/\//i;
@@ -39,8 +41,11 @@ async function sitePageUrl(organizationId: string, seasonSlug: string): Promise<
 
 async function platformPageUrl(organizationId: string, seasonSlug: string): Promise<string> {
   const orgSlug = await fetchHajjOrganizationSlug(organizationId);
-  // No request headers: a mail link always points at the app, never at a host a caller chose.
-  const seasonUrl = hajjSeasonPageUrl({ headers: new Headers(), orgSlug, seasonSlug });
+  // No request headers: a mail link points at a host from our own configuration (the organisation's
+  // registered domain, else the app), never at a host a caller chose.
+  const seasonUrl =
+    hajjOwnDomainSeasonUrl(orgSlug, seasonSlug) ??
+    hajjSeasonPageUrl({ headers: new Headers(), orgSlug, seasonSlug });
   return `${seasonUrl}${PLATFORM_PAGE_SEGMENT}`;
 }
 
