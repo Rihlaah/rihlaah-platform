@@ -8,12 +8,10 @@ import HajjRegistrationFacts from '@/components/hajj/dashboard/HajjRegistrationF
 import HajjRegistrationsEmptyState from '@/components/hajj/dashboard/HajjRegistrationsEmptyState';
 import HajjRegistrationsTable from '@/components/hajj/dashboard/HajjRegistrationsTable';
 
+import { detailPerson, registrationDetail } from '../../stubs/hajj-detail';
 import { intlWrapper } from '../../stubs/intl-wrapper';
 
-import type {
-  HajjRegistrationDetail,
-  HajjRegistrationListRow,
-} from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
+import type { HajjRegistrationListRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 
 // Card #703: the organiser's Hajj registrations screens in nl, en and ar. Names, numbers, e-mail
 // addresses and the season name are data and stay as they are.
@@ -47,17 +45,12 @@ const ROW: HajjRegistrationListRow = {
   submittedAt: null,
 };
 
-const REGISTRATION: HajjRegistrationDetail = {
+const REGISTRATION = registrationDetail({
   id: 'r-1',
   registrationNumber: 'HJ-0001',
-  season: { id: 's-1', slug: '2027', name: 'Hajj 2027' },
-  createdAt: '2026-12-01T10:00:00Z',
-  consentAt: null,
-  companionCount: 2,
-  contact: { firstName: 'Jan', lastName: 'Jansen', email: 'jan@example.com', phone: '0612345678' },
-  mainBooker: null,
-  customAnswers: [],
-};
+  season: { id: 's-1', slug: '2027', name: 'Hajj 2027', maxPersons: 4 },
+  persons: [detailPerson({ hasPhoto: true, hasPassportCopy: false })],
+});
 
 type Wrapper = Awaited<ReturnType<typeof intlWrapper>>;
 
@@ -115,10 +108,9 @@ describe('empty state, pagination and facts', () => {
       wrapper: await intlWrapper('en'),
     });
 
-    expect(screen.getByRole('heading', { name: 'Main booker' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Registration' })).toBeInTheDocument();
     expect(screen.getByText('Number of co-travellers')).toBeInTheDocument();
-    expect(screen.getByText('HJ-0001')).toBeInTheDocument();
-    expect(screen.getByText('jan@example.com').tagName).toBe('BDI');
+    expect(screen.getByText('HJ-0001').tagName).toBe('BDI');
   });
 });
 
@@ -126,10 +118,7 @@ describe('documents block', () => {
   const renderBlock = (wrapper: Wrapper) =>
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <HajjDocumentsBlock
-          registrationId="r-1"
-          documents={{ photo: 'present', passport: 'addable' }}
-        />
+        <HajjDocumentsBlock registration={REGISTRATION} />
       </QueryClientProvider>,
       { wrapper },
     );
@@ -140,13 +129,13 @@ describe('documents block', () => {
     expect(screen.getByRole('heading', { name: 'Documents' })).toBeInTheDocument();
     expect(screen.getByTitle('View Passport photo')).toBeInTheDocument();
     expect(screen.getByTitle('Download passport photo')).toBeInTheDocument();
-    expect(screen.getByText('Not provided')).toBeInTheDocument();
+    expect(screen.getAllByText('Not provided')).toHaveLength(2);
   });
 
   it('shows the document actions in Arabic', async () => {
     renderBlock(await intlWrapper('ar'));
 
     expect(screen.getByRole('heading', { name: 'المستندات' })).toBeInTheDocument();
-    expect(screen.getByText('لم يتم تقديمه')).toBeInTheDocument();
+    expect(screen.getAllByText('لم يتم تقديمه')).toHaveLength(2);
   });
 });
