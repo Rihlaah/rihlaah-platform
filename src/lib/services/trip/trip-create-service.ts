@@ -350,6 +350,28 @@ async function insertOrReportNameConflict(
   }
 }
 
+function buildTripRow(
+  organizationId: string,
+  formData: TripFormDataInput,
+  defaultSettings: TripDefaultSettings,
+) {
+  return {
+    organization_id: organizationId,
+    trip_name: formData.trip_name,
+    trip_code: formData.trip_code,
+    type: formData.type,
+    day_count: formData.day_count,
+    status: formData.status || 'planned',
+    start_date: formData.start_date,
+    end_date: formData.end_date,
+    description: formData.description || null,
+    lead_guide_id: formData.lead_guide_id || null,
+    ...defaultSettings,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+}
+
 export async function createTrip(params: {
   authHeader: string | null;
   organizationId: string;
@@ -385,21 +407,7 @@ export async function createTrip(params: {
 
   const defaultSettings = await fetchOrCreateTripSettings(organizationId);
 
-  const tripData = {
-    organization_id: organizationId,
-    trip_name: formData.trip_name,
-    trip_code: formData.trip_code,
-    type: formData.type,
-    day_count: formData.day_count,
-    status: formData.status || 'planned',
-    start_date: formData.start_date,
-    end_date: formData.end_date,
-    description: formData.description || null,
-    lead_guide_id: formData.lead_guide_id || null,
-    ...defaultSettings,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  };
+  const tripData = buildTripRow(organizationId, formData, defaultSettings);
 
   const creatorColumns = {
     created_by_auth_user_id: authResult.user.authUserId,
