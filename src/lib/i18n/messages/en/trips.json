@@ -617,7 +617,8 @@
         "back": "Back",
         "adding": "Adding...",
         "allLinked": "All pilgrims are already linked to a trip.",
-        "searchByName": "Search by name..."
+        "searchByName": "Search by name...",
+        "noAccountPages": "The pilgrim was added to the trip, but no activation e-mail was sent: no account pages are set up for this app."
       },
       "refreshGroups": {
         "message": "Are you sure you want to rearrange all groups? All existing groups will be deleted and pilgrims will be reassigned based on the current maximum group size.",

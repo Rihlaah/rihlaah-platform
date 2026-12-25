@@ -118,6 +118,7 @@ import {
   GuideListReadValue,
   GuideListToggle,
 } from '@/components/dashboard/GuideListToggle';
+import NoAccountPagesNotice from '@/components/dashboard/NoAccountPagesNotice';
 import PageNumberPagination from '@/components/dashboard/PageNumberPagination';
 import PilgrimExtrasCell from '@/components/dashboard/PilgrimExtrasCell';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
@@ -674,6 +675,8 @@ function TripDetailContent() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTripError, setDeleteTripError] = useState<string | null>(null);
   const [showManualAddModal, setShowManualAddModal] = useState(false);
+  // Card #819: the last pilgrim added got no activation mail.
+  const [noAccountPages, setNoAccountPages] = useState(false);
   const [availablePilgrims, setAvailablePilgrims] = useState<Pilgrim[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [addingPilgrim, setAddingPilgrim] = useState<string | null>(null);
@@ -2615,6 +2618,7 @@ function TripDetailContent() {
       setError(translate('errors.archivedPilgrimAdd'));
       return;
     }
+    setNoAccountPages(false);
     setShowManualAddModal(true);
 
     try {
@@ -2683,6 +2687,9 @@ function TripDetailContent() {
         const errorData = await response.json();
         throw new Error(errorData.error || 'Failed to add pilgrim to trip');
       }
+
+      const added = (await response.json()) as { accountPagesMissing?: boolean };
+      setNoAccountPages(added.accountPagesMissing === true);
 
       // Refetch the cached trip data
       await refreshTrip();
@@ -7161,6 +7168,7 @@ function TripDetailContent() {
         onClose={handleCloseManualAddModal}
         showCloseButton={false}
       >
+        {noAccountPages && <NoAccountPagesNotice />}
         {selectedPilgrimForAdd && (
           <div className="space-y-4">
             <div data-ph-mask>

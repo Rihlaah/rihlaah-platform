@@ -60,7 +60,11 @@ function linkResultResponse(
     return NextResponse.json({ error: result.dbError }, { status: 500 });
   }
 
-  return NextResponse.json({ success: true, data: result.linkData });
+  return NextResponse.json({
+    success: true,
+    data: result.linkData,
+    accountPagesMissing: result.accountPagesMissing,
+  });
 }
 
 export async function POST(

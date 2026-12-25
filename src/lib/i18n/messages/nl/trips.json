@@ -617,7 +617,8 @@
         "back": "Terug",
         "adding": "Toevoegen...",
         "allLinked": "Alle pelgrims zijn al gekoppeld aan een reis.",
-        "searchByName": "Zoeken op naam..."
+        "searchByName": "Zoeken op naam...",
+        "noAccountPages": "De pelgrim is aan de reis toegevoegd. Er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app."
       },
       "refreshGroups": {
         "message": "Weet je zeker dat je alle groepen opnieuw wilt indelen? Alle bestaande groepen worden verwijderd en pelgrims worden opnieuw ingedeeld op basis van de huidige maximale groepsgrootte.",
