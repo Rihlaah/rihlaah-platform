@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,7 +14,12 @@ import type { HajjRegistrationDetail } from '@/lib/services/hajj-dashboard/hajj-
 let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
 
 beforeAll(async () => {
-  wrapper = await intlWrapper('nl');
+  const Intl = await intlWrapper('nl');
+  wrapper = ({ children }) => (
+    <QueryClientProvider client={new QueryClient()}>
+      <Intl>{children}</Intl>
+    </QueryClientProvider>
+  );
 });
 
 // Card #683/#770: one registration: facts, the editable details and the documents behind the secure
@@ -28,12 +34,14 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({ notFound: mocks.notFound }));
+vi.mock('@/hooks/queries/useHajjPackages', () => ({ useHajjPackages: () => ({}) }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/queries/useHajjDashboard', () => ({
   useHajjRegistration: (id: string) => mocks.query(id),
 }));
 vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({
   uploadHajjRegistrationDocument: vi.fn(),
+  sendHajjRequest: vi.fn(),
 }));
 vi.mock('@/lib/repositories/secure-document-repository', () => ({
   viewDocument: (params: unknown) => mocks.viewDocument(params),
@@ -64,6 +72,13 @@ afterEach(() => {
 });
 
 describe('HajjRegistrationDetailPage', () => {
+  it('offers the status actions and the editable details', () => {
+    render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
+
+    expect(screen.getByRole('button', { name: 'Geen pakket' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Wijzigingen opslaan' })).toBeInTheDocument();
+  });
+
   it('shows the registration', () => {
     render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
 

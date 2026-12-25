@@ -101,3 +101,46 @@ export async function uploadHajjRegistrationDocument(
   }
   return { ok: false, status: response.status, message: await readRefusalMessage(response) };
 }
+
+export type HajjWriteResult<T> =
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      status: number;
+      code: string | null;
+      /** The server's sentence, in the organiser's language. */
+      message: string | null;
+      fields: string[];
+    };
+
+async function refusalBody(response: Response) {
+  const body = (await response.json().catch(() => null)) as {
+    code?: string;
+    error?: string;
+    fields?: string[];
+  } | null;
+  return {
+    status: response.status,
+    code: body?.code ?? null,
+    message: body?.error ?? null,
+    fields: body?.fields ?? [],
+  };
+}
+
+/** A write of the organiser API (card #770). A refusal is a result, not an error. */
+export async function sendHajjRequest<T>(
+  path: string,
+  method: 'POST' | 'PATCH',
+  body?: unknown,
+): Promise<HajjWriteResult<T>> {
+  const response = await fetch(path, {
+    method,
+    headers: { ...(await buildHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body ?? {}),
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    return { ok: false, ...(await refusalBody(response)) };
+  }
+  return { ok: true, data: (await response.json()) as T };
+}
