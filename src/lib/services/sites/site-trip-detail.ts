@@ -65,7 +65,7 @@ export async function findOpenTrip(input: {
     return null;
   }
   const tripSettings = await findTripSettings(trip.id);
-  if (!tripSettings || !isBookingPageOpen(tripSettings, trip.start_date)) {
+  if (!tripSettings || !isBookingPageOpen(tripSettings, trip)) {
     return null;
   }
   return { trip: trip as SiteTripRow & { slug: string }, tripSettings };

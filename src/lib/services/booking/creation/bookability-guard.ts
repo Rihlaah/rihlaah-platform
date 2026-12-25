@@ -1,5 +1,6 @@
 import { hasTripDeparted } from '@/lib/helpers/trip-departure';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { isHajjTrip } from '@/lib/utils/trip-type';
 
 import { resolvePaymentProviders } from '../booking-cancel-view-model';
 import { BookingRefusalError } from '../booking-errors';
@@ -13,13 +14,15 @@ import type { PaymentProviders } from '@/lib/utils/payment-provider-enablement';
 // booking request before anything is written — the same flags the booking
 // page reads (PublicBookingPage.tsx) and the currency it always books in.
 // Card #563 (PLAT-034): a trip that departs today or departed earlier is
-// closed too, whatever the organizer's switches say.
+// closed too, whatever the organizer's switches say. Card #766: a Hajj trip is
+// never bookable.
 
 export interface TripBookability {
   enable_booking_url: boolean | null;
   trip_is_bookable: boolean | null;
   is_sold_out: boolean | null;
   start_date?: string | null;
+  type?: string | null;
 }
 
 export interface BookabilityContext {
@@ -43,6 +46,7 @@ export function assertTripBookable(trip: TripBookability | null, now: Date = new
   if (
     !trip?.enable_booking_url ||
     !trip.trip_is_bookable ||
+    isHajjTrip(trip) ||
     hasTripDeparted(trip.start_date, now)
   ) {
     throw new BookingRefusalError('TRIP_NOT_BOOKABLE');
@@ -78,9 +82,12 @@ export async function assertTripNotDeparted(tripId: string, now: Date = new Date
   }
 }
 
+/** The columns of the trip itself that decide whether it is bookable. */
+type BookableTripColumns = Pick<TripBookability, 'start_date' | 'type'>;
+
 function toTripBookability(
   tripSettings: TripBookingSettings | null,
-  startDate: string | null,
+  trip: BookableTripColumns,
 ): TripBookability | null {
   if (!tripSettings) {
     return null;
@@ -89,7 +96,8 @@ function toTripBookability(
     enable_booking_url: tripSettings.enable_booking_url,
     trip_is_bookable: tripSettings.trip_is_bookable,
     is_sold_out: tripSettings.is_sold_out,
-    start_date: startDate,
+    start_date: trip.start_date ?? null,
+    type: trip.type ?? null,
   };
 }
 
@@ -105,14 +113,14 @@ export async function fetchOrganizationProcessor(
 }
 
 // Load-gate PR 8 (P3.2): built from the request's settings rows (read once in
-// booking-settings.ts) and the verified trip's start date; no reads of its own.
+// booking-settings.ts) and the verified trip's start date and type; no reads of its own.
 export function buildBookabilityContext(input: {
   settings: BookingSettings;
-  startDate: string | null;
+  trip: BookableTripColumns;
   organization: ProcessorOrganization | null;
 }): BookabilityContext {
   return {
-    trip: toTripBookability(input.settings.trip, input.startDate),
+    trip: toTripBookability(input.settings.trip, input.trip),
     configuredProviders: resolvePaymentProviders(
       input.settings.trip?.payment_providers ?? null,
       input.settings.organization?.payment_providers_default ?? null,

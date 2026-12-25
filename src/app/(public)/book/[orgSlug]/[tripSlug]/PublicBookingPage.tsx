@@ -695,7 +695,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   // not-found page, so it must not advertise its name in the tab — the org-branded
   // not-found page is titled with the company alone.
   const tripSettings = trip ? await fetchTripSettings(trip.id) : null;
-  const isBookable = isBookingPageOpen(tripSettings, trip?.start_date);
+  const isBookable = isBookingPageOpen(tripSettings, trip);
 
   const title = buildBookingPageTitle(
     isBookable ? trip?.trip_name : null,
@@ -763,7 +763,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
   const { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo } =
     await resolveBookingPageData(trip, organization, orgSettings);
 
-  if (!isBookingPageOpen(tripSettings, trip.start_date) || !bookingData) {
+  if (!isBookingPageOpen(tripSettings, trip) || !bookingData) {
     notFound();
   }
 
