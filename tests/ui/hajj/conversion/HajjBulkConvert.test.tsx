@@ -147,4 +147,15 @@ describe('HajjBulkConvert', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('De module staat uit.');
   });
+
+  it('names a traveller who got no account because the app is disabled (card #819)', async () => {
+    const persons = [
+      { personId: 'p1', name: 'Ahmed Ali', account: 'app_disabled', alreadyOnTrip: false },
+    ];
+    mocks.send.mockResolvedValue(answer([converted('HAJ-1', { persons })]));
+
+    await convert(['a']);
+
+    expect(await screen.findByText(/Ahmed Ali: Geen account gemaakt/)).toBeInTheDocument();
+  });
 });
