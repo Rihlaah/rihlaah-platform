@@ -2,6 +2,7 @@
 
 import { GuideAddedEmail, guideAddedSubject } from '@/emails/GuideAddedEmail';
 
+import { accountFromHeader } from './account-sender';
 import { brandingForApp } from './app-branding';
 import { logEmailToDB } from './client';
 import { resolveEmailLanguage } from './recipient-language';
@@ -39,7 +40,7 @@ export const sendBrandedGuideAddedEmail = async ({
     const subject = guideAddedSubject(resolvedName, language);
 
     const data = await sendEmail(organizationId, {
-      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      from: accountFromHeader(branding.companyName),
       to: [to],
       replyTo: branding.companyEmail,
       subject,
