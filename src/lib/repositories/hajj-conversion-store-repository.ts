@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { throwIfAppDisabled } from '@/lib/auth/app-disabled';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 // Card #772: the stored files, document rows and pilgrim logins a conversion writes, with the
@@ -109,6 +110,7 @@ export async function linkPilgrimLogin(link: {
     .eq('organization_id', link.organizationId)
     .is('auth_user_id', null);
   if (error) {
+    throwIfAppDisabled(error);
     throw failed('linking the login', error);
   }
 }
