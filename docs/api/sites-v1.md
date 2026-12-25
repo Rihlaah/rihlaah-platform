@@ -1347,6 +1347,9 @@ open pages on the company's website, and those pages use these nine endpoints. T
 has an own app that is active (switched on); else every one of them answers `403 ACCOUNT_PAGES_UNAVAILABLE`. A token only works
 on the site of the app its login belongs to: any other token, also a Rihlaah one, reads as unknown (`404 INVALID_LINK`).
 
+These endpoints need the backend of the account pages (card #819). Until it is deployed in an environment, every one of
+them answers `403 ACCOUNT_PAGES_UNAVAILABLE` there, also for a company with an active app.
+
 When several companies share one app, a login belongs to the app and not to one of the companies. The site of each of
 them then acts for all logins of that app: with its key a visitor can also ask a reset mail for a customer of a sister
 company.
@@ -1400,7 +1403,7 @@ English except for `RATE_LIMITED`; code on `code`.
 | Status | `code` | When | Extra fields |
 |---|---|---|---|
 | 400 | `VISITOR_IP_REQUIRED` | `X-Rihlaah-Visitor-IP` is missing or not an IP address | — |
-| 403 | `ACCOUNT_PAGES_UNAVAILABLE` | The company has no own app, or the app is not active. Show a neutral "not available" page | — |
+| 403 | `ACCOUNT_PAGES_UNAVAILABLE` | The company has no own app, the app is not active, or the backend is not deployed yet. Show a neutral "not available" page | — |
 | 404 | `INVALID_LINK` | Unknown or malformed token, or a token of another app | — |
 | 410 | `LINK_EXPIRED` | The link is too old, or a newer one replaced it | — |
 | 410 | `LINK_USED` | The link was used | `activation/validate` only: `app_only`, `app` |
