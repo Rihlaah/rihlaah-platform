@@ -20,6 +20,8 @@ import type { ReactNode } from 'react';
 
 interface HajjPageShellProps {
   view: PublicHajjSeasonView;
+  // Card #768: a page behind a personal link gets the same frame without any analytics or tracker.
+  isPrivate?: boolean;
   children: ReactNode;
 }
 
@@ -43,21 +45,25 @@ async function HajjPageTrackers({ view }: { view: PublicHajjSeasonView }) {
 }
 
 // Header + page + footer in the organization's skin (D12), plus the
-// organization's own analytics. Every Hajj page renders inside it: the layout
-// wraps all of them, so pages never mount a shell themselves.
-export default function HajjPageShell({ view, children }: HajjPageShellProps) {
+// organization's own analytics. Every Hajj page renders inside it: the season
+// layout wraps its pages; the personal package page mounts the private variant.
+export default function HajjPageShell({ view, isPrivate, children }: HajjPageShellProps) {
   if (isDemoTravelTemplate(view.organization.checkoutTemplate)) {
     return (
       <>
-        <HajjPageTrackers view={view} />
+        {!isPrivate && <HajjPageTrackers view={view} />}
         <DemoTravelHajjShell organization={view.organization}>{children}</DemoTravelHajjShell>
       </>
     );
   }
-  return <SkinnedHajjShell view={view}>{children}</SkinnedHajjShell>;
+  return (
+    <SkinnedHajjShell view={view} isPrivate={isPrivate}>
+      {children}
+    </SkinnedHajjShell>
+  );
 }
 
-function SkinnedHajjShell({ view, children }: HajjPageShellProps) {
+function SkinnedHajjShell({ view, isPrivate, children }: HajjPageShellProps) {
   const skin = resolveHajjSkin(view.organization);
   const org = toTemplateOrg(view.organization);
   return (
@@ -70,7 +76,7 @@ function SkinnedHajjShell({ view, children }: HajjPageShellProps) {
         color: 'var(--hajj-muted)',
       }}
     >
-      <HajjPageTrackers view={view} />
+      {!isPrivate && <HajjPageTrackers view={view} />}
       <skin.Header org={org} />
       <div className={`flex-1 ${BODY_TEXT} ${skin.contentClassName}`}>
         <HajjCopyProvider informal={isCelebrityHajjTemplate(view.organization.checkoutTemplate)}>
