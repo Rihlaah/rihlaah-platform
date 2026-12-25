@@ -14,6 +14,14 @@ import {
 } from '@/lib/auth/platform-access';
 import { isBrowserCallbackPath, POST_LOGIN_QUERY_PARAM } from '@/lib/auth/post-login-path';
 import { isUnreachableError, WEB_ACCESS_DENIED_NOTICE } from '@/lib/auth/session-guard';
+import { LAST_ACTIVITY_COOKIE } from '@/lib/auth/session-limits/activity-cookie';
+import { SESSION_IDLE_NOTICE, SESSION_MAX_AGE_NOTICE } from '@/lib/auth/session-limits/limits';
+import { isLimitedRequest, isPageNavigation } from '@/lib/auth/session-limits/request-kind';
+import { verdictOfRequest } from '@/lib/auth/session-limits/request-verdict';
+import {
+  deleteLastActivityCookie,
+  writeLastActivityCookie,
+} from '@/lib/auth/session-limits/response-cookies';
 import { htmlLanguageAttributes, proxyLocaleOf, proxyTranslator } from '@/lib/i18n/proxy-messages';
 import {
   PUBLIC_PAGE_CONTEXT_HEADER,
@@ -505,6 +513,67 @@ function createSupabaseMiddlewareClient(
   );
 }
 
+// Browser cookie sessions end after the idle limit or the absolute limit
+// (session-limits/limits.ts). A prefetch or a Bearer-token call is never
+// signed out; an API call gets the same 401 as a missing session.
+async function accessTokenOf(supabase: SupabaseClient): Promise<string | undefined> {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token;
+}
+
+async function handleSessionLimitExceeded(
+  { request, supabase, responseRef }: AuthenticatedRequest,
+  verdict: 'idle' | 'expired',
+): Promise<NextResponse> {
+  await supabase.auth.signOut({ scope: 'local' });
+  const { pathname } = request.nextUrl;
+  const redirect = () =>
+    createLoginRedirect(request, {
+      error: verdict === 'idle' ? SESSION_IDLE_NOTICE : SESSION_MAX_AGE_NOTICE,
+      next: pathname,
+    });
+  const response = isApiRoute(pathname) ? handleUnauthenticated(request) : redirect();
+  deleteLastActivityCookie(withSessionCookies(response, responseRef.current));
+  return response;
+}
+
+async function enforceSessionLimits(context: AuthenticatedRequest): Promise<NextResponse | null> {
+  const { request, supabase, responseRef } = context;
+  const facts = {
+    method: request.method,
+    pathname: request.nextUrl.pathname,
+    headers: request.headers,
+  };
+  if (!isLimitedRequest(facts)) {
+    return null;
+  }
+  const now = Date.now();
+  const verdict = verdictOfRequest({
+    accessToken: await accessTokenOf(supabase),
+    lastActivityCookie: request.cookies.get(LAST_ACTIVITY_COOKIE)?.value,
+    now,
+  });
+  if (verdict !== 'ok') {
+    return handleSessionLimitExceeded(context, verdict);
+  }
+  if (isPageNavigation(facts)) {
+    writeLastActivityCookie(responseRef.current, {
+      now,
+      secure: request.nextUrl.protocol === 'https:',
+    });
+  }
+  return null;
+}
+
+// Whoever reaches the login page starts a new session: the activity cookie of
+// an earlier one must not sign them out again right after signing in.
+function startFreshActivityOnLogin(request: NextRequest, response: NextResponse): NextResponse {
+  if (isPathOrSubPath(request.nextUrl.pathname, '/login')) {
+    deleteLastActivityCookie(response);
+  }
+  return response;
+}
+
 async function routeRequest(request: NextRequest): Promise<NextResponse> {
   const host = request.headers.get('host') ?? '';
   if (isBookingHost(host)) {
@@ -524,7 +593,7 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   const supabase = createSupabaseMiddlewareClient(request, responseRef);
 
   if (isPublicRoute(request.nextUrl.pathname)) {
-    return responseRef.current;
+    return startFreshActivityOnLogin(request, responseRef.current);
   }
 
   const {
@@ -538,7 +607,9 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
     return handleUnauthenticated(request);
   }
 
-  return routeSignedInUser({ request, supabase, responseRef }, user.id);
+  const context = { request, supabase, responseRef };
+  const limitResponse = await enforceSessionLimits(context);
+  return limitResponse ?? routeSignedInUser(context, user.id);
 }
 
 type ActiveCheck = 'active' | 'inactive' | 'unknown';

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
+import { clearRecordedActivity } from '@/lib/auth/session-limits/browser-activity';
 import { flowFailureText } from '@/lib/services/auth/flows/flow-failure-text';
 import { signOutEverywhere } from '@/lib/services/auth/flows/own-password-client';
 import { supabase } from '@/lib/supabase/client';
@@ -34,6 +35,7 @@ function useSignOutEverywhere() {
       return;
     }
     await supabase.auth.signOut({ scope: 'local' });
+    clearRecordedActivity();
     router.push('/login');
   };
   return { reauth, busy, error, submit };

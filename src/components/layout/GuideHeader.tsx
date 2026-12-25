@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { clearRecordedActivity } from '@/lib/auth/session-limits/browser-activity';
 import { getUserData } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { setCurrentOrganizationId } from '@/lib/storage/organization-storage';
@@ -314,6 +315,7 @@ function useGuideHeaderActions() {
     hasMultipleRoles,
     handleSignOut: async () => {
       await supabase.auth.signOut();
+      clearRecordedActivity();
       router.replace('/login');
     },
     handleOrganizationSelect: (id: string) =>

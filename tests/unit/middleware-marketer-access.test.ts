@@ -36,6 +36,7 @@ async function rpcFake(name: string, args: unknown) {
 vi.mock('@supabase/ssr', () => ({
   createServerClient: (_url: string, _key: string, options: { cookies: CookieAdapter }) => ({
     auth: {
+      getSession: async () => ({ data: { session: null } }),
       getUser: async () => ({ data: { user: authUser } }),
       signOut: async () => {
         signOut();

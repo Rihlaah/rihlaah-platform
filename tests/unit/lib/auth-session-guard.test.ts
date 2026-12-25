@@ -83,6 +83,9 @@ describe('login url helpers', () => {
     expect(buildLoginUrl('/dashboard/organisator/reizen/nieuw')).toBe(
       '/login?next=%2Fdashboard%2Forganisator%2Freizen%2Fnieuw',
     );
+    expect(buildLoginUrl('/dashboard', 'session_idle')).toBe(
+      '/login?error=session_idle&next=%2Fdashboard',
+    );
     expect(resolveSafeNextPath('/dashboard/organisator/reizen')).toBe(
       '/dashboard/organisator/reizen',
     );
@@ -93,6 +96,12 @@ describe('login url helpers', () => {
 
   it('maps middleware error codes to Dutch notices', () => {
     expect(resolveLoginNotice('account_deactivated')).toBe('Je account is gedeactiveerd.');
+    expect(resolveLoginNotice('session_idle')).toBe(
+      'Je bent uitgelogd omdat je 8 uur niet actief was. Log opnieuw in.',
+    );
+    expect(resolveLoginNotice('session_max_age')).toBe(
+      'Je sessie is na 7 dagen verlopen. Log opnieuw in.',
+    );
     expect(resolveLoginNotice('nope')).toBe('');
   });
 });
@@ -101,6 +110,8 @@ describe('loginNoticeKey', () => {
   it('names the catalog key of the notice for a login error code', () => {
     expect(loginNoticeKey('session_expired')).toBe('session.expired');
     expect(loginNoticeKey('web_access_denied')).toBe('flowErrors.roleNotAllowed');
+    expect(loginNoticeKey('session_idle')).toBe('session.idleTimeout');
+    expect(loginNoticeKey('session_max_age')).toBe('session.maxAge');
   });
 
   it('has no key for an unknown or missing code', () => {

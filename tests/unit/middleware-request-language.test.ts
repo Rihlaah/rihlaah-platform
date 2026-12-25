@@ -13,6 +13,7 @@ const userLookup = vi.hoisted(() => ({ user: null as unknown, error: null as unk
 vi.mock('@supabase/ssr', () => ({
   createServerClient: () => ({
     auth: {
+      getSession: async () => ({ data: { session: null } }),
       getUser: async () => ({ data: { user: userLookup.user }, error: userLookup.error }),
       signOut: async () => ({ error: null }),
     },
