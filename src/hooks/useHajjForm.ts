@@ -20,6 +20,7 @@ import {
   PATH_FIELD,
   toFormErrors,
   toPayload,
+  withWhoDefault,
 } from '@/lib/services/hajj-demo-travel/hajj-form-values';
 
 import { scrollToElement } from './useHajjGuide';
@@ -94,8 +95,9 @@ function sentRegistrationOf(values: HajjFormValues, data: HajjPageData): SentReg
 }
 
 /** The answers with their errors. */
-function useAnswers(data: HajjPageData) {
-  const [values, setValues] = useStoredValues(data);
+function useAnswers(data: HajjPageData, isAnother: boolean) {
+  const [stored, setValues] = useStoredValues(data);
+  const values = withWhoDefault(stored, isAnother);
   const [errors, setErrors] = useState<HajjFormErrors>({});
 
   /** Shows the errors of these fields and returns the fields that have one. */
@@ -255,9 +257,9 @@ function useSubmit(options: HajjFormOptions, answers: Answers, parts: ReturnType
 }
 
 export function useHajjForm(options: HajjFormOptions) {
-  const answers = useAnswers(options.data);
-  const parts = useParts(answers);
   const { isAnother, onRegistered } = options;
+  const answers = useAnswers(options.data, isAnother);
+  const parts = useParts(answers);
   const copies = usePhotoCopies(options.data, isAnother);
   const takePhoto = usePhotoUpload(options.transport, answers, copies);
   const finish: HajjFormOptions['onRegistered'] = (registration) => {
