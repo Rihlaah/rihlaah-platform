@@ -92,8 +92,8 @@ function trip(type: 'umrah' | 'hajj') {
 
 const IntlWrapper = await intlWrapper('nl');
 
-function renderTrip(type: 'umrah' | 'hajj') {
-  mocks.trip = trip(type);
+function renderTrip(type: 'umrah' | 'hajj', overrides: Record<string, unknown> = {}) {
+  mocks.trip = { ...trip(type), ...overrides };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -156,5 +156,46 @@ describe('the page of a Hajj trip', () => {
     expect(screen.queryByRole('heading', { name: /Boekingen/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Betaalherinnering/)).not.toBeInTheDocument();
     expect(mocks.reads.filter((table) => BOOKING_TABLES.includes(table))).toEqual([]);
+  });
+});
+
+// What the trip reads give for a Hajj trip of an organisation with the module off.
+const READ_ONLY = { status: 'archived', hajj_read_only: true };
+const READ_ONLY_NOTICE = 'De Hadj-module staat uit. Deze reis is alleen-lezen.';
+
+describe('the page of a Hajj trip with the module off', () => {
+  it('says it is read-only and offers no way to rename, delete or add', async () => {
+    renderTrip('hajj', READ_ONLY);
+
+    expect(await screen.findByText(READ_ONLY_NOTICE)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Bewerken' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Toevoegen' })).not.toBeInTheDocument();
+  });
+
+  it('can be renamed and added to with the module on', async () => {
+    renderTrip('hajj');
+
+    await screen.findByText('Hadj');
+    expect(screen.getAllByRole('button', { name: 'Bewerken' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Toevoegen' }).length).toBeGreaterThan(0);
+  });
+
+  it('locks the trip settings', async () => {
+    renderTrip('hajj', READ_ONLY);
+
+    await openStatistics();
+
+    const heading = screen.getByRole('heading', { name: /Configuratie/ });
+    expect(heading.closest('fieldset')).toBeDisabled();
+  });
+
+  it('keeps the settings of a Hajj trip open with the module on', async () => {
+    renderTrip('hajj');
+
+    await openStatistics();
+
+    const heading = screen.getByRole('heading', { name: /Configuratie/ });
+    expect(heading.closest('fieldset')).not.toBeDisabled();
+    expect(screen.queryByText(READ_ONLY_NOTICE)).not.toBeInTheDocument();
   });
 });
