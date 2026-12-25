@@ -5,6 +5,7 @@ export type MobileOrganizerRefusal =
   | 'duplicate'
   | 'sharedAccess'
   | 'notFound'
+  | 'appDisabled'
   | 'conflict';
 
 export class MobileOrganizerError extends Error {

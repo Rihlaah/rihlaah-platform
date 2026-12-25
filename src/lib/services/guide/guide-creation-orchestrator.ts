@@ -1,3 +1,4 @@
+import { isAppDisabled } from '@/lib/auth/app-disabled';
 import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import {
@@ -103,6 +104,9 @@ function storeGuide(account: ProvisionedAccount, input: UpsertUserInput): Promis
 }
 
 function describeUnexpectedError(error: unknown): string {
+  if (isAppDisabled(error)) {
+    return GUIDE_MESSAGES.appDisabled;
+  }
   if (error instanceof ProvisionAccountError) {
     return ACCOUNT_FAILED_MESSAGE;
   }

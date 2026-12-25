@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { throwIfAppDisabled } from '@/lib/auth/app-disabled';
 import { provisionAccount } from '@/lib/auth/provision-account';
 import { sendBrandedGuideActivationEmail } from '@/lib/email';
 import { APP_ORGANIZER_ROLE, hasAnyRole } from '@/lib/helpers/role-utils';
@@ -38,6 +39,7 @@ interface WriteError {
 }
 
 function refuseWrite(error: WriteError): never {
+  throwIfAppDisabled(error);
   if (error.code === ROLE_MIX_CODE && error.details?.includes(ROLE_MIX_DETAIL)) {
     throw new MobileOrganizerError('alreadyOrganizer');
   }

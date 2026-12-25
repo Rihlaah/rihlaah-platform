@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { isAppDisabled } from '@/lib/auth/app-disabled';
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
@@ -17,6 +18,7 @@ const REFUSAL_CODES: Record<MobileOrganizerRefusal, string> = {
   duplicate: 'DUPLICATE_IN_ORGANIZATION',
   sharedAccess: 'SHARED_ACCESS',
   notFound: 'NOT_FOUND',
+  appDisabled: 'APP_DISABLED',
   conflict: 'CONFLICT',
 };
 
@@ -36,6 +38,9 @@ export async function mobileOrganizerErrorResponse(
   }
   if (error instanceof MobileOrganizerError) {
     return refusalResponse(error.refusal);
+  }
+  if (isAppDisabled(error)) {
+    return refusalResponse('appDisabled');
   }
   return apiError(await serverMessage('errors.internal'), HTTP_INTERNAL_SERVER_ERROR, {
     error,

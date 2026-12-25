@@ -387,9 +387,17 @@ describe('POST …/amendments for a company with a disabled app (card #819)', ()
     authenticateOrganizer.mockResolvedValue({ organizationId: ORG_ID, userId: USER_ID });
     setPricing(5240, 945);
     provisionPilgrimLogin.mockRejectedValue(new AppDisabledError());
-    const person = { client_ref: 'new-1', first_name: 'F', last_name: 'B', email: 'a@b.test' };
+    const person = {
+      client_ref: 'n1',
+      first_name: 'Ilyas',
+      last_name: 'Bakkali',
+      gender: 'male',
+      date_of_birth: '1990-01-01',
+      person_type_label: 'Volwassenen',
+      email: 'ilyas@example.test',
+    };
 
-    const res = await callRoute(request({ add: [{ ...person, person_type: 'adult' }] }));
+    const res = await callRoute(request({ add: [person] }));
 
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({

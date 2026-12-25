@@ -3,6 +3,7 @@
 // row for a pilgrim, flipping a pilgrim's status, and sending the
 // activation email once they're active.
 
+import { throwIfAppDisabled } from '@/lib/auth/app-disabled';
 import { RIHLAAH_LOGIN_APP_ID } from '@/lib/auth/login-app';
 import { provisionAccount, ProvisionAccountError } from '@/lib/auth/provision-account';
 import { sendBrandedActivationEmail } from '@/lib/email';
@@ -36,6 +37,7 @@ export async function provisionPilgrimLogin(
     });
     return { authUserId, appId };
   } catch (error) {
+    throwIfAppDisabled(error);
     if (error instanceof ProvisionAccountError) {
       throw new BookingRpcError(`Failed to provision the pilgrim login (${error.errorCode})`);
     }
@@ -137,6 +139,7 @@ async function updateAuthUserIdIfNeeded(input: {
     .eq('id', input.existingUserId);
 
   if (error) {
+    throwIfAppDisabled(error);
     throw new BookingRpcError(`Failed to update auth_user_id: ${error.message}`);
   }
 }
@@ -166,6 +169,7 @@ async function handlePublicUserInsertError(
   error: { code: string; message: string },
   input: EnsurePublicUserInput,
 ): Promise<void> {
+  throwIfAppDisabled(error);
   if (!isUniqueViolation(error)) {
     throw new BookingRpcError(`Failed to create public user: ${error.message}`);
   }

@@ -2685,6 +2685,11 @@ function TripDetailContent() {
 
       if (!response.ok) {
         const errorData = await response.json();
+        // Card #819: the server says why in the reader's language.
+        if (errorData.code === 'APP_DISABLED') {
+          setError(errorData.error);
+          return;
+        }
         throw new Error(errorData.error || 'Failed to add pilgrim to trip');
       }
 

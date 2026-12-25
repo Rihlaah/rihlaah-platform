@@ -1,4 +1,5 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
+import { throwIfAppDisabled } from '@/lib/auth/app-disabled';
 import { sendBrandedActivationEmail } from '@/lib/email/account-activation';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { issueActivationLink } from '@/lib/services/auth/account-activation-service';
@@ -74,6 +75,7 @@ async function insertTripPilgrimLink(
   }
 
   if (error) {
+    throwIfAppDisabled(error);
     throw new Error(`Database error: ${error.message}`);
   }
 

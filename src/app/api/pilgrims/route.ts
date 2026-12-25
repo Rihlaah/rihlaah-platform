@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 
+import { isAppDisabled } from '@/lib/auth/app-disabled';
+import { appDisabledResponse } from '@/lib/auth/app-disabled-response';
 import { refuseWhenAccountCreationLimited } from '@/lib/helpers/account-creation-limit';
 import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { accountCreationErrorResponse } from '@/lib/services/auth/account-creation-response';
@@ -31,6 +33,9 @@ export async function POST(request: NextRequest) {
     const pilgrimId = await addPilgrim(validation.data, actor);
     return NextResponse.json({ success: true, pilgrim_id: pilgrimId });
   } catch (error) {
+    if (isAppDisabled(error)) {
+      return appDisabledResponse();
+    }
     return accountCreationErrorResponse(error, 'pilgrims-add');
   }
 }

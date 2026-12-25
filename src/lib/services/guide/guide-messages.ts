@@ -16,6 +16,7 @@ const guideMessages = knownMessages('trips.guides.serverMessages', [
   'unexpected',
   'added',
   'addedWithoutAccountPages',
+  'appDisabled',
 ]);
 
 export const GUIDE_MESSAGES = guideMessages.dutch;

@@ -1,3 +1,4 @@
+import { throwIfAppDisabled } from '@/lib/auth/app-disabled';
 import {
   ensurePublicUser,
   provisionPilgrimLogin,
@@ -68,6 +69,7 @@ export async function createAmendmentLogins(
       '[amendment-logins] could not create a login:',
       error instanceof Error ? error.name : 'unknown',
     );
+    throwIfAppDisabled(error);
     throw new AmendmentLoginError();
   }
 }
