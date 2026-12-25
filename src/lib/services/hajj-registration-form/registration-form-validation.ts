@@ -37,6 +37,16 @@ const FORM_ORDER = [
   'consent',
 ];
 
+// The request body has no blank choice, so the schema of the route cannot ask for it.
+function choiceIssues(
+  form: HajjRegistrationForm,
+  rules: HajjRegistrationRules,
+  translate: Translate,
+): HajjFieldIssue[] {
+  const isMissing = rules.features?.other && !form.answers.registered_for;
+  return isMissing ? [{ path: 'registered_for', message: translate('registeredForRequired') }] : [];
+}
+
 function positionOf(issue: HajjFieldIssue): number {
   const index = FORM_ORDER.indexOf(issue.path);
   return index < 0 ? FORM_ORDER.length : index;
@@ -52,6 +62,7 @@ export function validateRegistrationForm(
   const issues = [
     ...(parsed.success ? [] : zodIssuesToFieldIssues(parsed.error)),
     ...registrationRuleIssues(payload, rules, translate),
+    ...choiceIssues(form, rules, translate),
   ];
   return toFieldErrors([...issues].sort((first, second) => positionOf(first) - positionOf(second)));
 }

@@ -8,6 +8,7 @@ import { useCompanionPhotoBlocks } from '@/hooks/hajj-photo/useCompanionPhotoBlo
 
 import { HajjIcon } from './HajjIcon';
 import { PhotoSlot } from './PhotoSlot';
+import { TravellerPhoto } from './PhotoSubject';
 
 import type { DevicePhotosController } from '@/hooks/hajj-photo/useDevicePhotos';
 
@@ -15,26 +16,29 @@ const KINDS = ['pasfoto', 'passport'] as const;
 
 function PersonPhotos(props: { personIndex: number; devicePhotos: DevicePhotosController }) {
   const { personIndex, devicePhotos } = props;
+  // Person 0 is the reader; every other block is a fellow traveller.
   return (
-    <div className="h-photos">
-      {KINDS.map((kind) => {
-        const file = devicePhotos.photos[personIndex]?.[kind] ?? null;
-        return (
-          <PhotoSlot
-            key={kind}
-            kind={kind}
-            isOptional={personIndex > 0}
-            isReady={!!file}
-            file={file}
-            onUse={async (ready) => {
-              await devicePhotos.save({ personIndex, kind, file: ready });
-              downloadFile(ready, nusukPersonFileName(kind, personIndex));
-              return null;
-            }}
-          />
-        );
-      })}
-    </div>
+    <TravellerPhoto value={personIndex > 0}>
+      <div className="h-photos">
+        {KINDS.map((kind) => {
+          const file = devicePhotos.photos[personIndex]?.[kind] ?? null;
+          return (
+            <PhotoSlot
+              key={kind}
+              kind={kind}
+              isOptional={personIndex > 0}
+              isReady={!!file}
+              file={file}
+              onUse={async (ready) => {
+                await devicePhotos.save({ personIndex, kind, file: ready });
+                downloadFile(ready, nusukPersonFileName(kind, personIndex));
+                return null;
+              }}
+            />
+          );
+        })}
+      </div>
+    </TravellerPhoto>
   );
 }
 

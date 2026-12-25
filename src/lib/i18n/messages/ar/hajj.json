@@ -713,7 +713,8 @@
       "passportAgain": "أضف صورة جواز سفرك مرة أخرى.",
       "photoAgain": "أضف صورتك الشخصية مرة أخرى.",
       "contactRequired": "أدخل بيانات جهة الاتصال.",
-      "customRequired": "أجب عن هذا السؤال."
+      "customRequired": "أجب عن هذا السؤال.",
+      "registeredForRequired": "اختر لمن هذا التسجيل."
     },
     "nusuk": {
       "messages": {

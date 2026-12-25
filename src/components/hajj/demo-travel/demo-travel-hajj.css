@@ -484,10 +484,16 @@
 .dts-root .h-photo.is-error {
   border-color: var(--danger);
 }
+/* The camera button's words are longer than a phone's photo column, so they wrap inside the card. */
 .dts-root .h-photo__body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   justify-items: start;
+}
+.dts-root .h-photo__body .btn {
+  white-space: normal;
+  line-height: 1.2;
 }
 .dts-root .h-photo__title {
   margin: 0;

@@ -713,7 +713,8 @@
       "passportAgain": "Add the photo of your passport again.",
       "photoAgain": "Add your passport photo again.",
       "contactRequired": "Fill in the details of the contact person.",
-      "customRequired": "Answer this question."
+      "customRequired": "Answer this question.",
+      "registeredForRequired": "Choose who this registration is for."
     },
     "nusuk": {
       "messages": {

@@ -713,7 +713,8 @@
       "passportAgain": "Voeg de foto van uw paspoort opnieuw toe.",
       "photoAgain": "Voeg uw pasfoto opnieuw toe.",
       "contactRequired": "Vul de gegevens van de contactpersoon in.",
-      "customRequired": "Beantwoord deze vraag."
+      "customRequired": "Beantwoord deze vraag.",
+      "registeredForRequired": "Kies voor wie u deze aanmelding doet."
     },
     "nusuk": {
       "messages": {
