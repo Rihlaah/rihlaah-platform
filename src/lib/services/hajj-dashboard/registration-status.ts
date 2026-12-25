@@ -36,6 +36,11 @@ export function canEditRegistration(status: HajjRegistrationStatus): boolean {
   return status !== 'converted';
 }
 
+/** Card #772: only a bought package can be converted to a trip. */
+export function canConvertRegistration(status: HajjRegistrationStatus): boolean {
+  return status === 'package_bought';
+}
+
 export function canSendPackageLink(status: HajjRegistrationStatus): boolean {
   return status !== 'converted' && status !== 'cancelled';
 }

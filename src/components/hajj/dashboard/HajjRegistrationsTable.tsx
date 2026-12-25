@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
+import { canConvertRegistration } from '@/lib/services/hajj-dashboard/registration-status';
 import { hajjRegistrationDashboardPath } from '@/lib/utils/hajj-dashboard-paths';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
@@ -11,11 +12,14 @@ import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import HajjCompleteness from './HajjCompleteness';
 import HajjStatusBadge from './HajjStatusBadge';
 
+import type { HajjSelection } from '@/hooks/useHajjSelection';
 import type { Translate } from '@/lib/i18n/translate';
 import type { HajjRegistrationListRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 
 interface HajjRegistrationsTableProps {
   rows: HajjRegistrationListRow[];
+  /** Offers a column to pick registrations for the bulk conversion. */
+  selection?: HajjSelection;
 }
 
 // Below md only number and name stay (the row arrow needs the room); the rest is on the detail page.
@@ -135,8 +139,37 @@ function linkColumns(translate: Translate): Column<HajjRegistrationListRow>[] {
   ];
 }
 
-function columnsFor(translate: Translate): Column<HajjRegistrationListRow>[] {
+function selectionColumn(
+  translate: Translate,
+  { isSelected, toggle }: HajjSelection,
+): Column<HajjRegistrationListRow> {
+  return {
+    header: translate('select'),
+    render: (row) => {
+      const selectable = canConvertRegistration(row.status);
+      return (
+        // The whole cell is the target: a click beside the box must not open the registration.
+        <label className="inline-flex p-2" onClick={(event) => event.stopPropagation()}>
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-gray-900"
+            aria-label={translate('selectRow', { number: row.registrationNumber })}
+            checked={selectable && isSelected(row.id)}
+            disabled={!selectable}
+            onChange={() => toggle(row.id)}
+          />
+        </label>
+      );
+    },
+  };
+}
+
+function columnsFor(
+  translate: Translate,
+  selection: HajjSelection | undefined,
+): Column<HajjRegistrationListRow>[] {
   return [
+    ...(selection ? [selectionColumn(translate, selection)] : []),
     ...identityColumns(translate),
     ...statusColumns(translate),
     ...detailColumns(translate),
@@ -144,14 +177,14 @@ function columnsFor(translate: Translate): Column<HajjRegistrationListRow>[] {
   ];
 }
 
-export default function HajjRegistrationsTable({ rows }: HajjRegistrationsTableProps) {
+export default function HajjRegistrationsTable({ rows, selection }: HajjRegistrationsTableProps) {
   const router = useRouter();
   const translate = useTranslations('hajj.dashboard.table');
   return (
     <DashboardTable
       maskRows
       data={rows}
-      columns={columnsFor(translate)}
+      columns={columnsFor(translate, selection)}
       onRowClick={(row) => router.push(hajjRegistrationDashboardPath(row.id))}
       getRowId={(row) => row.id}
       scrollRegionLabel={translate('label')}

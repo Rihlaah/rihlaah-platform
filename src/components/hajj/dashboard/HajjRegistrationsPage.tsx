@@ -15,6 +15,7 @@ import HajjAddRegistration from '@/components/hajj/registration-add/HajjAddRegis
 import PageTitle from '@/components/layout/PageTitle';
 import { useHajjRegistrations } from '@/hooks/queries/useHajjDashboard';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useHajjSelection } from '@/hooks/useHajjSelection';
 
 import HajjExportButton from './HajjExportButton';
 import HajjListPagination from './HajjListPagination';
@@ -138,6 +139,7 @@ function ListBody({
   state: Required<HajjListState>;
 }) {
   const emptyKind = emptyKindOf(data, state);
+  const selection = useHajjSelection(data.rows);
   const listState = {
     season: data.season?.slug ?? state.season,
     search: state.search,
@@ -148,7 +150,7 @@ function ListBody({
       {emptyKind ? (
         <HajjRegistrationsEmptyState kind={emptyKind} search={state.search} />
       ) : (
-        <HajjRegistrationsTable rows={data.rows} />
+        <HajjRegistrationsTable rows={data.rows} selection={selection} />
       )}
       <HajjListPagination
         total={data.total}
@@ -183,7 +185,12 @@ export default function HajjRegistrationsPage() {
         subtitle={data.season ? translate('count', { count: data.total }) : undefined}
       />
       <ListToolbar data={data} state={state} {...navigation} />
-      <ListBody data={data} state={state} />
+      {/* The key drops the selection when the list shows something else. */}
+      <ListBody
+        key={[data.season?.slug, state.search, state.status, state.page].join('|')}
+        data={data}
+        state={state}
+      />
     </Shell>
   );
 }

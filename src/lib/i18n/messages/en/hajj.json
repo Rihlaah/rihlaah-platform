@@ -270,7 +270,9 @@
       "linkSentAt": "Link sent on",
       "reminders": "Reminders",
       "submittedAt": "Details received on",
-      "changedByCustomer": "Changed by customer"
+      "changedByCustomer": "Changed by customer",
+      "select": "Select",
+      "selectRow": "Select registration {number}"
     },
     "pagination": {
       "label": "Pagination",

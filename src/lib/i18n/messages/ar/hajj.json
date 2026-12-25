@@ -270,7 +270,9 @@
       "linkSentAt": "تاريخ إرسال الرابط",
       "reminders": "التذكيرات",
       "submittedAt": "تاريخ استلام البيانات",
-      "changedByCustomer": "تعديل من العميل"
+      "changedByCustomer": "تعديل من العميل",
+      "select": "تحديد",
+      "selectRow": "تحديد التسجيل {number}"
     },
     "pagination": {
       "label": "ترقيم الصفحات",

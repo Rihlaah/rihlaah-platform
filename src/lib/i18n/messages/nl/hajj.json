@@ -270,7 +270,9 @@
       "linkSentAt": "Link verstuurd op",
       "reminders": "Herinneringen",
       "submittedAt": "Gegevens ontvangen op",
-      "changedByCustomer": "Gewijzigd door klant"
+      "changedByCustomer": "Gewijzigd door klant",
+      "select": "Selectie",
+      "selectRow": "Selecteer aanmelding {number}"
     },
     "pagination": {
       "label": "Paginering",
