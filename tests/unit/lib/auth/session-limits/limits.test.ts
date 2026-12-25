@@ -9,6 +9,7 @@ import {
   IDLE_LIMIT_MS,
   sessionLimitVerdict,
 } from '@/lib/auth/session-limits/limits';
+import { verdictOfRequest } from '@/lib/auth/session-limits/request-verdict';
 import { signInTimeOfAccessToken } from '@/lib/auth/session-limits/sign-in-time';
 
 const NOW = 1_800_000_000_000;
@@ -107,5 +108,33 @@ describe('serializeLastActivityCookie', () => {
       /^rihlaah_last_activity=1800000000000; Path=\/; SameSite=Lax; Max-Age=\d+$/,
     );
     expect(serializeLastActivityCookie(NOW, { secure: true })).toMatch(/; Secure$/);
+  });
+});
+
+describe('verdictOfRequest', () => {
+  const signedIn = (ageMs: number) =>
+    tokenWith({ amr: [{ method: 'password', timestamp: Math.floor((NOW - ageMs) / 1000) }] });
+
+  it('treats a missing or malformed cookie as active, and a token without amr as new', () => {
+    expect(
+      verdictOfRequest({ accessToken: signedIn(1000), lastActivityCookie: undefined, now: NOW }),
+    ).toBe('ok');
+    expect(
+      verdictOfRequest({ accessToken: signedIn(1000), lastActivityCookie: 'junk', now: NOW }),
+    ).toBe('ok');
+    expect(
+      verdictOfRequest({ accessToken: tokenWith({}), lastActivityCookie: undefined, now: NOW }),
+    ).toBe('ok');
+  });
+
+  it('reports idle from the cookie and expired from the token', () => {
+    const staleCookie = String(NOW - IDLE_LIMIT_MS - 1);
+    expect(
+      verdictOfRequest({ accessToken: signedIn(1000), lastActivityCookie: staleCookie, now: NOW }),
+    ).toBe('idle');
+    const oldToken = signedIn(ABSOLUTE_LIMIT_MS + 5000);
+    expect(
+      verdictOfRequest({ accessToken: oldToken, lastActivityCookie: String(NOW), now: NOW }),
+    ).toBe('expired');
   });
 });
