@@ -4,7 +4,8 @@
     "label": "Hajj",
     "registrations": "Registrations",
     "seasons": "Seasons",
-    "analytics": "Analytics"
+    "analytics": "Analytics",
+    "trips": "Hajj trips"
   },
   "seasonForm": {
     "titleSeason": "Season",
@@ -1122,5 +1123,14 @@
       "contact": "Contact",
       "logoAlt": "{name} logo"
     }
+  },
+  "trips": {
+    "title": "Hajj trips",
+    "create": "Create Hajj trip",
+    "loading": "Loading Hajj trips",
+    "empty": "There are no Hajj trips yet.",
+    "loadError": "The Hajj trips could not be loaded.",
+    "readOnly": "The Hajj module is switched off. These trips are read-only.",
+    "readOnlyTrip": "The Hajj module is switched off. This trip is read-only."
   }
 }

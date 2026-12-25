@@ -4,7 +4,8 @@
     "label": "Hadj",
     "registrations": "Aanmeldingen",
     "seasons": "Seizoenen",
-    "analytics": "Analytics"
+    "analytics": "Analytics",
+    "trips": "Hadj-reizen"
   },
   "seasonForm": {
     "titleSeason": "Seizoen",
@@ -1122,5 +1123,14 @@
       "contact": "Contact",
       "logoAlt": "{name} Logo"
     }
+  },
+  "trips": {
+    "title": "Hadj-reizen",
+    "create": "Hadj-reis aanmaken",
+    "loading": "Hadj-reizen laden",
+    "empty": "Er zijn nog geen Hadj-reizen.",
+    "loadError": "De Hadj-reizen konden niet worden geladen.",
+    "readOnly": "De Hadj-module staat uit. Deze reizen zijn alleen-lezen.",
+    "readOnlyTrip": "De Hadj-module staat uit. Deze reis is alleen-lezen."
   }
 }
