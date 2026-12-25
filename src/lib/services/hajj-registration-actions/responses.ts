@@ -11,10 +11,14 @@ import type { Translate } from '@/lib/i18n/translate';
 // can put the message at the right field, and a sentence in the language of the request
 // (`translate` reads the root of `hajj`). Never cached.
 
-export function refusalResponse(code: HajjRefusalCode, translate: Translate): NextResponse {
+export function refusalResponse(
+  code: HajjRefusalCode,
+  translate: Translate,
+  fields?: string[],
+): NextResponse {
   const refusal = HAJJ_REFUSALS[code];
   return NextResponse.json(
-    { code, error: translate(`dashboard.api.${refusal.messageKey}`) },
+    { code, error: translate(`dashboard.api.${refusal.messageKey}`), fields },
     { status: refusal.status, headers: { 'Cache-Control': 'no-store' } },
   );
 }
@@ -24,7 +28,7 @@ export async function hajjActionErrorResponse(
   translate: Translate,
 ): Promise<NextResponse> {
   if (error instanceof HajjRegistrationActionError) {
-    return refusalResponse(error.code, translate);
+    return refusalResponse(error.code, translate, error.fields);
   }
   return hajjErrorResponse(error, translate);
 }

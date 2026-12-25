@@ -112,3 +112,19 @@ export async function markHajjRegistrationSeen(key: HajjRegistrationKey): Promis
     throw failed('marking as seen', error);
   }
 }
+
+export interface HajjRegistrationSave extends HajjRegistrationKey {
+  /** The shape of `rpc_update_hajj_registration`. */
+  payload: object;
+}
+
+export async function updateHajjRegistration(
+  save: HajjRegistrationSave,
+): Promise<HajjRpcResult<unknown>> {
+  const { data, error } = await getSupabaseAdmin().rpc('rpc_update_hajj_registration', {
+    p_registration_id: save.registrationId,
+    p_organization_id: save.organizationId,
+    p_payload: save.payload,
+  });
+  return rpcResult('saving', data, error);
+}
