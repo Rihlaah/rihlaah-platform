@@ -60,6 +60,20 @@ describe('initPosthog', () => {
     expect(posthogMock.init).not.toHaveBeenCalled();
   });
 
+  it('loads nothing on the personal Hajj package page', async () => {
+    const client = await loadClient();
+
+    expect(
+      client.initPosthog({
+        hostname: 'book.rihlaah.com',
+        isWebdriver: false,
+        pathname: '/hadj/acme/hadj-2027/pakket',
+      }),
+    ).toBe(false);
+    expect(posthogMock.init).not.toHaveBeenCalled();
+    expect(client.isPosthogActive()).toBe(false);
+  });
+
   it('records a booking host visitor anonymously from the first page view', async () => {
     const client = await loadClient();
 

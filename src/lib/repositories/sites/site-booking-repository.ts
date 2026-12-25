@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { UMRAH_TRIP_TYPE } from '@/lib/utils/trip-type';
 
 import { rowOrThrow } from './site-read-result';
 
@@ -69,6 +70,7 @@ export async function findResultTrip(input: {
     .select(RESULT_TRIP_COLUMNS)
     .eq('id', input.tripId)
     .eq('organization_id', input.organizationId)
+    .eq('type', UMRAH_TRIP_TYPE)
     .maybeSingle();
   return rowOrThrow<SiteResultTripRow>(result, 'result trip');
 }

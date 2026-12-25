@@ -17,15 +17,19 @@ import {
   withEffectiveTripStatus,
 } from '@/lib/helpers/trip-archive';
 import { countNonArchivedTrips, isDuplicateTripCodeError } from '@/lib/helpers/trip-utils';
+import { withHajjReadOnly } from '@/lib/services/hajj-trips/hajj-read-only';
 import { findTripBookingNumber } from '@/lib/services/trip/trip-booking-number';
 import {
   EditConflictError,
   TRIP_END_DATE_IN_PAST_MESSAGE,
+  TRIP_PILGRIM_HAJJ_CODE,
   TripArchivedError,
   TripPilgrimBookedError,
+  TripPilgrimHajjError,
 } from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 import { renamedTransportRoutes } from '@/lib/utils/transport-route-utils';
+import { type TripType, UMRAH_TRIP_TYPE } from '@/lib/utils/trip-type';
 import { stayLabelOf } from '@/lib/utils/upgrade-hotels';
 
 import { subscriptionPlanService } from './subscription-repository';
@@ -334,6 +338,9 @@ function toTripPilgrimRemoveError(error: { message: string }): Error {
   if (error.message.includes(DB_TRIP_PILGRIM_BOOKED)) {
     return new TripPilgrimBookedError();
   }
+  if (error.message.includes(TRIP_PILGRIM_HAJJ_CODE)) {
+    return new TripPilgrimHajjError();
+  }
   return new Error(`Database error: ${error.message}`);
 }
 
@@ -352,6 +359,10 @@ async function assertPilgrimNotBooked(tripId: string, pilgrimId: string): Promis
   }
   if (data?.booking_pilgrim_id) {
     throw new TripPilgrimBookedError(data.booking_number);
+  }
+  // Card #773: refused here too, before the rooms and groups are touched.
+  if (data?.hajj_registration_id) {
+    throw new TripPilgrimHajjError();
   }
 }
 
@@ -414,7 +425,11 @@ export const tripService = {
   // the denormalised columns on `trips`, which are not kept in sync by any
   // trigger and were rendering as 0 / stale.
   // Used by: reizen list page, kortingscodes page, organisator dashboard.
-  async getSummaryByOrganizationId(organizationId: string): Promise<Trip[]> {
+  // Card #766: the Umrah lists show Umrah trips; only the Hadj section asks for Hajj trips.
+  async getSummaryByOrganizationId(
+    organizationId: string,
+    type: TripType = UMRAH_TRIP_TYPE,
+  ): Promise<Trip[]> {
     const { data, error } = await supabase
       .from('trips')
       .select(
@@ -434,6 +449,7 @@ export const tripService = {
       `,
       )
       .eq('organization_id', organizationId)
+      .eq('type', type)
       .order('start_date', { ascending: false })
       // Unique final key: many trips share a start date and the page shows this order as is.
       .order('id', { ascending: true });
@@ -499,7 +515,7 @@ export const tripService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return withEffectiveTripStatus(data as Trip);
+    return withHajjReadOnly(supabase, withEffectiveTripStatus(data as Trip));
   },
 
   async create(organizationId: string, formData: TripFormData): Promise<Trip> {
@@ -543,9 +559,13 @@ export const tripService = {
       throw new TripArchivedError();
     }
 
+    // Card #766: the type is fixed at creation; the database refuses a change.
+    const changes: Partial<TripFormData> = { ...formData };
+    delete changes.type;
+
     const { data, error } = await supabase
       .from('trips')
-      .update({ ...formData, updated_at: new Date().toISOString() })
+      .update({ ...changes, updated_at: new Date().toISOString() })
       .eq('id', tripId)
       .select()
       .single();
@@ -645,7 +665,8 @@ export const tripService = {
       throw new Error(`Failed to load trip dashboard (HTTP ${response.status})`);
     }
 
-    return withEffectiveTripStatus((await response.json()) as TripWithDetails);
+    const details = (await response.json()) as TripWithDetails;
+    return withHajjReadOnly(supabase, withEffectiveTripStatus(details));
   },
 
   async createFlight(tripId: string, flightData: TripFlightWritePayload): Promise<TripFlight> {

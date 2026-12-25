@@ -813,6 +813,12 @@
       "5": "Logistieke Tijdlijn"
     },
     "incompleteStep": "Vul alle velden in stap {step} ({stepName}) in voordat u verdergaat.",
+    "tripType": {
+      "label": "Soort reis",
+      "umrah": "Umrah",
+      "hajj": "Hadj",
+      "help": "Dit kan na het aanmaken niet meer worden gewijzigd."
+    },
     "nav": {
       "previous": "Vorige",
       "cancel": "Annuleer",
@@ -1330,6 +1336,7 @@
     "endDateInPast": "De einddatum ligt in het verleden. Kies een einddatum vanaf vandaag.",
     "guideNotFound": "De gekozen begeleider bestaat niet in deze organisatie. Kies een andere begeleider of laat het veld leeg.",
     "nameExists": "Er bestaat al een reis met deze naam. Kies een andere naam.",
+    "hajjModuleDisabled": "De Hadj-module staat uit voor deze organisatie. Een Hadj-reis aanmaken kan daarom niet.",
     "createFailed": "De reis kon niet worden aangemaakt. Probeer het opnieuw. Blijft het misgaan, neem dan contact op met support.",
     "hasBookings": "Deze reis heeft {count, plural, one {1 boeking} other {{count} boekingen}} en kan daarom niet worden verwijderd. Een reis kan alleen worden verwijderd als er geen boekingen aan gekoppeld zijn, ook geannuleerde boekingen tellen mee, omdat boekingen en facturen bewaard moeten blijven.",
     "pilgrimBooked": "Deze pelgrim hoort bij boeking {bookingNumber} — wijzig de boeking",
@@ -1348,7 +1355,8 @@
     "reconcileFailed": "Er is een fout opgetreden bij het bijwerken van de pelgrimstatus.",
     "duplicateTripCode": "Er bestaat al een reis met deze trip_code. Probeer het opnieuw.",
     "databaseError": "Database fout: {message}",
-    "editConflict": "Dit item is intussen gewijzigd door een ander. Herlaad de pagina om de nieuwste versie te zien."
+    "editConflict": "Dit item is intussen gewijzigd door een ander. Herlaad de pagina om de nieuwste versie te zien.",
+    "pilgrimHajj": "Deze pelgrim komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw."
   },
   "apiMessages": {
     "activityCreated": "Activiteit succesvol aangemaakt",

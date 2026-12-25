@@ -20,18 +20,24 @@ const mocks = vi.hoisted(() => ({
   authenticateOrganizer: vi.fn(),
   createBearerUserClient: vi.fn(),
   fetchOrganizationHajjEnabled: vi.fn(),
+  fetchOrganizationHasHajjTrips: vi.fn(),
   fetchHajjSeasonRows: vi.fn(),
   listHajjRegistrationRows: vi.fn(),
   fetchHajjRegistrationRow: vi.fn(),
+  markHajjRegistrationSeen: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/services/organizer/organizer-auth', () => ({
   authenticateOrganizer: mocks.authenticateOrganizer,
 }));
+vi.mock('@/lib/repositories/hajj-dashboard-action-repository', () => ({
+  markHajjRegistrationSeen: mocks.markHajjRegistrationSeen,
+}));
 vi.mock('@/lib/supabase/bearer', () => ({ createBearerUserClient: mocks.createBearerUserClient }));
 vi.mock('@/lib/repositories/hajj-dashboard-repository', () => ({
   fetchOrganizationHajjEnabled: mocks.fetchOrganizationHajjEnabled,
+  fetchOrganizationHasHajjTrips: mocks.fetchOrganizationHasHajjTrips,
   fetchHajjSeasonRows: mocks.fetchHajjSeasonRows,
   listHajjRegistrationRows: mocks.listHajjRegistrationRows,
   fetchHajjRegistrationRow: mocks.fetchHajjRegistrationRow,
@@ -108,6 +114,7 @@ beforeEach(() => {
   mocks.authenticateOrganizer.mockResolvedValue({ organizationId: ORG_ID });
   mocks.createBearerUserClient.mockReturnValue(USER_CLIENT);
   mocks.fetchOrganizationHajjEnabled.mockResolvedValue(true);
+  mocks.fetchOrganizationHasHajjTrips.mockResolvedValue(false);
   mocks.fetchHajjSeasonRows.mockResolvedValue([LATEST, OLDER]);
   mocks.listHajjRegistrationRows.mockResolvedValue([]);
 });
@@ -118,9 +125,27 @@ describe('getHajjModuleStatus', () => {
 
     const status = await getHajjModuleStatus({ authHeader: AUTH_HEADER, organizationId: ORG_ID });
 
-    expect(status).toEqual({ enabled: false });
+    expect(status).toEqual({ enabled: false, hasTrips: false });
     expect(mocks.createBearerUserClient).toHaveBeenCalledWith('access-token');
     expect(mocks.fetchOrganizationHajjEnabled).toHaveBeenCalledWith(USER_CLIENT, ORG_ID);
+  });
+
+  // Card #766: with the module off, existing Hajj trips stay reachable.
+  it('tells that an organisation with the module off still has Hajj trips', async () => {
+    mocks.fetchOrganizationHajjEnabled.mockResolvedValue(false);
+    mocks.fetchOrganizationHasHajjTrips.mockResolvedValue(true);
+
+    const status = await getHajjModuleStatus({ authHeader: AUTH_HEADER, organizationId: ORG_ID });
+
+    expect(status).toEqual({ enabled: false, hasTrips: true });
+    expect(mocks.fetchOrganizationHasHajjTrips).toHaveBeenCalledWith(USER_CLIENT, ORG_ID);
+  });
+
+  it('does not look for Hajj trips with the module on', async () => {
+    const status = await getHajjModuleStatus({ authHeader: AUTH_HEADER, organizationId: ORG_ID });
+
+    expect(status).toEqual({ enabled: true });
+    expect(mocks.fetchOrganizationHasHajjTrips).not.toHaveBeenCalled();
   });
 
   it('lets an authentication failure through', async () => {
@@ -177,7 +202,17 @@ describe('listHajjDashboardRegistrations', () => {
       search: 'aisha',
       limit: 50,
       offset: 100,
+      status: null,
     });
+  });
+
+  it('filters the list on one status', async () => {
+    await listHajjDashboardRegistrations({ ...base, status: 'no_package' });
+
+    expect(mocks.listHajjRegistrationRows).toHaveBeenCalledWith(
+      USER_CLIENT,
+      expect.objectContaining({ status: 'no_package' }),
+    );
   });
 
   it('answers not found for a season that is not one of the organisation', async () => {
@@ -220,10 +255,35 @@ describe('getHajjRegistrationDetail', () => {
     expect(detail.season.name).toBe('Hadj mei 2027');
   });
 
+  it('marks the registration as seen for the organisation after reading it', async () => {
+    mocks.fetchHajjRegistrationRow.mockResolvedValue(registrationRow('season-2'));
+
+    await getHajjRegistrationDetail(input);
+
+    expect(mocks.markHajjRegistrationSeen).toHaveBeenCalledWith({
+      registrationId: REGISTRATION_ID,
+      organizationId: ORG_ID,
+    });
+    expect(mocks.fetchHajjRegistrationRow.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.markHajjRegistrationSeen.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('still shows the registration when marking it as seen fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mocks.fetchHajjRegistrationRow.mockResolvedValue(registrationRow('season-2'));
+    mocks.markHajjRegistrationSeen.mockRejectedValue(new Error('down'));
+
+    await expect(getHajjRegistrationDetail(input)).resolves.toMatchObject({
+      registrationNumber: 'HAJ-2027-05-0001',
+    });
+  });
+
   it('answers not found for a registration of another organisation', async () => {
     mocks.fetchHajjRegistrationRow.mockResolvedValue(registrationRow('season-of-other-org'));
 
     await expect(getHajjRegistrationDetail(input)).rejects.toBeInstanceOf(OrganizerNotFoundError);
+    expect(mocks.markHajjRegistrationSeen).not.toHaveBeenCalled();
   });
 
   it('answers not found for an unknown registration', async () => {

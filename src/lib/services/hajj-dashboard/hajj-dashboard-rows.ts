@@ -1,8 +1,6 @@
 // Card #683: the rows as the database returns them (contract (a), (b), (c) of the dashboard).
 // Only the repository and the mapper know these shapes.
 
-import type { HajjDocumentRequirement } from '@/lib/types/hajj';
-
 export interface HajjSeasonRow {
   id: string;
   label: string;
@@ -13,6 +11,12 @@ export interface HajjSeasonRow {
   expected_end_date: string | null;
   content?: unknown;
   hajj_registrations: { count: number }[] | null;
+}
+
+export interface HajjMissingRow {
+  code: string;
+  field?: string | null;
+  person_id?: string | null;
 }
 
 export interface HajjListRpcRow {
@@ -33,20 +37,35 @@ export interface HajjListRpcRow {
   has_passport_copy: boolean;
   has_photo: boolean;
   total_count: number | string;
+  status_reason: string | null;
+  package_name: string | null;
+  package_request_sent_at: string | null;
+  reminder_count: number;
+  submitted_at: string | null;
+  changed_by_customer: boolean;
+  /** Null when the database would not tell; never to be read as "complete". */
+  missing: HajjMissingRow[] | null;
 }
 
 export interface HajjRegistrationPersonRow {
   id: string;
   sort_order: number | null;
+  person_type: string;
+  relationship: string | null;
   is_main_applicant: boolean;
   first_name: string;
   last_name: string;
   gender: 'male' | 'female' | null;
   email: string | null;
   phone: string | null;
+  date_of_birth: string | null;
+  nationality: string | null;
+  nusuk_account_email: string | null;
   passport_number: string | null;
+  passport_expiry_date: string | null;
   passport_path: string | null;
   photo_path: string | null;
+  room_type: string | null;
 }
 
 export interface HajjRegistrationRow {
@@ -61,13 +80,30 @@ export interface HajjRegistrationRow {
   contact_last_name: string;
   contact_email: string;
   contact_phone: string;
+  status_reason: string | null;
+  street: string | null;
+  house_number: string | null;
+  postal_code: string | null;
+  city: string | null;
+  country_code: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
+  emergency_contact_relationship: string | null;
+  package_id: string | null;
+  room_type: string | null;
+  nusuk_reference: string | null;
+  nusuk_confirmation_path: string | null;
+  trip_id: string | null;
+  package_request_sent_at: string | null;
+  reminder_count: number;
+  submitted_at: string | null;
+  customer_updated_at: string | null;
   season: {
     id: string;
     label: string;
     slug: string;
     hijri_year: number | null;
-    passport_copy_requirement?: HajjDocumentRequirement | null;
-    photo_requirement?: HajjDocumentRequirement | null;
+    max_persons: number;
     content?: unknown;
   } | null;
   extras?: unknown;

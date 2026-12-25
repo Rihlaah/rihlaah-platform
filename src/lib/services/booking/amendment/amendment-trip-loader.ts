@@ -5,6 +5,7 @@ import {
 } from '@/lib/booking-settings/booking-categories';
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { UMRAH_TRIP_TYPE } from '@/lib/utils/trip-type';
 
 import { AmendmentDataError } from './amendment-errors';
 
@@ -46,7 +47,7 @@ export function toTripSummary(row: TripRow): TripSummary {
   };
 }
 
-/** The trip when it belongs to the organization, else null. */
+/** The trip when it belongs to the organization, else null. Card #766: never a Hajj trip. */
 export async function fetchOrganizationTrip(
   tripId: string,
   organizationId: string,
@@ -56,6 +57,7 @@ export async function fetchOrganizationTrip(
     .select(TRIP_COLUMNS)
     .eq('id', tripId)
     .eq('organization_id', organizationId)
+    .eq('type', UMRAH_TRIP_TYPE)
     .maybeSingle();
   if (error) {
     throw new AmendmentDataError(`trip read failed: ${error.message}`);

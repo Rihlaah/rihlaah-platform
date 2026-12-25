@@ -42,6 +42,8 @@ Every error is JSON `{ "code": "…", "error": "<sentence>", …extra }`.
 | 403 | `SITE_API_DISABLED` | Site not `active`, site mode is not `api`, or organisation not active | — |
 | 404 | `NOT_FOUND` | Unknown slug or id, or one of another organisation; closed trip on `GET /trips/{slug}`; result without a valid proof | — |
 | 400 | `VALIDATION_FAILED` | Body or query does not fit the schema | `details: [{ "path": "room_selection.0.quantity", "message": "…" }]` (empty `path` = the whole body). A refusal from the booking service itself (for example a person count that does not fit the rooms) has no `details`. |
+| 409 | `REGISTRATION_CONVERTED` | `/hajj/package/*` (§20): the registration is placed on a trip and can no longer be changed | — |
+| 409 | `DUPLICATE` | `/hajj/package/save` (§20): a passport number or Nusuk e-mail is already used for this season | `details` |
 | 410 | `LINK_USED`, `LINK_EXPIRED` | `/complete-profile/*`: the details were already sent, or the link is too old | — |
 | 413 | `ATTACHMENT_TOO_LARGE` | `POST /messages`: the attachment is over 3 MB decoded | — |
 | 422 | `MESSAGES_NOT_CONFIGURED` | `POST /messages`: the organisation has neither a contact email nor an email address | — |
@@ -72,6 +74,10 @@ with a valid key are not affected.
 | `POST /complete-profile/draft` | 120 |
 | `POST /complete-profile/upload` | 60 |
 | `POST /complete-profile/submit` | 20 |
+| `POST /hajj/package/open` | 60 |
+| `POST /hajj/package/save` | 20 |
+| `POST /hajj/package/upload` | 60 |
+| `POST /hajj/package/no-package` | 20 |
 | other `GET` endpoints | no per-visitor limit |
 
 ## 2. `GET /config`
@@ -656,7 +662,8 @@ the season is matched by its **exact** slug within that organisation (old slugs 
 - **Published only:** a season in `draft` or `archived` reads as unknown: `404 NOT_FOUND`. There is no preview.
 - **Language:** the `error` sentences and the season's default texts follow `Accept-Language`, else the
   organisation's `default_locale`, else Dutch. An organisation with its own Hajj template always gets Dutch texts.
-- **Errors** of the Hajj endpoints have the Hajj shape `{ "code", "error", "fields"? }`:
+- **Errors** of the Hajj endpoints of §12–§17 have the Hajj shape `{ "code", "error", "fields"? }` (the personal
+  package page of §20 has the shape of §1, like `/complete-profile/*`):
 
 | Status | `code` | When | Extra |
 |---|---|---|---|
@@ -1122,3 +1129,202 @@ Errors, next to the ones of the link: `400 VALIDATION_FAILED` with `details` (`p
 `persons.1.passport_document` = no copy uploaded), `409 BOOKING_VERSION_CONFLICT` (the booking changed while the form was
 open: save a draft and open the form again), `PASSPORT_PHOTO_MISSING` (`booking_pilgrim_ids`: the persons without a
 photo), `SPOKEN_LANGUAGE_REQUIRED` / `_INVALID` / `_NOT_OFFERED`, `QUANTITY_SUM_MISMATCH` and the other extras refusals.
+
+## 20. `POST /hajj/package/*`: the customer's personal Hajj page
+
+After the pre-registration (§16) the organisation asks the customer by mail to fill in the Hajj package they bought on
+Nusuk. The link in that mail opens a personal page: the platform's `/hadj/<org>/<season>/pakket`, or your own page that
+uses these four endpoints.
+
+**Which page the mails link to.** The admin app has one field per website for it (`sites.hajj_package_url`): an
+absolute URL containing `{season}` exactly once, for example `https://www.example.nl/hadj/{season}/pakket`. While it is
+filled in and the website is active and in API mode, the mails link to `<address>?token=<token>` with the season slug
+filled in; otherwise they link to the platform's page. A token works on both pages.
+
+Rules for the page:
+
+- **The token is a secret**: it opens passport details. Read it once, take it out of the address bar, keep it at most in
+  `sessionStorage`, and send it only in a request body to your own server, which calls these endpoints with the site key.
+- No analytics, tag manager, pixel or session recording on this page; `Referrer-Policy: no-referrer`; `noindex`.
+- The answers hold no storage addresses and no document contents, only whether a document is there.
+
+All four endpoints are `POST` with the token in the body. Each starts with the same check: an unknown or expired link, a
+link of a cancelled registration, a registration of another organisation or an organisation with the Hajj module off
+answers `404 NOT_FOUND` (`{ "code": "NOT_FOUND", "error": "Not found." }`). The `error` sentences of the other codes
+follow `Accept-Language`, else the organisation's `default_locale`, else Dutch; code on `code`. Bodies are strict.
+
+| Status | `code` | Endpoints | Extra |
+|---|---|---|---|
+| 400 | `VALIDATION_FAILED` | all: the body does not fit; `save` and `upload`: a refused value or file | `details: [{ "path", "message" }]` |
+| 404 | `NOT_FOUND` | all | — |
+| 409 | `REGISTRATION_CONVERTED` | `save`, `upload`, `no-package` | — |
+| 409 | `DUPLICATE` | `save` | `details` (`passport_number` or `nusuk_account_email`) |
+| 429 | `RATE_LIMITED` | all (table in §1) | `retry_after_seconds` + `Retry-After` |
+| 500 | `INTERNAL` | all (logged and alerted) | — |
+
+### `POST /hajj/package/open`
+
+Body `{ "token": "…" }`. Response `200`, while the registration is open:
+
+```json
+{
+  "state": "open",
+  "season": { "slug": "hadj-2027", "label": "Hadj 2027", "expected_start_date": "2027-05-10", "max_persons": 6 },
+  "organization": { "name": "Demo Travel", "email": "info@demotravel.nl", "phone": "+31 20 000 0000" },
+  "registration": {
+    "registration_number": "HAJJ-2027-00984",
+    "status": "package_bought",
+    "package_id": "2b1d0e7a-5b7f-4a8e-9f2c-6a1d3c4b5e60",
+    "room_type": "4-persoons",
+    "nusuk_reference": "NSK-55012",
+    "has_nusuk_confirmation": true,
+    "contact": { "first_name": "Yusuf", "last_name": "El Amrani", "email": "yusuf@example.com", "phone": "0612345678" },
+    "address": {
+      "street": "Voorbeeldstraat", "house_number": "8", "postal_code": "1012 AB", "city": "Amsterdam",
+      "country_code": "NL"
+    },
+    "emergency": { "name": "Karim El Amrani", "phone": "0698765432", "relationship": "Broer" },
+    "max_persons": 6,
+    "submitted_at": "2027-01-12T10:15:00+00:00",
+    "customer_updated_at": "2027-01-14T18:40:00+00:00"
+  },
+  "persons": [
+    {
+      "id": "0c8b1f62-3f43-4e0e-8d0e-2a4a4f9e7a11", "sort_order": 0, "is_main_applicant": true,
+      "person_type": "adult", "relationship": null, "first_name": "Yusuf", "last_name": "El Amrani", "gender": "male",
+      "date_of_birth": "1980-03-02", "nationality": "NL", "email": "yusuf@example.com", "phone": "0612345678",
+      "nusuk_account_email": "yusuf@example.com", "passport_number": "NX0000001",
+      "passport_expiry_date": "2031-08-02", "room_type": null, "has_passport_copy": true, "has_photo": true,
+      "passport_valid": true
+    },
+    {
+      "id": "6f0a5d5a-7b51-4a0b-9d0c-51a7b0f1b8d2", "sort_order": 1, "is_main_applicant": false,
+      "person_type": "child", "relationship": "child", "first_name": "Aya", "last_name": "El Amrani",
+      "gender": "female", "date_of_birth": "2015-06-30", "nationality": "NL", "email": null, "phone": null,
+      "nusuk_account_email": null, "passport_number": "NX0000002", "passport_expiry_date": "2027-08-01",
+      "room_type": null, "has_passport_copy": false, "has_photo": false, "passport_valid": false
+    }
+  ],
+  "packages": [
+    {
+      "id": "2b1d0e7a-5b7f-4a8e-9f2c-6a1d3c4b5e60", "name": "Comfort", "nusuk_package_name": "Kidana 12",
+      "category": null, "room_types": ["2-persoons", "4-persoons"], "sort_order": 0, "is_active": true
+    }
+  ],
+  "missing": [
+    { "code": "PERSON_FIELD_MISSING", "person_id": "6f0a5d5a-7b51-4a0b-9d0c-51a7b0f1b8d2", "field": "passport_copy" },
+    { "code": "PERSON_FIELD_MISSING", "person_id": "6f0a5d5a-7b51-4a0b-9d0c-51a7b0f1b8d2", "field": "photo" },
+    { "code": "PASSPORT_NOT_VALID", "person_id": "6f0a5d5a-7b51-4a0b-9d0c-51a7b0f1b8d2" }
+  ]
+}
+```
+
+After the organisation placed the registration on a trip:
+
+```json
+{
+  "state": "converted",
+  "season": { "slug": "hadj-2027", "label": "Hadj 2027", "expected_start_date": "2027-05-10", "max_persons": 6 },
+  "organization": { "name": "Demo Travel", "email": "info@demotravel.nl", "phone": "+31 20 000 0000" },
+  "registration_number": "HAJJ-2027-00984",
+  "trip": { "name": "Hadj 2027", "start_date": "2027-05-10", "end_date": "2027-06-02" }
+}
+```
+
+`trip` is `null` when the trip is not known.
+
+- `registration.status`: `new` (nothing filled in yet) \| `package_bought` \| `no_package`.
+- `persons`: the main applicant first. `person_type`: `adult` \| `child` \| `baby`; `relationship`: `self` \| `partner`
+  \| `child` \| `parent` \| `sibling` \| `other` \| `null`; `gender`: `male` \| `female` \| `null`; `nationality` and
+  `address.country_code`: ISO 3166-1 alpha-2.
+- `has_passport_copy`, `has_photo`, `has_nusuk_confirmation`: the file is stored. There is no way to read it back.
+- `passport_valid`: `false` = the passport expires too early for the season; `null` = no expiry date yet. Show a
+  warning on `false`; **do not compute the rule yourself**. It never blocks saving.
+- `packages`: what can be chosen (the chosen one stays listed even when the organiser switched it off).
+  `room_types`: `1-persoons` \| `2-persoons` \| `3-persoons` \| `4-persoons`.
+- `max_persons`: the most persons of one registration, the main applicant included.
+- `missing`: what is not complete yet, for the "still missing" list. Treat an unknown `code` as "something is missing".
+
+| `code` | `person_id` | `field` |
+|---|---|---|
+| `PACKAGE_MISSING` | — | — |
+| `NUSUK_REFERENCE_MISSING`, `NUSUK_CONFIRMATION_MISSING`, `NUSUK_ACCOUNT_EMAIL_MISSING` | — | — |
+| `ADDRESS_MISSING` | — | `street` \| `house_number` \| `postal_code` \| `city` |
+| `EMERGENCY_CONTACT_MISSING` | — | `name` \| `phone` \| `relationship` |
+| `PERSON_FIELD_MISSING` | yes | `first_name` \| `last_name` \| `gender` \| `date_of_birth` \| `nationality` \| `passport_number` \| `passport_expiry_date` \| `passport_copy` \| `photo` \| `room_type` |
+| `PASSPORT_NOT_VALID` | yes | — |
+
+### `POST /hajj/package/save`
+
+Saves the whole form; incomplete data is accepted. Response `200`: the object of `open`.
+
+```json
+{
+  "token": "…",
+  "package_id": "2b1d0e7a-5b7f-4a8e-9f2c-6a1d3c4b5e60",
+  "room_type": "4-persoons",
+  "nusuk_reference": "NSK-55012",
+  "nusuk_confirmation_path": "0c8b1f62-3f43-4e0e-8d0e-2a4a4f9e7a11/nusuk_confirmation_1799000000000.pdf",
+  "main_applicant": { "date_of_birth": "1980-03-02", "nationality": "NL", "passport_expiry_date": "2031-08-02",
+                      "nusuk_account_email": "yusuf@example.com", "room_type": null },
+  "address": { "street": "Voorbeeldstraat", "house_number": "8", "postal_code": "1012 AB", "city": "Amsterdam",
+               "country_code": "NL" },
+  "emergency": { "name": "Karim El Amrani", "phone": "0698765432", "relationship": "Broer" },
+  "companions": [
+    {
+      "id": "6f0a5d5a-7b51-4a0b-9d0c-51a7b0f1b8d2", "person_type": "child", "relationship": "child",
+      "first_name": "Aya", "last_name": "El Amrani", "gender": "female", "passport_number": "NX0000002",
+      "date_of_birth": "2015-06-30", "nationality": "NL", "passport_expiry_date": "2027-08-01", "phone": "",
+      "room_type": null, "passport_path": "new-1/passport_1799000000001.jpg",
+      "photo_path": "new-1/pasfoto_1799000000002.png"
+    }
+  ]
+}
+```
+
+| Field | Rules |
+|---|---|
+| `token`, `package_id`, `companions` | required. The minimum to save |
+| `companions` | the **complete** list of fellow travellers: a stored one that is left out is removed; `[]` removes all. At most `max_persons - 1` |
+| `companions[].id` | the id from `open` for a stored traveller; leave it out for a new one |
+| `companions[].person_type` | required: `adult` \| `child` |
+| `companions[].first_name`, `last_name`, `gender`, `passport_number` | required. Passport number: 5–20 letters and digits (spaces are removed) |
+| `companions[].email` | leave it out or empty for a child or an elderly person without own e-mail. **Never copy the main applicant's** |
+| `companions[].phone` | may be empty |
+| `main_applicant` | only `date_of_birth`, `nationality`, `passport_expiry_date`, `nusuk_account_email`, `room_type`, `passport_path`, `photo_path`. Name, gender, passport number, e-mail and phone of the main applicant cannot be changed here |
+| dates | `YYYY-MM-DD` |
+| `room_type` | one for everybody: `room_type`, and `room_type: null` on the persons. Per person: `room_type: null` and one on `main_applicant` and each companion. Every value must be offered by the package |
+| `…_path` | a reference answered by `upload` |
+
+**E-mail of a traveller:** one without an e-mail address is linked to the main applicant's account when the
+organisation converts the registration, so the applicant sees their trip in the app. Your page should require an
+address for an adult traveller, or an explicit "no own e-mail address" choice, although the API accepts a traveller
+without one.
+
+**Keep or clear:** a field that is left out keeps its stored value; `null` or `""` clears it. A file is never cleared:
+leaving its reference out (or sending `""`) keeps the stored file.
+
+`400 VALIDATION_FAILED` `details[].path`: a body path (`companions.0.first_name`, `main_applicant.date_of_birth`), or
+for checks against the stored data `package_id` (no longer offered), `room_type` (not part of the package),
+`companions` (too many, or a type that is not allowed) or `…_path` (unknown reference). `409 DUPLICATE`
+`details[].path`: `passport_number` or `nusuk_account_email`.
+
+### `POST /hajj/package/upload`
+
+`multipart/form-data`, one file of one person. Response `200` `{ "path": "<reference>" }`. Nothing changes until the
+reference is sent with `save`.
+
+| Field | Rules |
+|---|---|
+| `token` | from the link |
+| `person_key` | the person's `id`, or for a traveller that is not saved yet a key you make up (`[A-Za-z0-9._-]`, 1–64 characters, not `.` or `..`). For the Nusuk confirmation use the main applicant's `id` |
+| `kind` | `passport` \| `pasfoto` \| `nusuk_confirmation` |
+| `file` | `passport`: JPEG, long side at most 1200 px, at most 1 MiB. `pasfoto`: PNG of exactly 480 × 640 px, at most 1 MiB. `nusuk_confirmation`: PDF, JPEG or PNG, at most 4 MiB |
+
+Crop and convert the photos in the browser (the platform's photo tool makes exactly these formats). A file that does
+not fit answers `400 VALIDATION_FAILED` with `details: [{ "path": "file", "message": "…" }]`.
+
+### `POST /hajj/package/no-package`
+
+Body `{ "token": "…" }`: "I did not buy a package (with this organisation)". Ask for a confirmation first. Response
+`200`: the object of `open` with `registration.status: "no_package"`. The customer can still save a package afterwards.

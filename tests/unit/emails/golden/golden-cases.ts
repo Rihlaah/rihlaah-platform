@@ -38,6 +38,8 @@ export async function loadGoldenSenders(): Promise<void> {
     import('@/lib/email/booking-confirmation'),
     import('@/lib/email/guide-activation'),
     import('@/lib/email/guide-added'),
+    import('@/lib/email/hajj-allocation'),
+    import('@/lib/email/hajj-package-request'),
     import('@/lib/email/hajj-registration'),
     import('@/lib/email/invoice'),
     import('@/lib/email/passport-expiry'),
@@ -48,6 +50,24 @@ export async function loadGoldenSenders(): Promise<void> {
     import('@/lib/email/profile-reminder'),
     import('@/lib/email/refund-notice'),
   ]);
+}
+
+function packageRequest(reminder: boolean) {
+  return async () => {
+    const { sendHajjPackageRequest } = await import('@/lib/email/hajj-package-request');
+    return sendHajjPackageRequest({
+      to: 'ahmed@example.test',
+      organizationId: ORGANIZATION_ID,
+      props: {
+        branding: BRANDING,
+        contactName: 'Ahmed Al-Hassan',
+        registrationNumber: 'HJ-2027-0042',
+        seasonLabel: 'Hadj 2027',
+        packageUrl: 'https://app.rihlaah.test/hadj/al-noor/2027/pakket?token=abc',
+        reminder,
+      },
+    });
+  };
 }
 
 export const GOLDEN_CASES: GoldenCase[] = [
@@ -600,6 +620,26 @@ function accountMailCases(): GoldenCase[] {
         });
       },
     },
+    {
+      name: 'hajj-allocation',
+      send: async () => {
+        const { sendHajjAllocation } = await import('@/lib/email/hajj-allocation');
+        return sendHajjAllocation({
+          to: 'ahmed@example.test',
+          organizationId: ORGANIZATION_ID,
+          props: {
+            branding: BRANDING,
+            contactName: 'Ahmed Al-Hassan',
+            registrationNumber: 'HJ-2027-0042',
+            tripName: 'Hadj mei 2027',
+            startDate: '2027-05-10',
+            endDate: '2027-06-01',
+          },
+        });
+      },
+    },
+    { name: 'hajj-package-request', send: packageRequest(false) },
+    { name: 'hajj-package-reminder', send: packageRequest(true) },
     {
       name: 'hajj-progress-link',
       send: async () => {

@@ -50,16 +50,27 @@ vi.mock('@/lib/storage/role-storage', () => ({
   getCurrentRole: () => null,
 }));
 
-const moduleFlag = vi.hoisted(() => ({ enabled: false, calls: [] as boolean[] }));
+const moduleFlag = vi.hoisted(() => ({
+  enabled: false,
+  readOnly: false,
+  calls: [] as boolean[],
+}));
 vi.mock('@/hooks/useHajjModuleEnabled', () => ({
-  useHajjModuleEnabled: (shouldRead: boolean) => {
+  useHajjModuleState: (shouldRead: boolean) => {
     moduleFlag.calls.push(shouldRead);
-    return shouldRead && moduleFlag.enabled;
+    if (!shouldRead) {
+      return 'loading';
+    }
+    if (moduleFlag.readOnly) {
+      return 'read-only';
+    }
+    return moduleFlag.enabled ? 'on' : 'off';
   },
 }));
 
 beforeEach(() => {
   moduleFlag.enabled = false;
+  moduleFlag.readOnly = false;
   moduleFlag.calls = [];
   getUserDataMock.mockReset();
 });
@@ -94,6 +105,25 @@ describe('OrganizerHeader Hadj entry', () => {
       'href',
       '/dashboard/organisator/hadj/analytics',
     );
+    expect(navigation().getByRole('link', { name: 'Hadj-reizen' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj/reizen',
+    );
+  });
+
+  // Card #766: with the module off, only the existing Hajj trips stay reachable.
+  it('offers only Hadj-reizen when the Hajj section is read-only', async () => {
+    moduleFlag.readOnly = true;
+
+    await renderOrganizerNavigation();
+    await userEvent.click(navigation().getByRole('button', { name: 'Hadj' }));
+
+    expect(navigation().getByRole('link', { name: 'Hadj-reizen' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj/reizen',
+    );
+    expect(navigation().queryByRole('link', { name: 'Aanmeldingen' })).not.toBeInTheDocument();
+    expect(navigation().queryByRole('link', { name: 'Seizoenen' })).not.toBeInTheDocument();
   });
 
   it('shows no Hadj entry when the module is off', async () => {

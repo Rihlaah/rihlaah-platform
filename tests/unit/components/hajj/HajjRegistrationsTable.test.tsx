@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import HajjRegistrationsTable from '@/components/hajj/dashboard/HajjRegistrationsTable';
@@ -13,7 +14,9 @@ beforeAll(async () => {
   wrapper = await intlWrapper('nl');
 });
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.hoisted(() => vi.fn());
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 const ORIGINAL_TZ = process.env.TZ;
 
@@ -27,6 +30,13 @@ const ROW: HajjRegistrationListRow = {
   hasPhoto: true,
   hasPassportCopy: false,
   createdAt: '2026-12-01T10:00:00Z',
+  status: 'new',
+  packageName: null,
+  missing: [],
+  changedByCustomer: false,
+  packageRequestSentAt: null,
+  reminderCount: 0,
+  submittedAt: null,
 };
 
 afterEach(() => {
@@ -45,5 +55,143 @@ describe('HajjRegistrationsTable registration moment (card #681)', () => {
     const row = screen.getByText('HJ-0001').closest('tr') as HTMLElement;
     expect(within(row).getByText(/01-12-2026 13:00/)).toBeInTheDocument();
     expect(within(row).queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
+  });
+});
+
+function rowFor(overrides: Partial<HajjRegistrationListRow>) {
+  render(<HajjRegistrationsTable rows={[{ ...ROW, ...overrides }]} />, { wrapper });
+  return screen.getByText('HJ-0001').closest('tr') as HTMLElement;
+}
+
+describe('HajjRegistrationsTable status and progress (card #770)', () => {
+  it.each([
+    ['new', 'Nieuw'],
+    ['package_bought', 'Pakket gekocht'],
+    ['no_package', 'Geen pakket'],
+    ['converted', 'Ingedeeld'],
+    ['cancelled', 'Geannuleerd'],
+  ] as const)('shows the status %s as %s', (status, label) => {
+    expect(within(rowFor({ status })).getByText(label)).toBeInTheDocument();
+  });
+
+  it('shows the package name and a complete registration', () => {
+    const row = rowFor({ packageName: 'Comfort' });
+
+    expect(within(row).getByText('Comfort')).toBeInTheDocument();
+    expect(within(row).getByText('Compleet')).toBeInTheDocument();
+  });
+
+  it('names what is missing, each thing once', () => {
+    const row = rowFor({
+      missing: [
+        { code: 'PERSON_FIELD_MISSING', field: 'photo' },
+        { code: 'PERSON_FIELD_MISSING', field: 'photo' },
+        { code: 'ADDRESS_MISSING', field: 'city' },
+      ],
+    });
+
+    expect(within(row).getByText('Pasfoto, Adres')).toBeInTheDocument();
+  });
+
+  it('shows the first two and counts the rest, with the whole list on hover', () => {
+    const row = rowFor({
+      missing: [
+        { code: 'PACKAGE_MISSING', field: null },
+        { code: 'NUSUK_REFERENCE_MISSING', field: null },
+        { code: 'NUSUK_CONFIRMATION_MISSING', field: null },
+        { code: 'PASSPORT_NOT_VALID', field: null },
+      ],
+    });
+
+    expect(within(row).getByText('Pakket, Nusuk-referentie +2')).toBeInTheDocument();
+    expect(
+      within(row).getByTitle(/Nusuk-bevestiging, Paspoort niet lang genoeg geldig/),
+    ).toBeInTheDocument();
+  });
+
+  it('never calls an unknown completeness complete', () => {
+    const row = rowFor({ missing: null });
+
+    expect(within(row).queryByText('Compleet')).not.toBeInTheDocument();
+  });
+
+  it('marks a registration the customer changed', () => {
+    expect(
+      within(rowFor({ changedByCustomer: true })).getByText('Gewijzigd door klant'),
+    ).toBeInTheDocument();
+  });
+
+  it('has no change mark otherwise', () => {
+    expect(within(rowFor({})).queryByText('Gewijzigd door klant')).not.toBeInTheDocument();
+  });
+
+  it('shows when the link was sent, the reminders and when the data came in', () => {
+    process.env.TZ = 'Europe/Amsterdam';
+    const row = rowFor({
+      packageRequestSentAt: '2026-12-02T09:00:00Z',
+      reminderCount: 2,
+      submittedAt: '2026-12-05T14:15:00Z',
+      companionCount: 0,
+    });
+
+    expect(within(row).getByText('02-12-2026 10:00')).toBeInTheDocument();
+    expect(within(row).getByText('2')).toBeInTheDocument();
+    expect(within(row).getByText('05-12-2026 15:15')).toBeInTheDocument();
+  });
+});
+
+describe('HajjRegistrationsTable selection for the conversion (card #772)', () => {
+  const selectionOf = (picked: string[] = []) => ({
+    isSelected: (id: string) => picked.includes(id),
+    toggle: vi.fn(),
+  });
+  const checkbox = () =>
+    screen.getByRole('checkbox', { name: 'Selecteer aanmelding HJ-0001' }) as HTMLInputElement;
+
+  it('has no selection column unless the list offers one', () => {
+    rowFor({ status: 'package_bought' });
+
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it.each(['new', 'no_package', 'converted', 'cancelled'] as const)(
+    'cannot select a registration with status %s',
+    (status) => {
+      render(<HajjRegistrationsTable rows={[{ ...ROW, status }]} selection={selectionOf()} />, {
+        wrapper,
+      });
+
+      expect(checkbox()).toBeDisabled();
+      expect(checkbox()).not.toBeChecked();
+    },
+  );
+
+  it('selects a bought package without opening the registration', async () => {
+    const selection = selectionOf();
+    push.mockClear();
+    render(
+      <HajjRegistrationsTable
+        rows={[{ ...ROW, status: 'package_bought' }]}
+        selection={selection}
+      />,
+      { wrapper },
+    );
+
+    await userEvent.click(checkbox());
+
+    expect(selection.toggle).toHaveBeenCalledWith('r-1');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('shows what is selected, and never an unselectable row as selected', () => {
+    render(
+      <HajjRegistrationsTable
+        rows={[{ ...ROW, status: 'converted' }]}
+        selection={selectionOf(['r-1'])}
+      />,
+      { wrapper },
+    );
+
+    expect(checkbox()).not.toBeChecked();
   });
 });

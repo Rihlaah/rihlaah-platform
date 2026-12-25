@@ -223,10 +223,14 @@ export function positions(count: number): string[] {
   return Array.from({ length: count }, (_, index) => String(index + 1));
 }
 
-/** Capture group 1 of `pattern` in every file under `origins` (a call such as `copy('key')`). */
-export function matchesIn(origins: string[], pattern: RegExp): string[] {
+/**
+ * Capture group 1 of `pattern` in every file under `origins` (a call such as `copy('key')`), except
+ * the files below `except`.
+ */
+export function matchesIn(origins: string[], pattern: RegExp, except?: string): string[] {
   const found = new Set<string>();
-  for (const file of origins.flatMap(filesUnder)) {
+  const files = origins.flatMap(filesUnder).filter((file) => !except || !file.startsWith(except));
+  for (const file of files) {
     const text = readFileSync(path.join(ROOT, file), 'utf8');
     for (const match of text.matchAll(pattern)) {
       found.add(match[1]);

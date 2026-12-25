@@ -211,3 +211,24 @@ describe('HajjSeasonFormPage, existing season', () => {
     );
   });
 });
+
+// Card #765: an existing season has its own tabs.
+describe('HajjSeasonFormPage, season tabs', () => {
+  it('links the packages of an existing season', () => {
+    mocks.detail.mockReturnValue({ data: SEASON, isPending: false, error: null });
+
+    render(<HajjSeasonFormPage seasonId="s1" />, { wrapper });
+
+    expect(screen.getByRole('link', { name: 'Seizoen' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Pakketten' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj/seizoenen/s1/pakketten',
+    );
+  });
+
+  it('has no tabs before the season exists', () => {
+    render(<HajjSeasonFormPage seasonId={null} />, { wrapper });
+
+    expect(screen.queryByRole('link', { name: 'Pakketten' })).toBeNull();
+  });
+});

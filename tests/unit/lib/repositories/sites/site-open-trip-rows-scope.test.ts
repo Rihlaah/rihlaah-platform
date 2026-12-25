@@ -47,4 +47,14 @@ describe('findOpenTripRows scope', () => {
     expect(mocks.eq).not.toHaveBeenCalledWith(...BOOKABLE_FILTER);
     expect(mocks.gt).not.toHaveBeenCalled();
   });
+
+  // Card #766: a Hajj trip is never on a site, also not with the widest scope.
+  it.each([
+    ['by default', {}],
+    ['with past and closed trips', { includePast: true, includeClosed: true }],
+  ])('lists Umrah trips only %s', async (_label, scope) => {
+    await findOpenTripRows('org-a', scope);
+
+    expect(mocks.eq).toHaveBeenCalledWith('type', 'umrah');
+  });
 });

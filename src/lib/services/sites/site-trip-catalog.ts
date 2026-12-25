@@ -82,7 +82,7 @@ export async function listOpenTrips(
   ]);
   return rows.map((row) => ({
     ...toTripBasics(row, row.trip_booking_settings.is_sold_out),
-    booking_open: isBookingPageOpen(row.trip_booking_settings, row.start_date),
+    booking_open: isBookingPageOpen(row.trip_booking_settings, row),
     has_departed: hasTripDeparted(row.start_date),
     from_price_cents: nullableCentsOf(minPrices.get(row.id)),
     ...dialogFieldsOf(row, orgSettings),

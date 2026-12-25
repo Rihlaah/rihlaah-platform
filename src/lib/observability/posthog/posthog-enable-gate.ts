@@ -7,6 +7,10 @@ import type { DeployEnvironment } from '@/lib/observability/deploy-environment';
 
 const RECORDED_ENVIRONMENTS: ReadonlySet<DeployEnvironment> = new Set(['prod', 'staging']);
 
+// Card #768: the personal Hajj page behind a mailed link (`/hadj/<org>/<season>/pakket`, without the
+// organization on its own domain) shows passport details and carries a token: no analytics there.
+const PERSONAL_PAGE_PATH = /^\/hadj\/(?:[^/]+\/){1,2}pakket\/?$/;
+
 export interface PosthogGateFacts {
   /** NEXT_PUBLIC_POSTHOG_KEY; only set on Production and the staging Preview. */
   projectKey: string | undefined;
@@ -14,6 +18,8 @@ export interface PosthogGateFacts {
   environment: DeployEnvironment;
   /** `navigator.webdriver`: rihlaah-qa Playwright runs would eat the free quota. */
   isWebdriver: boolean;
+  /** `location.pathname` of the page that loads. */
+  pathname?: string;
 }
 
 // The host is not part of the rule. The browser cannot see
@@ -22,6 +28,9 @@ export interface PosthogGateFacts {
 // develop and preview builds, localhost and unknown builds stay off.
 export function shouldEnablePosthog(facts: PosthogGateFacts): boolean {
   if (!facts.projectKey || facts.isWebdriver) {
+    return false;
+  }
+  if (PERSONAL_PAGE_PATH.test(facts.pathname ?? '')) {
     return false;
   }
   return RECORDED_ENVIRONMENTS.has(facts.environment);

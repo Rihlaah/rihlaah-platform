@@ -35,6 +35,12 @@ describe('refusalFromRpcMessage (card #297, #447/#449)', () => {
     expect(refusal?.code).toBe('TRIP_NOT_BOOKABLE');
   });
 
+  it('maps the database Hajj-trip guard to TRIP_NOT_BOOKABLE (card #766)', () => {
+    const refusal = refusalFromRpcMessage('HAJJ_TRIP_NOT_BOOKABLE', CONTEXT);
+
+    expect(refusal?.code).toBe('TRIP_NOT_BOOKABLE');
+  });
+
   it('leaves an unknown or detailed message to the internal error path', () => {
     expect(refusalFromRpcMessage('ROOM_PLACES_MISMATCH: room x', CONTEXT)).toBeNull();
     expect(refusalFromRpcMessage('duplicate key value', CONTEXT)).toBeNull();

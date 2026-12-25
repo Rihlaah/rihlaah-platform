@@ -31,7 +31,8 @@ function bookingOriginOf(siteUrl: string | undefined): string | null {
   }
 }
 
-function ownUrlOf(orgSlug: string, seasonSlug: string): string | null {
+/** The season page on the organisation's own booking domain; null when it has none. */
+export function hajjOwnDomainSeasonUrl(orgSlug: string, seasonSlug: string): string | null {
   const host = customBookingDomainHostFor(orgSlug);
   const origin = host ? bookingBaseUrlFor(host) : null;
   if (!host || !origin) {
@@ -50,6 +51,6 @@ export function buildSeasonAddresses(input: AddressInput): HajjSeasonAddresses {
   return {
     rihlaahPath,
     rihlaahUrl: origin ? `${origin}${rihlaahPath}` : null,
-    ownUrl: ownUrlOf(input.orgSlug, input.seasonSlug),
+    ownUrl: hajjOwnDomainSeasonUrl(input.orgSlug, input.seasonSlug),
   };
 }

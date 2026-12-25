@@ -1,11 +1,16 @@
 import type { Guide } from './guide';
 import type { Pilgrim, PilgrimWithGroup } from './pilgrim';
+import type { TripType } from '@/lib/utils/trip-type';
 
 export interface Trip {
   id: string;
   organization_id: string;
   trip_name: string;
   trip_code: string;
+  /** Card #766: fixed at creation. */
+  type?: TripType;
+  /** Card #766: set on read for a Hajj trip while the module is off; not a column. */
+  hajj_read_only?: boolean;
   day_count: number;
   city_count?: number;
   status: 'planned' | 'on_trip' | 'archived';
@@ -37,6 +42,8 @@ export interface Trip {
 export interface TripFormData {
   trip_name: string;
   trip_code: string;
+  /** Card #766: Umrah when absent. Only read when the trip is created. */
+  type?: TripType;
   day_count: number;
   status: 'planned' | 'on_trip' | 'archived';
   start_date: string;

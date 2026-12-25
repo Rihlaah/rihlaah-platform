@@ -26,6 +26,17 @@ beforeEach(() => {
 });
 
 describe('HajjSectionNav', () => {
+  // jsdom has no layout: this holds the classes that keep four tabs from widening a phone page.
+  it('keeps the tabs in a row that scrolls by itself, so the page does not', () => {
+    mocks.pathname.value = '/dashboard/organisator/hadj';
+    render(<HajjSectionNav />);
+
+    const tabs = screen.getAllByRole('link');
+    expect(tabs).toHaveLength(4);
+    expect(tabs[0]!.parentElement).toHaveClass('overflow-x-auto');
+    tabs.forEach((tab) => expect(tab).toHaveClass('shrink-0', 'whitespace-nowrap'));
+  });
+
   it('links to the registrations and to the seasons', () => {
     mocks.pathname.value = '/dashboard/organisator/hadj';
     render(<HajjSectionNav />);
@@ -68,5 +79,27 @@ describe('HajjSectionNav', () => {
 
   it('marks Analytics, and only Analytics, on the analytics page', () => {
     expect(activeLinkAt('/dashboard/organisator/hadj/analytics')).toBe('Analytics');
+  });
+
+  // Card #766: the Hajj trips of the organisation.
+  it('links to the Hajj trips', () => {
+    mocks.pathname.value = '/dashboard/organisator/hadj';
+    render(<HajjSectionNav />);
+
+    expect(screen.getByRole('link', { name: 'Hadj-reizen' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj/reizen',
+    );
+  });
+
+  it('marks Hadj-reizen, and only Hadj-reizen, on the trips page', () => {
+    expect(activeLinkAt('/dashboard/organisator/hadj/reizen')).toBe('Hadj-reizen');
+  });
+
+  it('shows the trips tab alone when the module is off', () => {
+    mocks.pathname.value = '/dashboard/organisator/hadj/reizen';
+    render(<HajjSectionNav tripsOnly />);
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Hadj-reizen']);
   });
 });

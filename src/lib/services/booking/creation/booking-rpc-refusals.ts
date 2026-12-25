@@ -20,8 +20,10 @@ const RPC_DISCOUNT_REFUSALS: Record<string, ApiErrorCode> = {
 
 // Card #563: the database refuses a departed trip itself (TRIP_DEPARTED), so
 // a request that slips past the platform guard still gets the usual refusal.
+// Card #766: so does a booking on a Hajj trip.
 const RPC_TRIP_REFUSALS: Record<string, ApiErrorCode> = {
   TRIP_DEPARTED: 'TRIP_NOT_BOOKABLE',
+  HAJJ_TRIP_NOT_BOOKABLE: 'TRIP_NOT_BOOKABLE',
 };
 
 export interface RpcRefusalContext {

@@ -1,5 +1,6 @@
 import { checkerOutcomeFor, raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { isHajjTrip } from '@/lib/utils/trip-type';
 
 import type { CheckerResult } from './overdue-payments-checker';
 
@@ -16,6 +17,7 @@ interface TripInfo {
   trip_name: string;
   organization_id: string;
   status: string;
+  type?: string | null;
 }
 
 interface TripAccommodationRef {
@@ -39,7 +41,7 @@ async function fetchUnpricedRooms(): Promise<UnpricedRoomRecord[] | null> {
     .from('room_type_counts')
     .select(
       `id, room_type, count, price_per_person, accommodation_id,
-       trip_accommodations!inner(*, trips!inner(id, trip_name, organization_id, status))`,
+       trip_accommodations!inner(*, trips!inner(id, trip_name, organization_id, status, type))`,
     )
     .gt('count', 0)
     .or('price_per_person.is.null,price_per_person.lte.0');
@@ -51,13 +53,14 @@ async function fetchUnpricedRooms(): Promise<UnpricedRoomRecord[] | null> {
 }
 
 // Card #801: upgrade hotels are priced by their extra, not per room type.
+// Card #766: Hajj trips have no prices at all.
 function filterActiveRooms(rooms: UnpricedRoomRecord[]): UnpricedRoomRecord[] {
   return rooms.filter((room) => {
     if (room.trip_accommodations?.upgrade_of_id) {
       return false;
     }
     const trip = room.trip_accommodations?.trips;
-    return trip && trip.status !== 'archived' && trip.status !== 'cancelled';
+    return trip && !isHajjTrip(trip) && trip.status !== 'archived' && trip.status !== 'cancelled';
   });
 }
 

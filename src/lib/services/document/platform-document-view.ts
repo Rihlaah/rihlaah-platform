@@ -31,6 +31,8 @@ export interface PlatformDocumentViewRequest {
   documentId: string;
   /** Only for `hajj_registrations` (card #683). */
   documentKind?: HajjDocumentKind;
+  /** Only for `hajj_registrations` (card #770): a traveller. */
+  personId?: string;
   password: string | null;
 }
 
@@ -61,6 +63,9 @@ function buildBody(request: PlatformDocumentViewRequest): string {
   };
   if (request.documentKind) {
     body.document_kind = request.documentKind;
+  }
+  if (request.personId) {
+    body.person_id = request.personId;
   }
   if (request.password) {
     body.password = request.password;

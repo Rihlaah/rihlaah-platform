@@ -6,20 +6,27 @@ import { useTranslations } from 'next-intl';
 import { downloadHajjFile } from '@/lib/repositories/hajj-dashboard-client';
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 
+import type { HajjRegistrationStatus } from '@/lib/services/hajj-dashboard/registration-status';
+
 const EXPORT_PATH = '/api/organizer/hajj/registrations/export';
 
 interface HajjExportButtonProps {
   seasonSlug: string;
   /** The search term that is active in the list; the file holds exactly what the list shows. */
   search: string;
+  /** The status filter of the list, if any. */
+  status?: HajjRegistrationStatus | null;
   /** The number of registrations the list shows over all its pages. */
   total: number;
 }
 
-function exportUrl(seasonSlug: string, search: string): string {
+function exportUrl({ seasonSlug, search, status }: HajjExportButtonProps): string {
   const params = new URLSearchParams({ season: seasonSlug });
   if (search) {
     params.set('q', search);
+  }
+  if (status) {
+    params.set('status', status);
   }
   return `${EXPORT_PATH}?${params.toString()}`;
 }
@@ -41,7 +48,8 @@ function errorMessageOf(error: unknown, genericError: string): string {
   return genericError;
 }
 
-export default function HajjExportButton({ seasonSlug, search, total }: HajjExportButtonProps) {
+export default function HajjExportButton(props: HajjExportButtonProps) {
+  const { search, total } = props;
   const translate = useTranslations('hajj.dashboard.export');
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -51,7 +59,7 @@ export default function HajjExportButton({ seasonSlug, search, total }: HajjExpo
     setBusy(true);
     setErrorMessage(null);
     try {
-      saveFile(await downloadHajjFile(exportUrl(seasonSlug, search)));
+      saveFile(await downloadHajjFile(exportUrl(props)));
     } catch (error: unknown) {
       setErrorMessage(errorMessageOf(error, translate('error')));
     } finally {

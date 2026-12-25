@@ -4,7 +4,8 @@
     "label": "Hajj",
     "registrations": "Registrations",
     "seasons": "Seasons",
-    "analytics": "Analytics"
+    "analytics": "Analytics",
+    "trips": "Hajj trips"
   },
   "seasonForm": {
     "titleSeason": "Season",
@@ -202,9 +203,7 @@
     "invalidPeriod": "Invalid period",
     "exportTooLarge": "There are too many registrations to export in one file. Refine the search and try again.",
     "document": {
-      "alreadyPresent": "This document has already been provided. An existing document is not replaced.",
       "invalidRequest": "Choose a passport photo or passport copy to add.",
-      "notRequested": "This season does not ask for this document.",
       "storageFailed": "Saving the document failed. Please try again."
     }
   },
@@ -220,12 +219,21 @@
       "companionCount": "Number of co-travellers",
       "photo": "Passport photo",
       "passportCopy": "Passport copy",
-      "createdAt": "Registered on"
+      "createdAt": "Registered on",
+      "status": "Status",
+      "package": "Package"
     },
     "male": "Male",
     "female": "Female",
     "yes": "yes",
-    "no": "no"
+    "no": "no",
+    "status": {
+      "new": "New",
+      "package_bought": "Package bought",
+      "no_package": "No package",
+      "converted": "Assigned",
+      "cancelled": "Cancelled"
+    }
   },
   "dashboard": {
     "title": "Hajj",
@@ -237,7 +245,8 @@
       "noSeason": "This organisation does not have a Hajj season yet.",
       "noRegistrations": "There are no registrations for this season yet.",
       "noResults": "No registrations found for “{search}”.",
-      "emptyPage": "There are no registrations on this page."
+      "emptyPage": "There are no registrations on this page.",
+      "noStatusResults": "There are no registrations with this status."
     },
     "search": {
       "label": "Search",
@@ -254,7 +263,16 @@
       "passportCopy": "Passport copy",
       "createdAt": "Registered on",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "status": "Status",
+      "package": "Package",
+      "completeness": "Completeness",
+      "linkSentAt": "Link sent on",
+      "reminders": "Reminders",
+      "submittedAt": "Details received on",
+      "changedByCustomer": "Changed by customer",
+      "select": "Select",
+      "selectRow": "Select registration {number}"
     },
     "pagination": {
       "label": "Pagination",
@@ -305,7 +323,264 @@
       "add": "Add document",
       "added": "The {document} has been added.",
       "adding": "Adding…",
-      "addFailed": "Adding the document failed. Please try again."
+      "addFailed": "Adding the document failed. Please try again.",
+      "replace": "Replace",
+      "nusukConfirmation": "Nusuk confirmation",
+      "confirmationAdded": "The Nusuk confirmation has been added.",
+      "confirmationFile": "Choose the Nusuk confirmation (PDF, JPG or PNG, up to 4 MB)",
+      "mainApplicant": "{name} (main applicant)"
+    },
+    "status": {
+      "new": "New",
+      "package_bought": "Package bought",
+      "no_package": "No package",
+      "converted": "Assigned",
+      "cancelled": "Cancelled"
+    },
+    "missing": {
+      "complete": "Complete",
+      "unknown": "Unknown",
+      "separator": ",",
+      "package": "Package",
+      "packageTrip": "Trip for the package",
+      "nusukReference": "Nusuk reference",
+      "nusukConfirmation": "Nusuk confirmation",
+      "address": "Address",
+      "passportValidity": "Passport not valid long enough",
+      "emergencyContact": "Emergency contact",
+      "nusukAccountEmail": "Nusuk e-mail address",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "gender": "Gender",
+      "dateOfBirth": "Date of birth",
+      "nationality": "Nationality",
+      "passportNumber": "Passport number",
+      "passportExpiry": "Passport expiry date",
+      "passportCopy": "Passport copy",
+      "photo": "Photo",
+      "roomType": "Room type",
+      "other": "Other details",
+      "duplicatePilgrim": "Duplicate traveller"
+    },
+    "filter": {
+      "status": "Status",
+      "allStatuses": "All statuses"
+    },
+    "api": {
+      "registrationNotFound": "This registration was not found.",
+      "converted": "This registration has already been assigned to a trip and can no longer be changed here.",
+      "closed": "This registration is cancelled or already assigned; a link can no longer be sent.",
+      "moduleDisabled": "The Hajj module is switched off for this organisation.",
+      "invalidStatusChange": "This action is not possible in the current status. Refresh the page.",
+      "duplicatePassport": "This passport number is already on another registration of this season.",
+      "duplicateNusukEmail": "This Nusuk e-mail address is already on another registration of this season.",
+      "invalidPayload": "Not all details are valid. Check the fields and try again.",
+      "packageNotFound": "This package does not belong to this season or no longer exists.",
+      "invalidRoomType": "This room type is not offered by the chosen package.",
+      "invalidPersonType": "This type of traveller is not valid.",
+      "tooManyPersons": "There are too many persons on this registration.",
+      "invalidDocument": "The document could not be attached. Add it again.",
+      "mailNotSent": "The e-mail could not be sent. Please try again later.",
+      "changedByCustomer": "The customer has just changed these details. Reload the registration and make your change again.",
+      "alreadyConverted": "This registration has already been converted to a trip.",
+      "incomplete": "Some details are still missing. Complete them and then convert the registration.",
+      "travellerNotFound": "This traveller is no longer on this trip through a Hajj registration. Refresh the page.",
+      "reasonRequired": "This is the last traveller of the registration. Choose a reason first.",
+      "removeViaHajj": "This traveller comes from a Hajj registration and can only be removed through the Hajj module. Refresh the page and try again.",
+      "conversionFailed": "The conversion failed. Open the registration to see whether it has already been converted.",
+      "tripArchived": "Pilgrims cannot be removed from an archived trip.",
+      "mailNotSentLinkLost": "The e-mail could not be sent. The link sent earlier no longer works: send the link again."
+    },
+    "edit": {
+      "title": "Details",
+      "contact": "Contact person",
+      "address": "Address",
+      "emergency": "Emergency contact",
+      "packageSection": "Package and room",
+      "mainApplicant": "Main applicant",
+      "companion": "Co-traveller {number}",
+      "addTraveller": "Add a co-traveller",
+      "removeTraveller": "Remove co-traveller",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "saved": "The changes have been saved.",
+      "saveFailed": "Saving failed. Please try again.",
+      "invalidField": "Check this field.",
+      "package": "Package",
+      "noPackage": "No package chosen",
+      "roomType": "Room type",
+      "noRoomType": "No choice",
+      "nusukReference": "Nusuk reference",
+      "choose": "Choose...",
+      "fields": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "email": "E-mail address",
+        "phone": "Phone number",
+        "street": "Street",
+        "houseNumber": "House number",
+        "postalCode": "Postal code",
+        "city": "City",
+        "countryCode": "Country code (2 letters)",
+        "name": "Name",
+        "relationship": "Relationship",
+        "gender": "Gender",
+        "personType": "Age group",
+        "passportNumber": "Passport number",
+        "passportExpiryDate": "Passport valid until",
+        "dateOfBirth": "Date of birth",
+        "nationality": "Nationality (2 letters)",
+        "nusukAccountEmail": "E-mail address of the Nusuk account"
+      },
+      "gender": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "personType": {
+        "adult": "Adult",
+        "child": "Child"
+      },
+      "relationship": {
+        "partner": "Partner",
+        "child": "Child",
+        "parent": "Parent",
+        "sibling": "Brother or sister",
+        "other": "Other"
+      },
+      "reload": "Reload the registration",
+      "emailHint": "Without an email address the traveller is linked to the main applicant’s account."
+    },
+    "actions": {
+      "title": "Status",
+      "no_package": "No package",
+      "cancel": "Cancel",
+      "reopen": "Reopen",
+      "dialogTitle": {
+        "no_package": "No package bought",
+        "cancel": "Cancel the registration",
+        "reopen": "Reopen the registration"
+      },
+      "reason": "Reason",
+      "reasonOptional": "Reason (optional)",
+      "confirm": "Confirm",
+      "back": "Back",
+      "failed": "That did not work. Please try again.",
+      "converted": "This registration has been placed on a trip. The details can no longer be changed here.",
+      "toTrip": "Go to the Hajj trip"
+    },
+    "add": {
+      "button": "Add a registration",
+      "title": "Add a registration",
+      "intro": "Enter the details of the main applicant. You can complete the rest afterwards.",
+      "submit": "Add",
+      "close": "Close",
+      "added": "Registration {number} has been added.",
+      "open": "Open the registration",
+      "failed": "Adding failed. Please try again."
+    },
+    "packageRequest": {
+      "button": "Ask for package details",
+      "title": "Ask for package details",
+      "counting": "Counting...",
+      "confirm": "You send an e-mail with a personal link to {count, plural, one {# registration} other {# registrations}} with status New. Links sent earlier stop working.",
+      "none": "There are no registrations with status New.",
+      "send": "Send",
+      "close": "Close",
+      "progress": "Sending: {done} of {count}. Do not close this page.",
+      "summary": "Sent: {sent}. Failed: {failed}. Skipped: {skipped}.",
+      "notSent": "Not sent:",
+      "interrupted": "Sending was interrupted. Please try again.",
+      "failed": "That did not work. Please try again.",
+      "sendLink": "Send link",
+      "resendLink": "Send link (again)",
+      "sent": "The link has been sent.",
+      "failedLine": "The e-mail could not be sent. Please try again later.",
+      "failedLineLinkLost": "The e-mail could not be sent. The link sent earlier no longer works: send the link again."
+    },
+    "reason": {
+      "customer": "Reported by the customer",
+      "wrongTrip": "Wrong trip",
+      "droppedOut": "Customer drops out",
+      "tripDeleted": "Trip deleted",
+      "pilgrimDeleted": "Pilgrim deleted"
+    },
+    "conversion": {
+      "button": "Convert to trip",
+      "title": "Convert to trip",
+      "checking": "Checking the details…",
+      "checkFailed": "The check failed. Please try again.",
+      "lead": "Check the details. After converting, the registration can no longer be changed.",
+      "mainApplicant": "{name} (main applicant)",
+      "roomType": "Room type: {roomType}",
+      "noRoomType": "No room type yet",
+      "newPilgrim": "New pilgrim",
+      "existingPilgrim": "Existing pilgrim: {name} ({how})",
+      "how": {
+        "previous": "converted before",
+        "email": "same e-mail address",
+        "passport": "same name, date of birth and passport number",
+        "name": "same name and date of birth"
+      },
+      "nameDiffers": "This e-mail address belongs to an existing pilgrim with another name. If that is wrong, change the traveller’s e-mail address first.",
+      "alreadyOnTrip": "Already on this trip",
+      "missingTitle": "Still needed before you can convert",
+      "missingPerson": "{label} ({name})",
+      "status": "The registration does not have the status ‘Package bought’",
+      "duplicatePilgrim": "Two travellers have the same e-mail address or are the same existing pilgrim; change the e-mail address",
+      "confirm": "Convert",
+      "converting": "Converting…",
+      "cancel": "Back",
+      "close": "Close",
+      "failed": "Converting failed. Please try again.",
+      "done": "The registration is placed on the trip {trip}.",
+      "account": {
+        "invited": "{name}: Activation e-mail sent",
+        "later": "{name}: The activation e-mail follows when the app opens for the trip",
+        "ready": "{name}: Already has an account",
+        "no_email": "{name}: No e-mail address and no account to link to. Check the pilgrim.",
+        "failed": "{name}: The account or the activation e-mail failed. Check the pilgrim.",
+        "linked": "{name}: Linked to the main applicant’s account"
+      },
+      "documentsFailed": "These documents were not copied. Add them on the pilgrim.",
+      "documentOf": "{kind} of {name}",
+      "kind": {
+        "passport": "Passport copy",
+        "pasfoto": "Passport photo",
+        "nusuk_confirmation": "Nusuk confirmation"
+      },
+      "mail": {
+        "sent": "The e-mail about the trip has been sent.",
+        "failed": "The e-mail about the trip was not sent.",
+        "no_address": "There is no e-mail address, so no e-mail about the trip was sent."
+      },
+      "bulkButton": "Convert ({count})",
+      "bulkTitle": "Convert registrations",
+      "bulkConfirm": "You are converting {count, plural, one {# registration} other {# registrations}} to the trip of the package. A registration that misses something is not converted.",
+      "bulkProgress": "Converting: {done} of {count}.",
+      "bulkSummary": "Converted: {converted}. Not converted: {skipped}.",
+      "bulkConverted": "Converted",
+      "bulkIncomplete": "Not converted, details are missing",
+      "bulkRefused": "Not converted: {message}",
+      "bulkUnknown": "Unknown registration",
+      "bulkInterrupted": "Converting was interrupted. Not processed: {count}. Check the list and try again.",
+      "ownAccount": "Own account",
+      "linkedAccount": "Will be linked to the main applicant"
+    },
+    "removal": {
+      "title": "Remove pilgrim from trip",
+      "checking": "Fetching the details…",
+      "checkFailed": "The details could not be fetched. Please try again.",
+      "message": "{name} comes from a Hajj registration. Are you sure you want to remove this pilgrim from the trip?",
+      "lastTraveller": "{name} is the last traveller of the Hajj registration on this trip. Why are you removing this pilgrim?",
+      "reason": {
+        "wrong_trip": "Wrong trip: the registration goes back to ‘Package bought’",
+        "dropped_out": "Customer drops out: the registration is cancelled"
+      },
+      "confirm": "Remove",
+      "removing": "Removing…",
+      "cancel": "Cancel",
+      "failed": "Removing failed. Please try again.",
+      "deleteTrip": "{count, plural, one {Note: # converted Hajj registration is on this trip. It goes back to ‘Package bought’ when the trip is deleted.} other {Note: # converted Hajj registrations are on this trip. They go back to ‘Package bought’ when the trip is deleted.}}"
     }
   },
   "analytics": {
@@ -1121,6 +1396,231 @@
       "whatsappLabel": "Send us a message on WhatsApp",
       "contact": "Contact",
       "logoAlt": "{name} logo"
+    },
+    "package": {
+      "api": {
+        "notFound": "This link does not work (any more). Use the link in the latest email you received.",
+        "converted": "Your registration has already been placed on a trip. It can no longer be changed here.",
+        "invalid": "Not all details are filled in correctly. Check the form.",
+        "packageGone": "This package is no longer available. Choose another package.",
+        "roomType": "This room type is not part of the chosen package. Choose another room type.",
+        "personType": "A traveller can only be an adult or a child.",
+        "tooManyPersons": "These are more persons than the maximum of this season.",
+        "documentPath": "A file did not arrive correctly. Add it again.",
+        "duplicatePassport": "This passport number is already used for this season. Check the number.",
+        "duplicateNusukEmail": "This Nusuk email address is already used for this season.",
+        "fileInvalid": "This file cannot be used. Choose another file.",
+        "confirmationType": "Choose a PDF, JPG or PNG for the Nusuk confirmation.",
+        "confirmationSize": "The file is larger than 4 MB. Choose a smaller file.",
+        "uploadFailed": "Saving the file failed. Please try again."
+      },
+      "validation": {
+        "technical": "This data did not arrive correctly. Please try again.",
+        "tooLong": "This text is too long.",
+        "packageRequired": "Choose the package you bought.",
+        "firstNameRequired": "Enter the first name as in the passport.",
+        "lastNameRequired": "Enter the last name as in the passport.",
+        "genderInvalid": "Choose male or female.",
+        "passportInvalid": "Enter the passport number (letters and digits).",
+        "dateInvalid": "Enter a date that exists.",
+        "emailInvalid": "Enter a valid email address.",
+        "phoneInvalid": "Enter a valid phone number, for example 0612345678.",
+        "countryInvalid": "Choose a country from the list.",
+        "companionMaximum": "These are too many travellers.",
+        "emailRequired": "Enter an email address, or choose ‘no email address of their own’.",
+        "emailTaken": "This email address is already used, by you or by another traveller. Use a separate email address for each traveller."
+      },
+      "pageTitle": "Package details | {organization}",
+      "title": "Your package and travellers",
+      "intro": "Tell us which package you bought and complete the details of all travellers. You can save in between and continue later through this link.",
+      "registrationNumber": "Registration number {number}",
+      "loading": "Loading your details…",
+      "invalid": {
+        "title": "This link does not work (any more)",
+        "body": "The link is invalid or has expired. Use the link in the most recent email you received from {organization}."
+      },
+      "unreachable": {
+        "title": "Your details did not load",
+        "body": "Check your internet connection and try again.",
+        "retry": "Try again"
+      },
+      "contact": {
+        "title": "Questions? Contact {organization}"
+      },
+      "converted": {
+        "title": "You have been placed on {trip}",
+        "titleWithoutTrip": "You have been placed on your trip",
+        "dates": "{start} to {end}",
+        "body": "You can no longer change your details here."
+      },
+      "choice": {
+        "legend": "What do you want to tell us?",
+        "bought": "I bought a package",
+        "boughtHint": "Choose your package and fill in the details of your travellers.",
+        "none": "I did not buy a package (from {organization})",
+        "noneHint": "{organization} will be told."
+      },
+      "confirm": {
+        "title": "Are you sure you did not buy a package?",
+        "body": "{organization} will be told. You can still change this later through this link.",
+        "yes": "Yes, I have no package",
+        "cancel": "Cancel"
+      },
+      "noPackage": {
+        "title": "You told us you did not buy a package",
+        "body": "Did you buy a package after all? Then choose “I bought a package” above."
+      },
+      "selection": {
+        "title": "Your package",
+        "legend": "Which package did you buy?",
+        "nusukName": "In Nusuk: {name}",
+        "empty": "There are no packages to choose from yet. Contact {organization}."
+      },
+      "rooms": {
+        "type": "{count}-person room",
+        "common": "Room type",
+        "perPerson": "Room type per person"
+      },
+      "nusuk": {
+        "title": "Your booking in Nusuk",
+        "reference": "Nusuk booking number",
+        "confirmation": "Confirmation from Nusuk",
+        "confirmationHint": "PDF, JPG or PNG, at most 4 MB.",
+        "received": "Confirmation received",
+        "uploading": "Sending the file…"
+      },
+      "main": {
+        "title": "Your details",
+        "knownHint": "These details are already known. Is something wrong? Contact {organization}.",
+        "nusukEmail": "Email address of your Nusuk account",
+        "email": "Email address",
+        "phone": "Phone number",
+        "name": "Name"
+      },
+      "address": {
+        "title": "Your address",
+        "street": "Street",
+        "house_number": "House number",
+        "postal_code": "Postal code",
+        "city": "City",
+        "country_code": "Country"
+      },
+      "emergency": {
+        "title": "Emergency contact",
+        "name": "Name of the emergency contact",
+        "phone": "Phone of the emergency contact",
+        "relationship": "Who is this person to you?"
+      },
+      "travellers": {
+        "title": "Travellers with you",
+        "hint": "Add everyone who travels with you. You can travel with at most {max} persons, yourself included.",
+        "name": "Traveller {number}",
+        "add": "Add a traveller",
+        "remove": "Remove",
+        "removeLabel": "Remove traveller {number}",
+        "full": "You have reached the maximum number of persons.",
+        "noEmail": "This traveller has no email address of their own",
+        "noEmailHint": "This traveller is then linked to your account: you see their trip in the app.",
+        "childEmailHint": "Without an email address the child is linked to your account."
+      },
+      "fields": {
+        "person_type": "Adult or child",
+        "relationship": "Relationship to you",
+        "first_name": "First name (as in passport)",
+        "last_name": "Last name (as in passport)",
+        "gender": "Gender",
+        "date_of_birth": "Date of birth",
+        "nationality": "Nationality",
+        "passport_number": "Passport number",
+        "passport_expiry_date": "Passport valid until",
+        "email": "Email address (optional)",
+        "phone": "Phone number (optional)",
+        "choose": "Choose",
+        "travellerEmail": "Email address"
+      },
+      "personTypes": {
+        "adult": "Adult",
+        "child": "Child"
+      },
+      "genders": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "relationships": {
+        "partner": "Partner",
+        "child": "Child",
+        "parent": "Parent",
+        "sibling": "Brother or sister",
+        "other": "Other"
+      },
+      "documents": {
+        "title": "Passport copy and photo",
+        "received": "Already received. Only add a new file if you want to replace it.",
+        "passportAlt": "Passport copy",
+        "photoAlt": "Passport photo"
+      },
+      "passportWarning": "This passport is not valid long enough: it must be valid for at least six months after the expected start date of the trip. You can still save your details.",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "saveHint": "You can save while not everything is complete yet.",
+      "saved": "Your details have been saved.",
+      "saveFailed": "Saving failed. Check your internet connection and try again.",
+      "uploadFailed": "Sending the file failed. Please try again.",
+      "summary": {
+        "title": "The details you sent",
+        "package": "Package",
+        "room": "Room type",
+        "reference": "Nusuk booking number",
+        "confirmation": "Confirmation from Nusuk",
+        "received": "Received",
+        "notYet": "Not yet",
+        "travellers": "Travellers",
+        "you": "You",
+        "edit": "Change",
+        "linked": "Linked to your account"
+      },
+      "missing": {
+        "title": "Still needed",
+        "complete": "Everything is complete. You do not need to do anything else.",
+        "package": "Your package",
+        "reference": "The Nusuk booking number",
+        "confirmation": "The confirmation from Nusuk",
+        "nusukEmail": "The email address of your Nusuk account",
+        "address": "Address: {field}",
+        "emergency": "Emergency contact: {field}",
+        "person": "{person}: {field}",
+        "passportNotValid": "{person}: the passport is not valid long enough",
+        "unknown": "A detail is still missing. Contact {organization}.",
+        "fields": {
+          "first_name": "first name",
+          "last_name": "last name",
+          "gender": "gender",
+          "date_of_birth": "date of birth",
+          "nationality": "nationality",
+          "passport_number": "passport number",
+          "passport_expiry_date": "passport expiry date",
+          "passport_copy": "passport copy",
+          "photo": "passport photo",
+          "room_type": "room type",
+          "street": "street",
+          "house_number": "house number",
+          "postal_code": "postal code",
+          "city": "city",
+          "name": "name",
+          "phone": "phone number",
+          "relationship": "relationship"
+        }
+      }
     }
+  },
+  "trips": {
+    "title": "Hajj trips",
+    "create": "Create Hajj trip",
+    "loading": "Loading Hajj trips",
+    "empty": "There are no Hajj trips yet.",
+    "loadError": "The Hajj trips could not be loaded.",
+    "readOnly": "The Hajj module is switched off. These trips are read-only.",
+    "readOnlyTrip": "The Hajj module is switched off. This trip is read-only."
   }
 }

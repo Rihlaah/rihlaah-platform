@@ -4,6 +4,7 @@ import {
   fetchHajjRegistrationRow,
   fetchHajjSeasonRows,
   fetchOrganizationHajjEnabled,
+  fetchOrganizationHasHajjTrips,
   listHajjRegistrationRows,
 } from '@/lib/repositories/hajj-dashboard-repository';
 
@@ -20,7 +21,7 @@ interface FakeResult {
 function fakeClient(result: FakeResult) {
   const calls: { method: string; args: unknown[] }[] = [];
   const builder: Record<string, unknown> = {};
-  for (const method of ['select', 'eq', 'order']) {
+  for (const method of ['select', 'eq', 'order', 'limit']) {
     builder[method] = vi.fn((...args: unknown[]) => {
       calls.push({ method, args });
       return builder;
@@ -65,6 +66,30 @@ describe('fetchOrganizationHajjEnabled', () => {
   });
 });
 
+describe('fetchOrganizationHasHajjTrips', () => {
+  it('looks for one Hajj trip of the named organisation', async () => {
+    const { client, calls } = fakeClient(OK([{ id: 'trip-1' }]));
+
+    await expect(fetchOrganizationHasHajjTrips(client, 'org-1')).resolves.toBe(true);
+    expect(calls).toContainEqual({ method: 'from', args: ['trips'] });
+    expect(calls).toContainEqual({ method: 'eq', args: ['organization_id', 'org-1'] });
+    expect(calls).toContainEqual({ method: 'eq', args: ['type', 'hajj'] });
+    expect(calls).toContainEqual({ method: 'limit', args: [1] });
+  });
+
+  it('is false without one', async () => {
+    await expect(fetchOrganizationHasHajjTrips(fakeClient(OK([])).client, 'org-1')).resolves.toBe(
+      false,
+    );
+  });
+
+  it('throws on a database error', async () => {
+    await expect(
+      fetchOrganizationHasHajjTrips(fakeClient(FAILED).client, 'org-1'),
+    ).rejects.toThrow();
+  });
+});
+
 describe('fetchHajjSeasonRows', () => {
   it('filters on the organisation and orders by the latest start date', async () => {
     const rows = [{ id: 'season-1' }];
@@ -99,9 +124,24 @@ describe('listHajjRegistrationRows', () => {
       method: 'rpc',
       args: [
         'rpc_list_hajj_registrations',
-        { p_season_id: 'season-1', p_search: 'aisha', p_limit: 50, p_offset: 100 },
+        { p_season_id: 'season-1', p_search: 'aisha', p_limit: 50, p_offset: 100, p_status: null },
       ],
     });
+  });
+
+  it('passes one status to the list function', async () => {
+    const { client, calls } = fakeClient(OK([]));
+
+    await listHajjRegistrationRows(client, {
+      seasonId: 'season-1',
+      search: '',
+      limit: 50,
+      offset: 0,
+      status: 'cancelled',
+    });
+
+    const rpcCall = calls.find((call) => call.method === 'rpc');
+    expect((rpcCall?.args[1] as { p_status: unknown }).p_status).toBe('cancelled');
   });
 
   it('sends no filter for a blank search', async () => {
@@ -143,15 +183,30 @@ describe('fetchHajjRegistrationRow', () => {
     await expect(fetchHajjRegistrationRow(fakeClient(FAILED).client, 'reg-1')).rejects.toThrow();
   });
 
-  it("reads the season's two document requirements, never the draft id", async () => {
+  it('never reads the draft id or the link token', async () => {
     const { client, calls } = fakeClient(OK(null));
 
     await fetchHajjRegistrationRow(client, 'reg-1');
 
     const columns = String(calls.find((call) => call.method === 'select')?.args[0]);
-    expect(columns).toMatch(
-      /hajj_seasons\([^)]*passport_copy_requirement, photo_requirement(, content)?\)/,
-    );
     expect(columns).not.toContain('draft_id');
+    expect(columns).not.toContain('token');
+  });
+
+  it('reads what the detail page edits', async () => {
+    const { client, calls } = fakeClient(OK(null));
+
+    await fetchHajjRegistrationRow(client, 'reg-1');
+
+    const columns = String(calls.find((call) => call.method === 'select')?.args[0]);
+    for (const column of [
+      'max_persons',
+      'package_id',
+      'nusuk_reference',
+      'room_type',
+      'person_type',
+    ]) {
+      expect(columns).toContain(column);
+    }
   });
 });

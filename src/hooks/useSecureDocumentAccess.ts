@@ -19,6 +19,7 @@ export interface SecureDocumentAccessOptions {
   documentId: string;
   /** Only for `hajj_registrations` (card #683). */
   documentKind?: HajjDocumentKind;
+  personId?: string;
   /** Hands the decrypted bytes to the browser; must never persist them. */
   deliverDocument: (blob: Blob, filename: string) => void;
   genericErrorMessage: string;
@@ -44,6 +45,10 @@ function resolveErrorMessage(
 
 function isReauthRequired(error: unknown): boolean {
   return error instanceof SecureDocumentError && error.code === 'reauth_required';
+}
+
+function targetOf({ source, documentId, documentKind, personId }: SecureDocumentAccessOptions) {
+  return { source, documentId, documentKind, personId };
 }
 
 type AccessState = ReturnType<typeof useAccessState>;
@@ -94,13 +99,14 @@ function useAccessState() {
  * original action. The password is never stored.
  */
 export function useSecureDocumentAccess(options: SecureDocumentAccessOptions) {
-  const { source, documentId, documentKind, deliverDocument, genericErrorMessage } = options;
+  const { deliverDocument, genericErrorMessage } = options;
+  const target = targetOf(options);
   const state = useAccessState();
   const translate = useTranslations('pilgrims.documents.access');
   const message = (error: unknown) => resolveErrorMessage(error, genericErrorMessage, translate);
 
   async function fetchAndDeliver(password?: string) {
-    const { blob, filename } = await viewDocument({ source, documentId, documentKind, password });
+    const { blob, filename } = await viewDocument({ ...target, password });
     deliverDocument(blob, filename);
   }
 

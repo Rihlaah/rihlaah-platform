@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -5,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 import HajjRegistrationDetailPage from '@/components/hajj/dashboard/HajjRegistrationDetailPage';
 
+import { detailPerson, registrationDetail } from '../../../stubs/hajj-detail';
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
 import type { HajjRegistrationDetail } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
@@ -12,10 +14,15 @@ import type { HajjRegistrationDetail } from '@/lib/services/hajj-dashboard/hajj-
 let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
 
 beforeAll(async () => {
-  wrapper = await intlWrapper('nl');
+  const Intl = await intlWrapper('nl');
+  wrapper = ({ children }) => (
+    <QueryClientProvider client={new QueryClient()}>
+      <Intl>{children}</Intl>
+    </QueryClientProvider>
+  );
 });
 
-// Card #683: one registration: facts, and the two documents of the main booker behind the secure
+// Card #683/#770: one registration: facts, the editable details and the documents behind the secure
 // document flow.
 
 const mocks = vi.hoisted(() => ({
@@ -27,39 +34,21 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({ notFound: mocks.notFound }));
+vi.mock('@/hooks/queries/useHajjPackages', () => ({ useHajjPackages: () => ({}) }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/queries/useHajjDashboard', () => ({
   useHajjRegistration: (id: string) => mocks.query(id),
 }));
 vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({
   uploadHajjRegistrationDocument: vi.fn(),
+  sendHajjRequest: vi.fn(),
 }));
 vi.mock('@/lib/repositories/secure-document-repository', () => ({
   viewDocument: (params: unknown) => mocks.viewDocument(params),
   SecureDocumentError: class extends Error {},
 }));
 
-const DETAIL: HajjRegistrationDetail = {
-  id: 'reg-1',
-  registrationNumber: 'HAJ-2027-05-0001',
-  season: { id: 's2', slug: 'hadj-mei-2027', name: 'Hadj mei 2027' },
-  createdAt: '2026-12-01T10:30:00Z',
-  consentAt: '2026-12-01T10:29:00Z',
-  companionCount: 2,
-  contact: { firstName: 'Contact', lastName: 'Persoon', email: 'c@example.com', phone: '061' },
-  customAnswers: [],
-  mainBooker: {
-    firstName: 'Aisha',
-    lastName: 'Jansen',
-    gender: 'female',
-    email: 'aisha@example.com',
-    phone: '0612345678',
-    passportNumber: 'NX1234567',
-    hasPhoto: true,
-    hasPassportCopy: true,
-    documents: { photo: 'present', passport: 'present' },
-  },
-};
+const DETAIL = registrationDetail({ companionCount: 2 });
 
 function loaded(data: HajjRegistrationDetail) {
   mocks.query.mockReturnValue({ data, isPending: false, error: null });
@@ -83,7 +72,14 @@ afterEach(() => {
 });
 
 describe('HajjRegistrationDetailPage', () => {
-  it('shows the registration and the main booker', () => {
+  it('offers the status actions and the editable details', () => {
+    render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
+
+    expect(screen.getByRole('button', { name: 'Geen pakket' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Wijzigingen opslaan' })).toBeInTheDocument();
+  });
+
+  it('shows the registration', () => {
     render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
 
     expect(mocks.query).toHaveBeenCalledWith('reg-1');
@@ -92,16 +88,6 @@ describe('HajjRegistrationDetailPage', () => {
     expect(screen.getByText('01-12-2026 11:30')).toBeInTheDocument();
     expect(screen.queryByText('01-12-2026 11:29')).not.toBeInTheDocument();
     expect(screen.queryByText('Akkoord gegeven op')).not.toBeInTheDocument();
-    for (const text of [
-      'Aisha',
-      'Jansen',
-      'Vrouw',
-      'aisha@example.com',
-      '0612345678',
-      'NX1234567',
-    ]) {
-      expect(screen.getByText(text)).toBeInTheDocument();
-    }
     expect(screen.getByText('Aantal medereizigers').nextSibling).toHaveTextContent('2');
   });
 
@@ -138,37 +124,24 @@ describe('HajjRegistrationDetailPage', () => {
       source: 'hajj_registrations',
       documentId: 'reg-1',
       documentKind: 'passport',
+      personId: undefined,
       password: undefined,
     });
     vi.unstubAllGlobals();
   });
 
-  it('says a missing file was not supplied and offers to add it instead of opening it', () => {
-    loaded({
-      ...DETAIL,
-      mainBooker: {
-        ...DETAIL.mainBooker!,
-        hasPhoto: false,
-        documents: { photo: 'addable', passport: 'present' },
-      },
-    });
+  it('offers to add a missing file instead of opening it', () => {
+    loaded(
+      registrationDetail({
+        persons: [detailPerson({ hasPhoto: false })],
+        hasNusukConfirmation: true,
+      }),
+    );
 
     render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
 
-    expect(screen.getByText('Niet aangeleverd')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Bekijken pasfoto' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Document toevoegen pasfoto' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Bekijken paspoortkopie' })).toBeInTheDocument();
-  });
-
-  it('falls back to the contact details without a main booker', () => {
-    loaded({ ...DETAIL, mainBooker: null });
-
-    render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
-
-    expect(screen.getByText('c@example.com')).toBeInTheDocument();
-    expect(screen.getAllByText('Niet aangeleverd')).toHaveLength(2);
-    expect(screen.queryByRole('button', { name: /Document toevoegen/ })).not.toBeInTheDocument();
   });
 
   it('renders the normal not-found for a registration the caller may not see', () => {

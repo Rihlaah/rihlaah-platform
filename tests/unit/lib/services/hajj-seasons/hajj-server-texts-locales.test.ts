@@ -27,6 +27,8 @@ const ROW = {
   main_passport_number: 'NX1234567',
   has_passport_copy: false,
   has_photo: true,
+  status: 'new',
+  package_name: null,
 } as unknown as HajjListRpcRow;
 
 describe('season validation messages', () => {
@@ -95,14 +97,14 @@ describe('registrations export', () => {
 describe('add document answers', () => {
   it('answers a refusal in the given language', async () => {
     const response = addDocumentResponse(
-      { kind: 'not_requested' },
+      { kind: 'invalid_request' },
       await translatorFor('en', 'hajj.api.document'),
     );
 
     expect(response.status).toBe(HTTP_UNPROCESSABLE);
     expect(await response.json()).toEqual({
-      code: 'NOT_REQUESTED',
-      error: 'This season does not ask for this document.',
+      code: 'INVALID_REQUEST',
+      error: 'Choose a passport photo or passport copy to add.',
     });
   });
 });

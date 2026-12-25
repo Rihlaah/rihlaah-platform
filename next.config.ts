@@ -174,6 +174,16 @@ const nextConfig: NextConfig = {
         source: '/:linkPage(reset-password|e-mail-bevestigen|e-mail-herstellen)',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
+      {
+        // Card #768: the personal Hajj package link, on the shared booking host and (without the
+        // organization) on its own domain. headers() matches the address before the rewrite.
+        source: '/hadj/:season/pakket',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
+      {
+        source: '/hadj/:orgSlug/:season/pakket',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
       hostPinnedCorsHeaderRule(),
     ];
   },

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { hajjCallerOf, hajjErrorResponse } from '@/lib/helpers/hajj-dashboard-api';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { parseRegistrationStatus } from '@/lib/services/hajj-dashboard/registration-status';
 import {
   exportHajjRegistrations,
   HajjExportTooLargeError,
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest) {
       ...hajjCallerOf(request),
       seasonSlug: params.get('season') || null,
       search: (params.get('q') ?? '').slice(0, MAX_SEARCH_LENGTH),
+      status: parseRegistrationStatus(params.get('status')),
       now: new Date(),
       translate: (key, values) => translate(`csv.${key}`, values),
     });

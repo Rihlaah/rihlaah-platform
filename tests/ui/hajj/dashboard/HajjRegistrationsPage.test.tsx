@@ -39,6 +39,15 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({ downloadHajjFile: vi.fn() }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
+vi.mock('@/components/hajj/package-request/HajjBulkPackageRequest', () => ({
+  default: ({ seasonSlug }: { seasonSlug: string }) => <button>Vragen {seasonSlug}</button>,
+}));
+vi.mock('@/components/hajj/conversion/HajjBulkConvert', () => ({
+  default: ({ selectedIds }: { selectedIds: string[] }) => <p>Gekozen: {selectedIds.join(',')}</p>,
+}));
+vi.mock('@/components/hajj/registration-add/HajjAddRegistration', () => ({
+  default: ({ seasonSlug }: { seasonSlug: string }) => <button>Toevoegen {seasonSlug}</button>,
+}));
 vi.mock('@/hooks/queries/useHajjDashboard', () => ({
   useHajjRegistrations: (filters: unknown) => mocks.query(filters),
 }));
@@ -66,6 +75,13 @@ const ROW: HajjRegistrationListRow = {
   hasPhoto: true,
   hasPassportCopy: false,
   createdAt: '2026-12-01T10:30:00Z',
+  status: 'new',
+  packageName: null,
+  missing: [],
+  changedByCustomer: false,
+  packageRequestSentAt: null,
+  reminderCount: 0,
+  submittedAt: null,
 };
 
 function result(overrides: Partial<HajjRegistrationListResult> = {}): HajjRegistrationListResult {
@@ -141,7 +157,7 @@ describe('HajjRegistrationsPage', () => {
 
     expect(screen.getByText('12 aanmeldingen')).toBeInTheDocument();
     expect(screen.getByText('Hadj mei 2027')).toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Seizoen')).not.toBeInTheDocument();
   });
 
   it('asks the query for the state in the URL', () => {
@@ -153,6 +169,7 @@ describe('HajjRegistrationsPage', () => {
       season: 'hadj-juni-2026',
       search: 'aisha',
       page: 2,
+      status: null,
     });
   });
 
@@ -216,6 +233,49 @@ describe('HajjRegistrationsPage', () => {
     render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.queryByRole('navigation', { name: 'Paginering' })).not.toBeInTheDocument();
+  });
+});
+
+describe('HajjRegistrationsPage status filter (card #770)', () => {
+  it('asks the query for the status in the URL', () => {
+    mocks.searchParams.value = 'status=no_package';
+
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    expect(mocks.query).toHaveBeenCalledWith(expect.objectContaining({ status: 'no_package' }));
+    expect(screen.getByLabelText('Status')).toHaveValue('no_package');
+  });
+
+  it('puts the chosen status in the URL and drops the page', async () => {
+    mocks.searchParams.value = 'seizoen=hadj-mei-2027&q=a&pagina=2';
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'cancelled');
+
+    expect(mocks.push).toHaveBeenCalledWith(
+      '/dashboard/organisator/hadj?seizoen=hadj-mei-2027&q=a&status=cancelled',
+    );
+  });
+
+  it('keeps the status while searching and paging', () => {
+    mocks.searchParams.value = 'status=new';
+    loaded(result({ total: 120 }));
+
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    expect(screen.getByRole('link', { name: 'Volgende' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj?seizoen=hadj-mei-2027&status=new&pagina=2',
+    );
+  });
+
+  it('says no registration has this status', () => {
+    mocks.searchParams.value = 'status=converted';
+    loaded(result({ rows: [], total: 0 }));
+
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    expect(screen.getByText('Er zijn geen aanmeldingen met deze status.')).toBeInTheDocument();
   });
 });
 
@@ -296,5 +356,51 @@ describe('HajjRegistrationsPage empty and error states', () => {
     render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.queryByRole('button', { name: 'Exporteren (CSV)' })).not.toBeInTheDocument();
+  });
+});
+
+// Card #772: the registrations to convert are picked in the list.
+describe('HajjRegistrationsPage selection', () => {
+  const BOUGHT: HajjRegistrationListRow = {
+    ...ROW,
+    id: 'reg-2',
+    registrationNumber: 'HAJ-2027-05-0002',
+    status: 'package_bought',
+  };
+  const pick = (number: string) =>
+    screen.getByRole('checkbox', { name: `Selecteer aanmelding ${number}` });
+
+  it('selects only registrations with a bought package', async () => {
+    loaded(result({ rows: [ROW, BOUGHT], total: 2 }));
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    expect(pick('HAJ-2027-05-0001')).toBeDisabled();
+    await userEvent.click(pick('HAJ-2027-05-0002'));
+
+    expect(pick('HAJ-2027-05-0002')).toBeChecked();
+    expect(pick('HAJ-2027-05-0001')).not.toBeChecked();
+    expect(mocks.push).not.toHaveBeenCalled();
+    await userEvent.click(pick('HAJ-2027-05-0002'));
+    expect(pick('HAJ-2027-05-0002')).not.toBeChecked();
+  });
+
+  it('hands the picked registrations to the bulk conversion', async () => {
+    loaded(result({ rows: [ROW, BOUGHT], total: 2 }));
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    await userEvent.click(pick('HAJ-2027-05-0002'));
+
+    expect(screen.getByText(`Gekozen: ${BOUGHT.id}`)).toBeInTheDocument();
+  });
+
+  it('starts an empty selection when the list shows something else', async () => {
+    loaded(result({ rows: [BOUGHT] }));
+    const view = render(<HajjRegistrationsPage />, { wrapper });
+    await userEvent.click(pick('HAJ-2027-05-0002'));
+
+    mocks.searchParams.value = 'pagina=2';
+    view.rerender(<HajjRegistrationsPage />);
+
+    expect(pick('HAJ-2027-05-0002')).not.toBeChecked();
   });
 });

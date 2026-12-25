@@ -1,0 +1,154 @@
+// Cards #772 and #773: converting a Hajj registration to pilgrims on a trip. The `…Rpc` types are
+// the JSON of the database functions; the others are what the organiser API answers. No server-only
+// imports: the screens use these too.
+
+export type HajjMatchedBy = 'previous' | 'email' | 'passport' | 'name';
+export type HajjDocumentCopyKind = 'passport' | 'pasfoto' | 'nusuk_confirmation';
+export type HajjRemovalReason = 'wrong_trip' | 'dropped_out';
+
+export interface HajjConversionTripRpc {
+  id: string;
+  name: string;
+  start_date: string | null;
+  end_date: string | null;
+}
+
+export interface HajjConversionMissingRpc {
+  code: string;
+  field?: string | null;
+  person_id?: string | null;
+}
+
+export interface HajjPreviewPersonRpc {
+  person_id: string;
+  first_name: string | null;
+  last_name: string | null;
+  is_main_applicant: boolean;
+  room_type: string | null;
+  matched_pilgrim: {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    matched_by: HajjMatchedBy;
+  } | null;
+  already_on_trip: boolean;
+}
+
+export interface HajjConversionPreviewRpc {
+  status: string;
+  trip: HajjConversionTripRpc | null;
+  persons: HajjPreviewPersonRpc[];
+  missing: HajjConversionMissingRpc[];
+}
+
+export interface HajjConvertedPersonRpc {
+  person_id: string;
+  pilgrim_id: string;
+  is_main_applicant: boolean;
+  email: string | null;
+  matched_by: HajjMatchedBy | 'new';
+  already_on_trip: boolean;
+}
+
+export interface HajjConversionDocumentRpc {
+  person_id: string;
+  pilgrim_id: string;
+  kind: HajjDocumentCopyKind;
+  source_path: string;
+}
+
+export interface HajjConversionRpc {
+  registration_id: string;
+  trip: HajjConversionTripRpc;
+  persons: HajjConvertedPersonRpc[];
+  documents: HajjConversionDocumentRpc[];
+}
+
+export interface HajjRemovalRpc {
+  registration_id: string;
+  status: string;
+  remaining_travellers: number;
+}
+
+/** Card #773: what the removal dialog has to know before it confirms. */
+export interface HajjTravellerInfo {
+  hajjTraveller: boolean;
+  /** The last one of the registration on the trip: the organiser then gives the reason. */
+  lastTraveller: boolean;
+}
+
+export interface HajjConversionTrip {
+  id: string;
+  name: string;
+  startDate: string | null;
+  endDate: string | null;
+}
+
+/** One thing that stops the conversion; `personName` when it is about one traveller. */
+export interface HajjMissingDetail {
+  code: string;
+  field: string | null;
+  personId: string | null;
+  personName: string | null;
+}
+
+/** An account of their own, or linked to the main applicant's. */
+export type HajjPreviewAccount = 'own' | 'linked';
+
+export interface HajjPreviewPerson {
+  personId: string;
+  name: string;
+  isMainApplicant: boolean;
+  roomType: string | null;
+  match: { name: string; by: HajjMatchedBy; nameDiffers: boolean } | null;
+  alreadyOnTrip: boolean;
+  account: HajjPreviewAccount;
+}
+
+export interface HajjConversionPreview {
+  trip: HajjConversionTrip | null;
+  persons: HajjPreviewPerson[];
+  missing: HajjMissingDetail[];
+}
+
+/** `present`: the pilgrim has this file from an earlier conversion. */
+export type HajjDocumentOutcome = 'copied' | 'present' | 'failed';
+/**
+ * `later`: the invitation follows when the trip's access window opens. `linked`: without an e-mail
+ * address, so on the main applicant's login. `no_email`: there was no login to link to.
+ */
+export type HajjAccountOutcome = 'invited' | 'later' | 'ready' | 'linked' | 'no_email' | 'failed';
+export type HajjAllocationMailOutcome = 'sent' | 'failed' | 'no_address';
+
+export interface HajjConvertedPerson {
+  personId: string;
+  name: string;
+  account: HajjAccountOutcome;
+  alreadyOnTrip: boolean;
+}
+
+export interface HajjConvertedDocument {
+  personId: string;
+  name: string;
+  kind: HajjDocumentCopyKind;
+  outcome: HajjDocumentOutcome;
+}
+
+export interface HajjConversionResult {
+  trip: HajjConversionTrip;
+  persons: HajjConvertedPerson[];
+  documents: HajjConvertedDocument[];
+  mail: HajjAllocationMailOutcome;
+}
+
+export type HajjBulkConversionItem = { id: string; registrationNumber: string | null } & (
+  | { outcome: 'converted'; result: HajjConversionResult }
+  | { outcome: 'incomplete'; missing: HajjMissingDetail[] }
+  | { outcome: 'refused'; message: string }
+);
+
+export interface HajjBulkConversionResponse {
+  results: HajjBulkConversionItem[];
+  /** The ids this request had no time for; send them again. */
+  remaining: string[];
+}

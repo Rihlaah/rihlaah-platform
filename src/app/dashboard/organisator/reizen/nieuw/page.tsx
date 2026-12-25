@@ -29,7 +29,14 @@ import {
   zonePatchForAirport,
   zonePatchFromLookup,
 } from '@/lib/utils/flight-zones';
+import {
+  HAJJ_TRIP_TYPE,
+  requestedTripType,
+  TRIP_TYPE_PARAM,
+  UMRAH_TRIP_TYPE,
+} from '@/lib/utils/trip-type';
 import { stayRouteName } from '@/lib/utils/upgrade-hotels';
+import TripTypeField from '@/components/hajj/trips/TripTypeField';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
@@ -62,9 +69,11 @@ import type {
   TripFlightWritePayload,
   TripFormData,
 } from '@/lib/types';
+import type { TripType } from '@/lib/utils/trip-type';
 
 interface TripCreationData {
   // Step 1: Basic trip info
+  trip_type: TripType;
   trip_name: string;
   start_date: string;
   end_date: string;
@@ -1052,6 +1061,7 @@ export default function NieuweReisPage() {
   const loading = isPageLoading(userPending, organizationId, guidesLoaded);
 
   const [formData, setFormData] = useState<TripCreationData>({
+    trip_type: UMRAH_TRIP_TYPE,
     trip_name: '',
     start_date: '',
     end_date: '',
@@ -1123,6 +1133,14 @@ export default function NieuweReisPage() {
     isDirty: isTripDraftDirty(formData),
   });
 
+  // Card #766: the Hadj section opens the wizard with Hadj preselected.
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get(TRIP_TYPE_PARAM);
+    if (requestedTripType(requested) === HAJJ_TRIP_TYPE) {
+      setFormData((previous) => ({ ...previous, trip_type: HAJJ_TRIP_TYPE }));
+    }
+  }, []);
+
   // Airport/airline reference data. A failed fetch degrades to an empty list:
   // the selects then only carry the placeholder plus the current value.
   const { data: airportList, isLoading: isLoadingAirports } = useActiveAirports();
@@ -1161,6 +1179,11 @@ export default function NieuweReisPage() {
         ...prev,
         [field]: value,
       };
+
+      // Card #766: a Hajj trip has no upgrade hotels, so an earlier choice is dropped.
+      if (field === 'trip_type' && value === HAJJ_TRIP_TYPE) {
+        newData.cities = prev.cities.map((city) => ({ ...city, upgrade_hotel_name: undefined }));
+      }
 
       // If city_count changes, adjust the cities array
       if (field === 'city_count') {
@@ -1230,7 +1253,7 @@ export default function NieuweReisPage() {
 
   // Card #801: the upgrade hotel of a city, as the rows the shared section works with.
   const renderUpgradeHotel = (city: TripCreationData['cities'][number], index: number) => {
-    if (!city.hotel_name) {
+    if (!city.hotel_name || formData.trip_type === HAJJ_TRIP_TYPE) {
       return null;
     }
     const standard = { ...city, id: `city-${index}` };
@@ -1708,6 +1731,7 @@ export default function NieuweReisPage() {
   };
 
   const buildTripPayload = (leadGuideName: string | null): TripFormData => ({
+    type: formData.trip_type,
     trip_name: formData.trip_name,
     trip_code: generateTripCode(),
     day_count: calculateTripDays(formData.start_date, formData.end_date),
@@ -1855,6 +1879,10 @@ export default function NieuweReisPage() {
             placeholder={translate('step1.tripNamePlaceholder')}
           />
         </div>
+        <TripTypeField
+          value={formData.trip_type}
+          onChange={(type) => handleInputChange('trip_type', type)}
+        />
         <div className="grid grid-cols-2 gap-6">
           <div>
             <label className="mb-2 block text-lg text-gray-700">

@@ -50,4 +50,34 @@ describe('shouldEnablePosthog', () => {
       );
     },
   );
+
+  // Card #768: the page behind the personal Hajj link loads no analytics at all.
+  const PUBLIC_PROD: PosthogGateFacts = {
+    ...STAGING_APP,
+    hostname: 'book.rihlaah.com',
+    environment: 'prod',
+  };
+
+  it.each([
+    '/hadj/acme/hadj-2027/pakket',
+    '/hadj/acme/hadj-2027/pakket/',
+    '/hadj/hadj-2027/pakket',
+    '/hadj/hadj-2027/pakket/',
+  ])('stays off on the personal package page %s', (pathname) => {
+    expect(shouldEnablePosthog({ ...PUBLIC_PROD, pathname })).toBe(false);
+  });
+
+  it.each([
+    '/',
+    '/hadj/acme/hadj-2027',
+    '/hadj/hadj-2027',
+    '/hadj/pakket',
+    '/hadj/acme/hadj-2027/pakketten',
+    '/book/acme/umrah-mei',
+    '/booking/complete-profile',
+    '/dashboard/organisator/boekingen',
+    '/dashboard/organisator/hadj/seizoenen/1/pakketten',
+  ])('keeps running on %s', (pathname) => {
+    expect(shouldEnablePosthog({ ...PUBLIC_PROD, pathname })).toBe(true);
+  });
 });

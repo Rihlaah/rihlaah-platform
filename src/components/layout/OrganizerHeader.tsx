@@ -29,7 +29,7 @@ import AdminGrantBadge from '@/components/admin-org-session/AdminGrantBadge';
 import HajjDropdown from '@/components/layout/HajjNavDropdown';
 import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
 import RoleSelectModal from '@/components/modals/RoleSelectModal';
-import { useHajjModuleEnabled } from '@/hooks/useHajjModuleEnabled';
+import { type HajjModuleState, useHajjModuleState } from '@/hooks/useHajjModuleEnabled';
 
 import Logo from './Logo';
 
@@ -922,8 +922,11 @@ interface OrganizerNavigationProps {
   activeDropdown: string | null;
   onToggleDropdown: (name: string) => void;
   onCloseDropdown: () => void;
-  /** Card #683: only an organisation with the Hajj module on gets the Hadj entry. */
-  showHajj: boolean;
+  /**
+   * Card #683: only an organisation with the Hajj module on gets the Hadj entry. Card #766: with
+   * the module off and Hajj trips left ('read-only') the entry holds only those trips.
+   */
+  hajjState: HajjModuleState;
 }
 
 function OrganizerNavigation({
@@ -931,7 +934,7 @@ function OrganizerNavigation({
   activeDropdown,
   onToggleDropdown,
   onCloseDropdown,
-  showHajj,
+  hajjState,
 }: OrganizerNavigationProps) {
   const translate = useTranslations('navigation');
   return (
@@ -959,8 +962,9 @@ function OrganizerNavigation({
         onClose={onCloseDropdown}
         navLinkClass={resolveNavLinkClass('beheer', currentPage)}
       />
-      {showHajj && (
+      {(hajjState === 'on' || hajjState === 'read-only') && (
         <HajjDropdown
+          tripsOnly={hajjState === 'read-only'}
           isOpen={activeDropdown === 'hadj'}
           onToggle={() => onToggleDropdown('hadj')}
           onClose={onCloseDropdown}
@@ -1247,7 +1251,7 @@ function HeaderNavigation({
   navigationVariant,
   toggleDropdown,
 }: Omit<HeaderLogoAndNavProps, 'onNavigateToDashboard'>) {
-  const hajjEnabled = useHajjModuleEnabled(navigationVariant === 'organizer');
+  const hajjState = useHajjModuleState(navigationVariant === 'organizer');
   if (navigationVariant === 'pending') {
     return <nav className="hidden items-center gap-1 md:flex" />;
   }
@@ -1260,7 +1264,7 @@ function HeaderNavigation({
       activeDropdown={activeDropdown}
       onToggleDropdown={toggleDropdown}
       onCloseDropdown={() => toggleDropdown(activeDropdown ?? '')}
-      showHajj={hajjEnabled}
+      hajjState={hajjState}
     />
   );
 }

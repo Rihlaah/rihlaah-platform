@@ -213,7 +213,7 @@ async function loadBookingContext(params: BookingPricingParams): Promise<Booking
     ...contextFromSettings(settings),
     bookability: buildBookabilityContext({
       settings,
-      startDate: trip.start_date ?? null,
+      trip,
       organization,
     }),
   };
@@ -352,9 +352,10 @@ async function enrichSelections(params: BookingPricingParams, extrasConfig: RawE
 interface VerifiedTrip {
   trip_code: string | null;
   start_date: string | null;
+  type?: string | null;
 }
 
-// The trip code and the start date in one read, scoped to the organization.
+// The trip code, start date and type in one read, scoped to the organization.
 async function fetchVerifiedTrip(input: {
   tripId: string;
   organizationId: string;
@@ -362,7 +363,7 @@ async function fetchVerifiedTrip(input: {
   const supabase = getSupabaseAdmin();
   const { data: trip, error } = await supabase
     .from('trips')
-    .select('trip_code, start_date')
+    .select('trip_code, start_date, type')
     .eq('id', input.tripId)
     .eq('organization_id', input.organizationId)
     .single();

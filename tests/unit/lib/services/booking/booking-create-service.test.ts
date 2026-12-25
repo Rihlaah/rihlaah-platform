@@ -10,7 +10,7 @@ import type { CreateBookingParams, RoomTypeCount } from '@/lib/services/booking/
 // every test focused on the data it actually cares about.
 
 interface Fixtures {
-  trip: { trip_code: string; start_date?: string } | null;
+  trip: { trip_code: string; start_date?: string; type?: string } | null;
   roomTypeCounts: RoomTypeCount[];
   orgSettings: Record<string, unknown> | null;
   tripSettings: Record<string, unknown> | null;
@@ -217,6 +217,18 @@ describe('createBooking (TC-BOOK-001 happy path)', () => {
     expect(result.booking.booking_number).toBe('BK-0001');
     expect(result.booking.booking_status).toBe('pending');
     expect(result.booking.payment_status).toBe('unpaid');
+  });
+});
+
+// Card #766: a Hajj trip is never bookable, whatever its booking switches say.
+describe('createBooking Hajj trip (card #766)', () => {
+  it('refuses it before the create procedure', async () => {
+    fixtures.trip = { trip_code: 'TRIP01', type: 'hajj' };
+    const { createBooking } = await importService();
+
+    await expect(createBooking(baseParams())).rejects.toMatchObject({ code: 'TRIP_NOT_BOOKABLE' });
+    expect(rpcMock).not.toHaveBeenCalledWith('rpc_create_public_booking', expect.anything());
+    expect(rpcMock).not.toHaveBeenCalledWith('rpc_create_booking_with_pilgrims', expect.anything());
   });
 });
 

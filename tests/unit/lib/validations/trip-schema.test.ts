@@ -38,3 +38,20 @@ describe('tripFormDataSchema lead_guide_id', () => {
     expect(tripFormDataSchema.safeParse(formData({ lead_guide_id: '' })).success).toBe(false);
   });
 });
+
+// Card #766: the type is chosen at creation; Umrah when the client sends none.
+describe('tripFormDataSchema type', () => {
+  it('defaults to umrah', () => {
+    const result = tripFormDataSchema.safeParse(formData());
+    expect(result.success && result.data.type).toBe('umrah');
+  });
+
+  it.each(['umrah', 'hajj'])('keeps %s', (type) => {
+    const result = tripFormDataSchema.safeParse(formData({ type }));
+    expect(result.success && result.data.type).toBe(type);
+  });
+
+  it('refuses any other type', () => {
+    expect(tripFormDataSchema.safeParse(formData({ type: 'holiday' })).success).toBe(false);
+  });
+});

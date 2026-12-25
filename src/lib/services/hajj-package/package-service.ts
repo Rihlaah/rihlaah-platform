@@ -1,0 +1,60 @@
+import 'server-only';
+
+import {
+  findOpenPackageRegistration,
+  findPackageRegistration,
+  type HajjPackageScope,
+} from './package-access';
+import { accepted, NOT_FOUND_REFUSAL, refused } from './package-outcome';
+import { toSubmitPayload } from './package-payload';
+import { readPackageContext, reportNoPackage, submitPackage } from './package-repository';
+import { toPackageView } from './package-view';
+
+import type { HajjPackageOutcome } from './package-outcome';
+import type { HajjPackageRpcState, HajjPackageView } from './package-types';
+import type { HajjPackageSave } from '@/lib/validations/hajj-package-save.schema';
+
+// Card #768: the personal Hajj package page. One service for the platform's page and for client
+// sites; the routes add their own rate limits and error shapes. The token is the only proof: it
+// works whatever the organization's public pages or the season's status.
+
+async function viewOf(state: HajjPackageRpcState): Promise<HajjPackageOutcome<HajjPackageView>> {
+  const context = await readPackageContext(state.organization_id, state.season_id);
+  return context ? accepted(toPackageView(state, context)) : refused(NOT_FOUND_REFUSAL);
+}
+
+export async function openHajjPackage(
+  token: string,
+  scope: HajjPackageScope = {},
+): Promise<HajjPackageOutcome<HajjPackageView>> {
+  const found = await findPackageRegistration(token, scope);
+  return found.ok ? viewOf(found.value) : found;
+}
+
+export async function saveHajjPackage(
+  save: HajjPackageSave,
+  scope: HajjPackageScope = {},
+): Promise<HajjPackageOutcome<HajjPackageView>> {
+  const current = await findOpenPackageRegistration(save.token, scope);
+  if (!current.ok) {
+    return current;
+  }
+  const payload = toSubmitPayload(save, current.value.registration.draft_id);
+  if (!payload.ok) {
+    return payload;
+  }
+  const saved = await submitPackage(save.token, payload.value);
+  return saved.ok ? viewOf(saved.value) : saved;
+}
+
+export async function reportHajjNoPackage(
+  token: string,
+  scope: HajjPackageScope = {},
+): Promise<HajjPackageOutcome<HajjPackageView>> {
+  const current = await findOpenPackageRegistration(token, scope);
+  if (!current.ok) {
+    return current;
+  }
+  const reported = await reportNoPackage(token);
+  return reported.ok ? viewOf(reported.value) : reported;
+}
