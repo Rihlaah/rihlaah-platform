@@ -18,7 +18,7 @@ interface GuideFormData {
   [key: string]: unknown;
 }
 
-interface UpsertUserInput {
+export interface UpsertUserInput {
   authUserId: string;
   organizationId: string;
   formData: GuideFormData;
@@ -121,6 +121,20 @@ async function insertNewUser({
     throw new Error(profileError('createUser', error.message));
   }
   return data.id;
+}
+
+/** True when a guides row of this login exists in the organization (stored by any request). */
+export async function guideRecordStored(login: {
+  authUserId: string;
+  organizationId: string;
+}): Promise<boolean> {
+  const { data } = await getSupabaseAdmin()
+    .from('guides')
+    .select('id')
+    .eq('auth_user_id', login.authUserId)
+    .eq('organization_id', login.organizationId)
+    .limit(1);
+  return (data ?? []).length > 0;
 }
 
 export async function upsertGuideRecord(input: UpsertUserInput): Promise<string> {

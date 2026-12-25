@@ -1,12 +1,22 @@
 import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
-import { provisionAccount, ProvisionAccountError } from '@/lib/auth/provision-account';
+import {
+  provisionAccount,
+  ProvisionAccountError,
+  type ProvisionedAccount,
+} from '@/lib/auth/provision-account';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withLoginRollback } from '@/lib/services/auth/provisioned-login';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import { sendGuideEmail } from './guide-email-handler';
 import { GUIDE_MESSAGES } from './guide-messages';
-import { upsertGuideRecord, upsertUserRecord } from './guide-profile-creator';
+import {
+  guideRecordStored,
+  upsertGuideRecord,
+  type UpsertUserInput,
+  upsertUserRecord,
+} from './guide-profile-creator';
 
 export interface CreateGuideResult {
   success: boolean;
@@ -62,19 +72,32 @@ async function verifyCallerAuthorization(
 
 // The guide flow mails the owner itself (activation or guide-added mail), so
 // the backend's "added to an organization" notice would be a second mail.
-async function resolveAuthUserId(
+function provisionGuideLogin(
   email: string,
   organizationId: string,
   actorAuthUserId: string,
-): Promise<{ authUserId: string; shouldSendActivation: boolean }> {
-  const account = await provisionAccount({
+): Promise<ProvisionedAccount> {
+  return provisionAccount({
     email,
     organizationId,
     role: 'guide',
     actorAuthUserId,
     notifyExistingOwner: false,
   });
-  return { authUserId: account.authUserId, shouldSendActivation: account.neverSignedIn };
+}
+
+// A begeleider that cannot be stored must not leave a login behind that this very
+// request made. Card #817: in a company with its own app this happens when the
+// address is still a begeleider on the Rihlaah login.
+function storeGuide(account: ProvisionedAccount, input: UpsertUserInput): Promise<string> {
+  return withLoginRollback(
+    account,
+    async () => {
+      await upsertUserRecord(input);
+      return upsertGuideRecord(input);
+    },
+    () => guideRecordStored(input),
+  );
 }
 
 function describeUnexpectedError(error: unknown): string {
@@ -94,21 +117,14 @@ export async function createGuide(
       return authResult;
     }
 
-    const { authUserId, shouldSendActivation } = await resolveAuthUserId(
+    const account = await provisionGuideLogin(
       formData.email,
       organizationId,
       authResult.authUserId,
     );
 
-    await upsertUserRecord({
-      authUserId,
-      organizationId,
-      formData,
-      createdByUserId: authResult.actorId,
-    });
-
-    const guideId = await upsertGuideRecord({
-      authUserId,
+    const guideId = await storeGuide(account, {
+      authUserId: account.authUserId,
       organizationId,
       formData,
       createdByUserId: authResult.actorId,
@@ -116,10 +132,10 @@ export async function createGuide(
 
     const message = await sendGuideEmail({
       organizationId,
-      authUserId,
+      authUserId: account.authUserId,
       email: formData.email,
       firstName: formData.first_name,
-      shouldSendActivation,
+      shouldSendActivation: account.neverSignedIn,
     });
 
     return { success: true, message, guideId };
