@@ -82,6 +82,7 @@ beforeEach(() => {
       organization_id: ORG_ID,
       role: ['organizer'],
       login_app_id: null,
+      status: 'active',
     },
   ];
   tables.bookings = [{ id: BOOKING_ID, organization_id: ORG_ID }];

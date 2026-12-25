@@ -4,6 +4,7 @@ import { localizePilgrimActionResult } from '@/lib/i18n/server/pilgrim-action-me
 import { updatePilgrimDocumentStatus as updateDocStatus } from '@/lib/services/pilgrim/document-status-service';
 import { makePilgrimIndependent as makeIndependent } from '@/lib/services/pilgrim/make-independent-service';
 import { resendPassportUpdateLinkForOrganizer as resendPassportLink } from '@/lib/services/pilgrim/passport-update-resend-service';
+import { assertPilgrimAccess } from '@/lib/services/pilgrim/pilgrim-organization-guard';
 import { computeWindowStatus as computeWindow } from '@/lib/services/pilgrim/reinvite-service';
 import { updatePilgrimUserStatus as updateStatus } from '@/lib/services/pilgrim/update-status-service';
 
@@ -19,6 +20,7 @@ export async function resendPassportUpdateLink(pilgrimId: string) {
 }
 
 export async function computeWindowStatus(pilgrimId: string) {
+  await assertPilgrimAccess(pilgrimId);
   return computeWindow(pilgrimId);
 }
 

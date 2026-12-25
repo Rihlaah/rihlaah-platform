@@ -128,12 +128,15 @@ interface OnboardUrlResult {
   expiresAt: number;
 }
 
-async function fetchUserOrganization(authUserId: string): Promise<{
+async function fetchUserOrganization(
+  authUserId: string,
+  requestedOrganizationId?: string | null,
+): Promise<{
   organizationId: string;
   actorId: string | null;
 }> {
   const userClient = await createCookieUserClientFor(authUserId);
-  const caller = await resolveOrganizerCaller(userClient, authUserId);
+  const caller = await resolveOrganizerCaller(userClient, authUserId, requestedOrganizationId);
 
   if (!caller) {
     throw new StripeConnectError(await serverMessage('access.userNotFound'), HTTP_UNAUTHORIZED);
@@ -145,6 +148,10 @@ async function fetchUserOrganization(authUserId: string): Promise<{
 
   if (!caller.organizationId) {
     throw new StripeConnectError(await serverMessage('access.noOrganization'), HTTP_BAD_REQUEST);
+  }
+
+  if (requestedOrganizationId && requestedOrganizationId !== caller.organizationId) {
+    throw new StripeConnectError(await serverMessage('access.organizerRequired'), HTTP_FORBIDDEN);
   }
 
   return { organizationId: caller.organizationId, actorId: caller.actorId };
@@ -209,11 +216,16 @@ function buildOnboardingUrls(params: { baseUrl: string; organizationId: string }
 
 export async function generateOnboardUrl(params: {
   userContext: OnboardUserContext;
+  /** The company on screen; an organizer of several companies needs it (card #818). */
+  requestedOrganizationId?: string | null;
   baseUrl: string;
 }): Promise<OnboardUrlResult> {
   const stripe = createStripeClient();
 
-  const { organizationId, actorId } = await fetchUserOrganization(params.userContext.authUserId);
+  const { organizationId, actorId } = await fetchUserOrganization(
+    params.userContext.authUserId,
+    params.requestedOrganizationId,
+  );
 
   const connectedAccountId = await getOrCreateStripeAccount({
     organizationId,

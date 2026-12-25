@@ -1040,6 +1040,7 @@ async function getSessionToken(): Promise<string | null> {
 
 async function fetchStripeOnboardUrl(
   accessToken: string,
+  organizationId: string,
   failedMessage: string,
 ): Promise<string | null> {
   const response = await fetch('/api/organizer/stripe-connect/onboard-url', {
@@ -1047,6 +1048,7 @@ async function fetchStripeOnboardUrl(
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
+      'X-Organization-Id': organizationId,
     },
   });
 
@@ -1154,6 +1156,7 @@ function MijnOrganizationPageContent() {
           headers: {
             Authorization: `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
+            ...(organizationRecordId ? { 'X-Organization-Id': organizationRecordId } : {}),
           },
           body: JSON.stringify({ code, state: state ?? organizationRecordId }),
         });
@@ -1266,6 +1269,7 @@ function MijnOrganizationPageContent() {
 
       const url = await fetchStripeOnboardUrl(
         accessToken,
+        user.organization_id,
         translatePage('errors.stripeOnboardUrl'),
       );
       if (url) {

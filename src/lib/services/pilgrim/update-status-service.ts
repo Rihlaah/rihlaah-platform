@@ -53,10 +53,12 @@ async function authorizeStatusChange(
     return { success: false, message: 'Niet geautoriseerd. Log opnieuw in.' };
   }
 
-  const [requestingUser, targetUser] = await Promise.all([
-    resolveOrganizerCaller(requesting.userClient, requesting.authUserId),
-    fetchUserWithOrg('id', targetUserId),
-  ]);
+  const targetUser = await fetchUserWithOrg('id', targetUserId);
+  const requestingUser = await resolveOrganizerCaller(
+    requesting.userClient,
+    requesting.authUserId,
+    targetUser?.organization_id,
+  );
 
   if (!requestingUser) {
     return { success: false, message: 'Je gebruikersprofiel kon niet worden gevonden.' };

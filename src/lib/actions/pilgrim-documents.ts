@@ -1,5 +1,6 @@
 'use server';
 
+import { assertPilgrimAccess } from '@/lib/services/pilgrim/pilgrim-organization-guard';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 interface PilgrimDocumentRow {
@@ -11,7 +12,10 @@ interface PilgrimDocumentRow {
   upload_date: string;
 }
 
+/** Callable by anyone from the browser, so it checks the caller itself (card #818). */
 export async function getPilgrimDocuments(pilgrimId: string): Promise<PilgrimDocumentRow[]> {
+  await assertPilgrimAccess(pilgrimId);
+
   const supabaseAdmin = getSupabaseAdmin();
   const { data, error } = await supabaseAdmin
     .from('pilgrim_documents')

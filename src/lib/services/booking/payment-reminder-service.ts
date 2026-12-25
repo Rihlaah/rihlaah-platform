@@ -42,7 +42,7 @@ interface SendReminderParams {
   translate?: Translate;
 }
 
-async function getAuthenticatedUser(): Promise<AuthorizedUser | null> {
+async function getAuthenticatedUser(organizationId?: string): Promise<AuthorizedUser | null> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user: authUser },
@@ -53,7 +53,7 @@ async function getAuthenticatedUser(): Promise<AuthorizedUser | null> {
     return null;
   }
 
-  const caller = await resolveOrganizerCaller(supabase, authUser.id);
+  const caller = await resolveOrganizerCaller(supabase, authUser.id, organizationId);
   if (!caller) {
     return null;
   }
@@ -272,12 +272,12 @@ export async function sendManualPaymentReminder(
 ): Promise<BookingEmailResult> {
   const translate = params.translate ?? dutchText('bookings.actions');
   try {
-    const user = await getAuthenticatedUser();
+    const booking = await fetchBookingForReminder(params.bookingId);
+    const user = await getAuthenticatedUser(booking?.organization_id);
     if (!user || !isAuthorizedForReminder(user)) {
       return { success: false, message: translate('reminderNotAuthorized') };
     }
 
-    const booking = await fetchBookingForReminder(params.bookingId);
     if (!booking) {
       return { success: false, message: translate('bookingNotFound') };
     }

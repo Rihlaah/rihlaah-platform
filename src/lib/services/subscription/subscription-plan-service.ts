@@ -30,7 +30,11 @@ interface UserOrgContext {
 
 async function resolveOrganizationForLimits(context: UserOrgContext): Promise<string> {
   const userClient = await createCookieUserClientFor(context.authUserId);
-  const caller = await resolveOrganizerCaller(userClient, context.authUserId);
+  const caller = await resolveOrganizerCaller(
+    userClient,
+    context.authUserId,
+    context.requestedOrganizationId,
+  );
 
   if (!caller) {
     throw new SubscriptionPlanError(await serverMessage('access.userNotFound'), HTTP_UNAUTHORIZED);

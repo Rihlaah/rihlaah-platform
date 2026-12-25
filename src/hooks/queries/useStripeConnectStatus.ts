@@ -19,12 +19,17 @@ type StripeStatusOrganization = Pick<
   | 'stripe_details_submitted'
 >;
 
-async function fetchStripeStatus(): Promise<{ state: StripeConnectionState }> {
+async function fetchStripeStatus(
+  organizationId: string,
+): Promise<{ state: StripeConnectionState }> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
   const response = await fetch('/api/organizer/stripe-connect/status', {
-    headers: { Authorization: `Bearer ${session?.access_token ?? ''}` },
+    headers: {
+      Authorization: `Bearer ${session?.access_token ?? ''}`,
+      'X-Organization-Id': organizationId,
+    },
   });
   if (!response.ok) {
     throw new Error('Stripe-status ophalen mislukt');
@@ -44,7 +49,7 @@ export function useStripeConnectStatus(
     Boolean(organization?.stripe_account_id) && organization?.payment_processor !== 'mollie';
   const { data } = useQuery({
     queryKey: ['stripe-connect', 'status', organization?.id],
-    queryFn: fetchStripeStatus,
+    queryFn: () => fetchStripeStatus(organization?.id ?? ''),
     enabled: usesStripe,
     staleTime: STATUS_STALE_TIME_MS,
   });
