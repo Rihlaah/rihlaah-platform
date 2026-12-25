@@ -177,6 +177,15 @@
     color-scheme: dark;
   }
 }
+/* The canvas behind the template (visible on overscroll) follows its theme. */
+body:has(.dts-root[data-theme='dark']) {
+  background: #10121f;
+}
+@media (prefers-color-scheme: dark) {
+  body:has(.dts-root:not([data-theme])) {
+    background: #10121f;
+  }
+}
 .dts-root *,
 .dts-root *::before,
 .dts-root *::after {
