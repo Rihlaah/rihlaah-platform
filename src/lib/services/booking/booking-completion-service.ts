@@ -717,7 +717,7 @@ async function clearPilgrimDraftUrl(
 
 async function activatePilgrims(
   context: PostCompletionContext,
-): Promise<Array<'activated' | 'skipped'>> {
+): Promise<PilgrimActivationStatus[]> {
   if (!context.bookingPilgrims.length) {
     return [];
   }
