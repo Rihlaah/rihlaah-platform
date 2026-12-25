@@ -74,14 +74,19 @@ async function readRefusalMessage(response: Response): Promise<string | null> {
   }
 }
 
-/** "Document toevoegen": sends one prepared file; a refusal comes back with its Dutch message. */
+/** "Document toevoegen": sends one prepared file; a refusal comes back with its Dutch message.
+ * Without a person it belongs to the main applicant (the Nusuk confirmation has no person). */
 export async function uploadHajjRegistrationDocument(
   registrationId: string,
   kind: HajjDocumentKind,
   file: File,
+  personId?: string,
 ): Promise<HajjDocumentUploadResult> {
   const body = new FormData();
   body.append('kind', kind);
+  if (personId) {
+    body.append('person_id', personId);
+  }
   body.append('file', file, file.name);
   const response = await fetch(
     `/api/organizer/hajj/registrations/${encodeURIComponent(registrationId)}/documents`,

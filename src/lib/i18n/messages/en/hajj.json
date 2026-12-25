@@ -203,9 +203,7 @@
     "invalidPeriod": "Invalid period",
     "exportTooLarge": "There are too many registrations to export in one file. Refine the search and try again.",
     "document": {
-      "alreadyPresent": "This document has already been provided. An existing document is not replaced.",
       "invalidRequest": "Choose a passport photo or passport copy to add.",
-      "notRequested": "This season does not ask for this document.",
       "storageFailed": "Saving the document failed. Please try again."
     }
   },

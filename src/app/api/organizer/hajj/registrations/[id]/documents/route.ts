@@ -3,6 +3,8 @@ import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { addDocumentResponse } from '@/lib/services/hajj-document-add/add-document-responses';
 import { addHajjRegistrationDocument } from '@/lib/services/hajj-document-add/add-document-service';
+import { HajjRegistrationActionError } from '@/lib/services/hajj-registration-actions/action-error';
+import { refusalResponse } from '@/lib/services/hajj-registration-actions/responses';
 import {
   OrganizerAuthError,
   OrganizerForbiddenError,
@@ -11,8 +13,9 @@ import {
 
 import type { NextRequest } from 'next/server';
 
-// Card #683, "Document toevoegen": the organiser adds a missing pasfoto or passport copy of the main
-// booker (multipart `kind` = photo | passport, `file`). The service decides; this only answers.
+// Card #683/#770, "Document toevoegen": the organiser adds or replaces a document (multipart `kind`
+// = photo | passport | nusuk_confirmation, `file`, `person_id` for a traveller). The service
+// decides; this only answers.
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -71,6 +74,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
     return addDocumentResponse(outcome, (key) => translate(`api.document.${key}`));
   } catch (error: unknown) {
+    if (error instanceof HajjRegistrationActionError) {
+      return refusalResponse(error.code, translate);
+    }
     if (isExpectedRefusal(error)) {
       return hajjErrorResponse(error, translate);
     }

@@ -13,7 +13,6 @@ import type { Translate } from '@/lib/i18n/translate';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const HTTP_CREATED = 201;
-const HTTP_CONFLICT = 409;
 const HTTP_UNPROCESSABLE = 422;
 const HTTP_INTERNAL_ERROR = 500;
 
@@ -27,9 +26,6 @@ const REFUSALS: Record<RefusalKind, { status: number; code: string; messageKey: 
     code: 'INVALID_REQUEST',
     messageKey: 'invalidRequest',
   },
-  not_requested: { status: HTTP_UNPROCESSABLE, code: 'NOT_REQUESTED', messageKey: 'notRequested' },
-  already_present: { status: HTTP_CONFLICT, code: 'ALREADY_PRESENT', messageKey: 'alreadyPresent' },
-  lost_race: { status: HTTP_CONFLICT, code: 'ALREADY_PRESENT', messageKey: 'alreadyPresent' },
   storage_failed: {
     status: HTTP_INTERNAL_ERROR,
     code: 'STORAGE_FAILED',

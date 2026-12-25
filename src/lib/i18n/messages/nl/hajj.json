@@ -203,9 +203,7 @@
     "invalidPeriod": "Ongeldige periode",
     "exportTooLarge": "Er zijn te veel aanmeldingen om in één bestand te exporteren. Verfijn de zoekopdracht en probeer het opnieuw.",
     "document": {
-      "alreadyPresent": "Dit document is al aangeleverd. Een bestaand document wordt niet vervangen.",
       "invalidRequest": "Kies een pasfoto of paspoortkopie om toe te voegen.",
-      "notRequested": "Dit seizoen vraagt niet om dit document.",
       "storageFailed": "Het opslaan van het document is niet gelukt. Probeer het opnieuw."
     }
   },

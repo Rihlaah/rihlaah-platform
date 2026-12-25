@@ -52,19 +52,28 @@ export interface HajjOpenedRegistration extends HajjOrganizerSession {
   registration: HajjActionRegistration;
 }
 
-export async function openHajjRegistration(
-  request: HajjOrganizerCaller & { registrationId: string },
-): Promise<HajjOpenedRegistration> {
-  if (!UUID_PATTERN.test(request.registrationId)) {
+/** The registration as the signed-in organiser may read it; anything else is "not found". */
+export async function readHajjRegistration(
+  session: HajjOrganizerSession,
+  registrationId: string,
+): Promise<HajjActionRegistration> {
+  if (!UUID_PATTERN.test(registrationId)) {
     throw new OrganizerNotFoundError(NOT_FOUND_MESSAGE);
   }
-  const session = await openHajjOrganizerSession(request);
   const registration = await fetchHajjActionRegistration(session.client, {
-    registrationId: request.registrationId,
+    registrationId,
     organizationId: session.organizationId,
   });
   if (!registration) {
     throw new OrganizerNotFoundError(NOT_FOUND_MESSAGE);
   }
+  return registration;
+}
+
+export async function openHajjRegistration(
+  request: HajjOrganizerCaller & { registrationId: string },
+): Promise<HajjOpenedRegistration> {
+  const session = await openHajjOrganizerSession(request);
+  const registration = await readHajjRegistration(session, request.registrationId);
   return { ...session, registration };
 }
