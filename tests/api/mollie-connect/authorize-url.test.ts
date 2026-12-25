@@ -78,7 +78,9 @@ describe('GET /api/organizer/mollie-connect/authorize-url', () => {
     const res = await callRoute('authorize-url?organization_id=org-attacker');
 
     expect(res.status).toBe(200);
-    expect(authenticateOrganizerMock).toHaveBeenCalledWith('Bearer t');
+    expect(authenticateOrganizerMock).toHaveBeenCalledWith('Bearer t', null, {
+      refuseAmbiguousOrganization: true,
+    });
     const [insert] = fakeAdmin.opsOn('mollie_oauth_states', 'insert');
     expect(insert.payload).toMatchObject({
       organization_id: 'org-caller',

@@ -5,11 +5,11 @@ import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
-import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import {
   OrganizerAuthError,
   OrganizerForbiddenError,
 } from '@/lib/services/organizer/organizer-service-errors';
+import { authenticatePaymentConnect } from '@/lib/services/organizer/payment-connect-auth';
 import {
   authorizeStripeConnect,
   StripeConnectError,
@@ -48,7 +48,7 @@ async function mapAuthorizeAuthError(error: unknown): Promise<NextResponse | nul
 
 export async function POST(req: NextRequest) {
   try {
-    const { organizationId } = await authenticateOrganizer(req.headers.get('authorization'));
+    const { organizationId } = await authenticatePaymentConnect(req.headers);
     const body = await req.json();
 
     const result = await authorizeStripeConnect({

@@ -1148,6 +1148,7 @@ function MijnOrganizationPageContent() {
           headers: {
             Authorization: `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
+            ...(organizationRecordId ? { 'X-Organization-Id': organizationRecordId } : {}),
           },
           body: JSON.stringify({ code, state: state ?? organizationRecordId }),
         });

@@ -43,12 +43,12 @@ export interface MollieConnectSectionProps {
 async function callMollieConnect<T>(
   path: string,
   method: 'GET' | 'POST',
-  access: { accessToken: string; genericError: string },
+  access: { accessToken: string; organizationId: string; genericError: string },
 ): Promise<T> {
-  const { accessToken, genericError } = access;
+  const { accessToken, organizationId, genericError } = access;
   const response = await fetch(`${API_BASE}/${path}`, {
     method,
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: { Authorization: `Bearer ${accessToken}`, 'X-Organization-Id': organizationId },
   });
   const body = (await response.json().catch(() => ({}))) as T & { error?: string };
   if (!response.ok) {
@@ -241,7 +241,7 @@ function useMollieActions(props: MollieConnectSectionProps) {
   const [actionError, setActionError] = useState<string | null>(null);
 
   async function perform(action: MollieAction, accessToken: string): Promise<void> {
-    const access = { accessToken, genericError };
+    const access = { accessToken, organizationId: props.organization.id, genericError };
     if (action === 'authorize') {
       const { url } = await callMollieConnect<{ url: string }>('authorize-url', 'GET', access);
       window.location.href = url;
