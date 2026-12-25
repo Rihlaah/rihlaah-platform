@@ -3,7 +3,7 @@
 import { createContext, useContext } from 'react';
 
 import { informalPackageCopyOf } from '@/lib/services/hajj-package/page/package-informal-copy';
-import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
+import { useHajjCopy, useSentenceInVoice } from '@/components/hajj/shell/HajjCopy';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { PackageCopy } from '@/lib/services/hajj-package/page/package-missing';
@@ -21,4 +21,9 @@ export function useHajjPackageCopy(): PackageCopy {
     const informal = isInformal && locale === 'nl' ? informalPackageCopyOf(key, values) : null;
     return informal ?? copy(`package.${key}`, values);
   };
+}
+
+/** A sentence of the package routes in the voice of the page. */
+export function useHajjPackageSentence(): (sentence: string) => string {
+  return useSentenceInVoice(useContext(PackageInformalContext));
 }

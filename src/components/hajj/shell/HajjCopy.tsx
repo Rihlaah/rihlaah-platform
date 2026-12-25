@@ -41,15 +41,19 @@ export function useHajjCopy(): HajjCopy {
   };
 }
 
-/** A sentence of the API in the voice of the page: "je" in the Celebrity skin. */
-export function useHajjSentence(): (sentence: string) => string {
-  const informal = useContext(InformalCopyContext);
+/** A sentence of the API in the chosen voice; only Dutch has a "je" one. */
+export function useSentenceInVoice(informal: boolean): (sentence: string) => string {
   const translate = useTranslations('hajj.public');
   const locale = useAppLocale();
   return (sentence) =>
     informal && locale === 'nl'
       ? informalSentenceOf(sentence, (key) => String(translate.raw(key)))
       : sentence;
+}
+
+/** A sentence of the API in the voice of the page: "je" in the Celebrity skin. */
+export function useHajjSentence(): (sentence: string) => string {
+  return useSentenceInVoice(useContext(InformalCopyContext));
 }
 
 export function HajjText({ id, values }: { id: string; values?: CopyValues }) {

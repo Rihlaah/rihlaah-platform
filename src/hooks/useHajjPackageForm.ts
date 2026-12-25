@@ -14,7 +14,7 @@ import {
   writeField,
 } from '@/lib/services/hajj-package/page/package-form';
 import { packageFormErrors } from '@/lib/services/hajj-package/page/package-form-errors';
-import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
+import { useHajjPackageCopy, useHajjPackageSentence } from '@/hooks/useHajjPackageCopy';
 import { useHajjPackageUpload } from '@/hooks/useHajjPackageUpload';
 
 import type {
@@ -51,6 +51,11 @@ function useSubmitState() {
   return { errors, failure, attempt, isSaving, setIsSaving, report, forget };
 }
 
+/** The field reasons of the route, in the voice of the page. */
+function inVoice(fields: Record<string, string>, sentence: (text: string) => string) {
+  return Object.fromEntries(Object.entries(fields).map(([path, text]) => [path, sentence(text)]));
+}
+
 /** The errors a change of this field makes stale: the type of traveller decides about e-mail. */
 function staleErrors(path: string): string[] {
   return path.endsWith('.person_type') ? [path, path.replace(/person_type$/, 'email')] : [path];
@@ -58,6 +63,7 @@ function staleErrors(path: string): string[] {
 
 function useSubmit(input: PackageFormInput, form: PackageForm) {
   const copy = useHajjPackageCopy();
+  const sentence = useHajjPackageSentence();
   const state = useSubmitState();
   const submit = async () => {
     const errors = packageFormErrors({ ...input, form, copy });
@@ -71,8 +77,8 @@ function useSubmit(input: PackageFormInput, form: PackageForm) {
     if (reply.ok) {
       input.onSaved(reply.data);
     } else if (!input.onRefused(reply)) {
-      const message = reply.fields ? null : reply.message || copy('saveFailed');
-      state.report(reply.fields ?? {}, message);
+      const message = reply.fields ? null : sentence(reply.message) || copy('saveFailed');
+      state.report(inVoice(reply.fields ?? {}, sentence), message);
     }
   };
   return { ...state, submit };
