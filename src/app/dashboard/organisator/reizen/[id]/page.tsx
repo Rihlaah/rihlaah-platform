@@ -128,6 +128,7 @@ import {
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
 import SelectField from '@/components/forms/SelectField';
+import HajjReadOnlyNotice from '@/components/hajj/trips/HajjReadOnlyNotice';
 import TripTypeBadge from '@/components/hajj/trips/TripTypeBadge';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -2750,7 +2751,7 @@ function TripDetailContent() {
 
   // Trip-specific settings handlers with debounce
   const handleTripSettingChange = (field: string, delta: number) => {
-    if (!trip) {
+    if (!trip || trip.hajj_read_only) {
       return;
     }
 
@@ -3927,6 +3928,8 @@ function TripDetailContent() {
           </div>
         </div>
 
+        {trip && <HajjReadOnlyNotice trip={trip} />}
+
         {activeTab === 'reisinformatie' && (
           <div className="space-y-8">
             {/* Reisgegevens Section */}
@@ -3973,7 +3976,10 @@ function TripDetailContent() {
                     <PageTitle title={trip.trip_name} className="mb-0" />
                     <TripTypeBadge trip={trip} />
                     {/* Card #562: shown on archived trips too, to rename them. */}
-                    <EditButton onClick={() => handleEditClick('trip-basic')} />
+                    {/* Card #766: not on a read-only Hajj trip. */}
+                    {!trip.hajj_read_only && (
+                      <EditButton onClick={() => handleEditClick('trip-basic')} />
+                    )}
                   </div>
                 )}
               </div>
@@ -5357,251 +5363,261 @@ function TripDetailContent() {
               </div>
 
               {/* Configuratie */}
-              <div className="flex h-[450px] flex-col rounded-lg bg-white p-6 shadow">
-                <SectionTitle title={translate('sections.configuration')} className="mb-6" />
+              {/* Card #766: `disabled` locks every control of a read-only Hajj trip. */}
+              <fieldset disabled={trip.hajj_read_only} className="contents">
+                <div className="flex h-[450px] flex-col rounded-lg bg-white p-6 shadow">
+                  <SectionTitle title={translate('sections.configuration')} className="mb-6" />
 
-                <div className="flex-1 overflow-y-auto">
-                  <div className="space-y-4">
-                    {/* Maximale groepsgrootte */}
-                    <div
-                      className="flex items-center justify-between pb-4"
-                      style={{ borderBottom: '1px solid #c2c2c2' }}
-                    >
-                      <label className="text-lg font-medium text-gray-700">
-                        {translateSettings('maxGroupSize')}
-                      </label>
-                      <div className="flex items-center space-x-3 rtl:space-x-reverse">
-                        <button
-                          onClick={() => handleTripSettingChange('max_group_size', -1)}
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
-                          disabled={saving}
-                          style={{ pointerEvents: 'auto' }}
-                        >
-                          <svg
-                            className="h-[40px] w-[40px]"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M20 12H4"
-                            />
-                          </svg>
-                        </button>
-                        <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
-                          {trip.max_group_size || 15}
-                        </span>
-                        <button
-                          onClick={() => handleTripSettingChange('max_group_size', 1)}
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
-                          disabled={saving}
-                          style={{ pointerEvents: 'auto' }}
-                        >
-                          <svg
-                            className="h-[40px] w-[40px]"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                            />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Toon reisschema vanaf */}
-                    <div
-                      className="flex items-center justify-between pb-4"
-                      style={{ borderBottom: '1px solid #c2c2c2' }}
-                    >
-                      <label className="text-lg font-medium text-gray-700">
-                        {translateSettings('showScheduleDays')}
-                      </label>
-                      <div className="flex items-center space-x-3 rtl:space-x-reverse">
-                        <button
-                          onClick={() =>
-                            handleTripSettingChange('show_schedule_days_before_departure', -1)
-                          }
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
-                          disabled={saving}
-                        >
-                          <svg
-                            className="h-[40px] w-[40px]"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M20 12H4"
-                            />
-                          </svg>
-                        </button>
-                        <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
-                          {trip.show_schedule_days_before_departure || 7}
-                        </span>
-                        <button
-                          onClick={() =>
-                            handleTripSettingChange('show_schedule_days_before_departure', 1)
-                          }
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
-                          disabled={saving}
-                        >
-                          <svg
-                            className="h-[40px] w-[40px]"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                            />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Stuur survey aantal dagen na reis */}
-                    <div
-                      className="flex items-center justify-between pb-4"
-                      style={{ borderBottom: '1px solid #c2c2c2' }}
-                    >
-                      <label className="text-lg font-medium text-gray-700">
-                        {translateSettings('surveyDays')}
-                      </label>
-                      <div className="flex items-center space-x-3 rtl:space-x-reverse">
-                        <button
-                          onClick={() => handleTripSettingChange('send_survey_days_after_trip', -1)}
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
-                          disabled={saving}
-                        >
-                          <svg
-                            className="h-[40px] w-[40px]"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M20 12H4"
-                            />
-                          </svg>
-                        </button>
-                        <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
-                          {trip.send_survey_days_after_trip || 1}
-                        </span>
-                        <button
-                          onClick={() => handleTripSettingChange('send_survey_days_after_trip', 1)}
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
-                          disabled={saving}
-                        >
-                          <svg
-                            className="h-[40px] w-[40px]"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                            />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* App-toegang stopt aantal dagen na reis (card #701) */}
-                    <div
-                      className="flex items-center justify-between gap-4 pb-4"
-                      style={{ borderBottom: '1px solid #c2c2c2' }}
-                    >
-                      <div>
+                  <div className="flex-1 overflow-y-auto">
+                    <div className="space-y-4">
+                      {/* Maximale groepsgrootte */}
+                      <div
+                        className="flex items-center justify-between pb-4"
+                        style={{ borderBottom: '1px solid #c2c2c2' }}
+                      >
                         <label className="text-lg font-medium text-gray-700">
-                          {translateSettings('appAccessLabel')}
+                          {translateSettings('maxGroupSize')}
                         </label>
-                        <p className="mt-1 text-sm text-gray-500">
-                          {translateSettings('appAccessHint')}
-                        </p>
-                      </div>
-                      <div className="flex items-center space-x-3 rtl:space-x-reverse">
-                        <button
-                          onClick={() =>
-                            handleTripSettingChange('auto_deactivate_pilgrims_days_after_trip', -1)
-                          }
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
-                          disabled={saving}
-                        >
-                          <svg
-                            className="h-[40px] w-[40px]"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
+                        <div className="flex items-center space-x-3 rtl:space-x-reverse">
+                          <button
+                            onClick={() => handleTripSettingChange('max_group_size', -1)}
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
+                            disabled={saving}
+                            style={{ pointerEvents: 'auto' }}
                           >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M20 12H4"
-                            />
-                          </svg>
-                        </button>
-                        <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
-                          {trip.auto_deactivate_pilgrims_days_after_trip ?? 14}
-                        </span>
-                        <button
-                          onClick={() =>
-                            handleTripSettingChange('auto_deactivate_pilgrims_days_after_trip', 1)
-                          }
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
-                          disabled={saving}
-                        >
-                          <svg
-                            className="h-[40px] w-[40px]"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
+                            <svg
+                              className="h-[40px] w-[40px]"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M20 12H4"
+                              />
+                            </svg>
+                          </button>
+                          <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
+                            {trip.max_group_size || 15}
+                          </span>
+                          <button
+                            onClick={() => handleTripSettingChange('max_group_size', 1)}
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
+                            disabled={saving}
+                            style={{ pointerEvents: 'auto' }}
                           >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                            />
-                          </svg>
-                        </button>
+                            <svg
+                              className="h-[40px] w-[40px]"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                              />
+                            </svg>
+                          </button>
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Card #608: Betaalherinnering (dagen voor vertrek) */}
-                    {!tripIsHajj && (
-                      <PaymentReminderDaysRow
-                        value={trip.payment_reminder_days_before_departure}
-                        saving={saving}
-                        onChange={(delta) =>
-                          handleTripSettingChange(PAYMENT_REMINDER_DAYS_FIELD, delta)
-                        }
-                      />
-                    )}
+                      {/* Toon reisschema vanaf */}
+                      <div
+                        className="flex items-center justify-between pb-4"
+                        style={{ borderBottom: '1px solid #c2c2c2' }}
+                      >
+                        <label className="text-lg font-medium text-gray-700">
+                          {translateSettings('showScheduleDays')}
+                        </label>
+                        <div className="flex items-center space-x-3 rtl:space-x-reverse">
+                          <button
+                            onClick={() =>
+                              handleTripSettingChange('show_schedule_days_before_departure', -1)
+                            }
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
+                            disabled={saving}
+                          >
+                            <svg
+                              className="h-[40px] w-[40px]"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M20 12H4"
+                              />
+                            </svg>
+                          </button>
+                          <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
+                            {trip.show_schedule_days_before_departure || 7}
+                          </span>
+                          <button
+                            onClick={() =>
+                              handleTripSettingChange('show_schedule_days_before_departure', 1)
+                            }
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
+                            disabled={saving}
+                          >
+                            <svg
+                              className="h-[40px] w-[40px]"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Stuur survey aantal dagen na reis */}
+                      <div
+                        className="flex items-center justify-between pb-4"
+                        style={{ borderBottom: '1px solid #c2c2c2' }}
+                      >
+                        <label className="text-lg font-medium text-gray-700">
+                          {translateSettings('surveyDays')}
+                        </label>
+                        <div className="flex items-center space-x-3 rtl:space-x-reverse">
+                          <button
+                            onClick={() =>
+                              handleTripSettingChange('send_survey_days_after_trip', -1)
+                            }
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
+                            disabled={saving}
+                          >
+                            <svg
+                              className="h-[40px] w-[40px]"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M20 12H4"
+                              />
+                            </svg>
+                          </button>
+                          <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
+                            {trip.send_survey_days_after_trip || 1}
+                          </span>
+                          <button
+                            onClick={() =>
+                              handleTripSettingChange('send_survey_days_after_trip', 1)
+                            }
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
+                            disabled={saving}
+                          >
+                            <svg
+                              className="h-[40px] w-[40px]"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* App-toegang stopt aantal dagen na reis (card #701) */}
+                      <div
+                        className="flex items-center justify-between gap-4 pb-4"
+                        style={{ borderBottom: '1px solid #c2c2c2' }}
+                      >
+                        <div>
+                          <label className="text-lg font-medium text-gray-700">
+                            {translateSettings('appAccessLabel')}
+                          </label>
+                          <p className="mt-1 text-sm text-gray-500">
+                            {translateSettings('appAccessHint')}
+                          </p>
+                        </div>
+                        <div className="flex items-center space-x-3 rtl:space-x-reverse">
+                          <button
+                            onClick={() =>
+                              handleTripSettingChange(
+                                'auto_deactivate_pilgrims_days_after_trip',
+                                -1,
+                              )
+                            }
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
+                            disabled={saving}
+                          >
+                            <svg
+                              className="h-[40px] w-[40px]"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M20 12H4"
+                              />
+                            </svg>
+                          </button>
+                          <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
+                            {trip.auto_deactivate_pilgrims_days_after_trip ?? 14}
+                          </span>
+                          <button
+                            onClick={() =>
+                              handleTripSettingChange('auto_deactivate_pilgrims_days_after_trip', 1)
+                            }
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
+                            disabled={saving}
+                          >
+                            <svg
+                              className="h-[40px] w-[40px]"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Card #608: Betaalherinnering (dagen voor vertrek) */}
+                      {!tripIsHajj && (
+                        <PaymentReminderDaysRow
+                          value={trip.payment_reminder_days_before_departure}
+                          saving={saving}
+                          onChange={(delta) =>
+                            handleTripSettingChange(PAYMENT_REMINDER_DAYS_FIELD, delta)
+                          }
+                        />
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
+              </fieldset>
 
               {/* Exports (cards #624, #626): organizer only */}
               {hasRole(user?.role, 'organizer') && (

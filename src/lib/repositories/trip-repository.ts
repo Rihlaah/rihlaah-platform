@@ -17,6 +17,7 @@ import {
   withEffectiveTripStatus,
 } from '@/lib/helpers/trip-archive';
 import { countNonArchivedTrips, isDuplicateTripCodeError } from '@/lib/helpers/trip-utils';
+import { withHajjReadOnly } from '@/lib/services/hajj-trips/hajj-read-only';
 import { findTripBookingNumber } from '@/lib/services/trip/trip-booking-number';
 import {
   EditConflictError,
@@ -505,7 +506,7 @@ export const tripService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return withEffectiveTripStatus(data as Trip);
+    return withHajjReadOnly(supabase, withEffectiveTripStatus(data as Trip));
   },
 
   async create(organizationId: string, formData: TripFormData): Promise<Trip> {
@@ -655,7 +656,8 @@ export const tripService = {
       throw new Error(`Failed to load trip dashboard (HTTP ${response.status})`);
     }
 
-    return withEffectiveTripStatus((await response.json()) as TripWithDetails);
+    const details = (await response.json()) as TripWithDetails;
+    return withHajjReadOnly(supabase, withEffectiveTripStatus(details));
   },
 
   async createFlight(tripId: string, flightData: TripFlightWritePayload): Promise<TripFlight> {

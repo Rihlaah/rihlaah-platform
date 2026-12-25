@@ -9,6 +9,8 @@ export interface Trip {
   trip_code: string;
   /** Card #766: fixed at creation. */
   type?: TripType;
+  /** Card #766: set on read for a Hajj trip while the module is off; not a column. */
+  hajj_read_only?: boolean;
   day_count: number;
   city_count?: number;
   status: 'planned' | 'on_trip' | 'archived';
