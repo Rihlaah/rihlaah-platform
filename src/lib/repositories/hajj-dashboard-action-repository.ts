@@ -15,12 +15,14 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 const ACTION_COLUMNS = `id, status, registration_number, season_id, submitted_at, customer_updated_at,
   contact_first_name, contact_last_name, contact_email,
   season:hajj_seasons(slug, label),
-  persons:hajj_registration_persons(id, sort_order, is_main_applicant)`;
+  persons:hajj_registration_persons(id, sort_order, is_main_applicant, first_name, last_name)`;
 
 export interface HajjActionPerson {
   id: string;
   sort_order: number | null;
   is_main_applicant: boolean;
+  first_name: string | null;
+  last_name: string | null;
 }
 
 export interface HajjActionRegistration {

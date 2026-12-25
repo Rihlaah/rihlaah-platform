@@ -1,0 +1,115 @@
+import 'server-only';
+
+import { convertHajjRegistrationRpc } from '@/lib/repositories/hajj-conversion-repository';
+import { HajjRegistrationActionError } from '@/lib/services/hajj-registration-actions/action-error';
+import {
+  type HajjOpenedRegistration,
+  type HajjOrganizerCaller,
+  openHajjRegistration,
+} from '@/lib/services/hajj-registration-actions/open-registration';
+
+import { mailHajjAllocation } from './allocation-mail';
+import { alertHajjConversionProblems } from './conversion-alerts';
+import { HajjConversionIncompleteError } from './conversion-errors';
+import { personName, toConversionTrip, toMissingDetails } from './conversion-mappers';
+import { copyHajjDocuments, type HajjDocumentCopy } from './copy-documents';
+import { activateHajjAccount, type HajjAccountContext } from './person-account';
+
+import type {
+  HajjConversionMissingRpc,
+  HajjConversionResult,
+  HajjConvertedDocument,
+  HajjConvertedPersonRpc,
+} from './conversion-types';
+
+// Card #772: "Omzetten naar reis". The database makes the pilgrims and links them to the trip in
+// one transaction; what follows (files, accounts, mail) is reported per item and never undoes or
+// hides the conversion.
+
+type Names = ReadonlyMap<string, string>;
+
+function travellerNames({ registration }: HajjOpenedRegistration): Names {
+  return new Map(
+    (registration.persons ?? []).map((person) => [
+      person.id,
+      personName(person.first_name, person.last_name),
+    ]),
+  );
+}
+
+function readMissing(details: string | null): HajjConversionMissingRpc[] {
+  try {
+    const parsed: unknown = JSON.parse(details ?? '');
+    return Array.isArray(parsed) ? (parsed as HajjConversionMissingRpc[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function convertInDatabase(opened: HajjOpenedRegistration, names: Names) {
+  const result = await convertHajjRegistrationRpc({
+    registrationId: opened.registration.id,
+    actorAuthUserId: opened.userId,
+  });
+  if (result.ok) {
+    return result.data;
+  }
+  if (result.code === 'REGISTRATION_INCOMPLETE') {
+    throw new HajjConversionIncompleteError(toMissingDetails(readMissing(result.details), names));
+  }
+  throw new HajjRegistrationActionError(result.code);
+}
+
+/** One account after the other: the login function is called once per traveller. */
+async function activateTravellers(
+  persons: HajjConvertedPersonRpc[],
+  context: HajjAccountContext,
+  names: Names,
+) {
+  const results = [];
+  for (const person of persons) {
+    results.push({
+      personId: person.person_id,
+      pilgrimId: person.pilgrim_id,
+      name: names.get(person.person_id) ?? '',
+      account: await activateHajjAccount(person.pilgrim_id, context),
+      alreadyOnTrip: person.already_on_trip,
+    });
+  }
+  return results;
+}
+
+function toDocumentLine({ pilgrimId: _pilgrimId, ...line }: HajjDocumentCopy) {
+  return line satisfies HajjConvertedDocument;
+}
+
+/** Converts a registration that was read as the signed-in organiser. */
+export async function convertOpenedHajjRegistration(
+  opened: HajjOpenedRegistration,
+): Promise<HajjConversionResult> {
+  const { registration, organizationId, userId } = opened;
+  const names = travellerNames(opened);
+  const { trip, persons, documents } = await convertInDatabase(opened, names);
+  const copies = await copyHajjDocuments(documents, names);
+  const context = { organizationId, actorAuthUserId: userId, trip };
+  const accounts = await activateTravellers(persons, context, names);
+  await alertHajjConversionProblems({
+    organizationId,
+    registrationNumber: registration.registration_number,
+    tripId: trip.id,
+    documents: copies,
+    persons: accounts,
+  });
+  return {
+    trip: toConversionTrip(trip),
+    persons: accounts.map(({ pilgrimId: _pilgrimId, ...person }) => person),
+    documents: copies.map(toDocumentLine),
+    mail: await mailHajjAllocation({ organizationId, registration, trip }),
+  };
+}
+
+export async function convertHajjRegistration(
+  request: HajjOrganizerCaller & { registrationId: string },
+): Promise<HajjConversionResult> {
+  return convertOpenedHajjRegistration(await openHajjRegistration(request));
+}
