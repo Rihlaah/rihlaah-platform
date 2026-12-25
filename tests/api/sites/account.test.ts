@@ -158,6 +158,7 @@ describe.each(ENDPOINTS)('POST /account/%s: the gate', (endpoint) => {
     ['has no app', { appId: null }],
     ['uses the Rihlaah app', { appId: 'rihlaah', app: { id: 'rihlaah' } }],
     ['has a disabled app', { app: { status: 'disabled' } }],
+    ['has a draft app', { app: { status: 'draft' } }],
   ])('is unavailable for a company that %s', async (_label, options) => {
     seed(options);
 

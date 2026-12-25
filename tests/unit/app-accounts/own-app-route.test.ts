@@ -40,7 +40,7 @@ async function get(organizationId = ORG) {
 beforeEach(() => {
   vi.clearAllMocks();
   assertOrgMembership.mockResolvedValue({ authUserId: 'auth-1' });
-  answer = { data: { client_app: { name: 'Demo Travel' } }, error: null };
+  answer = { data: { client_app: { name: 'Demo Travel', status: 'active' } }, error: null };
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
@@ -49,12 +49,19 @@ describe('GET /api/organizer/own-app', () => {
     expect(await get()).toEqual({ status: 200, json: { appName: 'Demo Travel' } });
     expect(select).toHaveBeenCalledWith(
       'organizations',
-      'client_app:client_apps!client_app_id(name)',
+      'client_app:client_apps!client_app_id(name, status)',
     );
   });
 
   it.each([{ client_app: null }, null])('returns null without an own app: %j', async (data) => {
     answer = { data, error: null };
+
+    expect(await get()).toEqual({ status: 200, json: { appName: null } });
+  });
+
+  // White label is on only while the app is active: else its people use the Rihlaah app.
+  it.each(['draft', 'disabled'])('returns null while the app is %s', async (status) => {
+    answer = { data: { client_app: { name: 'Demo Travel', status } }, error: null };
 
     expect(await get()).toEqual({ status: 200, json: { appName: null } });
   });
