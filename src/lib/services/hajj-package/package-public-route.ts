@@ -11,7 +11,7 @@ import {
   refuseWhenHajjRateLimited,
 } from '@/lib/services/hajj-registration/hajj-api-responses';
 
-import { packageFieldMessages } from './package-body';
+import { packageFieldMessages, readFormFields } from './package-body';
 import { HAJJ_ORGANIZATION_HEADER } from './package-request';
 
 import type { HajjPackageOutcome, HajjPackageRefusal } from './package-outcome';
@@ -72,14 +72,6 @@ export async function parsePackageJson<Schema extends z.ZodType>(
   language: HajjApiLanguage,
 ) {
   return checkBody(await readJsonBody(req), schema, language);
-}
-
-async function readFormFields(req: NextRequest): Promise<unknown> {
-  try {
-    return Object.fromEntries(await req.formData());
-  } catch {
-    return null;
-  }
 }
 
 export async function parsePackageForm<Schema extends z.ZodType>(

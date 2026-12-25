@@ -18,3 +18,12 @@ export function packageFieldMessages(error: ZodError): Record<string, string> {
   }
   return fields;
 }
+
+/** The fields of a multipart body, or null when the body is no form. */
+export async function readFormFields(req: Request): Promise<unknown> {
+  try {
+    return Object.fromEntries(await req.formData());
+  } catch {
+    return null;
+  }
+}
