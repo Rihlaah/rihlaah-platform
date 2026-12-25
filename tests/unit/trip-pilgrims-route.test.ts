@@ -166,3 +166,24 @@ describe('POST /api/trips/[tripId]/pilgrims', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('POST /api/trips/[tripId]/pilgrims without account pages (card #819)', () => {
+  it('passes on that no activation mail went out', async () => {
+    addPilgrimToTripMock.mockResolvedValue({
+      linkData: { id: 'link-1' },
+      accountPagesMissing: true,
+    });
+    const { POST } = await import('@/app/api/trips/[tripId]/pilgrims/route');
+
+    const res = await POST(
+      makeRequest({ pilgrimId: PILGRIM_ID, roomTypeBooked: '1-persoons' }),
+      makeParams(),
+    );
+
+    expect(await res.json()).toEqual({
+      success: true,
+      data: { id: 'link-1' },
+      accountPagesMissing: true,
+    });
+  });
+});
