@@ -93,7 +93,8 @@
       "serverConfiguration": "Server configuration error",
       "fetchFailed": "Failed to fetch data",
       "systemActivitiesExist": "System activities already exist",
-      "pilgrimHasBooking": "This pilgrim has a booking and cannot be deleted."
+      "pilgrimHasBooking": "This pilgrim has a booking and cannot be deleted.",
+      "appDisabled": "This company's app is disabled: no people can be added."
     },
     "access": {
       "unauthorized": "Unauthorized",
@@ -174,7 +175,8 @@
       "invalidEmail": "Invalid e-mail address",
       "invalidId": "Invalid ID",
       "statusComplete": "Complete",
-      "statusIncomplete": "Incomplete"
+      "statusIncomplete": "Incomplete",
+      "appDisabled": "This company's app is disabled: no people can be added."
     },
     "proxy": {
       "refused": "This request was refused.",

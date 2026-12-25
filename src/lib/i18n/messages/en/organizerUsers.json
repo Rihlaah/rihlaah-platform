@@ -85,7 +85,8 @@
       "notFound": "Mobile organizer not found.",
       "invalidRequest": "Invalid request.",
       "failed": "Something went wrong. Please try again later.",
-      "rateLimited": "Too many attempts. Try again in 15 minutes."
+      "rateLimited": "Too many attempts. Try again in 15 minutes.",
+      "appDisabled": "This company's app is disabled: no people can be added."
     }
   }
 }

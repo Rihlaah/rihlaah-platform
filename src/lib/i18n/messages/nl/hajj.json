@@ -390,7 +390,8 @@
       "removeViaHajj": "Deze reiziger komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw.",
       "conversionFailed": "Het omzetten is niet gelukt. Open de aanmelding om te zien of zij al is omgezet.",
       "tripArchived": "Pelgrims kunnen niet worden verwijderd uit een gearchiveerde reis.",
-      "mailNotSentLinkLost": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw."
+      "mailNotSentLinkLost": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.",
+      "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd."
     },
     "edit": {
       "title": "Gegevens",
@@ -541,7 +542,8 @@
         "no_email": "{name}: Geen e-mailadres en geen account om aan te koppelen. Controleer de pelgrim.",
         "failed": "{name}: Het account of de activatiemail is niet gelukt. Controleer de pelgrim.",
         "linked": "{name}: Gekoppeld aan het account van de hoofdaanvrager",
-        "no_account_pages": "{name}: Geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app."
+        "no_account_pages": "{name}: Geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
+        "app_disabled": "{name}: Geen account gemaakt: de app van dit bedrijf is uitgeschakeld."
       },
       "documentsFailed": "Deze documenten zijn niet overgenomen. Voeg ze toe bij de pelgrim.",
       "documentOf": "{kind} van {name}",

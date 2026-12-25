@@ -2,6 +2,7 @@ import 'server-only';
 
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 
+import { APP_DISABLED_CODE } from './app-disabled';
 import { RIHLAAH_LOGIN_APP_ID } from './login-app';
 
 /**
@@ -106,6 +107,9 @@ async function readJson(response: Response): Promise<Record<string, unknown> | n
 }
 
 function readErrorCode(body: Record<string, unknown> | null): string {
+  if (body?.detail === APP_DISABLED_CODE) {
+    return APP_DISABLED_CODE;
+  }
   const code = body?.error_code;
   return typeof code === 'string' && code ? code : 'internal_error';
 }

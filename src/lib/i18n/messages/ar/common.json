@@ -93,7 +93,8 @@
       "serverConfiguration": "خطأ في إعدادات الخادم",
       "fetchFailed": "تعذر جلب البيانات",
       "systemActivitiesExist": "أنشطة النظام موجودة بالفعل",
-      "pilgrimHasBooking": "لهذا المسافر حجز ولا يمكن حذفه."
+      "pilgrimHasBooking": "لهذا المسافر حجز ولا يمكن حذفه.",
+      "appDisabled": "تطبيق هذه الشركة معطل: لا يمكن إضافة أشخاص."
     },
     "access": {
       "unauthorized": "غير مصرح لك بالدخول",
@@ -174,7 +175,8 @@
       "invalidEmail": "البريد الإلكتروني غير صالح",
       "invalidId": "المعرف غير صالح",
       "statusComplete": "مكتمل",
-      "statusIncomplete": "غير مكتمل"
+      "statusIncomplete": "غير مكتمل",
+      "appDisabled": "تطبيق هذه الشركة معطل: لا يمكن إضافة أشخاص."
     },
     "proxy": {
       "refused": "تم رفض هذا الطلب.",

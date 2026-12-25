@@ -93,7 +93,8 @@
       "serverConfiguration": "Server configuration error",
       "fetchFailed": "Failed to fetch data",
       "systemActivitiesExist": "System activities already exist",
-      "pilgrimHasBooking": "Deze pelgrim heeft een boeking en kan niet worden verwijderd."
+      "pilgrimHasBooking": "Deze pelgrim heeft een boeking en kan niet worden verwijderd.",
+      "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd."
     },
     "access": {
       "unauthorized": "Unauthorized",
@@ -174,7 +175,8 @@
       "invalidEmail": "Ongeldig e-mailadres",
       "invalidId": "Ongeldig ID",
       "statusComplete": "Complete",
-      "statusIncomplete": "Incomplete"
+      "statusIncomplete": "Incomplete",
+      "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd."
     },
     "proxy": {
       "refused": "Dit verzoek is geweigerd.",

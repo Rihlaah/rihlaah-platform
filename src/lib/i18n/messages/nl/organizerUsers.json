@@ -85,7 +85,8 @@
       "notFound": "Mobiele organisator niet gevonden.",
       "invalidRequest": "Ongeldige aanvraag.",
       "failed": "Er is een fout opgetreden. Probeer het later opnieuw.",
-      "rateLimited": "Te veel pogingen. Probeer het over 15 minuten opnieuw."
+      "rateLimited": "Te veel pogingen. Probeer het over 15 minuten opnieuw.",
+      "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd."
     }
   }
 }

@@ -242,7 +242,8 @@
       "added": "Guide added. An email has been sent to the address provided.",
       "addedWithoutAccountPages": "Guide added, but no activation e-mail was sent: no account pages are set up for this app.",
       "leadGuideOf": "This guide is the lead guide of {trips}. Assign another lead guide first.",
-      "unnamedTrip": "a trip"
+      "unnamedTrip": "a trip",
+      "appDisabled": "This company's app is disabled: no people can be added."
     },
     "profileErrors": {
       "checkUser": "Error checking the user: {detail}",
