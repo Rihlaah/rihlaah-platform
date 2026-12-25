@@ -76,8 +76,12 @@ describe('HajjBulkPackageRequest', () => {
       { season: 'hadj-2027', after: null },
       { season: 'hadj-2027', after: 'id-2' },
     ]);
-    expect(screen.getByText('HAJ-2')).toBeInTheDocument();
-    expect(screen.getByText('HAJ-3')).toBeInTheDocument();
+    // A mail that failed had its token issued, so the customer's earlier link is gone.
+    const [failed, skipped] = screen.getAllByRole('listitem');
+    expect(failed).toHaveTextContent(
+      'HAJ-2: De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.',
+    );
+    expect(skipped).toHaveTextContent(/^HAJ-3$/);
     expect(screen.queryByText('HAJ-1')).not.toBeInTheDocument();
   });
 

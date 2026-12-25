@@ -56,6 +56,8 @@ const ID = '7d0f3c1e-1b2a-4c3d-8e9f-0a1b2c3d4e5f';
 const TOKEN = 'secret-token-value';
 const CONTEXT = { params: Promise.resolve({ id: ID }) };
 const BASE = 'https://platform.test/api/organizer/hajj/registrations';
+const LINK_GONE =
+  'De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.';
 
 function registration(id: string, overrides: Record<string, unknown> = {}) {
   return {
@@ -156,6 +158,7 @@ describe('POST one package link', () => {
 
     expect(response.status).toBe(502);
     expect(body.code).toBe('MAIL_NOT_SENT');
+    expect(body.error).toBe(LINK_GONE);
     expect(mocks.stampHajjPackageRequest).not.toHaveBeenCalled();
     expect(JSON.stringify([body, logged])).not.toContain(TOKEN);
   });
