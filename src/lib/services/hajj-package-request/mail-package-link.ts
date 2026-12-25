@@ -29,6 +29,14 @@ export interface HajjPackageMail {
   reminder: boolean;
 }
 
+/**
+ * Whether the customer got a link before: the request or a reminder went out. A new token ends it,
+ * also when its mail then fails.
+ */
+export function hadPackageLink(registration: HajjPackageRecipient): boolean {
+  return registration.package_request_sent_at !== null || registration.reminder_count > 0;
+}
+
 async function deliver(mail: HajjPackageMail, token: string): Promise<boolean> {
   const { organizationId, registration, reminder } = mail;
   const season = registration.season;

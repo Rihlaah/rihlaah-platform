@@ -13,7 +13,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // client, so RLS proves access; the writes use the service role and name the organisation.
 
 const ACTION_COLUMNS = `id, status, registration_number, season_id, submitted_at, customer_updated_at,
-  contact_first_name, contact_last_name, contact_email,
+  contact_first_name, contact_last_name, contact_email, package_request_sent_at, reminder_count,
   season:hajj_seasons(slug, label, expected_start_date),
   persons:hajj_registration_persons(id, sort_order, is_main_applicant, first_name, last_name, email)`;
 
@@ -36,6 +36,8 @@ export interface HajjActionRegistration {
   contact_first_name: string;
   contact_last_name: string;
   contact_email: string;
+  package_request_sent_at: string | null;
+  reminder_count: number;
   season: { slug: string; label: string; expected_start_date: string | null } | null;
   persons: HajjActionPerson[] | null;
 }

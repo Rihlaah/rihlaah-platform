@@ -12,7 +12,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // proves access; the token and the stamp are written with the service role.
 
 const RECIPIENT_COLUMNS = `id, status, registration_number,
-  contact_first_name, contact_last_name, contact_email,
+  contact_first_name, contact_last_name, contact_email, package_request_sent_at, reminder_count,
   season:hajj_seasons(slug, label, expected_start_date)`;
 
 export interface HajjPackageRecipient {
@@ -22,6 +22,8 @@ export interface HajjPackageRecipient {
   contact_first_name: string;
   contact_last_name: string;
   contact_email: string | null;
+  package_request_sent_at: string | null;
+  reminder_count: number;
   season: { slug: string; label: string; expected_start_date: string | null } | null;
 }
 

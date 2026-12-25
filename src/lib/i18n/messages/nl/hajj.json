@@ -380,7 +380,7 @@
       "invalidPersonType": "Dit soort reiziger is niet geldig.",
       "tooManyPersons": "Er staan te veel personen op deze aanmelding.",
       "invalidDocument": "Het document kon niet worden gekoppeld. Voeg het opnieuw toe.",
-      "mailNotSent": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.",
+      "mailNotSent": "De e-mail kon niet worden verzonden. Probeer het later opnieuw.",
       "changedByCustomer": "De klant heeft de gegevens zojuist gewijzigd. Laad de registratie opnieuw en voer uw wijziging nogmaals door.",
       "alreadyConverted": "Deze aanmelding is al omgezet naar een reis.",
       "incomplete": "Er ontbreken nog gegevens. Vul ze aan en zet de aanmelding daarna om.",
@@ -388,7 +388,8 @@
       "reasonRequired": "Dit is de laatste reiziger van de aanmelding. Kies eerst een reden.",
       "removeViaHajj": "Deze reiziger komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw.",
       "conversionFailed": "Het omzetten is niet gelukt. Open de aanmelding om te zien of zij al is omgezet.",
-      "tripArchived": "Pelgrims kunnen niet worden verwijderd uit een gearchiveerde reis."
+      "tripArchived": "Pelgrims kunnen niet worden verwijderd uit een gearchiveerde reis.",
+      "mailNotSentLinkLost": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw."
     },
     "edit": {
       "title": "Gegevens",
@@ -493,7 +494,8 @@
       "sendLink": "Link sturen",
       "resendLink": "Link (opnieuw) sturen",
       "sent": "De link is verstuurd.",
-      "failedLine": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw."
+      "failedLine": "De e-mail kon niet worden verzonden. Probeer het later opnieuw.",
+      "failedLineLinkLost": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw."
     },
     "reason": {
       "customer": "Doorgegeven door de klant",

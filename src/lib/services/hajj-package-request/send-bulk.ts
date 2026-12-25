@@ -15,9 +15,8 @@ import {
 } from '@/lib/services/hajj-registration-actions/open-registration';
 import { OrganizerNotFoundError } from '@/lib/services/organizer/organizer-service-errors';
 
+import { hadPackageLink, type HajjPackageMailOutcome } from './mail-package-link';
 import { requestPackageDetails } from './request-package';
-
-import type { HajjPackageMailOutcome } from './mail-package-link';
 
 // Card #769: "Vraag om pakketgegevens": every registration of a season with status `new`. One
 // request mails one small batch, so it stays inside the route's time limit; the browser asks for
@@ -28,7 +27,13 @@ const BATCH_SIZE = 10;
 const bulkSchema = z.object({ season: z.string().min(1), after: z.string().min(1).nullable() });
 
 export interface HajjBulkResult {
-  results: { id: string; registrationNumber: string; outcome: HajjPackageMailOutcome }[];
+  results: {
+    id: string;
+    registrationNumber: string;
+    outcome: HajjPackageMailOutcome;
+    /** A failed mail that ended a link the customer had. */
+    linkLost?: true;
+  }[];
   /** Null after the last batch. */
   next: string | null;
 }
@@ -70,6 +75,7 @@ export async function sendPackageBatch(
       id: registration.id,
       registrationNumber: registration.registration_number,
       outcome,
+      ...(outcome === 'failed' && hadPackageLink(registration) ? { linkLost: true } : {}),
     });
   }
   return { results, next: found.length > BATCH_SIZE ? batch[BATCH_SIZE - 1].id : null };

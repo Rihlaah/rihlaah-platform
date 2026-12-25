@@ -380,7 +380,7 @@
       "invalidPersonType": "This type of traveller is not valid.",
       "tooManyPersons": "There are too many persons on this registration.",
       "invalidDocument": "The document could not be attached. Add it again.",
-      "mailNotSent": "The e-mail could not be sent. The link sent earlier no longer works: send the link again.",
+      "mailNotSent": "The e-mail could not be sent. Please try again later.",
       "changedByCustomer": "The customer has just changed these details. Reload the registration and make your change again.",
       "alreadyConverted": "This registration has already been converted to a trip.",
       "incomplete": "Some details are still missing. Complete them and then convert the registration.",
@@ -388,7 +388,8 @@
       "reasonRequired": "This is the last traveller of the registration. Choose a reason first.",
       "removeViaHajj": "This traveller comes from a Hajj registration and can only be removed through the Hajj module. Refresh the page and try again.",
       "conversionFailed": "The conversion failed. Open the registration to see whether it has already been converted.",
-      "tripArchived": "Pilgrims cannot be removed from an archived trip."
+      "tripArchived": "Pilgrims cannot be removed from an archived trip.",
+      "mailNotSentLinkLost": "The e-mail could not be sent. The link sent earlier no longer works: send the link again."
     },
     "edit": {
       "title": "Details",
@@ -493,7 +494,8 @@
       "sendLink": "Send link",
       "resendLink": "Send link (again)",
       "sent": "The link has been sent.",
-      "failedLine": "The e-mail could not be sent. The link sent earlier no longer works: send the link again."
+      "failedLine": "The e-mail could not be sent. Please try again later.",
+      "failedLineLinkLost": "The e-mail could not be sent. The link sent earlier no longer works: send the link again."
     },
     "reason": {
       "customer": "Reported by the customer",

@@ -10,6 +10,7 @@ import {
   openHajjRegistration,
 } from '@/lib/services/hajj-registration-actions/open-registration';
 
+import { hadPackageLink } from './mail-package-link';
 import { requestPackageDetails } from './request-package';
 
 import type { HajjActionRegistration } from '@/lib/repositories/hajj-dashboard-action-repository';
@@ -32,9 +33,12 @@ export async function sendHajjPackageLink(
   const { organizationId, registration } = await openHajjRegistration(request);
   assertOpenForLink(registration);
   const outcome = await requestPackageDetails(organizationId, registration);
-  if (outcome !== 'sent') {
+  if (outcome === 'skipped') {
+    throw new HajjRegistrationActionError('REGISTRATION_CLOSED');
+  }
+  if (outcome === 'failed') {
     throw new HajjRegistrationActionError(
-      outcome === 'failed' ? 'MAIL_NOT_SENT' : 'REGISTRATION_CLOSED',
+      hadPackageLink(registration) ? 'MAIL_NOT_SENT_LINK_LOST' : 'MAIL_NOT_SENT',
     );
   }
 }

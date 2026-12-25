@@ -9,6 +9,12 @@ type Results = HajjBulkState['results'];
 const countOf = (results: Results, outcome: Results[number]['outcome']) =>
   results.filter((line) => line.outcome === outcome).length;
 
+/** After the number of a mail that failed; a lost link asks the organiser to act. */
+function FailedReason({ linkLost }: { linkLost?: boolean }) {
+  const translate = useTranslations('hajj.dashboard.packageRequest');
+  return `: ${linkLost ? translate('failedLineLinkLost') : translate('failedLine')}`;
+}
+
 /** What was sent, and by registration number what was not. */
 function Summary({ results }: { results: Results }) {
   const translate = useTranslations('hajj.dashboard.packageRequest');
@@ -29,7 +35,7 @@ function Summary({ results }: { results: Results }) {
             {notSent.map((line) => (
               <li key={line.id}>
                 <bdi>{line.registrationNumber}</bdi>
-                {line.outcome === 'failed' && `: ${translate('failedLine')}`}
+                {line.outcome === 'failed' && <FailedReason linkLost={line.linkLost} />}
               </li>
             ))}
           </ul>
