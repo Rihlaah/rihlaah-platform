@@ -61,7 +61,6 @@ const { POST: saveDraftRoute } = await import('@/app/api/booking/save-draft/rout
 const { POST: passportUpdateRoute } = await import('@/app/api/public/passport-update/route');
 
 const BOOKING_ID = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
-const COMPLETION_TOKEN = '3b9f1c52-7d24-4e8a-9c61-5a0e2d7f8b13';
 const PASSPORT_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718';
 const CUSTOM_TEMPLATES = ['celebrity-holidays-hajj', 'demo-travels'];
 
@@ -186,7 +185,10 @@ describe('a call from a page without a known organisation or language', () => {
 });
 
 describe('a call from the profile completion page', () => {
-  const COMPLETION_PAGE: PublicPageContext = { kind: 'completion-page', token: COMPLETION_TOKEN };
+  // That page sends no Referer, so the proxy forwards no page: only the language header is left.
+  function fromCompletionPage(languageHeader: Record<string, string>) {
+    request.headers = new Headers({ 'accept-language': 'de-DE', ...languageHeader });
+  }
 
   async function saveDraftAnswer() {
     const response = await saveDraftRoute(
@@ -199,7 +201,7 @@ describe('a call from the profile completion page', () => {
     'follows the language of the page, also for an organisation with the %s template',
     async (template) => {
       organizationWith(template);
-      fromPage(COMPLETION_PAGE, ARABIC);
+      fromCompletionPage(ARABIC);
 
       const { status, body } = await saveDraftAnswer();
 
@@ -210,7 +212,7 @@ describe('a call from the profile completion page', () => {
 
   it('answers Dutch for a page language of Dutch', async () => {
     organizationWith('celebrity-holidays-hajj');
-    fromPage(COMPLETION_PAGE, { 'x-app-locale': 'nl' });
+    fromCompletionPage({ 'x-app-locale': 'nl' });
 
     expect(await saveDraftAnswer()).toEqual(await developAnswer(saveDraftSchema, { token: 'x' }));
   });

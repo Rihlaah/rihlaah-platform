@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  completeProfileCookieName,
+  completeProfileHandle,
+} from '@/lib/complete-profile/link-cookie';
+import {
   PUBLIC_PAGE_CONTEXT_HEADER,
   publicPageContextOf,
   publicPageContextOfReferer,
@@ -45,6 +49,16 @@ const PASSPORT_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718';
 interface EntryPoint {
   name: string;
   context: () => ReturnType<typeof publicPageContextOf>;
+}
+
+function completionPageContext() {
+  const link = completeProfileHandle(COMPLETION_TOKEN);
+  const cookies = { [completeProfileCookieName(link)]: COMPLETION_TOKEN };
+  return publicPageContextOf(
+    '/booking/complete-profile',
+    new URLSearchParams({ link }),
+    (name) => cookies[name],
+  );
 }
 
 function pageContext(url: string) {
@@ -149,15 +163,7 @@ describe.each(ENTRY_POINTS)('$name', (entry) => {
 const TOKEN_PAGES: EntryPoint[] = [
   {
     name: 'the profile completion page',
-    context: () => pageContext(`/booking/complete-profile?token=${COMPLETION_TOKEN}`),
-  },
-  {
-    name: 'a call made from the profile completion page',
-    context: () =>
-      publicPageContextOfReferer(
-        `https://${APP_HOST}/booking/complete-profile?token=${COMPLETION_TOKEN}`,
-        APP_HOST,
-      ),
+    context: completionPageContext,
   },
   {
     name: 'the passport update page',
@@ -186,6 +192,36 @@ describe.each(TOKEN_PAGES)('$name', (entry) => {
       expect(await localeFor(entry, { cookie: 'ar' })).toBe('ar');
       expect(await localeFor(entry, { language: 'nl-NL' })).toBe('nl');
       expect(await localeFor(entry, { language: 'de-DE' })).toBe('ar');
+    },
+  );
+});
+
+// The profile completion page sends no Referer (its link is private), so its calls have no page
+// context. They carry the language of the page in x-app-locale instead.
+describe('a call made from the profile completion page', () => {
+  it.each(['basic', 'celebrity-holidays-hajj', 'demo-travels'])(
+    'is answered in the language of the page, on the %s template',
+    async (template) => {
+      mocks.settings.mockResolvedValue({ checkoutTemplate: template });
+      const page: EntryPoint = { name: 'page', context: completionPageContext };
+      const visitors = [
+        { cookie: 'en', language: 'nl-NL' },
+        { cookie: 'ar' },
+        { language: 'nl-NL' },
+        { language: 'de-DE' },
+      ];
+      for (const visitor of visitors) {
+        const pageLocale = await localeFor(page, visitor);
+        const callLocale = decideRequestLocale({
+          cookieValue: visitor.cookie,
+          appLocaleHeader: pageLocale,
+          acceptLanguage: visitor.language ?? null,
+          organizationDefault: null,
+          signedIn: false,
+          forceDutch: false,
+        });
+        expect(callLocale).toBe(pageLocale);
+      }
     },
   );
 });

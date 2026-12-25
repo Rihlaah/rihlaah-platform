@@ -24,6 +24,7 @@ describe('the Referrer-Policy header', () => {
     '/activeren',
     '/reset-password',
     '/e-mail-bevestigen',
+    '/booking/complete-profile',
   ])('is no-referrer on %s', async (pathname) => {
     expect(await headerOf(pathname, 'Referrer-Policy')).toBe('no-referrer');
   });
@@ -33,6 +34,7 @@ describe('the Referrer-Policy header', () => {
     '/hadj/acme/hadj-2027',
     '/hadj/hadj-2027',
     '/hadj/pakket',
+    '/booking/success',
     '/dashboard/organisator/hadj/seizoenen/1/pakketten',
   ])('keeps the default on %s', async (pathname) => {
     expect(await headerOf(pathname, 'Referrer-Policy')).toBe('strict-origin-when-cross-origin');

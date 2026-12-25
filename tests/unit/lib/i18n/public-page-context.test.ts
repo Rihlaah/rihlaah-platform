@@ -3,6 +3,10 @@ import { NextRequest } from 'next/server';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
+  completeProfileCookieName,
+  completeProfileHandle,
+} from '@/lib/complete-profile/link-cookie';
+import {
   parsePublicPageContext,
   PUBLIC_PAGE_CONTEXT_HEADER,
   publicPageContextOf,
@@ -21,11 +25,13 @@ const BOOKING_ID = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 const PAYMENT_ID = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 const COMPLETION_TOKEN = '3b9f1c52-7d24-4e8a-9c61-5a0e2d7f8b13';
 const PASSPORT_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718';
+const COMPLETION_LINK = completeProfileHandle(COMPLETION_TOKEN);
+const COMPLETION_COOKIE = completeProfileCookieName(COMPLETION_LINK);
 const FORWARDED = `x-middleware-request-${PUBLIC_PAGE_CONTEXT_HEADER}`;
 
-function contextOf(url: string) {
+function contextOf(url: string, cookies: Record<string, string> = {}) {
   const parsed = new URL(url, 'https://app.rihlaah.com');
-  return publicPageContextOf(parsed.pathname, parsed.searchParams);
+  return publicPageContextOf(parsed.pathname, parsed.searchParams, (name) => cookies[name]);
 }
 
 function requestFor(url: string, headers: Record<string, string> = {}) {
@@ -62,15 +68,26 @@ describe('publicPageContextOf', () => {
     });
   });
 
-  it('names the token of the profile completion page', () => {
-    expect(contextOf(`/booking/complete-profile?token=${COMPLETION_TOKEN}`)).toEqual({
-      kind: 'completion-page',
-      token: COMPLETION_TOKEN,
-    });
-    expect(contextOf(`/booking/complete-profile/?token=${COMPLETION_TOKEN}`)).toEqual({
-      kind: 'completion-page',
-      token: COMPLETION_TOKEN,
-    });
+  it('names the token of the profile completion page, from the cookie of its link', () => {
+    const cookies = { [COMPLETION_COOKIE]: COMPLETION_TOKEN };
+    const expected = { kind: 'completion-page', token: COMPLETION_TOKEN };
+
+    expect(contextOf(`/booking/complete-profile?link=${COMPLETION_LINK}`, cookies)).toEqual(
+      expected,
+    );
+    expect(contextOf(`/booking/complete-profile/?link=${COMPLETION_LINK}`, cookies)).toEqual(
+      expected,
+    );
+  });
+
+  it('ignores a profile completion link without its own cookie', () => {
+    const page = `/booking/complete-profile?link=${COMPLETION_LINK}`;
+
+    expect(contextOf(page)).toBeNull();
+    expect(contextOf(page, { [COMPLETION_COOKIE]: BOOKING_ID })).toBeNull();
+    expect(
+      contextOf('/booking/complete-profile', { [COMPLETION_COOKIE]: COMPLETION_TOKEN }),
+    ).toBeNull();
   });
 
   it('names the token of the passport update page', () => {
@@ -82,8 +99,7 @@ describe('publicPageContextOf', () => {
 
   it('ignores a token page without a usable token', () => {
     expect(contextOf('/booking/complete-profile')).toBeNull();
-    expect(contextOf('/booking/complete-profile?token=abc')).toBeNull();
-    expect(contextOf(`/booking/complete-profile?token=${PASSPORT_TOKEN}`)).toBeNull();
+    expect(contextOf(`/booking/complete-profile?token=${COMPLETION_TOKEN}`)).toBeNull();
     expect(contextOf('/pelgrim/update-passport')).toBeNull();
     expect(contextOf(`/pelgrim/update-passport?token=${COMPLETION_TOKEN}`)).toBeNull();
   });
@@ -145,13 +161,7 @@ describe('publicPageContextOfReferer', () => {
     });
   });
 
-  it('names the token page behind a call of the profile and passport pages', () => {
-    expect(
-      publicPageContextOfReferer(
-        `https://${APP}/booking/complete-profile?token=${COMPLETION_TOKEN}`,
-        APP,
-      ),
-    ).toEqual({ kind: 'completion-page', token: COMPLETION_TOKEN });
+  it('names the token page behind a call of the passport page', () => {
     expect(
       publicPageContextOfReferer(
         `https://${APP}/pelgrim/update-passport?token=${PASSPORT_TOKEN}`,
@@ -273,9 +283,11 @@ describe('the proxy forwards the context', () => {
     });
   });
 
-  it('for the two token pages, and for the calls they make', async () => {
+  it('for the two token pages', async () => {
     const completion = await proxy(
-      requestFor(`https://app.rihlaah.com/booking/complete-profile?token=${COMPLETION_TOKEN}`),
+      requestFor(`https://app.rihlaah.com/booking/complete-profile?link=${COMPLETION_LINK}`, {
+        cookie: `${COMPLETION_COOKIE}=${COMPLETION_TOKEN}`,
+      }),
     );
     expect(parsePublicPageContext(completion.headers.get(FORWARDED))).toEqual({
       kind: 'completion-page',
@@ -289,16 +301,16 @@ describe('the proxy forwards the context', () => {
       kind: 'passport-update-page',
       token: PASSPORT_TOKEN,
     });
+  });
 
-    const saveDraft = await proxy(
-      requestFor('https://app.rihlaah.com/api/booking/save-draft', {
-        referer: `https://app.rihlaah.com/booking/complete-profile?token=${COMPLETION_TOKEN}`,
+  it('not for a link whose cookie belongs to another link', async () => {
+    const response = await proxy(
+      requestFor(`https://app.rihlaah.com/booking/complete-profile?link=${COMPLETION_LINK}`, {
+        cookie: `${COMPLETION_COOKIE}=${BOOKING_ID}`,
       }),
     );
-    expect(parsePublicPageContext(saveDraft.headers.get(FORWARDED))).toEqual({
-      kind: 'completion-page',
-      token: COMPLETION_TOKEN,
-    });
+
+    expect(response.headers.get(FORWARDED)).toBeNull();
   });
 
   it('not for a page request, whatever its referer says', async () => {
