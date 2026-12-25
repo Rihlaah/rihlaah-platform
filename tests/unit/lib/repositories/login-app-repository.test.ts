@@ -8,6 +8,13 @@ import { findAppOfLogin } from '@/lib/repositories/login-app-repository';
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => ({ rpc }) }));
 
+// The longest host label and the longest address the rule allows.
+const MAX_LABEL = 63;
+const TOO_LONG_LABEL = 64;
+const LONG_HOST_LABEL = 60;
+const LONG_HOST_LABELS = 5;
+const MAX_URL = 2048;
+
 const label = (length: number) => 'a'.repeat(length);
 
 const ACCOUNT_PAGES_URLS = {
@@ -20,7 +27,7 @@ const ACCOUNT_PAGES_URLS = {
     'https://DemoTravel.nl/nl/account',
     'https://3reizen.nl/a%20b',
     'https://xn--reisbro-n2a.nl/konto',
-    `https://${label(63)}.nl/`,
+    `https://${label(MAX_LABEL)}.nl/`,
     'https://localhost/account',
   ],
   bad: [
@@ -40,8 +47,8 @@ const ACCOUNT_PAGES_URLS = {
     'https://-demo.nl',
     'https://demo-.nl',
     'https://demo_travel.nl',
-    `https://${label(64)}.nl/`,
-    `https://${Array(5).fill(label(60)).join('.')}.nl`,
+    `https://${label(TOO_LONG_LABEL)}.nl/`,
+    `https://${Array(LONG_HOST_LABELS).fill(label(LONG_HOST_LABEL)).join('.')}.nl`,
     'https://1.2.3.999/x',
     'https://1.2.3.4/x',
     'https://demo.123/x',
@@ -58,7 +65,7 @@ const ACCOUNT_PAGES_URLS = {
     'https://demotravel.nl\n',
     'https://demotravel.nl\\evil.example',
     'https://demotravel.nl/"x',
-    `https://demotravel.nl/${label(2048)}`,
+    `https://demotravel.nl/${label(MAX_URL)}`,
   ],
 };
 
