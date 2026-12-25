@@ -1251,6 +1251,37 @@
           "passportLongSide": "Longest side at most {maxLongSide} pixels",
           "jpgFile": "JPG file"
         }
+      },
+      "traveller": {
+        "help": {
+          "pasfoto": "Choose a photo of this traveller. JPG, PNG or HEIC, at least {size} pixels.",
+          "passport": "Choose a photo of the data page of this traveller’s passport. A PDF does not work."
+        },
+        "guidance": {
+          "pasfoto": {
+            "1": "This traveller looks straight into the camera, with the shoulders in the frame.",
+            "2": "Take the photo in front of a light, plain background, such as a white wall.",
+            "3": "The face is fully visible: no sunglasses or cap. A headscarf is fine, as long as the face stays uncovered."
+          },
+          "passport": {
+            "1": "Lay this traveller’s passport open on a flat, plain surface.",
+            "2": "Photograph the page with the photo and the two lines at the bottom (the code lines)."
+          }
+        },
+        "crop": {
+          "pasfotoTitle": "Put the face in the middle",
+          "passportAlt": "Photo of this traveller’s passport",
+          "previewLabel": "Preview of this traveller’s passport photo",
+          "previewCaption": "This is how the passport photo will look ({size})"
+        },
+        "review": {
+          "altPasfoto": "Passport photo of this traveller",
+          "altPassport": "Passport copy of this traveller"
+        },
+        "messages": {
+          "pdf": "A PDF does not work with Nusuk. Take a photo of the passport.",
+          "backgroundWarning": "The background does not look white or plain; Nusuk may refuse the photo."
+        }
       }
     },
     "devicePhotos": {

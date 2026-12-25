@@ -1,7 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
-
 import { describePhotoResult } from '@/lib/hajj-photo/describe-photo-result';
 import { translateNusukMessage } from '@/lib/hajj-photo/nusuk-messages';
 import { NUSUK_PASFOTO_RULES, NUSUK_PASSPORT_RULES } from '@/lib/hajj-photo/nusuk-photo-rules';
@@ -12,10 +10,10 @@ import {
   WARNING_BOX,
 } from '@/lib/hajj-photo/photo-tool-classes';
 import { isolateLeftToRight } from '@/lib/i18n/bidi';
-import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
 import PhotoRuleChecklist from './PhotoRuleChecklist';
+import { usePhotoCopy } from './PhotoSubject';
 
 import type { NusukPhotoResult } from '@/lib/hajj-photo/build-nusuk-result';
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
@@ -61,7 +59,7 @@ function PhotoReviewActions({
   onBack,
   onStartOver,
 }: PhotoReviewActionsProps) {
-  const copy = useHajjCopy();
+  const copy = usePhotoCopy();
   return (
     <div className="flex flex-wrap justify-center gap-3">
       {onUse && (
@@ -89,7 +87,7 @@ function PhotoReviewActions({
 }
 
 function usePhotoSummary(kind: NusukPhotoKind, result: NusukPhotoResult): string {
-  const translate = useTranslations('hajj.public');
+  const translate = usePhotoCopy();
   const locale = useAppLocale();
   return describePhotoResult(
     kind,
@@ -108,8 +106,8 @@ export default function PhotoReviewStep({
   onBack,
   onStartOver,
 }: PhotoReviewStepProps) {
-  const copy = useHajjCopy();
-  const translate = useTranslations('hajj.public');
+  const copy = usePhotoCopy();
+  const translate = usePhotoCopy();
   const locale = useAppLocale();
   const summary = usePhotoSummary(kind, result);
   return (

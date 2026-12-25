@@ -1,10 +1,10 @@
 'use client';
 
 import { MUTED, SECONDARY_BUTTON } from '@/lib/hajj-photo/photo-tool-classes';
-import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { usePassportCropHandlers } from '@/hooks/hajj-photo/usePassportCropHandlers';
 
 import PassportCropOverlay from './PassportCropOverlay';
+import { usePhotoCopy } from './PhotoSubject';
 
 import type { PassportPhotoSource } from '@/lib/passport-photo/load-passport-photo-source';
 import type { TargetCropRect } from '@/lib/passport-photo/target-crop-geometry';
@@ -24,7 +24,7 @@ export default function PassportCropStep({
   onRotate,
   onReset,
 }: PassportCropStepProps) {
-  const copy = useHajjCopy();
+  const copy = usePhotoCopy();
   const { width, height } = source.dimensions;
   const { stage, onMove, onCorner } = usePassportCropHandlers({
     image: source.dimensions,

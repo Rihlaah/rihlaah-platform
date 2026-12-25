@@ -2,6 +2,8 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { usePhotoSubject } from '@/components/hajj/photo-tool/PhotoSubject';
+
 import {
   CHILD_PERSON_ID,
   PACKAGE_ID,
@@ -22,11 +24,18 @@ vi.mock('posthog-js', () => ({ default: { stopSessionRecording: vi.fn() } }));
 vi.mock('@/lib/observability/posthog/posthog-client', () => ({ isPosthogActive: () => false }));
 // The photo tool has its own tests; here it hands over a finished file.
 vi.mock('@/components/hajj/photo-tool/HajjPhotoTool', () => ({
-  default: ({ kind, onReady }: { kind: string; onReady: (file: File) => unknown }) => (
-    <button type="button" onClick={() => onReady(new File(['x'], 'x', { type: 'image/png' }))}>
-      {`tool-${kind}`}
-    </button>
-  ),
+  default: function PhotoTool(props: { kind: string; onReady: (file: File) => unknown }) {
+    const { kind, onReady } = props;
+    return (
+      <button
+        type="button"
+        data-subject={usePhotoSubject()}
+        onClick={() => onReady(new File(['x'], 'x', { type: 'image/png' }))}
+      >
+        {`tool-${kind}`}
+      </button>
+    );
+  },
 }));
 
 const user = () => userEvent.setup();
@@ -506,6 +515,14 @@ describe('the files', () => {
     await save();
     await waitFor(() => expect(api.callsOf('save')).toHaveLength(1));
     expect(api.bodyOf('save').companions[0]).toMatchObject({ photo_path: 'new/pasfoto_1.png' });
+  });
+
+  it('speaks about the traveller in that traveller’s tool, and to the reader in the own one', async () => {
+    await openForm();
+    await addTraveller();
+    const photo = { name: 'tool-pasfoto' };
+    expect(traveller(1).getByRole('button', photo)).toHaveAttribute('data-subject', 'traveller');
+    expect(ownDetails().getByRole('button', photo)).toHaveAttribute('data-subject', 'self');
   });
 
   it('says which documents the organization already has', async () => {
