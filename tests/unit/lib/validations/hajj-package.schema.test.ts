@@ -8,6 +8,8 @@ import {
 // Card #765: one schema for the package form and for the API routes.
 
 const schema = createHajjPackageInputSchema((key) => key);
+// Longer than every text field of the form allows.
+const LONG_TEXT = 'x'.padEnd(1000, 'x');
 const TRIP_ID = '7d0f3c1e-1b2a-4c3d-8e9f-0a1b2c3d4e5f';
 const FORM = {
   name: 'Comfort',
@@ -73,8 +75,8 @@ describe('hajj package input', () => {
     const errors = errorsOf({
       ...FORM,
       tripId: 'abc',
-      nusukPackageName: 'n'.repeat(201),
-      category: 'c'.repeat(101),
+      nusukPackageName: LONG_TEXT,
+      category: LONG_TEXT,
     });
 
     expect(errors).toEqual({
