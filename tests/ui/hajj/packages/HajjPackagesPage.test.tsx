@@ -32,8 +32,18 @@ vi.mock('@/lib/storage/organization-storage', () => ({
 }));
 
 const URL = '/api/organizer/hajj/seasons/s1/packages';
-const TRIP_A = { id: 'trip-a', name: 'Hadj A', startDate: '2027-05-10', endDate: '2027-05-30' };
-const TRIP_B = { id: 'trip-b', name: 'Hadj B', startDate: '2027-05-12', endDate: '2027-06-01' };
+const TRIP_A = {
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 'Hadj A',
+  startDate: '2027-05-10',
+  endDate: '2027-05-30',
+};
+const TRIP_B = {
+  id: '22222222-2222-4222-8222-222222222222',
+  name: 'Hadj B',
+  startDate: '2027-05-12',
+  endDate: '2027-06-01',
+};
 
 function hajjPackage(overrides: Partial<HajjPackage> = {}): HajjPackage {
   return {
