@@ -22,7 +22,6 @@ import {
   deleteLastActivityCookie,
   writeLastActivityCookie,
 } from '@/lib/auth/session-limits/response-cookies';
-import { completeProfileLinkRedirect } from '@/lib/complete-profile/link-redirect';
 import { htmlLanguageAttributes, proxyLocaleOf, proxyTranslator } from '@/lib/i18n/proxy-messages';
 import {
   PUBLIC_PAGE_CONTEXT_HEADER,
@@ -35,6 +34,7 @@ import {
   isPosthogProxyPath,
   posthogProxyRequestHeaders,
 } from '@/lib/observability/posthog/posthog-proxy';
+import { privateLinkRedirect } from '@/lib/private-link/link-redirect';
 import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
 import {
   type CrossSiteRequestFacts,
@@ -663,7 +663,7 @@ export async function proxy(request: NextRequest) {
     return passPosthogProxyRequest(request);
   }
 
-  const linkRedirect = completeProfileLinkRedirect(request);
+  const linkRedirect = privateLinkRedirect(request);
   if (linkRedirect) {
     return linkRedirect;
   }

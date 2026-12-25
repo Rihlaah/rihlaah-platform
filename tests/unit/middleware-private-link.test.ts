@@ -2,10 +2,8 @@ import { NextRequest } from 'next/server';
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import {
-  completeProfileCookieName,
-  completeProfileHandle,
-} from '@/lib/complete-profile/link-cookie';
+import { privateLinkCookieName, privateLinkHandle } from '@/lib/private-link/link-cookie';
+import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
 
 import { proxy } from '@/proxy';
 
@@ -14,7 +12,7 @@ import { proxy } from '@/proxy';
 
 const TOKEN = '3b9f1c52-7d24-4e8a-9c61-5a0e2d7f8b13';
 const OTHER_TOKEN = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
-const HANDLE = completeProfileHandle(TOKEN);
+const HANDLE = privateLinkHandle(TOKEN);
 const PAGE = '/booking/complete-profile';
 
 function open(url: string, method = 'GET') {
@@ -37,8 +35,9 @@ describe('the mailed complete-profile link', () => {
 
   it('keeps the token in a session cookie for this page only', async () => {
     const response = await open(`https://app.rihlaah.com${PAGE}?token=${TOKEN}`);
-    const cookie = response.cookies.get(completeProfileCookieName(HANDLE));
+    const cookie = response.cookies.get(privateLinkCookieName(COMPLETE_PROFILE_LINK, HANDLE));
 
+    expect(cookie?.name).toBe('complete_profile_token_d1466c4cfc189151');
     expect(cookie).toMatchObject({
       value: TOKEN,
       httpOnly: true,
@@ -54,7 +53,9 @@ describe('the mailed complete-profile link', () => {
     const response = await open(`http://localhost:3000${PAGE}?token=${TOKEN}`);
 
     expect(response.headers.get('location')).toBe(`http://localhost:3000${PAGE}?link=${HANDLE}`);
-    expect(response.cookies.get(completeProfileCookieName(HANDLE))?.secure).toBeFalsy();
+    expect(
+      response.cookies.get(privateLinkCookieName(COMPLETE_PROFILE_LINK, HANDLE))?.secure,
+    ).toBeFalsy();
   });
 
   it('is never stored and never sent on as a referrer', async () => {
@@ -68,9 +69,9 @@ describe('the mailed complete-profile link', () => {
     const other = await open(`https://app.rihlaah.com${PAGE}?token=${OTHER_TOKEN}`);
 
     expect(other.cookies.getAll().map((cookie) => cookie.name)).toEqual([
-      completeProfileCookieName(completeProfileHandle(OTHER_TOKEN)),
+      privateLinkCookieName(COMPLETE_PROFILE_LINK, privateLinkHandle(OTHER_TOKEN)),
     ]);
-    expect(completeProfileHandle(OTHER_TOKEN)).not.toBe(HANDLE);
+    expect(privateLinkHandle(OTHER_TOKEN)).not.toBe(HANDLE);
   });
 
   it('keeps the other query parameters and replaces an older handle', async () => {
@@ -110,6 +111,53 @@ describe('the mailed complete-profile link', () => {
     const response = await open(`https://app.rihlaah.com${PAGE}?token=${TOKEN}`, 'HEAD');
 
     expect(response.status).toBe(307);
+  });
+});
+
+describe('the mailed passport update link', () => {
+  const PASSPORT_PAGE = '/pelgrim/update-passport';
+  const PASSPORT_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718';
+  const PASSPORT_HANDLE = privateLinkHandle(PASSPORT_TOKEN);
+
+  it.each([PASSPORT_PAGE, `${PASSPORT_PAGE}/`])(
+    'moves the token of %s to a cookie of that page',
+    async (path) => {
+      const response = await open(`https://app.rihlaah.com${path}?token=${PASSPORT_TOKEN}`);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get('location')).toBe(
+        `https://app.rihlaah.com${PASSPORT_PAGE}?link=${PASSPORT_HANDLE}`,
+      );
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+      expect(response.cookies.getAll()).toEqual([
+        expect.objectContaining({
+          name: `passport_update_token_${PASSPORT_HANDLE}`,
+          value: PASSPORT_TOKEN,
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: true,
+          path: PASSPORT_PAGE,
+        }),
+      ]);
+    },
+  );
+
+  it.each([
+    ['a uuid, the token of the other page', TOKEN],
+    ['a token of another length', PASSPORT_TOKEN.slice(1)],
+    ['a token in capitals', PASSPORT_TOKEN.toUpperCase()],
+  ])('does not redirect for %s', async (_case, token) => {
+    const response = await open(`https://app.rihlaah.com${PASSPORT_PAGE}?token=${token}`);
+
+    expect(response.headers.get('location')).toBeNull();
+    expect(response.cookies.getAll()).toEqual([]);
+  });
+
+  it('is not a token for the profile completion page', async () => {
+    const response = await open(`https://app.rihlaah.com${PAGE}?token=${PASSPORT_TOKEN}`);
+
+    expect(response.headers.get('location')).toBeNull();
   });
 });
 

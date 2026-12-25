@@ -1,11 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  completeProfileCookieName,
-  completeProfileHandle,
-} from '@/lib/complete-profile/link-cookie';
 import { translatorFor } from '@/lib/i18n/server/translator';
+import { privateLinkCookieName, privateLinkHandle } from '@/lib/private-link/link-cookie';
+import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
@@ -69,7 +67,7 @@ vi.mock('next/image', () => ({
 
 const TOKEN = '3b9f1c52-7d24-4e8a-9c61-5a0e2d7f8b13';
 const OTHER_TOKEN = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
-const LINK = completeProfileHandle(TOKEN);
+const LINK = privateLinkHandle(TOKEN);
 const PAST = '2000-01-01T00:00:00Z';
 const FAR_FUTURE = '2999-01-01T00:00:00Z';
 
@@ -96,7 +94,7 @@ beforeEach(() => {
   tokenRow.current = null;
   layoutProps.last = null;
   cookieJar.clear();
-  cookieJar.set(completeProfileCookieName(LINK), TOKEN);
+  cookieJar.set(privateLinkCookieName(COMPLETE_PROFILE_LINK, LINK), TOKEN);
 });
 
 describe('CompleteProfilePage refusals in Dutch', () => {
@@ -119,7 +117,7 @@ describe('CompleteProfilePage refusals in Dutch', () => {
     ['has no cookie of this link', () => cookieJar.clear()],
     [
       'holds the token of another link',
-      () => cookieJar.set(completeProfileCookieName(LINK), OTHER_TOKEN),
+      () => cookieJar.set(privateLinkCookieName(COMPLETE_PROFILE_LINK, LINK), OTHER_TOKEN),
     ],
   ])('says the same when the browser %s', async (_case, arrange) => {
     tokenRow.current = row({});

@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  completeProfileCookieName,
-  completeProfileHandle,
-} from '@/lib/complete-profile/link-cookie';
-import {
   PUBLIC_PAGE_CONTEXT_HEADER,
   publicPageContextOf,
   publicPageContextOfReferer,
   serializePublicPageContext,
 } from '@/lib/i18n/public-page-context';
 import { decideRequestLocale } from '@/lib/i18n/request-locale';
+import { privateLinkCookieName, privateLinkHandle } from '@/lib/private-link/link-cookie';
+import {
+  COMPLETE_PROFILE_LINK,
+  PASSPORT_UPDATE_LINK,
+  type PrivateLinkPage,
+} from '@/lib/private-link/private-link-pages';
 
 // Card #703: an organisation with a custom checkout template gets Dutch pages
 // and Dutch API answers whatever the visitor's cookie or browser says; an
@@ -51,15 +53,14 @@ interface EntryPoint {
   context: () => ReturnType<typeof publicPageContextOf>;
 }
 
-function completionPageContext() {
-  const link = completeProfileHandle(COMPLETION_TOKEN);
-  const cookies = { [completeProfileCookieName(link)]: COMPLETION_TOKEN };
-  return publicPageContextOf(
-    '/booking/complete-profile',
-    new URLSearchParams({ link }),
-    (name) => cookies[name],
-  );
+function privatePageContext(page: PrivateLinkPage, token: string) {
+  const link = privateLinkHandle(token);
+  const cookies = { [privateLinkCookieName(page, link)]: token };
+  return publicPageContextOf(page.path, new URLSearchParams({ link }), (name) => cookies[name]);
 }
+
+const completionPageContext = () => privatePageContext(COMPLETE_PROFILE_LINK, COMPLETION_TOKEN);
+const passportPageContext = () => privatePageContext(PASSPORT_UPDATE_LINK, PASSPORT_TOKEN);
 
 function pageContext(url: string) {
   const parsed = new URL(url, `https://${APP_HOST}`);
@@ -167,15 +168,7 @@ const TOKEN_PAGES: EntryPoint[] = [
   },
   {
     name: 'the passport update page',
-    context: () => pageContext(`/pelgrim/update-passport?token=${PASSPORT_TOKEN}`),
-  },
-  {
-    name: 'a call made from the passport update page',
-    context: () =>
-      publicPageContextOfReferer(
-        `https://${APP_HOST}/pelgrim/update-passport?token=${PASSPORT_TOKEN}`,
-        APP_HOST,
-      ),
+    context: passportPageContext,
   },
 ];
 
@@ -196,14 +189,13 @@ describe.each(TOKEN_PAGES)('$name', (entry) => {
   );
 });
 
-// The profile completion page sends no Referer (its link is private), so its calls have no page
-// context. They carry the language of the page in x-app-locale instead.
-describe('a call made from the profile completion page', () => {
+// These pages send no Referer (their link is private), so their calls have no page context. They
+// carry the language of the page in x-app-locale instead.
+describe.each(TOKEN_PAGES)('a call made from $name', (page) => {
   it.each(['basic', 'celebrity-holidays-hajj', 'demo-travels'])(
     'is answered in the language of the page, on the %s template',
     async (template) => {
       mocks.settings.mockResolvedValue({ checkoutTemplate: template });
-      const page: EntryPoint = { name: 'page', context: completionPageContext };
       const visitors = [
         { cookie: 'en', language: 'nl-NL' },
         { cookie: 'ar' },

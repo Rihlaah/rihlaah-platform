@@ -1,10 +1,8 @@
 import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  completeProfileCookieName,
-  completeProfileHandle,
-} from '@/lib/complete-profile/link-cookie';
+import { privateLinkCookieName, privateLinkHandle } from '@/lib/private-link/link-cookie';
+import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
 
 import type { ReactElement } from 'react';
 
@@ -128,7 +126,7 @@ vi.mock('@/app/booking/complete-profile/CompleteProfileForm', () => ({
 
 async function renderPage(token = TOKEN): Promise<void> {
   const { default: Page } = await import('@/app/booking/complete-profile/CompleteProfilePage');
-  const link = completeProfileHandle(token);
+  const link = privateLinkHandle(token);
   const element = (await Page({ searchParams: Promise.resolve({ link }) })) as ReactElement;
   render(element);
 }
@@ -168,7 +166,7 @@ describe('CompleteProfilePage', () => {
     fetchExtras.mockResolvedValue(EXTRAS);
     cookieJar.clear();
     for (const token of [TOKEN, OTHER_TOKEN]) {
-      cookieJar.set(completeProfileCookieName(completeProfileHandle(token)), token);
+      cookieJar.set(privateLinkCookieName(COMPLETE_PROFILE_LINK, privateLinkHandle(token)), token);
     }
   });
 

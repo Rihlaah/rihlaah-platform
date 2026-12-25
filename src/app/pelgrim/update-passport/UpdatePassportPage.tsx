@@ -1,6 +1,9 @@
+import { cookies } from 'next/headers';
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 
+import { privateLinkTokenOf } from '@/lib/private-link/link-cookie';
+import { PASSPORT_UPDATE_LINK } from '@/lib/private-link/private-link-pages';
 import {
   classifyPassportUpdateToken,
   findPassportUpdateTokenByToken,
@@ -20,12 +23,13 @@ import type {
 
 /**
  * Public landing page for the passport-update link mailed to a pilgrim whose
- * passport expires too soon for a booked trip (card #250). The 48-hex token in
- * the query string is the only credential — there is no session here.
+ * passport expires too soon for a booked trip (card #250). The 48-hex token of
+ * the link is the only credential — there is no session here. src/proxy.ts
+ * moves it from the address into a cookie before the page renders.
  */
 
 interface PageProps {
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ link?: string | string[] }>;
 }
 
 interface OrgSettingsRecord {
@@ -194,8 +198,13 @@ async function renderUpdateForm(record: PassportUpdateTokenWithPilgrim, token: s
   );
 }
 
+async function tokenOfLink(searchParams: PageProps['searchParams']): Promise<string | null> {
+  const [{ link }, cookieStore] = await Promise.all([searchParams, cookies()]);
+  return privateLinkTokenOf(PASSPORT_UPDATE_LINK, link, (name) => cookieStore.get(name)?.value);
+}
+
 export default async function UpdatePassportPage({ searchParams }: PageProps) {
-  const { token } = await searchParams;
+  const token = await tokenOfLink(searchParams);
 
   if (!token) {
     return renderErrorPage('invalidLink');

@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { translatorFor } from '@/lib/i18n/server/translator';
+import { privateLinkCookieName, privateLinkHandle } from '@/lib/private-link/link-cookie';
+import { PASSPORT_UPDATE_LINK } from '@/lib/private-link/private-link-pages';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
@@ -14,10 +16,16 @@ import UpdatePassportPage from '@/app/pelgrim/update-passport/UpdatePassportPage
 // the visitor. The language itself comes from the request (proxy header and
 // cookie, tested with the public page context); here the page gets each one.
 
+const cookieJar = vi.hoisted(() => new Map<string, string>());
 const pageLocale = vi.hoisted(() => ({ current: 'nl' as EnabledLocale }));
 const findTokenMock = vi.hoisted(() => vi.fn());
 const layoutProps = vi.hoisted(() => ({ last: null as Record<string, unknown> | null }));
 
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name: string) => (cookieJar.has(name) ? { name, value: cookieJar.get(name) } : undefined),
+  }),
+}));
 vi.mock('next-intl/server', async () => {
   const { translatorFor: translatorForLocale } = await import('@/lib/i18n/server/translator');
   return {
@@ -48,6 +56,11 @@ vi.mock('@/components/public/PublicPageLayout', () => ({
 }));
 
 const TOKEN = 'f0e1d2c3b4a5968778695a4b3c2d1e0ff0e1d2c3b4a59687';
+const OTHER_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718';
+
+function cookieOf(token: string) {
+  return privateLinkCookieName(PASSPORT_UPDATE_LINK, privateLinkHandle(token));
+}
 
 function record(state: string) {
   return {
@@ -56,20 +69,28 @@ function record(state: string) {
   };
 }
 
-async function renderPage(locale: EnabledLocale, token: string | undefined = TOKEN) {
+async function renderPage(
+  locale: EnabledLocale,
+  query: { link?: string } = { link: privateLinkHandle(TOKEN) },
+) {
   pageLocale.current = locale;
-  const page = await UpdatePassportPage({ searchParams: Promise.resolve({ token }) });
+  const page = await UpdatePassportPage({ searchParams: Promise.resolve(query) });
   return render(page, { wrapper: await intlWrapper(locale) });
 }
 
 beforeEach(() => {
   findTokenMock.mockReset();
+  cookieJar.clear();
+  cookieJar.set(cookieOf(TOKEN), TOKEN);
+  cookieJar.set(cookieOf(OTHER_TOKEN), OTHER_TOKEN);
   layoutProps.last = null;
 });
 
 describe('UpdatePassportPage in Dutch', () => {
-  it('says "Link niet geldig" without a token, word for word as before', async () => {
-    await renderPage('nl', undefined);
+  it('says "Link niet geldig" without a link, word for word as before', async () => {
+    findTokenMock.mockResolvedValue(record('live'));
+
+    await renderPage('nl', {});
 
     expect(screen.getByRole('heading', { name: 'Link niet geldig' })).toBeInTheDocument();
     expect(
@@ -97,6 +118,30 @@ describe('UpdatePassportPage in Dutch', () => {
     expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     expect(screen.getByText(message)).toBeInTheDocument();
     expect(screen.getByAltText(title)).toBeInTheDocument();
+  });
+});
+
+describe('the link of the page', () => {
+  it('reads the token of its own link, with two links in one browser', async () => {
+    findTokenMock.mockResolvedValue(record('used'));
+
+    await renderPage('nl', { link: privateLinkHandle(TOKEN) });
+    await renderPage('nl', { link: privateLinkHandle(OTHER_TOKEN) });
+
+    expect(findTokenMock.mock.calls).toEqual([[TOKEN], [OTHER_TOKEN]]);
+  });
+
+  it.each([
+    ['has no cookie of this link', () => cookieJar.clear()],
+    ['holds the token of another link', () => cookieJar.set(cookieOf(TOKEN), OTHER_TOKEN)],
+  ])('is not valid when the browser %s', async (_case, arrange) => {
+    findTokenMock.mockResolvedValue(record('live'));
+    arrange();
+
+    await renderPage('nl');
+
+    expect(screen.getByRole('heading', { name: 'Link niet geldig' })).toBeInTheDocument();
+    expect(findTokenMock).not.toHaveBeenCalled();
   });
 });
 
