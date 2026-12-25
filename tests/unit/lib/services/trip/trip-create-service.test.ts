@@ -116,6 +116,7 @@ function baseFormData() {
     trip_name: 'Umrah Regres Test',
     trip_code: 'UMR_INITIAL',
     day_count: 21,
+    type: 'umrah' as const,
     status: 'planned' as const,
     start_date: '2099-09-01',
     end_date: '2099-09-21',
