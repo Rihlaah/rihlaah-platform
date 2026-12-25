@@ -147,7 +147,7 @@ describe.each(MAILS)('the %s mail of an app login', (_name, mail) => {
   it('never names, shows or links Rihlaah', async () => {
     for (const app of [APP, WITHOUT_STORES]) {
       const { subject, html } = await mail(app);
-      const visible = html.replace(/bookings@mail\.rihlaah\.com/g, '');
+      const visible = html.replace(/(account|bookings)@mail\.rihlaah\.com/g, '');
 
       expect(subject).not.toContain('Rihlaah');
       expect(visible).not.toMatch(/Rihlaah app|com\.rihlaah|rihlaah\/id|r-logo|-qr\.png/);
