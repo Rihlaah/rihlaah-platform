@@ -1,4 +1,5 @@
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 export type PilgrimAccessCode = 'SESSION_EXPIRED' | 'FORBIDDEN';
 
@@ -37,5 +38,26 @@ export async function refusePilgrimAccess(
       throw error;
     }
     return error.status === HTTP_UNAUTHORIZED ? SESSION_EXPIRED_REFUSAL : FORBIDDEN_REFUSAL;
+  }
+}
+
+export async function fetchPilgrimOrganizationId(pilgrimId: string): Promise<string | null> {
+  const { data } = await getSupabaseAdmin()
+    .from('pilgrims')
+    .select('organization_id')
+    .eq('id', pilgrimId)
+    .maybeSingle();
+  return data?.organization_id ?? null;
+}
+
+/**
+ * Requires a signed-in organizer of the pilgrim's organization (or an admin
+ * acting for it). An unknown pilgrim gets the same refusal as a foreign one.
+ */
+export async function assertPilgrimAccess(pilgrimId: string): Promise<void> {
+  const organizationId = await fetchPilgrimOrganizationId(pilgrimId);
+  const refusal = organizationId ? await refusePilgrimAccess(organizationId) : FORBIDDEN_REFUSAL;
+  if (refusal) {
+    throw new Error(refusal.message);
   }
 }
