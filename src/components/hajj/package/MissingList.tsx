@@ -1,39 +1,61 @@
 'use client';
 
-import { addressLines, missingLines } from '@/lib/services/hajj-package/page/package-missing';
+import { packageFormOf } from '@/lib/services/hajj-package/page/package-form';
+import {
+  isAsSaved,
+  type MissingLine,
+  neededLines,
+} from '@/lib/services/hajj-package/page/package-missing';
 import { PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
 import { CARD_TITLE_SECTION } from '@/lib/utils/hajj-landing-styles';
-import { FIELD_WARNING } from '@/lib/utils/hajj-registration-ui';
+import { FIELD_HINT, FIELD_WARNING } from '@/lib/utils/hajj-registration-ui';
 import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
+import { usePackageForm } from '@/hooks/useHajjPackageForm';
 
 import type { HajjPackageOpenView } from '@/lib/services/hajj-package/package-types';
 
-/** What the registration still needs, as the database and the form judge it. */
-export default function MissingList({ view }: { view: HajjPackageOpenView }) {
+function Lines({ lines }: { lines: MissingLine[] }) {
+  return (
+    <ul className="flex list-disc flex-col gap-1.5 ps-5 text-[var(--hajj-ink)]">
+      {lines.map((line) => (
+        <li key={line.id} className={line.isWarning ? FIELD_WARNING : undefined}>
+          {line.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function NeededCard({ lines, isEditing }: { lines: MissingLine[]; isEditing: boolean }) {
   const copy = useHajjPackageCopy();
-  const missing = missingLines({
-    missing: view.missing,
-    persons: view.persons,
-    organization: view.organization.name,
-    copy,
-  });
-  const lines = [...missing, ...addressLines(view, copy)];
   return (
     <section className={`${PANEL_CARD} flex flex-col gap-3`} aria-labelledby="hajj-package-missing">
       <h2 id="hajj-package-missing" className={CARD_TITLE_SECTION}>
         {copy('missing.title')}
       </h2>
-      {lines.length === 0 ? (
-        <p>{copy('missing.complete')}</p>
-      ) : (
-        <ul className="flex list-disc flex-col gap-1.5 ps-5 text-[var(--hajj-ink)]">
-          {lines.map((line) => (
-            <li key={line.id} className={line.isWarning ? FIELD_WARNING : undefined}>
-              {line.text}
-            </li>
-          ))}
-        </ul>
-      )}
+      {lines.length > 0 && <Lines lines={lines} />}
+      {lines.length === 0 && !isEditing && <p>{copy('missing.complete')}</p>}
+      {isEditing && <p className={FIELD_HINT}>{copy('missing.updatesOnSave')}</p>}
     </section>
   );
+}
+
+interface MissingListProps {
+  view: HajjPackageOpenView;
+  token: string;
+}
+
+/** What the saved registration still needs, as the database and the form judge it. */
+export default function MissingList({ view, token }: MissingListProps) {
+  const copy = useHajjPackageCopy();
+  const lines = neededLines({ view, form: packageFormOf(view), token, copy });
+  return <NeededCard lines={lines} isEditing={false} />;
+}
+
+/** The same list below the open form. It calls the registration complete only when that is saved. */
+export function FormMissingList() {
+  const { view, form, token } = usePackageForm();
+  const copy = useHajjPackageCopy();
+  const lines = neededLines({ view, form, token, copy });
+  return <NeededCard lines={lines} isEditing={lines.length > 0 || !isAsSaved(view, form)} />;
 }

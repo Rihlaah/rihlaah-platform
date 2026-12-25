@@ -533,3 +533,90 @@ describe('the files', () => {
     expect(ownDetails().getByRole('button', { name: 'tool-pasfoto' })).toBeInTheDocument();
   });
 });
+
+describe('the list of what is still needed, in the form', () => {
+  const HINT = 'Deze lijst wordt bijgewerkt als u opslaat.';
+  const needed = () => within(screen.getByRole('region', { name: 'Nog nodig' }));
+  const lines = () =>
+    needed()
+      .queryAllByRole('listitem')
+      .map((item) => item.textContent);
+  const stored = (overrides: Parameters<typeof packagePerson>[0] = {}) =>
+    openView({
+      registration: { status: 'package_bought', package_id: PACKAGE_ID },
+      persons: [
+        packagePerson(),
+        packagePerson({
+          id: CHILD_PERSON_ID,
+          sort_order: 1,
+          is_main_applicant: false,
+          first_name: 'Maryam',
+          email: 'maryam@example.test',
+          ...overrides,
+        }),
+      ],
+      missing: [],
+    });
+
+  it('calls everything complete only while the form is as saved', async () => {
+    await openForm(stored());
+    expect(needed().getByText(/Alles is compleet/)).toBeInTheDocument();
+    expect(needed().queryByText(HINT)).toBeNull();
+
+    await user().type(emailOf(1), 'x');
+
+    expect(needed().queryByText(/Alles is compleet/)).toBeNull();
+    expect(needed().getByText(HINT)).toBeInTheDocument();
+    expect(lines()).toEqual([]);
+
+    await user().type(emailOf(1), '{Backspace}');
+    expect(needed().getByText(/Alles is compleet/)).toBeInTheDocument();
+  });
+
+  it('asks an adult for an address, until one is given or left out', async () => {
+    await openForm(stored());
+    await user().clear(emailOf(1));
+    expect(lines()).toEqual(['Maryam El Amrani: een eigen e-mailadres']);
+
+    await user().click(noEmailOf(1));
+    expect(lines()).toEqual([]);
+    expect(needed().getByText(HINT)).toBeInTheDocument();
+
+    await user().click(noEmailOf(1));
+    await user().type(emailOf(1), 'maryam@');
+    expect(lines()).toEqual(['Maryam El Amrani: een eigen e-mailadres']);
+  });
+
+  it('asks nothing of a child without an address', async () => {
+    await openForm(stored({ person_type: 'child', email: null }));
+    expect(needed().getByText(/Alles is compleet/)).toBeInTheDocument();
+  });
+
+  it('names what saving asks of a new traveller, and forgets one who is removed', async () => {
+    await openForm(stored());
+    await addTraveller();
+    expect(lines()).toEqual([
+      'Medereiziger 2: voornaam',
+      'Medereiziger 2: achternaam',
+      'Medereiziger 2: geslacht',
+      'Medereiziger 2: paspoortnummer',
+      'Medereiziger 2: een eigen e-mailadres',
+    ]);
+
+    await user().click(traveller(2).getByRole('button', { name: /verwijderen/i }));
+    expect(lines()).toEqual([]);
+  });
+
+  it('lists what the organization misses too, each detail once', async () => {
+    const view = stored({ first_name: null });
+    view.missing = [
+      { code: 'NUSUK_CONFIRMATION_MISSING' },
+      { code: 'PERSON_FIELD_MISSING', person_id: CHILD_PERSON_ID, field: 'first_name' },
+    ];
+    await openForm(view);
+    expect(lines()).toEqual(['De bevestiging uit Nusuk', 'El Amrani: voornaam']);
+
+    await user().click(traveller(1).getByRole('button', { name: /verwijderen/i }));
+    expect(lines()).toEqual(['De bevestiging uit Nusuk']);
+  });
+});

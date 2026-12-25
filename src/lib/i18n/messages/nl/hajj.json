@@ -1620,6 +1620,7 @@
       "missing": {
         "title": "Nog nodig",
         "complete": "Alles is compleet. U hoeft niets meer te doen.",
+        "updatesOnSave": "Deze lijst wordt bijgewerkt als u opslaat.",
         "package": "Uw pakket",
         "reference": "Het Nusuk-boekingsnummer",
         "confirmation": "De bevestiging uit Nusuk",

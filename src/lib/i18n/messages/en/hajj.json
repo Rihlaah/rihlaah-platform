@@ -1620,6 +1620,7 @@
       "missing": {
         "title": "Still needed",
         "complete": "Everything is complete. You do not need to do anything else.",
+        "updatesOnSave": "This list is updated when you save.",
         "package": "Your package",
         "reference": "The Nusuk booking number",
         "confirmation": "The confirmation from Nusuk",
