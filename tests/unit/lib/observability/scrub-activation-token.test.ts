@@ -81,6 +81,7 @@ function serverEvent(page: PrivateLinkPage, context: PublicPageContext, token: s
         [PUBLIC_PAGE_CONTEXT_HEADER]: serializePublicPageContext(context),
       },
       cookies: { rihlaah_locale: 'nl', [cookieName]: token },
+      data: JSON.stringify({ token, passport_number: 'SPECIMEN1' }),
     },
   } as ErrorEvent;
 }
@@ -104,6 +105,13 @@ describe.each([
     const event = scrubSentryEvent(serverEvent(page, context, token));
 
     expect(JSON.stringify(event)).not.toContain(token);
+  });
+
+  it('never carries the body of a request, which can hold passport details', () => {
+    const event = scrubSentryEvent(serverEvent(page, context, token));
+
+    expect(event.request?.data).toBeUndefined();
+    expect(JSON.stringify(event)).not.toContain('SPECIMEN1');
   });
 
   it('keeps what helps to find the error', () => {

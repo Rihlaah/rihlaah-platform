@@ -50,9 +50,11 @@ function scrubHeader(value: string, name: string): string {
     : scrubActivationToken(value).replace(TOKEN_JSON, `$1${MASK}`);
 }
 
+/** The body goes as a whole: it can hold a token, a password or passport details. */
 function scrubRequest(request: NonNullable<ErrorEvent['request']>): void {
   request.url = scrubString(request.url) as string | undefined;
   request.query_string = undefined;
+  request.data = undefined;
   if (request.headers) {
     request.headers = mapValues(request.headers, scrubHeader);
   }
