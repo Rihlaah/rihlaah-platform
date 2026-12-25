@@ -1,7 +1,7 @@
 import type { ArchivableTrip } from '@/lib/helpers/trip-archive';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-// Card #773: the reads before a traveller leaves a hajj trip. They take the SIGNED-IN organiser's
+// Cards #772 and #773: reads about travellers and pilgrims. They take the SIGNED-IN organiser's
 // client, so RLS proves access.
 
 function failed(action: string, error: { message: string }): Error {
@@ -54,4 +54,26 @@ export async function countRegistrationTravellers(
     throw failed('counting the travellers', error);
   }
   return count ?? 0;
+}
+
+export interface PilgrimLogin {
+  id: string;
+  email: string | null;
+  auth_user_id: string | null;
+}
+
+/** How existing pilgrims of the organisation sign in. */
+export async function fetchPilgrimLogins(
+  client: SupabaseClient,
+  key: { pilgrimIds: string[]; organizationId: string },
+): Promise<PilgrimLogin[]> {
+  const { data, error } = await client
+    .from('pilgrims')
+    .select('id, email, auth_user_id')
+    .eq('organization_id', key.organizationId)
+    .in('id', key.pilgrimIds);
+  if (error) {
+    throw failed('reading the logins', error);
+  }
+  return data ?? [];
 }

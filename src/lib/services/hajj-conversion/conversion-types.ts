@@ -92,6 +92,9 @@ export interface HajjMissingDetail {
   personName: string | null;
 }
 
+/** An account of their own, or linked to the main applicant's. */
+export type HajjPreviewAccount = 'own' | 'linked';
+
 export interface HajjPreviewPerson {
   personId: string;
   name: string;
@@ -99,6 +102,7 @@ export interface HajjPreviewPerson {
   roomType: string | null;
   match: { name: string; by: HajjMatchedBy; nameDiffers: boolean } | null;
   alreadyOnTrip: boolean;
+  account: HajjPreviewAccount;
 }
 
 export interface HajjConversionPreview {

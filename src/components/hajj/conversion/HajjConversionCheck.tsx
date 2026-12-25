@@ -56,6 +56,7 @@ function PersonLines({ person }: { person: HajjPreviewPerson }) {
         {roomType ? translate('roomType', { roomType: rooms(roomType) }) : translate('noRoomType')}
       </p>
       <MatchLines match={person.match} />
+      <p>{translate(person.account === 'own' ? 'ownAccount' : 'linkedAccount')}</p>
       {person.alreadyOnTrip && <p className="font-medium">{translate('alreadyOnTrip')}</p>}
     </li>
   );

@@ -558,7 +558,9 @@
       "bulkIncomplete": "Niet omgezet, er ontbreken gegevens",
       "bulkRefused": "Niet omgezet: {message}",
       "bulkUnknown": "Onbekende aanmelding",
-      "bulkInterrupted": "Het omzetten is onderbroken. Niet verwerkt: {count}. Controleer de lijst en probeer het opnieuw."
+      "bulkInterrupted": "Het omzetten is onderbroken. Niet verwerkt: {count}. Controleer de lijst en probeer het opnieuw.",
+      "ownAccount": "Eigen account",
+      "linkedAccount": "Wordt gekoppeld aan de hoofdaanvrager"
     },
     "removal": {
       "title": "Pelgrim verwijderen uit reis",

@@ -558,7 +558,9 @@
       "bulkIncomplete": "Not converted, details are missing",
       "bulkRefused": "Not converted: {message}",
       "bulkUnknown": "Unknown registration",
-      "bulkInterrupted": "Converting was interrupted. Not processed: {count}. Check the list and try again."
+      "bulkInterrupted": "Converting was interrupted. Not processed: {count}. Check the list and try again.",
+      "ownAccount": "Own account",
+      "linkedAccount": "Will be linked to the main applicant"
     },
     "removal": {
       "title": "Remove pilgrim from trip",
