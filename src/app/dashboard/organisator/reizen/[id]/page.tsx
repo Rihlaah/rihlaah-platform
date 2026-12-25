@@ -191,6 +191,7 @@ import {
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useBookingSettingsMessage } from '@/hooks/useBookingSettingsMessage';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useHajjDeleteTripMessage } from '@/hooks/useHajjDeleteTripMessage';
 import { useHajjTraveller } from '@/hooks/useHajjTraveller';
 import { useLeftToRight } from '@/hooks/useMoney';
 import { useRemovedTripPhotoUrls } from '@/hooks/useRemovedTripPhotoUrls';
@@ -682,6 +683,10 @@ function TripDetailContent() {
   const [showRefreshGroupsModal, setShowRefreshGroupsModal] = useState(false);
   const [removingPilgrim, setRemovingPilgrim] = useState<string | null>(null);
   const [pilgrimToRemove, setPilgrimToRemove] = useState<{ id: string; name: string } | null>(null);
+  const deleteTripMessage = useHajjDeleteTripMessage(
+    showDeleteModal && tripIsHajj ? (trip?.id ?? null) : null,
+    translate('modals.deleteTrip.message'),
+  );
   // Card #773: a traveller of a converted Hajj registration has a removal dialog of its own.
   const hajjTraveller = useHajjTraveller(
     tripIsHajj ? (trip?.id ?? null) : null,
@@ -7114,7 +7119,7 @@ function TripDetailContent() {
       <ConfirmationModal
         isOpen={showDeleteModal}
         title={translate('modals.deleteTrip.title')}
-        message={translate('modals.deleteTrip.message')}
+        message={deleteTripMessage}
         confirmationText={translate('modals.deleteTrip.confirmWord')}
         requireTextInput={true}
         onConfirm={handleConfirmDelete}

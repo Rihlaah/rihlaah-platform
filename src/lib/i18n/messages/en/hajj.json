@@ -572,7 +572,8 @@
       "confirm": "Remove",
       "removing": "Removing…",
       "cancel": "Cancel",
-      "failed": "Removing failed. Please try again."
+      "failed": "Removing failed. Please try again.",
+      "deleteTrip": "{count, plural, one {Note: # converted Hajj registration is on this trip. It goes back to ‘Package bought’ when the trip is deleted.} other {Note: # converted Hajj registrations are on this trip. They go back to ‘Package bought’ when the trip is deleted.}}"
     }
   },
   "analytics": {

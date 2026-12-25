@@ -188,6 +188,7 @@ export const queryKeys = {
       ['hajjDashboard', organizationId, 'detail', registrationId] as const,
     traveller: (tripId: string, pilgrimId: string) =>
       ['hajjDashboard', 'traveller', tripId, pilgrimId] as const,
+    tripConversions: (tripId: string) => ['hajjDashboard', 'tripConversions', tripId] as const,
 
     // Card #687, the analytics of one season and period.
     analytics: (organizationId: string, filters?: Filters) =>

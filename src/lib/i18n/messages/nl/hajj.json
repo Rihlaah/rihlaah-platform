@@ -572,7 +572,8 @@
       "confirm": "Verwijderen",
       "removing": "Verwijderen…",
       "cancel": "Annuleren",
-      "failed": "Het verwijderen is niet gelukt. Probeer het opnieuw."
+      "failed": "Het verwijderen is niet gelukt. Probeer het opnieuw.",
+      "deleteTrip": "{count, plural, one {Let op: op deze reis staat # omgezette hadjaanmelding. Die gaat terug naar ‘Pakket gekocht’ als de reis wordt verwijderd.} other {Let op: op deze reis staan # omgezette hadjaanmeldingen. Die gaan terug naar ‘Pakket gekocht’ als de reis wordt verwijderd.}}"
     }
   },
   "analytics": {
