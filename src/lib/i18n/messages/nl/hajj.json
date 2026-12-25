@@ -321,7 +321,12 @@
       "add": "Document toevoegen",
       "added": "De {document} is toegevoegd.",
       "adding": "Bezig met toevoegen…",
-      "addFailed": "Het toevoegen is niet gelukt. Probeer het opnieuw."
+      "addFailed": "Het toevoegen is niet gelukt. Probeer het opnieuw.",
+      "replace": "Vervangen",
+      "nusukConfirmation": "Nusuk-bevestiging",
+      "confirmationAdded": "De Nusuk-bevestiging is toegevoegd.",
+      "confirmationFile": "Kies de Nusuk-bevestiging (PDF, JPG of PNG, maximaal 4 MB)",
+      "mainApplicant": "{name} (hoofdaanvrager)"
     },
     "status": {
       "new": "Nieuw",

@@ -55,39 +55,67 @@ export interface HajjRegistrationListResult {
   pageSize: number;
 }
 
-/**
- * One document of the main booker: a stored file, missing while the season asks for it (the
- * organiser may add it), or not asked for in this season.
- */
-export type HajjDocumentState = 'present' | 'addable' | 'not_requested';
-
-export interface HajjMainBookerDocuments {
-  photo: HajjDocumentState;
-  passport: HajjDocumentState;
-}
-
-export interface HajjMainBooker {
+export interface HajjDetailPerson {
+  id: string;
+  isMainApplicant: boolean;
+  personType: 'adult' | 'child';
+  relationship: string | null;
   firstName: string;
   lastName: string;
   gender: HajjGender | null;
+  /** Dates are `yyyy-mm-dd`. */
+  dateOfBirth: string | null;
+  nationality: string | null;
   email: string | null;
   phone: string | null;
+  nusukAccountEmail: string | null;
   passportNumber: string | null;
+  passportExpiryDate: string | null;
+  roomType: string | null;
   hasPhoto: boolean;
   hasPassportCopy: boolean;
-  documents: HajjMainBookerDocuments;
+}
+
+export interface HajjAddress {
+  street: string | null;
+  houseNumber: string | null;
+  postalCode: string | null;
+  city: string | null;
+  countryCode: string | null;
+}
+
+export interface HajjEmergencyContact {
+  name: string | null;
+  phone: string | null;
+  relationship: string | null;
 }
 
 export interface HajjRegistrationDetail {
   id: string;
   registrationNumber: string;
-  season: { id: string; slug: string; name: string };
+  season: { id: string; slug: string; name: string; maxPersons: number };
+  status: HajjRegistrationStatus;
+  /** Why it has no package or was cancelled. */
+  statusReason: string | null;
+  source: string | null;
   createdAt: string;
   consentAt: string | null;
   companionCount: number;
   contact: { firstName: string; lastName: string; email: string; phone: string };
-  /** Null when the registration has no main booker row. */
-  mainBooker: HajjMainBooker | null;
+  address: HajjAddress;
+  emergency: HajjEmergencyContact;
+  packageId: string | null;
+  roomType: string | null;
+  nusukReference: string | null;
+  hasNusukConfirmation: boolean;
+  /** The trip the registration was placed on. */
+  tripId: string | null;
+  packageRequestSentAt: string | null;
+  reminderCount: number;
+  submittedAt: string | null;
+  customerUpdatedAt: string | null;
+  /** The main applicant first. */
+  persons: HajjDetailPerson[];
   /** The organiser's own questions of the season with this registration's answers. */
   customAnswers: CustomAnswerLine[];
 }

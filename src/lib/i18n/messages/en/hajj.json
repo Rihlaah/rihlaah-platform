@@ -321,7 +321,12 @@
       "add": "Add document",
       "added": "The {document} has been added.",
       "adding": "Adding…",
-      "addFailed": "Adding the document failed. Please try again."
+      "addFailed": "Adding the document failed. Please try again.",
+      "replace": "Replace",
+      "nusukConfirmation": "Nusuk confirmation",
+      "confirmationAdded": "The Nusuk confirmation has been added.",
+      "confirmationFile": "Choose the Nusuk confirmation (PDF, JPG or PNG, up to 4 MB)",
+      "mainApplicant": "{name} (main applicant)"
     },
     "status": {
       "new": "New",

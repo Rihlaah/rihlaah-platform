@@ -321,7 +321,12 @@
       "add": "إضافة مستند",
       "added": "تمت إضافة {document}.",
       "adding": "جار الإضافة…",
-      "addFailed": "تعذرت إضافة المستند. حاول مرة أخرى."
+      "addFailed": "تعذرت إضافة المستند. حاول مرة أخرى.",
+      "replace": "استبدال",
+      "nusukConfirmation": "تأكيد نسك",
+      "confirmationAdded": "تمت إضافة تأكيد نسك.",
+      "confirmationFile": "اختر تأكيد نسك (PDF أو JPG أو PNG، بحد أقصى 4 MB)",
+      "mainApplicant": "{name} (مقدم الطلب الرئيسي)"
     },
     "status": {
       "new": "جديد",

@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { markHajjRegistrationSeen } from '@/lib/repositories/hajj-dashboard-action-repository';
 import {
   fetchHajjRegistrationRow,
   fetchHajjSeasonRows,
@@ -11,12 +12,9 @@ import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import { OrganizerNotFoundError } from '@/lib/services/organizer/organizer-service-errors';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
 
-import {
-  toDashboardSeason,
-  toRegistrationDetail,
-  toRegistrationListRow,
-} from './hajj-dashboard-mappers';
+import { toDashboardSeason, toRegistrationListRow } from './hajj-dashboard-mappers';
 import { HAJJ_DASHBOARD_PAGE_SIZE } from './hajj-dashboard-types';
+import { toRegistrationDetail } from './hajj-detail-mapper';
 
 import type { HajjSeasonRow } from './hajj-dashboard-rows';
 import type { HajjRegistrationDetail, HajjRegistrationListResult } from './hajj-dashboard-types';
@@ -164,6 +162,15 @@ export interface HajjDetailRequest extends DashboardCaller {
   registrationId: string;
 }
 
+// Only clears the "changed by the customer" mark in the list, so a failure never blocks the page.
+async function markSeen(registrationId: string, organizationId: string): Promise<void> {
+  try {
+    await markHajjRegistrationSeen({ registrationId, organizationId });
+  } catch (error: unknown) {
+    console.error('[hajj-dashboard] marking a registration as seen failed', error);
+  }
+}
+
 export async function getHajjRegistrationDetail(
   request: HajjDetailRequest,
 ): Promise<HajjRegistrationDetail> {
@@ -177,5 +184,6 @@ export async function getHajjRegistrationDetail(
   if (!row || !season) {
     throw new OrganizerNotFoundError(NOT_FOUND_MESSAGE);
   }
+  await markSeen(row.id, organizationId);
   return toRegistrationDetail(row, toDashboardSeason(season).name);
 }

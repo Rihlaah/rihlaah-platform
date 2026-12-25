@@ -64,10 +64,7 @@ export default function HajjRegistrationDetailPage({
       <PageTitle title={data.registrationNumber} subtitle={data.season.name} />
       <div className="flex flex-col gap-6">
         <HajjRegistrationFacts registration={data} />
-        <HajjDocumentsBlock
-          registrationId={data.id}
-          documents={data.mainBooker?.documents ?? null}
-        />
+        <HajjDocumentsBlock registration={data} />
       </div>
     </Shell>
   );

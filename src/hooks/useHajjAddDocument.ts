@@ -10,24 +10,34 @@ import { uploadHajjRegistrationDocument } from '@/lib/repositories/hajj-dashboar
 
 import type { HajjDocumentKind } from '@/lib/repositories/secure-document-repository';
 
-// Card #683, "Document toevoegen": sends one prepared file of the main booker. After every attempt the
-// dashboard is refreshed: on success it shows the file, on "already there" the file someone else
-// added meanwhile.
+// Card #683/#770, "Document toevoegen": sends one file of a registration. After every attempt the
+// dashboard is refreshed, so it shows what is stored now.
 
 export type AddDocumentStatus =
   { state: 'idle' } | { state: 'uploading' } | { state: 'error'; message: string };
 
 const IDLE: AddDocumentStatus = { state: 'idle' };
 
-async function sendDocument(registrationId: string, kind: HajjDocumentKind, file: File) {
+/** Which file of which registration; without a person it is the main applicant's. */
+export interface AddDocumentSlot {
+  registrationId: string;
+  kind: HajjDocumentKind;
+  personId?: string;
+}
+
+async function sendDocument({ registrationId, kind, personId }: AddDocumentSlot, file: File) {
   try {
-    return await uploadHajjRegistrationDocument(registrationId, kind, file);
+    return await uploadHajjRegistrationDocument(registrationId, kind, file, personId);
   } catch {
     return { ok: false as const, message: null };
   }
 }
 
-export function useHajjAddDocument(registrationId: string, kind: HajjDocumentKind) {
+export function useHajjAddDocument(
+  registrationId: string,
+  kind: HajjDocumentKind,
+  personId?: string,
+) {
   const queryClient = useQueryClient();
   const generalFailure = useTranslations('hajj.dashboard.documents')('addFailed');
   const [status, setStatus] = useState<AddDocumentStatus>(IDLE);
@@ -35,12 +45,12 @@ export function useHajjAddDocument(registrationId: string, kind: HajjDocumentKin
   const add = useCallback(
     async (file: File): Promise<boolean> => {
       setStatus({ state: 'uploading' });
-      const result = await sendDocument(registrationId, kind, file);
+      const result = await sendDocument({ registrationId, kind, personId }, file);
       void queryClient.invalidateQueries({ queryKey: queryKeys.hajjDashboard.root });
       setStatus(result.ok ? IDLE : { state: 'error', message: result.message ?? generalFailure });
       return result.ok;
     },
-    [queryClient, registrationId, kind, generalFailure],
+    [queryClient, registrationId, kind, personId, generalFailure],
   );
 
   const reset = useCallback(() => setStatus(IDLE), []);

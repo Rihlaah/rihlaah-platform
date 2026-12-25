@@ -14,11 +14,16 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 const SEASON_COLUMNS =
   'id, label, slug, hijri_year, status, expected_start_date, expected_end_date, content, hajj_registrations(count)';
 
-const REGISTRATION_COLUMNS = `id, registration_number, status, source, created_at, consent_at, companion_count,
-  contact_first_name, contact_last_name, contact_email, contact_phone, extras,
-  season:hajj_seasons(id, label, slug, hijri_year, passport_copy_requirement, photo_requirement, content),
-  persons:hajj_registration_persons(id, sort_order, is_main_applicant, first_name, last_name, gender,
-    email, phone, passport_number, passport_path, photo_path)`;
+const REGISTRATION_COLUMNS = `id, registration_number, status, status_reason, source, created_at,
+  consent_at, companion_count, contact_first_name, contact_last_name, contact_email, contact_phone,
+  street, house_number, postal_code, city, country_code, emergency_contact_name,
+  emergency_contact_phone, emergency_contact_relationship, package_id, room_type, nusuk_reference,
+  nusuk_confirmation_path, trip_id, package_request_sent_at, reminder_count, submitted_at,
+  customer_updated_at, extras,
+  season:hajj_seasons(id, label, slug, hijri_year, max_persons, content),
+  persons:hajj_registration_persons(id, sort_order, person_type, relationship, is_main_applicant,
+    first_name, last_name, gender, date_of_birth, nationality, email, phone, nusuk_account_email,
+    passport_number, passport_expiry_date, passport_path, photo_path, room_type)`;
 
 export interface HajjRegistrationListParams {
   seasonId: string;

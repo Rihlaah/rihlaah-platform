@@ -27,6 +27,11 @@ const HAJJ_PUBLIC_UI = ['src/components/hajj', 'src/app/(public)/hajj'];
 
 export const HAJJ_LOOKUPS: Lookup[] = [
   lookup(
+    'src/components/hajj/dashboard-documents/HajjDocumentRow.tsx',
+    "translate(props.present ? 'replace' : 'add')",
+    ['replace', 'add'],
+  ),
+  lookup(
     ACTION_RESPONSES,
     'translate(`dashboard.api.${refusal.messageKey}`)',
     under('dashboard.api.', propertyValuesOf(REFUSAL_CODES, 'HAJJ_REFUSALS', 'messageKey')),
@@ -187,17 +192,8 @@ export const HAJJ_LOOKUPS: Lookup[] = [
   lookup(
     'src/components/hajj/dashboard/HajjDocumentsBlock.tsx',
     'translate(kind)',
-    valuesOf('src/components/hajj/dashboard/HajjDocumentsBlock.tsx', 'KINDS'),
-  ),
-  lookup(
-    'src/components/hajj/dashboard/HajjDocumentsBlock.tsx',
-    'translate(addedKind)',
-    valuesOf('src/components/hajj/dashboard/HajjDocumentsBlock.tsx', 'KINDS'),
-  ),
-  lookup(
-    'src/components/hajj/dashboard/HajjRegistrationFacts.tsx',
-    'translate(GENDER_KEYS[main.gender])',
-    valuesOf('src/components/hajj/dashboard/HajjRegistrationFacts.tsx', 'GENDER_KEYS'),
+    valuesOf('src/components/hajj/dashboard/HajjDocumentsBlock.tsx', 'PERSON_KINDS'),
+    'hajj.dashboard.documents',
   ),
   lookup(
     'src/components/hajj/seasons/HajjSeasonPublishPanel.tsx',

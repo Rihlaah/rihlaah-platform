@@ -183,15 +183,12 @@ describe('fetchHajjRegistrationRow', () => {
     await expect(fetchHajjRegistrationRow(fakeClient(FAILED).client, 'reg-1')).rejects.toThrow();
   });
 
-  it("reads the season's two document requirements, never the draft id", async () => {
+  it('never reads the draft id or the link token', async () => {
     const { client, calls } = fakeClient(OK(null));
 
     await fetchHajjRegistrationRow(client, 'reg-1');
 
     const columns = String(calls.find((call) => call.method === 'select')?.args[0]);
-    expect(columns).toMatch(
-      /hajj_seasons\([^)]*passport_copy_requirement, photo_requirement(, content)?\)/,
-    );
     expect(columns).not.toContain('draft_id');
     expect(columns).not.toContain('token');
   });

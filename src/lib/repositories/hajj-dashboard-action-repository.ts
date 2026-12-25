@@ -100,3 +100,15 @@ export async function setHajjRegistrationStatus(
   });
   return rpcResult('changing the status', data, error);
 }
+
+/** The list shows "changed by the customer" for changes after this moment. */
+export async function markHajjRegistrationSeen(key: HajjRegistrationKey): Promise<void> {
+  const { error } = await getSupabaseAdmin()
+    .from('hajj_registrations')
+    .update({ organizer_seen_at: new Date().toISOString() })
+    .eq('id', key.registrationId)
+    .eq('organization_id', key.organizationId);
+  if (error) {
+    throw failed('marking as seen', error);
+  }
+}
