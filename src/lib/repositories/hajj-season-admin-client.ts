@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase/client';
 // message and the messages per field, so the form can show them next to the inputs.
 
 const HTTP_UNAUTHORIZED = 401;
+const HTTP_NO_CONTENT = 204;
 
 async function buildHeaders(): Promise<Record<string, string>> {
   const {
@@ -35,7 +36,7 @@ async function failureOf(response: Response): Promise<HajjSeasonApiError> {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
 }
 
@@ -53,6 +54,9 @@ export async function requestHajjSeasons<T>(
   });
   if (!response.ok) {
     throw await failureOf(response);
+  }
+  if (response.status === HTTP_NO_CONTENT) {
+    return undefined as T;
   }
   return (await response.json()) as T;
 }
