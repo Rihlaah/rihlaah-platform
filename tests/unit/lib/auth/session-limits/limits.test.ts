@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  clampFutureActivity,
+  FUTURE_ACTIVITY_TOLERANCE_MS,
+  LAST_ACTIVITY_COOKIE_MAX_AGE_SECONDS,
   parseLastActivity,
   serializeLastActivityCookie,
 } from '@/lib/auth/session-limits/activity-cookie';
@@ -153,5 +156,34 @@ describe('verdictOfRequest', () => {
     expect(
       verdictOfRequest({ accessToken: oldToken, lastActivityCookie: String(NOW), now: NOW }),
     ).toBe('expired');
+  });
+});
+
+describe('clampFutureActivity', () => {
+  it('keeps past values and values within the tolerance', () => {
+    expect(clampFutureActivity(NOW - 1, NOW)).toBe(NOW - 1);
+    expect(clampFutureActivity(NOW + FUTURE_ACTIVITY_TOLERANCE_MS, NOW)).toBe(
+      NOW + FUTURE_ACTIVITY_TOLERANCE_MS,
+    );
+  });
+
+  it('counts a value past the tolerance as now, and keeps null', () => {
+    expect(clampFutureActivity(NOW + FUTURE_ACTIVITY_TOLERANCE_MS + 1, NOW)).toBe(NOW);
+    expect(clampFutureActivity(null, NOW)).toBeNull();
+  });
+});
+
+describe('cookie lifetime', () => {
+  it('outlives the absolute limit', () => {
+    expect(LAST_ACTIVITY_COOKIE_MAX_AGE_SECONDS * 1000).toBeGreaterThan(ABSOLUTE_LIMIT_MS);
+  });
+});
+
+describe('verdictOfRequest with a skewed browser clock', () => {
+  it('counts a far-future cookie as now, so the proxy then rewrites it in server time', () => {
+    const cookie = String(NOW + IDLE_LIMIT_MS + ABSOLUTE_LIMIT_MS);
+    expect(verdictOfRequest({ accessToken: undefined, lastActivityCookie: cookie, now: NOW })).toBe(
+      'ok',
+    );
   });
 });

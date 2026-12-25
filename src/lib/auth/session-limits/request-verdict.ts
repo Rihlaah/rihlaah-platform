@@ -1,4 +1,4 @@
-import { parseLastActivity } from './activity-cookie';
+import { clampFutureActivity, parseLastActivity } from './activity-cookie';
 import { type SessionLimitVerdict, sessionLimitVerdict } from './limits';
 import { signInTimeOfAccessToken } from './sign-in-time';
 
@@ -21,7 +21,7 @@ export function verdictOfRequest({
 }: RequestSessionFacts): SessionLimitVerdict {
   return sessionLimitVerdict({
     signedInAt: signInTimeOfAccessToken(accessToken),
-    lastActivityAt: parseLastActivity(lastActivityCookie),
+    lastActivityAt: clampFutureActivity(parseLastActivity(lastActivityCookie), now),
     now,
   });
 }
