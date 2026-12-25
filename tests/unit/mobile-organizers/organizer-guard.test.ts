@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createTwoLoginDb, type TwoLoginDb } from '../../stubs/two-login-db';
 
+import type * as ActingContextModule from '@/lib/auth/acting-context';
+
 // Card #817/#818: the row of the requested company must be active and hold a
 // staff role (organizer or marketer); any other row is refused.
 
@@ -19,6 +21,15 @@ const session = {
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => db().client }));
 vi.mock('@/lib/supabase/bearer', () => ({ createBearerUserClient: () => session }));
+
+const contextOverride = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock('@/lib/auth/acting-context', async (importOriginal) => {
+  const actual = await importOriginal<typeof ActingContextModule>();
+  return {
+    resolveActingContext: (...args: Parameters<typeof actual.resolveActingContext>) =>
+      contextOverride.value ?? actual.resolveActingContext(...args),
+  };
+});
 
 const { authenticateOrganizer } = await import('@/lib/services/organizer/organizer-auth');
 const { OrganizerForbiddenError } =
@@ -38,6 +49,7 @@ function row(organizationId: string, role: string[], status = 'active') {
 const call = (organizationId?: string) => authenticateOrganizer('Bearer token', organizationId);
 
 beforeEach(() => {
+  contextOverride.value = null;
   state.db = createTwoLoginDb({ [ORG]: null, [OTHER]: null });
 });
 
@@ -71,6 +83,22 @@ describe('authenticateOrganizer role and status', () => {
     db().tables.users = [row(ORG, ['organizer']), row(OTHER, ['app_organizer'])];
 
     await expect(call(OTHER)).rejects.toBeInstanceOf(OrganizerForbiddenError);
+  });
+
+  it('refuses an active admin row without a grant path', async () => {
+    db().tables.users = [row(ORG, ['organizer']), row(OTHER, ['admin'])];
+    db().tables.users[0]!.status = 'inactive';
+    // What the context resolver would answer if it had seen no admin role.
+    contextOverride.value = { kind: 'organizer', roles: [] };
+
+    await expect(call(OTHER)).rejects.toBeInstanceOf(OrganizerForbiddenError);
+  });
+
+  it('refuses when the account rows cannot be read for the acting context', async () => {
+    db().tables.users = [row(ORG, ['admin'])];
+    db().failNextSelectFrom = 'users';
+
+    await expect(call(ORG)).rejects.toThrow('acting context');
   });
 
   it('picks the active staff row when no company is requested', async () => {

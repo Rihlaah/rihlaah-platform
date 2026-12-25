@@ -10,12 +10,13 @@ type AccountRow = {
 };
 
 let accountRows: AccountRow[] = [];
+let lookupError: { code: string } | null = null;
 
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({
     from: () => ({
       select: () => ({
-        eq: async () => ({ data: accountRows, error: null }),
+        eq: async () => ({ data: lookupError ? null : accountRows, error: lookupError }),
       }),
     }),
   }),
@@ -32,6 +33,7 @@ function userClientReturning(result: { data: unknown; error: unknown }) {
 
 beforeEach(() => {
   accountRows = [];
+  lookupError = null;
 });
 
 describe('resolveActingContext', () => {
@@ -44,6 +46,13 @@ describe('resolveActingContext', () => {
       roles: ['organizer'],
     });
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('throws when the account rows cannot be read', async () => {
+    lookupError = { code: '57014' };
+    const { client } = userClientReturning({ data: null, error: null });
+
+    await expect(resolveActingContext(client, 'auth-1')).rejects.toThrow('acting context');
   });
 
   it('resolves an admin with a grant as admin-as-org', async () => {

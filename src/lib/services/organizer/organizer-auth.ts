@@ -2,8 +2,8 @@ import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type AdminActingContext, resolveActingContext } from '@/lib/auth/acting-context';
 import { isPlatformLoginRow, type LoginAppRow } from '@/lib/auth/login-app';
-import { holdsWebRole } from '@/lib/auth/platform-access';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
+import { hasAnyRole } from '@/lib/helpers/role-utils';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
 
@@ -50,10 +50,12 @@ interface OrganizationRow extends LoginAppRow {
   status: string | null;
 }
 
-// Admin rows never get here (they need an org grant), so `WEB_ROLES` means
-// organizer or marketer. Guide, pilgrim and app organizer rows are refused.
+// Admins pass through an org grant only, so their role does not count here.
+// Guide, pilgrim and app organizer rows are refused.
+const STAFF_ROLES = ['organizer', 'marketer'];
+
 function isActiveStaffRow(row: OrganizationRow): boolean {
-  return isPlatformLoginRow(row) && row.status === 'active' && holdsWebRole(row.role ?? []);
+  return isPlatformLoginRow(row) && row.status === 'active' && hasAnyRole(row.role, STAFF_ROLES);
 }
 
 async function fetchUserOrganization(

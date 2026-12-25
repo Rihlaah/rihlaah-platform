@@ -47,10 +47,11 @@ async function fetchAccountRows(authUserId: string): Promise<AccountRow[]> {
     .from('users')
     .select('id, role, organization_id, login_app_id')
     .eq('auth_user_id', authUserId);
-  if (error || !data) {
-    return [];
+  // An empty list means "organizer", so a failed read must never look like one.
+  if (error) {
+    throw new Error(`acting context lookup failed: ${error.code}`);
   }
-  return (data as AccountRow[]).filter(isPlatformLoginRow);
+  return ((data ?? []) as AccountRow[]).filter(isPlatformLoginRow);
 }
 
 /** The admin's own `users.id`: the org-less admin row, else the first row. */
