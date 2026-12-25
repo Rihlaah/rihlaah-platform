@@ -1,6 +1,8 @@
 'use client';
 
-import { useHajjCopy, useHajjSentence } from '@/components/hajj/shell/HajjCopy';
+import { useTranslations } from 'next-intl';
+
+import { useHajjSentence } from '@/components/hajj/shell/HajjCopy';
 
 import type { DocumentUploadFallback } from './useHajjDocumentUpload';
 
@@ -14,8 +16,7 @@ interface FailureText {
 }
 
 export function useHajjFailureText(): (failure: FailureText) => string {
-  const copy = useHajjCopy();
+  const translate = useTranslations('hajj.public.registration.errors');
   const sentence = useHajjSentence();
-  return ({ message, fallback }) =>
-    fallback ? copy(`registration.errors.${fallback}`) : sentence(message);
+  return ({ message, fallback }) => sentence(fallback ? translate(fallback) : message);
 }

@@ -16,8 +16,8 @@ interface ServerText {
   informal: (values: Values) => string | null;
 }
 
-// The catalog groups whose texts the API sends.
-const SERVER_KEY = /^(?:api|validation|nusuk\.messages)\./;
+// The catalog groups whose texts the API sends, and the page's own sentence for a failed send.
+const SERVER_KEY = /^(?:api|validation|nusuk\.messages|registration\.errors)\./;
 
 const SERVER_TEXTS: readonly ServerText[] = [
   ...INFORMAL_COPY_KEYS.filter((key) => SERVER_KEY.test(key)).map((key) => ({
