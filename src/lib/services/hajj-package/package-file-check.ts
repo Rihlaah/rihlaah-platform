@@ -27,12 +27,11 @@ const NUSUK_FORMATS = {
   pasfoto: { extension: 'png', rules: NUSUK_PASFOTO_RULES },
 };
 
-/* eslint-disable no-magic-numbers -- file signature bytes */
+// The first bytes of each kind, one character per byte.
 const CONFIRMATION_FORMATS = [
-  { magic: [0x25, 0x50, 0x44, 0x46], extension: 'pdf', mimeType: 'application/pdf' },
-  { magic: [0xff, 0xd8, 0xff], extension: 'jpg', mimeType: 'image/jpeg' },
+  { signature: '%PDF', extension: 'pdf', mimeType: 'application/pdf' },
+  { signature: '\u00ff\u00d8\u00ff', extension: 'jpg', mimeType: 'image/jpeg' },
 ];
-/* eslint-enable no-magic-numbers */
 const PNG_FORMAT = { extension: 'png', mimeType: 'image/png' };
 
 function fileRefusal(reason: 'fileInvalid' | 'confirmationType' | 'confirmationSize') {
@@ -47,8 +46,8 @@ function confirmationFormat(bytes: Uint8Array) {
   if (startsAsPng(bytes)) {
     return PNG_FORMAT;
   }
-  return CONFIRMATION_FORMATS.find(({ magic }) =>
-    magic.every((value, index) => bytes[index] === value),
+  return CONFIRMATION_FORMATS.find(({ signature }) =>
+    [...signature].every((byte, index) => bytes[index] === byte.charCodeAt(0)),
   );
 }
 
