@@ -193,5 +193,23 @@ describe('fetchHajjRegistrationRow', () => {
       /hajj_seasons\([^)]*passport_copy_requirement, photo_requirement(, content)?\)/,
     );
     expect(columns).not.toContain('draft_id');
+    expect(columns).not.toContain('token');
+  });
+
+  it('reads what the detail page edits', async () => {
+    const { client, calls } = fakeClient(OK(null));
+
+    await fetchHajjRegistrationRow(client, 'reg-1');
+
+    const columns = String(calls.find((call) => call.method === 'select')?.args[0]);
+    for (const column of [
+      'max_persons',
+      'package_id',
+      'nusuk_reference',
+      'room_type',
+      'person_type',
+    ]) {
+      expect(columns).toContain(column);
+    }
   });
 });

@@ -5,12 +5,14 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // Card #770: the read before an organiser action (as the signed-in user) and the service role calls
 // that follow it.
 
-const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => ({ rpc: mocks.rpc }) }));
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdmin: () => ({ rpc: mocks.rpc, from: mocks.from }),
+}));
 
-const { fetchHajjActionRegistration, setHajjRegistrationStatus } =
+const { fetchHajjActionRegistration, markHajjRegistrationSeen, setHajjRegistrationStatus } =
   await import('@/lib/repositories/hajj-dashboard-action-repository');
 
 function userClient(result: { data: unknown; error: { message: string } | null }) {
@@ -96,5 +98,29 @@ describe('setHajjRegistrationStatus', () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { message: 'connection lost' } });
 
     await expect(setHajjRegistrationStatus(params)).rejects.toThrow('connection lost');
+  });
+});
+
+describe('markHajjRegistrationSeen', () => {
+  it('stamps the moment on the registration of the organisation', async () => {
+    const filters: unknown[][] = [];
+    const builder = {
+      update: vi.fn(() => builder),
+      eq: vi.fn((...args: unknown[]) => {
+        filters.push(args);
+        return builder;
+      }),
+      then: (resolve: (value: { error: null }) => unknown) => resolve({ error: null }),
+    };
+    mocks.from.mockReturnValue(builder);
+
+    await markHajjRegistrationSeen({ registrationId: 'reg-1', organizationId: 'org-1' });
+
+    expect(mocks.from).toHaveBeenCalledWith('hajj_registrations');
+    expect(builder.update).toHaveBeenCalledWith({ organizer_seen_at: expect.any(String) });
+    expect(filters).toEqual([
+      ['id', 'reg-1'],
+      ['organization_id', 'org-1'],
+    ]);
   });
 });
