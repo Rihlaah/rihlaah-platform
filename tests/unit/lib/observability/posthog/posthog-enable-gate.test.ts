@@ -90,4 +90,21 @@ describe('shouldEnablePosthog', () => {
   ])('keeps running on %s', (pathname) => {
     expect(shouldEnablePosthog({ ...PUBLIC_PROD, pathname })).toBe(true);
   });
+
+  // Card #819: the account pages get a password or a token from a mail.
+  it.each([
+    '/forgot-password',
+    '/reset-password',
+    '/activeren',
+    '/e-mail-bevestigen',
+    '/e-mail-herstellen',
+    '/reset-app',
+  ])('stays off on the account page %s', (pathname) => {
+    expect(shouldEnablePosthog({ ...PUBLIC_PROD, pathname })).toBe(false);
+    expect(shouldEnablePosthog({ ...PUBLIC_PROD, pathname: `${pathname}/` })).toBe(false);
+  });
+
+  it('keeps running on a page whose name only starts like one', () => {
+    expect(shouldEnablePosthog({ ...PUBLIC_PROD, pathname: '/reset-password-help' })).toBe(true);
+  });
 });
