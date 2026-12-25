@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 
+import { createActivityReporter } from '@/lib/auth/activity-report';
 import { buildLoginUrl } from '@/lib/auth/session-guard';
 import {
   clearRecordedActivity,
@@ -31,6 +32,7 @@ async function signOutForIdleness(): Promise<void> {
  * to a cookie every tab shares, so activity in one tab keeps all tabs signed in.
  * An open tab checks about once a minute and when it becomes visible again. The
  * proxy checks the same cookie on navigation, for a browser that was closed.
+ * The same activity is reported to the backend for the admin panel.
  */
 function useIdleSessionTracking(): void {
   useEffect(() => {
@@ -38,6 +40,7 @@ function useIdleSessionTracking(): void {
     // browser clock's offset from it before the browser writes anything.
     const clockOffset = clockOffsetFromCookie(readLastActivity(), Date.now());
     const serverNow = () => Date.now() + clockOffset;
+    const reportActivity = createActivityReporter(supabase);
     let lastWriteAt: number | null = null;
     let signingOut = false;
 
@@ -59,6 +62,7 @@ function useIdleSessionTracking(): void {
       }
       lastWriteAt = now;
       recordActivity(now);
+      void reportActivity(now);
     };
 
     const onVisibilityChange = () => {
