@@ -9,7 +9,13 @@ vi.mock('@/lib/services/alerts/raise-org-alert', () => ({
   checkerOutcomeFor: () => 'created',
 }));
 
-const trip = { id: 'trip', trip_name: 'Umrah', organization_id: 'org', status: 'planned' };
+const trip = {
+  id: 'trip',
+  trip_name: 'Umrah',
+  organization_id: 'org',
+  status: 'planned',
+  type: 'umrah',
+};
 const room = (id: string, upgradeOf: string | null) => ({
   id,
   room_type: `${id}-persoons`,
