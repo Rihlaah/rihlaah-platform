@@ -1,6 +1,9 @@
 import 'server-only';
 
-import { findHajjOrganizationById } from '@/lib/repositories/hajj-season-repository';
+import {
+  findHajjOrganizationById,
+  type HajjOrganizationRow,
+} from '@/lib/repositories/hajj-season-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { accepted, databaseRefusal, refused } from './package-outcome';
@@ -97,4 +100,20 @@ export async function readPackageContext(
       phone: organization.phone,
     },
   };
+}
+
+const PAGE_ORGANIZATION_COLUMNS =
+  'id, slug, company_name, email, phone, hajj_enabled, address, postal_code, city, coc_number, vat_number';
+
+/** An active organization, whether its Hajj module is on or not: the page frame of a mailed link. */
+export async function findActivePackageOrganization(
+  organizationSlug: string,
+): Promise<HajjOrganizationRow | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('organizations')
+    .select(PAGE_ORGANIZATION_COLUMNS)
+    .eq('slug', organizationSlug)
+    .eq('status', 'active')
+    .maybeSingle<HajjOrganizationRow>();
+  return error ? null : data;
 }
