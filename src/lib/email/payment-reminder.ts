@@ -1,4 +1,4 @@
-'use server';
+import 'server-only';
 
 import { formatCalendarDate, formatCurrency } from '@/lib/i18n/format';
 import { PaymentReminderEmail, paymentReminderSubject } from '@/emails/PaymentReminderEmail';

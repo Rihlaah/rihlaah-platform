@@ -1,4 +1,4 @@
-'use server';
+import 'server-only';
 
 import { GuideAddedEmail, guideAddedSubject } from '@/emails/GuideAddedEmail';
 
