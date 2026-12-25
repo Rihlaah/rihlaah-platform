@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 
 import { AppDisabledError } from '@/lib/auth/app-disabled';
+import { readOrganizationAppDisabled } from '@/lib/repositories/app-disabled-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { type BookingGroup, groupByBookingReference } from './csv-booking-grouper';
@@ -112,13 +113,7 @@ function deriveReportStatus(
 // Card #819: a disabled app takes nobody new. Asked before the first booking is created, so the
 // import leaves nothing behind. An unreadable state imports nothing either.
 async function ensureAppAcceptsPeople(organizationId: string): Promise<void> {
-  const { data, error } = await getSupabaseAdmin().rpc('organization_app_disabled', {
-    p_organization_id: organizationId,
-  });
-  if (error) {
-    throw new Error(`Failed to read the app state: ${error.message}`);
-  }
-  if (data) {
+  if (await readOrganizationAppDisabled(organizationId)) {
     throw new AppDisabledError();
   }
 }
