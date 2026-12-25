@@ -28,13 +28,6 @@
   --color-muted-text: var(--color-gray-600); /* small gray text: 6.9:1 */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
