@@ -42,6 +42,9 @@ vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined
 vi.mock('@/components/hajj/package-request/HajjBulkPackageRequest', () => ({
   default: ({ seasonSlug }: { seasonSlug: string }) => <button>Vragen {seasonSlug}</button>,
 }));
+vi.mock('@/components/hajj/conversion/HajjBulkConvert', () => ({
+  default: ({ selectedIds }: { selectedIds: string[] }) => <p>Gekozen: {selectedIds.join(',')}</p>,
+}));
 vi.mock('@/components/hajj/registration-add/HajjAddRegistration', () => ({
   default: ({ seasonSlug }: { seasonSlug: string }) => <button>Toevoegen {seasonSlug}</button>,
 }));
@@ -379,6 +382,15 @@ describe('HajjRegistrationsPage selection', () => {
     expect(mocks.push).not.toHaveBeenCalled();
     await userEvent.click(pick('HAJ-2027-05-0002'));
     expect(pick('HAJ-2027-05-0002')).not.toBeChecked();
+  });
+
+  it('hands the picked registrations to the bulk conversion', async () => {
+    loaded(result({ rows: [ROW, BOUGHT], total: 2 }));
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    await userEvent.click(pick('HAJ-2027-05-0002'));
+
+    expect(screen.getByText(`Gekozen: ${BOUGHT.id}`)).toBeInTheDocument();
   });
 
   it('starts an empty selection when the list shows something else', async () => {
