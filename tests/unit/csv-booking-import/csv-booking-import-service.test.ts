@@ -234,3 +234,20 @@ describe('runCsvImport for a company whose app is disabled', () => {
     expect(importBookingGroupMock).not.toHaveBeenCalled();
   });
 });
+
+describe('runCsvImport before the backend can disable an app', () => {
+  it.each([
+    { code: 'PGRST202', message: 'Could not find the function' },
+    { code: '42883', message: 'function organization_app_disabled(uuid) does not exist' },
+  ])('imports as before ($code)', async (error) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    rpcMock.mockResolvedValue({ data: null, error });
+    importBookingGroupMock.mockResolvedValue(successResult('BK001'));
+
+    const outcome = await runCsvImport(
+      importInput({ fileBuffer: buildCsv([csvRow()]), dryRun: false }),
+    );
+
+    expect(outcome.report.status).toBe('succeeded');
+  });
+});
