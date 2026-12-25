@@ -107,6 +107,7 @@ import {
 } from '@/lib/utils/time-zone/item-zones';
 import { findStayZone } from '@/lib/utils/time-zone/stay-zone';
 import { summarizeConfirmedBookings } from '@/lib/utils/trip-booking-stats';
+import { isHajjTrip } from '@/lib/utils/trip-type';
 import { standardHotels } from '@/lib/utils/upgrade-hotels';
 import { isUuid } from '@/lib/utils/uuid';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
@@ -127,6 +128,7 @@ import {
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
 import SelectField from '@/components/forms/SelectField';
+import TripTypeBadge from '@/components/hajj/trips/TripTypeBadge';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
@@ -617,6 +619,8 @@ function TripDetailContent() {
   const loading = userPending || tripDetailsQuery.isPending || (!trip && !tripDetailsQuery.isError);
   // Card #506: archived (status or end date passed) trips show no edit controls.
   const tripIsArchived = isTripArchived(trip);
+  // Card #766: a Hajj trip has no booking, so nothing about booking is shown or read.
+  const tripIsHajj = isHajjTrip(trip);
   const translateUpgradeHotel = useTranslations('trips.upgradeHotel');
   const hasUpgradeHotels = Boolean(
     trip?.accommodations?.some((stay: TripAccommodation) => stay.upgrade_of_id),
@@ -1141,7 +1145,7 @@ function TripDetailContent() {
   // Load booking settings
   // eslint-disable-next-line complexity -- fetches and merges settings from multiple sources
   const loadBookingSettings = useCallback(async () => {
-    if (!tripId || !user) {
+    if (!tripId || !user || tripIsHajj) {
       return;
     }
 
@@ -1370,7 +1374,7 @@ function TripDetailContent() {
     } finally {
       setBookingSettingsLoading(false);
     }
-  }, [tripId, user, trip, translate]);
+  }, [tripId, user, trip, tripIsHajj, translate]);
 
   // Load booking settings when booking tab is active
   useEffect(() => {
@@ -1381,10 +1385,10 @@ function TripDetailContent() {
 
   // Load bookings data when statistics tab is active
   useEffect(() => {
-    if (activeTab === 'statistieken' && tripId && user) {
+    if (activeTab === 'statistieken' && tripId && user && !tripIsHajj) {
       loadBookingStats();
     }
-  }, [activeTab, tripId, user, loadBookingStats]);
+  }, [activeTab, tripId, user, tripIsHajj, loadBookingStats]);
 
   // Helper function to get merged settings (trip override or org default)
 
@@ -3907,16 +3911,18 @@ function TripDetailContent() {
               >
                 {translate('tabs.statistics')}
               </button>
-              <button
-                onClick={() => setActiveTab('boekingen')}
-                className={`flex-1 px-4 py-2 text-lg font-medium ${
-                  activeTab === 'boekingen'
-                    ? 'border-b-2 border-yellow-400 text-gray-900'
-                    : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                {translate('tabs.bookingSettings')}
-              </button>
+              {!tripIsHajj && (
+                <button
+                  onClick={() => setActiveTab('boekingen')}
+                  className={`flex-1 px-4 py-2 text-lg font-medium ${
+                    activeTab === 'boekingen'
+                      ? 'border-b-2 border-yellow-400 text-gray-900'
+                      : 'text-gray-500 hover:text-gray-700'
+                  }`}
+                >
+                  {translate('tabs.bookingSettings')}
+                </button>
+              )}
             </nav>
           </div>
         </div>
@@ -3965,6 +3971,7 @@ function TripDetailContent() {
                 ) : (
                   <div className="flex items-center gap-3">
                     <PageTitle title={trip.trip_name} className="mb-0" />
+                    <TripTypeBadge trip={trip} />
                     {/* Card #562: shown on archived trips too, to rename them. */}
                     <EditButton onClick={() => handleEditClick('trip-basic')} />
                   </div>
@@ -4543,7 +4550,7 @@ function TripDetailContent() {
                   />
                 </div>
                 <div className="flex items-center space-x-4 rtl:space-x-reverse">
-                  {filterOptions.length > 0 && (
+                  {!tripIsHajj && filterOptions.length > 0 && (
                     <ExtraFilterSelect
                       options={filterOptions}
                       value={selectedExtraCode}
@@ -4588,6 +4595,24 @@ function TripDetailContent() {
                   {getFilteredPilgrims().length > 0 ? (
                     <>
                       {(() => {
+                        // Card #766: what a booking fills, so not on a Hajj trip.
+                        const bookingColumns: Column<Pilgrim>[] = [
+                          {
+                            header: translate('pilgrims.columns.extras'),
+                            render: (pilgrim) => (
+                              <PilgrimExtrasCell
+                                pilgrimName={`${pilgrim.first_name} ${pilgrim.last_name}`}
+                                extras={extrasIndex.get(pilgrim.id)}
+                              />
+                            ),
+                          },
+                          {
+                            header: translate('pilgrims.columns.booking'),
+                            render: (pilgrim) => (
+                              <TripPilgrimBookingCell pilgrim={pilgrim as PilgrimWithGroup} />
+                            ),
+                          },
+                        ];
                         const columns: Column<Pilgrim>[] = [
                           {
                             header: translate('pilgrims.columns.firstName'),
@@ -4611,21 +4636,7 @@ function TripDetailContent() {
                             sortable: true,
                             field: 'group_name',
                           },
-                          {
-                            header: translate('pilgrims.columns.extras'),
-                            render: (pilgrim) => (
-                              <PilgrimExtrasCell
-                                pilgrimName={`${pilgrim.first_name} ${pilgrim.last_name}`}
-                                extras={extrasIndex.get(pilgrim.id)}
-                              />
-                            ),
-                          },
-                          {
-                            header: translate('pilgrims.columns.booking'),
-                            render: (pilgrim) => (
-                              <TripPilgrimBookingCell pilgrim={pilgrim as PilgrimWithGroup} />
-                            ),
-                          },
+                          ...(tripIsHajj ? [] : bookingColumns),
                           {
                             header: '',
                             render: (pilgrim) =>
@@ -4932,135 +4943,139 @@ function TripDetailContent() {
             {/* Left Column */}
             <div className="space-y-6">
               {/* Boekingen & Omzet */}
-              <div className="flex h-[450px] flex-col rounded-lg bg-white p-6 shadow">
-                <SectionTitle title={translate('sections.bookingsRevenue')} className="mb-6" />
+              {!tripIsHajj && (
+                <div className="flex h-[450px] flex-col rounded-lg bg-white p-6 shadow">
+                  <SectionTitle title={translate('sections.bookingsRevenue')} className="mb-6" />
 
-                {loadingBookings ? (
-                  <div className="flex flex-1 items-center justify-center">
-                    <div className="flex items-center justify-center">
-                      <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-yellow-400"></div>
-                      <span className="ms-2 text-gray-600">
-                        {translateCommon('status.loading')}
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    {/* Key Metrics */}
-                    <div className="mb-6 grid grid-cols-3 gap-4">
-                      <div className="text-center">
-                        <div className="text-3xl font-bold text-yellow-400">
-                          {bookingStats.totalBookings}
-                        </div>
-                        <div className="text-lg text-gray-600">
-                          {translate('stats.bookingCount')}
-                        </div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-3xl font-bold text-yellow-400">
-                          {bookingStats.totalPilgrims}
-                        </div>
-                        <div className="text-lg text-gray-600">
-                          {translate('stats.pilgrimCount')}
-                        </div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-3xl font-bold text-yellow-400">
-                          {formatCurrency(bookingStats.totalRevenue)}
-                        </div>
-                        <div className="text-lg text-gray-600">{translate('stats.revenue')}</div>
+                  {loadingBookings ? (
+                    <div className="flex flex-1 items-center justify-center">
+                      <div className="flex items-center justify-center">
+                        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-yellow-400"></div>
+                        <span className="ms-2 text-gray-600">
+                          {translateCommon('status.loading')}
+                        </span>
                       </div>
                     </div>
+                  ) : (
+                    <>
+                      {/* Key Metrics */}
+                      <div className="mb-6 grid grid-cols-3 gap-4">
+                        <div className="text-center">
+                          <div className="text-3xl font-bold text-yellow-400">
+                            {bookingStats.totalBookings}
+                          </div>
+                          <div className="text-lg text-gray-600">
+                            {translate('stats.bookingCount')}
+                          </div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-3xl font-bold text-yellow-400">
+                            {bookingStats.totalPilgrims}
+                          </div>
+                          <div className="text-lg text-gray-600">
+                            {translate('stats.pilgrimCount')}
+                          </div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-3xl font-bold text-yellow-400">
+                            {formatCurrency(bookingStats.totalRevenue)}
+                          </div>
+                          <div className="text-lg text-gray-600">{translate('stats.revenue')}</div>
+                        </div>
+                      </div>
 
-                    {/* Recent Bookings */}
-                    <div className="flex-1">
-                      {bookings.length > 0 ? (
-                        (() => {
-                          const columns: Column<Booking>[] = [
-                            {
-                              header: translate('stats.bookingNumber'),
-                              render: (booking) => (
-                                <span className="font-medium text-gray-900">
-                                  {booking.booking_number}
-                                </span>
-                              ),
-                            },
-                            {
-                              header: translate('stats.date'),
-                              render: (booking) => (
-                                <span className="text-base text-gray-600">
-                                  {formatDate(booking.created_at)}
-                                </span>
-                              ),
-                            },
-                            {
-                              header: translate('stats.amount'),
-                              render: (booking) => (
-                                <span className="font-medium text-gray-900">
-                                  {formatCurrency(booking.total_amount)}
-                                </span>
-                              ),
-                            },
-                            {
-                              header: translate('fields.status'),
-                              render: (booking) => {
-                                const status = booking.booking_status as string;
-                                if (status === 'confirmed') {
-                                  return (
-                                    <span className="text-base text-gray-900">
-                                      {translate('stats.status.confirmed')}
-                                    </span>
-                                  );
-                                } else if (status === 'cancelled' || status === 'cancelled') {
-                                  return (
-                                    <span className="text-base text-gray-900">
-                                      {translate('stats.status.cancelled')}
-                                    </span>
-                                  );
-                                } else if (status === 'pending') {
-                                  return (
-                                    <span className="text-base font-medium text-orange-600">
-                                      {translate('stats.status.pending')}
-                                    </span>
-                                  );
-                                }
-                                return <span className="text-base text-gray-900">{status}</span>;
+                      {/* Recent Bookings */}
+                      <div className="flex-1">
+                        {bookings.length > 0 ? (
+                          (() => {
+                            const columns: Column<Booking>[] = [
+                              {
+                                header: translate('stats.bookingNumber'),
+                                render: (booking) => (
+                                  <span className="font-medium text-gray-900">
+                                    {booking.booking_number}
+                                  </span>
+                                ),
                               },
-                            },
-                          ];
+                              {
+                                header: translate('stats.date'),
+                                render: (booking) => (
+                                  <span className="text-base text-gray-600">
+                                    {formatDate(booking.created_at)}
+                                  </span>
+                                ),
+                              },
+                              {
+                                header: translate('stats.amount'),
+                                render: (booking) => (
+                                  <span className="font-medium text-gray-900">
+                                    {formatCurrency(booking.total_amount)}
+                                  </span>
+                                ),
+                              },
+                              {
+                                header: translate('fields.status'),
+                                render: (booking) => {
+                                  const status = booking.booking_status as string;
+                                  if (status === 'confirmed') {
+                                    return (
+                                      <span className="text-base text-gray-900">
+                                        {translate('stats.status.confirmed')}
+                                      </span>
+                                    );
+                                  } else if (status === 'cancelled' || status === 'cancelled') {
+                                    return (
+                                      <span className="text-base text-gray-900">
+                                        {translate('stats.status.cancelled')}
+                                      </span>
+                                    );
+                                  } else if (status === 'pending') {
+                                    return (
+                                      <span className="text-base font-medium text-orange-600">
+                                        {translate('stats.status.pending')}
+                                      </span>
+                                    );
+                                  }
+                                  return <span className="text-base text-gray-900">{status}</span>;
+                                },
+                              },
+                            ];
 
-                          return (
-                            <DashboardTable
-                              maskRows
-                              columns={columns}
-                              data={bookings}
-                              onRowClick={(booking) => {
-                                router.push(`/dashboard/organisator/boekingen/${booking.id}`);
-                              }}
-                              showActionColumn={true}
-                            />
-                          );
-                        })()
-                      ) : (
-                        <div className="py-8 text-center">
-                          <p className="text-gray-500">{translate('stats.noBookings')}</p>
-                        </div>
-                      )}
-                    </div>
+                            return (
+                              <DashboardTable
+                                maskRows
+                                columns={columns}
+                                data={bookings}
+                                onRowClick={(booking) => {
+                                  router.push(`/dashboard/organisator/boekingen/${booking.id}`);
+                                }}
+                                showActionColumn={true}
+                              />
+                            );
+                          })()
+                        ) : (
+                          <div className="py-8 text-center">
+                            <p className="text-gray-500">{translate('stats.noBookings')}</p>
+                          </div>
+                        )}
+                      </div>
 
-                    <div className="mt-4">
-                      <button
-                        onClick={() =>
-                          router.push(`/dashboard/organisator/boekingen/overzicht?tripId=${tripId}`)
-                        }
-                        className="text-lg font-medium text-yellow-400 hover:text-yellow-500"
-                      >
-                        {translate('stats.viewAllBookings')}
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
+                      <div className="mt-4">
+                        <button
+                          onClick={() =>
+                            router.push(
+                              `/dashboard/organisator/boekingen/overzicht?tripId=${tripId}`,
+                            )
+                          }
+                          className="text-lg font-medium text-yellow-400 hover:text-yellow-500"
+                        >
+                          {translate('stats.viewAllBookings')}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
 
               {/* Medische en bijzondere behoeften */}
               <div className="flex h-[450px] flex-col rounded-lg bg-white p-6 shadow">
@@ -5575,13 +5590,15 @@ function TripDetailContent() {
                     </div>
 
                     {/* Card #608: Betaalherinnering (dagen voor vertrek) */}
-                    <PaymentReminderDaysRow
-                      value={trip.payment_reminder_days_before_departure}
-                      saving={saving}
-                      onChange={(delta) =>
-                        handleTripSettingChange(PAYMENT_REMINDER_DAYS_FIELD, delta)
-                      }
-                    />
+                    {!tripIsHajj && (
+                      <PaymentReminderDaysRow
+                        value={trip.payment_reminder_days_before_departure}
+                        saving={saving}
+                        onChange={(delta) =>
+                          handleTripSettingChange(PAYMENT_REMINDER_DAYS_FIELD, delta)
+                        }
+                      />
+                    )}
                   </div>
                 </div>
               </div>
