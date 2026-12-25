@@ -51,6 +51,8 @@ describe('fetchHajjActionRegistration', () => {
     expect(columns).not.toMatch(/_path|token|draft_id/);
     // Without it the stale-write check of the editor could not see a save by the customer.
     expect(columns).toMatch(/\bcustomer_updated_at\b/);
+    // The package mail names the season with the month of the start date.
+    expect(columns).toContain('season:hajj_seasons(slug, label, expected_start_date)');
   });
 
   it('is null when the registration is not visible and throws on an error', async () => {

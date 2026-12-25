@@ -68,7 +68,7 @@ function recipient(id: string, overrides: Record<string, unknown> = {}) {
     contact_first_name: 'Aisha',
     contact_last_name: 'Jansen',
     contact_email: `${id}@example.com`,
-    season: { slug: 'hadj-2027', label: 'Hadj 2027' },
+    season: { slug: 'hadj-2027', label: 'Hadj 2027', expected_start_date: '2027-05-10' },
     ...overrides,
   };
 }
@@ -128,7 +128,10 @@ describe('GET /api/cron/hajj-package-reminders', () => {
       'a@example.com',
       'b@example.com',
     ]);
-    expect(mocks.sendHajjPackageRequest.mock.calls[0][0].props.reminder).toBe(true);
+    expect(mocks.sendHajjPackageRequest.mock.calls[0][0].props).toMatchObject({
+      reminder: true,
+      seasonLabel: 'Hadj mei 2027',
+    });
     // The claim counted the reminder; the stamp of the request stays as it was.
     expect(mocks.stampHajjPackageRequest).not.toHaveBeenCalled();
     expect(JSON.stringify([body, logged, mocks.sendAlert.mock.calls])).not.toContain(TOKEN);

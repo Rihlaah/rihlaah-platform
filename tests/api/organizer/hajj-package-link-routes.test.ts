@@ -67,7 +67,7 @@ function registration(id: string, overrides: Record<string, unknown> = {}) {
     contact_first_name: 'Aisha',
     contact_last_name: 'Jansen',
     contact_email: `${id}@example.com`,
-    season: { slug: 'hadj-2027', label: 'Hadj 2027' },
+    season: { slug: 'hadj-2027', label: 'Hadj 2027', expected_start_date: '2027-05-10' },
     ...overrides,
   };
 }
@@ -136,7 +136,8 @@ describe('POST one package link', () => {
         branding: { companyName: 'Al Noor' },
         contactName: 'Aisha Jansen',
         registrationNumber: `HAJ-${ID}`,
-        seasonLabel: 'Hadj 2027',
+        // Named as on the season page and in the other hajj mails.
+        seasonLabel: 'Hadj mei 2027',
         packageUrl: `https://x.test/p?token=${TOKEN}`,
         reminder: false,
       },
