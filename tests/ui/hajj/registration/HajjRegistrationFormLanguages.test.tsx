@@ -148,6 +148,37 @@ describe('registration form', () => {
   });
 });
 
+describe('the field messages in the Celebrity Hajj voice', () => {
+  async function sendEmpty(informal: boolean) {
+    await renderForm('nl', informal);
+    await userEvent.click(screen.getByRole('button', { name: LABELS.nl.submit }));
+    return within(await screen.findByRole('alert'));
+  }
+
+  it('says "je" in every check before sending', async () => {
+    const alert = await sendEmpty(true);
+
+    for (const message of [
+      'Vul je voornaam in zoals in je paspoort.',
+      'Vul je achternaam in zoals in je paspoort.',
+      'Vul je e-mailadres in.',
+      'Vul je telefoonnummer in.',
+      'Vul je paspoortnummer in (letters en cijfers).',
+      'Geef toestemming om je aanmelding te versturen.',
+    ]) {
+      expect(alert.getByRole('link', { name: message })).toBeInTheDocument();
+    }
+  });
+
+  it('keeps "u" in every other look', async () => {
+    const alert = await sendEmpty(false);
+
+    expect(
+      alert.getByRole('link', { name: 'Geef toestemming om uw aanmelding te versturen.' }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('registration confirmation', () => {
   it.each([
     ['nl', 'U bent aangemeld'],
