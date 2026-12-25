@@ -13,9 +13,17 @@ const RECORDED_ENVIRONMENTS: ReadonlySet<DeployEnvironment> = new Set(['prod', '
 // organization on its own domain) shows passport details and carries a token: no analytics there.
 const PERSONAL_PAGE_PATH = /^\/hadj\/(?:[^/]+\/){1,2}pakket\/?$/;
 
+// Card #819: the account pages take a password or a token from a mail.
+const ACCOUNT_PAGE_PATH =
+  /^\/(?:forgot-password|reset-password|activeren|e-mail-bevestigen|e-mail-herstellen|reset-app)\/?$/;
+
 // The other pages behind a mailed link show the same kind of details.
 function isPersonalPage(pathname: string): boolean {
-  return PERSONAL_PAGE_PATH.test(pathname) || privateLinkPageAt(pathname) !== null;
+  return (
+    PERSONAL_PAGE_PATH.test(pathname) ||
+    ACCOUNT_PAGE_PATH.test(pathname) ||
+    privateLinkPageAt(pathname) !== null
+  );
 }
 
 export interface PosthogGateFacts {
