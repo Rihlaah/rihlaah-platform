@@ -386,7 +386,8 @@
       "incomplete": "Er ontbreken nog gegevens. Vul ze aan en zet de aanmelding daarna om.",
       "travellerNotFound": "Deze reiziger staat niet meer op deze reis via een hadjaanmelding. Ververs de pagina.",
       "reasonRequired": "Dit is de laatste reiziger van de aanmelding. Kies eerst een reden.",
-      "removeViaHajj": "Deze reiziger komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw."
+      "removeViaHajj": "Deze reiziger komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw.",
+      "conversionFailed": "Het omzetten is niet gelukt. Open de aanmelding om te zien of zij al is omgezet."
     },
     "edit": {
       "title": "Gegevens",
