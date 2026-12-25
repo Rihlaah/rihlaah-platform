@@ -9,7 +9,9 @@ import {
 
 // Card #768: the calls of the package page. The token travels in the body of a POST only.
 
-const TOKEN = 'ab'.repeat(32);
+const TOKEN_PAIRS = 32;
+const INVALID_STATUS = 422;
+const TOKEN = 'ab'.repeat(TOKEN_PAIRS);
 const fetchMock = vi.fn();
 
 function reply(body: unknown, status = 200) {
@@ -72,7 +74,10 @@ describe('a call of the package page', () => {
 
   it('passes the server’s code, sentence and fields on', async () => {
     fetchMock.mockImplementation(async () =>
-      reply({ code: 'INVALID', error: 'Niet geldig', fields: { package_id: 'Kies' } }, 422),
+      reply(
+        { code: 'INVALID', error: 'Niet geldig', fields: { package_id: 'Kies' } },
+        INVALID_STATUS,
+      ),
     );
 
     expect(await openPackage('acme', TOKEN)).toEqual({

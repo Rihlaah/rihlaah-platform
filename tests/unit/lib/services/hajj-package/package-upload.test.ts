@@ -1,7 +1,8 @@
-/* eslint-disable no-magic-numbers -- byte-level fixtures */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { NUSUK_PASFOTO_RULES } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { uploadHajjPackageDocument } from '@/lib/services/hajj-package/package-upload';
+import { MAX_ROUTE_UPLOAD_BYTES } from '@/lib/utils/prepare-upload-file';
 
 import {
   convertedRegistration,
@@ -34,7 +35,7 @@ beforeEach(() => {
   mocks.db = db.client;
   mocks.uploadDocument.mockResolvedValue({ path: 'ignored' });
   logged = vi.spyOn(console, 'error').mockImplementation(() => {});
-  vi.spyOn(Date, 'now').mockReturnValue(1765000000000);
+  vi.spyOn(Date, 'now').mockReturnValue(NOW);
 });
 
 afterEach(() => {
@@ -51,16 +52,26 @@ function upload(kind: Kind, bytes: Uint8Array, scope?: { organizationId: string 
   );
 }
 
-const PNG_CONFIRMATION = fakePng(800, 600, 500);
+const NOW = 1_765_000_000_000;
+// Sizes and weights Nusuk accepts, and ones just outside.
+const SIZE = {
+  pasfoto: { width: 480, height: 640, tooWide: 481 },
+  passport: { width: 1200, height: 800, tooWide: 1300 },
+  other: { width: 3000, height: 2000, bytes: 500 },
+};
+const { pasfoto, passport, other } = SIZE;
+const jpegPassport = fakeJpeg(passport.width, passport.height, other.bytes);
+const pngPasfoto = fakePng(pasfoto.width, pasfoto.height, other.bytes);
+const PNG_CONFIRMATION = fakePng(other.width, other.height, other.bytes);
 
 describe('uploadHajjPackageDocument', () => {
   it.each([
-    ['passport', fakeJpeg(1200, 800, 500), 'passport_1765000000000.jpg', 'image/jpeg'],
-    ['pasfoto', fakePng(480, 640, 500), 'pasfoto_1765000000000.png', 'image/png'],
+    ['passport', jpegPassport, 'passport_1765000000000.jpg', 'image/jpeg'],
+    ['pasfoto', pngPasfoto, 'pasfoto_1765000000000.png', 'image/png'],
     ['nusuk_confirmation', fakePdf(), 'nusuk_confirmation_1765000000000.pdf', 'application/pdf'],
     [
       'nusuk_confirmation',
-      fakeJpeg(3000, 2000),
+      fakeJpeg(other.width, other.height),
       'nusuk_confirmation_1765000000000.jpg',
       'image/jpeg',
     ],
@@ -83,11 +94,11 @@ describe('uploadHajjPackageDocument', () => {
 
   it.each([
     ['passport', fakePdf()],
-    ['passport', fakePng(480, 640)],
-    ['passport', fakeJpeg(1300, 800)],
-    ['pasfoto', fakePng(481, 640)],
-    ['pasfoto', fakeJpeg(480, 640)],
-    ['pasfoto', fakePng(480, 640, 1024 * 1024 + 1)],
+    ['passport', fakePng(pasfoto.width, pasfoto.height)],
+    ['passport', fakeJpeg(passport.tooWide, passport.height)],
+    ['pasfoto', fakePng(pasfoto.tooWide, pasfoto.height)],
+    ['pasfoto', fakeJpeg(pasfoto.width, pasfoto.height)],
+    ['pasfoto', fakePng(pasfoto.width, pasfoto.height, NUSUK_PASFOTO_RULES.maxBytes + 1)],
     ['passport', new Uint8Array()],
   ] as const)('refuses a %s Nusuk would refuse, before storing', async (kind, bytes) => {
     const outcome = await upload(kind, bytes);
@@ -102,7 +113,7 @@ describe('uploadHajjPackageDocument', () => {
   it.each([
     ['text', new TextEncoder().encode('<html>'), 'confirmationType'],
     ['an empty file', new Uint8Array(), 'confirmationType'],
-    ['more than 4 MB', fakeJpeg(100, 100, 4 * 1024 * 1024 + 1), 'confirmationSize'],
+    ['more than 4 MB', fakeJpeg(100, 100, MAX_ROUTE_UPLOAD_BYTES + 1), 'confirmationSize'],
   ])('refuses %s as a Nusuk confirmation', async (_what, bytes, reason) => {
     const outcome = await upload('nusuk_confirmation', bytes);
     expect(outcome).toEqual({ ok: false, refusal: { code: 'INVALID', reason, field: 'file' } });

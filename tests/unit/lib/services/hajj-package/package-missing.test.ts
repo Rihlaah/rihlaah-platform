@@ -74,13 +74,13 @@ describe('the list of what is still missing', () => {
   });
 
   it('has one general sentence for a code or field it does not know', () => {
-    expect(
-      linesOf([
-        { code: 'SOMETHING_NEW' },
-        { code: 'ADDRESS_MISSING', field: 'planet' },
-        { code: 'PERSON_FIELD_MISSING', field: 'photo' },
-      ]),
-    ).toEqual(Array(3).fill('missing.unknown{"organization":"Acme"}'));
+    const unknown = [
+      { code: 'SOMETHING_NEW' },
+      { code: 'ADDRESS_MISSING', field: 'planet' },
+      { code: 'PERSON_FIELD_MISSING', field: 'photo' },
+    ];
+
+    expect(linesOf(unknown)).toEqual(unknown.map(() => 'missing.unknown{"organization":"Acme"}'));
   });
 
   it('gives every line its own id', () => {
