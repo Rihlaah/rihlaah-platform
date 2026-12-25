@@ -1,5 +1,6 @@
 import { DEFAULT_BRANDING } from '@/lib/constants/branding';
 
+import { companyAccountFromHeader, RIHLAAH_ACCOUNT_FROM } from './account-sender';
 import { brandingForApp } from './app-branding';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
@@ -18,7 +19,12 @@ interface MailStyleInput {
  */
 export function accountMailStyle({ platformLogin, organizationId, branding, app }: MailStyleInput) {
   if (platformLogin) {
-    return { senderOrganizationId: null, branding: DEFAULT_BRANDING };
+    return { senderOrganizationId: null, branding: DEFAULT_BRANDING, from: RIHLAAH_ACCOUNT_FROM };
   }
-  return { senderOrganizationId: organizationId, branding: brandingForApp(branding, app) };
+  const companyBranding = brandingForApp(branding, app);
+  return {
+    senderOrganizationId: organizationId,
+    branding: companyBranding,
+    from: companyAccountFromHeader(companyBranding.companyName),
+  };
 }

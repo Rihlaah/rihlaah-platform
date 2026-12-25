@@ -5,7 +5,6 @@ import {
   activationReminderSubject,
 } from '@/emails/AccountActivationReminderEmail';
 
-import { accountFromHeader } from './account-sender';
 import { logEmailToDB } from './client';
 import { pilgrimNameFor, tripNameFor } from './localized-facts';
 import { accountMailStyle } from './mail-style';
@@ -56,7 +55,7 @@ export const sendBrandedActivationReminder = async (
 ) => {
   const { to, firstName, tripName, loginLink, daysUntilTrip, bookingId, organizationId, app } =
     params;
-  const { branding, senderOrganizationId } = accountMailStyle(params);
+  const { branding, senderOrganizationId, from } = accountMailStyle(params);
   try {
     const language = await resolveEmailLanguage({
       organizationId: organizationId ?? null,
@@ -70,7 +69,7 @@ export const sendBrandedActivationReminder = async (
     });
 
     const data = await sendEmail(senderOrganizationId, {
-      from: accountFromHeader(branding.companyName),
+      from,
       to: [to],
       replyTo: branding.companyEmail,
       subject,

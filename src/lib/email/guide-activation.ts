@@ -2,7 +2,6 @@
 
 import { AccountActivationEmail, accountActivationSubject } from '@/emails/AccountActivationEmail';
 
-import { accountFromHeader } from './account-sender';
 import { logEmailToDB } from './client';
 import { accountMailStyle } from './mail-style';
 import { resolveEmailLanguage } from './recipient-language';
@@ -33,7 +32,7 @@ export const sendBrandedGuideActivationEmail = async (
 ) => {
   const { to, firstName, activationLink, organizationId, app, platformLogin } = params;
   const isOrganizer = platformLogin || params.isOrganizer;
-  const { branding, senderOrganizationId } = accountMailStyle(params);
+  const { branding, senderOrganizationId, from } = accountMailStyle(params);
   try {
     const language = await resolveEmailLanguage({
       organizationId: organizationId ?? null,
@@ -42,7 +41,7 @@ export const sendBrandedGuideActivationEmail = async (
     const subject = accountActivationSubject(undefined, language, app?.appName);
 
     const data = await sendEmail(senderOrganizationId, {
-      from: accountFromHeader(branding.companyName),
+      from,
       to: [to],
       replyTo: branding.companyEmail,
       subject,

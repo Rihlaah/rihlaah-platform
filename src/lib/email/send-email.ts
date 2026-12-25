@@ -2,6 +2,7 @@ import { Resend } from 'resend';
 
 import { resend, withLoadTestSuppression } from './client';
 import { getOrganizationSender, type OrganizationSender } from './organization-sender';
+import { fromHeaderOf } from './sender-name';
 
 type SendPayload = Parameters<Resend['emails']['send']>[0];
 type SendResult = Awaited<ReturnType<Resend['emails']['send']>>;
@@ -13,7 +14,7 @@ export function displayNameOf(from: string): string {
 }
 
 function ownFromHeader(from: string, sender: OrganizationSender): string {
-  return `${sender.fromName ?? displayNameOf(from)} <${sender.fromAddress}>`;
+  return fromHeaderOf(sender.fromName ?? displayNameOf(from), sender.fromAddress);
 }
 
 /**

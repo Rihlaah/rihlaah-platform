@@ -2,7 +2,6 @@
 
 import { GuideAddedEmail, guideAddedSubject } from '@/emails/GuideAddedEmail';
 
-import { accountFromHeader } from './account-sender';
 import { logEmailToDB } from './client';
 import { accountMailStyle } from './mail-style';
 import { resolveEmailLanguage } from './recipient-language';
@@ -26,7 +25,7 @@ interface SendBrandedGuideAddedEmailParams {
 
 export const sendBrandedGuideAddedEmail = async (params: SendBrandedGuideAddedEmailParams) => {
   const { to, firstName, organizationName, organizationId, app } = params;
-  const { branding, senderOrganizationId } = accountMailStyle(params);
+  const { branding, senderOrganizationId, from } = accountMailStyle(params);
   try {
     const language = await resolveEmailLanguage({
       organizationId: organizationId ?? null,
@@ -36,7 +35,7 @@ export const sendBrandedGuideAddedEmail = async (params: SendBrandedGuideAddedEm
     const subject = guideAddedSubject(resolvedName, language);
 
     const data = await sendEmail(senderOrganizationId, {
-      from: accountFromHeader(branding.companyName),
+      from,
       to: [to],
       replyTo: branding.companyEmail,
       subject,

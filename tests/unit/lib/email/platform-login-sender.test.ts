@@ -128,13 +128,13 @@ describe.each(CASES)('the %s mail', (name, link) => {
     expect(mocks.ownSend.mock.calls[0][0].from).toBe('Al Noor <info@alnoor.nl>');
   });
 
-  it('names a company without its own sender on the account address', async () => {
+  it('never names a company on the account address of Rihlaah', async () => {
     mocks.getSender.mockResolvedValue(null);
 
     await SENDERS[name]({});
 
     expect(mocks.rihlaahSend.mock.calls[0][0].from).toBe(
-      'Al Noor Reizen <account@mail.rihlaah.com>',
+      'Al Noor Reizen <bookings@mail.rihlaah.com>',
     );
   });
 });

@@ -2,7 +2,7 @@
 
 import { AccountActivationEmail, accountActivationSubject } from '@/emails/AccountActivationEmail';
 
-import { accountFromHeader } from './account-sender';
+import { companyAccountFromHeader } from './account-sender';
 import { logEmailToDB } from './client';
 import { type EmailLanguage } from './email-language';
 import { localizedDate } from './localized-facts';
@@ -47,7 +47,7 @@ export const sendBrandedActivationEmail = async (params: SendBrandedActivationEm
   // A platform login gets the organizer's mail, whatever the reason it is invited for.
   const tripName = platformLogin ? undefined : params.tripName;
   const isOrganizer = platformLogin || params.isOrganizer;
-  const { branding, senderOrganizationId } = accountMailStyle(params);
+  const { branding, senderOrganizationId, from } = accountMailStyle(params);
 
   try {
     const language = await resolveEmailLanguage({
@@ -57,7 +57,7 @@ export const sendBrandedActivationEmail = async (params: SendBrandedActivationEm
     const subject = accountActivationSubject(tripName, language, app?.appName);
 
     const data = await sendEmail(senderOrganizationId, {
-      from: accountFromHeader(branding.companyName),
+      from,
       to: [to],
       replyTo: branding.companyEmail,
       subject,
@@ -133,7 +133,7 @@ export const sendActivationEmail = async ({
     const results = await Promise.all(
       groups.map((group) =>
         sendEmail(organizationId, {
-          from: accountFromHeader(organization.name),
+          from: companyAccountFromHeader(organization.name),
           to: group.to,
           cc: group.cc.length > 0 ? group.cc : undefined,
           replyTo: organization.email,
