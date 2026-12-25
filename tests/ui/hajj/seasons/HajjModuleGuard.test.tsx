@@ -11,19 +11,21 @@ const { render } = intlRenderers();
 // is a not-found for every Hajj URL, the module on shows the tabs and the page.
 
 const mocks = vi.hoisted(() => ({
-  state: { value: 'loading' as 'loading' | 'on' | 'off' },
+  state: { value: 'loading' as 'loading' | 'on' | 'read-only' | 'off' },
+  pathname: { value: '/dashboard/organisator/hadj' },
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND');
   }),
 }));
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/dashboard/organisator/hadj',
+  usePathname: () => mocks.pathname.value,
   notFound: mocks.notFound,
 }));
 vi.mock('@/hooks/useHajjModuleEnabled', () => ({ useHajjModuleState: () => mocks.state.value }));
 
 beforeEach(() => {
+  mocks.pathname.value = '/dashboard/organisator/hadj';
   mocks.notFound.mockClear();
 });
 
@@ -50,5 +52,23 @@ describe('HajjModuleGuard', () => {
 
     expect(screen.getByRole('link', { name: 'Seizoenen' })).toBeInTheDocument();
     expect(screen.getByText('pagina')).toBeInTheDocument();
+  });
+
+  // Card #766: with the module off, existing Hajj trips stay reachable, and nothing else.
+  it('shows only the Hajj trips when the section is read-only', () => {
+    mocks.state.value = 'read-only';
+    mocks.pathname.value = '/dashboard/organisator/hadj/reizen';
+    render(<HajjModuleGuard>pagina</HajjModuleGuard>);
+
+    expect(screen.getByText('pagina')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Hadj-reizen' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Seizoenen' })).not.toBeInTheDocument();
+  });
+
+  it('is a not-found on every other Hajj page when the section is read-only', () => {
+    mocks.state.value = 'read-only';
+    mocks.pathname.value = '/dashboard/organisator/hadj/seizoenen';
+
+    expect(() => render(<HajjModuleGuard>pagina</HajjModuleGuard>)).toThrow('NEXT_NOT_FOUND');
   });
 });

@@ -105,4 +105,14 @@ describe('useHajjModuleState', () => {
 
     await waitFor(() => expect(result.current).toBe('off'));
   });
+
+  // Card #766: the module is off, but the organisation still has Hajj trips.
+  it('is read-only with the module off and Hajj trips left', async () => {
+    mocks.fetchHajjDashboard.mockResolvedValue({ enabled: false, hasTrips: true });
+    const useHajjModuleState = await loadStateHook();
+
+    const { result } = renderHook(() => useHajjModuleState(true));
+
+    await waitFor(() => expect(result.current).toBe('read-only'));
+  });
 });
