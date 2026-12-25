@@ -46,12 +46,21 @@ function toMatch(person: HajjPreviewPersonRpc, name: string): HajjPreviewPerson[
 
 type AccountFor = (person: HajjPreviewPersonRpc) => HajjPreviewAccount;
 
-/** A login a dependant shares with the main applicant is not their own. */
-function hasOwnAccount(existing: PilgrimLogin | undefined, mainAuthUserId: string | null) {
+/**
+ * The account of an existing pilgrim, or null when the entered address decides. A login a dependant
+ * shares with the main applicant is not their own, and keeps the conversion from writing an address.
+ */
+function existingAccount(
+  existing: PilgrimLogin | undefined,
+  mainAuthUserId: string | null,
+): HajjPreviewAccount | null {
   if (existing?.email) {
-    return true;
+    return 'own';
   }
-  return Boolean(existing?.auth_user_id) && existing?.auth_user_id !== mainAuthUserId;
+  if (!existing?.auth_user_id) {
+    return null;
+  }
+  return existing.auth_user_id === mainAuthUserId ? 'linked' : 'own';
 }
 
 /**
@@ -68,11 +77,11 @@ function accountRule(
   const existingOf = (person?: HajjPreviewPersonRpc) => byId.get(person?.matched_pilgrim?.id ?? '');
   const main = existingOf(persons.find((person) => person.is_main_applicant));
   return (person) => {
-    const own =
-      person.is_main_applicant ||
-      Boolean(addresses.get(person.person_id)) ||
-      hasOwnAccount(existingOf(person), main?.auth_user_id ?? null);
-    return own ? 'own' : 'linked';
+    if (person.is_main_applicant) {
+      return 'own';
+    }
+    const known = existingAccount(existingOf(person), main?.auth_user_id ?? null);
+    return known ?? (addresses.get(person.person_id) ? 'own' : 'linked');
   };
 }
 
