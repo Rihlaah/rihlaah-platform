@@ -26,6 +26,17 @@ beforeEach(() => {
 });
 
 describe('HajjSectionNav', () => {
+  // jsdom has no layout: this holds the classes that keep four tabs from widening a phone page.
+  it('keeps the tabs in a row that scrolls by itself, so the page does not', () => {
+    mocks.pathname.value = '/dashboard/organisator/hadj';
+    render(<HajjSectionNav />);
+
+    const tabs = screen.getAllByRole('link');
+    expect(tabs).toHaveLength(4);
+    expect(tabs[0]!.parentElement).toHaveClass('overflow-x-auto');
+    tabs.forEach((tab) => expect(tab).toHaveClass('shrink-0', 'whitespace-nowrap'));
+  });
+
   it('links to the registrations and to the seasons', () => {
     mocks.pathname.value = '/dashboard/organisator/hadj';
     render(<HajjSectionNav />);
