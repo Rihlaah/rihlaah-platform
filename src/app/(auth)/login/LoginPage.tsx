@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { loginNoticeKey } from '@/lib/auth/session-guard';
@@ -43,12 +42,13 @@ function ForgotPasswordLink() {
   const translate = useTranslations('auth.login');
   return (
     <div className="text-center">
-      <Link
+      {/* A full page load, no next/link: PostHog decides per document and must not follow (card #819). */}
+      <a
         href="/forgot-password"
         className="text-lg-custom text-muted-text transition-colors hover:text-gray-900"
       >
         {translate('forgotPassword')}
-      </Link>
+      </a>
     </div>
   );
 }
