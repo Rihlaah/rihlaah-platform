@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 
+import { isAppDisabled } from '@/lib/auth/app-disabled';
+import { appDisabledResponse } from '@/lib/auth/app-disabled-response';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { isDevEnv } from '@/lib/helpers/env';
@@ -118,6 +120,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     });
     return NextResponse.json(outcome);
   } catch (error) {
+    if (isAppDisabled(error)) {
+      return appDisabledResponse();
+    }
     const mapped = mapKnownError(error);
     if (mapped) {
       return mapped;
