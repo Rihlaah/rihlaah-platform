@@ -25,7 +25,7 @@ vi.mock('@/lib/repositories/locale/recipient-locale-repository', () => ({
 
 const ANDROID = 'https://play.google.com/store/apps/details?id=nl.demotravel.app';
 const IOS = 'https://apps.apple.com/nl/app/demo-travel/id1';
-const LINK = 'https://www.demotravel.nl/account/activeren?token=abc';
+const LINK = 'https://www.demotravel.nl/account/activeren#token=abc';
 const ASSETS = 'https://xyz.supabase.co/storage/v1/object/public/email-assets';
 const LOGO = 'https://xyz.supabase.co/storage/v1/object/public/organization-logos/o/logo.png';
 

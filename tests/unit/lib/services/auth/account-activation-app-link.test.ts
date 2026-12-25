@@ -62,7 +62,7 @@ describe('activation link of an app login', () => {
       app: { appId: 'demotravel', appName: 'Demo Travel', apiHost: 'api.demotravel.nl' },
     });
     expect(result.kind === 'issued' && result.link).toMatch(
-      /^https:\/\/www\.demotravel\.nl\/account\/activeren\?token=[A-Za-z0-9_-]{43}$/,
+      /^https:\/\/www\.demotravel\.nl\/account\/activeren#token=[A-Za-z0-9_-]{43}$/,
     );
   });
 

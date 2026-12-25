@@ -1,5 +1,6 @@
 import {
   buildActivationLink,
+  buildAppActivationLink,
   generateRawActivationToken,
   hashActivationToken,
 } from '@/lib/activation/activation-token';
@@ -94,7 +95,7 @@ async function issueForSubject(subject: ActivationSubject | null): Promise<Activ
   }
   const rawToken = generateRawActivationToken();
   const { expiresAt } = await storeActivationTokenHash(subject.id, hashActivationToken(rawToken));
-  const link = buildActivationLink(base, rawToken);
+  const link = app ? buildAppActivationLink(base, rawToken) : buildActivationLink(base, rawToken);
   return {
     kind: 'issued',
     link,
