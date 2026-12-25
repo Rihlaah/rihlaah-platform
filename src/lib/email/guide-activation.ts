@@ -3,8 +3,8 @@
 import { AccountActivationEmail, accountActivationSubject } from '@/emails/AccountActivationEmail';
 
 import { accountFromHeader } from './account-sender';
-import { brandingForApp } from './app-branding';
 import { logEmailToDB } from './client';
+import { accountMailStyle } from './mail-style';
 import { resolveEmailLanguage } from './recipient-language';
 import { sendEmail } from './send-email';
 
@@ -24,18 +24,16 @@ interface SendBrandedGuideActivationEmailParams {
   isOrganizer?: boolean;
   /** Card #819: only for a login of another app than Rihlaah. */
   app?: AppOfLogin;
+  /** Card #819: an organizer or marketer: Rihlaah's sender and style. */
+  platformLogin?: boolean;
 }
 
-export const sendBrandedGuideActivationEmail = async ({
-  to,
-  firstName,
-  activationLink,
-  branding: companyBranding,
-  organizationId,
-  isOrganizer,
-  app,
-}: SendBrandedGuideActivationEmailParams) => {
-  const branding = brandingForApp(companyBranding, app);
+export const sendBrandedGuideActivationEmail = async (
+  params: SendBrandedGuideActivationEmailParams,
+) => {
+  const { to, firstName, activationLink, organizationId, app, platformLogin } = params;
+  const isOrganizer = platformLogin || params.isOrganizer;
+  const { branding, senderOrganizationId } = accountMailStyle(params);
   try {
     const language = await resolveEmailLanguage({
       organizationId: organizationId ?? null,
@@ -43,7 +41,7 @@ export const sendBrandedGuideActivationEmail = async ({
     });
     const subject = accountActivationSubject(undefined, language, app?.appName);
 
-    const data = await sendEmail(organizationId, {
+    const data = await sendEmail(senderOrganizationId, {
       from: accountFromHeader(branding.companyName),
       to: [to],
       replyTo: branding.companyEmail,

@@ -92,6 +92,8 @@ async function sendActivationEmail(input: {
     tripName: undefined,
     activationLink: input.activationLink,
     branding: DEFAULT_BRANDING,
+    // Card #819: an organizer is mailed by Rihlaah, not from the company's own sender.
+    platformLogin: true,
     // Card #703: the organisation the organizer is activated in decides the language
     // of a recipient who has not chosen one.
     organizationId: input.organizationId,

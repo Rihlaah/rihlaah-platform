@@ -12,6 +12,7 @@ import {
   storeActivationTokenHash,
 } from '@/lib/repositories/account-activation-repository';
 import { findAppOfLogin } from '@/lib/repositories/login-app-repository';
+import { isPlatformLogin } from '@/lib/repositories/platform-login-repository';
 
 import type { AppOfLogin } from '@/lib/types/app-of-login';
 
@@ -34,7 +35,8 @@ import type { AppOfLogin } from '@/lib/types/app-of-login';
 
 export type ActivationLinkResult =
   // `app`: only for a login of another app than Rihlaah; the mail takes its name and stores.
-  | { kind: 'issued'; link: string; expiresAt: string; app?: AppOfLogin }
+  // `platformLogin`: an organizer or marketer, to be mailed by Rihlaah.
+  | { kind: 'issued'; link: string; expiresAt: string; app?: AppOfLogin; platformLogin?: true }
   | { kind: 'already_activated' }
   | { kind: 'account_pages_missing'; appId: string }
   | { kind: 'not_found' };
@@ -61,11 +63,13 @@ export async function isSubjectActivated(subject: ActivationSubject): Promise<bo
 interface LinkTarget {
   base: string | null;
   app?: AppOfLogin;
+  platformLogin?: true;
 }
 
 async function linkTargetOf(subject: ActivationSubject): Promise<LinkTarget> {
   if ((subject.login_app_id ?? RIHLAAH_APP_ID) === RIHLAAH_APP_ID) {
-    return { base: resolveSiteUrl() };
+    const platform = subject.auth_user_id && (await isPlatformLogin(subject.auth_user_id));
+    return { base: resolveSiteUrl(), ...(platform ? { platformLogin: true } : {}) };
   }
   const app = await findAppOfLogin(subject.auth_user_id ?? '');
   return { base: app.accountPagesUrl, app };
@@ -84,14 +88,20 @@ async function issueForSubject(subject: ActivationSubject | null): Promise<Activ
   if (await isSubjectActivated(subject)) {
     return { kind: 'already_activated' };
   }
-  const { base, app } = await linkTargetOf(subject);
+  const { base, app, platformLogin } = await linkTargetOf(subject);
   if (!base) {
     return accountPagesMissing(app?.appId ?? '');
   }
   const rawToken = generateRawActivationToken();
   const { expiresAt } = await storeActivationTokenHash(subject.id, hashActivationToken(rawToken));
   const link = buildActivationLink(base, rawToken);
-  return { kind: 'issued', link, expiresAt, ...(app ? { app } : {}) };
+  return {
+    kind: 'issued',
+    link,
+    expiresAt,
+    ...(app ? { app } : {}),
+    ...(platformLogin ? { platformLogin } : {}),
+  };
 }
 
 /** A fresh /activeren link for one users row (revokes its open link). Throws on DB errors. */

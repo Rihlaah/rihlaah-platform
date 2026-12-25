@@ -198,6 +198,7 @@ async function maybeSendActivationEmail(params: {
     tripEndDateValue: tripDetails.endDate ?? null,
     activationLink: activation.link,
     app: activation.app,
+    platformLogin: activation.platformLogin,
     branding,
     ccOrganization: true,
     organizationId: params.organizationId,

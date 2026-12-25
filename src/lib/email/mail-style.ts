@@ -1,0 +1,24 @@
+import { DEFAULT_BRANDING } from '@/lib/constants/branding';
+
+import { brandingForApp } from './app-branding';
+
+import type { EmailBranding } from '@/emails/EmailLayout';
+import type { AppOfLogin } from '@/lib/types/app-of-login';
+
+interface MailStyleInput {
+  platformLogin?: boolean;
+  organizationId?: string | null;
+  branding: EmailBranding;
+  app?: AppOfLogin;
+}
+
+/**
+ * Card #819: whose sender and style an account mail takes. A platform login (organizer, marketer)
+ * always gets Rihlaah's; everyone else the company's, in the company's own app when they have one.
+ */
+export function accountMailStyle({ platformLogin, organizationId, branding, app }: MailStyleInput) {
+  if (platformLogin) {
+    return { senderOrganizationId: null, branding: DEFAULT_BRANDING };
+  }
+  return { senderOrganizationId: organizationId, branding: brandingForApp(branding, app) };
+}

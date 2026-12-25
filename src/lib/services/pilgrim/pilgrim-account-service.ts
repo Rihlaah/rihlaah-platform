@@ -247,6 +247,11 @@ export async function checkUserIsActive(userId: string): Promise<boolean> {
 
 // --- Activation email ---
 
+/** Card #819: who the mail is for, when not a plain Rihlaah login. */
+function audienceFields({ app, platformLogin }: { app?: AppOfLogin; platformLogin?: boolean }) {
+  return { ...(app ? { app } : {}), ...(platformLogin ? { platformLogin } : {}) };
+}
+
 export function buildPilgrimActivationEmailPayload(input: {
   email: string;
   firstName: string | null;
@@ -257,6 +262,7 @@ export function buildPilgrimActivationEmailPayload(input: {
   organizationId: string;
   branding: EmailBranding;
   app?: AppOfLogin;
+  platformLogin?: boolean;
 }): Parameters<typeof sendBrandedActivationEmail>[0] {
   return {
     to: input.email,
@@ -271,7 +277,7 @@ export function buildPilgrimActivationEmailPayload(input: {
     ccOrganization: true,
     organizationId: input.organizationId,
     isOrganizer: false,
-    ...(input.app ? { app: input.app } : {}),
+    ...audienceFields(input),
   };
 }
 
@@ -311,7 +317,12 @@ export async function sendActivationEmail(input: {
   }
 
   await sendBrandedActivationEmail(
-    buildPilgrimActivationEmailPayload({ ...input, activationLink: result.link, app: result.app }),
+    buildPilgrimActivationEmailPayload({
+      ...input,
+      activationLink: result.link,
+      app: result.app,
+      platformLogin: result.platformLogin,
+    }),
   );
   return 'sent';
 }

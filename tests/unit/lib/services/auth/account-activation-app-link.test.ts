@@ -18,6 +18,9 @@ const repository = vi.hoisted(() => ({
 const rpc = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/repositories/account-activation-repository', () => repository);
+vi.mock('@/lib/repositories/platform-login-repository', () => ({
+  isPlatformLogin: async () => false,
+}));
 vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => ({ rpc }) }));
 
 const SUBJECT = {

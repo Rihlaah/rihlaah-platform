@@ -3,10 +3,10 @@
 import { AccountActivationEmail, accountActivationSubject } from '@/emails/AccountActivationEmail';
 
 import { accountFromHeader } from './account-sender';
-import { brandingForApp } from './app-branding';
 import { logEmailToDB } from './client';
 import { type EmailLanguage } from './email-language';
 import { localizedDate } from './localized-facts';
+import { accountMailStyle } from './mail-style';
 import { groupRecipientsByLanguage, resolveEmailLanguage } from './recipient-language';
 import { sendEmail } from './send-email';
 
@@ -30,6 +30,8 @@ interface SendBrandedActivationEmailParams {
   isOrganizer?: boolean;
   /** Card #819: only for a login of another app than Rihlaah. */
   app?: AppOfLogin;
+  /** Card #819: an organizer or marketer: Rihlaah's sender and style. */
+  platformLogin?: boolean;
 }
 
 function localizedTripDates(params: SendBrandedActivationEmailParams, language: EmailLanguage) {
@@ -41,8 +43,11 @@ function localizedTripDates(params: SendBrandedActivationEmailParams, language: 
 }
 
 export const sendBrandedActivationEmail = async (params: SendBrandedActivationEmailParams) => {
-  const { to, firstName, tripName, activationLink, organizationId, isOrganizer, app } = params;
-  const branding = brandingForApp(params.branding, app);
+  const { to, firstName, activationLink, organizationId, app, platformLogin } = params;
+  // A platform login gets the organizer's mail, whatever the reason it is invited for.
+  const tripName = platformLogin ? undefined : params.tripName;
+  const isOrganizer = platformLogin || params.isOrganizer;
+  const { branding, senderOrganizationId } = accountMailStyle(params);
 
   try {
     const language = await resolveEmailLanguage({
@@ -51,7 +56,7 @@ export const sendBrandedActivationEmail = async (params: SendBrandedActivationEm
     });
     const subject = accountActivationSubject(tripName, language, app?.appName);
 
-    const data = await sendEmail(organizationId, {
+    const data = await sendEmail(senderOrganizationId, {
       from: accountFromHeader(branding.companyName),
       to: [to],
       replyTo: branding.companyEmail,

@@ -155,6 +155,7 @@ async function sendActivation({
       organizationId,
       isOrganizer: false,
       ...(activation.app ? { app: activation.app } : {}),
+      ...(activation.platformLogin ? { platformLogin: true } : {}),
     });
     if (!result.success) {
       alertActivationFailure(organizationId);

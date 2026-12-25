@@ -1,6 +1,7 @@
 import { sendBrandedGuideActivationEmail, sendBrandedGuideAddedEmail } from '@/lib/email';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { findAppOfLogin } from '@/lib/repositories/login-app-repository';
+import { isPlatformLogin } from '@/lib/repositories/platform-login-repository';
 import { issueActivationLinkForAuthUser } from '@/lib/services/auth/account-activation-service';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -38,7 +39,10 @@ async function fetchOrganizationName(organizationId: string): Promise<string | n
 // already, so they get the guide-added mail instead.
 // Card #819: 'account_pages_missing' is an app login whose app has no pages: no mail at all.
 type GuideActivationLink =
-  { link: string; app?: AppOfLogin } | 'already_activated' | 'account_pages_missing' | null;
+  | { link: string; app?: AppOfLogin; platformLogin?: true }
+  | 'already_activated'
+  | 'account_pages_missing'
+  | null;
 
 async function generateActivationLink(
   authUserId: string,
@@ -47,7 +51,7 @@ async function generateActivationLink(
   try {
     const result = await issueActivationLinkForAuthUser(authUserId, organizationId);
     if (result.kind === 'issued') {
-      return { link: result.link, app: result.app };
+      return { link: result.link, app: result.app, platformLogin: result.platformLogin };
     }
     const { kind } = result;
     return kind === 'already_activated' || kind === 'account_pages_missing' ? kind : null;
@@ -73,6 +77,7 @@ export async function sendGuideEmail(input: GuideEmailInput): Promise<string> {
         organizationId: input.organizationId,
         activationLink: activation?.link ?? null,
         app: activation?.app,
+        platformLogin: activation?.platformLogin,
       });
     }
   }
@@ -81,14 +86,17 @@ export async function sendGuideEmail(input: GuideEmailInput): Promise<string> {
 }
 
 // Card #819: an app login is never mailed as a Rihlaah one, so without its app there is no mail.
-async function addedMailApp(input: GuideEmailInput): Promise<{ app?: AppOfLogin } | null> {
-  if ((input.appId ?? 'rihlaah') === 'rihlaah') {
-    return {};
-  }
+// Nor is a mail sent when it cannot be told whether the Rihlaah login is a platform one.
+async function addedMailAudience(
+  input: GuideEmailInput,
+): Promise<{ app?: AppOfLogin; platformLogin?: true } | null> {
   try {
+    if ((input.appId ?? 'rihlaah') === 'rihlaah') {
+      return (await isPlatformLogin(input.authUserId)) ? { platformLogin: true } : {};
+    }
     return { app: await findAppOfLogin(input.authUserId) };
   } catch (error) {
-    console.error('[guide-email] app of the login failed:', error);
+    console.error('[guide-email] audience of the mail failed:', error);
     return null;
   }
 }
@@ -106,8 +114,8 @@ async function sendGuideAddedEmail(
   input: GuideEmailInput,
   branding: SendActivationEmailParams['branding'],
 ): Promise<string> {
-  const appOfMail = await addedMailApp(input);
-  if (!appOfMail) {
+  const audience = await addedMailAudience(input);
+  if (!audience) {
     alertAddedMailFailure(input.organizationId);
     return GUIDE_ADDED_MESSAGE;
   }
@@ -118,7 +126,7 @@ async function sendGuideAddedEmail(
     organizationName: orgName,
     branding,
     organizationId: input.organizationId,
-    ...appOfMail,
+    ...audience,
   });
 
   if (!result.success) {
@@ -135,6 +143,7 @@ interface SendActivationEmailParams {
   organizationId: string;
   activationLink: string | null;
   app?: AppOfLogin;
+  platformLogin?: true;
 }
 
 async function sendActivationEmail({
@@ -144,6 +153,7 @@ async function sendActivationEmail({
   organizationId,
   activationLink,
   app,
+  platformLogin,
 }: SendActivationEmailParams): Promise<string> {
   if (!activationLink) {
     void sendAlert({
@@ -162,6 +172,7 @@ async function sendActivationEmail({
     branding,
     organizationId,
     ...(app ? { app } : {}),
+    ...(platformLogin ? { platformLogin } : {}),
   });
 
   if (!result.success) {

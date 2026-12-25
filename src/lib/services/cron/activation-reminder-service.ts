@@ -1,6 +1,7 @@
 import { buildAppLoginDeepLink } from '@/lib/auth/app-deep-link';
 import { sendBrandedActivationReminder } from '@/lib/email/activation-reminder';
 import { findAppOfLogin } from '@/lib/repositories/login-app-repository';
+import { isPlatformLogin } from '@/lib/repositories/platform-login-repository';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -106,10 +107,13 @@ async function fetchNeverLoggedIn(authUserIds: string[]): Promise<Map<string, st
 // Email sending
 // ============================================
 
-// Card #819: an app login opens its own app. Throws rather than guessing Rihlaah.
-async function appOfReminder({ appId, authUserId }: EligiblePilgrim) {
+// Card #819: an app login opens its own app, a platform login (organizer, marketer) the platform.
+// Throws rather than guessing.
+async function audienceOfReminder({ appId, authUserId }: EligiblePilgrim) {
   if ((appId ?? 'rihlaah') === 'rihlaah') {
-    return { loginLink: buildAppLoginDeepLink() };
+    return (await isPlatformLogin(authUserId))
+      ? { platformLogin: true, loginLink: `${process.env.NEXT_PUBLIC_SITE_URL}/login` }
+      : { loginLink: buildAppLoginDeepLink() };
   }
   const app = await findAppOfLogin(authUserId);
   return { app, loginLink: app.linkScheme ? `${app.linkScheme}://reset-callback/` : '' };
@@ -120,7 +124,7 @@ async function sendReminder(
   reminderType: ReminderType,
 ): Promise<'sent' | 'failed'> {
   try {
-    const appOfMail = await appOfReminder(pilgrim);
+    const audience = await audienceOfReminder(pilgrim);
     const daysUntilTrip = calculateDaysFromNow(pilgrim.tripStartDate);
     const { branding } = await getOrganizationBranding(pilgrim.organizationId);
 
@@ -128,7 +132,7 @@ async function sendReminder(
       to: pilgrim.email,
       firstName: pilgrim.firstName,
       tripName: pilgrim.tripName,
-      ...appOfMail,
+      ...audience,
       daysUntilTrip,
       branding,
       bookingId: pilgrim.bookingId,

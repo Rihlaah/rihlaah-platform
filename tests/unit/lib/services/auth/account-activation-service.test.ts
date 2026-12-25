@@ -17,6 +17,9 @@ const repository = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/repositories/account-activation-repository', () => repository);
+vi.mock('@/lib/repositories/platform-login-repository', () => ({
+  isPlatformLogin: async () => false,
+}));
 
 const SUBJECT = {
   id: 'user-1',
