@@ -36,7 +36,7 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({}),
 }));
 
-let usersTableRows: { role: string | string[] }[] = [];
+let usersTableRows: { role: string | string[]; login_app_id?: string }[] = [];
 
 const signInMock = vi.fn();
 vi.mock('@/lib/services/auth/flows/sign-in-client', async (importOriginal) => ({
@@ -243,6 +243,22 @@ describe('TC-AUTH-003: handleLogin for a pilgrim-only account', () => {
     expect(result.current.state.error).toBe(
       'U kunt niet inloggen in de web-applicatie. Log in via de mobiele app om toegang te krijgen tot uw account.',
     );
+    expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+// Card #817: the login of a company's own app never enters the platform.
+describe('handleLogin for the login of a company app', () => {
+  it.each(['pilgrim', 'guide', 'organizer', 'admin'])('signs a %s out', async (role) => {
+    signInMock.mockResolvedValue({ ok: true, data: { id: 'auth-1' } });
+    usersTableRows = [{ role: [role], login_app_id: 'demotravel' }];
+
+    const { result } = renderHook(() => useHarness(loginState()), { wrapper });
+    await act(async () => {
+      await result.current.handlers.handleLogin(fakeSubmitEvent());
+    });
+
+    expect(signOutMock).toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
   });
 });

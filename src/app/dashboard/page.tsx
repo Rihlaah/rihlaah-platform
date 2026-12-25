@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { fetchAdminGrant } from '@/lib/admin-org-session/client';
 import { isSignedOutAuthEvent } from '@/lib/auth/dashboard-guard';
+import { isPlatformLoginRow } from '@/lib/auth/login-app';
 import {
   ADMIN_ORG_PICKER_PATH,
   MARKETER_HOME_PATH,
@@ -41,9 +42,12 @@ function toRoleList(dbUserRole: string | string[]): string[] {
 }
 
 async function fetchAccountRoles(authUserId: string): Promise<string[]> {
-  const { data } = await supabase.from('users').select('role').eq('auth_user_id', authUserId);
+  const { data } = await supabase
+    .from('users')
+    .select('role, login_app_id')
+    .eq('auth_user_id', authUserId);
   const roles = new Set<string>();
-  (data ?? []).forEach((row: { role: string | string[] }) => {
+  (data ?? []).filter(isPlatformLoginRow).forEach((row: { role: string | string[] }) => {
     toRoleList(row.role).forEach((role) => roles.add(role));
   });
   return [...roles];

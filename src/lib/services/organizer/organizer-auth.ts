@@ -1,6 +1,7 @@
 import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type AdminActingContext, resolveActingContext } from '@/lib/auth/acting-context';
+import { isPlatformLoginRow } from '@/lib/auth/login-app';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
@@ -47,14 +48,14 @@ async function fetchUserOrganization(
 ): Promise<{ dbUserId: string; organizationId: string }> {
   let query = getSupabaseAdmin()
     .from('users')
-    .select('id, organization_id')
+    .select('id, organization_id, login_app_id')
     .eq('auth_user_id', authUserId);
   if (requestedOrganizationId) {
     query = query.eq('organization_id', requestedOrganizationId);
   }
   const { data, error } = await query.limit(1).maybeSingle();
 
-  if (error || !data || !data.organization_id) {
+  if (error || !data || !data.organization_id || !isPlatformLoginRow(data)) {
     throw new OrganizerForbiddenError('User organization not found');
   }
   return { dbUserId: data.id, organizationId: data.organization_id };

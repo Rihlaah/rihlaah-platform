@@ -28,7 +28,7 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({}),
 }));
 
-let usersTableRows: { role: string | string[] }[] = [];
+let usersTableRows: { role: string | string[]; login_app_id?: string }[] = [];
 const getUserMock = vi.fn();
 const onAuthStateChangeMock = vi.fn();
 
@@ -113,5 +113,19 @@ describe('DashboardPage admin routing (card #281)', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/dashboard/organisator'));
     expect(setCurrentOrganizationIdMock).toHaveBeenCalledWith('org-1');
     expect(setCurrentRoleMock).toHaveBeenCalledWith('organizer');
+  });
+});
+
+// Card #817: the login of a company's own app has no role on the platform.
+describe('DashboardPage for the login of a company app', () => {
+  it('never treats it as an admin', async () => {
+    usersTableRows = [{ role: ['admin'], login_app_id: 'demotravel' }];
+    getUserOrganizationsMock.mockResolvedValue([]);
+
+    render(<DashboardPage />, { wrapper });
+
+    await waitFor(() => expect(getUserOrganizationsMock).toHaveBeenCalled());
+    expect(fetchAdminGrantMock).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalledWith('/select-organization');
   });
 });

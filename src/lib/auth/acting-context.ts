@@ -3,6 +3,7 @@ import 'server-only';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { fetchActingOrgId } from './acting-org';
+import { isPlatformLoginRow, type LoginAppRow } from './login-app';
 import { resolvePlatformAccess } from './platform-access';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -35,7 +36,7 @@ export interface ActingUser {
   actorId: null;
 }
 
-interface AccountRow {
+interface AccountRow extends LoginAppRow {
   id: string;
   role: string[] | null;
   organization_id: string | null;
@@ -44,12 +45,12 @@ interface AccountRow {
 async function fetchAccountRows(authUserId: string): Promise<AccountRow[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('users')
-    .select('id, role, organization_id')
+    .select('id, role, organization_id, login_app_id')
     .eq('auth_user_id', authUserId);
   if (error || !data) {
     return [];
   }
-  return data as AccountRow[];
+  return (data as AccountRow[]).filter(isPlatformLoginRow);
 }
 
 /** The admin's own `users.id`: the org-less admin row, else the first row. */

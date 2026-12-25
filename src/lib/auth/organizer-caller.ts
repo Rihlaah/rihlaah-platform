@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import { actingUserFor, type AdminActingContext, resolveActingContext } from './acting-context';
+import { isPlatformLoginRow, type LoginAppRow } from './login-app';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -20,7 +21,7 @@ export interface OrganizerCaller {
   actorId: string | null;
 }
 
-interface OwnUserRow {
+interface OwnUserRow extends LoginAppRow {
   id: string;
   role: string[] | null;
   organization_id: string | null;
@@ -30,13 +31,13 @@ interface OwnUserRow {
 async function fetchOwnUserRow(authUserId: string): Promise<OrganizerCaller | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('users')
-    .select('id, role, organization_id')
+    .select('id, role, organization_id, login_app_id')
     .eq('auth_user_id', authUserId)
     .single();
-  if (error || !data) {
+  const row = data as OwnUserRow | null;
+  if (error || !row || !isPlatformLoginRow(row)) {
     return null;
   }
-  const row = data as OwnUserRow;
   return {
     userId: row.id,
     organizationId: row.organization_id,
