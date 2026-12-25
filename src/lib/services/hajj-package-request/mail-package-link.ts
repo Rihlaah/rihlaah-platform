@@ -6,6 +6,7 @@ import {
   issueHajjAccessToken,
 } from '@/lib/repositories/hajj-dashboard-package-repository';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
+import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
 import { hajjPackageLink } from '@/lib/services/hajj-package-link/package-link';
 import { HajjRegistrationActionError } from '@/lib/services/hajj-registration-actions/action-error';
 
@@ -44,7 +45,7 @@ async function deliver(mail: HajjPackageMail, token: string): Promise<boolean> {
       branding,
       contactName: name,
       registrationNumber: registration.registration_number,
-      seasonLabel: season.label,
+      seasonLabel: seasonDisplayLabel(season.label, season.expected_start_date),
       packageUrl,
       reminder,
     },

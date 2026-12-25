@@ -13,7 +13,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 const RECIPIENT_COLUMNS = `id, status, registration_number,
   contact_first_name, contact_last_name, contact_email,
-  season:hajj_seasons(slug, label)`;
+  season:hajj_seasons(slug, label, expected_start_date)`;
 
 export interface HajjPackageRecipient {
   id: string;
@@ -22,7 +22,7 @@ export interface HajjPackageRecipient {
   contact_first_name: string;
   contact_last_name: string;
   contact_email: string | null;
-  season: { slug: string; label: string } | null;
+  season: { slug: string; label: string; expected_start_date: string | null } | null;
 }
 
 export interface HajjSeasonKey {
