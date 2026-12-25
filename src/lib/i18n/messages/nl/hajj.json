@@ -380,7 +380,7 @@
       "invalidPersonType": "Dit soort reiziger is niet geldig.",
       "tooManyPersons": "Er staan te veel personen op deze aanmelding.",
       "invalidDocument": "Het document kon niet worden gekoppeld. Voeg het opnieuw toe.",
-      "mailNotSent": "De e-mail kon niet worden verzonden. Probeer het later opnieuw.",
+      "mailNotSent": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.",
       "changedByCustomer": "De klant heeft de gegevens zojuist gewijzigd. Laad de registratie opnieuw en voer uw wijziging nogmaals door.",
       "alreadyConverted": "Deze aanmelding is al omgezet naar een reis.",
       "incomplete": "Er ontbreken nog gegevens. Vul ze aan en zet de aanmelding daarna om.",
@@ -492,7 +492,8 @@
       "failed": "Het is niet gelukt. Probeer het opnieuw.",
       "sendLink": "Link sturen",
       "resendLink": "Link (opnieuw) sturen",
-      "sent": "De link is verstuurd."
+      "sent": "De link is verstuurd.",
+      "failedLine": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw."
     },
     "reason": {
       "customer": "Doorgegeven door de klant",

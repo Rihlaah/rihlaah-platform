@@ -380,7 +380,7 @@
       "invalidPersonType": "This type of traveller is not valid.",
       "tooManyPersons": "There are too many persons on this registration.",
       "invalidDocument": "The document could not be attached. Add it again.",
-      "mailNotSent": "The e-mail could not be sent. Please try again later.",
+      "mailNotSent": "The e-mail could not be sent. The link sent earlier no longer works: send the link again.",
       "changedByCustomer": "The customer has just changed these details. Reload the registration and make your change again.",
       "alreadyConverted": "This registration has already been converted to a trip.",
       "incomplete": "Some details are still missing. Complete them and then convert the registration.",
@@ -492,7 +492,8 @@
       "failed": "That did not work. Please try again.",
       "sendLink": "Send link",
       "resendLink": "Send link (again)",
-      "sent": "The link has been sent."
+      "sent": "The link has been sent.",
+      "failedLine": "The e-mail could not be sent. The link sent earlier no longer works: send the link again."
     },
     "reason": {
       "customer": "Reported by the customer",

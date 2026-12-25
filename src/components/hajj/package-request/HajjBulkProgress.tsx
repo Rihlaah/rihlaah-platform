@@ -29,6 +29,7 @@ function Summary({ results }: { results: Results }) {
             {notSent.map((line) => (
               <li key={line.id}>
                 <bdi>{line.registrationNumber}</bdi>
+                {line.outcome === 'failed' && `: ${translate('failedLine')}`}
               </li>
             ))}
           </ul>
