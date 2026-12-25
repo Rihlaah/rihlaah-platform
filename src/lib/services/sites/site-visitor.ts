@@ -6,12 +6,16 @@ import { isIP } from 'node:net';
 
 export const VISITOR_IP_HEADER = 'x-rihlaah-visitor-ip';
 
-const MAX_IP_LENGTH = 45;
+// The characters the edge functions accept: an IPv6 zone id (`%eth0`) would be ignored there and
+// the visitor would share the limit of our server.
+const IP_PATTERN = /^[0-9A-Fa-f:.]{2,45}$/;
+
+/** The visitor's address, or null when the site sent none that can be used. */
+export function visitorIpOf(headers: Headers): string | null {
+  const raw = (headers.get(VISITOR_IP_HEADER) ?? '').trim();
+  return IP_PATTERN.test(raw) && isIP(raw) !== 0 ? raw : null;
+}
 
 export function visitorIdentityOf(headers: Headers, siteId: string): string {
-  const raw = (headers.get(VISITOR_IP_HEADER) ?? '').trim();
-  if (raw.length > 0 && raw.length <= MAX_IP_LENGTH && isIP(raw) !== 0) {
-    return raw;
-  }
-  return `site:${siteId}`;
+  return visitorIpOf(headers) ?? `site:${siteId}`;
 }
