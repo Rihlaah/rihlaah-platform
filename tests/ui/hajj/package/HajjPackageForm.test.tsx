@@ -116,7 +116,8 @@ describe('saving', () => {
     await user().type(screen.getByLabelText('Naam noodcontact'), 'Salma');
     await save();
 
-    expect(await screen.findByText('Uw gegevens zijn opgeslagen.')).toBeInTheDocument();
+    // The long form is gone: the confirmation takes the focus, which also scrolls it into view.
+    expect(await screen.findByText('Uw gegevens zijn opgeslagen.')).toHaveFocus();
     expect(api.bodyOf('save')).toMatchObject({
       token: PACKAGE_TOKEN,
       package_id: PACKAGE_ID,
