@@ -2,6 +2,7 @@ import { revalidatePath } from 'next/cache';
 
 import { dutchText } from '@/lib/i18n/dutch-text';
 import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
+import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { findMainBooker } from './main-booker-resolver';
@@ -81,13 +82,27 @@ async function sendCompletionEmailViaService(params: {
   }
 }
 
+/** Card #818: only an organizer of the booking's company (or an admin acting for it). */
+async function callerOrganizes(organizationId: string): Promise<boolean> {
+  try {
+    await assertOrgMembership(organizationId);
+    return true;
+  } catch (error) {
+    if (error instanceof OrgAccessError) {
+      return false;
+    }
+    throw error;
+  }
+}
+
+/** Reachable as a server action by anyone: a booking of another company answers like an unknown one. */
 export async function resendBookingCompletionEmail(
   bookingId: string,
   translate: Translate = dutchText('bookings.actions'),
 ): Promise<BookingEmailResult> {
   try {
     const booking = await fetchBookingForCompletion(bookingId);
-    if (!booking) {
+    if (!booking || !(await callerOrganizes(booking.organization_id))) {
       return { success: false, message: translate('bookingNotFound') };
     }
 
