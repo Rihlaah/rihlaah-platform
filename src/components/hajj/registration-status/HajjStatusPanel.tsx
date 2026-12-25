@@ -12,6 +12,7 @@ import {
 } from '@/lib/services/hajj-dashboard/registration-status';
 import { statusReasonKeyOf } from '@/lib/services/hajj-dashboard/status-reason';
 import { buildHajjTripHref } from '@/lib/utils/hajj-dashboard-paths';
+import HajjConvertAction from '@/components/hajj/conversion/HajjConvertAction';
 import HajjStatusBadge from '@/components/hajj/dashboard/HajjStatusBadge';
 import HajjSendLinkButton from '@/components/hajj/package-request/HajjSendLinkButton';
 import { useHajjRegistrationStatus } from '@/hooks/useHajjRegistrationStatus';
@@ -111,6 +112,7 @@ export default function HajjStatusPanel({
         <HajjStatusBadge status={registration.status} />
       </div>
       {registration.statusReason && <StatusReason reason={registration.statusReason} />}
+      <HajjConvertAction registrationId={registration.id} status={registration.status} />
       {canSendPackageLink(registration.status) && (
         <HajjSendLinkButton registrationId={registration.id} label={link('resendLink')} />
       )}

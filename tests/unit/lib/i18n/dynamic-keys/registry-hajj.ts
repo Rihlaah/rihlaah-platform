@@ -24,6 +24,9 @@ const ACTION_RESPONSES = 'src/lib/services/hajj-registration-actions/responses.t
 const REFUSAL_CODES = 'src/lib/services/hajj-registration-actions/refusals.ts';
 const SEASON_HTTP = 'src/lib/services/hajj-seasons/hajj-season-http.ts';
 const PACKAGE_SCHEMA = 'src/lib/validations/hajj-package.schema.ts';
+const CONVERSION_TYPES = 'src/lib/services/hajj-conversion/conversion-types.ts';
+const CONVERSION_MISSING = 'src/components/hajj/conversion/HajjConversionMissing.tsx';
+const CONVERSION_OUTCOME = 'src/components/hajj/conversion/HajjConversionOutcome.tsx';
 const PACKAGE_ROUTE = 'src/lib/services/hajj-package/package-public-route.ts';
 const PACKAGE_SITE_ROUTE = 'src/lib/services/hajj-package/package-site-route.ts';
 const PACKAGE_OUTCOME = 'src/lib/services/hajj-package/package-outcome.ts';
@@ -192,6 +195,37 @@ export const HAJJ_LOOKUPS: Lookup[] = [
     'translate(key)',
     [...valuesOf(STATUS_REASON, 'REASON_KEYS'), ...valuesOf(STATUS_REASON, 'UNKNOWN_KEY')],
     'hajj.dashboard.reason',
+  ),
+  lookup(
+    'src/components/hajj/conversion/HajjConversionCheck.tsx',
+    'translate(`how.${match.by}`)',
+    under('how.', unionOf(CONVERSION_TYPES, 'HajjMatchedBy')),
+  ),
+  lookup(
+    'src/components/hajj/conversion/HajjConversionCheck.tsx',
+    'rooms(roomType)',
+    valuesOf(PACKAGE_SCHEMA, 'HAJJ_ROOM_TYPES'),
+  ),
+  lookup(CONVERSION_MISSING, 'field(missingKeyOf(item))', [
+    ...valuesOf(MISSING_LABELS, 'CODE_KEYS'),
+    ...valuesOf(MISSING_LABELS, 'PERSON_FIELD_KEYS'),
+    ...valuesOf(MISSING_LABELS, 'OTHER_KEY'),
+  ]),
+  lookup(CONVERSION_MISSING, 'translate(explained)', valuesOf(CONVERSION_MISSING, 'EXPLAINED')),
+  lookup(
+    CONVERSION_OUTCOME,
+    'translate(`account.${person.account}`)',
+    under('account.', unionOf(CONVERSION_TYPES, 'HajjAccountOutcome')),
+  ),
+  lookup(
+    CONVERSION_OUTCOME,
+    'translate(`kind.${document.kind}`)',
+    under('kind.', unionOf(CONVERSION_TYPES, 'HajjDocumentCopyKind')),
+  ),
+  lookup(
+    CONVERSION_OUTCOME,
+    'translate(`mail.${result.mail}`)',
+    under('mail.', unionOf(CONVERSION_TYPES, 'HajjAllocationMailOutcome')),
   ),
   lookup('src/components/hajj/dashboard/HajjCompleteness.tsx', 'translate(missingKeyOf(item))', [
     ...valuesOf(MISSING_LABELS, 'CODE_KEYS'),

@@ -500,6 +500,55 @@
       "tripDeleted": "Reis verwijderd",
       "pilgrimDeleted": "Pelgrim verwijderd",
       "unknown": "Onbekende reden"
+    },
+    "conversion": {
+      "button": "Omzetten naar reis",
+      "title": "Omzetten naar reis",
+      "checking": "Gegevens controleren…",
+      "checkFailed": "De controle is niet gelukt. Probeer het opnieuw.",
+      "lead": "Controleer de gegevens. Na het omzetten kan de aanmelding niet meer worden gewijzigd.",
+      "mainApplicant": "{name} (hoofdaanvrager)",
+      "roomType": "Kamertype: {roomType}",
+      "noRoomType": "Nog geen kamertype",
+      "newPilgrim": "Nieuwe pelgrim",
+      "existingPilgrim": "Bestaande pelgrim: {name} ({how})",
+      "how": {
+        "previous": "eerder omgezet",
+        "email": "zelfde e-mailadres",
+        "passport": "zelfde naam, geboortedatum en paspoortnummer",
+        "name": "zelfde naam en geboortedatum"
+      },
+      "nameDiffers": "Dit e-mailadres hoort bij een bestaande pelgrim met een andere naam. Klopt dit niet, pas dan eerst het e-mailadres van de reiziger aan.",
+      "alreadyOnTrip": "Staat al op deze reis",
+      "missingTitle": "Nog nodig voordat u kunt omzetten",
+      "missingPerson": "{label} ({name})",
+      "status": "De aanmelding heeft niet de status ‘Pakket gekocht’",
+      "duplicatePilgrim": "Twee reizigers hebben hetzelfde e-mailadres of zijn dezelfde bestaande pelgrim; pas het e-mailadres aan",
+      "confirm": "Omzetten",
+      "converting": "Bezig met omzetten…",
+      "cancel": "Terug",
+      "close": "Sluiten",
+      "failed": "Het omzetten is niet gelukt. Probeer het opnieuw.",
+      "done": "De aanmelding is ingedeeld op de reis {trip}.",
+      "account": {
+        "invited": "{name}: Activatiemail verstuurd",
+        "later": "{name}: De activatiemail volgt wanneer de app voor de reis opengaat",
+        "ready": "{name}: Heeft al een account",
+        "no_email": "{name}: Geen e-mailadres, dus geen eigen uitnodiging",
+        "failed": "{name}: Het account of de activatiemail is niet gelukt. Controleer de pelgrim."
+      },
+      "documentsFailed": "Deze documenten zijn niet overgenomen. Voeg ze toe bij de pelgrim.",
+      "documentOf": "{kind} van {name}",
+      "kind": {
+        "passport": "Paspoortkopie",
+        "pasfoto": "Pasfoto",
+        "nusuk_confirmation": "Nusuk-bevestiging"
+      },
+      "mail": {
+        "sent": "De e-mail over de reis is verstuurd.",
+        "failed": "De e-mail over de reis is niet verstuurd.",
+        "no_address": "Er is geen e-mailadres, dus er is geen e-mail over de reis verstuurd."
+      }
     }
   },
   "analytics": {
