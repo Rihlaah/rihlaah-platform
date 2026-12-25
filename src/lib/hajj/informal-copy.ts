@@ -9,6 +9,29 @@ const PLACEHOLDER = /\{([A-Za-z]+)\}/g;
 const INFORMAL_NL: Readonly<Record<string, string>> = {
   'landing.closedHelp': 'Heb je een vraag? Neem gerust contact op met {name}.',
   'landing.notOpenHelp': 'Je kunt de stappen hieronder alvast bekijken en je voorbereiden.',
+  'api.draftExpired':
+    'Je foto’s zijn niet meer bij ons bekend. Voeg de foto’s opnieuw toe en probeer het nog eens.',
+  'api.duplicate':
+    'Je hebt je al geregistreerd. Wil je je registratie wijzigen? Neem dan contact met ons op.',
+  'validation.firstNameRequired': 'Vul je voornaam in zoals in je paspoort.',
+  'validation.lastNameRequired': 'Vul je achternaam in zoals in je paspoort.',
+  'validation.emailRequired': 'Vul je e-mailadres in.',
+  'validation.phoneRequired': 'Vul je telefoonnummer in.',
+  'validation.passportInvalid': 'Vul je paspoortnummer in (letters en cijfers).',
+  'validation.companionMaximum': 'Je kunt met maximaal {maximum} medereizigers aanmelden.',
+  'validation.companionNone': 'Voor dit seizoen meld je alleen jezelf aan.',
+  'validation.consentRequired': 'Geef toestemming om je aanmelding te versturen.',
+  'validation.photoMissing': 'Voeg je pasfoto toe.',
+  'validation.passportMissing': 'Voeg de foto van je paspoort toe.',
+  'validation.passportAgain': 'Voeg de foto van je paspoort opnieuw toe.',
+  'validation.photoAgain': 'Voeg je pasfoto opnieuw toe.',
+  'nusuk.messages.pdf': 'Een pdf werkt niet bij Nusuk. Maak een foto van je paspoort.',
+  'nusuk.messages.backgroundWarning':
+    'Je achtergrond lijkt niet wit of effen; Nusuk kan de foto weigeren.',
+  'registration.errors.network':
+    'Er is geen verbinding. Controleer je internet en probeer het opnieuw.',
+  'registration.notices.photosReset':
+    'Je eerder toegevoegde foto was verlopen. Voeg hem opnieuw toe.',
   'registration.intro':
     'Vul je naam in zoals in je paspoort. Alle vragen zijn verplicht, tenzij er optioneel bij staat.',
   'registration.photosExpired':

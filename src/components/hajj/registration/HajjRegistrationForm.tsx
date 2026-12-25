@@ -25,6 +25,7 @@ import MainBookerDocuments from './MainBookerDocuments';
 import SubmitFeedback from './SubmitFeedback';
 import TextField from './TextField';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { DeviceRegistration } from '@/lib/services/hajj/guide-state';
 import type { HajjRegistrationFormConfig } from '@/lib/services/hajj-registration-form/registration-form-config';
 
@@ -229,7 +230,7 @@ export default function HajjRegistrationForm({
   labelledBy = 'guide-step-title',
 }: HajjRegistrationFormProps) {
   const copy = useHajjCopy();
-  const validation = useTranslations('hajj.public.validation');
+  const validation: Translate = (key, values) => copy(`validation.${key}`, values);
   const state = useHajjRegistrationForm(
     hajjRegistrationStorageKey(config.orgSlug, config.seasonSlug),
   );
