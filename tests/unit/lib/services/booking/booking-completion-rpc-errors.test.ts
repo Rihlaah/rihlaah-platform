@@ -140,3 +140,23 @@ describe('unknown completion RPC errors', () => {
     expect(answer).toMatchObject({ error: unknownSentence('ONBEKEND') });
   });
 });
+
+// Card #819: the visitor learns nothing about the app; the company's staff get an alert.
+describe('completion for a company with a disabled app', () => {
+  it('answers the general sentence and raises an alert', async () => {
+    const { raiseOrgAlert } = await import('@/lib/services/alerts/raise-org-alert');
+    vi.mocked(raiseOrgAlert).mockClear();
+
+    const answer = await answerFor({ message: 'refused app_disabled', code: '23514' });
+
+    expect(answer).toMatchObject({ status: HTTP_INTERNAL_SERVER_ERROR });
+    expect(JSON.stringify(answer)).not.toMatch(/app|uitgeschakeld/i);
+    expect(vi.mocked(raiseOrgAlert).mock.calls[0]?.[1]).toMatchObject({
+      organizationId: 'org-1',
+      tripId: 'trip-1',
+      bookingId: 'booking-1',
+      title: 'Boekingsgegevens niet opgeslagen',
+      actionLink: '/dashboard/organisator/boekingen/booking-1',
+    });
+  });
+});

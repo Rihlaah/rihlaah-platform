@@ -204,3 +204,19 @@ describe('POST /api/pilgrims — rollback', () => {
     expect(db.deletedLogins).toEqual([]);
   });
 });
+
+describe('POST /api/pilgrims for a company with a disabled app (card #819)', () => {
+  it('answers APP_DISABLED with the reason', async () => {
+    const { ProvisionAccountError } = await import('@/lib/auth/provision-account');
+    provisionAccountMock.mockRejectedValue(new ProvisionAccountError(409, 'app_disabled'));
+
+    expect(await post()).toEqual({
+      status: 409,
+      json: {
+        code: 'APP_DISABLED',
+        error:
+          'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.',
+      },
+    });
+  });
+});

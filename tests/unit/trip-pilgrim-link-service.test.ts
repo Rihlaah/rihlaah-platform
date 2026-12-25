@@ -365,3 +365,20 @@ describe('addPilgrimToTrip when the app has no account pages (card #819)', () =>
     expect(result).not.toHaveProperty('accountPagesMissing');
   });
 });
+
+describe('addPilgrimToTrip for a company with a disabled app (card #819)', () => {
+  it('throws the disabled app when the database refuses the link', async () => {
+    insertError = { code: '23514', message: 'app_disabled' };
+    const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
+    const { AppDisabledError } = await import('@/lib/auth/app-disabled');
+
+    await expect(
+      addPilgrimToTrip({
+        authHeader: 'Bearer test-token',
+        tripId: TRIP_ID,
+        pilgrimId: PILGRIM_ID,
+        roomTypeBooked: '3-persoons',
+      }),
+    ).rejects.toBeInstanceOf(AppDisabledError);
+  });
+});

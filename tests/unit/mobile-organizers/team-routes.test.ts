@@ -34,7 +34,7 @@ vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => db().client }))
 vi.mock('@/lib/supabase/server', () => ({ createSupabaseServerClient: async () => session }));
 vi.mock('@/lib/auth/provision-account', async (importOriginal) => ({
   ...(await importOriginal<typeof ProvisionAccountModule>()),
-  provisionAccount: (input: Parameters<TwoLoginDb['provision']>[0]) => {
+  provisionAccount: async (input: Parameters<TwoLoginDb['provision']>[0]) => {
     provisioned(input);
     return db().provision(input);
   },
@@ -420,5 +420,35 @@ describe('a role added while a change is under way', () => {
 
     expect((await remove()).status).toBe(409);
     expect(stored()?.role).toEqual(['pilgrim', 'app_organizer', 'guide']);
+  });
+});
+
+// Card #819: nobody is added to a company whose app is disabled.
+describe('adding a mobile organizer to a company with a disabled app', () => {
+  const refusal = {
+    code: 'APP_DISABLED',
+    error: 'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.',
+  };
+
+  it('tells the staff why when provision-account refuses', async () => {
+    const { ProvisionAccountError } = await import('@/lib/auth/provision-account');
+    provisioned.mockImplementationOnce(() => {
+      throw new ProvisionAccountError(422, 'app_disabled');
+    });
+
+    const response = await add();
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual(refusal);
+  });
+
+  it('tells the staff why when the database refuses the row', async () => {
+    db().appDisabled = true;
+
+    const response = await add();
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual(refusal);
+    expect(sendMail).not.toHaveBeenCalled();
   });
 });

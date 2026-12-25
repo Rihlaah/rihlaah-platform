@@ -187,3 +187,22 @@ describe('POST /api/trips/[tripId]/pilgrims without account pages (card #819)', 
     });
   });
 });
+
+describe('POST /api/trips/[tripId]/pilgrims with a disabled app (card #819)', () => {
+  it('answers APP_DISABLED with the reason', async () => {
+    const { AppDisabledError } = await import('@/lib/auth/app-disabled');
+    addPilgrimToTripMock.mockRejectedValue(new AppDisabledError());
+    const { POST } = await import('@/app/api/trips/[tripId]/pilgrims/route');
+
+    const res = await POST(
+      makeRequest({ pilgrimId: PILGRIM_ID, roomTypeBooked: '1-persoons' }),
+      makeParams(),
+    );
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      code: 'APP_DISABLED',
+      error: 'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.',
+    });
+  });
+});

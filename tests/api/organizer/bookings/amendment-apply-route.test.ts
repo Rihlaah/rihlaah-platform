@@ -376,3 +376,27 @@ describe('POST /api/organizer/bookings/[bookingId]/amendments', () => {
     });
   });
 });
+
+describe('POST …/amendments for a company with a disabled app (card #819)', () => {
+  it('answers APP_DISABLED with the reason and changes nothing', async () => {
+    const { AppDisabledError } = await import('@/lib/auth/app-disabled');
+    vi.clearAllMocks();
+    vi.stubEnv('ADMIN_SECRET', SECRET);
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', SUPABASE_URL);
+    vi.stubGlobal('fetch', fetchMock);
+    authenticateOrganizer.mockResolvedValue({ organizationId: ORG_ID, userId: USER_ID });
+    setPricing(5240, 945);
+    provisionPilgrimLogin.mockRejectedValue(new AppDisabledError());
+    const person = { client_ref: 'new-1', first_name: 'F', last_name: 'B', email: 'a@b.test' };
+
+    const res = await callRoute(request({ add: [{ ...person, person_type: 'adult' }] }));
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      code: 'APP_DISABLED',
+      error: 'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.',
+    });
+    expect(insert).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

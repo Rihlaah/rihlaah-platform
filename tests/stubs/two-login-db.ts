@@ -4,7 +4,7 @@
 // (organization, lower(email), app), and an app login never holds a platform role.
 
 export type Row = Record<string, unknown>;
-type Failure = { code: string; message: string };
+type Failure = { code: string; message: string; details?: string };
 type Answer = { data: unknown; error: Failure | null };
 type Test = (row: Row) => boolean;
 type Role = 'organizer' | 'guide' | 'pilgrim' | 'marketer' | 'app_organizer';
@@ -18,6 +18,8 @@ export interface TwoLoginDb {
   tables: Record<string, Row[]>;
   deletedLogins: string[];
   rpcCalls: { name: string; args: Row }[];
+  /** The backend's refusal of a disabled app, on every new or changed `users` row. */
+  appDisabled: boolean;
   /** Makes the next insert into this table fail. */
   failInsertInto: string | null;
   /** Makes every read of this table fail. */
@@ -86,7 +88,16 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
     return taken ? { code: '23505', message: 'duplicate key value' } : null;
   }
 
+  const disabledRefusal = (table: string): Answer | null =>
+    db.appDisabled && table === 'users'
+      ? { data: null, error: { code: '23514', message: 'refused', details: 'app_disabled' } }
+      : null;
+
   function insert(table: string, values: Row): Answer {
+    const refused = disabledRefusal(table);
+    if (refused) {
+      return refused;
+    }
     if (db.failInsertInto === table) {
       return { data: null, error: { code: '23503', message: 'insert failed' } };
     }
@@ -100,6 +111,10 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
   }
 
   function update(table: string, matches: Row[], patch: Row): Answer {
+    const refused = disabledRefusal(table);
+    if (refused) {
+      return refused;
+    }
     if (db.failUpdateOf === table) {
       return { data: null, error: { code: '57014', message: 'update failed' } };
     }
@@ -217,6 +232,7 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
     tables: { users: [], guides: [], pilgrims: [], booking_pilgrims: [] },
     deletedLogins: [],
     rpcCalls: [],
+    appDisabled: false,
     failInsertInto: null,
     failSelectFrom: null,
     failNextSelectFrom: null,

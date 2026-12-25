@@ -40,4 +40,20 @@ describe('alertHajjConversionProblems', () => {
         "Bij het omzetten van aanmelding H-7 is er geen activatiemail verstuurd aan Ahmed Ali: geen accountpagina's ingesteld voor deze app.",
     });
   });
+
+  it('says that a disabled app took no account', async () => {
+    await alertHajjConversionProblems({
+      organizationId: 'org-1',
+      registrationNumber: 'H-7',
+      tripId: 'trip-1',
+      documents: [],
+      persons: [{ pilgrimId: 'pilgrim-1', name: 'Ahmed Ali', account: 'app_disabled' }] as never,
+    });
+
+    expect(raiseOrgAlert.mock.calls[0][1]).toMatchObject({
+      title: 'Hadj: account niet aangemaakt',
+      message:
+        'Bij het omzetten van aanmelding H-7 is geen account gemaakt voor Ahmed Ali. De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.',
+    });
+  });
 });
