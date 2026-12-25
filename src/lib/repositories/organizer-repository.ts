@@ -4,6 +4,12 @@ import { subscriptionPlanService } from './subscription-repository';
 
 import type { Organizer, OrganizerFormData } from '@/lib/types';
 
+/** The login and the company of an organizer's `users` row. */
+interface OrganizerRowOwner {
+  auth_user_id: string | null;
+  organization_id: string | null;
+}
+
 // ============================================================
 // Organizer Repository
 // Extracted from lib/database.ts — organizerService
@@ -140,7 +146,18 @@ export const organizerService = {
     }
   },
 
-  async propagateStatusToUser(email: string, formData: Partial<OrganizerFormData>): Promise<void> {
+  /**
+   * Card #817: only the rows of this login in this company. The same address can
+   * belong to a row in another company, or to the app login of a begeleider or
+   * pilgrim; blocking the organizer must not touch those.
+   */
+  async propagateStatusToUser(
+    owner: OrganizerRowOwner,
+    formData: Partial<OrganizerFormData>,
+  ): Promise<void> {
+    if (!owner.auth_user_id || !owner.organization_id) {
+      return;
+    }
     await supabase
       .from('users')
       .update({
@@ -149,7 +166,9 @@ export const organizerService = {
         last_name: formData.last_name,
         updated_at: new Date().toISOString(),
       })
-      .eq('email', email);
+      .eq('auth_user_id', owner.auth_user_id)
+      .eq('organization_id', owner.organization_id)
+      .is('login_app_id', null);
   },
 
   async update(id: string, formData: Partial<OrganizerFormData>): Promise<Organizer> {
@@ -177,7 +196,7 @@ export const organizerService = {
     }
 
     if (formData.status && data) {
-      await this.propagateStatusToUser(data.email, formData);
+      await this.propagateStatusToUser(data, formData);
     }
 
     return data as Organizer;
