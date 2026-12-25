@@ -1351,6 +1351,12 @@
         "email": "You will receive a confirmation by e-mail.",
         "later": "{name} will ask you by e-mail later to complete the remaining details."
       },
+      "another": {
+        "button": "Register someone else",
+        "back": "Back to my registration",
+        "earlier": "Registered earlier:",
+        "confirmClear": "Do you want to delete all entered data of this registration?"
+      },
       "documents": {
         "title": "Your photos for Nusuk",
         "intro": "Prepare your own passport photo and passport copy here in the format Nusuk asks for.",

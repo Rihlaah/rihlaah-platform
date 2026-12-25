@@ -119,23 +119,41 @@ function stepAfter(steps: HajjStep[], stepKey: string): string | null {
 }
 
 // A registration from the form of step 1: it is stored in the guide progress (step 1 done, the
-// next step opens) and announced above that next step during this visit.
+// next step opens) and announced above that next step during this visit. Registering somebody else
+// leaves step 1 open: the confirmation there shows the new number.
 function useGuideRegistrationValue(
   progress: GuideProgress,
   act: (action: GuideAction) => void,
 ): GuideRegistration & { justRegistered: string | null } {
   const [justRegistered, setJustRegistered] = useState<string | null>(null);
+  const [isRegisteringAnother, setIsRegisteringAnother] = useState(false);
   const onRegistered = useCallback(
     (registration: DeviceRegistration) => {
       setJustRegistered(registration.registrationNumber);
+      setIsRegisteringAnother(false);
       act({ type: 'registered', ...registration });
     },
     [act],
   );
-  const { registrationNumber, companionCount } = progress;
+  const { registrationNumber, earlierRegistrationNumbers, companionCount } = progress;
   return useMemo(
-    () => ({ registrationNumber, companionCount, onRegistered, justRegistered }),
-    [registrationNumber, companionCount, onRegistered, justRegistered],
+    () => ({
+      registrationNumber,
+      earlierRegistrationNumbers,
+      companionCount,
+      isRegisteringAnother,
+      setIsRegisteringAnother,
+      onRegistered,
+      justRegistered,
+    }),
+    [
+      registrationNumber,
+      earlierRegistrationNumbers,
+      companionCount,
+      isRegisteringAnother,
+      onRegistered,
+      justRegistered,
+    ],
   );
 }
 
@@ -157,7 +175,8 @@ function OpenStep({ guide, step, progress, act, registration, headingRef }: Open
     hasRegistrationSlot: !!guide.registrationSlot,
     registrationState: guide.registrationState,
     isPreview: !!guide.isPreview,
-    registrationNumber: registration.registrationNumber,
+    // With the form for somebody else open, step 1 is as before registering.
+    registrationNumber: registration.isRegisteringAnother ? null : registration.registrationNumber,
   });
   const isUnregisteredStepOne =
     step.key === REGISTER_STEP_KEY && !progress.done[step.key] && !registration.registrationNumber;

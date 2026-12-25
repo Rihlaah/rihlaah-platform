@@ -1351,6 +1351,12 @@
         "email": "U krijgt een bevestiging per e-mail.",
         "later": "{name} vraagt u later per e-mail om de overige gegevens aan te vullen."
       },
+      "another": {
+        "button": "Nog iemand aanmelden",
+        "back": "Terug naar mijn aanmelding",
+        "earlier": "Eerder aangemeld:",
+        "confirmClear": "Wilt u alle ingevulde gegevens van deze aanmelding wissen?"
+      },
       "documents": {
         "title": "Uw foto’s voor Nusuk",
         "intro": "Maak hier uw eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt.",

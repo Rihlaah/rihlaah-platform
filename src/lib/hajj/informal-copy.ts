@@ -30,6 +30,7 @@ const INFORMAL_NL: Readonly<Record<string, string>> = {
   'registration.confirmation.email': 'Je ontvangt een bevestiging per e-mail.',
   'registration.confirmation.later':
     'Je krijgt later een e-mail van {name} om je overige gegevens aan te vullen.',
+  'registration.another.confirmClear': 'Wil je alle ingevulde gegevens van deze aanmelding wissen?',
   'registration.documents.title': 'Je foto’s voor Nusuk',
   'registration.documents.intro':
     'Maak hier je eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt.',
