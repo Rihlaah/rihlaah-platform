@@ -16,12 +16,14 @@ const tripRepository = await import('@/lib/repositories/sites/site-trip-reposito
 const itineraryRepository = await import('@/lib/repositories/sites/site-itinerary-repository');
 const organizationRepository =
   await import('@/lib/repositories/sites/site-organization-repository');
+const bookingRepository = await import('@/lib/repositories/sites/site-booking-repository');
 
 beforeEach(() => {
   mocks.db = createFakeDb({
     trips: [
-      { id: 't1', organization_id: 'org-a', slug: 'umrah' },
-      { id: 't2', organization_id: 'org-b', slug: 'umrah' },
+      { id: 't1', organization_id: 'org-a', slug: 'umrah', type: 'umrah' },
+      { id: 't2', organization_id: 'org-b', slug: 'umrah', type: 'umrah' },
+      { id: 't3', organization_id: 'org-a', slug: 'hadj', type: 'hajj' },
     ],
     activities: [
       { trip_id: 't1', name: 'Umrah', show_in_schedule: true },
@@ -51,6 +53,18 @@ describe('site repositories', () => {
     expect(
       await tripRepository.findTripBySlug({ organizationId: 'org-c', slug: 'umrah' }),
     ).toBeNull();
+  });
+
+  it('knows no Hajj trip, by slug or by result id (card #766)', async () => {
+    expect(
+      await tripRepository.findTripBySlug({ organizationId: 'org-a', slug: 'hadj' }),
+    ).toBeNull();
+    expect(
+      await bookingRepository.findResultTrip({ organizationId: 'org-a', tripId: 't3' }),
+    ).toBeNull();
+    expect(
+      await bookingRepository.findResultTrip({ organizationId: 'org-a', tripId: 't1' }),
+    ).toMatchObject({ id: 't1' });
   });
 
   it('returns only the activities shown in the schedule', async () => {
