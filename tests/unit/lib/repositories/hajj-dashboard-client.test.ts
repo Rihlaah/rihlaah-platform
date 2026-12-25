@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   downloadHajjFile,
   fetchHajjDashboard,
+  sendHajjRequest,
   uploadHajjRegistrationDocument,
 } from '@/lib/repositories/hajj-dashboard-client';
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
@@ -178,5 +179,54 @@ describe('uploadHajjRegistrationDocument', () => {
         message: null,
       },
     );
+  });
+});
+
+describe('sendHajjRequest', () => {
+  it('sends JSON with the session token and returns the answer', async () => {
+    const fetchMock = stubFetch(Response.json({ ok: true }, { status: HTTP_CREATED }));
+
+    await expect(sendHajjRequest('/x', 'PATCH', { a: 1 })).resolves.toEqual({
+      ok: true,
+      data: { ok: true },
+    });
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/x');
+    expect(init.method).toBe('PATCH');
+    expect(init.body).toBe('{"a":1}');
+    expect(init.headers).toMatchObject({
+      Authorization: 'Bearer token',
+      'Content-Type': 'application/json',
+    });
+  });
+
+  it('returns a refusal with its code, sentence and fields', async () => {
+    stubFetch(
+      Response.json(
+        { code: 'DUPLICATE_PASSPORT', error: 'Al aangemeld.', fields: ['roomType'] },
+        { status: HTTP_CONFLICT },
+      ),
+    );
+
+    await expect(sendHajjRequest('/x', 'POST')).resolves.toEqual({
+      ok: false,
+      status: HTTP_CONFLICT,
+      code: 'DUPLICATE_PASSPORT',
+      message: 'Al aangemeld.',
+      fields: ['roomType'],
+    });
+  });
+
+  it('has no sentence for an answer that is not JSON', async () => {
+    stubFetch(new Response('<html>', { status: HTTP_SERVER_ERROR }));
+
+    await expect(sendHajjRequest('/x', 'POST')).resolves.toEqual({
+      ok: false,
+      status: HTTP_SERVER_ERROR,
+      code: null,
+      message: null,
+      fields: [],
+    });
   });
 });
