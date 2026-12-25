@@ -14,6 +14,12 @@ const TRIP_ID = '00000000-0000-4000-8000-000000000001';
 const mocks = vi.hoisted(() => ({
   trip: null as Record<string, unknown> | null,
   reads: [] as string[],
+  hajj: vi.fn(),
+}));
+
+vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({
+  fetchHajjDashboard: mocks.hajj,
+  sendHajjRequest: vi.fn(),
 }));
 
 // Every query answers with nothing; only the tables asked for are recorded.
@@ -110,6 +116,7 @@ async function openStatistics() {
 
 beforeEach(() => {
   mocks.reads.length = 0;
+  mocks.hajj.mockReset();
 });
 
 describe('the page of an Umrah trip', () => {
@@ -242,5 +249,44 @@ describe('upgrade hotels on the trip page', () => {
     await editStays();
 
     expect(screen.queryByRole('button', { name: ADD_UPGRADE })).not.toBeInTheDocument();
+  });
+});
+
+// Card #773: a traveller of a converted registration leaves through the hajj dialog; a pilgrim
+// added by hand through the normal one.
+const NORMAL_QUESTION = 'Weet je zeker dat je de pelgrim uit deze reis wilt verwijderen?';
+
+async function clickRemove() {
+  await screen.findByText('Bakkali');
+  fireEvent.click(screen.getByRole('button', { name: 'Verwijder' }));
+}
+
+describe('removing a pilgrim on the trip page', () => {
+  it('asks the reason for the last traveller of a hajj registration', async () => {
+    mocks.hajj.mockResolvedValue({ hajjTraveller: true, lastTraveller: true });
+    renderTrip('hajj');
+
+    await clickRemove();
+
+    expect(await screen.findByRole('radio', { name: /Verkeerde reis/ })).toBeInTheDocument();
+    expect(screen.queryByText(NORMAL_QUESTION)).not.toBeInTheDocument();
+  });
+
+  it('asks the normal question for a pilgrim added by hand', async () => {
+    mocks.hajj.mockResolvedValue({ hajjTraveller: false, lastTraveller: false });
+    renderTrip('hajj');
+
+    await clickRemove();
+
+    expect(await screen.findByText(NORMAL_QUESTION)).toBeInTheDocument();
+  });
+
+  it('asks nothing about hajj on an Umrah trip', async () => {
+    renderTrip('umrah');
+
+    await clickRemove();
+
+    expect(screen.getByText(NORMAL_QUESTION)).toBeInTheDocument();
+    expect(mocks.hajj).not.toHaveBeenCalled();
   });
 });
