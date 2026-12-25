@@ -30,6 +30,7 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import MobileOrganizersSection from '@/components/organizer/mobile-organizers/MobileOrganizersSection';
 import MollieConnectSection from '@/components/organizer/MollieConnectSection';
 import OrganizationLanguageSection from '@/components/organizer/OrganizationLanguageSection';
 import OwnAppSignInNotice from '@/components/organizer/OwnAppSignInNotice';
@@ -1488,6 +1489,8 @@ function MijnOrganizationPageContent() {
               onAddSubmit={handleAddOrganizer}
               onEditOrganizer={(id) => router.push(`/dashboard/organisator/organisatoren/${id}`)}
             />
+
+            {organizationId && <MobileOrganizersSection organizationId={organizationId} />}
           </div>
         </div>
       </PageContainer>

@@ -1,0 +1,85 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import type { MobileOrganizer } from '@/lib/types/mobile-organizer';
+
+// Card #817: the "Mobiele organisatoren" section talks to the server only; the
+// browser never writes these users rows itself.
+
+const BASE_PATH = '/api/organizer/mobile-organizers';
+const HTTP_TOO_MANY_REQUESTS = 429;
+
+/** A refused write. `message` is the server's text, empty when it sent none. */
+export class MobileOrganizerRequestError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'MobileOrganizerRequestError';
+    this.status = status;
+  }
+
+  get rateLimited(): boolean {
+    return this.status === HTTP_TOO_MANY_REQUESTS;
+  }
+}
+
+export type MobileOrganizerChange =
+  | { kind: 'add'; firstName: string; lastName: string; email: string }
+  | { kind: 'status'; userId: string; status: 'active' | 'inactive'; confirmShared: boolean }
+  | { kind: 'remove'; userId: string };
+
+function toRequest(organizationId: string, change: MobileOrganizerChange): [string, RequestInit] {
+  if (change.kind === 'remove') {
+    const query = new URLSearchParams({ organization_id: organizationId });
+    return [`${BASE_PATH}/${change.userId}?${query}`, { method: 'DELETE' }];
+  }
+  const isAdd = change.kind === 'add';
+  const body = isAdd
+    ? { first_name: change.firstName, last_name: change.lastName, email: change.email }
+    : { status: change.status, confirm_shared_access: change.confirmShared };
+  return [
+    isAdd ? BASE_PATH : `${BASE_PATH}/${change.userId}`,
+    {
+      method: isAdd ? 'POST' : 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ organization_id: organizationId, ...body }),
+    },
+  ];
+}
+
+async function sendChange(organizationId: string, change: MobileOrganizerChange) {
+  const response = await fetch(...toRequest(organizationId, change));
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new MobileOrganizerRequestError(response.status, body.error ?? '');
+  }
+}
+
+async function fetchMobileOrganizers(organizationId: string): Promise<MobileOrganizer[]> {
+  const query = new URLSearchParams({ organization_id: organizationId });
+  const response = await fetch(`${BASE_PATH}?${query}`);
+  if (!response.ok) {
+    throw new Error(`mobile-organizers answered ${response.status}`);
+  }
+  const body = (await response.json()) as { organizers: MobileOrganizer[] };
+  return body.organizers;
+}
+
+const queryKeyOf = (organizationId: string) => ['mobile-organizers', organizationId] as const;
+
+export function useMobileOrganizers(organizationId: string) {
+  return useQuery({
+    queryKey: queryKeyOf(organizationId),
+    queryFn: () => fetchMobileOrganizers(organizationId),
+  });
+}
+
+export function useChangeMobileOrganizer(organizationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (change: MobileOrganizerChange) => sendChange(organizationId, change),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeyOf(organizationId) }),
+  });
+}

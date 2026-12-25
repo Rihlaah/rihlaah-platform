@@ -28,6 +28,8 @@ export interface AccountActivationResendButtonProps {
   organizationId: string | null;
   /** Shown as a tooltip and disables the button, e.g. outside the trip window. */
   disabledReason?: string | null;
+  /** The caller already knows the account is not activated, so nothing is looked up. */
+  knownPending?: boolean;
 }
 
 async function readAccessToken(): Promise<string | null> {
@@ -105,11 +107,12 @@ export default function AccountActivationResendButton(props: AccountActivationRe
   const translate = useTranslations('pilgrims.activation');
   const translateAuth = useTranslations('auth');
   const translateCommon = useTranslations('common');
-  const { data: status } = useAccountActivationStatus(props.userId);
+  const lookupId = props.knownPending ? null : props.userId;
+  const { data: status } = useAccountActivationStatus(lookupId);
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<ResendFeedback>(null);
 
-  if (!status || status.activated) {
+  if (!props.knownPending && (!status || status.activated)) {
     return null;
   }
 
