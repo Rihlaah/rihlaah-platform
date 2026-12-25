@@ -67,6 +67,13 @@ describe('shouldEnablePosthog', () => {
     expect(shouldEnablePosthog({ ...PUBLIC_PROD, pathname })).toBe(false);
   });
 
+  it.each(['/booking/complete-profile', '/booking/complete-profile/'])(
+    'stays off on the profile completion page %s',
+    (pathname) => {
+      expect(shouldEnablePosthog({ ...PUBLIC_PROD, pathname })).toBe(false);
+    },
+  );
+
   it.each([
     '/',
     '/hadj/acme/hadj-2027',
@@ -74,7 +81,8 @@ describe('shouldEnablePosthog', () => {
     '/hadj/pakket',
     '/hadj/acme/hadj-2027/pakketten',
     '/book/acme/umrah-mei',
-    '/booking/complete-profile',
+    '/booking/success',
+    '/booking/complete-profile-help',
     '/dashboard/organisator/boekingen',
     '/dashboard/organisator/hadj/seizoenen/1/pakketten',
   ])('keeps running on %s', (pathname) => {

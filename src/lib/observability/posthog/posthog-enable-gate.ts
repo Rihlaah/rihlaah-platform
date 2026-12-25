@@ -10,6 +10,12 @@ const RECORDED_ENVIRONMENTS: ReadonlySet<DeployEnvironment> = new Set(['prod', '
 // Card #768: the personal Hajj page behind a mailed link (`/hadj/<org>/<season>/pakket`, without the
 // organization on its own domain) shows passport details and carries a token: no analytics there.
 const PERSONAL_PAGE_PATH = /^\/hadj\/(?:[^/]+\/){1,2}pakket\/?$/;
+// The profile completion page behind a mailed link shows the same kind of details.
+const COMPLETE_PROFILE_PATH = /^\/booking\/complete-profile\/?$/;
+
+function isPersonalPage(pathname: string): boolean {
+  return PERSONAL_PAGE_PATH.test(pathname) || COMPLETE_PROFILE_PATH.test(pathname);
+}
 
 export interface PosthogGateFacts {
   /** NEXT_PUBLIC_POSTHOG_KEY; only set on Production and the staging Preview. */
@@ -30,7 +36,7 @@ export function shouldEnablePosthog(facts: PosthogGateFacts): boolean {
   if (!facts.projectKey || facts.isWebdriver) {
     return false;
   }
-  if (PERSONAL_PAGE_PATH.test(facts.pathname ?? '')) {
+  if (isPersonalPage(facts.pathname ?? '')) {
     return false;
   }
   return RECORDED_ENVIRONMENTS.has(facts.environment);
