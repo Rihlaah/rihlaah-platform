@@ -341,5 +341,16 @@
     "noPackage": "ألم تشتر باقة؟ يمكنك ذكر ذلك في الصفحة نفسها.",
     "personal": "هذا الرابط شخصي. لا تشاركه مع الآخرين. يعمل فقط الرابط الوارد في أحدث رسالة.",
     "question": "هل لديك سؤال؟ يمكنك الرد على هذه الرسالة."
+  },
+  "hajjAllocation": {
+    "subject": "تم إدراجك في رحلة {tripName}",
+    "preview": "أدرجتك {companyName} في رحلة {tripName}.",
+    "headerTitle": "تم إدراجك في رحلة",
+    "intro": "أدرجت {companyName} تسجيلك في رحلة {tripName}.",
+    "numberLabel": "رقم التسجيل",
+    "tripLabel": "الرحلة",
+    "departureLabel": "المغادرة",
+    "returnLabel": "العودة",
+    "question": "هل لديك سؤال؟ يمكنك الرد على هذه الرسالة."
   }
 }

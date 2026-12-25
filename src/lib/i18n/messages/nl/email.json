@@ -341,5 +341,16 @@
     "noPackage": "Heeft u geen pakket gekocht? Dan kunt u dat op dezelfde pagina aangeven.",
     "personal": "Deze link is persoonlijk. Deel hem niet met anderen. Alleen de link uit de laatste e-mail werkt.",
     "question": "Heeft u een vraag? Beantwoord dan deze e-mail."
+  },
+  "hajjAllocation": {
+    "subject": "U bent ingedeeld op {tripName}",
+    "preview": "{companyName} heeft u ingedeeld op de reis {tripName}.",
+    "headerTitle": "U bent ingedeeld",
+    "intro": "{companyName} heeft uw aanmelding ingedeeld op de reis {tripName}.",
+    "numberLabel": "Aanmeldnummer",
+    "tripLabel": "Reis",
+    "departureLabel": "Vertrek",
+    "returnLabel": "Terugkeer",
+    "question": "Heeft u een vraag? Beantwoord dan deze e-mail."
   }
 }

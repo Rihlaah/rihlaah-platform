@@ -341,5 +341,16 @@
     "noPackage": "Did you not buy a package? Then you can say so on the same page.",
     "personal": "This link is personal. Do not share it with others. Only the link from the latest e-mail works.",
     "question": "Do you have a question? Then reply to this e-mail."
+  },
+  "hajjAllocation": {
+    "subject": "You have been placed on {tripName}",
+    "preview": "{companyName} has placed you on the trip {tripName}.",
+    "headerTitle": "You have been placed",
+    "intro": "{companyName} has placed your registration on the trip {tripName}.",
+    "numberLabel": "Registration number",
+    "tripLabel": "Trip",
+    "departureLabel": "Departure",
+    "returnLabel": "Return",
+    "question": "Do you have a question? Then reply to this e-mail."
   }
 }
