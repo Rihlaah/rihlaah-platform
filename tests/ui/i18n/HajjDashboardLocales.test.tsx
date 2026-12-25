@@ -10,7 +10,10 @@ import HajjRegistrationsTable from '@/components/hajj/dashboard/HajjRegistration
 
 import { intlWrapper } from '../../stubs/intl-wrapper';
 
-import type { HajjRegistrationDetail } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
+import type {
+  HajjRegistrationDetail,
+  HajjRegistrationListRow,
+} from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 
 // Card #703: the organiser's Hajj registrations screens in nl, en and ar. Names, numbers, e-mail
 // addresses and the season name are data and stay as they are.
@@ -25,7 +28,7 @@ vi.mock('@/lib/repositories/secure-document-repository', () => ({
 }));
 vi.mock('@/components/hajj/photo-tool/HajjPhotoTool', () => ({ default: () => null }));
 
-const ROW = {
+const ROW: HajjRegistrationListRow = {
   id: 'reg-1',
   registrationNumber: 'HAJ-2027-05-0001',
   name: 'Aisha Jansen',
