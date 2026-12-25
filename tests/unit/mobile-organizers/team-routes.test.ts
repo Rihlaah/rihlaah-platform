@@ -179,6 +179,15 @@ describe('adding a mobile organizer', () => {
     );
   });
 
+  it('says when the app has no account pages, so no activation mail went out', async () => {
+    activationLink.mockResolvedValueOnce({ kind: 'account_pages_missing', link: '' });
+
+    const answer = await add();
+
+    expect(await answer.json()).toEqual({ success: true, accountPagesMissing: true });
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
   it('takes neither the role nor the status from the request', async () => {
     await add(OWN_APP, { role: ['organizer'], status: 'inactive' });
 

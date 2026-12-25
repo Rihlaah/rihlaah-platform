@@ -250,3 +250,26 @@ describe('MobileOrganizersSection', () => {
     ]);
   });
 });
+
+describe('adding without account pages (card #819)', () => {
+  it('tells the organizer that no activation mail went out', async () => {
+    writeAnswer = () => Response.json({ success: true, accountPagesMissing: true });
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <MobileOrganizersSection organizationId={ORG} />
+      </QueryClientProvider>,
+      { wrapper },
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Toevoegen' }));
+    await userEvent.type(screen.getByLabelText('Voornaam'), 'Fatima');
+    await userEvent.type(screen.getByLabelText('Achternaam'), 'Ali');
+    await userEvent.type(screen.getByLabelText('E-mailadres'), 'fatima@example.test');
+    await userEvent.click(screen.getByRole('button', { name: 'Toevoegen' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      "geen accountpagina's ingesteld voor deze app",
+    );
+  });
+});
