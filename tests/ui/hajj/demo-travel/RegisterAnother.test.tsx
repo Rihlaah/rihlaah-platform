@@ -222,3 +222,76 @@ describe('Demo Travel: register somebody else', () => {
     expect(screen.getByLabelText('E-mailadres')).toHaveValue('');
   });
 });
+
+describe('Demo Travel: who the registration is for', () => {
+  const MYSELF = 'Voor mijzelf';
+  const SOMEONE_ELSE = 'Voor iemand anders';
+  const CHOOSE = 'Kies voor wie u deze aanmelding doet.';
+  const radio = (name: string) => screen.getByRole('radio', { name });
+  const next = () => userEvent.click(screen.getByRole('button', { name: 'Naar uw foto’s' }));
+  const WITH_OTHER = { features: { ...demoTravelPageData().features, other: true } };
+
+  it('is the visitor on the first registration', async () => {
+    renderPage(WITH_OTHER);
+    await userEvent.click(heroCard().getByRole('button', { name: /Ik begin net/ }));
+
+    expect(radio(MYSELF)).toBeChecked();
+    expect(radio(SOMEONE_ELSE)).not.toBeChecked();
+  });
+
+  it('is not chosen for a further person, who cannot go on without the choice', async () => {
+    storeRegistration();
+    const transport = renderPage(WITH_OTHER);
+    await openAnother();
+    expect(radio(MYSELF)).not.toBeChecked();
+    expect(radio(SOMEONE_ELSE)).not.toBeChecked();
+
+    await fillDetails('Maryam', 'maryam@example.test');
+    await next();
+
+    expect(screen.getByText(CHOOSE)).toBeVisible();
+    expect(
+      screen.getByRole('group', { name: 'Voor wie is de aanmelding?' }),
+    ).toHaveAccessibleDescription(CHOOSE);
+    expect(radio(MYSELF)).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Naar controle' })).not.toBeInTheDocument();
+
+    await userEvent.click(radio(MYSELF));
+    expect(screen.queryByText(CHOOSE)).not.toBeInTheDocument();
+    await sendRest();
+
+    await waitFor(() => expect(transport.submit).toHaveBeenCalled());
+    expect(transport.submit).toHaveBeenCalledWith(
+      expect.objectContaining({ registered_for: 'self' }),
+    );
+  });
+
+  it('is not chosen again after clearing the data, nor for a third person', async () => {
+    storeRegistration({ registrationNumber: SECOND, earlierRegistrationNumbers: [FIRST] });
+    renderPage(WITH_OTHER);
+    await openAnother();
+    expect(radio(MYSELF)).not.toBeChecked();
+    await userEvent.click(radio(SOMEONE_ELSE));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Gegevens wissen' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Gegevens wissen' }));
+
+    expect(radio(MYSELF)).not.toBeChecked();
+    expect(radio(SOMEONE_ELSE)).not.toBeChecked();
+  });
+
+  it('keeps the choice of a half-typed form after a reload', async () => {
+    storeRegistration();
+    const { unmount } = render(
+      <DemoTravelHajjPage data={demoTravelPageData(WITH_OTHER)} transport={transportOf()} />,
+    );
+    await openAnother();
+    await userEvent.click(radio(SOMEONE_ELSE));
+    unmount();
+
+    renderPage(WITH_OTHER);
+    await openAnother();
+
+    expect(radio(SOMEONE_ELSE)).toBeChecked();
+  });
+});
