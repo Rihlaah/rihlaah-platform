@@ -28,7 +28,7 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({}),
 }));
 
-let usersTableRows: { role: string | string[]; login_app_id?: string }[] = [];
+let usersTableRows: { role: string | string[]; login_app_id: string | null }[] = [];
 const getUserMock = vi.fn();
 const onAuthStateChangeMock = vi.fn();
 
@@ -90,7 +90,7 @@ beforeEach(() => {
 
 describe('DashboardPage admin routing (card #281)', () => {
   it('routes a grant-less admin to the org picker without checking organizations', async () => {
-    usersTableRows = [{ role: ['admin'] }];
+    usersTableRows = [{ role: ['admin'], login_app_id: null }];
     fetchAdminGrantMock.mockResolvedValue(null);
 
     render(<DashboardPage />, { wrapper });
@@ -100,7 +100,7 @@ describe('DashboardPage admin routing (card #281)', () => {
   });
 
   it('persists the grant org/role and routes a granted admin straight to the organizer dashboard', async () => {
-    usersTableRows = [{ role: ['admin'] }];
+    usersTableRows = [{ role: ['admin'], login_app_id: null }];
     fetchAdminGrantMock.mockResolvedValue({
       sessionId: 'session-1',
       organizationId: 'org-1',

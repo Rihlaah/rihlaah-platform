@@ -76,7 +76,13 @@ beforeEach(() => {
   vi.clearAllMocks();
   signedInUser = { id: AUTH_USER_ID };
   tables.users = [
-    { id: 'user-1', auth_user_id: AUTH_USER_ID, organization_id: ORG_ID, role: ['organizer'] },
+    {
+      id: 'user-1',
+      auth_user_id: AUTH_USER_ID,
+      organization_id: ORG_ID,
+      role: ['organizer'],
+      login_app_id: null,
+    },
   ];
   tables.bookings = [{ id: BOOKING_ID, organization_id: ORG_ID }];
   tables.invoices = [{ id: INVOICE_ID, booking_id: BOOKING_ID }];

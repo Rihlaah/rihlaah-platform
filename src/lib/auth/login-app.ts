@@ -10,13 +10,15 @@
 export const RIHLAAH_LOGIN_APP_ID = 'rihlaah';
 
 export interface LoginAppRow {
-  login_app_id?: string | null;
+  /** Required: every guard must select the column. */
+  login_app_id: string | null;
 }
 
 /**
  * Only the Rihlaah login works on the platform. A row of an app login never
- * counts here, whatever roles it says it has.
+ * counts here, whatever roles it says it has, and neither does a row whose
+ * column was not selected.
  */
 export function isPlatformLoginRow(row: LoginAppRow): boolean {
-  return !row.login_app_id;
+  return row.login_app_id === null;
 }

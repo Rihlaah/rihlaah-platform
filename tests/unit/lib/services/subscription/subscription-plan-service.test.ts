@@ -67,7 +67,11 @@ function buildAdminMock() {
           select: () => ({
             eq: () => ({
               single: async () => ({
-                data: { role: state.usersRole, organization_id: state.usersOrganizationId },
+                data: {
+                  role: state.usersRole,
+                  organization_id: state.usersOrganizationId,
+                  login_app_id: null,
+                },
                 error: null,
               }),
             }),

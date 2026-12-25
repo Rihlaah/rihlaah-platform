@@ -23,7 +23,10 @@ vi.mock('@/lib/supabase/admin', () => ({
       select: () => chain,
       eq: () => chain,
       limit: () => chain,
-      maybeSingle: async () => ({ data: { id: 'db-1', organization_id: 'org-a' }, error: null }),
+      maybeSingle: async () => ({
+        data: { id: 'db-1', organization_id: 'org-a', login_app_id: null },
+        error: null,
+      }),
     };
     return { from: () => chain };
   },

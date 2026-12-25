@@ -77,7 +77,7 @@ function resolveMaybeSingle(table: string, filters: Row) {
     return resolveInvoicesSingle(filters);
   }
   const fixtures: Record<string, Row> = {
-    users: { id: 'db-user-1', organization_id: ORG_ID },
+    users: { id: 'db-user-1', organization_id: ORG_ID, login_app_id: null },
     organizations: { id: ORG_ID, company_name: 'Test Reisbureau', iban: 'NL00BANK0123456789' },
     organization_booking_settings: { branding_logo_url: null, branding_button_color: '#123456' },
     trips: { id: 'trip-1', trip_name: 'Live Reis' },

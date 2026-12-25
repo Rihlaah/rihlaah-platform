@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-type AccountRow = { id: string; role: string[] | null; organization_id: string | null };
+type AccountRow = {
+  id: string;
+  role: string[] | null;
+  organization_id: string | null;
+  login_app_id: string | null;
+};
 
 let accountRows: AccountRow[] = [];
 
@@ -31,7 +36,7 @@ beforeEach(() => {
 
 describe('resolveActingContext', () => {
   it('resolves a normal account as organizer without calling the grant RPC', async () => {
-    accountRows = [{ id: 'u-1', role: ['organizer'], organization_id: ORG_A }];
+    accountRows = [{ id: 'u-1', role: ['organizer'], login_app_id: null, organization_id: ORG_A }];
     const { client, rpc } = userClientReturning({ data: null, error: null });
 
     expect(await resolveActingContext(client, 'auth-1')).toEqual({
@@ -42,7 +47,7 @@ describe('resolveActingContext', () => {
   });
 
   it('resolves an admin with a grant as admin-as-org', async () => {
-    accountRows = [{ id: 'admin-1', role: ['admin'], organization_id: null }];
+    accountRows = [{ id: 'admin-1', role: ['admin'], login_app_id: null, organization_id: null }];
     const { client, rpc } = userClientReturning({ data: ORG_A, error: null });
 
     expect(await resolveActingContext(client, 'auth-1')).toEqual({
@@ -54,29 +59,29 @@ describe('resolveActingContext', () => {
   });
 
   it('resolves an admin without a grant as admin-no-grant', async () => {
-    accountRows = [{ id: 'admin-1', role: ['admin'], organization_id: null }];
+    accountRows = [{ id: 'admin-1', role: ['admin'], login_app_id: null, organization_id: null }];
     const { client } = userClientReturning({ data: null, error: null });
 
     expect(await resolveActingContext(client, 'auth-1')).toEqual({ kind: 'admin-no-grant' });
   });
 
   it('never grants when the RPC errors', async () => {
-    accountRows = [{ id: 'admin-1', role: ['admin'], organization_id: null }];
+    accountRows = [{ id: 'admin-1', role: ['admin'], login_app_id: null, organization_id: null }];
     const { client } = userClientReturning({ data: ORG_A, error: { code: '500' } });
 
     expect(await resolveActingContext(client, 'auth-1')).toEqual({ kind: 'admin-no-grant' });
   });
 
   it('treats an admin without a user session client as admin-no-grant', async () => {
-    accountRows = [{ id: 'admin-1', role: ['admin'], organization_id: null }];
+    accountRows = [{ id: 'admin-1', role: ['admin'], login_app_id: null, organization_id: null }];
 
     expect(await resolveActingContext(null, 'auth-1')).toEqual({ kind: 'admin-no-grant' });
   });
 
   it('prefers the org-less row as the admin user id for a dual-role account', async () => {
     accountRows = [
-      { id: 'org-row', role: ['admin', 'organizer'], organization_id: ORG_A },
-      { id: 'admin-row', role: ['admin'], organization_id: null },
+      { id: 'org-row', role: ['admin', 'organizer'], login_app_id: null, organization_id: ORG_A },
+      { id: 'admin-row', role: ['admin'], login_app_id: null, organization_id: null },
     ];
     const { client } = userClientReturning({ data: ORG_A, error: null });
 
@@ -87,7 +92,9 @@ describe('resolveActingContext', () => {
   });
 
   it('falls back to the first row when a dual-role account has no org-less row', async () => {
-    accountRows = [{ id: 'org-row', role: ['admin', 'organizer'], organization_id: ORG_A }];
+    accountRows = [
+      { id: 'org-row', role: ['admin', 'organizer'], login_app_id: null, organization_id: ORG_A },
+    ];
     const { client } = userClientReturning({ data: ORG_A, error: null });
 
     expect(await resolveActingContext(client, 'auth-1')).toMatchObject({

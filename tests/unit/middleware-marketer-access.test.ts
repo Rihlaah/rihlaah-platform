@@ -68,7 +68,7 @@ function requestFor(
 
 function signInWith(...rows: string[][]) {
   authUser = { id: 'auth-user-1' };
-  roleRows = rows.map((role) => ({ role, status: 'active' }));
+  roleRows = rows.map((role) => ({ role, status: 'active', login_app_id: null }));
 }
 
 const ANALYTICS_URL = 'https://app.rihlaah.com/dashboard/organisator/boekingen/analytics';

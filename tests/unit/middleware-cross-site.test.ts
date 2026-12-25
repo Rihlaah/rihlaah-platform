@@ -25,7 +25,10 @@ vi.mock('@supabase/ssr', () => ({
     rpc: async (name: string) => ({ data: name === 'is_user_active' ? true : null, error: null }),
     from: () => ({
       select: () => ({
-        eq: async () => ({ data: [{ role: ['organizer'], status: 'active' }], error: null }),
+        eq: async () => ({
+          data: [{ role: ['organizer'], login_app_id: null, status: 'active' }],
+          error: null,
+        }),
       }),
     }),
   }),

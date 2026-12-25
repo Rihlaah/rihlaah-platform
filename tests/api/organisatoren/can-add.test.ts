@@ -7,6 +7,7 @@ import type { ActingContext } from '@/lib/auth/acting-context';
 
 interface DbUser {
   role: string[];
+  login_app_id: string | null;
   organization_id: string;
 }
 
@@ -87,7 +88,7 @@ function makeRequest(orgId: string, token = 'valid-token'): NextRequest {
 const ORG_ID = 'org-at-limit';
 
 beforeEach(() => {
-  dbUser = { role: ['organizer'], organization_id: ORG_ID };
+  dbUser = { role: ['organizer'], login_app_id: null, organization_id: ORG_ID };
   actingContext = { kind: 'organizer', roles: ['organizer'] };
   activeOrganizerCount = 2;
   subscriptionRows = [{ subscription_plans: { organizers: 2, active_trips: 5 } }];
@@ -144,7 +145,7 @@ describe('TC-ADMIN-03: GET /api/organisatoren/can-add limit guard', () => {
     'returns 401 for a %j caller without a grant',
     async (role) => {
       actingContext = { kind: 'admin-no-grant' };
-      dbUser = { role, organization_id: ORG_ID };
+      dbUser = { role, login_app_id: null, organization_id: ORG_ID };
       const { GET } = await import('@/app/api/organisatoren/can-add/route');
 
       const res = await GET(makeRequest(ORG_ID));

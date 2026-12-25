@@ -4,6 +4,7 @@ import type * as ActingContextModule from '@/lib/auth/acting-context';
 import type { ActingContext } from '@/lib/auth/acting-context';
 
 interface UserRow {
+  login_app_id: string | null;
   id: string;
   organization_id: string;
   role: string[];
@@ -66,12 +67,14 @@ beforeEach(() => {
       id: 'user-org-a',
       organization_id: ORG_A,
       role: ['organizer'],
+      login_app_id: null,
       auth_user_id: REQUESTING_AUTH_ID,
     },
     {
       id: 'user-org-b-pilgrim',
       organization_id: ORG_B,
       role: ['pilgrim'],
+      login_app_id: null,
       auth_user_id: 'auth-org-b-pilgrim',
     },
   ];
@@ -106,6 +109,7 @@ describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () =
       id: 'user-admin',
       organization_id: ORG_A,
       role: ['admin'],
+      login_app_id: null,
       auth_user_id: 'auth-admin',
     });
 
@@ -127,6 +131,7 @@ describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () =
       id: 'user-admin-organizer',
       organization_id: ORG_A,
       role: ['organizer', 'admin'],
+      login_app_id: null,
       auth_user_id: 'auth-admin-organizer',
     });
 
@@ -172,6 +177,7 @@ describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () =
       id: 'user-org-a-pilgrim',
       organization_id: ORG_A,
       role: ['pilgrim'],
+      login_app_id: null,
       auth_user_id: 'auth-org-a-pilgrim',
     });
 
@@ -190,6 +196,7 @@ describe('TC-PROFILE-04: updatePilgrimUserStatus cross-organisation guard', () =
       id: 'user-plain-pilgrim',
       organization_id: ORG_A,
       role: ['pilgrim'],
+      login_app_id: null,
       auth_user_id: 'auth-plain-pilgrim',
     });
 

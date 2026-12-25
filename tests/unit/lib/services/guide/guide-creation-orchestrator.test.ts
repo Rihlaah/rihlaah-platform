@@ -6,6 +6,7 @@ import type * as ProvisionAccountModule from '@/lib/auth/provision-account';
 import type * as GuideEmailHandlerModule from '@/lib/services/guide/guide-email-handler';
 
 interface DbUserRow {
+  login_app_id: string | null;
   id: string;
   role: string[];
   organization_id: string;
@@ -73,7 +74,12 @@ const CALLER_AUTH_ID = 'auth-organizer-1';
 
 beforeEach(() => {
   authUser = { id: CALLER_AUTH_ID };
-  dbUser = { id: 'db-user-organizer-1', role: ['organizer'], organization_id: ORG_ID };
+  dbUser = {
+    id: 'db-user-organizer-1',
+    role: ['organizer'],
+    login_app_id: null,
+    organization_id: ORG_ID,
+  };
   actingContext = { kind: 'organizer', roles: ['organizer'] };
 
   provisionAccountMock.mockReset();
@@ -152,7 +158,12 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
   });
 
   it('refuses when the caller is not an organizer', async () => {
-    dbUser = { id: 'db-user-pilgrim-1', role: ['pilgrim'], organization_id: ORG_ID };
+    dbUser = {
+      id: 'db-user-pilgrim-1',
+      role: ['pilgrim'],
+      login_app_id: null,
+      organization_id: ORG_ID,
+    };
 
     const { createGuide } = await import('@/lib/services/guide/guide-creation-orchestrator');
 
@@ -170,7 +181,7 @@ describe('TC-PROFILE-05: createGuide activation flow for a new email', () => {
   // Card #281: an admin without an org grant gets nothing on the platform.
   it.each([[['admin']], [['admin', 'organizer']]])('refuses a %j caller', async (role) => {
     actingContext = { kind: 'admin-no-grant' };
-    dbUser = { id: 'db-user-admin-1', role, organization_id: ORG_ID };
+    dbUser = { id: 'db-user-admin-1', role, organization_id: ORG_ID, login_app_id: null };
 
     const { createGuide } = await import('@/lib/services/guide/guide-creation-orchestrator');
 

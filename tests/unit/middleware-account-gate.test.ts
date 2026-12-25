@@ -12,7 +12,7 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key';
 
 type CookieToSet = { name: string; value: string; options?: Record<string, unknown> };
 type CookieAdapter = { setAll: (cookies: CookieToSet[]) => void };
-type RoleRow = { role: string[] | string | null; status: string; login_app_id?: string };
+type RoleRow = { role: string[] | string | null; status: string; login_app_id: string | null };
 type QueryResult<T> = { data: T; error: { code: string } | null };
 
 let authUser: { id: string } | null = null;
@@ -78,11 +78,11 @@ function signInWithRows(...rows: RoleRow[]) {
 }
 
 function active(...role: string[]): RoleRow {
-  return { role, status: 'active' };
+  return { role, status: 'active', login_app_id: null };
 }
 
 function inactive(...role: string[]): RoleRow {
-  return { role, status: 'inactive' };
+  return { role, status: 'inactive', login_app_id: null };
 }
 
 function expectLoginRedirect(response: Response, error: string) {

@@ -93,6 +93,7 @@ beforeEach(() => {
       auth_user_id: CALLER_AUTH_ID,
       organization_id: ORG_ID,
       role: ['organizer'],
+      login_app_id: null,
       email: 'caller@example.com',
     },
   ];
@@ -214,6 +215,7 @@ describe('POST /api/organisatoren — what happens', () => {
       auth_user_id: 'auth-existing',
       organization_id: ORG_ID,
       role: ['guide'],
+      login_app_id: null,
       email: 'nieuw@example.com',
     });
 
@@ -251,6 +253,7 @@ describe('POST /api/organisatoren — failures', () => {
       auth_user_id: 'auth-someone-else',
       organization_id: ORG_ID,
       role: ['organizer'],
+      login_app_id: null,
       email: 'nieuw@example.com',
     });
   }

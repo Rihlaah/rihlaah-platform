@@ -32,7 +32,7 @@ function buildUsersChain() {
       // The caller's own row never has this organization_id -> no match.
       return { data: null, error: null };
     }
-    return { data: { id: 'db-user-a', organization_id: ORG_A }, error: null };
+    return { data: { id: 'db-user-a', organization_id: ORG_A, login_app_id: null }, error: null };
   };
   return chain;
 }
