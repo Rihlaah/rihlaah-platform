@@ -74,7 +74,6 @@ interface EditFormData {
   phone?: string;
   city?: string;
   mobile?: string;
-  status?: string;
   contact_first_name?: string;
   contact_last_name?: string;
   contact_mobile?: string;
@@ -83,7 +82,6 @@ interface EditFormData {
   vat_number?: string;
   billing_email?: string;
   coc_number?: string;
-  subscription_plan?: string;
 }
 
 interface NewOrganizerFormData {
@@ -115,7 +113,6 @@ function buildMappedFormData(editFormData: EditFormData) {
     phone: editFormData.phone,
     city: editFormData.city,
     mobile: editFormData.mobile,
-    status: editFormData.status,
     contactFirstName: editFormData.contact_first_name,
     contactLastName: editFormData.contact_last_name,
     contactMobile: editFormData.contact_mobile,
@@ -124,7 +121,6 @@ function buildMappedFormData(editFormData: EditFormData) {
     vatNumber: editFormData.vat_number,
     billingEmail: editFormData.billing_email,
     cocNumber: editFormData.coc_number,
-    subscription_plan: editFormData.subscription_plan,
   };
 }
 
