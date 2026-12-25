@@ -106,6 +106,7 @@ on the ambient env the workflow injects.
 Required: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
 `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SECRET`, `CRON_SECRET`,
 `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`,
+`MAIL_SENDER_DOMAIN` (`mail-test.rihlaah.com` on develop and staging, unset in production),
 `NEXT_PUBLIC_SITE_URL`.
 
 Optional: `NEXT_PUBLIC_ADMIN_URL` — the admin app (rihlaah-admin) host for
