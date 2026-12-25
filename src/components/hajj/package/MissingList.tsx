@@ -26,7 +26,13 @@ function Lines({ lines }: { lines: MissingLine[] }) {
   );
 }
 
-function NeededCard({ lines, isEditing }: { lines: MissingLine[]; isEditing: boolean }) {
+interface NeededCardProps {
+  lines: MissingLine[];
+  isEditing: boolean;
+  isSubmitted: boolean;
+}
+
+function NeededCard({ lines, isEditing, isSubmitted }: NeededCardProps) {
   const copy = useHajjPackageCopy();
   return (
     <section className={`${PANEL_CARD} flex flex-col gap-3`} aria-labelledby="hajj-package-missing">
@@ -34,7 +40,9 @@ function NeededCard({ lines, isEditing }: { lines: MissingLine[]; isEditing: boo
         {copy('missing.title')}
       </h2>
       {lines.length > 0 && <Lines lines={lines} />}
-      {lines.length === 0 && !isEditing && <p>{copy('missing.complete')}</p>}
+      {lines.length === 0 && !isEditing && (
+        <p>{copy(isSubmitted ? 'missing.complete' : 'missing.readyToSubmit')}</p>
+      )}
       {isEditing && <p className={FIELD_HINT}>{copy('missing.updatesOnSave')}</p>}
     </section>
   );
@@ -49,7 +57,8 @@ interface MissingListProps {
 export default function MissingList({ view, token }: MissingListProps) {
   const copy = useHajjPackageCopy();
   const lines = neededLines({ view, form: packageFormOf(view), token, copy });
-  return <NeededCard lines={lines} isEditing={false} />;
+  const isSubmitted = Boolean(view.registration.details_submitted_at);
+  return <NeededCard lines={lines} isEditing={false} isSubmitted={isSubmitted} />;
 }
 
 /** The same list below the open form. It calls the registration complete only when that is saved. */
@@ -57,5 +66,11 @@ export function FormMissingList() {
   const { view, form, token } = usePackageForm();
   const copy = useHajjPackageCopy();
   const lines = neededLines({ view, form, token, copy });
-  return <NeededCard lines={lines} isEditing={lines.length > 0 || !isAsSaved(view, form)} />;
+  return (
+    <NeededCard
+      lines={lines}
+      isEditing={lines.length > 0 || !isAsSaved(view, form)}
+      isSubmitted={Boolean(view.registration.details_submitted_at)}
+    />
+  );
 }

@@ -70,20 +70,23 @@ function Frame({ isDemoTravel, children }: { isDemoTravel: boolean; children: Re
   );
 }
 
+/** The page shows another step than the registration is at: it is read again. */
+const MOVED_ON = ['REGISTRATION_CONVERTED', 'PACKAGE_ALREADY_REPORTED', 'PACKAGE_NOT_REPORTED'];
+
 function PackageContent({ orgSlug, seasonSlug, organization }: HajjPackagePageProps) {
   const copy = useHajjPackageCopy();
   const { load, reload, close, setView } = useHajjPackage(orgSlug, seasonSlug);
-  // A link that stopped working or a conversion in the meantime ends the form.
+  // A link that stopped working or a registration that moved on in the meantime ends the form.
   const onRefused = (failure: PackageFailure) => {
     if (failure.status === 404) {
       close();
       return true;
     }
-    const isConverted = failure.code === 'REGISTRATION_CONVERTED';
-    if (isConverted) {
+    const hasMovedOn = MOVED_ON.includes(failure.code);
+    if (hasMovedOn) {
       void reload();
     }
-    return isConverted;
+    return hasMovedOn;
   };
   switch (load.kind) {
     case 'loading':

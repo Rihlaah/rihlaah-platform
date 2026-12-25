@@ -37,7 +37,7 @@ function PassportWarning({ prefix, stored }: PersonFieldsProps) {
 function PersonRoomType({ prefix }: PersonFieldsProps) {
   const { view, form } = usePackageForm();
   const copy = useHajjPackageCopy();
-  const chosen = view.packages.find((option) => option.id === form.package_id);
+  const chosen = view.packages.find((option) => option.id === view.registration.package_id);
   if (!form.room_per_person || !chosen?.room_types.length) {
     return null;
   }

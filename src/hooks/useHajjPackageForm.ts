@@ -7,6 +7,7 @@ import {
   savePackage,
 } from '@/lib/services/hajj-package/page/package-api-client';
 import {
+  atFormFields,
   type PackageForm,
   packageFormOf,
   packageSaveBody,
@@ -29,7 +30,8 @@ export interface PackageFormInput {
   view: HajjPackageOpenView;
   orgSlug: string;
   token: string;
-  onSaved: (view: HajjPackageView) => void;
+  /** `submit` is false when the details were kept for later. */
+  onSaved: (view: HajjPackageView, submit: boolean) => void;
   onRefused: (failure: PackageFailure) => boolean;
 }
 
@@ -65,23 +67,24 @@ function useSubmit(input: PackageFormInput, form: PackageForm) {
   const copy = useHajjPackageCopy();
   const sentence = useHajjPackageSentence();
   const state = useSubmitState();
-  const submit = async () => {
-    const errors = packageFormErrors({ ...input, form, copy });
+  const save = async (submit: boolean) => {
+    const errors = packageFormErrors({ ...input, form, copy, submit });
     state.report(errors);
     if (Object.keys(errors).length) {
       return;
     }
     state.setIsSaving(true);
-    const reply = await savePackage(input.orgSlug, packageSaveBody(form, input.token));
+    const reply = await savePackage(input.orgSlug, packageSaveBody(form, input.token, submit));
     state.setIsSaving(false);
     if (reply.ok) {
-      input.onSaved(reply.data);
+      input.onSaved(reply.data, submit);
     } else if (!input.onRefused(reply)) {
       const message = reply.fields ? null : sentence(reply.message) || copy('saveFailed');
-      state.report(inVoice(reply.fields ?? {}, sentence), message);
+      const fields = atFormFields(reply.fields ?? {}, form, submit);
+      state.report(inVoice(fields, sentence), message);
     }
   };
-  return { ...state, submit };
+  return { ...state, save };
 }
 
 export function useHajjPackageForm(input: PackageFormInput) {

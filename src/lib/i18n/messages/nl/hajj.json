@@ -1504,7 +1504,7 @@
       },
       "pageTitle": "Pakketgegevens | {organization}",
       "title": "Uw pakket en reizigers",
-      "intro": "Geef door welk pakket u heeft gekocht en vul de gegevens van alle reizigers aan. U kunt tussendoor opslaan en later via deze link verdergaan.",
+      "intro": "Laat ons weten of u een pakket heeft gekocht. De gegevens van de reizigers komen pas daarna.",
       "registrationNumber": "Aanmeldnummer {number}",
       "loading": "Uw gegevens worden geladen…",
       "invalid": {
@@ -1528,7 +1528,7 @@
       "choice": {
         "legend": "Wat wilt u doorgeven?",
         "bought": "Ik heb een pakket gekocht",
-        "boughtHint": "Kies uw pakket en vul de gegevens van uw reizigers in.",
+        "boughtHint": "Kies uw pakket en het aantal personen.",
         "none": "Ik heb geen pakket (bij {organization}) gekocht",
         "noneHint": "{organization} krijgt hiervan bericht."
       },
@@ -1546,12 +1546,15 @@
         "title": "Uw pakket",
         "legend": "Welk pakket heeft u gekocht?",
         "nusukName": "In Nusuk: {name}",
-        "empty": "Er zijn nog geen pakketten om uit te kiezen. Neem contact op met {organization}."
+        "empty": "Er zijn nog geen pakketten om uit te kiezen. Neem contact op met {organization}.",
+        "persons": "Met hoeveel personen reist u, uzelf meegerekend?",
+        "report": "Doorgeven"
       },
       "rooms": {
         "type": "{count}-persoonskamer",
         "common": "Kamertype",
-        "perPerson": "Kamertype per persoon"
+        "perPerson": "Kamertype per persoon",
+        "title": "Kamertype"
       },
       "nusuk": {
         "title": "Uw boeking in Nusuk",
@@ -1650,7 +1653,8 @@
         "travellers": "Reizigers",
         "you": "U",
         "edit": "Aanpassen",
-        "linked": "Gekoppeld aan uw account"
+        "linked": "Gekoppeld aan uw account",
+        "continue": "Verder invullen"
       },
       "missing": {
         "title": "Nog nodig",
@@ -1684,8 +1688,28 @@
           "name": "naam",
           "phone": "telefoonnummer",
           "relationship": "relatie"
-        }
-      }
+        },
+        "readyToSubmit": "Alles is ingevuld. U hoeft uw gegevens alleen nog in te dienen.",
+        "blankTraveller": "{person}: alle gegevens"
+      },
+      "nowOrLater": {
+        "title": "Bedankt, uw pakket is doorgegeven",
+        "question": "Wilt u nu doorgaan met het aanleveren van uw gegevens, of wilt u dat later doen?",
+        "now": "Nu doorgaan",
+        "later": "Later",
+        "laterTitle": "Tot later",
+        "laterBody": "We informeren u zodra we uw gegevens nodig hebben.",
+        "laterHint": "Eerder beginnen kan altijd via deze link.",
+        "afterAll": "Toch nu doorgaan"
+      },
+      "reported": {
+        "persons": "{count, plural, one {# persoon} other {# personen}}",
+        "wrong": "Klopt uw pakket of het aantal personen niet? Neem contact op met {organization}."
+      },
+      "submit": "Gegevens indienen",
+      "keep": "Tussentijds opslaan",
+      "submitHint": "Nog niet klaar? Sla tussentijds op en ga later via deze link verder. U kunt ook indienen als nog niet alles compleet is.",
+      "kept": "Uw gegevens zijn bewaard, maar nog niet ingediend."
     }
   },
   "trips": {

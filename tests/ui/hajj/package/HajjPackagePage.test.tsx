@@ -10,6 +10,7 @@ import {
 } from '../../../stubs/hajj-package';
 import {
   convertedView,
+  detailsView,
   fakePackageApi,
   loaded,
   openView,
@@ -31,6 +32,8 @@ vi.mock('@/lib/observability/posthog/posthog-client', () => ({
 
 const BOUGHT = /^Ik heb een pakket gekocht/;
 const NONE = /^Ik heb geen pakket \(bij Acme Reizen\) gekocht/;
+
+const SUBMITTED_AT = '2026-12-26T10:00:00+00:00';
 
 let api: ReturnType<typeof fakePackageApi>;
 
@@ -157,6 +160,94 @@ describe('a new registration', () => {
     expect(screen.queryByRole('button', { name: 'Opslaan' })).not.toBeInTheDocument();
   });
 
+  // Card #830: step 1 asks for two things only.
+  const persons = () => screen.getByLabelText('Met hoeveel personen reist u, uzelf meegerekend?');
+  const report = () => userEvent.click(screen.getByRole('button', { name: 'Doorgeven' }));
+  async function openReport() {
+    await renderPackagePage();
+    await loaded();
+    await userEvent.click(screen.getByRole('button', { name: BOUGHT }));
+  }
+
+  it('asks a buyer for the package and the number of persons, and for nothing else', async () => {
+    await openReport();
+
+    expect(screen.getByRole('radio', { name: /Comfort/ })).not.toBeChecked();
+    expect(screen.getByText('In Nusuk: Kidana 12')).toBeInTheDocument();
+    const options = within(persons()).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Maak een keuze',
+      '1',
+      '2',
+      '3',
+      '4',
+    ]);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('requires both answers', async () => {
+    await openReport();
+
+    await report();
+
+    const summary = within(screen.getByRole('alert'));
+    expect(summary.getByText('Kies het pakket dat u heeft gekocht.')).toBeInTheDocument();
+    expect(
+      summary.getByText('Vul in met hoeveel personen u reist, uzelf meegerekend.'),
+    ).toBeInTheDocument();
+    expect(api.callsOf('report')).toHaveLength(0);
+  });
+
+  it('reports the package on its own and then asks "now or later"', async () => {
+    await openReport();
+    await userEvent.click(screen.getByRole('radio', { name: /Comfort/ }));
+    await userEvent.selectOptions(persons(), '3');
+
+    await report();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Bedankt, uw pakket is doorgegeven' }),
+    ).toHaveFocus();
+    expect(api.bodyOf('report')).toEqual({
+      token: PACKAGE_TOKEN,
+      package_id: PACKAGE_ID,
+      person_count: 3,
+    });
+    expect(screen.queryByRole('button', { name: BOUGHT })).not.toBeInTheDocument();
+  });
+
+  it('shows why the package was refused', async () => {
+    api.answers.report = { status: 409, body: { code: 'PACKAGE_NOT_FOUND', error: 'Weg' } };
+    await openReport();
+    await userEvent.click(screen.getByRole('radio', { name: /Comfort/ }));
+    await userEvent.selectOptions(persons(), '1');
+
+    await report();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Weg');
+  });
+
+  it('shows the step it is at when step 1 was answered elsewhere', async () => {
+    api.answers.report = { status: 409, body: { code: 'PACKAGE_ALREADY_REPORTED', error: 'Al' } };
+    await openReport();
+    await userEvent.click(screen.getByRole('radio', { name: /Comfort/ }));
+    await userEvent.selectOptions(persons(), '1');
+    api.answers.open = { body: detailsView() };
+
+    await report();
+
+    expect(await screen.findByRole('button', { name: 'Gegevens indienen' })).toBeInTheDocument();
+  });
+
+  it('offers active packages only, and says so when there are none', async () => {
+    const [option] = openView().packages;
+    api.answers.open = { body: openView({ packages: [{ ...option!, is_active: false }] }) };
+
+    await openReport();
+
+    expect(screen.getByText(/nog geen pakketten om uit te kiezen/)).toBeInTheDocument();
+  });
+
   it('asks to confirm "no package" before reporting it', async () => {
     await renderPackagePage();
     await loaded();
@@ -190,12 +281,44 @@ describe('a new registration', () => {
   });
 });
 
+// Card #830: the package is known, the organization did not ask for the details yet.
+describe('the question "now or later"', () => {
+  async function openQuestion() {
+    const registration = { step: 'choice' as const, details_requested_at: null };
+    api.answers.open = { body: detailsView({ registration }) };
+    await renderPackagePage();
+    await loaded();
+  }
+
+  it('says after "later" that the organization will ask, and lets the visitor change it', async () => {
+    await openQuestion();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Later' }));
+
+    expect(
+      screen.getByText('We informeren u zodra we uw gegevens nodig hebben.'),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Toch nu doorgaan' }));
+    expect(screen.getByRole('button', { name: 'Gegevens indienen' })).toBeInTheDocument();
+  });
+
+  it('opens the details on the same page after "now", and goes back on cancel', async () => {
+    await openQuestion();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Nu doorgaan' }));
+    expect(screen.getByRole('button', { name: 'Gegevens indienen' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Annuleren' }));
+    expect(screen.getByRole('button', { name: 'Nu doorgaan' })).toBeInTheDocument();
+  });
+});
+
 describe('a saved package', () => {
   const saved = () =>
-    openView({
+    detailsView({
       registration: {
-        status: 'package_bought',
-        package_id: PACKAGE_ID,
+        details_submitted_at: SUBMITTED_AT,
         room_type: '2-persoons',
         nusuk_reference: 'NSK-1',
       },
@@ -231,7 +354,7 @@ describe('a saved package', () => {
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toEqual(['De bevestiging uit Nusuk', 'Maryam El Amrani: pasfoto']);
-    expect(screen.getByRole('button', { name: BOUGHT })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: BOUGHT })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Aanpassen' }));
 
@@ -241,8 +364,8 @@ describe('a saved package', () => {
   it('shows per traveller the address, or that they are linked to the account', async () => {
     const companion = { is_main_applicant: false, first_name: 'Maryam' };
     api.answers.open = {
-      body: openView({
-        registration: { status: 'package_bought', package_id: PACKAGE_ID },
+      body: detailsView({
+        registration: { details_submitted_at: SUBMITTED_AT },
         persons: [
           packagePerson(),
           packagePerson({ ...companion, id: CHILD_PERSON_ID, sort_order: 1, email: null }),
@@ -287,6 +410,19 @@ describe('a saved package', () => {
     await renderPackagePage();
 
     expect(await screen.findByText(/Alles is compleet/)).toBeInTheDocument();
+  });
+});
+
+describe('details that were kept but not handed in', () => {
+  it('says they still have to be handed in when all is filled in', async () => {
+    const registration = { customer_updated_at: SUBMITTED_AT };
+    api.answers.open = { body: detailsView({ registration }) };
+
+    await renderPackagePage();
+
+    expect(await screen.findByText(/alleen nog in te dienen/)).toBeInTheDocument();
+    expect(screen.queryByText(/Alles is compleet/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Verder invullen' })).toBeInTheDocument();
   });
 });
 

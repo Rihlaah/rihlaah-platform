@@ -1504,7 +1504,7 @@
       },
       "pageTitle": "Package details | {organization}",
       "title": "Your package and travellers",
-      "intro": "Tell us which package you bought and complete the details of all travellers. You can save in between and continue later through this link.",
+      "intro": "Let us know whether you bought a package. The details of the travellers come after that.",
       "registrationNumber": "Registration number {number}",
       "loading": "Loading your details…",
       "invalid": {
@@ -1528,7 +1528,7 @@
       "choice": {
         "legend": "What do you want to tell us?",
         "bought": "I bought a package",
-        "boughtHint": "Choose your package and fill in the details of your travellers.",
+        "boughtHint": "Choose your package and the number of persons.",
         "none": "I did not buy a package (from {organization})",
         "noneHint": "{organization} will be told."
       },
@@ -1546,12 +1546,15 @@
         "title": "Your package",
         "legend": "Which package did you buy?",
         "nusukName": "In Nusuk: {name}",
-        "empty": "There are no packages to choose from yet. Contact {organization}."
+        "empty": "There are no packages to choose from yet. Contact {organization}.",
+        "persons": "How many persons are travelling, yourself included?",
+        "report": "Send"
       },
       "rooms": {
         "type": "{count}-person room",
         "common": "Room type",
-        "perPerson": "Room type per person"
+        "perPerson": "Room type per person",
+        "title": "Room type"
       },
       "nusuk": {
         "title": "Your booking in Nusuk",
@@ -1650,7 +1653,8 @@
         "travellers": "Travellers",
         "you": "You",
         "edit": "Change",
-        "linked": "Linked to your account"
+        "linked": "Linked to your account",
+        "continue": "Continue filling in"
       },
       "missing": {
         "title": "Still needed",
@@ -1684,8 +1688,28 @@
           "name": "name",
           "phone": "phone number",
           "relationship": "relationship"
-        }
-      }
+        },
+        "readyToSubmit": "Everything is filled in. You only need to submit your details.",
+        "blankTraveller": "{person}: all details"
+      },
+      "nowOrLater": {
+        "title": "Thank you, we have received your package",
+        "question": "Do you want to continue with your details now, or do that later?",
+        "now": "Continue now",
+        "later": "Later",
+        "laterTitle": "See you later",
+        "laterBody": "We will let you know as soon as we need your details.",
+        "laterHint": "You can always start earlier through this link.",
+        "afterAll": "Continue now after all"
+      },
+      "reported": {
+        "persons": "{count, plural, one {# person} other {# persons}}",
+        "wrong": "Is your package or the number of persons not right? Contact {organization}."
+      },
+      "submit": "Submit details",
+      "keep": "Save for later",
+      "submitHint": "Not finished yet? Save for later and continue through this link. You can also submit while not everything is complete yet.",
+      "kept": "Your details have been saved, but not submitted yet."
     }
   },
   "trips": {
