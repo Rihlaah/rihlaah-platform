@@ -27,6 +27,8 @@ const ROW = {
   main_passport_number: 'NX1234567',
   has_passport_copy: false,
   has_photo: true,
+  status: 'new',
+  package_name: null,
 } as unknown as HajjListRpcRow;
 
 describe('season validation messages', () => {
