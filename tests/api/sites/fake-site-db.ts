@@ -11,10 +11,12 @@ export interface FakeDb {
   inserts: { table: string; rows: Row[] }[];
   selects: { table: string; columns: string }[];
   failing: Set<string>;
+  /** What an RPC answers with an error; without one it answers `false`. */
+  rpcErrors: Record<string, { code: string; message: string }>;
 }
 
 export function createFakeDb(tables: Record<string, Row[]> = {}): FakeDb {
-  return { tables, updates: [], inserts: [], selects: [], failing: new Set() };
+  return { tables, updates: [], inserts: [], selects: [], failing: new Set(), rpcErrors: {} };
 }
 
 function matches(row: Row, filters: [string, unknown][]): boolean {
@@ -73,6 +75,10 @@ function updateBuilder(db: FakeDb, table: string, values: Row) {
 
 export function fakeSupabaseClient(db: FakeDb) {
   return {
+    rpc: async (name: string) => {
+      const error = db.rpcErrors[name] ?? null;
+      return { data: error ? null : false, error };
+    },
     from: (table: string) => ({
       ...selectBuilder(db, table),
       update: (values: Row) => updateBuilder(db, table, values),

@@ -169,6 +169,26 @@ describe.each(ENDPOINTS)('POST /account/%s: the gate', (endpoint) => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  // An older edge function would ignore the app and the visitor and act for Rihlaah logins.
+  it('is unavailable while the backend has no account pages yet', async () => {
+    mocks.db!.rpcErrors.organization_app_disabled = { code: 'PGRST202', message: 'not found' };
+
+    const answer = await call(endpoint);
+
+    expect(answer.status).toBe(403);
+    expect(answer.body.code).toBe('ACCOUNT_PAGES_UNAVAILABLE');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('forwards nothing when the backend cannot be asked', async () => {
+    mocks.db!.rpcErrors.organization_app_disabled = { code: 'XX000', message: 'down' };
+
+    const answer = await call(endpoint);
+
+    expect(answer.status).toBeGreaterThanOrEqual(500);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('limits per site and visitor before anything is forwarded', async () => {
     mocks.consumeSharedRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 42 });
 
