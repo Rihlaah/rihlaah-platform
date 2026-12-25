@@ -25,6 +25,8 @@ const PACKAGE_OUTCOME = 'src/lib/services/hajj-package/package-outcome.ts';
 const PACKAGE_BODY = 'src/lib/services/hajj-package/package-body.ts';
 const PACKAGE_SAVE_SCHEMA = 'src/lib/validations/hajj-package-save.schema.ts';
 const HAJJ_PUBLIC_UI = ['src/components/hajj', 'src/app/(public)/hajj'];
+// Card #768: the `copy` of the package page reads below hajj.public.package.
+const PACKAGE_PAGE_UI = 'src/components/hajj/package/';
 
 export const HAJJ_LOOKUPS: Lookup[] = [
   lookup(
@@ -264,8 +266,10 @@ function actionKeys(part: string): string[] {
 }
 
 function hajjCopyKeys(): string[] {
+  const copyCall = /\bcopy\(\s*'([\w.]+)'/g;
   return [
-    ...matchesIn(HAJJ_PUBLIC_UI, /\bcopy\(\s*'([\w.]+)'/g),
+    ...matchesIn(HAJJ_PUBLIC_UI, copyCall, PACKAGE_PAGE_UI),
+    ...under('package.', matchesIn([PACKAGE_PAGE_UI], copyCall)),
     ...matchesIn(HAJJ_PUBLIC_UI, /<HajjText\s+id="([\w.]+)"/g),
   ];
 }
