@@ -6,12 +6,12 @@ import { missingKeyOf } from '@/lib/services/hajj-dashboard/missing-labels';
 
 describe('missingKeyOf', () => {
   it.each([
-    [{ code: 'DUPLICATE_PILGRIM', person_id: 'p1' }, 'duplicatePilgrim'],
-    [{ code: 'PACKAGE_TRIP_MISSING' }, 'packageTrip'],
-    [{ code: 'PERSON_FIELD_MISSING', field: 'photo', person_id: 'p1' }, 'photo'],
-    [{ code: 'SOMETHING_NEW' }, 'other'],
-    [{ code: 'PERSON_FIELD_MISSING', field: 'shoe_size' }, 'other'],
-  ])('names %o as %s', (item, key) => {
-    expect(missingKeyOf(item)).toBe(key);
+    ['DUPLICATE_PILGRIM', null, 'duplicatePilgrim'],
+    ['PACKAGE_TRIP_MISSING', null, 'packageTrip'],
+    ['PERSON_FIELD_MISSING', 'photo', 'photo'],
+    ['SOMETHING_NEW', null, 'other'],
+    ['PERSON_FIELD_MISSING', 'shoe_size', 'other'],
+  ])('names %s of %s as %s', (code, field, key) => {
+    expect(missingKeyOf({ code, field })).toBe(key);
   });
 });
