@@ -11,7 +11,7 @@ const HEADER_PLUS_TWO_ROWS_PLUS_TRAILING = 4;
 const BOM = '﻿';
 const HEADER_LINE =
   '"Aanmeldnummer";"Voornaam";"Achternaam";"Geslacht";"E-mail";"Telefoon";"Paspoortnummer";' +
-  '"Aantal medereizigers";"Pasfoto";"Paspoortkopie";"Aangemeld op"';
+  '"Aantal medereizigers";"Pasfoto";"Paspoortkopie";"Aangemeld op";"Status";"Pakket"';
 
 function row(overrides: Partial<HajjListRpcRow> = {}): HajjListRpcRow {
   return {
@@ -32,6 +32,13 @@ function row(overrides: Partial<HajjListRpcRow> = {}): HajjListRpcRow {
     has_passport_copy: false,
     has_photo: true,
     total_count: 1,
+    status_reason: null,
+    package_name: null,
+    package_request_sent_at: null,
+    reminder_count: 0,
+    submitted_at: null,
+    changed_by_customer: false,
+    missing: [],
     ...overrides,
   };
 }
@@ -58,7 +65,7 @@ describe('buildHajjRegistrationsCsv', () => {
     expect(lines(csv)).toHaveLength(HEADER_PLUS_TWO_ROWS_PLUS_TRAILING);
     expect(lines(csv)[1]).toBe(
       '"HAJ-2027-05-0001";"Aisha";"Jansen";"Vrouw";"aisha@example.com";"0612345678";"NX1234567";' +
-        '"2";"ja";"nee";"01-12-2026 11:30"',
+        '"2";"ja";"nee";"01-12-2026 11:30";"Nieuw";""',
     );
   });
 
@@ -115,6 +122,24 @@ describe('buildHajjRegistrationsCsv', () => {
     },
   );
 
+  it.each([
+    ['new', 'Nieuw'],
+    ['package_bought', 'Pakket gekocht'],
+    ['no_package', 'Geen pakket'],
+    ['converted', 'Ingedeeld'],
+    ['cancelled', 'Geannuleerd'],
+  ])('writes the status %s as %s with the package name', (status, label) => {
+    const [, data] = lines(buildHajjRegistrationsCsv([row({ status, package_name: 'Comfort' })]));
+
+    expect(data.endsWith(`;"${label}";"Comfort"`)).toBe(true);
+  });
+
+  it('neutralises a package name that looks like a formula', () => {
+    const [, data] = lines(buildHajjRegistrationsCsv([row({ package_name: '=1+1' })]));
+
+    expect(data.endsWith(`"'=1+1"`)).toBe(true);
+  });
+
   it('neutralises a phone number that starts with +', () => {
     const [, data] = lines(buildHajjRegistrationsCsv([row({ contact_phone: '+31612345678' })]));
 
@@ -137,8 +162,8 @@ describe('buildHajjRegistrationsCsv', () => {
       ]),
     );
 
-    expect(winter.endsWith('"16-01-2026 00:30"')).toBe(true);
-    expect(summer.endsWith('"16-07-2026 01:30"')).toBe(true);
+    expect(winter).toContain('"16-01-2026 00:30"');
+    expect(summer).toContain('"16-07-2026 01:30"');
   });
 
   it('switches correctly across the daylight-saving change', () => {
@@ -149,7 +174,7 @@ describe('buildHajjRegistrationsCsv', () => {
       ]),
     );
 
-    expect(before.endsWith('"28-03-2027 01:59"')).toBe(true);
-    expect(after.endsWith('"28-03-2027 03:00"')).toBe(true);
+    expect(before).toContain('"28-03-2027 01:59"');
+    expect(after).toContain('"28-03-2027 03:00"');
   });
 });

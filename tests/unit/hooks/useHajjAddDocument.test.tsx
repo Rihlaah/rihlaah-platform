@@ -48,7 +48,11 @@ describe('useHajjAddDocument', () => {
     });
 
     expect(added).toBe(true);
-    expect(mocks.upload).toHaveBeenCalledWith('reg-1', 'photo', FILE);
+    expect(mocks.upload).toHaveBeenCalledWith(
+      'reg-1',
+      { kind: 'photo', personId: undefined },
+      FILE,
+    );
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hajjDashboard'] });
     expect(hook.result.current.status).toEqual({ state: 'idle' });
   });

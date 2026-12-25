@@ -55,6 +55,17 @@ describe('HajjExportButton', () => {
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:export');
   });
 
+  it('exports the chosen status only', async () => {
+    renderButton({ status: 'no_package' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Exporteren (CSV)' }));
+
+    await waitFor(() => expect(mocks.downloadHajjFile).toHaveBeenCalled());
+    expect(mocks.downloadHajjFile).toHaveBeenCalledWith(
+      '/api/organizer/hajj/registrations/export?season=hadj-mei-2027&status=no_package',
+    );
+  });
+
   it('exports the active search and says so', async () => {
     renderButton({ search: 'jansen & zn' });
 

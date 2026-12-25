@@ -48,6 +48,13 @@ function rows(count: number, total: number): HajjListRpcRow[] {
     has_passport_copy: false,
     has_photo: false,
     total_count: total,
+    status_reason: null,
+    package_name: null,
+    package_request_sent_at: null,
+    reminder_count: 0,
+    submitted_at: null,
+    changed_by_customer: false,
+    missing: [],
   }));
 }
 
@@ -64,6 +71,17 @@ beforeEach(() => {
 });
 
 describe('exportHajjRegistrations', () => {
+  it('exports the chosen status only', async () => {
+    mocks.listHajjRegistrationRows.mockResolvedValueOnce(rows(1, 1));
+
+    await exportHajjRegistrations({ ...CALLER, search: '', status: 'no_package', now: NOW });
+
+    expect(mocks.listHajjRegistrationRows).toHaveBeenCalledWith(
+      CLIENT,
+      expect.objectContaining({ status: 'no_package' }),
+    );
+  });
+
   it('reads one page for a small season and names the file after season and Amsterdam date', async () => {
     mocks.listHajjRegistrationRows.mockResolvedValueOnce(rows(SMALL_SEASON, SMALL_SEASON));
 
@@ -75,6 +93,7 @@ describe('exportHajjRegistrations', () => {
       search: '',
       limit: PAGE_SIZE,
       offset: 0,
+      status: null,
     });
     expect(dataLines(result.csv)).toBe(SMALL_SEASON);
     expect(result.filename).toBe('hadj-aanmeldingen-hadj-mei-2027-2026-12-10.csv');

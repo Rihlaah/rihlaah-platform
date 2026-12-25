@@ -1,5 +1,6 @@
 import { dutchText } from '@/lib/i18n/dutch-text';
 import { customAnswersOf } from '@/lib/services/hajj/custom-answers';
+import { parseRegistrationStatus } from '@/lib/services/hajj-dashboard/registration-status';
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { HajjListRpcRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-rows';
@@ -29,6 +30,8 @@ const HEADER_KEYS = [
   'photo',
   'passportCopy',
   'createdAt',
+  'status',
+  'package',
 ];
 
 const DUTCH = dutchText('hajj.csv');
@@ -71,6 +74,11 @@ export function formatAmsterdamDateTime(isoTimestamp: string): string {
     dateTimeFormat.formatToParts(new Date(isoTimestamp)).map((part) => [part.type, part.value]),
   );
   return `${parts.day}-${parts.month}-${parts.year} ${parts.hour}:${parts.minute}`;
+}
+
+function statusLabel(value: string, translate: Translate): string {
+  const status = parseRegistrationStatus(value);
+  return status ? translate(`status.${status}`) : value;
 }
 
 function hasMainBooker(row: HajjListRpcRow): boolean {
@@ -117,6 +125,8 @@ function toCells(row: HajjListRpcRow, translate: Translate, custom?: CsvCustomAn
     yesNo(row.has_photo, translate),
     yesNo(row.has_passport_copy, translate),
     formatAmsterdamDateTime(row.created_at),
+    statusLabel(row.status, translate),
+    row.package_name ?? '',
     ...customCells(row, custom, translate),
   ];
 }

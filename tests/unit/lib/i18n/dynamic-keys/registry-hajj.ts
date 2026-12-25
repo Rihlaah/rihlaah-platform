@@ -17,6 +17,10 @@ const DOCUMENT_ADD = 'src/lib/services/hajj-document-add/add-document-responses.
 const API_RESPONSES = 'src/lib/services/hajj-registration/hajj-api-responses.ts';
 const DEFAULT_CONTENT = 'src/lib/services/hajj/default-season-content.ts';
 const DEFAULT_STEPS = 'src/lib/services/hajj/default-season-steps.ts';
+const STATUS_RULES = 'src/lib/services/hajj-dashboard/registration-status.ts';
+const MISSING_LABELS = 'src/lib/services/hajj-dashboard/missing-labels.ts';
+const ACTION_RESPONSES = 'src/lib/services/hajj-registration-actions/responses.ts';
+const REFUSAL_CODES = 'src/lib/services/hajj-registration-actions/refusals.ts';
 const SEASON_HTTP = 'src/lib/services/hajj-seasons/hajj-season-http.ts';
 const PACKAGE_SCHEMA = 'src/lib/validations/hajj-package.schema.ts';
 const PACKAGE_ROUTE = 'src/lib/services/hajj-package/package-public-route.ts';
@@ -48,9 +52,157 @@ export const HAJJ_LOOKUPS: Lookup[] = [
     'hajj.public',
   ),
   lookup(
+    'src/emails/HajjPackageRequestEmail.tsx',
+    "translate(params.reminder ? 'hajjPackageRequest.reminderSubject' : 'hajjPackageRequest.subject')",
+    ['hajjPackageRequest.reminderSubject', 'hajjPackageRequest.subject'],
+    'email',
+  ),
+  lookup(
+    'src/emails/HajjPackageRequestEmail.tsx',
+    "translate(props.reminder ? 'hajjPackageRequest.reminderIntro' : 'hajjPackageRequest.intro')",
+    ['hajjPackageRequest.reminderIntro', 'hajjPackageRequest.intro'],
+    'email',
+  ),
+  lookup(
+    'src/components/hajj/registration-add/HajjAddRegistrationForm.tsx',
+    'edit(`fields.${name}`)',
+    under(
+      'fields.',
+      valuesOf('src/components/hajj/registration-add/HajjAddRegistrationForm.tsx', 'TEXT_FIELDS'),
+    ),
+    'hajj.dashboard.edit',
+  ),
+  lookup(
+    'src/components/hajj/registration-add/HajjAddRegistrationForm.tsx',
+    'edit(`gender.${value}`)',
+    under(
+      'gender.',
+      valuesOf('src/components/hajj/registration-add/HajjAddRegistrationForm.tsx', 'GENDERS'),
+    ),
+    'hajj.dashboard.edit',
+  ),
+  lookup('src/components/hajj/registration-edit/HajjContactSections.tsx', 'translate(section)', [
+    'contact',
+    'address',
+    'emergency',
+  ]),
+  lookup(
+    'src/components/hajj/registration-edit/HajjContactSections.tsx',
+    'translate(`fields.${name}`)',
+    under('fields.', [
+      'firstName',
+      'lastName',
+      'email',
+      'phone',
+      'street',
+      'houseNumber',
+      'postalCode',
+      'city',
+      'countryCode',
+      'name',
+      'relationship',
+    ]),
+  ),
+  lookup(
+    'src/components/hajj/registration-edit/HajjTravellerFields.tsx',
+    'translate(`fields.${name}`)',
+    under(
+      'fields.',
+      valuesOf('src/components/hajj/registration-edit/HajjTravellerFields.tsx', 'TEXT_FIELDS'),
+    ),
+  ),
+  lookup(
+    'src/components/hajj/registration-edit/HajjTravellerFields.tsx',
+    'translate(`gender.${value}`)',
+    under(
+      'gender.',
+      valuesOf('src/components/hajj/registration-edit/HajjTravellerFields.tsx', 'GENDERS'),
+    ),
+  ),
+  lookup(
+    'src/components/hajj/registration-edit/HajjTravellerFields.tsx',
+    'translate(`personType.${value}`)',
+    under(
+      'personType.',
+      valuesOf('src/components/hajj/registration-edit/HajjTravellerFields.tsx', 'PERSON_TYPES'),
+    ),
+  ),
+  lookup(
+    'src/components/hajj/registration-edit/HajjTravellerFields.tsx',
+    'translate(`relationship.${value}`)',
+    under(
+      'relationship.',
+      valuesOf('src/components/hajj/registration-edit/HajjTravellerFields.tsx', 'RELATIONSHIPS'),
+    ),
+  ),
+  lookup(
+    'src/components/hajj/registration-edit/HajjPackageSection.tsx',
+    'translate(type)',
+    valuesOf('src/lib/validations/hajj-package.schema.ts', 'HAJJ_ROOM_TYPES'),
+  ),
+  lookup(
+    'src/components/hajj/registration-edit/HajjRegistrationEditor.tsx',
+    "translate(outcome.state === 'saving' ? 'saving' : 'save')",
+    ['saving', 'save'],
+  ),
+  lookup(
+    'src/components/hajj/registration-status/HajjStatusPanel.tsx',
+    'translate(offered)',
+    valuesOf('src/lib/services/hajj-dashboard/registration-status.ts', 'HAJJ_STATUS_ACTIONS'),
+  ),
+  lookup(
+    'src/components/hajj/registration-status/HajjStatusPanel.tsx',
+    'translate(`dialogTitle.${action}`)',
+    under(
+      'dialogTitle.',
+      valuesOf('src/lib/services/hajj-dashboard/registration-status.ts', 'HAJJ_STATUS_ACTIONS'),
+    ),
+  ),
+  lookup(
+    'src/components/hajj/registration-status/HajjStatusReasonDialog.tsx',
+    "translate(requiresReason ? 'reason' : 'reasonOptional')",
+    ['reason', 'reasonOptional'],
+  ),
+  lookup(
+    'src/components/hajj/dashboard-documents/HajjDocumentRow.tsx',
+    "translate(props.present ? 'replace' : 'add')",
+    ['replace', 'add'],
+  ),
+  lookup(
+    ACTION_RESPONSES,
+    'translate(`dashboard.api.${refusal.messageKey}`)',
+    under('dashboard.api.', propertyValuesOf(REFUSAL_CODES, 'HAJJ_REFUSALS', 'messageKey')),
+    'hajj',
+  ),
+  lookup('src/components/hajj/dashboard/HajjCompleteness.tsx', 'translate(missingKeyOf(item))', [
+    ...valuesOf(MISSING_LABELS, 'CODE_KEYS'),
+    ...valuesOf(MISSING_LABELS, 'PERSON_FIELD_KEYS'),
+    ...valuesOf(MISSING_LABELS, 'OTHER_KEY'),
+  ]),
+  lookup(
+    'src/components/hajj/dashboard/HajjStatusBadge.tsx',
+    'translate(`status.${status}`)',
+    under('status.', valuesOf(STATUS_RULES, 'HAJJ_REGISTRATION_STATUSES')),
+  ),
+  lookup(
+    'src/components/hajj/dashboard/HajjStatusFilter.tsx',
+    'translate(`status.${status}`)',
+    under('status.', valuesOf(STATUS_RULES, 'HAJJ_REGISTRATION_STATUSES')),
+  ),
+  lookup(
     'src/app/api/organizer/hajj/registrations/export/route.ts',
     'translate(`csv.${key}`)',
-    under('csv.', [...literalKeysIn(CSV), ...under('headers.', valuesOf(CSV, 'HEADER_KEYS'))]),
+    under('csv.', [
+      ...literalKeysIn(CSV),
+      ...under('headers.', valuesOf(CSV, 'HEADER_KEYS')),
+      ...under('status.', valuesOf(STATUS_RULES, 'HAJJ_REGISTRATION_STATUSES')),
+    ]),
+  ),
+  lookup(
+    CSV,
+    'translate(`status.${status}`)',
+    under('status.', valuesOf(STATUS_RULES, 'HAJJ_REGISTRATION_STATUSES')),
+    'hajj.csv',
   ),
   lookup(
     'src/app/api/organizer/hajj/registrations/[id]/documents/route.ts',
@@ -177,17 +329,8 @@ export const HAJJ_LOOKUPS: Lookup[] = [
   lookup(
     'src/components/hajj/dashboard/HajjDocumentsBlock.tsx',
     'translate(kind)',
-    valuesOf('src/components/hajj/dashboard/HajjDocumentsBlock.tsx', 'KINDS'),
-  ),
-  lookup(
-    'src/components/hajj/dashboard/HajjDocumentsBlock.tsx',
-    'translate(addedKind)',
-    valuesOf('src/components/hajj/dashboard/HajjDocumentsBlock.tsx', 'KINDS'),
-  ),
-  lookup(
-    'src/components/hajj/dashboard/HajjRegistrationFacts.tsx',
-    'translate(GENDER_KEYS[main.gender])',
-    valuesOf('src/components/hajj/dashboard/HajjRegistrationFacts.tsx', 'GENDER_KEYS'),
+    valuesOf('src/components/hajj/dashboard/HajjDocumentsBlock.tsx', 'PERSON_KINDS'),
+    'hajj.dashboard.documents',
   ),
   lookup(
     'src/components/hajj/seasons/HajjSeasonPublishPanel.tsx',

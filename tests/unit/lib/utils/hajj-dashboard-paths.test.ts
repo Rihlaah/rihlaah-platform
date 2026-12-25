@@ -32,6 +32,13 @@ describe('buildHajjListHref', () => {
     );
   });
 
+  it('carries the status filter before the page', () => {
+    expect(buildHajjListHref({ season: 's', status: 'no_package', page: 2 })).toBe(
+      '/dashboard/organisator/hadj?seizoen=s&status=no_package&pagina=2',
+    );
+    expect(buildHajjListHref({ status: null })).toBe('/dashboard/organisator/hadj');
+  });
+
   it('encodes the search term and drops a blank one', () => {
     expect(buildHajjListHref({ search: 'a b&c' })).toBe('/dashboard/organisator/hadj?q=a+b%26c');
     expect(buildHajjListHref({ search: '   ' })).toBe('/dashboard/organisator/hadj');
@@ -46,6 +53,7 @@ describe('parseHajjListParams', () => {
       season: 'hadj-mei-2027',
       search: 'aisha',
       page: 3,
+      status: null,
     });
   });
 
@@ -54,8 +62,11 @@ describe('parseHajjListParams', () => {
       season: null,
       search: '',
       page: 1,
+      status: null,
     });
     expect(parseHajjListParams(new URLSearchParams('pagina=abc')).page).toBe(1);
+    expect(parseHajjListParams(new URLSearchParams('status=cancelled')).status).toBe('cancelled');
+    expect(parseHajjListParams(new URLSearchParams('status=paid')).status).toBeNull();
     expect(parseHajjListParams(new URLSearchParams('pagina=0')).page).toBe(1);
   });
 });

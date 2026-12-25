@@ -3,17 +3,13 @@ import { useTranslations } from 'next-intl';
 import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
 
-import type {
-  HajjGender,
-  HajjRegistrationDetail,
-} from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
+import type { HajjRegistrationDetail } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 import type { ReactNode } from 'react';
 
 interface HajjRegistrationFactsProps {
   registration: HajjRegistrationDetail;
 }
 
-const GENDER_KEYS: Record<HajjGender, string> = { male: 'male', female: 'female' };
 const EMPTY = '-';
 
 interface FactProps {
@@ -75,30 +71,6 @@ function RegistrationFacts({ registration }: HajjRegistrationFactsProps) {
   );
 }
 
-function MainBookerFacts({ registration }: HajjRegistrationFactsProps) {
-  const translate = useTranslations('hajj.dashboard.facts');
-  const main = registration.mainBooker;
-  const person = main ?? registration.contact;
-  return (
-    <FactsCard id="hoofdboeker" title={translate('mainBooker')}>
-      <Fact label={translate('firstName')} value={person.firstName} personal />
-      <Fact label={translate('lastName')} value={person.lastName} personal />
-      <Fact
-        label={translate('gender')}
-        value={main?.gender ? translate(GENDER_KEYS[main.gender]) : null}
-        personal
-      />
-      <Fact label={translate('email')} value={<bdi>{person.email}</bdi>} personal />
-      <Fact label={translate('phone')} value={<bdi>{person.phone}</bdi>} personal />
-      <Fact
-        label={translate('passportNumber')}
-        value={main?.passportNumber ? <bdi>{main.passportNumber}</bdi> : main?.passportNumber}
-        personal
-      />
-    </FactsCard>
-  );
-}
-
 function answerText(
   answer: string | boolean | null,
   translate: (key: 'yes' | 'no' | 'notAnswered') => string,
@@ -131,12 +103,11 @@ function CustomAnswerFacts({ registration }: HajjRegistrationFactsProps) {
   );
 }
 
-/** Registration and main booker. Without a main booker row the contact details stand in. */
+/** The registration and the answers to the organiser's own questions. */
 export default function HajjRegistrationFacts({ registration }: HajjRegistrationFactsProps) {
   return (
     <>
       <RegistrationFacts registration={registration} />
-      <MainBookerFacts registration={registration} />
       <CustomAnswerFacts registration={registration} />
     </>
   );

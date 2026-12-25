@@ -11,6 +11,7 @@ import { buildHajjRegistrationsCsv, type CsvCustomAnswers } from './hajj-registr
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { HajjListRpcRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-rows';
+import type { HajjRegistrationStatus } from '@/lib/services/hajj-dashboard/registration-status';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Card #683: the CSV export of one season's Hajj registrations. The checks (sign-in, module on, the
@@ -32,6 +33,7 @@ export interface HajjExportRequest {
   organizationId?: string | null;
   seasonSlug: string | null;
   search: string;
+  status?: HajjRegistrationStatus | null;
   /** Injected so the file name is testable. */
   now: Date;
   /** The `hajj.csv` translator of the request; Dutch without one. */
@@ -47,17 +49,21 @@ function totalOf(rows: HajjListRpcRow[]): number {
   return Number(rows[0]?.total_count ?? 0);
 }
 
+interface ExportFilter {
+  seasonId: string;
+  search: string;
+  status: HajjRegistrationStatus | null;
+}
+
 async function readAllRows(
   client: SupabaseClient,
-  seasonId: string,
-  search: string,
+  filter: ExportFilter,
 ): Promise<HajjListRpcRow[]> {
   const collected: HajjListRpcRow[] = [];
   let total = 1;
   while (collected.length < total) {
     const page = await listHajjRegistrationRows(client, {
-      seasonId,
-      search,
+      ...filter,
       limit: RPC_PAGE_SIZE,
       offset: collected.length,
     });
@@ -93,7 +99,11 @@ export async function exportHajjRegistrations(
   request: HajjExportRequest,
 ): Promise<HajjExportResult> {
   const { client, season } = await openHajjSeasonReader(request);
-  const rows = await readAllRows(client, season.id, request.search.trim());
+  const rows = await readAllRows(client, {
+    seasonId: season.id,
+    search: request.search.trim(),
+    status: request.status ?? null,
+  });
   const custom = await customAnswersOfSeason(client, season);
   return {
     csv: buildHajjRegistrationsCsv(rows, request.translate, custom),

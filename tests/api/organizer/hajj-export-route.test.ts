@@ -74,6 +74,16 @@ describe('GET /api/organizer/hajj/registrations/export', () => {
     );
   });
 
+  it('passes the status filter on', async () => {
+    mocks.exportHajjRegistrations.mockResolvedValue({ csv: 'a', filename: 'a.csv' });
+
+    await GET(request('/api/organizer/hajj/registrations/export?status=cancelled'));
+
+    expect(mocks.exportHajjRegistrations).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'cancelled' }),
+    );
+  });
+
   it('answers 401 without a session and 403 for a forbidden account', async () => {
     mocks.exportHajjRegistrations.mockRejectedValueOnce(new OrganizerAuthError('x'));
     expect((await GET(request('/api/organizer/hajj/registrations/export'))).status).toBe(401);

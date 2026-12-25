@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { HajjRegistrationActionError } from '@/lib/services/hajj-registration-actions/action-error';
 import {
   OrganizerAuthError,
   OrganizerForbiddenError,
@@ -101,16 +102,27 @@ describe('POST /api/organizer/hajj/registrations/[id]/documents', () => {
     expect(response.headers.get('Retry-After')).toBe('120');
   });
 
-  it.each([
-    ['invalid_request', 422],
-    ['not_requested', 422],
-  ])('answers %s with %i', async (kind, expected) => {
-    mocks.addHajjRegistrationDocument.mockResolvedValue({ kind });
+  it('answers an invalid request with 422', async () => {
+    mocks.addHajjRegistrationDocument.mockResolvedValue({ kind: 'invalid_request' });
 
     const { status, body } = await respond();
 
-    expect(status).toBe(expected);
+    expect(status).toBe(422);
     expect(body.error).toMatch(/\S/);
+  });
+
+  it.each([
+    ['REGISTRATION_CONVERTED', 'al ingedeeld'],
+    ['HAJJ_MODULE_DISABLED', 'staat uit'],
+  ] as const)('answers %s with 409 and its own message', async (code, text) => {
+    mocks.addHajjRegistrationDocument.mockRejectedValue(new HajjRegistrationActionError(code));
+
+    const { status, body } = await respond();
+
+    expect(status).toBe(409);
+    expect(body.code).toBe(code);
+    expect(body.error).toContain(text);
+    expect(mocks.sendAlert).not.toHaveBeenCalled();
   });
 
   it('answers 422 with the Dutch message of the file check', async () => {
@@ -124,18 +136,6 @@ describe('POST /api/organizer/hajj/registrations/[id]/documents', () => {
     expect(status).toBe(422);
     expect(body.error).toBe('De pasfoto moet een PNG-bestand zijn.');
   });
-
-  it.each(['already_present', 'lost_race'])(
-    'answers %s with 409: a document is already there',
-    async (kind) => {
-      mocks.addHajjRegistrationDocument.mockResolvedValue({ kind });
-
-      const { status, body } = await respond();
-
-      expect(status).toBe(409);
-      expect(body.error).toContain('al aangeleverd');
-    },
-  );
 
   it('answers 500 and alerts without details when storing failed', async () => {
     mocks.addHajjRegistrationDocument.mockResolvedValue({ kind: 'storage_failed' });

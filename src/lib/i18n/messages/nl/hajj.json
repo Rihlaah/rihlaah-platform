@@ -203,9 +203,7 @@
     "invalidPeriod": "Ongeldige periode",
     "exportTooLarge": "Er zijn te veel aanmeldingen om in één bestand te exporteren. Verfijn de zoekopdracht en probeer het opnieuw.",
     "document": {
-      "alreadyPresent": "Dit document is al aangeleverd. Een bestaand document wordt niet vervangen.",
       "invalidRequest": "Kies een pasfoto of paspoortkopie om toe te voegen.",
-      "notRequested": "Dit seizoen vraagt niet om dit document.",
       "storageFailed": "Het opslaan van het document is niet gelukt. Probeer het opnieuw."
     }
   },
@@ -221,12 +219,21 @@
       "companionCount": "Aantal medereizigers",
       "photo": "Pasfoto",
       "passportCopy": "Paspoortkopie",
-      "createdAt": "Aangemeld op"
+      "createdAt": "Aangemeld op",
+      "status": "Status",
+      "package": "Pakket"
     },
     "male": "Man",
     "female": "Vrouw",
     "yes": "ja",
-    "no": "nee"
+    "no": "nee",
+    "status": {
+      "new": "Nieuw",
+      "package_bought": "Pakket gekocht",
+      "no_package": "Geen pakket",
+      "converted": "Ingedeeld",
+      "cancelled": "Geannuleerd"
+    }
   },
   "dashboard": {
     "title": "Hadj",
@@ -238,7 +245,8 @@
       "noSeason": "Deze organisatie heeft nog geen Hadj-seizoen.",
       "noRegistrations": "Er zijn nog geen aanmeldingen voor dit seizoen.",
       "noResults": "Geen aanmeldingen gevonden voor “{search}”.",
-      "emptyPage": "Er zijn geen aanmeldingen op deze pagina."
+      "emptyPage": "Er zijn geen aanmeldingen op deze pagina.",
+      "noStatusResults": "Er zijn geen aanmeldingen met deze status."
     },
     "search": {
       "label": "Zoeken",
@@ -255,7 +263,14 @@
       "passportCopy": "Paspoortkopie",
       "createdAt": "Aangemeld op",
       "yes": "Ja",
-      "no": "Nee"
+      "no": "Nee",
+      "status": "Status",
+      "package": "Pakket",
+      "completeness": "Volledigheid",
+      "linkSentAt": "Link verstuurd op",
+      "reminders": "Herinneringen",
+      "submittedAt": "Gegevens ontvangen op",
+      "changedByCustomer": "Gewijzigd door klant"
     },
     "pagination": {
       "label": "Paginering",
@@ -306,7 +321,165 @@
       "add": "Document toevoegen",
       "added": "De {document} is toegevoegd.",
       "adding": "Bezig met toevoegen…",
-      "addFailed": "Het toevoegen is niet gelukt. Probeer het opnieuw."
+      "addFailed": "Het toevoegen is niet gelukt. Probeer het opnieuw.",
+      "replace": "Vervangen",
+      "nusukConfirmation": "Nusuk-bevestiging",
+      "confirmationAdded": "De Nusuk-bevestiging is toegevoegd.",
+      "confirmationFile": "Kies de Nusuk-bevestiging (PDF, JPG of PNG, maximaal 4 MB)",
+      "mainApplicant": "{name} (hoofdaanvrager)"
+    },
+    "status": {
+      "new": "Nieuw",
+      "package_bought": "Pakket gekocht",
+      "no_package": "Geen pakket",
+      "converted": "Ingedeeld",
+      "cancelled": "Geannuleerd"
+    },
+    "missing": {
+      "complete": "Compleet",
+      "unknown": "Onbekend",
+      "separator": ",",
+      "package": "Pakket",
+      "packageTrip": "Reis bij het pakket",
+      "nusukReference": "Nusuk-referentie",
+      "nusukConfirmation": "Nusuk-bevestiging",
+      "address": "Adres",
+      "passportValidity": "Paspoort niet lang genoeg geldig",
+      "emergencyContact": "Noodcontact",
+      "nusukAccountEmail": "Nusuk-e-mailadres",
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "gender": "Geslacht",
+      "dateOfBirth": "Geboortedatum",
+      "nationality": "Nationaliteit",
+      "passportNumber": "Paspoortnummer",
+      "passportExpiry": "Geldigheid paspoort",
+      "passportCopy": "Paspoortkopie",
+      "photo": "Pasfoto",
+      "roomType": "Kamertype",
+      "other": "Overige gegevens"
+    },
+    "filter": {
+      "status": "Status",
+      "allStatuses": "Alle statussen"
+    },
+    "api": {
+      "registrationNotFound": "Deze aanmelding is niet gevonden.",
+      "converted": "Deze aanmelding is al ingedeeld op een reis en kan hier niet meer worden gewijzigd.",
+      "closed": "Deze aanmelding is geannuleerd of al ingedeeld; er kan geen link meer worden verstuurd.",
+      "moduleDisabled": "De Hadj-module staat uit voor deze organisatie.",
+      "invalidStatusChange": "Deze actie kan niet bij de huidige status. Vernieuw de pagina.",
+      "duplicatePassport": "Dit paspoortnummer staat al op een andere aanmelding van dit seizoen.",
+      "duplicateNusukEmail": "Dit Nusuk-e-mailadres staat al op een andere aanmelding van dit seizoen.",
+      "invalidPayload": "Niet alle gegevens zijn geldig. Controleer de velden en probeer het opnieuw.",
+      "packageNotFound": "Dit pakket hoort niet bij dit seizoen of bestaat niet meer.",
+      "invalidRoomType": "Dit kamertype hoort niet bij het gekozen pakket.",
+      "invalidPersonType": "Dit soort reiziger is niet geldig.",
+      "tooManyPersons": "Er staan te veel personen op deze aanmelding.",
+      "invalidDocument": "Het document kon niet worden gekoppeld. Voeg het opnieuw toe.",
+      "mailNotSent": "De e-mail kon niet worden verzonden. Probeer het later opnieuw."
+    },
+    "edit": {
+      "title": "Gegevens",
+      "contact": "Contactpersoon",
+      "address": "Adres",
+      "emergency": "Noodcontact",
+      "packageSection": "Pakket en kamer",
+      "mainApplicant": "Hoofdaanvrager",
+      "companion": "Medereiziger {number}",
+      "addTraveller": "Medereiziger toevoegen",
+      "removeTraveller": "Medereiziger verwijderen",
+      "save": "Wijzigingen opslaan",
+      "saving": "Bezig met opslaan...",
+      "saved": "De wijzigingen zijn opgeslagen.",
+      "saveFailed": "Opslaan is niet gelukt. Probeer het opnieuw.",
+      "invalidField": "Controleer dit veld.",
+      "package": "Pakket",
+      "noPackage": "Geen pakket gekozen",
+      "roomType": "Kamertype",
+      "noRoomType": "Geen keuze",
+      "nusukReference": "Nusuk-referentie",
+      "choose": "Kies...",
+      "fields": {
+        "firstName": "Voornaam",
+        "lastName": "Achternaam",
+        "email": "E-mailadres",
+        "phone": "Telefoonnummer",
+        "street": "Straat",
+        "houseNumber": "Huisnummer",
+        "postalCode": "Postcode",
+        "city": "Plaats",
+        "countryCode": "Landcode (2 letters)",
+        "name": "Naam",
+        "relationship": "Relatie",
+        "gender": "Geslacht",
+        "personType": "Leeftijdsgroep",
+        "passportNumber": "Paspoortnummer",
+        "passportExpiryDate": "Paspoort geldig tot",
+        "dateOfBirth": "Geboortedatum",
+        "nationality": "Nationaliteit (2 letters)",
+        "nusukAccountEmail": "E-mailadres van het Nusuk-account"
+      },
+      "gender": {
+        "male": "Man",
+        "female": "Vrouw"
+      },
+      "personType": {
+        "adult": "Volwassene",
+        "child": "Kind"
+      },
+      "relationship": {
+        "partner": "Partner",
+        "child": "Kind",
+        "parent": "Ouder",
+        "sibling": "Broer of zus",
+        "other": "Anders"
+      }
+    },
+    "actions": {
+      "title": "Status",
+      "no_package": "Geen pakket",
+      "cancel": "Annuleren",
+      "reopen": "Heropenen",
+      "dialogTitle": {
+        "no_package": "Geen pakket gekocht",
+        "cancel": "Aanmelding annuleren",
+        "reopen": "Aanmelding heropenen"
+      },
+      "reason": "Reden",
+      "reasonOptional": "Reden (niet verplicht)",
+      "confirm": "Bevestigen",
+      "back": "Terug",
+      "failed": "Het is niet gelukt. Probeer het opnieuw.",
+      "converted": "Deze aanmelding is ingedeeld op een reis. De gegevens kunnen hier niet meer worden gewijzigd.",
+      "toTrip": "Naar de Hadj-reis"
+    },
+    "add": {
+      "button": "Registratie toevoegen",
+      "title": "Registratie toevoegen",
+      "intro": "Vul de gegevens van de hoofdaanvrager in. De overige gegevens kunt u daarna aanvullen.",
+      "submit": "Toevoegen",
+      "close": "Sluiten",
+      "added": "Aanmelding {number} is toegevoegd.",
+      "open": "Aanmelding openen",
+      "failed": "Toevoegen is niet gelukt. Probeer het opnieuw."
+    },
+    "packageRequest": {
+      "button": "Vraag om pakketgegevens",
+      "title": "Vraag om pakketgegevens",
+      "counting": "Bezig met tellen...",
+      "confirm": "U stuurt {count, plural, one {# aanmelding} other {# aanmeldingen}} met de status Nieuw een e-mail met een persoonlijke link. Eerder verstuurde links werken daarna niet meer.",
+      "none": "Er zijn geen aanmeldingen met de status Nieuw.",
+      "send": "Versturen",
+      "close": "Sluiten",
+      "progress": "Bezig met versturen: {done} van {count}. Sluit deze pagina niet.",
+      "summary": "Verstuurd: {sent}. Mislukt: {failed}. Overgeslagen: {skipped}.",
+      "notSent": "Niet verstuurd:",
+      "interrupted": "Het versturen is onderbroken. Probeer het opnieuw.",
+      "failed": "Het is niet gelukt. Probeer het opnieuw.",
+      "sendLink": "Link sturen",
+      "resendLink": "Link (opnieuw) sturen",
+      "sent": "De link is verstuurd."
     }
   },
   "analytics": {

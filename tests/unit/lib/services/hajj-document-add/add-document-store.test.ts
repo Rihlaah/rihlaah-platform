@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Card #683: the service-role writes of "Document toevoegen". The draft folder comes from one
-// atomic RPC; the column is set in ONE conditional statement that only matches while it is empty.
+// Card #683/#770: the service-role writes of the organiser's documents. The draft folder comes from
+// one atomic RPC; every update names the registration and the organisation.
 
 interface FakeResult {
   data: unknown;
@@ -21,10 +21,9 @@ function record(method: string) {
 }
 
 const builder: Record<string, unknown> = {};
-for (const method of ['from', 'update', 'select', 'eq', 'is']) {
+for (const method of ['from', 'update', 'select', 'eq', 'neq']) {
   builder[method] = record(method);
 }
-builder.maybeSingle = async () => state.result;
 builder.then = (resolve: (value: FakeResult) => unknown) => resolve(state.result);
 builder.rpc = async (...args: unknown[]) => {
   state.calls.push({ method: 'rpc', args });
@@ -34,7 +33,7 @@ builder.rpc = async (...args: unknown[]) => {
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => builder }));
 
-const { claimMainBookerDocument, ensureRegistrationDraft, readMainBookerDocumentPath } =
+const { ensureRegistrationDraft, setNusukConfirmation, setPersonDocument } =
   await import('@/lib/services/hajj-document-add/add-document-store');
 
 const TARGET = { registrationId: 'reg-1', organizationId: 'org-1' };
@@ -68,55 +67,66 @@ describe('ensureRegistrationDraft', () => {
   });
 });
 
-describe('claimMainBookerDocument', () => {
-  it('sets the column of the main booker only while it is still empty, in one statement', async () => {
-    state.result = { data: [{ id: 'person-1' }], error: null };
+describe('setPersonDocument', () => {
+  const target = { ...TARGET, personId: 'person-2', column: 'photo_path' as const, path: PATH };
 
-    await expect(
-      claimMainBookerDocument({ ...TARGET, column: 'photo_path', path: PATH }),
-    ).resolves.toBe(true);
+  it('sets the column of one person of this registration and organisation', async () => {
+    state.result = { data: [{ id: 'person-2' }], error: null };
+
+    await expect(setPersonDocument(target)).resolves.toBe(true);
     expect(state.calls).toEqual([
       { method: 'from', args: ['hajj_registration_persons'] },
       { method: 'update', args: [{ photo_path: PATH }] },
       { method: 'eq', args: ['registration_id', 'reg-1'] },
       { method: 'eq', args: ['organization_id', 'org-1'] },
-      { method: 'eq', args: ['is_main_applicant', true] },
-      { method: 'is', args: ['photo_path', null] },
+      { method: 'eq', args: ['id', 'person-2'] },
       { method: 'select', args: ['id'] },
     ]);
   });
 
-  it('is false when no row matched (the column was filled meanwhile)', async () => {
+  it('is false when no row matched', async () => {
     state.result = { data: [], error: null };
 
-    await expect(
-      claimMainBookerDocument({ ...TARGET, column: 'passport_path', path: PATH }),
-    ).resolves.toBe(false);
+    await expect(setPersonDocument(target)).resolves.toBe(false);
   });
 
   it('throws on a database error without the path in the message', async () => {
     state.result = { data: null, error: { message: 'boom', code: '42501' } };
 
-    const failure = claimMainBookerDocument({ ...TARGET, column: 'photo_path', path: PATH });
+    const failure = setPersonDocument(target);
 
     await expect(failure).rejects.toThrow();
     await expect(failure).rejects.not.toThrow(/drafts\//);
   });
 });
 
-describe('readMainBookerDocumentPath', () => {
-  it("reads the main booker's current value of the column", async () => {
-    state.result = { data: { passport_path: PATH }, error: null };
+describe('setNusukConfirmation', () => {
+  const target = { ...TARGET, path: PATH };
 
-    await expect(readMainBookerDocumentPath({ ...TARGET, column: 'passport_path' })).resolves.toBe(
-      PATH,
-    );
-    expect(state.calls).toContainEqual({ method: 'eq', args: ['is_main_applicant', true] });
+  it('sets the path and the moment, never on a converted registration', async () => {
+    state.result = { data: [{ id: 'reg-1' }], error: null };
+
+    await expect(setNusukConfirmation(target)).resolves.toBe(true);
+    expect(state.calls).toEqual([
+      { method: 'from', args: ['hajj_registrations'] },
+      {
+        method: 'update',
+        args: [
+          { nusuk_confirmation_path: PATH, nusuk_confirmation_uploaded_at: expect.any(String) },
+        ],
+      },
+      { method: 'eq', args: ['id', 'reg-1'] },
+      { method: 'eq', args: ['organization_id', 'org-1'] },
+      { method: 'neq', args: ['status', 'converted'] },
+      { method: 'select', args: ['id'] },
+    ]);
   });
 
-  it('throws on a database error', async () => {
-    state.result = { data: null, error: { message: 'boom' } };
+  it('is false when no row matched and throws on an error', async () => {
+    state.result = { data: [], error: null };
+    await expect(setNusukConfirmation(target)).resolves.toBe(false);
 
-    await expect(readMainBookerDocumentPath({ ...TARGET, column: 'photo_path' })).rejects.toThrow();
+    state.result = { data: null, error: { message: 'boom' } };
+    await expect(setNusukConfirmation(target)).rejects.toThrow();
   });
 });

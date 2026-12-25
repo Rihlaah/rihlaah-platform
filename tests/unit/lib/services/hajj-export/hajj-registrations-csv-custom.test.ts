@@ -19,9 +19,11 @@ const ROW = {
   main_passport_number: null,
   has_photo: false,
   has_passport_copy: false,
+  status: 'new',
+  package_name: null,
 } as unknown as HajjListRpcRow;
 
-const HEADER_COUNT = 11;
+const HEADER_COUNT = 13;
 
 describe('export of the organiser questions', () => {
   it('adds one column per question with the answers', () => {

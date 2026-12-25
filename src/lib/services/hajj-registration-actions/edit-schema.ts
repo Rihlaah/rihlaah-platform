@@ -1,0 +1,89 @@
+import { z } from 'zod';
+
+import { HAJJ_ROOM_TYPES } from '@/lib/validations/hajj-package.schema';
+
+// Card #770: the organiser's edit of a registration. The browser sends the form as typed (empty text
+// for "not filled in"); the server turns blanks into "no value". Which room types and packages fit
+// is decided by the database.
+
+const TEXT_MAX = 200;
+const PERSONS_MAX = 50;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const COUNTRY_PATTERN = /^[A-Z]{2}$/;
+const PASSPORT_PATTERN = /^[A-Z0-9]{5,20}$/;
+
+const text = z.string().trim().max(TEXT_MAX);
+export const requiredText = text.min(1);
+const orNull = (value: string) => value || null;
+const optional = text.transform(orNull);
+
+const email = z.union([z.literal(''), z.email()]);
+
+function matching(pattern: RegExp) {
+  return z.union([z.literal(''), z.string().regex(pattern)]).transform(orNull);
+}
+
+const country = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .refine((value) => value === '' || COUNTRY_PATTERN.test(value))
+  .transform(orNull);
+
+/** Stored as Nusuk shows it: upper case, without spaces. */
+export const passportNumber = z
+  .string()
+  .transform((value) => value.replace(/\s+/g, '').toUpperCase())
+  .pipe(z.string().regex(PASSPORT_PATTERN));
+
+const roomType = z
+  .union([z.literal(''), z.enum(HAJJ_ROOM_TYPES)])
+  .transform((value) => value || null);
+
+const personSchema = z.object({
+  id: z.uuid().nullable(),
+  isMainApplicant: z.boolean(),
+  personType: z.enum(['adult', 'child']),
+  relationship: z.enum(['', 'self', 'partner', 'child', 'parent', 'sibling', 'other']),
+  firstName: requiredText,
+  lastName: requiredText,
+  gender: z.enum(['male', 'female']),
+  dateOfBirth: matching(DATE_PATTERN),
+  nationality: country,
+  email: z.string().trim().pipe(email).transform(orNull),
+  phone: optional,
+  nusukAccountEmail: z.string().trim().pipe(email).transform(orNull),
+  passportNumber,
+  passportExpiryDate: matching(DATE_PATTERN),
+  roomType,
+});
+
+type Person = z.infer<typeof personSchema>;
+
+/** Exactly one main applicant, and first: the database keeps that row apart from the companions. */
+function hasOneMainApplicantFirst(persons: Person[]): boolean {
+  return persons.every((person, index) => person.isMainApplicant === (index === 0));
+}
+
+export const registrationEditSchema = z.object({
+  contact: z.object({
+    firstName: requiredText,
+    lastName: requiredText,
+    email: z.string().trim().pipe(z.email()),
+    phone: requiredText,
+  }),
+  address: z.object({
+    street: optional,
+    houseNumber: optional,
+    postalCode: optional,
+    city: optional,
+    countryCode: country,
+  }),
+  emergency: z.object({ name: optional, phone: optional, relationship: optional }),
+  packageId: z.union([z.literal(''), z.uuid()]).transform(orNull),
+  roomType,
+  nusukReference: optional,
+  persons: z.array(personSchema).min(1).max(PERSONS_MAX).refine(hasOneMainApplicantFirst),
+});
+
+export type RegistrationEdit = z.output<typeof registrationEditSchema>;
