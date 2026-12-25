@@ -612,12 +612,16 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
     return handleUnauthenticated(request);
   }
 
-  const context = { request, supabase, responseRef };
-  if (isBearerOfOtherLogin(request.headers.get('authorization'), user.id)) {
+  return routeSession({ request, supabase, responseRef }, user.id);
+}
+
+async function routeSession(context: AuthenticatedRequest, userId: string): Promise<NextResponse> {
+  const { request, responseRef } = context;
+  if (isBearerOfOtherLogin(request.headers.get('authorization'), userId)) {
     return withSessionCookies(handleUnauthenticated(request), responseRef.current);
   }
   const limitResponse = await enforceSessionLimits(context);
-  return limitResponse ?? routeSignedInUser(context, user.id);
+  return limitResponse ?? routeSignedInUser(context, userId);
 }
 
 type ActiveCheck = 'active' | 'inactive' | 'unknown';
