@@ -162,3 +162,18 @@ describe('OrganizerHeader for an organizer', () => {
     });
   });
 });
+
+// Card #817: a row of the app organizer role never yields organizer navigation.
+describe('OrganizerHeader on an app organizer row', () => {
+  it('shows no organizer links and offers no role switch', async () => {
+    getUserDataMock.mockResolvedValue({ role: ['app_organizer'] });
+
+    await renderHeader();
+    await openUserMenu();
+
+    ORGANIZER_LINKS.forEach((name) => {
+      expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: 'Rol wisselen' })).not.toBeInTheDocument();
+  });
+});

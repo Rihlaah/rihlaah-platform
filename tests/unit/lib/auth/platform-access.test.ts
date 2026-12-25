@@ -68,8 +68,8 @@ describe('canActAsOrganizer', () => {
 });
 
 describe('PLATFORM_BLOCKED_ROLES', () => {
-  it('blocks admin and guide', () => {
-    expect([...PLATFORM_BLOCKED_ROLES].sort()).toEqual(['admin', 'guide']);
+  it('blocks admin, guide and the app organizer', () => {
+    expect([...PLATFORM_BLOCKED_ROLES].sort()).toEqual(['admin', 'app_organizer', 'guide']);
   });
 
   it('filters admin and guide out of the web role pickers', () => {

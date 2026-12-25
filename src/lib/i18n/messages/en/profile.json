@@ -79,6 +79,7 @@
     "admin": "Administrator",
     "organizer": "Organizer",
     "guide": "Guide",
-    "pilgrim": "Pilgrim"
+    "pilgrim": "Pilgrim",
+    "app_organizer": "Mobile organizer"
   }
 }
