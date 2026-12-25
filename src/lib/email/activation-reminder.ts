@@ -5,6 +5,7 @@ import {
   activationReminderSubject,
 } from '@/emails/AccountActivationReminderEmail';
 
+import { accountFromHeader } from './account-sender';
 import { logEmailToDB } from './client';
 import { pilgrimNameFor, tripNameFor } from './localized-facts';
 import { accountMailStyle } from './mail-style';
@@ -69,7 +70,7 @@ export const sendBrandedActivationReminder = async (
     });
 
     const data = await sendEmail(senderOrganizationId, {
-      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      from: accountFromHeader(branding.companyName),
       to: [to],
       replyTo: branding.companyEmail,
       subject,
