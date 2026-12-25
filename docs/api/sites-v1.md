@@ -1296,6 +1296,11 @@ Saves the whole form; incomplete data is accepted. Response `200`: the object of
 | `room_type` | one for everybody: `room_type`, and `room_type: null` on the persons. Per person: `room_type: null` and one on `main_applicant` and each companion. Every value must be offered by the package |
 | `…_path` | a reference answered by `upload` |
 
+**E-mail of a traveller:** one without an e-mail address is linked to the main applicant's account when the
+organisation converts the registration, so the applicant sees their trip in the app. Your page should require an
+address for an adult traveller, or an explicit "no own e-mail address" choice, although the API accepts a traveller
+without one.
+
 **Keep or clear:** a field that is left out keeps its stored value; `null` or `""` clears it. A file is never cleared:
 leaving its reference out (or sending `""`) keeps the stored file.
 
