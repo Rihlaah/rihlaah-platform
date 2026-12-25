@@ -124,6 +124,50 @@ describe('sendActivationReminders3DaysAfterActivation', () => {
       expect.objectContaining({ loginLink: STAGING_DEEP_LINK }),
     );
   });
+
+  it('links a platform login to the platform, from Rihlaah (card #819)', async () => {
+    tableResults.set('mail_logs', {
+      data: [{ recipient_email: 'never-logged-in@example.com' }],
+      error: null,
+    });
+    tableResults.set('booking_pilgrims', {
+      data: [
+        {
+          id: 'bp-1',
+          first_name: 'Amina',
+          last_name: 'Test',
+          email: 'never-logged-in@example.com',
+          pilgrim_id: 'pil-1',
+          booking: {
+            id: 'bk-1',
+            organization_id: 'org-1',
+            booking_status: 'confirmed',
+            trip: { trip_name: 'Umrah Reis', start_date: FUTURE_TRIP_DATE },
+          },
+          pilgrim: { auth_user_id: 'auth-1' },
+        },
+      ],
+      error: null,
+    });
+    tableResults.set('users', {
+      data: [{ auth_user_id: 'auth-1', role: ['organizer', 'pilgrim'] }],
+      error: null,
+    });
+    tableResults.set('activation_reminder_logs', { data: [], error: null });
+
+    const { sendActivationReminders3DaysAfterActivation } =
+      await import('@/lib/services/cron/activation-reminder-service');
+    const result = await sendActivationReminders3DaysAfterActivation();
+
+    expect(result).toEqual({ success: true, sent: 1, failed: 0, skipped: 0 });
+    expect(sendBrandedActivationReminderMock).toHaveBeenCalledTimes(1);
+    expect(sendBrandedActivationReminderMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        loginLink: 'https://staging.app.rihlaah.com/login',
+        platformLogin: true,
+      }),
+    );
+  });
 });
 
 // ============================================

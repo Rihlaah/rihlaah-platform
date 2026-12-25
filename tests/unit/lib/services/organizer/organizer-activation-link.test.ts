@@ -55,7 +55,11 @@ describe('sendOrganizerActivation (card #618)', () => {
       success: true,
     });
     expect(mocks.issueActivationLink).toHaveBeenCalledWith('user-9');
-    expect(mocks.sendBrandedActivationEmail.mock.calls[0][0].activationLink).toBe(LINK);
+    expect(mocks.sendBrandedActivationEmail.mock.calls[0][0]).toMatchObject({
+      activationLink: LINK,
+      // Card #819: never from the company's own sender.
+      platformLogin: true,
+    });
   });
 
   it('sends nothing to an organizer who already signed in', async () => {
