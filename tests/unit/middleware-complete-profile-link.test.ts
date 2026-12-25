@@ -96,6 +96,16 @@ describe('the mailed complete-profile link', () => {
     expect(response.headers.get('location')).toBe(`https://${host}${PAGE}?link=${HANDLE}`);
   });
 
+  it('drops the port of the server when the host of the visitor has none', async () => {
+    const response = await proxy(
+      new NextRequest(`https://localhost:3000${PAGE}?token=${TOKEN}`, {
+        headers: { host: 'app.rihlaah.com' },
+      }),
+    );
+
+    expect(response.headers.get('location')).toBe(`https://app.rihlaah.com${PAGE}?link=${HANDLE}`);
+  });
+
   it('answers a HEAD request of a link checker the same way', async () => {
     const response = await open(`https://app.rihlaah.com${PAGE}?token=${TOKEN}`, 'HEAD');
 

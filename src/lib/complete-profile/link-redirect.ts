@@ -25,9 +25,9 @@ function tokenInAddress(request: NextRequest): string | null {
 // The Host header names the host the visitor is on (app, booking host or custom domain);
 // nextUrl.hostname can be normalized by the platform.
 function addressWithHandle(request: NextRequest, handle: string): URL {
-  const url = new URL(request.nextUrl.href);
-  url.host = request.headers.get('host') ?? url.host;
-  url.pathname = COMPLETE_PROFILE_PATH;
+  const { protocol, host, search } = request.nextUrl;
+  const visitorHost = request.headers.get('host') ?? host;
+  const url = new URL(`${COMPLETE_PROFILE_PATH}${search}`, `${protocol}//${visitorHost}`);
   url.searchParams.delete(TOKEN_PARAM);
   url.searchParams.set(COMPLETE_PROFILE_LINK_PARAM, handle);
   return url;
