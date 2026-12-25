@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { HajjSeasonApiError } from '@/lib/repositories/hajj-season-api-error';
 import { EMPTY_SEASON_FORM_VALUES } from '@/lib/services/hajj-seasons/hajj-season-form-values';
+import HajjSeasonTabs from '@/components/hajj/packages/HajjSeasonTabs';
 import PageTitle from '@/components/layout/PageTitle';
 import { useHajjSeason } from '@/hooks/queries/useHajjSeasons';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
@@ -76,6 +77,7 @@ export default function HajjSeasonFormPage({ seasonId }: { seasonId: string | nu
           (seasonId ? translate('seasonForm.titleSeason') : translate('seasonForm.titleNew'))
         }
       />
+      <HajjSeasonTabs seasonId={seasonId} active="season" />
       {isLoading ? (
         <div
           role="status"
