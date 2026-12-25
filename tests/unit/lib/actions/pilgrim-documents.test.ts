@@ -35,6 +35,8 @@ function documentsTable() {
   return { select: () => ({ eq: () => ({ order: mocks.documentsRead }) }) };
 }
 
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
 const DOCUMENT = { id: 'doc-1', pilgrim_id: 'pilgrim-1', document_name: 'paspoort.pdf' };
 
 beforeEach(() => {
@@ -50,8 +52,8 @@ describe('getPilgrimDocuments (card #818)', () => {
   });
 
   it.each([
-    ['without a session', 401],
-    ['from another company', 403],
+    ['without a session', HTTP_UNAUTHORIZED],
+    ['from another company', HTTP_FORBIDDEN],
   ])('refuses a caller %s before any document is read', async (_label, status) => {
     mocks.assertOrgMembership.mockRejectedValue(new OrgAccessError('refused', status));
 

@@ -21,6 +21,7 @@ function connectRequest(): NextRequest {
   });
 }
 
+const HTTP_FORBIDDEN = 403;
 const EXPECTED_CALL = ['Bearer token', 'org-b', { refuseAmbiguousOrganization: true }];
 
 beforeEach(() => {
@@ -48,7 +49,7 @@ describe('payment connect routes (card #818)', () => {
 
     const response = await handleMollieConnectRequest(connectRequest(), 'disconnect', run);
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(HTTP_FORBIDDEN);
     expect(run).not.toHaveBeenCalled();
   });
 });
