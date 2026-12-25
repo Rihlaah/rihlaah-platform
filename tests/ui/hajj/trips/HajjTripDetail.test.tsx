@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
@@ -197,5 +197,50 @@ describe('the page of a Hajj trip with the module off', () => {
     const heading = screen.getByRole('heading', { name: /Configuratie/ });
     expect(heading.closest('fieldset')).not.toBeDisabled();
     expect(screen.queryByText(READ_ONLY_NOTICE)).not.toBeInTheDocument();
+  });
+});
+
+// Card #766: an upgrade hotel is a paid booking extra, so a Hajj trip has none. Its stays stay.
+const STAYS = [
+  { id: 'stay-1', city: 'Mekka', hotel_name: 'Voco', upgrade_of_id: null },
+  { id: 'stay-2', city: 'Mekka', hotel_name: 'Address', upgrade_of_id: 'stay-1' },
+];
+const UPGRADE_TITLE = /↳ Upgradehotel/;
+const ADD_UPGRADE = /Upgradehotel toevoegen/;
+
+async function editStays() {
+  const heading = await screen.findByRole('heading', { name: 'Verblijf' });
+  const card = heading.closest('div.bg-white') as HTMLElement;
+  fireEvent.click(within(card).getByRole('button', { name: 'Bewerken' }));
+}
+
+describe('upgrade hotels on the trip page', () => {
+  it('shows the upgrade hotel of an Umrah stay', async () => {
+    renderTrip('umrah', { accommodations: STAYS });
+
+    expect(await screen.findByText(UPGRADE_TITLE)).toBeInTheDocument();
+  });
+
+  it('shows the stays of a Hajj trip without the upgrade hotel', async () => {
+    renderTrip('hajj', { accommodations: STAYS });
+
+    expect((await screen.findAllByText('Voco')).length).toBeGreaterThan(0);
+    expect(screen.queryByText(UPGRADE_TITLE)).not.toBeInTheDocument();
+  });
+
+  it('offers to add one while the stays of an Umrah trip are edited', async () => {
+    renderTrip('umrah', { accommodations: [STAYS[0]] });
+
+    await editStays();
+
+    expect(screen.getByRole('button', { name: ADD_UPGRADE })).toBeInTheDocument();
+  });
+
+  it('offers none while the stays of a Hajj trip are edited', async () => {
+    renderTrip('hajj', { accommodations: [STAYS[0]] });
+
+    await editStays();
+
+    expect(screen.queryByRole('button', { name: ADD_UPGRADE })).not.toBeInTheDocument();
   });
 });

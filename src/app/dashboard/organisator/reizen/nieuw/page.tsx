@@ -1180,6 +1180,11 @@ export default function NieuweReisPage() {
         [field]: value,
       };
 
+      // Card #766: a Hajj trip has no upgrade hotels, so an earlier choice is dropped.
+      if (field === 'trip_type' && value === HAJJ_TRIP_TYPE) {
+        newData.cities = prev.cities.map((city) => ({ ...city, upgrade_hotel_name: undefined }));
+      }
+
       // If city_count changes, adjust the cities array
       if (field === 'city_count') {
         const newAantalSteden = value as number;
@@ -1248,7 +1253,7 @@ export default function NieuweReisPage() {
 
   // Card #801: the upgrade hotel of a city, as the rows the shared section works with.
   const renderUpgradeHotel = (city: TripCreationData['cities'][number], index: number) => {
-    if (!city.hotel_name) {
+    if (!city.hotel_name || formData.trip_type === HAJJ_TRIP_TYPE) {
       return null;
     }
     const standard = { ...city, id: `city-${index}` };

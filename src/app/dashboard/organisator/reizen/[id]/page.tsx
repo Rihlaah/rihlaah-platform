@@ -623,9 +623,10 @@ function TripDetailContent() {
   // Card #766: a Hajj trip has no booking, so nothing about booking is shown or read.
   const tripIsHajj = isHajjTrip(trip);
   const translateUpgradeHotel = useTranslations('trips.upgradeHotel');
-  const hasUpgradeHotels = Boolean(
-    trip?.accommodations?.some((stay: TripAccommodation) => stay.upgrade_of_id),
-  );
+  // Card #766: an upgrade hotel is a paid booking extra, so a Hajj trip shows none.
+  const hasUpgradeHotels =
+    !tripIsHajj &&
+    Boolean(trip?.accommodations?.some((stay: TripAccommodation) => stay.upgrade_of_id));
   const upgradeHotels = (trip?.accommodations ?? []).filter(
     (stay: TripAccommodation) => stay.upgrade_of_id,
   );
@@ -3049,21 +3050,22 @@ function TripDetailContent() {
     }
   };
 
-  const renderUpgradeHotels = (accommodation: AccommodationDisplay) => (
-    <StayUpgradeHotels
-      standard={shownStay(accommodation)}
-      rows={
-        (isAccommodationEditMode && editData.accommodations) ||
-        ((trip?.accommodations ?? []) as AccommodationDisplay[])
-      }
-      cities={cities}
-      accommodations={accommodations}
-      roomTypes={roomTypesByStay}
-      prices={upgradePrices}
-      onChange={isAccommodationEditMode ? changeStayRows : undefined}
-      locked={tripIsArchived && hasUpgradeHotels}
-    />
-  );
+  const renderUpgradeHotels = (accommodation: AccommodationDisplay) =>
+    tripIsHajj ? null : (
+      <StayUpgradeHotels
+        standard={shownStay(accommodation)}
+        rows={
+          (isAccommodationEditMode && editData.accommodations) ||
+          ((trip?.accommodations ?? []) as AccommodationDisplay[])
+        }
+        cities={cities}
+        accommodations={accommodations}
+        roomTypes={roomTypesByStay}
+        prices={upgradePrices}
+        onChange={isAccommodationEditMode ? changeStayRows : undefined}
+        locked={tripIsArchived && hasUpgradeHotels}
+      />
+    );
 
   // `position` is the city number; the fields are addressed by their row in the form.
   const renderAccommodationCard = (

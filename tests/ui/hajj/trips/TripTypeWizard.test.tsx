@@ -168,3 +168,53 @@ describe('trip type sent on creation (card #766)', () => {
     expect(mocks.mutateAsync.mock.calls[0]?.[0].formData.type).toBe(tripType);
   });
 });
+
+// Card #766: an upgrade hotel is a paid booking extra, so the wizard offers none for a Hajj trip.
+const ADD_UPGRADE = /Upgradehotel toevoegen/;
+
+async function goToStays() {
+  const user = userEvent.setup();
+  await renderWizard();
+  await user.click(screen.getByRole('button', { name: 'Verder' }));
+  await user.click(screen.getByRole('button', { name: 'Verder' }));
+  await user.click(screen.getByRole('button', { name: 'Verder' }));
+  return user;
+}
+
+describe('upgrade hotels in the new-trip wizard', () => {
+  it('offers one for an Umrah stay', async () => {
+    mocks.draft.value = completeDraft('umrah');
+
+    await goToStays();
+
+    expect(screen.getByRole('button', { name: ADD_UPGRADE })).toBeInTheDocument();
+  });
+
+  it('offers none for a Hajj stay', async () => {
+    mocks.hajjEnabled.value = true;
+    mocks.draft.value = completeDraft('hajj');
+
+    await goToStays();
+
+    expect(screen.queryByRole('button', { name: ADD_UPGRADE })).not.toBeInTheDocument();
+  });
+
+  it('drops an upgrade hotel chosen before the trip became a Hajj trip', async () => {
+    mocks.hajjEnabled.value = true;
+    const draft = completeDraft('umrah');
+    mocks.draft.value = {
+      ...draft,
+      cities: [{ ...draft.cities[0], upgrade_hotel_name: '' }],
+    };
+    const user = userEvent.setup();
+
+    await renderWizard();
+    await user.click(radio('Hadj'));
+    for (let step = 1; step < 5; step += 1) {
+      await user.click(screen.getByRole('button', { name: 'Verder' }));
+    }
+    await user.click(screen.getByRole('button', { name: 'Aanmaken' }));
+
+    await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(1));
+  });
+});
