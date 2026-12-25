@@ -42,8 +42,8 @@ export async function POST(request: NextRequest) {
     if (rateLimited) {
       return rateLimited;
     }
-    await addMobileOrganizer(validation.data, actor);
-    return NextResponse.json({ success: true });
+    const added = await addMobileOrganizer(validation.data, actor);
+    return NextResponse.json({ success: true, ...added });
   } catch (error) {
     return mobileOrganizerErrorResponse(error, 'mobile-organizers-add');
   }

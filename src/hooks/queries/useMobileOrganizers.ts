@@ -62,12 +62,21 @@ function toRequest(organizationId: string, change: MobileOrganizerChange): [stri
   ];
 }
 
-async function sendChange(organizationId: string, change: MobileOrganizerChange) {
+/** `accountPagesMissing`: added, but the own app has no pages for an activation mail. */
+export interface MobileOrganizerChangeResult {
+  accountPagesMissing?: boolean;
+}
+
+async function sendChange(
+  organizationId: string,
+  change: MobileOrganizerChange,
+): Promise<MobileOrganizerChangeResult> {
   const response = await fetch(...toRequest(organizationId, change));
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { error?: string; code?: string };
     throw new MobileOrganizerRequestError(response.status, body.error ?? '', body.code);
   }
+  return (await response.json().catch(() => ({}))) as MobileOrganizerChangeResult;
 }
 
 async function fetchMobileOrganizers(organizationId: string): Promise<MobileOrganizer[]> {

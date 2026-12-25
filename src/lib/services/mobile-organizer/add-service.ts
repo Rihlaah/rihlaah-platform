@@ -130,13 +130,21 @@ function alertActivationFailure(organizationId: string): void {
   });
 }
 
+export interface AddMobileOrganizerResult {
+  /** Card #819: the own app has no account pages, so no activation mail went out. */
+  accountPagesMissing?: true;
+}
+
 /** The activation of the app, in the company's style. The add itself stays done. */
-async function sendActivation({ input, authUserId }: RowCommand): Promise<void> {
+async function sendActivation({
+  input,
+  authUserId,
+}: RowCommand): Promise<AddMobileOrganizerResult> {
   const organizationId = input.organization_id;
   try {
     const activation = await issueActivationLinkForAuthUser(authUserId, organizationId);
     if (activation.kind !== 'issued') {
-      return;
+      return activation.kind === 'account_pages_missing' ? { accountPagesMissing: true } : {};
     }
     const { branding } = await getOrganizationBranding(organizationId);
     const result = await sendBrandedGuideActivationEmail({
@@ -146,6 +154,7 @@ async function sendActivation({ input, authUserId }: RowCommand): Promise<void> 
       branding,
       organizationId,
       isOrganizer: false,
+      ...(activation.app ? { app: activation.app } : {}),
     });
     if (!result.success) {
       alertActivationFailure(organizationId);
@@ -154,13 +163,14 @@ async function sendActivation({ input, authUserId }: RowCommand): Promise<void> 
     console.error('[mobile-organizers] activation mail failed:', error);
     alertActivationFailure(organizationId);
   }
+  return {};
 }
 
 /** Adds a mobile organizer to the actor's company. Throws on refusal or failure. */
 export async function addMobileOrganizer(
   input: AddMobileOrganizerInput,
   actor: AuthenticatedUser,
-): Promise<void> {
+): Promise<AddMobileOrganizerResult> {
   const rows = await companyRowsOfAddress(input.organization_id, input.email);
   const roles = rows.flatMap((row) => row.role ?? []);
   if (hasAnyRole(roles, PLATFORM_STAFF_ROLES)) {
@@ -180,7 +190,5 @@ export async function addMobileOrganizer(
     () => storeRow(command),
     () => createdLoginInUse({ authUserId: account.authUserId, ownUserRowId: null }),
   );
-  if (account.neverSignedIn) {
-    await sendActivation(command);
-  }
+  return account.neverSignedIn ? sendActivation(command) : {};
 }

@@ -62,6 +62,7 @@
     "signedIn": "Ingelogd",
     "invited": "Uitgenodigd",
     "resendNotice": "Als deze persoon nog geen wachtwoord heeft, is een nieuwe activatielink verstuurd. Anders kan die met het bestaande wachtwoord inloggen.",
+    "noAccountPages": "De mobiele organisator is toegevoegd, maar er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
     "actions": "Acties",
     "statusActive": "Actief",
     "statusInactive": "Geblokkeerd",

@@ -62,6 +62,7 @@
     "signedIn": "Signed in",
     "invited": "Invited",
     "resendNotice": "If this person has no password yet, a new activation link has been sent. Otherwise they can sign in with their existing password.",
+    "noAccountPages": "The mobile organizer was added, but no activation e-mail was sent: no account pages are set up for this app.",
     "actions": "Actions",
     "statusActive": "Active",
     "statusInactive": "Blocked",
