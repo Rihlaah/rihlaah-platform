@@ -104,7 +104,13 @@ function SavedMessage() {
   );
 }
 
-function AtRest({ view, answers }: { view: HajjPackageOpenView; answers: Answers }) {
+interface AtRestProps {
+  view: HajjPackageOpenView;
+  token: string;
+  answers: Answers;
+}
+
+function AtRest({ view, token, answers }: AtRestProps) {
   const copy = useHajjPackageCopy();
   if (view.registration.status === 'no_package') {
     return (
@@ -123,7 +129,7 @@ function AtRest({ view, answers }: { view: HajjPackageOpenView; answers: Answers
     <>
       {answers.isSaved && <SavedMessage />}
       <PackageSummary view={view} onEdit={() => answers.open('form')} />
-      <MissingList view={view} />
+      <MissingList view={view} token={token} />
     </>
   );
 }
@@ -165,7 +171,7 @@ export default function PackageOpen(props: PackageOpenProps) {
           onCancel={() => answers.open('rest')}
         />
       )}
-      {answers.step === 'rest' && <AtRest view={view} answers={answers} />}
+      {answers.step === 'rest' && <AtRest view={view} token={props.token} answers={answers} />}
     </>
   );
 }

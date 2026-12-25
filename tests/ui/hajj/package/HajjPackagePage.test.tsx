@@ -206,6 +206,7 @@ describe('a saved package', () => {
           sort_order: 1,
           is_main_applicant: false,
           first_name: 'Maryam',
+          email: 'maryam@example.test',
         }),
       ],
       missing: [
@@ -263,6 +264,21 @@ describe('a saved package', () => {
     expect(main).toHaveTextContent(/^Yusuf El Amrani$/);
     expect(linked).toHaveTextContent('Gekoppeld aan uw account');
     expect(own).toHaveTextContent('idris@example.test');
+  });
+
+  it('asks for an address of their own when a traveller has that of the main applicant', async () => {
+    const view = saved();
+    const [main, traveller] = view.persons;
+    const persons = [main!, { ...traveller!, email: ` ${main!.email!.toUpperCase()}` }];
+    api.answers.open = { body: { ...view, persons, missing: [] } };
+
+    await renderPackagePage();
+    await loaded();
+
+    // The form refuses to save that address, so the page may not say that all is complete.
+    const missing = screen.getByRole('region', { name: 'Nog nodig' });
+    expect(within(missing).getByText(/: een eigen e-mailadres$/)).toBeInTheDocument();
+    expect(screen.queryByText(/Alles is compleet/)).not.toBeInTheDocument();
   });
 
   it('says when nothing is missing', async () => {

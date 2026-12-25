@@ -8,7 +8,12 @@ import type { HajjDetailPerson, HajjRegistrationDetail } from './hajj-dashboard-
 // Card #683/#770: one registration as the organiser's detail page receives it. Storage paths stay
 // on the server; only "is there a file" crosses over.
 
-function toDetailPerson(row: HajjRegistrationPersonRow): HajjDetailPerson {
+/** Removing a traveller from the trip clears `pilgrim_id` and keeps `previous_pilgrim_id`. */
+function isOffTrip(row: HajjRegistrationPersonRow, status: string): boolean {
+  return status === 'converted' && !row.pilgrim_id && Boolean(row.previous_pilgrim_id);
+}
+
+function toDetailPerson(row: HajjRegistrationPersonRow, status: string): HajjDetailPerson {
   return {
     id: row.id,
     isMainApplicant: row.is_main_applicant,
@@ -27,6 +32,7 @@ function toDetailPerson(row: HajjRegistrationPersonRow): HajjDetailPerson {
     roomType: row.room_type,
     hasPhoto: Boolean(row.photo_path),
     hasPassportCopy: Boolean(row.passport_path),
+    isOffTrip: isOffTrip(row, status),
   };
 }
 
@@ -95,7 +101,9 @@ export function toRegistrationDetail(
     companionCount: row.companion_count,
     ...contactDetailsOf(row),
     ...progressDetailsOf(row),
-    persons: [...(row.persons ?? [])].sort(inOrder).map(toDetailPerson),
+    persons: [...(row.persons ?? [])]
+      .sort(inOrder)
+      .map((person) => toDetailPerson(person, row.status)),
     customAnswers: customAnswersOf(row.season?.content, row.extras),
   };
 }

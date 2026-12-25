@@ -184,6 +184,13 @@ const nextConfig: NextConfig = {
         source: '/hadj/:orgSlug/:season/pakket',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
+      {
+        // The pages of src/lib/private-link/private-link-pages.ts (written out: this file cannot
+        // load a module with imports of its own). src/proxy.ts redirects the mailed token out of
+        // their address, and nothing on the page reports where it was opened.
+        source: '/:privateLink(booking/complete-profile|pelgrim/update-passport)',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
       hostPinnedCorsHeaderRule(),
     ];
   },

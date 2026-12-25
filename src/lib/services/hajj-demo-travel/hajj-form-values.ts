@@ -4,7 +4,8 @@ import type { HajjPageData, HajjPageFeatures } from './hajj-page-types';
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 
 export interface HajjFormValues {
-  who: 'self' | 'other';
+  /** Blank until chosen; a first registration is for the visitor (see `withWhoDefault`). */
+  who: '' | 'self' | 'other';
   contact_name: string;
   relation: string;
   first_name: string;
@@ -29,7 +30,7 @@ export interface HajjFormValues {
 }
 
 export const EMPTY_FORM: HajjFormValues = {
-  who: 'self',
+  who: '',
   contact_name: '',
   relation: '',
   first_name: '',
@@ -58,6 +59,7 @@ export type HajjFormPart = 0 | 1 | 2;
 
 /** The questions with a check, in the order they are asked, and the part of the form they are in. */
 const PART_OF: [HajjFieldKey, HajjFormPart][] = [
+  ['who', 0],
   ['contact_name', 0],
   ['relation', 0],
   ['first_name', 0],
@@ -118,6 +120,8 @@ function isAnswered(answer: string | boolean | undefined): boolean {
 }
 
 const CHECKS: Partial<Record<HajjFieldKey, Check>> = {
+  who: (values, data) =>
+    needs(data.features.other && !values.who, 'Kies voor wie u deze aanmelding doet.'),
   contact_name: (values, data) =>
     needs(
       registersOther(values, data) && !FULL_NAME.test(values.contact_name.trim()),
@@ -167,6 +171,14 @@ export function checkFields(
     }
   }
   return errors;
+}
+
+/**
+ * The values as the visitor sees them. The first registration from a device is for the visitor until
+ * they say otherwise; for a further person the choice is theirs to make.
+ */
+export function withWhoDefault(values: HajjFormValues, isAnother: boolean): HajjFormValues {
+  return isAnother || values.who ? values : { ...values, who: 'self' };
 }
 
 const OTHER_NATIONALITY = 'other';

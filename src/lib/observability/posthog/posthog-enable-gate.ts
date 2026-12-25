@@ -1,3 +1,5 @@
+import { privateLinkPageAt } from '@/lib/private-link/private-link-pages';
+
 import type { DeployEnvironment } from '@/lib/observability/deploy-environment';
 
 // Card #667: PostHog runs on staging and production builds only: the app, the
@@ -10,6 +12,11 @@ const RECORDED_ENVIRONMENTS: ReadonlySet<DeployEnvironment> = new Set(['prod', '
 // Card #768: the personal Hajj page behind a mailed link (`/hadj/<org>/<season>/pakket`, without the
 // organization on its own domain) shows passport details and carries a token: no analytics there.
 const PERSONAL_PAGE_PATH = /^\/hadj\/(?:[^/]+\/){1,2}pakket\/?$/;
+
+// The other pages behind a mailed link show the same kind of details.
+function isPersonalPage(pathname: string): boolean {
+  return PERSONAL_PAGE_PATH.test(pathname) || privateLinkPageAt(pathname) !== null;
+}
 
 export interface PosthogGateFacts {
   /** NEXT_PUBLIC_POSTHOG_KEY; only set on Production and the staging Preview. */
@@ -30,7 +37,7 @@ export function shouldEnablePosthog(facts: PosthogGateFacts): boolean {
   if (!facts.projectKey || facts.isWebdriver) {
     return false;
   }
-  if (PERSONAL_PAGE_PATH.test(facts.pathname ?? '')) {
+  if (isPersonalPage(facts.pathname ?? '')) {
     return false;
   }
   return RECORDED_ENVIRONMENTS.has(facts.environment);

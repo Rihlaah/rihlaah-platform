@@ -15,6 +15,8 @@ interface HajjTravellerListProps {
   values: HajjEditValues;
   maxPersons: number;
   readOnly: boolean;
+  /** The travellers who were removed from the trip. */
+  offTripIds: readonly string[];
   roomTypeOptions: readonly SelectOption[];
   onChange: (values: HajjEditValues) => void;
 }
@@ -23,6 +25,7 @@ export default function HajjTravellerList({
   values,
   maxPersons,
   readOnly,
+  offTripIds,
   roomTypeOptions,
   onChange,
 }: HajjTravellerListProps) {
@@ -36,6 +39,7 @@ export default function HajjTravellerList({
           key={person.key}
           person={person}
           index={index}
+          isOffTrip={offTripIds.includes(person.id ?? '')}
           roomTypeOptions={roomTypeOptions}
           onChange={(changed) =>
             setPersons(persons.map((other) => (other.key === changed.key ? changed : other)))

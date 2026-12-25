@@ -14,14 +14,22 @@ function placeholdersOf(text: string): string[] {
   return [...text.matchAll(PLACEHOLDER)].map((match) => match[1] ?? '').sort();
 }
 
-function catalogText(key: string): string {
-  const value = key
+function catalogNode(key: string): unknown {
+  return key
     .split('.')
     .reduce<unknown>(
       (node, part) => (node as Record<string, unknown> | undefined)?.[part],
       hajjCatalog.public,
     );
+}
+
+function catalogText(key: string): string {
+  const value = catalogNode(key);
   return typeof value === 'string' ? value : '';
+}
+
+function keysBelow(group: string): string[] {
+  return Object.keys(catalogNode(group) as object).map((key) => `${group}.${key}`);
 }
 
 describe('informal copy', () => {
@@ -39,6 +47,22 @@ describe('informal copy', () => {
       expect(informal).not.toBe(dutchText('hajj.public')(key, values));
     },
   );
+
+  it('has a "je" text for every message of the public page that says "u"', () => {
+    const groups = [
+      'api',
+      'validation',
+      'nusuk.messages',
+      'registration.errors',
+      'registration.notices',
+    ];
+    const missing = groups
+      .flatMap((group) => keysBelow(group))
+      .filter((key) => FORMAL_PRONOUN.test(catalogText(key)))
+      .filter((key) => informalCopyOf(key) === null);
+
+    expect(missing).toEqual([]);
+  });
 
   it('has nothing for a key without an informal voice', () => {
     expect(informalCopyOf('landing.register')).toBeNull();

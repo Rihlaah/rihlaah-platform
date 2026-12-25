@@ -1,4 +1,11 @@
-import type { HajjPackageMissingItem, HajjPackagePerson } from '../package-types';
+import { type PackageForm, packageFormOf } from './package-form';
+import { type PackageCheck, packageFormErrors } from './package-form-errors';
+
+import type {
+  HajjPackageMissingItem,
+  HajjPackageOpenView,
+  HajjPackagePerson,
+} from '../package-types';
 
 // Card #768: the "still missing" list. The database answers codes; a code or field this page does
 // not know yet gets one general sentence, never a raw code. Client safe.
@@ -32,12 +39,21 @@ export interface MissingLine {
   isWarning: boolean;
 }
 
+type ListedPerson = Pick<
+  HajjPackagePerson,
+  'id' | 'is_main_applicant' | 'first_name' | 'last_name'
+>;
+
 interface MissingInput {
   missing: HajjPackageMissingItem[];
-  persons: HajjPackagePerson[];
+  persons: ListedPerson[];
   organization: string;
   copy: PackageCopy;
 }
+
+/** Not a code of the database: an address the form asks for or refuses (package-email.ts). */
+const OWN_EMAIL = 'OWN_EMAIL';
+const PERSON_CODES = ['PERSON_FIELD_MISSING', 'PASSPORT_NOT_VALID', OWN_EMAIL];
 
 const SIMPLE_KEYS: Readonly<Record<string, string>> = {
   PACKAGE_MISSING: 'missing.package',
@@ -50,7 +66,10 @@ const FIELD_KEYS: Readonly<Record<string, string>> = {
   EMERGENCY_CONTACT_MISSING: 'missing.emergency',
 };
 
-export function personName(person: HajjPackagePerson, fallback: string): string {
+export function personName(
+  person: Pick<ListedPerson, 'first_name' | 'last_name'>,
+  fallback: string,
+): string {
   return [person.first_name, person.last_name].filter(Boolean).join(' ') || fallback;
 }
 
@@ -74,6 +93,9 @@ function personText(input: MissingInput, item: HajjPackageMissingItem): string |
   if (!person) {
     return null;
   }
+  if (item.code === OWN_EMAIL) {
+    return input.copy('missing.ownEmail', { person });
+  }
   if (item.code === 'PASSPORT_NOT_VALID') {
     return input.copy('missing.passportNotValid', { person });
   }
@@ -89,8 +111,7 @@ function knownText(input: MissingInput, item: HajjPackageMissingItem): string | 
     const field = fieldLabel(input, item.field);
     return field ? input.copy(FIELD_KEYS[item.code]!, { field }) : null;
   }
-  const isPersonCode = ['PERSON_FIELD_MISSING', 'PASSPORT_NOT_VALID'].includes(item.code);
-  return isPersonCode ? personText(input, item) : null;
+  return PERSON_CODES.includes(item.code) ? personText(input, item) : null;
 }
 
 export function missingLines(input: MissingInput): MissingLine[] {
@@ -100,4 +121,74 @@ export function missingLines(input: MissingInput): MissingLine[] {
       knownText(input, item) ?? input.copy('missing.unknown', { organization: input.organization }),
     isWarning: item.code === 'PASSPORT_NOT_VALID',
   }));
+}
+
+const travellerIdOf = (traveller: PackageForm['companions'][number]) =>
+  traveller.id ?? traveller.key;
+
+/** The main applicant, and the travellers as they stand in the form. */
+function personsInForm(view: HajjPackageOpenView, form: PackageForm): ListedPerson[] {
+  const travellers = form.companions.map((traveller) => ({
+    id: travellerIdOf(traveller),
+    is_main_applicant: false,
+    first_name: traveller.first_name,
+    last_name: traveller.last_name,
+  }));
+  return [...view.persons.filter((person) => person.is_main_applicant), ...travellers];
+}
+
+const REFUSED_CODES: Readonly<Record<string, string>> = {
+  package_id: 'PACKAGE_MISSING',
+  nusuk_reference: 'NUSUK_REFERENCE_MISSING',
+  'main_applicant.nusuk_account_email': 'NUSUK_ACCOUNT_EMAIL_MISSING',
+};
+
+/** A field that "save" would refuse, in the codes of the database. */
+function refusedItem(path: string, { view, form }: PackageCheck): HajjPackageMissingItem {
+  if (Object.hasOwn(REFUSED_CODES, path)) {
+    return { code: REFUSED_CODES[path]! };
+  }
+  const [part, ...rest] = path.split('.');
+  const field = rest.at(-1);
+  if (part === 'companions' && form.companions[Number(rest[0])]) {
+    const person_id = travellerIdOf(form.companions[Number(rest[0])]!);
+    return field === 'email'
+      ? { code: OWN_EMAIL, person_id }
+      : { code: 'PERSON_FIELD_MISSING', person_id, field };
+  }
+  if (part === 'main_applicant') {
+    const person_id = view.persons.find((person) => person.is_main_applicant)?.id;
+    return { code: 'PERSON_FIELD_MISSING', person_id, field };
+  }
+  return { code: part === 'address' ? 'ADDRESS_MISSING' : 'EMERGENCY_CONTACT_MISSING', field };
+}
+
+const keyOf = (item: HajjPackageMissingItem) =>
+  [item.code, item.person_id ?? '', item.field ?? ''].join('|');
+
+/**
+ * What is still needed for the form as it stands: what the database missed at the last save, and
+ * what "save" would refuse now, each once. A traveller taken out of the form is left out.
+ */
+export function neededLines(check: PackageCheck): MissingLine[] {
+  const { view, form, copy } = check;
+  const persons = personsInForm(view, form);
+  const isRemoved = ({ person_id: id }: HajjPackageMissingItem) =>
+    view.persons.some((person) => person.id === id) && !persons.some((person) => person.id === id);
+  const reported = view.missing.filter((item) => !isRemoved(item));
+  const known = new Set(reported.map(keyOf));
+  const refused = Object.keys(packageFormErrors(check))
+    .map((path) => refusedItem(path, check))
+    .filter((item) => !known.has(keyOf(item)));
+  return missingLines({
+    missing: [...reported, ...refused],
+    persons,
+    organization: view.organization.name,
+    copy,
+  });
+}
+
+/** Whether the form holds nothing the database has not seen. */
+export function isAsSaved(view: HajjPackageOpenView, form: PackageForm): boolean {
+  return JSON.stringify(form) === JSON.stringify(packageFormOf(view));
 }

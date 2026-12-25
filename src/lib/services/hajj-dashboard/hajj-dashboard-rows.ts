@@ -66,6 +66,10 @@ export interface HajjRegistrationPersonRow {
   passport_path: string | null;
   photo_path: string | null;
   room_type: string | null;
+  /** The traveller on the trip; null before the conversion and once off the trip. */
+  pilgrim_id: string | null;
+  /** The pilgrim this person was converted to; stays when they leave the trip. */
+  previous_pilgrim_id: string | null;
 }
 
 export interface HajjRegistrationRow {

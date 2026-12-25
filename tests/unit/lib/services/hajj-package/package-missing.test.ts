@@ -1,13 +1,28 @@
 import { describe, expect, it } from 'vitest';
 
-import { missingLines, personName } from '@/lib/services/hajj-package/page/package-missing';
+import { packageFormOf, writeField } from '@/lib/services/hajj-package/page/package-form';
+import {
+  missingLines,
+  neededLines,
+  personName,
+} from '@/lib/services/hajj-package/page/package-missing';
 
-import { CHILD_PERSON_ID, MAIN_PERSON_ID, packagePerson } from '../../../../stubs/hajj-package';
+import {
+  CHILD_PERSON_ID,
+  MAIN_PERSON_ID,
+  PACKAGE_ID,
+  PACKAGE_TOKEN,
+  packagePerson,
+} from '../../../../stubs/hajj-package';
+import { openView } from '../../../../stubs/hajj-package-page';
 
 // Card #768: the "still missing" list, written from the codes of the database.
 
 const copy = (key: string, values?: Record<string, string | number>) =>
   values ? `${key}${JSON.stringify(values)}` : key;
+
+// The longest place name and reference the route stores.
+const TEXT_MAX = 100;
 
 const PERSONS = [
   packagePerson(),
@@ -99,5 +114,39 @@ describe('the name of a person on the page', () => {
   it('is the passport name', () => {
     expect(personName(PERSONS[0]!, 'Reiziger')).toBe('Yusuf El Amrani');
     expect(personName(PERSONS[1]!, 'Reiziger')).toBe('Reiziger');
+  });
+});
+
+describe('what saving would refuse', () => {
+  const view = openView({
+    registration: { status: 'package_bought', package_id: PACKAGE_ID },
+    missing: [],
+  });
+  const tooLong = 'x'.repeat(TEXT_MAX + 1);
+  const neededAfter = (path: string, value: string) =>
+    neededLines({
+      view,
+      form: writeField(packageFormOf(view), path, value),
+      token: PACKAGE_TOKEN,
+      copy,
+    }).map((line) => line.text);
+
+  it.each([
+    ['package_id', '', 'missing.package'],
+    ['nusuk_reference', tooLong, 'missing.reference'],
+    ['main_applicant.nusuk_account_email', 'yusuf@', 'missing.nusukEmail'],
+    [
+      'main_applicant.date_of_birth',
+      '2000-02-31',
+      'missing.person{"person":"Yusuf El Amrani","field":"missing.fields.date_of_birth"}',
+    ],
+    ['address.city', tooLong, 'missing.address{"field":"missing.fields.city"}'],
+    ['emergency.phone', 'abc', 'missing.emergency{"field":"missing.fields.phone"}'],
+  ])('lists %s', (path, value, text) => {
+    expect(neededAfter(path, value)).toEqual([text]);
+  });
+
+  it('lists nothing for a form that can be saved', () => {
+    expect(neededAfter('emergency.phone', '0612345678')).toEqual([]);
   });
 });

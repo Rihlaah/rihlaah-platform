@@ -1,10 +1,24 @@
 import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { privateLinkCookieName, privateLinkHandle } from '@/lib/private-link/link-cookie';
+import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
+
 import type { ReactElement } from 'react';
 
 // Card #647: the page resolves the persons of the link through
 // rpc_booking_completion_view; a partial link shows only those persons.
+
+const cookieJar = vi.hoisted(() => new Map<string, string>());
+
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name: string) => (cookieJar.has(name) ? { name, value: cookieJar.get(name) } : undefined),
+  }),
+}));
+
+const TOKEN = '3b9f1c52-7d24-4e8a-9c61-5a0e2d7f8b13';
+const OTHER_TOKEN = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
 const rpc = vi.fn();
 const formProps = vi.fn();
@@ -110,9 +124,10 @@ vi.mock('@/app/booking/complete-profile/CompleteProfileForm', () => ({
   },
 }));
 
-async function renderPage(): Promise<void> {
+async function renderPage(token = TOKEN): Promise<void> {
   const { default: Page } = await import('@/app/booking/complete-profile/CompleteProfilePage');
-  const element = (await Page({ searchParams: Promise.resolve({ token: 'tok' }) })) as ReactElement;
+  const link = privateLinkHandle(token);
+  const element = (await Page({ searchParams: Promise.resolve({ link }) })) as ReactElement;
   render(element);
 }
 
@@ -124,6 +139,7 @@ function lastFormProps() {
       version: number;
       main_booker_context: { id: string } | null;
     };
+    token: string;
     isPartial: boolean;
     extras: Array<{ extra_code: string; booked_quantity: number }>;
   };
@@ -148,6 +164,20 @@ describe('CompleteProfilePage', () => {
     formProps.mockReset();
     fetchExtras.mockReset();
     fetchExtras.mockResolvedValue(EXTRAS);
+    cookieJar.clear();
+    for (const token of [TOKEN, OTHER_TOKEN]) {
+      cookieJar.set(privateLinkCookieName(COMPLETE_PROFILE_LINK, privateLinkHandle(token)), token);
+    }
+  });
+
+  it('gives the form the token of its own link, with two links in one browser', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'no view' } });
+
+    await renderPage(TOKEN);
+    expect(lastFormProps().token).toBe(TOKEN);
+
+    await renderPage(OTHER_TOKEN);
+    expect(lastFormProps().token).toBe(OTHER_TOKEN);
   });
 
   it('partial token: passes only its persons, scoped rooms and extras, and skips the soft reset', async () => {

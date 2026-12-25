@@ -2,12 +2,10 @@
 
 import { createContext, useContext, useState } from 'react';
 
-import { packageFieldMessages, packageSaveSchema } from '@/lib/services/hajj-package/package-body';
 import {
   type PackageFailure,
   savePackage,
 } from '@/lib/services/hajj-package/page/package-api-client';
-import { travellerEmailProblems } from '@/lib/services/hajj-package/page/package-email';
 import {
   type PackageForm,
   packageFormOf,
@@ -15,19 +13,17 @@ import {
   setNoEmail,
   writeField,
 } from '@/lib/services/hajj-package/page/package-form';
-import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
+import { packageFormErrors } from '@/lib/services/hajj-package/page/package-form-errors';
+import { useHajjPackageCopy, useHajjPackageSentence } from '@/hooks/useHajjPackageCopy';
 import { useHajjPackageUpload } from '@/hooks/useHajjPackageUpload';
 
 import type {
   HajjPackageOpenView,
   HajjPackageView,
 } from '@/lib/services/hajj-package/package-types';
-import type { PackageCopy } from '@/lib/services/hajj-package/page/package-missing';
 
 // Card #768: the state of the package form. It checks with the schema of the route before sending;
 // incomplete data is fine, only what "save" cannot do without is refused.
-
-const SCHEMA_PREFIX = 'package.';
 
 export interface PackageFormInput {
   view: HajjPackageOpenView;
@@ -55,33 +51,22 @@ function useSubmitState() {
   return { errors, failure, attempt, isSaving, setIsSaving, report, forget };
 }
 
+/** The field reasons of the route, in the voice of the page. */
+function inVoice(fields: Record<string, string>, sentence: (text: string) => string) {
+  return Object.fromEntries(Object.entries(fields).map(([path, text]) => [path, sentence(text)]));
+}
+
 /** The errors a change of this field makes stale: the type of traveller decides about e-mail. */
 function staleErrors(path: string): string[] {
   return path.endsWith('.person_type') ? [path, path.replace(/person_type$/, 'email')] : [path];
 }
 
-/** The addresses the main applicant signs in or is written to with. */
-function mainAddresses({ registration, persons }: HajjPackageOpenView) {
-  return [registration.contact.email, persons.find((person) => person.is_main_applicant)?.email];
-}
-
-/** The errors of the route's schema, and of the address rule that only this form has. */
-function formErrors(input: PackageFormInput, form: PackageForm, copy: PackageCopy) {
-  const schema = packageSaveSchema((key) => copy(key.slice(SCHEMA_PREFIX.length)));
-  const checked = schema.safeParse(packageSaveBody(form, input.token));
-  const errors = checked.success ? {} : packageFieldMessages(checked.error);
-  const problems = travellerEmailProblems(form, mainAddresses(input.view));
-  for (const [path, problem] of Object.entries(problems)) {
-    errors[path] ??= copy(`validation.${problem}`);
-  }
-  return errors;
-}
-
 function useSubmit(input: PackageFormInput, form: PackageForm) {
   const copy = useHajjPackageCopy();
+  const sentence = useHajjPackageSentence();
   const state = useSubmitState();
   const submit = async () => {
-    const errors = formErrors(input, form, copy);
+    const errors = packageFormErrors({ ...input, form, copy });
     state.report(errors);
     if (Object.keys(errors).length) {
       return;
@@ -92,8 +77,8 @@ function useSubmit(input: PackageFormInput, form: PackageForm) {
     if (reply.ok) {
       input.onSaved(reply.data);
     } else if (!input.onRefused(reply)) {
-      const message = reply.fields ? null : reply.message || copy('saveFailed');
-      state.report(reply.fields ?? {}, message);
+      const message = reply.fields ? null : sentence(reply.message) || copy('saveFailed');
+      state.report(inVoice(reply.fields ?? {}, sentence), message);
     }
   };
   return { ...state, submit };
@@ -105,6 +90,7 @@ export function useHajjPackageForm(input: PackageFormInput) {
   const submitting = useSubmit(input, form);
   return {
     view: input.view,
+    token: input.token,
     form,
     uploads,
     ...submitting,

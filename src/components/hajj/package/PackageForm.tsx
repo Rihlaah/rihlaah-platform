@@ -13,6 +13,7 @@ import {
 } from '@/hooks/useHajjPackageForm';
 
 import MainApplicantSection from './MainApplicantSection';
+import { FormMissingList } from './MissingList';
 import NusukSection from './NusukSection';
 import PackageSelection from './PackageSelection';
 import TravellerList from './TravellerList';
@@ -57,6 +58,7 @@ export default function PackageForm({
         <NusukSection />
         <MainApplicantSection />
         <TravellerList />
+        <FormMissingList />
         <FormActions onCancel={onCancel} />
       </form>
     </PackageFormContext>

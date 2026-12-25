@@ -72,7 +72,7 @@ function PartButtons() {
 }
 
 function ClearLine() {
-  const { wipe } = useFormController();
+  const { wipe, isAnother } = useFormController();
   const [asks, setAsks] = useState(false);
   const clear = () => {
     setAsks(false);
@@ -90,7 +90,11 @@ function ClearLine() {
   }
   return (
     <p className="h-hint h-clear">
-      <strong>Wilt u alle ingevulde gegevens en de foto’s op dit apparaat wissen?</strong>{' '}
+      <strong>
+        {isAnother
+          ? 'Wilt u alle ingevulde gegevens van deze aanmelding wissen?'
+          : 'Wilt u alle ingevulde gegevens en de foto’s op dit apparaat wissen?'}
+      </strong>{' '}
       <button type="button" className="btn-text btn-text--sm" onClick={clear}>
         Gegevens wissen
       </button>{' '}

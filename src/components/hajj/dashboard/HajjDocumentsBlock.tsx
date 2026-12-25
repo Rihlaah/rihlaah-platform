@@ -7,6 +7,8 @@ import HajjDocumentRow, {
   type HajjDocumentSlot,
 } from '@/components/hajj/dashboard-documents/HajjDocumentRow';
 
+import HajjOffTripBadge from './HajjOffTripBadge';
+
 import type {
   HajjDetailPerson,
   HajjRegistrationDetail,
@@ -15,6 +17,7 @@ import type {
 interface DocumentGroup {
   id: string;
   title: string;
+  isOffTrip?: boolean;
   slots: (HajjDocumentSlot & { added: string })[];
 }
 
@@ -32,6 +35,7 @@ function personGroup(
   return {
     id: person.id,
     title: person.isMainApplicant ? translate('mainApplicant', { name }) : name,
+    isOffTrip: person.isOffTrip,
     slots: PERSON_KINDS.map((kind) => ({
       registrationId,
       kind,
@@ -76,6 +80,7 @@ function DocumentGroupRows({ group, readOnly, adding, onChange }: GroupProps) {
     <section aria-labelledby={headingId} className="mt-4">
       <h3 id={headingId} className="font-semibold text-gray-900">
         {group.title}
+        {group.isOffTrip && <HajjOffTripBadge />}
       </h3>
       <ul className="divide-y divide-gray-200">
         {group.slots.map(({ added, ...slot }) => {

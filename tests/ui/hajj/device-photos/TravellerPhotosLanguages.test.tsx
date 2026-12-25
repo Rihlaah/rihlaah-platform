@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AddedPhoto from '@/components/hajj/device-photos/AddedPhoto';
 import PhotoSlotHeading from '@/components/hajj/device-photos/PhotoSlotHeading';
 import TravellerPhotos from '@/components/hajj/device-photos/TravellerPhotos';
-import { GuideRegistrationProvider } from '@/components/hajj/guide/GuideRegistrationContext';
+import {
+  GuideRegistrationProvider,
+  NO_GUIDE_REGISTRATION,
+} from '@/components/hajj/guide/GuideRegistrationContext';
 import { HajjCopyProvider } from '@/components/hajj/shell/HajjCopy';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
@@ -71,7 +74,7 @@ async function renderPhotos(locale: EnabledLocale, informal = false) {
   return render(
     <HajjCopyProvider informal={informal}>
       <GuideRegistrationProvider
-        value={{ registrationNumber: 'HAJJ-1', companionCount: 1, onRegistered: vi.fn() }}
+        value={{ ...NO_GUIDE_REGISTRATION, registrationNumber: 'HAJJ-1', companionCount: 1 }}
       >
         <TravellerPhotos
           orgSlug="test-org"

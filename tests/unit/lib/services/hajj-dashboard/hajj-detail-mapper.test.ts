@@ -1,11 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { fetchHajjRegistrationRow } from '@/lib/repositories/hajj-dashboard-repository';
 import { toRegistrationDetail } from '@/lib/services/hajj-dashboard/hajj-detail-mapper';
 
 import type {
   HajjRegistrationPersonRow,
   HajjRegistrationRow,
 } from '@/lib/services/hajj-dashboard/hajj-dashboard-rows';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Card #770: the whole registration for the organiser's detail page. Storage paths, the draft and
 // the link token never leave the server: a document is a boolean.
@@ -30,6 +32,8 @@ function person(overrides: Partial<HajjRegistrationPersonRow> = {}): HajjRegistr
     passport_path: 'drafts/hajj/secret-draft/0/passport.jpg',
     photo_path: null,
     room_type: '2-persoons',
+    pilgrim_id: null,
+    previous_pilgrim_id: null,
     ...overrides,
   };
 }
@@ -118,6 +122,7 @@ describe('toRegistrationDetail', () => {
       roomType: '2-persoons',
       hasPhoto: false,
       hasPassportCopy: true,
+      isOffTrip: false,
     });
   });
 
@@ -147,5 +152,42 @@ describe('toRegistrationDetail', () => {
 
     expect(detail.persons).toEqual([]);
     expect(detail.hasNusukConfirmation).toBe(false);
+  });
+});
+
+describe('a traveller who is off the trip', () => {
+  const PILGRIM = '11111111-1111-4111-8111-111111111111';
+  const offTrip = (status: string, links: Partial<HajjRegistrationPersonRow>) =>
+    toRegistrationDetail(registration({ status, persons: [person(links)] }), 'Hadj').persons[0]!
+      .isOffTrip;
+
+  it('had a pilgrim on the trip and has none any more', () => {
+    expect(offTrip('converted', { previous_pilgrim_id: PILGRIM })).toBe(true);
+    expect(offTrip('converted', { previous_pilgrim_id: PILGRIM, pilgrim_id: PILGRIM })).toBe(false);
+    expect(offTrip('converted', {})).toBe(false);
+  });
+
+  it('does not exist while the registration is on no trip', () => {
+    expect(offTrip('package_bought', { previous_pilgrim_id: PILGRIM })).toBe(false);
+    expect(offTrip('cancelled', { previous_pilgrim_id: PILGRIM })).toBe(false);
+  });
+
+  it('is told without the ids of the pilgrim', () => {
+    const detail = toRegistrationDetail(
+      registration({ status: 'converted', persons: [person({ previous_pilgrim_id: PILGRIM })] }),
+      'Hadj',
+    );
+    expect(JSON.stringify(detail)).not.toContain(PILGRIM);
+  });
+
+  it('is read from the two columns the removal leaves behind', async () => {
+    const select = vi.fn(() => ({
+      eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }),
+    }));
+    const client = { from: () => ({ select }) } as unknown as SupabaseClient;
+    await fetchHajjRegistrationRow(client, 'reg-1');
+    expect(select).toHaveBeenCalledWith(
+      expect.stringMatching(/hajj_registration_persons\([^)]*pilgrim_id, previous_pilgrim_id\)/),
+    );
   });
 });

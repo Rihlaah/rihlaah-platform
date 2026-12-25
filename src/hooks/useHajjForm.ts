@@ -20,6 +20,7 @@ import {
   PATH_FIELD,
   toFormErrors,
   toPayload,
+  withWhoDefault,
 } from '@/lib/services/hajj-demo-travel/hajj-form-values';
 
 import { scrollToElement } from './useHajjGuide';
@@ -94,8 +95,9 @@ function sentRegistrationOf(values: HajjFormValues, data: HajjPageData): SentReg
 }
 
 /** The answers with their errors. */
-function useAnswers(data: HajjPageData) {
-  const [values, setValues] = useStoredValues(data);
+function useAnswers(data: HajjPageData, isAnother: boolean) {
+  const [stored, setValues] = useStoredValues(data);
+  const values = withWhoDefault(stored, isAnother);
   const [errors, setErrors] = useState<HajjFormErrors>({});
 
   /** Shows the errors of these fields and returns the fields that have one. */
@@ -146,8 +148,35 @@ function useParts({ validate }: Answers) {
   return { part, setPart, setPartState, showProblem, nextPart };
 }
 
-/** Sends a finished photo and keeps a copy on this device. */
-function usePhotoUpload(data: HajjPageData, transport: HajjTransport, answers: Answers) {
+type PhotoFiles = Partial<Record<NusukPhotoKind, File>>;
+
+/**
+ * The copies of the photos in this form. Those of the first person stay on this device for step 2;
+ * those of somebody else last for this visit, so they never replace the photos of the first person.
+ */
+function usePhotoCopies(data: HajjPageData, isAnother: boolean) {
+  const [visitFiles, setVisitFiles] = useState<PhotoFiles>({});
+  const keep = async (kind: NusukPhotoKind, file: File) => {
+    if (isAnother) {
+      setVisitFiles((current) => ({ ...current, [kind]: file }));
+    } else {
+      await saveDevicePhoto(data, { personIndex: 0, kind, file });
+    }
+  };
+  const forget = () => setVisitFiles({});
+  const wipe = async () => {
+    forget();
+    if (!isAnother) {
+      await clearDevicePhotos(data);
+    }
+  };
+  return { visitFiles, keep, forget, wipe };
+}
+
+type PhotoCopies = ReturnType<typeof usePhotoCopies>;
+
+/** Sends a finished photo and keeps a copy. */
+function usePhotoUpload(transport: HajjTransport, answers: Answers, copies: PhotoCopies) {
   const { setValues, setErrors } = answers;
   /** The text of what went wrong, or null. */
   const takePhoto = async (kind: NusukPhotoKind, file: File): Promise<string | null> => {
@@ -163,7 +192,7 @@ function usePhotoUpload(data: HajjPageData, transport: HajjTransport, answers: A
     const { path } = result;
     setValues((current) => ({ ...current, [field]: path }));
     setErrors((current) => ({ ...current, [field]: undefined }));
-    await saveDevicePhoto(data, { personIndex: 0, kind, file });
+    await copies.keep(kind, file);
     transport.track?.('photo_added', { target: kind });
     return null;
   };
@@ -173,6 +202,8 @@ function usePhotoUpload(data: HajjPageData, transport: HajjTransport, answers: A
 interface HajjFormOptions {
   data: HajjPageData;
   transport: HajjTransport;
+  /** "Nog iemand aanmelden": somebody was registered from this device before. */
+  isAnother: boolean;
   onRegistered: (registration: { registrationNumber: string; companionCount: number }) => void;
 }
 
@@ -226,21 +257,29 @@ function useSubmit(options: HajjFormOptions, answers: Answers, parts: ReturnType
 }
 
 export function useHajjForm(options: HajjFormOptions) {
-  const answers = useAnswers(options.data);
+  const { isAnother, onRegistered } = options;
+  const answers = useAnswers(options.data, isAnother);
   const parts = useParts(answers);
-  const takePhoto = usePhotoUpload(options.data, options.transport, answers);
-  const { setNotice, ...sending } = useSubmit(options, answers, parts);
+  const copies = usePhotoCopies(options.data, isAnother);
+  const takePhoto = usePhotoUpload(options.transport, answers, copies);
+  const finish: HajjFormOptions['onRegistered'] = (registration) => {
+    copies.forget();
+    onRegistered(registration);
+  };
+  const { setNotice, ...sending } = useSubmit({ ...options, onRegistered: finish }, answers, parts);
 
   const wipe = async () => {
     answers.setValues(EMPTY_FORM);
     answers.setErrors({});
     setNotice(null);
     parts.setPartState(0);
-    await clearDevicePhotos(options.data);
+    await copies.wipe();
   };
   const { values, errors, change, leave } = answers;
   const { part, setPart, nextPart } = parts;
-  return { values, errors, change, leave, part, setPart, nextPart, takePhoto, wipe, ...sending };
+  const { visitFiles } = copies;
+  const photos = { isAnother, visitFiles, takePhoto, wipe };
+  return { values, errors, change, leave, part, setPart, nextPart, ...photos, ...sending };
 }
 
 export type HajjFormController = ReturnType<typeof useHajjForm>;

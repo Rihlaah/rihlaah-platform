@@ -2,6 +2,8 @@ import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match';
 
 import { describe, expect, it } from 'vitest';
 
+import { PRIVATE_LINK_PAGES } from '@/lib/private-link/private-link-pages';
+
 import nextConfig from '../../../../next.config';
 
 // The pages behind a mailed link carry their token in the query string. Their response already says
@@ -24,6 +26,7 @@ describe('the Referrer-Policy header', () => {
     '/activeren',
     '/reset-password',
     '/e-mail-bevestigen',
+    ...PRIVATE_LINK_PAGES.map((page) => page.path),
   ])('is no-referrer on %s', async (pathname) => {
     expect(await headerOf(pathname, 'Referrer-Policy')).toBe('no-referrer');
   });
@@ -33,6 +36,7 @@ describe('the Referrer-Policy header', () => {
     '/hadj/acme/hadj-2027',
     '/hadj/hadj-2027',
     '/hadj/pakket',
+    '/booking/success',
     '/dashboard/organisator/hadj/seizoenen/1/pakketten',
   ])('keeps the default on %s', async (pathname) => {
     expect(await headerOf(pathname, 'Referrer-Policy')).toBe('strict-origin-when-cross-origin');

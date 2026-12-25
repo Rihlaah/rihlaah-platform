@@ -122,7 +122,13 @@ export function ChoiceField<Name extends 'who' | 'gender' | 'nusuk' | 'wheelchai
   const { values, errors, change } = useFormController();
   const error = errors[name];
   return (
-    <fieldset className="fieldset field-group--wide" id={`f-${name}`} data-f={name} tabIndex={-1}>
+    <fieldset
+      className="fieldset field-group--wide"
+      id={`f-${name}`}
+      data-f={name}
+      tabIndex={-1}
+      aria-describedby={error ? `e-${name}` : undefined}
+    >
       <legend className="fieldset__legend">{legend}</legend>
       <div className={classNames('choice-row', name !== 'gender' && `x-row-${options.length}`)}>
         {options.map(([value, label]) => (

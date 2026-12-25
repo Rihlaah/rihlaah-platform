@@ -18,12 +18,14 @@ import {
   withOnlyOwnDraftDocuments,
   withoutDocuments,
   withoutRefusedDocuments,
+  withRegisteredForDefault,
 } from '@/lib/services/hajj-registration-form/registration-form-state';
 import {
   type FieldErrors,
   validateRegistrationForm,
 } from '@/lib/services/hajj-registration-form/registration-form-validation';
 import { maxCompanionsOf } from '@/lib/validations/hajj-registration-rules';
+import { useHajjSentence } from '@/components/hajj/shell/HajjCopy';
 
 import { useHajjDocumentUpload } from './useHajjDocumentUpload';
 import { type HajjRegistrationFormState } from './useHajjRegistrationForm';
@@ -37,6 +39,23 @@ import type { HajjFormAnswers } from '@/lib/services/hajj-registration-form/regi
 // check before sending, the photo uploads and the submit.
 
 type SetErrors = (change: (current: FieldErrors) => FieldErrors) => void;
+
+function useVisibleErrors(errors: FieldErrors, form: HajjRegistrationForm) {
+  return useMemo(() => withoutAnsweredDocumentErrors(errors, form), [errors, form]);
+}
+
+/** Shows the fields the API refused, in the voice of the page. */
+function useRefusedFields(
+  update: HajjRegistrationFormState['update'],
+  showErrors: (found: FieldErrors) => void,
+) {
+  const sentence = useHajjSentence();
+  return (fields: Record<string, string>) => {
+    update((current) => withoutRefusedDocuments(current, Object.keys(fields)));
+    const worded = Object.entries(fields).map(([path, text]) => [path, sentence(text)]);
+    showErrors(Object.fromEntries(worded));
+  };
+}
 
 // A photo added after a failed send answers its error: drop it from the fields and the summary
 // (filtered, so the summary keeps the order of the form).
@@ -177,6 +196,8 @@ interface HajjRegistrationInput {
   onRegistered: (registration: DeviceRegistration) => void;
   // The hajj.public.validation translator: the field messages follow the visitor's language.
   translate: Translate;
+  // "Nog iemand aanmelden": the person is not preselected.
+  isAnother: boolean;
 }
 
 export function useHajjRegistration({
@@ -184,8 +205,10 @@ export function useHajjRegistration({
   state,
   onRegistered,
   translate,
+  isAnother,
 }: HajjRegistrationInput) {
-  const { form, update } = state;
+  const { update } = state;
+  const form = withRegisteredForDefault(state.form, isAnother);
   const { errors, failedAttempts, setErrors, showErrors } = useFormErrors();
   const setField = useFieldSetter(config, update, setErrors);
   const setAnswer = useAnswerSetter(config, update, setErrors);
@@ -195,6 +218,7 @@ export function useHajjRegistration({
     update,
   });
   const submission = useHajjRegistrationSubmit(useSubmitTarget(config, state, onRegistered));
+  const showRefused = useRefusedFields(update, showErrors);
 
   const submit = useCallback(
     async (honeypot: string) => {
@@ -209,18 +233,16 @@ export function useHajjRegistration({
       }
       const failure = await submission.submit(checked, honeypot);
       if (failure?.kind === 'invalid') {
-        update((current) => withoutRefusedDocuments(current, Object.keys(failure.fields)));
-        showErrors(failure.fields);
+        showRefused(failure.fields);
       }
     },
-    [config, form, showErrors, submission, translate, update],
+    [config, form, showErrors, showRefused, submission, translate, update],
   );
 
   const setCompanionCount = useCompanionCountSetter(config, setField);
-  const visibleErrors = useMemo(() => withoutAnsweredDocumentErrors(errors, form), [errors, form]);
   return {
     form,
-    errors: visibleErrors,
+    errors: useVisibleErrors(errors, form),
     failedAttempts,
     setField,
     setAnswer,

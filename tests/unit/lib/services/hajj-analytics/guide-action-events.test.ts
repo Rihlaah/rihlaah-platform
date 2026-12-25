@@ -11,6 +11,7 @@ const PROGRESS: GuideProgress = {
   done: {},
   checks: {},
   registrationNumber: null,
+  earlierRegistrationNumbers: [],
   companionCount: null,
   returnStepKey: null,
 };

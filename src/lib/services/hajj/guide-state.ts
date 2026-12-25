@@ -16,7 +16,10 @@ export interface GuideProgress {
   checks: Record<string, boolean>;
   // Set once this device registered (guide step 1): step 1 then shows the confirmation.
   registrationNumber: string | null;
-  // The number of co-travellers announced in that registration: step 2 shows a photo block for each.
+  // The numbers sent from this device before that one ("Nog iemand aanmelden"), oldest first.
+  earlierRegistrationNumbers: string[];
+  // The co-travellers announced in the FIRST registration of this device: step 2 shows a photo block
+  // for each. "Nog iemand aanmelden" leaves the count alone, as it does the photos kept here.
   companionCount: number | null;
   // The step to reopen when the visitor says they registered already: the step chosen in "Waar
   // bent u nu?" or the one they left through the reminder link. Null: the step after step 1.
@@ -46,6 +49,7 @@ const HASH_PATTERN = /^#stap-(\d+)(?:-.+)?$/;
 const REGISTRATION_NUMBER_PATTERN = /^(?:HAJJ-\d{4}-\d{5,6}|HAJ-\d{4}(?:-\d{2})?-\d{4,6})$/;
 // Far above any season's max_persons; only guards against a tampered entry.
 const MAX_STORED_COMPANIONS = 99;
+const MAX_EARLIER_NUMBERS = 20;
 
 /** Step 1 of the guide: registering with the organization. */
 export const REGISTER_STEP_KEY = 'aanmelden';
@@ -56,6 +60,7 @@ export function createInitialProgress(steps: GuideStepRef[]): GuideProgress {
     done: {},
     checks: {},
     registrationNumber: null,
+    earlierRegistrationNumbers: [],
     companionCount: null,
     returnStepKey: null,
   };
@@ -63,6 +68,14 @@ export function createInitialProgress(steps: GuideStepRef[]): GuideProgress {
 
 function asRegistrationNumber(value: unknown): string | null {
   return typeof value === 'string' && REGISTRATION_NUMBER_PATTERN.test(value) ? value : null;
+}
+
+function asEarlierNumbers(value: unknown, latest: string | null): string[] {
+  if (!latest || !Array.isArray(value)) {
+    return [];
+  }
+  const numbers = value.map(asRegistrationNumber).filter((number) => number !== null);
+  return [...new Set(numbers)].filter((number) => number !== latest).slice(-MAX_EARLIER_NUMBERS);
 }
 
 function asCompanionCount(value: unknown): number | null {
@@ -93,8 +106,13 @@ function keepKnown(record: unknown, isKnown: (key: string) => boolean): Record<s
 }
 
 function parseDeviceFields(parsed: Partial<GuideProgress> | null, knownKeys: Set<string>) {
+  const registrationNumber = asRegistrationNumber(parsed?.registrationNumber);
   return {
-    registrationNumber: asRegistrationNumber(parsed?.registrationNumber),
+    registrationNumber,
+    earlierRegistrationNumbers: asEarlierNumbers(
+      parsed?.earlierRegistrationNumbers,
+      registrationNumber,
+    ),
     companionCount: asCompanionCount(parsed?.companionCount),
     returnStepKey: asStepKey(parsed?.returnStepKey, (key) => knownKeys.has(key)),
   };
@@ -229,12 +247,28 @@ export function markAlreadyRegistered(
   };
 }
 
-/** After a successful registration: step 1 is done and the step after it opens. */
+/** "Nog iemand aanmelden" was sent: the new number, and the open step stays open. */
+function markAnotherRegistered(
+  progress: GuideProgress,
+  { registrationNumber }: DeviceRegistration,
+): GuideProgress {
+  const earlier = [...progress.earlierRegistrationNumbers, progress.registrationNumber];
+  return {
+    ...progress,
+    registrationNumber,
+    earlierRegistrationNumbers: asEarlierNumbers(earlier, registrationNumber),
+  };
+}
+
+/** After the first registration: step 1 is done and the step after it opens. */
 export function markRegistered(
   steps: GuideStepRef[],
   progress: GuideProgress,
   registration: DeviceRegistration,
 ): GuideProgress {
+  if (progress.registrationNumber) {
+    return markAnotherRegistered(progress, registration);
+  }
   const index = indexOfStep(steps, REGISTER_STEP_KEY);
   const next = steps[index + 1]?.key ?? progress.current;
   return {

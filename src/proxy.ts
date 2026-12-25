@@ -35,6 +35,7 @@ import {
   isPosthogProxyPath,
   posthogProxyRequestHeaders,
 } from '@/lib/observability/posthog/posthog-proxy';
+import { privateLinkRedirect } from '@/lib/private-link/link-redirect';
 import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
 import {
   type CrossSiteRequestFacts,
@@ -126,7 +127,8 @@ function forwardBookingOrgSlug(request: NextRequest, pathname: string) {
 // locale (custom templates stay Dutch). Always set or removed here, so a
 // browser cannot send its own.
 function publicPageContextOfRequest(request: NextRequest, url: URL): PublicPageContext | null {
-  const pageContext = publicPageContextOf(url.pathname, url.searchParams);
+  const readCookie = (name: string) => request.cookies.get(name)?.value;
+  const pageContext = publicPageContextOf(url.pathname, url.searchParams, readCookie);
   if (pageContext || !isApiRoute(url.pathname)) {
     return pageContext;
   }
@@ -661,6 +663,11 @@ function passPosthogProxyRequest(request: NextRequest): NextResponse {
 export async function proxy(request: NextRequest) {
   if (isPosthogProxyRequest(request)) {
     return passPosthogProxyRequest(request);
+  }
+
+  const linkRedirect = privateLinkRedirect(request);
+  if (linkRedirect) {
+    return linkRedirect;
   }
 
   const nonce = createCspNonce();

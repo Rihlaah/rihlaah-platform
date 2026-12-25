@@ -97,6 +97,19 @@ export function withAnswer<Key extends keyof HajjFormAnswers>(
   return { ...form, answers: { ...form.answers, [key]: value } };
 }
 
+/**
+ * The form as the visitor sees it. The first registration from a device is for the visitor until
+ * they say otherwise; for a further person the choice is theirs to make.
+ */
+export function withRegisteredForDefault(
+  form: HajjRegistrationForm,
+  isAnother: boolean,
+): HajjRegistrationForm {
+  return isAnother || form.answers.registered_for
+    ? form
+    : withAnswer(form, 'registered_for', 'self');
+}
+
 /** A whole number from 0 up to the season's maximum. */
 export function clampCompanionCount(value: number, maximum: number): number {
   if (!Number.isFinite(value)) {

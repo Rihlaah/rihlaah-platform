@@ -291,6 +291,7 @@
       "back": "Back to registrations",
       "error": "An error occurred while loading the registration."
     },
+    "offTrip": "No longer on the trip",
     "facts": {
       "registration": "Registration",
       "mainBooker": "Main booker",
@@ -712,7 +713,8 @@
       "passportAgain": "Add the photo of your passport again.",
       "photoAgain": "Add your passport photo again.",
       "contactRequired": "Fill in the details of the contact person.",
-      "customRequired": "Answer this question."
+      "customRequired": "Answer this question.",
+      "registeredForRequired": "Choose who this registration is for."
     },
     "nusuk": {
       "messages": {
@@ -1251,6 +1253,37 @@
           "passportLongSide": "Longest side at most {maxLongSide} pixels",
           "jpgFile": "JPG file"
         }
+      },
+      "traveller": {
+        "help": {
+          "pasfoto": "Choose a photo of this traveller. JPG, PNG or HEIC, at least {size} pixels.",
+          "passport": "Choose a photo of the data page of this traveller’s passport. A PDF does not work."
+        },
+        "guidance": {
+          "pasfoto": {
+            "1": "This traveller looks straight into the camera, with the shoulders in the frame.",
+            "2": "Take the photo in front of a light, plain background, such as a white wall.",
+            "3": "The face is fully visible: no sunglasses or cap. A headscarf is fine, as long as the face stays uncovered."
+          },
+          "passport": {
+            "1": "Lay this traveller’s passport open on a flat, plain surface.",
+            "2": "Photograph the page with the photo and the two lines at the bottom (the code lines)."
+          }
+        },
+        "crop": {
+          "pasfotoTitle": "Put the face in the middle",
+          "passportAlt": "Photo of this traveller’s passport",
+          "previewLabel": "Preview of this traveller’s passport photo",
+          "previewCaption": "This is how the passport photo will look ({size})"
+        },
+        "review": {
+          "altPasfoto": "Passport photo of this traveller",
+          "altPassport": "Passport copy of this traveller"
+        },
+        "messages": {
+          "pdf": "A PDF does not work with Nusuk. Take a photo of the passport.",
+          "backgroundWarning": "The background does not look white or plain; Nusuk may refuse the photo."
+        }
       }
     },
     "devicePhotos": {
@@ -1350,6 +1383,12 @@
         "number": "Your registration number",
         "email": "You will receive a confirmation by e-mail.",
         "later": "{name} will ask you by e-mail later to complete the remaining details."
+      },
+      "another": {
+        "button": "Register someone else",
+        "back": "Back to my registration",
+        "earlier": "Registered earlier:",
+        "confirmClear": "Do you want to delete all entered data of this registration?"
       },
       "documents": {
         "title": "Your photos for Nusuk",
@@ -1583,6 +1622,7 @@
       "missing": {
         "title": "Still needed",
         "complete": "Everything is complete. You do not need to do anything else.",
+        "updatesOnSave": "This list is updated when you save.",
         "package": "Your package",
         "reference": "The Nusuk booking number",
         "confirmation": "The confirmation from Nusuk",
@@ -1591,6 +1631,7 @@
         "emergency": "Emergency contact: {field}",
         "person": "{person}: {field}",
         "passportNotValid": "{person}: the passport is not valid long enough",
+        "ownEmail": "{person}: an email address of their own",
         "unknown": "A detail is still missing. Contact {organization}.",
         "fields": {
           "first_name": "first name",

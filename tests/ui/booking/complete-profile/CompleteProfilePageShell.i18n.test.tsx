@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { translatorFor } from '@/lib/i18n/server/translator';
+import { privateLinkCookieName, privateLinkHandle } from '@/lib/private-link/link-cookie';
+import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
@@ -15,6 +17,7 @@ import VersionConflictNotice from '@/app/booking/complete-profile/VersionConflic
 // Card #703: the shell of the profile page (refused links, the heading of a
 // partial link, the version conflict) in Dutch, English and Arabic.
 
+const cookieJar = vi.hoisted(() => new Map<string, string>());
 const pageLocale = vi.hoisted(() => ({ current: 'nl' as EnabledLocale }));
 const tokenRow = vi.hoisted(() => ({ current: null as unknown }));
 const layoutProps = vi.hoisted(() => ({ last: null as Record<string, unknown> | null }));
@@ -25,6 +28,11 @@ vi.mock('next-intl/server', async () => {
     getTranslations: (namespace?: string) => translatorForLocale(pageLocale.current, namespace),
   };
 });
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name: string) => (cookieJar.has(name) ? { name, value: cookieJar.get(name) } : undefined),
+  }),
+}));
 vi.mock('@/lib/supabase/admin', () => {
   const chain = (result: unknown) => {
     const builder: Record<string, unknown> = {};
@@ -57,6 +65,9 @@ vi.mock('next/image', () => ({
   default: ({ alt }: { alt: string }) => <span data-testid="illustration">{alt}</span>,
 }));
 
+const TOKEN = '3b9f1c52-7d24-4e8a-9c61-5a0e2d7f8b13';
+const OTHER_TOKEN = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
+const LINK = privateLinkHandle(TOKEN);
 const PAST = '2000-01-01T00:00:00Z';
 const FAR_FUTURE = '2999-01-01T00:00:00Z';
 
@@ -71,10 +82,10 @@ function row(overrides: Record<string, unknown>) {
   };
 }
 
-async function renderPage(locale: EnabledLocale, token: string | undefined = 'tok') {
+async function renderPage(locale: EnabledLocale, query: { link?: string } = { link: LINK }) {
   pageLocale.current = locale;
   const element = (await CompleteProfilePage({
-    searchParams: Promise.resolve({ token }),
+    searchParams: Promise.resolve(query),
   })) as ReactElement;
   return render(element, { wrapper: await intlWrapper(locale) });
 }
@@ -82,17 +93,36 @@ async function renderPage(locale: EnabledLocale, token: string | undefined = 'to
 beforeEach(() => {
   tokenRow.current = null;
   layoutProps.last = null;
+  cookieJar.clear();
+  cookieJar.set(privateLinkCookieName(COMPLETE_PROFILE_LINK, LINK), TOKEN);
 });
 
 describe('CompleteProfilePage refusals in Dutch', () => {
-  it('says "Link niet meer geldig" without a token, word for word as before', async () => {
-    await renderPage('nl', undefined);
+  it('says "Link niet meer geldig" without a link, word for word as before', async () => {
+    tokenRow.current = row({});
+
+    await renderPage('nl', {});
 
     expect(screen.getByRole('heading', { name: 'Link niet meer geldig' })).toBeInTheDocument();
     expect(screen.getByText('Deze link is niet meer geldig of bestaat niet.')).toBeInTheDocument();
   });
 
   it('says the same for a token that does not exist', async () => {
+    await renderPage('nl');
+
+    expect(screen.getByRole('heading', { name: 'Link niet meer geldig' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['has no cookie of this link', () => cookieJar.clear()],
+    [
+      'holds the token of another link',
+      () => cookieJar.set(privateLinkCookieName(COMPLETE_PROFILE_LINK, LINK), OTHER_TOKEN),
+    ],
+  ])('says the same when the browser %s', async (_case, arrange) => {
+    tokenRow.current = row({});
+    arrange();
+
     await renderPage('nl');
 
     expect(screen.getByRole('heading', { name: 'Link niet meer geldig' })).toBeInTheDocument();

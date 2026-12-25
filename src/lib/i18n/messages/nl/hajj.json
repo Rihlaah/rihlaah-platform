@@ -291,6 +291,7 @@
       "back": "Terug naar aanmeldingen",
       "error": "Er is een fout opgetreden bij het ophalen van de aanmelding."
     },
+    "offTrip": "Niet meer op de reis",
     "facts": {
       "registration": "Aanmelding",
       "mainBooker": "Hoofdboeker",
@@ -712,7 +713,8 @@
       "passportAgain": "Voeg de foto van uw paspoort opnieuw toe.",
       "photoAgain": "Voeg uw pasfoto opnieuw toe.",
       "contactRequired": "Vul de gegevens van de contactpersoon in.",
-      "customRequired": "Beantwoord deze vraag."
+      "customRequired": "Beantwoord deze vraag.",
+      "registeredForRequired": "Kies voor wie u deze aanmelding doet."
     },
     "nusuk": {
       "messages": {
@@ -1251,6 +1253,37 @@
           "passportLongSide": "Langste zijde maximaal {maxLongSide} pixels",
           "jpgFile": "JPG-bestand"
         }
+      },
+      "traveller": {
+        "help": {
+          "pasfoto": "Kies een foto van deze reiziger. JPG, PNG of HEIC, minimaal {size} pixels.",
+          "passport": "Kies een foto van de gegevenspagina van het paspoort van deze reiziger. Een pdf werkt niet."
+        },
+        "guidance": {
+          "pasfoto": {
+            "1": "Deze reiziger kijkt recht in de camera, met de schouders in beeld.",
+            "2": "Maak de foto voor een lichte, effen achtergrond, zoals een witte muur.",
+            "3": "Het gezicht is helemaal zichtbaar: geen zonnebril of pet. Een hoofddoek mag, zolang het gezicht vrij blijft."
+          },
+          "passport": {
+            "1": "Leg het paspoort van deze reiziger geopend op een vlakke, effen ondergrond.",
+            "2": "Fotografeer de pagina met de foto en de twee regels onderaan (de coderegels)."
+          }
+        },
+        "crop": {
+          "pasfotoTitle": "Zet het gezicht in het midden",
+          "passportAlt": "Foto van het paspoort van deze reiziger",
+          "previewLabel": "Voorbeeld van de pasfoto van deze reiziger",
+          "previewCaption": "Zo wordt de pasfoto ({size})"
+        },
+        "review": {
+          "altPasfoto": "Pasfoto van deze reiziger",
+          "altPassport": "Paspoortfoto van deze reiziger"
+        },
+        "messages": {
+          "pdf": "Een pdf werkt niet bij Nusuk. Maak een foto van het paspoort.",
+          "backgroundWarning": "De achtergrond lijkt niet wit of effen; Nusuk kan de foto weigeren."
+        }
       }
     },
     "devicePhotos": {
@@ -1350,6 +1383,12 @@
         "number": "Uw aanmeldnummer",
         "email": "U krijgt een bevestiging per e-mail.",
         "later": "{name} vraagt u later per e-mail om de overige gegevens aan te vullen."
+      },
+      "another": {
+        "button": "Nog iemand aanmelden",
+        "back": "Terug naar mijn aanmelding",
+        "earlier": "Eerder aangemeld:",
+        "confirmClear": "Wilt u alle ingevulde gegevens van deze aanmelding wissen?"
       },
       "documents": {
         "title": "Uw foto’s voor Nusuk",
@@ -1583,6 +1622,7 @@
       "missing": {
         "title": "Nog nodig",
         "complete": "Alles is compleet. U hoeft niets meer te doen.",
+        "updatesOnSave": "Deze lijst wordt bijgewerkt als u opslaat.",
         "package": "Uw pakket",
         "reference": "Het Nusuk-boekingsnummer",
         "confirmation": "De bevestiging uit Nusuk",
@@ -1591,6 +1631,7 @@
         "emergency": "Noodcontact: {field}",
         "person": "{person}: {field}",
         "passportNotValid": "{person}: het paspoort is niet lang genoeg geldig",
+        "ownEmail": "{person}: een eigen e-mailadres",
         "unknown": "Er ontbreekt nog een gegeven. Neem contact op met {organization}.",
         "fields": {
           "first_name": "voornaam",

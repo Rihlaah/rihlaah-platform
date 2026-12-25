@@ -200,7 +200,8 @@ function FormPhoto(props: {
   transport: HajjTransport;
 }) {
   const { kind, field, data, devicePhotos, transport } = props;
-  const { values, errors, takePhoto } = useFormController();
+  const { values, errors, takePhoto, isAnother, visitFiles } = useFormController();
+  const copies = isAnother ? visitFiles : devicePhotos.photos[0];
   if (data.requirements[kind] === 'hidden') {
     return null;
   }
@@ -210,7 +211,7 @@ function FormPhoto(props: {
       kind={kind}
       isOptional={data.requirements[kind] === 'optional'}
       isReady={!!values[field]}
-      file={devicePhotos.photos[0]?.[kind] ?? null}
+      file={copies?.[kind] ?? null}
       error={errors[field]}
       onUse={(file) => takePhoto(kind, file)}
       onOpen={() => transport.track?.('photo_tool_open', { target: kind })}

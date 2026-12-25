@@ -68,13 +68,23 @@ describe('shouldEnablePosthog', () => {
   });
 
   it.each([
+    '/booking/complete-profile',
+    '/booking/complete-profile/',
+    '/pelgrim/update-passport',
+    '/pelgrim/update-passport/',
+  ])('stays off on the page behind a mailed link %s', (pathname) => {
+    expect(shouldEnablePosthog({ ...PUBLIC_PROD, pathname })).toBe(false);
+  });
+
+  it.each([
     '/',
     '/hadj/acme/hadj-2027',
     '/hadj/hadj-2027',
     '/hadj/pakket',
     '/hadj/acme/hadj-2027/pakketten',
     '/book/acme/umrah-mei',
-    '/booking/complete-profile',
+    '/booking/success',
+    '/booking/complete-profile-help',
     '/dashboard/organisator/boekingen',
     '/dashboard/organisator/hadj/seizoenen/1/pakketten',
   ])('keeps running on %s', (pathname) => {

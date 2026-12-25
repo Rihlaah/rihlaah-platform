@@ -6,8 +6,8 @@ import {
   hajjPackageRequestSubject,
 } from '@/emails/HajjPackageRequestEmail';
 
+import { resolveHajjMailLanguage } from './hajj-mail-language';
 import { HAJJ_SENDER_ADDRESS, type HajjMailResult, sendAndLogHajjMail } from './hajj-mail-sender';
-import { resolveEmailLanguage } from './recipient-language';
 
 // Card #769: the "pakketgegevens doorgeven" mail and its reminder, in the organisation's branding
 // and the recipient's language. The link in `props` holds an access token: it goes into the mail
@@ -19,7 +19,7 @@ export async function sendHajjPackageRequest(input: {
   props: HajjPackageRequestEmailProps;
 }): Promise<HajjMailResult> {
   const { branding } = input.props;
-  const language = await resolveEmailLanguage({
+  const language = await resolveHajjMailLanguage({
     organizationId: input.organizationId,
     email: input.to,
   });

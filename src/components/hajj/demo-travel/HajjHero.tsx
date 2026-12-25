@@ -9,7 +9,7 @@ import { WHERE_AM_I_CHOICES } from '@/lib/services/hajj/guide-state';
 
 import { HajjIcon } from './HajjIcon';
 import { RegistrationForm } from './RegistrationForm';
-import { CommunityButton, Confirmation, StateNotice } from './RegistrationNotices';
+import { AnotherButton, CommunityButton, Confirmation, StateNotice } from './RegistrationNotices';
 
 import type { DevicePhotosController } from '@/hooks/hajj-photo/useDevicePhotos';
 import type { HajjFormController } from '@/hooks/useHajjForm';
@@ -66,40 +66,49 @@ function WhereMenu({ data, guide }: Pick<HajjHeroProps, 'data' | 'guide'>) {
   );
 }
 
+function BackButton({ guide, isAnother }: { guide: HajjGuideController; isAnother: boolean }) {
+  return (
+    <button
+      type="button"
+      className={isAnother ? 'btn-text h-dcard__back' : 'btn-text btn-text--sm h-dcard__back'}
+      onClick={() => void guide.leaveForm()}
+    >
+      <HajjIcon name="chevron-left" />
+      {isAnother ? 'Terug naar mijn aanmelding' : 'Waar bent u nu?'}
+    </button>
+  );
+}
+
 function FormCard(props: HajjHeroProps) {
-  const { data, guide } = props;
+  const { data, guide, form } = props;
+  const { isAnother } = form;
   return (
     <>
-      <button
-        type="button"
-        className="btn-text btn-text--sm h-dcard__back"
-        onClick={() => void guide.openMenu()}
-      >
-        <HajjIcon name="chevron-left" />
-        Waar bent u nu?
-      </button>
+      <BackButton guide={guide} isAnother={isAnother} />
       <div className="h-cardhead">
         <h2 className="h3" tabIndex={-1} data-card-title>
-          {data.steps[0]?.title}
+          {isAnother ? 'Nog iemand aanmelden' : data.steps[0]?.title}
         </h2>
         <p className="text-muted">De vooraanmelding is gratis en u zit nergens aan vast.</p>
       </div>
       <RegistrationForm {...props} />
-      <div className="h-cardfoot">
-        <button type="button" className="btn-text" onClick={guide.alreadyRegistered}>
-          Ik heb mij al aangemeld bij Demo Travel
-        </button>
-      </div>
+      {!isAnother && (
+        <div className="h-cardfoot">
+          <button type="button" className="btn-text" onClick={guide.alreadyRegistered}>
+            Ik heb mij al aangemeld bij Demo Travel
+          </button>
+        </div>
+      )}
     </>
   );
 }
 
 function DoneCard({ data, guide }: Pick<HajjHeroProps, 'data' | 'guide'>) {
-  const { current, registrationNumber } = guide.progress;
+  const { current, registrationNumber, earlierRegistrationNumbers } = guide.progress;
   const step = data.steps.find(({ key }) => key === current);
   return (
     <>
-      <Confirmation number={registrationNumber ?? ''} />
+      <Confirmation number={registrationNumber ?? ''} earlier={earlierRegistrationNumbers} />
       <button
         type="button"
         className="btn btn--primary btn--lg"
@@ -107,6 +116,7 @@ function DoneCard({ data, guide }: Pick<HajjHeroProps, 'data' | 'guide'>) {
       >
         {`Verder met stap ${step?.number ?? 1}`}
       </button>
+      <AnotherButton guide={guide} />
     </>
   );
 }
