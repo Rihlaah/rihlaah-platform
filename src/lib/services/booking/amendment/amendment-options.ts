@@ -1,5 +1,6 @@
 import { oncePerType, upgradeOffersOf } from '@/lib/booking-amendment/upgrade-rules';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { UMRAH_TRIP_TYPE } from '@/lib/utils/trip-type';
 
 import { fetchOrganizationBooking } from './amendment-booking-loader';
 import { AmendmentDataError } from './amendment-errors';
@@ -116,6 +117,7 @@ async function fetchTripChoices(organizationId: string): Promise<AmendmentTripCh
     .from('trips')
     .select(TRIP_COLUMNS)
     .eq('organization_id', organizationId)
+    .eq('type', UMRAH_TRIP_TYPE)
     .order('start_date', { ascending: true });
   if (error) {
     throw new AmendmentDataError(`trips read failed: ${error.message}`);
