@@ -1,4 +1,11 @@
-import type { HajjPackageMissingItem, HajjPackagePerson } from '../package-types';
+import { mainAddressesOf, travellerEmailProblems } from './package-email';
+import { packageFormOf } from './package-form';
+
+import type {
+  HajjPackageMissingItem,
+  HajjPackageOpenView,
+  HajjPackagePerson,
+} from '../package-types';
 
 // Card #768: the "still missing" list. The database answers codes; a code or field this page does
 // not know yet gets one general sentence, never a raw code. Client safe.
@@ -100,4 +107,22 @@ export function missingLines(input: MissingInput): MissingLine[] {
       knownText(input, item) ?? input.copy('missing.unknown', { organization: input.organization }),
     isWarning: item.code === 'PASSPORT_NOT_VALID',
   }));
+}
+
+/**
+ * The travellers whose stored address the form would refuse at the next save. The database does not
+ * know that rule, so its list alone could say "complete" while saving is refused.
+ */
+export function addressLines(view: HajjPackageOpenView, copy: PackageCopy): MissingLine[] {
+  const form = packageFormOf(view);
+  const problems = travellerEmailProblems(form, mainAddressesOf(view));
+  return form.companions.flatMap((traveller, index) => {
+    const path = `companions.${index}.email`;
+    const person = view.persons.find(({ id }) => id === traveller.id);
+    if (!problems[path] || !person) {
+      return [];
+    }
+    const name = personName(person, copy('travellers.name', { number: index + 1 }));
+    return [{ id: path, text: copy('missing.ownEmail', { person: name }), isWarning: false }];
+  });
 }

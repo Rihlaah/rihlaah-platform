@@ -7,7 +7,10 @@ import {
   type PackageFailure,
   savePackage,
 } from '@/lib/services/hajj-package/page/package-api-client';
-import { travellerEmailProblems } from '@/lib/services/hajj-package/page/package-email';
+import {
+  mainAddressesOf,
+  travellerEmailProblems,
+} from '@/lib/services/hajj-package/page/package-email';
 import {
   type PackageForm,
   packageFormOf,
@@ -60,17 +63,12 @@ function staleErrors(path: string): string[] {
   return path.endsWith('.person_type') ? [path, path.replace(/person_type$/, 'email')] : [path];
 }
 
-/** The addresses the main applicant signs in or is written to with. */
-function mainAddresses({ registration, persons }: HajjPackageOpenView) {
-  return [registration.contact.email, persons.find((person) => person.is_main_applicant)?.email];
-}
-
 /** The errors of the route's schema, and of the address rule that only this form has. */
 function formErrors(input: PackageFormInput, form: PackageForm, copy: PackageCopy) {
   const schema = packageSaveSchema((key) => copy(key.slice(SCHEMA_PREFIX.length)));
   const checked = schema.safeParse(packageSaveBody(form, input.token));
   const errors = checked.success ? {} : packageFieldMessages(checked.error);
-  const problems = travellerEmailProblems(form, mainAddresses(input.view));
+  const problems = travellerEmailProblems(form, mainAddressesOf(input.view));
   for (const [path, problem] of Object.entries(problems)) {
     errors[path] ??= copy(`validation.${problem}`);
   }

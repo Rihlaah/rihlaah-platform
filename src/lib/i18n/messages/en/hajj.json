@@ -1628,6 +1628,7 @@
         "emergency": "Emergency contact: {field}",
         "person": "{person}: {field}",
         "passportNotValid": "{person}: the passport is not valid long enough",
+        "ownEmail": "{person}: an email address of their own",
         "unknown": "A detail is still missing. Contact {organization}.",
         "fields": {
           "first_name": "first name",

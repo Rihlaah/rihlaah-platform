@@ -1,3 +1,4 @@
+import type { HajjPackageOpenView } from '../package-types';
 import type { PackageForm } from './package-form';
 
 // Card #772: every traveller has an e-mail address of their own, and so their own sign-in in the
@@ -7,6 +8,14 @@ import type { PackageForm } from './package-form';
 export type EmailProblem = 'emailRequired' | 'emailTaken';
 
 const normalised = (email: string | null | undefined) => (email ?? '').trim().toLowerCase();
+
+/** The addresses the main applicant signs in or is written to with. */
+export function mainAddressesOf({
+  registration,
+  persons,
+}: Pick<HajjPackageOpenView, 'registration' | 'persons'>) {
+  return [registration.contact.email, persons.find((person) => person.is_main_applicant)?.email];
+}
 
 /**
  * What is wrong with the travellers' addresses, by field path. An adult needs one unless linked;

@@ -1628,6 +1628,7 @@
         "emergency": "جهة الاتصال في الطوارئ: {field}",
         "person": "{person}: {field}",
         "passportNotValid": "{person}: صلاحية جواز السفر غير كافية",
+        "ownEmail": "{person}: بريد إلكتروني خاص بهذا المسافر",
         "unknown": "ما زالت هناك بيانات ناقصة. تواصل مع {organization}.",
         "fields": {
           "first_name": "الاسم الأول",

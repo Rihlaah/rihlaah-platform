@@ -1628,6 +1628,7 @@
         "emergency": "Noodcontact: {field}",
         "person": "{person}: {field}",
         "passportNotValid": "{person}: het paspoort is niet lang genoeg geldig",
+        "ownEmail": "{person}: een eigen e-mailadres",
         "unknown": "Er ontbreekt nog een gegeven. Neem contact op met {organization}.",
         "fields": {
           "first_name": "voornaam",
