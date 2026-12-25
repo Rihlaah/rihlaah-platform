@@ -37,6 +37,14 @@ vi.mock('@/lib/monitoring/alert', () => ({ sendAlert: mocks.sendAlert }));
 const { GET } = await import('@/app/api/cron/hajj-package-reminders/route');
 
 const TOKEN = 'secret-token-value';
+const FAILED_EVENT = 'cron.hajj-package-reminders.failed';
+
+/** The answer, without waiting out the pause before a second try. */
+async function run(): Promise<Response> {
+  const pending = GET(request());
+  await vi.runAllTimersAsync();
+  return pending;
+}
 
 function request(authorization: string | null = 'Bearer cron-secret'): NextRequest {
   return new NextRequest('https://platform.test/api/cron/hajj-package-reminders', {
@@ -68,6 +76,7 @@ function recipient(id: string, overrides: Record<string, unknown> = {}) {
 let logged: unknown[] = [];
 
 beforeEach(() => {
+  vi.useFakeTimers();
   vi.resetAllMocks();
   vi.stubEnv('CRON_SECRET', 'cron-secret');
   logged = [];
@@ -84,7 +93,10 @@ beforeEach(() => {
   mocks.sendHajjPackageRequest.mockResolvedValue({ success: true });
 });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 describe('GET /api/cron/hajj-package-reminders', () => {
   it.each([null, 'Bearer wrong', 'cron-secret'])('refuses the header %s', async (header) => {
@@ -143,6 +155,51 @@ describe('GET /api/cron/hajj-package-reminders', () => {
     expect(body).toMatchObject({ claimed: 2, sent: 1, failed: 1 });
     expect(mocks.sendAlert).toHaveBeenCalledWith(
       expect.objectContaining({ eventKey: 'cron.hajj-package-reminders.failed' }),
+    );
+  });
+
+  // Card #769: somebody resends these by hand, so the alert names them. Numbers only.
+  it('names the failed registration numbers, one alert per organisation', async () => {
+    mocks.claimHajjPackageReminders.mockResolvedValue(
+      ['a', 'b', 'c', 'd'].map((id) => ({
+        ...claim(id),
+        organization_id: id === 'c' ? 'org-2' : 'org-1',
+      })),
+    );
+    mocks.sendHajjPackageRequest.mockImplementation(async ({ to }) => ({
+      success: to === 'd@example.com',
+    }));
+
+    const body = await (await run()).json();
+
+    expect(body).toEqual({ success: true, claimed: 4, sent: 1, failed: 3, skipped: 0 });
+    const alerts = mocks.sendAlert.mock.calls.map(([alert]) => alert);
+    expect(alerts).toEqual([
+      expect.objectContaining({
+        eventKey: FAILED_EVENT,
+        organizationId: 'org-1',
+        message: expect.stringMatching(/^2 reminder\(s\) .*: HAJ-a, HAJ-b$/),
+      }),
+      expect.objectContaining({
+        eventKey: FAILED_EVENT,
+        organizationId: 'org-2',
+        message: expect.stringMatching(/^1 reminder\(s\) .*: HAJ-c$/),
+      }),
+    ]);
+    expect(JSON.stringify(alerts)).not.toMatch(/example\.com|Aisha|Jansen|secret-token|https:/);
+  });
+
+  it('says so when the number of a failed reminder could not be read', async () => {
+    mocks.claimHajjPackageReminders.mockResolvedValue([claim('a')]);
+    mocks.fetchHajjReminderRecipient.mockRejectedValue(new Error('down'));
+
+    await run();
+
+    expect(mocks.sendAlert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: 'org-of-a',
+        message: expect.stringContaining('1 without a number'),
+      }),
     );
   });
 
