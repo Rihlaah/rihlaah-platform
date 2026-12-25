@@ -75,6 +75,17 @@ describe('HajjRegistrationEditor', () => {
     expect(screen.getByLabelText('Pakket')).toHaveValue('pack-a');
   });
 
+  it('says under a co-traveller’s e-mail field what happens without one', () => {
+    renderEditor();
+
+    expect(traveller('Medereiziger 1').getByLabelText('E-mailadres')).toHaveAccessibleDescription(
+      'Zonder e-mailadres wordt de reiziger aan het account van de hoofdaanvrager gekoppeld.',
+    );
+    expect(
+      traveller('Hoofdaanvrager').getByLabelText('E-mailadres'),
+    ).not.toHaveAccessibleDescription();
+  });
+
   it('saves everything in one request, with a room type per traveller', async () => {
     renderEditor();
 
