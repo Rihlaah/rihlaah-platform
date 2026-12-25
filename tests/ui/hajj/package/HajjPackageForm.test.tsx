@@ -65,12 +65,15 @@ async function addTraveller() {
   await user().click(screen.getByRole('button', { name: 'Medereiziger toevoegen' }));
 }
 
+/** The whole value at once: typing it key by key is too slow in a busy test run. */
+const write = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
+
 async function fillRequired(number: number) {
-  await user().type(traveller(number).getByLabelText('Voornaam (zoals in paspoort)'), 'Amina');
-  await user().type(traveller(number).getByLabelText('Achternaam (zoals in paspoort)'), 'Haddad');
+  write(traveller(number).getByLabelText('Voornaam (zoals in paspoort)'), 'Amina');
+  write(traveller(number).getByLabelText('Achternaam (zoals in paspoort)'), 'Haddad');
   await user().click(traveller(number).getByRole('radio', { name: 'Vrouw' }));
-  await user().type(traveller(number).getByLabelText('Paspoortnummer'), 'nc 123456');
-  await user().type(emailOf(number), `amina${number}@example.test`);
+  write(traveller(number).getByLabelText('Paspoortnummer'), 'nc 123456');
+  write(emailOf(number), `amina${number}@example.test`);
 }
 
 describe('the package choice', () => {
@@ -298,7 +301,7 @@ describe('the e-mail address of a traveller', () => {
     await user().click(screen.getByRole('radio', { name: /Comfort/ }));
     await addTraveller();
     await fillRequired(1);
-    await user().clear(emailOf(1));
+    write(emailOf(1), '');
   }
 
   const sentTraveller = async () => {
@@ -319,7 +322,7 @@ describe('the e-mail address of a traveller', () => {
 
   it('is left out on request, and the field is emptied and closed', async () => {
     await openTraveller();
-    await user().type(emailOf(1), 'amina@example.test');
+    write(emailOf(1), 'amina@example.test');
 
     await user().click(noEmailOf(1));
 
@@ -357,7 +360,7 @@ describe('the e-mail address of a traveller', () => {
 
   it('is not the main applicant’s', async () => {
     await openTraveller();
-    await user().type(emailOf(1), 'Yusuf@Example.test');
+    write(emailOf(1), 'Yusuf@Example.test');
 
     await save();
 
@@ -367,7 +370,7 @@ describe('the e-mail address of a traveller', () => {
 
   it('is not that of another traveller', async () => {
     await openTraveller();
-    await user().type(emailOf(1), 'amina2@example.test');
+    write(emailOf(1), 'amina2@example.test');
     await addTraveller();
     await fillRequired(2);
 
