@@ -73,6 +73,7 @@
       },
       "actions": {
         "create": "Create",
+        "toList": "Back to guides",
         "creating": "Creating..."
       }
     },

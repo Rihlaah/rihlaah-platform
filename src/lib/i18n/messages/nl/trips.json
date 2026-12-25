@@ -73,6 +73,7 @@
       },
       "actions": {
         "create": "Aanmaken",
+        "toList": "Naar begeleiders",
         "creating": "Aanmaken..."
       }
     },

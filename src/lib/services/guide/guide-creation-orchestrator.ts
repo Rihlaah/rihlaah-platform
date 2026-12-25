@@ -23,6 +23,8 @@ export interface CreateGuideResult {
   success: boolean;
   message: string;
   guideId?: string;
+  /** Card #819: added, but the app has no account pages, so no activation mail went out. */
+  accountPagesMissing?: true;
 }
 
 interface GuideFormData {
@@ -113,6 +115,11 @@ function describeUnexpectedError(error: unknown): string {
   return error instanceof Error ? error.message : GUIDE_MESSAGES.unexpected;
 }
 
+function addedGuide(message: string, guideId: string): CreateGuideResult {
+  const noMail = message === GUIDE_MESSAGES.addedWithoutAccountPages;
+  return { success: true, message, guideId, ...(noMail ? { accountPagesMissing: true } : {}) };
+}
+
 export async function createGuide(
   organizationId: string,
   formData: GuideFormData,
@@ -145,7 +152,7 @@ export async function createGuide(
       appId: account.appId,
     });
 
-    return { success: true, message, guideId };
+    return addedGuide(message, guideId);
   } catch (error: unknown) {
     void sendAlert({
       severity: 'P3',
