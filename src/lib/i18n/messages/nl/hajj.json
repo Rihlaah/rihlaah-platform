@@ -381,7 +381,12 @@
       "tooManyPersons": "Er staan te veel personen op deze aanmelding.",
       "invalidDocument": "Het document kon niet worden gekoppeld. Voeg het opnieuw toe.",
       "mailNotSent": "De e-mail kon niet worden verzonden. Probeer het later opnieuw.",
-      "changedByCustomer": "De klant heeft de gegevens zojuist gewijzigd. Laad de registratie opnieuw en voer uw wijziging nogmaals door."
+      "changedByCustomer": "De klant heeft de gegevens zojuist gewijzigd. Laad de registratie opnieuw en voer uw wijziging nogmaals door.",
+      "alreadyConverted": "Deze aanmelding is al omgezet naar een reis.",
+      "incomplete": "Er ontbreken nog gegevens. Vul ze aan en zet de aanmelding daarna om.",
+      "travellerNotFound": "Deze reiziger staat niet meer op deze reis via een hadjaanmelding. Ververs de pagina.",
+      "reasonRequired": "Dit is de laatste reiziger van de aanmelding. Kies eerst een reden.",
+      "removeViaHajj": "Deze reiziger komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw."
     },
     "edit": {
       "title": "Gegevens",
