@@ -1,4 +1,4 @@
-'use server';
+import 'server-only';
 
 import { AccountActivationEmail, accountActivationSubject } from '@/emails/AccountActivationEmail';
 

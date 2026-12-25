@@ -1,4 +1,4 @@
-'use server';
+import 'server-only';
 
 import { RefundNoticeEmail, refundNoticeSubject } from '@/emails/RefundNoticeEmail';
 

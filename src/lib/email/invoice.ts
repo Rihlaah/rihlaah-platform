@@ -1,4 +1,4 @@
-'use server';
+import 'server-only';
 
 import { InvoiceEmail, type InvoiceLine, invoiceSubject } from '@/emails/InvoiceEmail';
 

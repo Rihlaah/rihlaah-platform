@@ -1,4 +1,4 @@
-'use server';
+import 'server-only';
 
 import { PaymentLinkEmail, paymentLinkSubject } from '@/emails/PaymentLinkEmail';
 
