@@ -138,6 +138,7 @@ export async function createGuide(
       email: formData.email,
       firstName: formData.first_name,
       shouldSendActivation: account.neverSignedIn,
+      appId: account.appId,
     });
 
     return { success: true, message, guideId };

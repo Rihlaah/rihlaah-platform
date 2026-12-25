@@ -1,10 +1,13 @@
 import { sendBrandedGuideActivationEmail, sendBrandedGuideAddedEmail } from '@/lib/email';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { findAppOfLogin } from '@/lib/repositories/login-app-repository';
 import { issueActivationLinkForAuthUser } from '@/lib/services/auth/account-activation-service';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { GUIDE_MESSAGES } from './guide-messages';
+
+import type { AppOfLogin } from '@/lib/types/app-of-login';
 
 // Card #587 (F16): one message whichever mail went out, so the organizer
 // cannot tell from the answer whether the address already had a login.
@@ -16,6 +19,8 @@ interface GuideEmailInput {
   email: string;
   firstName: string;
   shouldSendActivation: boolean;
+  /** Card #819: the app of the login, from provisioning; absent: Rihlaah. */
+  appId?: string;
 }
 
 async function fetchOrganizationName(organizationId: string): Promise<string | null> {
@@ -31,7 +36,9 @@ async function fetchOrganizationName(organizationId: string): Promise<string | n
 // Card #618: an /activeren token link (14 days, single use), no longer a
 // Supabase recovery link. 'already_activated' means the guide can sign in
 // already, so they get the guide-added mail instead.
-type GuideActivationLink = string | 'already_activated' | null;
+// Card #819: 'account_pages_missing' is an app login whose app has no pages: no mail at all.
+type GuideActivationLink =
+  { link: string; app?: AppOfLogin } | 'already_activated' | 'account_pages_missing' | null;
 
 async function generateActivationLink(
   authUserId: string,
@@ -40,9 +47,10 @@ async function generateActivationLink(
   try {
     const result = await issueActivationLinkForAuthUser(authUserId, organizationId);
     if (result.kind === 'issued') {
-      return result.link;
+      return { link: result.link, app: result.app };
     }
-    return result.kind === 'already_activated' ? 'already_activated' : null;
+    const { kind } = result;
+    return kind === 'already_activated' || kind === 'account_pages_missing' ? kind : null;
   } catch (error) {
     console.error('[guide-email] activation link failed:', error);
     return null;
@@ -53,14 +61,18 @@ export async function sendGuideEmail(input: GuideEmailInput): Promise<string> {
   const { branding } = await getOrganizationBranding(input.organizationId);
 
   if (input.shouldSendActivation) {
-    const activationLink = await generateActivationLink(input.authUserId, input.organizationId);
-    if (activationLink !== 'already_activated') {
+    const activation = await generateActivationLink(input.authUserId, input.organizationId);
+    if (activation === 'account_pages_missing') {
+      return GUIDE_MESSAGES.addedWithoutAccountPages;
+    }
+    if (activation !== 'already_activated') {
       return sendActivationEmail({
         email: input.email,
         firstName: input.firstName,
         branding,
         organizationId: input.organizationId,
-        activationLink,
+        activationLink: activation?.link ?? null,
+        app: activation?.app,
       });
     }
   }
@@ -68,10 +80,37 @@ export async function sendGuideEmail(input: GuideEmailInput): Promise<string> {
   return sendGuideAddedEmail(input, branding);
 }
 
+// Card #819: an app login is never mailed as a Rihlaah one, so without its app there is no mail.
+async function addedMailApp(input: GuideEmailInput): Promise<{ app?: AppOfLogin } | null> {
+  if ((input.appId ?? 'rihlaah') === 'rihlaah') {
+    return {};
+  }
+  try {
+    return { app: await findAppOfLogin(input.authUserId) };
+  } catch (error) {
+    console.error('[guide-email] app of the login failed:', error);
+    return null;
+  }
+}
+
+function alertAddedMailFailure(organizationId: string): void {
+  void sendAlert({
+    severity: 'P3',
+    eventKey: 'actions.send-guide-added-email.unhandled',
+    title: 'Unhandled error sending the guide-added email',
+    organizationId,
+  });
+}
+
 async function sendGuideAddedEmail(
   input: GuideEmailInput,
   branding: SendActivationEmailParams['branding'],
 ): Promise<string> {
+  const appOfMail = await addedMailApp(input);
+  if (!appOfMail) {
+    alertAddedMailFailure(input.organizationId);
+    return GUIDE_ADDED_MESSAGE;
+  }
   const orgName = await fetchOrganizationName(input.organizationId);
   const result = await sendBrandedGuideAddedEmail({
     to: input.email,
@@ -79,15 +118,11 @@ async function sendGuideAddedEmail(
     organizationName: orgName,
     branding,
     organizationId: input.organizationId,
+    ...appOfMail,
   });
 
   if (!result.success) {
-    void sendAlert({
-      severity: 'P3',
-      eventKey: 'actions.send-guide-added-email.unhandled',
-      title: 'Unhandled error sending the guide-added email',
-      organizationId: input.organizationId,
-    });
+    alertAddedMailFailure(input.organizationId);
   }
 
   return GUIDE_ADDED_MESSAGE;
@@ -99,6 +134,7 @@ interface SendActivationEmailParams {
   branding: Parameters<typeof sendBrandedGuideActivationEmail>[0]['branding'];
   organizationId: string;
   activationLink: string | null;
+  app?: AppOfLogin;
 }
 
 async function sendActivationEmail({
@@ -107,6 +143,7 @@ async function sendActivationEmail({
   branding,
   organizationId,
   activationLink,
+  app,
 }: SendActivationEmailParams): Promise<string> {
   if (!activationLink) {
     void sendAlert({
@@ -124,6 +161,7 @@ async function sendActivationEmail({
     activationLink,
     branding,
     organizationId,
+    ...(app ? { app } : {}),
   });
 
   if (!result.success) {

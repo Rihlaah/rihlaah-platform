@@ -240,6 +240,7 @@
       "ownOrganization": "Je kunt alleen begeleiders toevoegen voor je eigen organisatie.",
       "unexpected": "Er is een onverwachte fout opgetreden.",
       "added": "Begeleider toegevoegd. Er is een e-mail verstuurd naar het opgegeven adres.",
+      "addedWithoutAccountPages": "Begeleider toegevoegd, maar er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
       "leadGuideOf": "Deze begeleider is hoofdbegeleider van {trips}. Wijs eerst een andere hoofdbegeleider aan.",
       "unnamedTrip": "een reis"
     },

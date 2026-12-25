@@ -240,6 +240,7 @@
       "ownOrganization": "You can only add guides for your own organisation.",
       "unexpected": "An unexpected error occurred.",
       "added": "Guide added. An email has been sent to the address provided.",
+      "addedWithoutAccountPages": "Guide added, but no activation e-mail was sent: no account pages are set up for this app.",
       "leadGuideOf": "This guide is the lead guide of {trips}. Assign another lead guide first.",
       "unnamedTrip": "a trip"
     },
