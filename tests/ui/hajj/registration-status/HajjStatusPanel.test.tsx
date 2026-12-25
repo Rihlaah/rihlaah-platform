@@ -140,3 +140,24 @@ describe('HajjStatusPanel', () => {
     expect(screen.queryByRole('button', { name: 'Bevestigen' })).not.toBeInTheDocument();
   });
 });
+
+// Card #771/#773: the database writes a code as the reason; the organiser's own words stay as typed.
+describe('HajjStatusPanel reason', () => {
+  it.each([
+    ['wrong_trip', 'Verkeerde reis'],
+    ['dropped_out', 'Klant valt af'],
+    ['customer', 'Doorgegeven door de klant'],
+    ['trip_deleted', 'Reis verwijderd'],
+    ['pilgrim_deleted', 'Pelgrim verwijderd'],
+    ['season_moved_away', 'Onbekende reden'],
+    ['Geen visum gekregen', 'Geen visum gekregen'],
+    ['constructor', 'constructor'],
+  ])('shows the reason %s as "%s"', (stored, shown) => {
+    renderPanel({ status: 'cancelled', statusReason: stored });
+
+    expect(screen.getByText(shown)).toBeInTheDocument();
+    if (stored !== shown) {
+      expect(screen.queryByText(stored)).not.toBeInTheDocument();
+    }
+  });
+});
