@@ -19,9 +19,25 @@ const DEFAULT_CONTENT = 'src/lib/services/hajj/default-season-content.ts';
 const DEFAULT_STEPS = 'src/lib/services/hajj/default-season-steps.ts';
 const SEASON_HTTP = 'src/lib/services/hajj-seasons/hajj-season-http.ts';
 const PACKAGE_SCHEMA = 'src/lib/validations/hajj-package.schema.ts';
+const PACKAGE_ROUTE = 'src/lib/services/hajj-package/package-public-route.ts';
+const PACKAGE_OUTCOME = 'src/lib/services/hajj-package/package-outcome.ts';
+const PACKAGE_BODY = 'src/lib/services/hajj-package/package-body.ts';
+const PACKAGE_SAVE_SCHEMA = 'src/lib/validations/hajj-package-save.schema.ts';
 const HAJJ_PUBLIC_UI = ['src/components/hajj', 'src/app/(public)/hajj'];
 
 export const HAJJ_LOOKUPS: Lookup[] = [
+  lookup(
+    PACKAGE_ROUTE,
+    'translate(`package.api.${refusal.reason}`)',
+    under('package.api.', unionOf(PACKAGE_OUTCOME, 'HajjPackageReason')),
+    'hajj.public',
+  ),
+  lookup(
+    PACKAGE_BODY,
+    'translate(`package.validation.${key}`)',
+    under('package.validation.', literalKeysIn(PACKAGE_SAVE_SCHEMA)),
+    'hajj.public',
+  ),
   lookup(
     'src/app/api/organizer/hajj/registrations/export/route.ts',
     'translate(`csv.${key}`)',

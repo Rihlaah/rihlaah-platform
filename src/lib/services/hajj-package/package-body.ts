@@ -1,0 +1,20 @@
+import { createHajjPackageSaveSchema } from '@/lib/validations/hajj-package-save.schema';
+
+import type { Translate } from '@/lib/i18n/translate';
+import type { ZodError } from 'zod';
+
+// Card #768: the save schema with the messages of the caller's language, and its errors by field.
+
+/** `translate` reads `hajj.public`. */
+export function packageSaveSchema(translate: Translate) {
+  return createHajjPackageSaveSchema((key) => translate(`package.validation.${key}`));
+}
+
+/** The first message of every wrong field, by its path in the body. */
+export function packageFieldMessages(error: ZodError): Record<string, string> {
+  const fields: Record<string, string> = {};
+  for (const issue of error.issues) {
+    fields[issue.path.map(String).join('.')] ??= issue.message;
+  }
+  return fields;
+}
