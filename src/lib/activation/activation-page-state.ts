@@ -29,9 +29,13 @@ export interface ActivationTransition {
 // without spending a request (and a rate-limit hit) on it.
 const RAW_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
+export function isActivationToken(token: string): boolean {
+  return RAW_TOKEN_PATTERN.test(token);
+}
+
 export function readTokenFromSearch(search: string): string | null {
   const token = new URLSearchParams(search).get('token');
-  return token && RAW_TOKEN_PATTERN.test(token) ? token : null;
+  return token && isActivationToken(token) ? token : null;
 }
 
 export function stateForTokenStatus(

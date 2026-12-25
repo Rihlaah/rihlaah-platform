@@ -135,16 +135,18 @@ export function InvalidView() {
   );
 }
 
-export function UnavailableView({ messageKey }: { messageKey: string }) {
+export function UnavailableView({
+  messageKey,
+  onRetry,
+}: {
+  messageKey: string;
+  onRetry: () => void;
+}) {
   const translate = useTranslations();
   return (
     <PageShell>
       <ErrorBanner message={translate(`auth.${messageKey}`)} />
-      <button
-        type="button"
-        onClick={() => window.location.reload()}
-        className={PRIMARY_BUTTON_CLASS}
-      >
+      <button type="button" onClick={onRetry} className={PRIMARY_BUTTON_CLASS}>
         {translate('common.actions.retry')}
       </button>
     </PageShell>

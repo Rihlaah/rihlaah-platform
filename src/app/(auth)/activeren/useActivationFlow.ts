@@ -11,13 +11,14 @@ import {
 import {
   type ActivationPageState,
   type ActivationTransition,
-  readTokenFromSearch,
+  isActivationToken,
   stateFromValidation,
   transitionAfterActivation,
   transitionAfterResend,
   weakPasswordProblems,
 } from '@/lib/activation/activation-page-state';
 import { useCaptchaChallenge } from '@/hooks/useCaptchaChallenge';
+import { useLinkToken } from '@/hooks/useLinkToken';
 
 import type { CaptchaChallenge } from '@/hooks/useCaptchaChallenge';
 import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
@@ -32,16 +33,31 @@ export interface ActivationFlow {
   requestNewLink: () => Promise<void>;
   /** Turnstile step of the expired-link screen (card #690). */
   captcha: CaptchaChallenge;
+  /** The token of the link, which is no longer in the address bar. */
+  token: string | null;
+  /** Checks the link again after the check itself failed. */
+  retry: () => void;
+}
+
+// Card #819: the token leaves the address bar as soon as it is read and is held
+// in memory; null means the link carries none we could have made.
+function useActivationToken(): { reading: boolean; token: string | null } {
+  const link = useLinkToken();
+  const token = link.kind === 'token' && isActivationToken(link.token) ? link.token : null;
+  return { reading: link.kind === 'reading', token };
 }
 
 // Opening the page only VALIDATES the token (read-only), so a mail scanner or
 // a second visit never uses it up. activate-account runs on submit only.
-function useInitialValidation(tokenRef: React.RefObject<string | null>) {
+function useInitialValidation() {
+  const { reading, token } = useActivationToken();
   const [state, setState] = useState<ActivationPageState>({ kind: 'loading' });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    const token = readTokenFromSearch(window.location.search);
-    tokenRef.current = token;
+    if (reading) {
+      return;
+    }
     if (!token) {
       setState({ kind: 'invalid' });
       return;
@@ -55,16 +71,20 @@ function useInitialValidation(tokenRef: React.RefObject<string | null>) {
     return () => {
       cancelled = true;
     };
-  }, [tokenRef]);
+  }, [reading, token, attempt]);
 
-  return { state, setState };
+  const retry = useCallback(() => {
+    setState({ kind: 'loading' });
+    setAttempt((count) => count + 1);
+  }, []);
+
+  return { state, setState, token, retry };
 }
 
 export function useActivationFlow(): ActivationFlow {
-  const tokenRef = useRef<string | null>(null);
   const busyRef = useRef(false);
   const translate = useTranslations('auth');
-  const { state, setState } = useInitialValidation(tokenRef);
+  const { state, setState, token, retry } = useInitialValidation();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [weakProblems, setWeakProblems] = useState<PasswordProblem[] | null>(null);
@@ -72,7 +92,6 @@ export function useActivationFlow(): ActivationFlow {
 
   const run = useCallback(
     async (action: (token: string) => Promise<ActivationTransition>) => {
-      const token = tokenRef.current;
       // A double click must not send a second request while one is in flight.
       if (!token || busyRef.current) {
         return;
@@ -86,7 +105,7 @@ export function useActivationFlow(): ActivationFlow {
       busyRef.current = false;
       setBusy(false);
     },
-    [setState],
+    [setState, token],
   );
 
   const submitPassword = useCallback(
@@ -111,5 +130,15 @@ export function useActivationFlow(): ActivationFlow {
     [run, state, captcha, translate],
   );
 
-  return { state, error, busy, weakProblems, submitPassword, requestNewLink, captcha };
+  return {
+    state,
+    error,
+    busy,
+    weakProblems,
+    submitPassword,
+    requestNewLink,
+    captcha,
+    token,
+    retry,
+  };
 }
