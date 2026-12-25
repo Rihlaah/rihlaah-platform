@@ -83,6 +83,7 @@ export function DemoTravelHajjPage({ data, transport }: DemoTravelHajjPageProps)
   const form = useHajjForm({
     data,
     transport,
+    isAnother: !!guide.progress.registrationNumber,
     onRegistered: (registration) => {
       transport.track?.('registration_sent');
       guide.registered(registration);
