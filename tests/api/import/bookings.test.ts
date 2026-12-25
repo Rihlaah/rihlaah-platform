@@ -40,6 +40,7 @@ vi.mock('@/lib/services/import/csv-booking-import-service', async () => {
 const { CsvImportDuplicateError, CsvImportTooManyRowsError } =
   await import('@/lib/services/import/csv-booking-import-service');
 const { GET, POST } = await import('@/app/api/import/bookings/route');
+const { AppDisabledError } = await import('@/lib/auth/app-disabled');
 
 function buildPostRequest(formData: FormData): NextRequest {
   return new NextRequest('https://preview.test/api/import/bookings', {
@@ -145,6 +146,20 @@ describe('POST /api/import/bookings', () => {
     const response = await POST(buildPostRequest(buildUploadForm()));
 
     expect(response.status).toBe(413);
+  });
+
+  it('answers a disabled app with a 409 and the Dutch refusal', async () => {
+    isDevEnvMock.mockReturnValue(true);
+    mockAuthenticatedOrganizer();
+    runCsvImportMock.mockRejectedValue(new AppDisabledError());
+
+    const response = await POST(buildPostRequest(buildUploadForm()));
+    const body = (await response.json()) as { error?: string };
+
+    expect(response.status).toBe(409);
+    expect(body.error).toBe(
+      'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.',
+    );
   });
 
   it('returns the import outcome with a 200 on success', async () => {

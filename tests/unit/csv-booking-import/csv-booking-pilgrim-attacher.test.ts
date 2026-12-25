@@ -130,7 +130,7 @@ describe('attachPilgrimsToImportedBooking', () => {
     expect(outcome.errors[0]).toMatch(/no token/i);
   });
 
-  it('names a disabled app that the completion RPC refuses', async () => {
+  it('throws when the completion RPC refuses a disabled app, so the booking is undone', async () => {
     rpcMock.mockImplementation((name: string) =>
       name === 'rpc_generate_booking_completion_token'
         ? { data: [{ token: 'tok-123' }], error: null }
@@ -140,18 +140,13 @@ describe('attachPilgrimsToImportedBooking', () => {
           },
     );
 
-    const outcome = await attachPilgrimsToImportedBooking({
-      bookingId: 'b-1',
-      organizationId: 'o-1',
-      actorAuthUserId: 'actor-1',
-      pilgrimRefs: [{ bookingPilgrimId: 'bp-1', row: row() }],
-    });
-
-    expect(outcome).toEqual({
-      pilgrimsAttached: 0,
-      errors: [
-        'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.',
-      ],
-    });
+    await expect(
+      attachPilgrimsToImportedBooking({
+        bookingId: 'b-1',
+        organizationId: 'o-1',
+        actorAuthUserId: 'actor-1',
+        pilgrimRefs: [{ bookingPilgrimId: 'bp-1', row: row() }],
+      }),
+    ).rejects.toMatchObject({ errorCode: 'app_disabled' });
   });
 });
