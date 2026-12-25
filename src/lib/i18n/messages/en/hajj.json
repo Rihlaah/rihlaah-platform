@@ -1153,6 +1153,183 @@
         "phoneInvalid": "Enter a valid phone number, for example 0612345678.",
         "countryInvalid": "Choose a country from the list.",
         "companionMaximum": "These are too many travellers."
+      },
+      "pageTitle": "Package details | {organization}",
+      "title": "Your package and travellers",
+      "intro": "Tell us which package you bought and complete the details of all travellers. You can save in between and continue later through this link.",
+      "registrationNumber": "Registration number {number}",
+      "loading": "Loading your details…",
+      "invalid": {
+        "title": "This link does not work (any more)",
+        "body": "The link is invalid or has expired. Use the link in the most recent email you received from {organization}."
+      },
+      "unreachable": {
+        "title": "Your details did not load",
+        "body": "Check your internet connection and try again.",
+        "retry": "Try again"
+      },
+      "contact": {
+        "title": "Questions? Contact {organization}"
+      },
+      "converted": {
+        "title": "You have been placed on {trip}",
+        "titleWithoutTrip": "You have been placed on your trip",
+        "dates": "{start} to {end}",
+        "body": "You can no longer change your details here."
+      },
+      "choice": {
+        "legend": "What do you want to tell us?",
+        "bought": "I bought a package",
+        "boughtHint": "Choose your package and fill in the details of your travellers.",
+        "none": "I did not buy a package (from {organization})",
+        "noneHint": "{organization} will be told."
+      },
+      "confirm": {
+        "title": "Are you sure you did not buy a package?",
+        "body": "{organization} will be told. You can still change this later through this link.",
+        "yes": "Yes, I have no package",
+        "cancel": "Cancel"
+      },
+      "noPackage": {
+        "title": "You told us you did not buy a package",
+        "body": "Did you buy a package after all? Then choose “I bought a package” above."
+      },
+      "selection": {
+        "title": "Your package",
+        "legend": "Which package did you buy?",
+        "nusukName": "In Nusuk: {name}",
+        "empty": "There are no packages to choose from yet. Contact {organization}."
+      },
+      "rooms": {
+        "type": "{count}-person room",
+        "common": "Room type",
+        "perPerson": "Room type per person"
+      },
+      "nusuk": {
+        "title": "Your booking in Nusuk",
+        "reference": "Nusuk booking number",
+        "confirmation": "Confirmation from Nusuk",
+        "confirmationHint": "PDF, JPG or PNG, at most 4 MB.",
+        "received": "Confirmation received",
+        "uploading": "Sending the file…"
+      },
+      "main": {
+        "title": "Your details",
+        "knownHint": "These details are already known. Is something wrong? Contact {organization}.",
+        "nusukEmail": "Email address of your Nusuk account",
+        "email": "Email address",
+        "phone": "Phone number",
+        "name": "Name"
+      },
+      "address": {
+        "title": "Your address",
+        "street": "Street",
+        "house_number": "House number",
+        "postal_code": "Postal code",
+        "city": "City",
+        "country_code": "Country"
+      },
+      "emergency": {
+        "title": "Emergency contact",
+        "name": "Name of the emergency contact",
+        "phone": "Phone of the emergency contact",
+        "relationship": "Who is this person to you?"
+      },
+      "travellers": {
+        "title": "Travellers with you",
+        "hint": "Add everyone who travels with you. You can travel with at most {max} persons, yourself included.",
+        "name": "Traveller {number}",
+        "add": "Add a traveller",
+        "remove": "Remove",
+        "removeLabel": "Remove traveller {number}",
+        "full": "You have reached the maximum number of persons."
+      },
+      "fields": {
+        "person_type": "Adult or child",
+        "relationship": "Relationship to you",
+        "first_name": "First name (as in passport)",
+        "last_name": "Last name (as in passport)",
+        "gender": "Gender",
+        "date_of_birth": "Date of birth",
+        "nationality": "Nationality",
+        "passport_number": "Passport number",
+        "passport_expiry_date": "Passport valid until",
+        "email": "Email address (optional)",
+        "phone": "Phone number (optional)",
+        "choose": "Choose"
+      },
+      "personTypes": {
+        "adult": "Adult",
+        "child": "Child"
+      },
+      "genders": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "relationships": {
+        "partner": "Partner",
+        "child": "Child",
+        "parent": "Parent",
+        "sibling": "Brother or sister",
+        "other": "Other"
+      },
+      "documents": {
+        "title": "Passport copy and photo",
+        "received": "Already received. Only add a new file if you want to replace it.",
+        "passportAlt": "Passport copy",
+        "photoAlt": "Passport photo"
+      },
+      "passportWarning": "This passport is not valid long enough: it must be valid for at least six months after the expected start date of the trip. You can still save your details.",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "saveHint": "You can save while not everything is complete yet.",
+      "saved": "Your details have been saved.",
+      "saveFailed": "Saving failed. Check your internet connection and try again.",
+      "uploadFailed": "Sending the file failed. Please try again.",
+      "summary": {
+        "title": "The details you sent",
+        "package": "Package",
+        "room": "Room type",
+        "reference": "Nusuk booking number",
+        "confirmation": "Confirmation from Nusuk",
+        "received": "Received",
+        "notYet": "Not yet",
+        "travellers": "Travellers",
+        "you": "You",
+        "edit": "Change"
+      },
+      "missing": {
+        "title": "Still needed",
+        "complete": "Everything is complete. You do not need to do anything else.",
+        "package": "Your package",
+        "reference": "The Nusuk booking number",
+        "confirmation": "The confirmation from Nusuk",
+        "nusukEmail": "The email address of your Nusuk account",
+        "address": "Address: {field}",
+        "emergency": "Emergency contact: {field}",
+        "person": "{person}: {field}",
+        "passportNotValid": "{person}: the passport is not valid long enough",
+        "unknown": "A detail is still missing. Contact {organization}.",
+        "fields": {
+          "first_name": "first name",
+          "last_name": "last name",
+          "gender": "gender",
+          "date_of_birth": "date of birth",
+          "nationality": "nationality",
+          "passport_number": "passport number",
+          "passport_expiry_date": "passport expiry date",
+          "passport_copy": "passport copy",
+          "photo": "passport photo",
+          "room_type": "room type",
+          "street": "street",
+          "house_number": "house number",
+          "postal_code": "postal code",
+          "city": "city",
+          "name": "name",
+          "phone": "phone number",
+          "relationship": "relationship"
+        }
       }
     }
   },

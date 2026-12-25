@@ -1153,6 +1153,183 @@
         "phoneInvalid": "Vul een geldig telefoonnummer in, bijvoorbeeld 0612345678.",
         "countryInvalid": "Kies een land uit de lijst.",
         "companionMaximum": "Dit zijn te veel medereizigers."
+      },
+      "pageTitle": "Pakketgegevens | {organization}",
+      "title": "Uw pakket en reizigers",
+      "intro": "Geef door welk pakket u heeft gekocht en vul de gegevens van alle reizigers aan. U kunt tussendoor opslaan en later via deze link verdergaan.",
+      "registrationNumber": "Aanmeldnummer {number}",
+      "loading": "Uw gegevens worden geladen…",
+      "invalid": {
+        "title": "Deze link werkt niet (meer)",
+        "body": "De link is ongeldig of verlopen. Gebruik de link uit de meest recente e-mail die u van {organization} ontving."
+      },
+      "unreachable": {
+        "title": "Uw gegevens zijn niet geladen",
+        "body": "Controleer uw internetverbinding en probeer het opnieuw.",
+        "retry": "Opnieuw proberen"
+      },
+      "contact": {
+        "title": "Vragen? Neem contact op met {organization}"
+      },
+      "converted": {
+        "title": "U bent ingedeeld op {trip}",
+        "titleWithoutTrip": "U bent ingedeeld op uw reis",
+        "dates": "{start} tot en met {end}",
+        "body": "Uw gegevens kunt u hier niet meer wijzigen."
+      },
+      "choice": {
+        "legend": "Wat wilt u doorgeven?",
+        "bought": "Ik heb een pakket gekocht",
+        "boughtHint": "Kies uw pakket en vul de gegevens van uw reizigers in.",
+        "none": "Ik heb geen pakket (bij {organization}) gekocht",
+        "noneHint": "{organization} krijgt hiervan bericht."
+      },
+      "confirm": {
+        "title": "Weet u zeker dat u geen pakket heeft gekocht?",
+        "body": "{organization} krijgt hiervan bericht. Via deze link kunt u dit later nog wijzigen.",
+        "yes": "Ja, ik heb geen pakket",
+        "cancel": "Annuleren"
+      },
+      "noPackage": {
+        "title": "U heeft doorgegeven dat u geen pakket heeft gekocht",
+        "body": "Heeft u toch een pakket gekocht? Kies dan hierboven ‘Ik heb een pakket gekocht’."
+      },
+      "selection": {
+        "title": "Uw pakket",
+        "legend": "Welk pakket heeft u gekocht?",
+        "nusukName": "In Nusuk: {name}",
+        "empty": "Er zijn nog geen pakketten om uit te kiezen. Neem contact op met {organization}."
+      },
+      "rooms": {
+        "type": "{count}-persoonskamer",
+        "common": "Kamertype",
+        "perPerson": "Kamertype per persoon"
+      },
+      "nusuk": {
+        "title": "Uw boeking in Nusuk",
+        "reference": "Nusuk-boekingsnummer",
+        "confirmation": "Bevestiging uit Nusuk",
+        "confirmationHint": "PDF, JPG of PNG, maximaal 4 MB.",
+        "received": "Bevestiging ontvangen",
+        "uploading": "Bestand wordt verstuurd…"
+      },
+      "main": {
+        "title": "Uw gegevens",
+        "knownHint": "Deze gegevens zijn al bekend. Klopt er iets niet? Neem contact op met {organization}.",
+        "nusukEmail": "E-mailadres van uw Nusuk-account",
+        "email": "E-mailadres",
+        "phone": "Telefoonnummer",
+        "name": "Naam"
+      },
+      "address": {
+        "title": "Uw adres",
+        "street": "Straat",
+        "house_number": "Huisnummer",
+        "postal_code": "Postcode",
+        "city": "Woonplaats",
+        "country_code": "Land"
+      },
+      "emergency": {
+        "title": "Noodcontact",
+        "name": "Naam noodcontact",
+        "phone": "Telefoon noodcontact",
+        "relationship": "Wat is deze persoon van u?"
+      },
+      "travellers": {
+        "title": "Medereizigers",
+        "hint": "Voeg iedereen toe die met u meereist. U kunt met maximaal {max} personen reizen, uzelf meegerekend.",
+        "name": "Medereiziger {number}",
+        "add": "Medereiziger toevoegen",
+        "remove": "Verwijderen",
+        "removeLabel": "Medereiziger {number} verwijderen",
+        "full": "U heeft het maximale aantal personen bereikt."
+      },
+      "fields": {
+        "person_type": "Volwassene of kind",
+        "relationship": "Relatie tot u",
+        "first_name": "Voornaam (zoals in paspoort)",
+        "last_name": "Achternaam (zoals in paspoort)",
+        "gender": "Geslacht",
+        "date_of_birth": "Geboortedatum",
+        "nationality": "Nationaliteit",
+        "passport_number": "Paspoortnummer",
+        "passport_expiry_date": "Paspoort geldig tot",
+        "email": "E-mailadres (optioneel)",
+        "phone": "Telefoonnummer (optioneel)",
+        "choose": "Maak een keuze"
+      },
+      "personTypes": {
+        "adult": "Volwassene",
+        "child": "Kind"
+      },
+      "genders": {
+        "male": "Man",
+        "female": "Vrouw"
+      },
+      "relationships": {
+        "partner": "Partner",
+        "child": "Kind",
+        "parent": "Ouder",
+        "sibling": "Broer of zus",
+        "other": "Anders"
+      },
+      "documents": {
+        "title": "Paspoortkopie en pasfoto",
+        "received": "Al ontvangen. Voeg alleen een nieuw bestand toe als u het wilt vervangen.",
+        "passportAlt": "Paspoortkopie",
+        "photoAlt": "Pasfoto"
+      },
+      "passportWarning": "Dit paspoort is niet lang genoeg geldig: het moet nog minstens zes maanden geldig zijn na de verwachte startdatum van de reis. U kunt uw gegevens wel opslaan.",
+      "save": "Opslaan",
+      "saving": "Bezig met opslaan…",
+      "cancel": "Annuleren",
+      "saveHint": "U kunt opslaan als nog niet alles compleet is.",
+      "saved": "Uw gegevens zijn opgeslagen.",
+      "saveFailed": "Opslaan is niet gelukt. Controleer uw internetverbinding en probeer het opnieuw.",
+      "uploadFailed": "Het versturen van het bestand is niet gelukt. Probeer het opnieuw.",
+      "summary": {
+        "title": "Uw doorgegeven gegevens",
+        "package": "Pakket",
+        "room": "Kamertype",
+        "reference": "Nusuk-boekingsnummer",
+        "confirmation": "Bevestiging uit Nusuk",
+        "received": "Ontvangen",
+        "notYet": "Nog niet",
+        "travellers": "Reizigers",
+        "you": "U",
+        "edit": "Aanpassen"
+      },
+      "missing": {
+        "title": "Nog nodig",
+        "complete": "Alles is compleet. U hoeft niets meer te doen.",
+        "package": "Uw pakket",
+        "reference": "Het Nusuk-boekingsnummer",
+        "confirmation": "De bevestiging uit Nusuk",
+        "nusukEmail": "Het e-mailadres van uw Nusuk-account",
+        "address": "Adres: {field}",
+        "emergency": "Noodcontact: {field}",
+        "person": "{person}: {field}",
+        "passportNotValid": "{person}: het paspoort is niet lang genoeg geldig",
+        "unknown": "Er ontbreekt nog een gegeven. Neem contact op met {organization}.",
+        "fields": {
+          "first_name": "voornaam",
+          "last_name": "achternaam",
+          "gender": "geslacht",
+          "date_of_birth": "geboortedatum",
+          "nationality": "nationaliteit",
+          "passport_number": "paspoortnummer",
+          "passport_expiry_date": "geldigheid van het paspoort",
+          "passport_copy": "paspoortkopie",
+          "photo": "pasfoto",
+          "room_type": "kamertype",
+          "street": "straat",
+          "house_number": "huisnummer",
+          "postal_code": "postcode",
+          "city": "woonplaats",
+          "name": "naam",
+          "phone": "telefoonnummer",
+          "relationship": "relatie"
+        }
       }
     }
   },
