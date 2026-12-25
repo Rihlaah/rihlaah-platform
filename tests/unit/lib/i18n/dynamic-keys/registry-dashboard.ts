@@ -245,6 +245,12 @@ export const DASHBOARD_LOOKUPS: Lookup[] = [
     'trips.upgradeHotel',
   ),
   lookup(TRIP_PAGE, 'translateStatus(status)', TRIP_STATUSES, 'trips.status'),
+  lookup(
+    'src/components/hajj/trips/HajjTripsTable.tsx',
+    'translate(status)',
+    TRIP_STATUSES,
+    'trips.status',
+  ),
   lookup(`${D}/reizen/page.tsx`, 'translateStatus(status)', TRIP_STATUSES, 'trips.status'),
   lookup(
     NEW_TRIP,
