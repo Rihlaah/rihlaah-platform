@@ -83,6 +83,7 @@ function values(overrides: Record<string, unknown> = {}) {
     packageId: PACKAGE_ID,
     roomType: '',
     nusukReference: ' NSK-1 ',
+    customerUpdatedAt: null,
     persons: [MAIN, COMPANION, { ...COMPANION, id: null, passportNumber: 'CD1234567' }],
     ...overrides,
   };
@@ -100,7 +101,11 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.authenticateOrganizer.mockResolvedValue({ userId: 'u', organizationId: 'org-1' });
   mocks.fetchOrganizationHajjEnabled.mockResolvedValue(true);
-  mocks.fetchHajjActionRegistration.mockResolvedValue({ id: ID, status: 'new' });
+  mocks.fetchHajjActionRegistration.mockResolvedValue({
+    id: ID,
+    status: 'new',
+    customer_updated_at: null,
+  });
   mocks.updateHajjRegistration.mockResolvedValue({ ok: true, data: { draft_id: 'secret' } });
 });
 
@@ -228,5 +233,55 @@ describe('PATCH registration', () => {
     expect(response.status).toBe(status);
     expect(body.code).toBe(code);
     expect(body.error).toMatch(/\S/);
+  });
+});
+
+const SAVED_AT = '2026-12-20T10:00:00.123456+00:00';
+const SAVED_AGAIN_AT = '2026-12-20T10:00:00.123457+00:00';
+
+describe('PATCH registration that the customer changed in the meantime', () => {
+  function storedAt(customer_updated_at: string | null) {
+    mocks.fetchHajjActionRegistration.mockResolvedValue({
+      id: ID,
+      status: 'package_bought',
+      customer_updated_at,
+    });
+  }
+
+  it.each([
+    ['the customer saved since the load', SAVED_AGAIN_AT, SAVED_AT],
+    ['the customer saved for the first time since the load', SAVED_AT, null],
+    ['the stored moment is gone', null, SAVED_AT],
+  ])('refuses the save when %s', async (_case, stored, loaded) => {
+    storedAt(stored);
+
+    const response = await PATCH(request(values({ customerUpdatedAt: loaded })), CONTEXT);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      code: 'CHANGED_BY_CUSTOMER',
+      error:
+        'De klant heeft de gegevens zojuist gewijzigd. Laad de registratie opnieuw en voer uw wijziging nogmaals door.',
+    });
+    expect(mocks.updateHajjRegistration).not.toHaveBeenCalled();
+  });
+
+  it('saves when the customer did not save since the load', async () => {
+    storedAt(SAVED_AT);
+
+    const response = await PATCH(request(values({ customerUpdatedAt: SAVED_AT })), CONTEXT);
+
+    expect(response.status).toBe(200);
+    const [{ payload }] = mocks.updateHajjRegistration.mock.calls[0];
+    expect(JSON.stringify(payload)).not.toContain(SAVED_AT);
+  });
+
+  it('refuses a save that does not say what was loaded', async () => {
+    const response = await PATCH(request(values({ customerUpdatedAt: undefined })), CONTEXT);
+    const body = await response.json();
+
+    expect(response.status).toBe(422);
+    expect(body.fields).toContain('customerUpdatedAt');
+    expect(mocks.updateHajjRegistration).not.toHaveBeenCalled();
   });
 });

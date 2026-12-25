@@ -49,6 +49,8 @@ describe('fetchHajjActionRegistration', () => {
     expect(calls).toContainEqual(['eq', 'organization_id', 'org-1']);
     const columns = String(calls.find(([method]) => method === 'select')?.[1]);
     expect(columns).not.toMatch(/_path|token|draft_id/);
+    // Without it the stale-write check of the editor could not see a save by the customer.
+    expect(columns).toMatch(/\bcustomer_updated_at\b/);
   });
 
   it('is null when the registration is not visible and throws on an error', async () => {

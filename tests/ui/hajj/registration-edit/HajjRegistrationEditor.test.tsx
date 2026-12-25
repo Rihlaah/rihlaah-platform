@@ -42,12 +42,17 @@ function renderEditor(overrides: Partial<HajjRegistrationDetail> = {}) {
     persons: [detailPerson(), COMPANION],
     ...overrides,
   });
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <HajjRegistrationEditor registration={registration} />
-    </QueryClientProvider>,
-    { wrapper },
+  const client = new QueryClient();
+  const editorOf = (shown: HajjRegistrationDetail) => (
+    <QueryClientProvider client={client}>
+      <HajjRegistrationEditor registration={shown} />
+    </QueryClientProvider>
   );
+  const view = render(editorOf(registration), { wrapper });
+  /** The page read the registration again. */
+  const refetched = (change: Partial<HajjRegistrationDetail>) =>
+    view.rerender(editorOf({ ...registration, ...change }));
+  return { client, refetched };
 }
 
 const traveller = (name: string) => within(screen.getByRole('group', { name }));
@@ -204,5 +209,60 @@ describe('HajjRegistrationEditor', () => {
     expect(
       screen.queryByRole('button', { name: /opslaan|toevoegen|verwijderen/i }),
     ).not.toBeInTheDocument();
+  });
+});
+
+// Card #770: the save sends the complete list of travellers, so it must not overwrite what the
+// customer changed after the organiser loaded the registration.
+describe('HajjRegistrationEditor and a save by the customer in the meantime', () => {
+  const LOADED_AT = '2026-12-20T10:00:00.123456+00:00';
+  const LATER_AT = '2026-12-21T09:00:00.000000+00:00';
+  const STALE =
+    'De klant heeft de gegevens zojuist gewijzigd. Laad de registratie opnieuw en voer uw wijziging nogmaals door.';
+  const reload = () => screen.queryByRole('button', { name: 'Registratie opnieuw laden' });
+
+  it('sends the moment of the data the draft was started from', async () => {
+    const { refetched } = renderEditor({ customerUpdatedAt: LOADED_AT });
+
+    await userEvent.type(screen.getByLabelText('Nusuk-referentie'), 'NSK-9');
+    refetched({ customerUpdatedAt: LATER_AT });
+    await save();
+
+    expect(sentBody().customerUpdatedAt).toBe(LOADED_AT);
+  });
+
+  it('sends the moment of what is on screen when nothing was changed yet', async () => {
+    const { refetched } = renderEditor({ customerUpdatedAt: null });
+
+    refetched({ customerUpdatedAt: LATER_AT });
+    await save();
+
+    expect(sentBody().customerUpdatedAt).toBe(LATER_AT);
+  });
+
+  it('offers to reload, which shows the stored registration again', async () => {
+    mocks.send.mockResolvedValue({
+      ok: false,
+      status: 409,
+      code: 'CHANGED_BY_CUSTOMER',
+      message: STALE,
+      fields: [],
+    });
+    const { client, refetched } = renderEditor({ customerUpdatedAt: LOADED_AT });
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    await userEvent.type(screen.getByLabelText('Nusuk-referentie'), 'NSK-9');
+    expect(reload()).not.toBeInTheDocument();
+
+    await save();
+    expect(await screen.findByRole('alert')).toHaveTextContent(STALE);
+    refetched({ customerUpdatedAt: LATER_AT, nusukReference: 'VAN-KLANT' });
+    await userEvent.click(reload()!);
+
+    expect(invalidate).toHaveBeenCalled();
+    expect(screen.getByLabelText('Nusuk-referentie')).toHaveValue('VAN-KLANT');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    mocks.send.mockResolvedValue({ ok: true, data: { ok: true } });
+    await save();
+    expect(mocks.send.mock.calls[1][2].customerUpdatedAt).toBe(LATER_AT);
   });
 });
