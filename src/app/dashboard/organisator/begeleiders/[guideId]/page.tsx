@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
+import { confirmSharedStatusChange } from '@/lib/helpers/shared-status-change';
 import { needsLoginEmailChange } from '@/lib/services/auth/account-email-change';
 import { supabase } from '@/lib/supabase/client';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
@@ -1853,6 +1854,9 @@ export default function GuideProfilePage() {
       setActionError(null);
 
       const newStatus = guideUser.status === 'active' ? 'inactive' : 'active';
+      if (!confirmSharedStatusChange(guideUser.role, translate('appOrganizerStatusConfirm'))) {
+        return;
+      }
       const updatedUser = await updateGuideUserStatusMutation.mutateAsync({
         userId: guideUser.id,
         status: newStatus,

@@ -115,6 +115,7 @@
       }
     },
     "detail": {
+      "appOrganizerStatusConfirm": "Deze persoon is ook mobiele organisator. De status geldt ook voor die toegang. Doorgaan?",
       "travelStatus": {
         "planned": "Gepland",
         "on_trip": "Op reis",
