@@ -5,6 +5,8 @@ const PLACEHOLDER = /\{([A-Za-z]+)\}/g;
 
 const INFORMAL_HAJJ_MAIL_NL: Readonly<Record<string, string>> = {
   'layout.help': 'Hulp nodig? We staan altijd voor je klaar!',
+  'layout.notSpam':
+    'Staat deze e-mail in je spam? Markeer hem als "Geen spam", zodat je onze volgende e-mails wel ontvangt.',
   'hajjRegistration.subject': 'Je vooraanmelding voor {seasonLabel} ({registrationNumber})',
   'hajjRegistration.preview':
     'Je vooraanmelding voor {seasonLabel} is ontvangen ({registrationNumber})',
