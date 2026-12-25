@@ -1418,7 +1418,7 @@ Body `{ "email": "…", "captcha_token": "…", "locale": "nl" }` (`captcha_toke
 accepted and not used yet). Response `200` `{ "status": "accepted" }`.
 
 The answer is the same for a known address, an unknown one, an account that gets no mail and a failure of the account
-service, and takes at least one second. Only `RATE_LIMITED`, `CAPTCHA_REQUIRED` and `CAPTCHA_FAILED` differ (and the
+service (also when its captcha check is down), and takes at least one second. Only `RATE_LIMITED`, `CAPTCHA_REQUIRED` and `CAPTCHA_FAILED` differ (and the
 errors of the site key, the visitor IP and `ACCOUNT_PAGES_UNAVAILABLE`, which do not depend on the address). The account
 service itself sends at most 3 mails per address and takes at most 5 requests per visitor in 15 minutes, silently.
 
