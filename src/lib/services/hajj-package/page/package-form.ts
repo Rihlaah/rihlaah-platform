@@ -1,0 +1,196 @@
+import type { HajjPackageOpenView, HajjPackagePerson } from '../package-types';
+
+// Card #768: what the fields of the package page hold. Every field is a string (blank = nothing),
+// named as in the body of "save", so that a path such as "companions.0.first_name" is the field,
+// its error and its place in the body alike. Client safe.
+
+export const ADDRESS_FIELDS = [
+  'street',
+  'house_number',
+  'postal_code',
+  'city',
+  'country_code',
+] as const;
+export const EMERGENCY_FIELDS = ['name', 'phone', 'relationship'] as const;
+const PERSON_FIELDS = ['date_of_birth', 'nationality', 'passport_expiry_date'] as const;
+const TRAVELLER_FIELDS = [
+  'first_name',
+  'last_name',
+  'gender',
+  'passport_number',
+  'email',
+  'phone',
+  'relationship',
+] as const;
+const DEFAULT_COUNTRY = 'NL';
+
+type Fields<Names extends readonly string[]> = Record<Names[number], string>;
+
+export interface PackagePersonFields extends Fields<typeof PERSON_FIELDS> {
+  room_type: string;
+  /** References of files sent during this visit; blank keeps what the server has. */
+  passport_path: string;
+  photo_path: string;
+}
+
+export interface PackageMainFields extends PackagePersonFields {
+  nusuk_account_email: string;
+}
+
+export interface PackageTravellerFields
+  extends PackagePersonFields, Fields<typeof TRAVELLER_FIELDS> {
+  /** Stable key in the list, and the folder of a new traveller's files. */
+  key: string;
+  id?: string;
+  person_type: string;
+}
+
+export interface PackageForm {
+  package_id: string;
+  room_per_person: boolean;
+  room_type: string;
+  nusuk_reference: string;
+  nusuk_confirmation_path: string;
+  main_applicant: PackageMainFields;
+  address: Fields<typeof ADDRESS_FIELDS>;
+  emergency: Fields<typeof EMERGENCY_FIELDS>;
+  companions: PackageTravellerFields[];
+}
+
+function textsOf<Name extends string>(
+  source: Partial<Record<Name, string | null>>,
+  names: readonly Name[],
+): Record<Name, string> {
+  return Object.fromEntries(names.map((name) => [name, source[name] ?? ''])) as Record<
+    Name,
+    string
+  >;
+}
+
+function personFields(person: Partial<HajjPackagePerson>): PackagePersonFields {
+  return {
+    ...textsOf(person, PERSON_FIELDS),
+    room_type: person.room_type ?? '',
+    passport_path: '',
+    photo_path: '',
+  };
+}
+
+function travellerFields(person: HajjPackagePerson): PackageTravellerFields {
+  return {
+    ...personFields(person),
+    ...textsOf(person, TRAVELLER_FIELDS),
+    key: person.id,
+    id: person.id,
+    person_type: person.person_type === 'adult' ? 'adult' : 'child',
+  };
+}
+
+/** A new traveller starts blank: no contact details are taken over from the main applicant. */
+export function newTraveller(key: string): PackageTravellerFields {
+  return { ...personFields({}), ...textsOf({}, TRAVELLER_FIELDS), key, person_type: 'adult' };
+}
+
+export function packageFormOf(view: HajjPackageOpenView): PackageForm {
+  const { registration, persons } = view;
+  const main = persons.find((person) => person.is_main_applicant);
+  const travellers = persons.filter((person) => !person.is_main_applicant);
+  const address = textsOf(registration.address, ADDRESS_FIELDS);
+  return {
+    package_id: registration.package_id ?? '',
+    room_per_person: persons.some((person) => person.room_type),
+    room_type: registration.room_type ?? '',
+    nusuk_reference: registration.nusuk_reference ?? '',
+    nusuk_confirmation_path: '',
+    main_applicant: {
+      ...personFields(main ?? {}),
+      nusuk_account_email: main?.nusuk_account_email ?? '',
+    },
+    address: { ...address, country_code: address.country_code || DEFAULT_COUNTRY },
+    emergency: textsOf(registration.emergency, EMERGENCY_FIELDS),
+    companions: [...travellers]
+      .sort((first, second) => first.sort_order - second.sort_order)
+      .map(travellerFields),
+  };
+}
+
+type Node = Record<string, unknown>;
+
+export function readField(form: PackageForm, path: string): string {
+  const value = path
+    .split('.')
+    .reduce<unknown>((node, key) => (node as Node | undefined)?.[key], form);
+  return typeof value === 'string' ? value : '';
+}
+
+function written(node: unknown, [key, ...rest]: string[], value: string): unknown {
+  const next = rest.length ? written((node as Node)[key!], rest, value) : value;
+  return Array.isArray(node)
+    ? node.map((item, index) => (String(index) === key ? next : item))
+    : { ...(node as Node), [key!]: next };
+}
+
+/** A copy of the form with one field changed. */
+export function writeField(form: PackageForm, path: string, value: string): PackageForm {
+  return written(form, path.split('.'), value) as PackageForm;
+}
+
+function withRoomTypes(form: PackageForm, roomOf: (current: string) => string): PackageForm {
+  return {
+    ...form,
+    main_applicant: { ...form.main_applicant, room_type: roomOf(form.main_applicant.room_type) },
+    companions: form.companions.map((traveller) => ({
+      ...traveller,
+      room_type: roomOf(traveller.room_type),
+    })),
+  };
+}
+
+/** Room types the new package does not offer are forgotten, the database would refuse them. */
+export function choosePackage(
+  form: PackageForm,
+  packageId: string,
+  roomTypes: readonly string[],
+): PackageForm {
+  const offered = (roomType: string) => (roomTypes.includes(roomType) ? roomType : '');
+  return {
+    ...withRoomTypes(form, offered),
+    package_id: packageId,
+    room_type: offered(form.room_type),
+  };
+}
+
+export function setRoomPerPerson(form: PackageForm, perPerson: boolean): PackageForm {
+  if (perPerson) {
+    const filled = withRoomTypes(form, (current) => current || form.room_type);
+    return { ...filled, room_per_person: true };
+  }
+  const roomType = form.room_type || form.main_applicant.room_type;
+  return { ...form, room_per_person: false, room_type: roomType };
+}
+
+function mainBody(form: PackageForm) {
+  const roomType = form.room_per_person ? form.main_applicant.room_type || null : null;
+  return { ...form.main_applicant, room_type: roomType };
+}
+
+function travellerBody(traveller: PackageTravellerFields, perPerson: boolean) {
+  const { key: _key, ...fields } = traveller;
+  return {
+    ...fields,
+    relationship: fields.relationship || null,
+    room_type: perPerson ? fields.room_type || null : null,
+  };
+}
+
+/** The body of "save"; the schema of the route says whether it is complete enough. */
+export function packageSaveBody(form: PackageForm, token: string) {
+  const { room_per_person: perPerson, ...fields } = form;
+  return {
+    ...fields,
+    token,
+    room_type: perPerson ? null : form.room_type || null,
+    main_applicant: mainBody(form),
+    companions: form.companions.map((traveller) => travellerBody(traveller, perPerson)),
+  };
+}
