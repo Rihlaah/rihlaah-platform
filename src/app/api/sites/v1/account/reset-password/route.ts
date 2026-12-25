@@ -9,6 +9,7 @@ import { siteAccountDoneSchema } from '@/lib/validations/sites-v1-account-respon
 
 export const POST = accountRoute({
   rateLimit: SITE_RATE_LIMITS.accountReset,
+  sendsMail: true,
   schema: siteAccountPasswordSchema,
   handle: ({ token, password }, call) =>
     actOnLink(call, {

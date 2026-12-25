@@ -8,6 +8,7 @@ import { siteAccountStatusSchema } from '@/lib/validations/sites-v1-account-resp
 
 export const POST = accountRoute({
   rateLimit: SITE_RATE_LIMITS.accountEmailUndo,
+  sendsMail: true,
   schema: siteAccountTokenSchema,
   handle: ({ token }, call) =>
     actOnLink(call, {

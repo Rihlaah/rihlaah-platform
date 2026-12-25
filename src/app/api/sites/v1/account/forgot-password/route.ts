@@ -20,6 +20,7 @@ async function waitForFloor(startedAt: number): Promise<void> {
 
 export const POST = accountRoute({
   rateLimit: SITE_RATE_LIMITS.accountForgot,
+  sendsMail: true,
   schema: siteAccountForgotSchema,
   handle: async ({ email, captcha_token }, { send }) => {
     const startedAt = performance.now();

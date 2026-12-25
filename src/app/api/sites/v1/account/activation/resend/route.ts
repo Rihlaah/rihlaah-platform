@@ -8,6 +8,7 @@ import { siteAccountResendResultSchema } from '@/lib/validations/sites-v1-accoun
 
 export const POST = accountRoute({
   rateLimit: SITE_RATE_LIMITS.accountActivationResend,
+  sendsMail: true,
   schema: siteAccountResendSchema,
   handle: ({ token, captcha_token }, call) =>
     actOnLink(call, {

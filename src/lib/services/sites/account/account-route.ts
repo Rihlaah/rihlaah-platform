@@ -19,14 +19,15 @@ import {
 } from './account-answers';
 import { type AccountApp, findAccountApp } from './account-app';
 import { callAccountFunction, type FunctionAnswer } from './account-function';
+import { refuseWhenSiteTotalReached } from './account-site-limit';
 
 import type { SiteRequestContext } from '@/lib/services/sites/site-request-context';
-import type { NextResponse } from 'next/server';
+import type { NextRequest, NextResponse } from 'next/server';
 import type { z } from 'zod';
 
 // Card #819: every account endpoint runs the same steps in the same order: site key, the visitor's
-// address (required: without it all visitors of the site would share one limit), the site's limit,
-// the company's own app, the body, then the edge function.
+// address (required: without it all visitors of the site would share one limit), the limit of the
+// visitor, the limits of the site as a whole, the company's own app, the body, then the edge function.
 
 export interface AccountCall {
   app: AccountApp;
@@ -36,8 +37,22 @@ export interface AccountCall {
 
 interface AccountRoute<Schema extends z.ZodType> {
   rateLimit: SiteRateLimitRule;
+  /** The function behind it can send a mail: the site has a limit on those too. */
+  sendsMail?: boolean;
   schema: Schema;
   handle: (data: z.output<Schema>, call: AccountCall) => Promise<NextResponse>;
+}
+
+async function refuseWhenLimited(
+  req: NextRequest,
+  context: SiteRequestContext,
+  { rateLimit: rule, sendsMail = false }: Pick<AccountRoute<z.ZodType>, 'rateLimit' | 'sendsMail'>,
+): Promise<NextResponse | null> {
+  // The visitor first: one refused visitor must not use up the limits of the site.
+  return (
+    (await refuseWhenSiteRateLimited(req, context, rule)) ??
+    (await refuseWhenSiteTotalReached(req, context, { rule, sendsMail }))
+  );
 }
 
 export function accountRoute<Schema extends z.ZodType>(route: AccountRoute<Schema>) {
@@ -46,7 +61,7 @@ export function accountRoute<Schema extends z.ZodType>(route: AccountRoute<Schem
     if (!visitorIp) {
       return siteCodeResponse('VISITOR_IP_REQUIRED');
     }
-    const limited = await refuseWhenSiteRateLimited(req, context, route.rateLimit);
+    const limited = await refuseWhenLimited(req, context, route);
     if (limited) {
       return limited;
     }
