@@ -813,6 +813,12 @@
       "5": "Logistics timeline"
     },
     "incompleteStep": "Fill in all fields in step {step} ({stepName}) before you continue.",
+    "tripType": {
+      "label": "Trip type",
+      "umrah": "Umrah",
+      "hajj": "Hajj",
+      "help": "This cannot be changed after the trip is created."
+    },
     "nav": {
       "previous": "Previous",
       "cancel": "Cancel",

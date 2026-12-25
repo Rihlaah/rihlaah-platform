@@ -813,6 +813,12 @@
       "5": "Logistieke Tijdlijn"
     },
     "incompleteStep": "Vul alle velden in stap {step} ({stepName}) in voordat u verdergaat.",
+    "tripType": {
+      "label": "Soort reis",
+      "umrah": "Umrah",
+      "hajj": "Hadj",
+      "help": "Dit kan na het aanmaken niet meer worden gewijzigd."
+    },
     "nav": {
       "previous": "Vorige",
       "cancel": "Annuleer",

@@ -5,8 +5,8 @@ export const TRIP_TYPES = ['umrah', 'hajj'] as const;
 
 export type TripType = (typeof TRIP_TYPES)[number];
 
-export const UMRAH_TRIP_TYPE = 'umrah' satisfies TripType;
-export const HAJJ_TRIP_TYPE = 'hajj' satisfies TripType;
+export const UMRAH_TRIP_TYPE: TripType = 'umrah';
+export const HAJJ_TRIP_TYPE: TripType = 'hajj';
 
 /** The query parameter of the new-trip wizard that preselects the type. */
 export const TRIP_TYPE_PARAM = 'type';
