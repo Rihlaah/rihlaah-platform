@@ -1,3 +1,4 @@
+import type { HajjRegistrationStatus } from './registration-status';
 import type { CustomAnswerLine } from '@/lib/services/hajj/custom-answers';
 // Card #683: shapes of the organiser Hajj dashboard. These are what the browser receives, so they
 // never hold a storage path, a draft id or any other internal column: the documents are booleans.
@@ -14,6 +15,13 @@ export interface HajjDashboardSeason {
   registrationCount: number;
 }
 
+/** One thing a registration still misses before it can be placed on a trip. */
+export interface HajjMissingItem {
+  code: string;
+  /** The field of an address or of a person, when the code is about one. */
+  field: string | null;
+}
+
 export interface HajjRegistrationListRow {
   id: string;
   registrationNumber: string;
@@ -25,6 +33,15 @@ export interface HajjRegistrationListRow {
   hasPhoto: boolean;
   hasPassportCopy: boolean;
   createdAt: string;
+  status: HajjRegistrationStatus;
+  packageName: string | null;
+  /** Null when unknown; an empty list is a complete registration. */
+  missing: HajjMissingItem[] | null;
+  /** The applicant changed something after the organiser last looked. */
+  changedByCustomer: boolean;
+  packageRequestSentAt: string | null;
+  reminderCount: number;
+  submittedAt: string | null;
 }
 
 export interface HajjRegistrationListResult {

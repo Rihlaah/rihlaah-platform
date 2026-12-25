@@ -15,6 +15,12 @@ export interface HajjSeasonRow {
   hajj_registrations: { count: number }[] | null;
 }
 
+export interface HajjMissingRow {
+  code: string;
+  field?: string | null;
+  person_id?: string | null;
+}
+
 export interface HajjListRpcRow {
   registration_id: string;
   registration_number: string;
@@ -33,6 +39,14 @@ export interface HajjListRpcRow {
   has_passport_copy: boolean;
   has_photo: boolean;
   total_count: number | string;
+  status_reason: string | null;
+  package_name: string | null;
+  package_request_sent_at: string | null;
+  reminder_count: number;
+  submitted_at: string | null;
+  changed_by_customer: boolean;
+  /** Null when the database would not tell; never to be read as "complete". */
+  missing: HajjMissingRow[] | null;
 }
 
 export interface HajjRegistrationPersonRow {

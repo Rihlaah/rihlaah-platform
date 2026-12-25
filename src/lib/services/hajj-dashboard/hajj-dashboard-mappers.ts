@@ -1,8 +1,11 @@
 import { customAnswersOf } from '@/lib/services/hajj/custom-answers';
 import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
 
+import { parseRegistrationStatus } from './registration-status';
+
 import type {
   HajjListRpcRow,
+  HajjMissingRow,
   HajjRegistrationPersonRow,
   HajjRegistrationRow,
   HajjSeasonRow,
@@ -11,6 +14,7 @@ import type {
   HajjDashboardSeason,
   HajjDocumentState,
   HajjMainBooker,
+  HajjMissingItem,
   HajjRegistrationDetail,
   HajjRegistrationListRow,
 } from './hajj-dashboard-types';
@@ -34,6 +38,22 @@ export function toDashboardSeason(row: HajjSeasonRow): HajjDashboardSeason {
   };
 }
 
+function toMissingItems(rows: HajjMissingRow[] | null): HajjMissingItem[] | null {
+  return rows?.map((row) => ({ code: row.code, field: row.field ?? null })) ?? null;
+}
+
+function progressOf(row: HajjListRpcRow) {
+  return {
+    status: parseRegistrationStatus(row.status) ?? 'new',
+    packageName: row.package_name,
+    missing: toMissingItems(row.missing),
+    changedByCustomer: row.changed_by_customer,
+    packageRequestSentAt: row.package_request_sent_at,
+    reminderCount: row.reminder_count,
+    submittedAt: row.submitted_at,
+  };
+}
+
 export function toRegistrationListRow(row: HajjListRpcRow): HajjRegistrationListRow {
   const mainName = fullName(row.main_first_name, row.main_last_name);
   return {
@@ -46,6 +66,7 @@ export function toRegistrationListRow(row: HajjListRpcRow): HajjRegistrationList
     hasPhoto: row.has_photo,
     hasPassportCopy: row.has_passport_copy,
     createdAt: row.created_at,
+    ...progressOf(row),
   };
 }
 

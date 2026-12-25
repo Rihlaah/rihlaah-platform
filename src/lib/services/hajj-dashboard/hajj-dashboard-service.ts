@@ -20,6 +20,7 @@ import { HAJJ_DASHBOARD_PAGE_SIZE } from './hajj-dashboard-types';
 
 import type { HajjSeasonRow } from './hajj-dashboard-rows';
 import type { HajjRegistrationDetail, HajjRegistrationListResult } from './hajj-dashboard-types';
+import type { HajjRegistrationStatus } from './registration-status';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Card #683: the organiser's Hajj dashboard. Every read runs as the SIGNED-IN user (their bearer
@@ -89,6 +90,7 @@ export interface HajjListRequest extends DashboardCaller {
   seasonSlug?: string | null;
   search: string;
   page: number;
+  status?: HajjRegistrationStatus | null;
 }
 
 export async function listHajjDashboardRegistrations(
@@ -115,6 +117,7 @@ export async function listHajjDashboardRegistrations(
     search: request.search.trim(),
     limit: HAJJ_DASHBOARD_PAGE_SIZE,
     offset: (page - 1) * HAJJ_DASHBOARD_PAGE_SIZE,
+    status: request.status ?? null,
   });
   return {
     ...empty,

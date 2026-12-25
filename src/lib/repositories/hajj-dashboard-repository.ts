@@ -25,6 +25,8 @@ export interface HajjRegistrationListParams {
   search: string;
   limit: number;
   offset: number;
+  /** Card #770: one status only; every status when left out. */
+  status?: string | null;
 }
 
 function failed(action: string, error: { message: string }): Error {
@@ -88,6 +90,7 @@ export async function listHajjRegistrationRows(
     p_search: search === '' ? null : search,
     p_limit: params.limit,
     p_offset: params.offset,
+    p_status: params.status ?? null,
   });
   if (error) {
     throw failed('listing the registrations', error);
