@@ -15,6 +15,7 @@ const getUser = vi.fn();
 vi.mock('@supabase/ssr', () => ({
   createServerClient: () => ({
     auth: {
+      getSession: async () => ({ data: { session: null } }),
       getUser: async () => {
         getUser();
         return { data: { user: { id: 'auth-user-1' } }, error: null };

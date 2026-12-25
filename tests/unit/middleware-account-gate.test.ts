@@ -37,6 +37,7 @@ function rpcResult(name: string) {
 vi.mock('@supabase/ssr', () => ({
   createServerClient: (_url: string, _key: string, options: { cookies: CookieAdapter }) => ({
     auth: {
+      getSession: async () => ({ data: { session: null } }),
       getUser: async () => {
         getUser();
         return { data: { user: authUser }, error: null };
