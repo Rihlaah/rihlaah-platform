@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { toast } from 'sonner';
@@ -112,12 +112,22 @@ function FilePicker({
   onChange: (file: File) => void;
 }) {
   const translate = useTranslations('bookings.list.import');
+  const input = useRef<HTMLInputElement>(null);
+
+  // A dropped file also leaves the input, or picking the same one again would not be noticed.
+  useEffect(() => {
+    if (!selectedFile && input.current) {
+      input.current.value = '';
+    }
+  }, [selectedFile]);
+
   return (
     <div>
       <label className="mb-2 block text-sm font-medium text-gray-700">
         {translate('uploadFile')}
       </label>
       <input
+        ref={input}
         type="file"
         accept=".csv,text/csv"
         aria-label={translate('uploadFile')}
@@ -173,6 +183,12 @@ function shownStatus(report: ImportReportDto): ImportReportDto['status'] {
     return 'partial';
   }
   return report.status;
+}
+
+function madeBookings(report: ImportReportDto): boolean {
+  return (
+    report.status !== 'dry_run' && report.results.some((result) => result.status === 'success')
+  );
 }
 
 function ImportedCounts({ report }: { report: ImportReportDto }) {
@@ -441,6 +457,10 @@ function useBookingImport(onImportComplete: () => void) {
     try {
       const result = (await importMutation.mutateAsync({ file, dryRun })) as ImportOutcomeDto;
       setOutcome(result);
+      // Card #819: submitting the same file again would book its travellers twice.
+      if (madeBookings(result.report)) {
+        setFile(null);
+      }
       announce(result.report);
     } catch (err) {
       setError(err instanceof Error ? err.message : translate('unknownError'));
