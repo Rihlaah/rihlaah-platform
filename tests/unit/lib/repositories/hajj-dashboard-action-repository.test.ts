@@ -12,8 +12,12 @@ vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({ rpc: mocks.rpc, from: mocks.from }),
 }));
 
-const { fetchHajjActionRegistration, markHajjRegistrationSeen, setHajjRegistrationStatus } =
-  await import('@/lib/repositories/hajj-dashboard-action-repository');
+const {
+  fetchHajjActionRegistration,
+  markHajjRegistrationSeen,
+  setHajjRegistrationStatus,
+  updateHajjRegistration,
+} = await import('@/lib/repositories/hajj-dashboard-action-repository');
 
 function userClient(result: { data: unknown; error: { message: string } | null }) {
   const calls: unknown[][] = [];
@@ -122,5 +126,25 @@ describe('markHajjRegistrationSeen', () => {
       ['id', 'reg-1'],
       ['organization_id', 'org-1'],
     ]);
+  });
+});
+
+describe('updateHajjRegistration', () => {
+  it('calls the save function with the organisation and answers refusals as codes', async () => {
+    const save = { registrationId: 'reg-1', organizationId: 'org-1', payload: { a: 1 } };
+    mocks.rpc.mockResolvedValueOnce({ data: { state: 'open' }, error: null });
+
+    await expect(updateHajjRegistration(save)).resolves.toMatchObject({ ok: true });
+    expect(mocks.rpc).toHaveBeenCalledWith('rpc_update_hajj_registration', {
+      p_registration_id: 'reg-1',
+      p_organization_id: 'org-1',
+      p_payload: { a: 1 },
+    });
+
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: 'TOO_MANY_PERSONS' } });
+    await expect(updateHajjRegistration(save)).resolves.toEqual({
+      ok: false,
+      code: 'TOO_MANY_PERSONS',
+    });
   });
 });
