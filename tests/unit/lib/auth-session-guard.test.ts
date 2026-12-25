@@ -83,6 +83,9 @@ describe('login url helpers', () => {
     expect(buildLoginUrl('/dashboard/organisator/reizen/nieuw')).toBe(
       '/login?next=%2Fdashboard%2Forganisator%2Freizen%2Fnieuw',
     );
+    expect(buildLoginUrl('/dashboard', 'session_idle')).toBe(
+      '/login?error=session_idle&next=%2Fdashboard',
+    );
     expect(resolveSafeNextPath('/dashboard/organisator/reizen')).toBe(
       '/dashboard/organisator/reizen',
     );

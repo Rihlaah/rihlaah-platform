@@ -13,6 +13,13 @@ import { verdictOfRequest } from '@/lib/auth/session-limits/request-verdict';
 import { signInTimeOfAccessToken } from '@/lib/auth/session-limits/sign-in-time';
 
 const NOW = 1_800_000_000_000;
+const SIGNED_IN_AT_SECONDS = 1_800_000_100;
+const SECONDS_PER_HOUR = 3600;
+const IDLE_LIMIT_HOURS = 8;
+const ABSOLUTE_LIMIT_DAYS = 7;
+const HOURS_PER_DAY = 24;
+const PAST_THE_LIMIT_MS = 5000;
+const MAX_COOKIE_DIGITS = 15;
 
 function tokenWith(claims: Record<string, unknown>): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -21,8 +28,8 @@ function tokenWith(claims: Record<string, unknown>): string {
 
 describe('limits', () => {
   it('is 8 hours idle and 7 days absolute', () => {
-    expect(IDLE_LIMIT_MS).toBe(8 * 3600 * 1000);
-    expect(ABSOLUTE_LIMIT_MS).toBe(7 * 24 * 3600 * 1000);
+    expect(IDLE_LIMIT_MS).toBe(IDLE_LIMIT_HOURS * SECONDS_PER_HOUR * 1000);
+    expect(ABSOLUTE_LIMIT_MS).toBe(ABSOLUTE_LIMIT_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR * 1000);
   });
 });
 
@@ -69,9 +76,9 @@ describe('signInTimeOfAccessToken', () => {
   it('uses the earliest amr timestamp, in ms', () => {
     const amr = [
       { method: 'totp', timestamp: 1_800_000_500 },
-      { method: 'password', timestamp: 1_800_000_100 },
+      { method: 'password', timestamp: SIGNED_IN_AT_SECONDS },
     ];
-    expect(signInTimeOfAccessToken(tokenWith({ amr }))).toBe(1_800_000_100_000);
+    expect(signInTimeOfAccessToken(tokenWith({ amr }))).toBe(SIGNED_IN_AT_SECONDS * 1000);
   });
 
   it('is null without usable timestamps', () => {
@@ -96,7 +103,17 @@ describe('parseLastActivity', () => {
   });
 
   it('rejects missing, empty, negative, decimal and non-numeric values', () => {
-    for (const value of [undefined, null, '', '0', '-5', '1.5', 'abc', '12abc', '9'.repeat(20)]) {
+    for (const value of [
+      undefined,
+      null,
+      '',
+      '0',
+      '-5',
+      '1.5',
+      'abc',
+      '12abc',
+      '9'.repeat(MAX_COOKIE_DIGITS + 1),
+    ]) {
       expect(parseLastActivity(value)).toBeNull();
     }
   });
@@ -132,7 +149,7 @@ describe('verdictOfRequest', () => {
     expect(
       verdictOfRequest({ accessToken: signedIn(1000), lastActivityCookie: staleCookie, now: NOW }),
     ).toBe('idle');
-    const oldToken = signedIn(ABSOLUTE_LIMIT_MS + 5000);
+    const oldToken = signedIn(ABSOLUTE_LIMIT_MS + PAST_THE_LIMIT_MS);
     expect(
       verdictOfRequest({ accessToken: oldToken, lastActivityCookie: String(NOW), now: NOW }),
     ).toBe('expired');

@@ -7,10 +7,16 @@
  * sessions and are never subject to them.
  */
 
-const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
+const MILLISECONDS_PER_MINUTE = 60_000;
+const MINUTES_PER_HOUR = 60;
+const IDLE_LIMIT_HOURS = 8;
+const ABSOLUTE_LIMIT_DAYS = 7;
+const HOURS_PER_DAY = 24;
 
-export const IDLE_LIMIT_MS = 8 * MILLISECONDS_PER_HOUR;
-export const ABSOLUTE_LIMIT_MS = 7 * 24 * MILLISECONDS_PER_HOUR;
+const MILLISECONDS_PER_HOUR = MINUTES_PER_HOUR * MILLISECONDS_PER_MINUTE;
+
+export const IDLE_LIMIT_MS = IDLE_LIMIT_HOURS * MILLISECONDS_PER_HOUR;
+export const ABSOLUTE_LIMIT_MS = ABSOLUTE_LIMIT_DAYS * HOURS_PER_DAY * MILLISECONDS_PER_HOUR;
 
 /** `?error=` codes the login page turns into a notice (catalog keys in `loginNoticeKey`). */
 export const SESSION_IDLE_NOTICE = 'session_idle';

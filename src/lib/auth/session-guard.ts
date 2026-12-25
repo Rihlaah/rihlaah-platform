@@ -130,8 +130,9 @@ export function takeDraft<T>(
   }
 }
 
-export function buildLoginUrl(pathname: string): string {
-  return `/login?next=${encodeURIComponent(pathname)}`;
+export function buildLoginUrl(pathname: string, reasonCode?: string): string {
+  const reason = reasonCode ? `error=${encodeURIComponent(reasonCode)}&` : '';
+  return `/login?${reason}next=${encodeURIComponent(pathname)}`;
 }
 
 /** Only same-site absolute paths may be used as a post-login destination. */
