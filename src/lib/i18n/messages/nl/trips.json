@@ -1330,6 +1330,7 @@
     "endDateInPast": "De einddatum ligt in het verleden. Kies een einddatum vanaf vandaag.",
     "guideNotFound": "De gekozen begeleider bestaat niet in deze organisatie. Kies een andere begeleider of laat het veld leeg.",
     "nameExists": "Er bestaat al een reis met deze naam. Kies een andere naam.",
+    "hajjModuleDisabled": "De Hadj-module staat uit voor deze organisatie. Een Hadj-reis aanmaken kan daarom niet.",
     "createFailed": "De reis kon niet worden aangemaakt. Probeer het opnieuw. Blijft het misgaan, neem dan contact op met support.",
     "hasBookings": "Deze reis heeft {count, plural, one {1 boeking} other {{count} boekingen}} en kan daarom niet worden verwijderd. Een reis kan alleen worden verwijderd als er geen boekingen aan gekoppeld zijn, ook geannuleerde boekingen tellen mee, omdat boekingen en facturen bewaard moeten blijven.",
     "pilgrimBooked": "Deze pelgrim hoort bij boeking {bookingNumber} — wijzig de boeking",

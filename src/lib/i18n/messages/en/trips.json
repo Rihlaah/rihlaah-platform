@@ -1330,6 +1330,7 @@
     "endDateInPast": "The end date is in the past. Choose an end date from today.",
     "guideNotFound": "The chosen guide does not exist in this organisation. Choose another guide or leave the field empty.",
     "nameExists": "A trip with this name already exists. Choose another name.",
+    "hajjModuleDisabled": "The Hajj module is off for this organisation, so a Hajj trip cannot be created.",
     "createFailed": "The trip could not be created. Try again. If it keeps failing, contact support.",
     "hasBookings": "This trip has {count, plural, one {1 booking} other {{count} bookings}} and therefore cannot be deleted. A trip can only be deleted when no bookings are linked to it. Cancelled bookings count too, because bookings and invoices must be kept.",
     "pilgrimBooked": "This pilgrim belongs to booking {bookingNumber} — change the booking",

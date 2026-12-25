@@ -19,6 +19,7 @@ const refusalMessages = knownMessages('trips.refusals', [
   'endDateInPast',
   'guideNotFound',
   'nameExists',
+  'hajjModuleDisabled',
   'createFailed',
   'roomFull',
   'roomMenOnly',
@@ -58,6 +59,9 @@ export const TRIP_HAS_BOOKINGS_CODE = 'TRIP_HAS_BOOKINGS';
 export const TRIP_END_DATE_IN_PAST_MESSAGE = REFUSAL_DUTCH_TEXT.endDateInPast;
 /** Card #604: the chosen guide is not a guide of the trip's organisation. */
 export const TRIP_GUIDE_NOT_FOUND_MESSAGE = REFUSAL_DUTCH_TEXT.guideNotFound;
+
+/** Card #766: a Hajj trip needs the organisation's Hajj module. */
+export const TRIP_HAJJ_MODULE_DISABLED_MESSAGE = REFUSAL_DUTCH_TEXT.hajjModuleDisabled;
 
 /** Card #662: another trip of the organisation already uses this name (slug). */
 export const TRIP_NAME_ALREADY_EXISTS_MESSAGE = REFUSAL_DUTCH_TEXT.nameExists;

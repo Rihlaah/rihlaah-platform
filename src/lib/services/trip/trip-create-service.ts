@@ -4,11 +4,13 @@ import { countNonArchivedTrips, isDuplicateTripCodeError } from '@/lib/helpers/t
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { subscriptionPlanService } from '@/lib/repositories/subscription-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { isHajjTrip } from '@/lib/utils/trip-type';
 
 import { guardOrganizer, isOrganizerFromDifferentOrg } from './trip-auth-guard';
 import {
   TRIP_END_DATE_IN_PAST_MESSAGE,
   TRIP_GUIDE_NOT_FOUND_MESSAGE,
+  TRIP_HAJJ_MODULE_DISABLED_MESSAGE,
   TRIP_NAME_ALREADY_EXISTS_MESSAGE,
   tripLimitMessage,
 } from './trip-refusals';
@@ -58,7 +60,10 @@ const UNIQUE_VIOLATION_CODE = '23505';
 // `trips_slug_key` is the old global constraint, the other the per-organisation
 // one (card #662); the platform must work before and after that migration.
 const SLUG_CONSTRAINT_NAMES = ['trips_slug_key', 'trips_organization_id_slug_key'];
+const HTTP_FORBIDDEN = 403;
 const HTTP_CONFLICT = 409;
+// Raised by the database trigger on `trips` (card #766).
+const DB_HAJJ_MODULE_DISABLED = 'HAJJ_MODULE_DISABLED';
 const DEFAULT_AUTO_DEACTIVATE_DAYS = 14;
 const REISCODE_RANDOM_BASE = 36;
 const REISCODE_RANDOM_START = 2;
@@ -184,6 +189,13 @@ class TripSlugConflictError extends Error {
   }
 }
 
+class TripHajjModuleDisabledError extends Error {
+  constructor() {
+    super(TRIP_HAJJ_MODULE_DISABLED_MESSAGE);
+    this.name = 'TripHajjModuleDisabledError';
+  }
+}
+
 function isSlugConflict(error: { code?: string; message?: string; details?: string }): boolean {
   if (error.code !== UNIQUE_VIOLATION_CODE) {
     return false;
@@ -220,6 +232,9 @@ async function insertTripWithRetry(
 
     if (isSlugConflict(error)) {
       throw new TripSlugConflictError();
+    }
+    if (error.message === DB_HAJJ_MODULE_DISABLED) {
+      throw new TripHajjModuleDisabledError();
     }
 
     throw new Error(`Database error: ${error.message}`);
@@ -271,7 +286,34 @@ async function isUnknownLeadGuide(
   return !data;
 }
 
-/** Why this trip may not be created (card #562 past end date, #604 unknown guide, trip limit), or null. */
+const HAJJ_MODULE_REFUSAL: CreateTripResult = {
+  validationError: TRIP_HAJJ_MODULE_DISABLED_MESSAGE,
+  validationStatus: HTTP_FORBIDDEN,
+};
+
+/** Card #766: a Hajj trip while the organisation has the Hajj module off. */
+async function isHajjTripWithoutModule(
+  organizationId: string,
+  formData: TripFormDataInput,
+): Promise<boolean> {
+  if (!isHajjTrip(formData)) {
+    return false;
+  }
+  const { data, error } = await getSupabaseAdmin()
+    .from('organizations')
+    .select('hajj_enabled')
+    .eq('id', organizationId)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`Database error: ${error.message}`);
+  }
+  return data?.hajj_enabled !== true;
+}
+
+/**
+ * Why this trip may not be created (card #562 past end date, #604 unknown guide, #766 Hajj module,
+ * trip limit), or null.
+ */
 async function findCreateTripRefusal(
   organizationId: string,
   formData: TripFormDataInput,
@@ -282,11 +324,14 @@ async function findCreateTripRefusal(
   if (await isUnknownLeadGuide(organizationId, formData.lead_guide_id)) {
     return { validationError: TRIP_GUIDE_NOT_FOUND_MESSAGE };
   }
+  if (await isHajjTripWithoutModule(organizationId, formData)) {
+    return HAJJ_MODULE_REFUSAL;
+  }
   const limitError = await checkTripLimitForOrganization(organizationId);
   return limitError ? { limitError } : null;
 }
 
-/** Inserts the trip; a duplicate trip name becomes a 409 validation result. */
+/** Inserts the trip; a duplicate trip name or a Hajj module refusal becomes a validation result. */
 async function insertOrReportNameConflict(
   tripData: Record<string, unknown>,
   creatorColumns: Record<string, unknown>,
@@ -297,6 +342,9 @@ async function insertOrReportNameConflict(
   } catch (error: unknown) {
     if (error instanceof TripSlugConflictError) {
       return { validationError: error.message, validationStatus: HTTP_CONFLICT };
+    }
+    if (error instanceof TripHajjModuleDisabledError) {
+      return HAJJ_MODULE_REFUSAL;
     }
     throw error;
   }
@@ -341,6 +389,7 @@ export async function createTrip(params: {
     organization_id: organizationId,
     trip_name: formData.trip_name,
     trip_code: formData.trip_code,
+    type: formData.type,
     day_count: formData.day_count,
     status: formData.status || 'planned',
     start_date: formData.start_date,
