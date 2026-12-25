@@ -212,6 +212,18 @@ describe('HajjRegistrationEditor', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Opslaan is niet gelukt.');
   });
 
+  it('marks a traveller who is no longer on the trip', () => {
+    renderEditor({
+      status: 'converted',
+      persons: [detailPerson(), { ...COMPANION, isOffTrip: true }],
+    });
+
+    expect(
+      screen.getByRole('group', { name: /^Medereiziger 1\s*Niet meer op de reis$/ }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Niet meer op de reis')).toHaveLength(1);
+  });
+
   it('is read-only after the conversion', () => {
     renderEditor({ status: 'converted' });
 

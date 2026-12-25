@@ -2,6 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 
+import HajjOffTripBadge from '@/components/hajj/dashboard/HajjOffTripBadge';
+
 import { FieldGroup, SelectField, type SelectOption, TextField } from './EditFields';
 
 import type { HajjEditPerson } from '@/lib/services/hajj-registration-actions/edit-values';
@@ -34,6 +36,7 @@ export interface HajjTravellerProps {
   person: HajjEditPerson;
   /** Its place in the list; 0 is the main applicant. */
   index: number;
+  isOffTrip: boolean;
   roomTypeOptions: readonly SelectOption[];
   onChange: (person: HajjEditPerson) => void;
   onRemove?: () => void;
@@ -87,13 +90,20 @@ function ChoiceFields({ person, index, roomTypeOptions, onChange }: HajjTravelle
 }
 
 export default function HajjTravellerFields(props: HajjTravellerProps) {
-  const { person, index, onChange, onRemove } = props;
+  const { person, index, isOffTrip, onChange, onRemove } = props;
   const translate = useTranslations('hajj.dashboard.edit');
   const legend = person.isMainApplicant
     ? translate('mainApplicant')
     : translate('companion', { number: index });
   return (
-    <FieldGroup legend={legend}>
+    <FieldGroup
+      legend={
+        <>
+          {legend}
+          {isOffTrip && <HajjOffTripBadge />}
+        </>
+      }
+    >
       {TEXT_FIELDS.map((name) => (
         <TextField
           key={name}

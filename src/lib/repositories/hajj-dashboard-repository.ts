@@ -23,7 +23,8 @@ const REGISTRATION_COLUMNS = `id, registration_number, status, status_reason, so
   season:hajj_seasons(id, label, slug, hijri_year, max_persons, content),
   persons:hajj_registration_persons(id, sort_order, person_type, relationship, is_main_applicant,
     first_name, last_name, gender, date_of_birth, nationality, email, phone, nusuk_account_email,
-    passport_number, passport_expiry_date, passport_path, photo_path, room_type)`;
+    passport_number, passport_expiry_date, passport_path, photo_path, room_type,
+    pilgrim_id, previous_pilgrim_id)`;
 
 export interface HajjRegistrationListParams {
   seasonId: string;

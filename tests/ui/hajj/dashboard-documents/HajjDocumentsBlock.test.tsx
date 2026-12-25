@@ -77,6 +77,19 @@ const MAIN = 'Aisha Jansen (hoofdaanvrager)';
 const OTHER = 'Omar Jansen';
 const CONFIRMATION = 'Nusuk-bevestiging';
 
+describe('a traveller who is no longer on the trip', () => {
+  it('is marked at their documents', () => {
+    renderBlock({
+      status: 'converted',
+      persons: [detailPerson(), { ...COMPANION, isOffTrip: true }],
+    });
+    expect(
+      screen.getByRole('region', { name: /^Omar Jansen\s*Niet meer op de reis$/ }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Niet meer op de reis')).toHaveLength(1);
+  });
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.toolProps = [];
