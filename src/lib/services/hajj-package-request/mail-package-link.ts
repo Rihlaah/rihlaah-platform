@@ -12,6 +12,10 @@ import { HajjRegistrationActionError } from '@/lib/services/hajj-registration-ac
 // Card #769: one mail with a fresh personal link. The token lives only in this function and in the
 // mail: it is not returned, not stored and not logged.
 
+// Issuing the token ended the customer's previous link, so a delivery that failed is tried once
+// more, with the same token.
+const RETRY_PAUSE_MS = 1_500;
+
 export type HajjPackageMailOutcome =
   | 'sent'
   | 'failed'
@@ -48,6 +52,25 @@ async function deliver(mail: HajjPackageMail, token: string): Promise<boolean> {
   return success;
 }
 
+async function attempt(mail: HajjPackageMail, token: string): Promise<boolean> {
+  try {
+    return await deliver(mail, token);
+  } catch (error: unknown) {
+    // Only the kind of error: its text could hold the link.
+    const kind = error instanceof Error ? error.name : typeof error;
+    console.error(`[hajj-package-request] mail for ${mail.registration.id} failed: ${kind}`);
+    return false;
+  }
+}
+
+async function deliverWithRetry(mail: HajjPackageMail, token: string): Promise<boolean> {
+  if (await attempt(mail, token)) {
+    return true;
+  }
+  await new Promise((resolve) => setTimeout(resolve, RETRY_PAUSE_MS));
+  return attempt(mail, token);
+}
+
 export async function mailHajjPackageLink(mail: HajjPackageMail): Promise<HajjPackageMailOutcome> {
   const { registration } = mail;
   if (!registration.contact_email) {
@@ -60,12 +83,5 @@ export async function mailHajjPackageLink(mail: HajjPackageMail): Promise<HajjPa
     }
     return 'skipped';
   }
-  try {
-    return (await deliver(mail, issued.data)) ? 'sent' : 'failed';
-  } catch (error: unknown) {
-    // Only the kind of error: its text could hold the link.
-    const kind = error instanceof Error ? error.name : typeof error;
-    console.error(`[hajj-package-request] mail for ${registration.id} failed: ${kind}`);
-    return 'failed';
-  }
+  return (await deliverWithRetry(mail, issued.data)) ? 'sent' : 'failed';
 }
