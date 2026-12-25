@@ -8,7 +8,12 @@ import {
   readLastActivity,
   recordActivity,
 } from '@/lib/auth/session-limits/browser-activity';
-import { IDLE_CHECK_INTERVAL_MS, isIdle, isWriteDue } from '@/lib/auth/session-limits/idle-check';
+import {
+  clockOffsetFromCookie,
+  IDLE_CHECK_INTERVAL_MS,
+  isIdle,
+  isWriteDue,
+} from '@/lib/auth/session-limits/idle-check';
 import { SESSION_IDLE_NOTICE } from '@/lib/auth/session-limits/limits';
 import { supabase } from '@/lib/supabase/client';
 
@@ -29,6 +34,10 @@ async function signOutForIdleness(): Promise<void> {
  */
 function useIdleSessionTracking(): void {
   useEffect(() => {
+    // The proxy wrote the cookie in server time on this page load: learn the
+    // browser clock's offset from it before the browser writes anything.
+    const clockOffset = clockOffsetFromCookie(readLastActivity(), Date.now());
+    const serverNow = () => Date.now() + clockOffset;
     let lastWriteAt: number | null = null;
     let signingOut = false;
 
@@ -44,7 +53,7 @@ function useIdleSessionTracking(): void {
     // The check runs before the write: a first click after a long sleep must not
     // count as the activity that keeps the session alive.
     const onActivity = () => {
-      const now = Date.now();
+      const now = serverNow();
       if (!isWriteDue(lastWriteAt, now) || expireWhenIdle(now)) {
         return;
       }
@@ -61,7 +70,7 @@ function useIdleSessionTracking(): void {
     ACTIVITY_EVENTS.forEach((name) => window.addEventListener(name, onActivity, { passive: true }));
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('focus', onVisibilityChange);
-    const timer = window.setInterval(() => expireWhenIdle(Date.now()), IDLE_CHECK_INTERVAL_MS);
+    const timer = window.setInterval(() => expireWhenIdle(serverNow()), IDLE_CHECK_INTERVAL_MS);
     onActivity();
 
     return () => {

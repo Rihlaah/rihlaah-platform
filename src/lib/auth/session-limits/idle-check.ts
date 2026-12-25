@@ -15,3 +15,12 @@ export function isIdle(lastActivityAt: number | null, now: number): boolean {
 export function isWriteDue(lastWriteAt: number | null, now: number): boolean {
   return lastWriteAt === null || now - lastWriteAt >= ACTIVITY_WRITE_INTERVAL_MS;
 }
+
+/**
+ * How far this browser's clock is behind the server's, learned from the cookie
+ * the proxy wrote on this page load (server time). 0 when there is no cookie.
+ * Add it to `Date.now()` before writing or comparing the cookie.
+ */
+export function clockOffsetFromCookie(cookieTimestamp: number | null, browserNow: number): number {
+  return cookieTimestamp === null ? 0 : cookieTimestamp - browserNow;
+}
