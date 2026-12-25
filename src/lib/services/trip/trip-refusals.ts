@@ -34,6 +34,7 @@ const refusalMessages = knownMessages('trips.refusals', [
   'noRoomAccess',
   'reconcileFailed',
   'editConflict',
+  'pilgrimHajj',
 ]);
 
 /** A known refusal text in the language of `translate` (namespace trips.refusals); unknown text unchanged. */
@@ -139,9 +140,21 @@ export class TripPilgrimBookedError extends Error {
   }
 }
 
+export const TRIP_PILGRIM_HAJJ_CODE = 'HAJJ_PILGRIM_REMOVE_VIA_RPC';
+
+/** Card #773: thrown when a traveller of a converted hajj registration is removed directly. */
+export class TripPilgrimHajjError extends Error {
+  readonly code = TRIP_PILGRIM_HAJJ_CODE;
+
+  constructor() {
+    super(REFUSAL_DUTCH_TEXT.pilgrimHajj);
+    this.name = 'TripPilgrimHajjError';
+  }
+}
+
 /** The message of a refusal raised in the browser, in the language of `translate` (namespace trips.refusals). */
 export function tripRefusalErrorText(
-  error: TripArchivedError | TripPilgrimBookedError,
+  error: TripArchivedError | TripPilgrimBookedError | TripPilgrimHajjError,
   translate: Translate,
 ): string {
   return error instanceof TripPilgrimBookedError

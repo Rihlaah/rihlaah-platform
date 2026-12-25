@@ -22,8 +22,10 @@ import { findTripBookingNumber } from '@/lib/services/trip/trip-booking-number';
 import {
   EditConflictError,
   TRIP_END_DATE_IN_PAST_MESSAGE,
+  TRIP_PILGRIM_HAJJ_CODE,
   TripArchivedError,
   TripPilgrimBookedError,
+  TripPilgrimHajjError,
 } from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 import { renamedTransportRoutes } from '@/lib/utils/transport-route-utils';
@@ -336,6 +338,9 @@ function toTripPilgrimRemoveError(error: { message: string }): Error {
   if (error.message.includes(DB_TRIP_PILGRIM_BOOKED)) {
     return new TripPilgrimBookedError();
   }
+  if (error.message.includes(TRIP_PILGRIM_HAJJ_CODE)) {
+    return new TripPilgrimHajjError();
+  }
   return new Error(`Database error: ${error.message}`);
 }
 
@@ -354,6 +359,10 @@ async function assertPilgrimNotBooked(tripId: string, pilgrimId: string): Promis
   }
   if (data?.booking_pilgrim_id) {
     throw new TripPilgrimBookedError(data.booking_number);
+  }
+  // Card #773: refused here too, before the rooms and groups are touched.
+  if (data?.hajj_registration_id) {
+    throw new TripPilgrimHajjError();
   }
 }
 

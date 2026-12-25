@@ -1355,7 +1355,8 @@
     "reconcileFailed": "An error occurred while updating the pilgrim status.",
     "duplicateTripCode": "A trip with this trip_code already exists. Try again.",
     "databaseError": "Database error: {message}",
-    "editConflict": "This item has been changed by someone else in the meantime. Reload the page to see the latest version."
+    "editConflict": "This item has been changed by someone else in the meantime. Reload the page to see the latest version.",
+    "pilgrimHajj": "This pilgrim comes from a Hajj registration and can only be removed through the Hajj module. Refresh the page and try again."
   },
   "apiMessages": {
     "activityCreated": "Activity created successfully",
