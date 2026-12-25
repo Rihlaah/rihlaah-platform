@@ -334,7 +334,7 @@ describe('guide state', () => {
         ).earlierRegistrationNumbers;
       expect(stored(undefined)).toEqual([]);
       expect(stored('HAJJ-2027-00001')).toEqual([]);
-      expect(stored([FIRST, '<img src=x>', 7, FIRST, SECOND])).toEqual([FIRST]);
+      expect(stored([FIRST, '<img src=x>', null, FIRST, SECOND])).toEqual([FIRST]);
     });
   });
 });
