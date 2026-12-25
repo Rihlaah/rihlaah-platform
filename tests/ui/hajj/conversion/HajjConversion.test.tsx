@@ -52,7 +52,7 @@ const RESULT = {
   trip: TRIP,
   persons: [
     { personId: 'person-1', name: 'Ahmed Ali', account: 'invited', alreadyOnTrip: false },
-    { personId: 'person-2', name: 'Sara Ali', account: 'no_email', alreadyOnTrip: false },
+    { personId: 'person-2', name: 'Sara Ali', account: 'linked', alreadyOnTrip: false },
   ],
   documents: [
     { personId: 'person-1', name: 'Ahmed Ali', kind: 'passport', outcome: 'copied' },
@@ -184,7 +184,9 @@ describe('conversion: result', () => {
     expect(screen.getByText('Pasfoto van Sara Ali')).toBeInTheDocument();
     expect(screen.queryByText('Paspoortkopie van Ahmed Ali')).not.toBeInTheDocument();
     expect(screen.getByText(/Activatiemail verstuurd/)).toBeInTheDocument();
-    expect(screen.getByText(/geen eigen uitnodiging/)).toBeInTheDocument();
+    expect(
+      screen.getByText('Sara Ali: Gekoppeld aan het account van de hoofdaanvrager'),
+    ).toBeInTheDocument();
     expect(screen.getByText('De e-mail over de reis is niet verstuurd.')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Naar de Hadj-reis' })[0]).toHaveAttribute(
       'href',

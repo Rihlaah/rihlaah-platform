@@ -82,6 +82,7 @@ describe('HajjBulkConvert', () => {
               persons: [
                 { personId: 'p1', name: 'Ahmed Ali', account: 'failed', alreadyOnTrip: false },
                 { personId: 'p2', name: 'Sara Ali', account: 'invited', alreadyOnTrip: false },
+                { personId: 'p3', name: 'Omar Ali', account: 'linked', alreadyOnTrip: false },
               ],
               documents: [
                 { personId: 'p1', name: 'Ahmed Ali', kind: 'passport', outcome: 'failed' },
@@ -117,6 +118,9 @@ describe('HajjBulkConvert', () => {
     );
     expect(screen.getByText(/Ahmed Ali: Het account/)).toBeInTheDocument();
     expect(screen.queryByText(/Sara Ali/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Omar Ali: Gekoppeld aan het account van de hoofdaanvrager'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Paspoortkopie van Ahmed Ali')).toBeInTheDocument();
     expect(screen.getByText('De e-mail over de reis is niet verstuurd.')).toBeInTheDocument();
     expect(screen.getByText('Adres')).toBeInTheDocument();
