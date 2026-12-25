@@ -239,6 +239,20 @@ function pilgrimSummary(result: ImportedBookingResultDto, translate: Translate):
   return translate('pilgrimsAttached', { attached });
 }
 
+/** Why travellers of a booking were not added; the count alone does not say it (card #819). */
+function PilgrimErrorList({ errors }: { errors: string[] }) {
+  if (errors.length === 0) {
+    return null;
+  }
+  return (
+    <ul className="ps-4 text-amber-800">
+      {errors.map((error, index) => (
+        <li key={`${index}-${error}`}>{error}</li>
+      ))}
+    </ul>
+  );
+}
+
 function BookingResultsList({ results }: { results: ImportedBookingResultDto[] }) {
   const translate = useTranslations('bookings.list.import');
   if (results.length === 0) {
@@ -257,6 +271,7 @@ function BookingResultsList({ results }: { results: ImportedBookingResultDto[] }
           >
             {result.reference}: {result.status === 'success' ? result.bookingNumber : result.error}
             {pilgrimSummary(result, translate)}
+            <PilgrimErrorList errors={result.pilgrimErrors ?? []} />
           </li>
         ))}
       </ul>
