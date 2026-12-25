@@ -90,12 +90,13 @@ function assertTripNotDeparted(startDate: string | null): void {
 }
 
 // Card #766: a Hajj trip takes no bookings, imported ones included.
-function assertNotHajjTrip(trip: { type?: string | null }): void {
+function assertTripTakesBookings(trip: { type?: string | null; start_date: string | null }): void {
   if (isHajjTrip(trip)) {
     throw new BookingValidationError(
       'Een Hadj-reis kan niet online of via een import worden geboekt.',
     );
   }
+  assertTripNotDeparted(trip.start_date);
 }
 
 export async function createBooking(input: BookingCreationInput): Promise<BookingCreationResult> {
@@ -103,8 +104,7 @@ export async function createBooking(input: BookingCreationInput): Promise<Bookin
   if (!trip) {
     throw new BookingNotFoundError('Trip not found or does not belong to organization');
   }
-  assertNotHajjTrip(trip);
-  assertTripNotDeparted(trip.start_date);
+  assertTripTakesBookings(trip);
 
   const mainBooker = transformMainBooker(
     input.mainBooker as Parameters<typeof transformMainBooker>[0],
