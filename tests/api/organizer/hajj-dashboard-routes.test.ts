@@ -74,7 +74,21 @@ describe('GET /api/organizer/hajj/registrations', () => {
       seasonSlug: 'hadj-mei-2027',
       search: 'aisha',
       page: 2,
+      status: null,
     });
+  });
+
+  it.each([
+    ['no_package', 'no_package'],
+    ['nonsense', null],
+  ])('passes the status filter %s on as %s', async (given, passed) => {
+    mocks.listHajjDashboardRegistrations.mockResolvedValue({ rows: [] });
+
+    await getList(request(`/api/organizer/hajj/registrations?status=${given}`));
+
+    expect(mocks.listHajjDashboardRegistrations).toHaveBeenCalledWith(
+      expect.objectContaining({ status: passed }),
+    );
   });
 
   it('defaults to no season, no search and page 1', async () => {
