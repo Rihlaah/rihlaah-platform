@@ -1431,7 +1431,8 @@ own address matters.
 The last five are the endpoints that can cause a mail; each has its own count. A call refused by the limit of its
 visitor does not count here. A site at a limit gets the same `429 RATE_LIMITED`; with the 24-hour limit
 `retry_after_seconds` can be hours. Rihlaah's staff get an alert, because a website in normal use does not come near
-these numbers: it can mean that the site key leaked. A new key does not reset the counts. Tell Rihlaah before you ask
+these numbers: it can mean that the site key leaked. The counts are per site key: after you replace a key, the new
+key starts at zero and the old key's counts end with it, so revoke a leaked key at once. Tell Rihlaah before you ask
 all your customers at once to set a new password.
 
 ### The `app` object

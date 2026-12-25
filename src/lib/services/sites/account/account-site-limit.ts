@@ -8,7 +8,6 @@ import {
   type SiteRateLimitRule,
 } from '@/lib/services/sites/site-rate-limit';
 
-import type { SiteContext } from '@/lib/services/sites/site-auth';
 import type { SiteRequestContext } from '@/lib/services/sites/site-request-context';
 import type { NextRequest, NextResponse } from 'next/server';
 
@@ -16,6 +15,7 @@ import type { NextRequest, NextResponse } from 'next/server';
 // every call and never meet a limit per visitor. These limits count the site as a whole, far above
 // what a real website needs. Reaching one is a sign of a leaked key or a hacked website: staff get
 // an alert (monitoring_events). The hits live in Postgres, shared by every server instance.
+// They count per key, so a site that replaces a leaked key starts with fresh counters.
 
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
@@ -54,17 +54,24 @@ function siteTotalsOf(rule: SiteRateLimitRule, sendsMail: boolean): SiteTotalLim
   ];
 }
 
-const consumeForSite = (site: SiteContext, { name, limit, windowSeconds }: SiteTotalLimit) =>
+/** Whose calls are counted: one key of one site. */
+type SiteCaller = Pick<SiteRequestContext, 'site' | 'keyId'>;
+
+const consumeForSite = (
+  { site, keyId }: SiteCaller,
+  { name, limit, windowSeconds }: SiteTotalLimit,
+) =>
   consumeSharedRateLimit({
-    bucket: `sites:${site.siteId}:${name}`,
+    bucket: `sites:${site.siteId}:${keyId}:${name}`,
     clientIp: ALL_VISITORS,
     limit,
     windowSeconds,
   });
 
 /** One alert per site and limit in an hour: a refused call must not cost a request each. */
-async function reportReachedLimit(site: SiteContext, reached: SiteTotalLimit): Promise<void> {
-  const firstThisHour = await consumeForSite(site, {
+async function reportReachedLimit(caller: SiteCaller, reached: SiteTotalLimit): Promise<void> {
+  const { site, keyId } = caller;
+  const firstThisHour = await consumeForSite(caller, {
     name: `${reached.name}-alert`,
     limit: 1,
     windowSeconds: SECONDS_PER_HOUR,
@@ -72,7 +79,7 @@ async function reportReachedLimit(site: SiteContext, reached: SiteTotalLimit): P
   if (!firstThisHour.allowed) {
     return;
   }
-  const context = { siteId: site.siteId, limitName: reached.name, limit: reached.limit };
+  const context = { siteId: site.siteId, keyId, limitName: reached.name, limit: reached.limit };
   console.warn('[sites/account] site limit reached', context);
   await sendAlert({
     severity: 'P2',
@@ -82,7 +89,7 @@ async function reportReachedLimit(site: SiteContext, reached: SiteTotalLimit): P
       'Calls are refused until the window passes. Check whether the site key leaked and revoke it if so.',
     context: { ...context, windowMinutes: reached.windowSeconds / SECONDS_PER_MINUTE },
     organizationId: site.organizationId,
-    dedupKey: `${ALERT_EVENT_KEY}:${site.siteId}:${reached.name}`,
+    dedupKey: `${ALERT_EVENT_KEY}:${site.siteId}:${keyId}:${reached.name}`,
     dedupWindowMinutes: SECONDS_PER_HOUR / SECONDS_PER_MINUTE,
   });
 }
@@ -90,17 +97,17 @@ async function reportReachedLimit(site: SiteContext, reached: SiteTotalLimit): P
 /** 429 once the site as a whole made too many calls, whatever visitors it named. */
 export async function refuseWhenSiteTotalReached(
   req: NextRequest,
-  { site, errors }: SiteRequestContext,
+  context: SiteRequestContext,
   { rule, sendsMail }: { rule: SiteRateLimitRule; sendsMail: boolean },
 ): Promise<NextResponse | null> {
   if (hasLoadTestBypass(req.headers)) {
     return null;
   }
   for (const total of siteTotalsOf(rule, sendsMail)) {
-    const decision = await consumeForSite(site, total);
+    const decision = await consumeForSite(context, total);
     if (!decision.allowed) {
-      await reportReachedLimit(site, total);
-      return errors.rateLimited(decision.retryAfterSeconds);
+      await reportReachedLimit(context, total);
+      return context.errors.rateLimited(decision.retryAfterSeconds);
     }
   }
   return null;
