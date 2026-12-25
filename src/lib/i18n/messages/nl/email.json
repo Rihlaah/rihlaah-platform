@@ -327,5 +327,19 @@
     "intro": "U vroeg op de hadjpagina van {companyName} om deze link. Open deze e-mail op het apparaat waarop u verder wilt gaan.",
     "privacy": "De link onthoudt alleen bij welke stap u was. Uw gegevens, uw paspoortnummer en uw foto's zitten er niet in.",
     "notRequested": "Heeft u deze link niet aangevraagd? Dan kunt u deze e-mail negeren."
+  },
+  "hajjPackageRequest": {
+    "subject": "Geef uw pakketgegevens door voor {seasonLabel} ({registrationNumber})",
+    "reminderSubject": "Herinnering: geef uw pakketgegevens door voor {seasonLabel} ({registrationNumber})",
+    "preview": "Geef uw Nusuk-pakket en de gegevens van uw reisgezelschap door.",
+    "headerTitle": "Uw pakketgegevens",
+    "cta": "Pakketgegevens doorgeven",
+    "intro": "{companyName} vraagt u om uw pakketgegevens door te geven voor {seasonLabel}.",
+    "reminderIntro": "U heeft uw pakketgegevens voor {seasonLabel} nog niet doorgegeven. {companyName} herinnert u hieraan.",
+    "numberLabel": "Aanmeldnummer",
+    "what": "Via de knop hieronder geeft u door welk pakket u op Nusuk heeft gekocht, de gegevens van uw reisgezelschap en uw documenten.",
+    "noPackage": "Heeft u geen pakket gekocht? Dan kunt u dat op dezelfde pagina aangeven.",
+    "personal": "Deze link is persoonlijk. Deel hem niet met anderen. Alleen de link uit de laatste e-mail werkt.",
+    "question": "Heeft u een vraag? Beantwoord dan deze e-mail."
   }
 }
