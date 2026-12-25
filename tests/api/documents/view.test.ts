@@ -216,6 +216,45 @@ describe('POST /api/documents/view', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['passport', '22222222-2222-4222-8222-222222222222'],
+      ['nusuk_confirmation', undefined],
+    ])(
+      'forwards the %s of a traveller or of the registration (card #770)',
+      async (kind, personId) => {
+        const fetchMock = mockUpstream(new Response('bytes', { status: 200 }));
+
+        await POST(
+          viewRequest({
+            source: 'hajj_registrations',
+            documentId: 'registration-1',
+            documentKind: kind,
+            personId,
+          }),
+        );
+
+        expect(forwardedCall(fetchMock).body).toEqual({
+          source: 'hajj_registrations',
+          document_id: 'registration-1',
+          document_kind: kind,
+          ...(personId ? { person_id: personId } : {}),
+        });
+      },
+    );
+
+    it('rejects a person that is no uuid, or a person on another source', async () => {
+      const fetchMock = mockUpstream(new Response('bytes', { status: 200 }));
+      const personId = '22222222-2222-4222-8222-222222222222';
+
+      for (const body of [
+        { source: 'hajj_registrations', documentId: 'r', documentKind: 'photo', personId: '1' },
+        { source: 'pilgrim_documents', documentId: 'd', personId },
+      ]) {
+        expect((await POST(viewRequest(body))).status).toBe(400);
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('rejects a document kind on the existing sources', async () => {
       const fetchMock = mockUpstream(new Response('bytes', { status: 200 }));
 
