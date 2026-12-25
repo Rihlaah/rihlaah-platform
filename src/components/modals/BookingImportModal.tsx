@@ -162,18 +162,42 @@ function DryRunToggle({
   );
 }
 
+function travellerErrorCount(report: ImportReportDto): number {
+  return report.results.reduce((count, result) => count + (result.pilgrimErrors?.length ?? 0), 0);
+}
+
+// The server calls a booking whose travellers were refused "succeeded"; staff must not read it so
+// (card #819).
+function shownStatus(report: ImportReportDto): ImportReportDto['status'] {
+  if (report.status === 'succeeded' && travellerErrorCount(report) > 0) {
+    return 'partial';
+  }
+  return report.status;
+}
+
+function ImportedCounts({ report }: { report: ImportReportDto }) {
+  const translate = useTranslations('bookings.list.import');
+  if (report.status === 'dry_run') {
+    return null;
+  }
+  const imported = report.results.filter((result) => result.status === 'success');
+  const travellers = imported.reduce((count, result) => count + (result.pilgrimsAttached ?? 0), 0);
+  return <div>{translate('summaryImported', { bookings: imported.length, travellers })}</div>;
+}
+
 function ReportSummary({ report }: { report: ImportReportDto }) {
   const translate = useTranslations('bookings.list.import');
   const successCount = report.results.filter((result) => result.status === 'success').length;
   const errorCount =
     report.results.filter((result) => result.status === 'error').length +
     report.rowErrors.length +
-    report.groupIssues.length;
+    report.groupIssues.length +
+    travellerErrorCount(report);
   return (
     <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-800">
       <div>
         {translate.rich('summaryStatus', {
-          status: translate(`status.${report.status}`),
+          status: translate(`status.${shownStatus(report)}`),
           strong: (chunks) => <strong>{chunks}</strong>,
         })}
       </div>
@@ -181,6 +205,7 @@ function ReportSummary({ report }: { report: ImportReportDto }) {
         {translate('summaryCounts', { rows: report.totalRows, bookings: report.totalGroups })}
       </div>
       <div>{translate('summaryResult', { success: successCount, errors: errorCount })}</div>
+      <ImportedCounts report={report} />
     </div>
   );
 }
@@ -379,6 +404,22 @@ function ModalContent(props: ModalContentProps) {
   );
 }
 
+// Only an import without any error may close the window; otherwise it stays open to show them.
+function useImportAnnouncement(onImportComplete: () => void) {
+  const translate = useTranslations('bookings.list.import');
+  return (report: ImportReportDto) => {
+    const status = shownStatus(report);
+    if (status === 'succeeded') {
+      toast.success(translate('importDone', { status: translate(`status.${status}`) }));
+      onImportComplete();
+    } else if (status === 'partial') {
+      toast.error(translate('importDone', { status: translate(`status.${status}`) }));
+    } else if (status === 'failed') {
+      toast.error(translate('importFailed'));
+    }
+  };
+}
+
 function useBookingImport(onImportComplete: () => void) {
   const translate = useTranslations('bookings.list.import');
   const [file, setFile] = useState<File | null>(null);
@@ -387,6 +428,7 @@ function useBookingImport(onImportComplete: () => void) {
   const [outcome, setOutcome] = useState<ImportOutcomeDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const importMutation = useImportBookings();
+  const announce = useImportAnnouncement(onImportComplete);
 
   const submit = async () => {
     if (!file) {
@@ -399,14 +441,7 @@ function useBookingImport(onImportComplete: () => void) {
     try {
       const result = (await importMutation.mutateAsync({ file, dryRun })) as ImportOutcomeDto;
       setOutcome(result);
-      if (result.report.status === 'succeeded' || result.report.status === 'partial') {
-        toast.success(
-          translate('importDone', { status: translate(`status.${result.report.status}`) }),
-        );
-        onImportComplete();
-      } else if (result.report.status === 'failed') {
-        toast.error(translate('importFailed'));
-      }
+      announce(result.report);
     } catch (err) {
       setError(err instanceof Error ? err.message : translate('unknownError'));
     } finally {

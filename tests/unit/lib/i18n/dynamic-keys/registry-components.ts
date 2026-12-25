@@ -77,12 +77,12 @@ export const COMPONENT_LOOKUPS: Lookup[] = [
   ),
   lookup(
     `${C}/modals/BookingImportModal.tsx`,
-    'translate(`status.${report.status}`)',
+    'translate(`status.${shownStatus(report)}`)',
     under('status.', ['dry_run', 'succeeded', 'partial', 'failed']),
   ),
   lookup(
     `${C}/modals/BookingImportModal.tsx`,
-    'translate(`status.${result.report.status}`)',
+    'translate(`status.${status}`)',
     under('status.', ['dry_run', 'succeeded', 'partial', 'failed']),
   ),
   lookup(

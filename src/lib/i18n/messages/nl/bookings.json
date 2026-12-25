@@ -123,6 +123,7 @@
       "summaryStatus": "Status: <strong>{status}</strong>",
       "summaryCounts": "Rijen: {rows} · Boekingen: {bookings}",
       "summaryResult": "Succes: {success} · Fouten: {errors}",
+      "summaryImported": "Geïmporteerd: {bookings, plural, one {# boeking} other {# boekingen}} en {travellers, plural, one {# pelgrim} other {# pelgrims}}",
       "rowErrorsTitle": "Rij-fouten ({count})",
       "rowError": "Rij {row}: {message}",
       "issuesTitle": "Boekings-issues ({count})",
