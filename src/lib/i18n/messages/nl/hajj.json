@@ -548,7 +548,17 @@
         "sent": "De e-mail over de reis is verstuurd.",
         "failed": "De e-mail over de reis is niet verstuurd.",
         "no_address": "Er is geen e-mailadres, dus er is geen e-mail over de reis verstuurd."
-      }
+      },
+      "bulkButton": "Omzetten ({count})",
+      "bulkTitle": "Aanmeldingen omzetten",
+      "bulkConfirm": "U zet {count, plural, one {# aanmelding} other {# aanmeldingen}} om naar de reis van het pakket. Een aanmelding waar nog iets ontbreekt, wordt niet omgezet.",
+      "bulkProgress": "Bezig met omzetten: {done} van {count}.",
+      "bulkSummary": "Omgezet: {converted}. Niet omgezet: {skipped}.",
+      "bulkConverted": "Omgezet",
+      "bulkIncomplete": "Niet omgezet, er ontbreken gegevens",
+      "bulkRefused": "Niet omgezet: {message}",
+      "bulkUnknown": "Onbekende aanmelding",
+      "bulkInterrupted": "Het omzetten is onderbroken. Niet verwerkt: {count}. Controleer de lijst en probeer het opnieuw."
     }
   },
   "analytics": {

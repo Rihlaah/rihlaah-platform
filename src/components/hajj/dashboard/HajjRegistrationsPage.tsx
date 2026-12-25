@@ -10,6 +10,7 @@ import {
   type HajjListState,
   parseHajjListParams,
 } from '@/lib/utils/hajj-dashboard-paths';
+import HajjBulkConvert from '@/components/hajj/conversion/HajjBulkConvert';
 import HajjBulkPackageRequest from '@/components/hajj/package-request/HajjBulkPackageRequest';
 import HajjAddRegistration from '@/components/hajj/registration-add/HajjAddRegistration';
 import PageTitle from '@/components/layout/PageTitle';
@@ -147,6 +148,10 @@ function ListBody({
   };
   return (
     <>
+      <HajjBulkConvert
+        selectedIds={selection.selected.map((row) => row.id)}
+        onFinished={selection.clear}
+      />
       {emptyKind ? (
         <HajjRegistrationsEmptyState kind={emptyKind} search={state.search} />
       ) : (

@@ -51,6 +51,11 @@ export function HajjFailedDocuments({ documents }: { documents: HajjConvertedDoc
   );
 }
 
+export function HajjMailLine({ mail }: { mail: HajjConversionResult['mail'] }) {
+  const translate = useTranslations('hajj.dashboard.conversion');
+  return <p className="text-sm text-gray-700">{translate(`mail.${mail}`)}</p>;
+}
+
 export default function HajjConversionOutcome({ result }: { result: HajjConversionResult }) {
   const translate = useTranslations('hajj.dashboard.conversion');
   const actions = useTranslations('hajj.dashboard.actions');
@@ -61,7 +66,7 @@ export default function HajjConversionOutcome({ result }: { result: HajjConversi
       </p>
       <HajjAccountLines persons={result.persons} />
       <HajjFailedDocuments documents={result.documents} />
-      <p className="text-sm text-gray-700">{translate(`mail.${result.mail}`)}</p>
+      <HajjMailLine mail={result.mail} />
       <Link
         href={buildHajjTripHref(result.trip.id)}
         className="self-start text-sm font-medium text-gray-900 underline"

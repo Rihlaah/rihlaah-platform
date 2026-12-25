@@ -224,7 +224,7 @@ export const HAJJ_LOOKUPS: Lookup[] = [
   ),
   lookup(
     CONVERSION_OUTCOME,
-    'translate(`mail.${result.mail}`)',
+    'translate(`mail.${mail}`)',
     under('mail.', unionOf(CONVERSION_TYPES, 'HajjAllocationMailOutcome')),
   ),
   lookup('src/components/hajj/dashboard/HajjCompleteness.tsx', 'translate(missingKeyOf(item))', [

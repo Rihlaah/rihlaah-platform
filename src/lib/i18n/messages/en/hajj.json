@@ -548,7 +548,17 @@
         "sent": "The e-mail about the trip has been sent.",
         "failed": "The e-mail about the trip was not sent.",
         "no_address": "There is no e-mail address, so no e-mail about the trip was sent."
-      }
+      },
+      "bulkButton": "Convert ({count})",
+      "bulkTitle": "Convert registrations",
+      "bulkConfirm": "You are converting {count, plural, one {# registration} other {# registrations}} to the trip of the package. A registration that misses something is not converted.",
+      "bulkProgress": "Converting: {done} of {count}.",
+      "bulkSummary": "Converted: {converted}. Not converted: {skipped}.",
+      "bulkConverted": "Converted",
+      "bulkIncomplete": "Not converted, details are missing",
+      "bulkRefused": "Not converted: {message}",
+      "bulkUnknown": "Unknown registration",
+      "bulkInterrupted": "Converting was interrupted. Not processed: {count}. Check the list and try again."
     }
   },
   "analytics": {
