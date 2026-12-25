@@ -359,6 +359,21 @@
     "filter": {
       "status": "Status",
       "allStatuses": "All statuses"
+    },
+    "api": {
+      "registrationNotFound": "This registration was not found.",
+      "converted": "This registration has already been assigned to a trip and can no longer be changed here.",
+      "closed": "This registration is cancelled or already assigned; a link can no longer be sent.",
+      "moduleDisabled": "The Hajj module is switched off for this organisation.",
+      "invalidStatusChange": "This action is not possible in the current status. Refresh the page.",
+      "duplicatePassport": "This passport number is already on another registration of this season.",
+      "duplicateNusukEmail": "This Nusuk e-mail address is already on another registration of this season.",
+      "invalidPayload": "Not all details are valid. Check the fields and try again.",
+      "packageNotFound": "This package does not belong to this season or no longer exists.",
+      "invalidRoomType": "This room type is not offered by the chosen package.",
+      "invalidPersonType": "This type of traveller is not valid.",
+      "tooManyPersons": "There are too many persons on this registration.",
+      "invalidDocument": "The document could not be attached. Add it again."
     }
   },
   "analytics": {

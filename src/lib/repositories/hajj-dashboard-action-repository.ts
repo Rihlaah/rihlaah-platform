@@ -1,0 +1,102 @@
+import 'server-only';
+
+import {
+  type HajjRefusalCode,
+  isHajjRefusalCode,
+} from '@/lib/services/hajj-registration-actions/refusals';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+import type { HajjStatusAction } from '@/lib/services/hajj-dashboard/registration-status';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+// Card #770: the organiser's actions on a Hajj registration. The read takes the SIGNED-IN user's
+// client, so RLS proves access; the writes use the service role and name the organisation.
+
+const ACTION_COLUMNS = `id, status, registration_number, season_id, submitted_at,
+  contact_first_name, contact_last_name, contact_email,
+  season:hajj_seasons(slug),
+  persons:hajj_registration_persons(id, sort_order, is_main_applicant)`;
+
+export interface HajjActionPerson {
+  id: string;
+  sort_order: number | null;
+  is_main_applicant: boolean;
+}
+
+export interface HajjActionRegistration {
+  id: string;
+  status: string;
+  registration_number: string;
+  season_id: string;
+  submitted_at: string | null;
+  contact_first_name: string;
+  contact_last_name: string;
+  contact_email: string;
+  season: { slug: string } | null;
+  persons: HajjActionPerson[] | null;
+}
+
+export interface HajjRegistrationKey {
+  registrationId: string;
+  organizationId: string;
+}
+
+export type HajjRpcResult<T> = { ok: true; data: T } | { ok: false; code: HajjRefusalCode };
+
+function failed(action: string, error: { message: string }): Error {
+  return new Error(`Hajj registration: ${action} failed: ${error.message}`);
+}
+
+/** A raised business code comes back as a result; anything else is a failure. */
+function rpcResult<T>(
+  action: string,
+  data: unknown,
+  error: { message: string } | null,
+): HajjRpcResult<T> {
+  if (!error) {
+    return { ok: true, data: data as T };
+  }
+  if (isHajjRefusalCode(error.message)) {
+    return { ok: false, code: error.message };
+  }
+  throw failed(action, error);
+}
+
+export async function fetchHajjActionRegistration(
+  client: SupabaseClient,
+  key: HajjRegistrationKey,
+): Promise<HajjActionRegistration | null> {
+  const { data, error } = await client
+    .from('hajj_registrations')
+    .select(ACTION_COLUMNS)
+    .eq('id', key.registrationId)
+    .eq('organization_id', key.organizationId)
+    .maybeSingle();
+  if (error) {
+    throw failed('reading the registration', error);
+  }
+  return (data as unknown as HajjActionRegistration | null) ?? null;
+}
+
+export interface HajjStatusChange extends HajjRegistrationKey {
+  action: HajjStatusAction;
+  reason: string | null;
+}
+
+export interface HajjStatusRow {
+  id: string;
+  status: string;
+  status_reason: string | null;
+}
+
+export async function setHajjRegistrationStatus(
+  change: HajjStatusChange,
+): Promise<HajjRpcResult<HajjStatusRow>> {
+  const { data, error } = await getSupabaseAdmin().rpc('rpc_set_hajj_registration_status', {
+    p_registration_id: change.registrationId,
+    p_organization_id: change.organizationId,
+    p_action: change.action,
+    p_reason: change.reason,
+  });
+  return rpcResult('changing the status', data, error);
+}

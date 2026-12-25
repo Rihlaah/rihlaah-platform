@@ -359,6 +359,21 @@
     "filter": {
       "status": "Status",
       "allStatuses": "Alle statussen"
+    },
+    "api": {
+      "registrationNotFound": "Deze aanmelding is niet gevonden.",
+      "converted": "Deze aanmelding is al ingedeeld op een reis en kan hier niet meer worden gewijzigd.",
+      "closed": "Deze aanmelding is geannuleerd of al ingedeeld; er kan geen link meer worden verstuurd.",
+      "moduleDisabled": "De Hadj-module staat uit voor deze organisatie.",
+      "invalidStatusChange": "Deze actie kan niet bij de huidige status. Vernieuw de pagina.",
+      "duplicatePassport": "Dit paspoortnummer staat al op een andere aanmelding van dit seizoen.",
+      "duplicateNusukEmail": "Dit Nusuk-e-mailadres staat al op een andere aanmelding van dit seizoen.",
+      "invalidPayload": "Niet alle gegevens zijn geldig. Controleer de velden en probeer het opnieuw.",
+      "packageNotFound": "Dit pakket hoort niet bij dit seizoen of bestaat niet meer.",
+      "invalidRoomType": "Dit kamertype hoort niet bij het gekozen pakket.",
+      "invalidPersonType": "Dit soort reiziger is niet geldig.",
+      "tooManyPersons": "Er staan te veel personen op deze aanmelding.",
+      "invalidDocument": "Het document kon niet worden gekoppeld. Voeg het opnieuw toe."
     }
   },
   "analytics": {
