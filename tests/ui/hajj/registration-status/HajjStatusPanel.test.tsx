@@ -141,7 +141,8 @@ describe('HajjStatusPanel', () => {
   });
 });
 
-// Card #771/#773: the database writes a code as the reason; the organiser's own words stay as typed.
+// Card #771/#773: the database writes one of five codes as the reason; any other value is the
+// organiser's own words and is shown as typed, also when it looks like a code.
 describe('HajjStatusPanel reason', () => {
   it.each([
     ['wrong_trip', 'Verkeerde reis'],
@@ -149,7 +150,8 @@ describe('HajjStatusPanel reason', () => {
     ['customer', 'Doorgegeven door de klant'],
     ['trip_deleted', 'Reis verwijderd'],
     ['pilgrim_deleted', 'Pelgrim verwijderd'],
-    ['season_moved_away', 'Onbekende reden'],
+    ['season_moved_away', 'season_moved_away'],
+    ['geen_visum', 'geen_visum'],
     ['Geen visum gekregen', 'Geen visum gekregen'],
     ['constructor', 'constructor'],
   ])('shows the reason %s as "%s"', (stored, shown) => {
