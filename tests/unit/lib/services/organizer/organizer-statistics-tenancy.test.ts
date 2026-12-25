@@ -25,14 +25,20 @@ function buildUsersChain() {
     eqCalls.push(args);
     return chain;
   };
-  chain.limit = () => chain;
-  chain.maybeSingle = async () => {
+  chain.then = (resolve: (answer: unknown) => unknown) => {
     const orgFilter = eqCalls.find((args) => args[0] === 'organization_id');
     if (orgFilter && orgFilter[1] !== ORG_A) {
       // The caller's own row never has this organization_id -> no match.
-      return { data: null, error: null };
+      return resolve({ data: [], error: null });
     }
-    return { data: { id: 'db-user-a', organization_id: ORG_A, login_app_id: null }, error: null };
+    const row = {
+      id: 'db-user-a',
+      organization_id: ORG_A,
+      role: ['organizer'],
+      status: 'active',
+      login_app_id: null,
+    };
+    return resolve({ data: [row], error: null });
   };
   return chain;
 }

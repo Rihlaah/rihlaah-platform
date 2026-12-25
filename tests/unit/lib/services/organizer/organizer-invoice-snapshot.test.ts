@@ -77,7 +77,6 @@ function resolveMaybeSingle(table: string, filters: Row) {
     return resolveInvoicesSingle(filters);
   }
   const fixtures: Record<string, Row> = {
-    users: { id: 'db-user-1', organization_id: ORG_ID, login_app_id: null },
     organizations: { id: ORG_ID, company_name: 'Test Reisbureau', iban: 'NL00BANK0123456789' },
     organization_booking_settings: { branding_logo_url: null, branding_button_color: '#123456' },
     trips: { id: 'trip-1', trip_name: 'Live Reis' },
@@ -85,7 +84,18 @@ function resolveMaybeSingle(table: string, filters: Row) {
   return { data: fixtures[table] ?? null, error: null };
 }
 
+const organizerRow = {
+  id: 'db-user-1',
+  organization_id: ORG_ID,
+  role: ['organizer'],
+  status: 'active',
+  login_app_id: null,
+};
+
 function resolveAwait(table: string, filters: Row) {
+  if (table === 'users') {
+    return { data: [organizerRow], error: null };
+  }
   if (table === 'invoices') {
     return {
       data: invoiceRows.filter((row) => row.booking_id === filters.booking_id),

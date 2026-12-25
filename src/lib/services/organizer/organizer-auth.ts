@@ -1,7 +1,8 @@
 import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type AdminActingContext, resolveActingContext } from '@/lib/auth/acting-context';
-import { isPlatformLoginRow } from '@/lib/auth/login-app';
+import { isPlatformLoginRow, type LoginAppRow } from '@/lib/auth/login-app';
+import { holdsWebRole } from '@/lib/auth/platform-access';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
@@ -42,23 +43,37 @@ async function verifySupabaseUser(
   return { userId: user.id, userClient };
 }
 
+interface OrganizationRow extends LoginAppRow {
+  id: string;
+  organization_id: string | null;
+  role: string[] | null;
+  status: string | null;
+}
+
+// Admin rows never get here (they need an org grant), so `WEB_ROLES` means
+// organizer or marketer. Guide, pilgrim and app organizer rows are refused.
+function isActiveStaffRow(row: OrganizationRow): boolean {
+  return isPlatformLoginRow(row) && row.status === 'active' && holdsWebRole(row.role ?? []);
+}
+
 async function fetchUserOrganization(
   authUserId: string,
   requestedOrganizationId?: string | null,
 ): Promise<{ dbUserId: string; organizationId: string }> {
   let query = getSupabaseAdmin()
     .from('users')
-    .select('id, organization_id, login_app_id')
+    .select('id, organization_id, role, status, login_app_id')
     .eq('auth_user_id', authUserId);
   if (requestedOrganizationId) {
     query = query.eq('organization_id', requestedOrganizationId);
   }
-  const { data, error } = await query.limit(1).maybeSingle();
+  const { data, error } = await query;
+  const staffRow = ((data ?? []) as OrganizationRow[]).find(isActiveStaffRow);
 
-  if (error || !data || !data.organization_id || !isPlatformLoginRow(data)) {
+  if (error || !staffRow?.organization_id) {
     throw new OrganizerForbiddenError('User organization not found');
   }
-  return { dbUserId: data.id, organizationId: data.organization_id };
+  return { dbUserId: staffRow.id, organizationId: staffRow.organization_id };
 }
 
 /**

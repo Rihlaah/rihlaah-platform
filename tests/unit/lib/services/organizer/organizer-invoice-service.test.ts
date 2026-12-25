@@ -73,7 +73,13 @@ const organizationFixture = {
 
 const brandingFixture = { branding_logo_url: null, branding_button_color: '#123456' };
 const tripFixture = { id: 'trip-1', trip_name: 'Umrah Reis' };
-const dbUserFixture = { id: 'db-user-1', organization_id: ORG_ID, login_app_id: null };
+const dbUserFixture = {
+  id: 'db-user-1',
+  organization_id: ORG_ID,
+  role: ['organizer'],
+  status: 'active',
+  login_app_id: null,
+};
 
 function resolveSingle(table: string) {
   if (table === 'bookings') {
@@ -102,6 +108,9 @@ function resolveMaybeSingle(table: string) {
 }
 
 function resolveAwait(table: string, usedIn: boolean) {
+  if (table === 'users') {
+    return { data: [dbUserFixture], error: null };
+  }
   if (table === 'booking_pilgrims') {
     return usedIn
       ? { data: [{ id: pilgrimFixture.id, person_type_label: 'Volwassenen' }], error: null }

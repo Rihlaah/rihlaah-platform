@@ -19,14 +19,17 @@ vi.mock('@/lib/auth/acting-context', () => ({
 
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => {
+    const row = {
+      id: 'db-1',
+      organization_id: 'org-a',
+      role: ['organizer'],
+      status: 'active',
+      login_app_id: null,
+    };
     const chain = {
       select: () => chain,
       eq: () => chain,
-      limit: () => chain,
-      maybeSingle: async () => ({
-        data: { id: 'db-1', organization_id: 'org-a', login_app_id: null },
-        error: null,
-      }),
+      then: (resolve: (answer: unknown) => unknown) => resolve({ data: [row], error: null }),
     };
     return { from: () => chain };
   },
