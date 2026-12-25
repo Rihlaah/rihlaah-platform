@@ -8,7 +8,8 @@ vi.mock('next/font/google', () => ({
 }));
 vi.mock('@/components/booking/templates/TemplateRegistry', () => ({
   CUSTOM_CHECKOUT_TEMPLATE_KEYS: [],
-  resolveCustomTemplate: () => null,
+  // A template that lists other trips, so the page reads them.
+  resolveCustomTemplate: () => () => null,
 }));
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
 vi.mock('@/lib/security/csp-nonce', () => ({ readCspNonce: async () => undefined }));
@@ -19,6 +20,7 @@ vi.mock('@/lib/i18n/server/app-locale', () => ({ getAppLocale: async () => 'nl' 
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
 
 const mocks = vi.hoisted(() => ({
+  filters: [] as { table: string; column: string; value: unknown }[],
   notFound: vi.fn(() => {
     throw new Error('NOT_FOUND');
   }),
@@ -65,9 +67,13 @@ vi.mock('@/lib/supabase/admin', () => ({
         },
         then: (resolve: (value: unknown) => unknown) => resolve({ data: [], error: null }),
       };
-      for (const method of ['eq', 'neq', 'ilike', 'in', 'gt', 'order', 'limit']) {
+      for (const method of ['neq', 'ilike', 'in', 'gt', 'order', 'limit']) {
         builder[method] = () => builder;
       }
+      builder.eq = (column: string, value: unknown) => {
+        mocks.filters.push({ table, column, value });
+        return builder;
+      };
       builder.maybeSingle = async () => ({ data: project(ROWS[table], columns), error: null });
       builder.single = builder.maybeSingle;
       return builder;
@@ -87,6 +93,7 @@ function pageProps() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.filters.length = 0;
 });
 
 describe('the public booking page of a Hajj trip', () => {
@@ -100,5 +107,19 @@ describe('the public booking page of a Hajj trip', () => {
     await expect(publicBookingPage.default(pageProps())).rejects.toThrow('NOT_FOUND');
 
     expect(mocks.notFound).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the public booking page of an Umrah trip', () => {
+  it('offers only Umrah trips as the other trips', async () => {
+    const hajjTrip = ROWS.trips;
+    ROWS.trips = { ...hajjTrip, type: 'umrah' };
+    try {
+      await publicBookingPage.default(pageProps());
+    } finally {
+      ROWS.trips = hajjTrip;
+    }
+
+    expect(mocks.filters).toContainEqual({ table: 'trips', column: 'type', value: 'umrah' });
   });
 });
