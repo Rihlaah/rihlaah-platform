@@ -4,7 +4,12 @@ import type * as ActingContextModule from '@/lib/auth/acting-context';
 import type { ActingContext } from '@/lib/auth/acting-context';
 
 let actingContext: ActingContext = { kind: 'organizer', roles: ['organizer'] };
-let ownRow: { id: string; role: string[] | null; organization_id: string | null } | null = null;
+let ownRow: {
+  id: string;
+  role: string[] | null;
+  organization_id: string | null;
+  login_app_id: string | null;
+} | null = null;
 let cookieUser: { id: string } | null = null;
 
 vi.mock('@/lib/auth/acting-context', async (importOriginal) => ({
@@ -42,7 +47,7 @@ beforeEach(() => {
 
 describe('resolveOrganizerCaller', () => {
   it('returns the own users row for a normal account', async () => {
-    ownRow = { id: 'u-1', role: ['organizer'], organization_id: 'org-a' };
+    ownRow = { id: 'u-1', role: ['organizer'], login_app_id: null, organization_id: 'org-a' };
 
     expect(await resolveOrganizerCaller(null, 'auth-1')).toEqual({
       userId: 'u-1',
@@ -83,7 +88,12 @@ describe('resolveOrganizerCaller', () => {
 
   it('returns null for an admin without a grant, even with an organizer row', async () => {
     actingContext = { kind: 'admin-no-grant' };
-    ownRow = { id: 'u-1', role: ['admin', 'organizer'], organization_id: 'org-a' };
+    ownRow = {
+      id: 'u-1',
+      role: ['admin', 'organizer'],
+      login_app_id: null,
+      organization_id: 'org-a',
+    };
 
     expect(await resolveOrganizerCaller(null, 'auth-1')).toBeNull();
   });

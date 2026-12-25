@@ -18,7 +18,7 @@ import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import type { PasswordContext } from '@/lib/auth-policy/password-strength';
 import type { UserWithOrganization } from '@/lib/types';
 
-const KNOWN_ROLES = ['admin', 'organizer', 'guide', 'pilgrim'];
+const KNOWN_ROLES = ['admin', 'organizer', 'guide', 'pilgrim', 'app_organizer'];
 
 type RoleTranslate = (key: string) => string;
 

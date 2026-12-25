@@ -17,7 +17,7 @@ import {
 import { clearRecordedActivity } from '@/lib/auth/session-limits/browser-activity';
 import { getUserData } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
-import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
+import { filterWebAccessibleRoles, isAppOrganizerOnly } from '@/lib/helpers/role-utils';
 import {
   clearCurrentOrganizationId,
   getCurrentOrganizationId,
@@ -63,8 +63,10 @@ function navigationFromRoles(roles: string[]): NavigationVariant {
   return isAnalyticsOnlyAccount(roles) ? 'analytics-only' : 'organizer';
 }
 
+// Card #817: a row that only exists for the app organizer role has no menu.
 function navigationFromUserData(userData: { role: string | string[] }): NavigationVariant {
-  return navigationFromRoles(Array.isArray(userData.role) ? userData.role : [userData.role]);
+  const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
+  return isAppOrganizerOnly(roles) ? 'pending' : navigationFromRoles(roles);
 }
 
 // Account-wide first guess, before the row of the current organization is

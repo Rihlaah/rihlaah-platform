@@ -18,7 +18,7 @@ interface GuideFormData {
   [key: string]: unknown;
 }
 
-interface UpsertUserInput {
+export interface UpsertUserInput {
   authUserId: string;
   organizationId: string;
   formData: GuideFormData;
@@ -50,12 +50,18 @@ function sanitizeGuideData(input: UpsertUserInput): Record<string, unknown> {
   return data;
 }
 
+export interface UpsertedUserRecord {
+  userId: string;
+  /** True when this request inserted the row. */
+  inserted: boolean;
+}
+
 export async function upsertUserRecord({
   authUserId,
   organizationId,
   formData,
   createdByUserId,
-}: UpsertUserInput): Promise<string> {
+}: UpsertUserInput): Promise<UpsertedUserRecord> {
   const supabase = getSupabaseAdmin();
 
   const { data: existing, error: fetchError } = await supabase
@@ -70,10 +76,12 @@ export async function upsertUserRecord({
   }
 
   if (existing) {
-    return updateUserGuideRole(existing.id, existing.role ?? []);
+    const userId = await updateUserGuideRole(existing.id, existing.role ?? []);
+    return { userId, inserted: false };
   }
 
-  return insertNewUser({ authUserId, organizationId, formData, createdByUserId });
+  const userId = await insertNewUser({ authUserId, organizationId, formData, createdByUserId });
+  return { userId, inserted: true };
 }
 
 async function updateUserGuideRole(userId: string, currentRoles: string[]): Promise<string> {
@@ -121,6 +129,35 @@ async function insertNewUser({
     throw new Error(profileError('createUser', error.message));
   }
   return data.id;
+}
+
+const LOGIN_TABLES = ['pilgrims', 'guides', 'users'] as const;
+
+interface CreatedLogin {
+  authUserId: string;
+  /** The `users` row this request inserted, if any. */
+  ownUserRowId: string | null;
+}
+
+async function tableUsesLogin(
+  table: (typeof LOGIN_TABLES)[number],
+  { authUserId, ownUserRowId }: CreatedLogin,
+): Promise<boolean> {
+  let query = getSupabaseAdmin().from(table).select('id').eq('auth_user_id', authUserId);
+  if (table === 'users' && ownUserRowId) {
+    query = query.neq('id', ownUserRowId);
+  }
+  const { data, error } = await query.limit(1);
+  return Boolean(error) || (data ?? []).length > 0;
+}
+
+/**
+ * True when a row that this request did not make uses the login it created, in
+ * any organization. A failed query counts as in use: the login then stays.
+ */
+export async function createdLoginInUse(login: CreatedLogin): Promise<boolean> {
+  const answers = await Promise.all(LOGIN_TABLES.map((table) => tableUsesLogin(table, login)));
+  return answers.includes(true);
 }
 
 export async function upsertGuideRecord(input: UpsertUserInput): Promise<string> {

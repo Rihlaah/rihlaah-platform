@@ -42,10 +42,16 @@ function insertInto(db: FakeDb, table: string, row: Row) {
 
 function builder(db: FakeDb, table: string) {
   const filters: Row = {};
+  const patterns: [string, string][] = [];
   let pendingUpdate: Row | null = null;
   let pendingDelete = false;
   let inserted: { data: Row | null; error: unknown } | null = null;
-  const rows = () => (db.tables[table] ??= []).filter((row) => matches(row, filters));
+  const rows = () =>
+    (db.tables[table] ??= []).filter(
+      (row) =>
+        matches(row, filters) &&
+        patterns.every(([column, value]) => String(row[column]).toLowerCase() === value),
+    );
   const settle = () => {
     if (pendingUpdate) {
       rows().forEach((row) => Object.assign(row, pendingUpdate));
@@ -59,6 +65,11 @@ function builder(db: FakeDb, table: string) {
     select: () => chain,
     eq: (column: string, value: unknown) => ((filters[column] = value), chain),
     contains: () => chain,
+    // Only exact patterns (wildcards escaped), so a case-insensitive compare.
+    ilike: (column: string, pattern: string) => (
+      patterns.push([column, pattern.replace(/\\(.)/g, '$1').toLowerCase()]),
+      chain
+    ),
     limit: () => chain,
     insert: (row: Row) => ((inserted = insertInto(db, table, row)), chain),
     update: (patch: Row) => ((pendingUpdate = patch), chain),

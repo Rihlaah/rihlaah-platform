@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { computeWindowStatus } from '@/lib/actions/pilgrims';
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
+import { confirmSharedStatusChange } from '@/lib/helpers/shared-status-change';
 import {
   CONTACT_METHOD_OPTIONS,
   EMERGENCY_RELATION_OPTIONS,
@@ -74,6 +75,7 @@ import { contactReasonLabel } from '@/components/modals/NoteFormFields';
 import StaffPasswordResetModal from '@/components/modals/StaffPasswordResetModal';
 import StandardModal from '@/components/modals/StandardModal';
 import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
+import OwnAppSignInNotice from '@/components/organizer/OwnAppSignInNotice';
 import PilgrimSpokenLanguagesField from '@/components/organizer/PilgrimSpokenLanguagesField';
 import MailLogSection from '@/components/pilgrim/MailLogSection';
 import NoteTimestamp from '@/components/pilgrim/NoteTimestamp';
@@ -122,6 +124,7 @@ interface PilgrimUser {
   auth_user_id: string;
   status: 'active' | 'inactive' | 'pending';
   last_login?: string;
+  role?: string[];
 }
 
 interface TravelRecord {
@@ -2428,6 +2431,7 @@ function BeheerSection({
     <div className="rounded-lg bg-white p-6 shadow">
       <SectionTitle title={translate('management.title')} className="mb-4" />
       <ActionMessageBanner message={makeIndependentMessage} />
+      <OwnAppSignInNotice organizationId={pilgrim.organization_id} className="mb-4" />
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
@@ -2929,6 +2933,9 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
 
       const currentStatus = pilgrimUser.status || 'active';
       const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+      if (!confirmSharedStatusChange(pilgrimUser.role, translate('appOrganizerStatusConfirm'))) {
+        return;
+      }
 
       const result = await updateUserStatusMutation.mutateAsync({
         userId: pilgrimUser.id,

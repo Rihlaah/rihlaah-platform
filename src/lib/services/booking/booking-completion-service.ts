@@ -291,10 +291,10 @@ async function enrichPilgrimWithAuthUser(input: {
   email: string;
   organizationId: string;
 }): Promise<void> {
-  const authUserId = await provisionPilgrimLogin(input.email, input.organizationId);
-  input.enriched.auth_user_id = authUserId;
+  const login = await provisionPilgrimLogin(input.email, input.organizationId);
+  input.enriched.auth_user_id = login.authUserId;
   await ensurePublicUser({
-    authUserId,
+    login,
     email: input.email,
     organizationId: input.organizationId,
     firstName: input.enriched.first_name,

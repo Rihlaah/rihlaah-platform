@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
+import { isPlatformLoginRow } from '@/lib/auth/login-app';
 import {
   ADMIN_ORG_PICKER_PATH,
   MARKETER_HOME_PATH,
@@ -82,8 +83,11 @@ interface WebAccessResult {
 }
 
 async function validateWebAccess(userId: string): Promise<WebAccessResult> {
-  const { data: userRows } = await supabase.from('users').select('role').eq('auth_user_id', userId);
-  const roles = extractUserRoles(userRows);
+  const { data: userRows } = await supabase
+    .from('users')
+    .select('role, login_app_id')
+    .eq('auth_user_id', userId);
+  const roles = extractUserRoles(userRows?.filter(isPlatformLoginRow) ?? null);
 
   const platformAccess = resolvePlatformAccess([...roles]);
   if (!platformAccess.allowed) {

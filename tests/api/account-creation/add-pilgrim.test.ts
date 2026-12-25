@@ -96,6 +96,7 @@ beforeEach(() => {
       auth_user_id: CALLER_AUTH_ID,
       organization_id: ORG_ID,
       role: ['organizer'],
+      login_app_id: null,
       email: 'caller@example.com',
     },
   ];

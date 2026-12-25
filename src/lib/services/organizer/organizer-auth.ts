@@ -1,7 +1,9 @@
 import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type AdminActingContext, resolveActingContext } from '@/lib/auth/acting-context';
+import { isPlatformLoginRow, type LoginAppRow } from '@/lib/auth/login-app';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
+import { hasAnyRole } from '@/lib/helpers/role-utils';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
 
@@ -41,23 +43,39 @@ async function verifySupabaseUser(
   return { userId: user.id, userClient };
 }
 
+interface OrganizationRow extends LoginAppRow {
+  id: string;
+  organization_id: string | null;
+  role: string[] | null;
+  status: string | null;
+}
+
+// Admins pass through an org grant only, so their role does not count here.
+// Guide, pilgrim and app organizer rows are refused.
+const STAFF_ROLES = ['organizer', 'marketer'];
+
+function isActiveStaffRow(row: OrganizationRow): boolean {
+  return isPlatformLoginRow(row) && row.status === 'active' && hasAnyRole(row.role, STAFF_ROLES);
+}
+
 async function fetchUserOrganization(
   authUserId: string,
   requestedOrganizationId?: string | null,
 ): Promise<{ dbUserId: string; organizationId: string }> {
   let query = getSupabaseAdmin()
     .from('users')
-    .select('id, organization_id')
+    .select('id, organization_id, role, status, login_app_id')
     .eq('auth_user_id', authUserId);
   if (requestedOrganizationId) {
     query = query.eq('organization_id', requestedOrganizationId);
   }
-  const { data, error } = await query.limit(1).maybeSingle();
+  const { data, error } = await query;
+  const staffRow = ((data ?? []) as OrganizationRow[]).find(isActiveStaffRow);
 
-  if (error || !data || !data.organization_id) {
+  if (error || !staffRow?.organization_id) {
     throw new OrganizerForbiddenError('User organization not found');
   }
-  return { dbUserId: data.id, organizationId: data.organization_id };
+  return { dbUserId: staffRow.id, organizationId: staffRow.organization_id };
 }
 
 /**

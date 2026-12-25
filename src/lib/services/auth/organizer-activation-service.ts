@@ -41,6 +41,8 @@ function exactEmailPattern(email: string): string {
   return email.trim().replace(/[\\%_]/g, (character) => `\\${character}`);
 }
 
+// Card #817: with an own app the same address can also have a row on the app
+// login (a begeleider or pilgrim). Only the row of the Rihlaah login is the organizer's.
 async function findOrganizationUserId(
   email: string,
   organizationId: string,
@@ -50,6 +52,7 @@ async function findOrganizationUserId(
     .select('id')
     .eq('organization_id', organizationId)
     .ilike('email', exactEmailPattern(email))
+    .is('login_app_id', null)
     .limit(1);
   if (error) {
     return null;
@@ -145,6 +148,7 @@ export async function isOrganizerOfOrganization(
     .select('id')
     .eq('organization_id', organizationId)
     .ilike('email', exactEmailPattern(email))
+    .is('login_app_id', null)
     .limit(1);
   return !error && (data?.length ?? 0) > 0;
 }

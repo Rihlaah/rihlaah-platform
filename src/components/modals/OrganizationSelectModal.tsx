@@ -16,7 +16,7 @@ interface OrganizationSelectModalProps {
   onClose?: () => void;
 }
 
-const KNOWN_ROLES = ['organizer', 'guide', 'pilgrim'];
+const KNOWN_ROLES = ['organizer', 'guide', 'pilgrim', 'app_organizer'];
 
 const STATUS_COLORS: Record<string, string> = {
   active: 'bg-green-100 text-green-800',

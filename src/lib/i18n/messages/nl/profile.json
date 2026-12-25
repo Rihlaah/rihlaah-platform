@@ -79,6 +79,7 @@
     "admin": "Beheerder",
     "organizer": "Organisator",
     "guide": "Begeleider",
-    "pilgrim": "Pelgrim"
+    "pilgrim": "Pelgrim",
+    "app_organizer": "Mobiele organisator"
   }
 }

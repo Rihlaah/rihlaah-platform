@@ -39,6 +39,7 @@ function makeQueryBuilder(table: string) {
     in: (column: string, values: unknown) => ((filters[column] = values), builder),
     eq: (column: string, value: unknown) => ((filters[column] = value), builder),
     ilike: (column: string, value: unknown) => ((filters[column] = value), builder),
+    is: () => builder,
     not: () => builder,
     limit: () => builder,
     maybeSingle: () => respond(false),
@@ -69,6 +70,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 vi.mock('@/lib/auth/provision-account', () => ({
   provisionAccount: vi.fn(async () => ({
     authUserId: 'auth-pilgrim',
+    appId: 'rihlaah',
     created: false,
     neverSignedIn: false,
   })),

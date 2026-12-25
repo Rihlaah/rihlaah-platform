@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
 import { fetchActingOrgId } from '@/lib/auth/acting-org';
+import { isPlatformLoginRow, type LoginAppRow } from '@/lib/auth/login-app';
 import {
   ADMIN_ORG_PICKER_PATH,
   holdsWebRole,
@@ -280,7 +281,7 @@ function normalizeRoleField(role: string | string[] | null): string[] {
   return [];
 }
 
-interface AccountRoleRow {
+interface AccountRoleRow extends LoginAppRow {
   role: string | string[] | null;
   status: string | null;
 }
@@ -303,13 +304,14 @@ async function fetchAccountRoles(
 ): Promise<AccountRoles | null> {
   const { data, error } = await supabase
     .from('users')
-    .select('role, status')
+    .select('role, status, login_app_id')
     .eq('auth_user_id', authUserId);
   if (error || !data) {
     console.error('[proxy] account roles query failed:', error?.code ?? 'no data');
     return null;
   }
-  const rows = data as AccountRoleRow[];
+  // Card #817: the login of a company's own app has no role on the platform.
+  const rows = (data as AccountRoleRow[]).filter(isPlatformLoginRow);
   return { all: rolesOf(rows), active: rolesOf(rows.filter((row) => row.status === 'active')) };
 }
 

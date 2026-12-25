@@ -9,6 +9,7 @@ import { mapPersonTypeLabelToDependentLabel } from '@/lib/utils/dependent-pilgri
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
+import OwnAppSignInNotice from '@/components/organizer/OwnAppSignInNotice';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { usePilgrims, usePilgrimsCount } from '@/hooks/queries/usePilgrims';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
@@ -287,6 +288,8 @@ export default function PelgrimsPage() {
             </button>
           </div>
         </div>
+
+        <OwnAppSignInNotice organizationId={user?.organization_id} />
 
         <DashboardTable
           maskRows

@@ -26,6 +26,7 @@ const PERSON_TYPE_KEYS = PERSON_CATEGORIES.flatMap((category) =>
   ['name', 'description', 'singular'].map((part) => `${category}.${part}`),
 );
 const SITE_COMPLETION = 'src/lib/services/sites/complete-profile';
+const MOBILE_ORGANIZER_RESPONSES = 'src/lib/services/mobile-organizer/responses.ts';
 
 interface ListShape {
   group: string;
@@ -43,6 +44,12 @@ function optionListKeys(): string[] {
 }
 
 export const LIB_LOOKUPS: Lookup[] = [
+  lookup(
+    MOBILE_ORGANIZER_RESPONSES,
+    'translate(refusal)',
+    keysOf(MOBILE_ORGANIZER_RESPONSES, 'REFUSAL_CODES'),
+    'organizerUsers.mobileOrganizers.errors',
+  ),
   lookup(
     AMEND,
     'translate(`messages.${key}`)',

@@ -10,7 +10,12 @@ process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
 const ORG_A = 'org-a';
 const ORG_B = 'org-b';
 
-let callerRow: { id?: string; organization_id: string; role: string[] } | null = null;
+let callerRow: {
+  id?: string;
+  organization_id: string;
+  role: string[];
+  login_app_id: string | null;
+} | null = null;
 let actingContext: ActingContext = { kind: 'organizer', roles: ['organizer'] };
 // public.booking_balance as the reminder reads it (card #632); null = unreadable.
 let openBalance: number | null = 0;
@@ -81,7 +86,7 @@ describe('sendManualPaymentReminder authorization', () => {
   // Card #281: an admin without an org grant gets nothing on the platform.
   it.each([[['admin']], [['admin', 'organizer']]])('refuses a %j caller', async (role) => {
     actingContext = { kind: 'admin-no-grant' };
-    callerRow = { organization_id: ORG_A, role };
+    callerRow = { organization_id: ORG_A, role, login_app_id: null };
 
     const result = await sendManualPaymentReminder(params);
 
@@ -89,7 +94,7 @@ describe('sendManualPaymentReminder authorization', () => {
   });
 
   it('refuses an organizer of another organization', async () => {
-    callerRow = { organization_id: ORG_B, role: ['organizer'] };
+    callerRow = { organization_id: ORG_B, role: ['organizer'], login_app_id: null };
 
     const result = await sendManualPaymentReminder(params);
 
@@ -126,7 +131,7 @@ describe('sendManualPaymentReminder reads booking_balance (card #632)', () => {
   const OPEN_AMOUNT = 40;
 
   beforeEach(() => {
-    callerRow = { organization_id: ORG_A, role: ['organizer'] };
+    callerRow = { organization_id: ORG_A, role: ['organizer'], login_app_id: null };
   });
 
   it('sends nothing when the booking is settled', async () => {

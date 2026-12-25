@@ -12,7 +12,7 @@ interface RoleSelectModalProps {
   onClose?: () => void;
 }
 
-const KNOWN_ROLES = ['organizer', 'guide', 'pilgrim'];
+const KNOWN_ROLES = ['organizer', 'guide', 'pilgrim', 'app_organizer'];
 
 function CheckIcon() {
   return (

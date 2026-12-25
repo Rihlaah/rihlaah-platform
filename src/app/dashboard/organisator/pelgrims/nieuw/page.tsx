@@ -28,6 +28,7 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import OwnAppSignInNotice from '@/components/organizer/OwnAppSignInNotice';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useOptionLabel } from '@/hooks/useOptionLabel';
@@ -323,6 +324,8 @@ export default function NieuwePelgrimPage() {
         <div className="mb-8">
           <PageTitle title={translate('title')} subtitle={translate('subtitle')} />
         </div>
+
+        <OwnAppSignInNotice organizationId={user?.organization_id} />
 
         {/* Form Card */}
         <div className="rounded-lg bg-white p-8 shadow">

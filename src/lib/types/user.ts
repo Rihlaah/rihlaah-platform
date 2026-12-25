@@ -5,7 +5,7 @@ export interface User {
   first_name?: string;
   last_name?: string;
   mobile?: string;
-  role: ('admin' | 'organizer' | 'guide' | 'pilgrim')[];
+  role: ('admin' | 'organizer' | 'guide' | 'pilgrim' | 'app_organizer')[];
   organization_id?: string;
   status: 'active' | 'inactive' | 'pending';
   created_by?: string;
@@ -38,7 +38,7 @@ export interface UserWithOrganization extends User {
 
 export interface UserOrganization {
   organization_id: string;
-  role: ('admin' | 'organizer' | 'guide' | 'pilgrim')[];
+  role: ('admin' | 'organizer' | 'guide' | 'pilgrim' | 'app_organizer')[];
   status: 'active' | 'inactive' | 'pending';
   organization: {
     id: string;
