@@ -4,9 +4,11 @@
 
 import { type ChangeEvent, useRef } from 'react';
 
+import { TRAVELLER_PHOTO_COPY } from '@/lib/hajj-photo/traveller-photo-copy';
 import { classNames } from '@/lib/services/hajj-demo-travel/class-names';
 
 import { HajjIcon } from './HajjIcon';
+import { useIsTravellerPhoto } from './PhotoSubject';
 
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 
@@ -54,11 +56,20 @@ interface PhotoChooseProps {
   onPick: (file: File) => void;
 }
 
+/** The words and the camera of the second button: a selfie only for the reader's own pasfoto. */
+function useCamera(kind: NusukPhotoKind): { camera: string; facing: 'user' | 'environment' } {
+  const isTraveller = useIsTravellerPhoto();
+  if (isTraveller) {
+    return { camera: TRAVELLER_PHOTO_COPY.camera[kind], facing: TRAVELLER_PHOTO_COPY.facing };
+  }
+  return { camera: CAMERA_LABEL[kind], facing: kind === 'pasfoto' ? 'user' : 'environment' };
+}
+
 function PickButton(props: PhotoChooseProps & { isCamera: boolean }) {
   const { kind, isBusy, isCamera, onPick } = props;
   const input = useRef<HTMLInputElement>(null);
-  const label = isCamera ? CAMERA_LABEL[kind] : 'Foto kiezen';
-  const facing = kind === 'pasfoto' ? 'user' : 'environment';
+  const { camera, facing } = useCamera(kind);
+  const label = isCamera ? camera : 'Foto kiezen';
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -73,7 +84,7 @@ function PickButton(props: PhotoChooseProps & { isCamera: boolean }) {
         type="file"
         accept={ACCEPT}
         hidden
-        aria-label={isCamera ? CAMERA_LABEL[kind] : PICK_LABEL[kind]}
+        aria-label={isCamera ? camera : PICK_LABEL[kind]}
         capture={isCamera ? facing : undefined}
         onChange={onChange}
       />
@@ -91,6 +102,8 @@ function PickButton(props: PhotoChooseProps & { isCamera: boolean }) {
 }
 
 export function PhotoChoose(props: PhotoChooseProps) {
+  const isTraveller = useIsTravellerPhoto();
+  const tips = (isTraveller ? TRAVELLER_PHOTO_COPY.tips : TIPS)[props.kind];
   return (
     <>
       <details className="h-tips">
@@ -99,7 +112,7 @@ export function PhotoChoose(props: PhotoChooseProps) {
           <HajjIcon name="chevron-down" />
         </summary>
         <ul>
-          {TIPS[props.kind].map((tip) => (
+          {tips.map((tip) => (
             <li key={tip}>{tip}</li>
           ))}
         </ul>

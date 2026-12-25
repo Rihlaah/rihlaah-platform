@@ -4,6 +4,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
+import { NUSUK_BACKGROUND_WARNING, NUSUK_PDF_MESSAGE } from '@/lib/hajj-photo/nusuk-photo-rules';
+import { TRAVELLER_PHOTO_COPY, travellerPhotoMessage } from '@/lib/hajj-photo/traveller-photo-copy';
 import { zoomCropForTarget } from '@/lib/passport-photo/target-crop-geometry';
 import { PASFOTO_TARGET } from '@/hooks/hajj-photo/useFinishPhoto';
 import { useNusukPhotoFlow } from '@/hooks/hajj-photo/useNusukPhotoFlow';
@@ -12,10 +14,15 @@ import { HajjIcon } from './HajjIcon';
 import { PasfotoFrame, PassportFrame } from './PhotoCropFrame';
 import { PhotoExample } from './PhotoExample';
 import { PhotoChoose, PhotoRules } from './PhotoSlotParts';
+import { useIsTravellerPhoto } from './PhotoSubject';
 
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 
 const ZOOM_FACTOR = 1.15;
+const READER_MESSAGES = {
+  pdf: NUSUK_PDF_MESSAGE,
+  backgroundWarning: NUSUK_BACKGROUND_WARNING,
+};
 const KIND = {
   pasfoto: {
     title: 'Pasfoto',
@@ -76,7 +83,9 @@ function StageLine({ stage }: { stage: Exclude<Stage, 'done'> }) {
 
 function StillFrame(props: { kind: NusukPhotoKind; stage: Stage; url: string | null }) {
   const { kind, stage, url } = props;
-  const alt = kind === 'pasfoto' ? 'Uw pasfoto' : 'Uw paspoortfoto';
+  const isTraveller = useIsTravellerPhoto();
+  const own = kind === 'pasfoto' ? 'Uw pasfoto' : 'Uw paspoortfoto';
+  const alt = isTraveller ? TRAVELLER_PHOTO_COPY.alt[kind] : own;
   return (
     <div className={`h-frame h-frame--${kind} is-${stage}`}>
       {url && stage !== 'choose' ? (
@@ -139,9 +148,12 @@ function ZoomButtons({ flow }: { flow: Flow }) {
 }
 
 function CropControls({ kind, flow }: { kind: NusukPhotoKind; flow: Flow }) {
+  const isTraveller = useIsTravellerPhoto();
+  const help =
+    isTraveller && kind === 'pasfoto' ? TRAVELLER_PHOTO_COPY.pasfotoCropHelp : KIND[kind].cropHelp;
   return (
     <>
-      <p className="text-small">{KIND[kind].cropHelp}</p>
+      <p className="text-small">{help}</p>
       <div className="actions">
         {kind === 'pasfoto' && <ZoomButtons flow={flow} />}
         <button
@@ -175,12 +187,15 @@ function ReviewControls(props: {
   onUse: () => void;
 }) {
   const { kind, flow, isSaving, onUse } = props;
+  const isTraveller = useIsTravellerPhoto();
+  const own = flow.result?.backgroundWarning;
+  const warning = isTraveller ? travellerPhotoMessage(own, READER_MESSAGES) : own;
   return (
     <>
       <PhotoRules kind={kind} />
-      {flow.result?.backgroundWarning && (
+      {warning && (
         <p className="text-small text-muted" role="status">
-          {flow.result.backgroundWarning}
+          {warning}
         </p>
       )}
       <div className="actions">
@@ -303,7 +318,9 @@ export function PhotoSlot(props: PhotoSlotProps) {
   const slot = useSlot(props);
   const { flow, stage, saveError } = slot;
   const readyUrl = useObjectUrl(file);
-  const problem = saveError ?? flow.error ?? (stage === 'choose' ? error : undefined);
+  const isTraveller = useIsTravellerPhoto();
+  const refusal = isTraveller ? travellerPhotoMessage(flow.error, READER_MESSAGES) : flow.error;
+  const problem = saveError ?? refusal ?? (stage === 'choose' ? error : undefined);
   const pick = (picked: File) => {
     onOpen?.();
     void flow.choose(picked);

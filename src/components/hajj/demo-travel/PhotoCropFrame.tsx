@@ -3,6 +3,7 @@
 // The photo in its frame while it is cropped: drag or use the arrow keys. The pasfoto moves behind a
 // fixed 3:4 window; on the passport the four corners are dragged.
 
+import { TRAVELLER_PHOTO_COPY } from '@/lib/hajj-photo/traveller-photo-copy';
 import {
   cropRectForTarget,
   nudgeCropForTarget,
@@ -11,6 +12,8 @@ import {
 import { PASFOTO_TARGET } from '@/hooks/hajj-photo/useFinishPhoto';
 import { usePassportCropHandlers } from '@/hooks/hajj-photo/usePassportCropHandlers';
 import { usePointerDrag } from '@/hooks/hajj-photo/usePointerDrag';
+
+import { useIsTravellerPhoto } from './PhotoSubject';
 
 import type { RectCorner } from '@/lib/hajj-photo/free-rect-geometry';
 import type { CropState } from '@/lib/passport-photo/crop-geometry';
@@ -127,6 +130,8 @@ export function PassportFrame({
   onRect: (rect: TargetCropRect) => void;
 }) {
   const { width, height } = source.dimensions;
+  const isTraveller = useIsTravellerPhoto();
+  const alt = isTraveller ? TRAVELLER_PHOTO_COPY.cropAlt : 'Foto van uw paspoort';
   const { stage, onMove, onCorner } = usePassportCropHandlers({
     image: source.dimensions,
     rect,
@@ -140,7 +145,7 @@ export function PassportFrame({
       style={{ aspectRatio: `${width} / ${height}` }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL */}
-      <img src={source.objectUrl} alt="Foto van uw paspoort" draggable={false} />
+      <img src={source.objectUrl} alt={alt} draggable={false} />
       <div
         className="h-corners"
         style={{
