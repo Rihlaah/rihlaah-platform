@@ -21,6 +21,8 @@ export const HAJJ_REFUSALS = {
   HAJJ_PILGRIM_NOT_FOUND: { status: 404, messageKey: 'travellerNotFound' },
   REASON_REQUIRED: { status: 422, messageKey: 'reasonRequired' },
   HAJJ_PILGRIM_REMOVE_VIA_RPC: { status: 409, messageKey: 'removeViaHajj' },
+  // Not a code of the database: an archived trip keeps its pilgrims.
+  TRIP_ARCHIVED: { status: 409, messageKey: 'tripArchived' },
   // Not a code of the database: the customer saved after the organiser loaded the form (card #770).
   CHANGED_BY_CUSTOMER: { status: 409, messageKey: 'changedByCustomer' },
   // Not a code of the database: the mail provider did not take the mail (card #769).

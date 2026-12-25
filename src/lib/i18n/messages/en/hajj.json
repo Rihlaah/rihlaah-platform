@@ -387,7 +387,8 @@
       "travellerNotFound": "This traveller is no longer on this trip through a Hajj registration. Refresh the page.",
       "reasonRequired": "This is the last traveller of the registration. Choose a reason first.",
       "removeViaHajj": "This traveller comes from a Hajj registration and can only be removed through the Hajj module. Refresh the page and try again.",
-      "conversionFailed": "The conversion failed. Open the registration to see whether it has already been converted."
+      "conversionFailed": "The conversion failed. Open the registration to see whether it has already been converted.",
+      "tripArchived": "Pilgrims cannot be removed from an archived trip."
     },
     "edit": {
       "title": "Details",
