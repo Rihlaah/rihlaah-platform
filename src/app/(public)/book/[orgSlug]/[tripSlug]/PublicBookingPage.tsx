@@ -46,6 +46,7 @@ import {
   toOrganizationFooterDetails,
 } from '@/lib/utils/organization-footer-details';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
+import { UMRAH_TRIP_TYPE } from '@/lib/utils/trip-type';
 import { standardHotels, timelineStays, withUpgradeStays } from '@/lib/utils/upgrade-hotels';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
 import MobileBookingView from '@/components/booking/MobileBookingView';
@@ -84,6 +85,8 @@ interface TripRecord {
   start_date: string;
   end_date: string;
   description: string;
+  /** Card #766: a Hajj trip has no booking page. */
+  type?: string | null;
 }
 
 interface AccommodationRecord {
@@ -104,7 +107,7 @@ interface OrganizationData extends OrganizationFooterRow {
   phone: string | null;
 }
 
-const TRIP_SELECT_FIELDS = 'id, trip_name, trip_code, start_date, end_date, description';
+const TRIP_SELECT_FIELDS = 'id, trip_name, trip_code, start_date, end_date, description, type';
 
 async function loadOrganizationBySlug(orgSlug: string): Promise<OrganizationRecord | null> {
   const supabase = getSupabaseAdmin();
@@ -229,6 +232,7 @@ async function fetchBookableSiblingTrips(
     )
     .eq('organization_id', organizationId)
     .neq('id', currentTripId)
+    .eq('type', UMRAH_TRIP_TYPE)
     .eq('trip_booking_settings.enable_booking_url', true)
     .eq('trip_booking_settings.trip_is_bookable', true)
     .gt('start_date', today)
