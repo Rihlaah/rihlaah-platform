@@ -208,10 +208,20 @@ describe('an app login is never a platform organizer', () => {
 });
 
 describe('withApiHost', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://xyz.supabase.co');
+    vi.stubEnv('EMAIL_ASSETS_BASE_URL', 'https://assets.rihlaah.test/storage/v1/object/public/e');
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
   it.each([
     [LOGO, 'https://api.demotravel.nl/storage/v1/object/public/organization-logos/o/logo.png'],
     ['https://api.rihlaah.com/storage/v1/a.png', 'https://api.demotravel.nl/storage/v1/a.png'],
     ['https://cdn.example.com/storage/v1/a.png', 'https://cdn.example.com/storage/v1/a.png'],
+    // Only this project's pictures: another project's would be a broken link on our API host.
+    ['https://other.supabase.co/storage/v1/a.png', 'https://other.supabase.co/storage/v1/a.png'],
+    ['https://assets.rihlaah.test/storage/v1/a.png', 'https://api.demotravel.nl/storage/v1/a.png'],
     ['https://xyz.supabase.co/functions/v1/a', 'https://xyz.supabase.co/functions/v1/a'],
     ['', ''],
   ])('%s becomes %s', (url, expected) => {
