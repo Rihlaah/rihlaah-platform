@@ -37,6 +37,8 @@ export interface HajjEditValues {
   roomType: string;
   nusukReference: string;
   persons: HajjEditPerson[];
+  /** The customer's last save as it was when these values were read; sent back with the save. */
+  customerUpdatedAt: string | null;
 }
 
 function texts(source: object): Record<string, string> {
@@ -87,6 +89,7 @@ export function toEditValues(registration: HajjRegistrationDetail): HajjEditValu
     roomType: registration.roomType ?? '',
     nusukReference: registration.nusukReference ?? '',
     persons: registration.persons.map(editPerson),
+    customerUpdatedAt: registration.customerUpdatedAt,
   };
 }
 

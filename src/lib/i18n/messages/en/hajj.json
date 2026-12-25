@@ -377,7 +377,8 @@
       "invalidPersonType": "This type of traveller is not valid.",
       "tooManyPersons": "There are too many persons on this registration.",
       "invalidDocument": "The document could not be attached. Add it again.",
-      "mailNotSent": "The e-mail could not be sent. Please try again later."
+      "mailNotSent": "The e-mail could not be sent. Please try again later.",
+      "changedByCustomer": "The customer has just changed these details. Reload the registration and make your change again."
     },
     "edit": {
       "title": "Details",
@@ -434,7 +435,8 @@
         "parent": "Parent",
         "sibling": "Brother or sister",
         "other": "Other"
-      }
+      },
+      "reload": "Reload the registration"
     },
     "actions": {
       "title": "Status",

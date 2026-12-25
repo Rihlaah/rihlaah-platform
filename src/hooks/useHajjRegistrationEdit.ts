@@ -52,6 +52,11 @@ export function useHajjRegistrationEdit(registration: HajjRegistrationDetail) {
     setOutcome((current) => (current.state === 'saved' ? { state: 'idle' } : current));
   };
 
+  const readAgain = async () => {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.hajjDashboard.root });
+    setDraft(null);
+  };
+
   const save = async () => {
     setOutcome({ state: 'saving' });
     const path = `/api/organizer/hajj/registrations/${encodeURIComponent(registration.id)}`;
@@ -60,10 +65,15 @@ export function useHajjRegistrationEdit(registration: HajjRegistrationDetail) {
       setOutcome(failureOf(result, { sent: values, saved }, translate('saveFailed')));
       return;
     }
-    await queryClient.invalidateQueries({ queryKey: queryKeys.hajjDashboard.root });
-    setDraft(null);
+    await readAgain();
     setOutcome({ state: 'saved' });
   };
 
-  return { values, change, save, outcome };
+  /** Drops the draft and shows the registration as it is stored now. */
+  const reload = async () => {
+    await readAgain();
+    setOutcome({ state: 'idle' });
+  };
+
+  return { values, change, save, reload, outcome };
 }

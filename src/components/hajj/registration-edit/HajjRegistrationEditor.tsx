@@ -23,15 +23,46 @@ function useRefusals(outcome: HajjEditOutcome): FieldRefusals {
   return { fields: outcome.fields, message };
 }
 
-function SaveBar({ outcome }: { outcome: HajjEditOutcome }) {
+function SaveFailure({
+  outcome,
+  onReload,
+}: {
+  outcome: HajjEditOutcome;
+  onReload: () => Promise<void>;
+}) {
+  const translate = useTranslations('hajj.dashboard.edit');
+  if (outcome.state !== 'failed') {
+    return null;
+  }
+  return (
+    <>
+      <p role="alert" className="text-sm font-medium text-red-700">
+        {outcome.message}
+      </p>
+      {outcome.code === 'CHANGED_BY_CUSTOMER' && (
+        <button
+          type="button"
+          onClick={() => void onReload()}
+          className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50"
+        >
+          {translate('reload')}
+        </button>
+      )}
+    </>
+  );
+}
+
+function SaveBar({
+  outcome,
+  onReload,
+}: {
+  outcome: HajjEditOutcome;
+  onReload: () => Promise<void>;
+}) {
   const translate = useTranslations('hajj.dashboard.edit');
   return (
     <div className="flex flex-col items-start gap-2">
-      {outcome.state === 'failed' && (
-        <p role="alert" className="text-sm font-medium text-red-700">
-          {outcome.message}
-        </p>
-      )}
+      <SaveFailure outcome={outcome} onReload={onReload} />
       {outcome.state === 'saved' && (
         <p role="status" className="text-sm font-medium text-green-700">
           {translate('saved')}
@@ -57,7 +88,7 @@ export default function HajjRegistrationEditor({
   registration: HajjRegistrationDetail;
 }) {
   const translate = useTranslations('hajj.dashboard.edit');
-  const { values, change, save, outcome } = useHajjRegistrationEdit(registration);
+  const { values, change, save, reload, outcome } = useHajjRegistrationEdit(registration);
   const packages = useHajjPackages(registration.season.id).data?.packages ?? [];
   const roomTypeOptions = useRoomTypeOptions(packages, values.packageId);
   const refusals = useRefusals(outcome);
@@ -92,7 +123,7 @@ export default function HajjRegistrationEditor({
               roomTypeOptions={roomTypeOptions}
               onChange={change}
             />
-            {!readOnly && <SaveBar outcome={outcome} />}
+            {!readOnly && <SaveBar outcome={outcome} onReload={reload} />}
           </fieldset>
         </form>
       </FieldRefusalsContext.Provider>

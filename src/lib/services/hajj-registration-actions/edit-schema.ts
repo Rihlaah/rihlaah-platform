@@ -66,6 +66,8 @@ function hasOneMainApplicantFirst(persons: Person[]): boolean {
 }
 
 export const registrationEditSchema = z.object({
+  /** `customer_updated_at` of the registration the form was filled from. */
+  customerUpdatedAt: z.string().max(TEXT_MAX).nullable(),
   contact: z.object({
     firstName: requiredText,
     lastName: requiredText,

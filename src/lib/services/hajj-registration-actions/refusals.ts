@@ -15,6 +15,8 @@ export const HAJJ_REFUSALS = {
   INVALID_PERSON_TYPE: { status: 422, messageKey: 'invalidPersonType' },
   TOO_MANY_PERSONS: { status: 422, messageKey: 'tooManyPersons' },
   INVALID_DOCUMENT_PATH: { status: 422, messageKey: 'invalidDocument' },
+  // Not a code of the database: the customer saved after the organiser loaded the form (card #770).
+  CHANGED_BY_CUSTOMER: { status: 409, messageKey: 'changedByCustomer' },
   // Not a code of the database: the mail provider did not take the mail (card #769).
   MAIL_NOT_SENT: { status: 502, messageKey: 'mailNotSent' },
 } as const;
