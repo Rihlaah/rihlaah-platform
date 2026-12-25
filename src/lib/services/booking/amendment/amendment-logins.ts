@@ -33,15 +33,15 @@ function loginCandidates(request: AmendmentRequest): LoginCandidate[] {
 
 async function createLogin(candidate: LoginCandidate, organizationId: string): Promise<string> {
   const email = candidate.email?.trim() ?? '';
-  const authUserId = await provisionPilgrimLogin(email, organizationId);
+  const login = await provisionPilgrimLogin(email, organizationId);
   await ensurePublicUser({
-    authUserId,
+    login,
     organizationId,
     email,
     firstName: candidate.firstName.trim(),
     lastName: candidate.lastName.trim(),
   });
-  return authUserId;
+  return login.authUserId;
 }
 
 /**

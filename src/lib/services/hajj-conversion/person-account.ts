@@ -49,14 +49,14 @@ async function ensureLogin(
   if (pilgrim.auth_user_id) {
     return;
   }
-  const { authUserId } = await provisionAccount({
+  const { authUserId, appId } = await provisionAccount({
     email,
     organizationId,
     role: 'pilgrim',
     actorAuthUserId,
   });
   await ensurePublicUser({
-    authUserId,
+    login: { authUserId, appId },
     email,
     organizationId,
     firstName: pilgrim.first_name ?? '',

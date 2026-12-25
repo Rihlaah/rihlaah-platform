@@ -14,6 +14,7 @@ const insertMock = vi.fn();
 let loginByEmail: Record<string, string> = {};
 const provisionAccountMock = vi.fn(async (input: { email: string }) => ({
   authUserId: loginByEmail[input.email] ?? 'unexpected-auth-id',
+  appId: 'rihlaah',
   created: !(input.email in loginByEmail),
   neverSignedIn: false,
 }));
@@ -60,6 +61,7 @@ function makeQueryBuilder(table: string) {
       filters[col] = val;
       return builder;
     },
+    is: () => builder,
     limit: () => builder,
     order: () => builder,
     maybeSingle: () => Promise.resolve(resolveResponse(table, filters, 'maybeSingle')),

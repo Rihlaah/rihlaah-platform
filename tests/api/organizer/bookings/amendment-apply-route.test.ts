@@ -109,7 +109,10 @@ describe('POST /api/organizer/bookings/[bookingId]/amendments', () => {
     vi.stubGlobal('fetch', fetchMock);
     authenticateOrganizer.mockResolvedValue({ organizationId: ORG_ID, userId: USER_ID });
     setPricing(5240, 945);
-    provisionPilgrimLogin.mockImplementation(async (email: string) => `auth-${email}`);
+    provisionPilgrimLogin.mockImplementation(async (email: string) => ({
+      authUserId: `auth-${email}`,
+      appId: 'rihlaah',
+    }));
     ensurePublicUser.mockResolvedValue(undefined);
     buildAmendmentPayload.mockReturnValue(PAYLOAD);
     insert.mockResolvedValue({ error: null });
@@ -250,7 +253,7 @@ describe('POST /api/organizer/bookings/[bookingId]/amendments', () => {
       expect(provisionPilgrimLogin).toHaveBeenCalledTimes(2);
       expect(provisionPilgrimLogin).toHaveBeenCalledWith('ilyas@example.test', ORG_ID);
       expect(ensurePublicUser).toHaveBeenCalledWith({
-        authUserId: 'auth-ilyas@example.test',
+        login: { authUserId: 'auth-ilyas@example.test', appId: 'rihlaah' },
         organizationId: ORG_ID,
         email: 'ilyas@example.test',
         firstName: 'Ilyas',
