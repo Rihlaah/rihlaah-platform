@@ -73,17 +73,18 @@ function getPlatformDenialPath(dbUserRole: string | string[]): string | null {
   return platformAccess.allowed ? null : `/login?error=${platformAccess.reason}`;
 }
 
-async function resolveEffectiveRole(dbUserRole: string | string[]): Promise<string> {
-  const { getPrimaryRole, filterWebAccessibleRoles } = await import('@/lib/helpers/role-utils');
+async function resolveEffectiveRole(dbUserRole: string | string[]): Promise<string | null> {
+  const { resolveDefaultWebRole, filterWebAccessibleRoles } =
+    await import('@/lib/helpers/role-utils');
   const selectedRole = getCurrentRole();
-  const roles = Array.isArray(dbUserRole) ? dbUserRole : [dbUserRole];
+  const roles = toRoleList(dbUserRole);
   const webRoles = filterWebAccessibleRoles(roles);
 
   if (selectedRole && webRoles.includes(selectedRole)) {
     return selectedRole;
   }
 
-  return getPrimaryRole(webRoles) ?? 'pilgrim';
+  return resolveDefaultWebRole(roles);
 }
 
 export default function DashboardPage() {
@@ -112,7 +113,7 @@ export default function DashboardPage() {
         return;
       }
       const roleToUse = await resolveEffectiveRole(dbUserRole);
-      router.replace(getDashboardPathForRole(roleToUse));
+      router.replace(roleToUse ? getDashboardPathForRole(roleToUse) : '/login');
     };
 
     const handleMultipleOrganizations = async (

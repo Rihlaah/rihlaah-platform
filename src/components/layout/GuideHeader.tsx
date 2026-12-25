@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { clearRecordedActivity } from '@/lib/auth/session-limits/browser-activity';
 import { getUserData } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
+import { filterAssignableRoles } from '@/lib/helpers/role-utils';
 import { setCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
@@ -17,7 +18,7 @@ import type { UserOrganization } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
 function filterNonAdminRoles(roles: string[]): string[] {
-  return roles.filter((role) => role !== 'admin');
+  return filterAssignableRoles(roles);
 }
 
 function getRolesFromUserData(userData: { role: string | string[] }): string[] {

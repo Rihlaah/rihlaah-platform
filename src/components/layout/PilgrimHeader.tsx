@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { clearRecordedActivity } from '@/lib/auth/session-limits/browser-activity';
 import { getUserData } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
+import { filterAssignableRoles } from '@/lib/helpers/role-utils';
 import {
   getCurrentOrganizationId,
   setCurrentOrganizationId,
@@ -48,7 +49,7 @@ interface HeaderActions {
 
 function extractNonAdminRoles(userData: { role: string | string[] }): string[] {
   const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
-  return roles.filter((role) => role !== 'admin');
+  return filterAssignableRoles(roles);
 }
 
 async function resolveAndApplySingleRole(userId: string): Promise<boolean> {
