@@ -164,6 +164,7 @@
       "independentAlreadyActive": "De pelgrim is onafhankelijk gemaakt. Dit account is al geactiveerd; de pelgrim logt in met het bestaande wachtwoord.",
       "independentActivationFailed": "De pelgrim is onafhankelijk gemaakt. Het versturen van de activatiemail is mislukt; gebruik \"Activatielink opnieuw versturen\" om het nogmaals te proberen.",
       "independentMailSent": "De pelgrim is onafhankelijk gemaakt. De activatiemail is verstuurd naar {email}.",
+      "independentNoAccountPages": "De pelgrim is onafhankelijk gemaakt. Er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
       "independentInviteWhenWindowOpens": "De pelgrim is onafhankelijk gemaakt. De uitnodiging volgt zodra het reisvenster van een reis opent.",
       "independentInviteFrom": "De pelgrim is onafhankelijk gemaakt. De uitnodiging wordt verstuurd vanaf {date}.",
       "independentNoUserRecord": "De pelgrim is onafhankelijk gemaakt, maar het gebruikersaccount kon niet worden geactiveerd.",

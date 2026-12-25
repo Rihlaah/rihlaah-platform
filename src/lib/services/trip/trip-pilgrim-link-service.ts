@@ -162,9 +162,9 @@ async function fetchTripDetails(tripId: string): Promise<TripDetails> {
 
 // Card #618: an /activeren token link instead of a Supabase recovery link;
 // null for an account that can sign in already (it gets no activation mail).
-async function generateActivationLink(userId: string): Promise<string | null> {
+async function generateActivationLink(userId: string) {
   const result = await issueActivationLink(userId);
-  return result.kind === 'issued' ? result.link : null;
+  return result.kind === 'issued' ? result : null;
 }
 
 async function maybeSendActivationEmail(params: {
@@ -178,13 +178,13 @@ async function maybeSendActivationEmail(params: {
     return;
   }
 
-  const [activationLink, tripDetails, { branding }] = await Promise.all([
+  const [activation, tripDetails, { branding }] = await Promise.all([
     generateActivationLink(params.userId),
     fetchTripDetails(params.tripId),
     getOrganizationBranding(params.organizationId),
   ]);
 
-  if (!activationLink) {
+  if (!activation) {
     return;
   }
 
@@ -196,7 +196,8 @@ async function maybeSendActivationEmail(params: {
     tripEndDate: formatDateDutch(tripDetails.endDate) || undefined,
     tripStartDateValue: tripDetails.startDate ?? null,
     tripEndDateValue: tripDetails.endDate ?? null,
-    activationLink,
+    activationLink: activation.link,
+    ...(activation.app ? { app: activation.app } : {}),
     branding,
     ccOrganization: true,
     organizationId: params.organizationId,

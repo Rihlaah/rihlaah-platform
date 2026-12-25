@@ -86,6 +86,7 @@ async function invite(
       tripStartDate: trip.start_date,
       tripEndDate: trip.end_date,
       activationLink: link.link,
+      app: link.app,
       organizationId,
       branding,
     }),

@@ -286,6 +286,9 @@ function describeInvitationOutcome(outcome: ActivationMailOutcome, email: string
   if (outcome === 'already_activated') {
     return `${SUCCESS_PREFIX} Dit account is al geactiveerd; de pelgrim logt in met het bestaande wachtwoord.`;
   }
+  if (outcome === 'no_account_pages') {
+    return `${SUCCESS_PREFIX} Er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.`;
+  }
   if (outcome === 'no_link') {
     return ACTIVATION_FAILED_MESSAGE;
   }

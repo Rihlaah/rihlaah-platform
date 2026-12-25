@@ -13,6 +13,7 @@ import { formatDateDutch } from '@/lib/utils/date-utils';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 import type { AppLogin } from '@/lib/auth/provision-account';
+import type { AppOfLogin } from '@/lib/types/app-of-login';
 
 // --- Auth user management ---
 
@@ -255,6 +256,7 @@ export function buildPilgrimActivationEmailPayload(input: {
   activationLink: string;
   organizationId: string;
   branding: EmailBranding;
+  app?: AppOfLogin;
 }): Parameters<typeof sendBrandedActivationEmail>[0] {
   return {
     to: input.email,
@@ -269,13 +271,14 @@ export function buildPilgrimActivationEmailPayload(input: {
     ccOrganization: true,
     organizationId: input.organizationId,
     isOrganizer: false,
+    ...(input.app ? { app: input.app } : {}),
   };
 }
 
 // Card #618: the mail carries an /activeren token link (14 days, single use)
 // instead of a Supabase recovery link, and an account that can sign in
 // already gets no activation mail at all (same rule as the backend cron).
-export type ActivationMailOutcome = 'sent' | 'already_activated' | 'no_link';
+export type ActivationMailOutcome = 'sent' | 'already_activated' | 'no_account_pages' | 'no_link';
 
 async function issueLinkSafely(userId: string) {
   try {
@@ -300,12 +303,15 @@ export async function sendActivationEmail(input: {
   if (result?.kind === 'already_activated') {
     return 'already_activated';
   }
+  if (result?.kind === 'account_pages_missing') {
+    return 'no_account_pages';
+  }
   if (result?.kind !== 'issued') {
     return 'no_link';
   }
 
   await sendBrandedActivationEmail(
-    buildPilgrimActivationEmailPayload({ ...input, activationLink: result.link }),
+    buildPilgrimActivationEmailPayload({ ...input, activationLink: result.link, app: result.app }),
   );
   return 'sent';
 }
