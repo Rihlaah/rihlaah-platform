@@ -99,20 +99,25 @@ function useHeroCard(data: HajjPageData, progress: GuideProgress, showRegisterSt
   const isRegistered = !!progress.done[REGISTER_STEP_KEY];
   const { registrationNumber } = progress;
 
-  const openForm = async () => {
-    if (!isOpen || isRegistered) {
-      return registrationNumber ? scrollToCard() : showRegisterStep();
-    }
+  const showForm = async () => {
     await transition(() => setWantsForm(true));
     scrollToCard();
     focusCard('[data-card-title]');
   };
-  const openMenu = async () => {
+  const openForm = async () => {
+    if (!isOpen || isRegistered) {
+      return registrationNumber ? scrollToCard() : showRegisterStep();
+    }
+    return showForm();
+  };
+  /** Back to the menu, or to the confirmation when this device registered already. */
+  const leaveForm = async () => {
     await transition(() => setWantsForm(false));
-    focusCard('button');
+    focusCard(registrationNumber ? '.h-ok' : 'button');
   };
   const heroMode = heroModeOf({ registrationNumber, isOpen, isRegistered, wantsForm });
-  return { heroMode, openForm, openMenu, closeForm: () => setWantsForm(false) };
+  const closeForm = () => setWantsForm(false);
+  return { heroMode, isOpen, openForm, openAnotherForm: showForm, leaveForm, closeForm };
 }
 
 /** Opens a step, scrolls to it and focuses its title. */
@@ -216,10 +221,11 @@ function heroModeOf(state: {
   isRegistered: boolean;
   wantsForm: boolean;
 }): HeroMode {
+  const wantsForm = state.wantsForm && state.isOpen;
   if (state.registrationNumber) {
-    return 'done';
+    return wantsForm ? 'form' : 'done';
   }
-  return state.wantsForm && state.isOpen && !state.isRegistered ? 'form' : 'menu';
+  return wantsForm && !state.isRegistered ? 'form' : 'menu';
 }
 
 export type HajjGuideController = ReturnType<typeof useHajjGuide>;

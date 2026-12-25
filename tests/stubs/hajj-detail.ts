@@ -24,6 +24,7 @@ export function detailPerson(overrides: Partial<HajjDetailPerson> = {}): HajjDet
     roomType: '2-persoons',
     hasPhoto: true,
     hasPassportCopy: true,
+    isOffTrip: false,
     ...overrides,
   };
 }

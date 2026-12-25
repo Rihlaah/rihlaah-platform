@@ -74,6 +74,8 @@ export interface HajjDetailPerson {
   roomType: string | null;
   hasPhoto: boolean;
   hasPassportCopy: boolean;
+  /** Removed from the trip the registration is assigned to. */
+  isOffTrip: boolean;
 }
 
 export interface HajjAddress {

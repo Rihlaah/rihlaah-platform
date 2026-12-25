@@ -46,6 +46,7 @@ export const INFORMAL_PACKAGE_NL: Readonly<Record<string, string>> = {
   'summary.you': 'Jij',
   'summary.linked': 'Gekoppeld aan je account',
   'missing.complete': 'Alles is compleet. Je hoeft niets meer te doen.',
+  'missing.updatesOnSave': 'Deze lijst wordt bijgewerkt als je opslaat.',
   'missing.package': 'Je pakket',
   'missing.nusukEmail': 'Het e-mailadres van je Nusuk-account',
   'validation.packageRequired': 'Kies het pakket dat je hebt gekocht.',

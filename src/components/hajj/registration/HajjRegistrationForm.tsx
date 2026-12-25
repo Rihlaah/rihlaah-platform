@@ -33,7 +33,18 @@ interface FormPartProps {
   config: HajjRegistrationFormConfig;
 }
 
-function Notices({ messages }: { messages: Array<string | null> }) {
+interface NoticesProps {
+  controller: HajjRegistrationController;
+  photosExpired: boolean;
+}
+
+function Notices({ controller, photosExpired }: NoticesProps) {
+  const copy = useHajjCopy();
+  const { notice } = controller.uploads;
+  const messages = [
+    photosExpired ? copy('registration.photosExpired') : null,
+    notice ? copy(`registration.notices.${notice}`) : null,
+  ];
   const visible = messages.filter((message): message is string => !!message);
   return visible.map((message) => (
     <p key={message} role="status" className={FIELD_WARNING}>
@@ -176,10 +187,18 @@ function SendPart({ controller, config }: FormPartProps) {
   );
 }
 
-function ClearDataLine({ onClear }: { onClear: () => void }) {
+interface ClearDataLineProps {
+  isAnother: boolean;
+  onClear: () => void;
+}
+
+function ClearDataLine({ isAnother, onClear }: ClearDataLineProps) {
   const copy = useHajjCopy();
+  const confirmKey = isAnother
+    ? 'registration.another.confirmClear'
+    : 'registration.clearData.confirm';
   const confirmAndClear = () => {
-    if (window.confirm(copy('registration.clearData.confirm'))) {
+    if (window.confirm(copy(confirmKey))) {
       onClear();
     }
   };
@@ -196,10 +215,19 @@ function ClearDataLine({ onClear }: { onClear: () => void }) {
 interface HajjRegistrationFormProps {
   config: HajjRegistrationFormConfig;
   onRegistered: (registration: DeviceRegistration) => void;
+  // "Nog iemand aanmelden": the photos on this device belong to the person registered before.
+  isAnother?: boolean;
+  // Id of the heading that names the form; the title of guide step 1 without it.
+  labelledBy?: string;
 }
 
 /** The short Hajj pre-registration of the main booker. Typed data survives a reload. */
-export default function HajjRegistrationForm({ config, onRegistered }: HajjRegistrationFormProps) {
+export default function HajjRegistrationForm({
+  config,
+  onRegistered,
+  isAnother = false,
+  labelledBy = 'guide-step-title',
+}: HajjRegistrationFormProps) {
   const copy = useHajjCopy();
   const validation = useTranslations('hajj.public.validation');
   const state = useHajjRegistrationForm(
@@ -210,11 +238,17 @@ export default function HajjRegistrationForm({ config, onRegistered }: HajjRegis
   if (!state.isRestored) {
     return <p role="status">{copy('registration.loading')}</p>;
   }
+  const clearData = () => {
+    state.clear();
+    if (!isAnother) {
+      void clearDevicePhotos(config);
+    }
+  };
   // The step title ("Aanmelden bij <org>") names the form; it comes right under the step intro.
   return (
     <form
       noValidate
-      aria-labelledby="guide-step-title"
+      aria-labelledby={labelledBy}
       onSubmit={(event) => {
         event.preventDefault();
         void controller.submit(honeypot);
@@ -222,27 +256,15 @@ export default function HajjRegistrationForm({ config, onRegistered }: HajjRegis
       className="relative flex flex-col gap-8"
     >
       <FormIntro />
-      <Notices
-        messages={[
-          state.photosExpired ? copy('registration.photosExpired') : null,
-          controller.uploads.notice
-            ? copy(`registration.notices.${controller.uploads.notice}`)
-            : null,
-        ]}
-      />
+      <Notices controller={controller} photosExpired={state.photosExpired} />
       <ErrorSummary errors={controller.errors} attempt={controller.failedAttempts} />
       <PersonalFields controller={controller} config={config} />
       <FeatureAnswersFields controller={controller} features={config.features} />
       <CustomAnswersFields controller={controller} questions={config.customQuestions} />
-      <MainBookerDocuments controller={controller} config={config} />
+      <MainBookerDocuments controller={controller} config={config} isAnother={isAnother} />
       <Honeypot value={honeypot} onChange={setHoneypot} />
       <SendPart controller={controller} config={config} />
-      <ClearDataLine
-        onClear={() => {
-          state.clear();
-          void clearDevicePhotos(config);
-        }}
-      />
+      <ClearDataLine isAnother={isAnother} onClear={clearData} />
     </form>
   );
 }

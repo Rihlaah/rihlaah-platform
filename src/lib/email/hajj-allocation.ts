@@ -6,8 +6,8 @@ import {
   hajjAllocationSubject,
 } from '@/emails/HajjAllocationEmail';
 
+import { resolveHajjMailLanguage } from './hajj-mail-language';
 import { HAJJ_SENDER_ADDRESS, type HajjMailResult, sendAndLogHajjMail } from './hajj-mail-sender';
-import { resolveEmailLanguage } from './recipient-language';
 
 // Card #772: the "ingedeeld" mail, in the organisation's branding and the recipient's language.
 
@@ -17,7 +17,7 @@ export async function sendHajjAllocation(input: {
   props: HajjAllocationEmailProps;
 }): Promise<HajjMailResult> {
   const { branding } = input.props;
-  const language = await resolveEmailLanguage({
+  const language = await resolveHajjMailLanguage({
     organizationId: input.organizationId,
     email: input.to,
   });

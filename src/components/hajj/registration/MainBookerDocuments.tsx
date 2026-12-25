@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import { MAIN_BOOKER_PERSON_INDEX } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { documentFieldOf } from '@/lib/services/hajj-registration-form/registration-form-state';
 import { CARD_TITLE_SECTION } from '@/lib/utils/hajj-landing-styles';
@@ -37,20 +39,36 @@ function DocumentsHeading() {
   );
 }
 
+type PhotoFiles = Partial<Record<NusukPhotoKind, File>>;
+
 /**
- * The pasfoto and the passport copy of the main booker, as far as the season asks for them. A sent
- * file is also kept on this device, so step 2 can show it again.
+ * The copies of the sent files. Those of the first person stay on this device, so step 2 can show
+ * them again; those of somebody else last while this form is open, so they never replace the first.
  */
-export default function MainBookerDocuments({
-  controller,
-  config,
-}: {
+function usePhotoCopies(config: HajjRegistrationFormConfig, isAnother: boolean) {
+  const devicePhotos = useDevicePhotos(config);
+  const [formFiles, setFormFiles] = useState<PhotoFiles>({});
+  if (isAnother) {
+    const keep = async (kind: NusukPhotoKind, file: File) =>
+      setFormFiles((current) => ({ ...current, [kind]: file }));
+    return { files: formFiles, keep };
+  }
+  const keep = (kind: NusukPhotoKind, file: File) =>
+    devicePhotos.save({ personIndex: MAIN_BOOKER_PERSON_INDEX, kind, file });
+  return { files: devicePhotos.photos[MAIN_BOOKER_PERSON_INDEX] ?? {}, keep };
+}
+
+interface MainBookerDocumentsProps {
   controller: HajjRegistrationController;
   config: HajjRegistrationFormConfig;
-}) {
+  isAnother: boolean;
+}
+
+/** The pasfoto and the passport copy of the main booker, as far as the season asks for them. */
+export default function MainBookerDocuments(props: MainBookerDocumentsProps) {
+  const { controller, config, isAnother } = props;
   const { form, errors, uploads } = controller;
-  const devicePhotos = useDevicePhotos(config);
-  const ownPhotos = devicePhotos.photos[MAIN_BOOKER_PERSON_INDEX] ?? {};
+  const copies = usePhotoCopies(config, isAnother);
   const slots = slotsOf(config);
   if (!slots.length) {
     return null;
@@ -58,7 +76,7 @@ export default function MainBookerDocuments({
   const sendAndKeep = async (kind: NusukPhotoKind, file: File) => {
     const isSent = await uploads.upload({ kind, file });
     if (isSent) {
-      await devicePhotos.save({ personIndex: MAIN_BOOKER_PERSON_INDEX, kind, file });
+      await copies.keep(kind, file);
     }
     return isSent;
   };
@@ -74,7 +92,7 @@ export default function MainBookerDocuments({
               path={field}
               kind={kind}
               hasDocument={!!form[field]}
-              deviceFile={ownPhotos[kind] ?? null}
+              deviceFile={copies.files[kind] ?? null}
               requirement={requirement}
               status={uploads.statuses[kind] ?? IDLE}
               error={form[field] ? undefined : errors[field]}

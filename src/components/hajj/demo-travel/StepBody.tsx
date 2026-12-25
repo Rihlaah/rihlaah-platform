@@ -7,7 +7,7 @@ import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
 
 import { DevicePhotos } from './DevicePhotos';
 import { HajjIcon } from './HajjIcon';
-import { Confirmation, StateNotice } from './RegistrationNotices';
+import { AnotherButton, Confirmation, StateNotice } from './RegistrationNotices';
 import { ChipText, StepBadges, StepColumns } from './StepParts';
 
 import type { DevicePhotosController } from '@/hooks/hajj-photo/useDevicePhotos';
@@ -45,13 +45,13 @@ function RegisteredNote({ number, sent }: { number: string; sent: SentRegistrati
   );
 }
 
-function NotesAbove({ data, guide, sent }: StepBodyProps) {
+function NotesAbove({ data, step, guide, sent }: StepBodyProps) {
   const { progress, isJustRegistered, remind } = guide;
   const showsReminder =
     data.state !== 'not_yet_open' && showsRegistrationReminder(data.steps, progress);
   return (
     <>
-      {isJustRegistered && progress.registrationNumber && (
+      {isJustRegistered && step.key !== REGISTER_STEP_KEY && progress.registrationNumber && (
         <RegisteredNote number={progress.registrationNumber} sent={sent} />
       )}
       {showsReminder && (
@@ -70,11 +70,12 @@ function NotesAbove({ data, guide, sent }: StepBodyProps) {
 }
 
 function RegisterSlot({ data, guide }: StepBodyProps) {
-  const { registrationNumber, done } = guide.progress;
+  const { registrationNumber, earlierRegistrationNumbers, done } = guide.progress;
   if (registrationNumber) {
     return (
       <div className="h-reg">
-        <Confirmation number={registrationNumber} />
+        <Confirmation number={registrationNumber} earlier={earlierRegistrationNumbers} />
+        <AnotherButton guide={guide} />
       </div>
     );
   }

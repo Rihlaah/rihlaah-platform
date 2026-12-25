@@ -92,6 +92,7 @@ export default function HajjRegistrationEditor({
   const packages = useHajjPackages(registration.season.id).data?.packages ?? [];
   const roomTypeOptions = useRoomTypeOptions(packages, values.packageId);
   const refusals = useRefusals(outcome);
+  const offTripIds = registration.persons.filter((person) => person.isOffTrip).map(({ id }) => id);
   const readOnly = !canEditRegistration(registration.status);
   return (
     <section
@@ -120,6 +121,7 @@ export default function HajjRegistrationEditor({
               values={values}
               maxPersons={registration.season.maxPersons}
               readOnly={readOnly}
+              offTripIds={offTripIds}
               roomTypeOptions={roomTypeOptions}
               onChange={change}
             />

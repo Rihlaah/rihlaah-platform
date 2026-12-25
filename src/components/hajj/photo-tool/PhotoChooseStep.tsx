@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef } from 'react';
-import { useTranslations } from 'next-intl';
 
 import { translateNusukMessage } from '@/lib/hajj-photo/nusuk-messages';
 import { NUSUK_PASFOTO_MIN_SOURCE } from '@/lib/hajj-photo/nusuk-photo-rules';
@@ -12,10 +11,10 @@ import {
   SECONDARY_BUTTON,
 } from '@/lib/hajj-photo/photo-tool-classes';
 import { isolateLeftToRight } from '@/lib/i18n/bidi';
-import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
 import PhotoFileInputs from './PhotoFileInputs';
+import { usePhotoCopy } from './PhotoSubject';
 
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 
@@ -35,7 +34,7 @@ interface PhotoChooseStepProps {
 }
 
 function PhotoGuidance({ kind }: { kind: NusukPhotoKind }) {
-  const copy = useHajjCopy();
+  const copy = usePhotoCopy();
   const locale = useAppLocale();
   const values =
     kind === 'pasfoto' ? { size: isolateLeftToRight(PASFOTO_SOURCE_SIZE, locale) } : undefined;
@@ -54,8 +53,8 @@ function PhotoGuidance({ kind }: { kind: NusukPhotoKind }) {
 export default function PhotoChooseStep({ kind, error, isBusy, onPick }: PhotoChooseStepProps) {
   const pickInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
-  const copy = useHajjCopy();
-  const translate = useTranslations('hajj.public');
+  const copy = usePhotoCopy();
+  const translate = usePhotoCopy();
   return (
     <div className="flex flex-col gap-4">
       <PhotoGuidance kind={kind} />

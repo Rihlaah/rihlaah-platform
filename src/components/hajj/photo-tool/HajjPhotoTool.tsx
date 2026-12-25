@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
 
 import { downloadFile, withFileName } from '@/lib/hajj-photo/download-file';
 import { fullRect } from '@/lib/hajj-photo/free-rect-geometry';
@@ -13,13 +12,13 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from '@/lib/hajj-photo/photo-tool-classes';
-import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { useNusukPhotoFlow } from '@/hooks/hajj-photo/useNusukPhotoFlow';
 
 import PasfotoCropStep from './PasfotoCropStep';
 import PassportCropStep from './PassportCropStep';
 import PhotoChooseStep from './PhotoChooseStep';
 import PhotoReviewStep from './PhotoReviewStep';
+import { usePhotoCopy } from './PhotoSubject';
 import PhotoToolSteps from './PhotoToolSteps';
 
 import type { PhotoToolStep } from '@/hooks/hajj-photo/useNusukPhotoFlow';
@@ -79,7 +78,7 @@ function useUsePhoto(
 
 // Finding 2026-12-11: a chosen photo can be swapped on the crop screen too, not only after the review.
 function CropActions({ flow }: { flow: ReturnType<typeof useNusukPhotoFlow> }) {
-  const copy = useHajjCopy();
+  const copy = usePhotoCopy();
   return (
     <div className="flex flex-wrap justify-center gap-3">
       <button type="button" className={PRIMARY_BUTTON} disabled={flow.isBusy} onClick={flow.finish}>
@@ -104,7 +103,7 @@ function CropScreen({
   kind: NusukPhotoKind;
   flow: ReturnType<typeof useNusukPhotoFlow>;
 }) {
-  const translate = useTranslations('hajj.public');
+  const translate = usePhotoCopy();
   const { source, pasfotoCrop, passportRect } = flow;
   if (!source || !pasfotoCrop || !passportRect) {
     return null;

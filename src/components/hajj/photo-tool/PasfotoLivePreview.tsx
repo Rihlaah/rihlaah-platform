@@ -5,8 +5,9 @@ import { useEffect, useRef } from 'react';
 import { NUSUK_PASFOTO_RULES } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { MUTED } from '@/lib/hajj-photo/photo-tool-classes';
 import { isolateLeftToRight } from '@/lib/i18n/bidi';
-import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { useAppLocale } from '@/hooks/useAppLocale';
+
+import { usePhotoCopy } from './PhotoSubject';
 
 import type { TargetCropRect } from '@/lib/passport-photo/target-crop-geometry';
 
@@ -17,7 +18,7 @@ interface PasfotoLivePreviewProps {
 
 /** The exact 480 x 640 result, drawn live while the crop changes (shown small). */
 export default function PasfotoLivePreview({ image, rect }: PasfotoLivePreviewProps) {
-  const copy = useHajjCopy();
+  const copy = usePhotoCopy();
   const locale = useAppLocale();
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {

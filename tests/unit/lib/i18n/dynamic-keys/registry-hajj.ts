@@ -55,6 +55,13 @@ export const HAJJ_LOOKUPS: Lookup[] = [
     under('package.validation.', literalKeysIn(PACKAGE_SAVE_SCHEMA)),
     'hajj.public',
   ),
+  // Passes on the key of the template; the keys with a "je" text of their own must exist too.
+  lookup(
+    'src/lib/email/hajj-mail-language.ts',
+    'translate(key)',
+    keysOf('src/lib/email/hajj-informal-copy.ts', 'INFORMAL_HAJJ_MAIL_NL'),
+    'email',
+  ),
   lookup(
     'src/emails/HajjPackageRequestEmail.tsx',
     "translate(params.reminder ? 'hajjPackageRequest.reminderSubject' : 'hajjPackageRequest.subject')",

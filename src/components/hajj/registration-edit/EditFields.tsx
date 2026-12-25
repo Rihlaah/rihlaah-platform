@@ -126,7 +126,7 @@ export function SelectField({
   );
 }
 
-export function FieldGroup({ legend, children }: { legend: string; children: ReactNode }) {
+export function FieldGroup({ legend, children }: { legend: ReactNode; children: ReactNode }) {
   return (
     <fieldset className="rounded-lg border border-gray-200 p-4">
       <legend className="px-1 font-semibold text-gray-900">{legend}</legend>

@@ -12,6 +12,7 @@ import { BLOCK_HEADING } from '@/lib/utils/hajj-guide-styles';
 import { FIELD_ERROR, FIELD_HINT, hajjFieldId } from '@/lib/utils/hajj-registration-ui';
 import PhotoSlot from '@/components/hajj/device-photos/PhotoSlot';
 import PhotoSlotHeading from '@/components/hajj/device-photos/PhotoSlotHeading';
+import { PhotoSubjectProvider } from '@/components/hajj/photo-tool/PhotoSubject';
 import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
 import { usePackageForm } from '@/hooks/useHajjPackageForm';
 
@@ -91,10 +92,12 @@ function DocumentPhoto(props: PackageDocumentsProps & { kind: NusukPhotoKind }) 
 export default function PackageDocuments(props: PackageDocumentsProps) {
   const copy = useHajjPackageCopy();
   return (
-    <div className="@container flex flex-col gap-3">
-      <h4 className={BLOCK_HEADING}>{copy('documents.title')}</h4>
-      <DocumentPhoto {...props} kind="passport" />
-      <DocumentPhoto {...props} kind="pasfoto" />
-    </div>
+    <PhotoSubjectProvider value={props.travellerNumber ? 'traveller' : 'self'}>
+      <div className="@container flex flex-col gap-3">
+        <h4 className={BLOCK_HEADING}>{copy('documents.title')}</h4>
+        <DocumentPhoto {...props} kind="passport" />
+        <DocumentPhoto {...props} kind="pasfoto" />
+      </div>
+    </PhotoSubjectProvider>
   );
 }

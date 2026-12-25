@@ -3,6 +3,7 @@
 
 import { HajjIcon } from './HajjIcon';
 
+import type { HajjGuideController } from '@/hooks/useHajjGuide';
 import type { HajjPageData } from '@/lib/services/hajj-demo-travel/hajj-page-types';
 
 const OPENING_DATE = new Intl.DateTimeFormat('nl-NL', {
@@ -57,7 +58,13 @@ export function StateNotice({ data }: { data: HajjPageData }) {
   );
 }
 
-export function Confirmation({ number }: { number: string }) {
+interface ConfirmationProps {
+  number: string;
+  /** The numbers sent from this device before this one. */
+  earlier: string[];
+}
+
+export function Confirmation({ number, earlier }: ConfirmationProps) {
   return (
     <div className="h-ok" tabIndex={-1}>
       <span className="h-ok__icon">
@@ -67,12 +74,30 @@ export function Confirmation({ number }: { number: string }) {
       <p className="h-ok__no">
         <span>Uw aanmeldnummer</span>
         <strong>{number}</strong>
+        {earlier.length > 0 && <span>{`Eerder aangemeld: ${earlier.join(', ')}`}</span>}
       </p>
       <p>
         U krijgt een bevestiging per e-mail. Demo Travel vraagt u later per e-mail om de overige
         gegevens aan te vullen.
       </p>
     </div>
+  );
+}
+
+/** Opens an empty form for the next person; only while the registration is open. */
+export function AnotherButton({ guide }: { guide: HajjGuideController }) {
+  if (!guide.isOpen) {
+    return null;
+  }
+  return (
+    <button
+      type="button"
+      className="btn btn--secondary"
+      onClick={() => void guide.openAnotherForm()}
+    >
+      <HajjIcon name="plus" />
+      Nog iemand aanmelden
+    </button>
   );
 }
 
