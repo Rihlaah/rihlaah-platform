@@ -105,3 +105,54 @@ describe('booking import with errors', () => {
     expect(onImportComplete).toHaveBeenCalledOnce();
   });
 });
+
+// A second click must not book the travellers of the successful bookings again.
+describe('booking import: the file that was imported', () => {
+  const submit = () => screen.getByRole('button', { name: 'Importeren' });
+  const picker = () => screen.getByLabelText<HTMLInputElement>('Upload CSV bestand');
+  const csv = () => new File(['a'], 'a.csv', { type: 'text/csv' });
+
+  it('cannot be submitted again after a partial import', async () => {
+    answer('partial', [booked('A', 2), { reference: 'B', status: 'error', error: DISABLED }]);
+
+    await runImport();
+
+    expect(await screen.findByText('Geïmporteerd: 1 boeking en 2 pelgrims')).toBeInTheDocument();
+    expect(submit()).toBeDisabled();
+    expect(picker().files).toHaveLength(0);
+  });
+
+  it('can be submitted again once it is picked again', async () => {
+    answer('partial', [booked('A', 2), { reference: 'B', status: 'error', error: DISABLED }]);
+    await runImport();
+
+    await userEvent.upload(picker(), csv());
+
+    expect(submit()).toBeEnabled();
+  });
+
+  it('is kept after an import that booked nothing', async () => {
+    answer('failed', [{ reference: 'A', status: 'error', error: DISABLED }]);
+
+    await runImport();
+
+    expect(submit()).toBeEnabled();
+  });
+
+  it('is kept after a preview', async () => {
+    answer('dry_run', []);
+
+    await runImport();
+
+    expect(submit()).toBeEnabled();
+  });
+
+  it('is gone when the window is opened again after a full import', async () => {
+    answer('succeeded', [booked('A', 1)]);
+    await runImport();
+
+    await userEvent.click(screen.getByRole('button', { name: 'CSV import' }));
+
+    expect(submit()).toBeDisabled();
+  });
+});
