@@ -12,7 +12,14 @@ import type { MobileOrganizer } from '@/lib/types/mobile-organizer';
 // Card #817: the "Mobiele organisatoren" section of Mijn organisatie.
 
 vi.mock('@/lib/supabase/client', () => ({
-  supabase: { auth: { getSession: async () => ({ data: { session: null } }) } },
+  supabase: {
+    auth: { getSession: async () => ({ data: { session: { access_token: 'token' } } }) },
+  },
+}));
+
+const resend = vi.fn(async (): Promise<{ ok: boolean; errorCode?: string }> => ({ ok: true }));
+vi.mock('@/lib/activation/activation-api', () => ({
+  resendActivationByOrganizer: () => resend(),
 }));
 
 const ORG = 'org-1';
@@ -50,7 +57,7 @@ function person(patch: Partial<MobileOrganizer> = {}): MobileOrganizer {
     lastName: 'Ali',
     email: 'fatima@example.test',
     status: 'active',
-    activated: true,
+    signedIn: true,
     otherRoles: [],
     ...patch,
   };
@@ -158,21 +165,38 @@ describe('MobileOrganizersSection', () => {
     expect(screen.getByLabelText('Voornaam')).toHaveValue('Fatima');
   });
 
-  it('offers a new activation link only while not activated', async () => {
-    organizers = [person({ activated: false })];
+  it('shows invited, with a new link, until the person signs in', async () => {
+    organizers = [person({ signedIn: false })];
     renderSection();
 
+    expect(await screen.findByText('Uitgenodigd')).toBeInTheDocument();
     expect(
-      await screen.findByRole('button', { name: 'Activatielink opnieuw versturen' }),
+      screen.getByRole('button', { name: 'Activatielink opnieuw versturen' }),
     ).toBeInTheDocument();
   });
 
-  it('shows an activated account as such', async () => {
+  it('shows somebody who signed in as such', async () => {
     organizers = [person()];
     renderSection();
 
-    expect(await screen.findByText('Geactiveerd')).toBeInTheDocument();
+    expect(await screen.findByText('Ingelogd')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Activatielink/ })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['a link went out', { ok: true }],
+    ['the address already has a password', { ok: false, errorCode: 'already_activated' }],
+  ])('answers a new link the same way when %s', async (_case, outcome) => {
+    organizers = [person({ signedIn: false })];
+    resend.mockResolvedValueOnce(outcome);
+    renderSection();
+    await screen.findByText('Uitgenodigd');
+    await click('Activatielink opnieuw versturen');
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Als deze persoon nog geen wachtwoord heeft',
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('blocks without a question when the row holds only this role', async () => {

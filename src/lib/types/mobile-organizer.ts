@@ -5,7 +5,8 @@ export interface MobileOrganizer {
   lastName: string;
   email: string;
   status: 'active' | 'inactive' | 'pending';
-  activated: boolean;
+  /** Signed in since this row exists; until then the person is only invited. */
+  signedIn: boolean;
   /** Other roles on the same row; a block counts for them too. */
   otherRoles: string[];
 }

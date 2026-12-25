@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { APP_ORGANIZER_ROLE } from '@/lib/helpers/role-utils';
-import { isSubjectActivated } from '@/lib/services/auth/account-activation-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { MobileOrganizerError } from './errors';
@@ -32,14 +31,16 @@ interface Row {
 
 const otherRolesOf = (row: Row) => row.role.filter((role) => role !== APP_ORGANIZER_ROLE);
 
-async function toMobileOrganizer(row: Row): Promise<MobileOrganizer> {
+// `signedIn` is read from this row alone. Whether the login is activated would
+// tell that the address already had an account somewhere else.
+function toMobileOrganizer(row: Row): MobileOrganizer {
   return {
     id: row.id,
     firstName: row.first_name ?? '',
     lastName: row.last_name ?? '',
     email: row.email,
     status: row.status,
-    activated: await isSubjectActivated(row),
+    signedIn: Boolean(row.last_login),
     otherRoles: otherRolesOf(row),
   };
 }
@@ -54,7 +55,7 @@ export async function listMobileOrganizers(organizationId: string): Promise<Mobi
   if (error) {
     throw new Error(`Failed to list the mobile organizers: ${error.message}`);
   }
-  return Promise.all(((data ?? []) as Row[]).map(toMobileOrganizer));
+  return ((data ?? []) as Row[]).map(toMobileOrganizer);
 }
 
 async function findTarget(userId: string, organizationId: string): Promise<Row> {

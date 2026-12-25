@@ -81,14 +81,18 @@ export default function MobileOrganizerTable({
     {
       header: translate('activation'),
       render: (person) =>
-        person.activated ? (
-          translate('activated')
+        person.signedIn ? (
+          translate('signedIn')
         ) : (
-          <AccountActivationResendButton
-            userId={person.id}
-            organizationId={organizationId}
-            knownPending
-          />
+          <span className="inline-flex flex-col items-start gap-1">
+            {translate('invited')}
+            <AccountActivationResendButton
+              userId={person.id}
+              organizationId={organizationId}
+              knownPending
+              uniformNotice={translate('resendNotice')}
+            />
+          </span>
         ),
     },
     {

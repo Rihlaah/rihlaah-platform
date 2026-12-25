@@ -302,11 +302,29 @@ describe('the list', () => {
           lastName: 'Ali',
           email: EMAIL,
           status: 'active',
-          activated: false,
+          signedIn: false,
           otherRoles: ['guide'],
         },
       ],
     });
+  });
+});
+
+describe('the sign-in mark', () => {
+  const signedIn = async () => (await (await list()).json()).organizers[0].signedIn;
+
+  it('says nothing about an account that exists elsewhere', async () => {
+    // The login has signed in and used a link for another company.
+    activated = true;
+    db().tables.users?.push(person(['app_organizer'], { last_login: null }));
+
+    expect(await signedIn()).toBe(false);
+  });
+
+  it('is set once the person signed in since the row exists', async () => {
+    db().tables.users?.push(person(['app_organizer'], { last_login: '2026-12-25T10:00:00Z' }));
+
+    expect(await signedIn()).toBe(true);
   });
 });
 

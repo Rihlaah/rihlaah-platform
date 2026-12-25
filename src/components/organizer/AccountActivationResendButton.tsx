@@ -20,7 +20,8 @@ import type { Translate } from '@/lib/i18n/translate';
 
 const TOAST_DURATION_MS = 4000;
 
-type ResendFeedback = { kind: 'sent' } | { kind: 'failed'; message: string } | null;
+type ResendFeedback =
+  { kind: 'sent'; message?: string } | { kind: 'failed'; message: string } | null;
 
 export interface AccountActivationResendButtonProps {
   /** public.users.id of the pilgrim or guide in this organization. */
@@ -30,6 +31,11 @@ export interface AccountActivationResendButtonProps {
   disabledReason?: string | null;
   /** The caller already knows the account is not activated, so nothing is looked up. */
   knownPending?: boolean;
+  /**
+   * Shown both for a sent link and for an already activated account, where the
+   * caller must not learn which of the two it is.
+   */
+  uniformNotice?: string;
 }
 
 async function readAccessToken(): Promise<string | null> {
@@ -66,7 +72,7 @@ function showToast(feedback: ResendFeedback, sentMessage: string) {
   if (!feedback) {
     return;
   }
-  const message = feedback.kind === 'sent' ? sentMessage : feedback.message;
+  const message = feedback.kind === 'sent' ? (feedback.message ?? sentMessage) : feedback.message;
   toast.custom(
     () =>
       feedback.kind === 'sent' ? (
@@ -86,7 +92,7 @@ function FeedbackLine({ feedback }: { feedback: ResendFeedback }) {
   if (feedback.kind === 'sent') {
     return (
       <span role="status" className="text-sm text-green-700">
-        {translate('sent')}
+        {feedback.message ?? translate('sent')}
       </span>
     );
   }
@@ -95,6 +101,14 @@ function FeedbackLine({ feedback }: { feedback: ResendFeedback }) {
       {feedback.message}
     </span>
   );
+}
+
+function toShownFeedback(
+  outcome: { feedback: ResendFeedback; activated: boolean },
+  uniformNotice: string | undefined,
+): ResendFeedback {
+  const succeeded = outcome.feedback?.kind === 'sent' || outcome.activated;
+  return uniformNotice && succeeded ? { kind: 'sent', message: uniformNotice } : outcome.feedback;
 }
 
 /**
@@ -120,8 +134,9 @@ export default function AccountActivationResendButton(props: AccountActivationRe
     setSending(true);
     const outcome = await requestNewLink(props, translateAuth);
     setSending(false);
-    setFeedback(outcome.feedback);
-    showToast(outcome.feedback, translate('sent'));
+    const shown = toShownFeedback(outcome, props.uniformNotice);
+    setFeedback(shown);
+    showToast(shown, translate('sent'));
     if (outcome.activated) {
       void queryClient.invalidateQueries({ queryKey: accountActivationStatusKey(props.userId) });
     }
