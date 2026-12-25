@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Card #769: "Link (opnieuw) sturen" for one registration and "Vraag om pakketgegevens" for every
 // new registration of a season. The token goes into the mail only, and a mail that did not go out
@@ -78,13 +78,23 @@ function post(url: string, body?: unknown): NextRequest {
   });
 }
 
-const sendOne = () => single.POST(post(`${BASE}/${ID}/package-link`), CONTEXT);
-const sendBulk = (after: string | null = null) =>
+const callOne = () => single.POST(post(`${BASE}/${ID}/package-link`), CONTEXT);
+const callBulk = (after: string | null) =>
   bulk.POST(post(`${BASE}/package-links`, { season: 'hadj-2027', after }));
+
+/** The answer, without waiting out the pause before a second try. */
+async function answered<T>(pending: Promise<T>): Promise<T> {
+  await vi.runAllTimersAsync();
+  return pending;
+}
+
+const sendOne = () => answered(callOne());
+const sendBulk = (after: string | null = null) => answered(callBulk(after));
 
 let logged: unknown[] = [];
 
 beforeEach(() => {
+  vi.useFakeTimers();
   vi.resetAllMocks();
   logged = [];
   for (const level of ['log', 'info', 'warn', 'error'] as const) {
@@ -99,6 +109,8 @@ beforeEach(() => {
   mocks.getOrganizationBranding.mockResolvedValue({ branding: { companyName: 'Al Noor' } });
   mocks.sendHajjPackageRequest.mockResolvedValue({ success: true });
 });
+
+afterEach(() => vi.useRealTimers());
 
 describe('POST one package link', () => {
   it('issues a token, mails the link and stamps the registration', async () => {
@@ -146,6 +158,35 @@ describe('POST one package link', () => {
     expect(body.code).toBe('MAIL_NOT_SENT');
     expect(mocks.stampHajjPackageRequest).not.toHaveBeenCalled();
     expect(JSON.stringify([body, logged])).not.toContain(TOKEN);
+  });
+
+  // Issuing the token ended the customer's previous link, so one failed delivery is not the end.
+  it.each([
+    ['is refused', () => mocks.sendHajjPackageRequest.mockResolvedValueOnce({ success: false })],
+    ['throws', () => mocks.sendHajjPackageRequest.mockRejectedValueOnce(new Error(`no ${TOKEN}`))],
+  ])('tries a mail that %s once more, with the same link', async (_label, failOnce) => {
+    failOnce();
+
+    const response = await sendOne();
+
+    expect(response.status).toBe(200);
+    expect(mocks.issueHajjAccessToken).toHaveBeenCalledTimes(1);
+    const [first, second] = mocks.sendHajjPackageRequest.mock.calls;
+    expect(second).toEqual(first);
+    expect(mocks.stampHajjPackageRequest).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(logged)).not.toContain(TOKEN);
+  });
+
+  it('waits a moment before the second try, and gives up after it', async () => {
+    mocks.sendHajjPackageRequest.mockResolvedValue({ success: false });
+
+    const pending = callOne();
+    await vi.advanceTimersByTimeAsync(1_400);
+    expect(mocks.sendHajjPackageRequest).toHaveBeenCalledTimes(1);
+    const response = await answered(pending);
+
+    expect(response.status).toBe(502);
+    expect(mocks.sendHajjPackageRequest).toHaveBeenCalledTimes(2);
   });
 
   it.each(['converted', 'cancelled'])('sends nothing for a %s registration', async (status) => {
@@ -199,7 +240,7 @@ describe('bulk package links', () => {
     mocks.listNewHajjRegistrations.mockResolvedValue(many(3));
     mocks.sendHajjPackageRequest
       .mockResolvedValueOnce({ success: true })
-      .mockResolvedValueOnce({ success: false });
+      .mockResolvedValue({ success: false });
     mocks.issueHajjAccessToken
       .mockResolvedValueOnce({ ok: true, data: TOKEN })
       .mockResolvedValueOnce({ ok: true, data: TOKEN })
