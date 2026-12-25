@@ -677,6 +677,8 @@ function TripDetailContent() {
   const [showManualAddModal, setShowManualAddModal] = useState(false);
   // Card #819: the last pilgrim added got no activation mail.
   const [noAccountPages, setNoAccountPages] = useState(false);
+  // Card #819: why the server refused the last add, said in the dialog itself.
+  const [addPilgrimRefusal, setAddPilgrimRefusal] = useState<string | null>(null);
   const [availablePilgrims, setAvailablePilgrims] = useState<Pilgrim[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [addingPilgrim, setAddingPilgrim] = useState<string | null>(null);
@@ -2619,6 +2621,7 @@ function TripDetailContent() {
       return;
     }
     setNoAccountPages(false);
+    setAddPilgrimRefusal(null);
     setShowManualAddModal(true);
 
     try {
@@ -2642,9 +2645,11 @@ function TripDetailContent() {
     setSelectedPilgrimForAdd(pilgrim);
     setRoomTypeBookedForAdd('');
     setAddPilgrimRoomTypeError(null);
+    setAddPilgrimRefusal(null);
   };
 
   const handleBackToPilgrimList = () => {
+    setAddPilgrimRefusal(null);
     setSelectedPilgrimForAdd(null);
     setRoomTypeBookedForAdd('');
     setAddPilgrimRoomTypeError(null);
@@ -2664,6 +2669,7 @@ function TripDetailContent() {
 
     try {
       setAddingPilgrim(pilgrimId);
+      setAddPilgrimRefusal(null);
 
       // Get access token
       const {
@@ -2687,7 +2693,7 @@ function TripDetailContent() {
         const errorData = await response.json();
         // Card #819: the server says why in the reader's language.
         if (errorData.code === 'APP_DISABLED') {
-          setError(errorData.error);
+          setAddPilgrimRefusal(errorData.error);
           return;
         }
         throw new Error(errorData.error || 'Failed to add pilgrim to trip');
@@ -7174,6 +7180,11 @@ function TripDetailContent() {
         showCloseButton={false}
       >
         {noAccountPages && <NoAccountPagesNotice />}
+        {addPilgrimRefusal && (
+          <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 p-4">
+            {addPilgrimRefusal}
+          </p>
+        )}
         {selectedPilgrimForAdd && (
           <div className="space-y-4">
             <div data-ph-mask>
