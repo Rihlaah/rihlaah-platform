@@ -381,3 +381,35 @@ describe('removing', () => {
     expect(stored()?.role).toEqual(['guide']);
   });
 });
+
+describe('a role added while a change is under way', () => {
+  const addGuideInBetween = () => {
+    db().beforeNextWrite = () => {
+      stored()!.role = ['app_organizer', 'guide'];
+    };
+  };
+
+  it.each([
+    ['blocking', () => setStatus('inactive')],
+    ['removing', () => remove()],
+  ])('is kept, and %s answers a conflict to try again', async (_what, change) => {
+    db().tables.users?.push(person(['app_organizer']));
+    addGuideInBetween();
+
+    const answer = await change();
+
+    expect(answer.status).toBe(409);
+    expect(await answer.json()).toMatchObject({ code: 'CONFLICT' });
+    expect(stored()).toMatchObject({ status: 'active', role: ['app_organizer', 'guide'] });
+  });
+
+  it('is kept when only this role is stripped from a shared row', async () => {
+    db().tables.users?.push(person(['pilgrim', 'app_organizer']));
+    db().beforeNextWrite = () => {
+      stored()!.role = ['pilgrim', 'app_organizer', 'guide'];
+    };
+
+    expect((await remove()).status).toBe(409);
+    expect(stored()?.role).toEqual(['pilgrim', 'app_organizer', 'guide']);
+  });
+});

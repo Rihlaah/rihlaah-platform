@@ -79,6 +79,7 @@
       "alreadyOrganizer": "Deze persoon is al organisator van je organisatie.",
       "alreadyMobileOrganizer": "Deze persoon is al mobiele organisator.",
       "duplicate": "Er bestaat al een account met dit e-mailadres in je organisatie.",
+      "conflict": "De gegevens van deze persoon zijn intussen gewijzigd. Probeer het opnieuw.",
       "sharedAccess": "Deze persoon heeft nog een andere rol. Bevestig dat de status ook daarvoor geldt.",
       "notFound": "Mobiele organisator niet gevonden.",
       "invalidRequest": "Ongeldige aanvraag.",

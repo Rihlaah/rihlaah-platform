@@ -24,6 +24,8 @@ export interface TwoLoginDb {
   failSelectFrom: string | null;
   /** Makes only the next read of this table fail. */
   failNextSelectFrom: string | null;
+  /** Runs once before the next update or delete: another request getting in between. */
+  beforeNextWrite: (() => void) | null;
   /** Registers an existing login and returns its id. */
   addLogin: (appId: string, email: string) => string;
   provision: (input: { email: string; organizationId: string; role: Role }) => Promise<{
@@ -107,6 +109,16 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
     return { data: matches, error: null };
   }
 
+  function letOtherRequestIn() {
+    const other = db.beforeNextWrite;
+    db.beforeNextWrite = null;
+    other?.();
+  }
+
+  // Postgres compares an array column with its literal, `{a,b}`.
+  const equals = (stored: unknown, value: unknown) =>
+    Array.isArray(stored) ? `{${stored.join(',')}}` === value : stored === value;
+
   function from(table: string) {
     const tests: Test[] = [];
     let run: (() => Answer) | null = null;
@@ -145,7 +157,7 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
         run = () => ({ data: rows, error: null });
         return builder;
       },
-      eq: (column: string, value: unknown) => where((row) => row[column] === value),
+      eq: (column: string, value: unknown) => where((row) => equals(row[column], value)),
       neq: (column: string, value: unknown) => where((row) => row[column] !== value),
       is: (column: string, value: null) => where((row) => (row[column] ?? null) === value),
       not: (column: string, _operator: string, value: null) =>
@@ -163,11 +175,18 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
       update: (patch: Row) => {
         const defined = Object.entries(patch).filter(([, value]) => value !== undefined);
         let result: Answer | null = null;
-        run = () => (result ??= update(table, matching(), Object.fromEntries(defined)));
+        run = () => {
+          if (!result) {
+            letOtherRequestIn();
+            result = update(table, matching(), Object.fromEntries(defined));
+          }
+          return result;
+        };
         return builder;
       },
       delete: () => {
         run = () => {
+          letOtherRequestIn();
           const gone = matching();
           db.tables[table] = (db.tables[table] ?? []).filter((row) => !gone.includes(row));
           return { data: gone, error: null };
@@ -196,6 +215,7 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
     failInsertInto: null,
     failSelectFrom: null,
     failNextSelectFrom: null,
+    beforeNextWrite: null,
     addLogin,
     provision: async ({ email, organizationId, role }) => {
       const ownApp = organizationApps[organizationId] ?? RIHLAAH;

@@ -93,6 +93,6 @@ export function useChangeMobileOrganizer(organizationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (change: MobileOrganizerChange) => sendChange(organizationId, change),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeyOf(organizationId) }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeyOf(organizationId) }),
   });
 }

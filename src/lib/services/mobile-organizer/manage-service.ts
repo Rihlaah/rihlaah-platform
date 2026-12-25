@@ -75,15 +75,42 @@ async function findTarget(userId: string, organizationId: string): Promise<Row> 
   return data as Row;
 }
 
+// Every write repeats the roles that were read, so a role that another request
+// adds in between is never overwritten or deleted with the row.
+const arrayLiteral = (values: string[]) => `{${values.join(',')}}`;
+
+function assertWritten(
+  { data, error }: { data: unknown[] | null; error: { message: string } | null },
+  action: 'update' | 'delete',
+): void {
+  if (error) {
+    throw new Error(`Failed to ${action} the mobile organizer: ${error.message}`);
+  }
+  if (!data?.length) {
+    throw new MobileOrganizerError('conflict');
+  }
+}
+
 async function updateRow(target: Row, patch: Partial<Pick<Row, 'role' | 'status'>>) {
-  const { error } = await getSupabaseAdmin()
+  const result = await getSupabaseAdmin()
     .from('users')
     .update({ ...patch, updated_at: new Date().toISOString() })
     .eq('organization_id', target.organization_id)
-    .eq('id', target.id);
-  if (error) {
-    throw new Error(`Failed to update the mobile organizer: ${error.message}`);
-  }
+    .eq('id', target.id)
+    .eq('role', arrayLiteral(target.role))
+    .select('id');
+  assertWritten(result, 'update');
+}
+
+async function deleteRow(target: Row) {
+  const result = await getSupabaseAdmin()
+    .from('users')
+    .delete()
+    .eq('organization_id', target.organization_id)
+    .eq('id', target.id)
+    .eq('role', arrayLiteral(target.role))
+    .select('id');
+  assertWritten(result, 'delete');
 }
 
 export async function setMobileOrganizerStatus(
@@ -104,12 +131,5 @@ export async function removeMobileOrganizer(userId: string, organizationId: stri
     await updateRow(target, { role: remaining });
     return;
   }
-  const { error } = await getSupabaseAdmin()
-    .from('users')
-    .delete()
-    .eq('organization_id', organizationId)
-    .eq('id', target.id);
-  if (error) {
-    throw new Error(`Failed to delete the mobile organizer: ${error.message}`);
-  }
+  await deleteRow(target);
 }

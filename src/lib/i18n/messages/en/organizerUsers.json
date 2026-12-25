@@ -79,6 +79,7 @@
       "alreadyOrganizer": "This person is already an organizer of your organization.",
       "alreadyMobileOrganizer": "This person is already a mobile organizer.",
       "duplicate": "An account with this email address already exists in your organization.",
+      "conflict": "This person was changed in the meantime. Please try again.",
       "sharedAccess": "This person has another role too. Confirm that the status applies to it as well.",
       "notFound": "Mobile organizer not found.",
       "invalidRequest": "Invalid request.",

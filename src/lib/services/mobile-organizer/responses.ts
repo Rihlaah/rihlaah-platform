@@ -17,6 +17,7 @@ const REFUSAL_CODES: Record<MobileOrganizerRefusal, string> = {
   duplicate: 'DUPLICATE_IN_ORGANIZATION',
   sharedAccess: 'SHARED_ACCESS',
   notFound: 'NOT_FOUND',
+  conflict: 'CONFLICT',
 };
 
 async function refusalResponse(refusal: MobileOrganizerRefusal): Promise<NextResponse> {
