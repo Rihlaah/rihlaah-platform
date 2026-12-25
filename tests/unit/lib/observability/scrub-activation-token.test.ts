@@ -115,17 +115,22 @@ describe.each([
   });
 
   it('keeps what helps to find the error', () => {
-    const { request, exception, contexts } = scrubSentryEvent(serverEvent(page, context, token));
+    const handle = privateLinkHandle(token);
+    const cookieName = privateLinkCookieName(page, handle);
 
-    expect(request?.headers?.[PUBLIC_PAGE_CONTEXT_HEADER]).toBe(
-      `{"kind":"${context.kind}","token":"[redacted]"}`,
-    );
-    expect(request?.headers?.cookie).toContain('rihlaah_locale=nl; ');
-    expect(request?.headers?.cookie).toContain('; theme=light');
-    expect(request?.cookies?.rihlaah_locale).toBe('nl');
-    expect(request?.headers?.['user-agent']).toBe('curl/8.24.0');
-    expect(exception?.values?.[0].value).toBe('x.map is not a function');
-    expect(contexts?.nextjs?.request_path).toBe(`${page.path}?link=${privateLinkHandle(token)}`);
+    expect(scrubSentryEvent(serverEvent(page, context, token))).toMatchObject({
+      transaction: `POST ${page.path}`,
+      exception: { values: [{ value: 'x.map is not a function' }] },
+      contexts: { nextjs: { request_path: `${page.path}?link=${handle}` } },
+      request: {
+        headers: {
+          cookie: `rihlaah_locale=nl; ${cookieName}=[redacted]; theme=light`,
+          'user-agent': 'curl/8.24.0',
+          [PUBLIC_PAGE_CONTEXT_HEADER]: `{"kind":"${context.kind}","token":"[redacted]"}`,
+        },
+        cookies: { rihlaah_locale: 'nl', [cookieName]: '[redacted]' },
+      },
+    });
   });
 });
 
