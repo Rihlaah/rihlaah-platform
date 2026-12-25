@@ -11,9 +11,11 @@ export interface ActivationSubject {
   auth_user_id: string | null;
   organization_id: string | null;
   last_login: string | null;
+  /** The app of the login (a trigger keeps it equal); null or absent: Rihlaah. */
+  login_app_id?: string | null;
 }
 
-const SUBJECT_COLUMNS = 'id, auth_user_id, organization_id, last_login';
+const SUBJECT_COLUMNS = 'id, auth_user_id, organization_id, last_login, login_app_id';
 
 export async function findActivationSubjectById(userId: string): Promise<ActivationSubject | null> {
   const { data, error } = await getSupabaseAdmin()
