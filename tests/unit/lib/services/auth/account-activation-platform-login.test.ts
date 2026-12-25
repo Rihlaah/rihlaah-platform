@@ -76,6 +76,31 @@ describe('platform login', () => {
     expect(await issueActivationLink('user-1')).not.toHaveProperty('platformLogin');
   });
 
+  // The backend's rule: the active rows decide; without an active row all rows count.
+  it('does not count an organizer row that is no longer active', async () => {
+    rows.result = {
+      data: [
+        { auth_user_id: 'auth-1', role: ['organizer'], status: 'inactive' },
+        { auth_user_id: 'auth-1', role: ['pilgrim'], status: 'active' },
+      ],
+      error: null,
+    };
+
+    expect(await issueActivationLink('user-1')).not.toHaveProperty('platformLogin');
+  });
+
+  it('counts the organizer row of a login without any active row', async () => {
+    rows.result = {
+      data: [
+        { auth_user_id: 'auth-1', role: ['organizer'], status: 'invited' },
+        { auth_user_id: 'auth-1', role: ['pilgrim'], status: 'invited' },
+      ],
+      error: null,
+    };
+
+    expect(await issueActivationLink('user-1')).toMatchObject({ platformLogin: true });
+  });
+
   it('issues no link when the roles cannot be read', async () => {
     rows.result = { data: [], error: { code: 'XX000' } };
 
