@@ -12,6 +12,7 @@ import {
   type PackageForm,
   packageFormOf,
   packageSaveBody,
+  setNoEmail,
   writeField,
 } from '@/lib/services/hajj-package/page/package-form';
 import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
@@ -46,7 +47,17 @@ function useSubmitState() {
     setFailure(message);
     setAttempt((current) => current + 1);
   };
-  return { errors, failure, attempt, isSaving, setIsSaving, report };
+  /** A changed field is judged again at the next save. */
+  const forget = (paths: string[]) =>
+    setErrors((current) =>
+      Object.fromEntries(Object.entries(current).filter(([path]) => !paths.includes(path))),
+    );
+  return { errors, failure, attempt, isSaving, setIsSaving, report, forget };
+}
+
+/** The errors a change of this field makes stale: the type of traveller decides about e-mail. */
+function staleErrors(path: string): string[] {
+  return path.endsWith('.person_type') ? [path, path.replace(/person_type$/, 'email')] : [path];
 }
 
 /** The addresses the main applicant signs in or is written to with. */
@@ -98,7 +109,14 @@ export function useHajjPackageForm(input: PackageFormInput) {
     uploads,
     ...submitting,
     change: (next: (current: PackageForm) => PackageForm) => setForm(next),
-    set: (path: string, value: string) => setForm((current) => writeField(current, path, value)),
+    set: (path: string, value: string) => {
+      setForm((current) => writeField(current, path, value));
+      submitting.forget(staleErrors(path));
+    },
+    chooseNoEmail: (index: number, isChosen: boolean) => {
+      setForm((current) => setNoEmail(current, index, isChosen));
+      submitting.forget([`companions.${index}.email`]);
+    },
   };
 }
 

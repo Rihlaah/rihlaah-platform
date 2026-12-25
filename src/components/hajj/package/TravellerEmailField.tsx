@@ -1,6 +1,5 @@
 'use client';
 
-import { setNoEmail } from '@/lib/services/hajj-package/page/package-form';
 import { GOLD_CHECKBOX } from '@/lib/utils/hajj-guide-styles';
 import { FIELD_HINT, hajjFieldId, RADIO_OPTION } from '@/lib/utils/hajj-registration-ui';
 import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
@@ -10,7 +9,7 @@ import { PackageInput } from './PackageFields';
 
 /** An adult without an address of their own says so; the app then shows them to the applicant. */
 function NoEmailChoice({ index }: { index: number }) {
-  const { form, change } = usePackageForm();
+  const { form, chooseNoEmail } = usePackageForm();
   const copy = useHajjPackageCopy();
   const hintId = `${hajjFieldId(`companions.${index}.no_email`)}-hint`;
   return (
@@ -19,9 +18,7 @@ function NoEmailChoice({ index }: { index: number }) {
         <input
           type="checkbox"
           checked={form.companions[index]!.no_email}
-          onChange={(event) =>
-            change((current) => setNoEmail(current, index, event.target.checked))
-          }
+          onChange={(event) => chooseNoEmail(index, event.target.checked)}
           aria-describedby={hintId}
           className={GOLD_CHECKBOX}
         />
