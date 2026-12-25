@@ -1,6 +1,7 @@
 import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type AdminActingContext, resolveActingContext } from '@/lib/auth/acting-context';
+import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
@@ -41,23 +42,65 @@ async function verifySupabaseUser(
   return { userId: user.id, userClient };
 }
 
-async function fetchUserOrganization(
+interface OrganizationRow {
+  id: string;
+  organization_id: string | null;
+  role: string[] | null;
+  status: string | null;
+}
+
+interface OrganizerRow {
+  dbUserId: string;
+  organizationId: string;
+}
+
+interface OrganizerAuthOptions {
+  /** Refuse, instead of taking one, when the login organizes several companies and none is requested. */
+  refuseAmbiguousOrganization?: boolean;
+}
+
+/**
+ * Only an active organizer row counts (card #818): a marketer sees nothing but
+ * the analytics page, and guides and pilgrims do not work on the platform.
+ */
+function toOrganizerRow(row: OrganizationRow): OrganizerRow[] {
+  if (!row.organization_id || row.status !== 'active' || !canActAsOrganizer(row.role)) {
+    return [];
+  }
+  return [{ dbUserId: row.id, organizationId: row.organization_id }];
+}
+
+async function fetchOrganizerRows(
   authUserId: string,
   requestedOrganizationId?: string | null,
-): Promise<{ dbUserId: string; organizationId: string }> {
+): Promise<OrganizerRow[]> {
   let query = getSupabaseAdmin()
     .from('users')
-    .select('id, organization_id')
+    .select('id, organization_id, role, status')
     .eq('auth_user_id', authUserId);
   if (requestedOrganizationId) {
     query = query.eq('organization_id', requestedOrganizationId);
   }
-  const { data, error } = await query.limit(1).maybeSingle();
+  const { data, error } = await query;
+  return error ? [] : ((data ?? []) as OrganizationRow[]).flatMap(toOrganizerRow);
+}
 
-  if (error || !data || !data.organization_id) {
+async function resolveOrganizerRow(
+  authUserId: string,
+  requestedOrganizationId?: string | null,
+  options: OrganizerAuthOptions = {},
+): Promise<OrganizerRow> {
+  const [organizerRow, ...otherRows] = await fetchOrganizerRows(
+    authUserId,
+    requestedOrganizationId,
+  );
+  if (!organizerRow) {
     throw new OrganizerForbiddenError('User organization not found');
   }
-  return { dbUserId: data.id, organizationId: data.organization_id };
+  if (options.refuseAmbiguousOrganization && otherRows.length > 0) {
+    throw new OrganizerForbiddenError('Organization required');
+  }
+  return organizerRow;
 }
 
 /**
@@ -87,6 +130,7 @@ function authenticateAdminOrganizer(
 export async function authenticateOrganizer(
   authHeader: string | null,
   requestedOrganizationId?: string | null,
+  options?: OrganizerAuthOptions,
 ): Promise<AuthenticatedOrganizer> {
   const accessToken = extractBearerToken(authHeader);
   const { userId, userClient } = await verifySupabaseUser(accessToken);
@@ -97,7 +141,11 @@ export async function authenticateOrganizer(
   if (!(await isAccountAllowedOnPlatform(userId))) {
     throw new OrganizerForbiddenError('Platform access denied');
   }
-  const { dbUserId, organizationId } = await fetchUserOrganization(userId, requestedOrganizationId);
+  const { dbUserId, organizationId } = await resolveOrganizerRow(
+    userId,
+    requestedOrganizationId,
+    options,
+  );
 
   return { userId, dbUserId, organizationId, actorId: dbUserId };
 }

@@ -5,6 +5,21 @@ import type { ActingContext } from '@/lib/auth/acting-context';
 let accountAllowed = true;
 let actingContext: ActingContext = { kind: 'organizer', roles: ['organizer'] };
 
+interface UserRow {
+  id: string;
+  organization_id: string | null;
+  role: string[];
+  status: string;
+}
+
+const ORGANIZER_ROW: UserRow = {
+  id: 'db-1',
+  organization_id: 'org-a',
+  role: ['organizer'],
+  status: 'active',
+};
+let userRows: UserRow[] = [ORGANIZER_ROW];
+
 const createClientMock = vi.fn((..._args: unknown[]) => ({
   auth: { getUser: async () => ({ data: { user: { id: 'auth-1' } }, error: null }) },
 }));
@@ -18,16 +33,17 @@ vi.mock('@/lib/auth/acting-context', () => ({
 }));
 
 vi.mock('@/lib/supabase/admin', () => ({
-  getSupabaseAdmin: () => {
-    const chain = {
-      select: () => chain,
-      eq: () => chain,
-      limit: () => chain,
-      maybeSingle: async () => ({ data: { id: 'db-1', organization_id: 'org-a' }, error: null }),
-    };
-    return { from: () => chain };
-  },
+  getSupabaseAdmin: () => ({ from: () => ({ select: () => ({ eq: () => usersQuery() }) }) }),
 }));
+
+/** The login's rows, optionally narrowed to one company, as PostgREST answers. */
+function usersQuery() {
+  const answer = (rows: UserRow[]) => Promise.resolve({ data: rows, error: null });
+  return Object.assign(answer(userRows), {
+    eq: (_column: string, organizationId: string) =>
+      answer(userRows.filter((row) => row.organization_id === organizationId)),
+  });
+}
 
 vi.mock('@/lib/auth/platform-access-server', () => ({
   isAccountAllowedOnPlatform: async () => accountAllowed,
@@ -39,6 +55,7 @@ const { OrganizerForbiddenError } =
 
 beforeEach(() => {
   accountAllowed = true;
+  userRows = [ORGANIZER_ROW];
   actingContext = { kind: 'organizer', roles: ['organizer'] };
   resolveActingContextMock.mockClear();
 });
@@ -59,6 +76,57 @@ describe('authenticateOrganizer', () => {
     await expect(authenticateOrganizer('Bearer token')).rejects.toBeInstanceOf(
       OrganizerForbiddenError,
     );
+  });
+
+  describe('only an active organizer row counts (card #818)', () => {
+    it.each([
+      ['a marketer', { role: ['marketer'] }],
+      ['a guide', { role: ['guide'] }],
+      ['a pilgrim', { role: ['pilgrim'] }],
+      ['a blocked organizer', { status: 'inactive' }],
+      ['an organizer without a company', { organization_id: null }],
+    ])('refuses %s', async (_label, overrides) => {
+      userRows = [{ ...ORGANIZER_ROW, ...overrides }];
+
+      await expect(authenticateOrganizer('Bearer token')).rejects.toBeInstanceOf(
+        OrganizerForbiddenError,
+      );
+    });
+
+    it('never picks the marketer row of another company', async () => {
+      userRows = [
+        { ...ORGANIZER_ROW, id: 'db-2', organization_id: 'org-b', role: ['marketer'] },
+        ORGANIZER_ROW,
+      ];
+
+      await expect(authenticateOrganizer('Bearer token')).resolves.toMatchObject({
+        organizationId: 'org-a',
+      });
+      await expect(authenticateOrganizer('Bearer token', 'org-b')).rejects.toBeInstanceOf(
+        OrganizerForbiddenError,
+      );
+    });
+  });
+
+  describe('an organizer of two companies on a payment route (card #818)', () => {
+    const REFUSE = { refuseAmbiguousOrganization: true };
+
+    beforeEach(() => {
+      userRows = [ORGANIZER_ROW, { ...ORGANIZER_ROW, id: 'db-2', organization_id: 'org-b' }];
+    });
+
+    it('is refused without a requested company', async () => {
+      await expect(authenticateOrganizer('Bearer token', null, REFUSE)).rejects.toBeInstanceOf(
+        OrganizerForbiddenError,
+      );
+    });
+
+    it('gets exactly the requested company', async () => {
+      await expect(authenticateOrganizer('Bearer token', 'org-b', REFUSE)).resolves.toMatchObject({
+        dbUserId: 'db-2',
+        organizationId: 'org-b',
+      });
+    });
   });
 
   describe('admin acting through an org grant (card #281)', () => {
