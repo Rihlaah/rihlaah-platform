@@ -56,6 +56,18 @@ describe('the token of the link', () => {
     expect(api.fetch.mock.calls[0]?.[0]).not.toContain(PACKAGE_TOKEN);
   });
 
+  // Next takes over `history` in an effect that runs after ours. Without a second call it keeps the
+  // old address and writes the token back on its next update (a language switch, for one).
+  it('is also removed once the router has taken over the history', async () => {
+    await renderPackagePage();
+    const replaceState = vi.spyOn(window.history, 'replaceState');
+
+    await waitFor(() =>
+      expect(replaceState).toHaveBeenCalledWith(null, '', '/hadj/acme/hadj-2027/pakket'),
+    );
+    replaceState.mockRestore();
+  });
+
   it('is read back from this tab after a reload', async () => {
     window.sessionStorage.setItem(STORAGE_KEY, PACKAGE_TOKEN);
 
