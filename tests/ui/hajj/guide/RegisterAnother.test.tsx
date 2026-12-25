@@ -281,7 +281,7 @@ describe('register somebody else', () => {
       current: 'aanmelden',
       registrationNumber: SECOND,
       earlierRegistrationNumbers: [FIRST],
-      companionCount: 2,
+      companionCount: 1,
       checks: { 'aanmelden:0': true },
     });
     const sent = fetchMock.mock.calls.find(([url]) => url.endsWith('/registrations')) as unknown[];

@@ -314,12 +314,11 @@ describe('guide state', () => {
       });
     });
 
-    it('counts everyone registered from this device next to the first person', () => {
+    it('keeps the traveller count of the first registration', () => {
       const once = register(createInitialProgress(STEPS), FIRST, 2);
-      // Two co-travellers, the second main person and the one who travels with them.
-      expect(register(once, SECOND, 1).companionCount).toBe(4);
+      expect(register(once, SECOND, 1).companionCount).toBe(2);
       // Stored before the count existed.
-      expect(register({ ...once, companionCount: null }, SECOND, 0).companionCount).toBe(1);
+      expect(register({ ...once, companionCount: null }, SECOND, 1).companionCount).toBeNull();
     });
 
     it('survives a reload', () => {

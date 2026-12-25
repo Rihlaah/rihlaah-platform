@@ -181,7 +181,7 @@ describe('Demo Travel: register somebody else', () => {
       current: 'e-wallet',
       registrationNumber: SECOND,
       earlierRegistrationNumbers: [FIRST],
-      companionCount: 1,
+      companionCount: 0,
     });
     expect(transport.submit).toHaveBeenCalledWith(
       expect.objectContaining({ first_name: 'Maryam', photo_path: 'draft-2/pasfoto' }),

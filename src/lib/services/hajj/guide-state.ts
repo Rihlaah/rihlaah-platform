@@ -18,8 +18,8 @@ export interface GuideProgress {
   registrationNumber: string | null;
   // The numbers sent from this device before that one ("Nog iemand aanmelden"), oldest first.
   earlierRegistrationNumbers: string[];
-  // Everyone registered from this device next to the first person, announced co-travellers included:
-  // step 2 shows a photo block for each. With one registration these are its co-travellers.
+  // The co-travellers announced in the FIRST registration of this device: step 2 shows a photo block
+  // for each. "Nog iemand aanmelden" leaves the count alone, as it does the photos kept here.
   companionCount: number | null;
   // The step to reopen when the visitor says they registered already: the step chosen in "Waar
   // bent u nu?" or the one they left through the reminder link. Null: the step after step 1.
@@ -250,15 +250,13 @@ export function markAlreadyRegistered(
 /** "Nog iemand aanmelden" was sent: the new number, and the open step stays open. */
 function markAnotherRegistered(
   progress: GuideProgress,
-  { registrationNumber, companionCount }: DeviceRegistration,
+  { registrationNumber }: DeviceRegistration,
 ): GuideProgress {
   const earlier = [...progress.earlierRegistrationNumbers, progress.registrationNumber];
-  const travellers = (progress.companionCount ?? 0) + 1 + companionCount;
   return {
     ...progress,
     registrationNumber,
     earlierRegistrationNumbers: asEarlierNumbers(earlier, registrationNumber),
-    companionCount: Math.min(travellers, MAX_STORED_COMPANIONS),
   };
 }
 
