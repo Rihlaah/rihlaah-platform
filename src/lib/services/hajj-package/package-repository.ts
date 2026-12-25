@@ -1,0 +1,100 @@
+import 'server-only';
+
+import { findHajjOrganizationById } from '@/lib/repositories/hajj-season-repository';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+import { accepted, databaseRefusal, refused } from './package-outcome';
+
+import type { HajjPackageOutcome } from './package-outcome';
+import type {
+  HajjPackageOrganizationView,
+  HajjPackageRpcOpen,
+  HajjPackageRpcState,
+  HajjPackageSeasonView,
+} from './package-types';
+
+// Card #768: the service-role calls of the package page. The token is a parameter of those calls and
+// appears nowhere else: an unexpected database error is logged without anything that looks like it.
+
+const TOKEN_LIKE = /[0-9a-f]{32,}/gi;
+
+async function callRpc<Value>(
+  name: string,
+  params: Record<string, unknown>,
+): Promise<HajjPackageOutcome<Value>> {
+  const { data, error } = await getSupabaseAdmin().rpc(name, params);
+  if (!error) {
+    return accepted(data as Value);
+  }
+  const refusal = databaseRefusal(error.message);
+  if (refusal) {
+    return refused(refusal);
+  }
+  const message = error.message.replace(TOKEN_LIKE, '[redacted]');
+  console.error(`[hajj-package] ${name} failed`, { code: error.code, message });
+  throw new Error(`${name} failed`);
+}
+
+export function readRegistrationByToken(token: string) {
+  return callRpc<HajjPackageRpcState>('rpc_get_hajj_registration_by_token', { p_token: token });
+}
+
+export function submitPackage(token: string, payload: object) {
+  return callRpc<HajjPackageRpcOpen>('rpc_submit_hajj_package', {
+    p_token: token,
+    p_payload: payload,
+  });
+}
+
+export function reportNoPackage(token: string) {
+  return callRpc<HajjPackageRpcOpen>('rpc_report_hajj_no_package', { p_token: token });
+}
+
+/** The draft folder of the registration's files, made when it has none yet. */
+export function ensureUploadDraft(registrationId: string, organizationId: string) {
+  return callRpc<string>('rpc_ensure_hajj_registration_draft', {
+    p_registration_id: registrationId,
+    p_organization_id: organizationId,
+  });
+}
+
+async function readSeason(
+  organizationId: string,
+  seasonId: string,
+): Promise<HajjPackageSeasonView | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('hajj_seasons')
+    .select('slug, label, expected_start_date, max_persons')
+    .eq('id', seasonId)
+    .eq('organization_id', organizationId)
+    .maybeSingle<HajjPackageSeasonView>();
+  return error ? null : data;
+}
+
+export interface HajjPackageContext {
+  season: HajjPackageSeasonView;
+  organization: HajjPackageOrganizationView;
+}
+
+/** The season and the organization of a registration, whatever the season's status. */
+export async function readPackageContext(
+  organizationId: string,
+  seasonId: string,
+): Promise<HajjPackageContext | null> {
+  const [organization, season] = await Promise.all([
+    findHajjOrganizationById(organizationId),
+    readSeason(organizationId, seasonId),
+  ]);
+  if (!organization || !season) {
+    return null;
+  }
+  const { slug, label, expected_start_date, max_persons } = season;
+  return {
+    season: { slug, label, expected_start_date, max_persons },
+    organization: {
+      name: organization.company_name ?? organization.slug,
+      email: organization.email,
+      phone: organization.phone,
+    },
+  };
+}
