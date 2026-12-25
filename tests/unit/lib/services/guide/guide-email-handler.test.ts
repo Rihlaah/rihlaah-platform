@@ -8,6 +8,11 @@ const mocks = vi.hoisted(() => ({
   sendBrandedGuideAddedEmail: vi.fn(),
   sendAlert: vi.fn(),
   isPlatformLogin: vi.fn(),
+  findAppOfLogin: vi.fn(),
+}));
+
+vi.mock('@/lib/repositories/login-app-repository', () => ({
+  findAppOfLogin: mocks.findAppOfLogin,
 }));
 
 vi.mock('@/lib/services/auth/account-activation-service', () => ({
@@ -127,5 +132,18 @@ describe('sendGuideEmail to a platform login (card #819)', () => {
     expect(await sendGuideEmail(INPUT)).toBe(GUIDE_ADDED_MESSAGE);
     expect(mocks.sendBrandedGuideAddedEmail).not.toHaveBeenCalled();
     expect(mocks.sendAlert).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('guide-added mail of an app login before the backend has account pages', () => {
+  it('is mailed as before, without an app', async () => {
+    mocks.findAppOfLogin.mockResolvedValue(null);
+
+    await sendGuideEmail({ ...INPUT, shouldSendActivation: false, appId: 'demotravel' });
+
+    const mail = mocks.sendBrandedGuideAddedEmail.mock.calls[0][0];
+    expect(mail).not.toHaveProperty('app');
+    expect(mail).not.toHaveProperty('platformLogin');
+    expect(mocks.sendAlert).not.toHaveBeenCalled();
   });
 });

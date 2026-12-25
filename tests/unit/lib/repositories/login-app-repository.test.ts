@@ -74,7 +74,7 @@ async function readPagesUrl(stored: string) {
     data: { app_id: 'demotravel', app_name: 'Demo Travel', account_pages_url: stored },
     error: null,
   });
-  return (await findAppOfLogin('auth-1')).accountPagesUrl;
+  return (await findAppOfLogin('auth-1'))?.accountPagesUrl;
 }
 
 beforeEach(() => vi.clearAllMocks());

@@ -33,6 +33,11 @@ const fromMock = vi.fn((table: string) =>
   chainable(tableResults.get(table) ?? { data: [], error: null }),
 );
 
+const findAppOfLoginMock = vi.fn();
+vi.mock('@/lib/repositories/login-app-repository', () => ({
+  findAppOfLogin: findAppOfLoginMock,
+}));
+
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({ from: fromMock }),
 }));
@@ -245,5 +250,47 @@ describe('sendActivationReminders1DayBeforeTrip', () => {
     expect(sendBrandedActivationReminderMock).toHaveBeenCalledWith(
       expect.objectContaining({ loginLink: STAGING_DEEP_LINK }),
     );
+  });
+});
+
+describe('reminder of an app login before the backend has account pages', () => {
+  it('is sent as before, with the app deep link', async () => {
+    findAppOfLoginMock.mockResolvedValue(null);
+    tableResults.set('bookings', {
+      data: [
+        {
+          id: 'bk-4',
+          organization_id: 'org-4',
+          trip: { trip_name: 'Umrah', start_date: computeTargetDateString(1) },
+          booking_pilgrims: [
+            {
+              id: 'bp-4',
+              first_name: 'Samira',
+              last_name: 'Test',
+              email: 'app-login@example.com',
+              pilgrim_id: 'pil-4',
+              pilgrim: { auth_user_id: 'auth-4' },
+            },
+          ],
+        },
+      ],
+      error: null,
+    });
+    tableResults.set('users', {
+      data: [{ auth_user_id: 'auth-4', login_app_id: 'demotravel' }],
+      error: null,
+    });
+    tableResults.set('activation_reminder_logs', { data: [], error: null });
+
+    const { sendActivationReminders1DayBeforeTrip } =
+      await import('@/lib/services/cron/activation-reminder-service');
+    const result = await sendActivationReminders1DayBeforeTrip();
+
+    expect(result).toEqual({ success: true, sent: 1, failed: 0, skipped: 0 });
+    expect(findAppOfLoginMock).toHaveBeenCalledWith('auth-4');
+    expect(sendBrandedActivationReminderMock).toHaveBeenCalledWith(
+      expect.objectContaining({ loginLink: STAGING_DEEP_LINK }),
+    );
+    expect(sendBrandedActivationReminderMock.mock.calls[0][0]).not.toHaveProperty('app');
   });
 });

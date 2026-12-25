@@ -78,6 +78,18 @@ describe('activation link of an app login', () => {
     warn.mockRestore();
   });
 
+  it('keeps the platform link while the backend has no account pages yet', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'not found' } });
+
+    const result = await issueActivationLink('user-1');
+
+    expect(result).not.toHaveProperty('app');
+    expect(result.kind === 'issued' && result.link).toContain(
+      'https://app.rihlaah.com/activeren?token=',
+    );
+  });
+
   it('never guesses Rihlaah when the app cannot be read', async () => {
     rpc.mockResolvedValue({ data: null, error: { code: 'XX000', message: 'down' } });
 
