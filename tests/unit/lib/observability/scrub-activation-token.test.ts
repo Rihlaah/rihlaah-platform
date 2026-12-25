@@ -28,6 +28,12 @@ describe('scrubActivationToken', () => {
     );
   });
 
+  it('masks the token in the fragment of an app login link', () => {
+    expect(scrubActivationToken(`https://www.example.nl/account/activeren#token=${RAW}`)).toBe(
+      'https://www.example.nl/account/activeren#token=[redacted]',
+    );
+  });
+
   it('leaves URLs without a token alone', () => {
     expect(scrubActivationToken('/login?next=/dashboard')).toBe('/login?next=/dashboard');
   });

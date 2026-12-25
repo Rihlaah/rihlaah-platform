@@ -9,7 +9,8 @@ import type { Breadcrumb, ErrorEvent } from '@sentry/nextjs';
 // The pages behind a mailed link keep their token in a cookie, and src/proxy.ts names it in an
 // internal request header (public-page-context.ts, JSON): a server event carries both.
 
-const TOKEN_QUERY = /([?&]token=)[^&#\s]*/g;
+// `#token=`: the link of a login of a company's own app (card #819).
+const TOKEN_QUERY = /([?&#]token=)[^&#\s]*/g;
 const TOKEN_JSON = /("token":")[^"]*/g;
 const MASK = '[redacted]';
 
