@@ -221,12 +221,21 @@
       "companionCount": "Number of co-travellers",
       "photo": "Passport photo",
       "passportCopy": "Passport copy",
-      "createdAt": "Registered on"
+      "createdAt": "Registered on",
+      "status": "Status",
+      "package": "Package"
     },
     "male": "Male",
     "female": "Female",
     "yes": "yes",
-    "no": "no"
+    "no": "no",
+    "status": {
+      "new": "New",
+      "package_bought": "Package bought",
+      "no_package": "No package",
+      "converted": "Assigned",
+      "cancelled": "Cancelled"
+    }
   },
   "dashboard": {
     "title": "Hajj",
@@ -307,6 +316,13 @@
       "added": "The {document} has been added.",
       "adding": "Adding…",
       "addFailed": "Adding the document failed. Please try again."
+    },
+    "status": {
+      "new": "New",
+      "package_bought": "Package bought",
+      "no_package": "No package",
+      "converted": "Assigned",
+      "cancelled": "Cancelled"
     }
   },
   "analytics": {

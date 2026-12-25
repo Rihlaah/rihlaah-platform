@@ -17,6 +17,7 @@ const DOCUMENT_ADD = 'src/lib/services/hajj-document-add/add-document-responses.
 const API_RESPONSES = 'src/lib/services/hajj-registration/hajj-api-responses.ts';
 const DEFAULT_CONTENT = 'src/lib/services/hajj/default-season-content.ts';
 const DEFAULT_STEPS = 'src/lib/services/hajj/default-season-steps.ts';
+const STATUS_RULES = 'src/lib/services/hajj-dashboard/registration-status.ts';
 const SEASON_HTTP = 'src/lib/services/hajj-seasons/hajj-season-http.ts';
 const PACKAGE_SCHEMA = 'src/lib/validations/hajj-package.schema.ts';
 const HAJJ_PUBLIC_UI = ['src/components/hajj', 'src/app/(public)/hajj'];
@@ -25,7 +26,17 @@ export const HAJJ_LOOKUPS: Lookup[] = [
   lookup(
     'src/app/api/organizer/hajj/registrations/export/route.ts',
     'translate(`csv.${key}`)',
-    under('csv.', [...literalKeysIn(CSV), ...under('headers.', valuesOf(CSV, 'HEADER_KEYS'))]),
+    under('csv.', [
+      ...literalKeysIn(CSV),
+      ...under('headers.', valuesOf(CSV, 'HEADER_KEYS')),
+      ...under('status.', valuesOf(STATUS_RULES, 'HAJJ_REGISTRATION_STATUSES')),
+    ]),
+  ),
+  lookup(
+    CSV,
+    'translate(`status.${status}`)',
+    under('status.', valuesOf(STATUS_RULES, 'HAJJ_REGISTRATION_STATUSES')),
+    'hajj.csv',
   ),
   lookup(
     'src/app/api/organizer/hajj/registrations/[id]/documents/route.ts',

@@ -221,12 +221,21 @@
       "companionCount": "Aantal medereizigers",
       "photo": "Pasfoto",
       "passportCopy": "Paspoortkopie",
-      "createdAt": "Aangemeld op"
+      "createdAt": "Aangemeld op",
+      "status": "Status",
+      "package": "Pakket"
     },
     "male": "Man",
     "female": "Vrouw",
     "yes": "ja",
-    "no": "nee"
+    "no": "nee",
+    "status": {
+      "new": "Nieuw",
+      "package_bought": "Pakket gekocht",
+      "no_package": "Geen pakket",
+      "converted": "Ingedeeld",
+      "cancelled": "Geannuleerd"
+    }
   },
   "dashboard": {
     "title": "Hadj",
@@ -307,6 +316,13 @@
       "added": "De {document} is toegevoegd.",
       "adding": "Bezig met toevoegen…",
       "addFailed": "Het toevoegen is niet gelukt. Probeer het opnieuw."
+    },
+    "status": {
+      "new": "Nieuw",
+      "package_bought": "Pakket gekocht",
+      "no_package": "Geen pakket",
+      "converted": "Ingedeeld",
+      "cancelled": "Geannuleerd"
     }
   },
   "analytics": {

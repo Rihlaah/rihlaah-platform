@@ -221,12 +221,21 @@
       "companionCount": "عدد المرافقين",
       "photo": "الصورة الشخصية",
       "passportCopy": "نسخة جواز السفر",
-      "createdAt": "تاريخ التسجيل"
+      "createdAt": "تاريخ التسجيل",
+      "status": "الحالة",
+      "package": "الباقة"
     },
     "male": "ذكر",
     "female": "أنثى",
     "yes": "نعم",
-    "no": "لا"
+    "no": "لا",
+    "status": {
+      "new": "جديد",
+      "package_bought": "تم شراء الباقة",
+      "no_package": "بدون باقة",
+      "converted": "تم التعيين",
+      "cancelled": "ملغى"
+    }
   },
   "dashboard": {
     "title": "الحج",
@@ -307,6 +316,13 @@
       "added": "تمت إضافة {document}.",
       "adding": "جار الإضافة…",
       "addFailed": "تعذرت إضافة المستند. حاول مرة أخرى."
+    },
+    "status": {
+      "new": "جديد",
+      "package_bought": "تم شراء الباقة",
+      "no_package": "بدون باقة",
+      "converted": "تم التعيين",
+      "cancelled": "ملغى"
     }
   },
   "analytics": {
