@@ -1,4 +1,5 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
+import { isAppDisabled, throwIfAppDisabled } from '@/lib/auth/app-disabled';
 import { sendBrandedPassportExpiryAlert } from '@/lib/email/passport-expiry';
 import { rememberBookerLanguage } from '@/lib/i18n/server/booker-language';
 import {
@@ -58,16 +59,12 @@ export async function processCompletion(
   const context = await fetchTokenContext(params.token);
   const scope = await assertSubmissionMatchesToken(params);
 
-  const enrichedPilgrims = await enrichPilgrimsWithAuth({
-    pilgrims: params.pilgrims,
-    organizationId: context.organizationId,
-  });
-
-  const rpcResult = await callCompletionRpc({
-    token: params.token,
-    enrichedPilgrims,
-    expectedVersion: params.expectedVersion ?? context.bookingVersion,
-  });
+  const { enrichedPilgrims, rpcResult } = await storeSubmission(params, context).catch(
+    async (error: unknown) => {
+      await alertIfAppDisabled(error, context);
+      throw error;
+    },
+  );
 
   await runPostCompletionTasks({
     enrichedPilgrims,
@@ -78,6 +75,38 @@ export async function processCompletion(
   });
 
   return buildCompletionResult(rpcResult);
+}
+
+// The logins of the persons and then the booking, in the database.
+async function storeSubmission(params: ProcessCompletionParams, context: TokenContext) {
+  const enrichedPilgrims = await enrichPilgrimsWithAuth({
+    pilgrims: params.pilgrims,
+    organizationId: context.organizationId,
+  });
+  const rpcResult = await callCompletionRpc({
+    token: params.token,
+    enrichedPilgrims,
+    expectedVersion: params.expectedVersion ?? context.bookingVersion,
+  });
+  return { enrichedPilgrims, rpcResult };
+}
+
+// Card #819: the visitor gets the general refusal; the company's staff learn the reason here.
+async function alertIfAppDisabled(error: unknown, context: TokenContext): Promise<void> {
+  if (!isAppDisabled(error)) {
+    return;
+  }
+  await raiseOrgAlert(getSupabaseAdmin(), {
+    organizationId: context.organizationId,
+    tripId: context.tripId,
+    bookingId: context.bookingId,
+    category: 'operational',
+    urgency: 'medium',
+    title: 'Boekingsgegevens niet opgeslagen',
+    message:
+      'Een boeker kon de gegevens niet opslaan. De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.',
+    actionLink: `/dashboard/organisator/boekingen/${context.bookingId}`,
+  });
 }
 
 // --- Input validation ---
@@ -324,6 +353,7 @@ async function callCompletionRpc(input: {
   });
 
   if (error) {
+    throwIfAppDisabled(error);
     throwCompletionRpcError(error);
   }
   if (!data || data.length === 0) {
