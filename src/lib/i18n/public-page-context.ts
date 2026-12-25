@@ -1,9 +1,15 @@
+import {
+  COMPLETE_PROFILE_LINK_PARAM,
+  COMPLETE_PROFILE_PATH,
+  completeProfileTokenOf,
+  type ReadCookie,
+} from '@/lib/complete-profile/link-cookie';
 import { bookingOrgSlugFromPath } from '@/lib/services/booking/booking-org-slug-header';
 import { bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
 import { isUuid } from '@/lib/utils/uuid';
 
 // Card #703: which organisation a public page belongs to, known from the URL
-// alone. src/proxy.ts sets (or removes) this header on every request, the same
+// (and, for the profile completion page, the cookie its URL names). src/proxy.ts sets (or removes) this header on every request, the same
 // way it forwards the booking org slug (card #431), so the request locale can
 // apply the custom-template rule and the organisation's default language
 // before the page renders. A browser cannot inject it: the proxy overwrites it.
@@ -23,7 +29,6 @@ const HAJJ_PREFIX = '/hadj/';
 const BOOKING_RESULT_PATHS = new Set(['/booking/success', '/booking/cancel', '/booking/return']);
 const PAY_PAGE_PATH = /^\/pay\/([^/]+)$/;
 const BOOKING_API_PATH = /^\/api\/booking\/([^/]+)\/(?:checkout|payment-method)$/;
-const COMPLETE_PROFILE_PATH = '/booking/complete-profile';
 const UPDATE_PASSPORT_PATH = '/pelgrim/update-passport';
 // Completion links hold a UUID, passport-update links 48 hex characters.
 const PASSPORT_UPDATE_TOKEN = /^[0-9a-f]{48}$/;
@@ -37,9 +42,13 @@ function bookingResultContext(searchParams: URLSearchParams): PublicPageContext 
   return isUuid(bookingId) ? { kind: 'booking-result', bookingId } : null;
 }
 
-function completionPageContext(searchParams: URLSearchParams): PublicPageContext | null {
-  const token = searchParams.get('token');
-  return isUuid(token) ? { kind: 'completion-page', token } : null;
+// The token of this page never stays in its address: `?link=` names the cookie that holds it.
+function completionPageContext(
+  searchParams: URLSearchParams,
+  readCookie: ReadCookie,
+): PublicPageContext | null {
+  const token = completeProfileTokenOf(searchParams.get(COMPLETE_PROFILE_LINK_PARAM), readCookie);
+  return token ? { kind: 'completion-page', token } : null;
 }
 
 function passportUpdatePageContext(searchParams: URLSearchParams): PublicPageContext | null {
@@ -68,16 +77,19 @@ function idInPathContext(pathname: string): PublicPageContext | null {
   );
 }
 
+const NO_COOKIES: ReadCookie = () => undefined;
+
 export function publicPageContextOf(
   pathname: string,
   searchParams: URLSearchParams,
+  readCookie: ReadCookie = NO_COOKIES,
 ): PublicPageContext | null {
   const trimmedPath = withoutTrailingSlash(pathname);
   if (BOOKING_RESULT_PATHS.has(trimmedPath)) {
     return bookingResultContext(searchParams);
   }
   if (trimmedPath === COMPLETE_PROFILE_PATH) {
-    return completionPageContext(searchParams);
+    return completionPageContext(searchParams, readCookie);
   }
   if (trimmedPath === UPDATE_PASSPORT_PATH) {
     return passportUpdatePageContext(searchParams);
@@ -111,6 +123,8 @@ function servedPathOf(pathname: string, host: string | null): string | null {
  * booking" names no organisation itself; the page that made it does, so a
  * custom-template page gets Dutch answers and a default page its own language.
  * Only the path and query are read, the host just says how to read the path.
+ * The profile completion page sends no Referer: its calls name their language
+ * themselves (x-app-locale), and that page is never a custom template.
  */
 export function publicPageContextOfReferer(
   referer: string | null,
