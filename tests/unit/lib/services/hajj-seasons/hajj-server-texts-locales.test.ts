@@ -95,14 +95,14 @@ describe('registrations export', () => {
 describe('add document answers', () => {
   it('answers a refusal in the given language', async () => {
     const response = addDocumentResponse(
-      { kind: 'not_requested' },
+      { kind: 'invalid_request' },
       await translatorFor('en', 'hajj.api.document'),
     );
 
     expect(response.status).toBe(HTTP_UNPROCESSABLE);
     expect(await response.json()).toEqual({
-      code: 'NOT_REQUESTED',
-      error: 'This season does not ask for this document.',
+      code: 'INVALID_REQUEST',
+      error: 'Choose a passport photo or passport copy to add.',
     });
   });
 });

@@ -140,6 +140,15 @@ describe('uploadHajjRegistrationDocument', () => {
     expect((body.get('file') as File).name).toBe('nusuk-pasfoto.png');
   });
 
+  it('names the person the file belongs to', async () => {
+    const fetchMock = stubFetch(Response.json({ ok: true }, { status: HTTP_CREATED }));
+
+    await uploadHajjRegistrationDocument('reg-1', 'photo', file, 'person-2');
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect((init.body as FormData).get('person_id')).toBe('person-2');
+  });
+
   it('returns the status and the Dutch message of a refusal', async () => {
     stubFetch(
       Response.json(
