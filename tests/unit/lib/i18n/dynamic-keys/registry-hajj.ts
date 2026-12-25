@@ -197,6 +197,16 @@ export const HAJJ_LOOKUPS: Lookup[] = [
     'hajj.dashboard.reason',
   ),
   lookup(
+    'src/components/hajj/trips/HajjRemovePilgrimDialog.tsx',
+    'translate(`reason.${reason}`)',
+    under('reason.', unionOf(CONVERSION_TYPES, 'HajjRemovalReason')),
+  ),
+  lookup(
+    'src/components/hajj/trips/HajjRemovePilgrimDialog.tsx',
+    "translate(sending ? 'removing' : 'confirm')",
+    ['removing', 'confirm'],
+  ),
+  lookup(
     'src/components/hajj/conversion/HajjConversionCheck.tsx',
     'translate(`how.${match.by}`)',
     under('how.', unionOf(CONVERSION_TYPES, 'HajjMatchedBy')),

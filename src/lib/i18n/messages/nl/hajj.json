@@ -558,6 +558,21 @@
       "bulkRefused": "Niet omgezet: {message}",
       "bulkUnknown": "Onbekende aanmelding",
       "bulkInterrupted": "Het omzetten is onderbroken. Niet verwerkt: {count}. Controleer de lijst en probeer het opnieuw."
+    },
+    "removal": {
+      "title": "Pelgrim verwijderen uit reis",
+      "checking": "Gegevens ophalen…",
+      "checkFailed": "De gegevens konden niet worden opgehaald. Probeer het opnieuw.",
+      "message": "{name} komt uit een hadjaanmelding. Weet u zeker dat u deze pelgrim uit de reis wilt verwijderen?",
+      "lastTraveller": "{name} is de laatste reiziger van de hadjaanmelding op deze reis. Waarom verwijdert u deze pelgrim?",
+      "reason": {
+        "wrong_trip": "Verkeerde reis: de aanmelding gaat terug naar ‘Pakket gekocht’",
+        "dropped_out": "Klant valt af: de aanmelding wordt geannuleerd"
+      },
+      "confirm": "Verwijderen",
+      "removing": "Verwijderen…",
+      "cancel": "Annuleren",
+      "failed": "Het verwijderen is niet gelukt. Probeer het opnieuw."
     }
   },
   "analytics": {

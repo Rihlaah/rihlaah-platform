@@ -70,6 +70,13 @@ export interface HajjRemovalRpc {
   remaining_travellers: number;
 }
 
+/** Card #773: what the removal dialog has to know before it confirms. */
+export interface HajjTravellerInfo {
+  hajjTraveller: boolean;
+  /** The last one of the registration on the trip: the organiser then gives the reason. */
+  lastTraveller: boolean;
+}
+
 export interface HajjConversionTrip {
   id: string;
   name: string;

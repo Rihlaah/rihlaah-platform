@@ -558,6 +558,21 @@
       "bulkRefused": "Not converted: {message}",
       "bulkUnknown": "Unknown registration",
       "bulkInterrupted": "Converting was interrupted. Not processed: {count}. Check the list and try again."
+    },
+    "removal": {
+      "title": "Remove pilgrim from trip",
+      "checking": "Fetching the details…",
+      "checkFailed": "The details could not be fetched. Please try again.",
+      "message": "{name} comes from a Hajj registration. Are you sure you want to remove this pilgrim from the trip?",
+      "lastTraveller": "{name} is the last traveller of the Hajj registration on this trip. Why are you removing this pilgrim?",
+      "reason": {
+        "wrong_trip": "Wrong trip: the registration goes back to ‘Package bought’",
+        "dropped_out": "Customer drops out: the registration is cancelled"
+      },
+      "confirm": "Remove",
+      "removing": "Removing…",
+      "cancel": "Cancel",
+      "failed": "Removing failed. Please try again."
     }
   },
   "analytics": {

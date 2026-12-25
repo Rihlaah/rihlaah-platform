@@ -18,6 +18,7 @@ import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import { OrganizerNotFoundError } from '@/lib/services/organizer/organizer-service-errors';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
 
+import type { HajjTravellerInfo } from './conversion-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Card #773: a traveller who came onto a hajj trip through a conversion leaves it through the
@@ -35,12 +36,6 @@ const removalSchema = z.object({
 export interface HajjTravellerRequest extends HajjOrganizerCaller {
   tripId: string;
   pilgrimId: string;
-}
-
-export interface HajjTravellerInfo {
-  hajjTraveller: boolean;
-  /** The last one of the registration on the trip: the organiser then gives the reason. */
-  lastTraveller: boolean;
 }
 
 interface TravellerKey {

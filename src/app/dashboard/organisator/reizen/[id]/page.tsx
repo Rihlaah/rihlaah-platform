@@ -129,6 +129,7 @@ import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
 import SelectField from '@/components/forms/SelectField';
 import HajjReadOnlyNotice from '@/components/hajj/trips/HajjReadOnlyNotice';
+import HajjRemovePilgrimDialog from '@/components/hajj/trips/HajjRemovePilgrimDialog';
 import TripTypeBadge from '@/components/hajj/trips/TripTypeBadge';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -190,6 +191,7 @@ import {
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useBookingSettingsMessage } from '@/hooks/useBookingSettingsMessage';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useHajjTraveller } from '@/hooks/useHajjTraveller';
 import { useLeftToRight } from '@/hooks/useMoney';
 import { useRemovedTripPhotoUrls } from '@/hooks/useRemovedTripPhotoUrls';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
@@ -680,6 +682,11 @@ function TripDetailContent() {
   const [showRefreshGroupsModal, setShowRefreshGroupsModal] = useState(false);
   const [removingPilgrim, setRemovingPilgrim] = useState<string | null>(null);
   const [pilgrimToRemove, setPilgrimToRemove] = useState<{ id: string; name: string } | null>(null);
+  // Card #773: a traveller of a converted Hajj registration has a removal dialog of its own.
+  const hajjTraveller = useHajjTraveller(
+    tripIsHajj ? (trip?.id ?? null) : null,
+    pilgrimToRemove?.id ?? null,
+  );
   const [saving, setSaving] = useState(false);
   const [refreshingGroups, setRefreshingGroups] = useState(false);
   const [creatingGroup, setCreatingGroup] = useState(false);
@@ -7309,8 +7316,16 @@ function TripDetailContent() {
         </div>
       )}
 
+      <HajjRemovePilgrimDialog
+        tripId={trip.id}
+        pilgrim={pilgrimToRemove}
+        traveller={hajjTraveller}
+        onClose={handleCancelRemovePilgrim}
+        onRemoved={refreshTrip}
+      />
+
       {/* Remove Pilgrim Confirmation Modal */}
-      {pilgrimToRemove && (
+      {pilgrimToRemove && hajjTraveller.kind === 'normal' && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center"
           style={{ backgroundColor: 'rgba(0, 0, 0, 0.2)' }}
