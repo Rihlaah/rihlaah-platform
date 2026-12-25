@@ -7,6 +7,7 @@ import {
 } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { CARD_TITLE_PERSON } from '@/lib/utils/hajj-landing-styles';
 import { FIELD_HINT } from '@/lib/utils/hajj-registration-ui';
+import { PhotoSubjectProvider } from '@/components/hajj/photo-tool/PhotoSubject';
 import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 
 import PhotoPair from './PhotoPair';
@@ -53,6 +54,7 @@ export default function PersonPhotos(props: PersonPhotosProps) {
   const copy = useHajjCopy();
   const { personIndex, files, onSave } = props;
   const titleId = `hajj-person-photos-${personIndex}`;
+  const subject = personIndex === MAIN_BOOKER_PERSON_INDEX ? 'self' : 'traveller';
   return (
     <section
       aria-labelledby={titleId}
@@ -68,24 +70,26 @@ export default function PersonPhotos(props: PersonPhotosProps) {
         </div>
         {props.action}
       </div>
-      <PhotoPair>
-        {KINDS.map((kind) => (
-          <PhotoSlot
-            key={kind}
-            kind={kind}
-            fileName={nusukPersonFileName(kind, personIndex)}
-            imageAlt={imageAltOf(copy, kind, personIndex)}
-            file={files[kind] ?? null}
-            isAdded={!!files[kind]}
-            header={<PhotoSlotHeading kind={kind} level="h6" />}
-            editingNote={props.editingNote}
-            onUse={async (file) => {
-              await onSave({ personIndex, kind, file });
-              return true;
-            }}
-          />
-        ))}
-      </PhotoPair>
+      <PhotoSubjectProvider value={subject}>
+        <PhotoPair>
+          {KINDS.map((kind) => (
+            <PhotoSlot
+              key={kind}
+              kind={kind}
+              fileName={nusukPersonFileName(kind, personIndex)}
+              imageAlt={imageAltOf(copy, kind, personIndex)}
+              file={files[kind] ?? null}
+              isAdded={!!files[kind]}
+              header={<PhotoSlotHeading kind={kind} level="h6" />}
+              editingNote={props.editingNote}
+              onUse={async (file) => {
+                await onSave({ personIndex, kind, file });
+                return true;
+              }}
+            />
+          ))}
+        </PhotoPair>
+      </PhotoSubjectProvider>
     </section>
   );
 }
