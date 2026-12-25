@@ -848,21 +848,46 @@ async function processSinglePilgrimActivation(
   await updatePilgrimStatus(userRecord.id, input.organizationId);
   const isActive = await checkUserIsActive(userRecord.id);
 
-  const emailTask = isActive
-    ? sendActivationEmail({
-        userId: userRecord.id,
-        email,
-        firstName: input.pilgrim.first_name,
-        tripName: input.mailTripName,
-        tripStartDate: input.tripStartDate,
-        tripEndDate: input.tripEndDate,
-        organizationId: input.organizationId,
-        branding: input.branding,
-      })
-    : Promise.resolve();
+  const emailTask = isActive ? mailActivation(input, userRecord.id, email) : Promise.resolve();
 
   await Promise.all([emailTask, raiseDocumentAlerts(input)]);
   return isActive ? 'activated' : 'skipped';
+}
+
+async function mailActivation(
+  input: PilgrimActivationInput,
+  userId: string,
+  email: string,
+): Promise<void> {
+  const outcome = await sendActivationEmail({
+    userId,
+    email,
+    firstName: input.pilgrim.first_name,
+    tripName: input.mailTripName,
+    tripStartDate: input.tripStartDate,
+    tripEndDate: input.tripEndDate,
+    organizationId: input.organizationId,
+    branding: input.branding,
+  });
+  if (outcome === 'no_account_pages') {
+    await alertNoAccountPages(input);
+  }
+}
+
+// Card #819: the completion is a visitor's, so the company's staff learn of the missing mail here.
+async function alertNoAccountPages(input: PilgrimActivationInput): Promise<void> {
+  const name = buildFullName(input.pilgrim) || 'een pelgrim';
+  await raiseOrgAlert(getSupabaseAdmin(), {
+    organizationId: input.organizationId,
+    tripId: input.tripId,
+    bookingId: input.bookingId,
+    pilgrimId: input.pilgrim.pilgrim_id,
+    category: 'operational',
+    urgency: 'medium',
+    title: 'Geen activatiemail verstuurd',
+    message: `Er is geen activatiemail verstuurd aan ${name}: geen accountpagina's ingesteld voor deze app.`,
+    actionLink: `/dashboard/organisator/pelgrims/${input.pilgrim.pilgrim_id}`,
+  });
 }
 
 async function raiseDocumentAlerts(input: PilgrimActivationInput): Promise<void> {
