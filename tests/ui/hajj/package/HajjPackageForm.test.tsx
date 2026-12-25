@@ -52,9 +52,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function openForm(view = openView()) {
+async function openForm(view = openView(), isInformal = false) {
   api.answers.open = { body: view };
-  await renderPackagePage();
+  await renderPackagePage({ isInformal });
   await loaded();
   await user().click(screen.getByRole('button', { name: /^Ik heb een pakket gekocht/ }));
 }
@@ -203,6 +203,25 @@ describe('saving', () => {
       'Dit paspoortnummer is al gebruikt.',
     );
     expect(screen.getByRole('button', { name: 'Opslaan' })).toBeEnabled();
+  });
+
+  // The routes write their sentences with "u" for every client; the Celebrity page rewords them.
+  const FORMAL_PACKAGE = 'Kies het pakket dat u heeft gekocht.';
+
+  it.each([
+    [true, 'Kies het pakket dat je hebt gekocht.'],
+    [false, FORMAL_PACKAGE],
+  ])('words the server’s field reason for the voice (je: %s)', async (isInformal, shown) => {
+    api.answers.save = {
+      status: 422,
+      body: { code: 'INVALID', error: 'x', fields: { package_id: FORMAL_PACKAGE } },
+    };
+    await openForm(openView(), isInformal);
+    await user().click(screen.getByRole('radio', { name: /Comfort/ }));
+
+    await save();
+
+    expect(await screen.findByRole('link', { name: shown })).toBeInTheDocument();
   });
 
   it('shows its own sentence when there was no answer', async () => {
@@ -497,6 +516,20 @@ describe('the files', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Geen pdf.');
     expect(screen.queryByText('Bevestiging ontvangen')).not.toBeInTheDocument();
+  });
+
+  const FORMAL_PDF = 'Een pdf werkt niet bij Nusuk. Maak een foto van uw paspoort.';
+
+  it.each([
+    [true, 'Een pdf werkt niet bij Nusuk. Maak een foto van je paspoort.'],
+    [false, FORMAL_PDF],
+  ])('words the server’s upload reason for the voice (je: %s)', async (isInformal, shown) => {
+    api.answers.upload = { status: 422, body: { code: 'INVALID', error: FORMAL_PDF } };
+    await openForm(openView(), isInformal);
+
+    await user().upload(confirmation(), pdf());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(shown);
   });
 
   it('keeps a traveller’s passport copy and photo under the same key on save', async () => {
