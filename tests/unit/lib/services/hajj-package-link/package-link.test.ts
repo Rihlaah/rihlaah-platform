@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeDb, type FakeDb, fakeSupabaseClient } from '../../../../api/sites/fake-site-db';
 
 // Card #769: which "pakketgegevens doorgeven" page a mail links to. The website of an organisation
-// on the site API with its own page gets that page; everyone else gets ours, and ours is also the
-// answer when the website cannot be read.
+// on the site API with its own page gets that page; an organisation with its own booking domain gets
+// our page there; everyone else gets ours on the app host. Ours is also the answer when the website
+// cannot be read.
 
 const mocks = vi.hoisted(() => ({ db: null as FakeDb | null, sendAlert: vi.fn() }));
 
@@ -85,5 +86,43 @@ describe('hajjPackageLink', () => {
     await expect(
       hajjPackageLink({ organizationId: ORG, seasonSlug: 'hadj-2027', token: 'tok' }),
     ).rejects.toThrow();
+  });
+});
+
+describe('hajjPackageLink for an organisation with its own domain', () => {
+  const OWN_LINK = 'https://boeken.alnoor.test/hadj/hadj-2027/pakket?token=tok';
+
+  beforeEach(() => {
+    vi.stubEnv(
+      'BOOKING_CUSTOM_DOMAINS',
+      'boeken.ander.test=andere-reizen,boeken.alnoor.test=reizen-al-noor',
+    );
+  });
+
+  it('still links the page of an API website first', async () => {
+    expect(await linkWith([site()])).toBe('https://reizen.test/hadj/hadj-2027/pakket?token=tok');
+  });
+
+  it.each([
+    ['no website', []],
+    ['a reverse proxy website', [site({ integration_mode: 'reverse_proxy' })]],
+    ['an API website without a page', [site({ hajj_package_url: null })]],
+  ])('links our page on that domain for %s', async (_case, sites) => {
+    expect(await linkWith(sites)).toBe(OWN_LINK);
+  });
+
+  it('links our page on that domain when the website cannot be read', async () => {
+    mocks.db = createFakeDb({ organizations: [{ id: ORG, slug: 'reizen-al-noor' }] });
+    mocks.db.failing.add('sites');
+
+    await expect(
+      hajjPackageLink({ organizationId: ORG, seasonSlug: 'hadj-2027', token: 'tok' }),
+    ).resolves.toBe(OWN_LINK);
+  });
+
+  it("never links another organisation's domain", async () => {
+    vi.stubEnv('BOOKING_CUSTOM_DOMAINS', 'boeken.ander.test=andere-reizen');
+
+    expect(await linkWith([])).toBe(OUR_LINK);
   });
 });
