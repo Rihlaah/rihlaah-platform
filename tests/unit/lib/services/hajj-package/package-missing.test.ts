@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+
+import { missingLines, personName } from '@/lib/services/hajj-package/page/package-missing';
+
+import { CHILD_PERSON_ID, MAIN_PERSON_ID, packagePerson } from '../../../../stubs/hajj-package';
+
+// Card #768: the "still missing" list, written from the codes of the database.
+
+const copy = (key: string, values?: Record<string, string | number>) =>
+  values ? `${key}${JSON.stringify(values)}` : key;
+
+const PERSONS = [
+  packagePerson(),
+  packagePerson({
+    id: CHILD_PERSON_ID,
+    sort_order: 1,
+    is_main_applicant: false,
+    first_name: null,
+    last_name: null,
+  }),
+];
+
+function linesOf(missing: Parameters<typeof missingLines>[0]['missing']) {
+  return missingLines({ missing, persons: PERSONS, organization: 'Acme', copy }).map(
+    (line) => line.text,
+  );
+}
+
+describe('the list of what is still missing', () => {
+  it('names each missing part of the booking', () => {
+    expect(
+      linesOf([
+        { code: 'PACKAGE_MISSING' },
+        { code: 'NUSUK_REFERENCE_MISSING' },
+        { code: 'NUSUK_CONFIRMATION_MISSING' },
+        { code: 'NUSUK_ACCOUNT_EMAIL_MISSING' },
+        { code: 'ADDRESS_MISSING', field: 'postal_code' },
+        { code: 'EMERGENCY_CONTACT_MISSING', field: 'phone' },
+      ]),
+    ).toEqual([
+      'missing.package',
+      'missing.reference',
+      'missing.confirmation',
+      'missing.nusukEmail',
+      'missing.address{"field":"missing.fields.postal_code"}',
+      'missing.emergency{"field":"missing.fields.phone"}',
+    ]);
+  });
+
+  it('says whose detail is missing, by name or by place in the list', () => {
+    expect(
+      linesOf([
+        { code: 'PERSON_FIELD_MISSING', person_id: MAIN_PERSON_ID, field: 'photo' },
+        { code: 'PERSON_FIELD_MISSING', person_id: CHILD_PERSON_ID, field: 'date_of_birth' },
+      ]),
+    ).toEqual([
+      'missing.person{"person":"Yusuf El Amrani","field":"missing.fields.photo"}',
+      'missing.person{"person":"travellers.name{\\"number\\":1}","field":"missing.fields.date_of_birth"}',
+    ]);
+  });
+
+  it('marks a passport that is not valid long enough as a warning', () => {
+    const [line] = missingLines({
+      missing: [{ code: 'PASSPORT_NOT_VALID', person_id: MAIN_PERSON_ID }],
+      persons: PERSONS,
+      organization: 'Acme',
+      copy,
+    });
+
+    expect(line).toMatchObject({
+      text: 'missing.passportNotValid{"person":"Yusuf El Amrani"}',
+      isWarning: true,
+    });
+  });
+
+  it('has one general sentence for a code or field it does not know', () => {
+    expect(
+      linesOf([
+        { code: 'SOMETHING_NEW' },
+        { code: 'ADDRESS_MISSING', field: 'planet' },
+        { code: 'PERSON_FIELD_MISSING', field: 'photo' },
+      ]),
+    ).toEqual(Array(3).fill('missing.unknown{"organization":"Acme"}'));
+  });
+
+  it('gives every line its own id', () => {
+    const lines = missingLines({
+      missing: [{ code: 'SOMETHING' }, { code: 'SOMETHING' }],
+      persons: PERSONS,
+      organization: 'Acme',
+      copy,
+    });
+
+    expect(new Set(lines.map((line) => line.id)).size).toBe(2);
+  });
+});
+
+describe('the name of a person on the page', () => {
+  it('is the passport name', () => {
+    expect(personName(PERSONS[0]!, 'Reiziger')).toBe('Yusuf El Amrani');
+    expect(personName(PERSONS[1]!, 'Reiziger')).toBe('Reiziger');
+  });
+});
