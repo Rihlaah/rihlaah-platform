@@ -234,7 +234,13 @@ export default function HajjRegistrationForm({
   const state = useHajjRegistrationForm(
     hajjRegistrationStorageKey(config.orgSlug, config.seasonSlug),
   );
-  const controller = useHajjRegistration({ config, state, onRegistered, translate: validation });
+  const controller = useHajjRegistration({
+    config,
+    state,
+    onRegistered,
+    translate: validation,
+    isAnother,
+  });
   const [honeypot, setHoneypot] = useState('');
   if (!state.isRestored) {
     return <p role="status">{copy('registration.loading')}</p>;

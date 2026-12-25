@@ -23,6 +23,7 @@ const INFORMAL_NL: Readonly<Record<string, string>> = {
   'validation.consentRequired': 'Geef toestemming om je aanmelding te versturen.',
   'validation.photoMissing': 'Voeg je pasfoto toe.',
   'validation.passportMissing': 'Voeg de foto van je paspoort toe.',
+  'validation.registeredForRequired': 'Kies voor wie je deze aanmelding doet.',
   'validation.passportAgain': 'Voeg de foto van je paspoort opnieuw toe.',
   'validation.photoAgain': 'Voeg je pasfoto opnieuw toe.',
   'nusuk.messages.pdf': 'Een pdf werkt niet bij Nusuk. Maak een foto van je paspoort.',

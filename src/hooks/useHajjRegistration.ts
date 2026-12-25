@@ -18,6 +18,7 @@ import {
   withOnlyOwnDraftDocuments,
   withoutDocuments,
   withoutRefusedDocuments,
+  withRegisteredForDefault,
 } from '@/lib/services/hajj-registration-form/registration-form-state';
 import {
   type FieldErrors,
@@ -183,6 +184,8 @@ interface HajjRegistrationInput {
   onRegistered: (registration: DeviceRegistration) => void;
   // The hajj.public.validation translator: the field messages follow the visitor's language.
   translate: Translate;
+  // "Nog iemand aanmelden": the person is not preselected.
+  isAnother: boolean;
 }
 
 export function useHajjRegistration({
@@ -190,8 +193,10 @@ export function useHajjRegistration({
   state,
   onRegistered,
   translate,
+  isAnother,
 }: HajjRegistrationInput) {
-  const { form, update } = state;
+  const { update } = state;
+  const form = withRegisteredForDefault(state.form, isAnother);
   const { errors, failedAttempts, setErrors, showErrors } = useFormErrors();
   const setField = useFieldSetter(config, update, setErrors);
   const setAnswer = useAnswerSetter(config, update, setErrors);

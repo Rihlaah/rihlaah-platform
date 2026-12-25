@@ -6,7 +6,8 @@ import { type HajjSeasonFeatures, NO_HAJJ_FEATURES } from '@/lib/types/hajj-seas
 // The payload carries only the answers of the features that are on (the server refuses the rest).
 
 export interface HajjFormAnswers {
-  registered_for: 'self' | 'other';
+  /** Blank until chosen; a first registration is for the visitor (see `forReader`). */
+  registered_for: '' | 'self' | 'other';
   contact_relation: string;
   contact_first_name: string;
   contact_last_name: string;
@@ -22,7 +23,7 @@ export interface HajjFormAnswers {
 }
 
 export const EMPTY_ANSWERS: HajjFormAnswers = {
-  registered_for: 'self',
+  registered_for: '',
   contact_relation: '',
   contact_first_name: '',
   contact_last_name: '',
@@ -36,6 +37,7 @@ export const EMPTY_ANSWERS: HajjFormAnswers = {
   custom: {},
 };
 
+const REGISTERED_FOR = ['', 'self', 'other'];
 const NUSUK = ['', 'no', 'yes', 'busy'];
 const WHEELCHAIR = ['', 'no', 'far', 'always'];
 
@@ -72,7 +74,7 @@ function customPayload(
 export function parseStoredAnswers(raw: unknown): HajjFormAnswers {
   const stored = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   return {
-    registered_for: stored.registered_for === 'other' ? 'other' : 'self',
+    registered_for: choice(stored.registered_for, REGISTERED_FOR),
     contact_relation: text(stored.contact_relation),
     contact_first_name: text(stored.contact_first_name),
     contact_last_name: text(stored.contact_last_name),
