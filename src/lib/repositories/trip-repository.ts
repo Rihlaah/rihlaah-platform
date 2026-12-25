@@ -543,9 +543,13 @@ export const tripService = {
       throw new TripArchivedError();
     }
 
+    // Card #766: the type is fixed at creation; the database refuses a change.
+    const changes: Partial<TripFormData> = { ...formData };
+    delete changes.type;
+
     const { data, error } = await supabase
       .from('trips')
-      .update({ ...formData, updated_at: new Date().toISOString() })
+      .update({ ...changes, updated_at: new Date().toISOString() })
       .eq('id', tripId)
       .select()
       .single();
