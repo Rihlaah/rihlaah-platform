@@ -381,6 +381,25 @@ describe('the e-mail address of a traveller', () => {
     expect(api.callsOf('save')).toHaveLength(0);
   });
 
+  it.each([
+    ['the box is ticked', () => user().click(noEmailOf(1))],
+    [
+      'the traveller becomes a child',
+      () => user().selectOptions(traveller(1).getByLabelText('Volwassene of kind'), 'child'),
+    ],
+    ['an address is typed', () => user().type(emailOf(1), 'a')],
+  ])('drops the error of the field once %s', async (_label, change) => {
+    await openTraveller();
+    await save();
+    expect(traveller(1).getByText(REQUIRED)).toBeInTheDocument();
+
+    await change();
+
+    // Gone at the field and in the summary.
+    expect(screen.queryByText(REQUIRED)).not.toBeInTheDocument();
+    expect(traveller(1).getByLabelText(/^E-mailadres/)).not.toHaveAttribute('aria-invalid');
+  });
+
   it('counts as left out for a stored adult without one once the package is bought', async () => {
     const view = openView({
       registration: { status: 'package_bought', package_id: PACKAGE_ID },
