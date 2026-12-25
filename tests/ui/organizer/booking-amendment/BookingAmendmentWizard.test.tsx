@@ -278,4 +278,14 @@ describe('BookingAmendmentWizard — confirm answers', () => {
     expect(await screen.findByTestId('amendment-notice')).toHaveTextContent(text);
     expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['bookings'] }));
   });
+
+  it('shows the refusal of a disabled app (card #819)', async () => {
+    const error =
+      'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.';
+    api.apply = () => ({ status: 409, body: { code: 'APP_DISABLED', error } });
+    const { user } = renderWizard();
+    await goToOverview(user);
+    await user.click(await waitForConfirmable());
+    expect(await screen.findByTestId('amendment-notice')).toHaveTextContent(error);
+  });
 });
