@@ -87,6 +87,12 @@ describe('deleting a pilgrim', () => {
     expect(rows).toEqual([expect.objectContaining({ role: ['app_organizer'], status: 'active' })]);
   });
 
+  it('reports a failure when the pilgrim role could not be taken off the row', async () => {
+    db().failUpdateOf = 'users';
+
+    await expect(deleteWithRoles(['pilgrim', 'app_organizer'])).rejects.toThrow('update failed');
+  });
+
   it('still removes the row of a pilgrim without that role', async () => {
     expect(await deleteWithRoles(['pilgrim'])).toEqual([]);
   });

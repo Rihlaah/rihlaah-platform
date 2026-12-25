@@ -167,10 +167,13 @@ async function deletePublicUserRecord(pilgrim: PilgrimRecord): Promise<void> {
   const supabase = getSupabaseAdmin();
   const row = await findUserRow(pilgrim);
   if (row?.role?.includes(APP_ORGANIZER_ROLE)) {
-    await supabase
+    const { error } = await supabase
       .from('users')
       .update({ role: row.role.filter((role) => role !== 'pilgrim') })
       .eq('id', row.id);
+    if (error) {
+      throw new Error(`Failed to take the pilgrim role off the users row: ${error.message}`);
+    }
     return;
   }
   await supabase

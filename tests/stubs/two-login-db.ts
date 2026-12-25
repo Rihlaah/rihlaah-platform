@@ -24,6 +24,8 @@ export interface TwoLoginDb {
   failSelectFrom: string | null;
   /** Makes only the next read of this table fail. */
   failNextSelectFrom: string | null;
+  /** Makes every update of this table fail. */
+  failUpdateOf: string | null;
   /** Runs once before the next update or delete: another request getting in between. */
   beforeNextWrite: (() => void) | null;
   /** Registers an existing login and returns its id. */
@@ -98,6 +100,9 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
   }
 
   function update(table: string, matches: Row[], patch: Row): Answer {
+    if (db.failUpdateOf === table) {
+      return { data: null, error: { code: '57014', message: 'update failed' } };
+    }
     for (const row of matches) {
       const next = withLoginApp(table, { ...row, ...patch });
       const error = violation(table, next);
@@ -215,6 +220,7 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
     failInsertInto: null,
     failSelectFrom: null,
     failNextSelectFrom: null,
+    failUpdateOf: null,
     beforeNextWrite: null,
     addLogin,
     provision: async ({ email, organizationId, role }) => {
