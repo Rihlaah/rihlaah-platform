@@ -15,7 +15,7 @@ Source: `src/app/api/sites/v1/**`, services in `src/lib/services/sites/`, schema
 | Header | Where | Meaning |
 |---|---|---|
 | `Authorization: Bearer rsk_…` | every call, required | The site key: `rsk_` + 43 base64url characters (`^rsk_[A-Za-z0-9_-]{43}$`). The scheme word is case-insensitive. |
-| `X-Rihlaah-Visitor-IP: <ip>` | every call, recommended; **required** on `/account/*` (§21) | The visitor's IP (IPv4 or IPv6), taken by the site server from its hosting platform's trusted header. Only used for rate limits, and only after the key is valid. Missing or not an IP: the site's own counter (`site:<siteId>`) is used. |
+| `X-Rihlaah-Visitor-IP: <ip>` | every call, recommended; **required** on `/account/*` (§21) | The visitor's IP (IPv4 or IPv6), taken by the site server from its hosting platform's trusted header. Only used for rate limits, and only after the key is valid; an address counts in one spelling, however it is written. Missing or not an IP: the site's own counter (`site:<siteId>`) is used. |
 | `Accept-Language` | optional | Language of the `error` sentences of booking codes: `nl`, `en`, `ar`, …; else the organisation's `default_locale`; else Dutch. |
 | `Idempotency-Key: <uuid>` | `POST /bookings`, recommended | A retry with the same key after a lost answer returns the same booking instead of a second one. Not a UUID: ignored. |
 | `Content-Type: application/json` | every `POST` | Bodies are JSON. |
@@ -88,6 +88,8 @@ with a valid key are not affected.
 | `POST /account/email-change/confirm` | 30 |
 | `POST /account/email-change/undo` | 30 |
 | other `GET` endpoints | no per-visitor limit |
+
+The `/account/*` endpoints also have limits for the site as a whole, whatever visitor addresses it sends: see §21.
 
 ## 2. `GET /config`
 
@@ -1345,11 +1347,19 @@ open pages on the company's website, and those pages use these nine endpoints. T
 has an own app that is not disabled; else every one of them answers `403 ACCOUNT_PAGES_UNAVAILABLE`. A token only works
 on the site of the app its login belongs to: any other token, also a Rihlaah one, reads as unknown (`404 INVALID_LINK`).
 
+When several companies share one app, a login belongs to the app and not to one of the companies. The site of each of
+them then acts for all logins of that app: with its key a visitor can also ask a reset mail for a customer of a sister
+company.
+
 ### Which address the mails link to
 
 The admin app has one field per app, "Accountpagina's" (`client_apps.account_pages_url`): an https address that is a
 **prefix**, for example `https://www.example.nl/account`. The mails append these fixed paths, with the token in the
-query (`?token=…`):
+**fragment**: `https://www.example.nl/account/activeren#token=…`. A browser never sends the fragment to a server, so the
+token stays out of the request logs of your host and of any proxy in front of it.
+
+Read the token in the browser: first from the fragment (`#token=…`), else from the query (`?token=…`). Links that were
+mailed before this rule have the query form. Keep accepting both; no end date is set.
 
 | Path | Mail | Token lifetime |
 |---|---|---|
@@ -1365,8 +1375,8 @@ when the five pages are live.
 ### Page rules
 
 - **Server-side calls only.** The browser talks to your server; your server calls these endpoints with the site key.
-- **The token is a secret.** Read it from the address once and remove it from the address bar before anything else
-  loads. Send it only in a request body. Never log it, never put it in a redirect or another address.
+- **The token is a secret.** Read it from the address once (fragment, else query) and remove **both** from the address
+  bar before anything else loads. Send it only in a request body. Never log it, never put it in a redirect or another address.
 - `noindex`, `Referrer-Policy: no-referrer`.
 - No analytics, tag manager, pixel or other third-party request on these pages. The only exception is the captcha
   widget.
@@ -1375,7 +1385,8 @@ when the five pages are live.
 - **Captcha:** Cloudflare Turnstile. Show the widget on the request-reset page, and on the activation page when you
   offer "send a new link" (or show it once an answer is `CAPTCHA_REQUIRED` / `CAPTCHA_FAILED`). Send its response as
   `captcha_token`. The widget's site key is an environment value of your site; the site's host name has to be allowed on
-  the widget. A response can be used once: reset the widget after every call.
+  the widget. A response can be used once: reset the widget after every call. Check before you go live that the site
+  key is set: without it a visitor who has to pass the captcha cannot go on.
 - Do not tell the visitor more than the answer says: a "forgot password" page always says that a mail was sent **if**
   the address is known.
 - After activation or a reset, offer "open the app" (`<link_scheme>://login`) and the store links of `app`. Both store
@@ -1400,11 +1411,28 @@ English except for `RATE_LIMITED`; code on `code`.
 | 422 | `SAME_PASSWORD` | A reset to the password the account has now | — |
 | 428 | `CAPTCHA_REQUIRED` | Too many tries without a captcha: show the widget and send again with `captcha_token` | — |
 | 428 | `CAPTCHA_FAILED` | The captcha was not accepted: reset the widget | — |
-| 429 | `RATE_LIMITED` | Too many calls of this visitor | `retry_after_seconds` (+ `Retry-After`) |
+| 429 | `RATE_LIMITED` | Too many calls of this visitor, or of the site as a whole (below) | `retry_after_seconds` (+ `Retry-After`) |
 | 503 | `SERVICE_UNAVAILABLE` | The account service did not answer, or a mail could not be sent. Try again later | — |
 
 Limits are per site and visitor IP (table in §1). The account service also limits by the visitor IP, so the visitor's
 own address matters.
+
+**Limits of the site as a whole**, counted over all visitors, whatever addresses the site sends:
+
+| Calls | Limit |
+|---|---|
+| All `/account/*` calls together | 1500 in 15 minutes |
+| `forgot-password` | 100 in 15 minutes, 1000 in 24 hours |
+| `activation/resend` | 100 in 15 minutes, 1000 in 24 hours |
+| `reset-password` (without `/validate`) | 100 in 15 minutes, 1000 in 24 hours |
+| `email-change/confirm` | 100 in 15 minutes, 1000 in 24 hours |
+| `email-change/undo` | 100 in 15 minutes, 1000 in 24 hours |
+
+The last five are the endpoints that can cause a mail; each has its own count. A call refused by the limit of its
+visitor does not count here. A site at a limit gets the same `429 RATE_LIMITED`; with the 24-hour limit
+`retry_after_seconds` can be hours. Rihlaah's staff get an alert, because a website in normal use does not come near
+these numbers: it can mean that the site key leaked. A new key does not reset the counts. Tell Rihlaah before you ask
+all your customers at once to set a new password.
 
 ### The `app` object
 
