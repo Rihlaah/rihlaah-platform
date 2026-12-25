@@ -74,6 +74,7 @@ import { contactReasonLabel } from '@/components/modals/NoteFormFields';
 import StaffPasswordResetModal from '@/components/modals/StaffPasswordResetModal';
 import StandardModal from '@/components/modals/StandardModal';
 import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
+import OwnAppSignInNotice from '@/components/organizer/OwnAppSignInNotice';
 import PilgrimSpokenLanguagesField from '@/components/organizer/PilgrimSpokenLanguagesField';
 import MailLogSection from '@/components/pilgrim/MailLogSection';
 import NoteTimestamp from '@/components/pilgrim/NoteTimestamp';
@@ -2428,6 +2429,7 @@ function BeheerSection({
     <div className="rounded-lg bg-white p-6 shadow">
       <SectionTitle title={translate('management.title')} className="mb-4" />
       <ActionMessageBanner message={makeIndependentMessage} />
+      <OwnAppSignInNotice organizationId={pilgrim.organization_id} className="mb-4" />
       <div className="flex flex-wrap gap-3">
         <button
           type="button"

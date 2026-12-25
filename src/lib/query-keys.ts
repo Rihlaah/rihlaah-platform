@@ -97,6 +97,7 @@ export const queryKeys = {
   organizations: {
     root: ['organizations'] as const,
     detail: (organizationId: string) => ['organizations', 'detail', organizationId] as const,
+    ownApp: (organizationId: string) => ['organizations', 'own-app', organizationId] as const,
   },
 
   organizers: {

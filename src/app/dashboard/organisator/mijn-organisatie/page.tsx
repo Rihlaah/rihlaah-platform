@@ -32,6 +32,7 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import MollieConnectSection from '@/components/organizer/MollieConnectSection';
 import OrganizationLanguageSection from '@/components/organizer/OrganizationLanguageSection';
+import OwnAppSignInNotice from '@/components/organizer/OwnAppSignInNotice';
 import ResendActivationButton from '@/components/organizer/ResendActivationButton';
 import StripeConnectSection from '@/components/organizer/StripeConnectSection';
 import { SuccessToast } from '@/components/ui/SuccessToast';
@@ -845,6 +846,7 @@ function ActiveOrganizerCount({ limit }: { limit: OrganizerLimit }) {
 }
 
 interface OrganizersSectionProps {
+  organizationId: string | null;
   organizers: Organizer[];
   organizerLimit: OrganizerLimit | null;
   isAtOrganizerLimit: boolean;
@@ -860,6 +862,7 @@ interface OrganizersSectionProps {
 }
 
 function OrganizersSection({
+  organizationId,
   organizers,
   organizerLimit,
   isAtOrganizerLimit,
@@ -927,6 +930,8 @@ function OrganizersSection({
           {translate('organizers.limitReached', { max: organizerLimit.max ?? 0 })}
         </p>
       )}
+
+      <OwnAppSignInNotice organizationId={organizationId} className="mb-4" />
 
       {showAddOrganizer && (
         <AddOrganizerForm
@@ -1469,6 +1474,7 @@ function MijnOrganizationPageContent() {
             />
 
             <OrganizersSection
+              organizationId={organizationId}
               organizers={organizers}
               organizerLimit={organizerLimit}
               isAtOrganizerLimit={isAtOrganizerLimit}

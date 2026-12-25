@@ -3,6 +3,9 @@
     "invalidUser": "Invalid user.",
     "userNotFound": "User not found."
   },
+  "ownApp": {
+    "signIn": "Guides and pilgrims of your organization sign in to the <app>{appName}</app> app. Organizers sign in here, with their Rihlaah account."
+  },
   "resendActivation": {
     "label": "Resend activation email",
     "busy": "Working...",

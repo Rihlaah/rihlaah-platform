@@ -27,6 +27,7 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import ReauthDialog from '@/components/modals/ReauthDialog';
 import StaffPasswordResetModal from '@/components/modals/StaffPasswordResetModal';
 import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
+import OwnAppSignInNotice from '@/components/organizer/OwnAppSignInNotice';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import EditButton from '@/components/ui/EditButton';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
@@ -1406,6 +1407,7 @@ function BeheerSection({
     <div className="mb-6 rounded-lg bg-white shadow">
       <div className="p-6">
         <SectionTitle title={translate('sections.manage')} className="mb-4" />
+        <OwnAppSignInNotice organizationId={guide.organization_id} className="mb-4" />
         <div className="flex flex-wrap gap-3">
           <button
             onClick={onResetPassword}

@@ -20,6 +20,7 @@ const GUIDE = {
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
+vi.mock('@/components/organizer/OwnAppSignInNotice', () => ({ default: () => null }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/queries/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: { organization_id: 'org-1' }, isPending: false }),

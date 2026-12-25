@@ -3,6 +3,9 @@
     "invalidUser": "Ongeldige gebruiker.",
     "userNotFound": "Gebruiker niet gevonden."
   },
+  "ownApp": {
+    "signIn": "Begeleiders en pelgrims van je organisatie gebruiken de app <app>{appName}</app> en loggen daar in. Organisatoren loggen hier in, met hun Rihlaah-account."
+  },
   "resendActivation": {
     "label": "Activatiemail opnieuw sturen",
     "busy": "Bezig...",

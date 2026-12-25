@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
+import OwnAppSignInNotice from '@/components/organizer/OwnAppSignInNotice';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useGuides } from '@/hooks/queries/useGuides';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
@@ -343,6 +344,8 @@ export default function BegeleidersPage() {
             </button>
           </div>
         </div>
+
+        <OwnAppSignInNotice organizationId={user?.organization_id} />
 
         <DashboardTable
           maskRows
