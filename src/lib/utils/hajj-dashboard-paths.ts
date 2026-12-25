@@ -11,6 +11,11 @@ export const HAJJ_ANALYTICS_PATH = `${HAJJ_DASHBOARD_LIST_PATH}/analytics`;
 /** Card #766: the Hajj trips of the organisation. */
 export const HAJJ_TRIPS_PATH = `${HAJJ_DASHBOARD_LIST_PATH}/reizen`;
 
+/** The page of one trip (card #770: where a converted registration was placed). */
+export function buildHajjTripHref(tripId: string): string {
+  return `/dashboard/organisator/reizen/${tripId}`;
+}
+
 export function hajjRegistrationDashboardPath(registrationId: string): string {
   return `${HAJJ_DASHBOARD_LIST_PATH}/registraties/${registrationId}`;
 }

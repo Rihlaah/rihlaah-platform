@@ -377,6 +377,81 @@
       "invalidPersonType": "This type of traveller is not valid.",
       "tooManyPersons": "There are too many persons on this registration.",
       "invalidDocument": "The document could not be attached. Add it again."
+    },
+    "edit": {
+      "title": "Details",
+      "contact": "Contact person",
+      "address": "Address",
+      "emergency": "Emergency contact",
+      "packageSection": "Package and room",
+      "mainApplicant": "Main applicant",
+      "companion": "Co-traveller {number}",
+      "addTraveller": "Add a co-traveller",
+      "removeTraveller": "Remove co-traveller",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "saved": "The changes have been saved.",
+      "saveFailed": "Saving failed. Please try again.",
+      "invalidField": "Check this field.",
+      "package": "Package",
+      "noPackage": "No package chosen",
+      "roomType": "Room type",
+      "noRoomType": "No choice",
+      "nusukReference": "Nusuk reference",
+      "choose": "Choose...",
+      "fields": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "email": "E-mail address",
+        "phone": "Phone number",
+        "street": "Street",
+        "houseNumber": "House number",
+        "postalCode": "Postal code",
+        "city": "City",
+        "countryCode": "Country code (2 letters)",
+        "name": "Name",
+        "relationship": "Relationship",
+        "gender": "Gender",
+        "personType": "Age group",
+        "passportNumber": "Passport number",
+        "passportExpiryDate": "Passport valid until",
+        "dateOfBirth": "Date of birth",
+        "nationality": "Nationality (2 letters)",
+        "nusukAccountEmail": "E-mail address of the Nusuk account"
+      },
+      "gender": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "personType": {
+        "adult": "Adult",
+        "child": "Child"
+      },
+      "relationship": {
+        "partner": "Partner",
+        "child": "Child",
+        "parent": "Parent",
+        "sibling": "Brother or sister",
+        "other": "Other"
+      }
+    },
+    "actions": {
+      "title": "Status",
+      "no_package": "No package",
+      "cancel": "Cancel",
+      "reopen": "Reopen",
+      "dialogTitle": {
+        "no_package": "No package bought",
+        "cancel": "Cancel the registration",
+        "reopen": "Reopen the registration"
+      },
+      "reason": "Reason",
+      "reasonOptional": "Reason (optional)",
+      "confirm": "Confirm",
+      "back": "Back",
+      "failed": "That did not work. Please try again.",
+      "converted": "This registration has been placed on a trip. The details can no longer be changed here.",
+      "toTrip": "Go to the Hajj trip"
     }
   },
   "analytics": {

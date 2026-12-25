@@ -377,6 +377,81 @@
       "invalidPersonType": "نوع المسافر هذا غير صالح.",
       "tooManyPersons": "عدد الأشخاص في هذا التسجيل أكثر من المسموح.",
       "invalidDocument": "تعذر إرفاق المستند. أضفه مرة أخرى."
+    },
+    "edit": {
+      "title": "البيانات",
+      "contact": "جهة الاتصال",
+      "address": "العنوان",
+      "emergency": "جهة الاتصال في الطوارئ",
+      "packageSection": "الباقة والغرفة",
+      "mainApplicant": "مقدم الطلب الرئيسي",
+      "companion": "المرافق {number}",
+      "addTraveller": "إضافة مرافق",
+      "removeTraveller": "إزالة المرافق",
+      "save": "حفظ التغييرات",
+      "saving": "جار الحفظ...",
+      "saved": "تم حفظ التغييرات.",
+      "saveFailed": "تعذر الحفظ. يرجى المحاولة مرة أخرى.",
+      "invalidField": "تحقق من هذا الحقل.",
+      "package": "الباقة",
+      "noPackage": "لم يتم اختيار باقة",
+      "roomType": "نوع الغرفة",
+      "noRoomType": "بدون اختيار",
+      "nusukReference": "مرجع نسك",
+      "choose": "اختر...",
+      "fields": {
+        "firstName": "الاسم الأول",
+        "lastName": "اسم العائلة",
+        "email": "البريد الإلكتروني",
+        "phone": "رقم الهاتف",
+        "street": "الشارع",
+        "houseNumber": "رقم المنزل",
+        "postalCode": "الرمز البريدي",
+        "city": "المدينة",
+        "countryCode": "رمز البلد (حرفان)",
+        "name": "الاسم",
+        "relationship": "صلة القرابة",
+        "gender": "الجنس",
+        "personType": "الفئة العمرية",
+        "passportNumber": "رقم جواز السفر",
+        "passportExpiryDate": "جواز السفر صالح حتى",
+        "dateOfBirth": "تاريخ الميلاد",
+        "nationality": "الجنسية (حرفان)",
+        "nusukAccountEmail": "البريد الإلكتروني لحساب نسك"
+      },
+      "gender": {
+        "male": "ذكر",
+        "female": "أنثى"
+      },
+      "personType": {
+        "adult": "بالغ",
+        "child": "طفل"
+      },
+      "relationship": {
+        "partner": "الزوج أو الزوجة",
+        "child": "ابن أو ابنة",
+        "parent": "أحد الوالدين",
+        "sibling": "أخ أو أخت",
+        "other": "أخرى"
+      }
+    },
+    "actions": {
+      "title": "الحالة",
+      "no_package": "بدون باقة",
+      "cancel": "إلغاء",
+      "reopen": "إعادة فتح",
+      "dialogTitle": {
+        "no_package": "لم يتم شراء باقة",
+        "cancel": "إلغاء التسجيل",
+        "reopen": "إعادة فتح التسجيل"
+      },
+      "reason": "السبب",
+      "reasonOptional": "السبب (اختياري)",
+      "confirm": "تأكيد",
+      "back": "رجوع",
+      "failed": "لم ينجح ذلك. يرجى المحاولة مرة أخرى.",
+      "converted": "تم توزيع هذا التسجيل على رحلة. لا يمكن تغيير البيانات هنا بعد الآن.",
+      "toTrip": "الذهاب إلى رحلة الحج"
     }
   },
   "analytics": {
