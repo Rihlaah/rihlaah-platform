@@ -1,3 +1,5 @@
+import { HAJJ_TRIP_TYPE } from '@/lib/utils/trip-type';
+
 import type {
   HajjListRpcRow,
   HajjRegistrationRow,
@@ -42,6 +44,23 @@ export async function fetchOrganizationHajjEnabled(
     throw failed('reading the module flag', error);
   }
   return data?.hajj_enabled === true;
+}
+
+/** Card #766: an organisation keeps its Hajj trips when the module is switched off. */
+export async function fetchOrganizationHasHajjTrips(
+  client: SupabaseClient,
+  organizationId: string,
+): Promise<boolean> {
+  const { data, error } = await client
+    .from('trips')
+    .select('id')
+    .eq('organization_id', organizationId)
+    .eq('type', HAJJ_TRIP_TYPE)
+    .limit(1);
+  if (error) {
+    throw failed('looking for Hajj trips', error);
+  }
+  return (data ?? []).length > 0;
 }
 
 export async function fetchHajjSeasonRows(

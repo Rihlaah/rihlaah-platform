@@ -4,6 +4,7 @@ import {
   fetchHajjRegistrationRow,
   fetchHajjSeasonRows,
   fetchOrganizationHajjEnabled,
+  fetchOrganizationHasHajjTrips,
   listHajjRegistrationRows,
 } from '@/lib/repositories/hajj-dashboard-repository';
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
@@ -55,9 +56,18 @@ async function openEnabledDashboard(caller: DashboardCaller): Promise<OpenedDash
   return dashboard;
 }
 
-export async function getHajjModuleStatus(caller: DashboardCaller): Promise<{ enabled: boolean }> {
-  const { moduleEnabled } = await openDashboard(caller);
-  return { enabled: moduleEnabled };
+export interface HajjModuleStatus {
+  enabled: boolean;
+  /** Card #766: only with the module off: whether Hajj trips are still there to read. */
+  hasTrips?: boolean;
+}
+
+export async function getHajjModuleStatus(caller: DashboardCaller): Promise<HajjModuleStatus> {
+  const { client, organizationId, moduleEnabled } = await openDashboard(caller);
+  if (moduleEnabled) {
+    return { enabled: true };
+  }
+  return { enabled: false, hasTrips: await fetchOrganizationHasHajjTrips(client, organizationId) };
 }
 
 function pickSeason(seasonRows: HajjSeasonRow[], seasonSlug: string | null | undefined) {
