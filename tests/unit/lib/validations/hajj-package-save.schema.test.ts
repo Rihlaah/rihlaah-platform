@@ -13,7 +13,9 @@ const schema = createHajjPackageSaveSchema((key) => key);
 
 const PACKAGE_ID = '11111111-1111-4111-8111-111111111111';
 const PERSON_ID = '22222222-2222-4222-8222-222222222222';
-const TOKEN = 'a'.repeat(64);
+const TOKEN_LENGTH = 64;
+const LONGEST_PERSON_KEY = 64;
+const TOKEN = 'a'.repeat(TOKEN_LENGTH);
 
 function companion(overrides: Record<string, unknown> = {}) {
   return {
@@ -144,7 +146,10 @@ describe('the token and upload bodies', () => {
     expect(hajjPackageUploadSchema.safeParse({ ...upload, extra: 'x' }).success).toBe(false);
   });
 
-  it.each(['.', '..', 'a/b', 'a b', '', 'x'.repeat(65)])('refuses the person key "%s"', (key) => {
-    expect(hajjPackageUploadSchema.safeParse({ ...upload, person_key: key }).success).toBe(false);
-  });
+  it.each(['.', '..', 'a/b', 'a b', '', 'x'.repeat(LONGEST_PERSON_KEY + 1)])(
+    'refuses the person key "%s"',
+    (key) => {
+      expect(hajjPackageUploadSchema.safeParse({ ...upload, person_key: key }).success).toBe(false);
+    },
+  );
 });
