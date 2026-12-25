@@ -89,11 +89,10 @@ const SENDERS = {
 };
 
 const CASES = [
-  ['activation', 'account@mail.rihlaah.com', LINK],
-  ['guide activation', 'account@mail.rihlaah.com', LINK],
-  ['guide added', 'account@mail.rihlaah.com', 'https://app.rihlaah.test/login'],
-  // Reminder mails keep the address they had.
-  ['activation reminder', 'bookings@mail.rihlaah.com', 'https://app.rihlaah.test/login'],
+  ['activation', LINK],
+  ['guide activation', LINK],
+  ['guide added', 'https://app.rihlaah.test/login'],
+  ['activation reminder', 'https://app.rihlaah.test/login'],
 ] as const;
 
 beforeAll(loadGoldenSenders, SENDER_LOAD_TIMEOUT_MS);
@@ -108,13 +107,13 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe.each(CASES)('the %s mail', (name, address, link) => {
+describe.each(CASES)('the %s mail', (name, link) => {
   it('goes to a platform login from Rihlaah, in its style, with a platform link', async () => {
     await SENDERS[name]({ platformLogin: true });
 
     expect(mocks.ownSend).not.toHaveBeenCalled();
     const payload = mocks.rihlaahSend.mock.calls[0][0];
-    expect(payload.from).toBe(`Rihlaah <${address}>`);
+    expect(payload.from).toBe('Rihlaah <account@mail.rihlaah.com>');
     expect(payload.replyTo).toBe('info@rihlaah.com');
     const html = await render(payload.react);
     expect(html).toContain(link);
@@ -127,5 +126,15 @@ describe.each(CASES)('the %s mail', (name, address, link) => {
 
     expect(mocks.rihlaahSend).not.toHaveBeenCalled();
     expect(mocks.ownSend.mock.calls[0][0].from).toBe('Al Noor <info@alnoor.nl>');
+  });
+
+  it('names a company without its own sender on the account address', async () => {
+    mocks.getSender.mockResolvedValue(null);
+
+    await SENDERS[name]({});
+
+    expect(mocks.rihlaahSend.mock.calls[0][0].from).toBe(
+      'Al Noor Reizen <account@mail.rihlaah.com>',
+    );
   });
 });
