@@ -13,7 +13,7 @@ import { alertHajjConversionProblems } from './conversion-alerts';
 import { HajjConversionIncompleteError } from './conversion-errors';
 import { personName, toConversionTrip, toMissingDetails } from './conversion-mappers';
 import { copyHajjDocuments, type HajjDocumentCopy } from './copy-documents';
-import { activateHajjAccount, type HajjAccountContext } from './person-account';
+import { activateHajjAccount, type HajjAccountContext, readHajjLogin } from './person-account';
 
 import type {
   HajjConversionMissingRpc,
@@ -60,19 +60,30 @@ async function convertInDatabase(opened: HajjOpenedRegistration, names: Names) {
   throw new HajjRegistrationActionError(result.code);
 }
 
-/** One account after the other: the login function is called once per traveller. */
+/**
+ * One account after the other, the main applicant first: a traveller without an e-mail address is
+ * linked to that login.
+ */
 async function activateTravellers(
   persons: HajjConvertedPersonRpc[],
-  context: HajjAccountContext,
+  context: Omit<HajjAccountContext, 'mainAuthUserId'>,
   names: Names,
 ) {
+  const mainFirst = [...persons].sort(
+    (first, second) => Number(second.is_main_applicant) - Number(first.is_main_applicant),
+  );
   const results = [];
-  for (const person of persons) {
+  let mainAuthUserId: string | null = null;
+  for (const person of mainFirst) {
+    const account = await activateHajjAccount(person.pilgrim_id, { ...context, mainAuthUserId });
+    if (person.is_main_applicant) {
+      mainAuthUserId = await readHajjLogin(person.pilgrim_id, context.organizationId);
+    }
     results.push({
       personId: person.person_id,
       pilgrimId: person.pilgrim_id,
       name: names.get(person.person_id) ?? '',
-      account: await activateHajjAccount(person.pilgrim_id, context),
+      account,
       alreadyOnTrip: person.already_on_trip,
     });
   }

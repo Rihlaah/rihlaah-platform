@@ -109,8 +109,11 @@ export interface HajjConversionPreview {
 
 /** `present`: the pilgrim has this file from an earlier conversion. */
 export type HajjDocumentOutcome = 'copied' | 'present' | 'failed';
-/** `later`: the invitation follows when the trip's access window opens. */
-export type HajjAccountOutcome = 'invited' | 'later' | 'ready' | 'no_email' | 'failed';
+/**
+ * `later`: the invitation follows when the trip's access window opens. `linked`: without an e-mail
+ * address, so on the main applicant's login. `no_email`: there was no login to link to.
+ */
+export type HajjAccountOutcome = 'invited' | 'later' | 'ready' | 'linked' | 'no_email' | 'failed';
 export type HajjAllocationMailOutcome = 'sent' | 'failed' | 'no_address';
 
 export interface HajjConvertedPerson {

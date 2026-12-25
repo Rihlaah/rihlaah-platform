@@ -3,7 +3,11 @@ import 'server-only';
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import type { HajjConvertedPerson, HajjDocumentCopyKind } from './conversion-types';
+import type {
+  HajjAccountOutcome,
+  HajjConvertedPerson,
+  HajjDocumentCopyKind,
+} from './conversion-types';
 import type { HajjDocumentCopy } from './copy-documents';
 import type { OrgAlertInput } from '@/lib/services/alerts/raise-org-alert';
 
@@ -42,9 +46,12 @@ function documentAlerts({ documents, registrationNumber }: HajjConversionProblem
   });
 }
 
+/** The outcomes that leave a traveller without the account they should have. */
+const WITHOUT_ACCOUNT: ReadonlySet<HajjAccountOutcome> = new Set(['failed', 'no_email']);
+
 function accountAlerts({ persons, registrationNumber }: HajjConversionProblems): PilgrimAlert[] {
   return persons
-    .filter((person) => person.account === 'failed')
+    .filter((person) => WITHOUT_ACCOUNT.has(person.account))
     .map((person) => ({
       pilgrimId: person.pilgrimId,
       category: 'operational',

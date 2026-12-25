@@ -533,8 +533,9 @@
         "invited": "{name}: Activatiemail verstuurd",
         "later": "{name}: De activatiemail volgt wanneer de app voor de reis opengaat",
         "ready": "{name}: Heeft al een account",
-        "no_email": "{name}: Geen e-mailadres, dus geen eigen uitnodiging",
-        "failed": "{name}: Het account of de activatiemail is niet gelukt. Controleer de pelgrim."
+        "no_email": "{name}: Geen e-mailadres en geen account om aan te koppelen. Controleer de pelgrim.",
+        "failed": "{name}: Het account of de activatiemail is niet gelukt. Controleer de pelgrim.",
+        "linked": "{name}: Gekoppeld aan het account van de hoofdaanvrager"
       },
       "documentsFailed": "Deze documenten zijn niet overgenomen. Voeg ze toe bij de pelgrim.",
       "documentOf": "{kind} van {name}",

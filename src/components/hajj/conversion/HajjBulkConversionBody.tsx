@@ -11,20 +11,24 @@ import { HajjAccountLines, HajjFailedDocuments, HajjMailLine } from './HajjConve
 
 import type { HajjBulkConversionState } from '@/hooks/useHajjBulkConversion';
 import type {
+  HajjAccountOutcome,
   HajjBulkConversionItem,
   HajjConversionResult,
 } from '@/lib/services/hajj-conversion/conversion-types';
 
 // Card #772: the dialog of the bulk conversion, by step.
 
-/** Of a converted registration only what still needs the organiser. */
+/** Accounts worth a line: something to look at, or a traveller on the main applicant's login. */
+const REPORTED: ReadonlySet<HajjAccountOutcome> = new Set(['failed', 'no_email', 'linked']);
+
+/** Of a converted registration only what the organiser should know. */
 function Problems({ result }: { result: HajjConversionResult }) {
   const translate = useTranslations('hajj.dashboard.conversion');
-  const failedAccounts = result.persons.filter((person) => person.account === 'failed');
+  const accounts = result.persons.filter((person) => REPORTED.has(person.account));
   return (
     <>
       <p>{translate('bulkConverted')}</p>
-      <HajjAccountLines persons={failedAccounts} />
+      <HajjAccountLines persons={accounts} />
       <HajjFailedDocuments documents={result.documents} />
       {result.mail !== 'sent' && <HajjMailLine mail={result.mail} />}
     </>
