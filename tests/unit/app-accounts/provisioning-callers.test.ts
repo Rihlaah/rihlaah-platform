@@ -530,3 +530,21 @@ describe.each([
     expect(outcome).toEqual({ pilgrimsAttached: 0, errors: [APP_DISABLED] });
   });
 });
+
+// The pilgrim link of a conversion is a write on `pilgrims`, which the database refuses too.
+describe('linking a login to a pilgrim for a disabled app', () => {
+  it('keeps the reason of the refusal', async () => {
+    const { linkPilgrimLogin } =
+      await import('@/lib/repositories/hajj-conversion-store-repository');
+    db().tables.pilgrims.push({ id: 'p', organization_id: OWN_APP, auth_user_id: null });
+    db().appDisabled = true;
+
+    const error = await linkPilgrimLogin({
+      pilgrimId: 'p',
+      organizationId: OWN_APP,
+      authUserId: 'login',
+    }).catch((thrown: unknown) => thrown);
+
+    expect(isAppDisabled(error)).toBe(true);
+  });
+});

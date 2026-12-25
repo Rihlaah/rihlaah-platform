@@ -13,12 +13,13 @@ const APP_ROLES: readonly Role[] = ['guide', 'pilgrim', 'app_organizer'];
 
 const RIHLAAH = 'rihlaah';
 const PLATFORM_ROLES = ['organizer', 'marketer', 'admin'];
+const APP_PEOPLE_TABLES = ['users', 'guides', 'pilgrims'];
 
 export interface TwoLoginDb {
   tables: Record<string, Row[]>;
   deletedLogins: string[];
   rpcCalls: { name: string; args: Row }[];
-  /** The backend's refusal of a disabled app, on every new or changed `users` row. */
+  /** The backend's refusal of a disabled app, on new or changed users, guides and pilgrims rows. */
   appDisabled: boolean;
   /** Makes the next insert into this table fail. */
   failInsertInto: string | null;
@@ -89,7 +90,7 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
   }
 
   const disabledRefusal = (table: string): Answer | null =>
-    db.appDisabled && table === 'users'
+    db.appDisabled && APP_PEOPLE_TABLES.includes(table)
       ? { data: null, error: { code: '23514', message: 'refused', details: 'app_disabled' } }
       : null;
 
