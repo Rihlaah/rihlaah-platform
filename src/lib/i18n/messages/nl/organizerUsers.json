@@ -72,6 +72,7 @@
     "confirmRemove": "Weet je zeker dat je {name} wilt verwijderen als mobiele organisator? Andere rollen van deze persoon blijven bestaan.",
     "confirmSharedBlock": "{name} heeft ook een andere rol in je organisatie (bijvoorbeeld begeleider of pelgrim). Blokkeren blokkeert ook die toegang. Doorgaan?",
     "confirmSharedUnblock": "{name} heeft ook een andere rol in je organisatie (bijvoorbeeld begeleider of pelgrim). Deblokkeren geeft ook die toegang weer. Doorgaan?",
+    "confirmInactiveAdd": "{name} staat al in je organisatie, maar dat account is niet actief (geblokkeerd of buiten de reisperiode). Toevoegen als mobiele organisator maakt een pelgrimaccount weer actief. Een geblokkeerde begeleider blijft geblokkeerd tot je die deblokkeert. Doorgaan?",
     "errors": {
       "alreadyOrganizer": "Deze persoon is al organisator van je organisatie.",
       "alreadyMobileOrganizer": "Deze persoon is al mobiele organisator.",

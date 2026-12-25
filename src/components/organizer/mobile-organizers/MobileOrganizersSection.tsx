@@ -41,16 +41,39 @@ function toStatusChange(
   return { kind: 'status', userId: person.id, status, confirmShared };
 }
 
-const fullName = (person: MobileOrganizer) => `${person.firstName} ${person.lastName}`;
+const fullName = (person: NewMobileOrganizer) => `${person.firstName} ${person.lastName}`;
+
+const needsConfirmation = (error: unknown) =>
+  error instanceof MobileOrganizerRequestError && error.needsConfirmation;
+
+// The person has a row that is not active: the server refuses the add until the
+// organizer has confirmed it.
+function useAddMobileOrganizer(
+  change: ReturnType<typeof useChangeMobileOrganizer>,
+  onAdded: () => void,
+) {
+  const translate = useTranslations('organizerUsers.mobileOrganizers');
+  return (person: NewMobileOrganizer) => {
+    const add = { kind: 'add', ...person } as const;
+    const onError = (error: unknown) => {
+      const question = () => translate('confirmInactiveAdd', { name: fullName(person) });
+      if (needsConfirmation(error) && confirm(question())) {
+        change.mutate({ ...add, confirmShared: true }, { onSuccess: onAdded });
+      }
+    };
+    change.mutate(add, { onSuccess: onAdded, onError });
+  };
+}
 
 function useSectionActions(organizationId: string, onAdded: () => void) {
   const translate = useTranslations('organizerUsers.mobileOrganizers');
   const change = useChangeMobileOrganizer(organizationId);
+  // A refused add that only needs a confirmation is a question, not a failure.
+  const asked = change.variables?.kind === 'add' && needsConfirmation(change.error);
   return {
     busy: change.isPending,
-    failure: change.error ? describeFailure(change.error, translate) : null,
-    onAdd: (person: NewMobileOrganizer) =>
-      change.mutate({ kind: 'add', ...person }, { onSuccess: onAdded }),
+    failure: change.error && !asked ? describeFailure(change.error, translate) : null,
+    onAdd: useAddMobileOrganizer(change, onAdded),
     onToggleStatus: (person: MobileOrganizer) => {
       const next = toStatusChange(person, translate);
       if (next) {

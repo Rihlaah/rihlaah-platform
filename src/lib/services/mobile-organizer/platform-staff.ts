@@ -11,17 +11,30 @@ function exactPattern(email: string): string {
   return email.trim().replace(/[\\%_]/g, '\\$&');
 }
 
-export async function companyRolesOfAddress(
+export interface AddressRow {
+  role: string[] | null;
+  status: string | null;
+}
+
+export async function companyRowsOfAddress(
   organizationId: string,
   email: string,
-): Promise<string[]> {
+): Promise<AddressRow[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('users')
-    .select('role')
+    .select('role, status')
     .eq('organization_id', organizationId)
     .ilike('email', exactPattern(email));
   if (error) {
     throw new Error(`Failed to look up the roles of an address: ${error.message}`);
   }
-  return (data ?? []).flatMap((row: { role: string[] | null }) => row.role ?? []);
+  return (data ?? []) as AddressRow[];
+}
+
+export async function companyRolesOfAddress(
+  organizationId: string,
+  email: string,
+): Promise<string[]> {
+  const rows = await companyRowsOfAddress(organizationId, email);
+  return rows.flatMap((row) => row.role ?? []);
 }

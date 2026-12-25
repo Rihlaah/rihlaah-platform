@@ -123,6 +123,41 @@ describe('MobileOrganizersSection', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Deze persoon is al organisator.');
   });
 
+  it('asks before adding somebody whose account is not active, then sends it again', async () => {
+    let answers = 0;
+    writeAnswer = () =>
+      (answers += 1) === 1
+        ? Response.json({ code: 'SHARED_ACCESS', error: 'bevestig' }, { status: 409 })
+        : Response.json({ success: true });
+    renderSection();
+    await click('Toevoegen');
+    await userEvent.type(screen.getByLabelText('Voornaam'), 'Fatima');
+    await userEvent.type(screen.getByLabelText('Achternaam'), 'Ali');
+    await userEvent.type(screen.getByLabelText('E-mailadres'), 'fatima@example.test');
+    await click('Toevoegen');
+
+    await waitFor(() => expect(writes()).toHaveLength(2));
+    expect(confirmMock).toHaveBeenCalledWith(expect.stringContaining('Fatima Ali'));
+    expect(writes()[1]?.body).toMatchObject({ confirm_shared_access: true });
+  });
+
+  it('keeps the form and shows no error when that add is cancelled', async () => {
+    writeAnswer = () =>
+      Response.json({ code: 'SHARED_ACCESS', error: 'bevestig' }, { status: 409 });
+    confirmMock.mockReturnValue(false);
+    renderSection();
+    await click('Toevoegen');
+    await userEvent.type(screen.getByLabelText('Voornaam'), 'Fatima');
+    await userEvent.type(screen.getByLabelText('Achternaam'), 'Ali');
+    await userEvent.type(screen.getByLabelText('E-mailadres'), 'fatima@example.test');
+    await click('Toevoegen');
+
+    await waitFor(() => expect(confirmMock).toHaveBeenCalled());
+    expect(writes()).toHaveLength(1);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Voornaam')).toHaveValue('Fatima');
+  });
+
   it('offers a new activation link only while not activated', async () => {
     organizers = [person({ activated: false })];
     renderSection();

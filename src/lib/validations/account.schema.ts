@@ -73,6 +73,8 @@ export const addMobileOrganizerSchema = z.object({
   first_name: requiredText,
   last_name: requiredText,
   email: emailSchema,
+  /** The organizer saw that the person's account in the company is not active. */
+  confirm_shared_access: z.boolean().default(false),
 });
 
 export type AddMobileOrganizerInput = z.infer<typeof addMobileOrganizerSchema>;

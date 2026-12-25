@@ -14,10 +14,18 @@ const HTTP_TOO_MANY_REQUESTS = 429;
 export class MobileOrganizerRequestError extends Error {
   readonly status: number;
 
-  constructor(status: number, message: string) {
+  readonly code: string | undefined;
+
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.name = 'MobileOrganizerRequestError';
     this.status = status;
+    this.code = code;
+  }
+
+  /** The write counts for access the organizer has not confirmed yet. */
+  get needsConfirmation(): boolean {
+    return this.code === 'SHARED_ACCESS';
   }
 
   get rateLimited(): boolean {
@@ -26,7 +34,7 @@ export class MobileOrganizerRequestError extends Error {
 }
 
 export type MobileOrganizerChange =
-  | { kind: 'add'; firstName: string; lastName: string; email: string }
+  | { kind: 'add'; firstName: string; lastName: string; email: string; confirmShared?: boolean }
   | { kind: 'status'; userId: string; status: 'active' | 'inactive'; confirmShared: boolean }
   | { kind: 'remove'; userId: string };
 
@@ -37,7 +45,12 @@ function toRequest(organizationId: string, change: MobileOrganizerChange): [stri
   }
   const isAdd = change.kind === 'add';
   const body = isAdd
-    ? { first_name: change.firstName, last_name: change.lastName, email: change.email }
+    ? {
+        first_name: change.firstName,
+        last_name: change.lastName,
+        email: change.email,
+        confirm_shared_access: change.confirmShared,
+      }
     : { status: change.status, confirm_shared_access: change.confirmShared };
   return [
     isAdd ? BASE_PATH : `${BASE_PATH}/${change.userId}`,
@@ -52,8 +65,8 @@ function toRequest(organizationId: string, change: MobileOrganizerChange): [stri
 async function sendChange(organizationId: string, change: MobileOrganizerChange) {
   const response = await fetch(...toRequest(organizationId, change));
   if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as { error?: string };
-    throw new MobileOrganizerRequestError(response.status, body.error ?? '');
+    const body = (await response.json().catch(() => ({}))) as { error?: string; code?: string };
+    throw new MobileOrganizerRequestError(response.status, body.error ?? '', body.code);
   }
 }
 

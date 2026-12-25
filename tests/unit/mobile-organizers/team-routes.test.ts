@@ -27,13 +27,17 @@ const sendMail = vi.fn(async (..._args: unknown[]) => ({ success: true }));
 const activationLink = vi.fn(async (..._args: unknown[]) => ({ kind: 'issued', link: 'link' }));
 const limited = vi.fn(async (..._args: unknown[]) => null as Response | null);
 let activated = false;
+const provisioned = vi.fn();
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => db().client }));
 vi.mock('@/lib/supabase/server', () => ({ createSupabaseServerClient: async () => session }));
 vi.mock('@/lib/auth/provision-account', async (importOriginal) => ({
   ...(await importOriginal<typeof ProvisionAccountModule>()),
-  provisionAccount: (input: Parameters<TwoLoginDb['provision']>[0]) => db().provision(input),
+  provisionAccount: (input: Parameters<TwoLoginDb['provision']>[0]) => {
+    provisioned(input);
+    return db().provision(input);
+  },
 }));
 vi.mock('@/lib/services/auth/account-activation-service', () => ({
   issueActivationLinkForAuthUser: (...args: unknown[]) => activationLink(...args),
@@ -131,6 +135,7 @@ beforeEach(() => {
   sendMail.mockClear();
   activationLink.mockClear();
   limited.mockClear();
+  provisioned.mockClear();
 });
 
 describe('who may manage mobile organizers', () => {
@@ -214,24 +219,58 @@ describe('adding a mobile organizer', () => {
   );
 
   it('adds the role to the row of the same login', async () => {
-    db().tables.users?.push(person(['guide'], { status: 'inactive' }));
+    db().tables.users?.push(person(['guide']));
 
     await add();
 
-    // A blocked begeleider is not unblocked by the new role.
+    expect(rowsOfEmail()).toEqual([
+      expect.objectContaining({ role: ['guide', 'app_organizer'], status: 'active' }),
+    ]);
+  });
+
+  it.each([
+    ['a blocked pilgrim', 'pilgrim', 'inactive'],
+    ['a blocked begeleider', 'guide', 'inactive'],
+    ['a pending pilgrim', 'pilgrim', 'pending'],
+  ])('asks before adding the role to %s', async (_who, role, status) => {
+    db().tables.users?.push(person([role], { status }));
+
+    const answer = await add();
+
+    expect(answer.status).toBe(409);
+    expect(await answer.json()).toMatchObject({ code: 'SHARED_ACCESS' });
+    expect(rowsOfEmail()).toEqual([expect.objectContaining({ role: [role], status })]);
+    // Refused before the backend is asked, so no "added" notice goes out.
+    expect(provisioned).not.toHaveBeenCalled();
+  });
+
+  it('activates a confirmed pilgrim-only row, whose status follows the trips', async () => {
+    db().tables.users?.push(person(['pilgrim'], { status: 'inactive' }));
+
+    await add(OWN_APP, { confirm_shared_access: true });
+
+    expect(rowsOfEmail()).toEqual([
+      expect.objectContaining({ role: ['pilgrim', 'app_organizer'], status: 'active' }),
+    ]);
+  });
+
+  it('does not unblock a begeleider with a confirmed add', async () => {
+    db().tables.users?.push(person(['guide'], { status: 'inactive' }));
+
+    await add(OWN_APP, { confirm_shared_access: true });
+
     expect(rowsOfEmail()).toEqual([
       expect.objectContaining({ role: ['guide', 'app_organizer'], status: 'inactive' }),
     ]);
   });
 
-  it('activates a pilgrim-only row, whose status follows the trips', async () => {
-    db().tables.users?.push(person(['pilgrim'], { status: 'inactive' }));
+  it('asks too when only the row of the login, not its address, is blocked', async () => {
+    db().tables.users?.push(person(['pilgrim'], { status: 'inactive', email: 'old@example.test' }));
 
-    await add();
+    const answer = await add();
 
-    expect(rowsOfEmail()).toEqual([
-      expect.objectContaining({ role: ['pilgrim', 'app_organizer'], status: 'active' }),
-    ]);
+    expect(answer.status).toBe(409);
+    expect(stored()).toMatchObject({ role: ['pilgrim'], status: 'inactive' });
   });
 
   it('refuses somebody who is a mobile organizer already', async () => {

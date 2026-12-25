@@ -72,6 +72,7 @@
     "confirmRemove": "Are you sure you want to remove {name} as a mobile organizer? Other roles of this person stay.",
     "confirmSharedBlock": "{name} also has another role in your organization (for example guide or pilgrim). Blocking also blocks that access. Continue?",
     "confirmSharedUnblock": "{name} also has another role in your organization (for example guide or pilgrim). Unblocking also restores that access. Continue?",
+    "confirmInactiveAdd": "{name} is already in your organization, but that account is not active (blocked or outside the trip period). Adding them as a mobile organizer makes a pilgrim account active again. A blocked guide stays blocked until you unblock them. Continue?",
     "errors": {
       "alreadyOrganizer": "This person is already an organizer of your organization.",
       "alreadyMobileOrganizer": "This person is already a mobile organizer.",

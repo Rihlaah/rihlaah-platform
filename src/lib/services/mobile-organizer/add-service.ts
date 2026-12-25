@@ -11,7 +11,7 @@ import { createdLoginInUse } from '@/lib/services/guide/guide-profile-creator';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { MobileOrganizerError } from './errors';
-import { companyRolesOfAddress } from './platform-staff';
+import { type AddressRow, companyRowsOfAddress } from './platform-staff';
 
 import type { AuthenticatedUser } from '@/lib/services/trip/trip-auth-guard';
 import type { AddMobileOrganizerInput } from '@/lib/validations/account.schema';
@@ -27,9 +27,8 @@ interface RowCommand {
   createdBy: string | null;
 }
 
-interface UserRow {
+interface UserRow extends AddressRow {
   id: string;
-  role: string[] | null;
 }
 
 interface WriteError {
@@ -51,7 +50,7 @@ function refuseWrite(error: WriteError): never {
 async function findRowOfLogin({ input, authUserId }: RowCommand): Promise<UserRow | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('users')
-    .select('id, role')
+    .select('id, role, status')
     .eq('auth_user_id', authUserId)
     .eq('organization_id', input.organization_id)
     .maybeSingle();
@@ -61,6 +60,15 @@ async function findRowOfLogin({ input, authUserId }: RowCommand): Promise<UserRo
   return data as UserRow | null;
 }
 
+// Card #817: the new role gives app access, so on a row that is not active the
+// organizer is asked first, as for a status change.
+function refuseUnconfirmedRow(row: AddressRow, { confirm_shared_access }: AddMobileOrganizerInput) {
+  const roles = row.role ?? [];
+  if (row.status !== 'active' && !roles.includes(APP_ORGANIZER_ROLE) && !confirm_shared_access) {
+    throw new MobileOrganizerError('sharedAccess');
+  }
+}
+
 // The status is shared by every role of the row. A pilgrim-only row follows the
 // trip window, which no longer applies, so it becomes active. A begeleider's
 // status was set by hand and stays.
@@ -68,7 +76,7 @@ function statusPatch(roles: string[]): { status?: 'active' } {
   return roles.every((role) => role === 'pilgrim') ? { status: 'active' } : {};
 }
 
-async function addRoleToRow(row: UserRow): Promise<void> {
+async function addRoleToRow(row: UserRow, input: AddMobileOrganizerInput): Promise<void> {
   const roles = row.role ?? [];
   if (roles.includes(APP_ORGANIZER_ROLE)) {
     throw new MobileOrganizerError('alreadyMobileOrganizer');
@@ -76,6 +84,7 @@ async function addRoleToRow(row: UserRow): Promise<void> {
   if (hasAnyRole(roles, PLATFORM_STAFF_ROLES)) {
     throw new MobileOrganizerError('alreadyOrganizer');
   }
+  refuseUnconfirmedRow(row, input);
   const { error } = await getSupabaseAdmin()
     .from('users')
     .update({
@@ -109,7 +118,7 @@ async function insertRow({ input, authUserId, createdBy }: RowCommand): Promise<
 
 async function storeRow(command: RowCommand): Promise<void> {
   const row = await findRowOfLogin(command);
-  await (row ? addRoleToRow(row) : insertRow(command));
+  await (row ? addRoleToRow(row, command.input) : insertRow(command));
 }
 
 function alertActivationFailure(organizationId: string): void {
@@ -152,10 +161,13 @@ export async function addMobileOrganizer(
   input: AddMobileOrganizerInput,
   actor: AuthenticatedUser,
 ): Promise<void> {
-  const roles = await companyRolesOfAddress(input.organization_id, input.email);
+  const rows = await companyRowsOfAddress(input.organization_id, input.email);
+  const roles = rows.flatMap((row) => row.role ?? []);
   if (hasAnyRole(roles, PLATFORM_STAFF_ROLES)) {
     throw new MobileOrganizerError('alreadyOrganizer');
   }
+  // Asked before provisioning, which would already mail an "added" notice.
+  rows.forEach((row) => refuseUnconfirmedRow(row, input));
   const account = await provisionAccount({
     email: input.email,
     organizationId: input.organization_id,
