@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
 import { fetchActingOrgId } from '@/lib/auth/acting-org';
+import { isBearerOfOtherLogin } from '@/lib/auth/bearer-login';
 import { isPlatformLoginRow, type LoginAppRow } from '@/lib/auth/login-app';
 import {
   ADMIN_ORG_PICKER_PATH,
@@ -612,6 +613,9 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   }
 
   const context = { request, supabase, responseRef };
+  if (isBearerOfOtherLogin(request.headers.get('authorization'), user.id)) {
+    return withSessionCookies(handleUnauthenticated(request), responseRef.current);
+  }
   const limitResponse = await enforceSessionLimits(context);
   return limitResponse ?? routeSignedInUser(context, user.id);
 }
