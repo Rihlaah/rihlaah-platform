@@ -47,7 +47,26 @@ function documentAlerts({ documents, registrationNumber }: HajjConversionProblem
 }
 
 /** The outcomes that leave a traveller without the account they should have. */
-const WITHOUT_ACCOUNT: ReadonlySet<HajjAccountOutcome> = new Set(['failed', 'no_email']);
+const WITHOUT_ACCOUNT: ReadonlySet<HajjAccountOutcome> = new Set([
+  'failed',
+  'no_email',
+  'no_account_pages',
+]);
+
+type ConvertedPilgrim = HajjConversionProblems['persons'][number];
+
+function accountProblem({ account, name }: ConvertedPilgrim, registrationNumber: string) {
+  const start = `Bij het omzetten van aanmelding ${registrationNumber}`;
+  return account === 'no_account_pages'
+    ? {
+        title: 'Geen activatiemail verstuurd',
+        message: `${start} is er geen activatiemail verstuurd aan ${name}: geen accountpagina's ingesteld voor deze app.`,
+      }
+    : {
+        title: 'Hadj: account niet aangemaakt',
+        message: `${start} is het account of de uitnodiging van ${name} niet gelukt. Controleer de pelgrim.`,
+      };
+}
 
 function accountAlerts({ persons, registrationNumber }: HajjConversionProblems): PilgrimAlert[] {
   return persons
@@ -55,8 +74,7 @@ function accountAlerts({ persons, registrationNumber }: HajjConversionProblems):
     .map((person) => ({
       pilgrimId: person.pilgrimId,
       category: 'operational',
-      title: 'Hadj: account niet aangemaakt',
-      message: `Bij het omzetten van aanmelding ${registrationNumber} is het account of de uitnodiging van ${person.name} niet gelukt. Controleer de pelgrim.`,
+      ...accountProblem(person, registrationNumber),
     }));
 }
 

@@ -540,7 +540,8 @@
         "ready": "{name}: Heeft al een account",
         "no_email": "{name}: Geen e-mailadres en geen account om aan te koppelen. Controleer de pelgrim.",
         "failed": "{name}: Het account of de activatiemail is niet gelukt. Controleer de pelgrim.",
-        "linked": "{name}: Gekoppeld aan het account van de hoofdaanvrager"
+        "linked": "{name}: Gekoppeld aan het account van de hoofdaanvrager",
+        "no_account_pages": "{name}: Geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app."
       },
       "documentsFailed": "Deze documenten zijn niet overgenomen. Voeg ze toe bij de pelgrim.",
       "documentOf": "{kind} van {name}",

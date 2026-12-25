@@ -116,8 +116,10 @@ export type HajjDocumentOutcome = 'copied' | 'present' | 'failed';
 /**
  * `later`: the invitation follows when the trip's access window opens. `linked`: without an e-mail
  * address, so on the main applicant's login. `no_email`: there was no login to link to.
+ * `no_account_pages`: the app of the login has no account pages, so no invitation was sent.
  */
-export type HajjAccountOutcome = 'invited' | 'later' | 'ready' | 'linked' | 'no_email' | 'failed';
+export type HajjAccountOutcome =
+  'invited' | 'later' | 'ready' | 'linked' | 'no_email' | 'no_account_pages' | 'failed';
 export type HajjAllocationMailOutcome = 'sent' | 'failed' | 'no_address';
 
 export interface HajjConvertedPerson {

@@ -19,7 +19,12 @@ import type {
 // Card #772: the dialog of the bulk conversion, by step.
 
 /** Accounts worth a line: something to look at, or a traveller on the main applicant's login. */
-const REPORTED: ReadonlySet<HajjAccountOutcome> = new Set(['failed', 'no_email', 'linked']);
+const REPORTED: ReadonlySet<HajjAccountOutcome> = new Set([
+  'failed',
+  'no_email',
+  'no_account_pages',
+  'linked',
+]);
 
 /** Of a converted registration only what the organiser should know. */
 function Problems({ result }: { result: HajjConversionResult }) {

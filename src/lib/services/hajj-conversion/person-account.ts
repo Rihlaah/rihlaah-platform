@@ -75,7 +75,7 @@ async function invite(
     return 'ready';
   }
   if (link.kind !== 'issued') {
-    return 'failed';
+    return link.kind === 'account_pages_missing' ? 'no_account_pages' : 'failed';
   }
   const { branding } = await getOrganizationBranding(organizationId);
   const { success } = await sendBrandedActivationEmail(
