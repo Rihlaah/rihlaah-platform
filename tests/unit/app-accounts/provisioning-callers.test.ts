@@ -512,7 +512,7 @@ describe.each([
     expect(await activateHajjAccount('hajj', hajjContext(OWN_APP))).toBe('app_disabled');
   });
 
-  it('CSV import names it', async () => {
+  it('CSV import fails with the disabled app', async () => {
     db().tables.pilgrims.push({ id: 'p', organization_id: OWN_APP });
     if (_who === 'provision-account') {
       refuse();
@@ -520,14 +520,14 @@ describe.each([
       provisionRefusal = new AppDisabledError();
     }
 
-    const outcome = await attachPilgrimsToImportedBooking({
+    const error = await attachPilgrimsToImportedBooking({
       organizationId: OWN_APP,
       actorAuthUserId: 'actor-login',
       bookingId: 'b',
       pilgrimRefs: [{ bookingPilgrimId: 'bp-1', row: { pilgrim_email: EMAIL } as never }],
-    });
+    }).catch((thrown: unknown) => thrown);
 
-    expect(outcome).toEqual({ pilgrimsAttached: 0, errors: [APP_DISABLED] });
+    expect(isAppDisabled(error)).toBe(true);
   });
 });
 
