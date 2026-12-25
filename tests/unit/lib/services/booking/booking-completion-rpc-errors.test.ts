@@ -53,7 +53,10 @@ vi.mock('@/lib/services/pilgrim/pilgrim-account-service', () => ({
   updatePilgrimStatus: vi.fn(),
 }));
 
-async function answerFor(error: { message: string; code?: string }) {
+async function answerFor(
+  error: { message: string; code?: string; details?: string },
+  pilgrim: { email?: string } = {},
+) {
   rpc.mockImplementation(async (name: string) =>
     name === 'rpc_booking_completion_view'
       ? { data: { is_partial: false, booking_pilgrim_ids: [] }, error: null }
@@ -63,7 +66,7 @@ async function answerFor(error: { message: string; code?: string }) {
   const { mapBookingErrorToResponse } = await import('@/lib/services/booking/booking-error-mapper');
   const failure = await processCompletion({
     token: 'tok',
-    pilgrims: [{ booking_pilgrim_id: 'bp-1', first_name: 'Amina', last_name: 'Test' }],
+    pilgrims: [{ booking_pilgrim_id: 'bp-1', first_name: 'Amina', last_name: 'Test', ...pilgrim }],
   } as Parameters<typeof processCompletion>[0]).catch((thrown: unknown) => thrown);
   const response = mapBookingErrorToResponse(failure, 'test');
   return { status: response.status, ...((await response.json()) as object) };
@@ -143,14 +146,33 @@ describe('unknown completion RPC errors', () => {
 
 // Card #819: the visitor learns nothing about the app; the company's staff get an alert.
 describe('completion for a company with a disabled app', () => {
-  it('answers the general sentence and raises an alert', async () => {
+  const databaseRefusal = {
+    code: '23514',
+    message: 'nobody can be added to it',
+    details: 'app_disabled',
+  };
+
+  it.each([
+    ['the database', async () => answerFor(databaseRefusal)],
+    [
+      'provision-account',
+      async () => {
+        const { AppDisabledError } = await import('@/lib/auth/app-disabled');
+        const { provisionPilgrimLogin } =
+          await import('@/lib/services/pilgrim/pilgrim-account-service');
+        vi.mocked(provisionPilgrimLogin).mockRejectedValueOnce(new AppDisabledError());
+        return answerFor({ message: 'not reached' }, { email: 'amina@example.test' });
+      },
+    ],
+  ])('answers the general sentence and raises one alert for %s', async (_who, submit) => {
     const { raiseOrgAlert } = await import('@/lib/services/alerts/raise-org-alert');
     vi.mocked(raiseOrgAlert).mockClear();
 
-    const answer = await answerFor({ message: 'refused app_disabled', code: '23514' });
+    const answer = await submit();
 
     expect(answer).toMatchObject({ status: HTTP_INTERNAL_SERVER_ERROR });
     expect(JSON.stringify(answer)).not.toMatch(/app|uitgeschakeld/i);
+    expect(raiseOrgAlert).toHaveBeenCalledOnce();
     expect(vi.mocked(raiseOrgAlert).mock.calls[0]?.[1]).toMatchObject({
       organizationId: 'org-1',
       tripId: 'trip-1',
