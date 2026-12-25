@@ -96,13 +96,18 @@ async function callerOrganizes(organizationId: string): Promise<boolean> {
 }
 
 /** Reachable as a server action by anyone: a booking of another company answers like an unknown one. */
+async function fetchOwnBooking(bookingId: string): Promise<BookingWithPilgrims | null> {
+  const booking = await fetchBookingForCompletion(bookingId);
+  return booking && (await callerOrganizes(booking.organization_id)) ? booking : null;
+}
+
 export async function resendBookingCompletionEmail(
   bookingId: string,
   translate: Translate = dutchText('bookings.actions'),
 ): Promise<BookingEmailResult> {
   try {
-    const booking = await fetchBookingForCompletion(bookingId);
-    if (!booking || !(await callerOrganizes(booking.organization_id))) {
+    const booking = await fetchOwnBooking(bookingId);
+    if (!booking) {
       return { success: false, message: translate('bookingNotFound') };
     }
 
