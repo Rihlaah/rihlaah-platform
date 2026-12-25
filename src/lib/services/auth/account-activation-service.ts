@@ -73,7 +73,7 @@ async function linkTargetOf(subject: ActivationSubject): Promise<LinkTarget> {
     return { base: resolveSiteUrl(), ...(platform ? { platformLogin: true } : {}) };
   }
   const app = await findAppOfLogin(subject.auth_user_id ?? '');
-  return { base: app.accountPagesUrl, app };
+  return app ? { base: app.accountPagesUrl, app } : { base: resolveSiteUrl() };
 }
 
 /** The one trace of a mail that is not sent: the app, no address and no login. */

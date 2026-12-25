@@ -94,7 +94,8 @@ async function addedMailAudience(
     if ((input.appId ?? 'rihlaah') === 'rihlaah') {
       return (await isPlatformLogin(input.authUserId)) ? { platformLogin: true } : {};
     }
-    return { app: await findAppOfLogin(input.authUserId) };
+    const app = await findAppOfLogin(input.authUserId);
+    return app ? { app } : {};
   } catch (error) {
     console.error('[guide-email] audience of the mail failed:', error);
     return null;

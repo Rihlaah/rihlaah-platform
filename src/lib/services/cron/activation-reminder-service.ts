@@ -116,6 +116,9 @@ async function audienceOfReminder({ appId, authUserId }: EligiblePilgrim) {
       : { loginLink: buildAppLoginDeepLink() };
   }
   const app = await findAppOfLogin(authUserId);
+  if (!app) {
+    return { loginLink: buildAppLoginDeepLink() };
+  }
   return { app, loginLink: app.linkScheme ? `${app.linkScheme}://reset-callback/` : '' };
 }
 
