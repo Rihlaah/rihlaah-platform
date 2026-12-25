@@ -76,13 +76,24 @@ describe('HajjBulkPackageRequest', () => {
       { season: 'hadj-2027', after: null },
       { season: 'hadj-2027', after: 'id-2' },
     ]);
-    // A mail that failed had its token issued, so the customer's earlier link is gone.
     const [failed, skipped] = screen.getAllByRole('listitem');
     expect(failed).toHaveTextContent(
-      'HAJ-2: De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.',
+      'HAJ-2: De e-mail kon niet worden verzonden. Probeer het later opnieuw.',
     );
     expect(skipped).toHaveTextContent(/^HAJ-3$/);
     expect(screen.queryByText('HAJ-1')).not.toBeInTheDocument();
+  });
+
+  it('says that the earlier link is gone only where there was one', async () => {
+    mocks.send.mockResolvedValue(batch([{ ...result('HAJ-4', 'failed'), linkLost: true }], null));
+    show(<HajjBulkPackageRequest seasonSlug="hadj-2027" />);
+    await openBulk();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Versturen' }));
+
+    expect(await screen.findByRole('listitem')).toHaveTextContent(
+      'HAJ-4: De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.',
+    );
   });
 
   it('keeps what was sent when a batch is refused', async () => {

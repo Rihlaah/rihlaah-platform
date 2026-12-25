@@ -56,8 +56,11 @@ const ID = '7d0f3c1e-1b2a-4c3d-8e9f-0a1b2c3d4e5f';
 const TOKEN = 'secret-token-value';
 const CONTEXT = { params: Promise.resolve({ id: ID }) };
 const BASE = 'https://platform.test/api/organizer/hajj/registrations';
+const NOT_SENT = 'De e-mail kon niet worden verzonden. Probeer het later opnieuw.';
 const LINK_GONE =
   'De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.';
+/** A request that went out before: the customer has a link. */
+const MAILED_BEFORE = { package_request_sent_at: '2026-12-20T10:00:00Z' };
 
 function registration(id: string, overrides: Record<string, unknown> = {}) {
   return {
@@ -67,6 +70,8 @@ function registration(id: string, overrides: Record<string, unknown> = {}) {
     contact_first_name: 'Aisha',
     contact_last_name: 'Jansen',
     contact_email: `${id}@example.com`,
+    package_request_sent_at: null,
+    reminder_count: 0,
     season: { slug: 'hadj-2027', label: 'Hadj 2027', expected_start_date: '2027-05-10' },
     ...overrides,
   };
@@ -159,7 +164,7 @@ describe('POST one package link', () => {
 
     expect(response.status).toBe(502);
     expect(body.code).toBe('MAIL_NOT_SENT');
-    expect(body.error).toBe(LINK_GONE);
+    expect(body.error).toBe(NOT_SENT);
     expect(mocks.stampHajjPackageRequest).not.toHaveBeenCalled();
     expect(JSON.stringify([body, logged])).not.toContain(TOKEN);
   });
@@ -191,6 +196,20 @@ describe('POST one package link', () => {
 
     expect(response.status).toBe(502);
     expect(mocks.sendHajjPackageRequest).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['a request went out', MAILED_BEFORE],
+    ['a reminder went out', { reminder_count: 1 }],
+  ])('says the earlier link is gone when %s before', async (_label, before) => {
+    mocks.fetchHajjActionRegistration.mockResolvedValue(registration(ID, before));
+    mocks.sendHajjPackageRequest.mockResolvedValue({ success: false });
+
+    const response = await sendOne();
+    const body = await response.json();
+
+    expect(response.status).toBe(502);
+    expect(body.error).toBe(LINK_GONE);
   });
 
   it.each(['converted', 'cancelled'])('sends nothing for a %s registration', async (status) => {
@@ -262,6 +281,25 @@ describe('bulk package links', () => {
     });
     expect(mocks.stampHajjPackageRequest.mock.calls).toEqual([
       [{ registrationId: 'r10', organizationId: 'org-1' }],
+    ]);
+  });
+
+  it('marks the failed registrations that had a link before', async () => {
+    mocks.listNewHajjRegistrations.mockResolvedValue([
+      registration('r1', MAILED_BEFORE),
+      registration('r2'),
+      registration('r3', MAILED_BEFORE),
+    ]);
+    mocks.sendHajjPackageRequest.mockImplementation(async ({ to }) => ({
+      success: to === 'r3@example.com',
+    }));
+
+    const body = await (await sendBulk()).json();
+
+    expect(body.results).toEqual([
+      { id: 'r1', registrationNumber: 'HAJ-r1', outcome: 'failed', linkLost: true },
+      { id: 'r2', registrationNumber: 'HAJ-r2', outcome: 'failed' },
+      { id: 'r3', registrationNumber: 'HAJ-r3', outcome: 'sent' },
     ]);
   });
 

@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Card #769: who a package mail goes to. The mail names the season with the month of its expected
-// start, as the season page does, so both reads ask for that date.
+// start, as the season page does, so both reads ask for that date. They also ask whether a request
+// or reminder went out before: only then can a failed mail have cost the customer a link.
 
 const mocks = vi.hoisted(() => ({ from: vi.fn() }));
 
@@ -13,7 +14,14 @@ vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => ({ from: mocks.
 const { fetchHajjReminderRecipient, listNewHajjRegistrations } =
   await import('@/lib/repositories/hajj-dashboard-package-repository');
 
-const SEASON_COLUMNS = 'season:hajj_seasons(slug, label, expected_start_date)';
+const COLUMNS = [
+  'season:hajj_seasons(slug, label, expected_start_date)',
+  'package_request_sent_at',
+  'reminder_count',
+];
+
+const expectColumns = (selected: unknown) =>
+  COLUMNS.forEach((column) => expect(selected).toContain(column));
 
 /** A query builder that answers with nothing, however it ends. */
 function emptyClient() {
@@ -28,8 +36,8 @@ function emptyClient() {
   return builder as unknown as SupabaseClient & { select: ReturnType<typeof vi.fn> };
 }
 
-describe('the reads of the package mail', () => {
-  it('include the start date of the season in the list of new registrations', async () => {
+describe('the columns the package mail needs', () => {
+  it('are in the list of new registrations', async () => {
     const client = emptyClient();
 
     await listNewHajjRegistrations(client, {
@@ -39,15 +47,15 @@ describe('the reads of the package mail', () => {
       limit: 1,
     });
 
-    expect(client.select.mock.calls[0]?.[0]).toContain(SEASON_COLUMNS);
+    expectColumns(client.select.mock.calls[0]?.[0]);
   });
 
-  it('include it for a reminder', async () => {
+  it('are in the read of a reminder', async () => {
     const client = emptyClient();
     mocks.from.mockReturnValue(client);
 
     await fetchHajjReminderRecipient({ registrationId: 'reg-1', organizationId: 'org-1' });
 
-    expect(client.select.mock.calls[0]?.[0]).toContain(SEASON_COLUMNS);
+    expectColumns(client.select.mock.calls[0]?.[0]);
   });
 });
