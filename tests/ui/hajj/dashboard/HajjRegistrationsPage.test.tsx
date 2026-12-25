@@ -355,3 +355,40 @@ describe('HajjRegistrationsPage empty and error states', () => {
     expect(screen.queryByRole('button', { name: 'Exporteren (CSV)' })).not.toBeInTheDocument();
   });
 });
+
+// Card #772: the registrations to convert are picked in the list.
+describe('HajjRegistrationsPage selection', () => {
+  const BOUGHT: HajjRegistrationListRow = {
+    ...ROW,
+    id: 'reg-2',
+    registrationNumber: 'HAJ-2027-05-0002',
+    status: 'package_bought',
+  };
+  const pick = (number: string) =>
+    screen.getByRole('checkbox', { name: `Selecteer aanmelding ${number}` });
+
+  it('selects only registrations with a bought package', async () => {
+    loaded(result({ rows: [ROW, BOUGHT], total: 2 }));
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    expect(pick('HAJ-2027-05-0001')).toBeDisabled();
+    await userEvent.click(pick('HAJ-2027-05-0002'));
+
+    expect(pick('HAJ-2027-05-0002')).toBeChecked();
+    expect(pick('HAJ-2027-05-0001')).not.toBeChecked();
+    expect(mocks.push).not.toHaveBeenCalled();
+    await userEvent.click(pick('HAJ-2027-05-0002'));
+    expect(pick('HAJ-2027-05-0002')).not.toBeChecked();
+  });
+
+  it('starts an empty selection when the list shows something else', async () => {
+    loaded(result({ rows: [BOUGHT] }));
+    const view = render(<HajjRegistrationsPage />, { wrapper });
+    await userEvent.click(pick('HAJ-2027-05-0002'));
+
+    mocks.searchParams.value = 'pagina=2';
+    view.rerender(<HajjRegistrationsPage />);
+
+    expect(pick('HAJ-2027-05-0002')).not.toBeChecked();
+  });
+});

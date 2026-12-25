@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import HajjRegistrationsTable from '@/components/hajj/dashboard/HajjRegistrationsTable';
@@ -13,7 +14,9 @@ beforeAll(async () => {
   wrapper = await intlWrapper('nl');
 });
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.hoisted(() => vi.fn());
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 const ORIGINAL_TZ = process.env.TZ;
 
@@ -134,5 +137,61 @@ describe('HajjRegistrationsTable status and progress (card #770)', () => {
     expect(within(row).getByText('02-12-2026 10:00')).toBeInTheDocument();
     expect(within(row).getByText('2')).toBeInTheDocument();
     expect(within(row).getByText('05-12-2026 15:15')).toBeInTheDocument();
+  });
+});
+
+describe('HajjRegistrationsTable selection for the conversion (card #772)', () => {
+  const selectionOf = (picked: string[] = []) => ({
+    isSelected: (id: string) => picked.includes(id),
+    toggle: vi.fn(),
+  });
+  const checkbox = () =>
+    screen.getByRole('checkbox', { name: 'Selecteer aanmelding HJ-0001' }) as HTMLInputElement;
+
+  it('has no selection column unless the list offers one', () => {
+    rowFor({ status: 'package_bought' });
+
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it.each(['new', 'no_package', 'converted', 'cancelled'] as const)(
+    'cannot select a registration with status %s',
+    (status) => {
+      render(<HajjRegistrationsTable rows={[{ ...ROW, status }]} selection={selectionOf()} />, {
+        wrapper,
+      });
+
+      expect(checkbox()).toBeDisabled();
+      expect(checkbox()).not.toBeChecked();
+    },
+  );
+
+  it('selects a bought package without opening the registration', async () => {
+    const selection = selectionOf();
+    push.mockClear();
+    render(
+      <HajjRegistrationsTable
+        rows={[{ ...ROW, status: 'package_bought' }]}
+        selection={selection}
+      />,
+      { wrapper },
+    );
+
+    await userEvent.click(checkbox());
+
+    expect(selection.toggle).toHaveBeenCalledWith('r-1');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('shows what is selected, and never an unselectable row as selected', () => {
+    render(
+      <HajjRegistrationsTable
+        rows={[{ ...ROW, status: 'converted' }]}
+        selection={selectionOf(['r-1'])}
+      />,
+      { wrapper },
+    );
+
+    expect(checkbox()).not.toBeChecked();
   });
 });
