@@ -17,6 +17,8 @@ interface SecureDocumentViewButtonProps {
   documentId: string;
   /** Only for `hajj_registrations` (card #683). */
   documentKind?: HajjDocumentKind;
+  /** Only for `hajj_registrations` (card #770): a traveller. */
+  personId?: string;
   children: ReactNode;
   className?: string;
   title?: string;
@@ -43,6 +45,7 @@ export default function SecureDocumentViewButton({
   source,
   documentId,
   documentKind,
+  personId,
   children,
   className,
   title,
@@ -52,6 +55,7 @@ export default function SecureDocumentViewButton({
     source,
     documentId,
     documentKind,
+    personId,
     deliverDocument: openDecryptedDocument,
     genericErrorMessage: translate('openFailed'),
     firstAttemptErrorDisplay: 'password-modal',

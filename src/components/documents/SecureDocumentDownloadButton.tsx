@@ -19,6 +19,8 @@ interface SecureDocumentDownloadButtonProps {
   documentId: string;
   /** Only for `hajj_registrations` (card #683). */
   documentKind?: HajjDocumentKind;
+  /** Only for `hajj_registrations` (card #770): a traveller. */
+  personId?: string;
   children: ReactNode;
   className?: string;
   title?: string;
@@ -65,6 +67,7 @@ export default function SecureDocumentDownloadButton({
   source,
   documentId,
   documentKind,
+  personId,
   children,
   className,
   title,
@@ -74,6 +77,7 @@ export default function SecureDocumentDownloadButton({
     source,
     documentId,
     documentKind,
+    personId,
     deliverDocument: saveDecryptedDocument,
     genericErrorMessage: translate('downloadFailed'),
     firstAttemptErrorDisplay: 'standalone-notice',

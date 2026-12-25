@@ -25,16 +25,18 @@ const HTTP_UNAUTHORIZED = 401;
 const HTTP_INTERNAL_ERROR = 500;
 const GENERIC_MESSAGE = 'Het document kon niet worden geopend.';
 
-// A Hajj registration holds two files (card #683), so it needs a `documentKind`; the other
-// sources hold one file per document and must not carry one.
+// A Hajj registration holds several files (cards #683, #770), so it needs a `documentKind`, and
+// `personId` for a traveller; the other sources hold one file per document and carry neither.
 const viewRequestSchema = z
   .object({
     source: z.enum(['pilgrim_documents', 'guide_documents', 'hajj_registrations']),
     documentId: z.string().min(1).max(MAX_DOCUMENT_ID_LENGTH),
-    documentKind: z.enum(['passport', 'photo']).optional(),
+    documentKind: z.enum(['passport', 'photo', 'nusuk_confirmation']).optional(),
+    personId: z.uuid().optional(),
     password: z.string().min(1).max(MAX_PASSWORD_LENGTH).optional(),
   })
-  .refine((request) => (request.source === 'hajj_registrations') === !!request.documentKind);
+  .refine((request) => (request.source === 'hajj_registrations') === !!request.documentKind)
+  .refine((request) => request.source === 'hajj_registrations' || !request.personId);
 
 const PASSED_THROUGH_HEADERS = ['Content-Type', 'Content-Disposition'];
 
