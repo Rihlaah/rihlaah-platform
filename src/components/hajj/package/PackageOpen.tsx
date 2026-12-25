@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   type PackageFailure,
@@ -85,6 +85,25 @@ function Heading({ view }: { view: HajjPackageOpenView }) {
   );
 }
 
+/** Shown where the long form was: taking the focus also scrolls it into view. */
+function SavedMessage() {
+  const copy = useHajjPackageCopy();
+  const message = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    message.current?.focus();
+  }, []);
+  return (
+    <p
+      ref={message}
+      tabIndex={-1}
+      role="status"
+      className={`${PANEL_CARD} font-bold text-[var(--hajj-ink)]`}
+    >
+      {copy('saved')}
+    </p>
+  );
+}
+
 function AtRest({ view, answers }: { view: HajjPackageOpenView; answers: Answers }) {
   const copy = useHajjPackageCopy();
   if (view.registration.status === 'no_package') {
@@ -102,11 +121,7 @@ function AtRest({ view, answers }: { view: HajjPackageOpenView; answers: Answers
   }
   return (
     <>
-      {answers.isSaved && (
-        <p role="status" className={`${PANEL_CARD} font-bold text-[var(--hajj-ink)]`}>
-          {copy('saved')}
-        </p>
-      )}
+      {answers.isSaved && <SavedMessage />}
       <PackageSummary view={view} onEdit={() => answers.open('form')} />
       <MissingList view={view} />
     </>
