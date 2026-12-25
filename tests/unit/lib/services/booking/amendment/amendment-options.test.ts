@@ -16,6 +16,7 @@ import {
 const loadAmendmentInput = vi.fn();
 const fetchOrganizationBooking = vi.fn();
 const tripRows = vi.fn();
+const tripFilters = vi.fn();
 
 vi.mock('@/lib/services/booking/amendment/amendment-input-loader', () => ({
   loadAmendmentInput: (...args: unknown[]) => loadAmendmentInput(...args),
@@ -26,7 +27,10 @@ vi.mock('@/lib/services/booking/amendment/amendment-booking-loader', () => ({
 vi.mock('@/lib/supabase/admin', () => {
   const builder = {
     select: () => builder,
-    eq: () => builder,
+    eq: (column: string, value: unknown) => {
+      tripFilters(column, value);
+      return builder;
+    },
     order: () => Promise.resolve({ data: tripRows(), error: null }),
   };
   return { getSupabaseAdmin: () => ({ from: () => builder }) };
@@ -84,6 +88,14 @@ describe('loadAmendmentOptions', () => {
         tripRow(ARCHIVED_TRIP, '2099-03-01', 'archived'),
         tripRow(ENDED_TRIP, '2019-01-01', 'active', '2019-01-15'),
       ]);
+  });
+
+  it('offers Umrah trips only as the trip to move to (card #766)', async () => {
+    tripFilters.mockClear();
+
+    await load();
+
+    expect(tripFilters).toHaveBeenCalledWith('type', 'umrah');
   });
 
   it('asks the loader with the booking’s own version and no trip change', async () => {
