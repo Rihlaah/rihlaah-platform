@@ -12,7 +12,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { sendGuideEmail } from './guide-email-handler';
 import { GUIDE_MESSAGES } from './guide-messages';
 import {
-  guideRecordStored,
+  createdLoginInUse,
   upsertGuideRecord,
   type UpsertUserInput,
   upsertUserRecord,
@@ -90,13 +90,15 @@ function provisionGuideLogin(
 // request made. Card #817: in a company with its own app this happens when the
 // address is still a begeleider on the Rihlaah login.
 function storeGuide(account: ProvisionedAccount, input: UpsertUserInput): Promise<string> {
+  let ownUserRowId: string | null = null;
   return withLoginRollback(
     account,
     async () => {
-      await upsertUserRecord(input);
+      const user = await upsertUserRecord(input);
+      ownUserRowId = user.inserted ? user.userId : null;
       return upsertGuideRecord(input);
     },
-    () => guideRecordStored(input),
+    () => createdLoginInUse({ authUserId: input.authUserId, ownUserRowId }),
   );
 }
 

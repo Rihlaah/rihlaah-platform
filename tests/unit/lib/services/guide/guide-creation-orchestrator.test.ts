@@ -81,7 +81,7 @@ beforeEach(() => {
   upsertGuideRecordMock.mockReset();
   sendGuideEmailMock.mockReset();
 
-  upsertUserRecordMock.mockResolvedValue('db-user-new-guide');
+  upsertUserRecordMock.mockResolvedValue({ userId: 'db-user-new-guide', inserted: true });
   upsertGuideRecordMock.mockResolvedValue('guide-record-1');
 });
 

@@ -416,6 +416,20 @@ describe('rollback of a login this request created', () => {
     },
   );
 
+  it('create begeleider: keeps the new login when a booking took it meanwhile', async () => {
+    db().failInsertInto = 'guides';
+    const provision = db().provision;
+    db().provision = async (input) => {
+      const account = await provision(input);
+      db().tables.pilgrims.push({ id: 'booked', auth_user_id: account.authUserId });
+      return account;
+    };
+
+    await flows['create begeleider'](OWN_APP);
+
+    expect(db().deletedLogins).toEqual([]);
+  });
+
   it('a begeleider still on the Rihlaah login is refused and leaves no app login behind', async () => {
     const login = db().addLogin('rihlaah', EMAIL);
     const guide = { id: 'g', organization_id: OWN_APP, auth_user_id: login, email: EMAIL };

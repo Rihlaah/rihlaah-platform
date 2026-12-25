@@ -18,6 +18,8 @@ export interface TwoLoginDb {
   rpcCalls: { name: string; args: Row }[];
   /** Makes the next insert into this table fail. */
   failInsertInto: string | null;
+  /** Makes every read of this table fail. */
+  failSelectFrom: string | null;
   /** Registers an existing login and returns its id. */
   addLogin: (appId: string, email: string) => string;
   provision: (input: { email: string; organizationId: string; role: Role }) => Promise<{
@@ -106,7 +108,12 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
     let run: (() => Answer) | null = null;
     const matching = () =>
       (db.tables[table] ?? []).filter((row) => tests.every((test) => test(row)));
-    const answer = (): Answer => (run ? run() : { data: matching(), error: null });
+    const answer = (): Answer => {
+      if (db.failSelectFrom === table) {
+        return { data: null, error: { code: '57014', message: 'select failed' } };
+      }
+      return run ? run() : { data: matching(), error: null };
+    };
     const where = (test: Test) => {
       tests.push(test);
       return builder;
@@ -179,6 +186,7 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
     deletedLogins: [],
     rpcCalls: [],
     failInsertInto: null,
+    failSelectFrom: null,
     addLogin,
     provision: async ({ email, organizationId, role }) => {
       const ownApp = organizationApps[organizationId] ?? RIHLAAH;
