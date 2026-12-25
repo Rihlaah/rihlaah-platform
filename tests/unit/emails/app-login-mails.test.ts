@@ -222,3 +222,16 @@ describe('withApiHost', () => {
     expect(withApiHost(LOGO, null)).toBe(LOGO);
   });
 });
+
+// Card #819: the whole mail as it is today, so that a change to it is seen.
+describe.each([
+  ['with-stores', APP],
+  ['without-stores', WITHOUT_STORES],
+])('golden mails of an app login %s', (variant, app) => {
+  it.each(MAILS)('%s', async (name, mail) => {
+    const { subject, from, html } = await mail(app);
+    const file = `./golden/app/${name.replaceAll(' ', '-')}-${variant}.snap`;
+
+    await expect(`${from}\n${subject}\n${html}\n`).toMatchFileSnapshot(file);
+  });
+});
