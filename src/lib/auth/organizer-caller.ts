@@ -4,7 +4,8 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import { actingUserFor, type AdminActingContext, resolveActingContext } from './acting-context';
-import { isPlatformLoginRow, type LoginAppRow } from './login-app';
+import { isPlatformLoginRow } from './login-app';
+import { isActiveOrganizerRow, type OrganizerRowFacts } from './organizer-row';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -21,23 +22,41 @@ export interface OrganizerCaller {
   actorId: string | null;
 }
 
-interface OwnUserRow extends LoginAppRow {
+interface OwnUserRow extends OrganizerRowFacts {
   id: string;
-  role: string[] | null;
   organization_id: string | null;
 }
 
-/** The caller's own `users` row; `.single()` as before (one row per account). */
-async function fetchOwnUserRow(authUserId: string): Promise<OrganizerCaller | null> {
+/** The active `users` rows of the login; a blocked row gives no rights and no company. */
+async function fetchActiveRows(authUserId: string): Promise<OwnUserRow[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('users')
-    .select('id, role, organization_id, login_app_id')
-    .eq('auth_user_id', authUserId)
-    .single();
-  const row = data as OwnUserRow | null;
-  if (error || !row || !isPlatformLoginRow(row)) {
-    return null;
+    .select('id, role, status, organization_id, login_app_id')
+    .eq('auth_user_id', authUserId);
+  if (error || !data) {
+    return [];
   }
+  return (data as OwnUserRow[]).filter((row) => isPlatformLoginRow(row) && row.status === 'active');
+}
+
+/**
+ * Card #818: the organizer row of the company the request is about. Without such a row the first
+ * other row is returned, so the caller's own checks name the reason of the refusal. When no company
+ * is given and the login organizes several, none is guessed.
+ */
+function pickOwnRow(
+  rows: OwnUserRow[],
+  targetOrganizationId?: string | null,
+): OwnUserRow | undefined {
+  const organizerRows = rows.filter(isActiveOrganizerRow);
+  if (!targetOrganizationId && organizerRows.length > 1) {
+    return undefined;
+  }
+  const targetRow = organizerRows.find((row) => row.organization_id === targetOrganizationId);
+  return targetRow ?? organizerRows[0] ?? rows[0];
+}
+
+function toCaller(row: OwnUserRow): OrganizerCaller {
   return {
     userId: row.id,
     organizationId: row.organization_id,
@@ -46,14 +65,8 @@ async function fetchOwnUserRow(authUserId: string): Promise<OrganizerCaller | nu
   };
 }
 
-function toAdminCaller(
-  context: AdminActingContext,
-  targetOrganizationId?: string | null,
-): OrganizerCaller | null {
+function toAdminCaller(context: AdminActingContext): OrganizerCaller | null {
   if (context.kind !== 'admin-as-org') {
-    return null;
-  }
-  if (targetOrganizationId && targetOrganizationId !== context.organizationId) {
     return null;
   }
   const actingUser = actingUserFor(context);
@@ -68,8 +81,10 @@ function toAdminCaller(
 /**
  * Resolve the caller for organizer actions. `userClient` must act with the
  * caller's own session (cookie or bearer client); null counts as no grant.
- * Returns null when the caller has no row, or is an admin without a grant /
- * with a grant for another org than `targetOrganizationId`.
+ * `targetOrganizationId` only chooses between the caller's own companies: the
+ * result can be of another one, so every caller of this function compares
+ * `organizationId` itself. Returns null when the login has no active row, is
+ * an admin without a grant, or organizes several companies and none is given.
  */
 export async function resolveOrganizerCaller(
   userClient: SupabaseClient | null,
@@ -78,9 +93,10 @@ export async function resolveOrganizerCaller(
 ): Promise<OrganizerCaller | null> {
   const context = await resolveActingContext(userClient, authUserId);
   if (context.kind !== 'organizer') {
-    return toAdminCaller(context, targetOrganizationId);
+    return toAdminCaller(context);
   }
-  return fetchOwnUserRow(authUserId);
+  const row = pickOwnRow(await fetchActiveRows(authUserId), targetOrganizationId);
+  return row ? toCaller(row) : null;
 }
 
 /**

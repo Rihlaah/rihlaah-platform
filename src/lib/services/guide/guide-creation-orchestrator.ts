@@ -51,7 +51,7 @@ async function verifyCallerAuthorization(
     return { success: false, message: GUIDE_MESSAGES.notAuthorized };
   }
 
-  const caller = await resolveOrganizerCaller(supabase, user.id);
+  const caller = await resolveOrganizerCaller(supabase, user.id, organizationId);
   if (!caller) {
     return { success: false, message: GUIDE_MESSAGES.profileNotFound };
   }

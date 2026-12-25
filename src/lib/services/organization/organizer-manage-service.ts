@@ -188,9 +188,16 @@ async function authenticateUser(accessToken: string): Promise<string> {
   return user.id;
 }
 
-async function fetchDbUser(accessToken: string, authUserId: string): Promise<AuthenticatedUser> {
-  const userClient = createBearerUserClient(accessToken);
-  const caller = await resolveOrganizerCaller(userClient, authUserId);
+async function fetchDbUser(
+  params: { accessToken: string; requestedOrganizationId: string | null },
+  authUserId: string,
+): Promise<AuthenticatedUser> {
+  const userClient = createBearerUserClient(params.accessToken);
+  const caller = await resolveOrganizerCaller(
+    userClient,
+    authUserId,
+    params.requestedOrganizationId,
+  );
 
   if (!caller) {
     throw new UnauthorizedError(await serverMessage('access.userNotInDatabase'));
@@ -293,7 +300,7 @@ export async function checkCanAddOrganizer(params: {
   requestedOrganizationId: string | null;
 }): Promise<CanAddResult> {
   const authUserId = await authenticateUser(params.accessToken);
-  const dbUser = await fetchDbUser(params.accessToken, authUserId);
+  const dbUser = await fetchDbUser(params, authUserId);
 
   const organizationId = params.requestedOrganizationId ?? dbUser.organization_id;
   if (!organizationId) {
