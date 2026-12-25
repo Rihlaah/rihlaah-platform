@@ -7,7 +7,8 @@ import {
   resolveActingContext,
 } from '@/lib/auth/acting-context';
 import { isPlatformLoginRow } from '@/lib/auth/login-app';
-import { canActAsOrganizer, resolvePlatformAccess } from '@/lib/auth/platform-access';
+import { isActiveOrganizerRow, type OrganizerRowFacts } from '@/lib/auth/organizer-row';
+import { resolvePlatformAccess } from '@/lib/auth/platform-access';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { hasRole } from '@/lib/helpers/role-utils';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
@@ -169,25 +170,27 @@ async function fetchCookieSession(): Promise<CallerSession | null> {
   return user ? { authUserId: user.id, userClient } : null;
 }
 
-async function fetchDbUserForOrganization(authUserId: string, organizationId: string) {
+/** The login's active organizer row in `organizationId`, or null. */
+async function fetchOrganizerRowIn(authUserId: string, organizationId: string) {
   const { data, error } = await getSupabaseAdmin()
     .from('users')
-    .select('id, role, organization_id, login_app_id')
+    .select('id, role, organization_id, status, login_app_id')
     .eq('auth_user_id', authUserId)
     .eq('organization_id', organizationId)
     .maybeSingle();
-  if (error || !data || !isPlatformLoginRow(data)) {
-    return null;
-  }
-  return data;
+  return !error && data && isActiveOrganizerRow(data) ? data : null;
 }
 
-type DbUserRow = { id: string; role: string[]; organization_id: string };
+interface DbUserRow extends OrganizerRowFacts {
+  id: string;
+  role: string[];
+  organization_id: string;
+}
 
 async function fetchAllDbUserRows(authUserId: string): Promise<DbUserRow[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('users')
-    .select('id, role, organization_id, login_app_id')
+    .select('id, role, organization_id, status, login_app_id')
     .eq('auth_user_id', authUserId);
   if (error || !data) {
     return [];
@@ -198,7 +201,7 @@ async function fetchAllDbUserRows(authUserId: string): Promise<DbUserRow[]> {
 // Prefer the organizer row of the organisation the request acts in; fall back
 // to the first organizer row so callers keep their own cross-org refusal.
 function pickOrganizerRow(rows: DbUserRow[], organizationId?: string): DbUserRow | undefined {
-  const organizerRows = rows.filter((row) => canActAsOrganizer(row.role));
+  const organizerRows = rows.filter(isActiveOrganizerRow);
   const requestedRow = organizerRows.find((row) => row.organization_id === organizationId);
   return requestedRow ?? organizerRows[0];
 }
@@ -280,12 +283,8 @@ async function resolveDbOrgMember(
     return null;
   }
 
-  const orgScopedDbUser = await fetchDbUserForOrganization(authUserId, organizationId);
-  if (orgScopedDbUser && canActAsOrganizer(orgScopedDbUser.role)) {
-    return toAuthenticatedUser(authUserId, orgScopedDbUser);
-  }
-
-  return null;
+  const organizerRow = await fetchOrganizerRowIn(authUserId, organizationId);
+  return organizerRow ? toAuthenticatedUser(authUserId, organizerRow) : null;
 }
 
 export async function assertTripOwnership(tripId: string): Promise<AuthenticatedUser> {
@@ -360,7 +359,7 @@ export async function assertOrganizerSession(): Promise<AuthenticatedUser> {
 
 async function resolveDbOrganizerSession(authUserId: string): Promise<AuthenticatedUser> {
   const rows = await fetchAllDbUserRows(authUserId);
-  const staffRow = rows.find((row) => canActAsOrganizer(row.role));
+  const staffRow = rows.find(isActiveOrganizerRow);
   if (!staffRow || !rowsPassPlatformAccess(rows)) {
     throw new OrgAccessError(await serverMessage('access.forbidden'), HTTP_FORBIDDEN);
   }

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface UserRow {
   login_app_id: string | null;
+  status: string;
   id: string;
   role: string[];
   organization_id: string;
@@ -154,6 +155,7 @@ describe('assertTripOwnership', () => {
         id: 'user-row-a',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -161,6 +163,7 @@ describe('assertTripOwnership', () => {
         id: 'user-row-b',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_B,
         auth_user_id: AUTH_USER_ID,
       },
@@ -181,6 +184,7 @@ describe('assertTripOwnership', () => {
         id: 'user-row-a',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -188,6 +192,7 @@ describe('assertTripOwnership', () => {
         id: 'user-row-b',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_B,
         auth_user_id: AUTH_USER_ID,
       },
@@ -205,6 +210,7 @@ describe('assertTripOwnership', () => {
         id: 'user-row-a',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -235,6 +241,7 @@ describe('assertTripOwnership', () => {
         id: 'admin-row',
         role: ['admin'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -252,6 +259,7 @@ describe('assertTripOwnership', () => {
         id: 'dual-row',
         role: ['admin', 'organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -270,6 +278,7 @@ describe('assertOrgMembership', () => {
         id: 'user-row-a',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -289,6 +298,7 @@ describe('assertOrgMembership', () => {
         id: 'admin-row',
         role: ['admin'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -305,6 +315,7 @@ describe('assertOrgMembership', () => {
         id: 'org-row',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -312,6 +323,7 @@ describe('assertOrgMembership', () => {
         id: 'admin-row',
         role: ['admin'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_B,
         auth_user_id: AUTH_USER_ID,
       },
@@ -328,6 +340,7 @@ describe('assertOrgMembership', () => {
         id: 'user-row-a',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -353,6 +366,7 @@ describe('assertOrgMembership', () => {
         id: 'pilgrim-row',
         role: ['pilgrim'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -370,6 +384,7 @@ describe('assertOrganizerSession', () => {
         id: 'pilgrim-row',
         role: ['pilgrim'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -377,6 +392,7 @@ describe('assertOrganizerSession', () => {
         id: 'org-row',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_B,
         auth_user_id: AUTH_USER_ID,
       },
@@ -395,6 +411,7 @@ describe('assertOrganizerSession', () => {
         id: 'dual-row',
         role: ['admin', 'organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -410,6 +427,7 @@ describe('assertOrganizerSession', () => {
         id: 'admin-row',
         role: ['admin'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -425,6 +443,7 @@ describe('assertOrganizerSession', () => {
         id: 'pilgrim-row',
         role: ['pilgrim'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -451,6 +470,7 @@ describe('assertAccommodationOwnership', () => {
         id: 'user-row-a',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -470,6 +490,7 @@ describe('assertAccommodationOwnership', () => {
         id: 'user-row-a',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -489,6 +510,7 @@ describe('assertAccommodationOwnership', () => {
         id: 'user-row-a',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -507,6 +529,7 @@ describe('assertAccommodationOwnership', () => {
         id: 'user-row-a',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -526,6 +549,7 @@ describe('assertAccommodationOwnership', () => {
         id: 'user-row-a',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -549,6 +573,7 @@ describe('guardOrganizer (bearer token)', () => {
         id: 'org-row',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -564,7 +589,14 @@ describe('guardOrganizer (bearer token)', () => {
   it.each([[['admin']], [['admin', 'organizer']]])('answers 403 for %j', async (role) => {
     const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'row', role, login_app_id: null, organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'row',
+        role,
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
 
     const result = await guardOrganizer(BEARER);
@@ -601,6 +633,7 @@ describe('guardOrganizer for an organizer in two organisations', () => {
         id: 'row-a',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -608,6 +641,7 @@ describe('guardOrganizer for an organizer in two organisations', () => {
         id: 'row-b',
         role: ['organizer'],
         login_app_id: null,
+        status: 'active',
         organization_id: ORG_B,
         auth_user_id: AUTH_USER_ID,
       },
@@ -639,7 +673,7 @@ describe('guardOrganizer for an organizer in two organisations', () => {
 
   it('skips a non-organizer row in the chosen organisation', async () => {
     const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
-    userRows[1] = { ...userRows[1], role: ['pilgrim'], login_app_id: null };
+    userRows[1] = { ...userRows[1], role: ['pilgrim'], login_app_id: null, status: 'active' };
 
     const result = await guardOrganizer(BEARER, ORG_B);
 
@@ -653,6 +687,7 @@ describe('admin acting as organizer through an org grant', () => {
     id: 'admin-row',
     role: ['admin'],
     login_app_id: null,
+    status: 'active',
     organization_id: null as unknown as string,
     auth_user_id: AUTH_USER_ID,
   };

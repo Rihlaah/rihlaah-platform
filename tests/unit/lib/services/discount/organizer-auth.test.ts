@@ -5,7 +5,12 @@ import type { ActingContext } from '@/lib/auth/acting-context';
 const ORG_A = 'org-a';
 const ORG_B = 'org-b';
 
-let orgRow: { organization_id: string; role: string[]; login_app_id: string | null } | null = null;
+let orgRow: {
+  organization_id: string;
+  role: string[];
+  login_app_id: string | null;
+  status: string;
+} | null = null;
 let accountAllowed = true;
 let actingContext: ActingContext = { kind: 'organizer', roles: ['organizer'] };
 
@@ -45,7 +50,7 @@ beforeEach(() => {
 
 describe('getAuthenticatedOrganizer', () => {
   it('returns the organizer of the requested org', async () => {
-    orgRow = { organization_id: ORG_A, role: ['organizer'], login_app_id: null };
+    orgRow = { organization_id: ORG_A, role: ['organizer'], login_app_id: null, status: 'active' };
 
     expect(await getAuthenticatedOrganizer(ORG_A)).toEqual({
       organizationId: ORG_A,
@@ -54,20 +59,25 @@ describe('getAuthenticatedOrganizer', () => {
   });
 
   it('returns null for an admin + organizer row on the organizer path', async () => {
-    orgRow = { organization_id: ORG_A, role: ['admin', 'organizer'], login_app_id: null };
+    orgRow = {
+      organization_id: ORG_A,
+      role: ['admin', 'organizer'],
+      login_app_id: null,
+      status: 'active',
+    };
 
     expect(await getAuthenticatedOrganizer(ORG_A)).toBeNull();
   });
 
   it('returns null when the account holds admin on another org row', async () => {
-    orgRow = { organization_id: ORG_A, role: ['organizer'], login_app_id: null };
+    orgRow = { organization_id: ORG_A, role: ['organizer'], login_app_id: null, status: 'active' };
     accountAllowed = false;
 
     expect(await getAuthenticatedOrganizer(ORG_A)).toBeNull();
   });
 
   it('returns null for a pilgrim row', async () => {
-    orgRow = { organization_id: ORG_A, role: ['pilgrim'], login_app_id: null };
+    orgRow = { organization_id: ORG_A, role: ['pilgrim'], login_app_id: null, status: 'active' };
 
     expect(await getAuthenticatedOrganizer(ORG_A)).toBeNull();
   });
@@ -91,7 +101,7 @@ describe('getAuthenticatedOrganizer for an admin acting through an org grant (ca
 
   it('returns null without a grant, whatever row the account holds', async () => {
     actingContext = { kind: 'admin-no-grant' };
-    orgRow = { organization_id: ORG_A, role: ['organizer'], login_app_id: null };
+    orgRow = { organization_id: ORG_A, role: ['organizer'], login_app_id: null, status: 'active' };
 
     expect(await getAuthenticatedOrganizer(ORG_A)).toBeNull();
   });
