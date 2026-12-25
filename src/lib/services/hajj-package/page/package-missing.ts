@@ -1,4 +1,4 @@
-import { type PackageForm, packageFormOf } from './package-form';
+import { isBlankTraveller, type PackageForm, packageFormOf } from './package-form';
 import { type PackageCheck, packageFormErrors } from './package-form-errors';
 
 import type {
@@ -53,7 +53,9 @@ interface MissingInput {
 
 /** Not a code of the database: an address the form asks for or refuses (package-email.ts). */
 const OWN_EMAIL = 'OWN_EMAIL';
-const PERSON_CODES = ['PERSON_FIELD_MISSING', 'PASSPORT_NOT_VALID', OWN_EMAIL];
+/** Nor is this: a traveller of whom nothing is filled in, in one line. */
+const BLANK_TRAVELLER = 'BLANK_TRAVELLER';
+const PERSON_CODES = ['PERSON_FIELD_MISSING', 'PASSPORT_NOT_VALID', OWN_EMAIL, BLANK_TRAVELLER];
 
 const SIMPLE_KEYS: Readonly<Record<string, string>> = {
   PACKAGE_MISSING: 'missing.package',
@@ -92,6 +94,9 @@ function personText(input: MissingInput, item: HajjPackageMissingItem): string |
   const person = nameOfPerson(input, item.person_id);
   if (!person) {
     return null;
+  }
+  if (item.code === BLANK_TRAVELLER) {
+    return input.copy('missing.blankTraveller', { person });
   }
   if (item.code === OWN_EMAIL) {
     return input.copy('missing.ownEmail', { person });
@@ -138,7 +143,6 @@ function personsInForm(view: HajjPackageOpenView, form: PackageForm): ListedPers
 }
 
 const REFUSED_CODES: Readonly<Record<string, string>> = {
-  package_id: 'PACKAGE_MISSING',
   nusuk_reference: 'NUSUK_REFERENCE_MISSING',
   'main_applicant.nusuk_account_email': 'NUSUK_ACCOUNT_EMAIL_MISSING',
 };
@@ -152,6 +156,9 @@ function refusedItem(path: string, { view, form }: PackageCheck): HajjPackageMis
   const field = rest.at(-1);
   if (part === 'companions' && form.companions[Number(rest[0])]) {
     const person_id = travellerIdOf(form.companions[Number(rest[0])]!);
+    if (isBlankTraveller(form.companions[Number(rest[0])]!)) {
+      return { code: BLANK_TRAVELLER, person_id };
+    }
     return field === 'email'
       ? { code: OWN_EMAIL, person_id }
       : { code: 'PERSON_FIELD_MISSING', person_id, field };
@@ -179,7 +186,7 @@ export function neededLines(check: PackageCheck): MissingLine[] {
   const known = new Set(reported.map(keyOf));
   const refused = Object.keys(packageFormErrors(check))
     .map((path) => refusedItem(path, check))
-    .filter((item) => !known.has(keyOf(item)));
+    .filter((item) => !known.has(keyOf(item)) && known.add(keyOf(item)));
   return missingLines({
     missing: [...reported, ...refused],
     persons,

@@ -124,7 +124,15 @@ describe('listHajjRegistrationRows', () => {
       method: 'rpc',
       args: [
         'rpc_list_hajj_registrations',
-        { p_season_id: 'season-1', p_search: 'aisha', p_limit: 50, p_offset: 100, p_status: null },
+        {
+          p_season_id: 'season-1',
+          p_search: 'aisha',
+          p_limit: 50,
+          p_offset: 100,
+          p_status: null,
+          p_package_reported: null,
+          p_details_state: null,
+        },
       ],
     });
   });

@@ -40,7 +40,11 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({ downloadHajjFile: vi.fn() }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/components/hajj/package-request/HajjBulkPackageRequest', () => ({
-  default: ({ seasonSlug }: { seasonSlug: string }) => <button>Vragen {seasonSlug}</button>,
+  default: ({ seasonSlug, step }: { seasonSlug: string; step: string }) => (
+    <button>
+      Vragen {seasonSlug} {step}
+    </button>
+  ),
 }));
 vi.mock('@/components/hajj/conversion/HajjBulkConvert', () => ({
   default: ({ selectedIds }: { selectedIds: string[] }) => <p>Gekozen: {selectedIds.join(',')}</p>,
@@ -79,9 +83,15 @@ const ROW: HajjRegistrationListRow = {
   packageName: null,
   missing: [],
   changedByCustomer: false,
-  packageRequestSentAt: null,
-  reminderCount: 0,
-  submittedAt: null,
+  packageCheckRequestedAt: null,
+  packageReminderCount: 0,
+  packageReportedAt: null,
+  reportedPersonCount: null,
+  detailsRequestedAt: null,
+  detailsReminderCount: 0,
+  detailsSubmittedAt: null,
+  personCountMismatch: false,
+  detailsState: null,
 };
 
 function result(overrides: Partial<HajjRegistrationListResult> = {}): HajjRegistrationListResult {
@@ -170,6 +180,8 @@ describe('HajjRegistrationsPage', () => {
       search: 'aisha',
       page: 2,
       status: null,
+      packageReported: null,
+      detailsState: null,
     });
   });
 
@@ -276,6 +288,41 @@ describe('HajjRegistrationsPage status filter (card #770)', () => {
     render(<HajjRegistrationsPage />, { wrapper });
 
     expect(screen.getByText('Er zijn geen aanmeldingen met deze status.')).toBeInTheDocument();
+  });
+});
+
+describe('HajjRegistrationsPage steps (card #830)', () => {
+  it('offers the request of each step', () => {
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    expect(screen.getByText('Vragen hadj-mei-2027 package_check')).toBeInTheDocument();
+    expect(screen.getByText('Vragen hadj-mei-2027 details')).toBeInTheDocument();
+  });
+
+  it('puts the filters of both steps in the URL and keeps the others', async () => {
+    mocks.searchParams.value = 'status=package_bought&pakket=ja&pagina=2';
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    expect(screen.getByLabelText('Pakket gemeld')).toHaveDisplayValue('Ja');
+    await userEvent.selectOptions(screen.getByLabelText('Gegevens'), 'Ingediend');
+    expect(mocks.push).toHaveBeenLastCalledWith(
+      '/dashboard/organisator/hadj?status=package_bought&pakket=ja&gegevens=submitted',
+    );
+    await userEvent.selectOptions(screen.getByLabelText('Pakket gemeld'), 'Alle');
+    expect(mocks.push).toHaveBeenLastCalledWith(
+      '/dashboard/organisator/hadj?status=package_bought',
+    );
+  });
+
+  it('says no registration matches the filters', () => {
+    mocks.searchParams.value = 'gegevens=complete';
+    loaded(result({ rows: [], total: 0 }));
+
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    expect(
+      screen.getByText('Er zijn geen aanmeldingen die bij deze filters passen.'),
+    ).toBeInTheDocument();
   });
 });
 

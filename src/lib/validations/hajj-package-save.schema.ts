@@ -10,6 +10,8 @@ import type { Translate } from '@/lib/i18n/translate';
 // route and the site API. Strict: an unknown key is refused. An absent key keeps the stored value,
 // null or blank clears it (documents are never cleared). The database checks what depends on the
 // registration: the package, its room types, the season maximum and unique passport numbers.
+// Card #830: this is step 2. A body with `package_id` is the old save of both steps at once, still
+// sent by a client site that is not updated yet.
 
 /** A customer adds adults and children only. */
 export const HAJJ_CUSTOMER_PERSON_TYPES = ['adult', 'child'] as const;
@@ -170,7 +172,9 @@ export function createHajjPackageSaveSchema(translate: Translate) {
     .object(
       {
         token: hajjPackageTokenSchema,
-        package_id: z.string({ message: packageRequired }).uuid(packageRequired),
+        package_id: z.string({ message: packageRequired }).uuid(packageRequired).optional(),
+        /** False keeps what is there without handing it in. */
+        submit: z.boolean({ message: messages.technical }).optional(),
         room_type: z.enum(HAJJ_ROOM_TYPES, { message: messages.technical }).nullable().optional(),
         nusuk_reference: text(messages, NAME_MAX),
         nusuk_confirmation_path: text(messages, PATH_MAX),
@@ -185,6 +189,28 @@ export function createHajjPackageSaveSchema(translate: Translate) {
     )
     .strict();
 }
+
+/** Card #830: step 1, answered with yes. `translate` reads `hajj.public.package.validation`. */
+export function createHajjPackageReportSchema(translate: Translate) {
+  const packageRequired = translate('packageRequired');
+  const countInvalid = translate('personCountInvalid');
+  return z
+    .object(
+      {
+        token: hajjPackageTokenSchema,
+        package_id: z.string({ message: packageRequired }).uuid(packageRequired),
+        person_count: z
+          .number({ message: countInvalid })
+          .int(countInvalid)
+          .min(1, countInvalid)
+          .max(HAJJ_MAX_COMPANIONS + 1, countInvalid),
+      },
+      { message: translate('technical') },
+    )
+    .strict();
+}
+
+export type HajjPackageReport = z.output<ReturnType<typeof createHajjPackageReportSchema>>;
 
 type HajjPackageSaveSchema = ReturnType<typeof createHajjPackageSaveSchema>;
 /** What a caller sends. */

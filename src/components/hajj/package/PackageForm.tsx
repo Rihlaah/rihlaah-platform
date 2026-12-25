@@ -15,12 +15,14 @@ import {
 import MainApplicantSection from './MainApplicantSection';
 import { FormMissingList } from './MissingList';
 import NusukSection from './NusukSection';
-import PackageSelection from './PackageSelection';
+import RoomSection from './RoomSection';
 import TravellerList from './TravellerList';
 
-function FormActions({ onCancel }: { onCancel: () => void }) {
-  const { errors, failure, attempt, isSaving, uploads } = usePackageForm();
+function FormActions({ onCancel }: { onCancel?: () => void }) {
+  const { view, errors, failure, attempt, isSaving, uploads, save } = usePackageForm();
   const copy = useHajjPackageCopy();
+  const isSubmitted = Boolean(view.registration.details_submitted_at);
+  const isBlocked = isSaving || uploads.isUploading;
   return (
     <div className={`${PANEL_CARD} flex flex-col gap-4`}>
       <ErrorSummary errors={errors} attempt={attempt} />
@@ -29,14 +31,26 @@ function FormActions({ onCancel }: { onCancel: () => void }) {
           {failure}
         </p>
       )}
-      <p>{copy('saveHint')}</p>
+      <p>{copy(isSubmitted ? 'saveHint' : 'submitHint')}</p>
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className={PRIMARY_BUTTON} disabled={isSaving || uploads.isUploading}>
-          {isSaving ? copy('saving') : copy('save')}
+        <button type="submit" className={PRIMARY_BUTTON} disabled={isBlocked}>
+          {isSaving ? copy('saving') : copy(isSubmitted ? 'save' : 'submit')}
         </button>
-        <button type="button" className={SECONDARY_BUTTON} onClick={onCancel}>
-          {copy('cancel')}
-        </button>
+        {!isSubmitted && (
+          <button
+            type="button"
+            className={SECONDARY_BUTTON}
+            disabled={isBlocked}
+            onClick={() => void save(false)}
+          >
+            {copy('keep')}
+          </button>
+        )}
+        {onCancel && (
+          <button type="button" className={SECONDARY_BUTTON} onClick={onCancel}>
+            {copy('cancel')}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -45,16 +59,16 @@ function FormActions({ onCancel }: { onCancel: () => void }) {
 export default function PackageForm({
   onCancel,
   ...input
-}: PackageFormInput & { onCancel: () => void }) {
+}: PackageFormInput & { onCancel?: () => void }) {
   const api = useHajjPackageForm(input);
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    void api.submit();
+    void api.save(true);
   };
   return (
     <PackageFormContext value={api}>
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
-        <PackageSelection />
+        <RoomSection />
         <NusukSection />
         <MainApplicantSection />
         <TravellerList />

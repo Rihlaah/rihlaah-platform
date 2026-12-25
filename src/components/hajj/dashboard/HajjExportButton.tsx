@@ -5,29 +5,25 @@ import { useTranslations } from 'next-intl';
 
 import { downloadHajjFile } from '@/lib/repositories/hajj-dashboard-client';
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
-
-import type { HajjRegistrationStatus } from '@/lib/services/hajj-dashboard/registration-status';
+import { type HajjListFilter, writeListFilter } from '@/lib/services/hajj-dashboard/list-filters';
 
 const EXPORT_PATH = '/api/organizer/hajj/registrations/export';
 
-interface HajjExportButtonProps {
+/** With the filters of the list, if any. */
+interface HajjExportButtonProps extends Partial<HajjListFilter> {
   seasonSlug: string;
   /** The search term that is active in the list; the file holds exactly what the list shows. */
   search: string;
-  /** The status filter of the list, if any. */
-  status?: HajjRegistrationStatus | null;
   /** The number of registrations the list shows over all its pages. */
   total: number;
 }
 
-function exportUrl({ seasonSlug, search, status }: HajjExportButtonProps): string {
+function exportUrl({ seasonSlug, search, ...filter }: HajjExportButtonProps): string {
   const params = new URLSearchParams({ season: seasonSlug });
   if (search) {
     params.set('q', search);
   }
-  if (status) {
-    params.set('status', status);
-  }
+  writeListFilter(params, filter);
   return `${EXPORT_PATH}?${params.toString()}`;
 }
 

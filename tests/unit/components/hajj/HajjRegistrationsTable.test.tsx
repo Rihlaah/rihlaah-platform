@@ -34,9 +34,15 @@ const ROW: HajjRegistrationListRow = {
   packageName: null,
   missing: [],
   changedByCustomer: false,
-  packageRequestSentAt: null,
-  reminderCount: 0,
-  submittedAt: null,
+  packageCheckRequestedAt: null,
+  packageReminderCount: 0,
+  packageReportedAt: null,
+  reportedPersonCount: null,
+  detailsRequestedAt: null,
+  detailsReminderCount: 0,
+  detailsSubmittedAt: null,
+  personCountMismatch: false,
+  detailsState: null,
 };
 
 afterEach(() => {
@@ -75,7 +81,11 @@ describe('HajjRegistrationsTable status and progress (card #770)', () => {
   });
 
   it('shows the package name and a complete registration', () => {
-    const row = rowFor({ packageName: 'Comfort' });
+    const row = rowFor({
+      status: 'package_bought',
+      packageName: 'Comfort',
+      packageReportedAt: '2026-12-03T09:00:00Z',
+    });
 
     expect(within(row).getByText('Comfort')).toBeInTheDocument();
     expect(within(row).getByText('Compleet')).toBeInTheDocument();
@@ -125,18 +135,47 @@ describe('HajjRegistrationsTable status and progress (card #770)', () => {
     expect(within(rowFor({})).queryByText('Gewijzigd door klant')).not.toBeInTheDocument();
   });
 
-  it('shows when the link was sent, the reminders and when the data came in', () => {
+  // Card #830: "Pakket gemeld" and "Gegevens".
+  it('shows when the package was asked and how often it was reminded', () => {
     process.env.TZ = 'Europe/Amsterdam';
     const row = rowFor({
-      packageRequestSentAt: '2026-12-02T09:00:00Z',
-      reminderCount: 2,
-      submittedAt: '2026-12-05T14:15:00Z',
-      companionCount: 0,
+      packageCheckRequestedAt: '2026-12-02T09:00:00Z',
+      packageReminderCount: 2,
     });
 
+    expect(within(row).getByText('Gevraagd')).toBeInTheDocument();
     expect(within(row).getByText('02-12-2026 10:00')).toBeInTheDocument();
-    expect(within(row).getByText('2')).toBeInTheDocument();
+    expect(within(row).getByText('2 herinneringen')).toBeInTheDocument();
+  });
+
+  it('shows the reported package with its number of persons and moment', () => {
+    process.env.TZ = 'Europe/Amsterdam';
+    const row = rowFor({
+      status: 'package_bought',
+      packageName: 'Comfort',
+      packageReportedAt: '2026-12-03T09:00:00Z',
+      reportedPersonCount: 3,
+      detailsState: 'not_requested',
+    });
+
+    expect(within(row).getByText('3 personen')).toBeInTheDocument();
+    expect(within(row).getByText('03-12-2026 10:00')).toBeInTheDocument();
+    expect(within(row).getByText('Niet gevraagd')).toBeInTheDocument();
+    expect(within(row).queryByText('Aantal reizigers wijkt af')).not.toBeInTheDocument();
+  });
+
+  it('shows when the details came in, and that they hold another number of travellers', () => {
+    process.env.TZ = 'Europe/Amsterdam';
+    const row = rowFor({
+      status: 'package_bought',
+      detailsState: 'submitted',
+      detailsSubmittedAt: '2026-12-05T14:15:00Z',
+      personCountMismatch: true,
+    });
+
+    expect(within(row).getByText('Ingediend')).toBeInTheDocument();
     expect(within(row).getByText('05-12-2026 15:15')).toBeInTheDocument();
+    expect(within(row).getByText('Aantal reizigers wijkt af')).toBeInTheDocument();
   });
 });
 

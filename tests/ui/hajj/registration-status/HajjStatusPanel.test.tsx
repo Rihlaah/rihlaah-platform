@@ -38,16 +38,35 @@ beforeEach(() => {
 });
 
 describe('HajjStatusPanel', () => {
+  // Card #830: one request at a time, the one that applies.
+  const ASK_PACKAGE = 'Vraag of klant een pakket heeft gekocht';
+  const ASK_DETAILS = 'Vraag om gegevens';
   it.each([
-    ['new', true],
-    ['package_bought', true],
-    ['no_package', true],
-    ['cancelled', false],
-    ['converted', false],
-  ] as const)('offers the personal link for status %s: %s', (status, offered) => {
+    ['new', [ASK_PACKAGE]],
+    ['no_package', [ASK_PACKAGE]],
+    ['package_bought', [ASK_DETAILS]],
+    ['cancelled', []],
+    ['converted', []],
+  ] as const)('offers the request that applies to status %s', (status, offered) => {
     renderPanel({ status });
 
-    expect(button('Link (opnieuw) sturen') !== null).toBe(offered);
+    const shown = [ASK_PACKAGE, ASK_DETAILS].filter((name) => button(name));
+    expect(shown).toEqual(offered);
+  });
+
+  it('says "opnieuw" once it was asked, per step', () => {
+    renderPanel({
+      status: 'package_bought',
+      packageCheckRequestedAt: '2026-12-02T09:00:00Z',
+      detailsRequestedAt: null,
+    });
+    expect(button('Vraag om gegevens')).toBeInTheDocument();
+  });
+
+  it('says "opnieuw" for details that were asked before', () => {
+    renderPanel({ status: 'package_bought', detailsRequestedAt: '2026-12-04T09:00:00Z' });
+
+    expect(button('Vraag opnieuw om gegevens')).toBeInTheDocument();
   });
 
   it.each([

@@ -1,6 +1,7 @@
 import { customAnswersOf } from '@/lib/services/hajj/custom-answers';
 
 import { parseRegistrationStatus } from './registration-status';
+import { stepProgressOf } from './step-progress';
 
 import type { HajjRegistrationPersonRow, HajjRegistrationRow } from './hajj-dashboard-rows';
 import type { HajjDetailPerson, HajjRegistrationDetail } from './hajj-dashboard-types';
@@ -66,6 +67,15 @@ function contactDetailsOf(row: HajjRegistrationRow) {
   };
 }
 
+/** The rule of the list (`rpc_list_hajj_registrations`): only details that were handed in count. */
+function hasOtherPersonCount(row: HajjRegistrationRow): boolean {
+  return (
+    row.details_submitted_at !== null &&
+    row.reported_person_count !== null &&
+    row.reported_person_count !== row.companion_count + 1
+  );
+}
+
 function progressDetailsOf(row: HajjRegistrationRow) {
   return {
     status: parseRegistrationStatus(row.status) ?? 'new',
@@ -75,9 +85,7 @@ function progressDetailsOf(row: HajjRegistrationRow) {
     nusukReference: row.nusuk_reference,
     hasNusukConfirmation: Boolean(row.nusuk_confirmation_path),
     tripId: row.trip_id,
-    packageRequestSentAt: row.package_request_sent_at,
-    reminderCount: row.reminder_count,
-    submittedAt: row.submitted_at,
+    ...stepProgressOf(row, hasOtherPersonCount(row)),
     customerUpdatedAt: row.customer_updated_at,
   };
 }

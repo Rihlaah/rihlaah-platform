@@ -34,6 +34,8 @@ export interface HajjEditValues {
   address: Record<string, string>;
   emergency: Record<string, string>;
   packageId: string;
+  /** The persons of step 1 (card #830). */
+  reportedPersonCount: string;
   roomType: string;
   nusukReference: string;
   persons: HajjEditPerson[];
@@ -86,6 +88,7 @@ export function toEditValues(registration: HajjRegistrationDetail): HajjEditValu
     address: texts(registration.address),
     emergency: texts(registration.emergency),
     packageId: registration.packageId ?? '',
+    reportedPersonCount: String(registration.reportedPersonCount ?? ''),
     roomType: registration.roomType ?? '',
     nusukReference: registration.nusukReference ?? '',
     persons: registration.persons.map(editPerson),

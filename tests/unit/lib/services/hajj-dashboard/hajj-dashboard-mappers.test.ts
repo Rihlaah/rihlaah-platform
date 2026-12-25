@@ -45,9 +45,15 @@ function listRow(overrides: Partial<HajjListRpcRow> = {}): HajjListRpcRow {
     total_count: 7,
     status_reason: null,
     package_name: 'Comfort',
-    package_request_sent_at: '2026-12-02T09:00:00Z',
-    reminder_count: 1,
-    submitted_at: null,
+    package_check_requested_at: '2026-12-02T09:00:00Z',
+    package_reminder_count: 1,
+    package_reported_at: null,
+    reported_person_count: null,
+    details_requested_at: null,
+    details_reminder_count: 0,
+    details_submitted_at: null,
+    details_state: null,
+    person_count_mismatch: null,
     changed_by_customer: false,
     missing: [{ code: 'PERSON_FIELD_MISSING', field: 'photo', person_id: 'person-1' }],
     ...overrides,
@@ -87,9 +93,15 @@ describe('toRegistrationListRow', () => {
       packageName: 'Comfort',
       missing: [{ code: 'PERSON_FIELD_MISSING', field: 'photo' }],
       changedByCustomer: false,
-      packageRequestSentAt: '2026-12-02T09:00:00Z',
-      reminderCount: 1,
-      submittedAt: null,
+      packageCheckRequestedAt: '2026-12-02T09:00:00Z',
+      packageReminderCount: 1,
+      packageReportedAt: null,
+      reportedPersonCount: null,
+      detailsRequestedAt: null,
+      detailsReminderCount: 0,
+      detailsSubmittedAt: null,
+      detailsState: null,
+      personCountMismatch: false,
     });
   });
 
@@ -98,17 +110,25 @@ describe('toRegistrationListRow', () => {
     expect(toRegistrationListRow(listRow({ missing: [] })).missing).toEqual([]);
   });
 
-  it('passes the customer change mark and the submission moment on', () => {
+  it('passes the customer change mark and both steps on', () => {
     const row = listRow({
       status: 'package_bought',
       changed_by_customer: true,
-      submitted_at: '2026-12-03T11:00:00Z',
+      package_reported_at: '2026-12-02T11:00:00Z',
+      reported_person_count: 4,
+      details_submitted_at: '2026-12-03T11:00:00Z',
+      details_state: 'submitted',
+      person_count_mismatch: true,
     });
 
     expect(toRegistrationListRow(row)).toMatchObject({
       status: 'package_bought',
       changedByCustomer: true,
-      submittedAt: '2026-12-03T11:00:00Z',
+      packageReportedAt: '2026-12-02T11:00:00Z',
+      reportedPersonCount: 4,
+      detailsSubmittedAt: '2026-12-03T11:00:00Z',
+      detailsState: 'submitted',
+      personCountMismatch: true,
     });
   });
 

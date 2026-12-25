@@ -76,7 +76,7 @@ export default function PackageSummary({
         ))}
       </dl>
       <button type="button" className={`${SECONDARY_BUTTON} self-start`} onClick={onEdit}>
-        {copy('summary.edit')}
+        {copy(view.registration.details_submitted_at ? 'summary.edit' : 'summary.continue')}
       </button>
     </section>
   );

@@ -43,6 +43,7 @@ vi.mock('@/lib/services/booking/fetch-org-page-settings', () => ({
 
 const routes = {
   open: (await import('@/app/api/public/hajj/package/open/route')).POST,
+  report: (await import('@/app/api/public/hajj/package/report/route')).POST,
   save: (await import('@/app/api/public/hajj/package/save/route')).POST,
   'no-package': (await import('@/app/api/public/hajj/package/no-package/route')).POST,
   upload: (await import('@/app/api/public/hajj/package/upload/route')).POST,
@@ -92,6 +93,8 @@ function upload(kind = 'nusuk_confirmation', bytes = fakePdf()) {
 
 const BODIES: Record<Name, () => BodyInit> = {
   open: () => JSON.stringify({ token: PACKAGE_TOKEN }),
+  report: () =>
+    JSON.stringify({ token: PACKAGE_TOKEN, package_id: PACKAGE_ID, person_count: 3 }),
   save: () => JSON.stringify({ token: PACKAGE_TOKEN, package_id: PACKAGE_ID, companions: [] }),
   'no-package': () => JSON.stringify({ token: PACKAGE_TOKEN }),
   upload: () => upload(),
@@ -102,10 +105,11 @@ async function call(name: Name, body: BodyInit = BODIES[name](), headers = {}) {
   return { status: response.status, body: (await response.json()) as Record<string, unknown> };
 }
 
-const NAMES: Name[] = ['open', 'save', 'no-package', 'upload'];
+const NAMES: Name[] = ['open', 'report', 'save', 'no-package', 'upload'];
 
 describe.each([
   ['open', 60],
+  ['report', 20],
   ['save', 20],
   ['upload', 60],
   ['no-package', 20],
@@ -159,7 +163,56 @@ describe.each(['save', 'no-package', 'upload'] as const)('%s after the conversio
   });
 });
 
+describe('report', () => {
+  it('hands step 1 to the database', async () => {
+    const answer = await call('report');
+    expect(answer).toMatchObject({ status: 200, body: { state: 'open' } });
+    expect(db.callsOf('rpc_report_hajj_package')).toEqual([
+      { p_token: PACKAGE_TOKEN, p_package_id: PACKAGE_ID, p_person_count: 3 },
+    ]);
+  });
+
+  it('asks for the package and the number of persons', async () => {
+    const answer = await call('report', JSON.stringify({ token: PACKAGE_TOKEN }));
+    expect(answer).toMatchObject({
+      status: 422,
+      body: {
+        fields: {
+          package_id: 'Kies het pakket dat u heeft gekocht.',
+          person_count: 'Vul in met hoeveel personen u reist, uzelf meegerekend.',
+        },
+      },
+    });
+    expect(db.rpc).not.toHaveBeenCalled();
+  });
+
+  it('answers 409 when another package was reported before', async () => {
+    db.refuse('rpc_report_hajj_package', 'PACKAGE_ALREADY_REPORTED');
+    expect(await call('report')).toMatchObject({
+      status: 409,
+      body: { code: 'PACKAGE_ALREADY_REPORTED', error: expect.any(String) },
+    });
+  });
+
+  it('answers 422 with the field for a number above the season maximum', async () => {
+    db.refuse('rpc_report_hajj_package', 'INVALID_PERSON_COUNT');
+    expect(await call('report')).toMatchObject({
+      status: 422,
+      body: { fields: { person_count: expect.any(String) } },
+    });
+  });
+});
+
 describe('save', () => {
+  it('answers 409 while step 1 is open', async () => {
+    db.refuse('rpc_submit_hajj_details', 'PACKAGE_NOT_REPORTED');
+    const body = JSON.stringify({ token: PACKAGE_TOKEN, companions: [] });
+    expect(await call('save', body)).toMatchObject({
+      status: 409,
+      body: { code: 'PACKAGE_NOT_REPORTED' },
+    });
+  });
+
   it('names every wrong field in the language of the visitor', async () => {
     const body = JSON.stringify({ token: PACKAGE_TOKEN, companions: [{ person_type: 'adult' }] });
     const answer = await call('save', body);
@@ -168,7 +221,6 @@ describe('save', () => {
       body: {
         code: 'INVALID',
         fields: {
-          package_id: 'Kies het pakket dat u heeft gekocht.',
           'companions.0.first_name': 'Vul de voornaam in zoals in het paspoort.',
         },
       },

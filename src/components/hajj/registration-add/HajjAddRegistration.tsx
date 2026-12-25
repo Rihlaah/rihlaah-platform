@@ -15,13 +15,12 @@ import type { AddedHajjRegistration } from '@/lib/services/hajj-registration-act
 
 function AddedNotice({ added }: { added: AddedHajjRegistration }) {
   const translate = useTranslations('hajj.dashboard.add');
-  const link = useTranslations('hajj.dashboard.packageRequest');
   return (
     <div className="flex flex-col items-start gap-3">
       <p role="status" className="font-medium text-green-700">
         {translate('added', { number: added.registrationNumber })}
       </p>
-      <HajjSendLinkButton registrationId={added.id} label={link('sendLink')} />
+      <HajjSendLinkButton registrationId={added.id} step="package_check" />
       <Link
         href={hajjRegistrationDashboardPath(added.id)}
         className="text-sm font-medium text-gray-900 underline"

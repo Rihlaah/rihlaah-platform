@@ -329,18 +329,29 @@
     "notRequested": "Did you not ask for this link? Then you can ignore this e-mail."
   },
   "hajjPackageRequest": {
-    "subject": "Send us your package details for {seasonLabel} ({registrationNumber})",
-    "reminderSubject": "Reminder: send us your package details for {seasonLabel} ({registrationNumber})",
-    "preview": "Send us your Nusuk package and the details of your travel companions.",
-    "headerTitle": "Your package details",
-    "cta": "Send package details",
-    "intro": "{companyName} asks you to send your package details for {seasonLabel}.",
-    "reminderIntro": "You have not sent your package details for {seasonLabel} yet. {companyName} reminds you of this.",
+    "subject": "Did you buy a package from {companyName}? ({registrationNumber})",
+    "reminderSubject": "Reminder: did you buy a package from {companyName}? ({registrationNumber})",
+    "preview": "Let us know whether you bought a Nusuk package.",
+    "headerTitle": "Your package",
+    "cta": "Let us know",
+    "intro": "Did you buy a package from {companyName} for {seasonLabel}?",
+    "reminderIntro": "We have not received your answer yet. Did you buy a package from {companyName} for {seasonLabel}?",
     "numberLabel": "Registration number",
-    "what": "With the button below you tell us which package you bought on Nusuk, the details of your travel companions and your documents.",
-    "noPackage": "Did you not buy a package? Then you can say so on the same page.",
+    "what": "Use the button below to tell us. Did you buy a package? Then we only ask which package it is and how many persons are travelling.",
+    "extra": "Did you not buy a package? Please tell us that too, then you will not get a reminder.",
     "personal": "This link is personal. Do not share it with others. Only the link from the latest e-mail works.",
     "question": "Do you have a question? Then reply to this e-mail."
+  },
+  "hajjDetailsRequest": {
+    "subject": "Send us the details of your travellers for {seasonLabel} ({registrationNumber})",
+    "reminderSubject": "Reminder: send us the details of your travellers for {seasonLabel} ({registrationNumber})",
+    "preview": "Send us the details of your travellers and the confirmation from Nusuk.",
+    "headerTitle": "Your travellers",
+    "cta": "Send the details",
+    "intro": "{companyName} asks you for the details of all travellers and the confirmation from Nusuk for {seasonLabel}.",
+    "reminderIntro": "You have not sent the details of your travellers for {seasonLabel} yet. {companyName} reminds you of this.",
+    "what": "Keep at hand: the passport and a photo of every traveller, your Nusuk booking number and the confirmation from Nusuk.",
+    "extra": "You can save in between and continue later with the same link."
   },
   "hajjAllocation": {
     "subject": "You have been placed on {tripName}",

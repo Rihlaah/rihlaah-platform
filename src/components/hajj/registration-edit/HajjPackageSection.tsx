@@ -33,12 +33,23 @@ export function useRoomTypeOptions(
 interface HajjPackageSectionProps {
   values: HajjEditValues;
   packages: readonly HajjPackage[];
+  maxPersons: number;
   onChange: (values: HajjEditValues) => void;
+}
+
+/** 1 up to the maximum of the season; a stored number above it stays visible. */
+function personCountOptions(maxPersons: number, chosen: string): SelectOption[] {
+  const highest = Math.max(maxPersons, Number(chosen));
+  return Array.from({ length: highest }, (_, index) => {
+    const count = String(index + 1);
+    return { value: count, label: count };
+  });
 }
 
 export default function HajjPackageSection({
   values,
   packages,
+  maxPersons,
   onChange,
 }: HajjPackageSectionProps) {
   const translate = useTranslations('hajj.dashboard.edit');
@@ -55,6 +66,17 @@ export default function HajjPackageSection({
         options={[
           { value: '', label: translate('noPackage') },
           ...choices.map((item) => ({ value: item.id, label: item.name })),
+        ]}
+      />
+      <SelectField
+        label={translate('reportedPersonCount')}
+        path="reportedPersonCount"
+        value={values.reportedPersonCount}
+        onChange={(reportedPersonCount) => onChange({ ...values, reportedPersonCount })}
+        options={[
+          // The stored number can be changed but not taken away.
+          ...(values.reportedPersonCount ? [] : [{ value: '', label: translate('notReported') }]),
+          ...personCountOptions(maxPersons, values.reportedPersonCount),
         ]}
       />
       <SelectField

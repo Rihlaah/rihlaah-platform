@@ -40,6 +40,13 @@ const roomType = z
   .union([z.literal(''), z.enum(HAJJ_ROOM_TYPES)])
   .transform((value) => value || null);
 
+/** The database knows the maximum of the season; blank or absent keeps the stored number. */
+const personCount = z
+  .string()
+  .regex(/^\d{0,2}$/)
+  .default('')
+  .transform((value) => (value ? Number(value) : null));
+
 const personSchema = z.object({
   id: z.uuid().nullable(),
   isMainApplicant: z.boolean(),
@@ -83,6 +90,7 @@ export const registrationEditSchema = z.object({
   }),
   emergency: z.object({ name: optional, phone: optional, relationship: optional }),
   packageId: z.union([z.literal(''), z.uuid()]).transform(orNull),
+  reportedPersonCount: personCount,
   roomType,
   nusukReference: optional,
   persons: z.array(personSchema).min(1).max(PERSONS_MAX).refine(hasOneMainApplicantFirst),

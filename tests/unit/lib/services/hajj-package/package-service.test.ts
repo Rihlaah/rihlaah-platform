@@ -248,6 +248,19 @@ describe('saveHajjPackage', () => {
   });
 });
 
+describe('step 2 without a package', () => {
+  const details = (overrides: Record<string, unknown> = {}) =>
+    schema.parse({ token: PACKAGE_TOKEN, companions: [], ...overrides });
+
+  it('goes to the details function with the submit flag, not to the old save', async () => {
+    await saveHajjPackage(details({ submit: false }));
+    expect(db.callsOf('rpc_submit_hajj_details')).toEqual([
+      { p_token: PACKAGE_TOKEN, p_payload: { submit: false, companions: [] } },
+    ]);
+    expect(db.callsOf('rpc_submit_hajj_package')).toEqual([]);
+  });
+});
+
 describe('reportHajjNoPackage', () => {
   it('reports it and returns the registration', async () => {
     db.answer('rpc_report_hajj_no_package', {

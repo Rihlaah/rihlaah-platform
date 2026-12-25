@@ -40,9 +40,15 @@ const ROW: HajjRegistrationListRow = {
   packageName: null,
   missing: [],
   changedByCustomer: false,
-  packageRequestSentAt: null,
-  reminderCount: 0,
-  submittedAt: null,
+  packageCheckRequestedAt: null,
+  packageReminderCount: 0,
+  packageReportedAt: null,
+  reportedPersonCount: null,
+  detailsRequestedAt: null,
+  detailsReminderCount: 0,
+  detailsSubmittedAt: null,
+  personCountMismatch: false,
+  detailsState: null,
 };
 
 const REGISTRATION = registrationDetail({

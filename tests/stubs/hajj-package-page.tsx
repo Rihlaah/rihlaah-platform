@@ -6,6 +6,7 @@ import HajjPackagePage from '@/components/hajj/package/HajjPackagePage';
 import {
   convertedRegistration,
   openRegistration,
+  PACKAGE_ID,
   PACKAGE_TOKEN,
   type packagePerson,
 } from './hajj-package';
@@ -45,19 +46,36 @@ export function openView(
   };
 }
 
+/** Card #830: step 2, asked for and not saved yet. */
+export function detailsView(overrides: Parameters<typeof openView>[0] = {}): HajjPackageOpenView {
+  const reported = {
+    status: 'package_bought' as const,
+    step: 'details' as const,
+    package_id: PACKAGE_ID,
+    package_reported_at: '2026-12-20T09:00:00+00:00',
+    details_requested_at: '2026-12-22T09:00:00+00:00',
+  };
+  return openView({
+    missing: [],
+    ...overrides,
+    registration: { ...reported, ...overrides.registration },
+  });
+}
+
 export function convertedView(): HajjPackageConvertedView {
   const { registration_number, trip } = convertedRegistration();
   return { ...CONTEXT, state: 'converted', registration_number, trip };
 }
 
 type Answer = { status?: number; body: unknown };
-export type RouteName = 'open' | 'save' | 'no-package' | 'upload';
+export type RouteName = 'open' | 'report' | 'save' | 'no-package' | 'upload';
 
 /** The public routes. `answers` may be changed during a test. */
 export function fakePackageApi(initial: unknown = openView()) {
   const answers: Record<RouteName, Answer> = {
     open: { body: initial },
-    save: { body: openView() },
+    report: { body: detailsView({ registration: { step: 'choice', details_requested_at: null } }) },
+    save: { body: detailsView() },
     'no-package': { body: openView({ registration: { status: 'no_package' } }) },
     upload: { body: { path: 'main/passport_1.jpg' } },
   };

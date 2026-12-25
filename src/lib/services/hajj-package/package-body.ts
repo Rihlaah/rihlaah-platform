@@ -1,4 +1,7 @@
-import { createHajjPackageSaveSchema } from '@/lib/validations/hajj-package-save.schema';
+import {
+  createHajjPackageReportSchema,
+  createHajjPackageSaveSchema,
+} from '@/lib/validations/hajj-package-save.schema';
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { ZodError } from 'zod';
@@ -8,6 +11,11 @@ import type { ZodError } from 'zod';
 /** `translate` reads `hajj.public`. */
 export function packageSaveSchema(translate: Translate) {
   return createHajjPackageSaveSchema((key) => translate(`package.validation.${key}`));
+}
+
+/** Card #830: the body of step 1. `translate` reads `hajj.public`. */
+export function packageReportSchema(translate: Translate) {
+  return createHajjPackageReportSchema((key) => translate(`package.validation.${key}`));
 }
 
 /** The first message of every wrong field, by its path in the body. */

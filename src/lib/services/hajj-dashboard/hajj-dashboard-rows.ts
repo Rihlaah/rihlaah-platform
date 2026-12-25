@@ -13,13 +13,24 @@ export interface HajjSeasonRow {
   hajj_registrations: { count: number }[] | null;
 }
 
+/** Card #830: the package check (step 1) and the details (step 2), as both reads return them. */
+export interface HajjStepColumns {
+  package_check_requested_at: string | null;
+  package_reminder_count: number;
+  package_reported_at: string | null;
+  reported_person_count: number | null;
+  details_requested_at: string | null;
+  details_reminder_count: number;
+  details_submitted_at: string | null;
+}
+
 export interface HajjMissingRow {
   code: string;
   field?: string | null;
   person_id?: string | null;
 }
 
-export interface HajjListRpcRow {
+export interface HajjListRpcRow extends HajjStepColumns {
   registration_id: string;
   registration_number: string;
   status: string;
@@ -39,9 +50,9 @@ export interface HajjListRpcRow {
   total_count: number | string;
   status_reason: string | null;
   package_name: string | null;
-  package_request_sent_at: string | null;
-  reminder_count: number;
-  submitted_at: string | null;
+  /** Null until the package is reported. */
+  details_state: string | null;
+  person_count_mismatch: boolean | null;
   changed_by_customer: boolean;
   /** Null when the database would not tell; never to be read as "complete". */
   missing: HajjMissingRow[] | null;
@@ -72,7 +83,7 @@ export interface HajjRegistrationPersonRow {
   previous_pilgrim_id: string | null;
 }
 
-export interface HajjRegistrationRow {
+export interface HajjRegistrationRow extends HajjStepColumns {
   id: string;
   registration_number: string;
   status: string;
@@ -98,9 +109,6 @@ export interface HajjRegistrationRow {
   nusuk_reference: string | null;
   nusuk_confirmation_path: string | null;
   trip_id: string | null;
-  package_request_sent_at: string | null;
-  reminder_count: number;
-  submitted_at: string | null;
   customer_updated_at: string | null;
   season: {
     id: string;

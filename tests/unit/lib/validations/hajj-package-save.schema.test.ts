@@ -51,8 +51,8 @@ describe('createHajjPackageSaveSchema', () => {
     });
   });
 
-  it('asks for a package', () => {
-    expect(issuesOf(body({ package_id: undefined }))).toEqual(['package_id:packageRequired']);
+  it('does without a package (step 2), but refuses a blank one', () => {
+    expect(issuesOf(body({ package_id: undefined }))).toEqual([]);
     expect(issuesOf(body({ package_id: '' }))).toEqual(['package_id:packageRequired']);
   });
 

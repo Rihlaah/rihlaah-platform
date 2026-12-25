@@ -65,9 +65,13 @@ function registration(overrides: Partial<HajjRegistrationRow> = {}): HajjRegistr
     nusuk_reference: 'NSK-1',
     nusuk_confirmation_path: 'drafts/hajj/secret-draft/nusuk/a.pdf',
     trip_id: null,
-    package_request_sent_at: '2026-12-02T09:00:00Z',
-    reminder_count: 2,
-    submitted_at: null,
+    package_check_requested_at: '2026-12-02T09:00:00Z',
+    package_reminder_count: 2,
+    package_reported_at: null,
+    reported_person_count: null,
+    details_requested_at: null,
+    details_reminder_count: 0,
+    details_submitted_at: null,
     customer_updated_at: '2026-12-03T09:00:00Z',
     season: {
       id: 'season-1',
@@ -80,6 +84,8 @@ function registration(overrides: Partial<HajjRegistrationRow> = {}): HajjRegistr
     ...overrides,
   };
 }
+
+const OTHER_NUMBER = 3;
 
 describe('toRegistrationDetail', () => {
   it('maps the registration, its season, address, emergency contact and package', () => {
@@ -94,11 +100,27 @@ describe('toRegistrationDetail', () => {
       roomType: '4-persoons',
       nusukReference: 'NSK-1',
       hasNusukConfirmation: true,
-      packageRequestSentAt: '2026-12-02T09:00:00Z',
-      reminderCount: 2,
+      packageCheckRequestedAt: '2026-12-02T09:00:00Z',
+      packageReminderCount: 2,
       customerUpdatedAt: '2026-12-03T09:00:00Z',
       tripId: null,
     });
+  });
+
+  // Card #830: the same rule as the list.
+  it.each([
+    ['another number, handed in', OTHER_NUMBER, '2026-12-05T09:00:00Z', true],
+    ['another number, not handed in yet', OTHER_NUMBER, null, false],
+    ['the same number', 2, '2026-12-05T09:00:00Z', false],
+    ['no number of step 1', null, '2026-12-05T09:00:00Z', false],
+  ])('marks a different number of travellers: %s', (_label, reported, submittedAt, mismatch) => {
+    const row = registration({
+      companion_count: 1,
+      reported_person_count: reported,
+      details_submitted_at: submittedAt,
+    });
+
+    expect(toRegistrationDetail(row, 'Hadj').personCountMismatch).toBe(mismatch);
   });
 
   it('maps every person with booleans for the documents', () => {

@@ -27,6 +27,8 @@ const REFUSAL_STATUS: Record<HajjPackageRefusal['code'], number> = {
   NOT_FOUND: 404,
   REGISTRATION_CONVERTED: 409,
   INVALID: 422,
+  PACKAGE_ALREADY_REPORTED: 409,
+  PACKAGE_NOT_REPORTED: 409,
   DUPLICATE: 409,
   INTERNAL: 500,
 };
@@ -83,7 +85,7 @@ export async function parsePackageForm<Schema extends z.ZodType>(
 }
 
 interface PublicPackageRoute<Data> {
-  name: 'open' | 'save' | 'no-package' | 'upload';
+  name: 'open' | 'report' | 'save' | 'no-package' | 'upload';
   /** Per visitor address, per 15 minutes. */
   limit: number;
   parse: (req: NextRequest, language: HajjApiLanguage) => Promise<ParsedPackageBody<Data>>;

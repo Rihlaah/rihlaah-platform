@@ -4,16 +4,21 @@ import { useTranslations } from 'next-intl';
 
 import { useHajjPackageLink } from '@/hooks/useHajjPackageLink';
 
-/** Card #769: mails one registration its personal link. */
+import type { HajjRequestStep } from '@/lib/services/hajj-dashboard/registration-status';
+
+/** Cards #769 and #830: asks one customer for the package or the details, in a mail with a link. */
 export default function HajjSendLinkButton({
   registrationId,
-  label,
+  step,
+  again = false,
 }: {
   registrationId: string;
-  label: string;
+  step: HajjRequestStep;
+  /** The customer was asked this before. */
+  again?: boolean;
 }) {
   const translate = useTranslations('hajj.dashboard.packageRequest');
-  const { status, send } = useHajjPackageLink(registrationId);
+  const { status, send } = useHajjPackageLink(registrationId, step);
   return (
     <div className="flex flex-col items-start gap-1">
       <button
@@ -22,7 +27,7 @@ export default function HajjSendLinkButton({
         onClick={() => void send()}
         className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60"
       >
-        {label}
+        {translate(`steps.${step}.${again ? 'again' : 'button'}`)}
       </button>
       {status.state === 'sent' && (
         <p role="status" className="text-sm font-medium text-green-700">

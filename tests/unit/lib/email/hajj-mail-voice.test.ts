@@ -34,6 +34,8 @@ const NAMES = [
   'hajj-allocation',
   'hajj-package-request',
   'hajj-package-reminder',
+  'hajj-details-request',
+  'hajj-details-reminder',
 ];
 const CASES = GOLDEN_CASES.filter(({ name }) => NAMES.includes(name));
 const GOLDEN_DIRECTORY = path.resolve(__dirname, '../../emails/golden/dutch');

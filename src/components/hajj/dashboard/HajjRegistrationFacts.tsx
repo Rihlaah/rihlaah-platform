@@ -3,6 +3,8 @@ import { useTranslations } from 'next-intl';
 import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
 
+import { HajjMismatchBadge } from './HajjStepCells';
+
 import type { HajjRegistrationDetail } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 import type { ReactNode } from 'react';
 
@@ -71,6 +73,77 @@ function RegistrationFacts({ registration }: HajjRegistrationFactsProps) {
   );
 }
 
+function moment(value: string | null) {
+  return value && <LocalDateTime value={value} />;
+}
+
+/** A request with the number of reminders that followed it. */
+function AskedAt({ at, reminders }: { at: string | null; reminders: number }) {
+  const translate = useTranslations('hajj.dashboard.steps');
+  if (!at) {
+    return EMPTY;
+  }
+  return (
+    <>
+      <LocalDateTime value={at} />
+      {reminders > 0 && ` (${translate('reminders', { count: reminders })})`}
+    </>
+  );
+}
+
+function PersonCounts({ registration }: HajjRegistrationFactsProps) {
+  const translate = useTranslations('hajj.dashboard.steps');
+  const { reportedPersonCount, companionCount, personCountMismatch } = registration;
+  if (!personCountMismatch) {
+    return reportedPersonCount ?? EMPTY;
+  }
+  return (
+    <span className="flex flex-col items-start">
+      {reportedPersonCount}
+      <HajjMismatchBadge />
+      <span className="text-sm font-normal text-gray-700">
+        {translate('mismatchDetail', { count: companionCount + 1 })}
+      </span>
+    </span>
+  );
+}
+
+/** Card #830: when each step was asked and answered. */
+function StepFacts({ registration }: HajjRegistrationFactsProps) {
+  const translate = useTranslations('hajj.dashboard.steps');
+  return (
+    <FactsCard id="stappen" title={translate('title')}>
+      <Fact
+        label={translate('packageAskedAt')}
+        value={
+          <AskedAt
+            at={registration.packageCheckRequestedAt}
+            reminders={registration.packageReminderCount}
+          />
+        }
+      />
+      <Fact
+        label={translate('detailsAskedAt')}
+        value={
+          <AskedAt
+            at={registration.detailsRequestedAt}
+            reminders={registration.detailsReminderCount}
+          />
+        }
+      />
+      <Fact label={translate('packageReportedAt')} value={moment(registration.packageReportedAt)} />
+      <Fact
+        label={translate('detailsSubmittedAt')}
+        value={moment(registration.detailsSubmittedAt)}
+      />
+      <Fact
+        label={translate('reportedPersonCount')}
+        value={<PersonCounts registration={registration} />}
+      />
+    </FactsCard>
+  );
+}
+
 function answerText(
   answer: string | boolean | null,
   translate: (key: 'yes' | 'no' | 'notAnswered') => string,
@@ -108,6 +181,7 @@ export default function HajjRegistrationFacts({ registration }: HajjRegistration
   return (
     <>
       <RegistrationFacts registration={registration} />
+      <StepFacts registration={registration} />
       <CustomAnswerFacts registration={registration} />
     </>
   );

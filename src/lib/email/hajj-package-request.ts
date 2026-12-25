@@ -9,16 +9,21 @@ import {
 import { resolveHajjMailLanguage } from './hajj-mail-language';
 import { HAJJ_SENDER_ADDRESS, type HajjMailResult, sendAndLogHajjMail } from './hajj-mail-sender';
 
-// Card #769: the "pakketgegevens doorgeven" mail and its reminder, in the organisation's branding
+// Cards #769 and #830: the mails that ask for the package and for the details, and their reminders, in the organisation's branding
 // and the recipient's language. The link in `props` holds an access token: it goes into the mail
 // only, never into a log.
+
+const CATEGORIES = {
+  package_check: { request: 'hajj_package_request', reminder: 'hajj_package_reminder' },
+  details: { request: 'hajj_details_request', reminder: 'hajj_details_reminder' },
+} as const;
 
 export async function sendHajjPackageRequest(input: {
   to: string;
   organizationId: string;
   props: HajjPackageRequestEmailProps;
 }): Promise<HajjMailResult> {
-  const { branding } = input.props;
+  const { branding, step, reminder } = input.props;
   const language = await resolveHajjMailLanguage({
     organizationId: input.organizationId,
     email: input.to,
@@ -27,9 +32,13 @@ export async function sendHajjPackageRequest(input: {
     from: `${branding.companyName} <${HAJJ_SENDER_ADDRESS}>`,
     to: input.to,
     replyTo: branding.companyEmail || undefined,
-    subject: hajjPackageRequestSubject({ ...input.props, language }),
+    subject: hajjPackageRequestSubject({
+      ...input.props,
+      companyName: branding.companyName,
+      language,
+    }),
     react: HajjPackageRequestEmail({ ...input.props, language }),
-    category: input.props.reminder ? 'hajj_package_reminder' : 'hajj_package_request',
+    category: CATEGORIES[step][reminder ? 'reminder' : 'request'],
     organizationId: input.organizationId,
     locale: language.locale,
   });

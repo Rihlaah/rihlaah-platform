@@ -31,6 +31,7 @@ export const SITE_RATE_LIMITS = {
   hajjProgressLink: { name: 'hajj-progress-link', limit: 5 },
   hajjPriceUpdates: { name: 'hajj-price-updates', limit: 5 },
   hajjPackageOpen: { name: 'hajj-package-open', limit: 60 },
+  hajjPackageReport: { name: 'hajj-package-report', limit: 20 },
   hajjPackageSave: { name: 'hajj-package-save', limit: 20 },
   hajjPackageUpload: { name: 'hajj-package-upload', limit: 60 },
   hajjPackageNoPackage: { name: 'hajj-package-no-package', limit: 20 },

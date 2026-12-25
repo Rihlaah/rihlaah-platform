@@ -75,6 +75,8 @@ describe('GET /api/organizer/hajj/registrations', () => {
       search: 'aisha',
       page: 2,
       status: null,
+      packageReported: null,
+      detailsState: null,
     });
   });
 

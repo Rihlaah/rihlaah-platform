@@ -2,12 +2,21 @@
 // turn into their own error shape. A refusal holds codes and keys only, never a value of the request.
 
 export type HajjPackageRefusalCode =
-  'NOT_FOUND' | 'REGISTRATION_CONVERTED' | 'INVALID' | 'DUPLICATE' | 'INTERNAL';
+  | 'NOT_FOUND'
+  | 'REGISTRATION_CONVERTED'
+  | 'PACKAGE_ALREADY_REPORTED'
+  | 'PACKAGE_NOT_REPORTED'
+  | 'INVALID'
+  | 'DUPLICATE'
+  | 'INTERNAL';
 
 /** The sentence of a refusal: a key below `hajj.public.package.api`. */
 export type HajjPackageReason =
   | 'notFound'
   | 'converted'
+  | 'alreadyReported'
+  | 'notReported'
+  | 'personCount'
   | 'invalid'
   | 'packageGone'
   | 'roomType'
@@ -64,6 +73,9 @@ const DATABASE_REFUSALS: Readonly<Record<string, HajjPackageRefusal>> = {
   TOKEN_INVALID: NOT_FOUND_REFUSAL,
   REGISTRATION_NOT_FOUND: NOT_FOUND_REFUSAL,
   REGISTRATION_CONVERTED: CONVERTED_REFUSAL,
+  PACKAGE_ALREADY_REPORTED: { code: 'PACKAGE_ALREADY_REPORTED', reason: 'alreadyReported' },
+  PACKAGE_NOT_REPORTED: { code: 'PACKAGE_NOT_REPORTED', reason: 'notReported' },
+  INVALID_PERSON_COUNT: invalid('personCount', 'person_count'),
   INVALID_PAYLOAD: invalid('invalid'),
   PACKAGE_NOT_FOUND: invalid('packageGone', 'package_id'),
   INVALID_ROOM_TYPE: invalid('roomType', 'room_type'),

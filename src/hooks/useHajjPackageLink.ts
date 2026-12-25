@@ -8,12 +8,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query-keys';
 import { sendHajjRequest } from '@/lib/repositories/hajj-dashboard-client';
 
-// Card #769: mails one registration its personal link.
+import type { HajjRequestStep } from '@/lib/services/hajj-dashboard/registration-status';
+
+// Cards #769 and #830: asks one customer for the package or the details.
 
 export type HajjPackageLinkState =
   { state: 'idle' | 'sending' | 'sent' } | { state: 'failed'; message: string };
 
-export function useHajjPackageLink(registrationId: string) {
+export function useHajjPackageLink(registrationId: string, step: HajjRequestStep) {
   const queryClient = useQueryClient();
   const translate = useTranslations('hajj.dashboard.packageRequest');
   const [status, setStatus] = useState<HajjPackageLinkState>({ state: 'idle' });
@@ -22,7 +24,7 @@ export function useHajjPackageLink(registrationId: string) {
     setStatus({ state: 'sending' });
     const id = encodeURIComponent(registrationId);
     const path = `/api/organizer/hajj/registrations/${id}/package-link`;
-    const result = await sendHajjRequest(path, 'POST').catch(() => null);
+    const result = await sendHajjRequest(path, 'POST', { step }).catch(() => null);
     if (!result?.ok) {
       setStatus({ state: 'failed', message: result?.message ?? translate('failed') });
       return;
