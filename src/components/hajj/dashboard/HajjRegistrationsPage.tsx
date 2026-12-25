@@ -10,6 +10,7 @@ import {
   type HajjListState,
   parseHajjListParams,
 } from '@/lib/utils/hajj-dashboard-paths';
+import HajjBulkPackageRequest from '@/components/hajj/package-request/HajjBulkPackageRequest';
 import HajjAddRegistration from '@/components/hajj/registration-add/HajjAddRegistration';
 import PageTitle from '@/components/layout/PageTitle';
 import { useHajjRegistrations } from '@/hooks/queries/useHajjDashboard';
@@ -107,6 +108,7 @@ function ListToolbar(props: ListToolbarProps) {
           total={data.total}
         />
         <HajjAddRegistration seasonSlug={data.season.slug} />
+        <HajjBulkPackageRequest seasonSlug={data.season.slug} />
       </div>
     </div>
   );

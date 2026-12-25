@@ -463,6 +463,23 @@
       "added": "Aanmelding {number} is toegevoegd.",
       "open": "Aanmelding openen",
       "failed": "Toevoegen is niet gelukt. Probeer het opnieuw."
+    },
+    "packageRequest": {
+      "button": "Vraag om pakketgegevens",
+      "title": "Vraag om pakketgegevens",
+      "counting": "Bezig met tellen...",
+      "confirm": "U stuurt {count, plural, one {# aanmelding} other {# aanmeldingen}} met de status Nieuw een e-mail met een persoonlijke link. Eerder verstuurde links werken daarna niet meer.",
+      "none": "Er zijn geen aanmeldingen met de status Nieuw.",
+      "send": "Versturen",
+      "close": "Sluiten",
+      "progress": "Bezig met versturen: {done} van {count}. Sluit deze pagina niet.",
+      "summary": "Verstuurd: {sent}. Mislukt: {failed}. Overgeslagen: {skipped}.",
+      "notSent": "Niet verstuurd:",
+      "interrupted": "Het versturen is onderbroken. Probeer het opnieuw.",
+      "failed": "Het is niet gelukt. Probeer het opnieuw.",
+      "sendLink": "Link sturen",
+      "resendLink": "Link (opnieuw) sturen",
+      "sent": "De link is verstuurd."
     }
   },
   "analytics": {

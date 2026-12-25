@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { hajjRegistrationDashboardPath } from '@/lib/utils/hajj-dashboard-paths';
+import HajjSendLinkButton from '@/components/hajj/package-request/HajjSendLinkButton';
 import StandardModal from '@/components/modals/StandardModal';
 import { useHajjAddRegistration } from '@/hooks/useHajjAddRegistration';
 
@@ -14,11 +15,13 @@ import type { AddedHajjRegistration } from '@/lib/services/hajj-registration-act
 
 function AddedNotice({ added }: { added: AddedHajjRegistration }) {
   const translate = useTranslations('hajj.dashboard.add');
+  const link = useTranslations('hajj.dashboard.packageRequest');
   return (
     <div className="flex flex-col items-start gap-3">
       <p role="status" className="font-medium text-green-700">
         {translate('added', { number: added.registrationNumber })}
       </p>
+      <HajjSendLinkButton registrationId={added.id} label={link('sendLink')} />
       <Link
         href={hajjRegistrationDashboardPath(added.id)}
         className="text-sm font-medium text-gray-900 underline"

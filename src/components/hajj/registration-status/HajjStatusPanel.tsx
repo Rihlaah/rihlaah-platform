@@ -6,11 +6,13 @@ import { useTranslations } from 'next-intl';
 
 import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 import {
+  canSendPackageLink,
   type HajjStatusAction,
   statusActionsFor,
 } from '@/lib/services/hajj-dashboard/registration-status';
 import { buildHajjTripHref } from '@/lib/utils/hajj-dashboard-paths';
 import HajjStatusBadge from '@/components/hajj/dashboard/HajjStatusBadge';
+import HajjSendLinkButton from '@/components/hajj/package-request/HajjSendLinkButton';
 import { useHajjRegistrationStatus } from '@/hooks/useHajjRegistrationStatus';
 
 import HajjStatusReasonDialog from './HajjStatusReasonDialog';
@@ -85,6 +87,7 @@ export default function HajjStatusPanel({
   registration: HajjRegistrationDetail;
 }) {
   const translate = useTranslations('hajj.dashboard.actions');
+  const link = useTranslations('hajj.dashboard.packageRequest');
   return (
     <section
       aria-labelledby="hajj-status"
@@ -100,6 +103,9 @@ export default function HajjStatusPanel({
         <p className="text-sm break-words text-gray-700" {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}>
           {registration.statusReason}
         </p>
+      )}
+      {canSendPackageLink(registration.status) && (
+        <HajjSendLinkButton registrationId={registration.id} label={link('resendLink')} />
       )}
       {registration.status === 'converted' ? (
         <ConvertedNotice tripId={registration.tripId} />

@@ -463,6 +463,23 @@
       "added": "Registration {number} has been added.",
       "open": "Open the registration",
       "failed": "Adding failed. Please try again."
+    },
+    "packageRequest": {
+      "button": "Ask for package details",
+      "title": "Ask for package details",
+      "counting": "Counting...",
+      "confirm": "You send an e-mail with a personal link to {count, plural, one {# registration} other {# registrations}} with status New. Links sent earlier stop working.",
+      "none": "There are no registrations with status New.",
+      "send": "Send",
+      "close": "Close",
+      "progress": "Sending: {done} of {count}. Do not close this page.",
+      "summary": "Sent: {sent}. Failed: {failed}. Skipped: {skipped}.",
+      "notSent": "Not sent:",
+      "interrupted": "Sending was interrupted. Please try again.",
+      "failed": "That did not work. Please try again.",
+      "sendLink": "Send link",
+      "resendLink": "Send link (again)",
+      "sent": "The link has been sent."
     }
   },
   "analytics": {
