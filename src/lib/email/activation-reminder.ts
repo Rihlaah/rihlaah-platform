@@ -12,6 +12,7 @@ import { resolveEmailLanguage } from './recipient-language';
 import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 import type { AppOfLogin } from '@/lib/types/app-of-login';
 
 interface SendBrandedActivationReminderParams {
@@ -26,6 +27,25 @@ interface SendBrandedActivationReminderParams {
   organizationId?: string | null;
   /** Card #819: only for a login of another app than Rihlaah. */
   app?: AppOfLogin;
+}
+
+function logReminder({
+  bookingId,
+  organizationId,
+  ...mail
+}: {
+  bookingId?: string | null;
+  organizationId?: string | null;
+  email: string;
+  subject: string;
+  locale: EnabledLocale;
+}) {
+  return logEmailToDB({
+    ...mail,
+    bookingId: bookingId || null,
+    organizationId: organizationId || null,
+    category: 'activation_reminder',
+  });
 }
 
 export const sendBrandedActivationReminder = async ({
@@ -69,14 +89,7 @@ export const sendBrandedActivationReminder = async ({
     });
 
     if (data && !data.error) {
-      await logEmailToDB({
-        bookingId: bookingId || null,
-        email: to,
-        subject,
-        category: 'activation_reminder',
-        organizationId: organizationId || null,
-        locale: language.locale,
-      });
+      await logReminder({ bookingId, organizationId, email: to, subject, locale: language.locale });
     }
 
     return { success: true, data };

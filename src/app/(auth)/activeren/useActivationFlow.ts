@@ -81,14 +81,11 @@ function useInitialValidation() {
   return { state, setState, token, retry };
 }
 
-export function useActivationFlow(): ActivationFlow {
+// Runs one request with the token of the link and shows where it leads.
+function useTokenAction(token: string | null, setState: (state: ActivationPageState) => void) {
   const busyRef = useRef(false);
-  const translate = useTranslations('auth');
-  const { state, setState, token, retry } = useInitialValidation();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [weakProblems, setWeakProblems] = useState<PasswordProblem[] | null>(null);
-  const captcha = useCaptchaChallenge();
 
   const run = useCallback(
     async (action: (token: string) => Promise<ActivationTransition>) => {
@@ -107,6 +104,16 @@ export function useActivationFlow(): ActivationFlow {
     },
     [setState, token],
   );
+
+  return { run, error, busy };
+}
+
+export function useActivationFlow(): ActivationFlow {
+  const translate = useTranslations('auth');
+  const { state, setState, token, retry } = useInitialValidation();
+  const { run, error, busy } = useTokenAction(token, setState);
+  const [weakProblems, setWeakProblems] = useState<PasswordProblem[] | null>(null);
+  const captcha = useCaptchaChallenge();
 
   const submitPassword = useCallback(
     (password: string) =>

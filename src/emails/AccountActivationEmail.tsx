@@ -170,6 +170,22 @@ const resolveOrganizerBranding = (
   headerBackgroundColor: '#F4B201',
 });
 
+const assetBaseUrlFor = (app?: AppOfLogin): string =>
+  withApiHost(resolveEmailAssetsBaseUrl(), app?.apiHost ?? null);
+
+// An organizer of the platform gets the Rihlaah style; everyone else the company's.
+function brandingOfMail(
+  isOrganizer: boolean,
+  branding: EmailBranding,
+  app?: AppOfLogin,
+): EmailBranding {
+  if (!isOrganizer) {
+    return brandingForApp(branding, app);
+  }
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  return resolveOrganizerBranding(branding, siteUrl);
+}
+
 // ============================================
 // Account Activation Email Component
 // ============================================
@@ -185,14 +201,9 @@ export const AccountActivationEmail = ({
   language = DUTCH_EMAIL_LANGUAGE,
   app,
 }: AccountActivationEmailProps) => {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
   const isOrganizer = !app && resolveIsOrganizer(isOrganizerProp, tripName);
   const { translate } = language;
-
-  const finalBranding = isOrganizer
-    ? resolveOrganizerBranding(initialBranding, siteUrl)
-    : brandingForApp(initialBranding, app);
-  const assetBaseUrl = withApiHost(resolveEmailAssetsBaseUrl(), app?.apiHost ?? null);
+  const finalBranding = brandingOfMail(isOrganizer, initialBranding, app);
 
   return (
     <EmailLayout
@@ -217,7 +228,7 @@ export const AccountActivationEmail = ({
         />
       )}
       {!isOrganizer && (
-        <AppDownloadBadges assetBaseUrl={assetBaseUrl} language={language} app={app} />
+        <AppDownloadBadges assetBaseUrl={assetBaseUrlFor(app)} language={language} app={app} />
       )}
       <ActivationInstructionsSection
         activationLink={activationLink}
