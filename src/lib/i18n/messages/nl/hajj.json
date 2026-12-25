@@ -498,8 +498,7 @@
       "wrongTrip": "Verkeerde reis",
       "droppedOut": "Klant valt af",
       "tripDeleted": "Reis verwijderd",
-      "pilgrimDeleted": "Pelgrim verwijderd",
-      "unknown": "Onbekende reden"
+      "pilgrimDeleted": "Pelgrim verwijderd"
     },
     "conversion": {
       "button": "Omzetten naar reis",

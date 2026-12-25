@@ -498,8 +498,7 @@
       "wrongTrip": "رحلة خاطئة",
       "droppedOut": "انسحب العميل",
       "tripDeleted": "حذفت الرحلة",
-      "pilgrimDeleted": "حذف الحاج",
-      "unknown": "سبب غير معروف"
+      "pilgrimDeleted": "حذف الحاج"
     },
     "conversion": {
       "button": "تحويل إلى رحلة",

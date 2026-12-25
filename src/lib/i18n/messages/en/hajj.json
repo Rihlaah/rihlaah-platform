@@ -498,8 +498,7 @@
       "wrongTrip": "Wrong trip",
       "droppedOut": "Customer drops out",
       "tripDeleted": "Trip deleted",
-      "pilgrimDeleted": "Pilgrim deleted",
-      "unknown": "Unknown reason"
+      "pilgrimDeleted": "Pilgrim deleted"
     },
     "conversion": {
       "button": "Convert to trip",

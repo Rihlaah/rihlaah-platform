@@ -193,7 +193,7 @@ export const HAJJ_LOOKUPS: Lookup[] = [
   lookup(
     'src/components/hajj/registration-status/HajjStatusPanel.tsx',
     'translate(key)',
-    [...valuesOf(STATUS_REASON, 'REASON_KEYS'), ...valuesOf(STATUS_REASON, 'UNKNOWN_KEY')],
+    valuesOf(STATUS_REASON, 'REASON_KEYS'),
     'hajj.dashboard.reason',
   ),
   lookup(
