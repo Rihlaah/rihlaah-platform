@@ -184,6 +184,12 @@ const nextConfig: NextConfig = {
         source: '/hadj/:orgSlug/:season/pakket',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
+      {
+        // The mailed profile completion link: its token is redirected out of the address by
+        // src/proxy.ts, and nothing on the page reports where it was opened.
+        source: '/booking/complete-profile',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
       hostPinnedCorsHeaderRule(),
     ];
   },
