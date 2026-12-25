@@ -18,6 +18,7 @@ const API_RESPONSES = 'src/lib/services/hajj-registration/hajj-api-responses.ts'
 const DEFAULT_CONTENT = 'src/lib/services/hajj/default-season-content.ts';
 const DEFAULT_STEPS = 'src/lib/services/hajj/default-season-steps.ts';
 const SEASON_HTTP = 'src/lib/services/hajj-seasons/hajj-season-http.ts';
+const PACKAGE_SCHEMA = 'src/lib/validations/hajj-package.schema.ts';
 const HAJJ_PUBLIC_UI = ['src/components/hajj', 'src/app/(public)/hajj'];
 
 export const HAJJ_LOOKUPS: Lookup[] = [
@@ -203,6 +204,21 @@ export const HAJJ_LOOKUPS: Lookup[] = [
     'src/components/hajj/seasons/HajjSectionNav.tsx',
     'translate(tab.labelKey)',
     propertyValuesOf('src/components/hajj/seasons/HajjSectionNav.tsx', 'TABS', 'labelKey'),
+  ),
+  lookup(
+    'src/components/hajj/packages/HajjPackageRow.tsx',
+    'roomType(type)',
+    valuesOf(PACKAGE_SCHEMA, 'HAJJ_ROOM_TYPES'),
+  ),
+  lookup(
+    'src/components/hajj/packages/HajjRoomTypeField.tsx',
+    'roomType(type)',
+    valuesOf(PACKAGE_SCHEMA, 'HAJJ_ROOM_TYPES'),
+  ),
+  lookup(
+    'src/components/hajj/packages/HajjSeasonTabs.tsx',
+    'translate(tab.key)',
+    propertyValuesOf('src/components/hajj/packages/HajjSeasonTabs.tsx', 'TABS', 'key'),
   ),
   lookup('src/components/hajj/shell/HajjCopy.tsx', 'translate(key)', hajjCopyKeys(), 'hajj.public'),
   lookup(
