@@ -156,7 +156,11 @@ describe('HajjDocumentsBlock adding a document', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Testfoto gebruiken (pasfoto)' }));
 
-    expect(mocks.upload).toHaveBeenCalledWith('reg-1', 'photo', expect.any(File), 'person-2');
+    expect(mocks.upload).toHaveBeenCalledWith(
+      'reg-1',
+      { kind: 'photo', personId: 'person-2' },
+      expect.any(File),
+    );
     expect(await screen.findByText('De pasfoto is toegevoegd.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Testfoto gebruiken/ })).not.toBeInTheDocument();
   });
@@ -170,7 +174,11 @@ describe('HajjDocumentsBlock adding a document', () => {
     );
     await userEvent.upload(screen.getByLabelText(/Kies de Nusuk-bevestiging/), file);
 
-    expect(mocks.upload).toHaveBeenCalledWith('reg-1', 'nusuk_confirmation', file, undefined);
+    expect(mocks.upload).toHaveBeenCalledWith(
+      'reg-1',
+      { kind: 'nusuk_confirmation', personId: undefined },
+      file,
+    );
     expect(await screen.findByText('De Nusuk-bevestiging is toegevoegd.')).toBeInTheDocument();
   });
 

@@ -63,6 +63,40 @@ function groupsOf(translate: Translate, registration: HajjRegistrationDetail): D
   return [...persons, confirmation];
 }
 
+interface GroupProps {
+  group: DocumentGroup;
+  readOnly: boolean;
+  adding: string | null;
+  onChange: (adding: string | null, addedMessage: string | null) => void;
+}
+
+function DocumentGroupRows({ group, readOnly, adding, onChange }: GroupProps) {
+  const headingId = `hajj-documents-${group.id}`;
+  return (
+    <section aria-labelledby={headingId} className="mt-4">
+      <h3 id={headingId} className="font-semibold text-gray-900">
+        {group.title}
+      </h3>
+      <ul className="divide-y divide-gray-200">
+        {group.slots.map(({ added, ...slot }) => {
+          const key = `${group.id}:${slot.kind}`;
+          return (
+            <HajjDocumentRow
+              key={key}
+              {...slot}
+              readOnly={readOnly}
+              isAdding={adding === key}
+              onStartAdding={() => onChange(key, null)}
+              onAdded={() => onChange(null, added)}
+              onCancel={() => onChange(null, null)}
+            />
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * The documents of every traveller and the Nusuk confirmation, opened through the secure document
  * flow. Until the conversion a file can be added or replaced (cards #683, #770).
@@ -75,7 +109,6 @@ export default function HajjDocumentsBlock({
   const translate = useTranslations('hajj.dashboard.documents');
   const [adding, setAdding] = useState<string | null>(null);
   const [addedMessage, setAddedMessage] = useState<string | null>(null);
-  const readOnly = registration.status === 'converted';
   return (
     <section
       aria-labelledby="hajj-documents"
@@ -86,33 +119,16 @@ export default function HajjDocumentsBlock({
         {translate('title')}
       </h2>
       {groupsOf(translate, registration).map((group) => (
-        <section key={group.id} aria-labelledby={`hajj-documents-${group.id}`} className="mt-4">
-          <h3 id={`hajj-documents-${group.id}`} className="font-semibold text-gray-900">
-            {group.title}
-          </h3>
-          <ul className="divide-y divide-gray-200">
-            {group.slots.map(({ added, ...slot }) => {
-              const key = `${group.id}:${slot.kind}`;
-              return (
-                <HajjDocumentRow
-                  key={key}
-                  {...slot}
-                  readOnly={readOnly}
-                  isAdding={adding === key}
-                  onStartAdding={() => {
-                    setAddedMessage(null);
-                    setAdding(key);
-                  }}
-                  onAdded={() => {
-                    setAdding(null);
-                    setAddedMessage(added);
-                  }}
-                  onCancel={() => setAdding(null)}
-                />
-              );
-            })}
-          </ul>
-        </section>
+        <DocumentGroupRows
+          key={group.id}
+          group={group}
+          readOnly={registration.status === 'converted'}
+          adding={adding}
+          onChange={(next, added) => {
+            setAdding(next);
+            setAddedMessage(added);
+          }}
+        />
       ))}
       {addedMessage && (
         <p role="status" className="mt-3 text-sm font-medium text-green-700">

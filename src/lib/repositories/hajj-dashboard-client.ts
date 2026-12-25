@@ -74,13 +74,17 @@ async function readRefusalMessage(response: Response): Promise<string | null> {
   }
 }
 
+export interface HajjDocumentTarget {
+  kind: HajjDocumentKind;
+  personId?: string;
+}
+
 /** "Document toevoegen": sends one prepared file; a refusal comes back with its Dutch message.
  * Without a person it belongs to the main applicant (the Nusuk confirmation has no person). */
 export async function uploadHajjRegistrationDocument(
   registrationId: string,
-  kind: HajjDocumentKind,
+  { kind, personId }: HajjDocumentTarget,
   file: File,
-  personId?: string,
 ): Promise<HajjDocumentUploadResult> {
   const body = new FormData();
   body.append('kind', kind);

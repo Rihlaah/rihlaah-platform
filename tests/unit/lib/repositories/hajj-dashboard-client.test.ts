@@ -127,9 +127,11 @@ describe('uploadHajjRegistrationDocument', () => {
   it('posts kind and file as a form with the token and organisation', async () => {
     const fetchMock = stubFetch(Response.json({ ok: true }, { status: HTTP_CREATED }));
 
-    await expect(uploadHajjRegistrationDocument('reg/1', 'photo', file)).resolves.toEqual({
-      ok: true,
-    });
+    await expect(uploadHajjRegistrationDocument('reg/1', { kind: 'photo' }, file)).resolves.toEqual(
+      {
+        ok: true,
+      },
+    );
 
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/organizer/hajj/registrations/reg%2F1/documents');
@@ -143,7 +145,7 @@ describe('uploadHajjRegistrationDocument', () => {
   it('names the person the file belongs to', async () => {
     const fetchMock = stubFetch(Response.json({ ok: true }, { status: HTTP_CREATED }));
 
-    await uploadHajjRegistrationDocument('reg-1', 'photo', file, 'person-2');
+    await uploadHajjRegistrationDocument('reg-1', { kind: 'photo', personId: 'person-2' }, file);
 
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect((init.body as FormData).get('person_id')).toBe('person-2');
@@ -157,7 +159,9 @@ describe('uploadHajjRegistrationDocument', () => {
       ),
     );
 
-    await expect(uploadHajjRegistrationDocument('reg-1', 'passport', file)).resolves.toEqual({
+    await expect(
+      uploadHajjRegistrationDocument('reg-1', { kind: 'passport' }, file),
+    ).resolves.toEqual({
       ok: false,
       status: HTTP_CONFLICT,
       message: 'Dit document is al aangeleverd.',
@@ -167,10 +171,12 @@ describe('uploadHajjRegistrationDocument', () => {
   it('returns no message when the body is not the expected JSON', async () => {
     stubFetch(new Response('gateway', { status: HTTP_SERVER_ERROR }));
 
-    await expect(uploadHajjRegistrationDocument('reg-1', 'photo', file)).resolves.toEqual({
-      ok: false,
-      status: HTTP_SERVER_ERROR,
-      message: null,
-    });
+    await expect(uploadHajjRegistrationDocument('reg-1', { kind: 'photo' }, file)).resolves.toEqual(
+      {
+        ok: false,
+        status: HTTP_SERVER_ERROR,
+        message: null,
+      },
+    );
   });
 });

@@ -47,6 +47,10 @@ function isReauthRequired(error: unknown): boolean {
   return error instanceof SecureDocumentError && error.code === 'reauth_required';
 }
 
+function targetOf({ source, documentId, documentKind, personId }: SecureDocumentAccessOptions) {
+  return { source, documentId, documentKind, personId };
+}
+
 type AccessState = ReturnType<typeof useAccessState>;
 
 function showFirstAttemptError(
@@ -95,13 +99,8 @@ function useAccessState() {
  * original action. The password is never stored.
  */
 export function useSecureDocumentAccess(options: SecureDocumentAccessOptions) {
-  const { documentId, deliverDocument, genericErrorMessage } = options;
-  const target = {
-    source: options.source,
-    documentId,
-    documentKind: options.documentKind,
-    personId: options.personId,
-  };
+  const { deliverDocument, genericErrorMessage } = options;
+  const target = targetOf(options);
   const state = useAccessState();
   const translate = useTranslations('pilgrims.documents.access');
   const message = (error: unknown) => resolveErrorMessage(error, genericErrorMessage, translate);

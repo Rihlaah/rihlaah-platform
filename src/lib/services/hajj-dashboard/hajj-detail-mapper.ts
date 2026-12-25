@@ -30,11 +30,11 @@ function toDetailPerson(row: HajjRegistrationPersonRow): HajjDetailPerson {
   };
 }
 
-function inOrder(a: HajjRegistrationPersonRow, b: HajjRegistrationPersonRow): number {
-  if (a.is_main_applicant !== b.is_main_applicant) {
-    return a.is_main_applicant ? -1 : 1;
+function inOrder(first: HajjRegistrationPersonRow, second: HajjRegistrationPersonRow): number {
+  if (first.is_main_applicant !== second.is_main_applicant) {
+    return first.is_main_applicant ? -1 : 1;
   }
-  return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+  return (first.sort_order ?? 0) - (second.sort_order ?? 0);
 }
 
 function contactDetailsOf(row: HajjRegistrationRow) {

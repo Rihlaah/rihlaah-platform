@@ -27,7 +27,7 @@ export interface AddDocumentSlot {
 
 async function sendDocument({ registrationId, kind, personId }: AddDocumentSlot, file: File) {
   try {
-    return await uploadHajjRegistrationDocument(registrationId, kind, file, personId);
+    return await uploadHajjRegistrationDocument(registrationId, { kind, personId }, file);
   } catch {
     return { ok: false as const, message: null };
   }
