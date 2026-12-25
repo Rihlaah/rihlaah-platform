@@ -11,10 +11,12 @@ const ORG = '11111111-1111-4111-8111-111111111111';
 const assertOrgMembership = vi.fn();
 const select = vi.fn();
 let answer: { data: unknown; error: { message: string } | null };
+const rpc = vi.fn();
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({
+    rpc,
     from: (table: string) => ({
       select: (columns: string) => {
         select(table, columns);
@@ -41,6 +43,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   assertOrgMembership.mockResolvedValue({ authUserId: 'auth-1' });
   answer = { data: { client_app: { name: 'Demo Travel', status: 'active' } }, error: null };
+  rpc.mockResolvedValue({ data: false, error: null });
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
@@ -65,6 +68,18 @@ describe('GET /api/organizer/own-app', () => {
 
     expect(await get()).toEqual({ status: 200, json: { appName: null } });
   });
+
+  // Before the backend's switch, the people of a draft app do have logins of that app.
+  it.each(['draft', 'disabled'])(
+    'names a %s app while the backend has no switch',
+    async (status) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      answer = { data: { client_app: { name: 'Demo Travel', status } }, error: null };
+      rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'not found' } });
+
+      expect(await get()).toEqual({ status: 200, json: { appName: 'Demo Travel' } });
+    },
+  );
 
   it('reads nothing for somebody of another organization', async () => {
     assertOrgMembership.mockRejectedValue(new OrgAccessError('Geen toegang', 403));
