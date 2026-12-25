@@ -7,8 +7,6 @@ import type { ReactElement } from 'react';
 
 // Cards #683 and #763: how every Hajj mail is sent and logged (mail_logs).
 
-export const HAJJ_SENDER_ADDRESS = 'bookings@mail.rihlaah.com';
-
 export interface HajjMailResult {
   success: boolean;
 }

@@ -5,6 +5,7 @@ import { PaymentReceiptEmail } from '@/emails/PaymentReceiptEmail';
 import { customerNameFor, tripNameFor } from './localized-facts';
 import { paymentReceiptSubject } from './payment-email-subjects';
 import { resolveEmailLanguage } from './recipient-language';
+import { rihlaahFrom } from './rihlaah-sender';
 import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
@@ -46,7 +47,7 @@ export const sendBrandedPaymentReceipt = async ({
     });
     const subject = paymentReceiptSubject(bookingNumber, language);
     const data = await sendEmail(organizationId, {
-      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      from: rihlaahFrom(branding.companyName),
       to: [to],
       replyTo: branding.companyEmail,
       subject,

@@ -9,6 +9,7 @@ import {
 import { logEmailToDB } from './client';
 import { bookerNameFor } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
+import { rihlaahFrom } from './rihlaah-sender';
 import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
@@ -39,7 +40,7 @@ export const sendBrandedBookingCancellationEmail = async ({
     const subject = bookingCancellationSubject(bookingNumber, language);
 
     const data = await sendEmail(organizationId, {
-      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      from: rihlaahFrom(branding.companyName),
       to: [to],
       replyTo: branding.companyEmail,
       subject,

@@ -1,6 +1,7 @@
 {
   "layout": {
     "help": "Need help? We are always here for you!",
+    "notSpam": "Did this e-mail land in your spam folder? Mark it as \"Not spam\" so you receive our next e-mails.",
     "phone": "Tel: <ltr>{phone}</ltr>"
   },
   "timeUntilTrip": {

@@ -6,6 +6,7 @@ import { logEmailToDB } from './client';
 import { type EmailLanguage } from './email-language';
 import { localizedAmount, localizedDate } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
+import { rihlaahFrom } from './rihlaah-sender';
 import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
@@ -81,7 +82,7 @@ export const sendInvoiceEmail = async (params: SendInvoiceEmailParams) => {
       email: to,
     });
     const data = await sendEmail(params.organizationId, {
-      from: `${organization.name} <bookings@mail.rihlaah.com>`,
+      from: rihlaahFrom(organization.name),
       to: [to],
       replyTo: organization.email,
       subject: language.translate('invoice.legacySubject', { invoiceNumber }),
@@ -124,7 +125,7 @@ export const sendBrandedInvoiceEmail = async (params: SendBrandedInvoiceEmailPar
     });
     const subject = invoiceSubject({ invoiceNumber, bookingNumber, isCreditNote, language });
     const data = await sendEmail(organizationId, {
-      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      from: rihlaahFrom(branding.companyName),
       to: [to],
       replyTo: branding.companyEmail,
       subject,

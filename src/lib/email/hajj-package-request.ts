@@ -7,7 +7,8 @@ import {
 } from '@/emails/HajjPackageRequestEmail';
 
 import { resolveHajjMailLanguage } from './hajj-mail-language';
-import { HAJJ_SENDER_ADDRESS, type HajjMailResult, sendAndLogHajjMail } from './hajj-mail-sender';
+import { type HajjMailResult, sendAndLogHajjMail } from './hajj-mail-sender';
+import { rihlaahFrom } from './rihlaah-sender';
 
 // Cards #769 and #830: the mails that ask for the package and for the details, and their reminders, in the organisation's branding
 // and the recipient's language. The link in `props` holds an access token: it goes into the mail
@@ -29,7 +30,7 @@ export async function sendHajjPackageRequest(input: {
     email: input.to,
   });
   return sendAndLogHajjMail({
-    from: `${branding.companyName} <${HAJJ_SENDER_ADDRESS}>`,
+    from: rihlaahFrom(branding.companyName),
     to: input.to,
     replyTo: branding.companyEmail || undefined,
     subject: hajjPackageRequestSubject({

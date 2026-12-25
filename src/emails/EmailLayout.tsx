@@ -197,6 +197,9 @@ const FooterSection = ({
         })}
       </Text>
     )}
+    <Text style={{ ...layoutStyles.footerNotSpam, color: textColor }}>
+      {language.translate('layout.notSpam')}
+    </Text>
   </Section>
 );
 
@@ -398,6 +401,13 @@ const layoutStyles = {
   footerContact: {
     fontSize: '14px',
     margin: '0 0 8px 0',
+    opacity: 0.9,
+  },
+
+  footerNotSpam: {
+    fontSize: '12px',
+    lineHeight: '18px',
+    margin: '16px 0 0 0',
     opacity: 0.9,
   },
 };
