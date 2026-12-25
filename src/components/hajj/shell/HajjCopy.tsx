@@ -4,6 +4,7 @@ import { createContext, useContext } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { informalCopyOf } from '@/lib/hajj/informal-copy';
+import { informalSentenceOf } from '@/lib/hajj/informal-sentence';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { ReactNode } from 'react';
@@ -38,6 +39,17 @@ export function useHajjCopy(): HajjCopy {
     const informalText = informal && locale === 'nl' ? informalCopyOf(key, values) : null;
     return informalText ?? translate(key, values);
   };
+}
+
+/** A sentence of the API in the voice of the page: "je" in the Celebrity skin. */
+export function useHajjSentence(): (sentence: string) => string {
+  const informal = useContext(InformalCopyContext);
+  const translate = useTranslations('hajj.public');
+  const locale = useAppLocale();
+  return (sentence) =>
+    informal && locale === 'nl'
+      ? informalSentenceOf(sentence, (key) => String(translate.raw(key)))
+      : sentence;
 }
 
 export function HajjText({ id, values }: { id: string; values?: CopyValues }) {

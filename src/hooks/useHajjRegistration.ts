@@ -24,6 +24,7 @@ import {
   validateRegistrationForm,
 } from '@/lib/services/hajj-registration-form/registration-form-validation';
 import { maxCompanionsOf } from '@/lib/validations/hajj-registration-rules';
+import { useHajjSentence } from '@/components/hajj/shell/HajjCopy';
 
 import { useHajjDocumentUpload } from './useHajjDocumentUpload';
 import { type HajjRegistrationFormState } from './useHajjRegistrationForm';
@@ -37,6 +38,11 @@ import type { HajjFormAnswers } from '@/lib/services/hajj-registration-form/regi
 // check before sending, the photo uploads and the submit.
 
 type SetErrors = (change: (current: FieldErrors) => FieldErrors) => void;
+
+/** The field messages of the API, in the voice of the page. */
+function inVoice(fields: FieldErrors, sentence: (text: string) => string): FieldErrors {
+  return Object.fromEntries(Object.entries(fields).map(([path, text]) => [path, sentence(text)]));
+}
 
 // A photo added after a failed send answers its error: drop it from the fields and the summary
 // (filtered, so the summary keeps the order of the form).
@@ -195,6 +201,7 @@ export function useHajjRegistration({
     update,
   });
   const submission = useHajjRegistrationSubmit(useSubmitTarget(config, state, onRegistered));
+  const sentence = useHajjSentence();
 
   const submit = useCallback(
     async (honeypot: string) => {
@@ -210,10 +217,10 @@ export function useHajjRegistration({
       const failure = await submission.submit(checked, honeypot);
       if (failure?.kind === 'invalid') {
         update((current) => withoutRefusedDocuments(current, Object.keys(failure.fields)));
-        showErrors(failure.fields);
+        showErrors(inVoice(failure.fields, sentence));
       }
     },
-    [config, form, showErrors, submission, translate, update],
+    [config, form, sentence, showErrors, submission, translate, update],
   );
 
   const setCompanionCount = useCompanionCountSetter(config, setField);
