@@ -2,8 +2,8 @@ import { NextRequest } from 'next/server';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Card #769: "Link (opnieuw) sturen" for one registration and "Vraag om pakketgegevens" for every
-// new registration of a season. The token goes into the mail only, and a mail that did not go out
+// Cards #769 and #830: asking one customer, or every customer a step applies to, for the package
+// (step 1) or the details (step 2). The token goes into the mail only, and a mail that did not go out
 // is not stamped.
 
 const mocks = vi.hoisted(() => ({
@@ -12,10 +12,10 @@ const mocks = vi.hoisted(() => ({
   fetchOrganizationHajjEnabled: vi.fn(),
   fetchHajjSeasonRows: vi.fn(),
   fetchHajjActionRegistration: vi.fn(),
-  countNewHajjRegistrations: vi.fn(),
-  listNewHajjRegistrations: vi.fn(),
+  countHajjRequestRecipients: vi.fn(),
+  listHajjRequestRecipients: vi.fn(),
   issueHajjAccessToken: vi.fn(),
-  stampHajjPackageRequest: vi.fn(),
+  stampHajjRequest: vi.fn(),
   hajjPackageLink: vi.fn(),
   sendHajjPackageRequest: vi.fn(),
   getOrganizationBranding: vi.fn(),
@@ -34,10 +34,10 @@ vi.mock('@/lib/repositories/hajj-dashboard-action-repository', () => ({
   fetchHajjActionRegistration: mocks.fetchHajjActionRegistration,
 }));
 vi.mock('@/lib/repositories/hajj-dashboard-package-repository', () => ({
-  countNewHajjRegistrations: mocks.countNewHajjRegistrations,
-  listNewHajjRegistrations: mocks.listNewHajjRegistrations,
+  countHajjRequestRecipients: mocks.countHajjRequestRecipients,
+  listHajjRequestRecipients: mocks.listHajjRequestRecipients,
   issueHajjAccessToken: mocks.issueHajjAccessToken,
-  stampHajjPackageRequest: mocks.stampHajjPackageRequest,
+  stampHajjRequest: mocks.stampHajjRequest,
 }));
 vi.mock('@/lib/services/hajj-package-link/package-link', () => ({
   hajjPackageLink: mocks.hajjPackageLink,
@@ -60,7 +60,7 @@ const NOT_SENT = 'De e-mail kon niet worden verzonden. Probeer het later opnieuw
 const LINK_GONE =
   'De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.';
 /** A request that went out before: the customer has a link. */
-const MAILED_BEFORE = { package_request_sent_at: '2026-12-20T10:00:00Z' };
+const MAILED_BEFORE = { package_check_requested_at: '2026-12-20T10:00:00Z' };
 
 function registration(id: string, overrides: Record<string, unknown> = {}) {
   return {
@@ -70,8 +70,10 @@ function registration(id: string, overrides: Record<string, unknown> = {}) {
     contact_first_name: 'Aisha',
     contact_last_name: 'Jansen',
     contact_email: `${id}@example.com`,
-    package_request_sent_at: null,
-    reminder_count: 0,
+    package_check_requested_at: null,
+    package_reminder_count: 0,
+    details_requested_at: null,
+    details_reminder_count: 0,
     season: { slug: 'hadj-2027', label: 'Hadj 2027', expected_start_date: '2027-05-10' },
     ...overrides,
   };
@@ -85,9 +87,10 @@ function post(url: string, body?: unknown): NextRequest {
   });
 }
 
-const callOne = () => single.POST(post(`${BASE}/${ID}/package-link`), CONTEXT);
-const callBulk = (after: string | null) =>
-  bulk.POST(post(`${BASE}/package-links`, { season: 'hadj-2027', after }));
+const callOne = (step = 'package_check') =>
+  single.POST(post(`${BASE}/${ID}/package-link`, { step }), CONTEXT);
+const callBulk = (after: string | null, step = 'package_check') =>
+  bulk.POST(post(`${BASE}/package-links`, { season: 'hadj-2027', step, after }));
 
 /** The answer, without waiting out the pause before a second try. */
 async function answered<T>(pending: Promise<T>): Promise<T> {
@@ -95,8 +98,8 @@ async function answered<T>(pending: Promise<T>): Promise<T> {
   return pending;
 }
 
-const sendOne = () => answered(callOne());
-const sendBulk = (after: string | null = null) => answered(callBulk(after));
+const sendOne = (step?: string) => answered(callOne(step));
+const sendBulk = (after: string | null = null, step?: string) => answered(callBulk(after, step));
 
 let logged: unknown[] = [];
 
@@ -144,12 +147,14 @@ describe('POST one package link', () => {
         // Named as on the season page and in the other hajj mails.
         seasonLabel: 'Hadj mei 2027',
         packageUrl: `https://x.test/p?token=${TOKEN}`,
+        step: 'package_check',
         reminder: false,
       },
     });
-    expect(mocks.stampHajjPackageRequest).toHaveBeenCalledWith({
+    expect(mocks.stampHajjRequest).toHaveBeenCalledWith({
       registrationId: ID,
       organizationId: 'org-1',
+      step: 'package_check',
     });
   });
 
@@ -165,7 +170,7 @@ describe('POST one package link', () => {
     expect(response.status).toBe(502);
     expect(body.code).toBe('MAIL_NOT_SENT');
     expect(body.error).toBe(NOT_SENT);
-    expect(mocks.stampHajjPackageRequest).not.toHaveBeenCalled();
+    expect(mocks.stampHajjRequest).not.toHaveBeenCalled();
     expect(JSON.stringify([body, logged])).not.toContain(TOKEN);
   });
 
@@ -182,7 +187,7 @@ describe('POST one package link', () => {
     expect(mocks.issueHajjAccessToken).toHaveBeenCalledTimes(1);
     const [first, second] = mocks.sendHajjPackageRequest.mock.calls;
     expect(second).toEqual(first);
-    expect(mocks.stampHajjPackageRequest).toHaveBeenCalledTimes(1);
+    expect(mocks.stampHajjRequest).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(logged)).not.toContain(TOKEN);
   });
 
@@ -200,7 +205,8 @@ describe('POST one package link', () => {
 
   it.each([
     ['a request went out', MAILED_BEFORE],
-    ['a reminder went out', { reminder_count: 1 }],
+    ['a reminder went out', { package_reminder_count: 1 }],
+    ['the details were asked', { details_requested_at: '2026-12-21T10:00:00Z' }],
   ])('says the earlier link is gone when %s before', async (_label, before) => {
     mocks.fetchHajjActionRegistration.mockResolvedValue(registration(ID, before));
     mocks.sendHajjPackageRequest.mockResolvedValue({ success: false });
@@ -229,6 +235,33 @@ describe('POST one package link', () => {
     expect(mocks.issueHajjAccessToken).not.toHaveBeenCalled();
   });
 
+  it('asks for the details once the package is known', async () => {
+    mocks.fetchHajjActionRegistration.mockResolvedValue(
+      registration(ID, { status: 'package_bought' }),
+    );
+
+    expect((await sendOne('details')).status).toBe(200);
+    expect(mocks.sendHajjPackageRequest.mock.calls[0][0].props.step).toBe('details');
+    expect(mocks.stampHajjRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ step: 'details' }),
+    );
+  });
+
+  // The page was loaded before the customer answered: never the other mail.
+  it.each([
+    ['package_bought', 'package_check'],
+    ['new', 'details'],
+    ['new', 'nonsense'],
+  ])('sends nothing when %s is asked for %s', async (status, step) => {
+    mocks.fetchHajjActionRegistration.mockResolvedValue(registration(ID, { status }));
+
+    const response = await sendOne(step);
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).code).toBe('INVALID_STATUS_CHANGE');
+    expect(mocks.issueHajjAccessToken).not.toHaveBeenCalled();
+  });
+
   it('passes on that the module was switched off meanwhile', async () => {
     mocks.issueHajjAccessToken.mockResolvedValue({ ok: false, code: 'HAJJ_MODULE_DISABLED' });
 
@@ -243,24 +276,25 @@ describe('bulk package links', () => {
   const many = (count: number) =>
     Array.from({ length: count }, (_, index) => registration(`r${index + 10}`));
 
-  it('counts the new registrations of the season, read as the organiser', async () => {
-    mocks.countNewHajjRegistrations.mockResolvedValue(3);
+  it('counts the registrations of the season a step applies to, read as the organiser', async () => {
+    mocks.countHajjRequestRecipients.mockResolvedValue(3);
 
     const response = await bulk.GET(
-      new NextRequest(`${BASE}/package-links?season=hadj-2027`, {
+      new NextRequest(`${BASE}/package-links?season=hadj-2027&step=details`, {
         headers: { authorization: 'Bearer token' },
       }),
     );
 
     expect(await response.json()).toEqual({ count: 3 });
-    expect(mocks.countNewHajjRegistrations).toHaveBeenCalledWith(mocks.createBearerUserClient(), {
+    expect(mocks.countHajjRequestRecipients).toHaveBeenCalledWith(mocks.createBearerUserClient(), {
       organizationId: 'org-1',
       seasonId: 'season-1',
+      step: 'details',
     });
   });
 
   it('reports per registration and stamps only the mails that went out', async () => {
-    mocks.listNewHajjRegistrations.mockResolvedValue(many(3));
+    mocks.listHajjRequestRecipients.mockResolvedValue(many(3));
     mocks.sendHajjPackageRequest
       .mockResolvedValueOnce({ success: true })
       .mockResolvedValue({ success: false });
@@ -279,13 +313,13 @@ describe('bulk package links', () => {
       ],
       next: null,
     });
-    expect(mocks.stampHajjPackageRequest.mock.calls).toEqual([
-      [{ registrationId: 'r10', organizationId: 'org-1' }],
+    expect(mocks.stampHajjRequest.mock.calls).toEqual([
+      [{ registrationId: 'r10', organizationId: 'org-1', step: 'package_check' }],
     ]);
   });
 
   it('marks the failed registrations that had a link before', async () => {
-    mocks.listNewHajjRegistrations.mockResolvedValue([
+    mocks.listHajjRequestRecipients.mockResolvedValue([
       registration('r1', MAILED_BEFORE),
       registration('r2'),
       registration('r3', MAILED_BEFORE),
@@ -304,14 +338,15 @@ describe('bulk package links', () => {
   });
 
   it('sends a batch and says where the next one starts', async () => {
-    mocks.listNewHajjRegistrations.mockResolvedValue(many(11));
+    mocks.listHajjRequestRecipients.mockResolvedValue(many(11));
 
     const response = await sendBulk('r05');
     const body = await response.json();
 
-    expect(mocks.listNewHajjRegistrations).toHaveBeenCalledWith(mocks.createBearerUserClient(), {
+    expect(mocks.listHajjRequestRecipients).toHaveBeenCalledWith(mocks.createBearerUserClient(), {
       organizationId: 'org-1',
       seasonId: 'season-1',
+      step: 'package_check',
       after: 'r05',
       limit: 11,
     });
@@ -320,8 +355,23 @@ describe('bulk package links', () => {
     expect(mocks.sendHajjPackageRequest).toHaveBeenCalledTimes(10);
   });
 
+  it('mails and stamps the details request', async () => {
+    mocks.listHajjRequestRecipients.mockResolvedValue(many(1));
+
+    await sendBulk(null, 'details');
+
+    expect(mocks.listHajjRequestRecipients.mock.calls[0][1]).toMatchObject({ step: 'details' });
+    expect(mocks.sendHajjPackageRequest.mock.calls[0][0].props.step).toBe('details');
+    expect(mocks.stampHajjRequest.mock.calls[0][0]).toMatchObject({ step: 'details' });
+  });
+
+  it('refuses a request without a known step', async () => {
+    expect((await sendBulk(null, 'nonsense')).status).toBe(422);
+    expect(mocks.listHajjRequestRecipients).not.toHaveBeenCalled();
+  });
+
   it('skips a registration without e-mail address', async () => {
-    mocks.listNewHajjRegistrations.mockResolvedValue([registration('r1', { contact_email: '' })]);
+    mocks.listHajjRequestRecipients.mockResolvedValue([registration('r1', { contact_email: '' })]);
 
     const body = await (await sendBulk()).json();
 
@@ -333,6 +383,6 @@ describe('bulk package links', () => {
     mocks.fetchHajjSeasonRows.mockResolvedValue([]);
 
     expect((await sendBulk()).status).toBe(404);
-    expect(mocks.listNewHajjRegistrations).not.toHaveBeenCalled();
+    expect(mocks.listHajjRequestRecipients).not.toHaveBeenCalled();
   });
 });

@@ -203,7 +203,22 @@ describe('listHajjDashboardRegistrations', () => {
       limit: 50,
       offset: 100,
       status: null,
+      packageReported: null,
+      detailsState: null,
     });
+  });
+
+  it('filters the list on both steps (card #830)', async () => {
+    await listHajjDashboardRegistrations({
+      ...base,
+      packageReported: true,
+      detailsState: 'requested',
+    });
+
+    expect(mocks.listHajjRegistrationRows).toHaveBeenCalledWith(
+      USER_CLIENT,
+      expect.objectContaining({ packageReported: true, detailsState: 'requested' }),
+    );
   });
 
   it('filters the list on one status', async () => {

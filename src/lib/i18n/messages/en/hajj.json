@@ -246,7 +246,8 @@
       "noRegistrations": "There are no registrations for this season yet.",
       "noResults": "No registrations found for “{search}”.",
       "emptyPage": "There are no registrations on this page.",
-      "noStatusResults": "There are no registrations with this status."
+      "noStatusResults": "There are no registrations with this status.",
+      "noFilterResults": "There are no registrations that match these filters."
     },
     "search": {
       "label": "Search",
@@ -265,11 +266,7 @@
       "yes": "Yes",
       "no": "No",
       "status": "Status",
-      "package": "Package",
       "completeness": "Completeness",
-      "linkSentAt": "Link sent on",
-      "reminders": "Reminders",
-      "submittedAt": "Details received on",
       "changedByCustomer": "Changed by customer",
       "select": "Select",
       "selectRow": "Select registration {number}"
@@ -365,7 +362,8 @@
     },
     "filter": {
       "status": "Status",
-      "allStatuses": "All statuses"
+      "allStatuses": "All statuses",
+      "all": "All"
     },
     "api": {
       "registrationNotFound": "This registration was not found.",
@@ -390,7 +388,8 @@
       "removeViaHajj": "This traveller comes from a Hajj registration and can only be removed through the Hajj module. Refresh the page and try again.",
       "conversionFailed": "The conversion failed. Open the registration to see whether it has already been converted.",
       "tripArchived": "Pilgrims cannot be removed from an archived trip.",
-      "mailNotSentLinkLost": "The e-mail could not be sent. The link sent earlier no longer works: send the link again."
+      "mailNotSentLinkLost": "The e-mail could not be sent. The link sent earlier no longer works: send the link again.",
+      "invalidPersonCount": "This number of persons is not possible. Choose a number up to the maximum of this season."
     },
     "edit": {
       "title": "Details",
@@ -449,7 +448,9 @@
         "other": "Other"
       },
       "reload": "Reload the registration",
-      "emailHint": "Without an email address the traveller is linked to the main applicant’s account."
+      "emailHint": "Without an email address the traveller is linked to the main applicant’s account.",
+      "reportedPersonCount": "Number of persons (reported)",
+      "notReported": "Not given"
     },
     "actions": {
       "title": "Status",
@@ -480,11 +481,21 @@
       "failed": "Adding failed. Please try again."
     },
     "packageRequest": {
-      "button": "Ask for package details",
-      "title": "Ask for package details",
+      "steps": {
+        "package_check": {
+          "button": "Ask whether the customer bought a package",
+          "again": "Ask again whether the customer bought a package",
+          "confirm": "You ask {count, plural, one {# registration} other {# registrations}} with status New by e-mail whether they bought a package. Links sent earlier stop working.",
+          "none": "There are no registrations with status New."
+        },
+        "details": {
+          "button": "Ask for details",
+          "again": "Ask for details again",
+          "confirm": "You ask {count, plural, one {# registration} other {# registrations}} with a bought package by e-mail for the details of the travellers and the confirmation from Nusuk. Links sent earlier stop working.",
+          "none": "There are no registrations with a bought package whose details are still missing."
+        }
+      },
       "counting": "Counting...",
-      "confirm": "You send an e-mail with a personal link to {count, plural, one {# registration} other {# registrations}} with status New. Links sent earlier stop working.",
-      "none": "There are no registrations with status New.",
       "send": "Send",
       "close": "Close",
       "progress": "Sending: {done} of {count}. Do not close this page.",
@@ -492,8 +503,6 @@
       "notSent": "Not sent:",
       "interrupted": "Sending was interrupted. Please try again.",
       "failed": "That did not work. Please try again.",
-      "sendLink": "Send link",
-      "resendLink": "Send link (again)",
       "sent": "The link has been sent.",
       "failedLine": "The e-mail could not be sent. Please try again later.",
       "failedLineLinkLost": "The e-mail could not be sent. The link sent earlier no longer works: send the link again."
@@ -582,6 +591,26 @@
       "cancel": "Cancel",
       "failed": "Removing failed. Please try again.",
       "deleteTrip": "{count, plural, one {Note: # converted Hajj registration is on this trip. It goes back to ‘Package bought’ when the trip is deleted.} other {Note: # converted Hajj registrations are on this trip. They go back to ‘Package bought’ when the trip is deleted.}}"
+    },
+    "steps": {
+      "title": "Package and details",
+      "packageReported": "Package reported",
+      "details": "Details",
+      "persons": "{count, plural, one {# person} other {# persons}}",
+      "reminders": "{count, plural, one {# reminder} other {# reminders}}",
+      "state": {
+        "not_requested": "Not requested",
+        "requested": "Requested",
+        "submitted": "Submitted",
+        "complete": "Complete"
+      },
+      "mismatch": "Different number of travellers",
+      "mismatchDetail": "The details hold {count, plural, one {# traveller} other {# travellers}}.",
+      "packageAskedAt": "Package question sent on",
+      "packageReportedAt": "Package reported on",
+      "detailsAskedAt": "Details requested on",
+      "detailsSubmittedAt": "Details submitted on",
+      "reportedPersonCount": "Reported number of persons"
     }
   },
   "analytics": {

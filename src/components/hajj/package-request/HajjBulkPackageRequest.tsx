@@ -8,11 +8,19 @@ import { useHajjBulkPackageRequest } from '@/hooks/useHajjBulkPackageRequest';
 
 import HajjBulkProgress from './HajjBulkProgress';
 
-/** Card #769: the button of the list and its dialog. It cannot be closed while it sends. */
-export default function HajjBulkPackageRequest({ seasonSlug }: { seasonSlug: string }) {
+import type { HajjRequestStep } from '@/lib/services/hajj-dashboard/registration-status';
+
+/** Cards #769 and #830: the button of one step and its dialog, open for as long as it sends. */
+export default function HajjBulkPackageRequest({
+  seasonSlug,
+  step,
+}: {
+  seasonSlug: string;
+  step: HajjRequestStep;
+}) {
   const translate = useTranslations('hajj.dashboard.packageRequest');
   const [open, setOpen] = useState(false);
-  const { state, count, send } = useHajjBulkPackageRequest(seasonSlug);
+  const { state, count, send } = useHajjBulkPackageRequest(seasonSlug, step);
   const sending = state.step === 'sending';
   return (
     <>
@@ -24,18 +32,18 @@ export default function HajjBulkPackageRequest({ seasonSlug }: { seasonSlug: str
         }}
         className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
       >
-        {translate('button')}
+        {translate(`steps.${step}.button`)}
       </button>
       <StandardModal
         isOpen={open}
-        title={translate('title')}
+        title={translate(`steps.${step}.button`)}
         onClose={() => setOpen(sending)}
         closeButtonText={translate('close')}
         showCloseButton={!sending}
         showCloseX={false}
         maxWidth="md"
       >
-        <HajjBulkProgress state={state} onSend={() => void send()} />
+        <HajjBulkProgress requestStep={step} state={state} onSend={() => void send()} />
       </StandardModal>
     </>
   );

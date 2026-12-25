@@ -41,6 +41,21 @@ export function canConvertRegistration(status: HajjRegistrationStatus): boolean 
   return status === 'package_bought';
 }
 
-export function canSendPackageLink(status: HajjRegistrationStatus): boolean {
-  return status !== 'converted' && status !== 'cancelled';
+/** Card #830: the two things an organiser asks a customer, each in a mail of its own. */
+export const HAJJ_REQUEST_STEPS = ['package_check', 'details'] as const;
+
+export type HajjRequestStep = (typeof HAJJ_REQUEST_STEPS)[number];
+
+const REQUEST_STEPS: Record<HajjRegistrationStatus, HajjRequestStep | null> = {
+  new: 'package_check',
+  // A "no" can still become a "yes".
+  no_package: 'package_check',
+  package_bought: 'details',
+  cancelled: null,
+  converted: null,
+};
+
+/** What the customer can be asked now; null once the registration is closed. */
+export function requestStepFor(status: HajjRegistrationStatus): HajjRequestStep | null {
+  return REQUEST_STEPS[status];
 }

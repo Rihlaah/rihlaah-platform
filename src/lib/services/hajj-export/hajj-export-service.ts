@@ -11,7 +11,7 @@ import { buildHajjRegistrationsCsv, type CsvCustomAnswers } from './hajj-registr
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { HajjListRpcRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-rows';
-import type { HajjRegistrationStatus } from '@/lib/services/hajj-dashboard/registration-status';
+import type { HajjListFilter } from '@/lib/services/hajj-dashboard/list-filters';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Card #683: the CSV export of one season's Hajj registrations. The checks (sign-in, module on, the
@@ -28,12 +28,11 @@ export class HajjExportTooLargeError extends Error {
   }
 }
 
-export interface HajjExportRequest {
+export interface HajjExportRequest extends Partial<HajjListFilter> {
   authHeader: string | null;
   organizationId?: string | null;
   seasonSlug: string | null;
   search: string;
-  status?: HajjRegistrationStatus | null;
   /** Injected so the file name is testable. */
   now: Date;
   /** The `hajj.csv` translator of the request; Dutch without one. */
@@ -49,10 +48,9 @@ function totalOf(rows: HajjListRpcRow[]): number {
   return Number(rows[0]?.total_count ?? 0);
 }
 
-interface ExportFilter {
+interface ExportFilter extends HajjListFilter {
   seasonId: string;
   search: string;
-  status: HajjRegistrationStatus | null;
 }
 
 async function readAllRows(
@@ -103,6 +101,8 @@ export async function exportHajjRegistrations(
     seasonId: season.id,
     search: request.search.trim(),
     status: request.status ?? null,
+    packageReported: request.packageReported ?? null,
+    detailsState: request.detailsState ?? null,
   });
   const custom = await customAnswersOfSeason(client, season);
   return {

@@ -26,6 +26,7 @@ function chosenRoomTypes({ sent }: Forms): string[] {
 const FIELDS_OF: Record<string, (forms: Forms) => string[]> = {
   INVALID_ROOM_TYPE: chosenRoomTypes,
   TOO_MANY_PERSONS: () => ['persons'],
+  INVALID_PERSON_COUNT: () => ['reportedPersonCount'],
   PACKAGE_NOT_FOUND: () => ['packageId'],
   DUPLICATE_PASSPORT: (forms) => changedPersons(forms, 'passportNumber'),
   DUPLICATE_NUSUK_EMAIL: (forms) => changedPersons(forms, 'nusukAccountEmail'),

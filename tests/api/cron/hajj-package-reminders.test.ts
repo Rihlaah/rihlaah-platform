@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   claimHajjPackageReminders: vi.fn(),
   fetchHajjReminderRecipient: vi.fn(),
   issueHajjAccessToken: vi.fn(),
-  stampHajjPackageRequest: vi.fn(),
+  stampHajjRequest: vi.fn(),
   hajjPackageLink: vi.fn(),
   sendHajjPackageRequest: vi.fn(),
   getOrganizationBranding: vi.fn(),
@@ -21,7 +21,7 @@ vi.mock('@/lib/repositories/hajj-dashboard-package-repository', () => ({
   claimHajjPackageReminders: mocks.claimHajjPackageReminders,
   fetchHajjReminderRecipient: mocks.fetchHajjReminderRecipient,
   issueHajjAccessToken: mocks.issueHajjAccessToken,
-  stampHajjPackageRequest: mocks.stampHajjPackageRequest,
+  stampHajjRequest: mocks.stampHajjRequest,
 }));
 vi.mock('@/lib/services/hajj-package-link/package-link', () => ({
   hajjPackageLink: mocks.hajjPackageLink,
@@ -52,7 +52,8 @@ function request(authorization: string | null = 'Bearer cron-secret'): NextReque
   });
 }
 
-const claim = (id: string) => ({
+const claim = (id: string, step = 'package_check') => ({
+  step,
   registration_id: id,
   organization_id: `org-of-${id}`,
   season_id: 's',
@@ -63,7 +64,12 @@ function recipient(id: string, overrides: Record<string, unknown> = {}) {
   return {
     id,
     status: 'new',
-    submitted_at: null,
+    package_reported_at: null,
+    details_submitted_at: null,
+    package_check_requested_at: '2026-12-10T10:00:00Z',
+    package_reminder_count: 1,
+    details_requested_at: null,
+    details_reminder_count: 0,
     registration_number: `HAJ-${id}`,
     contact_first_name: 'Aisha',
     contact_last_name: 'Jansen',
@@ -133,12 +139,12 @@ describe('GET /api/cron/hajj-package-reminders', () => {
       seasonLabel: 'Hadj mei 2027',
     });
     // The claim counted the reminder; the stamp of the request stays as it was.
-    expect(mocks.stampHajjPackageRequest).not.toHaveBeenCalled();
+    expect(mocks.stampHajjRequest).not.toHaveBeenCalled();
     expect(JSON.stringify([body, logged, mocks.sendAlert.mock.calls])).not.toContain(TOKEN);
   });
 
   it.each([
-    ['submitted meanwhile', { submitted_at: '2026-12-20T10:00:00Z' }],
+    ['answered meanwhile', { package_reported_at: '2026-12-20T10:00:00Z' }],
     ['no longer new', { status: 'package_bought' }],
   ])('issues no link for a registration that is %s', async (_label, change) => {
     mocks.claimHajjPackageReminders.mockResolvedValue([claim('a')]);
@@ -147,6 +153,33 @@ describe('GET /api/cron/hajj-package-reminders', () => {
     const body = await (await GET(request())).json();
 
     expect(body).toMatchObject({ claimed: 1, sent: 0, skipped: 1 });
+    expect(mocks.issueHajjAccessToken).not.toHaveBeenCalled();
+  });
+
+  // Card #830: step 2, only after the organiser asked for the details.
+  it('reminds of the details with the mail of that step', async () => {
+    mocks.claimHajjPackageReminders.mockResolvedValue([claim('a', 'details')]);
+    mocks.fetchHajjReminderRecipient.mockResolvedValue(
+      recipient('a', { status: 'package_bought', package_reported_at: '2026-12-11T10:00:00Z' }),
+    );
+
+    expect(await (await GET(request())).json()).toMatchObject({ sent: 1 });
+    expect(mocks.sendHajjPackageRequest.mock.calls[0][0].props).toMatchObject({
+      step: 'details',
+      reminder: true,
+    });
+  });
+
+  it.each([
+    ['handed in meanwhile', { details_submitted_at: '2026-12-20T10:00:00Z' }],
+    ['changed to no package', { status: 'no_package' }],
+  ])('sends no details reminder for a registration that is %s', async (_label, change) => {
+    mocks.claimHajjPackageReminders.mockResolvedValue([claim('a', 'details')]);
+    mocks.fetchHajjReminderRecipient.mockResolvedValue(
+      recipient('a', { status: 'package_bought', ...change }),
+    );
+
+    expect(await (await GET(request())).json()).toMatchObject({ sent: 0, skipped: 1 });
     expect(mocks.issueHajjAccessToken).not.toHaveBeenCalled();
   });
 

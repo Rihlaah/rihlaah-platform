@@ -10,6 +10,8 @@ import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
 import { hajjPackageLink } from '@/lib/services/hajj-package-link/package-link';
 import { HajjRegistrationActionError } from '@/lib/services/hajj-registration-actions/action-error';
 
+import type { HajjRequestStep } from '@/lib/services/hajj-dashboard/registration-status';
+
 // Card #769: one mail with a fresh personal link. The token lives only in this function and in the
 // mail: it is not returned, not stored and not logged.
 
@@ -26,19 +28,25 @@ export type HajjPackageMailOutcome =
 export interface HajjPackageMail {
   organizationId: string;
   registration: HajjPackageRecipient;
+  step: HajjRequestStep;
   reminder: boolean;
 }
 
 /**
- * Whether the customer got a link before: the request or a reminder went out. A new token ends it,
+ * Whether the customer got a link before: a request or a reminder of either step went out. A new token ends it,
  * also when its mail then fails.
  */
 export function hadPackageLink(registration: HajjPackageRecipient): boolean {
-  return registration.package_request_sent_at !== null || registration.reminder_count > 0;
+  return (
+    registration.package_check_requested_at !== null ||
+    registration.details_requested_at !== null ||
+    registration.package_reminder_count > 0 ||
+    registration.details_reminder_count > 0
+  );
 }
 
 async function deliver(mail: HajjPackageMail, token: string): Promise<boolean> {
-  const { organizationId, registration, reminder } = mail;
+  const { organizationId, registration, step, reminder } = mail;
   const season = registration.season;
   if (!season) {
     return false;
@@ -55,6 +63,7 @@ async function deliver(mail: HajjPackageMail, token: string): Promise<boolean> {
       registrationNumber: registration.registration_number,
       seasonLabel: seasonDisplayLabel(season.label, season.expected_start_date),
       packageUrl,
+      step,
       reminder,
     },
   });

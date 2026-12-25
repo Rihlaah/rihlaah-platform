@@ -246,7 +246,8 @@
       "noRegistrations": "Er zijn nog geen aanmeldingen voor dit seizoen.",
       "noResults": "Geen aanmeldingen gevonden voor “{search}”.",
       "emptyPage": "Er zijn geen aanmeldingen op deze pagina.",
-      "noStatusResults": "Er zijn geen aanmeldingen met deze status."
+      "noStatusResults": "Er zijn geen aanmeldingen met deze status.",
+      "noFilterResults": "Er zijn geen aanmeldingen die bij deze filters passen."
     },
     "search": {
       "label": "Zoeken",
@@ -265,11 +266,7 @@
       "yes": "Ja",
       "no": "Nee",
       "status": "Status",
-      "package": "Pakket",
       "completeness": "Volledigheid",
-      "linkSentAt": "Link verstuurd op",
-      "reminders": "Herinneringen",
-      "submittedAt": "Gegevens ontvangen op",
       "changedByCustomer": "Gewijzigd door klant",
       "select": "Selectie",
       "selectRow": "Selecteer aanmelding {number}"
@@ -365,7 +362,8 @@
     },
     "filter": {
       "status": "Status",
-      "allStatuses": "Alle statussen"
+      "allStatuses": "Alle statussen",
+      "all": "Alle"
     },
     "api": {
       "registrationNotFound": "Deze aanmelding is niet gevonden.",
@@ -390,7 +388,8 @@
       "removeViaHajj": "Deze reiziger komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw.",
       "conversionFailed": "Het omzetten is niet gelukt. Open de aanmelding om te zien of zij al is omgezet.",
       "tripArchived": "Pelgrims kunnen niet worden verwijderd uit een gearchiveerde reis.",
-      "mailNotSentLinkLost": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw."
+      "mailNotSentLinkLost": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.",
+      "invalidPersonCount": "Dit aantal personen kan niet. Kies een aantal tot en met het maximum van dit seizoen."
     },
     "edit": {
       "title": "Gegevens",
@@ -449,7 +448,9 @@
         "other": "Anders"
       },
       "reload": "Registratie opnieuw laden",
-      "emailHint": "Zonder e-mailadres wordt de reiziger aan het account van de hoofdaanvrager gekoppeld."
+      "emailHint": "Zonder e-mailadres wordt de reiziger aan het account van de hoofdaanvrager gekoppeld.",
+      "reportedPersonCount": "Aantal personen (gemeld)",
+      "notReported": "Niet opgegeven"
     },
     "actions": {
       "title": "Status",
@@ -480,11 +481,21 @@
       "failed": "Toevoegen is niet gelukt. Probeer het opnieuw."
     },
     "packageRequest": {
-      "button": "Vraag om pakketgegevens",
-      "title": "Vraag om pakketgegevens",
+      "steps": {
+        "package_check": {
+          "button": "Vraag of klant een pakket heeft gekocht",
+          "again": "Vraag opnieuw of klant een pakket heeft gekocht",
+          "confirm": "U vraagt {count, plural, one {# aanmelding} other {# aanmeldingen}} met de status Nieuw per e-mail of zij een pakket hebben gekocht. Eerder verstuurde links werken daarna niet meer.",
+          "none": "Er zijn geen aanmeldingen met de status Nieuw."
+        },
+        "details": {
+          "button": "Vraag om gegevens",
+          "again": "Vraag opnieuw om gegevens",
+          "confirm": "U vraagt {count, plural, one {# aanmelding} other {# aanmeldingen}} met een gekocht pakket per e-mail om de gegevens van de reizigers en de bevestiging uit Nusuk. Eerder verstuurde links werken daarna niet meer.",
+          "none": "Er zijn geen aanmeldingen met een gekocht pakket waarvan de gegevens nog ontbreken."
+        }
+      },
       "counting": "Bezig met tellen...",
-      "confirm": "U stuurt {count, plural, one {# aanmelding} other {# aanmeldingen}} met de status Nieuw een e-mail met een persoonlijke link. Eerder verstuurde links werken daarna niet meer.",
-      "none": "Er zijn geen aanmeldingen met de status Nieuw.",
       "send": "Versturen",
       "close": "Sluiten",
       "progress": "Bezig met versturen: {done} van {count}. Sluit deze pagina niet.",
@@ -492,8 +503,6 @@
       "notSent": "Niet verstuurd:",
       "interrupted": "Het versturen is onderbroken. Probeer het opnieuw.",
       "failed": "Het is niet gelukt. Probeer het opnieuw.",
-      "sendLink": "Link sturen",
-      "resendLink": "Link (opnieuw) sturen",
       "sent": "De link is verstuurd.",
       "failedLine": "De e-mail kon niet worden verzonden. Probeer het later opnieuw.",
       "failedLineLinkLost": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw."
@@ -582,6 +591,26 @@
       "cancel": "Annuleren",
       "failed": "Het verwijderen is niet gelukt. Probeer het opnieuw.",
       "deleteTrip": "{count, plural, one {Let op: op deze reis staat # omgezette hadjaanmelding. Die gaat terug naar ‘Pakket gekocht’ als de reis wordt verwijderd.} other {Let op: op deze reis staan # omgezette hadjaanmeldingen. Die gaan terug naar ‘Pakket gekocht’ als de reis wordt verwijderd.}}"
+    },
+    "steps": {
+      "title": "Pakket en gegevens",
+      "packageReported": "Pakket gemeld",
+      "details": "Gegevens",
+      "persons": "{count, plural, one {# persoon} other {# personen}}",
+      "reminders": "{count, plural, one {# herinnering} other {# herinneringen}}",
+      "state": {
+        "not_requested": "Niet gevraagd",
+        "requested": "Gevraagd",
+        "submitted": "Ingediend",
+        "complete": "Compleet"
+      },
+      "mismatch": "Aantal reizigers wijkt af",
+      "mismatchDetail": "In de gegevens {count, plural, one {staat # reiziger} other {staan # reizigers}}.",
+      "packageAskedAt": "Pakketvraag verstuurd op",
+      "packageReportedAt": "Pakket gemeld op",
+      "detailsAskedAt": "Gegevens gevraagd op",
+      "detailsSubmittedAt": "Gegevens ingediend op",
+      "reportedPersonCount": "Gemeld aantal personen"
     }
   },
   "analytics": {

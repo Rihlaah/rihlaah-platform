@@ -36,6 +36,64 @@ const HAJJ_PUBLIC_UI = ['src/components/hajj', 'src/app/(public)/hajj'];
 // Card #768: the `copy` of the package page reads below hajj.public.package.
 const PACKAGE_PAGE_UI = 'src/components/hajj/package/';
 
+// Card #830: the mail of each step has its own group of texts.
+const PACKAGE_MAIL = 'src/emails/HajjPackageRequestEmail.tsx';
+const mailKeys = (...names: string[]) =>
+  valuesOf(PACKAGE_MAIL, 'MAIL_TEXTS').flatMap((group) => under(`${group}.`, names));
+const PACKAGE_MAIL_LOOKUPS: Lookup[] = [
+  lookup(
+    PACKAGE_MAIL,
+    "translate(`${MAIL_TEXTS[params.step]}.${params.reminder ? 'reminderSubject' : 'subject'}`)",
+    mailKeys('reminderSubject', 'subject'),
+    'email',
+  ),
+  lookup(
+    PACKAGE_MAIL,
+    "translate(`${texts}.${props.reminder ? 'reminderIntro' : 'intro'}`)",
+    mailKeys('reminderIntro', 'intro'),
+    'email',
+  ),
+  ...['preview', 'headerTitle', 'cta', 'what', 'extra'].map((name) =>
+    lookup(PACKAGE_MAIL, `translate(\`\${texts}.${name}\`)`, mailKeys(name), 'email'),
+  ),
+];
+
+const LIST_FILTERS = 'src/lib/services/hajj-dashboard/list-filters.ts';
+const stepKeys = (...names: string[]) =>
+  valuesOf(STATUS_RULES, 'HAJJ_REQUEST_STEPS').flatMap((step) => under(`steps.${step}.`, names));
+const REQUEST_STEP_LOOKUPS: Lookup[] = [
+  lookup(
+    'src/components/hajj/package-request/HajjBulkPackageRequest.tsx',
+    'translate(`steps.${step}.button`)',
+    stepKeys('button'),
+  ),
+  lookup(
+    'src/components/hajj/package-request/HajjBulkProgress.tsx',
+    'translate(`steps.${requestStep}.none`)',
+    stepKeys('none'),
+  ),
+  lookup(
+    'src/components/hajj/package-request/HajjBulkProgress.tsx',
+    'translate(`steps.${requestStep}.confirm`)',
+    stepKeys('confirm'),
+  ),
+  lookup(
+    'src/components/hajj/package-request/HajjSendLinkButton.tsx',
+    "translate(`steps.${step}.${again ? 'again' : 'button'}`)",
+    stepKeys('again', 'button'),
+  ),
+  lookup(
+    'src/components/hajj/dashboard/HajjStepFilters.tsx',
+    'translate(`steps.state.${state}`)',
+    under('steps.state.', valuesOf(LIST_FILTERS, 'HAJJ_DETAILS_STATES')),
+  ),
+  lookup(
+    'src/components/hajj/dashboard/HajjStepCells.tsx',
+    'translate(`state.${row.detailsState}`)',
+    under('state.', valuesOf(LIST_FILTERS, 'HAJJ_DETAILS_STATES')),
+  ),
+];
+
 export const HAJJ_LOOKUPS: Lookup[] = [
   lookup(
     PACKAGE_SITE_ROUTE,
@@ -62,18 +120,8 @@ export const HAJJ_LOOKUPS: Lookup[] = [
     keysOf('src/lib/email/hajj-informal-copy.ts', 'INFORMAL_HAJJ_MAIL_NL'),
     'email',
   ),
-  lookup(
-    'src/emails/HajjPackageRequestEmail.tsx',
-    "translate(params.reminder ? 'hajjPackageRequest.reminderSubject' : 'hajjPackageRequest.subject')",
-    ['hajjPackageRequest.reminderSubject', 'hajjPackageRequest.subject'],
-    'email',
-  ),
-  lookup(
-    'src/emails/HajjPackageRequestEmail.tsx',
-    "translate(props.reminder ? 'hajjPackageRequest.reminderIntro' : 'hajjPackageRequest.intro')",
-    ['hajjPackageRequest.reminderIntro', 'hajjPackageRequest.intro'],
-    'email',
-  ),
+  ...PACKAGE_MAIL_LOOKUPS,
+  ...REQUEST_STEP_LOOKUPS,
   lookup(
     'src/components/hajj/registration-add/HajjAddRegistrationForm.tsx',
     'edit(`fields.${name}`)',

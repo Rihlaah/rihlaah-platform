@@ -1,7 +1,7 @@
 import { hajjCallerOf, hajjErrorResponse, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { listHajjDashboardRegistrations } from '@/lib/services/hajj-dashboard/hajj-dashboard-service';
-import { parseRegistrationStatus } from '@/lib/services/hajj-dashboard/registration-status';
+import { readListFilter } from '@/lib/services/hajj-dashboard/list-filters';
 import { addHajjRegistration } from '@/lib/services/hajj-registration-actions/manual-add-service';
 import {
   hajjActionErrorResponse,
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
       seasonSlug: params.get('season') || null,
       search: (params.get('q') ?? '').slice(0, MAX_SEARCH_LENGTH),
       page: Number(params.get('page') ?? '1'),
-      status: parseRegistrationStatus(params.get('status')),
+      ...readListFilter(params),
     });
     return hajjJson(result);
   } catch (error: unknown) {

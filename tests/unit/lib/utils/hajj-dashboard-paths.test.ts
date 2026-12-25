@@ -39,6 +39,19 @@ describe('buildHajjListHref', () => {
     expect(buildHajjListHref({ status: null })).toBe('/dashboard/organisator/hadj');
   });
 
+  it('carries the filters on both steps, and reads them back (card #830)', () => {
+    const href = buildHajjListHref({ packageReported: false, detailsState: 'submitted' });
+    expect(href).toBe('/dashboard/organisator/hadj?pakket=nee&gegevens=submitted');
+    expect(parseHajjListParams(new URLSearchParams(href.split('?')[1]))).toMatchObject({
+      packageReported: false,
+      detailsState: 'submitted',
+    });
+    expect(parseHajjListParams(new URLSearchParams('pakket=x&gegevens=y'))).toMatchObject({
+      packageReported: null,
+      detailsState: null,
+    });
+  });
+
   it('encodes the search term and drops a blank one', () => {
     expect(buildHajjListHref({ search: 'a b&c' })).toBe('/dashboard/organisator/hadj?q=a+b%26c');
     expect(buildHajjListHref({ search: '   ' })).toBe('/dashboard/organisator/hadj');
@@ -54,6 +67,8 @@ describe('parseHajjListParams', () => {
       search: 'aisha',
       page: 3,
       status: null,
+      packageReported: null,
+      detailsState: null,
     });
   });
 
@@ -63,6 +78,8 @@ describe('parseHajjListParams', () => {
       search: '',
       page: 1,
       status: null,
+      packageReported: null,
+      detailsState: null,
     });
     expect(parseHajjListParams(new URLSearchParams('pagina=abc')).page).toBe(1);
     expect(parseHajjListParams(new URLSearchParams('status=cancelled')).status).toBe('cancelled');

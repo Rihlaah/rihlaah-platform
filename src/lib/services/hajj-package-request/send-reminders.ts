@@ -4,11 +4,12 @@ import {
   claimHajjPackageReminders,
   fetchHajjReminderRecipient,
   type HajjDueReminder,
+  type HajjReminderRecipient,
 } from '@/lib/repositories/hajj-dashboard-package-repository';
 
 import { type HajjPackageMailOutcome, mailHajjPackageLink } from './mail-package-link';
 
-// Card #769: the reminders 3 and 7 days after a request. The database picks who is due; a claimed
+// Cards #769 and #830: the reminders 3 and 7 days after a request, of either step. The database picks who is due; a claimed
 // reminder is not offered again, also when its mail fails.
 
 export interface HajjReminderRun {
@@ -29,6 +30,13 @@ interface Reminded {
   registrationNumber: string | null;
 }
 
+/** The customer has not answered the step the reminder is about. */
+function isUnanswered({ step }: HajjDueReminder, registration: HajjReminderRecipient): boolean {
+  return step === 'details'
+    ? registration.status === 'package_bought' && !registration.details_submitted_at
+    : registration.status === 'new' && !registration.package_reported_at;
+}
+
 async function remind(due: HajjDueReminder): Promise<Reminded> {
   const organizationId = due.organization_id;
   let registrationNumber: string | null = null;
@@ -38,11 +46,11 @@ async function remind(due: HajjDueReminder): Promise<Reminded> {
       organizationId,
     });
     // Looked at again before a new token replaces the one in the customer's mailbox.
-    if (registration?.status !== 'new' || registration.submitted_at) {
+    if (!registration || !isUnanswered(due, registration)) {
       return { outcome: 'skipped', registrationNumber };
     }
     registrationNumber = registration.registration_number;
-    const mail = { organizationId, registration, reminder: true };
+    const mail = { organizationId, registration, step: due.step, reminder: true };
     return { outcome: await mailHajjPackageLink(mail), registrationNumber };
   } catch (error: unknown) {
     console.error(`[hajj-package-reminders] ${due.registration_id} failed`, error);

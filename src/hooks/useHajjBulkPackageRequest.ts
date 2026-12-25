@@ -8,9 +8,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query-keys';
 import { fetchHajjDashboard, sendHajjRequest } from '@/lib/repositories/hajj-dashboard-client';
 
+import type { HajjRequestStep } from '@/lib/services/hajj-dashboard/registration-status';
 import type { HajjBulkResult } from '@/lib/services/hajj-package-request/send-bulk';
 
-// Card #769: "Vraag om pakketgegevens". First the count, then, after the confirmation, one batch
+// Cards #769 and #830: asks every customer a step applies to. First the count, then, after the confirmation, one batch
 // after the other until the server has no next one.
 
 const PACKAGE_LINKS_PATH = '/api/organizer/hajj/registrations/package-links';
@@ -24,7 +25,7 @@ export interface HajjBulkState {
 
 const COUNTING: HajjBulkState = { step: 'counting', count: 0, results: [], error: null };
 
-export function useHajjBulkPackageRequest(seasonSlug: string) {
+export function useHajjBulkPackageRequest(seasonSlug: string, step: HajjRequestStep) {
   const queryClient = useQueryClient();
   const translate = useTranslations('hajj.dashboard.packageRequest');
   const [state, setState] = useState(COUNTING);
@@ -33,7 +34,7 @@ export function useHajjBulkPackageRequest(seasonSlug: string) {
 
   const count = async () => {
     setState(COUNTING);
-    const url = `${PACKAGE_LINKS_PATH}?season=${encodeURIComponent(seasonSlug)}`;
+    const url = `${PACKAGE_LINKS_PATH}?season=${encodeURIComponent(seasonSlug)}&step=${step}`;
     const found = await fetchHajjDashboard<{ count: number }>(url).catch(() => null);
     update(
       found
@@ -44,7 +45,7 @@ export function useHajjBulkPackageRequest(seasonSlug: string) {
 
   /** Sends one batch and gives the start of the next; null when there is none or it failed. */
   const sendBatch = async (after: string | null): Promise<string | null> => {
-    const body = { season: seasonSlug, after };
+    const body = { season: seasonSlug, step, after };
     const result = await sendHajjRequest<HajjBulkResult>(PACKAGE_LINKS_PATH, 'POST', body).catch(
       () => null,
     );

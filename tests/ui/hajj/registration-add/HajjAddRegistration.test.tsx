@@ -59,7 +59,9 @@ describe('HajjAddRegistration', () => {
       passportNumber: 'NX1234567',
     });
     expect(await screen.findByText('Aanmelding HAJ-9 is toegevoegd.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Link sturen' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Vraag of klant een pakket heeft gekocht' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Aanmelding openen' })).toHaveAttribute(
       'href',
       '/dashboard/organisator/hadj/registraties/reg-9',

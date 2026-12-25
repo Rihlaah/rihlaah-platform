@@ -94,6 +94,7 @@ export default function HajjRegistrationEditor({
   const refusals = useRefusals(outcome);
   const offTripIds = registration.persons.filter((person) => person.isOffTrip).map(({ id }) => id);
   const readOnly = !canEditRegistration(registration.status);
+  const form = { values, maxPersons: registration.season.maxPersons, onChange: change };
   return (
     <section
       aria-labelledby="hajj-edit"
@@ -116,14 +117,12 @@ export default function HajjRegistrationEditor({
             className="flex min-w-0 flex-col gap-4"
           >
             <HajjContactSections values={values} onChange={change} />
-            <HajjPackageSection values={values} packages={packages} onChange={change} />
+            <HajjPackageSection {...form} packages={packages} />
             <HajjTravellerList
-              values={values}
-              maxPersons={registration.season.maxPersons}
+              {...form}
               readOnly={readOnly}
               offTripIds={offTripIds}
               roomTypeOptions={roomTypeOptions}
-              onChange={change}
             />
             {!readOnly && <SaveBar outcome={outcome} onReload={reload} />}
           </fieldset>

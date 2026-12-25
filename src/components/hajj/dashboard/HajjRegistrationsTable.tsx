@@ -11,6 +11,7 @@ import LocalDateTime from '@/components/time-zone/LocalDateTime';
 
 import HajjCompleteness from './HajjCompleteness';
 import HajjStatusBadge from './HajjStatusBadge';
+import { HajjDetailsCell, HajjPackageCell } from './HajjStepCells';
 
 import type { HajjSelection } from '@/hooks/useHajjSelection';
 import type { Translate } from '@/lib/i18n/translate';
@@ -95,7 +96,7 @@ function detailColumns(translate: Translate): Column<HajjRegistrationListRow>[] 
   ];
 }
 
-function statusColumns(translate: Translate): Column<HajjRegistrationListRow>[] {
+function statusColumns(translate: Translate, steps: Translate): Column<HajjRegistrationListRow>[] {
   return [
     {
       header: translate('status'),
@@ -103,37 +104,18 @@ function statusColumns(translate: Translate): Column<HajjRegistrationListRow>[] 
       className: LESSER_COLUMN,
     },
     {
-      header: translate('package'),
-      render: (row) => row.packageName ?? '-',
+      header: steps('packageReported'),
+      render: (row) => <HajjPackageCell row={row} />,
+      className: LESSER_COLUMN,
+    },
+    {
+      header: steps('details'),
+      render: (row) => <HajjDetailsCell row={row} />,
       className: LESSER_COLUMN,
     },
     {
       header: translate('completeness'),
       render: (row) => <HajjCompleteness missing={row.missing} />,
-      className: LESSER_COLUMN,
-    },
-  ];
-}
-
-function moment(value: string | null) {
-  return value ? <LocalDateTime value={value} /> : '-';
-}
-
-function linkColumns(translate: Translate): Column<HajjRegistrationListRow>[] {
-  return [
-    {
-      header: translate('linkSentAt'),
-      render: (row) => moment(row.packageRequestSentAt),
-      className: LESSER_COLUMN,
-    },
-    {
-      header: translate('reminders'),
-      render: (row) => row.reminderCount,
-      className: LESSER_COLUMN,
-    },
-    {
-      header: translate('submittedAt'),
-      render: (row) => moment(row.submittedAt),
       className: LESSER_COLUMN,
     },
   ];
@@ -166,25 +148,26 @@ function selectionColumn(
 
 function columnsFor(
   translate: Translate,
+  steps: Translate,
   selection: HajjSelection | undefined,
 ): Column<HajjRegistrationListRow>[] {
   return [
     ...(selection ? [selectionColumn(translate, selection)] : []),
     ...identityColumns(translate),
-    ...statusColumns(translate),
+    ...statusColumns(translate, steps),
     ...detailColumns(translate),
-    ...linkColumns(translate),
   ];
 }
 
 export default function HajjRegistrationsTable({ rows, selection }: HajjRegistrationsTableProps) {
   const router = useRouter();
   const translate = useTranslations('hajj.dashboard.table');
+  const steps = useTranslations('hajj.dashboard.steps');
   return (
     <DashboardTable
       maskRows
       data={rows}
-      columns={columnsFor(translate, selection)}
+      columns={columnsFor(translate, steps, selection)}
       onRowClick={(row) => router.push(hajjRegistrationDashboardPath(row.id))}
       getRowId={(row) => row.id}
       scrollRegionLabel={translate('label')}

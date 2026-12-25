@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import type { HajjBulkState } from '@/hooks/useHajjBulkPackageRequest';
+import type { HajjRequestStep } from '@/lib/services/hajj-dashboard/registration-status';
 
 type Results = HajjBulkState['results'];
 
@@ -45,14 +46,20 @@ function Summary({ results }: { results: Results }) {
   );
 }
 
-function ConfirmStep({ count, onSend }: { count: number; onSend: () => void }) {
+interface ConfirmStepProps {
+  requestStep: HajjRequestStep;
+  count: number;
+  onSend: () => void;
+}
+
+function ConfirmStep({ requestStep, count, onSend }: ConfirmStepProps) {
   const translate = useTranslations('hajj.dashboard.packageRequest');
   if (count === 0) {
-    return <p className="text-gray-700">{translate('none')}</p>;
+    return <p className="text-gray-700">{translate(`steps.${requestStep}.none`)}</p>;
   }
   return (
     <>
-      <p className="text-gray-700">{translate('confirm', { count })}</p>
+      <p className="text-gray-700">{translate(`steps.${requestStep}.confirm`, { count })}</p>
       <button
         type="button"
         onClick={onSend}
@@ -66,9 +73,11 @@ function ConfirmStep({ count, onSend }: { count: number; onSend: () => void }) {
 
 /** The body of the dialog, by step. */
 export default function HajjBulkProgress({
+  requestStep,
   state,
   onSend,
 }: {
+  requestStep: HajjRequestStep;
   state: HajjBulkState;
   onSend: () => void;
 }) {
@@ -77,7 +86,9 @@ export default function HajjBulkProgress({
   return (
     <div className="flex flex-col gap-3">
       {step === 'counting' && <p className="text-gray-700">{translate('counting')}</p>}
-      {step === 'confirm' && <ConfirmStep count={count} onSend={onSend} />}
+      {step === 'confirm' && (
+        <ConfirmStep requestStep={requestStep} count={count} onSend={onSend} />
+      )}
       {step === 'sending' && (
         <p role="status" className="text-gray-700">
           {translate('progress', { done: results.length, count })}
