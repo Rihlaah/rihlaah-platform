@@ -1122,6 +1122,38 @@
       "whatsappLabel": "Stuur ons een bericht via WhatsApp",
       "contact": "Contact",
       "logoAlt": "{name} Logo"
+    },
+    "package": {
+      "api": {
+        "notFound": "Deze link werkt niet (meer). Gebruik de link uit de laatste e-mail die u ontving.",
+        "converted": "Uw aanmelding is al bij een reis ingedeeld. Wijzigen kan hier niet meer.",
+        "invalid": "Niet alle gegevens zijn goed ingevuld. Controleer het formulier.",
+        "packageGone": "Dit pakket is niet meer beschikbaar. Kies een ander pakket.",
+        "roomType": "Dit kamertype hoort niet bij het gekozen pakket. Kies een ander kamertype.",
+        "personType": "Een medereiziger kan alleen een volwassene of een kind zijn.",
+        "tooManyPersons": "Dit zijn meer personen dan het maximum van dit seizoen.",
+        "documentPath": "Een bestand is niet goed doorgekomen. Voeg het opnieuw toe.",
+        "duplicatePassport": "Dit paspoortnummer is al gebruikt voor dit seizoen. Controleer het nummer.",
+        "duplicateNusukEmail": "Dit Nusuk-e-mailadres is al gebruikt voor dit seizoen.",
+        "fileInvalid": "Dit bestand kan niet worden gebruikt. Kies een ander bestand.",
+        "confirmationType": "Kies voor de Nusuk-bevestiging een pdf, JPG of PNG.",
+        "confirmationSize": "Het bestand is groter dan 4 MB. Kies een kleiner bestand.",
+        "uploadFailed": "Het opslaan van het bestand is niet gelukt. Probeer het opnieuw."
+      },
+      "validation": {
+        "technical": "Deze gegevens zijn niet goed doorgekomen. Probeer het opnieuw.",
+        "tooLong": "Deze tekst is te lang.",
+        "packageRequired": "Kies het pakket dat u heeft gekocht.",
+        "firstNameRequired": "Vul de voornaam in zoals in het paspoort.",
+        "lastNameRequired": "Vul de achternaam in zoals in het paspoort.",
+        "genderInvalid": "Kies man of vrouw.",
+        "passportInvalid": "Vul het paspoortnummer in (letters en cijfers).",
+        "dateInvalid": "Vul een bestaande datum in.",
+        "emailInvalid": "Vul een geldig e-mailadres in.",
+        "phoneInvalid": "Vul een geldig telefoonnummer in, bijvoorbeeld 0612345678.",
+        "countryInvalid": "Kies een land uit de lijst.",
+        "companionMaximum": "Dit zijn te veel medereizigers."
+      }
     }
   },
   "trips": {

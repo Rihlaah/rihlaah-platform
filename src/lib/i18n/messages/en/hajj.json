@@ -1122,6 +1122,38 @@
       "whatsappLabel": "Send us a message on WhatsApp",
       "contact": "Contact",
       "logoAlt": "{name} logo"
+    },
+    "package": {
+      "api": {
+        "notFound": "This link does not work (any more). Use the link in the latest email you received.",
+        "converted": "Your registration has already been placed on a trip. It can no longer be changed here.",
+        "invalid": "Not all details are filled in correctly. Check the form.",
+        "packageGone": "This package is no longer available. Choose another package.",
+        "roomType": "This room type is not part of the chosen package. Choose another room type.",
+        "personType": "A traveller can only be an adult or a child.",
+        "tooManyPersons": "These are more persons than the maximum of this season.",
+        "documentPath": "A file did not arrive correctly. Add it again.",
+        "duplicatePassport": "This passport number is already used for this season. Check the number.",
+        "duplicateNusukEmail": "This Nusuk email address is already used for this season.",
+        "fileInvalid": "This file cannot be used. Choose another file.",
+        "confirmationType": "Choose a PDF, JPG or PNG for the Nusuk confirmation.",
+        "confirmationSize": "The file is larger than 4 MB. Choose a smaller file.",
+        "uploadFailed": "Saving the file failed. Please try again."
+      },
+      "validation": {
+        "technical": "This data did not arrive correctly. Please try again.",
+        "tooLong": "This text is too long.",
+        "packageRequired": "Choose the package you bought.",
+        "firstNameRequired": "Enter the first name as in the passport.",
+        "lastNameRequired": "Enter the last name as in the passport.",
+        "genderInvalid": "Choose male or female.",
+        "passportInvalid": "Enter the passport number (letters and digits).",
+        "dateInvalid": "Enter a date that exists.",
+        "emailInvalid": "Enter a valid email address.",
+        "phoneInvalid": "Enter a valid phone number, for example 0612345678.",
+        "countryInvalid": "Choose a country from the list.",
+        "companionMaximum": "These are too many travellers."
+      }
     }
   },
   "trips": {
