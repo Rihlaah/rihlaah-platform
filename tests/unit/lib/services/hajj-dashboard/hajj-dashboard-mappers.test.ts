@@ -46,6 +46,13 @@ function listRow(overrides: Partial<HajjListRpcRow> = {}): HajjListRpcRow {
     has_passport_copy: true,
     has_photo: false,
     total_count: 7,
+    status_reason: null,
+    package_name: 'Comfort',
+    package_request_sent_at: '2026-12-02T09:00:00Z',
+    reminder_count: 1,
+    submitted_at: null,
+    changed_by_customer: false,
+    missing: [{ code: 'PERSON_FIELD_MISSING', field: 'photo', person_id: 'person-1' }],
     ...overrides,
   };
 }
@@ -127,6 +134,32 @@ describe('toRegistrationListRow', () => {
       hasPhoto: false,
       hasPassportCopy: true,
       createdAt: '2026-12-01T10:00:00Z',
+      status: 'new',
+      packageName: 'Comfort',
+      missing: [{ code: 'PERSON_FIELD_MISSING', field: 'photo' }],
+      changedByCustomer: false,
+      packageRequestSentAt: '2026-12-02T09:00:00Z',
+      reminderCount: 1,
+      submittedAt: null,
+    });
+  });
+
+  it('keeps an unknown completeness apart from a complete registration', () => {
+    expect(toRegistrationListRow(listRow({ missing: null })).missing).toBeNull();
+    expect(toRegistrationListRow(listRow({ missing: [] })).missing).toEqual([]);
+  });
+
+  it('passes the customer change mark and the submission moment on', () => {
+    const row = listRow({
+      status: 'package_bought',
+      changed_by_customer: true,
+      submitted_at: '2026-12-03T11:00:00Z',
+    });
+
+    expect(toRegistrationListRow(row)).toMatchObject({
+      status: 'package_bought',
+      changedByCustomer: true,
+      submittedAt: '2026-12-03T11:00:00Z',
     });
   });
 

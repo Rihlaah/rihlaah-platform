@@ -124,9 +124,24 @@ describe('listHajjRegistrationRows', () => {
       method: 'rpc',
       args: [
         'rpc_list_hajj_registrations',
-        { p_season_id: 'season-1', p_search: 'aisha', p_limit: 50, p_offset: 100 },
+        { p_season_id: 'season-1', p_search: 'aisha', p_limit: 50, p_offset: 100, p_status: null },
       ],
     });
+  });
+
+  it('passes one status to the list function', async () => {
+    const { client, calls } = fakeClient(OK([]));
+
+    await listHajjRegistrationRows(client, {
+      seasonId: 'season-1',
+      search: '',
+      limit: 50,
+      offset: 0,
+      status: 'cancelled',
+    });
+
+    const rpcCall = calls.find((call) => call.method === 'rpc');
+    expect((rpcCall?.args[1] as { p_status: unknown }).p_status).toBe('cancelled');
   });
 
   it('sends no filter for a blank search', async () => {

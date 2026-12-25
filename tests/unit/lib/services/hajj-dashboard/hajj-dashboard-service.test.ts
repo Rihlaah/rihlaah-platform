@@ -198,7 +198,17 @@ describe('listHajjDashboardRegistrations', () => {
       search: 'aisha',
       limit: 50,
       offset: 100,
+      status: null,
     });
+  });
+
+  it('filters the list on one status', async () => {
+    await listHajjDashboardRegistrations({ ...base, status: 'no_package' });
+
+    expect(mocks.listHajjRegistrationRows).toHaveBeenCalledWith(
+      USER_CLIENT,
+      expect.objectContaining({ status: 'no_package' }),
+    );
   });
 
   it('answers not found for a season that is not one of the organisation', async () => {
