@@ -52,3 +52,14 @@ describe('createBooking departed trip guard (card #563)', () => {
     expect(rpcCallerMock).not.toHaveBeenCalled();
   });
 });
+
+describe('createBooking Hajj trip guard (card #766)', () => {
+  it('refuses a Hajj trip before anything is written', async () => {
+    fetchTripMock.mockResolvedValue({ trip_code: 'T1', start_date: '2099-01-01', type: 'hajj' });
+
+    await expect(createBooking(input())).rejects.toThrow(
+      'Een Hadj-reis kan niet online of via een import worden geboekt.',
+    );
+    expect(rpcCallerMock).not.toHaveBeenCalled();
+  });
+});

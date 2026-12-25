@@ -67,6 +67,12 @@ describe('assertTripBookable (card #297, PLAT-325)', () => {
     ).toBeNull();
   });
 
+  it('refuses a Hajj trip with TRIP_NOT_BOOKABLE (card #766)', () => {
+    expect(codeOf(() => assertTripBookable({ ...BOOKABLE, type: 'hajj' }))).toBe(
+      'TRIP_NOT_BOOKABLE',
+    );
+  });
+
   it('refuses a sold-out trip with TRIP_SOLD_OUT', () => {
     expect(codeOf(() => assertTripBookable({ ...BOOKABLE, is_sold_out: true }))).toBe(
       'TRIP_SOLD_OUT',
@@ -93,15 +99,15 @@ describe('buildBookabilityContext (load-gate PR 8)', () => {
   ) {
     return buildBookabilityContext({
       settings: { organization, trip } as BookingSettings,
-      startDate: '2027-01-10',
+      trip: { start_date: '2027-01-10', type: 'umrah' },
       organization: ORGANIZATION,
     });
   }
 
-  it('takes the trip flags and the verified start date', () => {
+  it('takes the trip flags and the verified start date and type', () => {
     const context = build(null, { ...BOOKABLE, payment_providers: null });
 
-    expect(context.trip).toEqual({ ...BOOKABLE, start_date: '2027-01-10' });
+    expect(context.trip).toEqual({ ...BOOKABLE, start_date: '2027-01-10', type: 'umrah' });
     expect(context.organization).toBe(ORGANIZATION);
   });
 
