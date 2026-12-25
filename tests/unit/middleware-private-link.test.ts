@@ -2,10 +2,8 @@ import { NextRequest } from 'next/server';
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import {
-  completeProfileCookieName,
-  completeProfileHandle,
-} from '@/lib/complete-profile/link-cookie';
+import { privateLinkCookieName, privateLinkHandle } from '@/lib/private-link/link-cookie';
+import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
 
 import { proxy } from '@/proxy';
 
@@ -14,7 +12,7 @@ import { proxy } from '@/proxy';
 
 const TOKEN = '3b9f1c52-7d24-4e8a-9c61-5a0e2d7f8b13';
 const OTHER_TOKEN = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
-const HANDLE = completeProfileHandle(TOKEN);
+const HANDLE = privateLinkHandle(TOKEN);
 const PAGE = '/booking/complete-profile';
 
 function open(url: string, method = 'GET') {
@@ -37,8 +35,9 @@ describe('the mailed complete-profile link', () => {
 
   it('keeps the token in a session cookie for this page only', async () => {
     const response = await open(`https://app.rihlaah.com${PAGE}?token=${TOKEN}`);
-    const cookie = response.cookies.get(completeProfileCookieName(HANDLE));
+    const cookie = response.cookies.get(privateLinkCookieName(COMPLETE_PROFILE_LINK, HANDLE));
 
+    expect(cookie?.name).toBe('complete_profile_token_d1466c4cfc189151');
     expect(cookie).toMatchObject({
       value: TOKEN,
       httpOnly: true,
@@ -54,7 +53,9 @@ describe('the mailed complete-profile link', () => {
     const response = await open(`http://localhost:3000${PAGE}?token=${TOKEN}`);
 
     expect(response.headers.get('location')).toBe(`http://localhost:3000${PAGE}?link=${HANDLE}`);
-    expect(response.cookies.get(completeProfileCookieName(HANDLE))?.secure).toBeFalsy();
+    expect(
+      response.cookies.get(privateLinkCookieName(COMPLETE_PROFILE_LINK, HANDLE))?.secure,
+    ).toBeFalsy();
   });
 
   it('is never stored and never sent on as a referrer', async () => {
@@ -68,9 +69,9 @@ describe('the mailed complete-profile link', () => {
     const other = await open(`https://app.rihlaah.com${PAGE}?token=${OTHER_TOKEN}`);
 
     expect(other.cookies.getAll().map((cookie) => cookie.name)).toEqual([
-      completeProfileCookieName(completeProfileHandle(OTHER_TOKEN)),
+      privateLinkCookieName(COMPLETE_PROFILE_LINK, privateLinkHandle(OTHER_TOKEN)),
     ]);
-    expect(completeProfileHandle(OTHER_TOKEN)).not.toBe(HANDLE);
+    expect(privateLinkHandle(OTHER_TOKEN)).not.toBe(HANDLE);
   });
 
   it('keeps the other query parameters and replaces an older handle', async () => {

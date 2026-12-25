@@ -1,16 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  completeProfileCookieName,
-  completeProfileHandle,
-} from '@/lib/complete-profile/link-cookie';
-import {
   PUBLIC_PAGE_CONTEXT_HEADER,
   publicPageContextOf,
   publicPageContextOfReferer,
   serializePublicPageContext,
 } from '@/lib/i18n/public-page-context';
 import { decideRequestLocale } from '@/lib/i18n/request-locale';
+import { privateLinkCookieName, privateLinkHandle } from '@/lib/private-link/link-cookie';
+import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
 
 // Card #703: an organisation with a custom checkout template gets Dutch pages
 // and Dutch API answers whatever the visitor's cookie or browser says; an
@@ -52,8 +50,8 @@ interface EntryPoint {
 }
 
 function completionPageContext() {
-  const link = completeProfileHandle(COMPLETION_TOKEN);
-  const cookies = { [completeProfileCookieName(link)]: COMPLETION_TOKEN };
+  const link = privateLinkHandle(COMPLETION_TOKEN);
+  const cookies = { [privateLinkCookieName(COMPLETE_PROFILE_LINK, link)]: COMPLETION_TOKEN };
   return publicPageContextOf(
     '/booking/complete-profile',
     new URLSearchParams({ link }),

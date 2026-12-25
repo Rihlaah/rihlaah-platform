@@ -3,16 +3,14 @@ import { NextRequest } from 'next/server';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
-  completeProfileCookieName,
-  completeProfileHandle,
-} from '@/lib/complete-profile/link-cookie';
-import {
   parsePublicPageContext,
   PUBLIC_PAGE_CONTEXT_HEADER,
   publicPageContextOf,
   publicPageContextOfReferer,
   serializePublicPageContext,
 } from '@/lib/i18n/public-page-context';
+import { privateLinkCookieName, privateLinkHandle } from '@/lib/private-link/link-cookie';
+import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
 
 import { proxy } from '@/proxy';
 
@@ -25,8 +23,8 @@ const BOOKING_ID = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 const PAYMENT_ID = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 const COMPLETION_TOKEN = '3b9f1c52-7d24-4e8a-9c61-5a0e2d7f8b13';
 const PASSPORT_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718';
-const COMPLETION_LINK = completeProfileHandle(COMPLETION_TOKEN);
-const COMPLETION_COOKIE = completeProfileCookieName(COMPLETION_LINK);
+const COMPLETION_LINK = privateLinkHandle(COMPLETION_TOKEN);
+const COMPLETION_COOKIE = privateLinkCookieName(COMPLETE_PROFILE_LINK, COMPLETION_LINK);
 const FORWARDED = `x-middleware-request-${PUBLIC_PAGE_CONTEXT_HEADER}`;
 
 function contextOf(url: string, cookies: Record<string, string> = {}) {

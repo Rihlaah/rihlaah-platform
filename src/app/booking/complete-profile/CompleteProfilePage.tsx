@@ -3,7 +3,8 @@ import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 
 import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
-import { completeProfileTokenOf } from '@/lib/complete-profile/link-cookie';
+import { privateLinkTokenOf } from '@/lib/private-link/link-cookie';
+import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
 import { fetchUpgradeStays } from '@/lib/repositories/hotel-stay-repository';
 import { BookingTokenError } from '@/lib/services/booking/booking-errors';
 import { scopeBookingToToken } from '@/lib/services/booking/complete-profile-scope';
@@ -221,7 +222,7 @@ async function validateBookingMainBooker(booking: CompletionBooking) {
 /** The mailed token: src/proxy.ts moved it from the address into the cookie of this link. */
 async function tokenOfLink(searchParams: PageProps['searchParams']): Promise<string | null> {
   const [{ link }, cookieStore] = await Promise.all([searchParams, cookies()]);
-  return completeProfileTokenOf(link, (name) => cookieStore.get(name)?.value);
+  return privateLinkTokenOf(COMPLETE_PROFILE_LINK, link, (name) => cookieStore.get(name)?.value);
 }
 
 export default async function CompleteProfilePage({ searchParams }: PageProps) {

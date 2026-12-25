@@ -1,3 +1,5 @@
+import { privateLinkPageAt } from '@/lib/private-link/private-link-pages';
+
 import type { DeployEnvironment } from '@/lib/observability/deploy-environment';
 
 // Card #667: PostHog runs on staging and production builds only: the app, the
@@ -10,11 +12,10 @@ const RECORDED_ENVIRONMENTS: ReadonlySet<DeployEnvironment> = new Set(['prod', '
 // Card #768: the personal Hajj page behind a mailed link (`/hadj/<org>/<season>/pakket`, without the
 // organization on its own domain) shows passport details and carries a token: no analytics there.
 const PERSONAL_PAGE_PATH = /^\/hadj\/(?:[^/]+\/){1,2}pakket\/?$/;
-// The profile completion page behind a mailed link shows the same kind of details.
-const COMPLETE_PROFILE_PATH = /^\/booking\/complete-profile\/?$/;
 
+// The other pages behind a mailed link show the same kind of details.
 function isPersonalPage(pathname: string): boolean {
-  return PERSONAL_PAGE_PATH.test(pathname) || COMPLETE_PROFILE_PATH.test(pathname);
+  return PERSONAL_PAGE_PATH.test(pathname) || privateLinkPageAt(pathname) !== null;
 }
 
 export interface PosthogGateFacts {
