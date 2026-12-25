@@ -45,5 +45,42 @@
       "deleteFailed": "Er is een fout opgetreden bij het verwijderen van de organisator",
       "confirmDelete": "Weet je zeker dat je {name} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt."
     }
+  },
+  "mobileOrganizers": {
+    "title": "Mobiele organisatoren",
+    "label": "Mobiele organisator",
+    "intro": "Een mobiele organisator ziet in de app alle reizen van je organisatie en kan daar alles wat een begeleider kan, onder de eigen naam. Een mobiele organisator heeft geen toegang tot dit portaal.",
+    "add": "Toevoegen",
+    "addTitle": "Nieuwe mobiele organisator toevoegen",
+    "adding": "Toevoegen...",
+    "cancel": "Annuleren",
+    "firstName": "Voornaam",
+    "lastName": "Achternaam",
+    "email": "E-mailadres",
+    "status": "Status",
+    "activation": "Activatie",
+    "activated": "Geactiveerd",
+    "actions": "Acties",
+    "statusActive": "Actief",
+    "statusInactive": "Geblokkeerd",
+    "statusPending": "In behandeling",
+    "block": "Blokkeren",
+    "unblock": "Deblokkeren",
+    "remove": "Verwijderen",
+    "empty": "Geen mobiele organisatoren gevonden",
+    "loadFailed": "De mobiele organisatoren konden niet worden geladen.",
+    "confirmRemove": "Weet je zeker dat je {name} wilt verwijderen als mobiele organisator? Andere rollen van deze persoon blijven bestaan.",
+    "confirmSharedBlock": "{name} heeft ook een andere rol in je organisatie (bijvoorbeeld begeleider of pelgrim). Blokkeren blokkeert ook die toegang. Doorgaan?",
+    "confirmSharedUnblock": "{name} heeft ook een andere rol in je organisatie (bijvoorbeeld begeleider of pelgrim). Deblokkeren geeft ook die toegang weer. Doorgaan?",
+    "errors": {
+      "alreadyOrganizer": "Deze persoon is al organisator van je organisatie.",
+      "alreadyMobileOrganizer": "Deze persoon is al mobiele organisator.",
+      "duplicate": "Er bestaat al een account met dit e-mailadres in je organisatie.",
+      "sharedAccess": "Deze persoon heeft nog een andere rol. Bevestig dat de status ook daarvoor geldt.",
+      "notFound": "Mobiele organisator niet gevonden.",
+      "invalidRequest": "Ongeldige aanvraag.",
+      "failed": "Er is een fout opgetreden. Probeer het later opnieuw.",
+      "rateLimited": "Te veel pogingen. Probeer het over 15 minuten opnieuw."
+    }
   }
 }

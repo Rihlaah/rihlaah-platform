@@ -7,7 +7,9 @@ export type Row = Record<string, unknown>;
 type Failure = { code: string; message: string };
 type Answer = { data: unknown; error: Failure | null };
 type Test = (row: Row) => boolean;
-type Role = 'organizer' | 'guide' | 'pilgrim' | 'marketer';
+type Role = 'organizer' | 'guide' | 'pilgrim' | 'marketer' | 'app_organizer';
+/** Roles that live in the app of a company with its own app. */
+const APP_ROLES: readonly Role[] = ['guide', 'pilgrim', 'app_organizer'];
 
 const RIHLAAH = 'rihlaah';
 const PLATFORM_ROLES = ['organizer', 'marketer', 'admin'];
@@ -190,7 +192,7 @@ export function createTwoLoginDb(organizationApps: Record<string, string | null>
     addLogin,
     provision: async ({ email, organizationId, role }) => {
       const ownApp = organizationApps[organizationId] ?? RIHLAAH;
-      const appId = role === 'guide' || role === 'pilgrim' ? ownApp : RIHLAAH;
+      const appId = APP_ROLES.includes(role) ? ownApp : RIHLAAH;
       const known = logins.get(`${appId}:${email.trim().toLowerCase()}`);
       const authUserId = known ?? addLogin(appId, email);
       return { authUserId, appId, created: !known, neverSignedIn: !known };

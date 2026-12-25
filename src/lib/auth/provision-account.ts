@@ -12,13 +12,13 @@ import { RIHLAAH_LOGIN_APP_ID } from './login-app';
  * first and creates its own users/guides/pilgrims rows with the returned id.
  * The id and `created` stay on the server: never return them to a browser.
  *
- * Card #817: in a company with its own app a guide or pilgrim gets the login of
- * that app, and organizers and marketers keep the Rihlaah login. One address can
+ * Card #817: in a company with its own app a guide, pilgrim or app organizer gets
+ * the login of that app, and organizers and marketers keep the Rihlaah login. One address can
  * so have two logins, and two `users` rows, in one company. Always use the row
  * of the returned `authUserId`; never look one up by address to change its login.
  */
 
-export type ProvisionRole = 'organizer' | 'guide' | 'pilgrim' | 'marketer';
+export type ProvisionRole = 'organizer' | 'guide' | 'pilgrim' | 'marketer' | 'app_organizer';
 
 export interface ProvisionAccountInput {
   email: string;

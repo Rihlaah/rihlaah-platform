@@ -63,3 +63,25 @@ export const addPilgrimSchema = z.object({
 });
 
 export type AddPilgrimInput = z.infer<typeof addPilgrimSchema>;
+
+// Card #817: the mobile organizer section. No role field on purpose: the routes
+// fix it, and a new row is always active.
+const requiredText = text.trim().min(1);
+
+export const addMobileOrganizerSchema = z.object({
+  organization_id: uuidSchema,
+  first_name: requiredText,
+  last_name: requiredText,
+  email: emailSchema,
+});
+
+export type AddMobileOrganizerInput = z.infer<typeof addMobileOrganizerSchema>;
+
+export const mobileOrganizerStatusSchema = z.object({
+  organization_id: uuidSchema,
+  status: z.enum(['active', 'inactive']),
+  /** The organizer saw that the status also counts for the person's other roles. */
+  confirm_shared_access: z.boolean().default(false),
+});
+
+export type MobileOrganizerStatusInput = z.infer<typeof mobileOrganizerStatusSchema>;
