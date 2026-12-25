@@ -2,6 +2,7 @@ import 'server-only';
 
 import { todayInTimeZone } from '@/lib/helpers/trip-archive';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { UMRAH_TRIP_TYPE } from '@/lib/utils/trip-type';
 import { standardHotels } from '@/lib/utils/upgrade-hotels';
 
 import { rowOrThrow, rowsOrThrow } from './site-read-result';
@@ -12,6 +13,7 @@ import type { RoomTypeRecord } from '@/lib/services/booking/room-type-grouping';
 // Card #756: the trip reads of the site API. Every read is scoped to the
 // organization of the site key, names its columns, and matches a trip by its
 // exact slug (no trip_code or name fallback as the booking page has).
+// Card #766: a Hajj trip is never on a site.
 
 export interface SiteTripRow {
   id: string;
@@ -77,7 +79,8 @@ export async function findOpenTripRows(
   let query = getSupabaseAdmin()
     .from('trips')
     .select(OPEN_TRIP_COLUMNS)
-    .eq('organization_id', organizationId);
+    .eq('organization_id', organizationId)
+    .eq('type', UMRAH_TRIP_TYPE);
   if (!scope.includeClosed) {
     query = query.eq('trip_booking_settings.enable_booking_url', true);
     if (!scope.includePast) {
@@ -100,6 +103,7 @@ export async function findTripBySlug(input: {
     .select(TRIP_COLUMNS)
     .eq('organization_id', input.organizationId)
     .eq('slug', input.slug)
+    .eq('type', UMRAH_TRIP_TYPE)
     .limit(1)
     .maybeSingle();
   return rowOrThrow<SiteTripRow>(result, 'trip by slug');
