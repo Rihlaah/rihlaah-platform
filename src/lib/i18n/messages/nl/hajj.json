@@ -1451,7 +1451,10 @@
         "fileInvalid": "Dit bestand kan niet worden gebruikt. Kies een ander bestand.",
         "confirmationType": "Kies voor de Nusuk-bevestiging een pdf, JPG of PNG.",
         "confirmationSize": "Het bestand is groter dan 4 MB. Kies een kleiner bestand.",
-        "uploadFailed": "Het opslaan van het bestand is niet gelukt. Probeer het opnieuw."
+        "uploadFailed": "Het opslaan van het bestand is niet gelukt. Probeer het opnieuw.",
+        "alreadyReported": "U heeft al doorgegeven welk pakket u heeft gekocht. Klopt het niet? Neem contact op met uw organisatie.",
+        "notReported": "Geef eerst door of u een pakket heeft gekocht.",
+        "personCount": "Dit aantal personen kan niet. Kies een aantal tot en met het maximum van dit seizoen."
       },
       "validation": {
         "technical": "Deze gegevens zijn niet goed doorgekomen. Probeer het opnieuw.",
@@ -1467,7 +1470,8 @@
         "countryInvalid": "Kies een land uit de lijst.",
         "companionMaximum": "Dit zijn te veel medereizigers.",
         "emailRequired": "Vul een e-mailadres in, of kies ‘geen eigen e-mailadres’.",
-        "emailTaken": "Dit e-mailadres is al gebruikt, door uzelf of door een andere reiziger. Gebruik voor elke reiziger een eigen e-mailadres."
+        "emailTaken": "Dit e-mailadres is al gebruikt, door uzelf of door een andere reiziger. Gebruik voor elke reiziger een eigen e-mailadres.",
+        "personCountInvalid": "Vul in met hoeveel personen u reist, uzelf meegerekend."
       },
       "pageTitle": "Pakketgegevens | {organization}",
       "title": "Uw pakket en reizigers",

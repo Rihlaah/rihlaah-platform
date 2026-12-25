@@ -50,6 +50,7 @@ export const INFORMAL_PACKAGE_NL: Readonly<Record<string, string>> = {
   'missing.package': 'Je pakket',
   'missing.nusukEmail': 'Het e-mailadres van je Nusuk-account',
   'validation.packageRequired': 'Kies het pakket dat je hebt gekocht.',
+  'validation.personCountInvalid': 'Vul in met hoeveel personen je reist, jezelf meegerekend.',
   'validation.emailTaken':
     'Dit e-mailadres is al gebruikt, door jezelf of door een andere reiziger. Gebruik voor elke reiziger een eigen e-mailadres.',
 };

@@ -1451,7 +1451,10 @@
         "fileInvalid": "This file cannot be used. Choose another file.",
         "confirmationType": "Choose a PDF, JPG or PNG for the Nusuk confirmation.",
         "confirmationSize": "The file is larger than 4 MB. Choose a smaller file.",
-        "uploadFailed": "Saving the file failed. Please try again."
+        "uploadFailed": "Saving the file failed. Please try again.",
+        "alreadyReported": "You have already told us which package you bought. Is it not right? Contact your organisation.",
+        "notReported": "First tell us whether you bought a package.",
+        "personCount": "This number of persons is not possible. Choose a number up to the maximum of this season."
       },
       "validation": {
         "technical": "This data did not arrive correctly. Please try again.",
@@ -1467,7 +1470,8 @@
         "countryInvalid": "Choose a country from the list.",
         "companionMaximum": "These are too many travellers.",
         "emailRequired": "Enter an email address, or choose ‘no email address of their own’.",
-        "emailTaken": "This email address is already used, by you or by another traveller. Use a separate email address for each traveller."
+        "emailTaken": "This email address is already used, by you or by another traveller. Use a separate email address for each traveller.",
+        "personCountInvalid": "Enter how many persons are travelling, including yourself."
       },
       "pageTitle": "Package details | {organization}",
       "title": "Your package and travellers",

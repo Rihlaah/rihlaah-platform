@@ -7,12 +7,21 @@ import {
 } from './package-access';
 import { accepted, NOT_FOUND_REFUSAL, refused } from './package-outcome';
 import { toSubmitPayload } from './package-payload';
-import { readPackageContext, reportNoPackage, submitPackage } from './package-repository';
+import {
+  readPackageContext,
+  reportNoPackage,
+  reportPackage,
+  submitDetails,
+  submitPackage,
+} from './package-repository';
 import { toPackageView } from './package-view';
 
 import type { HajjPackageOutcome } from './package-outcome';
 import type { HajjPackageRpcState, HajjPackageView } from './package-types';
-import type { HajjPackageSave } from '@/lib/validations/hajj-package-save.schema';
+import type {
+  HajjPackageReport,
+  HajjPackageSave,
+} from '@/lib/validations/hajj-package-save.schema';
 
 // Card #768: the personal Hajj package page. One service for the platform's page and for client
 // sites; the routes add their own rate limits and error shapes. The token is the only proof: it
@@ -31,6 +40,19 @@ export async function openHajjPackage(
   return found.ok ? viewOf(found.value) : found;
 }
 
+/** Card #830: step 1, answered with yes: which package and for how many persons. */
+export async function reportHajjPackage(
+  report: HajjPackageReport,
+  scope: HajjPackageScope = {},
+): Promise<HajjPackageOutcome<HajjPackageView>> {
+  const current = await findOpenPackageRegistration(report.token, scope);
+  if (!current.ok) {
+    return current;
+  }
+  const reported = await reportPackage(report.token, report.package_id, report.person_count);
+  return reported.ok ? viewOf(reported.value) : reported;
+}
+
 export async function saveHajjPackage(
   save: HajjPackageSave,
   scope: HajjPackageScope = {},
@@ -43,7 +65,8 @@ export async function saveHajjPackage(
   if (!payload.ok) {
     return payload;
   }
-  const saved = await submitPackage(save.token, payload.value);
+  const submit = save.package_id ? submitPackage : submitDetails;
+  const saved = await submit(save.token, payload.value);
   return saved.ok ? viewOf(saved.value) : saved;
 }
 

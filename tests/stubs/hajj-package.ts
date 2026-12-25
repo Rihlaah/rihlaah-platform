@@ -55,6 +55,7 @@ export function openRegistration(
       id: PACKAGE_REGISTRATION_ID,
       registration_number: 'HAJJ-2027-00984',
       status: 'new',
+      step: 'package_check',
       package_id: null,
       room_type: null,
       nusuk_reference: null,
@@ -75,6 +76,10 @@ export function openRegistration(
       },
       emergency: { name: null, phone: null, relationship: null },
       max_persons: 4,
+      reported_person_count: null,
+      package_reported_at: null,
+      details_requested_at: null,
+      details_submitted_at: null,
       submitted_at: null,
       customer_updated_at: null,
       ...overrides.registration,
@@ -143,6 +148,8 @@ function tableBuilder(rows: Record<string, unknown>[]) {
 export function fakePackageDb() {
   const answers = new Map<string, RpcAnswer>([
     ['rpc_get_hajj_registration_by_token', { data: openRegistration() }],
+    ['rpc_report_hajj_package', { data: openRegistration() }],
+    ['rpc_submit_hajj_details', { data: openRegistration() }],
     ['rpc_submit_hajj_package', { data: openRegistration() }],
     ['rpc_report_hajj_no_package', { data: openRegistration() }],
     ['rpc_ensure_hajj_registration_draft', { data: PACKAGE_DRAFT_ID }],

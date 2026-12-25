@@ -64,9 +64,15 @@ export interface HajjPackageEmergency {
 
 export type HajjPackageStatus = 'new' | 'package_bought' | 'no_package';
 
+/**
+ * Card #830: what the page shows: the package check, the question "now or later", or the details.
+ */
+export type HajjPackageStep = 'package_check' | 'choice' | 'details';
+
 export interface HajjPackageRegistrationView {
   registration_number: string;
   status: HajjPackageStatus;
+  step: HajjPackageStep;
   package_id: string | null;
   room_type: string | null;
   nusuk_reference: string | null;
@@ -75,6 +81,11 @@ export interface HajjPackageRegistrationView {
   address: HajjPackageAddress;
   emergency: HajjPackageEmergency;
   max_persons: number;
+  /** The persons of step 1, the main applicant included. */
+  reported_person_count: number | null;
+  package_reported_at: string | null;
+  details_requested_at: string | null;
+  details_submitted_at: string | null;
   submitted_at: string | null;
   customer_updated_at: string | null;
 }

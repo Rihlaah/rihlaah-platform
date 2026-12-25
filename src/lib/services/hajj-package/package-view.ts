@@ -15,11 +15,16 @@ import type {
 const REGISTRATION_FIELDS = [
   'registration_number',
   'status',
+  'step',
   'package_id',
   'room_type',
   'nusuk_reference',
   'has_nusuk_confirmation',
   'max_persons',
+  'reported_person_count',
+  'package_reported_at',
+  'details_requested_at',
+  'details_submitted_at',
   'submitted_at',
   'customer_updated_at',
 ] as const;

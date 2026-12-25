@@ -42,6 +42,24 @@ export function readRegistrationByToken(token: string) {
   return callRpc<HajjPackageRpcState>('rpc_get_hajj_registration_by_token', { p_token: token });
 }
 
+/** Card #830: step 1, answered with yes. */
+export function reportPackage(token: string, packageId: string, personCount: number) {
+  return callRpc<HajjPackageRpcOpen>('rpc_report_hajj_package', {
+    p_token: token,
+    p_package_id: packageId,
+    p_person_count: personCount,
+  });
+}
+
+/** Card #830: step 2. */
+export function submitDetails(token: string, payload: object) {
+  return callRpc<HajjPackageRpcOpen>('rpc_submit_hajj_details', {
+    p_token: token,
+    p_payload: payload,
+  });
+}
+
+/** Both steps at once, for a client site that is not updated yet (card #830: then remove it). */
 export function submitPackage(token: string, payload: object) {
   return callRpc<HajjPackageRpcOpen>('rpc_submit_hajj_package', {
     p_token: token,

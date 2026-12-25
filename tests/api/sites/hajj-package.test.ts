@@ -26,7 +26,7 @@ import {
   siteTables,
 } from './site-fixtures';
 
-// Card #768: POST /api/sites/v1/hajj/package/{open,save,no-package,upload}, the same personal page for a
+// Card #768: POST /api/sites/v1/hajj/package/{open,report,save,no-package,upload}, the same personal page for a
 // client website. Only registrations of the key's own organization; the token is in the body.
 
 const mocks = vi.hoisted(() => ({
@@ -48,6 +48,7 @@ vi.mock('@/lib/repositories/secure-document-repository', () => ({
 
 const routes = {
   open: (await import('@/app/api/sites/v1/hajj/package/open/route')).POST,
+  report: (await import('@/app/api/sites/v1/hajj/package/report/route')).POST,
   save: (await import('@/app/api/sites/v1/hajj/package/save/route')).POST,
   'no-package': (await import('@/app/api/sites/v1/hajj/package/no-package/route')).POST,
   upload: (await import('@/app/api/sites/v1/hajj/package/upload/route')).POST,
@@ -55,7 +56,7 @@ const routes = {
 
 type Name = keyof typeof routes;
 const NAMES = Object.keys(routes) as Name[];
-const WRITES = ['save', 'no-package', 'upload'] as const;
+const WRITES = ['report', 'save', 'no-package', 'upload'] as const;
 
 let db: ReturnType<typeof fakePackageDb>;
 let logged: ReturnType<typeof vi.spyOn>;
@@ -87,10 +88,12 @@ function upload(kind = 'nusuk_confirmation') {
 }
 
 const SAVE_BODY = { token: PACKAGE_TOKEN, package_id: PACKAGE_ID, companions: [] };
+const REPORT_BODY = { token: PACKAGE_TOKEN, package_id: PACKAGE_ID, person_count: 3 };
+const JSON_BODIES: Partial<Record<Name, object>> = { save: SAVE_BODY, report: REPORT_BODY };
 
 function requestOf(name: Name, body?: unknown) {
   if (name !== 'upload') {
-    const json = body ?? (name === 'save' ? SAVE_BODY : { token: PACKAGE_TOKEN });
+    const json = body ?? JSON_BODIES[name] ?? { token: PACKAGE_TOKEN };
     return siteRequest(`/hajj/package/${name}`, { method: 'POST', body: json });
   }
   return new NextRequest('https://app.rihlaah.test/api/sites/v1/hajj/package/upload', {
@@ -107,6 +110,7 @@ async function call(name: Name, body?: unknown) {
 
 describe.each([
   ['open', 60],
+  ['report', 20],
   ['save', 20],
   ['upload', 60],
   ['no-package', 20],
@@ -211,7 +215,7 @@ describe('refusals of save', () => {
     const answer = await call('save', { token: PACKAGE_TOKEN, companions: [], draft_id: 'x' });
     expect(answer).toMatchObject({ status: 400, body: { code: 'VALIDATION_FAILED' } });
     const paths = (answer.body.details as { path: string }[]).map((detail) => detail.path);
-    expect(paths).toContain('package_id');
+    expect(paths).toEqual(['']);
     expect(db.rpc).not.toHaveBeenCalled();
   });
 
