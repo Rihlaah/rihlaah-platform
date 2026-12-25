@@ -15,6 +15,11 @@ const mocks = vi.hoisted(() => ({
   trip: null as Record<string, unknown> | null,
   reads: [] as string[],
   hajj: vi.fn(),
+  converted: vi.fn(),
+}));
+
+vi.mock('@/lib/repositories/hajj-trip-conversions-repository', () => ({
+  countConvertedHajjRegistrations: mocks.converted,
 }));
 
 vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({
@@ -117,6 +122,8 @@ async function openStatistics() {
 beforeEach(() => {
   mocks.reads.length = 0;
   mocks.hajj.mockReset();
+  mocks.converted.mockReset();
+  mocks.converted.mockResolvedValue(0);
 });
 
 describe('the page of an Umrah trip', () => {
@@ -288,5 +295,45 @@ describe('removing a pilgrim on the trip page', () => {
 
     expect(screen.getByText(NORMAL_QUESTION)).toBeInTheDocument();
     expect(mocks.hajj).not.toHaveBeenCalled();
+  });
+});
+
+// Card #773: deleting a hajj trip puts its converted registrations back.
+const DELETE_QUESTION = /deze reis wilt verwijderen/;
+const CONVERTED_NOTE = /2 omgezette hadjaanmeldingen.*Pakket gekocht/;
+
+async function askToDelete() {
+  await screen.findByText('Bakkali');
+  fireEvent.click(screen.getAllByRole('button', { name: 'Bewerken' })[0]);
+  fireEvent.click(screen.getByRole('button', { name: 'Verwijderen' }));
+  return screen.findByText(DELETE_QUESTION);
+}
+
+describe('deleting a trip', () => {
+  it('says what happens to the converted registrations of a Hajj trip', async () => {
+    mocks.converted.mockResolvedValue(2);
+    renderTrip('hajj');
+
+    await askToDelete();
+
+    expect(await screen.findByText(CONVERTED_NOTE)).toBeInTheDocument();
+    expect(mocks.converted).toHaveBeenCalledWith(TRIP_ID);
+  });
+
+  it('adds nothing for a Hajj trip without converted registrations', async () => {
+    renderTrip('hajj');
+
+    await askToDelete();
+
+    await vi.waitFor(() => expect(mocks.converted).toHaveBeenCalled());
+    expect(screen.queryByText(/omgezette hadjaanmelding/)).not.toBeInTheDocument();
+  });
+
+  it('counts nothing on an Umrah trip', async () => {
+    renderTrip('umrah');
+
+    await askToDelete();
+
+    expect(mocks.converted).not.toHaveBeenCalled();
   });
 });
