@@ -5,6 +5,7 @@ import {
   fetchHajjOrganizationSlug,
   fetchHajjPackageSitePages,
 } from '@/lib/repositories/hajj-dashboard-site-repository';
+import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import { hajjSeasonPageUrl } from '@/lib/services/hajj-registration/public-links';
 import { hajjOwnDomainSeasonUrl } from '@/lib/services/hajj-seasons/hajj-season-addresses';
 
@@ -41,6 +42,7 @@ async function sitePageUrl(organizationId: string, seasonSlug: string): Promise<
 
 async function platformPageUrl(organizationId: string, seasonSlug: string): Promise<string> {
   const orgSlug = await fetchHajjOrganizationSlug(organizationId);
+  await ensureBookingDomainsLoaded();
   // No request headers: a mail link points at a host from our own configuration (the organisation's
   // registered domain, else the app), never at a host a caller chose.
   const seasonUrl =

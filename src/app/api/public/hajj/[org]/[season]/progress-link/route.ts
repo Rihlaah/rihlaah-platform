@@ -1,3 +1,4 @@
+import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import { hajjApiLanguage } from '@/lib/services/hajj-registration/hajj-api-language';
 import {
   hajjApiError,
@@ -33,6 +34,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     if (!gate) {
       return hajjApiError('NOT_FOUND', language);
     }
+    await ensureBookingDomainsLoaded();
     const seasonUrl = hajjSeasonPageUrl({
       headers: req.headers,
       orgSlug: gate.organization.slug,
