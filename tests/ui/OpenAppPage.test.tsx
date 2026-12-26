@@ -1,9 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+import { intlRenderers } from '../stubs/intl-render';
 
 import OpenAppPage from '@/app/(auth)/open-app/OpenAppPage';
 
 vi.mock('@/components/layout/Logo', () => ({ default: () => null }));
+
+const { render } = intlRenderers('nl');
 
 describe('OpenAppPage (card #822)', () => {
   it.each([
