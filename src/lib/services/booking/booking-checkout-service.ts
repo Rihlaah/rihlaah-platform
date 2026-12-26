@@ -94,7 +94,11 @@ function resolveReturnBaseUrl(params: CheckoutParams, organizationSlug: string |
   if (params.returnBaseUrl) {
     return params.returnBaseUrl;
   }
-  return bookingReturnBaseFor(params.bookingHost, organizationSlug) ?? params.baseUrl;
+  return (
+    bookingReturnBaseFor(params.bookingHost, organizationSlug) ??
+    bookingReturnBaseFor(params.fallbackBookingHost ?? null, organizationSlug) ??
+    params.baseUrl
+  );
 }
 
 function assertProcessorReady(organization: OrganizationRecord, processor: ProcessorName): void {

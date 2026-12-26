@@ -12,6 +12,7 @@ import {
   findHajjOrganizationSettings,
   findHajjSeasonBySlug,
 } from '@/lib/repositories/hajj-season-repository';
+import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import { arePublicPagesOff } from '@/lib/services/sites/public-pages-rule';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { hajjPublicBasePath } from '@/lib/utils/booking-domain-utils';
@@ -26,6 +27,7 @@ export const HAJJ_PUBLIC_HOST_HEADER = 'x-rihlaah-public-host';
 
 async function readBasePath(orgSlug: string, seasonSlug: string): Promise<string> {
   const requestHeaders = await headers();
+  await ensureBookingDomainsLoaded();
   return hajjPublicBasePath({
     orgSlug,
     seasonSlug,

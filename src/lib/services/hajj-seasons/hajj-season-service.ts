@@ -8,6 +8,7 @@ import {
   listSeasonRows,
   updateSeasonRow,
 } from '@/lib/repositories/hajj-season-admin-repository';
+import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import { OrganizerNotFoundError } from '@/lib/services/organizer/organizer-service-errors';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
@@ -98,6 +99,7 @@ function addressesOf(orgSlug: string | null, row: HajjSeasonRow) {
 
 async function detailOf(opened: OpenedSeasons, row: HajjSeasonRow): Promise<HajjSeasonDetail> {
   const orgSlug = await findOrganizationSlug(opened.client, opened.organizationId);
+  await ensureBookingDomainsLoaded();
   return toSeasonDetail(row, addressesOf(orgSlug, row));
 }
 
@@ -136,6 +138,7 @@ export async function listHajjSeasons(caller: SeasonCaller): Promise<HajjSeasonL
   const opened = await openSeasons(caller);
   const rows = await listSeasonRows(opened.client, opened.organizationId);
   const orgSlug = await findOrganizationSlug(opened.client, opened.organizationId);
+  await ensureBookingDomainsLoaded();
   return rows.map((row) => toSeasonListItem(row, addressesOf(orgSlug, row)));
 }
 

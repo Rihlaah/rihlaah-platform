@@ -106,6 +106,9 @@ export interface CheckoutParams {
   // The booking host the customer is browsing on (from bookingHostFromHeaders),
   // or null when the booking runs on the app host — then baseUrl is used as-is.
   bookingHost: string | null;
+  // Card #807: the booking host of the Host header, for when bookingHost (from Origin) is the
+  // custom domain of another organization.
+  fallbackBookingHost?: string | null;
   // The language of the request (card #703); the hosted Mollie checkout follows it.
   language?: EnabledLocale;
   // Card #756: an already validated return base of a client website (site

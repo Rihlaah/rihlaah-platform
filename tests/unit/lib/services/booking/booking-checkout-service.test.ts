@@ -746,3 +746,32 @@ describe('processCheckout with an explicit returnBaseUrl (site API)', () => {
     );
   });
 });
+
+describe('processCheckout with a custom domain of another organization (card #807)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  async function successUrlFor(fallbackBookingHost: string | null) {
+    vi.stubEnv('BOOKING_CUSTOM_DOMAINS', 'b.example.nl=org-b');
+    const { processCheckout } = await importService();
+
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+      bookingHost: 'b.example.nl',
+      fallbackBookingHost,
+    });
+
+    return sessionsCreateMock.mock.calls[0][0].success_url as string;
+  }
+
+  it('returns to the app, as for an unknown host', async () => {
+    expect(await successUrlFor(null)).toContain(`${BASE_URL}/booking/success`);
+  });
+
+  it('returns to the shared booking host of the request', async () => {
+    expect(await successUrlFor('book.rihlaah.com')).toMatch(
+      /^https:\/\/book\.rihlaah\.com\/.*booking\/success/,
+    );
+  });
+});

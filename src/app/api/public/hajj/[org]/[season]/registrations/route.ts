@@ -1,3 +1,4 @@
+import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import { hajjApiLanguage } from '@/lib/services/hajj-registration/hajj-api-language';
 import {
   hajjApiError,
@@ -35,6 +36,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       return hajjApiError('NOT_FOUND', language);
     }
     const body = await readJsonBody(req);
+    await ensureBookingDomainsLoaded();
     const linksFor = (registrationId: string) =>
       buildHajjMailLinks({
         headers: req.headers,

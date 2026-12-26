@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { readCspNonce } from '@/lib/security/csp-nonce';
+import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
 import { customBookingDomainHostFor } from '@/lib/utils/booking-domain-utils';
 import { isCelebrityHajjTemplate, isDemoTravelTemplate } from '@/lib/utils/checkout-templates';
@@ -29,6 +30,7 @@ interface HajjPageShellProps {
 async function HajjPageTrackers({ view }: { view: PublicHajjSeasonView }) {
   const nonce = await readCspNonce();
   const translate = await getTranslations('hajj.public.shell');
+  await ensureBookingDomainsLoaded();
   return (
     <>
       <OrgAnalytics {...view.organization.analytics} nonce={nonce} />

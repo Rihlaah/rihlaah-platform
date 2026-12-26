@@ -1,4 +1,4 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import { type NextFetchEvent, type NextRequest, NextResponse } from 'next/server';
 
 import { createServerClient } from '@supabase/ssr';
 
@@ -45,10 +45,15 @@ import {
   requestHostOf,
 } from '@/lib/security/cross-site-request';
 import {
+  ensureBookingDomainsLoaded,
+  hasBookingDomainList,
+  type KeepAlive,
+} from '@/lib/services/booking/booking-domain-loader';
+import {
   BOOKING_ORG_SLUG_HEADER,
   bookingOrgSlugFromPath,
 } from '@/lib/services/booking/booking-org-slug-header';
-import { bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
+import { bookingHostAction, isBookingHost, isOwnHost } from '@/lib/utils/booking-domain-utils';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -670,7 +675,25 @@ function passPosthogProxyRequest(request: NextRequest): NextResponse {
   return NextResponse.next({ request: { headers: posthogProxyRequestHeaders(request.headers) } });
 }
 
-export async function proxy(request: NextRequest) {
+// Card #807: an instance that never read the booking domains cannot tell a client's domain
+// from any other, and must not show the app (login, dashboard) on it.
+function isHostUndecidable(request: NextRequest): boolean {
+  const host = request.headers.get('host');
+  return !hasBookingDomainList() && !isOwnHost(host) && !isBookingHost(host);
+}
+
+function temporarilyUnavailable(): NextResponse {
+  return new NextResponse('Service temporarily unavailable', {
+    status: 503,
+    headers: { 'Retry-After': '5', 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}
+
+function keepAliveOf(event: NextFetchEvent | undefined): KeepAlive | undefined {
+  return event && ((task) => event.waitUntil(task));
+}
+
+export async function proxy(request: NextRequest, event?: NextFetchEvent) {
   if (isPosthogProxyRequest(request)) {
     return passPosthogProxyRequest(request);
   }
@@ -678,6 +701,12 @@ export async function proxy(request: NextRequest) {
   const linkRedirect = privateLinkRedirect(request);
   if (linkRedirect) {
     return linkRedirect;
+  }
+
+  // Card #807: the booking host checks below are synchronous.
+  await ensureBookingDomainsLoaded(keepAliveOf(event));
+  if (isHostUndecidable(request)) {
+    return temporarilyUnavailable();
   }
 
   const nonce = createCspNonce();
