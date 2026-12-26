@@ -706,6 +706,7 @@
     "searchPlaceholder": "ابحث بالمكان أو GMT+3",
     "localSuffix": " · التوقيت المحلي",
     "airportTime": "التوقيت المحلي في المطار ({gmt})",
+    "placeTime": "(التوقيت المحلي)",
     "deadline": "الموعد النهائي {time}",
     "stayMessage": "في {date} تقيم المجموعة في {place} ({gmt}).",
     "stayAction": "استخدم {gmt}",
@@ -947,7 +948,8 @@
   "rooms": {
     "stay": {
       "title": "توزيع الغرف {city}",
-      "subtitle": "اسحب المعتمر إلى غرفة. السحب إلى الفندق الآخر يتطلب التأكيد.",
+      "subtitle": "اسحب المعتمر أو المرشد إلى غرفة. سحب المعتمر إلى الفندق الآخر يتطلب التأكيد.",
+      "subtitleOneHotel": "اسحب المعتمر أو المرشد إلى غرفة.",
       "cities": "المدن",
       "cityWithHotels": "{city} · عدد الفنادق: {count}",
       "standard": "أساسي",
@@ -957,8 +959,10 @@
       "otherHotelBooked": "حجز فندقا آخر",
       "unplaced": "غير مسكنين ({count})",
       "dragHint": "اسحب إلى غرفة",
-      "dragInstructions": "اضغط على المسافة لالتقاط المعتمر، وانتقل بمفاتيح الأسهم إلى غرفة ثم اضغط على المسافة مرة أخرى للتسكين. مفتاح الهروب يلغي.",
+      "allPlaced": "لدى الجميع غرف. اسحب شخصا إلى هنا لإخلاء الغرفة.",
+      "dragInstructions": "اضغط على المسافة لالتقاط الشخص، وانتقل بمفاتيح الأسهم إلى غرفة ثم اضغط على المسافة مرة أخرى للتسكين. مفتاح الهروب يلغي.",
       "room": "غرفة {number}",
+      "freeBeds": "{count, plural, zero {لا أماكن شاغرة} one {مكان واحد شاغر} two {مكانان شاغران} few {{count} أماكن شاغرة} many {{count} مكانا شاغرا} other {{count} مكان شاغر}}",
       "loading": "جار التحميل",
       "missingRoomType": "لا توجد غرفة {roomType} في {hotel}. أضف هذا النوع ضمن توفر الغرف أو سكن {name} يدويا.",
       "confirm": {
@@ -989,7 +993,6 @@
       }
     },
     "page": {
-      "fallbackTitle": "توزيع الغرف",
       "back": "رجوع",
       "notFilledIn": "غير مدخل",
       "checkIn": "الوصول",
@@ -1012,18 +1015,11 @@
     },
     "allocation": {
       "title": "توزيع الغرف",
-      "assignRooms": "توزيع الغرف",
       "empty": "لم يتم توزيع الغرف بعد. أدخل توفر الغرف ثم ابدأ توزيع الغرف.",
-      "noMatches": "لم يتم العثور على غرف تطابق بحثك.",
-      "noRooms": "لا توجد غرف متاحة.",
-      "roomNumber": "رقم الغرفة",
-      "pilgrims": "المسافرون",
-      "occupancy": "الإشغال"
+      "noMatches": "لم يتم العثور على غرف تطابق بحثك."
     },
     "unassigned": {
-      "title": "غير موزعين على الغرف ({count})",
-      "fallbackReason": "غير معين",
-      "allAssigned": "تم تعيين جميع المسافرين في الغرف"
+      "fallbackReason": "غير معين"
     },
     "copy": {
       "title": "نسخ بيانات الغرف",
@@ -1071,8 +1067,6 @@
       "loadAccommodations": "خطأ في تحميل أماكن الإقامة",
       "selectSource": "اختر مكان إقامة للنسخ منه",
       "copyFailed": "خطأ في نسخ بيانات الغرف: {detail}",
-      "loadTrip": "خطأ في تحميل بيانات الرحلة",
-      "loadRooms": "خطأ في تحميل بيانات الغرف",
       "renameRoom": "خطأ في تحديث اسم الغرفة",
       "removeRoom": "خطأ في حذف الغرفة",
       "removePilgrim": "خطأ في إزالة المسافر",
@@ -1081,58 +1075,17 @@
       "removeGuide": "خطأ في إزالة المرشد"
     },
     "edit": {
-      "selectRoomFirst": "اختر غرفة أولا",
-      "roomFull": "الغرفة ممتلئة",
-      "addPilgrimToRoom": "إضافة مسافر إلى الغرفة",
-      "addBedlessToRoom": "إضافة {typeName} إلى الغرفة",
-      "searchPlaceholder": "ابحث برقم الغرفة أو نوعها أو اسم المسافر...",
-      "back": "رجوع",
       "roomNamePlaceholder": "اسم الغرفة",
-      "roomTitle": "الغرفة {number}",
-      "selectRoom": "اختر غرفة",
       "editRoomName": "تعديل اسم الغرفة",
-      "editIcon": "تعديل",
-      "title": "تعديل توزيع الغرف",
-      "roomList": "قائمة الغرف",
-      "columns": {
-        "room": "الغرفة",
-        "pilgrims": "المسافرون",
-        "occupancy": "الإشغال"
-      },
-      "noRoomsFound": "لم يتم العثور على غرف تطابق بحثك.",
-      "noRooms": "لا توجد غرف متاحة.",
-      "select": "اختيار",
-      "occupancyLabel": "الإشغال:",
-      "removePilgrim": "إزالة المسافر من الغرفة",
-      "removeIcon": "إزالة",
       "deleteRoom": "حذف الغرفة",
-      "unassignedTitle": "غير موزعين على غرف ({count})",
-      "allAssigned": "تم تعيين جميع المسافرين إلى غرف",
-      "addIcon": "إضافة",
       "deleteModal": {
         "title": "حذف الغرفة",
         "message": "هل أنت متأكد أنك تريد حذف الغرفة {number}؟",
-        "messageWithOccupants": "هل أنت متأكد أنك تريد حذف الغرفة {number}؟ {count, plural, other {ستتم إزالة {occupants} من هذه الغرفة.}}",
-        "pilgrims": "{count, plural, zero {لا مسافرين} one {مسافر واحد} two {مسافران} few {{count} مسافرين} many {{count} مسافرا} other {{count} مسافر}}",
-        "guides": "{count, plural, zero {لا مرشدين} one {مرشد واحد} two {مرشدان} few {{count} مرشدين} many {{count} مرشدا} other {{count} مرشد}}",
-        "and": "{first} و{second}"
+        "occupants": "{count, plural, other {بعد ذلك يظهر في قائمة غير المسكنين: {names}.}}"
       },
       "guides": {
         "badge": "مرشد",
         "removeLabel": "إزالة {name} من الغرفة",
-        "removeTitle": "إزالة المرشد من الغرفة",
-        "panelLabel": "مرشدو هذه الرحلة",
-        "panelTitle": "المرشدون",
-        "panelIntro": "اختر غرفة من القائمة وأضف مرشدا أو انقله إلى تلك الغرفة. يشغل المرشد سريرا.",
-        "inRoom": "الغرفة {number}",
-        "notInRoom": "ليس في غرفة",
-        "inSelectedRoom": "في هذه الغرفة",
-        "move": "نقل",
-        "add": "إضافة",
-        "moveLabelRoom": "نقل {name} إلى الغرفة {number}",
-        "moveLabel": "نقل {name} إلى غرفة",
-        "addLabelRoom": "إضافة {name} إلى الغرفة {number}",
-        "addLabel": "إضافة {name} إلى غرفة",
         "unknownName": "مرشد"
       }
     }
@@ -1435,7 +1388,6 @@
       "bookingsAdvice": "أزل الترقية من هذه الحجوزات أولا ثم احذف الإضافة.",
       "extraAdvice": "احذف الإضافة أولا.",
       "attached": "لا يمكن حذف {standard} ما دام {upgrade} مرتبطا به.",
-      "viewBookings": "عرض الحجوزات",
       "close": "إغلاق"
     },
     "errors": {

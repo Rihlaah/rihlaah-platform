@@ -1,6 +1,3 @@
-import { createElement } from 'react';
-import { renderToString } from 'react-dom/server';
-
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
@@ -24,47 +21,34 @@ afterEach(() => {
   process.env.TZ = ORIGINAL_TZ;
 });
 
+// Card #832: a trip time is shown on the clock of its place, whatever the zone of the viewer.
 describe('PlaceTime', () => {
-  it('Riyadh viewer: the time of a Riyadh activity is unchanged, no badge', () => {
-    process.env.TZ = 'Asia/Riyadh';
-    render(<PlaceTime date="2026-12-14" time="14:15" zone="Asia/Riyadh" />, { wrapper });
-    expect(screen.getByTestId('place-time')).toHaveTextContent(/^14:15$/);
-    expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
-  });
+  it.each(['Europe/Amsterdam', 'Asia/Riyadh', 'America/Los_Angeles'])(
+    'a viewer in %s reads the clock of the place, with a line that says so',
+    (viewerZone) => {
+      process.env.TZ = viewerZone;
+      render(<PlaceTime time="01:00:00" zone="Asia/Riyadh" />, { wrapper });
+      expect(screen.getByTestId('place-time-value')).toHaveTextContent(/^01:00$/);
+      expect(screen.getByTestId('place-time-line')).toHaveTextContent(/^\(tijd op locatie\)$/);
+    },
+  );
 
-  it('Amsterdam viewer: the Amsterdam clock, no second line', () => {
+  it.each([null, 'Mars/Olympus_Mons'])(
+    'zone %s (old data): the stored time, not called local',
+    (zone) => {
+      render(<PlaceTime time="14:15:00" zone={zone} />, { wrapper });
+      expect(screen.getByTestId('place-time')).toHaveTextContent(/^14:15$/);
+    },
+  );
+
+  it('shows the deadline on the same clock', () => {
     process.env.TZ = 'Europe/Amsterdam';
-    render(<PlaceTime date="2026-12-14" time="14:15" zone="Asia/Riyadh" />, { wrapper });
-    expect(screen.getByTestId('place-time')).toHaveTextContent(/^12:15$/);
+    render(<PlaceTime time="14:15" zone="Asia/Riyadh" deadlineTime="13:00:00" />, { wrapper });
+    expect(screen.getByTestId('place-time-deadline')).toHaveTextContent(/^Deadline 13:00$/);
   });
 
-  it('Amsterdam viewer of a Mecca 01:30 activity: 23:30', () => {
-    process.env.TZ = 'Europe/Amsterdam';
-    render(<PlaceTime date="2026-12-14" time="01:30" zone="Asia/Riyadh" />, { wrapper });
-    expect(screen.getByTestId('place-time')).toHaveTextContent(/^23:30$/);
-  });
-
-  it('zone null (old data): the stored time', () => {
-    process.env.TZ = 'Europe/Amsterdam';
-    render(<PlaceTime date="2026-12-14" time="14:15:00" zone={null} />, { wrapper });
-    expect(screen.getByTestId('place-time')).toHaveTextContent(/^14:15$/);
-  });
-
-  it('shows the deadline on the device clock, without a local-time remark', () => {
-    process.env.TZ = 'Europe/Amsterdam';
-    render(<PlaceTime date="2026-12-14" time="14:15" zone="Asia/Riyadh" deadlineTime="13:00" />, {
-      wrapper,
-    });
-    expect(screen.getByTestId('place-time-deadline')).toHaveTextContent(/^Deadline 11:00$/);
-  });
-
-  it('server render shows Amsterdam time (no hydration mismatch)', () => {
-    process.env.TZ = 'Asia/Riyadh';
-    const html = renderToString(
-      createElement(wrapper, null, <PlaceTime date="2026-12-14" time="14:15" zone="Asia/Riyadh" />),
-    );
-    expect(html).toContain('12:15');
-    expect(html).not.toContain('GMT');
-    expect(html).not.toContain('lokale tijd');
+  it('shows no line without a time', () => {
+    render(<PlaceTime time={null} zone="Asia/Riyadh" />, { wrapper });
+    expect(screen.getByTestId('place-time')).toHaveTextContent(/^$/);
   });
 });

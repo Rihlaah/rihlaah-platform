@@ -1,9 +1,12 @@
 import { toast } from 'sonner';
 
-import type { PilgrimFormData } from './CompleteProfilePilgrimCard';
+import { isAskedForLanguages } from '@/lib/spoken-languages';
+
+import type { BookingPilgrim, PilgrimFormData } from './CompleteProfilePilgrimCard';
 import type { Translate } from '@/lib/i18n/translate';
 
 type FormDataById = Record<string, PilgrimFormData>;
+type BookedPerson = Pick<BookingPilgrim, 'id' | 'person_type_category'>;
 
 const REQUIRED_REFUSAL = 'SPOKEN_LANGUAGE_REQUIRED';
 const INVALID_REFUSAL = 'SPOKEN_LANGUAGE_INVALID';
@@ -15,14 +18,21 @@ export function initialSpokenLanguages(pilgrim: { spoken_languages?: string[] | 
 }
 
 /** The per-person field of the completion and draft payloads. */
-export function spokenLanguagesPayload(data: Pick<PilgrimFormData, 'spokenLanguages'>) {
-  return { spoken_languages: data.spokenLanguages ?? [] };
+export function spokenLanguagesPayload(
+  pilgrim: Pick<BookedPerson, 'person_type_category'>,
+  data: Pick<PilgrimFormData, 'spokenLanguages'>,
+) {
+  return { spoken_languages: isAskedForLanguages(pilgrim) ? (data.spokenLanguages ?? []) : [] };
 }
 
-export function pilgrimsMissingSpokenLanguages(formData: FormDataById): string[] {
-  return Object.entries(formData)
-    .filter(([, person]) => (person.spokenLanguages ?? []).length === 0)
-    .map(([pilgrimId]) => pilgrimId);
+export function pilgrimsMissingSpokenLanguages(
+  pilgrims: BookedPerson[],
+  formData: FormDataById,
+): string[] {
+  return pilgrims
+    .filter(isAskedForLanguages)
+    .filter(({ id }) => (formData[id]?.spokenLanguages ?? []).length === 0)
+    .map(({ id }) => id);
 }
 
 function withError(formData: FormDataById, pilgrimIds: string[], message: string): FormDataById {

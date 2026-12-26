@@ -5,7 +5,7 @@ import { describeAirportTime } from '@/lib/utils/time-zone/airport-time';
 
 describe('describeAirportTime', () => {
   it.each([
-    ['nl', 'Tijd ter plaatse (GMT+3)'],
+    ['nl', 'Tijd op locatie (GMT+3)'],
     ['en', 'Local time at the airport (GMT+3)'],
     ['ar', 'التوقيت المحلي في المطار (GMT+3)'],
   ] as const)('keeps the airport clock and names its offset in %s', async (locale, line) => {

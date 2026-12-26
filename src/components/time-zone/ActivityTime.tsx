@@ -1,10 +1,6 @@
-'use client';
+import { isFlightActivity } from '@/lib/utils/time-zone/activity-time';
 
-import { useTranslations } from 'next-intl';
-
-import { describeActivityTime, isFlightActivity } from '@/lib/utils/time-zone/activity-time';
-import { useDeviceTimeZone } from '@/hooks/useDeviceTimeZone';
-
+import AirportTime from './AirportTime';
 import PlaceTime from './PlaceTime';
 
 interface ActivityTimeProps {
@@ -22,9 +18,8 @@ interface ActivityTimeProps {
 }
 
 /**
- * The time of a programme item. A flight keeps the clock of its airport, with
- * a small muted line that names the offset (hidden on a device in that zone);
- * every other activity is shown on the clock of the device.
+ * The time of a programme item, on the clock of its place. The line below a
+ * flight also names the offset, because its two airports have their own zone.
  */
 export default function ActivityTime({
   activityType,
@@ -34,30 +29,9 @@ export default function ActivityTime({
   deadlineTime,
   className,
 }: ActivityTimeProps) {
-  const deviceZone = useDeviceTimeZone();
-  const translate = useTranslations('trips.timeZone');
-  if (!isFlightActivity(activityType)) {
-    return (
-      <PlaceTime
-        date={date}
-        time={time}
-        zone={zone}
-        deadlineTime={deadlineTime}
-        className={className}
-      />
-    );
-  }
-  const view = describeActivityTime({ activityType, date, time, zone, deviceZone, translate });
-  return (
-    <span className={className} data-testid="airport-time">
-      <bdi dir="ltr" data-testid="airport-time-value">
-        {view.time}
-      </bdi>
-      {view.zoneLine ? (
-        <span className="block text-xs font-normal text-gray-600" data-testid="airport-time-line">
-          {view.zoneLine}
-        </span>
-      ) : null}
-    </span>
+  return isFlightActivity(activityType) ? (
+    <AirportTime date={date} time={time} zone={zone} className={className} />
+  ) : (
+    <PlaceTime time={time} zone={zone} deadlineTime={deadlineTime} className={className} />
   );
 }

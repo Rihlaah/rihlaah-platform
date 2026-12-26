@@ -63,16 +63,6 @@ function usageText(code: DiscountCodeWithTrips, translate: Translate): string {
     : translate('usedMax', { count: code.used_count, max: code.max_uses });
 }
 
-function calculateTotalSaved(code: DiscountCodeWithTrips): number | null {
-  if (code.discount_type === 'fixed') {
-    return code.used_count * code.value;
-  }
-  if (code.discount_type === 'percentage') {
-    return code.total_discount_amount ?? null;
-  }
-  return null;
-}
-
 function buildColumns(
   getStatusBadge: (code: DiscountCodeWithTrips) => DiscountStatusBadge,
   text: DiscountText,
@@ -100,8 +90,8 @@ function buildColumns(
     {
       header: translate('column.saved'),
       render: (code) => {
-        const totalSaved = calculateTotalSaved(code);
-        return totalSaved !== null ? (
+        const totalSaved = code.total_discount_amount;
+        return typeof totalSaved === 'number' ? (
           <bdi>{formatCurrency(totalSaved, locale)}</bdi>
         ) : (
           <span className="text-gray-400">-</span>

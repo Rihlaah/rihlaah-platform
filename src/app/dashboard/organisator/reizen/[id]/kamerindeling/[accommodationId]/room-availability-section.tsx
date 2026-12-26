@@ -243,7 +243,7 @@ function RoomTypeSummary({
   }
 
   return (
-    <div className="mx-8 space-y-4">
+    <div className="space-y-2">
       <RoomTypeHeadings />
       {roomTypeCounts.map((roomTypeCount) => (
         <div
@@ -283,8 +283,8 @@ export default function RoomAvailabilitySection({
 }: RoomAvailabilitySectionProps) {
   const translate = useTranslations('trips.rooms.availability');
   return (
-    <div className="mb-6 rounded-lg bg-white p-6 shadow">
-      <div className="mb-6 flex items-center gap-3">
+    <div className="min-w-0 rounded-lg bg-gray-50 p-4">
+      <div className="mb-4 flex items-center gap-3">
         <SectionTitle title={translate('title')} className="mb-0" />
         {tripStatus !== 'archived' && <EditButton onClick={handlers.handleEditAvailability} />}
       </div>

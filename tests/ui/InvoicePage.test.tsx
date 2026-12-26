@@ -266,3 +266,25 @@ describe('Card #650: the invoice PDF comes from the server', () => {
     openSpy.mockRestore();
   });
 });
+
+// Card #754: the page names the trip like the PDF does. The server sends the name frozen on the
+// invoice, so an old invoice keeps the old trip after the booking moved.
+describe('Card #754: the invoice page names the trip', () => {
+  it('shows the trip under the booking number', async () => {
+    render(<InvoicePage />, { wrapper });
+
+    const bookingNumber = await screen.findByText('Boekingnr BK-0001');
+    expect(bookingNumber.nextElementSibling).toHaveTextContent('Reis Umrah Reis');
+  });
+
+  it('has no trip line when the trip is unknown', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ...invoiceApiPayload, trip: null }),
+    }) as unknown as typeof fetch;
+    render(<InvoicePage />, { wrapper });
+
+    const bookingNumber = await screen.findByText('Boekingnr BK-0001');
+    expect(bookingNumber.nextElementSibling).toBeNull();
+  });
+});

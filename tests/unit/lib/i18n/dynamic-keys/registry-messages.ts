@@ -7,8 +7,6 @@ import type { KnownMessageGroup } from './domains';
 // knows (`knownMessages(namespace, keys)` in src/lib/i18n/known-messages.ts). The keys of each
 // group come straight from the `knownMessages(...)` call, so the group and its check cannot drift.
 
-const ROOM_EDIT =
-  'src/app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/bewerken/room-edit-errors.ts';
 const CATEGORY = 'src/lib/booking-settings/category-messages.ts';
 
 function group(file: string, index = 0): KnownMessageGroup {
@@ -21,7 +19,6 @@ function ofGroup(file: string, call: string, index = 0): Lookup {
 }
 
 export const MESSAGE_LOOKUPS: Lookup[] = [
-  ofGroup(ROOM_EDIT, 'translate(message)'),
   ofGroup('src/lib/services/trip/trip-refusals.ts', 'translate(message)'),
   ofGroup('src/lib/services/trip/trip-api-messages.ts', 'translate(message)'),
   ofGroup('src/lib/services/guide/guide-messages.ts', 'translate(message)'),

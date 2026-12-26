@@ -705,7 +705,8 @@
     "searchAria": "Zoek {label}",
     "searchPlaceholder": "Zoek op plaats of GMT+3",
     "localSuffix": " · lokale tijd",
-    "airportTime": "Tijd ter plaatse ({gmt})",
+    "airportTime": "Tijd op locatie ({gmt})",
+    "placeTime": "(tijd op locatie)",
     "deadline": "Deadline {time}",
     "stayMessage": "Op {date} verblijft de groep in {place} ({gmt}).",
     "stayAction": "Gebruik {gmt}",
@@ -947,9 +948,10 @@
   "rooms": {
     "stay": {
       "title": "Kamerindeling {city}",
-      "subtitle": "Sleep een pelgrim naar een kamer. Naar het andere hotel slepen vraagt om bevestiging.",
+      "subtitle": "Sleep een pelgrim of begeleider naar een kamer. Een pelgrim naar het andere hotel slepen vraagt om bevestiging.",
+      "subtitleOneHotel": "Sleep een pelgrim of begeleider naar een kamer.",
       "cities": "Steden",
-      "cityWithHotels": "{city} · {count} hotels",
+      "cityWithHotels": "{city} ({count} hotels)",
       "standard": "Standaard",
       "upgrade": "Upgrade",
       "assign": "Automatisch indelen",
@@ -957,8 +959,10 @@
       "otherHotelBooked": "Ander hotel geboekt",
       "unplaced": "Niet geplaatst ({count})",
       "dragHint": "sleep naar een kamer",
-      "dragInstructions": "Druk op spatie om de pelgrim op te pakken, ga met de pijltjestoetsen naar een kamer en druk weer op spatie om te plaatsen. Escape annuleert.",
+      "allPlaced": "Iedereen heeft een kamer. Sleep iemand hierheen om de kamer vrij te maken.",
+      "dragInstructions": "Druk op spatie om iemand op te pakken, ga met de pijltjestoetsen naar een kamer en druk weer op spatie om te plaatsen. Escape annuleert.",
       "room": "Kamer {number}",
+      "freeBeds": "{count, plural, one {{count} plek vrij} other {{count} plekken vrij}}",
       "loading": "Bezig met laden",
       "missingRoomType": "Geen {roomType}kamer in {hotel}. Voeg dit kamertype toe bij Kamerbeschikbaarheid of plaats {name} handmatig.",
       "confirm": {
@@ -989,7 +993,6 @@
       }
     },
     "page": {
-      "fallbackTitle": "Kamerindeling",
       "back": "Terug",
       "notFilledIn": "Niet ingevuld",
       "checkIn": "Check-in",
@@ -1012,18 +1015,11 @@
     },
     "allocation": {
       "title": "Kamerindeling",
-      "assignRooms": "Kamers indelen",
       "empty": "Er is nog geen kamerindeling uitgevoerd. Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten.",
-      "noMatches": "Geen kamers gevonden die overeenkomen met je zoekopdracht.",
-      "noRooms": "Geen kamers beschikbaar.",
-      "roomNumber": "Kamernummer",
-      "pilgrims": "Pelgrims",
-      "occupancy": "Bezetting"
+      "noMatches": "Geen kamers gevonden die overeenkomen met je zoekopdracht."
     },
     "unassigned": {
-      "title": "Niet geplaatst in kamer ({count})",
-      "fallbackReason": "Niet toegewezen",
-      "allAssigned": "Alle pelgrims zijn toegewezen aan kamers"
+      "fallbackReason": "Niet toegewezen"
     },
     "copy": {
       "title": "Kamerdata overnemen",
@@ -1071,8 +1067,6 @@
       "loadAccommodations": "Fout bij het laden van accommodaties",
       "selectSource": "Selecteer een accommodatie om van te kopiëren",
       "copyFailed": "Fout bij het kopiëren van kamerdata: {detail}",
-      "loadTrip": "Fout bij het laden van reisgegevens",
-      "loadRooms": "Fout bij het laden van kamergegevens",
       "renameRoom": "Fout bij het bijwerken van kamernaam",
       "removeRoom": "Fout bij het verwijderen van de kamer",
       "removePilgrim": "Fout bij het verwijderen van pelgrim",
@@ -1081,58 +1075,17 @@
       "removeGuide": "Fout bij het verwijderen van begeleider"
     },
     "edit": {
-      "selectRoomFirst": "Selecteer eerst een kamer",
-      "roomFull": "Kamer is vol",
-      "addPilgrimToRoom": "Pelgrim toevoegen aan kamer",
-      "addBedlessToRoom": "{typeName} toevoegen aan kamer",
-      "searchPlaceholder": "Zoeken op kamernummer, kamertype of pelgrimnaam...",
-      "back": "Terug",
       "roomNamePlaceholder": "Kamernaam",
-      "roomTitle": "Kamer {number}",
-      "selectRoom": "Selecteer een kamer",
       "editRoomName": "Kamernaam bewerken",
-      "editIcon": "Bewerken",
-      "title": "Kamerindeling wijzigen",
-      "roomList": "Kamerlijst",
-      "columns": {
-        "room": "Kamer",
-        "pilgrims": "Pelgrims",
-        "occupancy": "Bezetting"
-      },
-      "noRoomsFound": "Geen kamers gevonden die overeenkomen met je zoekopdracht.",
-      "noRooms": "Geen kamers beschikbaar.",
-      "select": "Selecteren",
-      "occupancyLabel": "Bezetting:",
-      "removePilgrim": "Pelgrim uit kamer verwijderen",
-      "removeIcon": "Verwijderen",
       "deleteRoom": "Verwijder kamer",
-      "unassignedTitle": "Niet geplaatst in kamer ({count})",
-      "allAssigned": "Alle pelgrims zijn toegewezen aan kamers",
-      "addIcon": "Toevoegen",
       "deleteModal": {
         "title": "Kamer verwijderen",
         "message": "Weet je zeker dat je kamer {number} wilt verwijderen?",
-        "messageWithOccupants": "Weet je zeker dat je kamer {number} wilt verwijderen? {occupants} in deze kamer {count, plural, one {wordt} other {worden}} uit de kamer verwijderd.",
-        "pilgrims": "{count, plural, one {{count} pelgrim} other {{count} pelgrims}}",
-        "guides": "{count, plural, one {{count} begeleider} other {{count} begeleiders}}",
-        "and": "{first} en {second}"
+        "occupants": "{names} {count, plural, one {staat} other {staan}} daarna bij Niet geplaatst."
       },
       "guides": {
         "badge": "Begeleider",
         "removeLabel": "{name} uit kamer verwijderen",
-        "removeTitle": "Begeleider uit kamer verwijderen",
-        "panelLabel": "Begeleiders van deze reis",
-        "panelTitle": "Begeleiders",
-        "panelIntro": "Kies een kamer in de lijst en voeg een begeleider toe of verplaats de begeleider naar die kamer. Een begeleider neemt een bed in beslag.",
-        "inRoom": "Kamer {number}",
-        "notInRoom": "Niet in een kamer",
-        "inSelectedRoom": "In deze kamer",
-        "move": "Verplaatsen",
-        "add": "Toevoegen",
-        "moveLabelRoom": "{name} verplaatsen naar kamer {number}",
-        "moveLabel": "{name} verplaatsen naar kamer",
-        "addLabelRoom": "{name} toevoegen aan kamer {number}",
-        "addLabel": "{name} toevoegen aan kamer",
         "unknownName": "Begeleider"
       }
     }
@@ -1435,7 +1388,6 @@
       "bookingsAdvice": "Haal eerst de upgrade van deze boekingen af en verwijder daarna de extra.",
       "extraAdvice": "Verwijder eerst de extra.",
       "attached": "{standard} kan niet weg zolang {upgrade} eraan hangt.",
-      "viewBookings": "Bekijk boekingen",
       "close": "Sluiten"
     },
     "errors": {

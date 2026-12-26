@@ -13,6 +13,7 @@ const ANALYTICS = `${D}/boekingen/analytics/page.tsx`;
 const SETTINGS = `${D}/boekingen/instellingen/page.tsx`;
 const PILGRIM_PAGE = `${D}/pelgrims/[id]/page.tsx`;
 const TRIP_PAGE = `${D}/reizen/[id]/page.tsx`;
+const ROOM_EDITS = `${D}/reizen/[id]/kamerindeling/[accommodationId]/stay/use-room-edits.ts`;
 const NEW_TRIP = `${D}/reizen/nieuw/page.tsx`;
 const BOARD_TYPES = 'src/lib/types/visa-board.ts';
 const BOARD_COLUMNS = valuesOf(BOARD_TYPES, 'BOARD_COLUMNS');
@@ -29,6 +30,12 @@ const ACCESS_FIELDS = 'src/components/app-access/AppAccessFields.tsx';
 const TRIP_ACCESS_ROW = 'src/components/app-access/TripAppAccessRow.tsx';
 
 export const DASHBOARD_LOOKUPS: Lookup[] = [
+  lookup(
+    ROOM_EDITS,
+    'translateErrors(errorKey)',
+    unionOf(ROOM_EDITS, 'ErrorKey'),
+    'trips.rooms.errors',
+  ),
   lookup(
     ACCESS_FIELDS,
     'translate(`mode.${mode as AppAccessMode}`)',

@@ -26,6 +26,7 @@ export interface RoomPlacement {
   hotelId: string;
   roomId: string;
   roomNumber: string;
+  assignmentId: string;
 }
 
 export interface Move {
@@ -39,11 +40,16 @@ export type PendingMove = Move & { names?: OtherHotelNames };
 
 export function placementOf(columns: Columns, pilgrimId: string): RoomPlacement | null {
   for (const [hotelId, column] of Object.entries(columns)) {
-    const room = column.rooms.find((candidate) =>
-      candidate.assignments?.some((entry) => entry.pilgrim_id === pilgrimId),
-    );
-    if (room) {
-      return { hotelId, roomId: room.id, roomNumber: room.room_number };
+    for (const room of column.rooms) {
+      const assignment = room.assignments?.find((entry) => entry.pilgrim_id === pilgrimId);
+      if (assignment) {
+        return {
+          hotelId,
+          roomId: room.id,
+          roomNumber: room.room_number,
+          assignmentId: assignment.id,
+        };
+      }
     }
   }
   return null;
@@ -54,7 +60,7 @@ export function announceRoomChange(): void {
   window.dispatchEvent(new CustomEvent('roomDataChanged'));
 }
 
-function useInvalidateStay(tripId: string): (hotelId: string) => void {
+export function useInvalidateStay(tripId: string): (hotelId: string) => void {
   const queryClient = useQueryClient();
   return useCallback(
     (hotelId: string) => {

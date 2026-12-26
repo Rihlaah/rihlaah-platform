@@ -24,7 +24,7 @@ export interface AirportTimeInput {
 export interface AirportTimeView {
   /** HH:mm at the airport; '' when there is no time. */
   time: string;
-  /** "Tijd ter plaatse (GMT+3)"; null without a usable zone. */
+  /** "Tijd op locatie (GMT+3)"; null without a usable zone. */
   zoneLine: string | null;
 }
 

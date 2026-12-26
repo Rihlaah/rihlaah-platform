@@ -13,6 +13,7 @@ interface TripRelation {
 interface BookingDiscountRow {
   discount_amount: number | null;
   booking_status: string;
+  payment_status: string;
 }
 
 interface DiscountCodeRow {
@@ -21,9 +22,14 @@ interface DiscountCodeRow {
   [key: string]: unknown;
 }
 
+function isDiscountGiven(booking: BookingDiscountRow): boolean {
+  return booking.booking_status === 'confirmed' && booking.payment_status !== 'refunded';
+}
+
+/** Card #753: the discount stored on each booking, so a later change of the code does not count. */
 function sumDiscountAmounts(bookings: BookingDiscountRow[]): number {
   return bookings
-    .filter((booking) => booking.booking_status === 'confirmed')
+    .filter(isDiscountGiven)
     .reduce((sum, booking) => sum + (booking.discount_amount ?? 0), 0);
 }
 
@@ -44,7 +50,7 @@ async function fetchDiscountCodesFromDb(organizationId: string): Promise<GetDisc
   const { data, error } = await getSupabaseAdmin()
     .from('discount_codes')
     .select(
-      `*, discount_code_trips (trip_id, trips (id, trip_name, start_date, end_date)), bookings (discount_amount, booking_status)`,
+      `*, discount_code_trips (trip_id, trips (id, trip_name, start_date, end_date)), bookings (discount_amount, booking_status, payment_status)`,
     )
     .eq('organization_id', organizationId)
     .order('created_at', { ascending: false });

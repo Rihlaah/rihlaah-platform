@@ -45,7 +45,7 @@ describe('FlightEndTime', () => {
     const place = screen.getByTestId('airport-time');
     expect(within(place).getByText('10:25')).toBeInTheDocument();
     expect(within(place).getByTestId('airport-time-line')).toHaveTextContent(
-      'Tijd ter plaatse (GMT+1)',
+      'Tijd op locatie (GMT+1)',
     );
   });
 
@@ -54,7 +54,7 @@ describe('FlightEndTime', () => {
     render(<FlightEndTime flight={OUTBOUND} end="arrival" />, { wrapper });
 
     expect(screen.getByText('18:40')).toBeInTheDocument();
-    expect(screen.getByTestId('airport-time-line')).toHaveTextContent('Tijd ter plaatse (GMT+3)');
+    expect(screen.getByTestId('airport-time-line')).toHaveTextContent('Tijd op locatie (GMT+3)');
     expect(screen.queryByTestId('flight-day-offset')).not.toBeInTheDocument();
   });
 
