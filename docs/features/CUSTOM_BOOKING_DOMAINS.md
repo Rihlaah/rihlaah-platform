@@ -14,28 +14,61 @@ There is no proxy. The domain is attached directly to this Vercel project, so
 the request arrives with `Host: product.celebrityhajj.nl` and everything —
 Server Actions, `/_next`, images, CSP, Stripe return URLs — is same-origin.
 
+## Where the domains come from
+
+Card #807. A booking host is registered in one of two places:
+
+1. **The database (normal way):** "Boekingsdomein" (`sites.booking_host`) on the
+   organization's site in the admin panel. The platform reads the whole list with
+   `site_booking_hosts()` (service role only) through
+   `src/lib/services/booking/booking-domain-loader.ts`.
+2. **`BOOKING_CUSTOM_DOMAINS` (fallback):** `<host>=<orgSlug>` pairs,
+   comma-separated. It is merged into the database list; for the same host the
+   database wins.
+
+```
+BOOKING_CUSTOM_DOMAINS="product.demotravel.nl=demo-travel,product.celebrityhajj.nl=celebrityhajj"
+```
+
+A host that is in neither is not a booking host. Together they are the
+allowlist, which is what keeps `bookingBaseUrlFor` from returning an
+attacker-chosen origin.
+
+### Loading and caching
+
+- The list is kept in memory per server instance for **60 seconds**, so a change
+  in the admin panel is live within about a minute, without a redeploy.
+- When a read fails (or takes longer than 3 seconds) the last good list stays in
+  use and the read is retried after 5 seconds. A new instance that cannot read
+  the database has only the environment entries.
+- A backend without the function yet counts as an empty database list.
+- The helpers in `booking-domain-utils.ts` are synchronous: the proxy and every
+  server entry point that uses them await `ensureBookingDomainsLoaded()` first.
+  A new entry point has to do the same.
+
+**Removing a domain:** clear it in the admin panel **and** remove it from
+`BOOKING_CUSTOM_DOMAINS` (then redeploy). While the variable still names the
+host, it stays a booking host.
+
 ## Adding an organization
+
+Manual steps, not done by the admin panel:
 
 1. **Their DNS:** `CNAME product → cname.vercel-dns.com`.
    On Cloudflare set the record to **DNS only (grey cloud)** — proxying it puts
    Cloudflare's TLS in front of Vercel's and domain verification fails.
 2. **Our Vercel project:** attach the domain to `rihlaah-platform`.
-3. **`BOOKING_CUSTOM_DOMAINS`** — append `<host>=<orgSlug>`:
-   ```
-   BOOKING_CUSTOM_DOMAINS="product.demotravel.nl=demo-travel,product.celebrityhajj.nl=celebrityhajj"
-   ```
-   Server-side only, read at request time in `src/lib/utils/booking-domain-utils.ts`.
-   Unregistered hosts are ignored entirely — the variable is the allowlist, which
-   is what keeps `bookingBaseUrlFor` from returning an attacker-chosen origin.
-4. Redeploy so the new value is live, then walk the checklist below.
 
-The same allowlist feeds `experimental.serverActions.allowedOrigins` in
-`next.config.ts` (via `bookingServerActionOrigins()`). Next.js rejects a Server
-Action whose `origin` header does not match the forwarded host it sees and
-answers **500** — so a domain that reaches us through anything other than a
-direct Vercel attachment (an organization's own reverse proxy, for example)
-needs to be registered before its booking page works. That value is read at
-**build** time, which is why step 4's redeploy is not optional.
+Then set "Boekingsdomein" on the site in the admin panel and walk the checklist
+below.
+
+**Documented gap:** `experimental.serverActions.allowedOrigins` in
+`next.config.ts` (via `bookingServerActionOrigins()`) is built from
+`BOOKING_CUSTOM_DOMAINS` only, at **build** time. Next.js rejects a Server Action
+whose `origin` header does not match the forwarded host it sees and answers
+**500**. A domain attached directly to Vercel is not affected. A domain that
+reaches us through anything else (an organization's own reverse proxy, for
+example) must also be in the variable, followed by a redeploy.
 
 ⚠️ If the organization's apex sends `Strict-Transport-Security` with
 `includeSubDomains` (celebrityhajj.nl does), any browser that has visited the
@@ -79,6 +112,4 @@ and look broken on a domain we do not own.
   client component, where the server-side registry is not readable, so the
   organizer dashboard's share link needs a separate mechanism (a
   `NEXT_PUBLIC_` mirror or passing the domain down as a prop).
-- The registry is an environment variable. Move it to
-  `organization_booking_settings` once more than a handful of organizations use
-  it, so adding one stops requiring a redeploy.
+- Server Action origins still come from the environment variable (see above).
