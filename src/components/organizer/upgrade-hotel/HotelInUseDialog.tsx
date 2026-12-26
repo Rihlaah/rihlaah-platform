@@ -9,7 +9,6 @@ import type { HotelReferences } from '@/lib/repositories/upgrade-hotel-repositor
 interface HotelInUseDialogProps {
   references: HotelReferences | null;
   onClose: () => void;
-  onViewBookings: () => void;
 }
 
 function ReferenceList({ references }: { references: HotelReferences }) {
@@ -55,7 +54,7 @@ function Advice({ references }: { references: HotelReferences }) {
 
 /** Why a hotel cannot be deleted (card #801). */
 export default function HotelInUseDialog(props: HotelInUseDialogProps) {
-  const { references, onClose, onViewBookings } = props;
+  const { references, onClose } = props;
   const translate = useTranslations('trips.upgradeHotel.inUse');
   if (!references) {
     return null;
@@ -73,15 +72,6 @@ export default function HotelInUseDialog(props: HotelInUseDialogProps) {
       <ReferenceList references={references} />
       <Advice references={references} />
       <div className="mt-6 flex flex-wrap justify-end gap-2">
-        {references.bookingNumbers.length > 0 && (
-          <button
-            type="button"
-            onClick={onViewBookings}
-            className="rounded border border-yellow-400 bg-white px-4 py-2 text-yellow-600 hover:bg-yellow-50"
-          >
-            {translate('viewBookings')}
-          </button>
-        )}
         <button
           type="button"
           onClick={onClose}

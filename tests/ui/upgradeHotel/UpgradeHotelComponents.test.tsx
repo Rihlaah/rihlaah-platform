@@ -72,7 +72,7 @@ describe('AddUpgradeHotelLine', () => {
 
 describe('HotelInUseDialog', () => {
   it('explains what refers to the hotel', async () => {
-    const onViewBookings = vi.fn();
+    const onClose = vi.fn();
     const wrapper = await intlWrapper('nl');
     render(
       <HotelInUseDialog
@@ -83,8 +83,7 @@ describe('HotelInUseDialog', () => {
           extraNames: ['Hotel-upgrade The Address'],
           bookingNumbers: ['BK-1', 'BK-2'],
         }}
-        onClose={vi.fn()}
-        onViewBookings={onViewBookings}
+        onClose={onClose}
       />,
       { wrapper },
     );
@@ -92,8 +91,11 @@ describe('HotelInUseDialog', () => {
     expect(screen.getByText('The Address kan niet worden verwijderd')).toBeInTheDocument();
     expect(screen.getByText('2 boekingen met deze upgrade (BK-1, BK-2)')).toBeInTheDocument();
     expect(screen.getByText(/VOCO kan niet weg zolang The Address eraan hangt\./)).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Bekijk boekingen' }));
-    expect(onViewBookings).toHaveBeenCalled();
+
+    // Card #793: the dialog only informs, so closing it is the one thing to do.
+    expect(screen.queryByRole('button', { name: 'Bekijk boekingen' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText('Sluiten'));
+    expect(onClose).toHaveBeenCalled();
   });
 });
 

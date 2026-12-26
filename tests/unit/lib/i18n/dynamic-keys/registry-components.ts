@@ -207,18 +207,6 @@ export const COMPONENT_LOOKUPS: Lookup[] = [
     CATEGORIES,
   ),
   lookup(
-    `${C}/organizer/room-guides/TripGuidesPanel.tsx`,
-    'translate(`${prefix}Label`)',
-    ['moveLabel', 'addLabel'],
-    'trips.rooms.edit.guides',
-  ),
-  lookup(
-    `${C}/organizer/room-guides/TripGuidesPanel.tsx`,
-    'translate(`${prefix}LabelRoom`)',
-    ['moveLabelRoom', 'addLabelRoom'],
-    'trips.rooms.edit.guides',
-  ),
-  lookup(
     `${C}/passport-photo/PassportPhotoGuidelines.tsx`,
     'translate(key)',
     valuesOf(`${C}/passport-photo/PassportPhotoGuidelines.tsx`, 'GUIDELINE_KEYS'),

@@ -380,7 +380,6 @@ export interface RoomManagementHandlers {
   handleConfirmCopy: () => void;
   handleCancelCopy: () => void;
   handleNavigateBack: () => void;
-  handleNavigateToEdit: () => void;
 }
 
 // eslint-disable-next-line max-lines-per-function -- custom hook for page state management
@@ -761,10 +760,6 @@ export function useRoomManagement(
     handleConfirmCopy,
     handleCancelCopy,
     handleNavigateBack: () => router.back(),
-    handleNavigateToEdit: () =>
-      router.push(
-        `/dashboard/organisator/reizen/${tripId}/kamerindeling/${accommodationId}/bewerken`,
-      ),
   };
 
   return { state, handlers };

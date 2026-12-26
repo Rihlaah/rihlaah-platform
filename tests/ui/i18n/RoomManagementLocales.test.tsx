@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -14,7 +15,12 @@ const handlers = new Proxy({}, { get: () => vi.fn() });
 const state = {
   loading: false,
   error: null,
-  trip: { status: 'active' },
+  accommodationId: 'makkah',
+  trip: {
+    status: 'active',
+    accommodations: [{ id: 'makkah', hotel_name: 'Hotel Makkah', city: 'Mekka' }],
+    pilgrims: [],
+  },
   accommodation: { hotel_name: 'Hotel Makkah', check_in_date: '2027-05-01', check_out_date: null },
   roomTypeCounts: [{ id: 'r1', room_type: '2-persoons', count: 3, places: 2, remarks: null }],
   roomAvailability: [],
@@ -44,23 +50,34 @@ vi.mock(
 );
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
 
+async function renderPage(locale: 'nl' | 'en' | 'ar') {
+  const Intl = await intlWrapper(locale);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Intl>
+        <RoomManagementPage />
+      </Intl>
+    </QueryClientProvider>,
+  );
+}
+
 describe('room allocation page', () => {
   it('keeps the Dutch copy', async () => {
-    render(<RoomManagementPage />, { wrapper: await intlWrapper('nl') });
+    await renderPage('nl');
     expect(screen.getByText('Kamerbeschikbaarheid')).toBeInTheDocument();
     expect(screen.getByText('01-05-2027')).toBeInTheDocument();
     expect(screen.getByText('Niet ingevuld')).toBeInTheDocument();
   });
 
   it('speaks English', async () => {
-    render(<RoomManagementPage />, { wrapper: await intlWrapper('en') });
+    await renderPage('en');
     expect(screen.getByText('Room availability')).toBeInTheDocument();
     expect(screen.getByText('Room allocation')).toBeInTheDocument();
     expect(screen.getByText('Not filled in')).toBeInTheDocument();
   });
 
   it('speaks Arabic', async () => {
-    render(<RoomManagementPage />, { wrapper: await intlWrapper('ar') });
+    await renderPage('ar');
     expect(screen.getByText('توفر الغرف')).toBeInTheDocument();
     expect(screen.getByText('توزيع الغرف', { selector: 'h2, h3' })).toBeInTheDocument();
   });

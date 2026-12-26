@@ -947,9 +947,10 @@
   "rooms": {
     "stay": {
       "title": "Room allocation {city}",
-      "subtitle": "Drag a pilgrim to a room. Dragging to the other hotel asks for confirmation.",
+      "subtitle": "Drag a pilgrim or guide to a room. Dragging a pilgrim to the other hotel asks for confirmation.",
+      "subtitleOneHotel": "Drag a pilgrim or guide to a room.",
       "cities": "Cities",
-      "cityWithHotels": "{city} · {count} hotels",
+      "cityWithHotels": "{city} ({count} hotels)",
       "standard": "Standard",
       "upgrade": "Upgrade",
       "assign": "Assign automatically",
@@ -957,8 +958,10 @@
       "otherHotelBooked": "Booked another hotel",
       "unplaced": "Not placed ({count})",
       "dragHint": "drag to a room",
-      "dragInstructions": "Press space to pick up the pilgrim, use the arrow keys to go to a room and press space again to place. Escape cancels.",
+      "allPlaced": "Everyone has a room. Drag someone here to free the room.",
+      "dragInstructions": "Press space to pick someone up, use the arrow keys to go to a room and press space again to place. Escape cancels.",
       "room": "Room {number}",
+      "freeBeds": "{count, plural, one {{count} place free} other {{count} places free}}",
       "loading": "Loading",
       "missingRoomType": "No {roomType} room in {hotel}. Add this room type under Room availability or place {name} by hand.",
       "confirm": {
@@ -989,7 +992,6 @@
       }
     },
     "page": {
-      "fallbackTitle": "Room allocation",
       "back": "Back",
       "notFilledIn": "Not filled in",
       "checkIn": "Check-in",
@@ -1012,18 +1014,11 @@
     },
     "allocation": {
       "title": "Room allocation",
-      "assignRooms": "Allocate rooms",
       "empty": "No room allocation has been done yet. Enter the room availability and then start the room allocation.",
-      "noMatches": "No rooms found that match your search.",
-      "noRooms": "No rooms available.",
-      "roomNumber": "Room number",
-      "pilgrims": "Travellers",
-      "occupancy": "Occupancy"
+      "noMatches": "No rooms found that match your search."
     },
     "unassigned": {
-      "title": "Not placed in a room ({count})",
-      "fallbackReason": "Not assigned",
-      "allAssigned": "All travellers have been assigned to rooms"
+      "fallbackReason": "Not assigned"
     },
     "copy": {
       "title": "Copy room data",
@@ -1071,8 +1066,6 @@
       "loadAccommodations": "Error loading accommodations",
       "selectSource": "Select an accommodation to copy from",
       "copyFailed": "Error copying the room data: {detail}",
-      "loadTrip": "Error loading the trip data",
-      "loadRooms": "Error loading the room data",
       "renameRoom": "Error updating the room name",
       "removeRoom": "Error removing the room",
       "removePilgrim": "Error removing the pilgrim",
@@ -1081,58 +1074,17 @@
       "removeGuide": "Error removing the guide"
     },
     "edit": {
-      "selectRoomFirst": "Select a room first",
-      "roomFull": "The room is full",
-      "addPilgrimToRoom": "Add pilgrim to room",
-      "addBedlessToRoom": "Add {typeName} to room",
-      "searchPlaceholder": "Search by room number, room type or pilgrim name...",
-      "back": "Back",
       "roomNamePlaceholder": "Room name",
-      "roomTitle": "Room {number}",
-      "selectRoom": "Select a room",
       "editRoomName": "Edit room name",
-      "editIcon": "Edit",
-      "title": "Change room allocation",
-      "roomList": "Room list",
-      "columns": {
-        "room": "Room",
-        "pilgrims": "Pilgrims",
-        "occupancy": "Occupancy"
-      },
-      "noRoomsFound": "No rooms found that match your search.",
-      "noRooms": "No rooms available.",
-      "select": "Select",
-      "occupancyLabel": "Occupancy:",
-      "removePilgrim": "Remove pilgrim from room",
-      "removeIcon": "Remove",
       "deleteRoom": "Delete room",
-      "unassignedTitle": "Not placed in a room ({count})",
-      "allAssigned": "All pilgrims are assigned to rooms",
-      "addIcon": "Add",
       "deleteModal": {
         "title": "Delete room",
         "message": "Are you sure you want to delete room {number}?",
-        "messageWithOccupants": "Are you sure you want to delete room {number}? {occupants} in this room {count, plural, one {is} other {are}} removed from the room.",
-        "pilgrims": "{count, plural, one {1 pilgrim} other {{count} pilgrims}}",
-        "guides": "{count, plural, one {1 guide} other {{count} guides}}",
-        "and": "{first} and {second}"
+        "occupants": "{names} {count, plural, one {is} other {are}} listed under Not placed afterwards."
       },
       "guides": {
         "badge": "Guide",
         "removeLabel": "Remove {name} from the room",
-        "removeTitle": "Remove guide from room",
-        "panelLabel": "Guides of this trip",
-        "panelTitle": "Guides",
-        "panelIntro": "Choose a room in the list and add a guide or move the guide to that room. A guide takes up a bed.",
-        "inRoom": "Room {number}",
-        "notInRoom": "Not in a room",
-        "inSelectedRoom": "In this room",
-        "move": "Move",
-        "add": "Add",
-        "moveLabelRoom": "Move {name} to room {number}",
-        "moveLabel": "Move {name} to a room",
-        "addLabelRoom": "Add {name} to room {number}",
-        "addLabel": "Add {name} to a room",
         "unknownName": "Guide"
       }
     }
@@ -1435,7 +1387,6 @@
       "bookingsAdvice": "First take the upgrade off these bookings, then delete the extra.",
       "extraAdvice": "Delete the extra first.",
       "attached": "{standard} cannot be removed while {upgrade} is attached to it.",
-      "viewBookings": "View bookings",
       "close": "Close"
     },
     "errors": {
