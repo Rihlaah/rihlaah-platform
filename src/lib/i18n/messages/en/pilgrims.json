@@ -742,6 +742,7 @@
     }
   },
   "appStatus": {
+    "title": "App status",
     "status": {
       "no_access": "No access",
       "invited": "Invited",

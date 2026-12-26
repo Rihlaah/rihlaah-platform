@@ -553,7 +553,8 @@
         "lastName": "Last name",
         "group": "Group",
         "extras": "Extras",
-        "booking": "Booking"
+        "booking": "Booking",
+        "appStatus": "App status"
       },
       "noMatch": "No pilgrims found that match your search.",
       "none": "No pilgrims are linked to this trip yet. Import pilgrims so they are added to a group automatically.",

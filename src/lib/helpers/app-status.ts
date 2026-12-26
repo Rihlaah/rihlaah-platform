@@ -59,3 +59,13 @@ export function pilgrimAccessOf(statuses: readonly PilgrimAppStatus[]): PilgrimA
     blocking: hasAccess ? null : (blocked ?? null),
   };
 }
+
+export type AppStatusTotals = Record<AppStatus, number>;
+
+export function countAppStatuses(statuses: readonly PilgrimAppStatus[]): AppStatusTotals {
+  const totals: AppStatusTotals = { no_access: 0, invited: 0, activated: 0, opened: 0 };
+  for (const { status } of statuses) {
+    totals[status] += 1;
+  }
+  return totals;
+}

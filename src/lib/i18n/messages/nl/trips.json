@@ -553,7 +553,8 @@
         "lastName": "Achternaam",
         "group": "Groep",
         "extras": "Extra’s",
-        "booking": "Boeking"
+        "booking": "Boeking",
+        "appStatus": "App-status"
       },
       "noMatch": "Geen pelgrims gevonden die overeenkomen met je zoekopdracht.",
       "none": "Er zijn nog geen pelgrims gekoppeld aan deze reis. Importeer pelgrims, zodat deze automatisch aan een groep worden toegevoegd.",

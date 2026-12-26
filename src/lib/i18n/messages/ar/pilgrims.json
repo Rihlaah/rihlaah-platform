@@ -742,6 +742,7 @@
     }
   },
   "appStatus": {
+    "title": "حالة التطبيق",
     "status": {
       "no_access": "لا يوجد وصول",
       "invited": "تمت الدعوة",

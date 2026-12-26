@@ -110,6 +110,8 @@ import { summarizeConfirmedBookings } from '@/lib/utils/trip-booking-stats';
 import { isHajjTrip } from '@/lib/utils/trip-type';
 import { standardHotels } from '@/lib/utils/upgrade-hotels';
 import { isUuid } from '@/lib/utils/uuid';
+import AppStatusCell from '@/components/app-access/AppStatusCell';
+import AppStatusFilter from '@/components/app-access/AppStatusFilter';
 import TripAppAccessRow from '@/components/app-access/TripAppAccessRow';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -198,6 +200,7 @@ import { useHajjTraveller } from '@/hooks/useHajjTraveller';
 import { useLeftToRight } from '@/hooks/useMoney';
 import { useRemovedTripPhotoUrls } from '@/hooks/useRemovedTripPhotoUrls';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
+import { useTripAppStatuses } from '@/hooks/useTripAppStatuses';
 import { useTripExtrasFilter } from '@/hooks/useTripExtrasFilter';
 import { useUpgradeHotelPrices } from '@/hooks/useUpgradeHotelPrices';
 
@@ -655,6 +658,7 @@ function TripDetailContent() {
   // Sub-resource reads (error-UX preserved by branching, not try/catch).
   const roomOccupancyQuery = useRoomOccupancy(tripId);
   const medicalNeedsQuery = useMedicalNeeds(tripId);
+  const appStatuses = useTripAppStatuses(tripId);
   const { extrasIndex, filterOptions, selectedExtraCode, setSelectedExtraCode } =
     useTripExtrasFilter(tripId);
   const scheduleQuery = useTripSchedule(tripId);
@@ -817,6 +821,9 @@ function TripDetailContent() {
       if (!pilgrimHasExtra(extrasIndex, pilgrim.id, selectedExtraCode)) {
         return false;
       }
+      if (!appStatuses.matches(pilgrim.id)) {
+        return false;
+      }
       if (!searchQuery.trim()) {
         return true;
       }
@@ -947,7 +954,7 @@ function TripDetailContent() {
   // Reset to first page when search query changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedExtraCode]);
+  }, [searchQuery, selectedExtraCode, appStatuses.selectedStatus]);
 
   // Load room data for accommodations
   useEffect(() => {
@@ -4571,7 +4578,7 @@ function TripDetailContent() {
                       const filteredPilgrims = getFilteredPilgrims();
                       const totalPilgrims = trip?.pilgrims?.length || 0;
                       if (
-                        (searchQuery || selectedExtraCode) &&
+                        (searchQuery || selectedExtraCode || appStatuses.selectedStatus) &&
                         filteredPilgrims.length !== totalPilgrims
                       ) {
                         return translate('pilgrims.titleFiltered', {
@@ -4629,6 +4636,11 @@ function TripDetailContent() {
 
               {trip?.pilgrims && trip.pilgrims.length > 0 && (
                 <>
+                  <AppStatusFilter
+                    totals={appStatuses.totals}
+                    selected={appStatuses.selectedStatus}
+                    onChange={appStatuses.setSelectedStatus}
+                  />
                   {getFilteredPilgrims().length > 0 ? (
                     <>
                       {(() => {
@@ -4672,6 +4684,12 @@ function TripDetailContent() {
                             ),
                             sortable: true,
                             field: 'group_name',
+                          },
+                          {
+                            header: translate('pilgrims.columns.appStatus'),
+                            render: (pilgrim) => (
+                              <AppStatusCell appStatus={appStatuses.byPilgrim.get(pilgrim.id)} />
+                            ),
                           },
                           ...(tripIsHajj ? [] : bookingColumns),
                           {

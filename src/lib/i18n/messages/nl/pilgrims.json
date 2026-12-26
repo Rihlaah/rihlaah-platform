@@ -742,6 +742,7 @@
     }
   },
   "appStatus": {
+    "title": "App-status",
     "status": {
       "no_access": "Geen toegang",
       "invited": "Uitgenodigd",

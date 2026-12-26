@@ -58,6 +58,7 @@ vi.mock('@/lib/supabase/client', () => {
   };
   return { supabase: client };
 });
+vi.mock('@/lib/actions/app-access', () => ({ getTripAppStatuses: async () => [] }));
 vi.mock('next/navigation', () => ({
   useParams: () => ({ id: TRIP_ID }),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
