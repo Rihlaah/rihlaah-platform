@@ -38,6 +38,7 @@ const personSchema = z.object({
   has_passport_photo: z.boolean(),
   medical_conditions: z.array(text),
   wheelchair: z.boolean().nullable(),
+  asks_spoken_languages: z.boolean(),
   spoken_languages: z.array(text),
   room: nullableText,
 });

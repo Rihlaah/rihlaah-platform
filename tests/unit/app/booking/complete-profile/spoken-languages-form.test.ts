@@ -10,6 +10,8 @@ import {
   spokenLanguagesPayload,
 } from '@/app/booking/complete-profile/spoken-languages-form';
 
+const ADULT = { person_type_category: 'adult' };
+const BABY = { person_type_category: 'infant' };
 const person = (spokenLanguages?: string[]) => ({ spokenLanguages }) as PilgrimFormData;
 
 describe('spoken languages of the complete-profile form (card #735)', () => {
@@ -20,13 +22,22 @@ describe('spoken languages of the complete-profile form (card #735)', () => {
   });
 
   it('puts the list in the payload under spoken_languages', () => {
-    expect(spokenLanguagesPayload(person(['tr']))).toEqual({ spoken_languages: ['tr'] });
-    expect(spokenLanguagesPayload(person(undefined))).toEqual({ spoken_languages: [] });
+    expect(spokenLanguagesPayload(ADULT, person(['tr']))).toEqual({ spoken_languages: ['tr'] });
+    expect(spokenLanguagesPayload(ADULT, person(undefined))).toEqual({ spoken_languages: [] });
   });
 
   it('finds the persons without a language', () => {
     const data = { a: person(['nl']), b: person([]), c: person(undefined) };
-    expect(pilgrimsMissingSpokenLanguages(data)).toEqual(['b', 'c']);
+    const pilgrims = Object.keys(data).map((id) => ({ id, ...ADULT }));
+    expect(pilgrimsMissingSpokenLanguages(pilgrims, data)).toEqual(['b', 'c']);
+  });
+
+  it('asks nothing of a baby and sends no language for one (#752)', () => {
+    const pilgrims = [{ id: 'a', ...BABY }, { id: 'b' }];
+    expect(pilgrimsMissingSpokenLanguages(pilgrims, { a: person([]), b: person([]) })).toEqual([
+      'b',
+    ]);
+    expect(spokenLanguagesPayload(BABY, person(['nl']))).toEqual({ spoken_languages: [] });
   });
 
   it('marks the missing persons with the message it is given', () => {

@@ -365,7 +365,7 @@ function cleanPilgrimForSubmit(bookingPilgrim: BookingPilgrim, pilgrimFormData: 
     emergency_contact_relationship: cleanString(pilgrimFormData.emergencyContactRelation),
     preferred_contact_method: null,
     use_main_booker_data: useMainBookerData,
-    ...spokenLanguagesPayload(pilgrimFormData),
+    ...spokenLanguagesPayload(bookingPilgrim, pilgrimFormData),
   };
 }
 
@@ -405,7 +405,7 @@ function cleanPilgrimForDraft(bookingPilgrim: BookingPilgrim, pilgrimFormData: P
     emergency_contact_mobile: cleanString(pilgrimFormData.emergencyContactPhone),
     emergency_contact_relationship: cleanString(pilgrimFormData.emergencyContactRelation),
     paspoort_afbeelding_url: pilgrimFormData.passportDocumentUrl,
-    ...spokenLanguagesPayload(pilgrimFormData),
+    ...spokenLanguagesPayload(bookingPilgrim, pilgrimFormData),
   };
 }
 
@@ -1522,7 +1522,7 @@ async function runSubmit(e: React.FormEvent, deps: SubmitHandlerInput): Promise<
     toast.error(deps.request.texts.translate('form.assignExtrasFirst'), { duration: 5000 });
     return;
   }
-  const withoutLanguage = pilgrimsMissingSpokenLanguages(deps.formData);
+  const withoutLanguage = pilgrimsMissingSpokenLanguages(deps.sortedPilgrims, deps.formData);
   if (withoutLanguage.length > 0) {
     reportMissingSpokenLanguages(deps, withoutLanguage);
     return;

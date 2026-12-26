@@ -14,6 +14,7 @@ import {
   NATIONALITY_OPTIONS,
 } from '@/lib/i18n/option-labels';
 import { personTypeByName } from '@/lib/services/booking/pricing/person-type-lookup';
+import { isAskedForLanguages } from '@/lib/spoken-languages';
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import SearchableSelect from '@/components/forms/SearchableSelect';
 import { useOptionLabel } from '@/hooks/useOptionLabel';
@@ -46,6 +47,8 @@ export interface BookingPilgrim {
   city: string | null;
   country: string | null;
   person_type_label: string | null;
+  /** Card #752: the category frozen at booking; a baby is not asked for languages. */
+  person_type_category?: string | null;
   preferred_roomtype: string | null;
   emergency_contact_name: string | null;
   emergency_contact_mobile: string | null;
@@ -302,12 +305,14 @@ function DocumentSections({ pilgrim, pilgrimData, settings, onUpdate }: Document
         settings={settings}
         onUpdate={onUpdate}
       />
-      <SpokenLanguagesSection
-        pilgrimId={pilgrim.id}
-        pilgrimData={pilgrimData}
-        borderColor={settings.buttonColor}
-        onUpdate={onUpdate}
-      />
+      {isAskedForLanguages(pilgrim) && (
+        <SpokenLanguagesSection
+          pilgrimId={pilgrim.id}
+          pilgrimData={pilgrimData}
+          borderColor={settings.buttonColor}
+          onUpdate={onUpdate}
+        />
+      )}
     </>
   );
 }
