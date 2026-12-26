@@ -637,6 +637,7 @@ function InvoicePaperHeader({ invoiceData, invoiceTitle, buttonColor }: InvoiceP
           <div>Datum {invoiceData.invoice_date}</div>
           <div>Factuurnr {invoiceData.invoice.invoice_number}</div>
           <div>Boekingnr {invoiceData.booking.booking_number}</div>
+          {invoiceData.trip?.trip_name && <div>Reis {invoiceData.trip.trip_name}</div>}
         </div>
       </div>
     </div>
