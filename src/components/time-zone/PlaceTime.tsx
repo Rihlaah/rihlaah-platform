@@ -2,43 +2,37 @@
 
 import { useTranslations } from 'next-intl';
 
-import { describePlaceTime } from '@/lib/utils/time-zone/place-time';
-import { useDeviceTimeZone } from '@/hooks/useDeviceTimeZone';
+import { hasPlaceZone, placeClockTime } from '@/lib/utils/time-zone/place-time';
 
 interface PlaceTimeProps {
-  /** Calendar day of the event, YYYY-MM-DD. */
-  date: string;
   /** Clock time at the place (HH:mm or HH:mm:ss). */
   time: string | null | undefined;
-  /** IANA zone of the place; null for old data (the stored time is shown). */
+  /** IANA zone of the place; null for old data (no "local time" line). */
   zone?: string | null;
   /** Optional deadline on the same day, in the same zone. */
   deadlineTime?: string | null;
   className?: string;
 }
 
-const DEADLINE_CLASS = 'block text-xs text-gray-600';
-
 /**
- * A trip time on the clock of the viewer's device, without a zone label. The
- * server render and the first client render show Amsterdam time; the browser
- * zone takes over right after mount.
+ * A trip time on the clock of its place, whatever the zone of the viewer, with
+ * a muted "(local time)" line below it (card #832).
  */
-export default function PlaceTime({ date, time, zone, deadlineTime, className }: PlaceTimeProps) {
-  const deviceZone = useDeviceTimeZone();
+export default function PlaceTime({ time, zone, deadlineTime, className }: PlaceTimeProps) {
   const translate = useTranslations('trips.timeZone');
-  const view = describePlaceTime({ date, time, zone, deviceZone });
-  const deadline = deadlineTime
-    ? describePlaceTime({ date, time: deadlineTime, zone, deviceZone })
-    : null;
   return (
     <span className={className} data-testid="place-time">
       <bdi dir="ltr" data-testid="place-time-value">
-        {view.time}
+        {placeClockTime(time)}
       </bdi>
-      {deadline ? (
-        <span className={DEADLINE_CLASS} data-testid="place-time-deadline">
-          {translate('deadline', { time: deadline.time })}
+      {deadlineTime ? (
+        <span className="block text-xs text-gray-600" data-testid="place-time-deadline">
+          {translate('deadline', { time: placeClockTime(deadlineTime) })}
+        </span>
+      ) : null}
+      {time && hasPlaceZone(zone) ? (
+        <span className="block text-xs font-normal text-gray-600" data-testid="place-time-line">
+          {translate('placeTime')}
         </span>
       ) : null}
     </span>

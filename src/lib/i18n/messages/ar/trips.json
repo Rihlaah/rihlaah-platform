@@ -706,6 +706,7 @@
     "searchPlaceholder": "ابحث بالمكان أو GMT+3",
     "localSuffix": " · التوقيت المحلي",
     "airportTime": "التوقيت المحلي في المطار ({gmt})",
+    "placeTime": "(التوقيت المحلي)",
     "deadline": "الموعد النهائي {time}",
     "stayMessage": "في {date} تقيم المجموعة في {place} ({gmt}).",
     "stayAction": "استخدم {gmt}",

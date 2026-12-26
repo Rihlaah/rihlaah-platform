@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 describe('DatedPlaceTime', () => {
-  it('shows the date and the time on the device clock, without a badge', () => {
+  it('shows the date and the time at the place, with a line that says so', () => {
     process.env.TZ = 'Europe/Amsterdam';
     render(
       <DatedPlaceTime
@@ -38,11 +38,12 @@ describe('DatedPlaceTime', () => {
       { wrapper },
     );
 
-    expect(screen.getByTestId('dated-place-time')).toHaveTextContent(/^05-12-2026\s+12:00$/);
-    expect(screen.queryByLabelText(/tijdzone/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('dated-place-time')).toHaveTextContent(
+      /^05-12-2026\s+14:00\s*\(tijd op locatie\)$/,
+    );
   });
 
-  it('moves the date with the time: 01:30 in Mecca is 23:30 the day before in Amsterdam', () => {
+  it('keeps the day of the place: 01:30 in Mecca is still the day before in Amsterdam (card #832)', () => {
     process.env.TZ = 'Europe/Amsterdam';
     render(
       <DatedPlaceTime
@@ -54,7 +55,7 @@ describe('DatedPlaceTime', () => {
       { wrapper },
     );
 
-    expect(screen.getByTestId('dated-place-time')).toHaveTextContent(/^04-12-2026\s+23:30$/);
+    expect(screen.getByTestId('dated-place-time')).toHaveTextContent(/^05-12-2026\s+01:30/);
   });
 
   it('joins the date and the time with the given separator', () => {
@@ -70,7 +71,7 @@ describe('DatedPlaceTime', () => {
       { wrapper },
     );
 
-    expect(screen.getByTestId('dated-place-time')).toHaveTextContent(/^05-12-2026 - 18:00/);
+    expect(screen.getByTestId('dated-place-time')).toHaveTextContent(/^05-12-2026 - 20:00/);
   });
 
   it('shows only the date when there is no time', () => {
@@ -101,6 +102,6 @@ describe('DatedPlaceTime', () => {
       { wrapper },
     );
 
-    expect(screen.getByTestId('dated-place-time')).toHaveTextContent('05-12-2026 14:00');
+    expect(screen.getByTestId('dated-place-time')).toHaveTextContent(/^05-12-2026 14:00$/);
   });
 });

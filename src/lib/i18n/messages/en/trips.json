@@ -706,6 +706,7 @@
     "searchPlaceholder": "Search by place or GMT+3",
     "localSuffix": " · local time",
     "airportTime": "Local time at the airport ({gmt})",
+    "placeTime": "(local time)",
     "deadline": "Deadline {time}",
     "stayMessage": "On {date} the group stays in {place} ({gmt}).",
     "stayAction": "Use {gmt}",
