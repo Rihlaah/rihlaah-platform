@@ -7,6 +7,7 @@ import {
   withoutPlaceholderName,
 } from '@/lib/services/booking/completion-person-values';
 import { personTypeByName } from '@/lib/services/booking/pricing/person-type-lookup';
+import { isAskedForLanguages } from '@/lib/spoken-languages';
 
 import { type CompletionForm, needsRoom, roomPlacesOf } from './site-completion-form';
 import { completionOptions } from './site-completion-options';
@@ -89,6 +90,9 @@ interface PersonContext {
 }
 
 function languagesOf(person: CompletionPilgrim, choices: Choices): string[] {
+  if (!isAskedForLanguages(person)) {
+    return [];
+  }
   const stored = Array.isArray(person.spoken_languages) ? person.spoken_languages : [];
   return stored.filter((code) => offeredOrNull(code, choices.spoken_languages) !== null);
 }
@@ -111,6 +115,7 @@ function personOf(person: CompletionPilgrim, { form, choices, translate }: Perso
     has_passport_photo: textOrNull(person.passport_photo_url) !== null,
     medical_conditions: parseMedicalConditions(textOrNull(person.medical_conditions)),
     wheelchair: typeof person.wheelchair === 'boolean' ? person.wheelchair : null,
+    asks_spoken_languages: isAskedForLanguages(person),
     spoken_languages: languagesOf(person, choices),
     room: hasRoomPlace ? textOrNull(person.preferred_roomtype) : null,
   };

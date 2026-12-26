@@ -153,6 +153,32 @@ describe('complete-profile spoken languages (card #735)', () => {
     expect(body.pilgrims[0].spoken_languages).toEqual(['ar', 'tr']);
   });
 
+  it('does not ask a baby and completes without a language for one (#752)', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    const baby = buildPilgrim({
+      id: 'p-baby',
+      person_type_label: "Baby's",
+      person_type_category: 'infant',
+      passport_photo_url: PHOTO,
+      spoken_languages: null,
+    });
+    const { container } = await renderForm([{ ...mainBooker, spoken_languages: ['nl'] }, baby]);
+    fireEvent.click(screen.getByRole('button', { name: /Baby/ }));
+
+    expect(screen.getByTestId('spoken-languages-section-p-main')).toBeInTheDocument();
+    expect(screen.queryByTestId('spoken-languages-section-p-baby')).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Paspoortnummer/).length).toBe(2);
+    submitForm(container);
+
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
+    const body = postedBody(fetchSpy, '/api/booking/process-completion');
+    expect(
+      body.pilgrims.map((sent: { spoken_languages: string[] }) => sent.spoken_languages),
+    ).toEqual([['nl'], []]);
+  });
+
   it('restores the languages of a reopened draft and sends them in the draft payload', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')

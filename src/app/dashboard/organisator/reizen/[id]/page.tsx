@@ -5248,8 +5248,8 @@ function TripDetailContent() {
               </div>
             </div>
 
-            {/* Right Column */}
-            <div className="space-y-6">
+            {/* Right Column. `gap`, not `space-y`: the `contents` fieldset below has no box for a margin. */}
+            <div className="flex flex-col gap-6">
               {/* Kamerbezetting */}
               <div className="flex h-[450px] flex-col rounded-lg bg-white p-6 shadow">
                 <SectionTitle title={translate('sections.occupancy')} className="mb-6" />

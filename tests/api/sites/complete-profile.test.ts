@@ -127,7 +127,12 @@ function booking(overrides: Partial<CompletionBooking> = {}): CompletionBooking 
       end_date: '2027-01-05',
     },
     booking_pilgrims: [
-      person({ id: BABY, first_name: '(nog invullen)', person_type_label: "Baby's" }),
+      person({
+        id: BABY,
+        first_name: '(nog invullen)',
+        person_type_label: "Baby's",
+        person_type_category: 'infant',
+      }),
       person({ id: ADULT, first_name: 'Mede-reiziger', last_name: null }),
       person({
         id: MAIN,
@@ -351,6 +356,13 @@ describe('POST /complete-profile/open', () => {
     });
   });
 
+  it('says who is asked for languages (#752)', async () => {
+    const { persons } = await open();
+    expect(
+      persons.map((shown: { asks_spoken_languages: boolean }) => shown.asks_spoken_languages),
+    ).toEqual([true, true, false]);
+  });
+
   it('keeps a medical condition that is not in the list', async () => {
     const { persons } = await open();
     expect(persons[0].medical_conditions).toEqual(['Epilepsie', 'Oude omschrijving']);
@@ -545,11 +557,23 @@ describe('POST /complete-profile/submit', () => {
 
   it('refuses an incomplete person', async () => {
     const [main, adult, baby] = submission().persons;
-    const persons = [main, { ...adult, city: ' ', spoken_languages: [] }, baby];
-    expect((await problemPaths(await post('submit', submission({ persons })))).sort()).toEqual([
+    const persons = [main, { ...adult, city: ' ' }, baby];
+    expect(await problemPaths(await post('submit', submission({ persons })))).toEqual([
       'persons.1.city',
-      'persons.1.spoken_languages',
     ]);
+  });
+
+  it('needs a language of everyone except a baby (#752)', async () => {
+    const [main, adult, baby] = submission().persons;
+    const silentBaby = { ...baby, spoken_languages: [] };
+    const silentAdult = { ...adult, spoken_languages: [] };
+    const refused = await post('submit', submission({ persons: [main, silentAdult, silentBaby] }));
+    expect(await problemPaths(refused)).toEqual(['persons.1.spoken_languages']);
+    expect(mocks.processCompletion).not.toHaveBeenCalled();
+
+    const accepted = await post('submit', submission({ persons: [main, adult, silentBaby] }));
+    expect(accepted.status).toBe(200);
+    expect(mocks.processCompletion.mock.calls[0][0].pilgrims[2].spoken_languages).toEqual([]);
   });
 
   it.each([

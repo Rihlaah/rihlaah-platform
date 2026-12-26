@@ -163,7 +163,7 @@ function isPaymentContext(value: Record<string, unknown>): boolean {
 
 function isTokenContext(value: Record<string, unknown>): boolean {
   if (value.kind === 'completion-page') {
-    return isUuid(value.token as string | undefined);
+    return COMPLETE_PROFILE_LINK.isToken(value.token as string | undefined);
   }
   return (
     value.kind === 'passport-update-page' &&
