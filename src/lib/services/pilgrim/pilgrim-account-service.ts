@@ -3,6 +3,7 @@
 // row for a pilgrim, flipping a pilgrim's status, and sending the
 // activation email once they're active.
 
+import { throwIfAppDisabled } from '@/lib/auth/app-disabled';
 import { RIHLAAH_LOGIN_APP_ID } from '@/lib/auth/login-app';
 import { provisionAccount, ProvisionAccountError } from '@/lib/auth/provision-account';
 import { sendBrandedActivationEmail } from '@/lib/email';
@@ -13,6 +14,7 @@ import { formatDateDutch } from '@/lib/utils/date-utils';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 import type { AppLogin } from '@/lib/auth/provision-account';
+import type { AppOfLogin } from '@/lib/types/app-of-login';
 
 // --- Auth user management ---
 
@@ -35,6 +37,7 @@ export async function provisionPilgrimLogin(
     });
     return { authUserId, appId };
   } catch (error) {
+    throwIfAppDisabled(error);
     if (error instanceof ProvisionAccountError) {
       throw new BookingRpcError(`Failed to provision the pilgrim login (${error.errorCode})`);
     }
@@ -131,6 +134,7 @@ async function linkRowWithoutLogin(userRowId: string, authUserId: string): Promi
     .is('auth_user_id', null);
 
   if (error) {
+    throwIfAppDisabled(error);
     throw new BookingRpcError(`Failed to update auth_user_id: ${error.message}`);
   }
 }
@@ -160,6 +164,7 @@ async function handlePublicUserInsertError(
   error: { code: string; message: string },
   input: EnsurePublicUserInput,
 ): Promise<void> {
+  throwIfAppDisabled(error);
   if (!isUniqueViolation(error)) {
     throw new BookingRpcError(`Failed to create public user: ${error.message}`);
   }
@@ -241,6 +246,11 @@ export async function checkUserIsActive(userId: string): Promise<boolean> {
 
 // --- Activation email ---
 
+/** Card #819: who the mail is for, when not a plain Rihlaah login. */
+function audienceFields({ app, platformLogin }: { app?: AppOfLogin; platformLogin?: boolean }) {
+  return { ...(app ? { app } : {}), ...(platformLogin ? { platformLogin } : {}) };
+}
+
 export function buildPilgrimActivationEmailPayload(input: {
   email: string;
   firstName: string | null;
@@ -250,6 +260,8 @@ export function buildPilgrimActivationEmailPayload(input: {
   activationLink: string;
   organizationId: string;
   branding: EmailBranding;
+  app?: AppOfLogin;
+  platformLogin?: boolean;
 }): Parameters<typeof sendBrandedActivationEmail>[0] {
   return {
     to: input.email,
@@ -264,13 +276,14 @@ export function buildPilgrimActivationEmailPayload(input: {
     ccOrganization: true,
     organizationId: input.organizationId,
     isOrganizer: false,
+    ...audienceFields(input),
   };
 }
 
 // Card #618: the mail carries an /activeren token link (14 days, single use)
 // instead of a Supabase recovery link, and an account that can sign in
 // already gets no activation mail at all (same rule as the backend cron).
-export type ActivationMailOutcome = 'sent' | 'already_activated' | 'no_link';
+export type ActivationMailOutcome = 'sent' | 'already_activated' | 'no_account_pages' | 'no_link';
 
 async function issueLinkSafely(userId: string) {
   try {
@@ -295,12 +308,20 @@ export async function sendActivationEmail(input: {
   if (result?.kind === 'already_activated') {
     return 'already_activated';
   }
+  if (result?.kind === 'account_pages_missing') {
+    return 'no_account_pages';
+  }
   if (result?.kind !== 'issued') {
     return 'no_link';
   }
 
   await sendBrandedActivationEmail(
-    buildPilgrimActivationEmailPayload({ ...input, activationLink: result.link }),
+    buildPilgrimActivationEmailPayload({
+      ...input,
+      activationLink: result.link,
+      app: result.app,
+      platformLogin: result.platformLogin,
+    }),
   );
   return 'sent';
 }

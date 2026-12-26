@@ -3,6 +3,7 @@
 // mobile number, then activates that account like booking completion does.
 
 import { getOrganizationBranding } from '@/lib/actions/branding';
+import { APP_DISABLED_CODE, isAppDisabled } from '@/lib/auth/app-disabled';
 import { provisionAccount } from '@/lib/auth/provision-account';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { fetchPilgrim } from '@/lib/services/pilgrim/passport-update-link-service';
@@ -55,6 +56,8 @@ const PILGRIM_NOT_FOUND_MESSAGE = 'Pelgrim niet gevonden.';
 const NOT_DEPENDENT_MESSAGE = 'Deze pelgrim is geen afhankelijke pelgrim.';
 const EMAIL_IN_USE_MESSAGE = 'Dit e-mailadres is al in gebruik binnen de organisatie.';
 const GENERIC_ERROR_MESSAGE = 'Gebruikersaccount aanmaken is mislukt. Probeer het later opnieuw.';
+const APP_DISABLED_MESSAGE =
+  'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.';
 const SUCCESS_PREFIX = 'De pelgrim is onafhankelijk gemaakt.';
 const ACTIVATION_FAILED_MESSAGE = `${SUCCESS_PREFIX} Het versturen van de activatiemail is mislukt; gebruik "Activatielink opnieuw versturen" om het nogmaals te proberen.`;
 
@@ -62,6 +65,7 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   NOT_DEPENDENT: NOT_DEPENDENT_MESSAGE,
   EMAIL_IN_USE: EMAIL_IN_USE_MESSAGE,
   AUTH_USER_IN_USE: 'Dit account is al gekoppeld aan een andere pelgrim in deze organisatie.',
+  [APP_DISABLED_CODE]: APP_DISABLED_MESSAGE,
   FORBIDDEN: 'Je hebt geen toegang tot deze pelgrim.',
   PILGRIM_NOT_FOUND: PILGRIM_NOT_FOUND_MESSAGE,
 };
@@ -229,7 +233,10 @@ async function relinkPilgrim(
     p_mobile: request.mobile,
     p_country_code: request.countryCode,
   });
-  return error ? error.message || GENERIC_ERROR_MESSAGE : null;
+  if (!error) {
+    return null;
+  }
+  return isAppDisabled(error) ? APP_DISABLED_CODE : error.message || GENERIC_ERROR_MESSAGE;
 }
 
 function mapRpcErrorMessage(rpcErrorMessage: string): string {
@@ -285,6 +292,9 @@ async function sendInvitation(
 function describeInvitationOutcome(outcome: ActivationMailOutcome, email: string): string {
   if (outcome === 'already_activated') {
     return `${SUCCESS_PREFIX} Dit account is al geactiveerd; de pelgrim logt in met het bestaande wachtwoord.`;
+  }
+  if (outcome === 'no_account_pages') {
+    return `${SUCCESS_PREFIX} Er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.`;
   }
   if (outcome === 'no_link') {
     return ACTIVATION_FAILED_MESSAGE;
@@ -372,6 +382,9 @@ async function linkOwnAccount(
 function handleUnexpectedError(error: unknown, pilgrimId: string): MakeIndependentResult {
   if (error instanceof OrgAccessError) {
     throw error;
+  }
+  if (isAppDisabled(error)) {
+    return failure(APP_DISABLED_MESSAGE);
   }
   console.error('[make-independent] failed:', error);
   void sendAlert({

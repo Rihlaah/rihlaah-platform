@@ -62,6 +62,7 @@
     "signedIn": "Ingelogd",
     "invited": "Uitgenodigd",
     "resendNotice": "Als deze persoon nog geen wachtwoord heeft, is een nieuwe activatielink verstuurd. Anders kan die met het bestaande wachtwoord inloggen.",
+    "noAccountPages": "De mobiele organisator is toegevoegd, maar er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
     "actions": "Acties",
     "statusActive": "Actief",
     "statusInactive": "Geblokkeerd",
@@ -84,7 +85,8 @@
       "notFound": "Mobiele organisator niet gevonden.",
       "invalidRequest": "Ongeldige aanvraag.",
       "failed": "Er is een fout opgetreden. Probeer het later opnieuw.",
-      "rateLimited": "Te veel pogingen. Probeer het over 15 minuten opnieuw."
+      "rateLimited": "Te veel pogingen. Probeer het over 15 minuten opnieuw.",
+      "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd."
     }
   }
 }

@@ -9,6 +9,8 @@ const rpc = vi.fn();
 const verifiedPilgrimIds = vi.fn();
 const raiseOrgAlert = vi.fn();
 const findPilgrimUserRecord = vi.fn();
+const checkUserIsActive = vi.fn(async () => false);
+const sendActivationEmail = vi.fn(async () => 'sent');
 const storageMove = vi.fn(async () => ({ error: null }));
 
 const BOOKING_PILGRIMS = ['main', 'nadia', 'ilyas'].map((name) => ({
@@ -88,11 +90,11 @@ vi.mock('@/lib/services/pilgrim/passport-update-link-service', () => ({
 }));
 vi.mock('@/lib/email/passport-expiry', () => ({ sendBrandedPassportExpiryAlert: vi.fn() }));
 vi.mock('@/lib/services/pilgrim/pilgrim-account-service', () => ({
-  checkUserIsActive: vi.fn(async () => false),
+  checkUserIsActive,
   ensurePublicUser: vi.fn(),
   provisionPilgrimLogin: vi.fn(async () => ({ authUserId: 'auth-1', appId: 'rihlaah' })),
   findPilgrimUserRecord,
-  sendActivationEmail: vi.fn(),
+  sendActivationEmail,
   updatePilgrimStatus: vi.fn(),
 }));
 
@@ -153,5 +155,48 @@ describe('post-completion steps', () => {
     expect(verifiedPilgrimIds).toHaveBeenCalledWith(['pl-main', 'pl-nadia', 'pl-ilyas']);
     expect(alertedPilgrimIds().sort()).toEqual(['pl-ilyas', 'pl-main', 'pl-nadia']);
     expect(storageMove).toHaveBeenCalledTimes(BOOKING_PILGRIMS.length);
+  });
+});
+
+// Card #819: the completion is a visitor's, so the company's staff find the missing mail as an
+// alert on their dashboard.
+describe('an app without account pages', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    rpc.mockReset();
+    findPilgrimUserRecord.mockResolvedValue({ id: 'user-1' });
+    checkUserIsActive.mockResolvedValue(true);
+    answerView(true);
+  });
+
+  const mailAlerts = () =>
+    raiseOrgAlert.mock.calls
+      .map(([, alert]) => alert)
+      .filter((alert) => alert.title === 'Geen activatiemail verstuurd');
+
+  it('raises an alert for the pilgrim and tells the visitor nothing more', async () => {
+    sendActivationEmail.mockResolvedValue('no_account_pages');
+
+    const result = await complete(['bp-ilyas']);
+
+    expect(mailAlerts()).toEqual([
+      expect.objectContaining({
+        organizationId: 'org-1',
+        bookingId: 'booking-1',
+        pilgrimId: 'pl-ilyas',
+        category: 'operational',
+        message:
+          "Er is geen activatiemail verstuurd aan ilyas Test: geen accountpagina's ingesteld voor deze app.",
+      }),
+    ]);
+    expect(JSON.stringify(result)).not.toContain('accountpagina');
+  });
+
+  it('raises nothing when the mail went out', async () => {
+    sendActivationEmail.mockResolvedValue('sent');
+
+    await complete(['bp-ilyas']);
+
+    expect(mailAlerts()).toEqual([]);
   });
 });

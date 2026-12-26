@@ -19,9 +19,22 @@ export function hashActivationToken(rawToken: string): string {
   return createHash('sha256').update(rawToken, 'utf8').digest('hex');
 }
 
-/** <site URL>/activeren?token=<raw>, the link the activation mails carry. */
+const activationPageOf = (base: string): URL =>
+  new URL(`${base.replace(/\/+$/, '')}${ACTIVATION_PATH}`);
+
+/** <site URL>/activeren?token=<raw>, the link in the activation mail of a Rihlaah login. */
 export function buildActivationLink(siteUrl: string, rawToken: string): string {
-  const url = new URL(`${siteUrl.replace(/\/+$/, '')}${ACTIVATION_PATH}`);
+  const url = activationPageOf(siteUrl);
   url.searchParams.set('token', rawToken);
+  return url.toString();
+}
+
+/**
+ * <account pages>/activeren#token=<raw>, for a login of a company's own app (card #819). The page is
+ * on the client's website: a fragment never reaches its server, so not its request logs either.
+ */
+export function buildAppActivationLink(accountPagesUrl: string, rawToken: string): string {
+  const url = activationPageOf(accountPagesUrl);
+  url.hash = new URLSearchParams({ token: rawToken }).toString();
   return url.toString();
 }

@@ -62,6 +62,17 @@ describe('hajj conversion functions', () => {
     });
   });
 
+  it('knows the refusal of a disabled app (card #819)', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'x', details: 'app_disabled' } });
+
+    const result = await convertHajjRegistrationRpc({
+      registrationId: 'reg-1',
+      actorAuthUserId: 'auth-1',
+    });
+
+    expect(result).toMatchObject({ ok: false, code: 'APP_DISABLED' });
+  });
+
   it.each([
     'ALREADY_CONVERTED',
     'HAJJ_MODULE_DISABLED',

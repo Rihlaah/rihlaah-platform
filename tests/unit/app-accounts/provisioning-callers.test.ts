@@ -31,7 +31,12 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 vi.mock('@/lib/auth/provision-account', async (importOriginal) => ({
   ...(await importOriginal<typeof ProvisionAccountModule>()),
-  provisionAccount: (input: Parameters<TwoLoginDb['provision']>[0]) => db().provision(input),
+  provisionAccount: async (input: Parameters<TwoLoginDb['provision']>[0]) => {
+    if (provisionRefusal) {
+      throw provisionRefusal;
+    }
+    return db().provision(input);
+  },
 }));
 vi.mock('@/lib/auth/organizer-caller', () => ({
   resolveOrganizerCaller: async () => ({
@@ -72,6 +77,8 @@ vi.mock('@/lib/email', () => ({ sendBrandedActivationEmail: vi.fn() }));
 vi.mock('@/lib/email/account-activation', () => ({ sendBrandedActivationEmail: vi.fn() }));
 vi.mock('@/lib/email/passport-expiry', () => ({ sendBrandedPassportExpiryAlert: vi.fn() }));
 
+const { AppDisabledError, isAppDisabled } = await import('@/lib/auth/app-disabled');
+const { ProvisionAccountError } = await import('@/lib/auth/provision-account');
 const { addOrganizer } = await import('@/lib/services/auth/add-organizer-service');
 const { addPilgrim } = await import('@/lib/services/auth/add-pilgrim-service');
 const { createGuide } = await import('@/lib/services/guide/guide-creation-orchestrator');
@@ -85,6 +92,7 @@ const { attachPilgrimsToImportedBooking } =
   await import('@/lib/services/import/csv-booking-pilgrim-attacher');
 
 let callerOrganization = OWN_APP;
+let provisionRefusal: Error | null = null;
 let relinkError: { message: string } | null = null;
 
 // rpc_make_pilgrim_independent, as far as the login goes.
@@ -193,6 +201,7 @@ function hajjContext(organizationId: string, mainAuthUserId: string | null = nul
 beforeEach(() => {
   state.db = createTwoLoginDb({ [PLAIN]: null, [OWN_APP]: APP });
   relinkError = null;
+  provisionRefusal = null;
   callerOrganization = OWN_APP;
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -454,5 +463,101 @@ describe('rollback of a login this request created', () => {
     expect(db().tables.guides).toEqual([guide]);
     expect(db().deletedLogins).toHaveLength(1);
     expect(db().users(OWN_APP)).toEqual([]);
+  });
+});
+
+// Card #819: nobody is added to a company whose app is disabled, whether provision-account or the
+// database says so.
+const APP_DISABLED =
+  'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.';
+
+describe.each([
+  [
+    'provision-account',
+    () => {
+      provisionRefusal = new ProvisionAccountError(409, 'app_disabled');
+    },
+  ],
+  [
+    'the database',
+    () => {
+      db().appDisabled = true;
+    },
+  ],
+])('a disabled app refused by %s', (_who, refuse) => {
+  it.each(['booking completion', 'amendment', 'add pilgrim'] as const)(
+    '%s fails with the disabled app',
+    async (flow) => {
+      refuse();
+
+      const error = await flows[flow](OWN_APP).catch((thrown: unknown) => thrown);
+
+      expect(isAppDisabled(error)).toBe(true);
+      expect(db().users(OWN_APP)).toHaveLength(0);
+    },
+  );
+
+  it('create begeleider tells the staff why', async () => {
+    refuse();
+
+    const result = await createGuide(OWN_APP, { email: EMAIL, first_name: 'F', last_name: 'B' });
+
+    expect(result).toEqual({ success: false, message: APP_DISABLED });
+    expect(db().tables.guides).toHaveLength(0);
+  });
+
+  it('make independent tells the staff why', async () => {
+    db().tables.pilgrims.push({ id: DEPENDENT, organization_id: OWN_APP, auth_user_id: null });
+    refuse();
+
+    const result = await makePilgrimIndependent(DEPENDENT, {
+      email: EMAIL,
+      mobile: '+31612345678',
+    });
+
+    expect(result).toEqual({ success: false, message: APP_DISABLED });
+  });
+
+  it('hajj conversion reports it per traveller', async () => {
+    db().tables.pilgrims.push({ id: 'hajj', organization_id: OWN_APP, email: EMAIL });
+    refuse();
+
+    expect(await activateHajjAccount('hajj', hajjContext(OWN_APP))).toBe('app_disabled');
+  });
+
+  it('CSV import fails with the disabled app', async () => {
+    db().tables.pilgrims.push({ id: 'p', organization_id: OWN_APP });
+    if (_who === 'provision-account') {
+      refuse();
+    } else {
+      provisionRefusal = new AppDisabledError();
+    }
+
+    const error = await attachPilgrimsToImportedBooking({
+      organizationId: OWN_APP,
+      actorAuthUserId: 'actor-login',
+      bookingId: 'b',
+      pilgrimRefs: [{ bookingPilgrimId: 'bp-1', row: { pilgrim_email: EMAIL } as never }],
+    }).catch((thrown: unknown) => thrown);
+
+    expect(isAppDisabled(error)).toBe(true);
+  });
+});
+
+// The pilgrim link of a conversion is a write on `pilgrims`, which the database refuses too.
+describe('linking a login to a pilgrim for a disabled app', () => {
+  it('keeps the reason of the refusal', async () => {
+    const { linkPilgrimLogin } =
+      await import('@/lib/repositories/hajj-conversion-store-repository');
+    db().tables.pilgrims.push({ id: 'p', organization_id: OWN_APP, auth_user_id: null });
+    db().appDisabled = true;
+
+    const error = await linkPilgrimLogin({
+      pilgrimId: 'p',
+      organizationId: OWN_APP,
+      authUserId: 'login',
+    }).catch((thrown: unknown) => thrown);
+
+    expect(isAppDisabled(error)).toBe(true);
   });
 });

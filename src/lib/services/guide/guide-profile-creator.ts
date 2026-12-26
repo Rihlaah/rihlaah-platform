@@ -1,3 +1,4 @@
+import { throwIfAppDisabled } from '@/lib/auth/app-disabled';
 import { dutchText } from '@/lib/i18n/dutch-text';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -96,6 +97,7 @@ async function updateUserGuideRole(userId: string, currentRoles: string[]): Prom
     .eq('id', userId);
 
   if (error) {
+    throwIfAppDisabled(error);
     throw new Error(profileError('updateRoles', error.message));
   }
   return userId;
@@ -126,6 +128,7 @@ async function insertNewUser({
     .single();
 
   if (error) {
+    throwIfAppDisabled(error);
     throw new Error(profileError('createUser', error.message));
   }
   return data.id;
@@ -178,6 +181,7 @@ export async function upsertGuideRecord(input: UpsertUserInput): Promise<string>
   if (existing) {
     const { error } = await supabase.from('guides').update(guideData).eq('id', existing.id);
     if (error) {
+      throwIfAppDisabled(error);
       throw new Error(profileError('updateGuide', error.message));
     }
     return existing.id;
@@ -185,6 +189,7 @@ export async function upsertGuideRecord(input: UpsertUserInput): Promise<string>
 
   const { data, error } = await supabase.from('guides').insert(guideData).select('id').single();
   if (error) {
+    throwIfAppDisabled(error);
     throw new Error(profileError('createGuide', error.message));
   }
   return data.id;

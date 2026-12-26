@@ -72,6 +72,7 @@ function useSectionActions(organizationId: string, onAdded: () => void) {
   const asked = change.variables?.kind === 'add' && needsConfirmation(change.error);
   return {
     busy: change.isPending,
+    notice: change.data?.accountPagesMissing ? translate('noAccountPages') : null,
     failure: change.error && !asked ? describeFailure(change.error, translate) : null,
     onAdd: useAddMobileOrganizer(change, onAdded),
     onToggleStatus: (person: MobileOrganizer) => {
@@ -115,6 +116,14 @@ function Failure({ message }: { message: string }) {
   );
 }
 
+function Notice({ message }: { message: string }) {
+  return (
+    <div role="status" className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-4">
+      {message}
+    </div>
+  );
+}
+
 /** Card #817: the second team section on Mijn organisatie, under "Organisatoren". */
 export default function MobileOrganizersSection({ organizationId }: { organizationId: string }) {
   const translate = useTranslations('organizerUsers.mobileOrganizers');
@@ -136,6 +145,7 @@ export default function MobileOrganizersSection({ organizationId }: { organizati
         </>
       )}
       {actions.failure && <Failure message={actions.failure} />}
+      {actions.notice && <Notice message={actions.notice} />}
       {isError && <Failure message={translate('loadFailed')} />}
       {organizers && organizers.length > 0 && (
         <MobileOrganizerTable

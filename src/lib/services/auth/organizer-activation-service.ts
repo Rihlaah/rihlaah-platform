@@ -43,6 +43,7 @@ function exactEmailPattern(email: string): string {
 
 // Card #817: with an own app the same address can also have a row on the app
 // login (a begeleider or pilgrim). Only the row of the Rihlaah login is the organizer's.
+// Card #819: and only a row that holds the organizer role; other roles have their own re-invite.
 async function findOrganizationUserId(
   email: string,
   organizationId: string,
@@ -53,6 +54,7 @@ async function findOrganizationUserId(
     .eq('organization_id', organizationId)
     .ilike('email', exactEmailPattern(email))
     .is('login_app_id', null)
+    .contains('role', ['organizer'])
     .limit(1);
   if (error) {
     return null;
@@ -92,6 +94,8 @@ async function sendActivationEmail(input: {
     tripName: undefined,
     activationLink: input.activationLink,
     branding: DEFAULT_BRANDING,
+    // Card #819: an organizer is mailed by Rihlaah, not from the company's own sender.
+    platformLogin: true,
     // Card #703: the organisation the organizer is activated in decides the language
     // of a recipient who has not chosen one.
     organizationId: input.organizationId,
@@ -149,6 +153,7 @@ export async function isOrganizerOfOrganization(
     .eq('organization_id', organizationId)
     .ilike('email', exactEmailPattern(email))
     .is('login_app_id', null)
+    .contains('role', ['organizer'])
     .limit(1);
   return !error && (data?.length ?? 0) > 0;
 }

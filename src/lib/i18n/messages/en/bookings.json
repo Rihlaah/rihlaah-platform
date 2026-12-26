@@ -123,6 +123,7 @@
       "summaryStatus": "Status: <strong>{status}</strong>",
       "summaryCounts": "Rows: {rows} · Bookings: {bookings}",
       "summaryResult": "Success: {success} · Errors: {errors}",
+      "summaryImported": "Imported: {bookings, plural, one {# booking} other {# bookings}} and {travellers, plural, one {# pilgrim} other {# pilgrims}}",
       "rowErrorsTitle": "Row errors ({count})",
       "rowError": "Row {row}: {message}",
       "issuesTitle": "Booking issues ({count})",

@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isAppDisabled } from '@/lib/auth/app-disabled';
 import { provisionAccount } from '@/lib/auth/provision-account';
 import { sendBrandedActivationEmail } from '@/lib/email/account-activation';
 import {
@@ -75,7 +76,7 @@ async function invite(
     return 'ready';
   }
   if (link.kind !== 'issued') {
-    return 'failed';
+    return link.kind === 'account_pages_missing' ? 'no_account_pages' : 'failed';
   }
   const { branding } = await getOrganizationBranding(organizationId);
   const { success } = await sendBrandedActivationEmail(
@@ -86,6 +87,8 @@ async function invite(
       tripStartDate: trip.start_date,
       tripEndDate: trip.end_date,
       activationLink: link.link,
+      app: link.app,
+      platformLogin: link.platformLogin,
       organizationId,
       branding,
     }),
@@ -159,7 +162,7 @@ export async function activateHajjAccount(
     return await activate(pilgrimId, context);
   } catch (error: unknown) {
     console.error(`[hajj-conversion] account of pilgrim ${pilgrimId} failed`, error);
-    return 'failed';
+    return isAppDisabled(error) ? 'app_disabled' : 'failed';
   }
 }
 

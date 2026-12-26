@@ -2,14 +2,16 @@ import 'server-only';
 
 import { AccountActivationEmail, accountActivationSubject } from '@/emails/AccountActivationEmail';
 
+import { companyAccountFromHeader } from './account-sender';
 import { logEmailToDB } from './client';
 import { type EmailLanguage } from './email-language';
 import { localizedDate } from './localized-facts';
+import { accountMailStyle } from './mail-style';
 import { groupRecipientsByLanguage, resolveEmailLanguage } from './recipient-language';
-import { rihlaahFrom } from './rihlaah-sender';
 import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
+import type { AppOfLogin } from '@/lib/types/app-of-login';
 
 interface SendBrandedActivationEmailParams {
   to: string;
@@ -26,6 +28,10 @@ interface SendBrandedActivationEmailParams {
   ccOrganization?: boolean;
   organizationId?: string | null;
   isOrganizer?: boolean;
+  /** Card #819: only for a login of another app than Rihlaah. */
+  app?: AppOfLogin;
+  /** Card #819: an organizer or marketer: Rihlaah's sender and style. */
+  platformLogin?: boolean;
 }
 
 function localizedTripDates(params: SendBrandedActivationEmailParams, language: EmailLanguage) {
@@ -37,17 +43,21 @@ function localizedTripDates(params: SendBrandedActivationEmailParams, language: 
 }
 
 export const sendBrandedActivationEmail = async (params: SendBrandedActivationEmailParams) => {
-  const { to, firstName, tripName, activationLink, branding, organizationId, isOrganizer } = params;
+  const { to, firstName, activationLink, organizationId, app, platformLogin } = params;
+  // A platform login gets the organizer's mail, whatever the reason it is invited for.
+  const tripName = platformLogin ? undefined : params.tripName;
+  const isOrganizer = platformLogin || params.isOrganizer;
+  const { branding, senderOrganizationId, from } = accountMailStyle(params);
 
   try {
     const language = await resolveEmailLanguage({
       organizationId: organizationId ?? null,
       email: to,
     });
-    const subject = accountActivationSubject(tripName, language);
+    const subject = accountActivationSubject(tripName, language, app?.appName);
 
-    const data = await sendEmail(organizationId, {
-      from: rihlaahFrom(branding.companyName),
+    const data = await sendEmail(senderOrganizationId, {
+      from,
       to: [to],
       replyTo: branding.companyEmail,
       subject,
@@ -59,6 +69,7 @@ export const sendBrandedActivationEmail = async (params: SendBrandedActivationEm
         branding,
         isOrganizer,
         language,
+        app,
       }),
     });
 
@@ -122,7 +133,7 @@ export const sendActivationEmail = async ({
     const results = await Promise.all(
       groups.map((group) =>
         sendEmail(organizationId, {
-          from: rihlaahFrom(organization.name),
+          from: companyAccountFromHeader(organization.name),
           to: group.to,
           cc: group.cc.length > 0 ? group.cc : undefined,
           replyTo: organization.email,

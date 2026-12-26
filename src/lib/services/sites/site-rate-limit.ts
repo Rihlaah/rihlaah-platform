@@ -41,6 +41,15 @@ export const SITE_RATE_LIMITS = {
   completionUpload: { name: 'completion-upload', limit: 60 },
   completionSubmit: { name: 'completion-submit', limit: 20 },
   hajjEvents: { name: 'hajj-events', limit: 3000 },
+  accountForgot: { name: 'account-forgot', limit: 5 },
+  accountResetValidate: { name: 'account-reset-validate', limit: 60 },
+  accountReset: { name: 'account-reset', limit: 30 },
+  accountActivationValidate: { name: 'account-activation-validate', limit: 60 },
+  accountActivation: { name: 'account-activation', limit: 30 },
+  accountActivationResend: { name: 'account-activation-resend', limit: 30 },
+  accountEmailValidate: { name: 'account-email-validate', limit: 60 },
+  accountEmailConfirm: { name: 'account-email-confirm', limit: 30 },
+  accountEmailUndo: { name: 'account-email-undo', limit: 30 },
 } as const satisfies Record<string, SiteRateLimitRule>;
 
 export async function refuseWhenSiteRateLimited(

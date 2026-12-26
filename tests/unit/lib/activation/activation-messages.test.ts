@@ -19,6 +19,7 @@ const ALL_CODES: ActivationErrorCode[] = [
   'unauthorized',
   'forbidden',
   'send_failed',
+  'account_pages_missing',
   'internal_error',
   'network_error',
 ];

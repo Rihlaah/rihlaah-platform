@@ -161,7 +161,14 @@ describe('activatePilgrimsForBooking (dependent without own e-mail)', () => {
       tripId: 'trip-1',
     });
     expect(sendActivationEmailMock).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({ activated: 1, skipped: 1 });
+    expect(result).toEqual({ activated: 1, skipped: 1, accountPagesMissing: 0 });
+  });
+
+  // Card #819: no mail went out, so the caller must not hear that one was sent.
+  it('counts a pilgrim whose app has no account pages apart, not as activated', async () => {
+    sendActivationEmailMock.mockResolvedValue('no_account_pages');
+
+    expect(await activate()).toEqual({ activated: 0, skipped: 1, accountPagesMissing: 1 });
   });
 
   it('sends one link per dependent when several passports are too short', async () => {

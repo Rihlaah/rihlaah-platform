@@ -236,3 +236,15 @@ describe('failures', () => {
     await expect(activateHajjAccount('pilgrim-1', CONTEXT)).resolves.toBe('failed');
   });
 });
+
+describe('an app without account pages (card #819)', () => {
+  it('says why there is no invitation', async () => {
+    mocks.issueActivationLink.mockResolvedValue({
+      kind: 'account_pages_missing',
+      appId: 'demotravel',
+    });
+
+    await expect(activateHajjAccount('pilgrim-1', CONTEXT)).resolves.toBe('no_account_pages');
+    expect(mocks.sendBrandedActivationEmail).not.toHaveBeenCalled();
+  });
+});

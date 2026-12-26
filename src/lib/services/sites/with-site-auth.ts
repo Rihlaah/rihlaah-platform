@@ -83,6 +83,7 @@ async function contextOf(
   });
   return {
     site: outcome.site,
+    keyId: outcome.keyId,
     errors: await getBookingErrorsInLocale(locale),
     visitorIdentity: visitorIdentityOf(req.headers, outcome.site.siteId),
   };

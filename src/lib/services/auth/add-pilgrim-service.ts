@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { throwIfAppDisabled } from '@/lib/auth/app-disabled';
 import {
   provisionAccount,
   ProvisionAccountError,
@@ -37,6 +38,7 @@ interface PilgrimRowsCommand {
 }
 
 function failOnInsert(error: { code?: string; message: string }, what: string): never {
+  throwIfAppDisabled(error);
   if (isUniqueViolation(error)) {
     throw new AccountRowConflictError(DUPLICATE_PILGRIM_MESSAGE);
   }

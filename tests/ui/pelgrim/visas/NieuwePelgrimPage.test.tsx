@@ -87,3 +87,16 @@ describe('NieuwePelgrimPage legacy visa fields', () => {
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/auth/create-user');
   });
 });
+
+describe('NieuwePelgrimPage, disabled app (card #819)', () => {
+  it('shows why the server took no new pilgrim', async () => {
+    const error =
+      'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.';
+    fetchMock.mockResolvedValue(Response.json({ code: 'APP_DISABLED', error }, { status: 409 }));
+    const { container } = renderPage();
+
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+
+    expect(await screen.findByText(error)).toBeInTheDocument();
+  });
+});

@@ -256,3 +256,25 @@ describe('/activeren page', () => {
     expect(await screen.findByText('Ongeldige activatielink')).toBeInTheDocument();
   });
 });
+
+describe('the token in the address bar (card #819)', () => {
+  it('is taken out at once, and the page still works with it', async () => {
+    validToken();
+    openWithToken(TOKEN);
+
+    expect(window.location.search).toBe('');
+    expect(await screen.findByRole('heading', { name: 'Welkom, Fatima' })).toBeInTheDocument();
+    expect(api.validateActivationToken).toHaveBeenCalledWith(TOKEN);
+  });
+
+  it('is still there for a retry after the check failed', async () => {
+    api.validateActivationToken.mockResolvedValueOnce({ ok: false, errorCode: 'internal_error' });
+    validToken();
+    openWithToken(TOKEN);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Opnieuw proberen' }));
+
+    expect(await screen.findByRole('heading', { name: 'Welkom, Fatima' })).toBeInTheDocument();
+    expect(api.validateActivationToken).toHaveBeenNthCalledWith(2, TOKEN);
+  });
+});

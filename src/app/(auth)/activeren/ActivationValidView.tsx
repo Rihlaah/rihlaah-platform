@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { buildActivationAppLink, isMobileUserAgent } from '@/lib/activation/activation-app-link';
-import { readTokenFromSearch } from '@/lib/activation/activation-page-state';
 
 import ActivationPasswordForm from './ActivationPasswordForm';
 import { LoadingView, PageShell, PRIMARY_BUTTON_CLASS } from './ActivationViews';
@@ -17,6 +16,8 @@ import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
 // back to the password form in the browser. Desktop shows the form directly.
 
 interface ActivationValidViewProps {
+  /** From the link; no longer in the address bar. */
+  token: string | null;
   displayName: string | null;
   appOnly: boolean | null;
   error: string | null;
@@ -31,18 +32,17 @@ type AppLinkDetection =
 // App-only users (pilgrim/guide) always get the bridge; organizers never do.
 // An older backend does not say, so then a phone user agent decides.
 // Detected after mount so server and first client render match.
-function useAppLinkDetection(appOnly: boolean | null): AppLinkDetection {
+function useAppLinkDetection(token: string | null, appOnly: boolean | null): AppLinkDetection {
   const [detection, setDetection] = useState<AppLinkDetection>({ kind: 'pending' });
 
   useEffect(() => {
-    const token = readTokenFromSearch(window.location.search);
     const wantsBridge = appOnly ?? isMobileUserAgent(window.navigator.userAgent);
     if (token && wantsBridge) {
       setDetection({ kind: 'mobile', appUrl: buildActivationAppLink(window.location.host, token) });
     } else {
       setDetection({ kind: 'desktop' });
     }
-  }, [appOnly]);
+  }, [token, appOnly]);
 
   return detection;
 }
@@ -83,7 +83,7 @@ function OpenAppView({ appUrl, displayName, onUseBrowser }: OpenAppViewProps) {
 }
 
 export default function ActivationValidView(props: ActivationValidViewProps) {
-  const detection = useAppLinkDetection(props.appOnly);
+  const detection = useAppLinkDetection(props.token, props.appOnly);
   const [useBrowser, setUseBrowser] = useState(false);
 
   if (detection.kind === 'pending') {
@@ -98,6 +98,6 @@ export default function ActivationValidView(props: ActivationValidViewProps) {
       />
     );
   }
-  const { appOnly: _appOnly, ...formProps } = props;
+  const { appOnly: _appOnly, token: _token, ...formProps } = props;
   return <ActivationPasswordForm {...formProps} />;
 }

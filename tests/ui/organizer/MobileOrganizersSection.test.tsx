@@ -250,3 +250,43 @@ describe('MobileOrganizersSection', () => {
     ]);
   });
 });
+
+describe('adding without account pages (card #819)', () => {
+  it('tells the organizer that no activation mail went out', async () => {
+    writeAnswer = () => Response.json({ success: true, accountPagesMissing: true });
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <MobileOrganizersSection organizationId={ORG} />
+      </QueryClientProvider>,
+      { wrapper },
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Toevoegen' }));
+    await userEvent.type(screen.getByLabelText('Voornaam'), 'Fatima');
+    await userEvent.type(screen.getByLabelText('Achternaam'), 'Ali');
+    await userEvent.type(screen.getByLabelText('E-mailadres'), 'fatima@example.test');
+    await userEvent.click(screen.getByRole('button', { name: 'Toevoegen' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      "geen accountpagina's ingesteld voor deze app",
+    );
+  });
+});
+
+describe('adding for a disabled app (card #819)', () => {
+  it('shows why the server took nobody', async () => {
+    const error =
+      'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.';
+    writeAnswer = () => Response.json({ code: 'APP_DISABLED', error }, { status: 409 });
+    renderSection();
+
+    await click('Toevoegen');
+    await userEvent.type(screen.getByLabelText('Voornaam'), 'Fatima');
+    await userEvent.type(screen.getByLabelText('Achternaam'), 'Ali');
+    await userEvent.type(screen.getByLabelText('E-mailadres'), 'fatima@example.test');
+    await click('Toevoegen');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(error);
+  });
+});

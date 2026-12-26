@@ -1,3 +1,4 @@
+import { isAppDisabled } from '@/lib/auth/app-disabled';
 import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import {
@@ -22,6 +23,8 @@ export interface CreateGuideResult {
   success: boolean;
   message: string;
   guideId?: string;
+  /** Card #819: added, but the app has no account pages, so no activation mail went out. */
+  accountPagesMissing?: true;
 }
 
 interface GuideFormData {
@@ -103,10 +106,18 @@ function storeGuide(account: ProvisionedAccount, input: UpsertUserInput): Promis
 }
 
 function describeUnexpectedError(error: unknown): string {
+  if (isAppDisabled(error)) {
+    return GUIDE_MESSAGES.appDisabled;
+  }
   if (error instanceof ProvisionAccountError) {
     return ACCOUNT_FAILED_MESSAGE;
   }
   return error instanceof Error ? error.message : GUIDE_MESSAGES.unexpected;
+}
+
+function addedGuide(message: string, guideId: string): CreateGuideResult {
+  const noMail = message === GUIDE_MESSAGES.addedWithoutAccountPages;
+  return { success: true, message, guideId, ...(noMail ? { accountPagesMissing: true } : {}) };
 }
 
 export async function createGuide(
@@ -138,9 +149,10 @@ export async function createGuide(
       email: formData.email,
       firstName: formData.first_name,
       shouldSendActivation: account.neverSignedIn,
+      appId: account.appId,
     });
 
-    return { success: true, message, guideId };
+    return addedGuide(message, guideId);
   } catch (error: unknown) {
     void sendAlert({
       severity: 'P3',

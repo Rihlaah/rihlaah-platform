@@ -129,4 +129,24 @@ describe('attachPilgrimsToImportedBooking', () => {
     expect(outcome.pilgrimsAttached).toBe(0);
     expect(outcome.errors[0]).toMatch(/no token/i);
   });
+
+  it('throws when the completion RPC refuses a disabled app, so the booking is undone', async () => {
+    rpcMock.mockImplementation((name: string) =>
+      name === 'rpc_generate_booking_completion_token'
+        ? { data: [{ token: 'tok-123' }], error: null }
+        : {
+            data: null,
+            error: { code: '23514', message: 'nobody can be added', details: 'app_disabled' },
+          },
+    );
+
+    await expect(
+      attachPilgrimsToImportedBooking({
+        bookingId: 'b-1',
+        organizationId: 'o-1',
+        actorAuthUserId: 'actor-1',
+        pilgrimRefs: [{ bookingPilgrimId: 'bp-1', row: row() }],
+      }),
+    ).rejects.toMatchObject({ errorCode: 'app_disabled' });
+  });
 });

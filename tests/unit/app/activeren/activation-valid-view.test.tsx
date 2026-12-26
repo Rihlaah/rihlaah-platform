@@ -31,6 +31,7 @@ function renderView(
   stubLocation(host);
   return render(
     <ActivationValidView
+      token={TOKEN}
       displayName="Test Pelgrim"
       appOnly={appOnly}
       error={null}

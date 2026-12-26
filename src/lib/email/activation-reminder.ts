@@ -7,11 +7,13 @@ import {
 
 import { logEmailToDB } from './client';
 import { pilgrimNameFor, tripNameFor } from './localized-facts';
+import { accountMailStyle } from './mail-style';
 import { resolveEmailLanguage } from './recipient-language';
-import { rihlaahFrom } from './rihlaah-sender';
 import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { AppOfLogin } from '@/lib/types/app-of-login';
 
 interface SendBrandedActivationReminderParams {
   to: string;
@@ -23,18 +25,37 @@ interface SendBrandedActivationReminderParams {
   branding: EmailBranding;
   bookingId?: string | null;
   organizationId?: string | null;
+  /** Card #819: only for a login of another app than Rihlaah. */
+  app?: AppOfLogin;
+  /** Card #819: an organizer or marketer: Rihlaah's sender and style. */
+  platformLogin?: boolean;
 }
 
-export const sendBrandedActivationReminder = async ({
-  to,
-  firstName,
-  tripName,
-  loginLink,
-  daysUntilTrip,
-  branding,
+function logReminder({
   bookingId,
   organizationId,
-}: SendBrandedActivationReminderParams) => {
+  ...mail
+}: {
+  bookingId?: string | null;
+  organizationId?: string | null;
+  email: string;
+  subject: string;
+  locale: EnabledLocale;
+}) {
+  return logEmailToDB({
+    ...mail,
+    bookingId: bookingId || null,
+    organizationId: organizationId || null,
+    category: 'activation_reminder',
+  });
+}
+
+export const sendBrandedActivationReminder = async (
+  params: SendBrandedActivationReminderParams,
+) => {
+  const { to, firstName, tripName, loginLink, daysUntilTrip, bookingId, organizationId, app } =
+    params;
+  const { branding, senderOrganizationId, from } = accountMailStyle(params);
   try {
     const language = await resolveEmailLanguage({
       organizationId: organizationId ?? null,
@@ -47,8 +68,8 @@ export const sendBrandedActivationReminder = async ({
       language,
     });
 
-    const data = await sendEmail(organizationId, {
-      from: rihlaahFrom(branding.companyName),
+    const data = await sendEmail(senderOrganizationId, {
+      from,
       to: [to],
       replyTo: branding.companyEmail,
       subject,
@@ -59,18 +80,12 @@ export const sendBrandedActivationReminder = async ({
         daysUntilTrip,
         branding,
         language,
+        app,
       }),
     });
 
     if (data && !data.error) {
-      await logEmailToDB({
-        bookingId: bookingId || null,
-        email: to,
-        subject,
-        category: 'activation_reminder',
-        organizationId: organizationId || null,
-        locale: language.locale,
-      });
+      await logReminder({ bookingId, organizationId, email: to, subject, locale: language.locale });
     }
 
     return { success: true, data };

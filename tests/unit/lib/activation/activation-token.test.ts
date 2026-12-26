@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildActivationLink,
+  buildAppActivationLink,
   generateRawActivationToken,
   hashActivationToken,
 } from '@/lib/activation/activation-token';
@@ -27,5 +28,13 @@ describe('activation token', () => {
     expect(buildActivationLink('https://app.rihlaah.com/', 'tok_en-1')).toBe(
       'https://app.rihlaah.com/activeren?token=tok_en-1',
     );
+  });
+
+  // Card #819 (W-L3): a fragment never reaches a server, so not the logs of the client's host.
+  it('keeps the token of an app login out of the request', () => {
+    const link = buildAppActivationLink('https://www.demotravel.nl/account/', 'tok_en-1');
+
+    expect(link).toBe('https://www.demotravel.nl/account/activeren#token=tok_en-1');
+    expect(new URL(link).search).toBe('');
   });
 });

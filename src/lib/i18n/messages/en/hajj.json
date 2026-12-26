@@ -389,6 +389,7 @@
       "conversionFailed": "The conversion failed. Open the registration to see whether it has already been converted.",
       "tripArchived": "Pilgrims cannot be removed from an archived trip.",
       "mailNotSentLinkLost": "The e-mail could not be sent. The link sent earlier no longer works: send the link again.",
+      "appDisabled": "This company's app is disabled: no people can be added.",
       "invalidPersonCount": "This number of persons is not possible. Choose a number up to the maximum of this season."
     },
     "edit": {
@@ -549,7 +550,9 @@
         "ready": "{name}: Already has an account",
         "no_email": "{name}: No e-mail address and no account to link to. Check the pilgrim.",
         "failed": "{name}: The account or the activation e-mail failed. Check the pilgrim.",
-        "linked": "{name}: Linked to the main applicant’s account"
+        "linked": "{name}: Linked to the main applicant’s account",
+        "no_account_pages": "{name}: No activation e-mail sent: no account pages are set up for this app.",
+        "app_disabled": "{name}: No account made: this company's app is disabled."
       },
       "documentsFailed": "These documents were not copied. Add them on the pilgrim.",
       "documentOf": "{kind} of {name}",

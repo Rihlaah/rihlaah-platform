@@ -324,3 +324,61 @@ describe('addPilgrimToTrip', () => {
     expect(sendBrandedActivationEmailMock).not.toHaveBeenCalled();
   });
 });
+
+describe('addPilgrimToTrip when the app has no account pages (card #819)', () => {
+  const PARAMS = {
+    authHeader: 'Bearer test-token',
+    tripId: TRIP_ID,
+    pilgrimId: PILGRIM_ID,
+    roomTypeBooked: '3-persoons',
+  };
+
+  beforeEach(() => {
+    pilgrimRecord = {
+      organization_id: ORG_ID,
+      auth_user_id: 'auth-9',
+      email: 'samira@example.test',
+      first_name: 'Samira',
+    };
+  });
+
+  it('adds the pilgrim, mails nothing and tells the caller', async () => {
+    issueActivationLinkMock.mockResolvedValueOnce({
+      kind: 'account_pages_missing',
+      appId: 'demotravel',
+    } as never);
+    const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
+
+    const result = await addPilgrimToTrip(PARAMS);
+
+    expect(result.linkData).toBeDefined();
+    expect(result.accountPagesMissing).toBe(true);
+    expect(sendBrandedActivationEmailMock).not.toHaveBeenCalled();
+  });
+
+  it('says nothing about account pages when the mail went out', async () => {
+    const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
+
+    const result = await addPilgrimToTrip(PARAMS);
+
+    expect(sendBrandedActivationEmailMock).toHaveBeenCalledTimes(1);
+    expect(result).not.toHaveProperty('accountPagesMissing');
+  });
+});
+
+describe('addPilgrimToTrip for a company with a disabled app (card #819)', () => {
+  it('throws the disabled app when the database refuses the link', async () => {
+    insertError = { code: '23514', message: 'app_disabled' };
+    const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
+    const { AppDisabledError } = await import('@/lib/auth/app-disabled');
+
+    await expect(
+      addPilgrimToTrip({
+        authHeader: 'Bearer test-token',
+        tripId: TRIP_ID,
+        pilgrimId: PILGRIM_ID,
+        roomTypeBooked: '3-persoons',
+      }),
+    ).rejects.toBeInstanceOf(AppDisabledError);
+  });
+});

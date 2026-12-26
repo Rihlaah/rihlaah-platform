@@ -1,5 +1,7 @@
 import { createHash } from 'crypto';
 
+import { AppDisabledError } from '@/lib/auth/app-disabled';
+import { readOrganizationAppDisabled } from '@/lib/repositories/app-disabled-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { type BookingGroup, groupByBookingReference } from './csv-booking-grouper';
@@ -108,6 +110,14 @@ function deriveReportStatus(
   return anySucceeded ? 'partial' : 'failed';
 }
 
+// Card #819: a disabled app takes nobody new. Asked before the first booking is created, so the
+// import leaves nothing behind. An unreadable state imports nothing either.
+async function ensureAppAcceptsPeople(organizationId: string): Promise<void> {
+  if (await readOrganizationAppDisabled(organizationId)) {
+    throw new AppDisabledError();
+  }
+}
+
 async function runGroupImports(
   groups: BookingGroup[],
   scope: ImportScope,
@@ -182,6 +192,8 @@ export async function runCsvImport(input: CsvImportInput): Promise<CsvImportOutc
   if (parsed.length > MAX_ROWS) {
     throw new CsvImportTooManyRowsError(parsed.length);
   }
+  // The preview too: it must not promise an import that will be refused.
+  await ensureAppAcceptsPeople(input.organizationId);
 
   const { validRows, rowErrors } = validateParsedRows(parsed);
   const groups = groupByBookingReference(validRows);

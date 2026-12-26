@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 
+import { isAppDisabled } from '@/lib/auth/app-disabled';
+import { appDisabledResponse } from '@/lib/auth/app-disabled-response';
 import { apiError } from '@/lib/helpers/api-error';
 import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
@@ -79,6 +81,9 @@ async function mapInfrastructureError(error: unknown, bookingId: string): Promis
       { error: await serverMessage('amendment.backendUnreachable') },
       { status: HTTP_BAD_GATEWAY },
     );
+  }
+  if (isAppDisabled(error)) {
+    return appDisabledResponse();
   }
   if (error instanceof AmendmentLoginError) {
     alertFailure('api.amendment.login-failed', 'Amendment login creation failed', bookingId);

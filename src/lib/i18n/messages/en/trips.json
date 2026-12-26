@@ -73,6 +73,7 @@
       },
       "actions": {
         "create": "Create",
+        "toList": "Back to guides",
         "creating": "Creating..."
       }
     },
@@ -240,8 +241,10 @@
       "ownOrganization": "You can only add guides for your own organisation.",
       "unexpected": "An unexpected error occurred.",
       "added": "Guide added. An email has been sent to the address provided.",
+      "addedWithoutAccountPages": "Guide added, but no activation e-mail was sent: no account pages are set up for this app.",
       "leadGuideOf": "This guide is the lead guide of {trips}. Assign another lead guide first.",
-      "unnamedTrip": "a trip"
+      "unnamedTrip": "a trip",
+      "appDisabled": "This company's app is disabled: no people can be added."
     },
     "profileErrors": {
       "checkUser": "Error checking the user: {detail}",
@@ -616,7 +619,8 @@
         "back": "Back",
         "adding": "Adding...",
         "allLinked": "All pilgrims are already linked to a trip.",
-        "searchByName": "Search by name..."
+        "searchByName": "Search by name...",
+        "noAccountPages": "The pilgrim was added to the trip, but no activation e-mail was sent: no account pages are set up for this app."
       },
       "refreshGroups": {
         "message": "Are you sure you want to rearrange all groups? All existing groups will be deleted and pilgrims will be reassigned based on the current maximum group size.",

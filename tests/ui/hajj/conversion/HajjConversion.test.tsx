@@ -227,3 +227,29 @@ describe('conversion: result', () => {
     await waitFor(() => expect(button('Omzetten')).toBeDisabled());
   });
 });
+
+describe('conversion: app notices (card #819)', () => {
+  it.each([
+    ['no_account_pages', "Geen activatiemail verstuurd: geen accountpagina's ingesteld"],
+    ['app_disabled', 'Geen account gemaakt: de app van dit bedrijf is uitgeschakeld.'],
+  ])('says per traveller what %s means', async (account, text) => {
+    const persons = [{ personId: 'person-1', name: 'Ahmed Ali', account, alreadyOnTrip: false }];
+    mocks.send.mockResolvedValue({ ok: true, data: { ...RESULT, persons } });
+    await openCheck();
+
+    await click('Omzetten');
+
+    expect(await screen.findByText(new RegExp(`Ahmed Ali: ${text}`))).toBeInTheDocument();
+  });
+
+  it('shows the refusal of a disabled app', async () => {
+    const message =
+      'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.';
+    mocks.send.mockResolvedValue({ ok: false, status: 409, code: 'APP_DISABLED', message });
+    await openCheck();
+
+    await click('Omzetten');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+});

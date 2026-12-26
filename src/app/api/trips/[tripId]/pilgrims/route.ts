@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 
+import { isAppDisabled } from '@/lib/auth/app-disabled';
+import { appDisabledResponse } from '@/lib/auth/app-disabled-response';
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
@@ -60,7 +62,11 @@ function linkResultResponse(
     return NextResponse.json({ error: result.dbError }, { status: 500 });
   }
 
-  return NextResponse.json({ success: true, data: result.linkData });
+  return NextResponse.json({
+    success: true,
+    data: result.linkData,
+    accountPagesMissing: result.accountPagesMissing,
+  });
 }
 
 export async function POST(
@@ -87,6 +93,9 @@ export async function POST(
 
     return linkResultResponse(result, tripId, translate);
   } catch (error) {
+    if (isAppDisabled(error)) {
+      return appDisabledResponse();
+    }
     void sendAlert({
       severity: 'P3',
       eventKey: 'api.trips.pilgrims.add.unhandled',

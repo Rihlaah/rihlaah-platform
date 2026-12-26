@@ -93,7 +93,8 @@
       "serverConfiguration": "خطأ في إعدادات الخادم",
       "fetchFailed": "تعذر جلب البيانات",
       "systemActivitiesExist": "أنشطة النظام موجودة بالفعل",
-      "pilgrimHasBooking": "لهذا المسافر حجز ولا يمكن حذفه."
+      "pilgrimHasBooking": "لهذا المسافر حجز ولا يمكن حذفه.",
+      "appDisabled": "تطبيق هذه الشركة معطل: لا يمكن إضافة أشخاص."
     },
     "access": {
       "unauthorized": "غير مصرح لك بالدخول",
@@ -164,6 +165,7 @@
       "independentAlreadyActive": "تم جعل المسافر مستقلا. هذا الحساب مفعل بالفعل؛ يسجل المسافر الدخول بكلمة المرور الحالية.",
       "independentActivationFailed": "تم جعل المسافر مستقلا. فشل إرسال رسالة التفعيل؛ استخدم «إعادة إرسال رابط التفعيل» للمحاولة مرة أخرى.",
       "independentMailSent": "تم جعل المسافر مستقلا. تم إرسال رسالة التفعيل إلى {email}.",
+      "independentNoAccountPages": "أصبح المعتمر مستقلا، لكن لم يتم إرسال رسالة التفعيل: لم يتم إعداد صفحات الحساب لهذا التطبيق.",
       "independentInviteWhenWindowOpens": "تم جعل المسافر مستقلا. ستصل الدعوة عندما تفتح فترة الرحلة.",
       "independentInviteFrom": "تم جعل المسافر مستقلا. سيتم إرسال الدعوة اعتبارا من {date}.",
       "independentNoUserRecord": "تم جعل المسافر مستقلا، لكن تعذر تفعيل حساب المستخدم.",
@@ -173,7 +175,8 @@
       "invalidEmail": "البريد الإلكتروني غير صالح",
       "invalidId": "المعرف غير صالح",
       "statusComplete": "مكتمل",
-      "statusIncomplete": "غير مكتمل"
+      "statusIncomplete": "غير مكتمل",
+      "appDisabled": "تطبيق هذه الشركة معطل: لا يمكن إضافة أشخاص."
     },
     "proxy": {
       "refused": "تم رفض هذا الطلب.",

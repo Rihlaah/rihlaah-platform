@@ -162,7 +162,9 @@ describe('POST /api/internal/send-pilgrim-activation (organization cross-check)'
   });
 
   it('returns 200 and activates pilgrims when the booking belongs to the caller organization', async () => {
-    const activatePilgrimsForBookingMock = vi.fn().mockResolvedValue({ activated: 3, skipped: 0 });
+    const activatePilgrimsForBookingMock = vi
+      .fn()
+      .mockResolvedValue({ activated: 3, skipped: 0, accountPagesMissing: 2 });
     vi.doMock('@/lib/services/booking/booking-completion-service', () => ({
       activatePilgrimsForBooking: activatePilgrimsForBookingMock,
     }));
@@ -180,6 +182,7 @@ describe('POST /api/internal/send-pilgrim-activation (organization cross-check)'
       success: true,
       activated: 3,
       skipped: 0,
+      accountPagesMissing: 2,
       message: 'Activation emails sent: 3, skipped: 0',
     });
   });

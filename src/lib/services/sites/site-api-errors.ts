@@ -8,12 +8,16 @@ import type { ZodError } from 'zod';
 // `code` is what a site acts on. Every other code comes from the booking
 // table (API_ERROR_CODES) in the language of the request.
 
+const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
+const HTTP_CONFLICT = 409;
 const HTTP_GONE = 410;
 const HTTP_UNPROCESSABLE = 422;
 const HTTP_PAYLOAD_TOO_LARGE = 413;
+const HTTP_PRECONDITION_REQUIRED = 428;
+const HTTP_UNAVAILABLE = 503;
 
 const SITE_ONLY_CODES = {
   SITE_KEY_INVALID: { status: HTTP_UNAUTHORIZED, message: 'The site key is missing or not valid.' },
@@ -32,13 +36,44 @@ const SITE_ONLY_CODES = {
     status: HTTP_UNPROCESSABLE,
     message: 'The organisation has no email address to receive site messages.',
   },
+  // Card #819: the account pages of a company's own app.
+  VISITOR_IP_REQUIRED: {
+    status: HTTP_BAD_REQUEST,
+    message: 'X-Rihlaah-Visitor-IP with the IP address of the visitor is required.',
+  },
+  ACCOUNT_PAGES_UNAVAILABLE: {
+    status: HTTP_FORBIDDEN,
+    message: 'Account pages are not available for this site.',
+  },
+  INVALID_LINK: { status: HTTP_NOT_FOUND, message: 'The link is not valid.' },
+  TOKEN_STILL_VALID: { status: HTTP_CONFLICT, message: 'The link still works.' },
+  ALREADY_ACTIVATED: { status: HTTP_CONFLICT, message: 'The account is already active.' },
+  CHANGE_NOT_POSSIBLE: { status: HTTP_CONFLICT, message: 'The address could not be changed.' },
+  WEAK_PASSWORD: {
+    status: HTTP_UNPROCESSABLE,
+    message: 'The password does not meet the password rule.',
+  },
+  SAME_PASSWORD: { status: HTTP_UNPROCESSABLE, message: 'Choose a different password.' },
+  CAPTCHA_REQUIRED: { status: HTTP_PRECONDITION_REQUIRED, message: 'A captcha is required.' },
+  CAPTCHA_FAILED: { status: HTTP_PRECONDITION_REQUIRED, message: 'The captcha was not accepted.' },
+  SERVICE_UNAVAILABLE: {
+    status: HTTP_UNAVAILABLE,
+    message: 'The service is not available. Try again later.',
+  },
 } as const;
 
 export type SiteOnlyCode = keyof typeof SITE_ONLY_CODES;
 
-export function siteCodeResponse(code: SiteOnlyCode): NextResponse {
-  const entry = SITE_ONLY_CODES[code];
-  return NextResponse.json({ code, error: entry.message }, { status: entry.status });
+export interface SiteCodeOptions {
+  /** Replaces the sentence of the code. */
+  message?: string;
+  extra?: Record<string, unknown>;
+}
+
+export function siteCodeResponse(code: SiteOnlyCode, options: SiteCodeOptions = {}): NextResponse {
+  const { status, message } = SITE_ONLY_CODES[code];
+  const body = { ...options.extra, code, error: options.message ?? message };
+  return NextResponse.json(body, { status });
 }
 
 export interface ValidationDetail {

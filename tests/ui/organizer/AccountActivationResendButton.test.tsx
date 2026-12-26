@@ -92,6 +92,7 @@ describe('AccountActivationResendButton', () => {
     ['send_failed', 'niet worden verstuurd'],
     ['user_not_found', 'niet bij je organisatie'],
     ['already_activated', 'al geactiveerd'],
+    ['account_pages_missing', "geen accountpagina's ingesteld voor deze app"],
   ])('shows Dutch copy for %s', async (errorCode, copy) => {
     statusAnswer(false);
     resendActivationByOrganizerMock.mockResolvedValue({ ok: false, errorCode });

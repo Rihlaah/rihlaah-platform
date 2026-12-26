@@ -198,10 +198,10 @@
   },
   "accountActivation": {
     "subjectTrip": "Activate your account for {tripName}",
-    "subjectNoTrip": "Activate your Rihlaah account",
+    "subjectNoTrip": "Activate your {appName} account",
     "headerTitle": "Activate your account",
     "cta": "Activate my account",
-    "introNoTrip": "Your account for <strong>Rihlaah</strong> is now available! To guide you well during your trip, we use a mobile app. Download the app with the buttons below and then activate your account with the button at the bottom of this e-mail.",
+    "introNoTrip": "Your account for <strong>{appName}</strong> is now available! To guide you well during your trip, we use a mobile app. Download the app with the buttons below and then activate your account with the button at the bottom of this e-mail.",
     "introTrip": "Your trip <name>{tripName}</name> is coming up soon{withPeriod, select, yes { (from <bidi>{start}</bidi> to <bidi>{end}</bidi>)} other {}}. To guide you well during the trip, we use a mobile app. Download the app with the buttons below and then activate your account with the button at the bottom of this e-mail.",
     "introOrganizer": "Your account for <strong>Rihlaah</strong> is now available! We have created a personal account for you so that you have access to the platform.",
     "instructions": "Click the button below to activate your account and set a password.",
@@ -214,14 +214,17 @@
     "pilgrimFeature1": "• View your trip schedule",
     "pilgrimFeature2": "• Download important documents",
     "pilgrimFeature3": "• Receive trip information and updates",
-    "pilgrimFeature4": "• Contact your travel organisation"
+    "pilgrimFeature4": "• Contact your travel organisation",
+    "introNoTripNoStore": "Your account for <strong>{appName}</strong> is now available! To guide you well during your trip, we use the {appName} app. Activate your account with the button at the bottom of this e-mail.",
+    "introTripNoStore": "Your trip <name>{tripName}</name> is coming up soon{withPeriod, select, yes { (from <bidi>{start}</bidi> to <bidi>{end}</bidi>)} other {}}. To guide you well during the trip, we use the {appName} app. Activate your account with the button at the bottom of this e-mail."
   },
   "appBadges": {
-    "title": "Download the Rihlaah app",
+    "title": "Download the {appName} app",
     "hint": "Scan the QR code with your phone or click the button.",
     "qrAppStore": "QR code App Store",
     "qrGooglePlay": "QR code Google Play",
-    "fallback": "Can't see the buttons? Search for <strong>Rihlaah</strong> in the <appStore>App Store</appStore> or <googlePlay>Google Play</googlePlay>."
+    "fallback": "Can't see the buttons? Search for <strong>{appName}</strong> in the <appStore>App Store</appStore> or <googlePlay>Google Play</googlePlay>.",
+    "fallbackOneStore": "Can't see the button? Search for <strong>{appName}</strong> in the <store>{storeName}</store>."
   },
   "activationReminder": {
     "subjectToday": "Log in for your {tripName} trip — you depart today!",
@@ -232,7 +235,7 @@
     "today": "Your trip <name>{tripName}</name> starts today! Log in now to receive guidance and real-time updates.",
     "tomorrow": "Your trip <name>{tripName}</name> starts tomorrow. Log in today so that you can receive guidance and updates during your trip.",
     "days": "Your trip <name>{tripName}</name> starts in <strong>{count, plural, one {1 day} other {{count} days}}</strong>. We see that you have not logged in to the app yet. Log in so that you don't miss anything.",
-    "badgesTitle": "Have you already downloaded the Rihlaah app?",
+    "badgesTitle": "Have you already downloaded the {appName} app?",
     "whyTitle": "Why logging in matters:",
     "why1": "• Receive real-time updates about your trip",
     "why2": "• View your trip schedule and important documents",
@@ -244,10 +247,11 @@
     "subject": "You have been added as a guide at {organizationName}",
     "headerTitle": "You have been added as a guide",
     "cta": "Log in to the dashboard",
-    "added": "The organisation <name>{organizationName}</name> has added you as a guide on the Rihlaah platform.",
-    "existingAccount": "We see that you already have a Rihlaah account. You do not need to create a new account.",
+    "added": "The organisation <name>{organizationName}</name> has added you as a guide on the {appName} platform.",
+    "existingAccount": "We see that you already have a {appName} account. You do not need to create a new account.",
     "login": "You can log in with your existing login details to get access to the environment of <name>{organizationName}</name>.",
-    "help": "Forgot your password? Click 'Forgot password' on the login page."
+    "help": "Forgot your password? Click 'Forgot password' on the login page.",
+    "ctaApp": "Open the app"
   },
   "profileReminder": {
     "subjectUrgent": "Urgent: We need your details for your booking!",

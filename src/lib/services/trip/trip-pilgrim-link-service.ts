@@ -1,4 +1,5 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
+import { throwIfAppDisabled } from '@/lib/auth/app-disabled';
 import { sendBrandedActivationEmail } from '@/lib/email/account-activation';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { issueActivationLink } from '@/lib/services/auth/account-activation-service';
@@ -17,6 +18,8 @@ export interface AddPilgrimResult {
   conflictError?: string;
   validationError?: string;
   dbError?: string;
+  /** Card #819: the pilgrim's app has no account pages, so no activation mail went out. */
+  accountPagesMissing?: true;
 }
 
 async function fetchTripOrganization(tripId: string): Promise<string | null> {
@@ -72,6 +75,7 @@ async function insertTripPilgrimLink(
   }
 
   if (error) {
+    throwIfAppDisabled(error);
     throw new Error(`Database error: ${error.message}`);
   }
 
@@ -160,11 +164,11 @@ async function fetchTripDetails(tripId: string): Promise<TripDetails> {
   };
 }
 
-// Card #618: an /activeren token link instead of a Supabase recovery link;
-// null for an account that can sign in already (it gets no activation mail).
-async function generateActivationLink(userId: string): Promise<string | null> {
-  const result = await issueActivationLink(userId);
-  return result.kind === 'issued' ? result.link : null;
+type ActivationReport = { accountPagesMissing?: true };
+
+// An account that can sign in already gets no activation mail, which is nothing to report.
+function reportOfNoLink(kind: string): ActivationReport {
+  return kind === 'account_pages_missing' ? { accountPagesMissing: true } : {};
 }
 
 async function maybeSendActivationEmail(params: {
@@ -172,20 +176,21 @@ async function maybeSendActivationEmail(params: {
   pilgrimId: string;
   tripId: string;
   organizationId: string;
-}): Promise<void> {
+}): Promise<ActivationReport> {
   const pilgrimDetails = await fetchPilgrimDetails(params.pilgrimId);
   if (!pilgrimDetails?.email) {
-    return;
+    return {};
   }
 
-  const [activationLink, tripDetails, { branding }] = await Promise.all([
-    generateActivationLink(params.userId),
+  const [activation, tripDetails, { branding }] = await Promise.all([
+    // Card #618: an /activeren token link instead of a Supabase recovery link.
+    issueActivationLink(params.userId),
     fetchTripDetails(params.tripId),
     getOrganizationBranding(params.organizationId),
   ]);
 
-  if (!activationLink) {
-    return;
+  if (activation.kind !== 'issued') {
+    return reportOfNoLink(activation.kind);
   }
 
   await sendBrandedActivationEmail({
@@ -196,40 +201,44 @@ async function maybeSendActivationEmail(params: {
     tripEndDate: formatDateDutch(tripDetails.endDate) || undefined,
     tripStartDateValue: tripDetails.startDate ?? null,
     tripEndDateValue: tripDetails.endDate ?? null,
-    activationLink,
+    activationLink: activation.link,
+    app: activation.app,
+    platformLogin: activation.platformLogin,
     branding,
     ccOrganization: true,
     organizationId: params.organizationId,
     isOrganizer: false,
   });
+  return {};
 }
 
 async function activateAfterLink(params: {
   pilgrimId: string;
   tripId: string;
   organizationId: string;
-}): Promise<void> {
+}): Promise<ActivationReport> {
   try {
     const authUserId = await fetchPilgrimAuthUserId(params.pilgrimId);
     if (!authUserId) {
-      return;
+      return {};
     }
 
     const userId = await fetchUserIdByAuthUser(authUserId, params.organizationId);
     if (!userId) {
-      return;
+      return {};
     }
 
     await callUpdatePilgrimStatusRpc(userId, params.organizationId);
 
     const status = await fetchUserStatus(userId, params.organizationId);
     if (status !== 'active') {
-      return;
+      return {};
     }
 
-    await maybeSendActivationEmail({ ...params, userId });
+    return await maybeSendActivationEmail({ ...params, userId });
   } catch {
     // Non-critical — do not fail the request
+    return {};
   }
 }
 
@@ -278,7 +287,7 @@ export async function addPilgrimToTrip(params: {
     return { conflictError: ALREADY_LINKED_MESSAGE };
   }
 
-  await activateAfterLink({ pilgrimId, tripId, organizationId: tripOrganizationId });
+  const mail = await activateAfterLink({ pilgrimId, tripId, organizationId: tripOrganizationId });
 
-  return { linkData: outcome.linkData };
+  return { linkData: outcome.linkData, ...mail };
 }

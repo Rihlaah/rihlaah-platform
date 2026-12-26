@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isAppDisabled } from '@/lib/auth/app-disabled';
 import {
   type HajjRefusalCode,
   isHajjRefusalCode,
@@ -27,6 +28,9 @@ async function callConversionFunction<T>(
   const { data, error } = await getSupabaseAdmin().rpc(name, args);
   if (!error) {
     return { ok: true, data: data as T };
+  }
+  if (isAppDisabled(error)) {
+    return { ok: false, code: 'APP_DISABLED', details: null };
   }
   if (isHajjRefusalCode(error.message)) {
     return { ok: false, code: error.message, details: error.details ?? null };

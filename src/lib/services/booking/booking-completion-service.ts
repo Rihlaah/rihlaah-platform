@@ -1,4 +1,5 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
+import { isAppDisabled, throwIfAppDisabled } from '@/lib/auth/app-disabled';
 import { sendBrandedPassportExpiryAlert } from '@/lib/email/passport-expiry';
 import { rememberBookerLanguage } from '@/lib/i18n/server/booker-language';
 import {
@@ -58,16 +59,12 @@ export async function processCompletion(
   const context = await fetchTokenContext(params.token);
   const scope = await assertSubmissionMatchesToken(params);
 
-  const enrichedPilgrims = await enrichPilgrimsWithAuth({
-    pilgrims: params.pilgrims,
-    organizationId: context.organizationId,
-  });
-
-  const rpcResult = await callCompletionRpc({
-    token: params.token,
-    enrichedPilgrims,
-    expectedVersion: params.expectedVersion ?? context.bookingVersion,
-  });
+  const { enrichedPilgrims, rpcResult } = await storeSubmission(params, context).catch(
+    async (error: unknown) => {
+      await alertIfAppDisabled(error, context);
+      throw error;
+    },
+  );
 
   await runPostCompletionTasks({
     enrichedPilgrims,
@@ -78,6 +75,38 @@ export async function processCompletion(
   });
 
   return buildCompletionResult(rpcResult);
+}
+
+// The logins of the persons and then the booking, in the database.
+async function storeSubmission(params: ProcessCompletionParams, context: TokenContext) {
+  const enrichedPilgrims = await enrichPilgrimsWithAuth({
+    pilgrims: params.pilgrims,
+    organizationId: context.organizationId,
+  });
+  const rpcResult = await callCompletionRpc({
+    token: params.token,
+    enrichedPilgrims,
+    expectedVersion: params.expectedVersion ?? context.bookingVersion,
+  });
+  return { enrichedPilgrims, rpcResult };
+}
+
+// Card #819: the visitor gets the general refusal; the company's staff learn the reason here.
+async function alertIfAppDisabled(error: unknown, context: TokenContext): Promise<void> {
+  if (!isAppDisabled(error)) {
+    return;
+  }
+  await raiseOrgAlert(getSupabaseAdmin(), {
+    organizationId: context.organizationId,
+    tripId: context.tripId,
+    bookingId: context.bookingId,
+    category: 'operational',
+    urgency: 'medium',
+    title: 'Boekingsgegevens niet opgeslagen',
+    message:
+      'Een boeker kon de gegevens niet opslaan. De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.',
+    actionLink: `/dashboard/organisator/boekingen/${context.bookingId}`,
+  });
 }
 
 // --- Input validation ---
@@ -324,6 +353,7 @@ async function callCompletionRpc(input: {
   });
 
   if (error) {
+    throwIfAppDisabled(error);
     throwCompletionRpcError(error);
   }
   if (!data || data.length === 0) {
@@ -717,7 +747,7 @@ async function clearPilgrimDraftUrl(
 
 async function activatePilgrims(
   context: PostCompletionContext,
-): Promise<Array<'activated' | 'skipped'>> {
+): Promise<PilgrimActivationStatus[]> {
   if (!context.bookingPilgrims.length) {
     return [];
   }
@@ -756,6 +786,16 @@ function isDependentPilgrim(pilgrim: BookingPilgrimRecord): boolean {
   return pilgrim.type !== 'main' && !resolvePilgrimEmail(pilgrim);
 }
 
+/** What became of one booked pilgrim's activation. */
+type PilgrimActivationStatus = 'activated' | 'skipped' | 'account_pages_missing';
+
+export interface BookingActivationCounts {
+  activated: number;
+  skipped: number;
+  /** Card #819: active, but no mail went out: the app of the login has no account pages. */
+  accountPagesMissing: number;
+}
+
 // Standalone entry point for triggering activation emails for an entire
 // booking outside the self-service completion flow (admin manual-booking
 // wizard, Card #282). Reuses the same context-building and per-pilgrim
@@ -763,12 +803,15 @@ function isDependentPilgrim(pilgrim: BookingPilgrimRecord): boolean {
 export async function activatePilgrimsForBooking(input: {
   bookingId: string;
   organizationId: string;
-}): Promise<{ activated: number; skipped: number }> {
+}): Promise<BookingActivationCounts> {
   const context = await buildPostCompletionContext({ ...input, enrichedPilgrims: [], tripId: '' });
   const statuses = await activatePilgrims(context);
+  const countOf = (wanted: PilgrimActivationStatus) =>
+    statuses.filter((status) => status === wanted).length;
   return {
-    activated: statuses.filter((status) => status === 'activated').length,
-    skipped: statuses.filter((status) => status === 'skipped').length,
+    activated: countOf('activated'),
+    skipped: countOf('skipped'),
+    accountPagesMissing: countOf('account_pages_missing'),
   };
 }
 
@@ -825,7 +868,7 @@ interface PilgrimActivationInput {
 
 async function processSinglePilgrimActivation(
   input: PilgrimActivationInput,
-): Promise<'activated' | 'skipped'> {
+): Promise<PilgrimActivationStatus> {
   if (!input.pilgrim.pilgrim_id) {
     return 'skipped';
   }
@@ -848,21 +891,50 @@ async function processSinglePilgrimActivation(
   await updatePilgrimStatus(userRecord.id, input.organizationId);
   const isActive = await checkUserIsActive(userRecord.id);
 
-  const emailTask = isActive
-    ? sendActivationEmail({
-        userId: userRecord.id,
-        email,
-        firstName: input.pilgrim.first_name,
-        tripName: input.mailTripName,
-        tripStartDate: input.tripStartDate,
-        tripEndDate: input.tripEndDate,
-        organizationId: input.organizationId,
-        branding: input.branding,
-      })
-    : Promise.resolve();
+  const statusTask = isActive
+    ? mailActivation(input, userRecord.id, email)
+    : Promise.resolve<PilgrimActivationStatus>('skipped');
 
-  await Promise.all([emailTask, raiseDocumentAlerts(input)]);
-  return isActive ? 'activated' : 'skipped';
+  const [status] = await Promise.all([statusTask, raiseDocumentAlerts(input)]);
+  return status;
+}
+
+async function mailActivation(
+  input: PilgrimActivationInput,
+  userId: string,
+  email: string,
+): Promise<PilgrimActivationStatus> {
+  const outcome = await sendActivationEmail({
+    userId,
+    email,
+    firstName: input.pilgrim.first_name,
+    tripName: input.mailTripName,
+    tripStartDate: input.tripStartDate,
+    tripEndDate: input.tripEndDate,
+    organizationId: input.organizationId,
+    branding: input.branding,
+  });
+  if (outcome !== 'no_account_pages') {
+    return 'activated';
+  }
+  await alertNoAccountPages(input);
+  return 'account_pages_missing';
+}
+
+// Card #819: the completion is a visitor's, so the company's staff learn of the missing mail here.
+async function alertNoAccountPages(input: PilgrimActivationInput): Promise<void> {
+  const name = buildFullName(input.pilgrim) || 'een pelgrim';
+  await raiseOrgAlert(getSupabaseAdmin(), {
+    organizationId: input.organizationId,
+    tripId: input.tripId,
+    bookingId: input.bookingId,
+    pilgrimId: input.pilgrim.pilgrim_id,
+    category: 'operational',
+    urgency: 'medium',
+    title: 'Geen activatiemail verstuurd',
+    message: `Er is geen activatiemail verstuurd aan ${name}: geen accountpagina's ingesteld voor deze app.`,
+    actionLink: `/dashboard/organisator/pelgrims/${input.pilgrim.pilgrim_id}`,
+  });
 }
 
 async function raiseDocumentAlerts(input: PilgrimActivationInput): Promise<void> {

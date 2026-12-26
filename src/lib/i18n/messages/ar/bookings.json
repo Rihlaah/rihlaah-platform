@@ -123,6 +123,7 @@
       "summaryStatus": "الحالة: <strong>{status}</strong>",
       "summaryCounts": "الصفوف: {rows} · الحجوزات: {bookings}",
       "summaryResult": "النجاح: {success} · الأخطاء: {errors}",
+      "summaryImported": "تم استيراد: الحجوزات: {bookings} · المسافرون: {travellers}",
       "rowErrorsTitle": "أخطاء الصفوف ({count})",
       "rowError": "الصف {row}: {message}",
       "issuesTitle": "مشاكل الحجوزات ({count})",

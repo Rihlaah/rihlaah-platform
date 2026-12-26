@@ -107,6 +107,29 @@ async function uploadProfilePhoto(guideId: string, photo: File): Promise<void> {
   }
 }
 
+/** Replaces the form: the guide exists, so it must not be sent a second time. */
+function AddedWithoutMail({ message, onContinue }: { message: string; onContinue: () => void }) {
+  const translate = useTranslations('trips.guides.new');
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <OrganizerHeader currentPage="begeleiders" />
+      <PageContainer>
+        <PageTitle title={translate('title')} />
+        <div role="status" className="my-6 rounded-lg border border-amber-200 bg-amber-50 p-4">
+          <p className="text-amber-900">{message}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onContinue}
+          className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-gray-800 transition-colors hover:bg-yellow-500"
+        >
+          {translate('actions.toList')}
+        </button>
+      </PageContainer>
+    </div>
+  );
+}
+
 export default function NieuweBegeleiderPage() {
   const translate = useTranslations('trips.guides.new');
   const options = useTranslations('trips.guides.options');
@@ -117,6 +140,8 @@ export default function NieuweBegeleiderPage() {
   const { data: user, isPending: loading } = useCurrentUser();
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  // Card #819: the guide is added, but no activation mail could be sent.
+  const [noMailNotice, setNoMailNotice] = useState<string | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null);
 
@@ -167,8 +192,12 @@ export default function NieuweBegeleiderPage() {
 
     setSaving(true);
     try {
-      await submitGuideForm();
+      const notice = await submitGuideForm();
       await queryClient.invalidateQueries({ queryKey: queryKeys.guides.root });
+      if (notice) {
+        setNoMailNotice(notice);
+        return;
+      }
       router.push('/dashboard/organisator/begeleiders');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : translate('errors.createFailed');
@@ -178,7 +207,7 @@ export default function NieuweBegeleiderPage() {
     }
   };
 
-  const submitGuideForm = async () => {
+  const submitGuideForm = async (): Promise<string | null> => {
     const result = await createGuide(
       user!.organization_id!,
       formData as unknown as Record<string, unknown>,
@@ -191,6 +220,7 @@ export default function NieuweBegeleiderPage() {
     if (profilePhoto && result.guideId) {
       await uploadProfilePhoto(result.guideId, profilePhoto);
     }
+    return result.accountPagesMissing ? result.message : null;
   };
 
   if (loading) {
@@ -203,6 +233,15 @@ export default function NieuweBegeleiderPage() {
           </div>
         </PageContainer>
       </div>
+    );
+  }
+
+  if (noMailNotice) {
+    return (
+      <AddedWithoutMail
+        message={noMailNotice}
+        onContinue={() => router.push('/dashboard/organisator/begeleiders')}
+      />
     );
   }
 

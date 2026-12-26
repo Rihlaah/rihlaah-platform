@@ -70,6 +70,16 @@ describe('sendEmail', () => {
     expect(ownSend.mock.calls[0]?.[0].from).toBe('Acme <info@acme.nl>');
   });
 
+  it('keeps a name with a comma one name in front of the own address', async () => {
+    getSenderMock.mockResolvedValue({
+      apiKey: 're_own',
+      fromAddress: 'info@acme.nl',
+      fromName: null,
+    });
+    await sendEmail('org-1', { ...payload, from: '"Acme, Hajj" <notifications@mail.rihlaah.com>' });
+    expect(ownSend.mock.calls[0]?.[0].from).toBe('"Acme, Hajj" <info@acme.nl>');
+  });
+
   it('does not fall back to Rihlaah when the lookup fails', async () => {
     getSenderMock.mockRejectedValue(new Error('lookup failed'));
     await expect(sendEmail('org-1', payload)).rejects.toThrow('lookup failed');

@@ -118,6 +118,7 @@ import {
   GuideListReadValue,
   GuideListToggle,
 } from '@/components/dashboard/GuideListToggle';
+import NoAccountPagesNotice from '@/components/dashboard/NoAccountPagesNotice';
 import PageNumberPagination from '@/components/dashboard/PageNumberPagination';
 import PilgrimExtrasCell from '@/components/dashboard/PilgrimExtrasCell';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
@@ -674,6 +675,10 @@ function TripDetailContent() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTripError, setDeleteTripError] = useState<string | null>(null);
   const [showManualAddModal, setShowManualAddModal] = useState(false);
+  // Card #819: the last pilgrim added got no activation mail.
+  const [noAccountPages, setNoAccountPages] = useState(false);
+  // Card #819: why the server refused the last add, said in the dialog itself.
+  const [addPilgrimRefusal, setAddPilgrimRefusal] = useState<string | null>(null);
   const [availablePilgrims, setAvailablePilgrims] = useState<Pilgrim[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [addingPilgrim, setAddingPilgrim] = useState<string | null>(null);
@@ -2615,6 +2620,8 @@ function TripDetailContent() {
       setError(translate('errors.archivedPilgrimAdd'));
       return;
     }
+    setNoAccountPages(false);
+    setAddPilgrimRefusal(null);
     setShowManualAddModal(true);
 
     try {
@@ -2638,9 +2645,11 @@ function TripDetailContent() {
     setSelectedPilgrimForAdd(pilgrim);
     setRoomTypeBookedForAdd('');
     setAddPilgrimRoomTypeError(null);
+    setAddPilgrimRefusal(null);
   };
 
   const handleBackToPilgrimList = () => {
+    setAddPilgrimRefusal(null);
     setSelectedPilgrimForAdd(null);
     setRoomTypeBookedForAdd('');
     setAddPilgrimRoomTypeError(null);
@@ -2660,6 +2669,7 @@ function TripDetailContent() {
 
     try {
       setAddingPilgrim(pilgrimId);
+      setAddPilgrimRefusal(null);
 
       // Get access token
       const {
@@ -2681,8 +2691,16 @@ function TripDetailContent() {
 
       if (!response.ok) {
         const errorData = await response.json();
+        // Card #819: the server says why in the reader's language.
+        if (errorData.code === 'APP_DISABLED') {
+          setAddPilgrimRefusal(errorData.error);
+          return;
+        }
         throw new Error(errorData.error || 'Failed to add pilgrim to trip');
       }
+
+      const added = (await response.json()) as { accountPagesMissing?: boolean };
+      setNoAccountPages(added.accountPagesMissing === true);
 
       // Refetch the cached trip data
       await refreshTrip();
@@ -7161,6 +7179,12 @@ function TripDetailContent() {
         onClose={handleCloseManualAddModal}
         showCloseButton={false}
       >
+        {noAccountPages && <NoAccountPagesNotice />}
+        {addPilgrimRefusal && (
+          <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 p-4">
+            {addPilgrimRefusal}
+          </p>
+        )}
         {selectedPilgrimForAdd && (
           <div className="space-y-4">
             <div data-ph-mask>

@@ -389,6 +389,7 @@
       "conversionFailed": "Het omzetten is niet gelukt. Open de aanmelding om te zien of zij al is omgezet.",
       "tripArchived": "Pelgrims kunnen niet worden verwijderd uit een gearchiveerde reis.",
       "mailNotSentLinkLost": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.",
+      "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.",
       "invalidPersonCount": "Dit aantal personen kan niet. Kies een aantal tot en met het maximum van dit seizoen."
     },
     "edit": {
@@ -549,7 +550,9 @@
         "ready": "{name}: Heeft al een account",
         "no_email": "{name}: Geen e-mailadres en geen account om aan te koppelen. Controleer de pelgrim.",
         "failed": "{name}: Het account of de activatiemail is niet gelukt. Controleer de pelgrim.",
-        "linked": "{name}: Gekoppeld aan het account van de hoofdaanvrager"
+        "linked": "{name}: Gekoppeld aan het account van de hoofdaanvrager",
+        "no_account_pages": "{name}: Geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
+        "app_disabled": "{name}: Geen account gemaakt: de app van dit bedrijf is uitgeschakeld."
       },
       "documentsFailed": "Deze documenten zijn niet overgenomen. Voeg ze toe bij de pelgrim.",
       "documentOf": "{kind} van {name}",
