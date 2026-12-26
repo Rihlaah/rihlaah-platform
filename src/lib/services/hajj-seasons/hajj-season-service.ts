@@ -8,6 +8,7 @@ import {
   listSeasonRows,
   updateSeasonRow,
 } from '@/lib/repositories/hajj-season-admin-repository';
+import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import { OrganizerNotFoundError } from '@/lib/services/organizer/organizer-service-errors';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
@@ -88,7 +89,8 @@ async function requireSeasonRow(opened: OpenedSeasons, seasonId: string): Promis
   return row;
 }
 
-function addressesOf(orgSlug: string | null, row: HajjSeasonRow) {
+async function addressesOf(orgSlug: string | null, row: HajjSeasonRow) {
+  await ensureBookingDomainsLoaded();
   return buildSeasonAddresses({
     orgSlug: orgSlug ?? '',
     seasonSlug: row.slug,
@@ -98,7 +100,7 @@ function addressesOf(orgSlug: string | null, row: HajjSeasonRow) {
 
 async function detailOf(opened: OpenedSeasons, row: HajjSeasonRow): Promise<HajjSeasonDetail> {
   const orgSlug = await findOrganizationSlug(opened.client, opened.organizationId);
-  return toSeasonDetail(row, addressesOf(orgSlug, row));
+  return toSeasonDetail(row, await addressesOf(orgSlug, row));
 }
 
 function writeFailure(error: unknown): unknown {
