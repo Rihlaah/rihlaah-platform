@@ -77,6 +77,8 @@ const PUBLIC_PATHS = [
   '/forgot-password',
   '/reset-password',
   '/reset-app',
+  // Card #822: the button of the app mails.
+  '/open-app',
   // Card #618: the activation page and the app-link files (iOS/Android fetch
   // them without a session; a redirect to /login breaks the association).
   '/activeren',
