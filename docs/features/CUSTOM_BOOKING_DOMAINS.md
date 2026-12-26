@@ -38,10 +38,34 @@ attacker-chosen origin.
 
 - The list is kept in memory per server instance for **60 seconds**, so a change
   in the admin panel is live within about a minute, without a redeploy.
-- When a read fails (or takes longer than 3 seconds) the last good list stays in
-  use and the read is retried after 5 seconds. A new instance that cannot read
-  the database has only the environment entries.
+- Requests answer from the list the instance has; the refresh runs behind the
+  answer (`waitUntil` in the proxy, `after` elsewhere). Only an instance without
+  a usable list (its first load, or after a quiet period) waits, at most
+  1 second. A read itself is given 3 seconds.
+- When a read fails the last good list stays in use for **at most 15 minutes**
+  and the read is retried after 5 seconds. After that the database hosts are
+  switched off (environment entries stay) and one P2 alert
+  `booking-domains.stale` is sent per outage.
 - A backend without the function yet counts as an empty database list.
+
+### When the list cannot be read
+
+An instance without a usable database list (never read, or older than 15
+minutes) cannot tell a client's domain from any other host. It answers such a
+host with **503** and `Retry-After: 5`, never with the app or its login page.
+These keep working: `rihlaah.com` and its subdomains (app and booking hosts),
+`*.vercel.app` previews, the hosts of `NEXT_PUBLIC_SITE_URL` and
+`NEXT_PUBLIC_APP_URL`, localhost, IP addresses, and the hosts in
+`BOOKING_CUSTOM_DOMAINS`.
+
+### A domain belongs to one organization
+
+A custom domain named by a request (`Host`, `Origin`,
+`x-rihlaah-public-host`) is used for links in mails and for payment return
+addresses only when it belongs to the organization of that page or booking.
+Otherwise it is ignored like an unknown host. The shared booking hosts serve
+every organization.
+
 - The helpers in `booking-domain-utils.ts` are synchronous: the proxy and every
   server entry point that uses them await `ensureBookingDomainsLoaded()` first.
   A new entry point has to do the same.
