@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // Card #807: the cached read of site_booking_hosts().
 
 const rpc = vi.fn();
-const abortSignal = vi.fn();
 
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({ rpc: (name: string) => ({ abortSignal: () => rpc(name) }) }),
@@ -24,7 +23,6 @@ async function load() {
 beforeEach(() => {
   vi.resetModules();
   rpc.mockReset();
-  abortSignal.mockReset();
   vi.useFakeTimers();
   vi.stubEnv('BOOKING_CUSTOM_DOMAINS', '');
   vi.spyOn(console, 'error').mockImplementation(() => {});
