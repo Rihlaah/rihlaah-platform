@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 //
 // Every `.from(table)` call resolves to whatever `tableResults` holds for
 // that table when awaited, regardless of which filter methods (`select`,
-// `eq`, `in`, `is`, ...) are chained onto it -- the service under test never
-// asserts on filter arguments, only on the final resolved rows.
+// `eq`, `in`, `is`, ...) are chained onto it -- the tests look
+// at the final resolved rows, and at the `eq` filters kept in `eqFilters`.
 // ============================================
 
 type QueryResult = { data: unknown; error: unknown };
