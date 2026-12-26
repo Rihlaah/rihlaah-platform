@@ -11,9 +11,11 @@ export interface SiteAccountAppRow {
   android_store_url: string | null;
   ios_store_url: string | null;
   link_scheme: string | null;
+  /** The client's own hostname of our API; null when it has none. */
+  api_host: string | null;
 }
 
-const APP_COLUMNS = 'id, status, android_store_url, ios_store_url, link_scheme';
+const APP_COLUMNS = 'id, status, android_store_url, ios_store_url, link_scheme, api_host';
 
 async function findAppIdOfOrganization(organizationId: string): Promise<Lookup<string>> {
   const { data, error } = await getSupabaseAdmin()

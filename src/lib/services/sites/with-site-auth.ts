@@ -8,6 +8,7 @@ import {
 } from '@/lib/services/booking/request-booking-errors';
 
 import { siteCodeResponse } from './site-api-errors';
+import { withAppLinks } from './site-app-links';
 import { authenticateSiteKey, recordSiteKeyUse, type SiteAuthOutcome } from './site-auth';
 import { siteRequestLocale } from './site-request-locale';
 import { visitorIdentityOf } from './site-visitor';
@@ -101,7 +102,8 @@ async function runAuthorized<Params>(
   await recordSiteKeyUse(outcome);
   const context = await contextOf(req, outcome);
   try {
-    return await handler(req, context, await segment.params);
+    const response = await handler(req, context, await segment.params);
+    return await withAppLinks(response, outcome.site.organizationId);
   } catch (error) {
     return context.errors.codeResponse('INTERNAL', { error, context: 'sites/v1' });
   }

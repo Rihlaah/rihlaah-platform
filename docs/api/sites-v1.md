@@ -199,6 +199,9 @@ Response `200`:
 ```
 
 - `start_date`, `end_date`, `duration_days` (both days counted), `description`: nullable.
+- Photo links: for a company whose app is active and has an API hostname, every link to our storage has that hostname
+  (for example `https://api.example.com/storage/v1/object/public/…`). A site that lists the hosts of its images allows
+  that hostname as well as the storage host.
 - `cover_image_urls`: the cover photos, the photos at the top of the trip page, in the order the organiser set (at most
   16); `[]` when there are none. They are the cover photos of the trip's information dialog (the trip's own settings,
   else the organisation's), else the organisation's header image. A trip that only has the old single cover photo
