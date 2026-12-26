@@ -11,22 +11,27 @@ export interface PrivateLinkPage {
   isToken: (value: string | null | undefined) => value is string;
 }
 
-const PASSPORT_UPDATE_TOKEN = /^[0-9a-f]{48}$/;
+// The database makes these tokens: encode(gen_random_bytes(24), 'hex').
+const DATABASE_TOKEN = /^[0-9a-f]{48}$/;
 
-function isPassportUpdateToken(value: string | null | undefined): value is string {
-  return typeof value === 'string' && PASSPORT_UPDATE_TOKEN.test(value);
+function isDatabaseToken(value: string | null | undefined): value is string {
+  return typeof value === 'string' && DATABASE_TOKEN.test(value);
+}
+
+function isCompletionToken(value: string | null | undefined): value is string {
+  return isDatabaseToken(value) || isUuid(value);
 }
 
 export const COMPLETE_PROFILE_LINK: PrivateLinkPage = {
   path: '/booking/complete-profile',
   cookiePrefix: 'complete_profile_token_',
-  isToken: isUuid,
+  isToken: isCompletionToken,
 };
 
 export const PASSPORT_UPDATE_LINK: PrivateLinkPage = {
   path: '/pelgrim/update-passport',
   cookiePrefix: 'passport_update_token_',
-  isToken: isPassportUpdateToken,
+  isToken: isDatabaseToken,
 };
 
 export const PRIVATE_LINK_PAGES: readonly PrivateLinkPage[] = [

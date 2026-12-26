@@ -22,6 +22,7 @@ import { proxy } from '@/proxy';
 const BOOKING_ID = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 const PAYMENT_ID = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 const COMPLETION_TOKEN = '3b9f1c52-7d24-4e8a-9c61-5a0e2d7f8b13';
+const DATABASE_TOKEN = '00112233445566778899aabbccddeeff0011223344556677';
 const PASSPORT_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718';
 const COMPLETION_LINK = privateLinkHandle(COMPLETION_TOKEN);
 const COMPLETION_COOKIE = privateLinkCookieName(COMPLETE_PROFILE_LINK, COMPLETION_LINK);
@@ -99,6 +100,15 @@ describe('publicPageContextOf', () => {
     });
     expect(contextOf(`/pelgrim/update-passport?link=${PASSPORT_LINK}`)).toBeNull();
     expect(contextOf(`/booking/complete-profile?link=${PASSPORT_LINK}`, cookies)).toBeNull();
+  });
+
+  it('names the completion token as the database makes it (card #833)', () => {
+    const link = privateLinkHandle(DATABASE_TOKEN);
+    const cookies = { [privateLinkCookieName(COMPLETE_PROFILE_LINK, link)]: DATABASE_TOKEN };
+    const context = { kind: 'completion-page', token: DATABASE_TOKEN } as const;
+
+    expect(contextOf(`/booking/complete-profile?link=${link}`, cookies)).toEqual(context);
+    expect(parsePublicPageContext(serializePublicPageContext(context))).toEqual(context);
   });
 
   it('ignores a token page without a usable token', () => {
