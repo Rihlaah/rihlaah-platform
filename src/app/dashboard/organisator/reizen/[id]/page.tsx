@@ -200,6 +200,7 @@ import { useHajjTraveller } from '@/hooks/useHajjTraveller';
 import { useLeftToRight } from '@/hooks/useMoney';
 import { useRemovedTripPhotoUrls } from '@/hooks/useRemovedTripPhotoUrls';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
+import { useSingleRun } from '@/hooks/useSingleRun';
 import { useTripAppStatuses } from '@/hooks/useTripAppStatuses';
 import { useTripExtrasFilter } from '@/hooks/useTripExtrasFilter';
 import { useUpgradeHotelPrices } from '@/hooks/useUpgradeHotelPrices';
@@ -2326,7 +2327,7 @@ function TripDetailContent() {
     }
   };
 
-  const handleSaveEdit = async () => {
+  const saveEdit = async () => {
     if (!trip || !editingSection) {
       return;
     }
@@ -2356,6 +2357,9 @@ function TripDetailContent() {
       await handleSaveFailure(err);
     }
   };
+
+  // Card #793: a second click while the first save still runs created the stays again.
+  const { run: handleSaveEdit, isRunning: isSavingEdit } = useSingleRun(saveEdit);
 
   const handleSaveFailure = async (err: unknown) => {
     if (isUnauthorizedFailure(err)) {
@@ -3999,11 +4003,11 @@ function TripDetailContent() {
                       <button
                         onClick={handleSaveEdit}
                         className={`rounded px-4 py-2 ${
-                          archivedRenameUnchanged
+                          archivedRenameUnchanged || isSavingEdit
                             ? 'cursor-not-allowed bg-gray-300 text-gray-500'
                             : 'bg-yellow-400 text-white hover:bg-yellow-500'
                         }`}
-                        disabled={archivedRenameUnchanged}
+                        disabled={archivedRenameUnchanged || isSavingEdit}
                       >
                         {translateCommon('actions.save')}
                       </button>
@@ -4220,7 +4224,8 @@ function TripDetailContent() {
                     </button>
                     <button
                       onClick={handleSaveEdit}
-                      className="rounded bg-yellow-400 px-4 py-2 text-white hover:bg-yellow-500"
+                      disabled={isSavingEdit}
+                      className="rounded bg-yellow-400 px-4 py-2 text-white hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {translateCommon('actions.save')}
                     </button>
@@ -4496,7 +4501,8 @@ function TripDetailContent() {
                     </button>
                     <button
                       onClick={handleSaveEdit}
-                      className="rounded bg-yellow-400 px-4 py-2 text-white hover:bg-yellow-500"
+                      disabled={isSavingEdit}
+                      className="rounded bg-yellow-400 px-4 py-2 text-white hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {translateCommon('actions.save')}
                     </button>
@@ -4552,7 +4558,8 @@ function TripDetailContent() {
                     </button>
                     <button
                       onClick={handleSaveEdit}
-                      className="rounded bg-yellow-400 px-4 py-2 text-white hover:bg-yellow-500"
+                      disabled={isSavingEdit}
+                      className="rounded bg-yellow-400 px-4 py-2 text-white hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {translateCommon('actions.save')}
                     </button>
