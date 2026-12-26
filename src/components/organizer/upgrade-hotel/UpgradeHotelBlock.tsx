@@ -13,6 +13,8 @@ interface UpgradeHotelBlockProps {
   price?: number | null;
   /** The formatted check-in and check-out of the standard hotel. */
   follows?: { from: string; until: string } | null;
+  /** True when the zone of the hotel is known: the times are then called local. */
+  followsLocalTime?: boolean;
   /** Bookable room types of the standard hotel this hotel lacks, e.g. "4-persoons". */
   missingRoomTypes: string[];
   /** Present while the stay is being edited. */
@@ -74,8 +76,10 @@ function HotelValue({ hotelName, edit }: Pick<UpgradeHotelBlockProps, 'hotelName
 
 /** The upgrade hotel nested under its standard hotel (card #801). */
 export default function UpgradeHotelBlock(props: UpgradeHotelBlockProps) {
-  const { standardName, hotelName, price, follows, missingRoomTypes, edit } = props;
+  const { standardName, hotelName, price, follows, followsLocalTime, missingRoomTypes, edit } =
+    props;
   const translate = useTranslations('trips.upgradeHotel');
+  const translateTimeZone = useTranslations('trips.timeZone');
   const money = useMoney();
 
   return (
@@ -105,6 +109,9 @@ export default function UpgradeHotelBlock(props: UpgradeHotelBlockProps) {
         {follows
           ? translate('follows', { hotel: standardName, ...follows })
           : translate('followsNoDates', { hotel: standardName })}
+        {follows && followsLocalTime ? (
+          <span className="block text-xs">{translateTimeZone('placeTime')}</span>
+        ) : null}
       </p>
       {missingRoomTypes.length > 0 && (
         <MissingRoomTypeWarning

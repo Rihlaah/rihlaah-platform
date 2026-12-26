@@ -86,7 +86,7 @@ describe('CelebrityHolidaysHadjDeparture flight duration (card #681, bug 5)', ()
 });
 
 describe('CelebrityHolidaysHadjDeparture flight times keep the airport clock (contract 2.3)', () => {
-  it('shows the airport clock on both ends, without the "Tijd ter plaatse" line (card #757)', () => {
+  it('shows the airport clock on both ends, without the "Tijd op locatie" line (card #757)', () => {
     process.env.TZ = 'Europe/Amsterdam';
     renderDeparture([OUTBOUND]);
 
@@ -94,7 +94,7 @@ describe('CelebrityHolidaysHadjDeparture flight times keep the airport clock (co
     expect(within(departure).getByText('10:25')).toBeInTheDocument();
     expect(within(arrival).getByText('18:40')).toBeInTheDocument();
     expect(screen.queryByTestId('airport-time-line')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Tijd ter plaatse/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Tijd op locatie/)).not.toBeInTheDocument();
   });
 
   it('keeps the plain times for flights without zones (older backend)', () => {

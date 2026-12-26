@@ -84,7 +84,7 @@ describe('the upgrade hotel within a city (card #801)', () => {
     );
 
     expect(container).toHaveTextContent(
-      'Datums en tijden volgen VOCO: 18-02-2027 20:00 tot 23-02-2027 01:00.',
+      'Datums en tijden volgen VOCO: 18-02-2027 22:00 tot 23-02-2027 03:00.(tijd op locatie)',
     );
   });
 

@@ -2,10 +2,9 @@
 
 import { hotelOptions } from '@/lib/utils/accommodation-options';
 import { formatDateNumeric } from '@/lib/utils/date-time';
-import { describePlaceTime } from '@/lib/utils/time-zone/place-time';
+import { hasPlaceZone, placeClockTime } from '@/lib/utils/time-zone/place-time';
 import { missingUpgradeRoomTypes, upgradeHotelsOf } from '@/lib/utils/upgrade-hotels';
 import { useAppLocale } from '@/hooks/useAppLocale';
-import { useDeviceTimeZone } from '@/hooks/useDeviceTimeZone';
 
 import AddUpgradeHotelLine from './AddUpgradeHotelLine';
 import UpgradeHotelBlock from './UpgradeHotelBlock';
@@ -42,20 +41,15 @@ interface StayUpgradeHotelsProps<Row extends StayRow> {
 }
 
 /**
- * Check-in and check-out as the card of the standard hotel shows them: on the viewer's clock, or
- * as typed while the stay is edited (the card then shows the input fields).
+ * Check-in and check-out as the card of the standard hotel shows them, also while the stay is
+ * edited: on the clock of the hotel.
  */
-function useFollowedMoments(standard: StayRow, isEditing: boolean) {
+function useFollowedMoments(standard: StayRow) {
   const locale = useAppLocale();
-  const deviceZone = useDeviceTimeZone();
-  const zone = isEditing ? null : standard.time_zone;
-  const moment = (date?: string, time?: string) => {
-    if (!date) {
-      return '';
-    }
-    const view = describePlaceTime({ date, time, zone, deviceZone });
-    return [formatDateNumeric(view.date, undefined, locale), view.time].filter(Boolean).join(' ');
-  };
+  const moment = (date?: string, time?: string) =>
+    date
+      ? [formatDateNumeric(date, undefined, locale), placeClockTime(time)].filter(Boolean).join(' ')
+      : '';
   const from = moment(standard.check_in_date, standard.check_in_time);
   const until = moment(standard.check_out_date, standard.check_out_time);
   return from && until ? { from, until } : null;
@@ -100,7 +94,7 @@ function editActions<Row extends StayRow>(props: StayUpgradeHotelsProps<Row>, up
 export default function StayUpgradeHotels<Row extends StayRow>(props: StayUpgradeHotelsProps<Row>) {
   const { standard, rows, roomTypes, prices, onChange, locked } = props;
   const upgrades = upgradeHotelsOf(rows, standard.id);
-  const follows = useFollowedMoments(standard, Boolean(onChange));
+  const follows = useFollowedMoments(standard);
 
   const missing = (upgradeId: string) => {
     const standardTypes = roomTypes?.[standard.id];
@@ -119,6 +113,7 @@ export default function StayUpgradeHotels<Row extends StayRow>(props: StayUpgrad
           hotelName={upgrade.hotel_name}
           price={prices?.get(upgrade.id)}
           follows={follows}
+          followsLocalTime={Boolean(standard.check_in_time) && hasPlaceZone(standard.time_zone)}
           missingRoomTypes={missing(upgrade.id)}
           edit={editActions(props, upgrade)}
         />

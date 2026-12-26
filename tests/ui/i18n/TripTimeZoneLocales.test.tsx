@@ -55,13 +55,15 @@ describe('trip time-zone pieces', () => {
     expect(screen.getByTestId('airport-time-value')).toHaveAttribute('dir', 'ltr');
   });
 
-  it('shows a trip time on the device clock in English and Arabic without a zone label', async () => {
+  it('calls a trip time local in English and Arabic', async () => {
     process.env.TZ = 'Europe/Amsterdam';
+    const lines = { en: '(local time)', ar: '(التوقيت المحلي)' };
     for (const locale of ['en', 'ar'] as const) {
-      const { unmount } = render(<PlaceTime date="2026-12-14" time="14:15" zone="Asia/Riyadh" />, {
+      const { unmount } = render(<PlaceTime time="14:15" zone="Asia/Riyadh" />, {
         wrapper: await intlWrapper(locale),
       });
-      expect(screen.getByTestId('place-time')).toHaveTextContent(/^12:15$/);
+      expect(screen.getByTestId('place-time-value')).toHaveTextContent(/^14:15$/);
+      expect(screen.getByTestId('place-time-line')).toHaveTextContent(lines[locale]);
       expect(screen.getByTestId('place-time-value')).toHaveAttribute('dir', 'ltr');
       unmount();
     }
