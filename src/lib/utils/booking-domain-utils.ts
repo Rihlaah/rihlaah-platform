@@ -5,7 +5,8 @@
 //
 // Card #184 adds a second family: an organization can serve the same flow from
 // a domain it owns (product.celebrityhajj.nl). Those cannot be derived from
-// anything, so they are registered explicitly — see BOOKING_CUSTOM_DOMAINS.
+// anything, so they are registered explicitly: on the site row in the database
+// (card #807), with BOOKING_CUSTOM_DOMAINS as the fallback.
 
 const BOOKING_APEX_HOST = 'book.rihlaah.com';
 const APP_APEX_HOST = 'app.rihlaah.com';
@@ -56,12 +57,34 @@ function hostnameOf(host: string): string {
 
 // Custom booking domains, as "<host>=<orgSlug>" pairs:
 //   BOOKING_CUSTOM_DOMAINS="product.demotravel.nl=demo-travel,product.celebrityhajj.nl=celebrityhajj"
-// Adding an organization is one environment-variable entry and a DNS record on
-// their side; no code change. Read through a cache keyed on the raw value so
+// The environment fallback of the database list. Read through a cache keyed on the raw value so
 // tests can vary it between cases without reaching into module state.
 let parsedCustomDomains: { raw: string; hosts: Map<string, string> } | null = null;
 
+// Card #807: the domains kept on the site rows in the database. This module is
+// client-importable, so it never reads them itself: the server-only loader
+// (booking-domain-loader.ts) hands them in before a server entry point asks.
+let databaseDomains: ReadonlyMap<string, string> = new Map();
+
+export function setDatabaseBookingDomains(domains: ReadonlyMap<string, string>): void {
+  databaseDomains = domains;
+}
+
+// Database entries come first, so the reverse lookup prefers them, and they win
+// over an environment entry for the same host.
 function customBookingDomains(): Map<string, string> {
+  const hosts = new Map(databaseDomains);
+
+  for (const [host, orgSlug] of environmentBookingDomains()) {
+    if (!hosts.has(host)) {
+      hosts.set(host, orgSlug);
+    }
+  }
+
+  return hosts;
+}
+
+function environmentBookingDomains(): Map<string, string> {
   const raw = process.env.BOOKING_CUSTOM_DOMAINS ?? '';
 
   if (parsedCustomDomains?.raw !== raw) {
@@ -139,7 +162,7 @@ export function isBookingHost(host: string | null): boolean {
 }
 
 // Only ever returns a booking origin we recognize, or null: one of our own
-// booking hosts, or a domain registered in BOOKING_CUSTOM_DOMAINS. The host
+// booking hosts, or a registered custom domain. The host
 // header can pick the environment, never an arbitrary return-URL target — this
 // is what the Stripe success/cancel URLs are built from, so a custom domain
 // that is not registered must keep falling through to NEXT_PUBLIC_APP_URL.
