@@ -5,6 +5,7 @@ import { hasLoadTestBypass } from '@/lib/helpers/loadtest-bypass';
 import { consumeSharedRateLimit } from '@/lib/helpers/shared-rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { processCheckout } from '@/lib/services/booking/booking-checkout-service';
+import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import {
   getRequestBookingErrors,
   type RequestBookingErrors,
@@ -80,6 +81,7 @@ export async function POST(
     // made on the legacy app.../book/... URLs keep the app host. The Origin
     // header outranks Host so a partner's reverse-proxied domain (where Host
     // names our proxy target) still gets its own branded return URLs.
+    await ensureBookingDomainsLoaded();
     const bookingHost = bookingHostFromHeaders(req.headers.get('origin'), req.headers.get('host'));
     const result = await processCheckout({
       bookingId,
