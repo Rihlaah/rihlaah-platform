@@ -23,16 +23,13 @@ interface HotelRow {
   upgrade_of_id?: string | null;
 }
 
-/** The hotels of the stay of this hotel, or null when the stay has only one. */
-export function findSideBySideHotels(
-  hotels: HotelRow[],
-  accommodationId: string,
-): StayHotel[] | null {
+/** The hotels of the stay of this hotel, the standard one first; null for an unknown hotel. */
+export function findStayHotels(hotels: HotelRow[], accommodationId: string): StayHotel[] | null {
   const hotel = hotels.find((candidate) => candidate.id === accommodationId);
   const standardId = hotel?.upgrade_of_id ?? accommodationId;
   const standard = standardHotels(hotels).find((candidate) => candidate.id === standardId);
   const upgrades = upgradeHotelsOf(hotels, standardId);
-  if (!standard || upgrades.length === 0) {
+  if (!standard) {
     return null;
   }
   return [standard, ...upgrades].map((row) => ({
@@ -41,6 +38,15 @@ export function findSideBySideHotels(
     city: standard.city ?? '',
     isUpgrade: row.id !== standardId,
   }));
+}
+
+/** The hotels of the stay of this hotel, or null when the stay has only one. */
+export function findSideBySideHotels(
+  hotels: HotelRow[],
+  accommodationId: string,
+): StayHotel[] | null {
+  const stayHotels = findStayHotels(hotels, accommodationId);
+  return stayHotels && stayHotels.length > 1 ? stayHotels : null;
 }
 
 /** The room a pilgrim is in now, anywhere in the stay. */
