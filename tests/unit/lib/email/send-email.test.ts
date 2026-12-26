@@ -76,7 +76,7 @@ describe('sendEmail', () => {
       fromAddress: 'info@acme.nl',
       fromName: null,
     });
-    await sendEmail('org-1', { ...payload, from: '"Acme, Hajj" <bookings@mail.rihlaah.com>' });
+    await sendEmail('org-1', { ...payload, from: '"Acme, Hajj" <notifications@mail.rihlaah.com>' });
     expect(ownSend.mock.calls[0]?.[0].from).toBe('"Acme, Hajj" <info@acme.nl>');
   });
 

@@ -48,7 +48,7 @@ describe('TC-EMAIL-01: sendBrandedActivationEmail', () => {
 
     const call = resendSendMock.mock.calls[0]![0];
     expect(call.to).toEqual(['newpilgrim@test.nl']);
-    expect(call.from).toBe('Test Reisbureau <noreply@mail.rihlaah.com>');
+    expect(call.from).toBe('Test Reisbureau <notifications@mail.rihlaah.com>');
     expect(call.replyTo).toBe('info@test.nl');
     expect(call.subject).toBe('Activeer je account voor Umrah 2026');
 

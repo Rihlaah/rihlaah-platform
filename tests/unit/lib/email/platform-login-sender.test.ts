@@ -113,7 +113,7 @@ describe.each(CASES)('the %s mail', (name, link) => {
 
     expect(mocks.ownSend).not.toHaveBeenCalled();
     const payload = mocks.rihlaahSend.mock.calls[0][0];
-    expect(payload.from).toBe('Rihlaah <account@mail.rihlaah.com>');
+    expect(payload.from).toBe('Rihlaah <notifications@mail.rihlaah.com>');
     expect(payload.replyTo).toBe('info@rihlaah.com');
     const html = await render(payload.react);
     expect(html).toContain(link);
@@ -128,13 +128,13 @@ describe.each(CASES)('the %s mail', (name, link) => {
     expect(mocks.ownSend.mock.calls[0][0].from).toBe('Al Noor <info@alnoor.nl>');
   });
 
-  it('never names a company on the account address of Rihlaah', async () => {
+  it('names a company without its own sender as itself', async () => {
     mocks.getSender.mockResolvedValue(null);
 
     await SENDERS[name]({});
 
     expect(mocks.rihlaahSend.mock.calls[0][0].from).toBe(
-      'Al Noor Reizen <noreply@mail.rihlaah.com>',
+      'Al Noor Reizen <notifications@mail.rihlaah.com>',
     );
   });
 });
