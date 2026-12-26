@@ -4,15 +4,22 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import {
+  type AppAccessDraft,
+  appAccessDraftOf,
+  readAppAccessDraft,
+} from '@/lib/helpers/app-access-setting';
+import {
   PAYMENT_REMINDER_DAYS_ERROR,
   paymentReminderDaysOrDefault,
   stepPaymentReminderDays,
   validatePaymentReminderDays,
 } from '@/lib/helpers/payment-reminder-days';
+import AppAccessFields from '@/components/app-access/AppAccessFields';
 import { useTripSettings, useUpdateTripSettings } from '@/hooks/queries/useSettings';
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { TripSettings } from '@/lib/types';
+import type { DefaultAppAccessMode } from '@/lib/types/app-access';
 
 interface TripSettingsModalProps {
   isOpen: boolean;
@@ -23,8 +30,13 @@ interface TripSettingsModalProps {
 
 // --- Custom hook ---
 
+type DefaultAccessDraft = AppAccessDraft<DefaultAppAccessMode>;
+
 interface TripSettingsStateResult {
   settings: TripSettings | null;
+  accessDraft: DefaultAccessDraft | null;
+  setAccessDraft: (draft: DefaultAccessDraft) => void;
+  canSave: boolean;
   loading: boolean;
   saving: boolean;
   error: string | null;
@@ -44,6 +56,7 @@ interface UseTripSettingsStateParams {
 
 interface SaveHandlerParams {
   settings: TripSettings | null;
+  accessDraft: DefaultAccessDraft | null;
   updateSettings: ReturnType<typeof useUpdateTripSettings>;
   setSaveError: (msg: string | null) => void;
   translate: Translate;
@@ -60,6 +73,7 @@ function saveErrorMessage(error: unknown, translate: Translate): string {
 
 function buildSaveHandler({
   settings,
+  accessDraft,
   updateSettings,
   setSaveError,
   translate,
@@ -67,7 +81,7 @@ function buildSaveHandler({
   onSettingsUpdated,
 }: SaveHandlerParams) {
   return async () => {
-    if (!settings) {
+    if (!settings || !accessDraft) {
       return;
     }
     const paymentReminderDays = paymentReminderDaysOrDefault(
@@ -78,6 +92,11 @@ function buildSaveHandler({
       setSaveError(translate('paymentReminderInvalid'));
       return;
     }
+    const appAccess = readAppAccessDraft(accessDraft, settings.show_schedule_days_before_departure);
+    // The field itself says what is wrong, and the save button is off.
+    if (!appAccess) {
+      return;
+    }
     setSaveError(null);
     try {
       await updateSettings.mutateAsync([
@@ -85,7 +104,8 @@ function buildSaveHandler({
         {
           max_group_size: settings.max_group_size,
           notify_on_schedule_change: settings.notify_on_schedule_change,
-          show_schedule_days_before_departure: settings.show_schedule_days_before_departure,
+          app_access_mode: appAccess.mode,
+          show_schedule_days_before_departure: appAccess.daysBefore,
           send_survey_days_after_trip: settings.send_survey_days_after_trip,
           auto_deactivate_pilgrims_days_after_trip:
             settings.auto_deactivate_pilgrims_days_after_trip,
@@ -165,11 +185,13 @@ function useTripSettingsState({
   // time the modal reopens — mirrors the previous fetch-on-open behavior, which
   // discarded any unsaved local edits.
   const [settings, setSettings] = useState<TripSettings | null>(null);
+  const [accessDraft, setAccessDraft] = useState<DefaultAccessDraft | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen && settingsQuery.data) {
       setSettings(settingsQuery.data);
+      setAccessDraft(appAccessDraftOf(settingsQuery.data));
     }
   }, [isOpen, settingsQuery.data]);
 
@@ -177,6 +199,7 @@ function useTripSettingsState({
 
   const handleSave = buildSaveHandler({
     settings,
+    accessDraft,
     updateSettings,
     setSaveError,
     translate,
@@ -187,6 +210,12 @@ function useTripSettingsState({
 
   return {
     settings,
+    accessDraft,
+    setAccessDraft,
+    canSave:
+      !settingsQuery.isLoading &&
+      accessDraft !== null &&
+      readAppAccessDraft(accessDraft, undefined) !== null,
     loading: settingsQuery.isLoading,
     saving: updateSettings.isPending,
     error: saveError ?? loadError,
@@ -329,15 +358,6 @@ function DaysSettingRows({
   const translate = useTranslations('trips.settings');
   return (
     <>
-      <SettingRow label={translate('showScheduleDays')} hasBorder>
-        <NumberStepper
-          value={settings.show_schedule_days_before_departure}
-          onDecrement={() => onDaysChange('show_schedule_days_before_departure', -1)}
-          onIncrement={() => onDaysChange('show_schedule_days_before_departure', 1)}
-          disabled={saving}
-        />
-      </SettingRow>
-
       <SettingRow label={translate('surveyDays')} hasBorder>
         <NumberStepper
           value={settings.send_survey_days_after_trip}
@@ -371,6 +391,8 @@ function DaysSettingRows({
 
 interface SettingsFormProps {
   settings: TripSettings;
+  accessDraft: DefaultAccessDraft;
+  onAccessChange: (draft: DefaultAccessDraft) => void;
   saving: boolean;
   onMaxGroepsgrootteChange: (delta: number) => void;
   onToggleChange: (field: keyof TripSettings) => void;
@@ -378,8 +400,12 @@ interface SettingsFormProps {
   onPaymentReminderDaysChange: (delta: number) => void;
 }
 
+const DEFAULT_ACCESS_MODES: readonly DefaultAppAccessMode[] = ['after_deposit', 'days_before'];
+
 function SettingsForm({
   settings,
+  accessDraft,
+  onAccessChange,
   saving,
   onMaxGroepsgrootteChange,
   onToggleChange,
@@ -405,6 +431,16 @@ function SettingsForm({
           disabled={saving}
         />
       </SettingRow>
+
+      <div className="border-b border-[#c2c2c2] pb-4 text-sm">
+        <AppAccessFields
+          modes={DEFAULT_ACCESS_MODES}
+          draft={accessDraft}
+          disabled={saving}
+          hint={translate('appAccess.defaultHint')}
+          onChange={onAccessChange}
+        />
+      </div>
 
       <DaysSettingRows
         settings={settings}
@@ -442,19 +478,18 @@ function ModalHeader({ onClose, saving }: ModalHeaderProps) {
 
 interface ModalFooterProps {
   onSave: () => void;
-  loading: boolean;
   saving: boolean;
-  hasSettings: boolean;
+  canSave: boolean;
 }
 
-function ModalFooter({ onSave, loading, saving, hasSettings }: ModalFooterProps) {
+function ModalFooter({ onSave, saving, canSave }: ModalFooterProps) {
   const translateCommon = useTranslations('common');
   return (
     <div className="mt-8 flex justify-center">
       <button
         type="button"
         onClick={onSave}
-        disabled={loading || saving || !hasSettings}
+        disabled={saving || !canSave}
         className="rounded-lg bg-yellow-400 px-8 py-3 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {saving ? translateCommon('status.saving') : translateCommon('actions.save')}
@@ -490,6 +525,8 @@ interface ModalBodyProps {
   loading: boolean;
   error: string | null;
   settings: TripSettings | null;
+  accessDraft: DefaultAccessDraft | null;
+  onAccessChange: (draft: DefaultAccessDraft) => void;
   saving: boolean;
   onMaxGroepsgrootteChange: (delta: number) => void;
   onToggleChange: (field: keyof TripSettings) => void;
@@ -501,6 +538,8 @@ function ModalBody({
   loading,
   error,
   settings,
+  accessDraft,
+  onAccessChange,
   saving,
   onMaxGroepsgrootteChange,
   onToggleChange,
@@ -513,12 +552,14 @@ function ModalBody({
   if (error) {
     return <ErrorBanner message={error} />;
   }
-  if (!settings) {
+  if (!settings || !accessDraft) {
     return null;
   }
   return (
     <SettingsForm
       settings={settings}
+      accessDraft={accessDraft}
+      onAccessChange={onAccessChange}
       saving={saving}
       onMaxGroepsgrootteChange={onMaxGroepsgrootteChange}
       onToggleChange={onToggleChange}
@@ -538,6 +579,9 @@ export default function TripSettingsModal({
 }: TripSettingsModalProps) {
   const {
     settings,
+    accessDraft,
+    setAccessDraft,
+    canSave,
     loading,
     saving,
     error,
@@ -566,18 +610,15 @@ export default function TripSettingsModal({
           loading={loading}
           error={error}
           settings={settings}
+          accessDraft={accessDraft}
+          onAccessChange={setAccessDraft}
           saving={saving}
           onMaxGroepsgrootteChange={handleMaxGroepsgrootteChange}
           onToggleChange={handleToggleChange}
           onDaysChange={handleDaysChange}
           onPaymentReminderDaysChange={handlePaymentReminderDaysChange}
         />
-        <ModalFooter
-          onSave={handleSave}
-          loading={loading}
-          saving={saving}
-          hasSettings={!!settings}
-        />
+        <ModalFooter onSave={handleSave} saving={saving} canSave={canSave} />
       </div>
     </div>
   );

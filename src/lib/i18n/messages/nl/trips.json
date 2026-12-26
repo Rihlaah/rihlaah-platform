@@ -281,7 +281,25 @@
     "paymentReminderInvalid": "Betaalherinnering: kies een geheel aantal dagen tussen 1 en 60.",
     "maxGroupSize": "Maximale groepsgrootte",
     "notifyOnScheduleChange": "Pushbericht bij wijziging in reisschema",
-    "showScheduleDays": "Toon reisschema vanaf (dagen voor vertrek)",
+    "appAccess": {
+      "title": "App-toegang voor pelgrims",
+      "defaultHint": "Dit geldt voor nieuwe reizen. Bestaande reizen veranderen niet.",
+      "mode": {
+        "after_deposit": "Direct na aanbetaling",
+        "days_before": "Vanaf een aantal dagen voor vertrek, na aanbetaling",
+        "off": "Geen app-toegang"
+      },
+      "days": "Dagen voor vertrek",
+      "daysInvalid": "App-toegang: vul een geheel aantal dagen in van 0 tot en met 365.",
+      "previewFailed": "Het gevolg van deze wijziging kon niet worden berekend. Er is niets opgeslagen.",
+      "saveFailed": "De app-toegang kon niet worden opgeslagen.",
+      "confirmTitle": "App-toegang wijzigen",
+      "mails": "{count, plural, one {# account krijgt} other {# accounts krijgen}} nu een mail.",
+      "losing": "{count, plural, one {# pelgrim verliest} other {# pelgrims verliezen}} direct de toegang tot deze reis.",
+      "regaining": "{count, plural, one {# pelgrim krijgt} other {# pelgrims krijgen}} de toegang direct terug, zonder nieuwe mail.",
+      "noEffect": "Er gaan nu geen mails uit en niemand verliest toegang.",
+      "proceed": "Doorgaan?"
+    },
     "surveyDays": "Stuur survey aantal dagen na reis",
     "appAccessLabel": "App-toegang stopt (dagen na reis)",
     "appAccessHint": "Pelgrims en begeleiders van deze reis kunnen zoveel dagen na de terugkeer niet meer inloggen in de app, tenzij ze nog een andere lopende of komende reis hebben.",

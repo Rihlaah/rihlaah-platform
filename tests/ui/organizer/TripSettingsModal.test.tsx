@@ -99,3 +99,52 @@ describe('TripSettingsModal app access row (card #701)', () => {
     expect(screen.queryByText('Auto deactiveer pelgrims (dagen na reis)')).not.toBeInTheDocument();
   });
 });
+
+describe('TripSettingsModal app access for new trips (card #825)', () => {
+  const daysField = () => screen.getByRole('textbox', { name: 'Dagen voor vertrek' });
+  const save = () => screen.getByRole('button', { name: 'Opslaan' });
+
+  it('offers no "Geen app-toegang" as a default', () => {
+    renderModal();
+    expect(screen.getByRole('radiogroup', { name: 'App-toegang voor pelgrims' })).toBeVisible();
+    expect(screen.queryByText('Geen app-toegang')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Toon reisschema vanaf/)).not.toBeInTheDocument();
+  });
+
+  it('saves a typed number of days, also 0 and 365', async () => {
+    renderModal();
+    await userEvent.clear(daysField());
+    await userEvent.type(daysField(), '365');
+    expect(mutateAsync).not.toHaveBeenCalled();
+    await userEvent.click(save());
+    expect(mutateAsync).toHaveBeenCalledWith([
+      'settings-1',
+      expect.objectContaining({
+        app_access_mode: 'days_before',
+        show_schedule_days_before_departure: 365,
+      }),
+    ]);
+  });
+
+  it.each(['366', '-1', '1.5', 'abc', ' '])('refuses "%s"', async (typed) => {
+    renderModal();
+    await userEvent.clear(daysField());
+    await userEvent.type(daysField(), typed);
+    expect(daysField()).toBeInvalid();
+    expect(save()).toBeDisabled();
+  });
+
+  it('keeps the stored days when access follows the deposit', async () => {
+    renderModal();
+    await userEvent.clear(daysField());
+    await userEvent.click(screen.getByRole('radio', { name: 'Direct na aanbetaling' }));
+    await userEvent.click(save());
+    expect(mutateAsync).toHaveBeenCalledWith([
+      'settings-1',
+      expect.objectContaining({
+        app_access_mode: 'after_deposit',
+        show_schedule_days_before_departure: 7,
+      }),
+    ]);
+  });
+});

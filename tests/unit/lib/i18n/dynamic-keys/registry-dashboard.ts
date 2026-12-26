@@ -25,7 +25,16 @@ const TEXT_ITEMS_PROBLEMS = unionOf(
 );
 const helper = (name: string): string[] => answersOf(KEY_HELPERS[name]);
 
+const ACCESS_FIELDS = 'src/components/app-access/AppAccessFields.tsx';
+const TRIP_ACCESS_ROW = 'src/components/app-access/TripAppAccessRow.tsx';
+
 export const DASHBOARD_LOOKUPS: Lookup[] = [
+  lookup(
+    ACCESS_FIELDS,
+    'translate(`mode.${mode as AppAccessMode}`)',
+    under('mode.', valuesOf(TRIP_ACCESS_ROW, 'TRIP_MODES')),
+    'trips.settings.appAccess',
+  ),
   lookup(
     SETTINGS,
     'textItemsTranslate(`errors.${textsProblem}`)',
