@@ -258,7 +258,14 @@
       "cashHint": "Already received",
       "create": "Create",
       "invalidAmount": "Enter a valid amount",
-      "noLink": "No payment link received"
+      "noLink": "No payment link received",
+      "deposit": {
+        "threshold": "Deposit:",
+        "received": "Deposit met",
+        "reachedHint": "This payment reaches the deposit.",
+        "belowHint": "This amount is lower than the deposit. Tick this if you still consider the deposit met. Pilgrims with a completed profile can then get access to the app.",
+        "notStored": "The payment was saved, but the deposit could not be marked as met."
+      }
     },
     "badges": {
       "paid": "Paid",
