@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Card #807: the cached read of site_booking_hosts().
 
+const CACHE_MS = 60_000;
+const RETRY_MS = 5000;
 const rpc = vi.fn();
 
 vi.mock('@/lib/supabase/admin', () => ({
@@ -51,7 +53,7 @@ describe('ensureBookingDomainsLoaded', () => {
     const app = await load();
 
     await Promise.all([app.ensureBookingDomainsLoaded(), app.ensureBookingDomainsLoaded()]);
-    vi.advanceTimersByTime(59_000);
+    vi.advanceTimersByTime(CACHE_MS - 1000);
     await app.ensureBookingDomainsLoaded();
     expect(rpc).toHaveBeenCalledTimes(1);
 
@@ -65,7 +67,7 @@ describe('ensureBookingDomainsLoaded', () => {
     const app = await load();
 
     await app.ensureBookingDomainsLoaded();
-    vi.advanceTimersByTime(60_000);
+    vi.advanceTimersByTime(CACHE_MS);
     await app.ensureBookingDomainsLoaded();
 
     expect(app.isBookingHost('boeken.acme.nl')).toBe(false);
@@ -82,7 +84,7 @@ describe('ensureBookingDomainsLoaded', () => {
     await app.ensureBookingDomainsLoaded();
     breakTheRead();
 
-    vi.advanceTimersByTime(60_000);
+    vi.advanceTimersByTime(CACHE_MS);
     await app.ensureBookingDomainsLoaded();
 
     expect(app.customBookingDomainOrg('boeken.acme.nl')).toBe('acme');
@@ -97,7 +99,7 @@ describe('ensureBookingDomainsLoaded', () => {
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(app.isBookingHost('boeken.acme.nl')).toBe(false);
 
-    vi.advanceTimersByTime(5_000);
+    vi.advanceTimersByTime(RETRY_MS);
     await app.ensureBookingDomainsLoaded();
     expect(app.isBookingHost('boeken.acme.nl')).toBe(true);
   });
