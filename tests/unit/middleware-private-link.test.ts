@@ -7,11 +7,12 @@ import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
 
 import { proxy } from '@/proxy';
 
-// The mailed link is /booking/complete-profile?token=<uuid>. The proxy takes the token out of the
+// The mailed link is /booking/complete-profile?token=<48 hex characters, or an uuid>. The proxy takes the token out of the
 // address before the page renders: into a cookie of its own, with a handle in its place.
 
 const TOKEN = '3b9f1c52-7d24-4e8a-9c61-5a0e2d7f8b13';
 const OTHER_TOKEN = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
+const DATABASE_TOKEN = '00112233445566778899aabbccddeeff0011223344556677';
 const HANDLE = privateLinkHandle(TOKEN);
 const PAGE = '/booking/complete-profile';
 
@@ -56,6 +57,20 @@ describe('the mailed complete-profile link', () => {
     expect(
       response.cookies.get(privateLinkCookieName(COMPLETE_PROFILE_LINK, HANDLE))?.secure,
     ).toBeFalsy();
+  });
+
+  // Card #833: the database makes tokens of 48 hex characters, encode(gen_random_bytes(24), 'hex').
+  it('moves a token as the database makes it to the cookie', async () => {
+    const databaseHandle = privateLinkHandle(DATABASE_TOKEN);
+    const response = await open(`https://app.rihlaah.com${PAGE}?token=${DATABASE_TOKEN}`);
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe(
+      `https://app.rihlaah.com${PAGE}?link=${databaseHandle}`,
+    );
+    expect(
+      response.cookies.get(privateLinkCookieName(COMPLETE_PROFILE_LINK, databaseHandle)),
+    ).toMatchObject({ value: DATABASE_TOKEN, path: PAGE });
   });
 
   it('is never stored and never sent on as a referrer', async () => {
@@ -153,18 +168,14 @@ describe('the mailed passport update link', () => {
     expect(response.headers.get('location')).toBeNull();
     expect(response.cookies.getAll()).toEqual([]);
   });
-
-  it('is not a token for the profile completion page', async () => {
-    const response = await open(`https://app.rihlaah.com${PAGE}?token=${PASSPORT_TOKEN}`);
-
-    expect(response.headers.get('location')).toBeNull();
-  });
 });
 
 describe('no redirect', () => {
   it.each([
     ['without a token', `${PAGE}`],
-    ['for a token that is no uuid', `${PAGE}?token=abc`],
+    ['for a token of another shape', `${PAGE}?token=abc`],
+    ['for a token of another length', `${PAGE}?token=${DATABASE_TOKEN.slice(1)}`],
+    ['for a token in capitals', `${PAGE}?token=${DATABASE_TOKEN.toUpperCase()}`],
     ['for the address it redirected to', `${PAGE}?link=${HANDLE}`],
     ['for another page', `/booking/success?token=${TOKEN}`],
     ['for a page below it', `${PAGE}/other?token=${TOKEN}`],
