@@ -18,7 +18,7 @@ const CODE = {
   trips: [],
   used_count: 3,
   max_uses: 10,
-  total_discount_amount: null,
+  total_discount_amount: 275,
   is_active: true,
   starts_at: null,
   expires_at: '2099-05-01',
@@ -59,5 +59,12 @@ describe('discount codes page', () => {
 
     expect(document.body.textContent).not.toMatch(/[٠-٩]/);
     expect(document.body.textContent).toContain('01-05-2099');
+  });
+
+  it('shows the stored savings of a fixed code, not uses times the current value (#753)', async () => {
+    render(<KortingscodesPage />, { wrapper: await intlWrapper('nl') });
+
+    expect(screen.getByText(/275,00/)).toBeInTheDocument();
+    expect(screen.queryByText(/150,00/)).not.toBeInTheDocument();
   });
 });
