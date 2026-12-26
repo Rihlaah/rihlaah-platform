@@ -54,6 +54,14 @@ describe('privateLinkTokenOf', () => {
     ).toBe(SECOND_TOKEN);
   });
 
+  it('reads a token as the database makes it (card #833)', () => {
+    const token = '00112233445566778899aabbccddeeff0011223344556677';
+
+    expect(privateLinkTokenOf(COMPLETE_PROFILE_LINK, privateLinkHandle(token), jarOf(token))).toBe(
+      token,
+    );
+  });
+
   it('has no token without the cookie of this link', () => {
     const handle = privateLinkHandle(FIRST_TOKEN);
 
@@ -79,7 +87,7 @@ describe('privateLinkTokenOf', () => {
     expect(privateLinkTokenOf(COMPLETE_PROFILE_LINK, handle, readCookie)).toBeNull();
   });
 
-  it('refuses a cookie that holds no uuid', () => {
+  it('refuses a cookie that holds no token', () => {
     const handle = privateLinkHandle('abc');
     const readCookie = cookieJar({ [privateLinkCookieName(COMPLETE_PROFILE_LINK, handle)]: 'abc' });
 

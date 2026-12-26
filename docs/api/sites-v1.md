@@ -1066,7 +1066,8 @@ Body `{ "token": "…" }`. Response `200`:
       "passport_number": null, "passport_expiry_date": null,
       "has_passport_document": false, "has_passport_photo": false,
       "emergency_contact_name": null, "emergency_contact_mobile": null, "emergency_contact_relationship": null,
-      "medical_conditions": [], "wheelchair": null, "spoken_languages": [], "room": null
+      "medical_conditions": [], "wheelchair": null,
+      "asks_spoken_languages": true, "spoken_languages": [], "room": null
     }
   ],
   "rooms": [{ "name": "2-persoonskamer", "places": 2 }],
@@ -1085,6 +1086,7 @@ Body `{ "token": "…" }`. Response `200`:
   the names, phone, address and emergency contact of the main booker, for "same as the main booker".
 - `options`: send back `value`, show `label` (in the request language).
 - `needs_room: false` (a baby): sleeps with the main booker, chooses no room.
+- `asks_spoken_languages: false` (a baby): do not ask which languages this person speaks; leave `spoken_languages` empty.
 - `rooms[].places`: how many persons can choose that room.
 - `extras[].needs_assignment: false`: already divided; show it, do not send it.
 
@@ -1135,7 +1137,7 @@ Convert HEIC and crop the photo in the browser. Response `200` `{ "status": "sto
 | `use_main_booker_contact` | `true` for a fellow traveller without an own email address (a child, an older person): they use the main booker's app login. Send the main booker's `phone` and `country_code` and leave `email` out |
 | `email` | required otherwise, and different for every person |
 | `gender` | `male` \| `female` |
-| `spoken_languages` | at least one; the first is the main language |
+| `spoken_languages` | at least one with `asks_spoken_languages`; the first is the main language |
 | `room` | `rooms[].name`; required with `needs_room`, at most `places` persons per room |
 | `extras` | every extra with `needs_assignment`, divided in full |
 

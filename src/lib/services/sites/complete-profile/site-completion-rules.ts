@@ -1,3 +1,5 @@
+import { isAskedForLanguages } from '@/lib/spoken-languages';
+
 import { type CompletionForm, needsRoom, roomPlacesOf } from './site-completion-form';
 
 import type { ValidationDetail } from '@/lib/services/sites/site-api-errors';
@@ -8,7 +10,7 @@ import type {
 
 // What the schema cannot know: whether the submission fits this booking. Our own page checks these
 // in the browser; a client website is somebody else's browser, so they are checked here too. The
-// passport photos, spoken languages and extras are checked by the database.
+// passport photos, the offered languages and extras are checked by the database.
 
 type Problems = ValidationDetail[];
 
@@ -54,6 +56,15 @@ function documentProblems(form: CompletionForm, persons: SiteSubmittedPerson[]):
   );
 }
 
+function languageProblems(form: CompletionForm, persons: SiteSubmittedPerson[]): Problems {
+  const asked = new Set(form.persons.filter(isAskedForLanguages).map(({ id }) => id));
+  return persons.flatMap((person, index) =>
+    asked.has(person.id) && person.spoken_languages.length === 0
+      ? [{ path: `persons.${index}.spoken_languages`, message: 'Choose at least one' }]
+      : [],
+  );
+}
+
 function roomProblems(form: CompletionForm, persons: SiteSubmittedPerson[]): Problems {
   const left = new Map(roomPlacesOf(form.booking).map(({ name, places }) => [name, places]));
   if (left.size === 0) {
@@ -94,6 +105,7 @@ export function submissionProblems(
     : [
         ...emailProblems(form, persons),
         ...documentProblems(form, persons),
+        ...languageProblems(form, persons),
         ...roomProblems(form, persons),
       ];
 }

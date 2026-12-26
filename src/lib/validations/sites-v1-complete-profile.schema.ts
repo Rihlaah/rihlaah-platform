@@ -95,7 +95,8 @@ const submittedPersonSchema = z
     emergency_contact_relationship: relation,
     medical_conditions: medicalConditions.default([]),
     wheelchair: z.boolean(),
-    spoken_languages: spokenLanguages.min(1),
+    /** At least one, except for a baby: checked against the booking. */
+    spoken_languages: spokenLanguages.default([]),
     room: draft(requiredText),
   })
   .strict();
