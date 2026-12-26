@@ -52,6 +52,7 @@ import type {
   TripTransport,
   TripWithDetails,
 } from '@/lib/types';
+import type { AppAccessMode } from '@/lib/types/app-access';
 import type { RouteRename, TransportRouteRow } from '@/lib/utils/transport-route-utils';
 
 // ============================================================
@@ -210,6 +211,7 @@ type TripSettingsData = {
   max_group_size?: number;
   publish_trip_on_site?: boolean;
   notify_on_schedule_change?: boolean;
+  app_access_mode?: AppAccessMode;
   show_schedule_days_before_departure?: number;
   send_survey_days_after_trip?: number;
   auto_deactivate_pilgrims_days_after_trip?: number;

@@ -1,3 +1,4 @@
+import type { AppAccessMode, DefaultAppAccessMode } from './app-access';
 import type { Guide } from './guide';
 import type { Pilgrim, PilgrimWithGroup } from './pilgrim';
 import type { TripType } from '@/lib/utils/trip-type';
@@ -27,6 +28,8 @@ export interface Trip {
   max_group_size?: number;
   publish_trip_on_site?: boolean;
   notify_on_schedule_change?: boolean;
+  /** Card #821: when pilgrims get into the app; the days below only count for `days_before`. */
+  app_access_mode?: AppAccessMode;
   show_schedule_days_before_departure?: number;
   send_survey_days_after_trip?: number;
   auto_deactivate_pilgrims_days_after_trip?: number;
@@ -258,6 +261,8 @@ export interface TripSettings {
   organization_id: string;
   max_group_size: number;
   notify_on_schedule_change: boolean;
+  /** Card #821: the default for new trips; a trip can also have `off`. */
+  app_access_mode?: DefaultAppAccessMode;
   show_schedule_days_before_departure: number;
   send_survey_days_after_trip: number;
   auto_deactivate_pilgrims_days_after_trip: number;

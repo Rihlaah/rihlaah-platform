@@ -2,7 +2,9 @@
 // (app_access_state); these are the answers the platform shows.
 
 /** When pilgrims of a trip get into the app; `off` is per trip only, never a default. */
-export type AppAccessMode = 'after_deposit' | 'days_before' | 'off';
+/** What an organization can choose for new trips. */
+export type DefaultAppAccessMode = 'after_deposit' | 'days_before';
+export type AppAccessMode = DefaultAppAccessMode | 'off';
 
 export type AppStatus = 'no_access' | 'invited' | 'activated' | 'opened';
 
