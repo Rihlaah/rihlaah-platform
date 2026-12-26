@@ -1435,7 +1435,6 @@
       "bookingsAdvice": "First take the upgrade off these bookings, then delete the extra.",
       "extraAdvice": "Delete the extra first.",
       "attached": "{standard} cannot be removed while {upgrade} is attached to it.",
-      "viewBookings": "View bookings",
       "close": "Close"
     },
     "errors": {

@@ -1435,7 +1435,6 @@
       "bookingsAdvice": "أزل الترقية من هذه الحجوزات أولا ثم احذف الإضافة.",
       "extraAdvice": "احذف الإضافة أولا.",
       "attached": "لا يمكن حذف {standard} ما دام {upgrade} مرتبطا به.",
-      "viewBookings": "عرض الحجوزات",
       "close": "إغلاق"
     },
     "errors": {

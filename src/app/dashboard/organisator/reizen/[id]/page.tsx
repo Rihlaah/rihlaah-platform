@@ -7371,11 +7371,7 @@ function TripDetailContent() {
         </div>
       )}
 
-      <HotelInUseDialog
-        references={hotelInUse}
-        onClose={() => setHotelInUse(null)}
-        onViewBookings={() => router.push('/dashboard/organisator/boekingen')}
-      />
+      <HotelInUseDialog references={hotelInUse} onClose={() => setHotelInUse(null)} />
 
       {/* Delete Accommodation Modal */}
       <StandardModal

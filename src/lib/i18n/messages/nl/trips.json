@@ -1435,7 +1435,6 @@
       "bookingsAdvice": "Haal eerst de upgrade van deze boekingen af en verwijder daarna de extra.",
       "extraAdvice": "Verwijder eerst de extra.",
       "attached": "{standard} kan niet weg zolang {upgrade} eraan hangt.",
-      "viewBookings": "Bekijk boekingen",
       "close": "Sluiten"
     },
     "errors": {
