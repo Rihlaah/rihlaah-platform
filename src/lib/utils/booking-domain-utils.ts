@@ -190,6 +190,11 @@ export function isBookingHost(host: string | null): boolean {
   return isSharedBookingHost(host) || (!!host && customBookingDomains().has(hostnameOf(host)));
 }
 
+// A shared booking host serves every organization; a custom domain only its own.
+export function isBookingHostFor(host: string | null, orgSlug: string | null): boolean {
+  return isSharedBookingHost(host) || (!!orgSlug && customBookingDomainOrg(host) === orgSlug);
+}
+
 // Only ever returns a booking origin we recognize, or null: one of our own
 // booking hosts, or a registered custom domain. The host
 // header can pick the environment, never an arbitrary return-URL target — this
@@ -241,7 +246,7 @@ function hostOfOriginHeader(origin: string | null): string | null {
 // can grow per-organization layouts; non-booking hosts get null and the caller
 // falls back to the app origin.
 export function bookingReturnBaseFor(host: string | null, orgSlug: string | null): string | null {
-  const base = bookingBaseUrlFor(host);
+  const base = isBookingHostFor(host, orgSlug) ? bookingBaseUrlFor(host) : null;
 
   if (!base) {
     return null;

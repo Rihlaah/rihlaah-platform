@@ -88,6 +88,7 @@ export async function POST(
       paymentMethod: validation.data.payment_method,
       baseUrl: process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin,
       bookingHost,
+      fallbackBookingHost: bookingHostFromHeaders(null, req.headers.get('host')),
       language: errors.locale,
     });
 
