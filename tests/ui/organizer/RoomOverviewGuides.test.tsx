@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -18,7 +19,7 @@ beforeAll(async () => {
 });
 
 /**
- * Card #680: the read-only kamerindeling overview lists the guides in each room with the Begeleider
+ * Card #680: the kamerindeling screen lists the guides in each room with the Begeleider
  * badge, counts them as beds, and tells the organiser that the automatic assignment leaves
  * rooms with a guide alone.
  */
@@ -83,7 +84,12 @@ function room(id: string, roomNumber: string, withGuide: boolean): RoomAvailabil
 function renderOverview(overrides: Partial<RoomManagementState> = {}) {
   hook.state = {
     user: null,
-    trip: { status: 'planned' },
+    trip: {
+      status: 'planned',
+      accommodations: [{ id: 'acc-1', hotel_name: 'Hotel Haram', city: 'Mekka' }],
+      pilgrims: [],
+      begeleider: GUIDE,
+    },
     accommodation: { id: 'acc-1', hotel_name: 'Hotel Haram', city: 'Mekka' },
     roomTypeCounts: [{ room_type: '2-persoons', count: 2, places: 2 }],
     loading: false,
@@ -112,37 +118,44 @@ function renderOverview(overrides: Partial<RoomManagementState> = {}) {
     ...overrides,
   } as unknown as RoomManagementState;
   hook.handlers = new Proxy({} as RoomManagementHandlers, { get: () => vi.fn() });
-  render(<RoomManagementPage />, { wrapper });
+  const Intl = wrapper;
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Intl>
+        <RoomManagementPage />
+      </Intl>
+    </QueryClientProvider>,
+  );
 }
 
 describe('Kamerindeling overview: guides in rooms', () => {
   it('lists the guide after the pilgrims, with the Begeleider badge', () => {
     renderOverview();
 
-    const roomOne = screen.getByText('101').parentElement as HTMLElement;
-    expect(roomOne).toHaveTextContent('Ahmed Ali, Amina BakkerBegeleider');
+    const roomOne = screen.getByRole('group', { name: '101' });
+    expect(roomOne).toHaveTextContent('Ahmed AliAmina BakkerBegeleider');
   });
 
   it('counts the guide as a bed', () => {
     renderOverview();
 
-    const roomOne = screen.getByText('101').parentElement as HTMLElement;
+    const roomOne = screen.getByRole('group', { name: '101' });
     expect(within(roomOne).getByText(/2\/2/)).toBeInTheDocument();
   });
 
   it('leaves a room without a guide exactly as before', () => {
     renderOverview();
 
-    const roomTwo = screen.getByText('102').parentElement as HTMLElement;
+    const roomTwo = screen.getByRole('group', { name: '102' });
     expect(roomTwo).toHaveTextContent('Ahmed Ali');
     expect(within(roomTwo).queryByText('Begeleider')).not.toBeInTheDocument();
     expect(within(roomTwo).getByText(/1\/2/)).toBeInTheDocument();
   });
 
-  it('keeps guides out of "Niet geplaatst in kamer"', () => {
+  it('does not list a guide with a room as unplaced', () => {
     renderOverview();
 
-    expect(screen.getByText('Niet geplaatst in kamer (0)')).toBeInTheDocument();
+    expect(screen.getByText('Niet geplaatst (0)')).toBeInTheDocument();
   });
 });
 

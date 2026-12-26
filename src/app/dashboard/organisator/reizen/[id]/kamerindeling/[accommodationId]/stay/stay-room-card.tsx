@@ -1,106 +1,40 @@
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { useDraggable, useDroppable } from '@dnd-kit/core';
-import { CSS } from '@dnd-kit/utilities';
+import { useDroppable } from '@dnd-kit/core';
+import { X } from 'lucide-react';
 
 import { guideAssignmentName } from '@/lib/helpers/room-guides';
 import {
   bedlessPersonTypeLabels,
-  buildBedlessOccupancySuffix,
   countBedsTaken,
   personTypeSingularName,
 } from '@/lib/utils/room-occupancy-label';
 import GuideBadge from '@/components/organizer/room-guides/GuideBadge';
-import { useAppLocale } from '@/hooks/useAppLocale';
 
 import { useOccupancyPersonTypes } from '../use-occupancy-person-types';
+import DeleteRoomDialog from './delete-room-dialog';
+import DragPerson from './drag-person';
+import RoomHeading from './room-heading';
 
-import type { RoomAssignment, RoomAvailability } from '@/lib/types';
-import type { ReactNode } from 'react';
+import type { RoomEdits } from './use-room-edits';
+import type { RoomAssignment, RoomAvailability, RoomGuideAssignment } from '@/lib/types';
 
-interface DraggablePilgrimProps {
-  pilgrimId: string;
-  hotelId: string;
-  disabled: boolean;
-  className: string;
-  children: ReactNode;
-}
+const OCCUPANT = 'items-center rounded-md bg-gray-100 py-1.5 ps-3 pe-1.5 text-gray-800';
 
-export function DraggablePilgrim(props: DraggablePilgrimProps) {
-  const { pilgrimId, hotelId, disabled, className, children } = props;
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
-    id: `pilgrim:${hotelId}:${pilgrimId}`,
-    data: { pilgrimId },
-    disabled,
-  });
+function TakeOutButton({ name, onClick }: { name: string; onClick: () => void }) {
+  const translate = useTranslations('trips.rooms.edit.guides');
+  const label = translate('removeLabel', { name });
   return (
-    <div
-      ref={setNodeRef}
-      {...attributes}
-      {...listeners}
-      style={{ transform: CSS.Translate.toString(transform) }}
-      className={`${className} ${disabled ? '' : 'cursor-grab'} ${isDragging ? 'relative z-10 shadow-lg' : ''}`}
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className="rounded-md p-1 text-gray-600 hover:bg-gray-200 hover:text-gray-900"
     >
-      {children}
-    </div>
-  );
-}
-
-interface OccupantChipProps {
-  assignment: RoomAssignment;
-  hotelId: string;
-  disabled: boolean;
-  bookedElsewhere: boolean;
-}
-
-function OccupantChip({ assignment, hotelId, disabled, bookedElsewhere }: OccupantChipProps) {
-  const translate = useTranslations('trips.rooms.stay');
-  const translateOccupancy = useTranslations('trips.rooms.occupancy');
-  const { personTypes, personTypeLabelByPilgrimId } = useOccupancyPersonTypes();
-  const [bedlessLabel] = bedlessPersonTypeLabels([assignment], personTypeLabelByPilgrimId);
-  const typeName =
-    bedlessLabel === undefined
-      ? null
-      : personTypeSingularName(bedlessLabel, personTypes, translateOccupancy);
-  return (
-    <DraggablePilgrim
-      pilgrimId={assignment.pilgrim_id}
-      hotelId={hotelId}
-      disabled={disabled}
-      className="rounded-md bg-gray-100 px-3 py-1.5 text-gray-800"
-    >
-      <bdi>
-        {assignment.pilgrim?.first_name} {assignment.pilgrim?.last_name}
-      </bdi>
-      {typeName && <span> · {typeName.toLowerCase()}</span>}
-      {bookedElsewhere && (
-        <span className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-          {translate('otherHotelBooked')}
-        </span>
-      )}
-    </DraggablePilgrim>
-  );
-}
-
-function RoomHeading({ room }: { room: RoomAvailability }) {
-  const translate = useTranslations('trips.rooms.stay');
-  const translateOccupancy = useTranslations('trips.rooms.occupancy');
-  const locale = useAppLocale();
-  const { personTypes, personTypeLabelByPilgrimId } = useOccupancyPersonTypes();
-  const suffix = buildBedlessOccupancySuffix(
-    bedlessPersonTypeLabels(room.assignments ?? [], personTypeLabelByPilgrimId),
-    personTypes,
-    { translate: translateOccupancy, locale },
-  );
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <strong>{translate('room', { number: room.room_number })}</strong>
-      <span className="text-sm text-gray-500">
-        <bdi>{room.room_type}</bdi> ·{' '}
-        <bdi dir="ltr">{`${countBedsTaken(room)}/${room.places}`}</bdi>
-        {suffix && ` ${suffix}`}
-      </span>
-    </div>
+      <X aria-hidden className="h-4 w-4" />
+    </button>
   );
 }
 
@@ -109,16 +43,93 @@ interface StayRoomCardProps {
   room: RoomAvailability;
   disabled: boolean;
   isBookedElsewhere: (pilgrimId: string) => boolean;
+  edits: RoomEdits;
+}
+
+function usePersonTypeName(assignment: RoomAssignment): string | null {
+  const translate = useTranslations('trips.rooms.occupancy');
+  const { personTypes, personTypeLabelByPilgrimId } = useOccupancyPersonTypes();
+  const [label] = bedlessPersonTypeLabels([assignment], personTypeLabelByPilgrimId);
+  return label === undefined ? null : personTypeSingularName(label, personTypes, translate);
+}
+
+function PilgrimRow({ assignment, card }: { assignment: RoomAssignment; card: StayRoomCardProps }) {
+  const translate = useTranslations('trips.rooms.stay');
+  const { hotelId, disabled, edits } = card;
+  const typeName = usePersonTypeName(assignment);
+  const name =
+    `${assignment.pilgrim?.first_name ?? ''} ${assignment.pilgrim?.last_name ?? ''}`.trim();
+  return (
+    <DragPerson
+      person={{ kind: 'pilgrim', pilgrimId: assignment.pilgrim_id }}
+      hotelId={hotelId}
+      disabled={disabled}
+      className={OCCUPANT}
+      action={
+        !disabled && (
+          <TakeOutButton
+            name={name}
+            onClick={() => void edits.removePilgrim(hotelId, assignment.id)}
+          />
+        )
+      }
+    >
+      <bdi>{name}</bdi>
+      {typeName && <span> · {typeName.toLowerCase()}</span>}
+      {card.isBookedElsewhere(assignment.pilgrim_id) && (
+        <span className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+          {translate('otherHotelBooked')}
+        </span>
+      )}
+    </DragPerson>
+  );
+}
+
+function GuideRow({ guide, card }: { guide: RoomGuideAssignment; card: StayRoomCardProps }) {
+  const translate = useTranslations('trips.rooms.edit.guides');
+  const { hotelId, room, disabled, edits } = card;
+  const name = guideAssignmentName(guide, [], translate('unknownName'));
+  const from = { hotelId, roomId: room.id, assignmentId: guide.id };
+  return (
+    <DragPerson
+      person={{ kind: 'guide', guideId: guide.guide_id, from }}
+      hotelId={hotelId}
+      disabled={disabled}
+      className={OCCUPANT}
+      action={
+        !disabled && (
+          <TakeOutButton name={name} onClick={() => void edits.removeGuide(hotelId, guide.id)} />
+        )
+      }
+    >
+      <bdi>{name}</bdi>
+      <GuideBadge />
+    </DragPerson>
+  );
+}
+
+function FreeBeds({ room }: { room: RoomAvailability }) {
+  const translate = useTranslations('trips.rooms.stay');
+  const count = room.places - countBedsTaken(room);
+  return count > 0 ? (
+    <p className="rounded-md border border-dashed border-gray-300 px-3 py-1.5 text-sm text-gray-500">
+      {translate('freeBeds', { count })}
+    </p>
+  ) : null;
 }
 
 export default function StayRoomCard(props: StayRoomCardProps) {
-  const { hotelId, room, disabled, isBookedElsewhere } = props;
-  const translate = useTranslations('trips.rooms.edit.guides');
+  const { hotelId, room, disabled, edits } = props;
+  const [deleting, setDeleting] = useState(false);
   const { setNodeRef, isOver } = useDroppable({
     id: `room:${hotelId}:${room.id}`,
     data: { hotelId, roomId: room.id },
     disabled,
   });
+  const confirmDelete = () => {
+    setDeleting(false);
+    void edits.deleteRoom(hotelId, room);
+  };
   return (
     <div
       ref={setNodeRef}
@@ -128,22 +139,26 @@ export default function StayRoomCard(props: StayRoomCardProps) {
         isOver ? 'border-dashed border-yellow-500 bg-yellow-50' : 'border-gray-200'
       }`}
     >
-      <RoomHeading room={room} />
+      <RoomHeading
+        room={room}
+        disabled={disabled}
+        onRename={(name) => void edits.renameRoom(hotelId, room.id, name)}
+        onDelete={() => setDeleting(true)}
+      />
       {(room.assignments ?? []).map((assignment) => (
-        <OccupantChip
-          key={assignment.id}
-          assignment={assignment}
-          hotelId={hotelId}
-          disabled={disabled}
-          bookedElsewhere={isBookedElsewhere(assignment.pilgrim_id)}
-        />
+        <PilgrimRow key={assignment.id} assignment={assignment} card={props} />
       ))}
       {(room.guide_assignments ?? []).map((guide) => (
-        <div key={guide.id} className="rounded-md bg-gray-100 px-3 py-1.5 text-gray-800">
-          {guideAssignmentName(guide, [], translate('unknownName'))}
-          <GuideBadge />
-        </div>
+        <GuideRow key={guide.id} guide={guide} card={props} />
       ))}
+      <FreeBeds room={room} />
+      {deleting && (
+        <DeleteRoomDialog
+          room={room}
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleting(false)}
+        />
+      )}
     </div>
   );
 }

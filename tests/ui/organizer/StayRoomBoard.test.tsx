@@ -16,16 +16,37 @@ import RoomManagementPage from '@/app/dashboard/organisator/reizen/[id]/kamerind
 
 const mocks = vi.hoisted(() => ({
   assignPilgrim: vi.fn(),
+  removePilgrim: vi.fn(),
+  assignGuide: vi.fn(),
+  removeGuide: vi.fn(),
+  updateRoom: vi.fn(),
+  deleteRoom: vi.fn(),
+  syncCounts: vi.fn(),
   getKept: vi.fn(),
   runs: { voco: vi.fn(), addr: vi.fn() } as Record<string, ReturnType<typeof vi.fn>>,
   states: {} as Record<string, unknown>,
+  /** The hotel in the address of the page. */
+  pageHotelId: 'voco',
   dragEnd: null as null | ((event: unknown) => void),
 }));
 
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
 vi.mock('@/lib/database', () => ({
-  roomAssignmentService: { assignPilgrim: mocks.assignPilgrim },
+  roomAssignmentService: {
+    assignPilgrim: mocks.assignPilgrim,
+    removePilgrimWithReason: mocks.removePilgrim,
+  },
+  roomGuideAssignmentService: { assignGuide: mocks.assignGuide, removeGuide: mocks.removeGuide },
+  roomAvailabilityService: {
+    update: mocks.updateRoom,
+    delete: mocks.deleteRoom,
+    getByAccommodationId: async () => [{ room_type: '3-persoons' }],
+  },
+  roomTypeCountsService: {
+    getByAccommodationId: async () => [{ room_type: '3-persoons', remarks: 'Bij de lift' }],
+    syncCountsFromRooms: mocks.syncCounts,
+  },
 }));
 vi.mock('@/lib/actions/upgrade-stay', () => ({
   getKeptPilgrimsAction: mocks.getKept,
@@ -50,7 +71,7 @@ vi.mock(
   '@/app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/use-room-management',
   () => ({
     MINIMUM_ROOM_PLACES: 1,
-    useRoomManagement: (hotelId = 'voco') => ({
+    useRoomManagement: (hotelId = mocks.pageHotelId) => ({
       state: mocks.states[hotelId],
       handlers: new Proxy(
         { handleStartRoomAssignment: mocks.runs[hotelId] } as Record<string, unknown>,
@@ -71,6 +92,9 @@ const ADAM = person('adam', 'Adam', 'el Amrani');
 const FATIMA = person('fatima', 'Fatima', 'el Amrani');
 const BILAL = person('bilal', 'Bilal', 'Aydin');
 const RACHID = person('rachid', 'Rachid', 'Benali', '4-persoons');
+
+const AMINA = { id: 'g-amina', first_name: 'Amina', last_name: 'Bakker', gender: null };
+const YUSUF = { id: 'g-yusuf', first_name: 'Yusuf', last_name: 'Demir', gender: null };
 
 const VOCO = { id: 'voco', hotel_name: 'VOCO', city: 'Mekka', upgrade_of_id: null };
 const ADDRESS = { id: 'addr', hotel_name: 'The Address', city: 'Mekka', upgrade_of_id: 'voco' };
@@ -97,7 +121,12 @@ const UPGRADE_STAY = {
   ],
 };
 
-function room(id: string, number: string, occupants: ReturnType<typeof person>[] = []) {
+function room(
+  id: string,
+  number: string,
+  occupants: ReturnType<typeof person>[] = [],
+  guides: (typeof AMINA)[] = [],
+) {
   return {
     id,
     room_number: number,
@@ -108,7 +137,11 @@ function room(id: string, number: string, occupants: ReturnType<typeof person>[]
       pilgrim_id: pilgrim.id,
       pilgrim,
     })),
-    guide_assignments: [],
+    guide_assignments: guides.map((guide) => ({
+      id: `rga-${guide.id}`,
+      guide_id: guide.id,
+      guide,
+    })),
   };
 }
 
@@ -118,13 +151,16 @@ function hotelState(hotelId: string, rooms: unknown[], unplaced: unknown[]) {
     error: null,
     searchQuery: '',
     tripId: 'trip-1',
+    user: { first_name: 'Sara', last_name: 'Kaya' },
     accommodationId: hotelId,
     trip: {
       status: 'active',
       accommodations: [MEDINA, VOCO, ADDRESS],
       pilgrims: [ADAM, FATIMA, BILAL, RACHID],
+      begeleider: AMINA,
+      groups: [{ guides: [YUSUF] }],
     },
-    accommodation: { hotel_name: hotelId },
+    accommodation: { hotel_name: hotelId, check_in_date: '2027-05-01', check_out_date: null },
     roomTypeCounts: [{ id: `t-${hotelId}`, room_type: '3-persoons', count: 2, places: 3 }],
     roomAvailability: rooms,
     unassignedPilgrims: unplaced,
@@ -151,34 +187,54 @@ beforeAll(async () => {
 
 beforeEach(() => {
   mocks.assignPilgrim.mockReset().mockResolvedValue(null);
+  [
+    mocks.removePilgrim,
+    mocks.assignGuide,
+    mocks.removeGuide,
+    mocks.updateRoom,
+    mocks.deleteRoom,
+    mocks.syncCounts,
+  ].forEach((write) => write.mockReset().mockResolvedValue(undefined));
   mocks.getKept.mockReset().mockResolvedValue([]);
   mocks.runs.voco.mockReset();
   mocks.runs.addr.mockReset();
-  mocks.states.voco = hotelState('voco', [room('v412', '412', [ADAM])], [BILAL]);
+  mocks.pageHotelId = 'voco';
+  mocks.states.voco = hotelState('voco', [room('v412', '412', [ADAM], [YUSUF])], [BILAL]);
+  mocks.states.med = hotelState('med', [room('m101', '101', [ADAM])], [BILAL]);
   mocks.states.addr = hotelState('addr', [room('a901', '901', [FATIMA])], [RACHID]);
 });
 
-function renderPage() {
+const queryClient = new QueryClient();
+
+function page() {
   const Intl = intl;
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  return (
+    <QueryClientProvider client={queryClient}>
       <Intl>
         <RoomManagementPage />
       </Intl>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
 }
 
+const renderPage = () => render(page());
+
 const column = (name: string) => within(screen.getByRole('region', { name }));
 
-async function drag(pilgrimId: string, hotelId: string, roomId: string) {
+async function drop(person: unknown, hotelId: string, roomId: string | null) {
   await act(async () => {
     mocks.dragEnd?.({
-      active: { data: { current: { pilgrimId } } },
+      active: { data: { current: { person } } },
       over: { data: { current: { hotelId, roomId } } },
     });
   });
 }
+
+const drag = (pilgrimId: string, hotelId: string, roomId: string | null) =>
+  drop({ kind: 'pilgrim', pilgrimId }, hotelId, roomId);
+
+const dragGuide = (guideId: string, from: unknown, hotelId: string, roomId: string | null) =>
+  drop({ kind: 'guide', guideId, from }, hotelId, roomId);
 
 describe('both hotels of a stay', () => {
   it('names the hotel in the question after saving its room availability', () => {
@@ -195,14 +251,14 @@ describe('both hotels of a stay', () => {
     renderPage();
 
     expect(screen.getByText('Kamerindeling Mekka')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Mekka · 2 hotels' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Mekka (2 hotels)' })).toHaveAttribute(
       'aria-current',
       'page',
     );
     const voco = column('VOCO');
     expect(voco.getByRole('heading', { name: 'VOCO · Mekka' })).toBeInTheDocument();
     expect(voco.getByText('Standaard')).toBeInTheDocument();
-    expect(voco.getByText('Niet geplaatst (1)')).toBeInTheDocument();
+    expect(voco.getByText('Niet geplaatst (2)')).toBeInTheDocument();
     expect(voco.getByText('Bilal Aydin')).toBeInTheDocument();
     expect(voco.queryByText('Rachid Benali')).not.toBeInTheDocument();
     const address = column('The Address');
@@ -368,16 +424,262 @@ describe('the automatic run of one hotel', () => {
   });
 });
 
-describe('a city with one hotel', () => {
-  it('keeps the page of one hotel', () => {
-    mocks.states.voco = {
-      ...hotelState('med', [], []),
-      accommodationId: 'med',
-      accommodation: { hotel_name: 'Anwar' },
-    };
+describe('the guides of the trip', () => {
+  const YUSUF_SEAT = { hotelId: 'voco', roomId: 'v412', assignmentId: 'rga-g-yusuf' };
+
+  it('lists a guide without a room under the standard hotel, with a badge', () => {
     renderPage();
 
-    expect(screen.getByText('Kamerbeschikbaarheid')).toBeInTheDocument();
-    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    const voco = column('VOCO');
+    expect(voco.getByText('Amina Bakker')).toBeInTheDocument();
+    expect(voco.getByText('Yusuf Demir')).toBeInTheDocument();
+    expect(voco.getAllByText('Begeleider')).toHaveLength(2);
+    expect(column('The Address').queryByText('Amina Bakker')).not.toBeInTheDocument();
+  });
+
+  it('does not list a guide as unplaced who has a room in the upgrade hotel', () => {
+    mocks.states.addr = hotelState('addr', [room('a901', '901', [], [AMINA])], []);
+    renderPage();
+
+    expect(column('VOCO').queryByText('Amina Bakker')).not.toBeInTheDocument();
+    expect(column('The Address').getByText('Amina Bakker')).toBeInTheDocument();
+  });
+
+  it('places a guide in a room', async () => {
+    renderPage();
+
+    await dragGuide('g-amina', null, 'voco', 'v412');
+
+    expect(mocks.assignGuide).toHaveBeenCalledWith({
+      room_availability_id: 'v412',
+      guide_id: 'g-amina',
+      move: true,
+    });
+    expect(mocks.removeGuide).not.toHaveBeenCalled();
+  });
+
+  it('frees the room in the first hotel when a guide goes to the other hotel', async () => {
+    renderPage();
+
+    await dragGuide('g-yusuf', YUSUF_SEAT, 'addr', 'a901');
+
+    expect(mocks.assignGuide).toHaveBeenCalledTimes(1);
+    expect(mocks.removeGuide).toHaveBeenCalledWith('rga-g-yusuf');
+  });
+
+  it('keeps the first room when the other hotel refuses the guide', async () => {
+    mocks.assignGuide.mockRejectedValueOnce(
+      new RoomAssignmentRefusedError('ROOM_FULL', 'Deze kamer is vol.'),
+    );
+    renderPage();
+
+    await dragGuide('g-yusuf', YUSUF_SEAT, 'addr', 'a901');
+
+    expect(mocks.removeGuide).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Deze kamer is vol.');
+  });
+
+  it('does nothing when a guide is dropped on their own room', async () => {
+    renderPage();
+
+    await dragGuide('g-yusuf', YUSUF_SEAT, 'voco', 'v412');
+
+    expect(mocks.assignGuide).not.toHaveBeenCalled();
+  });
+});
+
+describe('taking somebody out of a room', () => {
+  const BY_HAND = 'Handmatig uit kamer verwijderd door Sara Kaya';
+
+  it('takes a pilgrim out with the cross', async () => {
+    renderPage();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Adam el Amrani uit kamer verwijderen' }),
+    );
+
+    expect(mocks.removePilgrim).toHaveBeenCalledWith('a-adam', BY_HAND);
+  });
+
+  it('takes a pilgrim out who is dropped on "Niet geplaatst"', async () => {
+    renderPage();
+
+    await drag('adam', 'voco', null);
+
+    expect(mocks.removePilgrim).toHaveBeenCalledWith('a-adam', BY_HAND);
+  });
+
+  it('does nothing for a pilgrim without a room', async () => {
+    renderPage();
+
+    await drag('bilal', 'voco', null);
+
+    expect(mocks.removePilgrim).not.toHaveBeenCalled();
+  });
+
+  it('takes a guide out with the cross', async () => {
+    renderPage();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Yusuf Demir uit kamer verwijderen' }),
+    );
+
+    expect(mocks.removeGuide).toHaveBeenCalledWith('rga-g-yusuf');
+  });
+
+  it('reloads the hotels once, after the last of several removals', async () => {
+    const reload = vi.fn();
+    window.addEventListener('roomDataChanged', reload);
+    mocks.states.voco = hotelState('voco', [room('v412', '412', [ADAM, BILAL])], []);
+    let finishFirst!: () => void;
+    mocks.removePilgrim.mockReturnValueOnce(new Promise<void>((done) => (finishFirst = done)));
+    renderPage();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Adam el Amrani uit kamer verwijderen' }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Bilal Aydin uit kamer verwijderen' }),
+    );
+    expect(mocks.removePilgrim).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
+    await act(async () => finishFirst());
+
+    await waitFor(() => expect(mocks.removePilgrim).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    window.removeEventListener('roomDataChanged', reload);
+  });
+
+  it('says so when it fails', async () => {
+    mocks.removePilgrim.mockRejectedValueOnce(new Error('offline'));
+    renderPage();
+
+    await drag('adam', 'voco', null);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Fout bij het verwijderen van pelgrim',
+    );
+  });
+});
+
+describe('changing a room', () => {
+  it('renames a room in its card', async () => {
+    renderPage();
+    const voco = column('VOCO');
+
+    await userEvent.click(voco.getByRole('button', { name: 'Kamernaam bewerken' }));
+    const input = voco.getByRole('textbox', { name: 'Kamernaam' });
+    expect(input).toHaveValue('412');
+    await userEvent.clear(input);
+    await userEvent.type(input, ' 414 ');
+    await userEvent.click(voco.getByRole('button', { name: 'Opslaan' }));
+
+    expect(mocks.updateRoom).toHaveBeenCalledWith('v412', { room_number: '414' });
+  });
+
+  it('saves nothing for an empty or unchanged name', async () => {
+    renderPage();
+    const voco = column('VOCO');
+    await userEvent.click(voco.getByRole('button', { name: 'Kamernaam bewerken' }));
+    await userEvent.clear(voco.getByRole('textbox', { name: 'Kamernaam' }));
+    expect(voco.getByRole('button', { name: 'Opslaan' })).toBeDisabled();
+    await userEvent.type(voco.getByRole('textbox', { name: 'Kamernaam' }), '412{Enter}');
+
+    expect(mocks.updateRoom).not.toHaveBeenCalled();
+    expect(voco.queryByRole('textbox', { name: 'Kamernaam' })).not.toBeInTheDocument();
+  });
+
+  it('names who loses the room before it is deleted, and keeps the room types in step', async () => {
+    renderPage();
+
+    await userEvent.click(column('VOCO').getByRole('button', { name: 'Verwijder kamer' }));
+
+    expect(
+      screen.getByText(
+        'Weet je zeker dat je kamer 412 wilt verwijderen? Adam el Amrani en Yusuf Demir staan daarna bij Niet geplaatst.',
+      ),
+    ).toBeInTheDocument();
+    expect(mocks.deleteRoom).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Verwijderen' }));
+
+    await waitFor(() => expect(mocks.syncCounts).toHaveBeenCalled());
+    expect(mocks.removePilgrim).toHaveBeenCalledWith('a-adam', 'Kamer verwijderd door Sara Kaya');
+    expect(mocks.deleteRoom).toHaveBeenCalledWith('v412');
+    expect(mocks.syncCounts).toHaveBeenCalledWith('voco', [
+      { room_type: '3-persoons', count: 1, remarks: 'Bij de lift' },
+    ]);
+  });
+
+  it('offers no changes on an archived trip', () => {
+    const state = mocks.states.voco as { trip: object };
+    mocks.states.voco = { ...state, trip: { ...state.trip, status: 'archived' } };
+    renderPage();
+
+    const voco = column('VOCO');
+    expect(voco.queryByRole('button', { name: /verwijder|bewerken|indelen/i })).toBeNull();
+  });
+});
+
+describe('the parts of a hotel', () => {
+  it('shows the room availability above the allocation, and the free beds', () => {
+    renderPage();
+
+    const headings = column('VOCO')
+      .getAllByRole('heading')
+      .map((heading) => heading.textContent);
+    expect(headings).toEqual([
+      'VOCO · Mekka',
+      'Kamerbeschikbaarheid',
+      'Kamerindeling',
+      'Niet geplaatst (2)',
+    ]);
+    expect(column('VOCO').getByText('1 plek vrij')).toBeInTheDocument();
+  });
+});
+
+describe('the city tabs', () => {
+  const LINKS = '/dashboard/organisator/reizen/trip-1/kamerindeling';
+
+  it('opens each city and marks the open one', () => {
+    renderPage();
+
+    const medina = screen.getByRole('link', { name: 'Medina' });
+    const makkah = screen.getByRole('link', { name: 'Mekka (2 hotels)' });
+    expect(medina).toHaveAttribute('href', `${LINKS}/med`);
+    expect(makkah).toHaveAttribute('href', `${LINKS}/voco`);
+    expect(makkah).toHaveAttribute('aria-current', 'page');
+    expect(medina).not.toHaveAttribute('aria-current');
+  });
+
+  it('shows the other hotels after switching, and back', () => {
+    const view = renderPage();
+    const switchTo = (accommodationId: string) => {
+      mocks.pageHotelId = accommodationId;
+      view.rerender(page());
+    };
+
+    switchTo('med');
+    expect(column('Anwar').getByText('Kamerindeling')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'VOCO' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Medina' })).toHaveAttribute('aria-current', 'page');
+
+    switchTo('voco');
+    expect(screen.getAllByRole('region')).toHaveLength(2);
+  });
+});
+
+describe('a city with one hotel', () => {
+  it('has the same style, without the parts about another hotel', () => {
+    mocks.pageHotelId = 'med';
+    renderPage();
+
+    expect(screen.getAllByRole('region')).toHaveLength(1);
+    const anwar = column('Anwar');
+    expect(anwar.getByText('Kamerbeschikbaarheid')).toBeInTheDocument();
+    expect(anwar.getByRole('button', { name: 'Automatisch indelen' })).toBeEnabled();
+    expect(anwar.queryByRole('button', { name: 'Pelgrim uit ander hotel' })).toBeNull();
+    expect(anwar.queryByText('Standaard')).not.toBeInTheDocument();
+    expect(anwar.getByText('Niet geplaatst (3)')).toBeInTheDocument();
+    expect(screen.getByText('Sleep een pelgrim of begeleider naar een kamer.')).toBeInTheDocument();
   });
 });

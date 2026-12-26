@@ -13,7 +13,8 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 
-import { findSideBySideHotels, type StayHotel } from '@/lib/services/room-assignment/stay-board';
+import { collectTripGuides } from '@/lib/helpers/room-guides';
+import { findStayHotels, type StayHotel } from '@/lib/services/room-assignment/stay-board';
 import { standardHotels, upgradeHotelsOf } from '@/lib/utils/upgrade-hotels';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -23,15 +24,11 @@ import RoomSearchField from '../room-search';
 import MoveConfirmDialog from './move-confirm-dialog';
 import OtherHotelPicker from './other-hotel-picker';
 import StayColumn from './stay-column';
-import {
-  type ColumnData,
-  type Columns,
-  type Move,
-  placementOf,
-  useStayMoves,
-} from './use-stay-moves';
+import { useRoomEdits } from './use-room-edits';
+import { type ColumnData, type Columns, placementOf, useStayMoves } from './use-stay-moves';
 
-import type { Pilgrim, TripAccommodation, TripWithDetails } from '@/lib/types';
+import type { DraggedPerson, DropTarget } from './drag-person';
+import type { GroupGuide, Pilgrim, TripAccommodation, TripWithDetails, User } from '@/lib/types';
 
 /** A drag must move this far before it starts, so a click stays a click. */
 const POINTER_ACTIVATION_DISTANCE_PX = 5;
@@ -44,9 +41,13 @@ interface CityTabsProps {
 
 function CityTabs({ tripId, accommodations, currentStayId }: CityTabsProps) {
   const translate = useTranslations('trips.rooms.stay');
+  const stays = standardHotels(accommodations);
+  if (stays.length < 2) {
+    return null;
+  }
   return (
     <nav aria-label={translate('cities')} className="mb-6 inline-flex rounded-lg bg-gray-200 p-1">
-      {standardHotels(accommodations).map((stay) => {
+      {stays.map((stay) => {
         const hotelCount = 1 + upgradeHotelsOf(accommodations, stay.id).length;
         const current = stay.id === currentStayId;
         return (
@@ -74,13 +75,31 @@ function useColumns() {
   return { columns, report };
 }
 
+/** The guides of the trip without a room in this stay; empty until every hotel is loaded. */
+function guidesWithoutRoom(
+  trip: TripWithDetails,
+  hotels: StayHotel[],
+  columns: Columns,
+): GroupGuide[] {
+  if (!hotels.every((hotel) => columns[hotel.id])) {
+    return [];
+  }
+  const placedIds = new Set(
+    hotels
+      .flatMap((hotel) => columns[hotel.id].rooms)
+      .flatMap((room) => (room.guide_assignments ?? []).map((entry) => entry.guide_id)),
+  );
+  return collectTripGuides(trip).filter((guide) => !placedIds.has(guide.id));
+}
+
 interface StayBoardProps {
   tripId: string;
+  user: User | null;
   trip: TripWithDetails;
   hotels: StayHotel[];
 }
 
-function useBoard({ tripId, hotels }: StayBoardProps) {
+function useBoard({ tripId, user, trip, hotels }: StayBoardProps) {
   const translateErrors = useTranslations('trips.rooms.errors');
   const { columns, report } = useColumns();
   const upgradeStay =
@@ -91,11 +110,44 @@ function useBoard({ tripId, hotels }: StayBoardProps) {
     upgradeStay,
     fallbackError: translateErrors('addPilgrim'),
   });
+  const edits = useRoomEdits(tripId, user);
+  const unplacedGuides = guidesWithoutRoom(trip, hotels, columns);
   const [pickerHotelId, setPickerHotelId] = useState<string | null>(null);
-  return { columns, report, upgradeStay, moves, pickerHotelId, setPickerHotelId };
+  return {
+    columns,
+    report,
+    upgradeStay,
+    moves,
+    edits,
+    unplacedGuides,
+    pickerHotelId,
+    setPickerHotelId,
+  };
 }
 
 type Board = ReturnType<typeof useBoard>;
+
+function dropPilgrim(board: Board, pilgrimId: string, { hotelId, roomId }: DropTarget): void {
+  if (roomId) {
+    board.moves.requestMove({ pilgrimId, hotelId, roomId });
+    return;
+  }
+  const placement = placementOf(board.columns, pilgrimId);
+  if (placement) {
+    void board.edits.removePilgrim(placement.hotelId, placement.assignmentId);
+  }
+}
+
+type DraggedGuide = Extract<DraggedPerson, { kind: 'guide' }>;
+
+function dropGuide(board: Board, { guideId, from }: DraggedGuide, target: DropTarget): void {
+  const { hotelId, roomId } = target;
+  if (roomId && roomId !== from?.roomId) {
+    void board.edits.moveGuide({ guideId, hotelId, roomId, from });
+  } else if (!roomId && from) {
+    void board.edits.removeGuide(from.hotelId, from.assignmentId);
+  }
+}
 
 interface StayColumnsProps {
   board: Board;
@@ -112,10 +164,15 @@ function StayColumns({ board, props, searchQuery }: StayColumnsProps) {
     useSensor(KeyboardSensor),
   );
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
-    const pilgrimId = active.data.current?.pilgrimId as string | undefined;
-    const target = over?.data.current as Omit<Move, 'pilgrimId'> | undefined;
-    if (pilgrimId && target) {
-      board.moves.requestMove({ pilgrimId, ...target });
+    const person = active.data.current?.person as DraggedPerson | undefined;
+    const target = over?.data.current as DropTarget | undefined;
+    if (!person || !target) {
+      return;
+    }
+    if (person.kind === 'pilgrim') {
+      dropPilgrim(board, person.pilgrimId, target);
+    } else {
+      dropGuide(board, person, target);
     }
   };
   return (
@@ -124,7 +181,7 @@ function StayColumns({ board, props, searchQuery }: StayColumnsProps) {
       accessibility={{ screenReaderInstructions: { draggable: translate('dragInstructions') } }}
       onDragEnd={handleDragEnd}
     >
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className={`grid gap-5 ${props.hotels.length > 1 ? 'lg:grid-cols-2' : ''}`}>
         {props.hotels.map((hotel) => (
           <StayColumn
             key={hotel.id}
@@ -132,6 +189,8 @@ function StayColumns({ board, props, searchQuery }: StayColumnsProps) {
             hotel={hotel}
             hotels={props.hotels}
             upgradeStay={board.upgradeStay}
+            unplacedGuides={hotel.isUpgrade ? [] : board.unplacedGuides}
+            edits={board.edits}
             placementOf={(pilgrimId) => placementOf(board.columns, pilgrimId)}
             searchQuery={searchQuery}
             onReport={board.report}
@@ -178,30 +237,32 @@ function BoardDialogs({ board, props }: { board: Board; props: StayBoardProps })
   );
 }
 
-/** Card #803, design B3: both hotels of a stay side by side. */
+/** The hotels of a stay side by side (card #803, design B3); one hotel has the whole page (#793). */
 export default function StayBoard(props: StayBoardProps) {
   const translate = useTranslations('trips.rooms.stay');
   const board = useBoard(props);
   const [searchQuery, setSearchQuery] = useState('');
   const [{ id: stayId, city }] = props.hotels;
+  const subtitle = translate(props.hotels.length > 1 ? 'subtitle' : 'subtitleOneHotel');
+  const error = board.moves.error ?? board.edits.error;
   return (
     <div className="min-h-screen bg-gray-50" data-ph-mask>
       <OrganizerHeader currentPage="reizen" />
       <PageContainer>
-        <PageTitle title={translate('title', { city })} subtitle={translate('subtitle')} />
+        <PageTitle title={translate('title', { city })} subtitle={subtitle} />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <CityTabs
             tripId={props.tripId}
             accommodations={props.trip.accommodations}
             currentStayId={stayId}
           />
-          <div className="relative mb-6">
+          <div className="relative ms-auto mb-6">
             <RoomSearchField value={searchQuery} onChange={setSearchQuery} />
           </div>
         </div>
-        {board.moves.error && (
+        {error && (
           <p role="alert" className="mb-4 rounded-lg bg-red-50 p-4 text-red-800">
-            {board.moves.error}
+            {error}
           </p>
         )}
         <StayColumns board={board} props={props} searchQuery={searchQuery} />
@@ -211,10 +272,10 @@ export default function StayBoard(props: StayBoardProps) {
   );
 }
 
-/** The hotels to show side by side for this hotel, or null for a city with one hotel. */
+/** The hotels to show for this hotel; null while the trip loads or when it has no such hotel. */
 export function stayBoardHotels(
   trip: TripWithDetails | null,
   accommodationId: string,
 ): StayHotel[] | null {
-  return trip ? findSideBySideHotels(trip.accommodations ?? [], accommodationId) : null;
+  return trip ? findStayHotels(trip.accommodations ?? [], accommodationId) : null;
 }
