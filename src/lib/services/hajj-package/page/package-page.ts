@@ -9,6 +9,7 @@ import {
   findHajjOrganizationSettings,
   findHajjSeasonBySlug,
 } from '@/lib/repositories/hajj-season-repository';
+import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import { buildPublicHajjSeasonView } from '@/lib/services/hajj/build-public-season-view';
 import { HAJJ_PUBLIC_HOST_HEADER } from '@/lib/services/hajj/public-season-service';
 import { seasonSlugWithoutMonth } from '@/lib/services/hajj/season-slug-without-month';
@@ -25,6 +26,7 @@ import type { PublicHajjSeasonView } from '@/lib/types/hajj';
 
 async function basePathOf(orgSlug: string, seasonSlug: string): Promise<string> {
   const requestHeaders = await headers();
+  await ensureBookingDomainsLoaded();
   return hajjPublicBasePath({
     orgSlug,
     seasonSlug,
