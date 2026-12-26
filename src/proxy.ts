@@ -44,6 +44,7 @@ import {
   hasSessionCookie,
   requestHostOf,
 } from '@/lib/security/cross-site-request';
+import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import {
   BOOKING_ORG_SLUG_HEADER,
   bookingOrgSlugFromPath,
@@ -679,6 +680,9 @@ export async function proxy(request: NextRequest) {
   if (linkRedirect) {
     return linkRedirect;
   }
+
+  // Card #807: the booking host checks below are synchronous.
+  await ensureBookingDomainsLoaded();
 
   const nonce = createCspNonce();
   const contentSecurityPolicy = buildContentSecurityPolicy(nonce);
