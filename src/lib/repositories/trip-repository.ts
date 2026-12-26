@@ -18,7 +18,6 @@ import {
 } from '@/lib/helpers/trip-archive';
 import { countNonArchivedTrips, isDuplicateTripCodeError } from '@/lib/helpers/trip-utils';
 import { withHajjReadOnly } from '@/lib/services/hajj-trips/hajj-read-only';
-import { findTripBookingNumber } from '@/lib/services/trip/trip-booking-number';
 import {
   EditConflictError,
   TRIP_END_DATE_IN_PAST_MESSAGE,
@@ -202,41 +201,6 @@ async function removePilgrimFromGroups(tripId: string, pilgrimId: string): Promi
       .delete()
       .eq('pilgrim_id', pilgrimId)
       .in('group_id', groupIds);
-  } catch {
-    // intentionally ignored
-  }
-}
-
-async function updatePilgrimStatusAfterTripAdd(
-  pilgrimId: string,
-  organizationId: string,
-): Promise<void> {
-  try {
-    const { data: pilgrimData } = await supabase
-      .from('pilgrims')
-      .select('auth_user_id')
-      .eq('id', pilgrimId)
-      .single();
-
-    if (!pilgrimData?.auth_user_id) {
-      return;
-    }
-
-    const { data: userRecord } = await supabase
-      .from('users')
-      .select('id')
-      .eq('auth_user_id', pilgrimData.auth_user_id)
-      .eq('organization_id', organizationId)
-      .single();
-
-    if (!userRecord?.id) {
-      return;
-    }
-
-    await supabase.rpc('update_pilgrim_status_for_user', {
-      p_user_id: userRecord.id,
-      p_organization_id: organizationId,
-    });
   } catch {
     // intentionally ignored
   }
@@ -929,32 +893,5 @@ export const tripService = {
     }
 
     return data as Trip;
-  },
-
-  async addPilgrimToTrip(tripId: string, pilgrimId: string) {
-    const { data: tripData, error: tripError } = await supabase
-      .from('trips')
-      .select('organization_id')
-      .eq('id', tripId)
-      .single();
-
-    if (tripError || !tripData) {
-      throw new Error('Database error: Could not find trip');
-    }
-
-    const bookingNumber = await findTripBookingNumber(supabase, tripId, pilgrimId);
-    const { data, error } = await supabase
-      .from('trip_pilgrims')
-      .insert({ trip_id: tripId, pilgrim_id: pilgrimId, booking_number: bookingNumber })
-      .select()
-      .single();
-
-    if (error) {
-      throw new Error(`Database error: ${error.message}`);
-    }
-
-    await updatePilgrimStatusAfterTripAdd(pilgrimId, tripData.organization_id);
-
-    return data;
   },
 };

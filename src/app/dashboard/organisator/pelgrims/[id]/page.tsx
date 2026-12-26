@@ -7,9 +7,10 @@ import { useTranslations } from 'next-intl';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { computeWindowStatus } from '@/lib/actions/pilgrims';
+import { getPilgrimAppStatuses } from '@/lib/actions/pilgrims';
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
+import { noAccessLabel, type PilgrimAccess, pilgrimAccessOf } from '@/lib/helpers/app-status';
 import { confirmSharedStatusChange } from '@/lib/helpers/shared-status-change';
 import {
   CONTACT_METHOD_OPTIONS,
@@ -55,6 +56,7 @@ import {
 } from '@/lib/utils/prepare-upload-file';
 import { isUuid } from '@/lib/utils/uuid';
 import { VISA_DOCUMENT_TYPE } from '@/lib/visa/visa-labels';
+import AppStatusCell from '@/components/app-access/AppStatusCell';
 import RecordNotFound from '@/components/dashboard/RecordNotFound';
 import DocumentDownloadIcon from '@/components/documents/DocumentDownloadIcon';
 import DocumentUploadForm from '@/components/documents/DocumentUploadForm';
@@ -118,12 +120,12 @@ import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 import type { Translate } from '@/lib/i18n/translate';
 import type { PilgrimDependentInfo } from '@/lib/repositories/pilgrim-repository';
 import type { Pilgrim, User } from '@/lib/types';
+import type { PilgrimAppStatus } from '@/lib/types/app-access';
 
 interface PilgrimUser {
   id: string;
   auth_user_id: string;
   status: 'active' | 'inactive' | 'pending';
-  last_login?: string;
   role?: string[];
 }
 
@@ -1387,11 +1389,15 @@ function BoekingenSection({
   );
 }
 
+const NO_APP_STATUSES: PilgrimAppStatus[] = [];
+
 function ReizenSection({
   travels,
+  appStatuses,
   onNavigate,
 }: {
   travels: TravelRecord[];
+  appStatuses: PilgrimAppStatus[];
   onNavigate: (id: string) => void;
 }) {
   const translate = useTranslations('pilgrims.detail');
@@ -1421,13 +1427,19 @@ function ReizenSection({
               >
                 {translate('trips.status')}
               </th>
+              <th
+                scope="col"
+                className="px-6 py-3 text-start text-base font-medium tracking-wider text-gray-500 uppercase"
+              >
+                {translate('trips.appStatus')}
+              </th>
               <th scope="col" className="relative px-6 py-3"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200 bg-white">
             {travels.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-6 py-4 text-center whitespace-nowrap text-gray-500">
+                <td colSpan={5} className="px-6 py-4 text-center whitespace-nowrap text-gray-500">
                   {translate('trips.empty')}
                 </td>
               </tr>
@@ -1453,6 +1465,12 @@ function ReizenSection({
                     >
                       {getTravelStatusLabel(travel.status, translate)}
                     </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                    <AppStatusCell
+                      appStatus={appStatuses.find(({ tripId }) => tripId === travel.id)}
+                      showOpenedAt
+                    />
                   </td>
                   <td className="px-6 py-4 text-right font-medium whitespace-nowrap">
                     <button type="button" className="text-yellow-400 hover:text-yellow-600">
@@ -2293,12 +2311,6 @@ function AccountSection({ pilgrim, pilgrimUser }: AccountSectionProps) {
             </span>
           }
         />
-        <DataField
-          label={translate('account.lastLogin')}
-          value={
-            <LocalDateTime value={pilgrimUser?.last_login} fallback={translate('values.none')} />
-          }
-        />
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-500">
             {translate('account.documentVerification')}
@@ -2323,8 +2335,7 @@ interface BeheerSectionProps {
   pilgrim: Pilgrim;
   pilgrimUser: PilgrimUser | null;
   saving: boolean;
-  reinviteAvailableFrom: string | null;
-  isWindowOpen: boolean;
+  access: PilgrimAccess;
   dependentInfo: PilgrimDependentInfo | null;
   makeIndependentMessage: { type: 'success' | 'error'; message: string } | null;
   onResetPassword: () => void;
@@ -2344,24 +2355,16 @@ function ActionMessageBanner({ message }: { message: StatusMessage | null }) {
   return <div className={`mb-4 rounded-lg p-3 ${colorClasses}`}>{message.message}</div>;
 }
 
-function getActivationWindowTooltipText(
-  availableFrom: string | null,
-  translate: Translate,
-): string {
-  if (availableFrom) {
-    return translate('activation.availableFrom', { date: availableFrom });
+/** Why the pilgrim cannot get into the app; null when there is access (card #826). */
+function useNoAccessReason(access: PilgrimAccess): string | null {
+  const translate = useTranslations('pilgrims.appStatus');
+  const locale = useAppLocale();
+  if (access.hasAccess) {
+    return null;
   }
-  return translate('activation.noWindow');
-}
-
-// Activation only makes sense while the trip window is open: outside it the
-// pilgrim's account is inactive, so they could not sign in yet (as before #618).
-function resendDisabledReason(
-  isWindowOpen: boolean,
-  availableFrom: string | null,
-  translate: Translate,
-): string | null {
-  return isWindowOpen ? null : getActivationWindowTooltipText(availableFrom, translate);
+  return access.blocking
+    ? noAccessLabel(access.blocking, translate, locale)
+    : translate('noTripWithAccess');
 }
 
 function TooltipText({ children }: { children: React.ReactNode }) {
@@ -2375,22 +2378,21 @@ function TooltipText({ children }: { children: React.ReactNode }) {
 interface StatusToggleButtonProps {
   pilgrimUser: PilgrimUser | null;
   saving: boolean;
-  isWindowOpen: boolean;
-  reinviteAvailableFrom: string | null;
+  access: PilgrimAccess;
   onStatusToggle: () => void;
 }
 
 function StatusToggleButton({
   pilgrimUser,
   saving,
-  isWindowOpen,
-  reinviteAvailableFrom,
+  access,
   onStatusToggle,
 }: StatusToggleButtonProps) {
   const translate = useTranslations('pilgrims.detail');
+  const noAccessReason = useNoAccessReason(access);
   const isInactive = Boolean(pilgrimUser && pilgrimUser.status !== 'active');
-  const disabled = saving || !pilgrimUser || (isInactive && !isWindowOpen);
-  const showTooltip = isInactive && !isWindowOpen;
+  const disabled = saving || !pilgrimUser || (isInactive && !access.canSwitchOn);
+  const showTooltip = isInactive && !access.canSwitchOn;
 
   return (
     <span className="group relative inline-block">
@@ -2402,11 +2404,7 @@ function StatusToggleButton({
       >
         {getActivateDeactivateLabel(pilgrimUser, saving, translate)}
       </button>
-      {showTooltip && (
-        <TooltipText>
-          {getActivationWindowTooltipText(reinviteAvailableFrom, translate)}
-        </TooltipText>
-      )}
+      {showTooltip && <TooltipText>{noAccessReason}</TooltipText>}
     </span>
   );
 }
@@ -2415,8 +2413,7 @@ function BeheerSection({
   pilgrim,
   pilgrimUser,
   saving,
-  reinviteAvailableFrom,
-  isWindowOpen,
+  access,
   dependentInfo,
   makeIndependentMessage,
   onResetPassword,
@@ -2426,6 +2423,7 @@ function BeheerSection({
 }: BeheerSectionProps) {
   const translate = useTranslations('pilgrims.detail');
   const resetDisabled = !pilgrim?.auth_user_id;
+  const noAccessReason = useNoAccessReason(access);
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">
@@ -2445,13 +2443,12 @@ function BeheerSection({
         <AccountActivationResendButton
           userId={pilgrimUser?.id ?? null}
           organizationId={pilgrim.organization_id}
-          disabledReason={resendDisabledReason(isWindowOpen, reinviteAvailableFrom, translate)}
+          disabledReason={noAccessReason}
         />
         <StatusToggleButton
           pilgrimUser={pilgrimUser}
           saving={saving}
-          isWindowOpen={isWindowOpen}
-          reinviteAvailableFrom={reinviteAvailableFrom}
+          access={access}
           onStatusToggle={onStatusToggle}
         />
         {dependentInfo && (
@@ -2540,18 +2537,6 @@ function hasPilgrimUserLink(pilgrim: Pilgrim | null): boolean {
   return Boolean(pilgrim?.auth_user_id) && Boolean(pilgrim?.organization_id);
 }
 
-interface ReinviteWindowState {
-  isWindowOpen: boolean;
-  availableFrom: string | null;
-}
-
-function deriveReinviteWindow(data: ReinviteWindowState | undefined): ReinviteWindowState {
-  if (!data || data.isWindowOpen) {
-    return { isWindowOpen: Boolean(data?.isWindowOpen), availableFrom: null };
-  }
-  return { isWindowOpen: false, availableFrom: data.availableFrom };
-}
-
 /** Main booker's full name for the dependent being made independent, or null when unknown. */
 function buildMainBookerName(dependentInfo: PilgrimDependentInfo | null): string | null {
   if (!dependentInfo?.mainBooker) {
@@ -2585,9 +2570,9 @@ function usePilgrimDetailData(pilgrimId: string | null) {
   const documentsQuery = usePilgrimDocuments(pilgrimIdParam);
   const dependentInfoQuery = usePilgrimDependentInfo(pilgrimIdParam);
 
-  const reinviteWindowQuery = useQuery({
-    queryKey: [...queryKeys.pilgrims.detail(pilgrimIdParam ?? ''), 'reinvite-window'] as const,
-    queryFn: () => computeWindowStatus(pilgrimId as string),
+  const appStatusesQuery = useQuery({
+    queryKey: [...queryKeys.pilgrims.detail(pilgrimIdParam ?? ''), 'app-statuses'] as const,
+    queryFn: () => getPilgrimAppStatuses(pilgrimId as string),
     enabled: Boolean(pilgrimId),
     staleTime: staleTimes.standard,
   });
@@ -2601,7 +2586,7 @@ function usePilgrimDetailData(pilgrimId: string | null) {
     notes: toRecordArray<NoteRecord>(notesQuery.data),
     documents: toRecordArray<DocumentRecord>(documentsQuery.data),
     dependentInfo: (dependentInfoQuery.data as PilgrimDependentInfo | null) ?? null,
-    reinviteWindow: deriveReinviteWindow(reinviteWindowQuery.data),
+    appStatuses: appStatusesQuery.data ?? NO_APP_STATUSES,
     isPilgrimPending: pilgrimQuery.isPending,
     isDocumentsPending: documentsQuery.isPending,
   };
@@ -2717,13 +2702,12 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
     notes,
     documents,
     dependentInfo,
-    reinviteWindow,
+    appStatuses,
     isPilgrimPending,
     isDocumentsPending,
   } = usePilgrimDetailData(pilgrimId);
 
-  const isWindowOpen = reinviteWindow.isWindowOpen;
-  const reinviteAvailableFrom = reinviteWindow.availableFrom;
+  const access = pilgrimAccessOf(appStatuses);
   const showResendPassportLink = hasInsufficientPassportForFutureTrips(
     travels,
     pilgrim?.passport_expiry_date ?? null,
@@ -3270,6 +3254,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
           {/* Reizen Section */}
           <ReizenSection
             travels={travels}
+            appStatuses={appStatuses}
             onNavigate={(id) => router.push(`/dashboard/organisator/reizen/${id}`)}
           />
 
@@ -3314,8 +3299,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
             pilgrim={pilgrim}
             pilgrimUser={pilgrimUser}
             saving={saving}
-            reinviteAvailableFrom={reinviteAvailableFrom}
-            isWindowOpen={isWindowOpen}
+            access={access}
             dependentInfo={dependentInfo}
             makeIndependentMessage={makeIndependentFlow.message}
             onResetPassword={passwordReset.open}

@@ -57,7 +57,9 @@ async function insertPilgrimUserRow(command: PilgrimRowsCommand): Promise<string
       last_name: input.pilgrim.last_name,
       role: ['pilgrim'],
       organization_id: input.organization_id,
-      status: input.status,
+      // Off until the access rule grants a trip (card #826), whatever the caller asked.
+      status: 'inactive',
+      deactivated_reason: 'no_app_access',
       created_by: createdBy,
     })
     .select('id')

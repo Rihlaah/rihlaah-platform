@@ -58,7 +58,6 @@ export type NewPilgrimInput = z.infer<typeof newPilgrimSchema>;
 
 export const addPilgrimSchema = z.object({
   organization_id: uuidSchema,
-  status: z.enum(['active', 'inactive']).default('inactive'),
   pilgrim: newPilgrimSchema,
 });
 

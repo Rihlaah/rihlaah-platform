@@ -545,8 +545,8 @@
       "failed": "Het omzetten is niet gelukt. Probeer het opnieuw.",
       "done": "De aanmelding is ingedeeld op de reis {trip}.",
       "account": {
-        "invited": "{name}: Activatiemail verstuurd",
-        "later": "{name}: De activatiemail volgt wanneer de app voor de reis opengaat",
+        "invited": "{name}: Startmail voor de app wordt verstuurd",
+        "later": "{name}: De startmail volgt zodra er toegang tot de app is",
         "ready": "{name}: Heeft al een account",
         "no_email": "{name}: Geen e-mailadres en geen account om aan te koppelen. Controleer de pelgrim.",
         "failed": "{name}: Het account of de activatiemail is niet gelukt. Controleer de pelgrim.",

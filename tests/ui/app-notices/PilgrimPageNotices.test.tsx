@@ -54,7 +54,7 @@ vi.mock('@/hooks/queries/usePilgrims', () => {
   };
 });
 vi.mock('@/lib/actions/pilgrims', () => ({
-  computeWindowStatus: async () => ({ isWindowOpen: false, availableFrom: null }),
+  getPilgrimAppStatuses: async () => [],
 }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/useSessionGuard', () => ({

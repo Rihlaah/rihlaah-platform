@@ -59,14 +59,10 @@ vi.mock('@/lib/services/pilgrim/passport-update-link-service', () => ({
   sendPassportUpdateLink: (input: unknown) => sendPassportUpdateLinkMock(input),
 }));
 
-const sendActivationEmailMock = vi.fn();
-vi.mock('@/lib/services/pilgrim/pilgrim-account-service', () => ({
-  checkUserIsActive: vi.fn(async () => true),
-  ensurePublicUser: vi.fn(),
-  provisionPilgrimLogin: vi.fn(),
-  findPilgrimUserRecord: vi.fn(async () => ({ id: 'user-main' })),
-  sendActivationEmail: (input: unknown) => sendActivationEmailMock(input),
-  updatePilgrimStatus: vi.fn(),
+const startAppAccessMock = vi.fn();
+vi.mock('@/lib/services/app-access/start-app-access', () => ({
+  startAppAccess: (input: unknown) => startAppAccessMock(input),
+  startAppAccessSafely: vi.fn(),
 }));
 
 const sendBrandedPassportExpiryAlertMock = vi.fn();
@@ -108,9 +104,9 @@ function buildDependent(index: number): BookingPilgrimRow {
 }
 
 async function activate() {
-  const { activatePilgrimsForBooking } =
+  const { startAccessForBooking } =
     await import('@/lib/services/booking/booking-completion-service');
-  return activatePilgrimsForBooking({ bookingId: 'booking-1', organizationId: 'org-1' });
+  return startAccessForBooking({ bookingId: 'booking-1', organizationId: 'org-1' });
 }
 
 function alertsFor(pilgrimId: string, title: string) {
@@ -119,11 +115,13 @@ function alertsFor(pilgrimId: string, title: string) {
     .filter((alert) => alert.pilgrimId === pilgrimId && alert.title === title);
 }
 
+const STARTED = { statuses: [], withoutAccountPages: new Set() };
 const PASSPORT_TITLE = 'Paspoort risico (Early Warning)';
 const VISA_TITLE = 'Visum aanvraag starten';
 
 beforeEach(() => {
   bookingPilgrims = [buildPilgrim({ expiry: VALID }), buildDependent(1)];
+  startAppAccessMock.mockResolvedValue(STARTED);
   raiseOrgAlertMock.mockResolvedValue('created');
   sendPassportUpdateLinkMock.mockResolvedValue({ sent: true, tokenId: 't', recipient: 'x' });
 });
@@ -132,7 +130,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('activatePilgrimsForBooking (dependent without own e-mail)', () => {
+describe('startAccessForBooking (dependent without own e-mail)', () => {
   it('raises the passport alert naming the dependent and the main booker', async () => {
     await activate();
 
@@ -153,22 +151,19 @@ describe('activatePilgrimsForBooking (dependent without own e-mail)', () => {
     );
   });
 
-  it('sends the passport update link for the dependent without an activation mail', async () => {
+  it('sends the passport update link for the dependent and starts the access once', async () => {
     const result = await activate();
 
     expect(sendPassportUpdateLinkMock).toHaveBeenCalledWith({
       pilgrimId: 'p-dep-1',
       tripId: 'trip-1',
     });
-    expect(sendActivationEmailMock).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({ activated: 1, skipped: 1, accountPagesMissing: 0 });
-  });
-
-  // Card #819: no mail went out, so the caller must not hear that one was sent.
-  it('counts a pilgrim whose app has no account pages apart, not as activated', async () => {
-    sendActivationEmailMock.mockResolvedValue('no_account_pages');
-
-    expect(await activate()).toEqual({ activated: 0, skipped: 1, accountPagesMissing: 1 });
+    expect(startAppAccessMock).toHaveBeenCalledTimes(1);
+    expect(startAppAccessMock).toHaveBeenCalledWith({
+      organizationId: 'org-1',
+      scope: { bookingId: 'booking-1' },
+    });
+    expect(result).toBe(STARTED);
   });
 
   it('sends one link per dependent when several passports are too short', async () => {

@@ -61,9 +61,9 @@ vi.mock('@/lib/services/auth/account-activation-service', () => ({
 vi.mock('@/lib/services/guide/guide-email-handler', () => ({
   sendGuideEmail: async () => 'ok',
 }));
-vi.mock('@/lib/services/pilgrim/reinvite-service', () => ({
-  computeWindowStatus: async () => ({ availableFrom: null }),
-  fetchUpcomingTripName: async () => null,
+vi.mock('@/lib/services/app-access/start-app-access', () => ({
+  getsStartMail: () => false,
+  startAppAccessOfPilgrim: async () => ({ statuses: [], withoutAccountPages: new Set() }),
 }));
 vi.mock('@/lib/i18n/server/booker-language', () => ({ rememberBookerLanguage: vi.fn() }));
 vi.mock('@/lib/monitoring/alert', () => ({ sendAlert: vi.fn() }));
@@ -84,7 +84,7 @@ const { addPilgrim } = await import('@/lib/services/auth/add-pilgrim-service');
 const { createGuide } = await import('@/lib/services/guide/guide-creation-orchestrator');
 const { makePilgrimIndependent } = await import('@/lib/services/pilgrim/make-independent-service');
 const { ensurePublicUser } = await import('@/lib/services/pilgrim/pilgrim-account-service');
-const { activateHajjAccount } = await import('@/lib/services/hajj-conversion/person-account');
+const { makeHajjAccount } = await import('@/lib/services/hajj-conversion/person-account');
 const { createAmendmentLogins } = await import('@/lib/services/booking/amendment/amendment-logins');
 const { enrichPilgrimsWithAuth } =
   await import('@/lib/services/booking/booking-completion-service');
@@ -146,7 +146,6 @@ const flows = {
     const id = await addPilgrim(
       {
         organization_id: organizationId,
-        status: 'active',
         pilgrim: { email: EMAIL, first_name: 'F', last_name: 'B' },
       } as never,
       ACTOR,
@@ -182,7 +181,7 @@ const flows = {
       auth_user_id: null,
       email: EMAIL,
     });
-    await activateHajjAccount('hajj', hajjContext(organizationId));
+    await makeHajjAccount('hajj', hajjContext(organizationId));
     return db().tables.pilgrims.find((row) => row.id === 'hajj')?.auth_user_id;
   },
 };
@@ -330,7 +329,7 @@ describe('dependents', () => {
       email: null,
     });
 
-    const outcome = await activateHajjAccount('child', hajjContext(OWN_APP, main as string));
+    const outcome = await makeHajjAccount('child', hajjContext(OWN_APP, main as string));
 
     expect(outcome).toBe('linked');
     expect(db().tables.pilgrims.find((row) => row.id === 'child')?.auth_user_id).toBe(main);
@@ -522,7 +521,7 @@ describe.each([
     db().tables.pilgrims.push({ id: 'hajj', organization_id: OWN_APP, email: EMAIL });
     refuse();
 
-    expect(await activateHajjAccount('hajj', hajjContext(OWN_APP))).toBe('app_disabled');
+    expect(await makeHajjAccount('hajj', hajjContext(OWN_APP))).toBe('app_disabled');
   });
 
   it('CSV import fails with the disabled app', async () => {

@@ -114,7 +114,7 @@ export interface HajjConversionPreview {
 /** `present`: the pilgrim has this file from an earlier conversion. */
 export type HajjDocumentOutcome = 'copied' | 'present' | 'failed';
 /**
- * `later`: the invitation follows when the trip's access window opens. `linked`: without an e-mail
+ * `invited`: the start mail goes out now. `later`: it follows as soon as the trip gives access. `linked`: without an e-mail
  * address, so on the main applicant's login. `no_email`: there was no login to link to.
  * `no_account_pages`: the app of the login has no account pages, so no invitation was sent.
  * `app_disabled`: the company's app is disabled, so no account was made.

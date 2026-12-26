@@ -323,7 +323,6 @@
       "activate": "Account activeren",
       "title": "Toegang & appgebruik",
       "status": "Accountstatus",
-      "lastLogin": "Laatste app login",
       "documentVerification": "Verificatiestatus documenten",
       "appVersion": "Appversie",
       "appNotOpened": "Nog niet geopend"
@@ -391,7 +390,8 @@
       "date": "Reisdatum",
       "trip": "Reis",
       "status": "Reisstatus",
-      "empty": "Geen reizen gevonden."
+      "empty": "Geen reizen gevonden.",
+      "appStatus": "App-status"
     },
     "related": {
       "firstName": "Voornaam",
@@ -463,10 +463,6 @@
       "makeIndependent": "Gebruikersaccount aanmaken",
       "makeIndependentHint": "Geef deze pelgrim een eigen account, e-mailadres en mobiel nummer",
       "delete": "Pelgrim verwijderen"
-    },
-    "activation": {
-      "availableFrom": "Beschikbaar vanaf {date}",
-      "noWindow": "Pelgrim heeft geen aankomende reis binnen een activatievenster"
     },
     "attachments": {
       "alt": "Bijlage {number}",
@@ -744,5 +740,28 @@
       "za": "Zhuang",
       "zu": "Zoeloe"
     }
+  },
+  "appStatus": {
+    "status": {
+      "no_access": "Geen toegang",
+      "invited": "Uitgenodigd",
+      "activated": "Geactiveerd",
+      "opened": "Ingelogd"
+    },
+    "reason": {
+      "too_early": "Toegang volgt later",
+      "deposit_open": "Aanbetaling open",
+      "profile_open": "Profiel niet ingevuld",
+      "mail_pending": "Mail wordt verstuurd",
+      "switched_off": "Account gedeactiveerd",
+      "off": "Geen app-toegang voor deze reis",
+      "booking_cancelled": "Boeking geannuleerd",
+      "ended": "Reis afgelopen"
+    },
+    "accessFrom": "Toegang vanaf {date}",
+    "noTripWithAccess": "Geen reis met app-toegang",
+    "invitedAgo": "{count, plural, =0 {Vandaag} one {# dag geleden} other {# dagen geleden}}",
+    "notOpened": "Nog niet ingelogd",
+    "via": "via {name}"
   }
 }
