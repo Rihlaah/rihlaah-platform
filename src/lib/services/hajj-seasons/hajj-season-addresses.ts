@@ -12,7 +12,7 @@ import type { HajjSeasonAddresses } from './hajj-season-types';
 // Card #683: the public addresses of a season, for the edit page. The Rihlaah address is on the
 // booking host that belongs to this deployment (app.rihlaah.com -> book.rihlaah.com); where no
 // such host exists (local) only the path is shown. An organisation with its own booking domain
-// (BOOKING_CUSTOM_DOMAINS="host=orgSlug,...") also gets the short address on that domain.
+// (on its site row, or in BOOKING_CUSTOM_DOMAINS) also gets the short address on that domain.
 
 interface AddressInput {
   orgSlug: string;

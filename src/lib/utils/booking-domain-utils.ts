@@ -370,7 +370,7 @@ export interface HajjBasePathInput {
 }
 
 // The public base path of a season (no trailing slash), used for EVERY internal
-// link of the Hajj pages. A host registered in BOOKING_CUSTOM_DOMAINS for this
+// link of the Hajj pages. A registered custom domain of this
 // organization (also behind a proxy that reports it) gets the short form.
 export function hajjPublicBasePath(input: HajjBasePathInput): string {
   const onOwnDomain = input.requestHosts.some(

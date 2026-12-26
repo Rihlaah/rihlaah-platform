@@ -38,7 +38,7 @@ export interface PosthogGateFacts {
 }
 
 // The host is not part of the rule. The browser cannot see
-// BOOKING_CUSTOM_DOMAINS, and a custom domain resolves its environment from
+// the list of custom booking domains, and a custom domain resolves its environment from
 // the Vercel build, so "environment is prod or staging" is the positive check:
 // develop and preview builds, localhost and unknown builds stay off.
 export function shouldEnablePosthog(facts: PosthogGateFacts): boolean {
