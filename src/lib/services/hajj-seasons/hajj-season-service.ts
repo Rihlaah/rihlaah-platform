@@ -89,8 +89,7 @@ async function requireSeasonRow(opened: OpenedSeasons, seasonId: string): Promis
   return row;
 }
 
-async function addressesOf(orgSlug: string | null, row: HajjSeasonRow) {
-  await ensureBookingDomainsLoaded();
+function addressesOf(orgSlug: string | null, row: HajjSeasonRow) {
   return buildSeasonAddresses({
     orgSlug: orgSlug ?? '',
     seasonSlug: row.slug,
@@ -100,7 +99,8 @@ async function addressesOf(orgSlug: string | null, row: HajjSeasonRow) {
 
 async function detailOf(opened: OpenedSeasons, row: HajjSeasonRow): Promise<HajjSeasonDetail> {
   const orgSlug = await findOrganizationSlug(opened.client, opened.organizationId);
-  return toSeasonDetail(row, await addressesOf(orgSlug, row));
+  await ensureBookingDomainsLoaded();
+  return toSeasonDetail(row, addressesOf(orgSlug, row));
 }
 
 function writeFailure(error: unknown): unknown {
@@ -138,6 +138,7 @@ export async function listHajjSeasons(caller: SeasonCaller): Promise<HajjSeasonL
   const opened = await openSeasons(caller);
   const rows = await listSeasonRows(opened.client, opened.organizationId);
   const orgSlug = await findOrganizationSlug(opened.client, opened.organizationId);
+  await ensureBookingDomainsLoaded();
   return rows.map((row) => toSeasonListItem(row, addressesOf(orgSlug, row)));
 }
 
