@@ -7,15 +7,12 @@ import {
   PASSPORT_PHOTO_DOCUMENT_TYPE,
 } from '@/lib/passport-photo/passport-photo-rules';
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
+import { startAppAccess, startAppAccessSafely } from '@/lib/services/app-access/start-app-access';
 import { raisePartialRoomAlertsIfNeeded } from '@/lib/services/booking/partial-room-alert-service';
 import { sendPassportUpdateLink } from '@/lib/services/pilgrim/passport-update-link-service';
 import {
-  checkUserIsActive,
   ensurePublicUser,
-  findPilgrimUserRecord,
   provisionPilgrimLogin,
-  sendActivationEmail,
-  updatePilgrimStatus,
 } from '@/lib/services/pilgrim/pilgrim-account-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { isPassportValidForTrip, requiredPassportExpiryDate } from '@/lib/utils/passport-validity';
@@ -42,6 +39,7 @@ import type {
 } from './booking-types';
 import type { CompletionTokenScope } from './completion-token-scope';
 import type { EmailBranding } from '@/emails/EmailLayout';
+import type { StartedAppAccess } from '@/lib/services/app-access/start-app-access';
 import type { SendPassportUpdateLinkOutcome } from '@/lib/services/pilgrim/passport-update-link-service';
 
 /** Card #663: shown to the main booker for every unusable completion token. */
@@ -451,7 +449,6 @@ interface PostCompletionContext {
   mailTripName: string | null;
   tripId: string | null;
   tripStartDate: string | null;
-  tripEndDate: string | null;
   branding: EmailBranding;
 }
 
@@ -461,9 +458,8 @@ async function runPostCompletionTasks(input: PostCompletionInput): Promise<void>
     timeTask('wheelchairAlert', () => createWheelchairAlertIfNeeded(input)),
     timeTask('partialRoomAlert', () => runPartialRoomAlertBestEffort(input.bookingId)),
     timeTask('migrateDraftDocuments', () => migrateDraftDocuments(context)),
-    timeTask('activatePilgrims', async () => {
-      await activatePilgrims(context);
-    }),
+    timeTask('documentAlerts', () => raiseDocumentAlertsOfAll(context)),
+    timeTask('startAppAccess', () => startAccessAfterCompletion(context)),
     timeTask('updateDocVerificationStatus', () => updateDocumentVerificationStatus(context)),
   ]);
 }
@@ -523,7 +519,6 @@ function assemblePostCompletionContext(args: {
     mailTripName: tripInfo.mailName,
     tripId: tripInfo.id,
     tripStartDate: tripInfo.startDate,
-    tripEndDate: tripInfo.endDate,
     branding: args.brandingResult.branding,
   };
 }
@@ -743,27 +738,38 @@ async function clearPilgrimDraftUrl(
     .eq('id', draft.id);
 }
 
-// --- Pilgrim activation ---
+// --- App access ---
 
-async function activatePilgrims(
-  context: PostCompletionContext,
-): Promise<PilgrimActivationStatus[]> {
-  if (!context.bookingPilgrims.length) {
-    return [];
-  }
+/** The profile stands: a run that did not start is left to the nightly job. */
+async function startAccessAfterCompletion({
+  input: { organizationId, bookingId },
+  bookingPilgrims,
+  tripId,
+}: PostCompletionContext): Promise<void> {
+  const started = await startAppAccessSafely({ organizationId, scope: { bookingId } });
+  // Card #819: the completion is a visitor's, so the company's staff learn of the missing mail here.
+  const unmailed = bookingPilgrims.filter(
+    ({ pilgrim_id }) => pilgrim_id && started?.withoutAccountPages.has(pilgrim_id),
+  );
+  await Promise.all(
+    unmailed.map((pilgrim) => alertNoAccountPages({ pilgrim, organizationId, bookingId, tripId })),
+  );
+}
 
-  const mainBookerName = context.mainBookerName;
-  return Promise.all(
-    context.bookingPilgrims.map((pilgrim) =>
-      processSinglePilgrimActivation({
+// --- Passport and visa alerts ---
+
+async function raiseDocumentAlertsOfAll(context: PostCompletionContext): Promise<void> {
+  const { input, bookingPilgrims, mainBookerName } = context;
+  await Promise.all(
+    bookingPilgrims.map((pilgrim) =>
+      raiseDocumentAlerts({
         pilgrim,
         dependentOfMainBooker: isDependentPilgrim(pilgrim) ? mainBookerName : null,
-        organizationId: context.input.organizationId,
-        bookingId: context.input.bookingId,
+        organizationId: input.organizationId,
+        bookingId: input.bookingId,
         tripName: context.tripName,
         mailTripName: context.mailTripName,
         tripStartDate: context.tripStartDate,
-        tripEndDate: context.tripEndDate,
         tripId: context.tripId,
         branding: context.branding,
       }),
@@ -786,33 +792,20 @@ function isDependentPilgrim(pilgrim: BookingPilgrimRecord): boolean {
   return pilgrim.type !== 'main' && !resolvePilgrimEmail(pilgrim);
 }
 
-/** What became of one booked pilgrim's activation. */
-type PilgrimActivationStatus = 'activated' | 'skipped' | 'account_pages_missing';
-
-export interface BookingActivationCounts {
-  activated: number;
-  skipped: number;
-  /** Card #819: active, but no mail went out: the app of the login has no account pages. */
-  accountPagesMissing: number;
-}
-
-// Standalone entry point for triggering activation emails for an entire
-// booking outside the self-service completion flow (admin manual-booking
-// wizard, Card #282). Reuses the same context-building and per-pilgrim
-// activation logic as the completion flow above.
-export async function activatePilgrimsForBooking(input: {
+/**
+ * Without the public token flow, for the internal route that rihlaah-admin calls when it completes
+ * a profile (reached by services/internal/internal-pilgrim-activation-service.ts).
+ */
+export async function startAccessForBooking(input: {
   bookingId: string;
   organizationId: string;
-}): Promise<BookingActivationCounts> {
+}): Promise<StartedAppAccess> {
   const context = await buildPostCompletionContext({ ...input, enrichedPilgrims: [], tripId: '' });
-  const statuses = await activatePilgrims(context);
-  const countOf = (wanted: PilgrimActivationStatus) =>
-    statuses.filter((status) => status === wanted).length;
-  return {
-    activated: countOf('activated'),
-    skipped: countOf('skipped'),
-    accountPagesMissing: countOf('account_pages_missing'),
-  };
+  await raiseDocumentAlertsOfAll(context);
+  return startAppAccess({
+    organizationId: input.organizationId,
+    scope: { bookingId: input.bookingId },
+  });
 }
 
 interface BookingPilgrimRecord {
@@ -852,7 +845,7 @@ async function fetchBookingWithPilgrims(
   return data as Record<string, unknown>;
 }
 
-interface PilgrimActivationInput {
+interface DocumentAlertInput {
   pilgrim: BookingPilgrimRecord;
   /** Main booker's name when the pilgrim is a dependent without an own e-mail. */
   dependentOfMainBooker: string | null;
@@ -861,68 +854,13 @@ interface PilgrimActivationInput {
   tripName: string;
   mailTripName: string | null;
   tripStartDate: string | null;
-  tripEndDate: string | null;
   tripId: string | null;
   branding: EmailBranding;
 }
 
-async function processSinglePilgrimActivation(
-  input: PilgrimActivationInput,
-): Promise<PilgrimActivationStatus> {
-  if (!input.pilgrim.pilgrim_id) {
-    return 'skipped';
-  }
-
-  const email = resolvePilgrimEmail(input.pilgrim);
-  if (!email) {
-    // No account to activate, but the passport and visa checks still apply.
-    await raiseDocumentAlerts(input);
-    return 'skipped';
-  }
-
-  const userRecord = await findPilgrimUserRecord({
-    pilgrimId: input.pilgrim.pilgrim_id,
-    organizationId: input.organizationId,
-  });
-  if (!userRecord) {
-    return 'skipped';
-  }
-
-  await updatePilgrimStatus(userRecord.id, input.organizationId);
-  const isActive = await checkUserIsActive(userRecord.id);
-
-  const statusTask = isActive
-    ? mailActivation(input, userRecord.id, email)
-    : Promise.resolve<PilgrimActivationStatus>('skipped');
-
-  const [status] = await Promise.all([statusTask, raiseDocumentAlerts(input)]);
-  return status;
-}
-
-async function mailActivation(
-  input: PilgrimActivationInput,
-  userId: string,
-  email: string,
-): Promise<PilgrimActivationStatus> {
-  const outcome = await sendActivationEmail({
-    userId,
-    email,
-    firstName: input.pilgrim.first_name,
-    tripName: input.mailTripName,
-    tripStartDate: input.tripStartDate,
-    tripEndDate: input.tripEndDate,
-    organizationId: input.organizationId,
-    branding: input.branding,
-  });
-  if (outcome !== 'no_account_pages') {
-    return 'activated';
-  }
-  await alertNoAccountPages(input);
-  return 'account_pages_missing';
-}
-
-// Card #819: the completion is a visitor's, so the company's staff learn of the missing mail here.
-async function alertNoAccountPages(input: PilgrimActivationInput): Promise<void> {
+async function alertNoAccountPages(
+  input: Pick<DocumentAlertInput, 'pilgrim' | 'organizationId' | 'bookingId' | 'tripId'>,
+): Promise<void> {
   const name = buildFullName(input.pilgrim) || 'een pelgrim';
   await raiseOrgAlert(getSupabaseAdmin(), {
     organizationId: input.organizationId,
@@ -937,11 +875,11 @@ async function alertNoAccountPages(input: PilgrimActivationInput): Promise<void>
   });
 }
 
-async function raiseDocumentAlerts(input: PilgrimActivationInput): Promise<void> {
+async function raiseDocumentAlerts(input: DocumentAlertInput): Promise<void> {
   await Promise.all([maybeCreatePassportExpiryAlert(input), createVisaAlertForPilgrim(input)]);
 }
 
-async function maybeCreatePassportExpiryAlert(input: PilgrimActivationInput): Promise<void> {
+async function maybeCreatePassportExpiryAlert(input: DocumentAlertInput): Promise<void> {
   if (!input.tripStartDate || !input.pilgrim.pilgrim_id) {
     return;
   }
@@ -976,7 +914,7 @@ async function maybeCreatePassportExpiryAlert(input: PilgrimActivationInput): Pr
 }
 
 async function trySendPassportUpdateLink(
-  input: PilgrimActivationInput,
+  input: DocumentAlertInput,
 ): Promise<SendPassportUpdateLinkOutcome | null> {
   if (!input.pilgrim.pilgrim_id) {
     return null;
@@ -996,7 +934,7 @@ async function trySendPassportUpdateLink(
 // sent (no recipient, no failing trip, unknown pilgrim, or an unexpected
 // failure) the pilgrim still gets the alert email they got before.
 async function deliverPassportExpiryNotice(params: {
-  input: PilgrimActivationInput;
+  input: DocumentAlertInput;
   pilgrimName: string;
   expiryDate: string;
 }): Promise<void> {
@@ -1016,7 +954,7 @@ function formatDateNL(iso: string): string {
 }
 
 async function sendPassportExpiryEmail(params: {
-  input: PilgrimActivationInput;
+  input: DocumentAlertInput;
   pilgrimName: string;
   expiryDate: string;
 }): Promise<void> {
@@ -1040,7 +978,7 @@ async function sendPassportExpiryEmail(params: {
   });
 }
 
-async function createVisaAlertForPilgrim(input: PilgrimActivationInput): Promise<void> {
+async function createVisaAlertForPilgrim(input: DocumentAlertInput): Promise<void> {
   if (!input.pilgrim.pilgrim_id) {
     return;
   }

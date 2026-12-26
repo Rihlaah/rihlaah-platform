@@ -545,8 +545,8 @@
       "failed": "Converting failed. Please try again.",
       "done": "The registration is placed on the trip {trip}.",
       "account": {
-        "invited": "{name}: Activation e-mail sent",
-        "later": "{name}: The activation e-mail follows when the app opens for the trip",
+        "invited": "{name}: The start e-mail for the app is being sent",
+        "later": "{name}: The start e-mail follows as soon as there is access to the app",
         "ready": "{name}: Already has an account",
         "no_email": "{name}: No e-mail address and no account to link to. Check the pilgrim.",
         "failed": "{name}: The account or the activation e-mail failed. Check the pilgrim.",

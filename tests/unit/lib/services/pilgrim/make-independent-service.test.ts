@@ -14,7 +14,6 @@ const NEW_AUTH_USER_ID = 'new-auth-1';
 const ACTOR_AUTH_USER_ID = 'actor-auth-1';
 const EXISTING_AUTH_USER_ID = 'existing-auth-1';
 const FORBIDDEN_STATUS = 403;
-const BRANDING = { organizationName: 'Demo Travel' };
 
 interface AdminScenario {
   ownAuthUserId: string | null;
@@ -116,32 +115,23 @@ vi.mock('@/lib/auth/provision-account', () => ({
   provisionAccount: (...args: unknown[]) => provisionAccountMock(...args),
 }));
 
-const accountMocks = {
-  ensurePublicUser: vi.fn(),
-  findPilgrimUserRecord: vi.fn(),
-  updatePilgrimStatus: vi.fn(),
-  checkUserIsActive: vi.fn(),
-  sendActivationEmail: vi.fn(),
-};
+const ensurePublicUserMock = vi.fn();
 vi.mock('@/lib/services/pilgrim/pilgrim-account-service', () => ({
-  ensurePublicUser: (...args: unknown[]) => accountMocks.ensurePublicUser(...args),
-  findPilgrimUserRecord: (...args: unknown[]) => accountMocks.findPilgrimUserRecord(...args),
-  updatePilgrimStatus: (...args: unknown[]) => accountMocks.updatePilgrimStatus(...args),
-  checkUserIsActive: (...args: unknown[]) => accountMocks.checkUserIsActive(...args),
-  sendActivationEmail: (...args: unknown[]) => accountMocks.sendActivationEmail(...args),
+  ensurePublicUser: (...args: unknown[]) => ensurePublicUserMock(...args),
 }));
 
-const computeWindowStatusMock = vi.fn();
-const fetchUpcomingTripNameMock = vi.fn();
-vi.mock('@/lib/services/pilgrim/reinvite-service', () => ({
-  computeWindowStatus: (pilgrimId: string) => computeWindowStatusMock(pilgrimId),
-  fetchUpcomingTripName: (pilgrimId: string) => fetchUpcomingTripNameMock(pilgrimId),
+const startAccessMock = vi.fn();
+vi.mock('@/lib/services/app-access/start-app-access', () => ({
+  getsStartMail: ({ reason }: { reason: string | null }) => reason === 'mail_pending',
+  startAppAccessOfPilgrim: (...args: unknown[]) => startAccessMock(...args),
 }));
 
-const getOrganizationBrandingMock = vi.fn();
-vi.mock('@/lib/actions/branding', () => ({
-  getOrganizationBranding: (organizationId: string) => getOrganizationBrandingMock(organizationId),
-}));
+function startedWith(reason: string | null, accessFrom: string | null = null) {
+  return {
+    statuses: reason === 'no_trip' ? [] : [{ reason, accessFrom }],
+    withoutAccountPages: new Set<string>(),
+  };
+}
 
 const sendAlertMock = vi.fn();
 vi.mock('@/lib/monitoring/alert', () => ({
@@ -185,16 +175,10 @@ beforeEach(() => {
     created: true,
     neverSignedIn: true,
   });
-  accountMocks.ensurePublicUser.mockResolvedValue(undefined);
-  accountMocks.findPilgrimUserRecord.mockResolvedValue({ id: 'user-1', status: 'inactive' });
-  accountMocks.updatePilgrimStatus.mockResolvedValue(undefined);
-  accountMocks.checkUserIsActive.mockResolvedValue(true);
-  accountMocks.sendActivationEmail.mockResolvedValue('sent');
+  ensurePublicUserMock.mockResolvedValue(undefined);
+  startAccessMock.mockResolvedValue(startedWith('mail_pending'));
   rpcMock.mockResolvedValue({ data: { pilgrim_id: PILGRIM_ID }, error: null });
   deleteUserMock.mockResolvedValue({ data: {}, error: null });
-  computeWindowStatusMock.mockResolvedValue({ isWindowOpen: false, availableFrom: '1 mei 2027' });
-  fetchUpcomingTripNameMock.mockResolvedValue('Umrah Mei');
-  getOrganizationBrandingMock.mockResolvedValue({ branding: BRANDING });
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
@@ -206,7 +190,7 @@ afterEach(() => {
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 describe('makePilgrimIndependent', () => {
-  it('creates a new account, relinks the pilgrim and sends the activation email', async () => {
+  it('creates a new account, relinks the pilgrim and starts the app access', async () => {
     const { makePilgrimIndependent } = await importService();
 
     const result = await makePilgrimIndependent(PILGRIM_ID, VALID_INPUT);
@@ -219,7 +203,7 @@ describe('makePilgrimIndependent', () => {
       role: 'pilgrim',
       actorAuthUserId: ACTOR_AUTH_USER_ID,
     });
-    expect(accountMocks.ensurePublicUser).toHaveBeenCalledWith({
+    expect(ensurePublicUserMock).toHaveBeenCalledWith({
       login: { authUserId: NEW_AUTH_USER_ID, appId: 'rihlaah' },
       email: 'nieuw@example.test',
       organizationId: ORGANIZATION_ID,
@@ -233,28 +217,41 @@ describe('makePilgrimIndependent', () => {
       p_mobile: '0612345678',
       p_country_code: 'BE',
     });
-    expect(accountMocks.sendActivationEmail).toHaveBeenCalledWith({
-      userId: 'user-1',
-      email: 'nieuw@example.test',
-      firstName: 'Yusuf',
-      tripName: 'Umrah Mei',
-      organizationId: ORGANIZATION_ID,
-      branding: BRANDING,
-    });
+    expect(startAccessMock).toHaveBeenCalledWith(ORGANIZATION_ID, PILGRIM_ID);
+    expect(rpcMock.mock.invocationCallOrder[0]).toBeLessThan(
+      startAccessMock.mock.invocationCallOrder[0],
+    );
   });
 
-  it('says so when the account was already activated', async () => {
-    accountMocks.sendActivationEmail.mockResolvedValue('already_activated');
+  it.each([
+    ['too_early', '2027-05-01', 'verstuurd vanaf 1 mei 2027'],
+    ['deposit_open', null, 'zodra de aanbetaling is voldaan'],
+    ['off', null, 'zodra de pelgrim toegang heeft tot een reis'],
+    ['no_trip', null, 'zodra de pelgrim toegang heeft tot een reis'],
+  ])('says when the invitation follows: %s', async (reason, accessFrom, expected) => {
+    startAccessMock.mockResolvedValue(startedWith(reason, accessFrom));
     const { makePilgrimIndependent } = await importService();
 
     const result = await makePilgrimIndependent(PILGRIM_ID, VALID_INPUT);
 
     expect(result.success).toBe(true);
-    expect(result.message).toContain('al geactiveerd');
+    expect(result.message).toContain(expected);
   });
 
-  it('still reports success when the activation mail fails after the relink', async () => {
-    accountMocks.sendActivationEmail.mockRejectedValue(new Error('resend down'));
+  it('says that no mail goes out for an app without account pages', async () => {
+    startAccessMock.mockResolvedValue({
+      ...startedWith('mail_pending'),
+      withoutAccountPages: new Set([PILGRIM_ID]),
+    });
+    const { makePilgrimIndependent } = await importService();
+
+    const result = await makePilgrimIndependent(PILGRIM_ID, VALID_INPUT);
+
+    expect(result.message).toContain("geen accountpagina's ingesteld");
+  });
+
+  it('still reports success when the access cannot be started after the relink', async () => {
+    startAccessMock.mockRejectedValue(new Error('down'));
     const { makePilgrimIndependent } = await importService();
 
     const result = await makePilgrimIndependent(PILGRIM_ID, VALID_INPUT);
@@ -262,7 +259,7 @@ describe('makePilgrimIndependent', () => {
     expect(rpcMock).toHaveBeenCalledTimes(1);
     expect(result.success).toBe(true);
     expect(result.message).toContain('onafhankelijk gemaakt');
-    expect(result.message).toContain('Activatielink opnieuw versturen');
+    expect(result.message).toContain('vannacht opnieuw geprobeerd');
     expect(deleteUserMock).not.toHaveBeenCalled();
     expect(sendAlertMock).toHaveBeenCalledWith(
       expect.objectContaining({ eventKey: 'actions.make-pilgrim-independent.activation-failed' }),
@@ -326,7 +323,7 @@ describe('makePilgrimIndependent', () => {
       success: false,
       message: 'Dit e-mailadres is al in gebruik binnen de organisatie.',
     });
-    expect(accountMocks.sendActivationEmail).not.toHaveBeenCalled();
+    expect(startAccessMock).not.toHaveBeenCalled();
   });
 
   it('keeps a reused auth user when the RPC fails', async () => {
@@ -343,17 +340,6 @@ describe('makePilgrimIndependent', () => {
 
     expect(deleteUserMock).not.toHaveBeenCalled();
     expect(result.success).toBe(false);
-  });
-
-  it('skips the email and reports the invitation date when the window is closed', async () => {
-    accountMocks.checkUserIsActive.mockResolvedValue(false);
-    const { makePilgrimIndependent } = await importService();
-
-    const result = await makePilgrimIndependent(PILGRIM_ID, VALID_INPUT);
-
-    expect(result.success).toBe(true);
-    expect(result.message).toContain('1 mei 2027');
-    expect(accountMocks.sendActivationEmail).not.toHaveBeenCalled();
   });
 
   it('propagates OrgAccessError and does nothing else', async () => {

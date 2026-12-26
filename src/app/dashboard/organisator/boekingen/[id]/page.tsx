@@ -1,17 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { Check, FileText, Link2, Wallet } from 'lucide-react';
+import { toast } from 'sonner';
 
 import {
   formatPaymentDeadline,
   MAX_DEADLINE_AMOUNT,
   validateCustomDeadlineAmount,
 } from '@/lib/email/payment-deadline';
+import { depositIsMet, type DepositPosition } from '@/lib/helpers/deposit-threshold';
 import { translateBookingMessage } from '@/lib/i18n/booking-messages';
 import { formatCurrency as formatCurrencyForLocale } from '@/lib/i18n/format';
 import { type BookingLine, buildBookingLines } from '@/lib/services/booking/booking-line-builder';
@@ -52,9 +54,11 @@ import BookingAmendmentButton from '@/components/organizer/booking-amendment/Boo
 import BookingAmendmentWizard from '@/components/organizer/booking-amendment/BookingAmendmentWizard';
 import BookingRefundCard from '@/components/organizer/booking-refund/BookingRefundCard';
 import BookingBalanceSummary from '@/components/organizer/BookingBalanceSummary';
+import DepositReceivedField from '@/components/organizer/DepositReceivedField';
 import PilgrimsCard from '@/components/organizer/PilgrimsCard';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
+import { ErrorToast } from '@/components/ui/ErrorToast';
 import {
   BookingNotFoundError,
   useBooking,
@@ -92,6 +96,9 @@ interface BookingDetail {
     created_at: string;
     total_amount: number;
     deposit_amount: number | null;
+    // Card #820: the deposit threshold and when it was met.
+    required_deposit_amount?: number | null;
+    deposit_received_at?: string | null;
     persons_amount?: number;
     persons_discount_amount?: number;
     // Card #242: promo/discount-code line, mirroring the invoice page.
@@ -360,6 +367,15 @@ function computeOutstandingAmount(booking: BookingDetail['booking']): number {
     return 0;
   }
   return summarizeBalance(readBookingBalance(booking)).outstanding;
+}
+
+/** Null when there is nothing to ask: the deposit was met, or the backend does not know it yet. */
+function openDepositOf(booking: BookingDetail['booking']): DepositPosition | null {
+  const threshold = booking.required_deposit_amount;
+  if (booking.deposit_received_at || typeof threshold !== 'number') {
+    return null;
+  }
+  return { threshold, netPaid: readBookingBalance(booking).net_paid };
 }
 
 // --- Sub-components ---
@@ -965,6 +981,10 @@ interface PaymentModalProps {
   paymentDescription: string;
   paymentProvider: 'cash' | 'online';
   isSubmittingPayment: boolean;
+  /** The deposit that is still open, for a cash payment; null: no question about it. */
+  openDeposit: DepositPosition | null;
+  depositTicked: boolean;
+  onDepositTickedChange: (ticked: boolean) => void;
   onAmountChange: (value: string) => void;
   onDescriptionChange: (value: string) => void;
   onProviderChange: (value: 'cash' | 'online') => void;
@@ -990,6 +1010,9 @@ function PaymentForm({
   paymentDescription,
   paymentProvider,
   isSubmittingPayment,
+  openDeposit,
+  depositTicked,
+  onDepositTickedChange,
   onAmountChange,
   onDescriptionChange,
   onProviderChange,
@@ -1095,6 +1118,13 @@ function PaymentForm({
             </button>
           </div>
         </div>
+
+        <DepositReceivedField
+          deposit={openDeposit}
+          paymentAmount={paymentAmount}
+          checked={depositTicked}
+          onChange={onDepositTickedChange}
+        />
       </div>
 
       <div className="flex gap-3">
@@ -1174,6 +1204,13 @@ function useCompletionToken(bookingId: string) {
   return { completionToken, loadCompletionToken };
 }
 
+/** The payment is stored; only the tick "Aanbetaling voldaan" was not (#820). */
+function warnWhenDepositNotStored(stored: boolean | undefined, message: string): void {
+  if (stored === false) {
+    toast.custom(() => <ErrorToast message={message} />);
+  }
+}
+
 const DEFAULT_PAYMENT_DESCRIPTION = 'Restbetaling';
 
 interface PaymentModalState {
@@ -1192,6 +1229,9 @@ interface PaymentModalState {
   setPaymentAmount: (v: string) => void;
   setPaymentDescription: (v: string) => void;
   setPaymentProvider: (v: 'cash' | 'online') => void;
+  openDeposit: DepositPosition | null;
+  depositTicked: boolean;
+  setDepositTicked: (ticked: boolean) => void;
 }
 
 interface UsePaymentModalParams {
@@ -1212,12 +1252,21 @@ function usePaymentModal({
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [copiedPaymentId, setCopiedPaymentId] = useState<string | null>(null);
+  const [depositTicked, setDepositTicked] = useState(false);
   const createPaymentMutation = useCreateBookingPayment();
+  const openDeposit = useMemo(
+    () =>
+      bookingDetail?.booking && paymentProvider === 'cash'
+        ? openDepositOf(bookingDetail.booking)
+        : null,
+    [bookingDetail, paymentProvider],
+  );
 
   const resetPaymentForm = useCallback(() => {
     setPaymentAmount('');
     setPaymentDescription(DEFAULT_PAYMENT_DESCRIPTION);
     setPaymentProvider('online');
+    setDepositTicked(false);
     setGeneratedLink(null);
     setPaymentError(null);
   }, []);
@@ -1230,6 +1279,7 @@ function usePaymentModal({
     setPaymentAmount(outstanding > 0 ? outstanding.toFixed(2) : '');
     setPaymentDescription(DEFAULT_PAYMENT_DESCRIPTION);
     setPaymentProvider('online');
+    setDepositTicked(false);
     setGeneratedLink(null);
     setPaymentError(null);
     setIsPaymentModalOpen(true);
@@ -1259,8 +1309,13 @@ function usePaymentModal({
         description: paymentDescription,
         provider: paymentProvider,
         paymentType,
+        depositReceived: depositIsMet(openDeposit, paymentAmount, depositTicked),
       });
       if (paymentProvider === 'cash') {
+        warnWhenDepositNotStored(
+          data.deposit_received,
+          translate('detail.paymentModal.deposit.notStored'),
+        );
         closePaymentModal();
       } else if (data.payment_link) {
         setGeneratedLink(data.payment_link);
@@ -1279,6 +1334,8 @@ function usePaymentModal({
     paymentAmount,
     paymentDescription,
     paymentProvider,
+    openDeposit,
+    depositTicked,
     closePaymentModal,
     createPaymentMutation,
     translate,
@@ -1310,6 +1367,9 @@ function usePaymentModal({
     setPaymentAmount,
     setPaymentDescription,
     setPaymentProvider,
+    openDeposit,
+    depositTicked,
+    setDepositTicked,
   };
 }
 
@@ -1789,6 +1849,9 @@ function BookingDetailContent() {
         paymentDescription={paymentModal.paymentDescription}
         paymentProvider={paymentModal.paymentProvider}
         isSubmittingPayment={paymentModal.isSubmittingPayment}
+        openDeposit={paymentModal.openDeposit}
+        depositTicked={paymentModal.depositTicked}
+        onDepositTickedChange={paymentModal.setDepositTicked}
         onAmountChange={paymentModal.setPaymentAmount}
         onDescriptionChange={paymentModal.setPaymentDescription}
         onProviderChange={paymentModal.setPaymentProvider}

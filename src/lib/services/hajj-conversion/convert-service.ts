@@ -9,11 +9,12 @@ import {
 } from '@/lib/services/hajj-registration-actions/open-registration';
 
 import { mailHajjAllocation } from './allocation-mail';
+import { startHajjAppAccess } from './app-access';
 import { alertHajjConversionProblems } from './conversion-alerts';
 import { HajjConversionIncompleteError } from './conversion-errors';
 import { personName, toConversionTrip, toMissingDetails } from './conversion-mappers';
 import { copyHajjDocuments, type HajjDocumentCopy } from './copy-documents';
-import { activateHajjAccount, type HajjAccountContext, readHajjLogin } from './person-account';
+import { type HajjAccountContext, makeHajjAccount, readHajjLogin } from './person-account';
 
 import type {
   HajjConversionMissingRpc,
@@ -64,7 +65,7 @@ async function convertInDatabase(opened: HajjOpenedRegistration, names: Names) {
  * One account after the other, the main applicant first: a traveller without an e-mail address is
  * linked to that login.
  */
-async function activateTravellers(
+async function makeAccounts(
   persons: HajjConvertedPersonRpc[],
   context: Omit<HajjAccountContext, 'mainAuthUserId'>,
   names: Names,
@@ -75,7 +76,7 @@ async function activateTravellers(
   const results = [];
   let mainAuthUserId: string | null = null;
   for (const person of mainFirst) {
-    const account = await activateHajjAccount(person.pilgrim_id, { ...context, mainAuthUserId });
+    const account = await makeHajjAccount(person.pilgrim_id, { ...context, mainAuthUserId });
     if (person.is_main_applicant) {
       mainAuthUserId = await readHajjLogin(person.pilgrim_id, context.organizationId);
     }
@@ -102,8 +103,11 @@ export async function convertOpenedHajjRegistration(
   const names = travellerNames(opened);
   const { trip, persons, documents } = await convertInDatabase(opened, names);
   const copies = await copyHajjDocuments(documents, names);
-  const context = { organizationId, actorAuthUserId: userId, trip };
-  const accounts = await activateTravellers(persons, context, names);
+  const context = { organizationId, actorAuthUserId: userId };
+  const accounts = await startHajjAppAccess(await makeAccounts(persons, context, names), {
+    organizationId,
+    tripId: trip.id,
+  });
   await alertHajjConversionProblems({
     organizationId,
     registrationNumber: registration.registration_number,

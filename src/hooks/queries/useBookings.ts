@@ -288,6 +288,8 @@ interface CreatePaymentVars {
   description: string;
   provider: 'cash' | 'online';
   paymentType: string;
+  /** Cash only: the organizer says that the deposit is met (#820). */
+  depositReceived: boolean;
 }
 
 interface CancelBookingVars {
@@ -296,7 +298,13 @@ interface CancelBookingVars {
   reason: string;
 }
 
-async function createBookingPayment(vars: CreatePaymentVars): Promise<{ payment_link?: string }> {
+interface CreatedPayment {
+  payment_link?: string;
+  /** False: the payment is stored, the deposit was not marked as met. */
+  deposit_received?: boolean;
+}
+
+async function createBookingPayment(vars: CreatePaymentVars): Promise<CreatedPayment> {
   const accessToken = await fetchAccessToken();
   const baseUrl = buildSupabaseBaseUrl();
   const response = await fetch(
@@ -316,13 +324,14 @@ async function createBookingPayment(vars: CreatePaymentVars): Promise<{ payment_
         description: vars.description,
         provider: vars.provider,
         payment_type: vars.paymentType,
+        ...(vars.depositReceived ? { deposit_received: true } : {}),
       }),
     },
   );
   if (!response.ok) {
     throw new Error(await readBackendErrorMessage(response));
   }
-  return (await response.json()) as { payment_link?: string };
+  return (await response.json()) as CreatedPayment;
 }
 
 async function cancelBookingRequest(vars: CancelBookingVars): Promise<unknown> {

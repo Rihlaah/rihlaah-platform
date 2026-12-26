@@ -4,8 +4,8 @@ import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { requestAppAccessRun } from '@/lib/services/app-access/app-access-run';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
-import { triggerPilgrimStatusReconciliation } from '@/lib/services/trip/trip-pilgrim-reconcile-service';
 
 import type { NextRequest } from 'next/server';
 
@@ -19,7 +19,7 @@ export async function POST(
 
     await assertTripOwnership(tripId);
 
-    await triggerPilgrimStatusReconciliation(tripId);
+    await requestAppAccessRun({ tripId });
 
     return NextResponse.json({ success: true }, { status: 202 });
   } catch (error) {

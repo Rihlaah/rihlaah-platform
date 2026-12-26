@@ -1,20 +1,14 @@
-// Account-creation and activation primitives shared by booking completion
-// and organizer actions: finding/creating the auth user and public `users`
-// row for a pilgrim, flipping a pilgrim's status, and sending the
-// activation email once they're active.
+// Account creation shared by booking completion and organizer actions: finding or creating the
+// auth user and the public `users` row of a pilgrim. Switching the account on and mailing it is
+// the access rule's (services/app-access).
 
 import { throwIfAppDisabled } from '@/lib/auth/app-disabled';
 import { RIHLAAH_LOGIN_APP_ID } from '@/lib/auth/login-app';
 import { provisionAccount, ProvisionAccountError } from '@/lib/auth/provision-account';
-import { sendBrandedActivationEmail } from '@/lib/email';
-import { issueActivationLink } from '@/lib/services/auth/account-activation-service';
 import { BookingRpcError } from '@/lib/services/booking/booking-errors';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
-import { formatDateDutch } from '@/lib/utils/date-utils';
 
-import type { EmailBranding } from '@/emails/EmailLayout';
 import type { AppLogin } from '@/lib/auth/provision-account';
-import type { AppOfLogin } from '@/lib/types/app-of-login';
 
 // --- Auth user management ---
 
@@ -150,7 +144,9 @@ async function insertPublicUser(input: EnsurePublicUserInput): Promise<void> {
       first_name: input.firstName?.trim() || null,
       last_name: input.lastName?.trim() || null,
       role: ['pilgrim'],
-      status: 'active',
+      // Off until the access rule grants a trip (card #826).
+      status: 'inactive',
+      deactivated_reason: 'no_app_access',
     })
     .select()
     .single();
@@ -196,132 +192,4 @@ function warnUsersRowEmailConflict(input: EnsurePublicUserInput): void {
     email: input.email,
     authUserId: input.login.authUserId,
   });
-}
-
-// --- Pilgrim status ---
-
-export interface UserRecord {
-  id: string;
-  status: string;
-}
-
-export async function findPilgrimUserRecord(input: {
-  pilgrimId: string;
-  organizationId: string;
-}): Promise<UserRecord | null> {
-  const supabase = getSupabaseAdmin();
-  const { data: pilgrimRecord } = await supabase
-    .from('pilgrims')
-    .select('auth_user_id')
-    .eq('id', input.pilgrimId)
-    .single();
-
-  if (!pilgrimRecord?.auth_user_id) {
-    return null;
-  }
-
-  const { data: userRecord } = await supabase
-    .from('users')
-    .select('id, status')
-    .eq('auth_user_id', pilgrimRecord.auth_user_id)
-    .eq('organization_id', input.organizationId)
-    .single();
-
-  return userRecord as UserRecord | null;
-}
-
-export async function updatePilgrimStatus(userId: string, organizationId: string): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  await supabase.rpc('update_pilgrim_status_for_user', {
-    p_user_id: userId,
-    p_organization_id: organizationId,
-  });
-}
-
-export async function checkUserIsActive(userId: string): Promise<boolean> {
-  const supabase = getSupabaseAdmin();
-  const { data } = await supabase.from('users').select('status').eq('id', userId).single();
-  return data?.status === 'active';
-}
-
-// --- Activation email ---
-
-/** Card #819: who the mail is for, when not a plain Rihlaah login. */
-function audienceFields({ app, platformLogin }: { app?: AppOfLogin; platformLogin?: boolean }) {
-  return { ...(app ? { app } : {}), ...(platformLogin ? { platformLogin } : {}) };
-}
-
-export function buildPilgrimActivationEmailPayload(input: {
-  email: string;
-  firstName: string | null;
-  tripName: string | null;
-  tripStartDate?: string | null;
-  tripEndDate?: string | null;
-  activationLink: string;
-  organizationId: string;
-  branding: EmailBranding;
-  app?: AppOfLogin;
-  platformLogin?: boolean;
-}): Parameters<typeof sendBrandedActivationEmail>[0] {
-  return {
-    to: input.email,
-    firstName: input.firstName || null,
-    tripName: input.tripName || undefined,
-    tripStartDate: formatDateDutch(input.tripStartDate ?? null) || undefined,
-    tripEndDate: formatDateDutch(input.tripEndDate ?? null) || undefined,
-    tripStartDateValue: input.tripStartDate ?? null,
-    tripEndDateValue: input.tripEndDate ?? null,
-    activationLink: input.activationLink,
-    branding: input.branding,
-    ccOrganization: true,
-    organizationId: input.organizationId,
-    isOrganizer: false,
-    ...audienceFields(input),
-  };
-}
-
-// Card #618: the mail carries an /activeren token link (14 days, single use)
-// instead of a Supabase recovery link, and an account that can sign in
-// already gets no activation mail at all (same rule as the backend cron).
-export type ActivationMailOutcome = 'sent' | 'already_activated' | 'no_account_pages' | 'no_link';
-
-async function issueLinkSafely(userId: string) {
-  try {
-    return await issueActivationLink(userId);
-  } catch (error) {
-    console.error('[pilgrim-account] activation link failed:', error);
-    return null;
-  }
-}
-
-export async function sendActivationEmail(input: {
-  userId: string;
-  email: string;
-  firstName: string | null;
-  tripName: string | null;
-  tripStartDate?: string | null;
-  tripEndDate?: string | null;
-  organizationId: string;
-  branding: EmailBranding;
-}): Promise<ActivationMailOutcome> {
-  const result = await issueLinkSafely(input.userId);
-  if (result?.kind === 'already_activated') {
-    return 'already_activated';
-  }
-  if (result?.kind === 'account_pages_missing') {
-    return 'no_account_pages';
-  }
-  if (result?.kind !== 'issued') {
-    return 'no_link';
-  }
-
-  await sendBrandedActivationEmail(
-    buildPilgrimActivationEmailPayload({
-      ...input,
-      activationLink: result.link,
-      app: result.app,
-      platformLogin: result.platformLogin,
-    }),
-  );
-  return 'sent';
 }

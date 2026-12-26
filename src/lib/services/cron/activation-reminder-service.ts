@@ -88,7 +88,9 @@ async function logReminderSent(
 // User last_login check
 // ============================================
 
-/** The logins that never signed in, each with its app (null: Rihlaah). */
+// Card #823: this job stops when the backend's cron-app-reminders is switched on. Until then it
+// skips accounts without app access: they cannot log in.
+/** The active logins that never signed in, each with its app (null: Rihlaah). */
 async function fetchNeverLoggedIn(authUserIds: string[]): Promise<Map<string, string | null>> {
   if (!authUserIds.length) {
     return new Map();
@@ -98,6 +100,7 @@ async function fetchNeverLoggedIn(authUserIds: string[]): Promise<Map<string, st
     .from('users')
     .select('auth_user_id, login_app_id')
     .in('auth_user_id', authUserIds)
+    .eq('status', 'active')
     .is('last_login', null);
 
   return new Map((data ?? []).map((user) => [user.auth_user_id, user.login_app_id ?? null]));

@@ -8,9 +8,7 @@ process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
 const rpc = vi.fn();
 const verifiedPilgrimIds = vi.fn();
 const raiseOrgAlert = vi.fn();
-const findPilgrimUserRecord = vi.fn();
-const checkUserIsActive = vi.fn(async () => false);
-const sendActivationEmail = vi.fn(async () => 'sent');
+const startAppAccessSafely = vi.fn();
 const storageMove = vi.fn(async () => ({ error: null }));
 
 const BOOKING_PILGRIMS = ['main', 'nadia', 'ilyas'].map((name) => ({
@@ -90,12 +88,12 @@ vi.mock('@/lib/services/pilgrim/passport-update-link-service', () => ({
 }));
 vi.mock('@/lib/email/passport-expiry', () => ({ sendBrandedPassportExpiryAlert: vi.fn() }));
 vi.mock('@/lib/services/pilgrim/pilgrim-account-service', () => ({
-  checkUserIsActive,
   ensurePublicUser: vi.fn(),
   provisionPilgrimLogin: vi.fn(async () => ({ authUserId: 'auth-1', appId: 'rihlaah' })),
-  findPilgrimUserRecord,
-  sendActivationEmail,
-  updatePilgrimStatus: vi.fn(),
+}));
+vi.mock('@/lib/services/app-access/start-app-access', () => ({
+  startAppAccess: vi.fn(),
+  startAppAccessSafely,
 }));
 
 const COMPLETED = {
@@ -133,17 +131,20 @@ describe('post-completion steps', () => {
     vi.clearAllMocks();
     storageMove.mockResolvedValue({ error: null });
     rpc.mockReset();
-    findPilgrimUserRecord.mockResolvedValue({ id: 'user-1' });
+    startAppAccessSafely.mockResolvedValue(null);
   });
 
-  it('partial token: only the token person is verified, alerted, activated and has documents migrated', async () => {
+  it('partial token: only the token person is verified, alerted and has documents migrated', async () => {
     answerView(true);
 
     await complete(['bp-ilyas']);
 
     expect(verifiedPilgrimIds).toHaveBeenCalledWith(['pl-ilyas']);
     expect(alertedPilgrimIds()).toEqual(['pl-ilyas']);
-    expect(findPilgrimUserRecord.mock.calls.map(([arg]) => arg.pilgrimId)).toEqual(['pl-ilyas']);
+    // The access rule itself decides who of the booking is ready (card #826).
+    expect(startAppAccessSafely.mock.calls).toEqual([
+      [{ organizationId: 'org-1', scope: { bookingId: 'booking-1' } }],
+    ]);
     expect(storageMove).toHaveBeenCalledTimes(1);
   });
 
@@ -164,9 +165,12 @@ describe('an app without account pages', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     rpc.mockReset();
-    findPilgrimUserRecord.mockResolvedValue({ id: 'user-1' });
-    checkUserIsActive.mockResolvedValue(true);
     answerView(true);
+  });
+
+  const startedWithoutPages = (...pilgrimIds: string[]) => ({
+    statuses: [],
+    withoutAccountPages: new Set(pilgrimIds),
   });
 
   const mailAlerts = () =>
@@ -175,7 +179,7 @@ describe('an app without account pages', () => {
       .filter((alert) => alert.title === 'Geen activatiemail verstuurd');
 
   it('raises an alert for the pilgrim and tells the visitor nothing more', async () => {
-    sendActivationEmail.mockResolvedValue('no_account_pages');
+    startAppAccessSafely.mockResolvedValue(startedWithoutPages('pl-ilyas', 'pl-elsewhere'));
 
     const result = await complete(['bp-ilyas']);
 
@@ -193,7 +197,7 @@ describe('an app without account pages', () => {
   });
 
   it('raises nothing when the mail went out', async () => {
-    sendActivationEmail.mockResolvedValue('sent');
+    startAppAccessSafely.mockResolvedValue(startedWithoutPages());
 
     await complete(['bp-ilyas']);
 

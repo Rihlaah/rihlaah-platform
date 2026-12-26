@@ -43,7 +43,21 @@ function optionListKeys(): string[] {
     .flatMap((list) => Object.values(list.slugs).map((slug) => `${list.group}.${slug}`));
 }
 
+const APP_STATUS = 'src/lib/helpers/app-status.ts';
+
 export const LIB_LOOKUPS: Lookup[] = [
+  lookup(
+    APP_STATUS,
+    'translate(`status.${status}`)',
+    under('status.', valuesOf(APP_STATUS, 'APP_STATUSES')),
+    'pilgrims.appStatus',
+  ),
+  lookup(
+    APP_STATUS,
+    'translate(`reason.${reason}`)',
+    under('reason.', valuesOf(APP_STATUS, 'NO_ACCESS_REASONS')),
+    'pilgrims.appStatus',
+  ),
   lookup(
     MOBILE_ORGANIZER_RESPONSES,
     'translate(refusal)',

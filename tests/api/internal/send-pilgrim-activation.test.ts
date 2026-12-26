@@ -129,6 +129,14 @@ function makeQueryResult(result: { data: unknown; error: unknown }) {
   return chain;
 }
 
+const statusOf = (pilgrimId: string, userId: string, reason: string) => ({
+  pilgrimId,
+  userId,
+  status: 'no_access',
+  reason,
+  accessFrom: null,
+});
+
 async function loadRealRoute(bookingLookup: { data: unknown; error: unknown }) {
   vi.resetModules();
   vi.doUnmock('@/lib/services/internal/internal-pilgrim-activation-service');
@@ -149,24 +157,31 @@ describe('POST /api/internal/send-pilgrim-activation (organization cross-check)'
   });
 
   it('returns 404 and does not activate pilgrims when the booking belongs to a different organization', async () => {
-    const activatePilgrimsForBookingMock = vi.fn();
+    const startAccessForBookingMock = vi.fn();
     vi.doMock('@/lib/services/booking/booking-completion-service', () => ({
-      activatePilgrimsForBooking: activatePilgrimsForBookingMock,
+      startAccessForBooking: startAccessForBookingMock,
     }));
 
     const { POST } = await loadRealRoute({ data: null, error: { message: 'no rows' } });
     const res = await POST(makeRequest(validBody, { 'x-admin-secret': 'unit-admin-secret' }));
 
     expect(res.status).toBe(404);
-    expect(activatePilgrimsForBookingMock).not.toHaveBeenCalled();
+    expect(startAccessForBookingMock).not.toHaveBeenCalled();
   });
 
   it('returns 200 and activates pilgrims when the booking belongs to the caller organization', async () => {
-    const activatePilgrimsForBookingMock = vi
-      .fn()
-      .mockResolvedValue({ activated: 3, skipped: 0, accountPagesMissing: 2 });
+    const startAccessForBookingMock = vi.fn().mockResolvedValue({
+      statuses: [
+        statusOf('p-1', 'user-1', 'mail_pending'),
+        // On the login of p-1: one account, one mail.
+        statusOf('p-2', 'user-1', 'mail_pending'),
+        statusOf('p-3', 'user-3', 'mail_pending'),
+        statusOf('p-4', 'user-4', 'deposit_open'),
+      ],
+      withoutAccountPages: new Set(['p-3']),
+    });
     vi.doMock('@/lib/services/booking/booking-completion-service', () => ({
-      activatePilgrimsForBooking: activatePilgrimsForBookingMock,
+      startAccessForBooking: startAccessForBookingMock,
     }));
 
     const { POST } = await loadRealRoute({ data: { id: validBody.bookingId }, error: null });
@@ -174,16 +189,22 @@ describe('POST /api/internal/send-pilgrim-activation (organization cross-check)'
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(activatePilgrimsForBookingMock).toHaveBeenCalledWith({
+    expect(startAccessForBookingMock).toHaveBeenCalledWith({
       bookingId: validBody.bookingId,
       organizationId: validBody.organizationId,
     });
     expect(body).toEqual({
       success: true,
-      activated: 3,
-      skipped: 0,
-      accountPagesMissing: 2,
-      message: 'Activation emails sent: 3, skipped: 0',
+      activated: 1,
+      skipped: 1,
+      accountPagesMissing: 1,
+      pilgrims: [
+        { pilgrimId: 'p-1', status: 'no_access', reason: 'mail_pending', accessFrom: null },
+        { pilgrimId: 'p-2', status: 'no_access', reason: 'mail_pending', accessFrom: null },
+        { pilgrimId: 'p-3', status: 'no_access', reason: 'mail_pending', accessFrom: null },
+        { pilgrimId: 'p-4', status: 'no_access', reason: 'deposit_open', accessFrom: null },
+      ],
+      message: 'Activation emails sent: 1, skipped: 1',
     });
   });
 });

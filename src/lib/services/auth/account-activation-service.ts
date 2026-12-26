@@ -110,6 +110,15 @@ export async function issueActivationLink(userId: string): Promise<ActivationLin
   return issueForSubject(await findActivationSubjectById(userId));
 }
 
+/** True when this account needs an activation link and its app has no pages for it (card #819). */
+export async function lacksAccountPages(userId: string): Promise<boolean> {
+  const subject = await findActivationSubjectById(userId);
+  if (!subject || (await isSubjectActivated(subject))) {
+    return false;
+  }
+  return (await linkTargetOf(subject)).base === null;
+}
+
 /** Same, for the users row of an auth user in one organization. */
 export async function issueActivationLinkForAuthUser(
   authUserId: string,

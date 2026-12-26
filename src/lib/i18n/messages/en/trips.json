@@ -281,7 +281,25 @@
     "paymentReminderInvalid": "Payment reminder: choose a whole number of days between 1 and 60.",
     "maxGroupSize": "Maximum group size",
     "notifyOnScheduleChange": "Push notification when the trip schedule changes",
-    "showScheduleDays": "Show trip schedule from (days before departure)",
+    "appAccess": {
+      "title": "App access for pilgrims",
+      "defaultHint": "This applies to new trips. Existing trips do not change.",
+      "mode": {
+        "after_deposit": "Directly after the deposit",
+        "days_before": "From a number of days before departure, after the deposit",
+        "off": "No app access"
+      },
+      "days": "Days before departure",
+      "daysInvalid": "App access: enter a whole number of days from 0 to 365.",
+      "previewFailed": "The effect of this change could not be calculated. Nothing was saved.",
+      "saveFailed": "The app access could not be saved.",
+      "confirmTitle": "Change app access",
+      "mails": "{count, plural, one {# account gets} other {# accounts get}} an e-mail now.",
+      "losing": "{count, plural, one {# pilgrim loses} other {# pilgrims lose}} access to this trip immediately.",
+      "regaining": "{count, plural, one {# pilgrim gets} other {# pilgrims get}} access back immediately, without a new e-mail.",
+      "noEffect": "No e-mails go out now and nobody loses access.",
+      "proceed": "Continue?"
+    },
     "surveyDays": "Send survey number of days after the trip",
     "appAccessLabel": "App access ends (days after the trip)",
     "appAccessHint": "Pilgrims and guides of this trip can no longer sign in to the app this many days after the return, unless they have another current or upcoming trip.",
@@ -535,7 +553,8 @@
         "lastName": "Last name",
         "group": "Group",
         "extras": "Extras",
-        "booking": "Booking"
+        "booking": "Booking",
+        "appStatus": "App status"
       },
       "noMatch": "No pilgrims found that match your search.",
       "none": "No pilgrims are linked to this trip yet. Import pilgrims so they are added to a group automatically.",

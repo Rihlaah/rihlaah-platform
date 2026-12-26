@@ -74,6 +74,8 @@ export async function POST(request: NextRequest) {
       skipped: result.skipped,
       // Card #819: neither sent nor skipped, so admin can say that these got no mail.
       accountPagesMissing: result.accountPagesMissing,
+      // Card #826: per pilgrim, so that admin can say why there is no mail.
+      pilgrims: result.pilgrims,
       message: `Activation emails sent: ${result.activated}, skipped: ${result.skipped}`,
     });
   } catch (error: unknown) {

@@ -5,15 +5,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 //
 // Every `.from(table)` call resolves to whatever `tableResults` holds for
 // that table when awaited, regardless of which filter methods (`select`,
-// `eq`, `in`, `is`, ...) are chained onto it -- the service under test never
-// asserts on filter arguments, only on the final resolved rows.
+// `eq`, `in`, `is`, ...) are chained onto it -- the tests look
+// at the final resolved rows, and at the `eq` filters kept in `eqFilters`.
 // ============================================
 
 type QueryResult = { data: unknown; error: unknown };
 
 const tableResults = new Map<string, QueryResult>();
 
-function chainable(result: QueryResult): object {
+const eqFilters: unknown[][] = [];
+
+function chainable(result: QueryResult, table: string): object {
   const proxy: object = new Proxy(
     {},
     {
@@ -22,7 +24,12 @@ function chainable(result: QueryResult): object {
           return (resolve: (value: QueryResult) => unknown) =>
             Promise.resolve(result).then(resolve);
         }
-        return () => proxy;
+        return (...args: unknown[]) => {
+          if (prop === 'eq') {
+            eqFilters.push([table, ...args]);
+          }
+          return proxy;
+        };
       },
     },
   );
@@ -30,7 +37,7 @@ function chainable(result: QueryResult): object {
 }
 
 const fromMock = vi.fn((table: string) =>
-  chainable(tableResults.get(table) ?? { data: [], error: null }),
+  chainable(tableResults.get(table) ?? { data: [], error: null }, table),
 );
 
 const findAppOfLoginMock = vi.fn();
@@ -74,6 +81,7 @@ const FUTURE_TRIP_DATE = '2099-01-01';
 
 beforeEach(() => {
   tableResults.clear();
+  eqFilters.length = 0;
   fromMock.mockClear();
   getOrganizationBrandingMock.mockClear();
   sendBrandedActivationReminderMock.mockClear();
@@ -128,6 +136,8 @@ describe('sendActivationReminders3DaysAfterActivation', () => {
     expect(sendBrandedActivationReminderMock).toHaveBeenCalledWith(
       expect.objectContaining({ loginLink: STAGING_DEEP_LINK }),
     );
+    // Card #823: an account without app access is not told to log in.
+    expect(eqFilters).toContainEqual(['users', 'status', 'active']);
   });
 
   it('links a platform login to the platform, from Rihlaah (card #819)', async () => {

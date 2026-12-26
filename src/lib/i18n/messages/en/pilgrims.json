@@ -323,7 +323,6 @@
       "activate": "Activate account",
       "title": "Access & app use",
       "status": "Account status",
-      "lastLogin": "Last app login",
       "documentVerification": "Document verification status",
       "appVersion": "App version",
       "appNotOpened": "Not opened yet"
@@ -391,7 +390,8 @@
       "date": "Trip dates",
       "trip": "Trip",
       "status": "Trip status",
-      "empty": "No trips found."
+      "empty": "No trips found.",
+      "appStatus": "App status"
     },
     "related": {
       "firstName": "First name",
@@ -463,10 +463,6 @@
       "makeIndependent": "Create user account",
       "makeIndependentHint": "Give this pilgrim their own account, email address and mobile number",
       "delete": "Delete pilgrim"
-    },
-    "activation": {
-      "availableFrom": "Available from {date}",
-      "noWindow": "The pilgrim has no upcoming trip within an activation window"
     },
     "attachments": {
       "alt": "Attachment {number}",
@@ -744,5 +740,29 @@
       "za": "Zhuang",
       "zu": "Zulu"
     }
+  },
+  "appStatus": {
+    "title": "App status",
+    "status": {
+      "no_access": "No access",
+      "invited": "Invited",
+      "activated": "Activated",
+      "opened": "Signed in"
+    },
+    "reason": {
+      "too_early": "Access follows later",
+      "deposit_open": "Deposit outstanding",
+      "profile_open": "Profile not completed",
+      "mail_pending": "E-mail is being sent",
+      "switched_off": "Account deactivated",
+      "off": "No app access for this trip",
+      "booking_cancelled": "Booking cancelled",
+      "ended": "Trip ended"
+    },
+    "accessFrom": "Access from {date}",
+    "noTripWithAccess": "No trip with app access",
+    "invitedAgo": "{count, plural, =0 {Today} one {# day ago} other {# days ago}}",
+    "notOpened": "Not signed in yet",
+    "via": "via {name}"
   }
 }

@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import { Column, Img, Link, Row, Section, Text } from '@react-email/components';
 
+import { ANDROID_PLAY_STORE_URL, IOS_APP_STORE_URL } from '@/lib/app-links/store-links';
 import { RIHLAAH_APP_NAME } from '@/lib/email/app-branding';
 import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
 
@@ -12,9 +13,6 @@ import type { AppOfLogin } from '@/lib/types/app-of-login';
 // ============================================
 // Constants
 // ============================================
-
-const IOS_APP_STORE_URL = 'https://apps.apple.com/nl/app/rihlaah/id6812510459';
-const ANDROID_PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.rihlaah.app';
 
 const QR_SIZE = 120;
 const BADGE_HEIGHT = 40;

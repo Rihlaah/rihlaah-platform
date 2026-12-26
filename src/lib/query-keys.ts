@@ -47,6 +47,7 @@ export const queryKeys = {
     occupancy: (tripId: string) => ['trips', 'detail', tripId, 'occupancy'] as const,
     medicalNeeds: (tripId: string) => ['trips', 'detail', tripId, 'medical-needs'] as const,
     extras: (tripId: string) => ['trips', 'detail', tripId, 'extras'] as const,
+    appStatuses: (tripId: string) => ['trips', 'detail', tripId, 'app-statuses'] as const,
   },
 
   groups: {

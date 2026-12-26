@@ -191,7 +191,7 @@ describe('conversion: result', () => {
     view.update({ id: 'reg-1', status: 'converted', tripId: 'trip-1' });
     expect(screen.getByText('Pasfoto van Sara Ali')).toBeInTheDocument();
     expect(screen.queryByText('Paspoortkopie van Ahmed Ali')).not.toBeInTheDocument();
-    expect(screen.getByText(/Activatiemail verstuurd/)).toBeInTheDocument();
+    expect(screen.getByText(/Startmail voor de app wordt verstuurd/)).toBeInTheDocument();
     expect(
       screen.getByText('Sara Ali: Gekoppeld aan het account van de hoofdaanvrager'),
     ).toBeInTheDocument();

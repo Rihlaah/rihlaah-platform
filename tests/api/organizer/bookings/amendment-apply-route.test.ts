@@ -13,6 +13,10 @@ const from = vi.fn();
 const sendAlert = vi.fn();
 const fetchMock = vi.fn();
 
+const requestAppAccessRunSafely = vi.fn();
+vi.mock('@/lib/services/app-access/app-access-run', () => ({
+  requestAppAccessRunSafely: (scope: unknown) => requestAppAccessRunSafely(scope),
+}));
 vi.mock('@/lib/services/organizer/organizer-auth', () => ({
   authenticateOrganizer: (...args: unknown[]) => authenticateOrganizer(...args),
 }));
@@ -335,6 +339,21 @@ describe('POST /api/organizer/bookings/[bookingId]/amendments', () => {
         credit_choice: { type: 'keep', online_amount: 0, cash_amount: 0, retained_amount: 0 },
         send_payment_link: true,
       });
+    });
+
+    it('runs the access rule for the booking once it was changed (card #826)', async () => {
+      const res = await callRoute(request());
+
+      expect(res.status).toBe(200);
+      expect(requestAppAccessRunSafely.mock.calls).toEqual([[{ bookingId: BOOKING_ID }]]);
+    });
+
+    it('runs no access rule when the change was refused', async () => {
+      backendReplies(409, { code: 'EDIT_CONFLICT', error: 'x' });
+
+      await callRoute(request());
+
+      expect(requestAppAccessRunSafely).not.toHaveBeenCalled();
     });
 
     it('passes a { code, error } refusal through with its status', async () => {

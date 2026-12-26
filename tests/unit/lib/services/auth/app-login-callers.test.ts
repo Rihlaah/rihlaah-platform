@@ -3,16 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sendActivationReminders1DayBeforeTrip } from '@/lib/services/cron/activation-reminder-service';
 import { sendGuideEmail } from '@/lib/services/guide/guide-email-handler';
 import { localizeGuideMessage } from '@/lib/services/guide/guide-messages';
-import { sendActivationEmail } from '@/lib/services/pilgrim/pilgrim-account-service';
 
 // Card #819: what each caller of the activation link does for a login of a company's own app: the
 // mail goes out in the app's name, and without account pages no mail goes out and staff hear why.
 
 const mocks = vi.hoisted(() => ({
-  issueById: vi.fn(),
   issueByAuthUser: vi.fn(),
   findApp: vi.fn(),
-  activationMail: vi.fn(),
   guideActivationMail: vi.fn(),
   guideAddedMail: vi.fn(),
   reminderMail: vi.fn(),
@@ -21,17 +18,12 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/services/auth/account-activation-service', () => ({
-  issueActivationLink: mocks.issueById,
   issueActivationLinkForAuthUser: mocks.issueByAuthUser,
 }));
 vi.mock('@/lib/repositories/login-app-repository', () => ({ findAppOfLogin: mocks.findApp }));
 vi.mock('@/lib/email', () => ({
-  sendBrandedActivationEmail: mocks.activationMail,
   sendBrandedGuideActivationEmail: mocks.guideActivationMail,
   sendBrandedGuideAddedEmail: mocks.guideAddedMail,
-}));
-vi.mock('@/lib/email/account-activation', () => ({
-  sendBrandedActivationEmail: mocks.activationMail,
 }));
 vi.mock('@/lib/email/activation-reminder', () => ({
   sendBrandedActivationReminder: mocks.reminderMail,
@@ -78,15 +70,6 @@ const GUIDE = {
   shouldSendActivation: true,
   appId: 'demotravel',
 };
-const PILGRIM = {
-  userId: 'user-1',
-  email: 'samira@example.test',
-  firstName: 'Samira',
-  tripName: null,
-  organizationId: 'org-1',
-  branding: { companyName: 'Demo Travel Reizen' } as never,
-};
-
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.rows.clear();
@@ -138,22 +121,6 @@ describe('the begeleider mail of an app login', () => {
 
     expect(mocks.findApp).not.toHaveBeenCalled();
     expect(mocks.guideAddedMail.mock.calls[0][0].app).toBeUndefined();
-  });
-});
-
-describe('the pilgrim activation mail of an app login', () => {
-  it('hands the app to the mail', async () => {
-    mocks.issueById.mockResolvedValue(ISSUED);
-
-    await expect(sendActivationEmail(PILGRIM)).resolves.toBe('sent');
-    expect(mocks.activationMail.mock.calls[0][0]).toMatchObject({ app: APP });
-  });
-
-  it('says that the app has no account pages', async () => {
-    mocks.issueById.mockResolvedValue(MISSING);
-
-    await expect(sendActivationEmail(PILGRIM)).resolves.toBe('no_account_pages');
-    expect(mocks.activationMail).not.toHaveBeenCalled();
   });
 });
 

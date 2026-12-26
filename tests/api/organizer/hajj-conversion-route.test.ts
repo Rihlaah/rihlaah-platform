@@ -13,7 +13,8 @@ const mocks = vi.hoisted(() => ({
   fetchHajjActionRegistration: vi.fn(),
   convertHajjRegistrationRpc: vi.fn(),
   copyHajjDocuments: vi.fn(),
-  activateHajjAccount: vi.fn(),
+  makeHajjAccount: vi.fn(),
+  startHajjAppAccess: vi.fn(),
   readHajjLogin: vi.fn(),
   sendHajjAllocation: vi.fn(),
   getOrganizationBranding: vi.fn(),
@@ -39,8 +40,11 @@ vi.mock('@/lib/services/hajj-conversion/copy-documents', () => ({
   copyHajjDocuments: mocks.copyHajjDocuments,
 }));
 vi.mock('@/lib/services/hajj-conversion/person-account', () => ({
-  activateHajjAccount: mocks.activateHajjAccount,
+  makeHajjAccount: mocks.makeHajjAccount,
   readHajjLogin: mocks.readHajjLogin,
+}));
+vi.mock('@/lib/services/hajj-conversion/app-access', () => ({
+  startHajjAppAccess: mocks.startHajjAppAccess,
 }));
 vi.mock('@/lib/email/hajj-allocation', () => ({ sendHajjAllocation: mocks.sendHajjAllocation }));
 vi.mock('@/lib/services/branding/branding-service', () => ({
@@ -99,7 +103,7 @@ function request(): NextRequest {
 
 function nothingWasDone() {
   expect(mocks.copyHajjDocuments).not.toHaveBeenCalled();
-  expect(mocks.activateHajjAccount).not.toHaveBeenCalled();
+  expect(mocks.makeHajjAccount).not.toHaveBeenCalled();
   expect(mocks.sendHajjAllocation).not.toHaveBeenCalled();
 }
 
@@ -122,7 +126,13 @@ beforeEach(() => {
     },
   });
   mocks.copyHajjDocuments.mockResolvedValue([copy('copied')]);
-  mocks.activateHajjAccount.mockResolvedValue('invited');
+  mocks.makeHajjAccount.mockResolvedValue('own');
+  mocks.startHajjAppAccess.mockImplementation(async (travellers: { account: string }[]) =>
+    travellers.map((traveller) => ({
+      ...traveller,
+      account: traveller.account === 'own' ? 'invited' : traveller.account,
+    })),
+  );
   mocks.readHajjLogin.mockResolvedValue('auth-main');
   mocks.sendHajjAllocation.mockResolvedValue({ success: true });
   mocks.getOrganizationBranding.mockResolvedValue({ branding: { companyName: 'Al Noor' } });
@@ -157,8 +167,8 @@ describe('POST conversion', () => {
         ['person-2', 'Sara Ali'],
       ]),
     );
-    const context = { organizationId: 'org-1', actorAuthUserId: 'auth-1', trip: TRIP };
-    expect(mocks.activateHajjAccount.mock.calls).toEqual([
+    const context = { organizationId: 'org-1', actorAuthUserId: 'auth-1' };
+    expect(mocks.makeHajjAccount.mock.calls).toEqual([
       ['pilgrim-1', { ...context, mainAuthUserId: null }],
       ['pilgrim-2', { ...context, mainAuthUserId: 'auth-main' }],
     ]);
@@ -200,11 +210,11 @@ describe('POST conversion: travellers without an e-mail address', () => {
         documents: [],
       },
     });
-    mocks.activateHajjAccount.mockResolvedValueOnce('invited').mockResolvedValueOnce('linked');
+    mocks.makeHajjAccount.mockResolvedValueOnce('own').mockResolvedValueOnce('linked');
 
     const body = await (await POST(request(), CONTEXT)).json();
 
-    expect(mocks.activateHajjAccount.mock.calls.map(([pilgrimId]) => pilgrimId)).toEqual([
+    expect(mocks.makeHajjAccount.mock.calls.map(([pilgrimId]) => pilgrimId)).toEqual([
       'pilgrim-1',
       'pilgrim-2',
     ]);
@@ -216,7 +226,7 @@ describe('POST conversion: travellers without an e-mail address', () => {
   });
 
   it('raises the account alert for a traveller who could not be linked', async () => {
-    mocks.activateHajjAccount.mockResolvedValueOnce('invited').mockResolvedValueOnce('no_email');
+    mocks.makeHajjAccount.mockResolvedValueOnce('own').mockResolvedValueOnce('no_email');
 
     await POST(request(), CONTEXT);
 
@@ -297,7 +307,7 @@ describe('POST conversion: refused', () => {
 describe('POST conversion: a step after the conversion fails', () => {
   it('reports the files and accounts and raises an alert per pilgrim', async () => {
     mocks.copyHajjDocuments.mockResolvedValue([copy('failed'), copy('failed', 'pasfoto')]);
-    mocks.activateHajjAccount.mockResolvedValueOnce('invited').mockResolvedValue('failed');
+    mocks.makeHajjAccount.mockResolvedValueOnce('own').mockResolvedValue('failed');
 
     const response = await POST(request(), CONTEXT);
     const body = await response.json();

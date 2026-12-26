@@ -21,8 +21,6 @@ let pilgrimRecord: PilgrimRecordFixture = {
   first_name: null,
 };
 
-let userStatus = 'active';
-
 let tripBookings: { booking_number: string; booking_status: string; created_at: string }[] = [];
 
 function makeBookingPilgrimsChain() {
@@ -78,39 +76,14 @@ function makePilgrimsChain() {
           data: { organization_id: pilgrimRecord.organization_id },
           error: null,
         }),
-        // single backs both fetchPilgrimAuthUserId and fetchPilgrimDetails —
-        // a null auth_user_id means activateAfterLink bails (non-critical).
-        single: async () => ({
-          data: pilgrimRecord.auth_user_id ? pilgrimRecord : null,
-          error: null,
-        }),
       }),
     }),
   };
 }
 
-interface UsersChainNode {
-  single: () => Promise<{ data: { id: string; status: string }; error: null }>;
-  eq: () => UsersChainNode;
-}
-
-function makeUsersChain() {
-  const node: UsersChainNode = {
-    single: async () => ({ data: { id: 'user-1', status: userStatus }, error: null }),
-    eq: () => node,
-  };
-  return { select: () => ({ eq: () => node }) };
-}
-
-const ACTIVATION_LINK = 'https://app.rihlaah.com/activeren?token=xyz';
-const issueActivationLinkMock = vi.fn(async (_userId: string) => ({
-  kind: 'issued' as const,
-  link: ACTIVATION_LINK,
-  expiresAt: '2026-12-10T00:00:00Z',
-}));
-
-vi.mock('@/lib/services/auth/account-activation-service', () => ({
-  issueActivationLink: (userId: string) => issueActivationLinkMock(userId),
+const startAccessMock = vi.fn();
+vi.mock('@/lib/services/app-access/start-app-access', () => ({
+  startAppAccessSafely: (input: unknown) => startAccessMock(input),
 }));
 const rpcMock = vi.fn(async () => ({ data: null, error: null }));
 
@@ -125,9 +98,6 @@ vi.mock('@/lib/supabase/admin', () => ({
       }
       if (table === 'pilgrims') {
         return makePilgrimsChain();
-      }
-      if (table === 'users') {
-        return makeUsersChain();
       }
       if (table === 'booking_pilgrims') {
         return makeBookingPilgrimsChain();
@@ -152,31 +122,6 @@ vi.mock('@/lib/services/trip/trip-auth-guard', () => ({
   isOrganizerFromDifferentOrg: vi.fn(() => false),
 }));
 
-const brandingFixture = {
-  companyName: 'Test Org',
-  companyEmail: 'org@test.nl',
-  companyPhone: '',
-  logoUrl: '',
-  buttonColor: '#000000',
-  headerBackgroundColor: '#000000',
-};
-const getOrganizationBrandingMock = vi.fn(async (_organizationId: string) => ({
-  branding: brandingFixture,
-}));
-
-vi.mock('@/lib/actions/branding', () => ({
-  getOrganizationBranding: (organizationId: string) => getOrganizationBrandingMock(organizationId),
-}));
-
-const sendBrandedActivationEmailMock = vi.fn(async (_params: unknown) => ({
-  success: true,
-  data: {},
-}));
-
-vi.mock('@/lib/email/account-activation', () => ({
-  sendBrandedActivationEmail: (params: unknown) => sendBrandedActivationEmailMock(params),
-}));
-
 beforeEach(() => {
   insertedPayload = null;
   insertError = null;
@@ -186,13 +131,20 @@ beforeEach(() => {
     email: null,
     first_name: null,
   };
-  userStatus = 'active';
   tripBookings = [];
+  startAccessMock.mockResolvedValue({ statuses: [], withoutAccountPages: new Set() });
 });
 
 afterEach(() => {
   vi.clearAllMocks();
 });
+
+const PARAMS = {
+  authHeader: 'Bearer test-token',
+  tripId: TRIP_ID,
+  pilgrimId: PILGRIM_ID,
+  roomTypeBooked: '3-persoons',
+};
 
 describe('addPilgrimToTrip', () => {
   it('reports a Dutch conflict instead of throwing when the pilgrim is already linked', async () => {
@@ -275,94 +227,49 @@ describe('addPilgrimToTrip', () => {
     expect(insertedPayload).toBeNull();
   });
 
-  it('sends the pilgrim activation email with the trip name, trip dates and isOrganizer:false', async () => {
-    pilgrimRecord = {
-      organization_id: ORG_ID,
-      auth_user_id: 'auth-1',
-      email: 'pilgrim@test.nl',
-      first_name: 'Amina',
-    };
-
+  it('starts the access rule for the trip, and only reports on this pilgrim (card #826)', async () => {
     const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
 
-    await addPilgrimToTrip({
-      authHeader: 'Bearer test-token',
-      tripId: TRIP_ID,
-      pilgrimId: PILGRIM_ID,
-      roomTypeBooked: '3-persoons',
-    });
+    await addPilgrimToTrip(PARAMS);
 
-    expect(sendBrandedActivationEmailMock).toHaveBeenCalledTimes(1);
-    const call = sendBrandedActivationEmailMock.mock.calls[0]![0] as Record<string, unknown>;
-    expect(call.to).toBe('pilgrim@test.nl');
-    expect(call.tripName).toBe('Umrah Reis');
-    expect(call.tripStartDate).toBe('12 maart 2026');
-    expect(call.tripEndDate).toBe('22 maart 2026');
-    expect(call.isOrganizer).toBe(false);
-    expect(call.activationLink).toBe(ACTIVATION_LINK);
-    expect(issueActivationLinkMock).toHaveBeenCalledWith('user-1');
+    expect(startAccessMock.mock.calls).toEqual([
+      [{ organizationId: ORG_ID, scope: { tripId: TRIP_ID }, pilgrimIds: [PILGRIM_ID] }],
+    ]);
   });
 
-  it('skips the activation email (non-critical) when the user never went active', async () => {
-    pilgrimRecord = {
-      organization_id: ORG_ID,
-      auth_user_id: 'auth-1',
-      email: 'pilgrim@test.nl',
-      first_name: 'Amina',
-    };
-    userStatus = 'pending';
-
+  it('starts nothing when the pilgrim was not added', async () => {
+    insertError = { code: '23505', message: 'duplicate key value violates unique constraint' };
     const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
 
-    await addPilgrimToTrip({
-      authHeader: 'Bearer test-token',
-      tripId: TRIP_ID,
-      pilgrimId: PILGRIM_ID,
-      roomTypeBooked: '3-persoons',
+    await addPilgrimToTrip(PARAMS);
+
+    expect(startAccessMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the start failed', null],
+    ['the mail goes out', { statuses: [], withoutAccountPages: new Set() }],
+  ])('says nothing about account pages when %s', async (_label, started) => {
+    startAccessMock.mockResolvedValue(started);
+    const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
+
+    const result = await addPilgrimToTrip(PARAMS);
+
+    expect(result.linkData).toBeDefined();
+    expect(result).not.toHaveProperty('accountPagesMissing');
+  });
+
+  it('tells the caller when the app has no account pages (card #819)', async () => {
+    startAccessMock.mockResolvedValue({
+      statuses: [],
+      withoutAccountPages: new Set([PILGRIM_ID]),
     });
-
-    expect(sendBrandedActivationEmailMock).not.toHaveBeenCalled();
-  });
-});
-
-describe('addPilgrimToTrip when the app has no account pages (card #819)', () => {
-  const PARAMS = {
-    authHeader: 'Bearer test-token',
-    tripId: TRIP_ID,
-    pilgrimId: PILGRIM_ID,
-    roomTypeBooked: '3-persoons',
-  };
-
-  beforeEach(() => {
-    pilgrimRecord = {
-      organization_id: ORG_ID,
-      auth_user_id: 'auth-9',
-      email: 'samira@example.test',
-      first_name: 'Samira',
-    };
-  });
-
-  it('adds the pilgrim, mails nothing and tells the caller', async () => {
-    issueActivationLinkMock.mockResolvedValueOnce({
-      kind: 'account_pages_missing',
-      appId: 'demotravel',
-    } as never);
     const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
 
     const result = await addPilgrimToTrip(PARAMS);
 
     expect(result.linkData).toBeDefined();
     expect(result.accountPagesMissing).toBe(true);
-    expect(sendBrandedActivationEmailMock).not.toHaveBeenCalled();
-  });
-
-  it('says nothing about account pages when the mail went out', async () => {
-    const { addPilgrimToTrip } = await import('@/lib/services/trip/trip-pilgrim-link-service');
-
-    const result = await addPilgrimToTrip(PARAMS);
-
-    expect(sendBrandedActivationEmailMock).toHaveBeenCalledTimes(1);
-    expect(result).not.toHaveProperty('accountPagesMissing');
   });
 });
 

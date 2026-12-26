@@ -258,7 +258,14 @@
       "cashHint": "Reeds ontvangen",
       "create": "Aanmaken",
       "invalidAmount": "Voer een geldig bedrag in",
-      "noLink": "Geen betaallink ontvangen"
+      "noLink": "Geen betaallink ontvangen",
+      "deposit": {
+        "threshold": "Aanbetaling:",
+        "received": "Aanbetaling voldaan",
+        "reachedHint": "Met deze betaling is de aanbetaling bereikt.",
+        "belowHint": "Dit bedrag is lager dan de aanbetaling. Vink dit aan als je de aanbetaling toch als voldaan ziet. Pelgrims met een ingevuld profiel kunnen dan toegang tot de app krijgen.",
+        "notStored": "De betaling is opgeslagen, maar de aanbetaling kon niet als voldaan worden gemarkeerd."
+      }
     },
     "badges": {
       "paid": "Betaald",

@@ -60,7 +60,6 @@ interface PilgrimFormData {
   medical_conditions: string;
   wheelchair: boolean;
   preferred_contact_method: string;
-  status: 'active' | 'inactive';
   document_verification_status: 'Complete' | 'Incomplete';
 }
 
@@ -86,7 +85,6 @@ const INITIAL_FORM_DATA: PilgrimFormData = {
   medical_conditions: '',
   wheelchair: false,
   preferred_contact_method: '',
-  status: 'inactive',
   document_verification_status: 'Incomplete',
 };
 
@@ -103,7 +101,6 @@ async function requestAddPilgrim(input: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       organization_id: input.organizationId,
-      status: input.formData.status,
       pilgrim: buildPilgrimData(input.formData),
     }),
   });
@@ -463,19 +460,6 @@ export default function NieuwePelgrimPage() {
                         {spokenLanguageLabel(code, spokenLanguageName)}
                       </option>
                     ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    {translate('fields.status')}
-                  </label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => handleInputChange('status', e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-                  >
-                    <option value="active">{translate('status.active')}</option>
-                    <option value="inactive">{translate('status.inactive')}</option>
                   </select>
                 </div>
               </div>

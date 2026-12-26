@@ -110,6 +110,9 @@ import { summarizeConfirmedBookings } from '@/lib/utils/trip-booking-stats';
 import { isHajjTrip } from '@/lib/utils/trip-type';
 import { standardHotels } from '@/lib/utils/upgrade-hotels';
 import { isUuid } from '@/lib/utils/uuid';
+import AppStatusCell from '@/components/app-access/AppStatusCell';
+import AppStatusFilter from '@/components/app-access/AppStatusFilter';
+import TripAppAccessRow from '@/components/app-access/TripAppAccessRow';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import ExtraFilterSelect from '@/components/dashboard/ExtraFilterSelect';
@@ -197,6 +200,7 @@ import { useHajjTraveller } from '@/hooks/useHajjTraveller';
 import { useLeftToRight } from '@/hooks/useMoney';
 import { useRemovedTripPhotoUrls } from '@/hooks/useRemovedTripPhotoUrls';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
+import { useTripAppStatuses } from '@/hooks/useTripAppStatuses';
 import { useTripExtrasFilter } from '@/hooks/useTripExtrasFilter';
 import { useUpgradeHotelPrices } from '@/hooks/useUpgradeHotelPrices';
 
@@ -462,10 +466,8 @@ function isForeignOrgTrip(
 
 // Trip settings whose window shifts pilgrim activation/deactivation timing —
 // a change here can move pilgrims in or out of their activation window.
-const WINDOW_AFFECTING_TRIP_SETTINGS = new Set([
-  'show_schedule_days_before_departure',
-  'auto_deactivate_pilgrims_days_after_trip',
-]);
+// The moment access starts is saved by TripAppAccessRow (card #825).
+const WINDOW_AFFECTING_TRIP_SETTINGS = new Set(['auto_deactivate_pilgrims_days_after_trip']);
 
 function tripSettingErrorMessage(error: unknown, translate: Translate): string {
   if (error instanceof Error && error.message === PAYMENT_REMINDER_DAYS_ERROR) {
@@ -656,6 +658,7 @@ function TripDetailContent() {
   // Sub-resource reads (error-UX preserved by branching, not try/catch).
   const roomOccupancyQuery = useRoomOccupancy(tripId);
   const medicalNeedsQuery = useMedicalNeeds(tripId);
+  const appStatuses = useTripAppStatuses(tripId);
   const { extrasIndex, filterOptions, selectedExtraCode, setSelectedExtraCode } =
     useTripExtrasFilter(tripId);
   const scheduleQuery = useTripSchedule(tripId);
@@ -818,6 +821,9 @@ function TripDetailContent() {
       if (!pilgrimHasExtra(extrasIndex, pilgrim.id, selectedExtraCode)) {
         return false;
       }
+      if (!appStatuses.matches(pilgrim.id)) {
+        return false;
+      }
       if (!searchQuery.trim()) {
         return true;
       }
@@ -948,7 +954,7 @@ function TripDetailContent() {
   // Reset to first page when search query changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedExtraCode]);
+  }, [searchQuery, selectedExtraCode, appStatuses.selectedStatus]);
 
   // Load room data for accommodations
   useEffect(() => {
@@ -4572,7 +4578,7 @@ function TripDetailContent() {
                       const filteredPilgrims = getFilteredPilgrims();
                       const totalPilgrims = trip?.pilgrims?.length || 0;
                       if (
-                        (searchQuery || selectedExtraCode) &&
+                        (searchQuery || selectedExtraCode || appStatuses.selectedStatus) &&
                         filteredPilgrims.length !== totalPilgrims
                       ) {
                         return translate('pilgrims.titleFiltered', {
@@ -4630,6 +4636,11 @@ function TripDetailContent() {
 
               {trip?.pilgrims && trip.pilgrims.length > 0 && (
                 <>
+                  <AppStatusFilter
+                    totals={appStatuses.totals}
+                    selected={appStatuses.selectedStatus}
+                    onChange={appStatuses.setSelectedStatus}
+                  />
                   {getFilteredPilgrims().length > 0 ? (
                     <>
                       {(() => {
@@ -4673,6 +4684,12 @@ function TripDetailContent() {
                             ),
                             sortable: true,
                             field: 'group_name',
+                          },
+                          {
+                            header: translate('pilgrims.columns.appStatus'),
+                            render: (pilgrim) => (
+                              <AppStatusCell appStatus={appStatuses.byPilgrim.get(pilgrim.id)} />
+                            ),
                           },
                           ...(tripIsHajj ? [] : bookingColumns),
                           {
@@ -5457,62 +5474,14 @@ function TripDetailContent() {
                         </div>
                       </div>
 
-                      {/* Toon reisschema vanaf */}
-                      <div
-                        className="flex items-center justify-between pb-4"
-                        style={{ borderBottom: '1px solid #c2c2c2' }}
-                      >
-                        <label className="text-lg font-medium text-gray-700">
-                          {translateSettings('showScheduleDays')}
-                        </label>
-                        <div className="flex items-center space-x-3 rtl:space-x-reverse">
-                          <button
-                            onClick={() =>
-                              handleTripSettingChange('show_schedule_days_before_departure', -1)
-                            }
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
-                            disabled={saving}
-                          >
-                            <svg
-                              className="h-[40px] w-[40px]"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M20 12H4"
-                              />
-                            </svg>
-                          </button>
-                          <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
-                            {trip.show_schedule_days_before_departure || 7}
-                          </span>
-                          <button
-                            onClick={() =>
-                              handleTripSettingChange('show_schedule_days_before_departure', 1)
-                            }
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
-                            disabled={saving}
-                          >
-                            <svg
-                              className="h-[40px] w-[40px]"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                              />
-                            </svg>
-                          </button>
-                        </div>
-                      </div>
+                      {/* App-toegang voor pelgrims (card #825) */}
+                      <TripAppAccessRow
+                        trip={trip}
+                        onSaved={async () => {
+                          requestPilgrimReconcile(trip.id);
+                          await refreshTrip();
+                        }}
+                      />
 
                       {/* Stuur survey aantal dagen na reis */}
                       <div
