@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const CACHE_MS = 60_000;
 const RETRY_MS = 5000;
-const MAX_AGE_MS = 15 * 60_000;
+const MAX_AGE_MS = 900_000;
 const FIRST_WAIT_MS = 1000;
 const rpc = vi.fn();
 const after = vi.fn();
