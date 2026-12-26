@@ -27,6 +27,8 @@ const ACCOUNT_PAGES_URLS = {
     'https://DemoTravel.nl/nl/account',
     'https://3reizen.nl/a%20b',
     'https://xn--reisbro-n2a.nl/konto',
+    'https://xn--mnchen-3ya.de/account',
+    'https://XN--MNCHEN-3YA.de/account',
     `https://${label(MAX_LABEL)}.nl/`,
     'https://localhost/account',
   ],
@@ -84,8 +86,16 @@ describe('the account pages address of an app login', () => {
     expect(await readPagesUrl(url)).toBe(url);
   });
 
-  // `xn--a` passes the SQL rule and no URL parser.
-  it.each([...ACCOUNT_PAGES_URLS.bad, 'https://xn--a.nl/x'])('is missing: %j', async (url) => {
+  // Malformed punycode passes the SQL rule. The edge functions refuse it, and so must this server
+  // on every Node version: the URL parser of newer Node accepts it.
+  const badPunycode = [
+    'https://xn--a.nl/x',
+    'https://www.xn--a.example',
+    'https://xn--0.nl',
+    'https://xn--ab.nl',
+  ];
+
+  it.each([...ACCOUNT_PAGES_URLS.bad, ...badPunycode])('is missing: %j', async (url) => {
     expect(await readPagesUrl(url)).toBeNull();
   });
 });
