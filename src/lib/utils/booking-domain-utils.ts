@@ -11,6 +11,9 @@
 const BOOKING_APEX_HOST = 'book.rihlaah.com';
 const APP_APEX_HOST = 'app.rihlaah.com';
 const LOCAL_BOOKING_HOST = 'book.localhost';
+const OWN_DOMAINS = ['rihlaah.com', 'vercel.app'];
+const IPV4_ADDRESS = /^\d{1,3}(\.\d{1,3}){3}$/;
+const LOCAL_SUFFIXES = /\.(localhost|internal)$/;
 
 // Only the API namespaces the public booking flow needs. Anything else under
 // /api is answered as not-found — the booking host must not widen API
@@ -155,6 +158,32 @@ export function isSharedBookingHost(host: string | null): boolean {
     hostname.endsWith(`.${BOOKING_APEX_HOST}`) ||
     hostname === LOCAL_BOOKING_HOST
   );
+}
+
+// The hosts this deployment answers on by itself: rihlaah.com and its subdomains (no client
+// domain can be one of those), Vercel previews, the configured site addresses, and hosts that
+// can never be a client's domain (localhost, an IP address, a name without a dot).
+export function isOwnHost(host: string | null): boolean {
+  if (!host) {
+    return true;
+  }
+  const hostname = hostnameOf(host);
+
+  return (
+    OWN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) ||
+    isLocalHostname(hostname) ||
+    configuredSiteHostnames().includes(hostname)
+  );
+}
+
+function isLocalHostname(hostname: string): boolean {
+  return !hostname.includes('.') || IPV4_ADDRESS.test(hostname) || LOCAL_SUFFIXES.test(hostname);
+}
+
+function configuredSiteHostnames(): string[] {
+  return [process.env.NEXT_PUBLIC_SITE_URL, process.env.NEXT_PUBLIC_APP_URL]
+    .filter((url): url is string => !!url && URL.canParse(url))
+    .map((url) => new URL(url).hostname);
 }
 
 export function isBookingHost(host: string | null): boolean {
