@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   canEditRegistration,
-  canSendPackageLink,
   parseRegistrationStatus,
+  requestStepFor,
   statusActionsFor,
 } from '@/lib/services/hajj-dashboard/registration-status';
 
@@ -34,15 +34,15 @@ describe('statusActionsFor', () => {
   });
 });
 
-describe('canEditRegistration and canSendPackageLink', () => {
+describe('canEditRegistration and requestStepFor', () => {
   it.each([
-    ['new', true, true],
-    ['package_bought', true, true],
-    ['no_package', true, true],
-    ['cancelled', true, false],
-    ['converted', false, false],
-  ] as const)('%s: edit %s, send link %s', (status, edit, send) => {
+    ['new', true, 'package_check'],
+    ['package_bought', true, 'details'],
+    ['no_package', true, 'package_check'],
+    ['cancelled', true, null],
+    ['converted', false, null],
+  ] as const)('%s: edit %s, request %s', (status, edit, step) => {
     expect(canEditRegistration(status)).toBe(edit);
-    expect(canSendPackageLink(status)).toBe(send);
+    expect(requestStepFor(status)).toBe(step);
   });
 });

@@ -5,6 +5,7 @@ import { notFound, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
+import { HAJJ_REQUEST_STEPS } from '@/lib/services/hajj-dashboard/registration-status';
 import {
   buildHajjListHref,
   type HajjListState,
@@ -25,16 +26,17 @@ import HajjRegistrationsTable from './HajjRegistrationsTable';
 import HajjSearchField from './HajjSearchField';
 import HajjSeasonPicker from './HajjSeasonPicker';
 import HajjStatusFilter from './HajjStatusFilter';
+import HajjStepFilters from './HajjStepFilters';
 
 import type { HajjRegistrationListResult } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
-import type { HajjRegistrationStatus } from '@/lib/services/hajj-dashboard/registration-status';
+import type { HajjListFilter } from '@/lib/services/hajj-dashboard/list-filters';
 
 const HTTP_NOT_FOUND = 404;
 const PAGE_CLASS = 'mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8';
 
 function emptyKindOf(
   result: HajjRegistrationListResult,
-  { search, status }: Required<HajjListState>,
+  { search, status, packageReported, detailsState }: Required<HajjListState>,
 ): HajjEmptyKind | null {
   if (!result.season) {
     return 'no-season';
@@ -44,6 +46,9 @@ function emptyKindOf(
   }
   if (search) {
     return 'no-results';
+  }
+  if (packageReported !== null || detailsState) {
+    return 'no-filter-results';
   }
   if (status) {
     return 'no-status-results';
@@ -82,35 +87,41 @@ interface ListToolbarProps {
   data: HajjRegistrationListResult;
   state: Required<HajjListState>;
   onSelectSeason: (slug: string) => void;
-  onSelectStatus: (status: HajjRegistrationStatus | null) => void;
+  onFilter: (change: Partial<HajjListFilter>) => void;
   onSearch: (term: string) => void;
 }
 
 function ListToolbar(props: ListToolbarProps) {
-  const { data, state, onSelectSeason, onSelectStatus, onSearch } = props;
-  if (!data.season) {
+  const { data, state, onSelectSeason, onFilter, onSearch } = props;
+  const { status, packageReported, detailsState } = state;
+  const filter = { status, packageReported, detailsState };
+  const season = data.season;
+  if (!season) {
     return null;
   }
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+    <div className="mb-6 flex flex-col gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <HajjSeasonPicker
           seasons={data.seasons}
-          selectedSlug={data.season.slug}
+          selectedSlug={season.slug}
           onSelect={onSelectSeason}
         />
-        <HajjStatusFilter value={state.status} onSelect={onSelectStatus} />
+        <HajjStatusFilter value={status} onSelect={(next) => onFilter({ status: next })} />
+        <HajjStepFilters filter={filter} onSelect={onFilter} />
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
         <HajjSearchField value={state.search} onSearch={onSearch} />
         <HajjExportButton
-          seasonSlug={data.season.slug}
+          seasonSlug={season.slug}
           search={state.search}
-          status={state.status}
+          {...filter}
           total={data.total}
         />
-        <HajjAddRegistration seasonSlug={data.season.slug} />
-        <HajjBulkPackageRequest seasonSlug={data.season.slug} />
+        <HajjAddRegistration seasonSlug={season.slug} />
+        {HAJJ_REQUEST_STEPS.map((step) => (
+          <HajjBulkPackageRequest key={step} seasonSlug={season.slug} step={step} />
+        ))}
       </div>
     </div>
   );
@@ -118,17 +129,22 @@ function ListToolbar(props: ListToolbarProps) {
 
 function useListNavigation(state: Required<HajjListState>) {
   const router = useRouter();
-  const { season, search, status } = state;
+  const { season, search, status, packageReported, detailsState } = state;
   const searchTo = useCallback(
-    (term: string) => router.replace(buildHajjListHref({ season, status, search: term })),
-    [router, season, status],
+    (term: string) =>
+      router.replace(
+        buildHajjListHref({ season, status, packageReported, detailsState, search: term }),
+      ),
+    [router, season, status, packageReported, detailsState],
   );
+  // Without the page: another choice starts at the first one.
+  const filter = { status, packageReported, detailsState };
   return {
     onSearch: searchTo,
     onSelectSeason: (slug: string) =>
-      router.push(buildHajjListHref({ season: slug, search, status })),
-    onSelectStatus: (next: HajjRegistrationStatus | null) =>
-      router.push(buildHajjListHref({ season, search, status: next })),
+      router.push(buildHajjListHref({ season: slug, search, ...filter })),
+    onFilter: (change: Partial<HajjListFilter>) =>
+      router.push(buildHajjListHref({ season, search, ...filter, ...change })),
   };
 }
 
@@ -141,11 +157,7 @@ function ListBody({
 }) {
   const emptyKind = emptyKindOf(data, state);
   const selection = useHajjSelection(data.rows);
-  const listState = {
-    season: data.season?.slug ?? state.season,
-    search: state.search,
-    status: state.status,
-  };
+  const listState = { ...state, season: data.season?.slug ?? state.season };
   return (
     <>
       <HajjBulkConvert
@@ -191,11 +203,7 @@ export default function HajjRegistrationsPage() {
       />
       <ListToolbar data={data} state={state} {...navigation} />
       {/* The key drops the selection when the list shows something else. */}
-      <ListBody
-        key={[data.season?.slug, state.search, state.status, state.page].join('|')}
-        data={data}
-        state={state}
-      />
+      <ListBody key={JSON.stringify([data.season?.slug, state])} data={data} state={state} />
     </Shell>
   );
 }

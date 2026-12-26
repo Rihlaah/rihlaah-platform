@@ -71,6 +71,14 @@ export function reportNoPackageBought(orgSlug: string, token: string) {
   return postJson<HajjPackageView>('no-package', orgSlug, { token });
 }
 
+/** Card #830: step 1, answered with yes. */
+export function reportPackageBought(
+  orgSlug: string,
+  report: { token: string; package_id: string; person_count: number },
+) {
+  return postJson<HajjPackageView>('report', orgSlug, report);
+}
+
 export function savePackage(orgSlug: string, body: object) {
   return postJson<HajjPackageView>('save', orgSlug, body);
 }

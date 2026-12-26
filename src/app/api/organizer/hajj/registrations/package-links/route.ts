@@ -14,11 +14,15 @@ import type { NextRequest } from 'next/server';
 // One request sends one batch of mails, one after the other.
 export const maxDuration = 60;
 
-/** Card #769: how many registrations "Vraag om pakketgegevens" would mail. */
+/** Cards #769 and #830: how many registrations the request of a step would mail. */
 export async function GET(request: NextRequest) {
   try {
-    const season = request.nextUrl.searchParams.get('season');
-    const count = await countPackageRecipients({ ...hajjCallerOf(request), season });
+    const params = request.nextUrl.searchParams;
+    const count = await countPackageRecipients({
+      ...hajjCallerOf(request),
+      season: params.get('season'),
+      step: params.get('step'),
+    });
     return hajjJson({ count });
   } catch (error: unknown) {
     return hajjActionErrorResponse(error, await getRequestTranslator('hajj'));

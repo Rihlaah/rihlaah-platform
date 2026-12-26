@@ -52,7 +52,7 @@ export async function loadGoldenSenders(): Promise<void> {
   ]);
 }
 
-function packageRequest(reminder: boolean) {
+function packageRequest(step: 'package_check' | 'details', reminder: boolean) {
   return async () => {
     const { sendHajjPackageRequest } = await import('@/lib/email/hajj-package-request');
     return sendHajjPackageRequest({
@@ -64,6 +64,7 @@ function packageRequest(reminder: boolean) {
         registrationNumber: 'HJ-2027-0042',
         seasonLabel: 'Hadj 2027',
         packageUrl: 'https://app.rihlaah.test/hadj/al-noor/2027/pakket?token=abc',
+        step,
         reminder,
       },
     });
@@ -638,8 +639,10 @@ function accountMailCases(): GoldenCase[] {
         });
       },
     },
-    { name: 'hajj-package-request', send: packageRequest(false) },
-    { name: 'hajj-package-reminder', send: packageRequest(true) },
+    { name: 'hajj-package-request', send: packageRequest('package_check', false) },
+    { name: 'hajj-package-reminder', send: packageRequest('package_check', true) },
+    { name: 'hajj-details-request', send: packageRequest('details', false) },
+    { name: 'hajj-details-reminder', send: packageRequest('details', true) },
     {
       name: 'hajj-progress-link',
       send: async () => {

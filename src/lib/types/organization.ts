@@ -68,7 +68,6 @@ export interface OrganizationFormData {
   phone: string;
   city: string;
   mobile: string;
-  status: string;
 
   contactFirstName: string;
   contactLastName: string;
@@ -79,8 +78,6 @@ export interface OrganizationFormData {
   vatNumber: string;
   billingEmail: string;
   cocNumber: string;
-
-  subscription_plan: string;
 
   defaultLocale: string;
 }

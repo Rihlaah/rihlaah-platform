@@ -153,7 +153,7 @@ describe('MollieConnectSection', () => {
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith('/api/organizer/mollie-connect/authorize-url', {
         method: 'GET',
-        headers: { Authorization: 'Bearer token-1' },
+        headers: { Authorization: 'Bearer token-1', 'X-Organization-Id': 'org-1' },
       }),
     );
   });
@@ -176,7 +176,7 @@ describe('MollieConnectSection', () => {
     );
     expect(fetchMock).toHaveBeenCalledWith('/api/organizer/mollie-connect/disconnect', {
       method: 'POST',
-      headers: { Authorization: 'Bearer token-1' },
+      headers: { Authorization: 'Bearer token-1', 'X-Organization-Id': 'org-1' },
     });
     expect(props.onChanged).toHaveBeenCalled();
   });

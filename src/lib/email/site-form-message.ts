@@ -3,6 +3,7 @@ import 'server-only';
 import { SiteFormMessageEmail, siteFormMessageSubject } from '@/emails/SiteFormMessageEmail';
 
 import { logEmailToDB } from './client';
+import { rihlaahSenderAddress } from './rihlaah-sender';
 import { sendEmail } from './send-email';
 import { senderDisplayName } from './sender-name';
 import {
@@ -17,7 +18,6 @@ import type { SiteMessageRequest } from '@/lib/validations/sites-v1.schema';
 // suppressed by the shared Resend client; a sent mail is logged in mail_logs. Nothing a visitor
 // typed is ever logged: failures log the provider's error only.
 
-const SENDER_ADDRESS = 'bookings@mail.rihlaah.com';
 const MAIL_CATEGORY = 'site_form_message';
 const MAIL_LOCALE = 'nl';
 
@@ -59,7 +59,7 @@ export async function sendSiteFormMessage(
   );
   try {
     const result = await sendEmail(input.organizationId, {
-      from: `"${siteName}" <${SENDER_ADDRESS}>`,
+      from: `"${siteName}" <${rihlaahSenderAddress()}>`,
       to: [input.to],
       replyTo: input.request.reply_to,
       subject,

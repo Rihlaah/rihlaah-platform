@@ -18,6 +18,7 @@ const organization = z.object({ name: z.string(), email: text, phone: text });
 const registration = z.object({
   registration_number: z.string(),
   status: z.enum(['new', 'package_bought', 'no_package']),
+  step: z.enum(['package_check', 'choice', 'details']),
   package_id: text,
   room_type: text,
   nusuk_reference: text,
@@ -32,6 +33,10 @@ const registration = z.object({
   }),
   emergency: z.object({ name: text, phone: text, relationship: text }),
   max_persons: count,
+  reported_person_count: count.nullable(),
+  package_reported_at: text,
+  details_requested_at: text,
+  details_submitted_at: text,
   submitted_at: text,
   customer_updated_at: text,
 });

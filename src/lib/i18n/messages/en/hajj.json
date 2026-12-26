@@ -246,7 +246,8 @@
       "noRegistrations": "There are no registrations for this season yet.",
       "noResults": "No registrations found for “{search}”.",
       "emptyPage": "There are no registrations on this page.",
-      "noStatusResults": "There are no registrations with this status."
+      "noStatusResults": "There are no registrations with this status.",
+      "noFilterResults": "There are no registrations that match these filters."
     },
     "search": {
       "label": "Search",
@@ -265,11 +266,7 @@
       "yes": "Yes",
       "no": "No",
       "status": "Status",
-      "package": "Package",
       "completeness": "Completeness",
-      "linkSentAt": "Link sent on",
-      "reminders": "Reminders",
-      "submittedAt": "Details received on",
       "changedByCustomer": "Changed by customer",
       "select": "Select",
       "selectRow": "Select registration {number}"
@@ -365,7 +362,8 @@
     },
     "filter": {
       "status": "Status",
-      "allStatuses": "All statuses"
+      "allStatuses": "All statuses",
+      "all": "All"
     },
     "api": {
       "registrationNotFound": "This registration was not found.",
@@ -391,7 +389,8 @@
       "conversionFailed": "The conversion failed. Open the registration to see whether it has already been converted.",
       "tripArchived": "Pilgrims cannot be removed from an archived trip.",
       "mailNotSentLinkLost": "The e-mail could not be sent. The link sent earlier no longer works: send the link again.",
-      "appDisabled": "This company's app is disabled: no people can be added."
+      "appDisabled": "This company's app is disabled: no people can be added.",
+      "invalidPersonCount": "This number of persons is not possible. Choose a number up to the maximum of this season."
     },
     "edit": {
       "title": "Details",
@@ -450,7 +449,9 @@
         "other": "Other"
       },
       "reload": "Reload the registration",
-      "emailHint": "Without an email address the traveller is linked to the main applicant’s account."
+      "emailHint": "Without an email address the traveller is linked to the main applicant’s account.",
+      "reportedPersonCount": "Number of persons (reported)",
+      "notReported": "Not given"
     },
     "actions": {
       "title": "Status",
@@ -481,11 +482,21 @@
       "failed": "Adding failed. Please try again."
     },
     "packageRequest": {
-      "button": "Ask for package details",
-      "title": "Ask for package details",
+      "steps": {
+        "package_check": {
+          "button": "Ask whether the customer bought a package",
+          "again": "Ask again whether the customer bought a package",
+          "confirm": "You ask {count, plural, one {# registration} other {# registrations}} with status New by e-mail whether they bought a package. Links sent earlier stop working.",
+          "none": "There are no registrations with status New."
+        },
+        "details": {
+          "button": "Ask for details",
+          "again": "Ask for details again",
+          "confirm": "You ask {count, plural, one {# registration} other {# registrations}} with a bought package by e-mail for the details of the travellers and the confirmation from Nusuk. Links sent earlier stop working.",
+          "none": "There are no registrations with a bought package whose details are still missing."
+        }
+      },
       "counting": "Counting...",
-      "confirm": "You send an e-mail with a personal link to {count, plural, one {# registration} other {# registrations}} with status New. Links sent earlier stop working.",
-      "none": "There are no registrations with status New.",
       "send": "Send",
       "close": "Close",
       "progress": "Sending: {done} of {count}. Do not close this page.",
@@ -493,8 +504,6 @@
       "notSent": "Not sent:",
       "interrupted": "Sending was interrupted. Please try again.",
       "failed": "That did not work. Please try again.",
-      "sendLink": "Send link",
-      "resendLink": "Send link (again)",
       "sent": "The link has been sent.",
       "failedLine": "The e-mail could not be sent. Please try again later.",
       "failedLineLinkLost": "The e-mail could not be sent. The link sent earlier no longer works: send the link again."
@@ -585,6 +594,26 @@
       "cancel": "Cancel",
       "failed": "Removing failed. Please try again.",
       "deleteTrip": "{count, plural, one {Note: # converted Hajj registration is on this trip. It goes back to ‘Package bought’ when the trip is deleted.} other {Note: # converted Hajj registrations are on this trip. They go back to ‘Package bought’ when the trip is deleted.}}"
+    },
+    "steps": {
+      "title": "Package and details",
+      "packageReported": "Package reported",
+      "details": "Details",
+      "persons": "{count, plural, one {# person} other {# persons}}",
+      "reminders": "{count, plural, one {# reminder} other {# reminders}}",
+      "state": {
+        "not_requested": "Not requested",
+        "requested": "Requested",
+        "submitted": "Submitted",
+        "complete": "Complete"
+      },
+      "mismatch": "Different number of travellers",
+      "mismatchDetail": "The details hold {count, plural, one {# traveller} other {# travellers}}.",
+      "packageAskedAt": "Package question sent on",
+      "packageReportedAt": "Package reported on",
+      "detailsAskedAt": "Details requested on",
+      "detailsSubmittedAt": "Details submitted on",
+      "reportedPersonCount": "Reported number of persons"
     }
   },
   "analytics": {
@@ -1454,7 +1483,10 @@
         "fileInvalid": "This file cannot be used. Choose another file.",
         "confirmationType": "Choose a PDF, JPG or PNG for the Nusuk confirmation.",
         "confirmationSize": "The file is larger than 4 MB. Choose a smaller file.",
-        "uploadFailed": "Saving the file failed. Please try again."
+        "uploadFailed": "Saving the file failed. Please try again.",
+        "alreadyReported": "You have already told us which package you bought. Is it not right? Contact your organisation.",
+        "notReported": "First tell us whether you bought a package.",
+        "personCount": "This number of persons is not possible. Choose a number up to the maximum of this season."
       },
       "validation": {
         "technical": "This data did not arrive correctly. Please try again.",
@@ -1470,11 +1502,12 @@
         "countryInvalid": "Choose a country from the list.",
         "companionMaximum": "These are too many travellers.",
         "emailRequired": "Enter an email address, or choose ‘no email address of their own’.",
-        "emailTaken": "This email address is already used, by you or by another traveller. Use a separate email address for each traveller."
+        "emailTaken": "This email address is already used, by you or by another traveller. Use a separate email address for each traveller.",
+        "personCountInvalid": "Enter how many persons are travelling, including yourself."
       },
       "pageTitle": "Package details | {organization}",
       "title": "Your package and travellers",
-      "intro": "Tell us which package you bought and complete the details of all travellers. You can save in between and continue later through this link.",
+      "intro": "Let us know whether you bought a package. The details of the travellers come after that.",
       "registrationNumber": "Registration number {number}",
       "loading": "Loading your details…",
       "invalid": {
@@ -1498,7 +1531,7 @@
       "choice": {
         "legend": "What do you want to tell us?",
         "bought": "I bought a package",
-        "boughtHint": "Choose your package and fill in the details of your travellers.",
+        "boughtHint": "Choose your package and the number of persons.",
         "none": "I did not buy a package (from {organization})",
         "noneHint": "{organization} will be told."
       },
@@ -1516,12 +1549,15 @@
         "title": "Your package",
         "legend": "Which package did you buy?",
         "nusukName": "In Nusuk: {name}",
-        "empty": "There are no packages to choose from yet. Contact {organization}."
+        "empty": "There are no packages to choose from yet. Contact {organization}.",
+        "persons": "How many persons are travelling, yourself included?",
+        "report": "Send"
       },
       "rooms": {
         "type": "{count}-person room",
         "common": "Room type",
-        "perPerson": "Room type per person"
+        "perPerson": "Room type per person",
+        "title": "Room type"
       },
       "nusuk": {
         "title": "Your booking in Nusuk",
@@ -1620,7 +1656,8 @@
         "travellers": "Travellers",
         "you": "You",
         "edit": "Change",
-        "linked": "Linked to your account"
+        "linked": "Linked to your account",
+        "continue": "Continue filling in"
       },
       "missing": {
         "title": "Still needed",
@@ -1654,8 +1691,28 @@
           "name": "name",
           "phone": "phone number",
           "relationship": "relationship"
-        }
-      }
+        },
+        "readyToSubmit": "Everything is filled in. You only need to submit your details.",
+        "blankTraveller": "{person}: all details"
+      },
+      "nowOrLater": {
+        "title": "Thank you, we have received your package",
+        "question": "Do you want to continue with your details now, or do that later?",
+        "now": "Continue now",
+        "later": "Later",
+        "laterTitle": "See you later",
+        "laterBody": "We will let you know as soon as we need your details.",
+        "laterHint": "You can always start earlier through this link.",
+        "afterAll": "Continue now after all"
+      },
+      "reported": {
+        "persons": "{count, plural, one {# person} other {# persons}}",
+        "wrong": "Is your package or the number of persons not right? Contact {organization}."
+      },
+      "submit": "Submit details",
+      "keep": "Save for later",
+      "submitHint": "Not finished yet? Save for later and continue through this link. You can also submit while not everything is complete yet.",
+      "kept": "Your details have been saved, but not submitted yet."
     }
   },
   "trips": {

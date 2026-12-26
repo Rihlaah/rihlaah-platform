@@ -2,24 +2,30 @@ import 'server-only';
 
 import {
   type HajjPackageRecipient,
-  stampHajjPackageRequest,
+  stampHajjRequest,
 } from '@/lib/repositories/hajj-dashboard-package-repository';
 
 import { type HajjPackageMailOutcome, mailHajjPackageLink } from './mail-package-link';
 
+import type { HajjRequestStep } from '@/lib/services/hajj-dashboard/registration-status';
+
 // Card #769: a request (not a reminder): the mail, and only when it went out the stamp the
 // reminders count from.
 
-export async function requestPackageDetails(
-  organizationId: string,
-  registration: HajjPackageRecipient,
-): Promise<HajjPackageMailOutcome> {
-  const outcome = await mailHajjPackageLink({ organizationId, registration, reminder: false });
+export interface HajjStepRequest {
+  organizationId: string;
+  registration: HajjPackageRecipient;
+  step: HajjRequestStep;
+}
+
+export async function requestHajjStep(request: HajjStepRequest): Promise<HajjPackageMailOutcome> {
+  const { organizationId, registration, step } = request;
+  const outcome = await mailHajjPackageLink({ ...request, reminder: false });
   if (outcome !== 'sent') {
     return outcome;
   }
   try {
-    await stampHajjPackageRequest({ registrationId: registration.id, organizationId });
+    await stampHajjRequest({ registrationId: registration.id, organizationId, step });
   } catch (error: unknown) {
     // The mail is out, so it stays "sent"; without the stamp it only gets no reminder.
     console.error(`[hajj-package-request] ${registration.id} was mailed but not stamped`, error);

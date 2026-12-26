@@ -1,6 +1,9 @@
 import { revalidatePath } from 'next/cache';
 
-import { refusePilgrimAccess } from '@/lib/services/pilgrim/pilgrim-organization-guard';
+import {
+  fetchPilgrimOrganizationId,
+  refusePilgrimAccess,
+} from '@/lib/services/pilgrim/pilgrim-organization-guard';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 type DocumentStatus = 'Complete' | 'Incomplete';
@@ -15,15 +18,6 @@ const VALID_STATUSES: ReadonlySet<string> = new Set(['Complete', 'Incomplete']);
 
 function isValidStatus(status: string): status is DocumentStatus {
   return VALID_STATUSES.has(status);
-}
-
-async function fetchPilgrimOrganizationId(pilgrimId: string): Promise<string | null> {
-  const { data } = await getSupabaseAdmin()
-    .from('pilgrims')
-    .select('organization_id')
-    .eq('id', pilgrimId)
-    .maybeSingle();
-  return data?.organization_id ?? null;
 }
 
 async function refuseUnauthorizedCaller(pilgrimId: string): Promise<UpdateStatusResult | null> {

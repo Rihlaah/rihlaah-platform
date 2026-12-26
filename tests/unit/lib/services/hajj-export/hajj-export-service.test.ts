@@ -50,9 +50,15 @@ function rows(count: number, total: number): HajjListRpcRow[] {
     total_count: total,
     status_reason: null,
     package_name: null,
-    package_request_sent_at: null,
-    reminder_count: 0,
-    submitted_at: null,
+    package_check_requested_at: null,
+    package_reminder_count: 0,
+    package_reported_at: null,
+    reported_person_count: null,
+    details_requested_at: null,
+    details_reminder_count: 0,
+    details_submitted_at: null,
+    details_state: null,
+    person_count_mismatch: null,
     changed_by_customer: false,
     missing: [],
   }));
@@ -94,6 +100,8 @@ describe('exportHajjRegistrations', () => {
       limit: PAGE_SIZE,
       offset: 0,
       status: null,
+      packageReported: null,
+      detailsState: null,
     });
     expect(dataLines(result.csv)).toBe(SMALL_SEASON);
     expect(result.filename).toBe('hadj-aanmeldingen-hadj-mei-2027-2026-12-10.csv');

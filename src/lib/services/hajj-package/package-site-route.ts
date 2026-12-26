@@ -57,7 +57,7 @@ async function refusalAnswer(
 }
 
 interface SitePackageRoute<Data, Schema extends z.ZodType> {
-  name: 'open' | 'save' | 'no-package' | 'upload';
+  name: 'open' | 'report' | 'save' | 'no-package' | 'upload';
   rateLimit: SiteRateLimitRule;
   parse: (req: NextRequest, context: SiteRequestContext) => Promise<ParsedBody<Data>>;
   run: (data: Data, scope: HajjPackageScope) => Promise<HajjPackageOutcome<z.input<Schema>>>;

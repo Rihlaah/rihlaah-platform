@@ -254,8 +254,21 @@ describe.each(FLOWS)('%s for the address of an organizer', (flow) => {
 describe('ensurePublicUser', () => {
   const person = { email: EMAIL, firstName: 'F', lastName: 'B' };
 
-  it('no app: still moves a stale row of the address to the returned login', async () => {
+  // Card #816: the address of a row proves nothing about who the row belongs to.
+  it('no app: never moves the row of another login to the returned login', async () => {
+    const before = seedOrganizer(PLAIN);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const login = { authUserId: db().addLogin('rihlaah', EMAIL), appId: 'rihlaah' };
+
+    await ensurePublicUser({ ...person, organizationId: PLAIN, login });
+
+    expect(db().users(PLAIN)).toEqual([before]);
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
+  it('no app: links a row that has no login yet', async () => {
     seedOrganizer(PLAIN);
+    organizerRow()!.auth_user_id = null;
     const login = { authUserId: db().addLogin('rihlaah', EMAIL), appId: 'rihlaah' };
 
     await ensurePublicUser({ ...person, organizationId: PLAIN, login });

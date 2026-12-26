@@ -32,7 +32,7 @@ const GOOGLE_PLAY_BADGE_WIDTH = 134;
  * `EMAIL_ASSETS_BASE_URL` lets production point at the custom domain
  * `https://api.rihlaah.com/storage/v1/object/public/email-assets` instead of
  * the raw Supabase project URL, so the image host aligns with the sending
- * domain (bookings@mail.rihlaah.com) and clients like Gmail stop flagging
+ * domain (notifications@mail.rihlaah.com) and clients like Gmail stop flagging
  * mismatched hosts.
  */
 export const resolveEmailAssetsBaseUrl = (): string => {

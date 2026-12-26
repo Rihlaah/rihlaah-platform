@@ -5,6 +5,8 @@ const PLACEHOLDER = /\{([A-Za-z]+)\}/g;
 
 const INFORMAL_HAJJ_MAIL_NL: Readonly<Record<string, string>> = {
   'layout.help': 'Hulp nodig? We staan altijd voor je klaar!',
+  'layout.notSpam':
+    'Staat deze e-mail in je spam? Markeer hem als "Geen spam", zodat je onze volgende e-mails wel ontvangt.',
   'hajjRegistration.subject': 'Je vooraanmelding voor {seasonLabel} ({registrationNumber})',
   'hajjRegistration.preview':
     'Je vooraanmelding voor {seasonLabel} is ontvangen ({registrationNumber})',
@@ -17,19 +19,32 @@ const INFORMAL_HAJJ_MAIL_NL: Readonly<Record<string, string>> = {
   'hajjRegistration.question': 'Heb je een vraag? Beantwoord dan deze e-mail.',
   'hajjRegistration.answersTitle': 'Je antwoorden',
   'hajjPackageRequest.subject':
-    'Geef je pakketgegevens door voor {seasonLabel} ({registrationNumber})',
+    'Heb je een pakket van {companyName} gekocht? ({registrationNumber})',
   'hajjPackageRequest.reminderSubject':
-    'Herinnering: geef je pakketgegevens door voor {seasonLabel} ({registrationNumber})',
-  'hajjPackageRequest.preview': 'Geef je Nusuk-pakket en de gegevens van je reisgezelschap door.',
-  'hajjPackageRequest.headerTitle': 'Je pakketgegevens',
-  'hajjPackageRequest.intro':
-    '{companyName} vraagt je om je pakketgegevens door te geven voor {seasonLabel}.',
+    'Herinnering: heb je een pakket van {companyName} gekocht? ({registrationNumber})',
+  'hajjPackageRequest.preview': 'Laat ons weten of je een Nusuk-pakket hebt gekocht.',
+  'hajjPackageRequest.headerTitle': 'Je pakket',
+  'hajjPackageRequest.intro': 'Heb je voor {seasonLabel} een pakket van {companyName} gekocht?',
   'hajjPackageRequest.reminderIntro':
-    'Je hebt je pakketgegevens voor {seasonLabel} nog niet doorgegeven. {companyName} herinnert je hieraan.',
+    'We hebben nog geen antwoord van je ontvangen. Heb je voor {seasonLabel} een pakket van {companyName} gekocht?',
   'hajjPackageRequest.what':
-    'Via de knop hieronder geef je door welk pakket je op Nusuk hebt gekocht, de gegevens van je reisgezelschap en je documenten.',
-  'hajjPackageRequest.noPackage':
-    'Heb je geen pakket gekocht? Dan kun je dat op dezelfde pagina aangeven.',
+    'Via de knop hieronder geef je dit door. Heb je een pakket gekocht? Dan vragen we alleen welk pakket het is en met hoeveel personen je reist.',
+  'hajjPackageRequest.extra':
+    'Heb je geen pakket gekocht? Geef dat dan ook door, dan ontvang je geen herinnering.',
+  'hajjDetailsRequest.subject':
+    'Geef de gegevens van je reizigers door voor {seasonLabel} ({registrationNumber})',
+  'hajjDetailsRequest.reminderSubject':
+    'Herinnering: geef de gegevens van je reizigers door voor {seasonLabel} ({registrationNumber})',
+  'hajjDetailsRequest.preview':
+    'Geef de gegevens van je reizigers en de bevestiging uit Nusuk door.',
+  'hajjDetailsRequest.headerTitle': 'Je reizigers',
+  'hajjDetailsRequest.intro':
+    '{companyName} vraagt je om de gegevens van alle reizigers en de bevestiging uit Nusuk voor {seasonLabel}.',
+  'hajjDetailsRequest.reminderIntro':
+    'Je hebt de gegevens van je reizigers voor {seasonLabel} nog niet verstuurd. {companyName} herinnert je hieraan.',
+  'hajjDetailsRequest.what':
+    'Houd bij de hand: het paspoort en een pasfoto van elke reiziger, je Nusuk-boekingsnummer en de bevestiging uit Nusuk.',
+  'hajjDetailsRequest.extra': 'Je kunt tussendoor opslaan en later via dezelfde link verdergaan.',
   'hajjPackageRequest.question': 'Heb je een vraag? Beantwoord dan deze e-mail.',
   'hajjAllocation.subject': 'Je bent ingedeeld op {tripName}',
   'hajjAllocation.preview': '{companyName} heeft je ingedeeld op de reis {tripName}.',

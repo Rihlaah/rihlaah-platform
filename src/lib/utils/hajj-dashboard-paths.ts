@@ -1,7 +1,8 @@
 import {
-  type HajjRegistrationStatus,
-  parseRegistrationStatus,
-} from '@/lib/services/hajj-dashboard/registration-status';
+  type HajjListFilter,
+  readListFilter,
+  writeListFilter,
+} from '@/lib/services/hajj-dashboard/list-filters';
 
 // Card #683: paths of the organiser Hajj dashboard. Kept free of server-only imports so the pages,
 // the table links and the e-mail links all use the same functions.
@@ -20,10 +21,9 @@ export function hajjRegistrationDashboardPath(registrationId: string): string {
   return `${HAJJ_DASHBOARD_LIST_PATH}/registraties/${registrationId}`;
 }
 
-export interface HajjListState {
+export interface HajjListState extends Partial<HajjListFilter> {
   season?: string | null;
   search?: string;
-  status?: HajjRegistrationStatus | null;
   /** 1-based; page 1 is left out of the URL. */
   page?: number;
 }
@@ -37,9 +37,7 @@ export function buildHajjListHref(state: HajjListState): string {
   if (state.search?.trim()) {
     params.set('q', state.search.trim());
   }
-  if (state.status) {
-    params.set('status', state.status);
-  }
+  writeListFilter(params, state);
   if (state.page && state.page > 1) {
     params.set('pagina', String(state.page));
   }
@@ -52,7 +50,7 @@ export function parseHajjListParams(params: URLSearchParams): Required<HajjListS
   return {
     season: params.get('seizoen') || null,
     search: params.get('q') ?? '',
-    status: parseRegistrationStatus(params.get('status')),
+    ...readListFilter(params),
     page: Number.isInteger(page) && page >= 1 ? page : 1,
   };
 }

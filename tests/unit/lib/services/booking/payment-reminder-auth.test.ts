@@ -15,6 +15,7 @@ let callerRow: {
   organization_id: string;
   role: string[];
   login_app_id: string | null;
+  status: string;
 } | null = null;
 let actingContext: ActingContext = { kind: 'organizer', roles: ['organizer'] };
 // public.booking_balance as the reminder reads it (card #632); null = unreadable.
@@ -42,12 +43,14 @@ vi.mock('@/lib/supabase/server', () => ({
 
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({
-    from: (table: string) => {
+    from: () => {
       const chain = {
         select: () => chain,
         eq: () => chain,
-        single: async () =>
-          table === 'users' ? { data: callerRow, error: null } : { data: bookingRow, error: null },
+        single: async () => ({ data: bookingRow, error: null }),
+        // Only the caller's own rows are awaited without single().
+        then: (resolve: (value: unknown) => unknown) =>
+          resolve({ data: callerRow ? [callerRow] : [], error: null }),
       };
       return chain;
     },
@@ -86,7 +89,7 @@ describe('sendManualPaymentReminder authorization', () => {
   // Card #281: an admin without an org grant gets nothing on the platform.
   it.each([[['admin']], [['admin', 'organizer']]])('refuses a %j caller', async (role) => {
     actingContext = { kind: 'admin-no-grant' };
-    callerRow = { organization_id: ORG_A, role, login_app_id: null };
+    callerRow = { organization_id: ORG_A, role, login_app_id: null, status: 'active' };
 
     const result = await sendManualPaymentReminder(params);
 
@@ -94,7 +97,12 @@ describe('sendManualPaymentReminder authorization', () => {
   });
 
   it('refuses an organizer of another organization', async () => {
-    callerRow = { organization_id: ORG_B, role: ['organizer'], login_app_id: null };
+    callerRow = {
+      organization_id: ORG_B,
+      role: ['organizer'],
+      login_app_id: null,
+      status: 'active',
+    };
 
     const result = await sendManualPaymentReminder(params);
 
@@ -131,7 +139,12 @@ describe('sendManualPaymentReminder reads booking_balance (card #632)', () => {
   const OPEN_AMOUNT = 40;
 
   beforeEach(() => {
-    callerRow = { organization_id: ORG_A, role: ['organizer'], login_app_id: null };
+    callerRow = {
+      organization_id: ORG_A,
+      role: ['organizer'],
+      login_app_id: null,
+      status: 'active',
+    };
   });
 
   it('sends nothing when the booking is settled', async () => {

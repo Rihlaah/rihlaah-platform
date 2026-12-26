@@ -132,7 +132,6 @@ describe('what saving would refuse', () => {
     }).map((line) => line.text);
 
   it.each([
-    ['package_id', '', 'missing.package'],
     ['nusuk_reference', tooLong, 'missing.reference'],
     ['main_applicant.nusuk_account_email', 'yusuf@', 'missing.nusukEmail'],
     [

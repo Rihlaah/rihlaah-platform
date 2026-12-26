@@ -4,8 +4,8 @@ import { createTwoLoginDb, type TwoLoginDb } from '../../stubs/two-login-db';
 
 import type * as ActingContextModule from '@/lib/auth/acting-context';
 
-// Card #817/#818: the row of the requested company must be active and hold a
-// staff role (organizer or marketer); any other row is refused.
+// Card #817/#818: the row of the requested company must be active and hold the
+// organizer role; any other row is refused, a marketer's included.
 
 const ORG = 'org-a';
 const OTHER = 'org-b';
@@ -54,15 +54,19 @@ beforeEach(() => {
 });
 
 describe('authenticateOrganizer role and status', () => {
-  it.each([[['app_organizer']], [['guide']], [['pilgrim']], [['app_organizer', 'guide']], [[]]])(
-    'refuses a row with roles %j',
-    async (roles) => {
-      db().tables.users = [row(ORG, roles)];
+  it.each([
+    [['app_organizer']],
+    [['guide']],
+    [['pilgrim']],
+    [['app_organizer', 'guide']],
+    [['marketer']],
+    [[]],
+  ])('refuses a row with roles %j', async (roles) => {
+    db().tables.users = [row(ORG, roles)];
 
-      await expect(call(ORG)).rejects.toBeInstanceOf(OrganizerForbiddenError);
-      await expect(call()).rejects.toBeInstanceOf(OrganizerForbiddenError);
-    },
-  );
+    await expect(call(ORG)).rejects.toBeInstanceOf(OrganizerForbiddenError);
+    await expect(call()).rejects.toBeInstanceOf(OrganizerForbiddenError);
+  });
 
   it.each(['inactive', 'pending'])('refuses an organizer whose row is %s', async (status) => {
     db().tables.users = [row(ORG, ['organizer'], status)];
@@ -70,7 +74,7 @@ describe('authenticateOrganizer role and status', () => {
     await expect(call(ORG)).rejects.toBeInstanceOf(OrganizerForbiddenError);
   });
 
-  it.each([[['organizer']], [['marketer']], [['organizer', 'pilgrim']]])(
+  it.each([[['organizer']], [['organizer', 'pilgrim']]])(
     'lets an active row with roles %j pass',
     async (roles) => {
       db().tables.users = [row(ORG, roles)];
@@ -101,7 +105,7 @@ describe('authenticateOrganizer role and status', () => {
     await expect(call(ORG)).rejects.toThrow('acting context');
   });
 
-  it('picks the active staff row when no company is requested', async () => {
+  it('picks the active organizer row when no company is requested', async () => {
     db().tables.users = [row(OTHER, ['app_organizer']), row(ORG, ['organizer'])];
 
     await expect(call()).resolves.toMatchObject({ organizationId: ORG });

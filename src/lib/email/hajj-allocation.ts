@@ -7,7 +7,8 @@ import {
 } from '@/emails/HajjAllocationEmail';
 
 import { resolveHajjMailLanguage } from './hajj-mail-language';
-import { HAJJ_SENDER_ADDRESS, type HajjMailResult, sendAndLogHajjMail } from './hajj-mail-sender';
+import { type HajjMailResult, sendAndLogHajjMail } from './hajj-mail-sender';
+import { rihlaahFrom } from './rihlaah-sender';
 
 // Card #772: the "ingedeeld" mail, in the organisation's branding and the recipient's language.
 
@@ -22,7 +23,7 @@ export async function sendHajjAllocation(input: {
     email: input.to,
   });
   return sendAndLogHajjMail({
-    from: `${branding.companyName} <${HAJJ_SENDER_ADDRESS}>`,
+    from: rihlaahFrom(branding.companyName),
     to: input.to,
     replyTo: branding.companyEmail || undefined,
     subject: hajjAllocationSubject({ tripName: input.props.tripName, language }),

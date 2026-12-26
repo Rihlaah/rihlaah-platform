@@ -14,6 +14,7 @@ export const HAJJ_REFUSALS = {
   INVALID_ROOM_TYPE: { status: 422, messageKey: 'invalidRoomType' },
   INVALID_PERSON_TYPE: { status: 422, messageKey: 'invalidPersonType' },
   TOO_MANY_PERSONS: { status: 422, messageKey: 'tooManyPersons' },
+  INVALID_PERSON_COUNT: { status: 422, messageKey: 'invalidPersonCount' },
   INVALID_DOCUMENT_PATH: { status: 422, messageKey: 'invalidDocument' },
   // Cards #772 and #773: the conversion and the removal of a traveller of a hajj trip.
   ALREADY_CONVERTED: { status: 409, messageKey: 'alreadyConverted' },

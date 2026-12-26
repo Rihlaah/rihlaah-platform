@@ -54,8 +54,10 @@ describe('fetchHajjActionRegistration', () => {
     // The package mail names the season with the month of the start date.
     expect(columns).toContain('season:hajj_seasons(slug, label, expected_start_date)');
     // Whether a failed package mail can have cost the customer an earlier link.
-    expect(columns).toMatch(/\bpackage_request_sent_at\b/);
-    expect(columns).toMatch(/\breminder_count\b/);
+    expect(columns).toMatch(/\bpackage_check_requested_at\b/);
+    expect(columns).toMatch(/\bdetails_requested_at\b/);
+    expect(columns).toMatch(/\bpackage_reminder_count\b/);
+    expect(columns).toMatch(/\bdetails_reminder_count\b/);
   });
 
   it('is null when the registration is not visible and throws on an error', async () => {

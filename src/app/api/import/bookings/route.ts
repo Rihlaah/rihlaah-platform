@@ -24,8 +24,8 @@ import type { NextRequest } from 'next/server';
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
-// authenticateOrganizer only proves org membership — a pilgrim/guide of the org
-// would pass. Importing bookings is an organizer action, so require the role.
+// authenticateOrganizer already lets only an active organizer row through (card
+// #818); this second look at the role stays because an import writes in bulk.
 // An admin acting through an org grant (#281) is an organizer by construction
 // and skips this row check — its own users row holds `admin`, not `organizer`.
 async function assertOrganizerRole(dbUserId: string): Promise<void> {

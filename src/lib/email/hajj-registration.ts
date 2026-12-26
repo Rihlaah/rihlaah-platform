@@ -7,7 +7,8 @@ import {
 } from '@/emails/HajjRegistrationConfirmationEmail';
 
 import { resolveHajjMailLanguage } from './hajj-mail-language';
-import { HAJJ_SENDER_ADDRESS, type HajjMailResult, sendAndLogHajjMail } from './hajj-mail-sender';
+import { type HajjMailResult, sendAndLogHajjMail } from './hajj-mail-sender';
+import { rihlaahFrom } from './rihlaah-sender';
 
 // Card #683: the Hajj registration confirmation mail. Load-test recipients are suppressed by the shared
 // Resend client; every sent mail is logged in mail_logs like the booking mails.
@@ -23,7 +24,7 @@ export async function sendHajjRegistrationConfirmation(input: {
     email: input.to,
   });
   return sendAndLogHajjMail({
-    from: `${branding.companyName} <${HAJJ_SENDER_ADDRESS}>`,
+    from: rihlaahFrom(branding.companyName),
     to: input.to,
     replyTo: branding.companyEmail || undefined,
     subject: hajjRegistrationSubject({ ...input.props, language }),

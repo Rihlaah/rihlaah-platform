@@ -61,6 +61,7 @@ export async function GET(req: NextRequest) {
 
     const result = await generateOnboardUrl({
       userContext: { authUserId: user.id, email: user.email },
+      requestedOrganizationId: req.headers.get('x-organization-id'),
       baseUrl,
     });
 

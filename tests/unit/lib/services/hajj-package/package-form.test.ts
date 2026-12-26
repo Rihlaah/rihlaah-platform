@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  choosePackage,
+  atFormFields,
+  hasSavedDetails,
+  isBlankTraveller,
   newTraveller,
   type PackageForm,
   packageFormOf,
@@ -37,6 +39,9 @@ const CHILD = packagePerson({
   passport_number: 'NC999999',
 });
 
+const SUBMITTED_AT = '2026-12-26T10:00:00+00:00';
+const REPORTED = 3;
+
 function view(overrides: Parameters<typeof openRegistration>[0] = {}): HajjPackageOpenView {
   const state = openRegistration(overrides);
   return {
@@ -63,7 +68,6 @@ describe('the form of a stored registration', () => {
   it('shows stored values and leaves unknown ones blank', () => {
     const form = filledForm();
 
-    expect(form.package_id).toBe(PACKAGE_ID);
     expect(form.room_type).toBe('2-persoons');
     expect(form.nusuk_reference).toBe('');
     expect(form.main_applicant.date_of_birth).toBe('');
@@ -118,17 +122,7 @@ describe('reading and writing a field by its path', () => {
   });
 });
 
-describe('choosing a package and the room types', () => {
-  it('forgets room types the new package does not have', () => {
-    const form = writeField(filledForm(), 'companions.0.room_type', '4-persoons');
-
-    const next = choosePackage(form, 'other-package', ['4-persoons']);
-
-    expect(next.package_id).toBe('other-package');
-    expect(next.room_type).toBe('');
-    expect(next.companions[0]?.room_type).toBe('4-persoons');
-  });
-
+describe('the room types', () => {
   it('starts every person at the common room type when it is asked per person', () => {
     const next = setRoomPerPerson(filledForm(), true);
 
@@ -153,11 +147,12 @@ describe('the body of "save"', () => {
 
     expect(body).toMatchObject({
       token: PACKAGE_TOKEN,
-      package_id: PACKAGE_ID,
+      submit: true,
       room_type: '2-persoons',
       main_applicant: { room_type: null },
       companions: [{ id: CHILD_PERSON_ID, room_type: null, relationship: 'child' }],
     });
+    expect(body).not.toHaveProperty('package_id');
     expect(body.companions[0]).not.toHaveProperty('key');
   });
 
@@ -192,23 +187,28 @@ describe('the body of "save"', () => {
 });
 
 // Card #772: a traveller without an address of their own is linked to the main applicant.
-function adultForm(status: 'new' | 'package_bought', email: string | null): PackageForm {
+function adultForm(details_submitted_at: string | null, email: string | null): PackageForm {
   const adult = { ...CHILD, person_type: 'adult' as const, relationship: 'partner', email };
-  return packageFormOf(view({ registration: { status }, persons: [packagePerson(), adult] }));
+  return packageFormOf(
+    view({ registration: { details_submitted_at }, persons: [packagePerson(), adult] }),
+  );
 }
 
 describe('the "no own e-mail address" choice', () => {
   it.each([
-    ['a stored adult without an address once the package is bought', 'package_bought', null, true],
-    ['a stored adult before that', 'new', null, false],
-    ['a stored adult with an address', 'package_bought', 'a@example.test', false],
-  ] as const)('is set for %s', (_label, status, email, expected) => {
-    expect(adultForm(status, email).companions[0]?.no_email).toBe(expected);
+    ['a stored adult without an address once the form was saved', SUBMITTED_AT, null, true],
+    ['a stored adult before that', null, null, false],
+    ['a stored adult with an address', SUBMITTED_AT, 'a@example.test', false],
+  ] as const)('is set for %s', (_label, submittedAt, email, expected) => {
+    expect(adultForm(submittedAt, email).companions[0]?.no_email).toBe(expected);
   });
 
   it('is off for a child and for a new traveller', () => {
     const form = packageFormOf(
-      view({ registration: { status: 'package_bought' }, persons: [packagePerson(), CHILD] }),
+      view({
+        registration: { details_submitted_at: SUBMITTED_AT },
+        persons: [packagePerson(), CHILD],
+      }),
     );
 
     expect(form.companions[0]?.no_email).toBe(false);
@@ -216,18 +216,14 @@ describe('the "no own e-mail address" choice', () => {
   });
 
   it('empties the address when chosen, and keeps it otherwise', () => {
-    const form = adultForm('new', 'a@example.test');
+    const form = adultForm(null, 'a@example.test');
 
     expect(setNoEmail(form, 0, true).companions[0]).toMatchObject({ no_email: true, email: '' });
     expect(setNoEmail(form, 0, false).companions[0]).toMatchObject({ email: 'a@example.test' });
   });
 
   it('is forgotten when the traveller becomes a child', () => {
-    const child = writeField(
-      adultForm('package_bought', null),
-      'companions.0.person_type',
-      'child',
-    );
+    const child = writeField(adultForm(SUBMITTED_AT, null), 'companions.0.person_type', 'child');
 
     expect(child.companions[0]).toMatchObject({ person_type: 'child', no_email: false });
     expect(writeField(child, 'companions.0.person_type', 'adult').companions[0]?.no_email).toBe(
@@ -236,12 +232,59 @@ describe('the "no own e-mail address" choice', () => {
   });
 
   it('sends no address for that traveller, and never the choice itself', () => {
-    const [traveller] = packageSaveBody(
-      adultForm('package_bought', null),
-      PACKAGE_TOKEN,
-    ).companions;
+    const [traveller] = packageSaveBody(adultForm(SUBMITTED_AT, null), PACKAGE_TOKEN).companions;
 
     expect(traveller?.email).toBeNull();
     expect(traveller).not.toHaveProperty('no_email');
+  });
+});
+
+// Card #830: the number of persons of step 1, and saving without handing in.
+describe('the places for the persons of step 1', () => {
+  const formOf = (registration: NonNullable<Parameters<typeof view>[0]>['registration']) =>
+    packageFormOf(view({ registration, persons: [packagePerson(), CHILD] }));
+
+  it.each([
+    ['fills up to the reported number', { reported_person_count: REPORTED }, 2],
+    ['keeps to the maximum of the season', { reported_person_count: 9, max_persons: REPORTED }, 2],
+    ['never takes anyone away', { reported_person_count: 1 }, 1],
+    [
+      'leaves handed in details alone',
+      { reported_person_count: REPORTED, details_submitted_at: SUBMITTED_AT },
+      1,
+    ],
+  ])('%s', (_label, registration, expected) => {
+    expect(formOf(registration).companions).toHaveLength(expected);
+  });
+
+  it('are left out while blank when keeping for later, and errors find their traveller', () => {
+    const blankFirst = formOf({ reported_person_count: REPORTED });
+    const form = { ...blankFirst, companions: [...blankFirst.companions].reverse() };
+
+    expect(form.companions.map(isBlankTraveller)).toEqual([true, false]);
+    expect(packageSaveBody(form, PACKAGE_TOKEN, false)).toMatchObject({
+      submit: false,
+      companions: [{ first_name: 'Maryam' }],
+    });
+    expect(packageSaveBody(form, PACKAGE_TOKEN).companions).toHaveLength(2);
+    const errors = { 'companions.0.gender': 'x', 'address.city': 'y' };
+    expect(atFormFields(errors, form, false)).toEqual({
+      'companions.1.gender': 'x',
+      'address.city': 'y',
+    });
+    expect(atFormFields(errors, form, true)).toEqual(errors);
+  });
+});
+
+describe('whether step 2 was saved before', () => {
+  const reported = { package_reported_at: '2026-12-20T09:00:00.100000+00:00' };
+
+  it.each([
+    ['only step 1', reported, false],
+    ['the same moment', { ...reported, customer_updated_at: reported.package_reported_at }, false],
+    ['kept for later', { ...reported, customer_updated_at: SUBMITTED_AT }, true],
+    ['handed in', { details_submitted_at: SUBMITTED_AT }, true],
+  ])('%s', (_label, registration, expected) => {
+    expect(hasSavedDetails(view({ registration }).registration)).toBe(expected);
   });
 });

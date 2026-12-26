@@ -81,6 +81,7 @@ function values(overrides: Record<string, unknown> = {}) {
     },
     emergency: { name: '', phone: '', relationship: '' },
     packageId: PACKAGE_ID,
+    reportedPersonCount: '3',
     roomType: '',
     nusukReference: ' NSK-1 ',
     customerUpdatedAt: null,
@@ -126,6 +127,7 @@ describe('PATCH registration', () => {
     });
     expect(payload).toMatchObject({
       package_id: PACKAGE_ID,
+      reported_person_count: 3,
       room_type: null,
       nusuk_reference: 'NSK-1',
       contact: {
@@ -223,6 +225,7 @@ describe('PATCH registration', () => {
     ['DUPLICATE_NUSUK_EMAIL', 409],
     ['TOO_MANY_PERSONS', 422],
     ['INVALID_ROOM_TYPE', 422],
+    ['INVALID_PERSON_COUNT', 422],
     ['PACKAGE_NOT_FOUND', 422],
   ])('passes %s on with its own message', async (code, status) => {
     mocks.updateHajjRegistration.mockResolvedValue({ ok: false, code });

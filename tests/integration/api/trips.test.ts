@@ -156,7 +156,15 @@ describe('POST /api/trips — 403 responses always carry an `error` field', () =
   it('returns 403 with `error` when the authenticated user lacks the organizer role', async () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
-      data: [{ id: DB_USER_ID, role: ['guide'], login_app_id: null, organization_id: ORG_ALPHA }],
+      data: [
+        {
+          id: DB_USER_ID,
+          role: ['guide'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
+      ],
       error: null,
     };
 
@@ -171,7 +179,13 @@ describe('POST /api/trips — 403 responses always carry an `error` field', () =
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
       data: [
-        { id: DB_USER_ID, role: ['organizer'], login_app_id: null, organization_id: ORG_ALPHA },
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
       ],
       error: null,
     };
@@ -187,7 +201,13 @@ describe('POST /api/trips — 403 responses always carry an `error` field', () =
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
       data: [
-        { id: DB_USER_ID, role: ['organizer'], login_app_id: null, organization_id: ORG_ALPHA },
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
       ],
       error: null,
     };
@@ -215,7 +235,13 @@ describe('POST /api/trips — 403 responses always carry an `error` field', () =
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
       data: [
-        { id: DB_USER_ID, role: ['organizer'], login_app_id: null, organization_id: ORG_ALPHA },
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
       ],
       error: null,
     };
@@ -251,7 +277,13 @@ describe('POST /api/trips — happy path', () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
       data: [
-        { id: DB_USER_ID, role: ['organizer'], login_app_id: null, organization_id: ORG_ALPHA },
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
       ],
       error: null,
     };
@@ -295,7 +327,13 @@ describe('POST /api/trips — happy path', () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
       data: [
-        { id: DB_USER_ID, role: ['organizer'], login_app_id: null, organization_id: ORG_ALPHA },
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
       ],
       error: null,
     };
@@ -339,7 +377,13 @@ describe('POST /api/trips — happy path', () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
       data: [
-        { id: DB_USER_ID, role: ['organizer'], login_app_id: null, organization_id: ORG_ALPHA },
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
       ],
       error: null,
     };
@@ -388,7 +432,13 @@ describe('POST /api/trips — past end date', () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
       data: [
-        { id: DB_USER_ID, role: ['organizer'], login_app_id: null, organization_id: ORG_ALPHA },
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
       ],
       error: null,
     };
@@ -410,7 +460,13 @@ describe('POST /api/trips — insert failures', () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
       data: [
-        { id: DB_USER_ID, role: ['organizer'], login_app_id: null, organization_id: ORG_ALPHA },
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
       ],
       error: null,
     };

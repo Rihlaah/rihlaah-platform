@@ -46,6 +46,7 @@ export function toUpdatePayload(edit: RegistrationEdit) {
   const [main, ...companions] = edit.persons;
   return {
     package_id: edit.packageId,
+    reported_person_count: edit.reportedPersonCount,
     room_type: edit.roomType,
     nusuk_reference: edit.nusukReference,
     contact: {

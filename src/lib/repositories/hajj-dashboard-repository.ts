@@ -5,6 +5,7 @@ import type {
   HajjRegistrationRow,
   HajjSeasonRow,
 } from '@/lib/services/hajj-dashboard/hajj-dashboard-rows';
+import type { HajjListFilter } from '@/lib/services/hajj-dashboard/list-filters';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Card #683: reads of the organiser Hajj dashboard. Every function takes the SIGNED-IN user's client
@@ -18,21 +19,21 @@ const REGISTRATION_COLUMNS = `id, registration_number, status, status_reason, so
   consent_at, companion_count, contact_first_name, contact_last_name, contact_email, contact_phone,
   street, house_number, postal_code, city, country_code, emergency_contact_name,
   emergency_contact_phone, emergency_contact_relationship, package_id, room_type, nusuk_reference,
-  nusuk_confirmation_path, trip_id, package_request_sent_at, reminder_count, submitted_at,
-  customer_updated_at, extras,
+  nusuk_confirmation_path, trip_id, package_check_requested_at, package_reminder_count,
+  package_reported_at, reported_person_count, details_requested_at, details_reminder_count,
+  details_submitted_at, customer_updated_at, extras,
   season:hajj_seasons(id, label, slug, hijri_year, max_persons, content),
   persons:hajj_registration_persons(id, sort_order, person_type, relationship, is_main_applicant,
     first_name, last_name, gender, date_of_birth, nationality, email, phone, nusuk_account_email,
     passport_number, passport_expiry_date, passport_path, photo_path, room_type,
     pilgrim_id, previous_pilgrim_id)`;
 
-export interface HajjRegistrationListParams {
+/** Everything is listed for a filter that is left out. */
+export interface HajjRegistrationListParams extends Partial<HajjListFilter> {
   seasonId: string;
   search: string;
   limit: number;
   offset: number;
-  /** Card #770: one status only; every status when left out. */
-  status?: string | null;
 }
 
 function failed(action: string, error: { message: string }): Error {
@@ -97,6 +98,8 @@ export async function listHajjRegistrationRows(
     p_limit: params.limit,
     p_offset: params.offset,
     p_status: params.status ?? null,
+    p_package_reported: params.packageReported ?? null,
+    p_details_state: params.detailsState ?? null,
   });
   if (error) {
     throw failed('listing the registrations', error);

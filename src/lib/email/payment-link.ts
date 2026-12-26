@@ -1,10 +1,11 @@
-'use server';
+import 'server-only';
 
 import { PaymentLinkEmail, paymentLinkSubject } from '@/emails/PaymentLinkEmail';
 
 import { logEmailToDB } from './client';
 import { customerNameFor, localizedAmount, tripNameFor } from './localized-facts';
 import { resolveEmailLanguage } from './recipient-language';
+import { rihlaahFrom } from './rihlaah-sender';
 import { sendEmail } from './send-email';
 
 import type { EmailLanguage } from './email-language';
@@ -48,7 +49,7 @@ export const sendBrandedPaymentLinkEmail = async (params: SendBrandedPaymentLink
     const subject = paymentLinkSubject(tripNameFor(language, tripName), language);
 
     const data = await sendEmail(organizationId, {
-      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      from: rihlaahFrom(branding.companyName),
       to: [to],
       replyTo: branding.companyEmail,
       subject,

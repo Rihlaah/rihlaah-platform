@@ -42,6 +42,8 @@ Every error is JSON `{ "code": "…", "error": "<sentence>", …extra }`.
 | 403 | `SITE_API_DISABLED` | Site not `active`, site mode is not `api`, or organisation not active | — |
 | 404 | `NOT_FOUND` | Unknown slug or id, or one of another organisation; closed trip on `GET /trips/{slug}`; result without a valid proof | — |
 | 400 | `VALIDATION_FAILED` | Body or query does not fit the schema | `details: [{ "path": "room_selection.0.quantity", "message": "…" }]` (empty `path` = the whole body). A refusal from the booking service itself (for example a person count that does not fit the rooms) has no `details`. |
+| 409 | `PACKAGE_ALREADY_REPORTED` | `/hajj/package/report` (§20): another package or number was reported before | — |
+| 409 | `PACKAGE_NOT_REPORTED` | `/hajj/package/save` (§20): step 1 is not answered with yes | — |
 | 409 | `REGISTRATION_CONVERTED` | `/hajj/package/*` (§20): the registration is placed on a trip and can no longer be changed | — |
 | 409 | `DUPLICATE` | `/hajj/package/save` (§20): a passport number or Nusuk e-mail is already used for this season | `details` |
 | 410 | `LINK_USED`, `LINK_EXPIRED` | `/complete-profile/*`: the details were already sent, or the link is too old | — |
@@ -75,6 +77,7 @@ with a valid key are not affected.
 | `POST /complete-profile/upload` | 60 |
 | `POST /complete-profile/submit` | 20 |
 | `POST /hajj/package/open` | 60 |
+| `POST /hajj/package/report` | 20 |
 | `POST /hajj/package/save` | 20 |
 | `POST /hajj/package/upload` | 60 |
 | `POST /hajj/package/no-package` | 20 |
@@ -1143,9 +1146,17 @@ photo), `SPOKEN_LANGUAGE_REQUIRED` / `_INVALID` / `_NOT_OFFERED`, `QUANTITY_SUM_
 
 ## 20. `POST /hajj/package/*`: the customer's personal Hajj page
 
-After the pre-registration (§16) the organisation asks the customer by mail to fill in the Hajj package they bought on
-Nusuk. The link in that mail opens a personal page: the platform's `/hadj/<org>/<season>/pakket`, or your own page that
-uses these four endpoints.
+After the pre-registration (§16) the organisation asks the customer by mail in two steps: did you buy a package (step
+1), and later the details of all travellers (step 2). The link in each mail opens a personal page: the platform's `/hadj/<org>/<season>/pakket`, or your own page that
+uses these five endpoints.
+
+**Which screen to show** (`registration.step` of every answer while `state` is `open`):
+
+| `step` | Screen |
+|---|---|
+| `package_check` | "Did you buy a package?" Yes, with package and number of persons: `report`. No: `no-package`. With `status: "no_package"` the customer answered no and can still change to yes |
+| `choice` | Step 1 is answered with yes. Ask whether to go on now or later. Now: show the details form. Later: say that the organisation will ask for the details. Nothing is sent |
+| `details` | The details form without the package: `save` |
 
 **Which page the mails link to.** The admin app has one field per website for it (`sites.hajj_package_url`): an
 absolute URL containing `{season}` exactly once, for example `https://www.example.nl/hadj/{season}/pakket`. While it is
@@ -1159,7 +1170,7 @@ Rules for the page:
 - No analytics, tag manager, pixel or session recording on this page; `Referrer-Policy: no-referrer`; `noindex`.
 - The answers hold no storage addresses and no document contents, only whether a document is there.
 
-All four endpoints are `POST` with the token in the body. Each starts with the same check: an unknown or expired link, a
+All five endpoints are `POST` with the token in the body. Each starts with the same check: an unknown or expired link, a
 link of a cancelled registration, a registration of another organisation or an organisation with the Hajj module off
 answers `404 NOT_FOUND` (`{ "code": "NOT_FOUND", "error": "Not found." }`). The `error` sentences of the other codes
 follow `Accept-Language`, else the organisation's `default_locale`, else Dutch; code on `code`. Bodies are strict.
@@ -1168,7 +1179,9 @@ follow `Accept-Language`, else the organisation's `default_locale`, else Dutch; 
 |---|---|---|---|
 | 400 | `VALIDATION_FAILED` | all: the body does not fit; `save` and `upload`: a refused value or file | `details: [{ "path", "message" }]` |
 | 404 | `NOT_FOUND` | all | — |
-| 409 | `REGISTRATION_CONVERTED` | `save`, `upload`, `no-package` | — |
+| 409 | `REGISTRATION_CONVERTED` | `report`, `save`, `upload`, `no-package` | — |
+| 409 | `PACKAGE_ALREADY_REPORTED` | `report`: other values than before; the same values are fine | — |
+| 409 | `PACKAGE_NOT_REPORTED` | `save` without `package_id` | — |
 | 409 | `DUPLICATE` | `save` | `details` (`passport_number` or `nusuk_account_email`) |
 | 429 | `RATE_LIMITED` | all (table in §1) | `retry_after_seconds` + `Retry-After` |
 | 500 | `INTERNAL` | all (logged and alerted) | — |
@@ -1185,6 +1198,7 @@ Body `{ "token": "…" }`. Response `200`, while the registration is open:
   "registration": {
     "registration_number": "HAJJ-2027-00984",
     "status": "package_bought",
+    "step": "details",
     "package_id": "2b1d0e7a-5b7f-4a8e-9f2c-6a1d3c4b5e60",
     "room_type": "4-persoons",
     "nusuk_reference": "NSK-55012",
@@ -1196,6 +1210,10 @@ Body `{ "token": "…" }`. Response `200`, while the registration is open:
     },
     "emergency": { "name": "Karim El Amrani", "phone": "0698765432", "relationship": "Broer" },
     "max_persons": 6,
+    "reported_person_count": 2,
+    "package_reported_at": "2027-01-10T09:00:00+00:00",
+    "details_requested_at": "2027-01-11T08:00:00+00:00",
+    "details_submitted_at": "2027-01-12T10:15:00+00:00",
     "submitted_at": "2027-01-12T10:15:00+00:00",
     "customer_updated_at": "2027-01-14T18:40:00+00:00"
   },
@@ -1265,14 +1283,32 @@ After the organisation placed the registration on a trip:
 | `PERSON_FIELD_MISSING` | yes | `first_name` \| `last_name` \| `gender` \| `date_of_birth` \| `nationality` \| `passport_number` \| `passport_expiry_date` \| `passport_copy` \| `photo` \| `room_type` |
 | `PASSPORT_NOT_VALID` | yes | — |
 
+### `POST /hajj/package/report`
+
+Step 1, answered with yes. Response `200`: the object of `open`.
+
+```json
+{ "token": "…", "package_id": "2b1d0e7a-5b7f-4a8e-9f2c-6a1d3c4b5e60", "person_count": 3 }
+```
+
+`person_count` includes the main applicant: 1 to `max_persons`. `400 VALIDATION_FAILED` `details[].path`: `package_id` or
+`person_count`.
+
 ### `POST /hajj/package/save`
 
-Saves the whole form; incomplete data is accepted. Response `200`: the object of `open`.
+Step 2. Saves the whole form; incomplete data is accepted. Response `200`: the object of `open`. Start the form with
+`reported_person_count` travellers; the customer may change the number.
+
+With `"submit": false` the data is kept without handing it in: the organisation is not told and its reminders go on.
+Left out or `true` hands it in.
+
+**Old body:** with `package_id` this endpoint still saves both steps at once, as before the two steps. It will be
+removed; use `report` first and leave `package_id` out.
 
 ```json
 {
   "token": "…",
-  "package_id": "2b1d0e7a-5b7f-4a8e-9f2c-6a1d3c4b5e60",
+  "submit": true,
   "room_type": "4-persoons",
   "nusuk_reference": "NSK-55012",
   "nusuk_confirmation_path": "0c8b1f62-3f43-4e0e-8d0e-2a4a4f9e7a11/nusuk_confirmation_1799000000000.pdf",
@@ -1295,7 +1331,8 @@ Saves the whole form; incomplete data is accepted. Response `200`: the object of
 
 | Field | Rules |
 |---|---|
-| `token`, `package_id`, `companions` | required. The minimum to save |
+| `token`, `companions` | required. The minimum to save |
+| `submit` | `true` (default) \| `false` |
 | `companions` | the **complete** list of fellow travellers: a stored one that is left out is removed; `[]` removes all. At most `max_persons - 1` |
 | `companions[].id` | the id from `open` for a stored traveller; leave it out for a new one |
 | `companions[].person_type` | required: `adult` \| `child` |

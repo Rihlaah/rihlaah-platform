@@ -6,7 +6,7 @@ import { SITE_RATE_LIMITS } from '@/lib/services/sites/site-rate-limit';
 import { parseSiteBody } from '@/lib/services/sites/site-request-body';
 import { sitePackageResponseSchema } from '@/lib/validations/sites-v1-hajj-package-response.schema';
 
-// Card #768: POST /api/sites/v1/hajj/package/save — the package, the documents and the travellers.
+// Card #768, #830: POST /api/sites/v1/hajj/package/save — step 2: the documents and the travellers.
 export const POST = sitePackageRoute({
   name: 'save',
   rateLimit: SITE_RATE_LIMITS.hajjPackageSave,

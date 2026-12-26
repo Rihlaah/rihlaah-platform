@@ -38,7 +38,7 @@ vi.mock('@supabase/ssr', () => ({
 function accessTokenSignedInAgo(ageMs: number): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const timestamp = Math.floor((NOW - ageMs) / 1000);
-  const claims = { amr: [{ method: 'password', timestamp }] };
+  const claims = { sub: 'user-1', amr: [{ method: 'password', timestamp }] };
   return `${encode({ alg: 'HS256' })}.${encode(claims)}.sig`;
 }
 
@@ -146,7 +146,7 @@ describe('proxy session limits', () => {
     const response = await proxy(
       request('/api/organizer/trips', {
         cookie: activityCookie(IDLE_LIMIT_MS + 1),
-        headers: { authorization: 'Bearer token' },
+        headers: { authorization: `Bearer ${accessTokenSignedInAgo(0)}` },
       }),
     );
 

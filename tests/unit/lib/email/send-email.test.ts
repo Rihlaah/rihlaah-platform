@@ -22,7 +22,7 @@ vi.mock('@/lib/email/client', () => ({
 vi.mock('@/lib/email/organization-sender', () => ({ getOrganizationSender: getSenderMock }));
 
 const payload = {
-  from: 'Acme Reizen <bookings@mail.rihlaah.com>',
+  from: 'Acme Reizen <notifications@mail.rihlaah.com>',
   to: ['a@example.test'],
   subject: 'Hello',
   html: '<p>x</p>',

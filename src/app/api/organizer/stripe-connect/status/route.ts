@@ -2,11 +2,11 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
-import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import {
   OrganizerAuthError,
   OrganizerForbiddenError,
 } from '@/lib/services/organizer/organizer-service-errors';
+import { authenticatePaymentConnect } from '@/lib/services/organizer/payment-connect-auth';
 import { refreshStripeConnectionStatus } from '@/lib/services/stripe/stripe-status-service';
 
 import type { NextRequest } from 'next/server';
@@ -19,7 +19,7 @@ const HTTP_INTERNAL_SERVER_ERROR = 500;
 // charges_enabled / details_submitted flags from Stripe when they are old.
 export async function GET(req: NextRequest) {
   try {
-    const { organizationId } = await authenticateOrganizer(req.headers.get('authorization'));
+    const { organizationId } = await authenticatePaymentConnect(req.headers);
     return NextResponse.json(await refreshStripeConnectionStatus(organizationId));
   } catch (error) {
     if (error instanceof OrganizerAuthError) {

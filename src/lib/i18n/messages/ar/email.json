@@ -1,6 +1,7 @@
 {
   "layout": {
     "help": "هل تحتاج إلى مساعدة؟ نحن هنا دائما لخدمتك!",
+    "notSpam": "هل وصلت هذه الرسالة إلى البريد غير المرغوب فيه؟ ضع عليها علامة \"ليس بريدا غير مرغوب فيه\" لتصلك رسائلنا القادمة.",
     "phone": "الهاتف: <ltr>{phone}</ltr>"
   },
   "timeUntilTrip": {
@@ -333,18 +334,29 @@
     "notRequested": "لم تطلب هذا الرابط؟ يمكنك تجاهل هذه الرسالة."
   },
   "hajjPackageRequest": {
-    "subject": "أرسل بيانات باقتك لموسم {seasonLabel} ({registrationNumber})",
-    "reminderSubject": "تذكير: أرسل بيانات باقتك لموسم {seasonLabel} ({registrationNumber})",
-    "preview": "أرسل باقة نسك وبيانات مرافقيك.",
-    "headerTitle": "بيانات باقتك",
-    "cta": "إرسال بيانات الباقة",
-    "intro": "تطلب منك {companyName} إرسال بيانات باقتك لموسم {seasonLabel}.",
-    "reminderIntro": "لم ترسل بيانات باقتك لموسم {seasonLabel} بعد. هذا تذكير من {companyName}.",
+    "subject": "هل اشتريت باقة من {companyName}؟ ({registrationNumber})",
+    "reminderSubject": "تذكير: هل اشتريت باقة من {companyName}؟ ({registrationNumber})",
+    "preview": "أخبرنا هل اشتريت باقة على نسك.",
+    "headerTitle": "باقتك",
+    "cta": "أخبرنا",
+    "intro": "هل اشتريت باقة من {companyName} لموسم {seasonLabel}؟",
+    "reminderIntro": "لم نستلم ردك بعد. هل اشتريت باقة من {companyName} لموسم {seasonLabel}؟",
     "numberLabel": "رقم التسجيل",
-    "what": "عبر الزر أدناه ترسل الباقة التي اشتريتها على نسك وبيانات مرافقيك ومستنداتك.",
-    "noPackage": "ألم تشتر باقة؟ يمكنك ذكر ذلك في الصفحة نفسها.",
+    "what": "أخبرنا بذلك عبر الزر أدناه. إذا اشتريت باقة فسنسألك فقط عن الباقة وعدد المسافرين.",
+    "extra": "ألم تشتر باقة؟ أخبرنا بذلك أيضا حتى لا يصلك تذكير.",
     "personal": "هذا الرابط شخصي. لا تشاركه مع الآخرين. يعمل فقط الرابط الوارد في أحدث رسالة.",
     "question": "هل لديك سؤال؟ يمكنك الرد على هذه الرسالة."
+  },
+  "hajjDetailsRequest": {
+    "subject": "أرسل بيانات المسافرين لموسم {seasonLabel} ({registrationNumber})",
+    "reminderSubject": "تذكير: أرسل بيانات المسافرين لموسم {seasonLabel} ({registrationNumber})",
+    "preview": "أرسل بيانات المسافرين وتأكيد نسك.",
+    "headerTitle": "بيانات المسافرين",
+    "cta": "إرسال البيانات",
+    "intro": "تطلب منك {companyName} بيانات جميع المسافرين وتأكيد نسك لموسم {seasonLabel}.",
+    "reminderIntro": "لم ترسل بيانات المسافرين لموسم {seasonLabel} بعد. هذا تذكير من {companyName}.",
+    "what": "جهز ما يلي: جواز سفر كل مسافر وصورته الشخصية ورقم حجزك في نسك وتأكيد نسك.",
+    "extra": "يمكنك الحفظ أثناء التعبئة والمتابعة لاحقا عبر الرابط نفسه."
   },
   "hajjAllocation": {
     "subject": "تم إدراجك في رحلة {tripName}",

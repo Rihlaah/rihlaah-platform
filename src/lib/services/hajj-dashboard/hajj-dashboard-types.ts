@@ -1,3 +1,4 @@
+import type { HajjDetailsState } from './list-filters';
 import type { HajjRegistrationStatus } from './registration-status';
 import type { CustomAnswerLine } from '@/lib/services/hajj/custom-answers';
 // Card #683: shapes of the organiser Hajj dashboard. These are what the browser receives, so they
@@ -22,7 +23,21 @@ export interface HajjMissingItem {
   field: string | null;
 }
 
-export interface HajjRegistrationListRow {
+/** Card #830: how far a registration is with the package check (step 1) and the details (step 2). */
+export interface HajjStepProgress {
+  packageCheckRequestedAt: string | null;
+  packageReminderCount: number;
+  packageReportedAt: string | null;
+  /** The persons of step 1, the main applicant included. */
+  reportedPersonCount: number | null;
+  detailsRequestedAt: string | null;
+  detailsReminderCount: number;
+  detailsSubmittedAt: string | null;
+  /** The details hold another number of travellers than step 1. */
+  personCountMismatch: boolean;
+}
+
+export interface HajjRegistrationListRow extends HajjStepProgress {
   id: string;
   registrationNumber: string;
   /** The main booker's name; the contact name when there is no main booker. */
@@ -39,9 +54,7 @@ export interface HajjRegistrationListRow {
   missing: HajjMissingItem[] | null;
   /** The applicant changed something after the organiser last looked. */
   changedByCustomer: boolean;
-  packageRequestSentAt: string | null;
-  reminderCount: number;
-  submittedAt: string | null;
+  detailsState: HajjDetailsState | null;
 }
 
 export interface HajjRegistrationListResult {
@@ -92,7 +105,7 @@ export interface HajjEmergencyContact {
   relationship: string | null;
 }
 
-export interface HajjRegistrationDetail {
+export interface HajjRegistrationDetail extends HajjStepProgress {
   id: string;
   registrationNumber: string;
   season: { id: string; slug: string; name: string; maxPersons: number };
@@ -112,9 +125,6 @@ export interface HajjRegistrationDetail {
   hasNusukConfirmation: boolean;
   /** The trip the registration was placed on. */
   tripId: string | null;
-  packageRequestSentAt: string | null;
-  reminderCount: number;
-  submittedAt: string | null;
   customerUpdatedAt: string | null;
   /** The main applicant first. */
   persons: HajjDetailPerson[];

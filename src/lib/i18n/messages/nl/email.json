@@ -1,6 +1,7 @@
 {
   "layout": {
     "help": "Hulp nodig? We staan altijd voor u klaar!",
+    "notSpam": "Staat deze e-mail in uw spam? Markeer hem als \"Geen spam\", zodat u onze volgende e-mails wel ontvangt.",
     "phone": "Tel: <ltr>{phone}</ltr>"
   },
   "timeUntilTrip": {
@@ -333,18 +334,29 @@
     "notRequested": "Heeft u deze link niet aangevraagd? Dan kunt u deze e-mail negeren."
   },
   "hajjPackageRequest": {
-    "subject": "Geef uw pakketgegevens door voor {seasonLabel} ({registrationNumber})",
-    "reminderSubject": "Herinnering: geef uw pakketgegevens door voor {seasonLabel} ({registrationNumber})",
-    "preview": "Geef uw Nusuk-pakket en de gegevens van uw reisgezelschap door.",
-    "headerTitle": "Uw pakketgegevens",
-    "cta": "Pakketgegevens doorgeven",
-    "intro": "{companyName} vraagt u om uw pakketgegevens door te geven voor {seasonLabel}.",
-    "reminderIntro": "U heeft uw pakketgegevens voor {seasonLabel} nog niet doorgegeven. {companyName} herinnert u hieraan.",
+    "subject": "Heeft u een pakket van {companyName} gekocht? ({registrationNumber})",
+    "reminderSubject": "Herinnering: heeft u een pakket van {companyName} gekocht? ({registrationNumber})",
+    "preview": "Laat ons weten of u een Nusuk-pakket heeft gekocht.",
+    "headerTitle": "Uw pakket",
+    "cta": "Doorgeven",
+    "intro": "Heeft u voor {seasonLabel} een pakket van {companyName} gekocht?",
+    "reminderIntro": "Wij hebben nog geen antwoord van u ontvangen. Heeft u voor {seasonLabel} een pakket van {companyName} gekocht?",
     "numberLabel": "Aanmeldnummer",
-    "what": "Via de knop hieronder geeft u door welk pakket u op Nusuk heeft gekocht, de gegevens van uw reisgezelschap en uw documenten.",
-    "noPackage": "Heeft u geen pakket gekocht? Dan kunt u dat op dezelfde pagina aangeven.",
+    "what": "Via de knop hieronder geeft u dit door. Heeft u een pakket gekocht? Dan vragen wij alleen welk pakket het is en met hoeveel personen u reist.",
+    "extra": "Heeft u geen pakket gekocht? Geef dat dan ook door, dan ontvangt u geen herinnering.",
     "personal": "Deze link is persoonlijk. Deel hem niet met anderen. Alleen de link uit de laatste e-mail werkt.",
     "question": "Heeft u een vraag? Beantwoord dan deze e-mail."
+  },
+  "hajjDetailsRequest": {
+    "subject": "Geef de gegevens van uw reizigers door voor {seasonLabel} ({registrationNumber})",
+    "reminderSubject": "Herinnering: geef de gegevens van uw reizigers door voor {seasonLabel} ({registrationNumber})",
+    "preview": "Geef de gegevens van uw reizigers en de bevestiging uit Nusuk door.",
+    "headerTitle": "Uw reizigers",
+    "cta": "Gegevens doorgeven",
+    "intro": "{companyName} vraagt u om de gegevens van alle reizigers en de bevestiging uit Nusuk voor {seasonLabel}.",
+    "reminderIntro": "U heeft de gegevens van uw reizigers voor {seasonLabel} nog niet verstuurd. {companyName} herinnert u hieraan.",
+    "what": "Houd bij de hand: het paspoort en een pasfoto van elke reiziger, uw Nusuk-boekingsnummer en de bevestiging uit Nusuk.",
+    "extra": "U kunt tussendoor opslaan en later via dezelfde link verdergaan."
   },
   "hajjAllocation": {
     "subject": "U bent ingedeeld op {tripName}",

@@ -6,8 +6,9 @@ import {
   hajjProgressLinkSubject,
 } from '@/emails/HajjProgressLinkEmail';
 
-import { HAJJ_SENDER_ADDRESS, type HajjMailResult, sendAndLogHajjMail } from './hajj-mail-sender';
+import { type HajjMailResult, sendAndLogHajjMail } from './hajj-mail-sender';
 import { resolveEmailLanguage } from './recipient-language';
+import { rihlaahFrom } from './rihlaah-sender';
 
 /** Card #763: the link to continue the Hajj guide on another device, in the organization's branding. */
 export async function sendHajjProgressLink(input: {
@@ -21,7 +22,7 @@ export async function sendHajjProgressLink(input: {
     email: input.to,
   });
   return sendAndLogHajjMail({
-    from: `${branding.companyName} <${HAJJ_SENDER_ADDRESS}>`,
+    from: rihlaahFrom(branding.companyName),
     to: input.to,
     replyTo: branding.companyEmail || undefined,
     subject: hajjProgressLinkSubject(seasonLabel, language),

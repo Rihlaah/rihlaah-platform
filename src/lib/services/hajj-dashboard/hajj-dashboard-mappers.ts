@@ -1,6 +1,8 @@
 import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
 
+import { parseDetailsState } from './list-filters';
 import { parseRegistrationStatus } from './registration-status';
+import { stepProgressOf } from './step-progress';
 
 import type { HajjListRpcRow, HajjMissingRow, HajjSeasonRow } from './hajj-dashboard-rows';
 import type {
@@ -38,9 +40,8 @@ function progressOf(row: HajjListRpcRow) {
     packageName: row.package_name,
     missing: toMissingItems(row.missing),
     changedByCustomer: row.changed_by_customer,
-    packageRequestSentAt: row.package_request_sent_at,
-    reminderCount: row.reminder_count,
-    submittedAt: row.submitted_at,
+    detailsState: parseDetailsState(row.details_state),
+    ...stepProgressOf(row, row.person_count_mismatch === true),
   };
 }
 

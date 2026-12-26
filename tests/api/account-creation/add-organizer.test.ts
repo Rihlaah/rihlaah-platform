@@ -94,6 +94,7 @@ beforeEach(() => {
       organization_id: ORG_ID,
       role: ['organizer'],
       login_app_id: null,
+      status: 'active',
       email: 'caller@example.com',
     },
   ];
@@ -216,6 +217,7 @@ describe('POST /api/organisatoren — what happens', () => {
       organization_id: ORG_ID,
       role: ['guide'],
       login_app_id: null,
+      status: 'active',
       email: 'nieuw@example.com',
     });
 
@@ -254,6 +256,7 @@ describe('POST /api/organisatoren — failures', () => {
       organization_id: ORG_ID,
       role: ['organizer'],
       login_app_id: null,
+      status: 'active',
       email: 'nieuw@example.com',
     });
   }

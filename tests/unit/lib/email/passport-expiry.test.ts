@@ -53,7 +53,7 @@ describe('sendBrandedPassportExpiryAlert', () => {
     expect(resendSendMock).toHaveBeenCalledTimes(1);
     const call = resendSendMock.mock.calls[0]![0];
     expect(call.to).toEqual(['pilgrim@example.test']);
-    expect(call.from).toBe('Test Org <bookings@mail.rihlaah.com>');
+    expect(call.from).toBe('Test Org <notifications@mail.rihlaah.com>');
     expect(call.replyTo).toBe('org@example.test');
     expect(call.subject).toBe('Actie vereist: paspoort verloopt te vroeg voor Umrah 2026');
     expect(call.react).toBeDefined();

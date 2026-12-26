@@ -246,7 +246,8 @@
       "noRegistrations": "Er zijn nog geen aanmeldingen voor dit seizoen.",
       "noResults": "Geen aanmeldingen gevonden voor “{search}”.",
       "emptyPage": "Er zijn geen aanmeldingen op deze pagina.",
-      "noStatusResults": "Er zijn geen aanmeldingen met deze status."
+      "noStatusResults": "Er zijn geen aanmeldingen met deze status.",
+      "noFilterResults": "Er zijn geen aanmeldingen die bij deze filters passen."
     },
     "search": {
       "label": "Zoeken",
@@ -265,11 +266,7 @@
       "yes": "Ja",
       "no": "Nee",
       "status": "Status",
-      "package": "Pakket",
       "completeness": "Volledigheid",
-      "linkSentAt": "Link verstuurd op",
-      "reminders": "Herinneringen",
-      "submittedAt": "Gegevens ontvangen op",
       "changedByCustomer": "Gewijzigd door klant",
       "select": "Selectie",
       "selectRow": "Selecteer aanmelding {number}"
@@ -365,7 +362,8 @@
     },
     "filter": {
       "status": "Status",
-      "allStatuses": "Alle statussen"
+      "allStatuses": "Alle statussen",
+      "all": "Alle"
     },
     "api": {
       "registrationNotFound": "Deze aanmelding is niet gevonden.",
@@ -391,7 +389,8 @@
       "conversionFailed": "Het omzetten is niet gelukt. Open de aanmelding om te zien of zij al is omgezet.",
       "tripArchived": "Pelgrims kunnen niet worden verwijderd uit een gearchiveerde reis.",
       "mailNotSentLinkLost": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.",
-      "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd."
+      "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.",
+      "invalidPersonCount": "Dit aantal personen kan niet. Kies een aantal tot en met het maximum van dit seizoen."
     },
     "edit": {
       "title": "Gegevens",
@@ -450,7 +449,9 @@
         "other": "Anders"
       },
       "reload": "Registratie opnieuw laden",
-      "emailHint": "Zonder e-mailadres wordt de reiziger aan het account van de hoofdaanvrager gekoppeld."
+      "emailHint": "Zonder e-mailadres wordt de reiziger aan het account van de hoofdaanvrager gekoppeld.",
+      "reportedPersonCount": "Aantal personen (gemeld)",
+      "notReported": "Niet opgegeven"
     },
     "actions": {
       "title": "Status",
@@ -481,11 +482,21 @@
       "failed": "Toevoegen is niet gelukt. Probeer het opnieuw."
     },
     "packageRequest": {
-      "button": "Vraag om pakketgegevens",
-      "title": "Vraag om pakketgegevens",
+      "steps": {
+        "package_check": {
+          "button": "Vraag of klant een pakket heeft gekocht",
+          "again": "Vraag opnieuw of klant een pakket heeft gekocht",
+          "confirm": "U vraagt {count, plural, one {# aanmelding} other {# aanmeldingen}} met de status Nieuw per e-mail of zij een pakket hebben gekocht. Eerder verstuurde links werken daarna niet meer.",
+          "none": "Er zijn geen aanmeldingen met de status Nieuw."
+        },
+        "details": {
+          "button": "Vraag om gegevens",
+          "again": "Vraag opnieuw om gegevens",
+          "confirm": "U vraagt {count, plural, one {# aanmelding} other {# aanmeldingen}} met een gekocht pakket per e-mail om de gegevens van de reizigers en de bevestiging uit Nusuk. Eerder verstuurde links werken daarna niet meer.",
+          "none": "Er zijn geen aanmeldingen met een gekocht pakket waarvan de gegevens nog ontbreken."
+        }
+      },
       "counting": "Bezig met tellen...",
-      "confirm": "U stuurt {count, plural, one {# aanmelding} other {# aanmeldingen}} met de status Nieuw een e-mail met een persoonlijke link. Eerder verstuurde links werken daarna niet meer.",
-      "none": "Er zijn geen aanmeldingen met de status Nieuw.",
       "send": "Versturen",
       "close": "Sluiten",
       "progress": "Bezig met versturen: {done} van {count}. Sluit deze pagina niet.",
@@ -493,8 +504,6 @@
       "notSent": "Niet verstuurd:",
       "interrupted": "Het versturen is onderbroken. Probeer het opnieuw.",
       "failed": "Het is niet gelukt. Probeer het opnieuw.",
-      "sendLink": "Link sturen",
-      "resendLink": "Link (opnieuw) sturen",
       "sent": "De link is verstuurd.",
       "failedLine": "De e-mail kon niet worden verzonden. Probeer het later opnieuw.",
       "failedLineLinkLost": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw."
@@ -585,6 +594,26 @@
       "cancel": "Annuleren",
       "failed": "Het verwijderen is niet gelukt. Probeer het opnieuw.",
       "deleteTrip": "{count, plural, one {Let op: op deze reis staat # omgezette hadjaanmelding. Die gaat terug naar ‘Pakket gekocht’ als de reis wordt verwijderd.} other {Let op: op deze reis staan # omgezette hadjaanmeldingen. Die gaan terug naar ‘Pakket gekocht’ als de reis wordt verwijderd.}}"
+    },
+    "steps": {
+      "title": "Pakket en gegevens",
+      "packageReported": "Pakket gemeld",
+      "details": "Gegevens",
+      "persons": "{count, plural, one {# persoon} other {# personen}}",
+      "reminders": "{count, plural, one {# herinnering} other {# herinneringen}}",
+      "state": {
+        "not_requested": "Niet gevraagd",
+        "requested": "Gevraagd",
+        "submitted": "Ingediend",
+        "complete": "Compleet"
+      },
+      "mismatch": "Aantal reizigers wijkt af",
+      "mismatchDetail": "In de gegevens {count, plural, one {staat # reiziger} other {staan # reizigers}}.",
+      "packageAskedAt": "Pakketvraag verstuurd op",
+      "packageReportedAt": "Pakket gemeld op",
+      "detailsAskedAt": "Gegevens gevraagd op",
+      "detailsSubmittedAt": "Gegevens ingediend op",
+      "reportedPersonCount": "Gemeld aantal personen"
     }
   },
   "analytics": {
@@ -1454,7 +1483,10 @@
         "fileInvalid": "Dit bestand kan niet worden gebruikt. Kies een ander bestand.",
         "confirmationType": "Kies voor de Nusuk-bevestiging een pdf, JPG of PNG.",
         "confirmationSize": "Het bestand is groter dan 4 MB. Kies een kleiner bestand.",
-        "uploadFailed": "Het opslaan van het bestand is niet gelukt. Probeer het opnieuw."
+        "uploadFailed": "Het opslaan van het bestand is niet gelukt. Probeer het opnieuw.",
+        "alreadyReported": "U heeft al doorgegeven welk pakket u heeft gekocht. Klopt het niet? Neem contact op met uw organisatie.",
+        "notReported": "Geef eerst door of u een pakket heeft gekocht.",
+        "personCount": "Dit aantal personen kan niet. Kies een aantal tot en met het maximum van dit seizoen."
       },
       "validation": {
         "technical": "Deze gegevens zijn niet goed doorgekomen. Probeer het opnieuw.",
@@ -1470,11 +1502,12 @@
         "countryInvalid": "Kies een land uit de lijst.",
         "companionMaximum": "Dit zijn te veel medereizigers.",
         "emailRequired": "Vul een e-mailadres in, of kies ‘geen eigen e-mailadres’.",
-        "emailTaken": "Dit e-mailadres is al gebruikt, door uzelf of door een andere reiziger. Gebruik voor elke reiziger een eigen e-mailadres."
+        "emailTaken": "Dit e-mailadres is al gebruikt, door uzelf of door een andere reiziger. Gebruik voor elke reiziger een eigen e-mailadres.",
+        "personCountInvalid": "Vul in met hoeveel personen u reist, uzelf meegerekend."
       },
       "pageTitle": "Pakketgegevens | {organization}",
       "title": "Uw pakket en reizigers",
-      "intro": "Geef door welk pakket u heeft gekocht en vul de gegevens van alle reizigers aan. U kunt tussendoor opslaan en later via deze link verdergaan.",
+      "intro": "Laat ons weten of u een pakket heeft gekocht. De gegevens van de reizigers komen pas daarna.",
       "registrationNumber": "Aanmeldnummer {number}",
       "loading": "Uw gegevens worden geladen…",
       "invalid": {
@@ -1498,7 +1531,7 @@
       "choice": {
         "legend": "Wat wilt u doorgeven?",
         "bought": "Ik heb een pakket gekocht",
-        "boughtHint": "Kies uw pakket en vul de gegevens van uw reizigers in.",
+        "boughtHint": "Kies uw pakket en het aantal personen.",
         "none": "Ik heb geen pakket (bij {organization}) gekocht",
         "noneHint": "{organization} krijgt hiervan bericht."
       },
@@ -1516,12 +1549,15 @@
         "title": "Uw pakket",
         "legend": "Welk pakket heeft u gekocht?",
         "nusukName": "In Nusuk: {name}",
-        "empty": "Er zijn nog geen pakketten om uit te kiezen. Neem contact op met {organization}."
+        "empty": "Er zijn nog geen pakketten om uit te kiezen. Neem contact op met {organization}.",
+        "persons": "Met hoeveel personen reist u, uzelf meegerekend?",
+        "report": "Doorgeven"
       },
       "rooms": {
         "type": "{count}-persoonskamer",
         "common": "Kamertype",
-        "perPerson": "Kamertype per persoon"
+        "perPerson": "Kamertype per persoon",
+        "title": "Kamertype"
       },
       "nusuk": {
         "title": "Uw boeking in Nusuk",
@@ -1620,7 +1656,8 @@
         "travellers": "Reizigers",
         "you": "U",
         "edit": "Aanpassen",
-        "linked": "Gekoppeld aan uw account"
+        "linked": "Gekoppeld aan uw account",
+        "continue": "Verder invullen"
       },
       "missing": {
         "title": "Nog nodig",
@@ -1654,8 +1691,28 @@
           "name": "naam",
           "phone": "telefoonnummer",
           "relationship": "relatie"
-        }
-      }
+        },
+        "readyToSubmit": "Alles is ingevuld. U hoeft uw gegevens alleen nog in te dienen.",
+        "blankTraveller": "{person}: alle gegevens"
+      },
+      "nowOrLater": {
+        "title": "Bedankt, uw pakket is doorgegeven",
+        "question": "Wilt u nu doorgaan met het aanleveren van uw gegevens, of wilt u dat later doen?",
+        "now": "Nu doorgaan",
+        "later": "Later",
+        "laterTitle": "Tot later",
+        "laterBody": "We informeren u zodra we uw gegevens nodig hebben.",
+        "laterHint": "Eerder beginnen kan altijd via deze link.",
+        "afterAll": "Toch nu doorgaan"
+      },
+      "reported": {
+        "persons": "{count, plural, one {# persoon} other {# personen}}",
+        "wrong": "Klopt uw pakket of het aantal personen niet? Neem contact op met {organization}."
+      },
+      "submit": "Gegevens indienen",
+      "keep": "Tussentijds opslaan",
+      "submitHint": "Nog niet klaar? Sla tussentijds op en ga later via deze link verder. U kunt ook indienen als nog niet alles compleet is.",
+      "kept": "Uw gegevens zijn bewaard, maar nog niet ingediend."
     }
   },
   "trips": {

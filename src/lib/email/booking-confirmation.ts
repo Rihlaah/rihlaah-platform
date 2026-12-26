@@ -1,4 +1,4 @@
-'use server';
+import 'server-only';
 
 import {
   BookingConfirmationEmail,
@@ -10,6 +10,7 @@ import {
 import { logEmailToDB } from './client';
 import { localizedDate } from './localized-facts';
 import { groupRecipientsByLanguage, type RecipientLanguageGroup } from './recipient-language';
+import { rihlaahFrom } from './rihlaah-sender';
 import { sendEmail } from './send-email';
 
 import type { EmailLanguage } from './email-language';
@@ -159,7 +160,7 @@ function legacyConfirmationMail(params: SendConfirmationParams): ConfirmationMai
   ];
   return {
     organizationId: params.organizationId,
-    from: `${organization.name} <bookings@mail.rihlaah.com>`,
+    from: rihlaahFrom(organization.name),
     replyTo: organization.email,
     subjectBookingNumber: null,
     props: {
@@ -249,7 +250,7 @@ export const sendBrandedBookingConfirmation = async (
   const { to, bookingNumber, branding, organizationId, attachments } = params;
   const mail: ConfirmationMail = {
     organizationId,
-    from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+    from: rihlaahFrom(branding.companyName),
     replyTo: branding.companyEmail,
     subjectBookingNumber: bookingNumber,
     attachments,
