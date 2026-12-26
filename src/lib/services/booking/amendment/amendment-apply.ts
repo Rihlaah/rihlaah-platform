@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { requestAppAccessRunSafely } from '@/lib/services/app-access/app-access-run';
 import { fetchBookingBalance } from '@/lib/services/booking/booking-balance-service';
 
 import { AmendmentApplyRefusalError } from './amendment-apply-errors';
@@ -19,6 +20,7 @@ import type { AmendmentCreditChoice } from './amendment-request.schema';
 import type { AmendmentPricing } from './amendment-types';
 
 const PRICE_TOLERANCE_CENTS = 1;
+const HTTP_MULTIPLE_CHOICES = 300;
 
 export interface ApplyAmendmentInput {
   bookingId: string;
@@ -74,7 +76,8 @@ function assertNoPricingErrors(preview: AmendmentPreview): void {
 
 /**
  * Card #644 step 1: price, check, create logins, write the audit row and hand the payload
- * to the backend (booking-amend). Returns the backend's status + JSON unchanged.
+ * to the backend (booking-amend). Returns the backend's status + JSON unchanged. Afterwards the
+ * access rule runs for the booking: a new person may get a start mail (card #826).
  */
 export async function applyAmendment(input: ApplyAmendmentInput): Promise<BookingAmendResponse> {
   readBookingAmendConfig();
@@ -101,9 +104,13 @@ export async function applyAmendment(input: ApplyAmendmentInput): Promise<Bookin
     sendPaymentLink: input.request.send_payment_link ?? false,
     createdByAuthUserId: input.actorAuthUserId,
   });
-  return callBookingAmend({
+  const response = await callBookingAmend({
     amendment: payload,
     credit_choice: creditChoice,
     send_payment_link: input.request.send_payment_link ?? false,
   });
+  if (response.status < HTTP_MULTIPLE_CHOICES) {
+    await requestAppAccessRunSafely({ bookingId: input.bookingId });
+  }
+  return response;
 }
