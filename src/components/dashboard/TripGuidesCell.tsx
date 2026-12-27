@@ -15,7 +15,7 @@ export default function TripGuidesCell({ guidesInfo }: TripGuidesCellProps) {
   }
   return (
     <>
-      <bdi>{guideName}</bdi>
+      <bdi data-ph-mask>{guideName}</bdi>
     </>
   );
 }

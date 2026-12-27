@@ -41,7 +41,7 @@ export default function GuideCheckboxList({
                   onChange={() => onChange(toggleGuideId(selectedIds, guide.id))}
                   className="h-4 w-4 accent-yellow-500"
                 />
-                {formatGuideName(guide)}
+                <span data-ph-mask>{formatGuideName(guide)}</span>
               </label>
             </li>
           ))}

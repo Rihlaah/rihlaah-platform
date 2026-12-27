@@ -68,7 +68,7 @@ export default function TripLeadGuideField({
       >
         <option value="">{translate('none')}</option>
         {guides.map((guide) => (
-          <option key={guide.id} value={guide.id}>
+          <option key={guide.id} value={guide.id} data-ph-mask>
             {guide.first_name} {guide.last_name}
           </option>
         ))}

@@ -41,10 +41,10 @@ function EnrollmentInstructions({ enrollment }: { enrollment: Enrollment }) {
         <li>{translate('steps.enterCode')}</li>
       </ol>
       {/* eslint-disable-next-line @next/next/no-img-element -- a data URI from GoTrue */}
-      <img src={enrollment.qrCode} alt={translate('qrAlt')} className="h-48 w-48" />
+      <img src={enrollment.qrCode} alt={translate('qrAlt')} className="ph-no-capture h-48 w-48" />
       <p className="text-sm text-gray-700">
         {translate('manualKey')}{' '}
-        <code dir="ltr" className="font-mono font-semibold break-all">
+        <code dir="ltr" className="font-mono font-semibold break-all" data-ph-mask>
           {enrollment.secret}
         </code>
       </p>

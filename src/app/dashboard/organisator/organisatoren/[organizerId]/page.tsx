@@ -318,7 +318,7 @@ export default function EditOrganizerPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50" data-ph-mask>
+    <div className="min-h-screen bg-gray-50">
       <OrganizerHeader />
 
       <PageContainer className="max-w-4xl">

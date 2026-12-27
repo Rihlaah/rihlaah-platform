@@ -451,15 +451,15 @@ function AddPilgrimModal({
             >
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400">
-                  <span className="text-sm font-semibold text-gray-800">
+                  <span className="text-sm font-semibold text-gray-800" data-ph-mask>
                     {pilgrim.first_name.charAt(0).toUpperCase()}
                   </span>
                 </div>
                 <div>
-                  <p className="font-medium text-gray-800">
+                  <p className="font-medium text-gray-800" data-ph-mask>
                     {pilgrim.first_name} {pilgrim.last_name}
                   </p>
-                  <p className="text-sm text-gray-500" dir="ltr">
+                  <p className="text-sm text-gray-500" dir="ltr" data-ph-mask>
                     {pilgrim.email}
                   </p>
                 </div>

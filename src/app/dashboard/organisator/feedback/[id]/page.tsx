@@ -62,7 +62,7 @@ function renderAnswerValue(
 ): React.ReactNode {
   if (textVal) {
     return (
-      <div dir="auto" className="rounded-lg bg-[#FCEBAE] px-4 py-3 text-gray-800">
+      <div dir="auto" className="rounded-lg bg-[#FCEBAE] px-4 py-3 text-gray-800" data-ph-mask>
         {textVal}
       </div>
     );
@@ -131,15 +131,17 @@ interface HeaderCrumbProps {
   id: string | null;
   label: string;
   hrefBase: string;
+  isPersonal?: boolean;
 }
 
-function HeaderCrumb({ id, label, hrefBase }: HeaderCrumbProps) {
+function HeaderCrumb({ id, label, hrefBase, isPersonal }: HeaderCrumbProps) {
   if (!id) {
-    return <span>{label}</span>;
+    return <span data-ph-mask={isPersonal || undefined}>{label}</span>;
   }
   return (
     <Link
       href={`${hrefBase}/${id}`}
+      data-ph-mask={isPersonal || undefined}
       className="transition-colors hover:text-[#F4B201] hover:underline"
     >
       {label}
@@ -315,7 +317,7 @@ function FeedbackDetailContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100" data-ph-mask>
+    <div className="min-h-screen bg-gray-100">
       <OrganizerHeader currentPage="feedback" />
       <PageContainer>
         {/* Navigation bar */}
@@ -333,6 +335,7 @@ function FeedbackDetailContent() {
             <HeaderCrumb
               id={pilgrimId}
               label={pilgrimName}
+              isPersonal
               hrefBase="/dashboard/organisator/pelgrims"
             />
             <span className="mx-2 text-gray-400">—</span>
