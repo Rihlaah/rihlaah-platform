@@ -46,7 +46,9 @@ describe('the text mask', () => {
     file.endsWith('.tsx'),
   );
   const openingTags = (file: string) =>
-    readFileSync(join(source, file), 'utf8').match(/<[A-Za-z][^<>]*\bdata-ph-mask\b[^<>]*>/g) ?? [];
+    readFileSync(join(source, file), 'utf8').match(
+      /<[A-Za-z][^<>]*\b(?:data-ph-mask\b|POSTHOG_MASK_ATTRIBUTE\])[^<>]*>/g,
+    ) ?? [];
 
   it('is never on a page, a section or a form', () => {
     const wrappers = files.flatMap((file) =>
