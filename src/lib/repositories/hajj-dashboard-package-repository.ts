@@ -14,7 +14,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 const RECIPIENT_COLUMNS = `id, status, registration_number,
   contact_first_name, contact_last_name, contact_email, package_check_requested_at,
-  package_reminder_count, details_requested_at, details_reminder_count,
+  package_reminder_count, details_requested_at, details_reminder_count, details_submitted_at,
   season:hajj_seasons(slug, label, expected_start_date)`;
 
 export interface HajjPackageRecipient {
@@ -28,30 +28,13 @@ export interface HajjPackageRecipient {
   package_reminder_count: number;
   details_requested_at: string | null;
   details_reminder_count: number;
+  details_submitted_at: string | null;
   season: { slug: string; label: string; expected_start_date: string | null } | null;
-}
-
-export interface HajjSeasonKey {
-  organizationId: string;
-  seasonId: string;
-  step: HajjRequestStep;
-}
-
-export interface HajjRecipientPage extends HajjSeasonKey {
-  /** The last registration of the previous batch. */
-  after: string | null;
-  limit: number;
 }
 
 function failed(action: string, error: { message: string }): Error {
   return new Error(`Hajj package request: ${action} failed: ${error.message}`);
 }
-
-/** The registrations a bulk request of a step goes to. */
-const RECIPIENT_STATUS: Record<HajjRequestStep, string> = {
-  package_check: 'new',
-  details: 'package_bought',
-};
 
 /** The column a request of a step is stamped in, and the reminders that start again with it. */
 const REQUEST_STAMP = {
@@ -59,46 +42,24 @@ const REQUEST_STAMP = {
   details: { requestedAt: 'details_requested_at', reminders: 'details_reminder_count' },
 } as const;
 
-export async function countHajjRequestRecipients(
+/** One registration of the organisation, read as the signed-in user; null when there is none. */
+export async function fetchHajjRequestRecipient(
   client: SupabaseClient,
-  key: HajjSeasonKey,
-): Promise<number> {
-  const query = client
-    .from('hajj_registrations')
-    .select('id', { count: 'exact', head: true })
-    .eq('organization_id', key.organizationId)
-    .eq('season_id', key.seasonId)
-    .eq('status', RECIPIENT_STATUS[key.step]);
-  const { count, error } = await (key.step === 'details'
-    ? query.is('details_submitted_at', null)
-    : query);
-  if (error) {
-    throw failed('counting the recipients', error);
-  }
-  return count ?? 0;
-}
-
-/** The recipients of a season in a fixed order, so batches neither overlap nor repeat. */
-export async function listHajjRequestRecipients(
-  client: SupabaseClient,
-  page: HajjRecipientPage,
-): Promise<HajjPackageRecipient[]> {
-  const inSeason = client
+  key: { registrationId: string; organizationId: string },
+): Promise<HajjPackageRecipient | null> {
+  const { data, error } = await client
     .from('hajj_registrations')
     .select(RECIPIENT_COLUMNS)
-    .eq('organization_id', page.organizationId)
-    .eq('season_id', page.seasonId)
-    .eq('status', RECIPIENT_STATUS[page.step]);
-  const asked = page.step === 'details' ? inSeason.is('details_submitted_at', null) : inSeason;
-  const query = asked.order('id').limit(page.limit);
-  const { data, error } = await (page.after ? query.gt('id', page.after) : query);
+    .eq('id', key.registrationId)
+    .eq('organization_id', key.organizationId)
+    .maybeSingle();
   if (error) {
-    throw failed('reading the recipients', error);
+    throw failed('reading a recipient', error);
   }
-  return (data ?? []) as unknown as HajjPackageRecipient[];
+  return (data as unknown as HajjPackageRecipient | null) ?? null;
 }
 
-/** A fresh personal token; older links stop working. The token is never logged or stored here. */
+/** A fresh personal token; earlier links keep working. The token is never logged or stored here. */
 export async function issueHajjAccessToken(
   registrationId: string,
 ): Promise<{ ok: true; data: string } | { ok: false; code: HajjRefusalCode }> {
@@ -153,7 +114,6 @@ export async function claimHajjPackageReminders(): Promise<HajjDueReminder[]> {
 
 export type HajjReminderRecipient = HajjPackageRecipient & {
   package_reported_at: string | null;
-  details_submitted_at: string | null;
 };
 
 /** Service role: the cron has no signed-in user. */
@@ -163,7 +123,7 @@ export async function fetchHajjReminderRecipient(key: {
 }): Promise<HajjReminderRecipient | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('hajj_registrations')
-    .select(`${RECIPIENT_COLUMNS}, package_reported_at, details_submitted_at`)
+    .select(`${RECIPIENT_COLUMNS}, package_reported_at`)
     .eq('id', key.registrationId)
     .eq('organization_id', key.organizationId)
     .maybeSingle();

@@ -10,13 +10,13 @@ import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
 import { hajjPackageLink } from '@/lib/services/hajj-package-link/package-link';
 import { HajjRegistrationActionError } from '@/lib/services/hajj-registration-actions/action-error';
 
+import type { MissingLinesOf } from './missing-details';
 import type { HajjRequestStep } from '@/lib/services/hajj-dashboard/registration-status';
 
 // Card #769: one mail with a fresh personal link. The token lives only in this function and in the
 // mail: it is not returned, not stored and not logged.
 
-// Issuing the token ended the customer's previous link, so a delivery that failed is tried once
-// more, with the same token.
+// A delivery that failed is tried once more, with the same token.
 const RETRY_PAUSE_MS = 1_500;
 
 export type HajjPackageMailOutcome =
@@ -30,19 +30,8 @@ export interface HajjPackageMail {
   registration: HajjPackageRecipient;
   step: HajjRequestStep;
   reminder: boolean;
-}
-
-/**
- * Whether the customer got a link before: a request or a reminder of either step went out. A new token ends it,
- * also when its mail then fails.
- */
-export function hadPackageLink(registration: HajjPackageRecipient): boolean {
-  return (
-    registration.package_check_requested_at !== null ||
-    registration.details_requested_at !== null ||
-    registration.package_reminder_count > 0 ||
-    registration.details_reminder_count > 0
-  );
+  /** Card #764: what the details still miss, for a customer who handed them in already. */
+  missing?: MissingLinesOf;
 }
 
 async function deliver(mail: HajjPackageMail, token: string): Promise<boolean> {
@@ -66,6 +55,7 @@ async function deliver(mail: HajjPackageMail, token: string): Promise<boolean> {
       step,
       reminder,
     },
+    missing: mail.missing,
   });
   return success;
 }

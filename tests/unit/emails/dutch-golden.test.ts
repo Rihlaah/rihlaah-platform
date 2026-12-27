@@ -16,6 +16,8 @@ import { GOLDEN_CASES, loadGoldenSenders, SENDER_LOAD_TIMEOUT_MS } from './golde
 //   (link node_modules, copy this file and ./golden/golden-cases.ts into <dir>/tests/unit/emails)
 //   WRITE_DUTCH_GOLDEN=<dir>/tests/unit/emails/golden/dutch pnpm vitest run tests/unit/emails/dutch-golden.test.ts
 //
+// The Hajj cases were written again for card #764, which gave those mails new texts.
+//
 // The "Geen spam" line in the footer was added to the captured files afterwards; nothing else was.
 //
 // Two differences are normalised, and only these:

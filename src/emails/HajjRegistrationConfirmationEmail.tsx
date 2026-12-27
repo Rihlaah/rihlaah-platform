@@ -102,7 +102,6 @@ export const HajjRegistrationConfirmationEmail = ({
 }: HajjRegistrationConfirmationEmailProps) => {
   const { translate } = language;
   const styles = directedStyles(baseStyles, language);
-  const { companyName } = props.branding;
   return (
     <EmailLayout
       previewText={translate('hajjRegistration.preview', {
@@ -117,10 +116,10 @@ export const HajjRegistrationConfirmationEmail = ({
       <Text style={styles.paragraph}>
         {translate('common.greeting', { name: props.contactName })}
       </Text>
-      <Text style={styles.paragraph}>{translate('hajjRegistration.thanks', { companyName })}</Text>
+      <Text style={styles.paragraph}>{translate('hajjRegistration.thanks')}</Text>
       <RegistrationBlock {...props} language={language} />
       <AnswersBlock {...props} language={language} />
-      <Text style={styles.paragraph}>{translate('hajjRegistration.later', { companyName })}</Text>
+      <Text style={styles.paragraph}>{translate('hajjRegistration.later')}</Text>
       <Text style={styles.paragraph}>{translate('hajjRegistration.steps')}</Text>
       <Text style={styles.paragraph}>{translate('hajjRegistration.question')}</Text>
     </EmailLayout>

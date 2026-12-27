@@ -8,6 +8,17 @@ import { personName } from './conversion-mappers';
 import type { HajjAllocationMailOutcome, HajjConversionTripRpc } from './conversion-types';
 import type { HajjActionRegistration } from '@/lib/repositories/hajj-dashboard-action-repository';
 
+/** The main applicant first, then the order of the registration. */
+function travellerNamesOf({ persons }: HajjActionRegistration): string[] {
+  return [...(persons ?? [])]
+    .sort(
+      (first, second) =>
+        Number(second.is_main_applicant) - Number(first.is_main_applicant) ||
+        (first.sort_order ?? 0) - (second.sort_order ?? 0),
+    )
+    .map((person) => personName(person.first_name, person.last_name));
+}
+
 // Card #772: the "ingedeeld" mail to the main applicant, on the contact address of the
 // registration. Never throws.
 
@@ -32,6 +43,7 @@ export async function mailHajjAllocation(input: {
         tripName: trip.name,
         startDate: trip.start_date,
         endDate: trip.end_date,
+        travellerNames: travellerNamesOf(registration),
       },
     });
     return success ? 'sent' : 'failed';

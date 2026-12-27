@@ -1,43 +1,33 @@
 import 'server-only';
 
-import { findHajjOrganizationSettings } from '@/lib/repositories/hajj-season-repository';
-import { isCelebrityHajjTemplate } from '@/lib/utils/checkout-templates';
-
-import { informalHajjMailCopyOf } from './hajj-informal-copy';
 import { resolveEmailLanguage } from './recipient-language';
 
 import type { EmailLanguage, EmailTranslate } from './email-language';
 import type { RecipientLocaleQuery } from '@/lib/repositories/locale/recipient-locale-repository';
 
-const INFORMAL_LOCALE = 'nl';
+// Card #764: the Hajj mails say "je" in Dutch. Their own texts do so in the catalog; the layout they
+// share with the booking mails says "u", so its two sentences are replaced here.
 
-/** The rule of the Hajj pages (HajjPageShell). A failed lookup never holds up the mail. */
-async function speaksInformally(organizationId: string): Promise<boolean> {
-  try {
-    const settings = await findHajjOrganizationSettings(organizationId);
-    return isCelebrityHajjTemplate(settings?.checkout_template);
-  } catch (error) {
-    console.error('[hajj-mail] the template of the organization is unknown', error);
-    return false;
-  }
-}
+const LAYOUT_IN_JE: Readonly<Record<string, string>> = {
+  'layout.help': 'Hulp nodig? We staan altijd voor je klaar!',
+  'layout.notSpam':
+    'Staat deze e-mail in je spam? Markeer hem als "Geen spam", zodat je onze volgende e-mails wel ontvangt.',
+};
 
-function withInformalCopy(language: EmailLanguage): EmailLanguage {
+function withJeLayout(language: EmailLanguage): EmailLanguage {
   const { translate } = language;
-  const informal: EmailTranslate = Object.assign(
+  const inJe: EmailTranslate = Object.assign(
     (key: string, values?: Record<string, string | number>) =>
-      informalHajjMailCopyOf(key, values) ?? translate(key, values),
+      LAYOUT_IN_JE[key] ?? translate(key, values),
     { rich: translate.rich },
   );
-  return { ...language, translate: informal };
+  return { ...language, translate: inJe };
 }
 
-/** The language of the recipient; in Dutch with the voice of the organisation's Hajj page. */
+/** The language of the recipient of a Hajj mail. */
 export async function resolveHajjMailLanguage(
   query: RecipientLocaleQuery & { organizationId: string },
 ): Promise<EmailLanguage> {
   const language = await resolveEmailLanguage(query);
-  const isInformal =
-    language.locale === INFORMAL_LOCALE && (await speaksInformally(query.organizationId));
-  return isInformal ? withInformalCopy(language) : language;
+  return language.locale === 'nl' ? withJeLayout(language) : language;
 }

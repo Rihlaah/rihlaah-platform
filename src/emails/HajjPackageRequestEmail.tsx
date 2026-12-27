@@ -27,58 +27,106 @@ export interface HajjPackageRequestEmailProps {
   packageUrl: string;
   step: HajjRequestStep;
   reminder: boolean;
+  /** Card #764: what the customer handed in is not complete; one line per missing detail. */
+  missing?: string[];
   /** The recipient's language; without one the e-mail is Dutch. */
   language?: EmailLanguage;
 }
 
+type MailText = 'subject' | 'preview' | 'headerTitle' | 'cta' | 'intro';
+
+const MISSING_KEYS: Record<MailText, string> = {
+  subject: 'hajjDetailsRequest.missingSubject',
+  preview: 'hajjDetailsRequest.missingPreview',
+  headerTitle: 'hajjDetailsRequest.missingHeaderTitle',
+  cta: 'hajjDetailsRequest.missingCta',
+  intro: 'hajjDetailsRequest.missingIntro',
+};
+const REMINDER_KEYS: Partial<Record<MailText, string>> = {
+  subject: 'reminderSubject',
+  intro: 'reminderIntro',
+};
+
+type MailKind = Pick<HajjPackageRequestEmailProps, 'step' | 'reminder' | 'missing'>;
+
+/** The catalog key of a text: a request, its reminder, or a request for what is still missing. */
+function textKey({ step, reminder, missing }: MailKind, text: MailText): string {
+  if (missing?.length) {
+    return MISSING_KEYS[text];
+  }
+  return `${MAIL_TEXTS[step]}.${(reminder && REMINDER_KEYS[text]) || text}`;
+}
+
 /** The subject line of the mail (the inbox subject). */
-export const hajjPackageRequestSubject = (params: {
-  companyName: string;
-  seasonLabel: string;
-  registrationNumber: string;
-  step: HajjRequestStep;
-  reminder: boolean;
-  language: EmailLanguage;
-}): string =>
-  params.language.translate(
-    `${MAIL_TEXTS[params.step]}.${params.reminder ? 'reminderSubject' : 'subject'}`,
-    {
-      companyName: params.companyName,
-      seasonLabel: params.seasonLabel,
-      registrationNumber: params.registrationNumber,
-    },
-  );
+export const hajjPackageRequestSubject = (
+  params: MailKind & {
+    seasonLabel: string;
+    registrationNumber: string;
+    language: EmailLanguage;
+  },
+): string =>
+  params.language.translate(textKey(params, 'subject'), {
+    seasonLabel: params.seasonLabel,
+    registrationNumber: params.registrationNumber,
+  });
+
+type RequestProps = HajjPackageRequestEmailProps & { language: EmailLanguage };
+
+const MissingDetails = ({ missing = [], language }: RequestProps) => {
+  const styles = directedStyles(baseStyles, language);
+  return missing.length ? (
+    <Section style={styles.box} {...directionAttributes(language)}>
+      {missing.map((line) => (
+        <Text key={line} style={styles.line}>
+          • {line}
+        </Text>
+      ))}
+    </Section>
+  ) : null;
+};
+
+/** What to do: the details mail also says what to keep at hand. */
+const Instructions = (props: RequestProps) => {
+  const { translate } = props.language;
+  const styles = directedStyles(baseStyles, props.language);
+  const isDetails = props.step === 'details';
+  const keys = isDetails
+    ? [...(props.missing?.length ? [] : ['hajjDetailsRequest.what']), 'hajjDetailsRequest.extra']
+    : ['hajjPackageRequest.what'];
+  return [...keys, 'hajjPackageRequest.personal', 'hajjPackageRequest.question'].map((key) => (
+    <Text key={key} style={styles.paragraph}>
+      {translate(key)}
+    </Text>
+  ));
+};
 
 export const HajjPackageRequestEmail = ({
   language = DUTCH_EMAIL_LANGUAGE,
-  ...props
+  ...rest
 }: HajjPackageRequestEmailProps) => {
+  const props = { ...rest, language };
   const { translate } = language;
-  const texts = MAIL_TEXTS[props.step];
   const styles = directedStyles(baseStyles, language);
-  const values = { companyName: props.branding.companyName, seasonLabel: props.seasonLabel };
   return (
     <EmailLayout
-      previewText={translate(`${texts}.preview`)}
-      headerTitle={translate(`${texts}.headerTitle`)}
+      previewText={translate(textKey(props, 'preview'))}
+      headerTitle={translate(textKey(props, 'headerTitle'))}
       branding={props.branding}
       language={language}
-      cta={{ text: translate(`${texts}.cta`), link: props.packageUrl }}
+      cta={{ text: translate(textKey(props, 'cta')), link: props.packageUrl }}
     >
       <Text style={styles.paragraph}>
         {translate('common.greeting', { name: props.contactName })}
       </Text>
       <Text style={styles.paragraph}>
-        {translate(`${texts}.${props.reminder ? 'reminderIntro' : 'intro'}`, values)}
+        {translate(textKey(props, 'intro'), { seasonLabel: props.seasonLabel })}
       </Text>
+      <MissingDetails {...props} />
       <Section style={styles.box} {...directionAttributes(language)}>
         <Text style={styles.label}>{translate('hajjPackageRequest.numberLabel')}</Text>
         <Text style={styles.number}>{ltr(language, props.registrationNumber)}</Text>
       </Section>
-      <Text style={styles.paragraph}>{translate(`${texts}.what`)}</Text>
-      <Text style={styles.paragraph}>{translate(`${texts}.extra`)}</Text>
-      <Text style={styles.paragraph}>{translate('hajjPackageRequest.personal')}</Text>
-      <Text style={styles.paragraph}>{translate('hajjPackageRequest.question')}</Text>
+      <Instructions {...props} />
     </EmailLayout>
   );
 };
@@ -92,6 +140,7 @@ const baseStyles = {
     margin: '0 0 24px 0',
     padding: '16px 20px',
   },
+  line: { color: '#111827', fontSize: '16px', lineHeight: '24px', margin: '0' },
   label: { color: '#6B7280', fontSize: '13px', margin: '0' },
   number: { color: '#111827', fontSize: '22px', fontWeight: '700' as const, margin: '0' },
 };

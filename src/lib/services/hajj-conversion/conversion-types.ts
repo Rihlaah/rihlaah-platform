@@ -17,6 +17,8 @@ export interface HajjConversionMissingRpc {
   code: string;
   field?: string | null;
   person_id?: string | null;
+  /** Card #764: the place of a companion the database knows nothing of. */
+  sort_order?: number | null;
 }
 
 export interface HajjPreviewPersonRpc {

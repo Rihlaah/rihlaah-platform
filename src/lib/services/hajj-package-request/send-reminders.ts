@@ -45,7 +45,7 @@ async function remind(due: HajjDueReminder): Promise<Reminded> {
       registrationId: due.registration_id,
       organizationId,
     });
-    // Looked at again before a new token replaces the one in the customer's mailbox.
+    // Looked at again: the customer may have answered since the reminder was claimed.
     if (!registration || !isUnanswered(due, registration)) {
       return { outcome: 'skipped', registrationNumber };
     }
