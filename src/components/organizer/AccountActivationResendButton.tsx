@@ -84,6 +84,9 @@ function showToast(feedback: ResendFeedback, sentMessage: string) {
   );
 }
 
+// Takes its own line after a wrapping row of buttons, so the buttons stay one height.
+const FEEDBACK_LINE = 'order-last w-full text-sm';
+
 function FeedbackLine({ feedback }: { feedback: ResendFeedback }) {
   const translate = useTranslations('pilgrims.activation');
   if (!feedback) {
@@ -91,13 +94,13 @@ function FeedbackLine({ feedback }: { feedback: ResendFeedback }) {
   }
   if (feedback.kind === 'sent') {
     return (
-      <span role="status" className="text-sm text-green-700">
+      <span role="status" className={`${FEEDBACK_LINE} text-green-700`}>
         {feedback.message ?? translate('sent')}
       </span>
     );
   }
   return (
-    <span role="alert" className="text-sm text-red-700">
+    <span role="alert" className={`${FEEDBACK_LINE} text-red-700`}>
       {feedback.message}
     </span>
   );
@@ -143,7 +146,7 @@ export default function AccountActivationResendButton(props: AccountActivationRe
   };
 
   return (
-    <span className="group relative inline-flex flex-col items-start gap-1">
+    <>
       <button
         type="button"
         onClick={() => void resend()}
@@ -154,6 +157,6 @@ export default function AccountActivationResendButton(props: AccountActivationRe
         {sending ? translateCommon('status.busy') : translate('resend')}
       </button>
       <FeedbackLine feedback={feedback} />
-    </span>
+    </>
   );
 }
