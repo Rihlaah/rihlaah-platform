@@ -46,3 +46,16 @@ describe('the Referrer-Policy header', () => {
     expect(await headerOf('/hadj/acme/hadj-2027/pakket', 'X-Frame-Options')).toBe('DENY');
   });
 });
+
+describe('the X-Robots-Tag header', () => {
+  it.each(PRIVATE_LINK_PAGES.map((page) => page.path))('is noindex on %s', async (pathname) => {
+    expect(await headerOf(pathname, 'X-Robots-Tag')).toBe('noindex, nofollow');
+  });
+
+  it.each(['/', '/hadj/acme/hadj-2027', '/booking/success'])(
+    'is not sent on %s',
+    async (pathname) => {
+      expect(await headerOf(pathname, 'X-Robots-Tag')).toBeUndefined();
+    },
+  );
+});
