@@ -1,49 +1,98 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import StandardModal from '@/components/modals/StandardModal';
+import { ArrowRight } from 'lucide-react';
+
+import { canConvertRegistration } from '@/lib/services/hajj-dashboard/registration-status';
+import HajjDialog, { DIALOG_CANCEL, DIALOG_CONFIRM } from '@/components/hajj/dialog/HajjDialog';
+import HajjDialogList from '@/components/hajj/dialog/HajjDialogList';
+import HajjSkipReasonText from '@/components/hajj/package-request/HajjSkipReasonText';
 import { useHajjBulkConversion } from '@/hooks/useHajjBulkConversion';
 
-import HajjBulkConversionBody from './HajjBulkConversionBody';
+import HajjBulkConversionResult from './HajjBulkConversionResult';
+
+import type { HajjRegistrationListRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 
 interface HajjBulkConvertProps {
-  selectedIds: string[];
+  rows: HajjRegistrationListRow[];
   onFinished: () => void;
+  onClose: () => void;
 }
 
-/**
- * Card #772: the button of the list and its dialog. The dialog stays when the selection empties, so
- * the result can be read; it cannot be closed while it converts.
- */
-export default function HajjBulkConvert({ selectedIds, onFinished }: HajjBulkConvertProps) {
+/** Which registrations are converted and which are not, before it starts. */
+function Preview({ rows }: { rows: HajjRegistrationListRow[] }) {
   const translate = useTranslations('hajj.dashboard.conversion');
-  const { state, ask, convert, close } = useHajjBulkConversion(onFinished);
-  const converting = state.step === 'converting';
+  const convertible = rows.filter((row) => canConvertRegistration(row.status));
+  const skipped = rows.filter((row) => !canConvertRegistration(row.status));
   return (
     <>
-      {selectedIds.length > 0 && (
-        <div className="mb-3 flex justify-end">
+      <HajjDialogList
+        title={translate('bulkRecipients', { count: convertible.length })}
+        lines={convertible.map((row) => ({
+          id: row.id,
+          name: row.name,
+          note: <bdi>{row.registrationNumber}</bdi>,
+        }))}
+      />
+      {skipped.length > 0 && (
+        <HajjDialogList
+          isMuted
+          title={translate('bulkSkipped', { count: skipped.length })}
+          lines={skipped.map((row) => ({
+            id: row.id,
+            name: row.name,
+            note: (
+              <HajjSkipReasonText
+                reason={row.status === 'no_package' ? 'no_package' : 'package_not_reported'}
+              />
+            ),
+          }))}
+        />
+      )}
+    </>
+  );
+}
+
+/** Cards #772 and #764: converts the picked registrations; open for as long as it works. */
+export default function HajjBulkConvert({ rows, onFinished, onClose }: HajjBulkConvertProps) {
+  const translate = useTranslations('hajj.dashboard.conversion');
+  // Converting refreshes the list behind the dialog; what is converted stays what was picked.
+  const [picked] = useState(rows);
+  const { state, convert } = useHajjBulkConversion(onFinished);
+  if (state.step === 'done') {
+    return <HajjBulkConversionResult rows={picked} {...state} onClose={onClose} />;
+  }
+  const isBusy = state.step === 'converting';
+  const ids = picked.filter((row) => canConvertRegistration(row.status)).map((row) => row.id);
+  return (
+    <HajjDialog
+      icon={ArrowRight}
+      title={translate('bulkTitle')}
+      subtitle={translate('bulkIntro')}
+      onClose={onClose}
+      isBusy={isBusy}
+      footer={
+        <>
+          <button type="button" className={DIALOG_CANCEL} disabled={isBusy} onClick={onClose}>
+            {translate('cancel')}
+          </button>
           <button
             type="button"
-            onClick={() => ask(selectedIds)}
-            className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+            className={DIALOG_CONFIRM}
+            disabled={isBusy || ids.length === 0}
+            onClick={() => void convert(ids)}
           >
-            {translate('bulkButton', { count: selectedIds.length })}
+            {translate('bulkSend', { count: ids.length })}
           </button>
-        </div>
+        </>
+      }
+    >
+      <Preview rows={picked} />
+      {state.step === 'converting' && (
+        <p role="status">{translate('bulkProgress', { done: state.done, count: state.count })}</p>
       )}
-      <StandardModal
-        isOpen={state.step !== 'closed'}
-        title={translate('bulkTitle')}
-        onClose={converting ? () => undefined : close}
-        closeButtonText={translate(state.step === 'done' ? 'close' : 'cancel')}
-        showCloseButton={!converting}
-        showCloseX={false}
-        maxWidth="lg"
-      >
-        <HajjBulkConversionBody state={state} onConvert={() => void convert()} />
-      </StandardModal>
-    </>
+    </HajjDialog>
   );
 }

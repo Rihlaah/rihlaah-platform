@@ -4,6 +4,7 @@ import type {
   HajjConversionTripRpc,
   HajjMissingDetail,
 } from './conversion-types';
+import type { HajjActionPerson } from '@/lib/repositories/hajj-dashboard-action-repository';
 
 // Card #772: the database's JSON of a conversion as the organiser API answers it.
 
@@ -15,15 +16,29 @@ export function toConversionTrip(trip: HajjConversionTripRpc): HajjConversionTri
   return { id: trip.id, name: trip.name, startDate: trip.start_date, endDate: trip.end_date };
 }
 
-/** `names` maps a person id to the name of that traveller. */
+const PASSPORT_NOT_VALID = 'PASSPORT_NOT_VALID';
+
+function ownerOf({ code, sort_order }: HajjConversionMissingRpc, person?: HajjActionPerson) {
+  if (!person) {
+    return { personName: null, sortOrder: sort_order ?? null, expiryDate: null };
+  }
+  return {
+    personName: personName(person.first_name, person.last_name) || null,
+    sortOrder: sort_order ?? person.sort_order,
+    expiryDate: code === PASSPORT_NOT_VALID ? person.passport_expiry_date : null,
+  };
+}
+
+/** Names the traveller of each missing thing. */
 export function toMissingDetails(
   missing: HajjConversionMissingRpc[],
-  names: ReadonlyMap<string, string>,
+  persons: HajjActionPerson[],
 ): HajjMissingDetail[] {
+  const byId = new Map(persons.map((person) => [person.id, person]));
   return missing.map((item) => ({
     code: item.code,
     field: item.field ?? null,
     personId: item.person_id ?? null,
-    personName: names.get(item.person_id ?? '') ?? null,
+    ...ownerOf(item, byId.get(item.person_id ?? '')),
   }));
 }

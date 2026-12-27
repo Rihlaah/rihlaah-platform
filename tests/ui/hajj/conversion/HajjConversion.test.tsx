@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -33,6 +33,9 @@ function person(overrides: object = {}) {
   return {
     personId: 'person-1',
     name: 'Ahmed Ali',
+    firstName: 'Ahmed',
+    email: 'ahmed@example.com',
+    relationship: null,
     isMainApplicant: true,
     roomType: '2-persoons',
     match: null,
@@ -43,17 +46,41 @@ function person(overrides: object = {}) {
 }
 
 const preview = (overrides: object = {}) => ({
+  registrationNumber: 'HAJ-1',
+  name: 'Ahmed Ali',
+  seasonId: 's-1',
+  packageName: 'B5610',
+  roomType: '3-persoons',
   trip: TRIP,
   persons: [person()],
   missing: [],
   ...overrides,
 });
 
+function converted(overrides: object = {}) {
+  return {
+    personId: 'person-1',
+    name: 'Ahmed Ali',
+    firstName: 'Ahmed',
+    isMainApplicant: true,
+    account: 'invited',
+    alreadyOnTrip: false,
+    ...overrides,
+  };
+}
+
 const RESULT = {
+  registrationNumber: 'HAJ-1',
+  mailAddress: 'ahmed@example.com',
   trip: TRIP,
   persons: [
-    { personId: 'person-1', name: 'Ahmed Ali', account: 'invited', alreadyOnTrip: false },
-    { personId: 'person-2', name: 'Sara Ali', account: 'linked', alreadyOnTrip: false },
+    converted({ account: 'later' }),
+    converted({
+      personId: 'person-2',
+      name: 'Sara Ali',
+      isMainApplicant: false,
+      account: 'linked',
+    }),
   ],
   documents: [
     { personId: 'person-1', name: 'Ahmed Ali', kind: 'passport', outcome: 'copied' },
@@ -76,10 +103,16 @@ function panel(registration: Partial<HajjRegistrationDetail>) {
 const button = (name: string) => screen.queryByRole('button', { name });
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
-async function openCheck() {
-  const view = panel({ id: 'reg-1', status: 'package_bought' });
+const READY = { id: 'reg-1', status: 'package_bought', detailsState: 'complete' } as const;
+const dialog = () => screen.findByRole('dialog');
+const convertNow = async () =>
+  userEvent.click(within(await dialog()).getByRole('button', { name: 'Omzetten naar reis' }));
+
+async function openCheck(title = 'Omzetten naar reis') {
+  const view = panel(READY);
   await click('Omzetten naar reis');
-  await screen.findByText('Hadj mei 2027');
+  await screen.findByRole('dialog', { name: title });
+  await screen.findByText('HAJ-1 · Ahmed Ali');
   return view;
 }
 
@@ -110,6 +143,7 @@ describe('conversion: check screen', () => {
             personId: 'person-2',
             name: 'Sara Ali',
             isMainApplicant: false,
+            relationship: 'partner',
             match: { name: 'Sara Ali', by: 'name', nameDiffers: false },
             alreadyOnTrip: true,
           }),
@@ -117,6 +151,7 @@ describe('conversion: check screen', () => {
             personId: 'person-3',
             name: 'Omar Ali',
             isMainApplicant: false,
+            relationship: 'child',
             account: 'linked',
           }),
         ],
@@ -126,50 +161,38 @@ describe('conversion: check screen', () => {
     await openCheck();
 
     expect(mocks.fetch).toHaveBeenCalledWith('/api/organizer/hajj/registrations/reg-1/conversion');
-    expect(screen.getByText(/10 mei.*1 juni 2027/)).toBeInTheDocument();
+    expect(screen.getByText('10-05-2027 – 01-06-2027 · pakket B5610')).toBeInTheDocument();
+    expect(screen.getByText('3 reizigers · 3-persoonskamer')).toBeInTheDocument();
+    expect(screen.getByText('Hoofdaanvrager · ahmed@example.com')).toBeInTheDocument();
+    expect(screen.getByText('Partner · eigen account')).toBeInTheDocument();
+    expect(screen.getByText('Kind · gekoppeld aan Ahmed')).toBeInTheDocument();
     expect(screen.getByText(/Bestaande pelgrim: Fatima Ali/)).toHaveTextContent(
       'zelfde e-mailadres',
     );
     expect(screen.getByText(/Bestaande pelgrim: Sara Ali/)).toHaveTextContent(
       'zelfde naam en geboortedatum',
     );
-    expect(screen.getByText('Nieuwe pelgrim')).toBeInTheDocument();
-    expect(screen.getAllByText('Eigen account')).toHaveLength(2);
-    expect(screen.getByText('Wordt gekoppeld aan de hoofdaanvrager')).toBeInTheDocument();
+    expect(screen.getAllByText('Nieuwe pelgrim')).toHaveLength(1);
     expect(screen.getByText('Staat al op deze reis')).toBeInTheDocument();
     expect(screen.getAllByText(/hoort bij een bestaande pelgrim met een andere naam/)).toHaveLength(
       1,
     );
-    expect(screen.getByRole('button', { name: 'Omzetten' })).toBeEnabled();
   });
 
-  it('lists everything missing and cannot convert until it is complete', async () => {
-    mocks.fetch.mockResolvedValue(
-      preview({
-        missing: [
-          { code: 'PACKAGE_TRIP_MISSING', field: null, personId: null, personName: null },
-          {
-            code: 'PERSON_FIELD_MISSING',
-            field: 'photo',
-            personId: 'person-1',
-            personName: 'Ahmed Ali',
-          },
-          { code: 'DUPLICATE_PILGRIM', field: null, personId: 'person-1', personName: 'Ahmed Ali' },
-        ],
-      }),
-    );
+  it('writes the room type per traveller when they differ', async () => {
+    mocks.fetch.mockResolvedValue(preview({ roomType: null }));
 
     await openCheck();
 
-    expect(screen.getByText('Reis bij het pakket')).toBeInTheDocument();
-    expect(screen.getByText('Pasfoto (Ahmed Ali)')).toBeInTheDocument();
-    expect(screen.getByText(/pas het e-mailadres aan.*\(Ahmed Ali\)/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Omzetten' })).toBeDisabled();
+    expect(screen.getByText('1 reiziger')).toBeInTheDocument();
+    expect(
+      screen.getByText('Hoofdaanvrager · ahmed@example.com · 2-persoonskamer'),
+    ).toBeInTheDocument();
   });
 
   it('says that the check failed', async () => {
     mocks.fetch.mockRejectedValue(new Error('down'));
-    panel({ status: 'package_bought' });
+    panel(READY);
 
     await click('Omzetten naar reis');
 
@@ -177,31 +200,108 @@ describe('conversion: check screen', () => {
   });
 });
 
+describe('conversion: not ready yet (card #764)', () => {
+  const missing = (code: string, overrides: object = {}) => ({
+    code,
+    field: null,
+    personId: null,
+    personName: null,
+    sortOrder: null,
+    expiryDate: null,
+    ...overrides,
+  });
+  const AHMED = { personId: 'person-1', personName: 'Ahmed Ali', sortOrder: 0 };
+  const NOT_READY = 'Nog niet klaar om om te zetten';
+
+  it('separates what the organiser solves from what the customer hands in', async () => {
+    mocks.fetch.mockResolvedValue(
+      preview({
+        missing: [
+          missing('PACKAGE_TRIP_MISSING'),
+          missing('DUPLICATE_PILGRIM', AHMED),
+          missing('NUSUK_REFERENCE_MISSING'),
+          missing('PERSON_FIELD_MISSING', { ...AHMED, field: 'photo' }),
+          missing('PASSPORT_NOT_VALID', { ...AHMED, expiryDate: '2029-09-30' }),
+          missing('COMPANION_MISSING', { sortOrder: 2 }),
+        ],
+      }),
+    );
+
+    await openCheck(NOT_READY);
+
+    expect(screen.getByText('Pakket B5610 heeft nog geen reis')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reis koppelen' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj/seizoenen/s-1/pakketten',
+    );
+    expect(screen.getByText(/pas het e-mailadres aan.*\(Ahmed Ali\)/)).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Ontbreekt bij de klant' });
+    const lines = within(list)
+      .getAllByRole('listitem')
+      .map((line) => line.textContent);
+    expect(lines).toEqual([
+      'Nusuk-boekingsnummerAanmelding',
+      'PasfotoAhmed Ali',
+      'Paspoort niet lang genoeg geldig (tot 30-09-2029)Ahmed Ali',
+      'Alle gegevensMedereiziger 2',
+    ]);
+    expect(
+      within(await dialog()).queryByRole('button', { name: 'Omzetten naar reis' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('asks the customer for it', async () => {
+    mocks.fetch.mockResolvedValue(preview({ missing: [missing('NUSUK_REFERENCE_MISSING')] }));
+    await openCheck(NOT_READY);
+
+    await click('Vraag om ontbrekende gegevens');
+
+    expect(mocks.send).toHaveBeenCalledWith(
+      '/api/organizer/hajj/registrations/reg-1/package-link',
+      'POST',
+      { step: 'details' },
+    );
+    expect(await screen.findByText(/heeft een mail gekregen/)).toBeInTheDocument();
+  });
+
+  it('asks nobody for what only the organiser can solve', async () => {
+    mocks.fetch.mockResolvedValue(preview({ missing: [missing('PACKAGE_TRIP_MISSING')] }));
+
+    await openCheck(NOT_READY);
+
+    expect(button('Vraag om ontbrekende gegevens')).not.toBeInTheDocument();
+  });
+});
+
 describe('conversion: result', () => {
   it('converts and shows what went wrong, also once the registration reads as converted', async () => {
     const view = await openCheck();
 
-    await click('Omzetten');
+    await convertNow();
 
     expect(mocks.send).toHaveBeenCalledWith(
       '/api/organizer/hajj/registrations/reg-1/conversion',
       'POST',
     );
-    expect(await screen.findByText(/ingedeeld op de reis Hadj mei 2027/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('dialog', { name: 'Ingedeeld op Hadj mei 2027' }),
+    ).toHaveTextContent('HAJ-1 · 2 reizigers zijn nu pelgrims op deze reis.');
     view.update({ id: 'reg-1', status: 'converted', tripId: 'trip-1' });
     expect(screen.getByText('Pasfoto van Sara Ali')).toBeInTheDocument();
     expect(screen.queryByText('Paspoortkopie van Ahmed Ali')).not.toBeInTheDocument();
-    expect(screen.getByText(/Startmail voor de app wordt verstuurd/)).toBeInTheDocument();
     expect(
-      screen.getByText('Sara Ali: Gekoppeld aan het account van de hoofdaanvrager'),
+      screen.getByText('Hoofdaanvrager · startmail volgt als de app voor de reis opengaat'),
     ).toBeInTheDocument();
-    expect(screen.getByText('De e-mail over de reis is niet verstuurd.')).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Naar de Hadj-reis' })[0]).toHaveAttribute(
+    expect(screen.getByText('gekoppeld aan het account van Ahmed')).toBeInTheDocument();
+    expect(
+      screen.getByText('De e-mail over de reis naar ahmed@example.com is niet verstuurd.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Naar de reis' })).toHaveAttribute(
       'href',
       '/dashboard/organisator/reizen/trip-1',
     );
 
-    await click('Sluiten');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Sluiten' })[1]);
     await waitFor(() => expect(screen.queryByText(/Pasfoto van/)).not.toBeInTheDocument());
   });
 
@@ -216,30 +316,38 @@ describe('conversion: result', () => {
     await openCheck();
     mocks.fetch.mockResolvedValue(
       preview({
-        missing: [{ code: 'ADDRESS_MISSING', field: null, personId: null, personName: null }],
+        missing: [
+          {
+            code: 'ADDRESS_MISSING',
+            field: null,
+            personId: null,
+            personName: null,
+            sortOrder: null,
+          },
+        ],
       }),
     );
 
-    await click('Omzetten');
+    await convertNow();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Er ontbreken nog gegevens.');
-    expect(await screen.findByText('Adres')).toBeInTheDocument();
-    await waitFor(() => expect(button('Omzetten')).toBeDisabled());
+    expect(
+      await screen.findByRole('dialog', { name: 'Nog niet klaar om om te zetten' }),
+    ).toHaveTextContent('Adres');
   });
 });
 
 describe('conversion: app notices (card #819)', () => {
   it.each([
-    ['no_account_pages', "Geen activatiemail verstuurd: geen accountpagina's ingesteld"],
-    ['app_disabled', 'Geen account gemaakt: de app van dit bedrijf is uitgeschakeld.'],
+    ['no_account_pages', "geen activatiemail verstuurd: geen accountpagina's ingesteld"],
+    ['app_disabled', 'geen account gemaakt: de app van dit bedrijf is uitgeschakeld'],
   ])('says per traveller what %s means', async (account, text) => {
-    const persons = [{ personId: 'person-1', name: 'Ahmed Ali', account, alreadyOnTrip: false }];
+    const persons = [converted({ account })];
     mocks.send.mockResolvedValue({ ok: true, data: { ...RESULT, persons } });
     await openCheck();
 
-    await click('Omzetten');
+    await convertNow();
 
-    expect(await screen.findByText(new RegExp(`Ahmed Ali: ${text}`))).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(`Hoofdaanvrager · ${text}`))).toBeInTheDocument();
   });
 
   it('shows the refusal of a disabled app', async () => {
@@ -248,7 +356,7 @@ describe('conversion: app notices (card #819)', () => {
     mocks.send.mockResolvedValue({ ok: false, status: 409, code: 'APP_DISABLED', message });
     await openCheck();
 
-    await click('Omzetten');
+    await convertNow();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });

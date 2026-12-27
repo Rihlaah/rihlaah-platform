@@ -27,9 +27,7 @@ import type {
 // one transaction; what follows (files, accounts, mail) is reported per item and never undoes or
 // hides the conversion.
 
-type Names = ReadonlyMap<string, string>;
-
-function travellerNames({ registration }: HajjOpenedRegistration): Names {
+function travellerNames({ registration }: HajjOpenedRegistration): ReadonlyMap<string, string> {
   return new Map(
     (registration.persons ?? []).map((person) => [
       person.id,
@@ -47,7 +45,7 @@ function readMissing(details: string | null): HajjConversionMissingRpc[] {
   }
 }
 
-async function convertInDatabase(opened: HajjOpenedRegistration, names: Names) {
+async function convertInDatabase(opened: HajjOpenedRegistration) {
   const result = await convertHajjRegistrationRpc({
     registrationId: opened.registration.id,
     actorAuthUserId: opened.userId,
@@ -56,7 +54,11 @@ async function convertInDatabase(opened: HajjOpenedRegistration, names: Names) {
     return result.data;
   }
   if (result.code === 'REGISTRATION_INCOMPLETE') {
-    throw new HajjConversionIncompleteError(toMissingDetails(readMissing(result.details), names));
+    const missing = toMissingDetails(
+      readMissing(result.details),
+      opened.registration.persons ?? [],
+    );
+    throw new HajjConversionIncompleteError(missing);
   }
   throw new HajjRegistrationActionError(result.code);
 }
@@ -68,7 +70,7 @@ async function convertInDatabase(opened: HajjOpenedRegistration, names: Names) {
 async function makeAccounts(
   persons: HajjConvertedPersonRpc[],
   context: Omit<HajjAccountContext, 'mainAuthUserId'>,
-  names: Names,
+  { registration }: HajjOpenedRegistration,
 ) {
   const mainFirst = [...persons].sort(
     (first, second) => Number(second.is_main_applicant) - Number(first.is_main_applicant),
@@ -80,10 +82,13 @@ async function makeAccounts(
     if (person.is_main_applicant) {
       mainAuthUserId = await readHajjLogin(person.pilgrim_id, context.organizationId);
     }
+    const entered = registration.persons?.find(({ id }) => id === person.person_id);
     results.push({
       personId: person.person_id,
       pilgrimId: person.pilgrim_id,
-      name: names.get(person.person_id) ?? '',
+      name: personName(entered?.first_name, entered?.last_name),
+      firstName: entered?.first_name ?? '',
+      isMainApplicant: person.is_main_applicant,
       account,
       alreadyOnTrip: person.already_on_trip,
     });
@@ -101,10 +106,10 @@ export async function convertOpenedHajjRegistration(
 ): Promise<HajjConversionResult> {
   const { registration, organizationId, userId } = opened;
   const names = travellerNames(opened);
-  const { trip, persons, documents } = await convertInDatabase(opened, names);
+  const { trip, persons, documents } = await convertInDatabase(opened);
   const copies = await copyHajjDocuments(documents, names);
   const context = { organizationId, actorAuthUserId: userId };
-  const accounts = await startHajjAppAccess(await makeAccounts(persons, context, names), {
+  const accounts = await startHajjAppAccess(await makeAccounts(persons, context, opened), {
     organizationId,
     tripId: trip.id,
   });
@@ -117,9 +122,11 @@ export async function convertOpenedHajjRegistration(
   });
   return {
     trip: toConversionTrip(trip),
+    registrationNumber: registration.registration_number,
     persons: accounts.map(({ pilgrimId: _pilgrimId, ...person }) => person),
     documents: copies.map(toDocumentLine),
     mail: await mailHajjAllocation({ organizationId, registration, trip }),
+    mailAddress: registration.contact_email || null,
   };
 }
 

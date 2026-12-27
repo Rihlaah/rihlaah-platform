@@ -13,16 +13,19 @@ import { HAJJ_REFUSALS } from '@/lib/services/hajj-registration-actions/refusals
 import { OrganizerNotFoundError } from '@/lib/services/organizer/organizer-service-errors';
 
 import { HajjConversionIncompleteError } from './conversion-errors';
+import {
+  type HajjBulkConversionItem,
+  type HajjBulkConversionResponse,
+  MAX_BULK_CONVERSIONS,
+} from './conversion-types';
 import { convertOpenedHajjRegistration } from './convert-service';
 
-import type { HajjBulkConversionItem, HajjBulkConversionResponse } from './conversion-types';
 import type { Translate } from '@/lib/i18n/translate';
 
 // Card #772: "Omzetten" for the registrations picked in the list, one after the other. One that is
 // refused or fails never stops the others. A request only starts a next registration within its
 // time budget, well inside the route's limit; the browser sends the rest again.
 
-const MAX_BULK_CONVERSIONS = 50;
 const MAX_ID_LENGTH = 64;
 const TIME_BUDGET_MS = 45_000;
 

@@ -5,14 +5,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HajjBulkConvert from '@/components/hajj/conversion/HajjBulkConvert';
 
+import { listRow } from '../../../stubs/hajj-list-row';
 import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+import type { HajjRegistrationListRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 
 const wrapper = await intlWrapper('nl');
 
 // Card #772: "Omzetten" for the registrations picked in the list: a confirmation, then what
 // happened per registration.
 
-const mocks = vi.hoisted(() => ({ send: vi.fn(), fetch: vi.fn(), finished: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  send: vi.fn(),
+  fetch: vi.fn(),
+  finished: vi.fn(),
+  closed: vi.fn(),
+}));
 
 vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({
   sendHajjRequest: mocks.send,
@@ -27,7 +35,14 @@ function converted(number: string, overrides: object = {}) {
     id: `id-${number}`,
     registrationNumber: number,
     outcome: 'converted',
-    result: { trip: TRIP, persons: [], documents: [], mail: 'sent', ...overrides },
+    result: {
+      trip: TRIP,
+      persons: [],
+      documents: [],
+      mail: 'sent',
+      mailAddress: 'a@example.com',
+      ...overrides,
+    },
   };
 }
 
@@ -36,10 +51,16 @@ const answer = (results: unknown[], remaining: string[] = []) => ({
   data: { results, remaining },
 });
 
-function show(ids: string[]) {
+const bought = (id: string) => listRow({ id, name: `Klant ${id}`, status: 'package_bought' });
+
+function show(ids: string[], others: HajjRegistrationListRow[] = []) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <HajjBulkConvert selectedIds={ids} onFinished={mocks.finished} />
+      <HajjBulkConvert
+        rows={[...ids.map((id) => bought(id)), ...others]}
+        onFinished={mocks.finished}
+        onClose={mocks.closed}
+      />
     </QueryClientProvider>,
     { wrapper },
   );
@@ -49,8 +70,7 @@ const click = (name: string) => userEvent.click(screen.getByRole('button', { nam
 
 async function convert(ids: string[]) {
   show(ids);
-  await click(`Omzetten (${ids.length})`);
-  await click('Omzetten');
+  await click(ids.length === 1 ? 'Zet 1 aanmelding om' : `Zet ${ids.length} aanmeldingen om`);
 }
 
 beforeEach(() => {
@@ -58,19 +78,23 @@ beforeEach(() => {
 });
 
 describe('HajjBulkConvert', () => {
-  it('has no button without picked registrations', () => {
-    show([]);
+  it('shows who is converted and who is not before anything happens', () => {
+    show(['a', 'b'], [listRow({ id: 'c', name: 'Klant c' })]);
 
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('list', { name: '2 aanmeldingen worden omgezet' })).toHaveTextContent(
+      'Klant b',
+    );
+    expect(screen.getByRole('list', { name: '1 overgeslagen' })).toHaveTextContent(
+      'Klant cPakket nog niet gemeld',
+    );
+    expect(mocks.send).not.toHaveBeenCalled();
   });
 
-  it('asks to confirm with the number before anything happens', async () => {
-    show(['a', 'b']);
+  it('sends no more than fifty at a time', async () => {
+    mocks.send.mockResolvedValue(answer([]));
+    await convert(Array.from({ length: 60 }, (_, index) => `id-${index}`));
 
-    await click('Omzetten (2)');
-
-    expect(screen.getByText(/U zet 2 aanmeldingen om/)).toBeInTheDocument();
-    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.send.mock.calls.map(([, , body]) => body.ids.length)).toEqual([50, 10]);
   });
 
   it('sends what is left over again and reports per registration', async () => {
@@ -107,7 +131,8 @@ describe('HajjBulkConvert', () => {
 
     await convert(['a', 'b', 'c']);
 
-    expect(await screen.findByText('Omgezet: 1. Niet omgezet: 2.')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: '1 aanmelding omgezet' })).toBeInTheDocument();
+    expect(screen.getByText('2 niet omgezet')).toBeInTheDocument();
     expect(mocks.send.mock.calls).toEqual([
       [PATH, 'POST', { ids: ['a', 'b', 'c'] }],
       [PATH, 'POST', { ids: ['b', 'c'] }],
@@ -116,14 +141,14 @@ describe('HajjBulkConvert', () => {
       'href',
       '/dashboard/organisator/hadj/registraties/id-HAJ-1',
     );
-    expect(screen.getByText(/Ahmed Ali: Het account/)).toBeInTheDocument();
+    expect(screen.getByText(/Ahmed Ali: het account/)).toBeInTheDocument();
     expect(screen.queryByText(/Sara Ali/)).not.toBeInTheDocument();
-    expect(
-      screen.getByText('Omar Ali: Gekoppeld aan het account van de hoofdaanvrager'),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Omar Ali/)).not.toBeInTheDocument();
     expect(screen.getByText('Paspoortkopie van Ahmed Ali')).toBeInTheDocument();
-    expect(screen.getByText('De e-mail over de reis is niet verstuurd.')).toBeInTheDocument();
-    expect(screen.getByText('Adres')).toBeInTheDocument();
+    expect(
+      screen.getByText('De e-mail over de reis naar a@example.com is niet verstuurd.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Adres (Aanmelding)')).toBeInTheDocument();
     expect(screen.getByText('Niet omgezet: Niet gevonden.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Onbekende aanmelding' })).toBeInTheDocument();
     expect(mocks.finished).toHaveBeenCalledTimes(1);
@@ -137,7 +162,7 @@ describe('HajjBulkConvert', () => {
     await convert(['a', 'b', 'c']);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Niet verwerkt: 2.');
-    expect(screen.getByText('Omgezet: 1. Niet omgezet: 0.')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: '1 aanmelding omgezet' })).toBeInTheDocument();
   });
 
   it('shows why the server refused the whole request', async () => {
@@ -156,6 +181,6 @@ describe('HajjBulkConvert', () => {
 
     await convert(['a']);
 
-    expect(await screen.findByText(/Ahmed Ali: Geen account gemaakt/)).toBeInTheDocument();
+    expect(await screen.findByText(/Ahmed Ali: geen account gemaakt/)).toBeInTheDocument();
   });
 });
