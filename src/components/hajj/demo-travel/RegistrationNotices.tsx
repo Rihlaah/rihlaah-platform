@@ -49,7 +49,7 @@ export function StateNotice({ data }: { data: HajjPageData }) {
         </p>
         <p>
           {isClosed
-            ? 'Heb je een vraag? Neem contact op met Demo Travel.'
+            ? 'Heb je een vraag? Neem contact met ons op.'
             : 'Je kunt de stappen hieronder alvast doorlopen.'}
         </p>
         {isClosed && <ContactLinks data={data} />}
@@ -77,8 +77,8 @@ export function Confirmation({ number, earlier }: ConfirmationProps) {
         {earlier.length > 0 && <span>{`Eerder aangemeld: ${earlier.join(', ')}`}</span>}
       </p>
       <p>
-        Je krijgt een bevestiging per e-mail. Demo Travel vraagt je later per e-mail om de overige
-        gegevens aan te vullen.
+        Je krijgt een bevestiging per e-mail. Later vragen wij je per e-mail om de overige gegevens
+        aan te vullen.
       </p>
     </div>
   );

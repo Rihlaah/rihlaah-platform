@@ -58,7 +58,7 @@ function NotesAbove({ data, step, guide, sent }: StepBodyProps) {
         <p className="notice h-above" role="status">
           <HajjIcon name="info" />
           <span>
-            Je hebt je nog niet aangemeld bij Demo Travel.{' '}
+            Je hebt je nog niet bij ons aangemeld.{' '}
             <button type="button" className="btn-text btn-text--sm" onClick={remind}>
               Naar stap 1
             </button>
@@ -103,7 +103,7 @@ function RegisterSlot({ data, guide }: StepBodyProps) {
             className="btn btn--secondary btn--sm"
             onClick={guide.alreadyRegistered}
           >
-            Ik heb mij al aangemeld bij Demo Travel
+            Ik heb mij al bij jullie aangemeld
           </button>
         )}
       </div>

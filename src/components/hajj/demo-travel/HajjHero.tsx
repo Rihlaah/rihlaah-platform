@@ -95,7 +95,7 @@ function FormCard(props: HajjHeroProps) {
       {!isAnother && (
         <div className="h-cardfoot">
           <button type="button" className="btn-text" onClick={guide.alreadyRegistered}>
-            Ik heb mij al aangemeld bij Demo Travel
+            Ik heb mij al bij jullie aangemeld
           </button>
         </div>
       )}

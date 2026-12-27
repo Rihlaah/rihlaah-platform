@@ -65,7 +65,7 @@ export function DevicePhotos({ announced, maximum, devicePhotos }: DevicePhotosP
       )}
       <div className="h-person">
         <h5 className="h-person__t">Je eigen foto’s</h5>
-        <p className="h-hint">Je aanmelding bij Demo Travel verandert hierdoor niet.</p>
+        <p className="h-hint">Je aanmelding bij ons verandert hierdoor niet.</p>
         <PersonPhotos personIndex={0} devicePhotos={devicePhotos} />
       </div>
       {blocks.numbers.map((number) => (

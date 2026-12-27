@@ -23,7 +23,7 @@ export function ChipText({ text }: { text: string }) {
 }
 
 const PLACES = {
-  organization: ['Bij Demo Travel', 'user'],
+  organization: ['Bij ons', 'user'],
   nusuk: ['Op Nusuk', 'external'],
   wait: ['Even wachten', 'hourglass'],
 } as const;
