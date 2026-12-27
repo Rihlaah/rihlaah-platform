@@ -17,10 +17,14 @@ const PERSONAL_PAGE_PATH = /^\/hadj\/(?:[^/]+\/){1,2}pakket\/?$/;
 const ACCOUNT_PAGE_PATH =
   /^\/(?:forgot-password|reset-password|activeren|e-mail-bevestigen|e-mail-herstellen|reset-app)\/?$/;
 
+export function isPersonalHajjPage(pathname: string): boolean {
+  return PERSONAL_PAGE_PATH.test(pathname);
+}
+
 // The other pages behind a mailed link show the same kind of details.
 function isPersonalPage(pathname: string): boolean {
   return (
-    PERSONAL_PAGE_PATH.test(pathname) ||
+    isPersonalHajjPage(pathname) ||
     ACCOUNT_PAGE_PATH.test(pathname) ||
     privateLinkPageAt(pathname) !== null
   );

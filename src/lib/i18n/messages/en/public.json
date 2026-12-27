@@ -581,5 +581,13 @@
       "missingToast": "Choose at least one spoken language for every traveller before you save.",
       "mainHint": "The first language you choose becomes the main language."
     }
+  },
+  "consent": {
+    "title": "Cookies and visit recording",
+    "body": "If you accept, we and the travel organisation use cookies to measure how this page is used (including with Google Analytics and Meta), and we record your visit to fix errors. If you reject, we set none of these cookies and record nothing.",
+    "privacy": "Privacy policy",
+    "accept": "Accept",
+    "reject": "Reject",
+    "settings": "Cookie settings"
   }
 }

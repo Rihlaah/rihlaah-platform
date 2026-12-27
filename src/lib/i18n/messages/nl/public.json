@@ -581,5 +581,13 @@
       "missingToast": "Kies voor iedere reiziger minstens één gesproken taal voordat u opslaat.",
       "mainHint": "De eerste taal die u kiest, wordt de hoofdtaal."
     }
+  },
+  "consent": {
+    "title": "Cookies en bezoekopname",
+    "body": "Als je accepteert, gebruiken wij en de reisorganisatie cookies om te meten hoe deze pagina wordt gebruikt (onder andere met Google Analytics en Meta) en nemen we je bezoek op om fouten op te lossen. Als je weigert, plaatsen we deze cookies niet en nemen we niets op.",
+    "privacy": "Privacybeleid",
+    "accept": "Accepteren",
+    "reject": "Weigeren",
+    "settings": "Cookie-instellingen"
   }
 }
