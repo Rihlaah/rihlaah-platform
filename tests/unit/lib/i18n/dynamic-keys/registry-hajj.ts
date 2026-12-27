@@ -40,24 +40,6 @@ export const HAJJ_LOOKUPS: Lookup[] = [
   ),
   ...HAJJ_MAIL_LOOKUPS,
   ...HAJJ_REGISTRATION_LOOKUPS,
-  lookup(
-    'src/components/hajj/registration-add/HajjAddRegistrationForm.tsx',
-    'edit(`fields.${name}`)',
-    under(
-      'fields.',
-      valuesOf('src/components/hajj/registration-add/HajjAddRegistrationForm.tsx', 'TEXT_FIELDS'),
-    ),
-    'hajj.dashboard.edit',
-  ),
-  lookup(
-    'src/components/hajj/registration-add/HajjAddRegistrationForm.tsx',
-    'edit(`gender.${value}`)',
-    under(
-      'gender.',
-      valuesOf('src/components/hajj/registration-add/HajjAddRegistrationForm.tsx', 'GENDERS'),
-    ),
-    'hajj.dashboard.edit',
-  ),
   lookup('src/components/hajj/registration-edit/HajjContactSections.tsx', 'translate(section)', [
     'contact',
     'address',

@@ -472,10 +472,27 @@
     "add": {
       "button": "Add a registration",
       "title": "Add a registration",
-      "intro": "Enter the details of the main applicant. You can complete the rest afterwards.",
-      "submit": "Add",
+      "intro": "For a customer who did not register through the hajj page. Enter the main applicant; you or the customer can complete the rest later.",
+      "mainApplicant": "Main applicant",
+      "askPackage": {
+        "label": "Send the package question right away",
+        "hint": "The customer receives an e-mail with a personal link to report the package and the number of travellers."
+      },
+      "problems": {
+        "required": "Fill in this field.",
+        "phone": "Enter a valid phone number, such as 06 1234 5678.",
+        "phoneDigits": "This number has {digits, plural, one {# digit} other {# digits}}. A Dutch mobile number has 10, such as 06 1234 5678.",
+        "check": "Check this field."
+      },
+      "cancel": "Cancel",
+      "submit": "Add registration",
       "close": "Close",
       "added": "Registration {number} has been added.",
+      "question": {
+        "sent": "The package question has been sent to {email}.",
+        "failed": "The registration is in the list, but the package question to {email} was not sent. Please try again.",
+        "notAsked": "No e-mail has been sent to {email} yet."
+      },
       "open": "Open the registration",
       "failed": "Adding failed. Please try again."
     },

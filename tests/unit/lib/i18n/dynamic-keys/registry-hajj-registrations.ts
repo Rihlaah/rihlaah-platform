@@ -5,6 +5,8 @@ import { type Lookup, lookup, under } from './registry';
 // one registration, of its conversion, and of the Hajj mails.
 
 const COMPONENTS = 'src/components/hajj';
+const ADD = `${COMPONENTS}/registration-add`;
+const ADD_FORM = 'src/lib/services/hajj-registration-actions/add-form.ts';
 const CONVERSION = `${COMPONENTS}/conversion`;
 const LIST = `${COMPONENTS}/dashboard`;
 const REQUEST = `${COMPONENTS}/package-request`;
@@ -229,6 +231,26 @@ const CONVERSION_LOOKUPS: Lookup[] = [
 ];
 
 export const HAJJ_REGISTRATION_LOOKUPS: Lookup[] = [
+  lookup(
+    `${ADD}/HajjAddRegistrationForm.tsx`,
+    'labels(name)',
+    valuesOf(ADD_FORM, 'HAJJ_ADD_FIELDS'),
+  ),
+  lookup(
+    `${ADD}/HajjAddFields.tsx`,
+    'translate(gender)',
+    valuesOf(`${ADD}/HajjAddFields.tsx`, 'GENDERS'),
+  ),
+  lookup(
+    `${ADD}/HajjAddRegistration.tsx`,
+    'translate(`question.${question}`)',
+    under('question.', ['sent', 'failed', 'notAsked']),
+  ),
+  lookup(
+    'src/hooks/useHajjAddRegistration.ts',
+    'translate(`problems.${problem.key}`)',
+    under('problems.', ['required', 'phone', 'check']),
+  ),
   ...LIST_LOOKUPS,
   ...REQUEST_LOOKUPS,
   ...DETAIL_LOOKUPS,

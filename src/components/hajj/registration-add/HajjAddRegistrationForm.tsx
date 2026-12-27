@@ -1,110 +1,118 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 import {
-  FieldRefusalsContext,
-  SelectField,
-  TextField,
-} from '@/components/hajj/registration-edit/EditFields';
+  EMPTY_HAJJ_ADD_VALUES,
+  type HajjAddField,
+  type HajjAddValues,
+} from '@/lib/services/hajj-registration-actions/add-form';
 
-const TEXT_FIELDS = ['firstName', 'lastName', 'email', 'phone', 'passportNumber'] as const;
-const INPUT_TYPES: Partial<Record<string, 'email' | 'tel'>> = { email: 'email', phone: 'tel' };
-const GENDERS = ['male', 'female'] as const;
+import { HajjAddGenderField, HajjAddPhoneField, HajjAddTextField } from './HajjAddFields';
 
-export type HajjAddValues = Record<(typeof TEXT_FIELDS)[number] | 'gender', string>;
-
-const EMPTY_VALUES: HajjAddValues = {
-  firstName: '',
-  lastName: '',
-  gender: '',
-  email: '',
-  phone: '',
-  passportNumber: '',
-};
-
-export interface HajjAddRefusal {
-  message: string;
-  fields: string[];
-}
+import type { HajjAddRefusal } from '@/hooks/useHajjAddRegistration';
 
 interface HajjAddRegistrationFormProps {
-  sending: boolean;
+  /** Ties the button in the footer of the dialog to this form. */
+  id: string;
   refusal: HajjAddRefusal | null;
-  onSubmit: (values: HajjAddValues) => void;
+  onSubmit: (values: HajjAddValues, askPackage: boolean) => void;
 }
 
-function GenderField(props: { path: string; value: string; onChange: (value: string) => void }) {
-  const edit = useTranslations('hajj.dashboard.edit');
+function useFocusOnRefusal(refusal: HajjAddRefusal | null) {
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const refused = refusal && form.current?.querySelector<HTMLElement>('[aria-invalid]');
+    const input = refused?.matches('input') ? refused : refused?.querySelector('input');
+    input?.focus();
+  }, [refusal]);
+  return form;
+}
+
+function PackageQuestion(props: { checked: boolean; onChange: (checked: boolean) => void }) {
+  const translate = useTranslations('hajj.dashboard.add.askPackage');
   return (
-    <SelectField
-      {...props}
-      label={edit('fields.gender')}
-      options={[
-        { value: '', label: edit('choose') },
-        ...GENDERS.map((value) => ({ value, label: edit(`gender.${value}`) })),
-      ]}
-    />
+    <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-gray-50 p-4">
+      <input
+        type="checkbox"
+        aria-describedby="hajj-add-ask-hint"
+        checked={props.checked}
+        onChange={(event) => props.onChange(event.target.checked)}
+        className="mt-1 h-4 w-4 shrink-0 accent-gray-900"
+      />
+      <span className="min-w-0">
+        <span className="block font-medium text-gray-900">{translate('label')}</span>
+        <span id="hajj-add-ask-hint" className="mt-1 block text-sm text-gray-600">
+          {translate('hint')}
+        </span>
+      </span>
+    </label>
   );
 }
 
-function RefusalAlert({ refusal }: { refusal: HajjAddRefusal | null }) {
+function ApplicantFields({
+  fieldOf,
+}: {
+  fieldOf: (name: HajjAddField) => {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    error?: string;
+  };
+}) {
   return (
-    refusal && (
-      <p role="alert" className="text-sm font-medium text-red-700">
-        {refusal.message}
-      </p>
-    )
+    <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+      <HajjAddTextField {...fieldOf('firstName')} />
+      <HajjAddTextField {...fieldOf('lastName')} />
+      <HajjAddTextField {...fieldOf('email')} type="email" />
+      <HajjAddPhoneField {...fieldOf('phone')} />
+      <HajjAddTextField {...fieldOf('passportNumber')} />
+      <HajjAddGenderField {...fieldOf('gender')} />
+    </div>
   );
 }
 
 /** The main applicant of a registration added by hand (card #770). */
 export default function HajjAddRegistrationForm({
-  sending,
+  id,
   refusal,
   onSubmit,
 }: HajjAddRegistrationFormProps) {
   const translate = useTranslations('hajj.dashboard.add');
-  const edit = useTranslations('hajj.dashboard.edit');
-  const [values, setValues] = useState(EMPTY_VALUES);
-  const field = (name: keyof HajjAddValues) => ({
-    path: name,
+  const labels = useTranslations('hajj.dashboard.edit.fields');
+  const [values, setValues] = useState(EMPTY_HAJJ_ADD_VALUES);
+  const [askPackage, setAskPackage] = useState(true);
+  const form = useFocusOnRefusal(refusal);
+  const fieldOf = (name: HajjAddField) => ({
+    label: labels(name),
     value: values[name],
-    onChange: (value: string) => setValues({ ...values, [name]: value }),
+    onChange: (value: string) => setValues((current) => ({ ...current, [name]: value })),
+    error: refusal?.fields[name],
   });
-  const refusals = { fields: refusal?.fields ?? [], message: edit('invalidField') };
   return (
-    <FieldRefusalsContext.Provider value={refusals}>
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSubmit(values);
-        }}
-        className="flex flex-col gap-4"
-        {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}
-      >
-        <p className="text-sm text-gray-700">{translate('intro')}</p>
-        {TEXT_FIELDS.map((name) => (
-          <TextField
-            key={name}
-            label={edit(`fields.${name}`)}
-            type={INPUT_TYPES[name]}
-            {...field(name)}
-          />
-        ))}
-        <GenderField {...field('gender')} />
-        <RefusalAlert refusal={refusal} />
-        <button
-          type="submit"
-          disabled={sending}
-          className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-60"
-        >
-          {translate('submit')}
-        </button>
-      </form>
-    </FieldRefusalsContext.Provider>
+    <form
+      id={id}
+      ref={form}
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit(values, askPackage);
+      }}
+      className="flex flex-col gap-4"
+      {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}
+    >
+      <h3 className="text-sm font-semibold tracking-wide text-gray-600 uppercase">
+        {translate('mainApplicant')}
+      </h3>
+      <ApplicantFields fieldOf={fieldOf} />
+      <PackageQuestion checked={askPackage} onChange={setAskPackage} />
+      {refusal?.message && (
+        <p role="alert" className="text-sm font-medium text-red-700">
+          {refusal.message}
+        </p>
+      )}
+    </form>
   );
 }

@@ -12,7 +12,10 @@ interface Refusal {
   details: string | null;
 }
 
-/** `names` holds the travellers in the order of the registration, the main applicant first. */
+/**
+ * `names` holds the travellers in the order of the registration, the main applicant first. With one
+ * traveller the field is known without a DETAIL.
+ */
 export function refusalWithPassport(
   { code, details }: Refusal,
   names: readonly string[],
@@ -20,7 +23,8 @@ export function refusalWithPassport(
 ): HajjRegistrationActionError {
   const passport = code === 'DUPLICATE_PASSPORT' ? readDuplicatePassport(details) : null;
   if (!passport) {
-    return new HajjRegistrationActionError(code);
+    const isOnlyOne = code === 'DUPLICATE_PASSPORT' && names.length === 1;
+    return new HajjRegistrationActionError(code, isOnlyOne && fieldOf ? [fieldOf(0)] : undefined);
   }
   const { number, sortOrder, sameAs } = passport;
   return new HajjRegistrationActionError(code, fieldOf && [fieldOf(sortOrder)], {

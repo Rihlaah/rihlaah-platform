@@ -472,10 +472,27 @@
     "add": {
       "button": "Registratie toevoegen",
       "title": "Registratie toevoegen",
-      "intro": "Vul de gegevens van de hoofdaanvrager in. De overige gegevens kunt u daarna aanvullen.",
-      "submit": "Toevoegen",
+      "intro": "Voor een klant die zich niet via de hadj-pagina heeft aangemeld. Vul de hoofdaanvrager in; de rest vult u of de klant later aan.",
+      "mainApplicant": "Hoofdaanvrager",
+      "askPackage": {
+        "label": "Stuur direct de pakketvraag",
+        "hint": "De klant krijgt een mail met een persoonlijke link om het pakket en het aantal reizigers door te geven."
+      },
+      "problems": {
+        "required": "Vul dit veld in.",
+        "phone": "Vul een geldig telefoonnummer in, zoals 06 1234 5678.",
+        "phoneDigits": "Dit nummer heeft {digits, plural, one {# cijfer} other {# cijfers}}. Een Nederlands mobiel nummer heeft er 10, zoals 06 1234 5678.",
+        "check": "Controleer dit veld."
+      },
+      "cancel": "Annuleren",
+      "submit": "Registratie toevoegen",
       "close": "Sluiten",
       "added": "Aanmelding {number} is toegevoegd.",
+      "question": {
+        "sent": "De pakketvraag is gestuurd naar {email}.",
+        "failed": "De aanmelding staat in de lijst, maar de pakketvraag aan {email} is niet verstuurd. Probeer het opnieuw.",
+        "notAsked": "Er is nog geen mail gestuurd naar {email}."
+      },
       "open": "Aanmelding openen",
       "failed": "Toevoegen is niet gelukt. Probeer het opnieuw."
     },
