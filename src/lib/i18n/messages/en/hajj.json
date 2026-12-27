@@ -42,7 +42,7 @@
       "window": "Times in Dutch time. Empty means no limit: without an opening date people can register straight away, without a closing date registration stays open.",
       "whatsapp": "With country code, for example +31612345678. Leaving it empty hides the WhatsApp button.",
       "community": "Starts with https://. Leaving it empty hides this part of the page.",
-      "privacy": "Starts with https://. Leaving it empty uses the Rihlaah privacy statement.",
+      "privacy": "Starts with https://. Leaving it empty uses the privacy statement of your own app, or the Rihlaah one without an own app.",
       "maxPersons": "The main booker counts too.",
       "maxPersonsExample": "The main booker counts too. With {persons}, people can register with up to {companions, plural, one {1 co-traveller} other {{companions} co-travellers}}."
     },

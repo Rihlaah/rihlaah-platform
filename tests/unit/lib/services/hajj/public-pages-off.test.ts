@@ -45,6 +45,9 @@ vi.mock('@/lib/repositories/hajj-season-repository', () => ({
   findHajjOrganizationSettings: mocks.findHajjOrganizationSettings,
   findHajjSeasonBySlug: mocks.findHajjSeasonBySlug,
 }));
+vi.mock('@/lib/services/hajj/season-privacy-url', () => ({
+  seasonPrivacyUrl: async () => 'https://reizen.test/privacy',
+}));
 vi.mock('@/lib/services/hajj/build-public-season-view', () => ({
   buildPublicHajjSeasonView: mocks.buildPublicHajjSeasonView,
 }));
@@ -81,6 +84,8 @@ describe('the Hajj page of an organization with public pages on', () => {
   it('shows the published season', async () => {
     expect(await getPublicHajjSeason('umrah-travel', 'hadj-2027')).not.toBeNull();
     expect(mocks.arePublicPagesOff).toHaveBeenCalledWith('org-1');
+    const [{ season }] = mocks.buildPublicHajjSeasonView.mock.calls[0];
+    expect(season).toEqual({ ...PUBLISHED_SEASON, privacy_url: 'https://reizen.test/privacy' });
   });
 });
 
