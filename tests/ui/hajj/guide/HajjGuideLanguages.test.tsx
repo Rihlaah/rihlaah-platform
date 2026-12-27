@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HajjGuide from '@/components/hajj/guide/HajjGuide';
-import { HajjCopyProvider } from '@/components/hajj/shell/HajjCopy';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
@@ -22,8 +21,7 @@ vi.mock('@/lib/services/hajj-analytics/hajj-tracker', () => ({
   trackHajjEvent: (...args: unknown[]) => trackHajjEvent(...args),
 }));
 
-// Card #703: the guide (the steps of the Hajj page) in Dutch, English and Arabic, and the Celebrity
-// Hajj voice that stays Dutch.
+// Card #703: the guide (the steps of the Hajj page) in Dutch, English and Arabic,
 
 function stepOf(overrides: Partial<HajjStep> & Pick<HajjStep, 'key' | 'number'>): HajjStep {
   return {
@@ -52,15 +50,15 @@ const STEPS: HajjStep[] = [
 
 const TEXTS: Record<EnabledLocale, Record<string, string>> = {
   nl: {
-    where: 'Waar bent u nu?',
+    where: 'Waar sta je in je voorbereiding?',
     justStarted: 'Ik begin net',
     startAt: 'Start bij stap 1',
     stepOf: 'Stap 1 van 3',
     next: 'Gelukt, volgende stap →',
     previous: '← Vorige',
-    need: 'Dit heeft u nodig',
+    need: 'Dit heb je nodig',
     note: 'Let op',
-    badge: 'Bij Testreizen',
+    badge: 'Bij ons',
   },
   en: {
     where: 'Where are you now?',
@@ -71,7 +69,7 @@ const TEXTS: Record<EnabledLocale, Record<string, string>> = {
     previous: '← Previous',
     need: 'What you need',
     note: 'Note',
-    badge: 'With Testreizen',
+    badge: 'With us',
   },
   ar: {
     where: 'أين أنت الآن؟',
@@ -82,13 +80,13 @@ const TEXTS: Record<EnabledLocale, Record<string, string>> = {
     previous: '→ السابق',
     need: 'ما تحتاج إليه',
     note: 'ملاحظة',
-    badge: 'لدى \u2068Testreizen\u2069',
+    badge: 'لدينا',
   },
 };
 
-async function renderGuide(locale: EnabledLocale, informal = false) {
+async function renderGuide(locale: EnabledLocale) {
   return render(
-    <HajjCopyProvider informal={informal}>
+    <>
       <HajjGuide
         steps={STEPS}
         phaseLabels={['Voorbereiden', 'Nusuk', 'Afronden']}
@@ -100,7 +98,7 @@ async function renderGuide(locale: EnabledLocale, informal = false) {
         basePath="/hadj/test-org/2027"
         whatsappNumber={null}
       />
-    </HajjCopyProvider>,
+    </>,
     { wrapper: await intlWrapper(locale) },
   );
 }
@@ -166,16 +164,6 @@ describe('guide', () => {
       'dir',
       'auto',
     );
-  });
-
-  it('keeps the Celebrity Hajj voice for Dutch and uses the catalog for other languages', async () => {
-    const { unmount } = await renderGuide('nl', true);
-    expect(await screen.findByText('Waar sta je in je voorbereiding?')).toBeInTheDocument();
-    unmount();
-
-    await renderGuide('en', true);
-    expect(await screen.findByText('Where are you now?')).toBeInTheDocument();
-    expect(screen.queryByText('Waar sta je in je voorbereiding?')).not.toBeInTheDocument();
   });
 
   it('reports the same analytics events in every language', async () => {

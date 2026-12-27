@@ -7,7 +7,6 @@ import PassportCropStep from '@/components/hajj/photo-tool/PassportCropStep';
 import PhotoChooseStep from '@/components/hajj/photo-tool/PhotoChooseStep';
 import PhotoReviewStep from '@/components/hajj/photo-tool/PhotoReviewStep';
 import PhotoToolSteps from '@/components/hajj/photo-tool/PhotoToolSteps';
-import { HajjCopyProvider } from '@/components/hajj/shell/HajjCopy';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
@@ -39,7 +38,7 @@ const TEXTS: Record<EnabledLocale, Record<string, string>> = {
   nl: {
     pick: 'Foto kiezen',
     selfie: 'Selfie maken',
-    help: 'Kies een foto van uzelf. JPG, PNG of HEIC, minimaal 480 x 640 pixels.',
+    help: 'Kies een foto van jezelf. JPG, PNG of HEIC, minimaal 480 x 640 pixels.',
     use: 'Deze foto gebruiken',
     summary: '480 × 640 px · 2 kB · PNG',
     warning: NUSUK_BACKGROUND_WARNING,
@@ -120,27 +119,6 @@ describe('choose a photo', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(other);
     },
   );
-
-  it('keeps the Celebrity Hajj voice for Dutch and the catalog for English', async () => {
-    const view = render(
-      <HajjCopyProvider informal>
-        <PhotoChooseStep kind="pasfoto" error={null} isBusy={false} onPick={vi.fn()} />
-      </HajjCopyProvider>,
-      { wrapper: await intlWrapper('nl') },
-    );
-    expect(
-      screen.getByText('Kies een foto van jezelf. JPG, PNG of HEIC, minimaal 480 x 640 pixels.'),
-    ).toBeInTheDocument();
-    view.unmount();
-
-    render(
-      <HajjCopyProvider informal>
-        <PhotoChooseStep kind="pasfoto" error={null} isBusy={false} onPick={vi.fn()} />
-      </HajjCopyProvider>,
-      { wrapper: await intlWrapper('en') },
-    );
-    expect(screen.getByText(TEXTS.en?.help ?? '')).toBeInTheDocument();
-  });
 });
 
 describe('review', () => {

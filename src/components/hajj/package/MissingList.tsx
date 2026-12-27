@@ -5,6 +5,7 @@ import {
   isAsSaved,
   type MissingLine,
   neededLines,
+  outsideCountLines,
 } from '@/lib/services/hajj-package/page/package-missing';
 import { PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
 import { CARD_TITLE_SECTION } from '@/lib/utils/hajj-landing-styles';
@@ -56,7 +57,10 @@ interface MissingListProps {
 /** What the saved registration still needs, as the database and the form judge it. */
 export default function MissingList({ view, token }: MissingListProps) {
   const copy = useHajjPackageCopy();
-  const lines = neededLines({ view, form: packageFormOf(view), token, copy });
+  const lines = [
+    ...neededLines({ view, form: packageFormOf(view), token, copy }),
+    ...outsideCountLines(view, copy),
+  ];
   const isSubmitted = Boolean(view.registration.details_submitted_at);
   return <NeededCard lines={lines} isEditing={false} isSubmitted={isSubmitted} />;
 }

@@ -178,8 +178,8 @@ describe('report', () => {
       status: 422,
       body: {
         fields: {
-          package_id: 'Kies het pakket dat u heeft gekocht.',
-          person_count: 'Vul in met hoeveel personen u reist, uzelf meegerekend.',
+          package_id: 'Kies het pakket dat je hebt gekocht.',
+          person_count: 'Vul in met hoeveel personen je reist, jezelf meegerekend.',
         },
       },
     });

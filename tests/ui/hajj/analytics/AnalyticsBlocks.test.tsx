@@ -78,7 +78,7 @@ describe('AnalyticsBlocks with data', () => {
     renderBlocks();
 
     const progress = block('Voortgang stappenplan');
-    expect(progress.getByText('Fase 1 · Voorbereiden met {orgName}')).toBeInTheDocument();
+    expect(progress.getByText('Fase 1 · Voorbereiden met ons')).toBeInTheDocument();
     const stepTwo = progress
       .getAllByRole('listitem')
       .find((item) => item.textContent?.includes('Stap 2 · Documenten klaarzetten'));

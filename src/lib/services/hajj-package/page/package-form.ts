@@ -47,6 +47,8 @@ export interface PackageTravellerFields
   key: string;
   id?: string;
   person_type: string;
+  /** The server holds a file of this traveller. */
+  has_files: boolean;
   /** Card #772: an adult without an address of their own, linked to the main applicant. */
   no_email: boolean;
 }
@@ -93,7 +95,8 @@ function travellerFields(
     id: person.id,
     person_type: isAdult ? 'adult' : 'child',
     // Saved without an address in this form: that was the choice then.
-    no_email: isSavedBefore && isAdult && !person.email,
+    no_email: isSavedBefore && isAdult && Boolean(person.first_name) && !person.email,
+    has_files: person.has_passport_copy || person.has_photo,
   };
 }
 
@@ -105,6 +108,7 @@ export function newTraveller(key: string): PackageTravellerFields {
     key,
     person_type: 'adult',
     no_email: false,
+    has_files: false,
   };
 }
 
@@ -121,29 +125,40 @@ export function hasSavedDetails(registration: HajjPackageRegistrationView): bool
   );
 }
 
-/** Nothing filled in yet, such as the travellers that only the number of step 1 put there. */
+/** Nothing is known of this traveller yet. */
 export function isBlankTraveller(traveller: PackageTravellerFields): boolean {
-  const { key, id, person_type: _type, no_email: _choice, room_type: _room, ...fields } = traveller;
-  return Boolean(key) && !id && Object.values(fields).every((value) => !value.trim());
+  const {
+    key: _key,
+    id: _id,
+    person_type: _type,
+    no_email: _choice,
+    room_type: _room,
+    has_files: hasFiles,
+    ...fields
+  } = traveller;
+  return !hasFiles && Object.values(fields).every((value) => !value.trim());
 }
 
-/** Until the details are handed in there is a place for everyone reported in step 1. */
-function reportedPlaces(
-  registration: HajjPackageRegistrationView,
-  known: number,
-): PackageTravellerFields[] {
-  if (registration.details_submitted_at) {
-    return [];
-  }
-  const persons = Math.min(registration.reported_person_count ?? 0, registration.max_persons);
-  const count = Math.max(persons - 1 - known, 0);
-  return Array.from({ length: count }, (_, index) => newTraveller(`reported-${known + index + 1}`));
+/** Card #764: the number of step 1 decides how many travellers come along. */
+export function companionCountOf({ reported_person_count: persons }: HajjPackageRegistrationView) {
+  return Math.max((persons ?? 1) - 1, 0);
+}
+
+/** One place per reported companion, filled with whoever is stored there. */
+function companionPlaces({ registration, persons }: HajjPackageOpenView): PackageTravellerFields[] {
+  const isSavedBefore = hasSavedDetails(registration);
+  return Array.from({ length: companionCountOf(registration) }, (_, index) => {
+    const place = index + 1;
+    const stored = persons.find(
+      (person) => !person.is_main_applicant && person.sort_order === place,
+    );
+    return stored ? travellerFields(stored, isSavedBefore) : newTraveller(`reported-${place}`);
+  });
 }
 
 export function packageFormOf(view: HajjPackageOpenView): PackageForm {
   const { registration, persons } = view;
   const main = persons.find((person) => person.is_main_applicant);
-  const travellers = persons.filter((person) => !person.is_main_applicant);
   const address = textsOf(registration.address, ADDRESS_FIELDS);
   return {
     room_per_person: persons.some((person) => person.room_type),
@@ -156,12 +171,7 @@ export function packageFormOf(view: HajjPackageOpenView): PackageForm {
     },
     address: { ...address, country_code: address.country_code || DEFAULT_COUNTRY },
     emergency: textsOf(registration.emergency, EMERGENCY_FIELDS),
-    companions: [
-      ...[...travellers]
-        .sort((first, second) => first.sort_order - second.sort_order)
-        .map((person) => travellerFields(person, hasSavedDetails(registration))),
-      ...reportedPlaces(registration, travellers.length),
-    ],
+    companions: companionPlaces(view),
   };
 }
 
@@ -229,7 +239,7 @@ function mainBody(form: PackageForm) {
 }
 
 function travellerBody(traveller: PackageTravellerFields, perPerson: boolean) {
-  const { key: _key, no_email: isLinked, ...fields } = traveller;
+  const { key: _key, no_email: isLinked, has_files: _files, ...fields } = traveller;
   return {
     ...fields,
     email: isLinked ? null : fields.email,
@@ -238,37 +248,25 @@ function travellerBody(traveller: PackageTravellerFields, perPerson: boolean) {
   };
 }
 
+/** Kept for later: the places at the end that are still blank are not sent. */
+function filledPlaces(companions: PackageTravellerFields[]): PackageTravellerFields[] {
+  const last = companions.findLastIndex((traveller) => !isBlankTraveller(traveller));
+  return companions.slice(0, last + 1);
+}
+
 /**
- * The body of "save"; the schema of the route says whether it is complete enough. Keeping it for
- * later (`submit` false) leaves out the travellers that are still blank.
+ * The body of "save"; the schema of the route says whether it is complete enough. The place of a
+ * traveller in the body is their place in the form.
  */
 export function packageSaveBody(form: PackageForm, token: string, submit = true) {
   const { room_per_person: perPerson, ...fields } = form;
+  const companions = submit ? form.companions : filledPlaces(form.companions);
   return {
     ...fields,
     token,
     submit,
     room_type: perPerson ? null : form.room_type || null,
     main_applicant: mainBody(form),
-    companions: form.companions
-      .filter((traveller) => submit || !isBlankTraveller(traveller))
-      .map((traveller) => travellerBody(traveller, perPerson)),
+    companions: companions.map((traveller) => travellerBody(traveller, perPerson)),
   };
-}
-
-/** Field reasons for the body of a save, at the travellers of the form it was made from. */
-export function atFormFields(
-  fields: Record<string, string>,
-  form: PackageForm,
-  submit: boolean,
-): Record<string, string> {
-  const sent = form.companions.flatMap((traveller, index) =>
-    submit || !isBlankTraveller(traveller) ? [index] : [],
-  );
-  const inForm = (path: string) =>
-    path.replace(/^companions\.(\d+)/, (match, index: string) => {
-      const place = sent[Number(index)];
-      return place === undefined ? match : `companions.${place}`;
-    });
-  return Object.fromEntries(Object.entries(fields).map(([path, text]) => [inForm(path), text]));
 }

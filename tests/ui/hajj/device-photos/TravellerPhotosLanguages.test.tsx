@@ -8,7 +8,6 @@ import {
   GuideRegistrationProvider,
   NO_GUIDE_REGISTRATION,
 } from '@/components/hajj/guide/GuideRegistrationContext';
-import { HajjCopyProvider } from '@/components/hajj/shell/HajjCopy';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
@@ -33,12 +32,12 @@ vi.mock('@/hooks/hajj-photo/useDevicePhotos', () => ({
 const TEXTS: Record<EnabledLocale, Record<string, string>> = {
   nl: {
     title: 'Foto’s per persoon',
-    own: 'Uw eigen foto’s',
+    own: 'Je eigen foto’s',
     companion: 'Medereiziger 1',
-    ownNote: 'Uw aanmelding bij Testreizen verandert hierdoor niet.',
+    ownNote: 'Je aanmelding bij ons verandert hierdoor niet.',
     add: '+ Nog een medereiziger toevoegen',
     clear: 'Foto’s van dit apparaat wissen',
-    notKept: 'Deze browser kan de foto’s hier niet bewaren',
+    notKept: 'Deze browser kan je foto’s hier niet bewaren',
     pasfoto: 'Pasfoto',
     added: '✓ Toegevoegd',
   },
@@ -46,7 +45,7 @@ const TEXTS: Record<EnabledLocale, Record<string, string>> = {
     title: 'Photos per person',
     own: 'Your own photos',
     companion: 'Co-traveller 1',
-    ownNote: 'Your registration with Testreizen does not change because of this.',
+    ownNote: 'Your registration with us does not change because of this.',
     add: '+ Add another co-traveller',
     clear: 'Clear the photos from this device',
     notKept: 'This browser cannot keep the photos here',
@@ -57,7 +56,7 @@ const TEXTS: Record<EnabledLocale, Record<string, string>> = {
     title: 'الصور لكل شخص',
     own: 'صورك الخاصة',
     companion: 'المرافق 1',
-    ownNote: 'لا يتغير تسجيلك لدى ⁨Testreizen⁩ بسبب ذلك.',
+    ownNote: 'لا يتغير تسجيلك لدينا بسبب ذلك.',
     add: '+ إضافة مرافق آخر',
     clear: 'مسح الصور من هذا الجهاز',
     notKept: 'لا يستطيع هذا المتصفح الاحتفاظ بالصور هنا',
@@ -70,9 +69,9 @@ function textsOf(locale: EnabledLocale) {
   return TEXTS[locale] ?? {};
 }
 
-async function renderPhotos(locale: EnabledLocale, informal = false) {
+async function renderPhotos(locale: EnabledLocale) {
   return render(
-    <HajjCopyProvider informal={informal}>
+    <>
       <GuideRegistrationProvider
         value={{ ...NO_GUIDE_REGISTRATION, registrationNumber: 'HAJJ-1', companionCount: 1 }}
       >
@@ -83,7 +82,7 @@ async function renderPhotos(locale: EnabledLocale, informal = false) {
           maxPersons={3}
         />
       </GuideRegistrationProvider>
-    </HajjCopyProvider>,
+    </>,
     { wrapper: await intlWrapper(locale) },
   );
 }
@@ -120,15 +119,6 @@ describe('photos per person', () => {
       );
     },
   );
-
-  it('keeps the Celebrity Hajj voice for Dutch and the catalog for English', async () => {
-    const view = await renderPhotos('nl', true);
-    expect(screen.getByRole('heading', { name: 'Je eigen foto’s' })).toBeInTheDocument();
-    view.unmount();
-
-    await renderPhotos('en', true);
-    expect(screen.getByRole('heading', { name: 'Your own photos' })).toBeInTheDocument();
-  });
 });
 
 describe('a slot', () => {

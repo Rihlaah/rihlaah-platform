@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
 import HajjRegistrationForm from '@/components/hajj/registration/HajjRegistrationForm';
 import RegistrationConfirmation from '@/components/hajj/registration/RegistrationConfirmation';
-import { HajjCopyProvider } from '@/components/hajj/shell/HajjCopy';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
@@ -66,11 +65,11 @@ const LABELS: Record<EnabledLocale, Record<string, string>> = {
   },
 };
 
-async function renderForm(locale: EnabledLocale, informal = false, onRegistered = vi.fn()) {
+async function renderForm(locale: EnabledLocale, onRegistered = vi.fn()) {
   const view = render(
-    <HajjCopyProvider informal={informal}>
+    <>
       <HajjRegistrationForm config={CONFIG} onRegistered={onRegistered} />
-    </HajjCopyProvider>,
+    </>,
     { wrapper: await intlWrapper(locale) },
   );
   await screen.findByRole('button', { name: LABELS[locale]?.submit ?? '' });
@@ -110,7 +109,7 @@ describe('registration form', () => {
   );
 
   it.each([
-    ['nl', 'Controleer de volgende vragen:', 'Vul uw voornaam in zoals in uw paspoort.'],
+    ['nl', 'Controleer de volgende vragen:', 'Vul je voornaam in zoals in je paspoort.'],
     [
       'en',
       'Check the following questions:',
@@ -136,27 +135,17 @@ describe('registration form', () => {
     expect(link).toHaveAttribute('href', 'https://example.test/privacy');
     expect(screen.getByText(/I give Testreizen permission/)).toBeInTheDocument();
   });
-
-  it('keeps the Celebrity Hajj voice in Dutch and English-speaking visitors in English', async () => {
-    const { unmount } = await renderForm('nl', true);
-    expect(screen.getByPlaceholderText('Je voornaam')).toBeInTheDocument();
-    unmount();
-
-    await renderForm('en', true);
-    expect(screen.getByPlaceholderText('Enter your first name')).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText('Je voornaam')).not.toBeInTheDocument();
-  });
 });
 
-describe('the field messages in the Celebrity Hajj voice', () => {
-  async function sendEmpty(informal: boolean) {
-    await renderForm('nl', informal);
+describe('the field messages', () => {
+  async function sendEmpty() {
+    await renderForm('nl');
     await userEvent.click(screen.getByRole('button', { name: LABELS.nl.submit }));
     return within(await screen.findByRole('alert'));
   }
 
   it('says "je" in every check before sending', async () => {
-    const alert = await sendEmpty(true);
+    const alert = await sendEmpty();
 
     for (const message of [
       'Vul je voornaam in zoals in je paspoort.',
@@ -170,10 +159,9 @@ describe('the field messages in the Celebrity Hajj voice', () => {
     }
   });
 
-  // The API writes its sentences with "u" for every client; the Celebrity page rewords them.
-  async function fillAndSend(informal: boolean, fetchMock: ReturnType<typeof vi.fn>) {
+  async function fillAndSend(fetchMock: ReturnType<typeof vi.fn>) {
     vi.stubGlobal('fetch', fetchMock);
-    await renderForm('nl', informal);
+    await renderForm('nl');
     const user = userEvent.setup({ delay: null });
     await user.type(screen.getByLabelText(LABELS.nl.first), 'Aisha');
     await user.type(document.getElementById('hajj-last_name') as HTMLElement, 'Bakker');
@@ -185,20 +173,20 @@ describe('the field messages in the Celebrity Hajj voice', () => {
     await user.click(screen.getByRole('button', { name: LABELS.nl.submit }));
   }
 
-  const sendFilled = (informal: boolean, status: number, body: object) =>
-    fillAndSend(informal, vi.fn().mockResolvedValue({ ok: false, status, json: async () => body }));
+  const sendFilled = (status: number, body: object) =>
+    fillAndSend(vi.fn().mockResolvedValue({ ok: false, status, json: async () => body }));
 
   const REFUSED_FIELDS = {
     code: 'INVALID',
     error: 'Niet alle gegevens zijn goed ingevuld. Controleer het formulier.',
     fields: {
-      passport_number: 'Vul uw paspoortnummer in (letters en cijfers).',
-      companion_count: 'U kunt met maximaal 2 medereizigers aanmelden.',
+      passport_number: 'Vul je paspoortnummer in (letters en cijfers).',
+      companion_count: 'Je kunt met maximaal 2 medereizigers aanmelden.',
     },
   };
 
   it('says "je" in the field messages the API answers', async () => {
-    await sendFilled(true, 422, REFUSED_FIELDS);
+    await sendFilled(422, REFUSED_FIELDS);
 
     expect(
       await screen.findByRole('link', { name: 'Vul je paspoortnummer in (letters en cijfers).' }),
@@ -212,32 +200,21 @@ describe('the field messages in the Celebrity Hajj voice', () => {
     [
       409,
       'DUPLICATE',
-      'U heeft zich al geregistreerd. Wilt u uw registratie wijzigen? Neem dan contact met ons op.',
       'Je hebt je al geregistreerd. Wil je je registratie wijzigen? Neem dan contact met ons op.',
     ],
     [
       422,
       'DRAFT_EXPIRED',
-      'Uw foto’s zijn niet meer bij ons bekend. Voeg de foto’s opnieuw toe en probeer het nog eens.',
       'Je foto’s zijn niet meer bij ons bekend. Voeg de foto’s opnieuw toe en probeer het nog eens.',
     ],
-  ])('says "je" in the API answer %i %s', async (status, code, sent, shown) => {
-    await sendFilled(true, status, { code, error: sent });
+  ])('shows the API answer %i %s', async (status, code, sent) => {
+    await sendFilled(status, { code, error: sent });
 
-    expect(await screen.findByText(shown)).toBeInTheDocument();
-    expect(screen.queryByText(sent)).not.toBeInTheDocument();
-  });
-
-  it('shows the API answer unchanged in every other look', async () => {
-    await sendFilled(false, 422, REFUSED_FIELDS);
-
-    expect(
-      await screen.findByRole('link', { name: 'Vul uw paspoortnummer in (letters en cijfers).' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(sent)).toBeInTheDocument();
   });
 
   it('says "je" when there is no connection', async () => {
-    await fillAndSend(true, vi.fn().mockRejectedValue(new Error('offline')));
+    await fillAndSend(vi.fn().mockRejectedValue(new Error('offline')));
 
     expect(
       await screen.findByText(
@@ -245,19 +222,11 @@ describe('the field messages in the Celebrity Hajj voice', () => {
       ),
     ).toBeInTheDocument();
   });
-
-  it('keeps "u" in every other look', async () => {
-    const alert = await sendEmpty(false);
-
-    expect(
-      alert.getByRole('link', { name: 'Geef toestemming om uw aanmelding te versturen.' }),
-    ).toBeInTheDocument();
-  });
 });
 
 describe('registration confirmation', () => {
   it.each([
-    ['nl', 'U bent aangemeld'],
+    ['nl', 'Je bent aangemeld'],
     ['en', 'You are registered'],
     ['ar', 'تم تسجيلك'],
   ] as const)(
@@ -283,7 +252,7 @@ describe('registration confirmation', () => {
 // event and the hand-over to the guide are the same in Dutch, English and Arabic.
 describe('sending the registration', () => {
   async function fillAndSend(locale: EnabledLocale, onRegistered = vi.fn()) {
-    await renderForm(locale, false, onRegistered);
+    await renderForm(locale, onRegistered);
     const labels = LABELS[locale] ?? {};
     // No pause between two keystrokes: typing 40 characters would take seconds on a slow runner.
     const user = userEvent.setup({ delay: null });
@@ -346,7 +315,7 @@ describe('sending the registration', () => {
   );
 
   it.each([
-    ['nl', 'Er is geen verbinding. Controleer uw internet en probeer het opnieuw.'],
+    ['nl', 'Er is geen verbinding. Controleer je internet en probeer het opnieuw.'],
     ['en', 'There is no connection. Check your internet and try again.'],
     ['ar', 'لا يوجد اتصال. يرجى التحقق من الإنترنت والمحاولة مرة أخرى.'],
   ] as const)(

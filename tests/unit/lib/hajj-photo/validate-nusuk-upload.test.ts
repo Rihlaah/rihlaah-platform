@@ -77,7 +77,7 @@ describe('validateNusukUpload for any kind', () => {
       expect(validateNusukUpload(kind, fakePdf())).toEqual({
         ok: false,
         code: 'pdf',
-        message: 'Een pdf werkt niet bij Nusuk. Maak een foto van uw paspoort.',
+        message: 'Een pdf werkt niet bij Nusuk. Maak een foto van je paspoort.',
       });
     },
   );

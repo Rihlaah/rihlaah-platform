@@ -30,7 +30,7 @@ import {
   hajjFieldId,
 } from '@/lib/utils/hajj-registration-ui';
 import ErrorSummary from '@/components/hajj/registration/ErrorSummary';
-import { useHajjPackageCopy, useHajjPackageSentence } from '@/hooks/useHajjPackageCopy';
+import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
 
 import type {
   HajjPackageOpenView,
@@ -53,7 +53,6 @@ const SCHEMA_PREFIX = 'package.';
 
 function useReport({ orgSlug, token, onReported, onRefused }: PackageReportFormProps) {
   const copy = useHajjPackageCopy();
-  const sentence = useHajjPackageSentence();
   const [packageId, setPackageId] = useState('');
   const [persons, setPersons] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -79,12 +78,8 @@ function useReport({ orgSlug, token, onReported, onRefused }: PackageReportFormP
     if (reply.ok) {
       onReported(reply.data);
     } else if (!onRefused(reply)) {
-      const fields = Object.entries(reply.fields ?? {}).map(([path, text]) => [
-        path,
-        sentence(text),
-      ]);
-      const message = reply.fields ? null : sentence(reply.message) || copy('saveFailed');
-      show(Object.fromEntries(fields), message);
+      const message = reply.fields ? null : reply.message || copy('saveFailed');
+      show(reply.fields ?? {}, message);
     }
   };
   return { packageId, setPackageId, persons, setPersons, errors, failure, attempt, isBusy, send };
@@ -216,11 +211,7 @@ export default function PackageReportForm(props: PackageReportFormProps) {
     void report.send();
   };
   if (!packages.length) {
-    return (
-      <p className={PANEL_CARD}>
-        {copy('selection.empty', { organization: view.organization.name })}
-      </p>
-    );
+    return <p className={PANEL_CARD}>{copy('selection.empty')}</p>;
   }
   return (
     <form

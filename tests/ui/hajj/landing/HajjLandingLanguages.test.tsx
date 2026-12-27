@@ -95,7 +95,9 @@ describe('registration notice', () => {
     const view = viewOf({ registrationState: 'not_open' });
     render(<RegistrationNotice view={view} />, { wrapper: await intlWrapper('nl') });
     expect(screen.getByText('De vooraanmelding opent op 1 maart 2027')).toBeInTheDocument();
-    expect(screen.getByText('U kunt de stappen hieronder alvast doorlopen.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Je kunt de stappen hieronder alvast bekijken en je voorbereiden.'),
+    ).toBeInTheDocument();
 
     const english = render(<RegistrationNotice view={view} />, {
       wrapper: await intlWrapper('en'),

@@ -16,7 +16,7 @@ describe('Demo Travel TeamSection', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Ervaringen van pelgrims' }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Uw begeleiders' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Je begeleiders' })).not.toBeInTheDocument();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
     expect(screen.getByText('Alles was goed geregeld.')).toBeInTheDocument();
     expect(screen.getByText('Fatima, hadj 2025')).toBeInTheDocument();
@@ -31,7 +31,7 @@ describe('Demo Travel TeamSection', () => {
   it('leaves out the languages line when no languages were given', () => {
     render(<TeamSection team={{ guides: [GUIDE], reviews: [] }} />);
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Uw begeleiders' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Je begeleiders' })).toBeInTheDocument();
     expect(screen.queryByText(/Spreekt/)).not.toBeInTheDocument();
   });
 

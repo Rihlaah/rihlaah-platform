@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { reportNoPackageBought } from '@/lib/services/hajj-package/page/package-api-client';
-import { useHajjPackageCopy, useHajjPackageSentence } from '@/hooks/useHajjPackageCopy';
+import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
 
 import FocusedCard from './FocusedCard';
 import PackageChoices, { NoPackageConfirm, type PackageChoice } from './PackageChoices';
@@ -15,7 +15,6 @@ type Answering = 'rest' | 'form' | 'confirm';
 
 function useNoPackage(props: PackageStepProps, onDone: () => void) {
   const copy = useHajjPackageCopy();
-  const sentence = useHajjPackageSentence();
   const [isBusy, setIsBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const report = async () => {
@@ -26,7 +25,7 @@ function useNoPackage(props: PackageStepProps, onDone: () => void) {
       onDone();
       props.onView(reply.data);
     } else if (!props.onRefused(reply)) {
-      setFailure(sentence(reply.message) || copy('saveFailed'));
+      setFailure(reply.message || copy('saveFailed'));
     }
   };
   return { isBusy, failure, report, forget: () => setFailure(null) };
@@ -46,7 +45,6 @@ export default function PackageCheckStep(props: PackageStepProps) {
   const [answering, setAnswering] = useState<Answering>('rest');
   const none = useNoPackage(props, () => setAnswering('rest'));
   const isNoPackage = view.registration.status === 'no_package';
-  const organization = view.organization.name;
   const open = (next: Answering) => {
     none.forget();
     setAnswering(next);
@@ -55,7 +53,6 @@ export default function PackageCheckStep(props: PackageStepProps) {
     <>
       <PackageChoices
         chosen={chosenOf(answering, isNoPackage)}
-        organization={organization}
         onBought={() => open('form')}
         onNone={() => open('confirm')}
       />
@@ -66,7 +63,6 @@ export default function PackageCheckStep(props: PackageStepProps) {
       )}
       {answering === 'confirm' && (
         <NoPackageConfirm
-          organization={organization}
           isBusy={none.isBusy}
           onConfirm={() => void none.report()}
           onCancel={() => open('rest')}

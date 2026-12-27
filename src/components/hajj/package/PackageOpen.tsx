@@ -36,7 +36,7 @@ function ReportedPackage({ view }: { view: HajjPackageOpenView }) {
         {name && count ? ' · ' : ''}
         {count ? copy('reported.persons', { count }) : ''}
       </p>
-      <p className="text-sm">{copy('reported.wrong', { organization: view.organization.name })}</p>
+      <p className="text-sm">{copy('reported.wrong')}</p>
     </>
   );
 }

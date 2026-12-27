@@ -6,7 +6,6 @@ import { storageKeyFor } from '@/lib/services/hajj/guide-state';
 import { NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
 import HajjGuide from '@/components/hajj/guide/HajjGuide';
 import HajjRegistrationStep from '@/components/hajj/registration/HajjRegistrationStep';
-import { HajjCopyProvider } from '@/components/hajj/shell/HajjCopy';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
@@ -80,7 +79,7 @@ const TEXTS = {
     another: 'Nog iemand aanmelden',
     back: 'Terug naar mijn aanmelding',
     earlier: 'Eerder aangemeld:',
-    title: /U bent aangemeld/,
+    title: /Je bent aangemeld/,
     next: 'Gelukt, volgende stap →',
   },
   en: {
@@ -138,22 +137,16 @@ function storeRegistration(extra: object = {}) {
 
 interface RenderOptions {
   locale?: EnabledLocale;
-  informal?: boolean;
   isOpen?: boolean;
   /** The season offers "Voor iemand anders". */
   other?: boolean;
 }
 
-async function renderGuide({
-  locale = 'nl',
-  informal = false,
-  isOpen = true,
-  other = false,
-}: RenderOptions = {}) {
+async function renderGuide({ locale = 'nl', isOpen = true, other = false }: RenderOptions = {}) {
   const config = { ...CONFIG, isOpen, features: { ...NO_HAJJ_FEATURES, other } };
   const slot = <HajjRegistrationStep config={config} notice={<p>Nog niet open</p>} />;
   return render(
-    <HajjCopyProvider informal={informal}>
+    <>
       <HajjGuide
         steps={STEPS}
         phaseLabels={['Voorbereiden']}
@@ -167,7 +160,7 @@ async function renderGuide({
         registrationSlot={slot}
         registrationState={isOpen ? 'open' : 'closed'}
       />
-    </HajjCopyProvider>,
+    </>,
     { wrapper: await intlWrapper(locale) },
   );
 }
@@ -243,10 +236,10 @@ describe('register somebody else', () => {
     },
   );
 
-  it('speaks with "je" on the Celebrity look', async () => {
+  it('speaks with "je"', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     storeRegistration();
-    await renderGuide({ informal: true });
+    await renderGuide();
     await userEvent.click(button('Nog iemand aanmelden'));
     await userEvent.click(await screen.findByRole('button', { name: 'Gegevens wissen' }));
     expect(confirm).toHaveBeenCalledWith(
@@ -282,7 +275,7 @@ describe('register somebody else', () => {
 
     expect(await screen.findByText(SECOND)).toBeInTheDocument();
     expect(screen.getByText(/Eerder aangemeld:/)).toHaveTextContent(`Eerder aangemeld: ${FIRST}`);
-    expect(screen.getByRole('heading', { name: /U bent aangemeld/ })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: /Je bent aangemeld/ })).toHaveFocus();
     expect(stored()).toMatchObject({
       current: 'aanmelden',
       registrationNumber: SECOND,
@@ -328,7 +321,7 @@ describe('register somebody else', () => {
 describe('who the registration is for', () => {
   const MYSELF = 'Voor mijzelf';
   const SOMEONE_ELSE = 'Voor iemand anders';
-  const CHOOSE = 'Kies voor wie u deze aanmelding doet.';
+  const CHOOSE = 'Kies voor wie je deze aanmelding doet.';
   const radio = (name: string) => screen.getByRole('radio', { name });
   const send = () => userEvent.click(button('Aanmelding versturen'));
   const registrationsOf = (fetchMock: ReturnType<typeof stubApi>) =>
@@ -361,7 +354,7 @@ describe('who the registration is for', () => {
 
     expect(await screen.findByRole('link', { name: CHOOSE })).toBeInTheDocument();
     expect(
-      screen.getByRole('group', { name: 'Voor wie meldt u aan?' }),
+      screen.getByRole('group', { name: 'Voor wie meld je aan?' }),
     ).toHaveAccessibleDescription(CHOOSE);
     expect(registrationsOf(fetchMock)).toEqual([]);
 
@@ -373,9 +366,9 @@ describe('who the registration is for', () => {
     expect(registrationsOf(fetchMock)).toMatchObject([{ registered_for: 'self' }]);
   });
 
-  it('asks it with "je" on the Celebrity look', async () => {
+  it('asks it with "je"', async () => {
     stubApi();
-    await openAnother({ informal: true });
+    await openAnother();
     await fillForm();
     await send();
 

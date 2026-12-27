@@ -5,7 +5,6 @@ import GuideStepCard from '@/components/hajj/guide/GuideStepCard';
 import PhotoChooseStep from '@/components/hajj/photo-tool/PhotoChooseStep';
 import CompanionStepper from '@/components/hajj/registration/CompanionStepper';
 import FormIntro from '@/components/hajj/registration/FormIntro';
-import { HajjCopyProvider } from '@/components/hajj/shell/HajjCopy';
 
 import { intlWrapper } from '../../stubs/intl-wrapper';
 
@@ -30,9 +29,9 @@ const STEP: HajjStep = {
 };
 
 describe('Hajj shared control copy', () => {
-  it('uses Celebrity Hajj’s tone throughout guide labels and the form/photo instructions', async () => {
+  it('says "je" throughout the guide labels and the form/photo instructions', async () => {
     const { container } = render(
-      <HajjCopyProvider informal>
+      <>
         <GuideStepCard
           step={STEP}
           isFirst={false}
@@ -48,16 +47,11 @@ describe('Hajj shared control copy', () => {
         <FormIntro />
         <CompanionStepper value={0} maximum={5} onChange={vi.fn()} />
         <PhotoChooseStep kind="pasfoto" error={null} isBusy={false} onPick={vi.fn()} />
-      </HajjCopyProvider>,
+      </>,
       { wrapper: await intlWrapper('nl') },
     );
     expect(screen.getByRole('heading', { name: 'Dit heb je nodig' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Zo ga je verder' })).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/\b(?:u|uw|uzelf)\b/i);
-  });
-
-  it('leaves the default agency voice unchanged without the Celebrity Hajj provider', async () => {
-    render(<FormIntro />, { wrapper: await intlWrapper('nl') });
-    expect(screen.getByText(/Vul uw naam in zoals in uw paspoort/)).toBeInTheDocument();
   });
 });

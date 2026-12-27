@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  atFormFields,
   hasSavedDetails,
   isBlankTraveller,
   newTraveller,
@@ -58,7 +57,7 @@ function view(overrides: Parameters<typeof openRegistration>[0] = {}): HajjPacka
 function filledForm(): PackageForm {
   return packageFormOf(
     view({
-      registration: { package_id: PACKAGE_ID, room_type: '2-persoons' },
+      registration: { package_id: PACKAGE_ID, room_type: '2-persoons', reported_person_count: 2 },
       persons: [packagePerson(), CHILD],
     }),
   );
@@ -190,7 +189,10 @@ describe('the body of "save"', () => {
 function adultForm(details_submitted_at: string | null, email: string | null): PackageForm {
   const adult = { ...CHILD, person_type: 'adult' as const, relationship: 'partner', email };
   return packageFormOf(
-    view({ registration: { details_submitted_at }, persons: [packagePerson(), adult] }),
+    view({
+      registration: { details_submitted_at, reported_person_count: 2 },
+      persons: [packagePerson(), adult],
+    }),
   );
 }
 
@@ -206,7 +208,7 @@ describe('the "no own e-mail address" choice', () => {
   it('is off for a child and for a new traveller', () => {
     const form = packageFormOf(
       view({
-        registration: { details_submitted_at: SUBMITTED_AT },
+        registration: { details_submitted_at: SUBMITTED_AT, reported_person_count: 2 },
         persons: [packagePerson(), CHILD],
       }),
     );
@@ -239,40 +241,42 @@ describe('the "no own e-mail address" choice', () => {
   });
 });
 
-// Card #830: the number of persons of step 1, and saving without handing in.
+// Cards #830 and #764: the number of persons of step 1 decides the places.
 describe('the places for the persons of step 1', () => {
   const formOf = (registration: NonNullable<Parameters<typeof view>[0]>['registration']) =>
     packageFormOf(view({ registration, persons: [packagePerson(), CHILD] }));
 
   it.each([
-    ['fills up to the reported number', { reported_person_count: REPORTED }, 2],
-    ['keeps to the maximum of the season', { reported_person_count: 9, max_persons: REPORTED }, 2],
-    ['never takes anyone away', { reported_person_count: 1 }, 1],
+    ['fill up to the reported number', { reported_person_count: REPORTED }, 2],
+    ['are none for someone who travels alone', { reported_person_count: 1 }, 0],
     [
-      'leaves handed in details alone',
+      'follow the number after the details were handed in',
       { reported_person_count: REPORTED, details_submitted_at: SUBMITTED_AT },
-      1,
+      2,
     ],
   ])('%s', (_label, registration, expected) => {
     expect(formOf(registration).companions).toHaveLength(expected);
   });
 
-  it('are left out while blank when keeping for later, and errors find their traveller', () => {
-    const blankFirst = formOf({ reported_person_count: REPORTED });
-    const form = { ...blankFirst, companions: [...blankFirst.companions].reverse() };
+  it('keep a stored companion at their own place', () => {
+    const second = { ...CHILD, sort_order: 2 };
+    const form = packageFormOf(
+      view({
+        registration: { reported_person_count: REPORTED },
+        persons: [packagePerson(), second],
+      }),
+    );
 
     expect(form.companions.map(isBlankTraveller)).toEqual([true, false]);
-    expect(packageSaveBody(form, PACKAGE_TOKEN, false)).toMatchObject({
-      submit: false,
-      companions: [{ first_name: 'Maryam' }],
-    });
-    expect(packageSaveBody(form, PACKAGE_TOKEN).companions).toHaveLength(2);
-    const errors = { 'companions.0.gender': 'x', 'address.city': 'y' };
-    expect(atFormFields(errors, form, false)).toEqual({
-      'companions.1.gender': 'x',
-      'address.city': 'y',
-    });
-    expect(atFormFields(errors, form, true)).toEqual(errors);
+  });
+
+  it('are left out at the end while blank when keeping for later', () => {
+    const childFirst = formOf({ reported_person_count: REPORTED });
+    const childLast = { ...childFirst, companions: [...childFirst.companions].reverse() };
+
+    expect(packageSaveBody(childFirst, PACKAGE_TOKEN, false).companions).toHaveLength(1);
+    expect(packageSaveBody(childLast, PACKAGE_TOKEN, false).companions).toHaveLength(2);
+    expect(packageSaveBody(childFirst, PACKAGE_TOKEN).companions).toHaveLength(2);
   });
 });
 

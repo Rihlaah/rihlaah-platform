@@ -226,7 +226,7 @@ describe('Demo Travel: register somebody else', () => {
 describe('Demo Travel: who the registration is for', () => {
   const MYSELF = 'Voor mijzelf';
   const SOMEONE_ELSE = 'Voor iemand anders';
-  const CHOOSE = 'Kies voor wie u deze aanmelding doet.';
+  const CHOOSE = 'Kies voor wie je deze aanmelding doet.';
   const radio = (name: string) => screen.getByRole('radio', { name });
   const next = () => userEvent.click(screen.getByRole('button', { name: 'Naar uw foto’s' }));
   const WITH_OTHER = { features: { ...demoTravelPageData().features, other: true } };

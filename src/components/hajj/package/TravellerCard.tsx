@@ -1,7 +1,8 @@
 'use client';
 
+import { isTravellerComplete } from '@/lib/services/hajj-package/page/package-missing';
 import { CARD_TITLE_PERSON } from '@/lib/utils/hajj-landing-styles';
-import { LINK_BUTTON } from '@/lib/utils/hajj-registration-ui';
+import { FAILURE_BOX } from '@/lib/utils/hajj-package-styles';
 import {
   HAJJ_CUSTOMER_PERSON_TYPES,
   HAJJ_RELATIONSHIPS,
@@ -15,6 +16,8 @@ import PackageDocuments from './PackageDocuments';
 import { PackageInput, PackageSelect } from './PackageFields';
 import PersonFields from './PersonFields';
 import TravellerEmailField from './TravellerEmailField';
+
+const STATUS_BADGE = 'rounded-full px-3 py-1 text-sm font-bold';
 
 // "self" is the main applicant, who is not in this list.
 const TRAVELLER_RELATIONSHIPS = HAJJ_RELATIONSHIPS.filter((relation) => relation !== 'self');
@@ -86,13 +89,25 @@ function ContactFields({ index }: { index: number }) {
   );
 }
 
-interface TravellerCardProps {
-  index: number;
-  onRemove: () => void;
+/** "Controleer" while a field of this traveller is refused, "Compleet" when nothing is missing. */
+function CardStatus({ prefix, index }: { prefix: string; index: number }) {
+  const { view, form, errors, token } = usePackageForm();
+  const copy = useHajjPackageCopy();
+  const isRefused = Object.keys(errors).some((path) => path.startsWith(`${prefix}.`));
+  if (isRefused) {
+    return (
+      <span className={`${STATUS_BADGE} bg-red-100 text-red-800`}>{copy('travellers.check')}</span>
+    );
+  }
+  return isTravellerComplete({ view, form, token, copy }, index) ? (
+    <span className={`${STATUS_BADGE} bg-green-100 text-green-800`}>
+      {copy('travellers.complete')}
+    </span>
+  ) : null;
 }
 
-export default function TravellerCard({ index, onRemove }: TravellerCardProps) {
-  const { view, form } = usePackageForm();
+export default function TravellerCard({ index }: { index: number }) {
+  const { view, form, errors, failure } = usePackageForm();
   const copy = useHajjPackageCopy();
   const traveller = form.companions[index]!;
   const stored = view.persons.find((person) => person.id === traveller.id);
@@ -108,15 +123,13 @@ export default function TravellerCard({ index, onRemove }: TravellerCardProps) {
         <h3 id={titleId} className={CARD_TITLE_PERSON}>
           {copy('travellers.name', { number })}
         </h3>
-        <button
-          type="button"
-          className={LINK_BUTTON}
-          aria-label={copy('travellers.removeLabel', { number })}
-          onClick={onRemove}
-        >
-          {copy('travellers.remove')}
-        </button>
+        <CardStatus prefix={prefix} index={index} />
       </div>
+      {failure && errors[`${prefix}.passport_number`] && (
+        <p role="alert" className={FAILURE_BOX}>
+          {failure}
+        </p>
+      )}
       <KindFields prefix={prefix} />
       <PassportNameFields index={index} />
       <PersonFields prefix={prefix} stored={stored} />

@@ -31,7 +31,7 @@ vi.mock('@/lib/observability/posthog/posthog-client', () => ({
 }));
 
 const BOUGHT = /^Ik heb een pakket gekocht/;
-const NONE = /^Ik heb geen pakket \(bij Acme Reizen\) gekocht/;
+const NONE = /^Ik heb geen pakket van jullie gekocht/;
 
 const SUBMITTED_AT = '2026-12-26T10:00:00+00:00';
 
@@ -106,7 +106,7 @@ describe('a link that does not work', () => {
     expect(
       await screen.findByRole('heading', { name: 'Deze link werkt niet (meer)' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/meest recente e-mail die u van Acme Reizen/)).toBeInTheDocument();
+    expect(screen.getByText(/onze meest recente e-mail/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'info@acme.test' })).toHaveAttribute(
       'href',
       'mailto:info@acme.test',
@@ -140,7 +140,7 @@ describe('a registration that has been placed on a trip', () => {
     await renderPackagePage();
 
     expect(
-      await screen.findByRole('heading', { name: 'U bent ingedeeld op Hadj 2027' }),
+      await screen.findByRole('heading', { name: 'Je bent ingedeeld op Hadj 2027' }),
     ).toBeInTheDocument();
     expect(screen.getByText(/10 mei 2027/)).toBeInTheDocument();
     expect(screen.getByText(/2 juni 2027/)).toBeInTheDocument();
@@ -161,7 +161,7 @@ describe('a new registration', () => {
   });
 
   // Card #830: step 1 asks for two things only.
-  const persons = () => screen.getByLabelText('Met hoeveel personen reist u, uzelf meegerekend?');
+  const persons = () => screen.getByLabelText('Met hoeveel personen reis je, jezelf meegerekend?');
   const report = () => userEvent.click(screen.getByRole('button', { name: 'Doorgeven' }));
   async function openReport() {
     await renderPackagePage();
@@ -191,9 +191,9 @@ describe('a new registration', () => {
     await report();
 
     const summary = within(screen.getByRole('alert'));
-    expect(summary.getByText('Kies het pakket dat u heeft gekocht.')).toBeInTheDocument();
+    expect(summary.getByText('Kies het pakket dat je hebt gekocht.')).toBeInTheDocument();
     expect(
-      summary.getByText('Vul in met hoeveel personen u reist, uzelf meegerekend.'),
+      summary.getByText('Vul in met hoeveel personen je reist, jezelf meegerekend.'),
     ).toBeInTheDocument();
     expect(api.callsOf('report')).toHaveLength(0);
   });
@@ -206,7 +206,7 @@ describe('a new registration', () => {
     await report();
 
     expect(
-      await screen.findByRole('heading', { name: 'Bedankt, uw pakket is doorgegeven' }),
+      await screen.findByRole('heading', { name: 'Bedankt, je pakket is doorgegeven' }),
     ).toHaveFocus();
     expect(api.bodyOf('report')).toEqual({
       token: PACKAGE_TOKEN,
@@ -261,7 +261,7 @@ describe('a new registration', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'U heeft doorgegeven dat u geen pakket heeft gekocht',
+        name: 'Je hebt doorgegeven dat je geen pakket van ons hebt gekocht',
       }),
     ).toBeInTheDocument();
     expect(api.bodyOf('no-package')).toEqual({ token: PACKAGE_TOKEN });
@@ -297,7 +297,7 @@ describe('the question "now or later"', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Later' }));
 
     expect(
-      screen.getByText('We informeren u zodra we uw gegevens nodig hebben.'),
+      screen.getByText('We informeren je zodra we je gegevens nodig hebben.'),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Toch nu doorgaan' }));
     expect(screen.getByRole('button', { name: 'Gegevens indienen' })).toBeInTheDocument();
@@ -319,6 +319,7 @@ describe('a saved package', () => {
     detailsView({
       registration: {
         details_submitted_at: SUBMITTED_AT,
+        reported_person_count: 2,
         room_type: '2-persoons',
         nusuk_reference: 'NSK-1',
       },
@@ -329,6 +330,7 @@ describe('a saved package', () => {
           sort_order: 1,
           is_main_applicant: false,
           first_name: 'Maryam',
+          passport_number: 'NC999999',
           email: 'maryam@example.test',
         }),
       ],
@@ -343,7 +345,7 @@ describe('a saved package', () => {
     await renderPackagePage();
     await loaded();
 
-    const summary = screen.getByRole('region', { name: 'Uw doorgegeven gegevens' });
+    const summary = screen.getByRole('region', { name: 'Je doorgegeven gegevens' });
     expect(within(summary).getByText('Comfort')).toBeInTheDocument();
     expect(within(summary).getByText('2-persoonskamer')).toBeInTheDocument();
     expect(within(summary).getByText('NSK-1')).toBeInTheDocument();
@@ -382,10 +384,10 @@ describe('a saved package', () => {
     await renderPackagePage();
     await loaded();
 
-    const summary = screen.getByRole('region', { name: 'Uw doorgegeven gegevens' });
+    const summary = screen.getByRole('region', { name: 'Je doorgegeven gegevens' });
     const [main, linked, own] = within(summary).getAllByRole('listitem');
     expect(main).toHaveTextContent(/^Yusuf El Amrani$/);
-    expect(linked).toHaveTextContent('Gekoppeld aan uw account');
+    expect(linked).toHaveTextContent('Gekoppeld aan je account');
     expect(own).toHaveTextContent('idris@example.test');
   });
 
@@ -426,17 +428,7 @@ describe('details that were kept but not handed in', () => {
   });
 });
 
-describe('the voice and language of the page', () => {
-  it('says "je" in the Celebrity skin', async () => {
-    api.answers.open = { body: convertedView() };
-
-    await renderPackagePage({ isInformal: true });
-
-    expect(
-      await screen.findByRole('heading', { name: 'Je bent ingedeeld op Hadj 2027' }),
-    ).toBeInTheDocument();
-  });
-
+describe('the language of the page', () => {
   it.each([
     ['en', /^I bought a package/],
     ['ar', /^اشتريت باقة/],

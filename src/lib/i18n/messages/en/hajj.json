@@ -746,7 +746,9 @@
       "photoAgain": "Add your passport photo again.",
       "contactRequired": "Fill in the details of the contact person.",
       "customRequired": "Answer this question.",
-      "registeredForRequired": "Choose who this registration is for."
+      "registeredForRequired": "Choose who this registration is for.",
+      "passportUsed": "This passport number is already used for this season. Check the number.",
+      "passportTwice": "This passport number is already filled in for {name}."
     },
     "nusuk": {
       "messages": {
@@ -769,10 +771,10 @@
     "defaults": {
       "content": {
         "heroTitle": "Your Hajj, step by step",
-        "heroIntro": "For the Hajj you register on Nusuk, the official platform of Saudi Arabia. {orgName} helps you with this: register here, free of charge and without obligation, and follow the steps below.",
+        "heroIntro": "For the Hajj you register on Nusuk, the official platform of Saudi Arabia. We help you with this: register here, free of charge and without obligation, and follow the steps below.",
         "heroBody": "Registering is free and commits you to nothing. If you get stuck anywhere, we will help you.",
         "trust": {
-          "title": "How {orgName} helps you",
+          "title": "How we help you",
           "intro": "You do not have to register on your own. We go through the steps with you.",
           "items": {
             "1": {
@@ -802,7 +804,7 @@
           "text": "The prices of the packages are not known yet. Nusuk announces them and you will see them on Nusuk. Register now and we will let you know as soon as more is clear."
         },
         "phases": {
-          "1": "Preparing with {orgName}",
+          "1": "Preparing with us",
           "2": "Registering on Nusuk",
           "3": "Paying and booking"
         },
@@ -815,7 +817,7 @@
           },
           "2": {
             "question": "Does pre-registration cost anything?",
-            "answer": "No. Pre-registration with {orgName} is free and commits you to nothing."
+            "answer": "No. Pre-registration with us is free and commits you to nothing."
           },
           "3": {
             "question": "What do I need to get started?",
@@ -848,8 +850,8 @@
       },
       "steps": {
         "aanmelden": {
-          "title": "Register with {orgName}",
-          "intro": "Register with {orgName} below. Pre-registration is free and you are not tied to anything.",
+          "title": "Register with us",
+          "intro": "Register with us below. Pre-registration is free and you are not tied to anything.",
           "duration": "10 min"
         },
         "documenten-klaarzetten": {
@@ -1045,15 +1047,15 @@
             }
           },
           "notes": {
-            "1": "If you choose a different provider, {orgName} cannot guide you along the way."
+            "1": "If you choose a different provider, we cannot guide you along the way."
           }
         },
         "pakket-boeken": {
           "title": "Choose and book a package",
-          "intro": "When the packages are released, you book your package on Nusuk. {orgName} will let you know exactly what to choose.",
+          "intro": "When the packages are released, you book your package on Nusuk. We will let you know exactly what to choose.",
           "duration": "5 min",
           "how": {
-            "1": "Wait until {orgName} lets you know that the packages are open.",
+            "1": "Wait until we let you know that the packages are open.",
             "2": "Choose the package you discussed with us.",
             "3": "Check the travel dates and the names of your travel group.",
             "4": "Pay from your e-wallet and wait for the confirmation."
@@ -1075,7 +1077,7 @@
           "how": {
             "1": "View your booking on Nusuk and check names and dates.",
             "2": "Download the booking confirmation and keep it safe.",
-            "3": "{orgName} will later ask you by e-mail to complete the remaining details and the confirmation from Nusuk."
+            "3": "We will later ask you by e-mail to complete the remaining details and the confirmation from Nusuk."
           },
           "needs": {
             "1": {
@@ -1114,7 +1116,7 @@
         "done": "(done)"
       },
       "badges": {
-        "organization": "With {name}",
+        "organization": "With us",
         "nusuk": "On Nusuk",
         "wait": "Please wait"
       },
@@ -1131,10 +1133,10 @@
         "notesTitle": "Note",
         "nusukCalls": "On Nusuk you see this as",
         "help": "Help via WhatsApp",
-        "alreadyRegistered": "I have already registered with {name}"
+        "alreadyRegistered": "I have already registered with you"
       },
       "reminder": {
-        "text": "You have not registered with {name} yet.",
+        "text": "You have not registered with us yet.",
         "link": "Go to step 1"
       },
       "registered": {
@@ -1152,7 +1154,7 @@
       "faqTitle": "Frequently asked questions",
       "closedTitle": "Pre-registration is closed",
       "opensTitle": "Pre-registration opens on {date}",
-      "closedHelp": "Do you have a question? Contact {name}.",
+      "closedHelp": "Do you have a question? Contact us.",
       "notOpenHelp": "You can already go through the steps below.",
       "team": {
         "guidesTitle": "Your guides",
@@ -1325,7 +1327,7 @@
       "loading": "The photos are loading…",
       "own": {
         "title": "Your own photos",
-        "note": "Your registration with {name} does not change because of this."
+        "note": "Your registration with us does not change because of this."
       },
       "companion": {
         "title": "Co-traveller {number}",
@@ -1414,7 +1416,7 @@
         "title": "You are registered",
         "number": "Your registration number",
         "email": "You will receive a confirmation by e-mail.",
-        "later": "{name} will ask you by e-mail later to complete the remaining details."
+        "later": "We will ask you by e-mail later to complete the remaining details."
       },
       "another": {
         "button": "Register someone else",
@@ -1426,7 +1428,7 @@
         "title": "Your photos for Nusuk",
         "intro": "Prepare your own passport photo and passport copy here in the format Nusuk asks for.",
         "optional": "(optional)",
-        "laterHint": "Do you not have this at hand right now? Then you can give it to {name} later.",
+        "laterHint": "Do you not have this at hand right now? Then you can give it to us later.",
         "previewNote": "In the preview, no photos are sent.",
         "imageAlt": {
           "pasfoto": "Your passport photo",
@@ -1470,7 +1472,7 @@
     },
     "package": {
       "api": {
-        "notFound": "This link does not work (any more). Use the link in the latest email you received.",
+        "notFound": "This link does not work (any more). Use the link in our most recent email.",
         "converted": "Your registration has already been placed on a trip. It can no longer be changed here.",
         "invalid": "Not all details are filled in correctly. Check the form.",
         "packageGone": "This package is no longer available. Choose another package.",
@@ -1484,9 +1486,12 @@
         "confirmationType": "Choose a PDF, JPG or PNG for the Nusuk confirmation.",
         "confirmationSize": "The file is larger than 4 MB. Choose a smaller file.",
         "uploadFailed": "Saving the file failed. Please try again.",
-        "alreadyReported": "You have already told us which package you bought. Is it not right? Contact your organisation.",
+        "alreadyReported": "You have already told us which package you bought. Is it not right? Contact us.",
         "notReported": "First tell us whether you bought a package.",
-        "personCount": "This number of persons is not possible. Choose a number up to the maximum of this season."
+        "personCount": "This number of persons is not possible. Choose a number up to the maximum of this season.",
+        "personCountMismatch": "The number of travellers does not match the number of persons you reported. Reload the page.",
+        "duplicatePassportOf": "The passport number {number} of {name} is already used for this season. Check the number. The details you filled in are still there.",
+        "duplicatePassportTwice": "The passport number {number} of {name} is also filled in for {other}. Check the number. The details you filled in are still there."
       },
       "validation": {
         "technical": "This data did not arrive correctly. Please try again.",
@@ -1503,7 +1508,8 @@
         "companionMaximum": "These are too many travellers.",
         "emailRequired": "Enter an email address, or choose ‘no email address of their own’.",
         "emailTaken": "This email address is already used, by you or by another traveller. Use a separate email address for each traveller.",
-        "personCountInvalid": "Enter how many persons are travelling, including yourself."
+        "personCountInvalid": "Enter how many persons are travelling, including yourself.",
+        "passportTwice": "This passport number is already filled in for {name}."
       },
       "pageTitle": "Package details | {organization}",
       "title": "Your package and travellers",
@@ -1512,7 +1518,7 @@
       "loading": "Loading your details…",
       "invalid": {
         "title": "This link does not work (any more)",
-        "body": "The link is invalid or has expired. Use the link in the most recent email you received from {organization}."
+        "body": "The link is invalid or has expired. Use the link in our most recent email."
       },
       "unreachable": {
         "title": "Your details did not load",
@@ -1520,7 +1526,7 @@
         "retry": "Try again"
       },
       "contact": {
-        "title": "Questions? Contact {organization}"
+        "title": "Questions? Contact us"
       },
       "converted": {
         "title": "You have been placed on {trip}",
@@ -1532,24 +1538,24 @@
         "legend": "What do you want to tell us?",
         "bought": "I bought a package",
         "boughtHint": "Choose your package and the number of persons.",
-        "none": "I did not buy a package (from {organization})",
-        "noneHint": "{organization} will be told."
+        "none": "I did not buy a package from you",
+        "noneHint": "You tell us that you did not buy a package from us."
       },
       "confirm": {
-        "title": "Are you sure you did not buy a package?",
-        "body": "{organization} will be told. You can still change this later through this link.",
+        "title": "Are you sure that you did not buy a package from us?",
+        "body": "You tell us that you did not buy a package from us. You can still change this later through this link.",
         "yes": "Yes, I have no package",
         "cancel": "Cancel"
       },
       "noPackage": {
-        "title": "You told us you did not buy a package",
+        "title": "You told us that you did not buy a package from us",
         "body": "Did you buy a package after all? Then choose “I bought a package” above."
       },
       "selection": {
         "title": "Your package",
         "legend": "Which package did you buy?",
         "nusukName": "In Nusuk: {name}",
-        "empty": "There are no packages to choose from yet. Contact {organization}.",
+        "empty": "There are no packages to choose from yet. Contact us.",
         "persons": "How many persons are travelling, yourself included?",
         "report": "Send"
       },
@@ -1569,7 +1575,7 @@
       },
       "main": {
         "title": "Your details",
-        "knownHint": "These details are already known. Is something wrong? Contact {organization}.",
+        "knownHint": "We already have these details. Is something wrong? Contact us.",
         "nusukEmail": "Email address of your Nusuk account",
         "email": "Email address",
         "phone": "Phone number",
@@ -1590,16 +1596,15 @@
         "relationship": "Who is this person to you?"
       },
       "travellers": {
-        "title": "Travellers with you",
-        "hint": "Add everyone who travels with you. You can travel with at most {max} persons, yourself included.",
+        "title": "Travellers with you ({count})",
+        "hint": "You told us that you travel with {persons} persons. Fill in the details of {count, plural, one {the traveller with you} other {the # travellers with you}} below.",
         "name": "Traveller {number}",
-        "add": "Add a traveller",
-        "remove": "Remove",
-        "removeLabel": "Remove traveller {number}",
-        "full": "You have reached the maximum number of persons.",
         "noEmail": "This traveller has no email address of their own",
         "noEmailHint": "This traveller is then linked to your account: you see their trip in the app.",
-        "childEmailHint": "Without an email address the child is linked to your account."
+        "childEmailHint": "Without an email address the child is linked to your account.",
+        "surplus": "You reported {persons, plural, one {# person} other {# persons}}; {count, plural, one {1 earlier traveller is} other {# earlier travellers are}} not included.",
+        "check": "Check",
+        "complete": "Complete"
       },
       "fields": {
         "person_type": "Adult or child",
@@ -1672,7 +1677,7 @@
         "person": "{person}: {field}",
         "passportNotValid": "{person}: the passport is not valid long enough",
         "ownEmail": "{person}: an email address of their own",
-        "unknown": "A detail is still missing. Contact {organization}.",
+        "unknown": "A detail is still missing. Contact us.",
         "fields": {
           "first_name": "first name",
           "last_name": "last name",
@@ -1693,7 +1698,8 @@
           "relationship": "relationship"
         },
         "readyToSubmit": "Everything is filled in. You only need to submit your details.",
-        "blankTraveller": "{person}: all details"
+        "blankTraveller": "{person}: all details",
+        "outsideCount": "{person} is outside the number of persons you reported. Is this not right? Contact us."
       },
       "nowOrLater": {
         "title": "Thank you, we have received your package",
@@ -1707,7 +1713,7 @@
       },
       "reported": {
         "persons": "{count, plural, one {# person} other {# persons}}",
-        "wrong": "Is your package or the number of persons not right? Contact {organization}."
+        "wrong": "Is your package or the number of persons not right? Contact us."
       },
       "submit": "Submit details",
       "keep": "Save for later",

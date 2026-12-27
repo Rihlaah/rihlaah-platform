@@ -119,7 +119,9 @@ describe('buildPublicHajjSeasonView', () => {
       'Zoek in de lijst naar: Alfa, Beta en Gamma.',
     );
     const without = build();
-    expect(without.steps[8].how.join(' ')).toContain('Wij laten u weten welke aanbieder u kiest.');
+    expect(without.steps[8].how.join(' ')).toContain(
+      'Wij laten je weten welke aanbieder je kiest.',
+    );
   });
 
   it('does not double the full stop after a partner name that ends in one', () => {
@@ -172,13 +174,13 @@ describe('buildPublicHajjSeasonView', () => {
           }),
         );
       expect(processOf(view.steps)).toEqual(processOf(build().steps));
-      expect(build().content.heroTitle).toBe('Uw hadj, stap voor stap');
+      expect(build().content.heroTitle).toBe('Je hadj, stap voor stap');
     },
   );
 
   it.each(['basic', 'demo-travels', 'unknown-template'])(
     'does not apply Celebrity Hajj copy to %s',
-    (template) => expect(build({}, template).content.heroTitle).toBe('Uw hadj, stap voor stap'),
+    (template) => expect(build({}, template).content.heroTitle).toBe('Je hadj, stap voor stap'),
   );
 
   it('keeps stored editorial overrides above the Celebrity Hajj defaults', () => {

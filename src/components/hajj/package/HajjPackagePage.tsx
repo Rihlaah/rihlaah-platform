@@ -9,7 +9,7 @@ import { POSTHOG_BLOCK_CLASS } from '@/lib/observability/posthog/posthog-options
 import { LANDING_PADDING, PAGE_CONTAINER } from '@/lib/utils/hajj-landing-styles';
 import { type HajjTheme, themeToStyle } from '@/lib/utils/hajj-theme';
 import { useHajjPackage } from '@/hooks/useHajjPackage';
-import { PackageInformalContext, useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
+import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
 
 import PackageOpen from './PackageOpen';
 import { Converted, InvalidLink, Unreachable } from './PackageStatusMessage';
@@ -22,7 +22,6 @@ export interface HajjPackagePageProps {
   orgSlug: string;
   seasonSlug: string;
   organization: HajjPackageOrganizationView;
-  isInformal: boolean;
   isDemoTravel: boolean;
 }
 
@@ -71,7 +70,12 @@ function Frame({ isDemoTravel, children }: { isDemoTravel: boolean; children: Re
 }
 
 /** The page shows another step than the registration is at: it is read again. */
-const MOVED_ON = ['REGISTRATION_CONVERTED', 'PACKAGE_ALREADY_REPORTED', 'PACKAGE_NOT_REPORTED'];
+const MOVED_ON = [
+  'REGISTRATION_CONVERTED',
+  'PACKAGE_ALREADY_REPORTED',
+  'PACKAGE_NOT_REPORTED',
+  'PERSON_COUNT_MISMATCH',
+];
 
 function PackageContent({ orgSlug, seasonSlug, organization }: HajjPackagePageProps) {
   const copy = useHajjPackageCopy();
@@ -114,10 +118,8 @@ function PackageContent({ orgSlug, seasonSlug, organization }: HajjPackagePagePr
 export default function HajjPackagePage(props: HajjPackagePageProps) {
   useNoSessionRecording();
   return (
-    <PackageInformalContext value={props.isInformal}>
-      <Frame isDemoTravel={props.isDemoTravel}>
-        <PackageContent {...props} />
-      </Frame>
-    </PackageInformalContext>
+    <Frame isDemoTravel={props.isDemoTravel}>
+      <PackageContent {...props} />
+    </Frame>
   );
 }

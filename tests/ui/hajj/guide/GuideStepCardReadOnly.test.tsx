@@ -56,7 +56,7 @@ describe('GuideStepCard step 1', () => {
     expect(screen.getByRole('button', { name: /Volgende stap bekijken/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Gelukt, volgende stap/ })).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /Ik heb mij al aangemeld/ }),
+      screen.queryByRole('button', { name: /Ik heb mij al bij jullie aangemeld/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -64,6 +64,8 @@ describe('GuideStepCard step 1', () => {
     await renderStepOne({ hidesIntro: true, offersAlreadyRegistered: true });
 
     expect(screen.getByRole('button', { name: /Gelukt, volgende stap/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Ik heb mij al aangemeld/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Ik heb mij al bij jullie aangemeld/ }),
+    ).toBeInTheDocument();
   });
 });

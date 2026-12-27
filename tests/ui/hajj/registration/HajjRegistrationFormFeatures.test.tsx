@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
 import HajjRegistrationForm from '@/components/hajj/registration/HajjRegistrationForm';
-import { HajjCopyProvider } from '@/components/hajj/shell/HajjCopy';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
@@ -35,9 +34,9 @@ const CONFIG: HajjRegistrationFormConfig = {
 
 async function renderForm(features = NO_HAJJ_FEATURES) {
   render(
-    <HajjCopyProvider informal={false}>
+    <>
       <HajjRegistrationForm config={{ ...CONFIG, features }} onRegistered={vi.fn()} />
-    </HajjCopyProvider>,
+    </>,
     { wrapper: await intlWrapper('nl') },
   );
   await screen.findByRole('button', { name: /aanmelding/i });
@@ -50,7 +49,7 @@ beforeEach(() => {
 describe('registration form features', () => {
   it('shows none of the extra fields when every feature is off', async () => {
     await renderForm();
-    expect(screen.queryByText('Voor wie meldt u aan?')).not.toBeInTheDocument();
+    expect(screen.queryByText('Voor wie meld je aan?')).not.toBeInTheDocument();
     expect(screen.queryByText('Bericht bij bekende prijzen')).not.toBeInTheDocument();
     expect(screen.queryByText('Rolstoel', { exact: false })).not.toBeInTheDocument();
   });
@@ -61,14 +60,14 @@ describe('registration form features', () => {
       screen.getByRole('group', { name: 'Heeft de reiziger een rolstoel nodig?' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Bericht bij bekende prijzen')).toBeInTheDocument();
-    expect(screen.queryByText('Staat u al op Nusuk?')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sta je al op Nusuk?')).not.toBeInTheDocument();
   });
 
   it('asks for the contact person only after "voor iemand anders"', async () => {
     await renderForm({ ...NO_HAJJ_FEATURES, other: true });
-    expect(screen.queryByLabelText('Uw voornaam')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Je voornaam')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'Voor iemand anders' }));
-    expect(screen.getByLabelText('Uw voornaam')).toBeInTheDocument();
-    expect(screen.getByLabelText('Wat is uw relatie tot de reiziger?')).toBeInTheDocument();
+    expect(screen.getByLabelText('Je voornaam')).toBeInTheDocument();
+    expect(screen.getByLabelText('Wat is je relatie tot de reiziger?')).toBeInTheDocument();
   });
 });

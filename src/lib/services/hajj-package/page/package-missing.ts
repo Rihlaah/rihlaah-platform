@@ -41,13 +41,12 @@ export interface MissingLine {
 
 type ListedPerson = Pick<
   HajjPackagePerson,
-  'id' | 'is_main_applicant' | 'first_name' | 'last_name'
+  'id' | 'sort_order' | 'is_main_applicant' | 'first_name' | 'last_name'
 >;
 
 interface MissingInput {
   missing: HajjPackageMissingItem[];
   persons: ListedPerson[];
-  organization: string;
   copy: PackageCopy;
 }
 
@@ -55,7 +54,17 @@ interface MissingInput {
 const OWN_EMAIL = 'OWN_EMAIL';
 /** Nor is this: a traveller of whom nothing is filled in, in one line. */
 const BLANK_TRAVELLER = 'BLANK_TRAVELLER';
-const PERSON_CODES = ['PERSON_FIELD_MISSING', 'PASSPORT_NOT_VALID', OWN_EMAIL, BLANK_TRAVELLER];
+/** Card #764: a reported companion of whom the database knows nothing. */
+const COMPANION_MISSING = 'COMPANION_MISSING';
+/** Card #764: a companion beyond the number of persons of step 1. */
+const COMPANION_OUTSIDE_COUNT = 'COMPANION_OUTSIDE_COUNT';
+const PERSON_CODES = [
+  'PERSON_FIELD_MISSING',
+  'PASSPORT_NOT_VALID',
+  OWN_EMAIL,
+  BLANK_TRAVELLER,
+  COMPANION_OUTSIDE_COUNT,
+];
 
 const SIMPLE_KEYS: Readonly<Record<string, string>> = {
   PACKAGE_MISSING: 'missing.package',
@@ -80,9 +89,7 @@ function nameOfPerson(input: MissingInput, id: string | undefined): string | nul
   if (!person) {
     return null;
   }
-  const travellers = input.persons.filter((candidate) => !candidate.is_main_applicant);
-  const number = travellers.indexOf(person) + 1;
-  return personName(person, input.copy('travellers.name', { number }));
+  return personName(person, input.copy('travellers.name', { number: person.sort_order }));
 }
 
 function fieldLabel(input: MissingInput, field: string | undefined): string | null {
@@ -98,6 +105,9 @@ function personText(input: MissingInput, item: HajjPackageMissingItem): string |
   if (item.code === BLANK_TRAVELLER) {
     return input.copy('missing.blankTraveller', { person });
   }
+  if (item.code === COMPANION_OUTSIDE_COUNT) {
+    return input.copy('missing.outsideCount', { person });
+  }
   if (item.code === OWN_EMAIL) {
     return input.copy('missing.ownEmail', { person });
   }
@@ -109,6 +119,10 @@ function personText(input: MissingInput, item: HajjPackageMissingItem): string |
 }
 
 function knownText(input: MissingInput, item: HajjPackageMissingItem): string | null {
+  if (item.code === COMPANION_MISSING && item.sort_order) {
+    const person = input.copy('travellers.name', { number: item.sort_order });
+    return input.copy('missing.blankTraveller', { person });
+  }
   if (Object.hasOwn(SIMPLE_KEYS, item.code)) {
     return input.copy(SIMPLE_KEYS[item.code]!);
   }
@@ -122,8 +136,7 @@ function knownText(input: MissingInput, item: HajjPackageMissingItem): string | 
 export function missingLines(input: MissingInput): MissingLine[] {
   return input.missing.map((item, index) => ({
     id: `${index}-${item.code}`,
-    text:
-      knownText(input, item) ?? input.copy('missing.unknown', { organization: input.organization }),
+    text: knownText(input, item) ?? input.copy('missing.unknown'),
     isWarning: item.code === 'PASSPORT_NOT_VALID',
   }));
 }
@@ -133,8 +146,9 @@ const travellerIdOf = (traveller: PackageForm['companions'][number]) =>
 
 /** The main applicant, and the travellers as they stand in the form. */
 function personsInForm(view: HajjPackageOpenView, form: PackageForm): ListedPerson[] {
-  const travellers = form.companions.map((traveller) => ({
+  const travellers = form.companions.map((traveller, index) => ({
     id: travellerIdOf(traveller),
+    sort_order: index + 1,
     is_main_applicant: false,
     first_name: traveller.first_name,
     last_name: traveller.last_name,
@@ -175,14 +189,15 @@ const keyOf = (item: HajjPackageMissingItem) =>
 
 /**
  * What is still needed for the form as it stands: what the database missed at the last save, and
- * what "save" would refuse now, each once. A traveller taken out of the form is left out.
+ * what "save" would refuse now, each once. The form judges an empty place itself, and says in its
+ * own words which companions are not taken along.
  */
 export function neededLines(check: PackageCheck): MissingLine[] {
   const { view, form, copy } = check;
   const persons = personsInForm(view, form);
-  const isRemoved = ({ person_id: id }: HajjPackageMissingItem) =>
-    view.persons.some((person) => person.id === id) && !persons.some((person) => person.id === id);
-  const reported = view.missing.filter((item) => !isRemoved(item));
+  const reported = view.missing.filter(
+    ({ code }) => code !== COMPANION_MISSING && code !== COMPANION_OUTSIDE_COUNT,
+  );
   const known = new Set(reported.map(keyOf));
   const refused = Object.keys(packageFormErrors(check))
     .map((path) => refusedItem(path, check))
@@ -190,9 +205,28 @@ export function neededLines(check: PackageCheck): MissingLine[] {
   return missingLines({
     missing: [...reported, ...refused],
     persons,
-    organization: view.organization.name,
     copy,
   });
+}
+
+/** Card #764: the saved companions that are not taken along, one line each. */
+export function outsideCountLines(view: HajjPackageOpenView, copy: PackageCopy): MissingLine[] {
+  const missing = view.missing.filter(({ code }) => code === COMPANION_OUTSIDE_COUNT);
+  return missingLines({ missing, persons: view.persons, copy }).map((line) => ({
+    ...line,
+    id: `outside-${line.id}`,
+  }));
+}
+
+/** Card #764: nothing is needed any more for the traveller at this place of the form. */
+export function isTravellerComplete(check: PackageCheck, index: number): boolean {
+  const { view, form } = check;
+  const traveller = form.companions[index]!;
+  const isSaved = view.persons.some((person) => person.id === traveller.id);
+  const isMissing = view.missing.some(({ person_id: id }) => id === traveller.id);
+  const prefix = `companions.${index}.`;
+  const isRefused = Object.keys(packageFormErrors(check)).some((path) => path.startsWith(prefix));
+  return isSaved && !isMissing && !isRefused;
 }
 
 /** Whether the form holds nothing the database has not seen. */

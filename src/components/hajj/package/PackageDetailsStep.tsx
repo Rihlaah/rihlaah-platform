@@ -50,7 +50,9 @@ export default function PackageDetailsStep({
   };
   if (isEditing) {
     const onCancel = isSavedBefore ? () => setIsEditing(false) : onBack;
-    return <PackageForm {...props} onSaved={onSaved} onCancel={onCancel} />;
+    // Another number of persons means other places: the form starts again.
+    const persons = props.view.registration.reported_person_count;
+    return <PackageForm key={persons} {...props} onSaved={onSaved} onCancel={onCancel} />;
   }
   const onEdit = () => {
     setSaved(null);

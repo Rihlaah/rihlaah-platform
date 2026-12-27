@@ -4,7 +4,7 @@ import { readCspNonce } from '@/lib/security/csp-nonce';
 import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
 import { customBookingDomainHostFor } from '@/lib/utils/booking-domain-utils';
-import { isCelebrityHajjTemplate, isDemoTravelTemplate } from '@/lib/utils/checkout-templates';
+import { isDemoTravelTemplate } from '@/lib/utils/checkout-templates';
 import { BODY_TEXT, SKIN_ATTRIBUTE } from '@/lib/utils/hajj-landing-styles';
 import { themeToStyle } from '@/lib/utils/hajj-theme';
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
@@ -12,7 +12,6 @@ import DemoTravelHajjShell from '@/components/hajj/demo-travel/DemoTravelHajjShe
 
 import FloatingWhatsApp from './FloatingWhatsApp';
 import HajjClickTracker from './HajjClickTracker';
-import { HajjCopyProvider } from './HajjCopy';
 import { resolveHajjSkin, toTemplateOrg } from './HajjSkin';
 import HajjViewTracker from './HajjViewTracker';
 
@@ -80,11 +79,7 @@ function SkinnedHajjShell({ view, isPrivate, children }: HajjPageShellProps) {
     >
       {!isPrivate && <HajjPageTrackers view={view} />}
       <skin.Header org={org} />
-      <div className={`flex-1 ${BODY_TEXT} ${skin.contentClassName}`}>
-        <HajjCopyProvider informal={isCelebrityHajjTemplate(view.organization.checkoutTemplate)}>
-          {children}
-        </HajjCopyProvider>
-      </div>
+      <div className={`flex-1 ${BODY_TEXT} ${skin.contentClassName}`}>{children}</div>
       <skin.Footer org={org} />
       <FloatingWhatsApp whatsappHref={whatsappLink(view.season.whatsappNumber)} />
     </div>

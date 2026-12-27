@@ -130,7 +130,7 @@ describe('submitHajjRegistration', () => {
   ])('refuses a photo path of %s and asks for that photo again', async (_label, photoPath) => {
     expect(await submit({ photo_path: photoPath })).toEqual({
       kind: 'invalid',
-      fields: { photo_path: 'Voeg uw pasfoto opnieuw toe.' },
+      fields: { photo_path: 'Voeg je pasfoto opnieuw toe.' },
     });
     expect(repository.createHajjRegistration).not.toHaveBeenCalled();
   });
@@ -139,7 +139,7 @@ describe('submitHajjRegistration', () => {
     const otherDraftPassport = 'drafts/hajj/11111111-2222-4333-8444-555555555555/0/passport_1.jpg';
     expect(await submit({ passport_path: otherDraftPassport })).toEqual({
       kind: 'invalid',
-      fields: { passport_path: 'Voeg de foto van uw paspoort opnieuw toe.' },
+      fields: { passport_path: 'Voeg de foto van je paspoort opnieuw toe.' },
     });
   });
 

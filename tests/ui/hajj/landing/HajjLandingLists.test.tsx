@@ -86,7 +86,7 @@ describe('HajjLanding guides and reviews', () => {
   it('shows the reviews without guides', async () => {
     await renderLanding(viewOf({ team: true }, { team: { ...TEAM, guides: [] } }));
 
-    expect(screen.queryByRole('heading', { name: 'Uw begeleiders' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Je begeleiders' })).not.toBeInTheDocument();
     expect(screen.getByText('Alles was goed geregeld.')).toBeInTheDocument();
   });
 

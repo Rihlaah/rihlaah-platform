@@ -1,57 +1,52 @@
 'use client';
 
-import { newTraveller, type PackageForm } from '@/lib/services/hajj-package/page/package-form';
-import { PANEL_CARD, SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
+import { companionCountOf } from '@/lib/services/hajj-package/page/package-form';
+import { PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
 import { CARD_TITLE_SECTION } from '@/lib/utils/hajj-landing-styles';
+import { FIELD_WARNING } from '@/lib/utils/hajj-registration-ui';
 import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
 import { usePackageForm } from '@/hooks/useHajjPackageForm';
 
 import TravellerCard from './TravellerCard';
 
-const KEY_RADIX = 36;
-
-/** A key that also names the folder of a new traveller's files. */
-function newKey(): string {
-  return `new-${Date.now().toString(KEY_RADIX)}-${Math.random().toString(KEY_RADIX).slice(2)}`;
+/** Card #764: stored companions that no longer fit the reported number. */
+function SurplusNotice() {
+  const { view } = usePackageForm();
+  const copy = useHajjPackageCopy();
+  const count = view.persons.filter((person) => person.outside_count).length;
+  if (!count) {
+    return null;
+  }
+  const persons = companionCountOf(view.registration) + 1;
+  return (
+    <p role="status" className={FIELD_WARNING}>
+      {copy('travellers.surplus', { persons, count })}
+    </p>
+  );
 }
 
-const without = (index: number) => (form: PackageForm) => ({
-  ...form,
-  companions: form.companions.filter((_, position) => position !== index),
-});
-
-const withNew = (form: PackageForm) => ({
-  ...form,
-  companions: [...form.companions, newTraveller(newKey())],
-});
-
-/** Everyone who travels with the main applicant, up to the maximum of the season. */
+/** Card #764: everyone the customer said travels along: one card each, no more and no fewer. */
 export default function TravellerList() {
-  const { view, form, change } = usePackageForm();
+  const { form } = usePackageForm();
   const copy = useHajjPackageCopy();
-  const maximum = view.registration.max_persons;
-  const isFull = form.companions.length + 1 >= maximum;
+  const count = form.companions.length;
+  if (!count) {
+    return <SurplusNotice />;
+  }
   return (
     <section
       className={`${PANEL_CARD} flex flex-col gap-4`}
       aria-labelledby="hajj-package-travellers"
     >
       <h2 id="hajj-package-travellers" className={CARD_TITLE_SECTION}>
-        {copy('travellers.title')}
+        {copy('travellers.title', { count })}
       </h2>
-      <p>{copy('travellers.hint', { max: maximum })}</p>
+      <p>{copy('travellers.hint', { persons: count + 1, count })}</p>
+      <p className="text-sm">{copy('reported.wrong')}</p>
+      <SurplusNotice />
       {form.companions.map((traveller, index) => (
-        <TravellerCard key={traveller.key} index={index} onRemove={() => change(without(index))} />
+        <TravellerCard key={traveller.key} index={index} />
       ))}
-      {isFull && <p>{copy('travellers.full')}</p>}
-      <button
-        type="button"
-        className={`${SECONDARY_BUTTON} self-start disabled:cursor-not-allowed disabled:opacity-50`}
-        disabled={isFull}
-        onClick={() => change(withNew)}
-      >
-        {copy('travellers.add')}
-      </button>
     </section>
   );
 }

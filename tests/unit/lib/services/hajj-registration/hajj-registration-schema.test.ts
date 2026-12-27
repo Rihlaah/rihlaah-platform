@@ -96,14 +96,14 @@ describe('parseHajjRegistration', () => {
     expect(
       errorsOf(hajjShortPayload({ companion_count: 1 }), { ...rules, maxPersons: 1 })
         .companion_count,
-    ).toBe('Voor dit seizoen meldt u alleen uzelf aan.');
+    ).toBe('Voor dit seizoen meld je alleen jezelf aan.');
   });
 
   it('requires both documents when the season says required', () => {
     const errors = errorsOf(hajjShortPayload({ passport_path: null, photo_path: null }));
     expect(errors).toEqual({
-      photo_path: 'Voeg uw pasfoto toe.',
-      passport_path: 'Voeg de foto van uw paspoort toe.',
+      photo_path: 'Voeg je pasfoto toe.',
+      passport_path: 'Voeg de foto van je paspoort toe.',
     });
   });
 

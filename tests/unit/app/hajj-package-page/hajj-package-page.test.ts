@@ -88,14 +88,13 @@ describe('the package page', () => {
       orgSlug: 'acme',
       seasonSlug: 'hadj-2027',
       organization: { name: 'Acme Reizen', email: 'info@acme.test', phone: null },
-      isInformal: false,
       isDemoTravel: false,
     });
   });
 
   it.each([
-    ['celebrity-holidays-hajj', { isInformal: true, isDemoTravel: false }],
-    ['demo-travel', { isInformal: false, isDemoTravel: true }],
+    ['celebrity-holidays-hajj', { isDemoTravel: false }],
+    ['demo-travel', { isDemoTravel: true }],
   ])('tells the page which skin %s is', async (template, expected) => {
     mocks.findHajjPackagePage.mockResolvedValue(view(template));
 

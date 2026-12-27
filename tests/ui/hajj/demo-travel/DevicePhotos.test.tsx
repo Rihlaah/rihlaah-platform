@@ -44,7 +44,7 @@ describe('Demo Travel: the photos of a fellow traveller', () => {
   });
 
   it('leave the visitor’s own block as it was', () => {
-    const own = blockOf('Uw eigen foto’s');
+    const own = blockOf('Je eigen foto’s');
 
     expect(within(own).getByText(/Kies een foto van uzelf\./)).toBeInTheDocument();
     expect(within(own).getByLabelText('Selfie maken', { selector: 'input' })).toHaveAttribute(

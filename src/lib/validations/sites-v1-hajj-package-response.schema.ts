@@ -44,6 +44,7 @@ const registration = z.object({
 const person = z.object({
   id: z.string(),
   sort_order: count,
+  outside_count: z.boolean(),
   is_main_applicant: z.boolean(),
   person_type: z.enum(['adult', 'child', 'baby']),
   relationship: text,
@@ -77,6 +78,7 @@ const missingItem = z.object({
   code: z.string(),
   person_id: z.string().optional(),
   field: z.string().optional(),
+  sort_order: count.optional(),
 });
 
 const openPackage = z.object({
