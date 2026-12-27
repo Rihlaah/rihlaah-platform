@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { fetchOrganizationHajjEnabled } from '@/lib/repositories/hajj-dashboard-repository';
+import { countWaitingForHajjPrices } from '@/lib/repositories/hajj-price-subscription-repository';
 import {
   findOrganizationSlug,
   findSeasonRow,
@@ -47,7 +48,7 @@ interface SeasonCaller {
   organizationId?: string | null;
 }
 
-interface SeasonRequest extends SeasonCaller {
+export interface SeasonRequest extends SeasonCaller {
   seasonId: string;
 }
 
@@ -97,10 +98,23 @@ function addressesOf(orgSlug: string | null, row: HajjSeasonRow) {
   });
 }
 
+/** The season stays editable when only this number cannot be read. */
+async function waitingForPricesOf({ client }: OpenedSeasons, row: HajjSeasonRow): Promise<number> {
+  try {
+    return await countWaitingForHajjPrices(client, row.id);
+  } catch (error: unknown) {
+    console.error('[hajj-season-service] the price subscriptions are unreadable', error);
+    return 0;
+  }
+}
+
 async function detailOf(opened: OpenedSeasons, row: HajjSeasonRow): Promise<HajjSeasonDetail> {
   const orgSlug = await findOrganizationSlug(opened.client, opened.organizationId);
   await ensureBookingDomainsLoaded();
-  return toSeasonDetail(row, addressesOf(orgSlug, row));
+  return toSeasonDetail(row, {
+    addresses: addressesOf(orgSlug, row),
+    waitingForPrices: await waitingForPricesOf(opened, row),
+  });
 }
 
 function writeFailure(error: unknown): unknown {
@@ -132,6 +146,18 @@ async function writeSeason(
     throw new HajjSeasonPermissionError();
   }
   return row;
+}
+
+/**
+ * A season this person may change, for work the service role does. An admin may read it only, so the
+ * status is written as it is: RLS answers without a row when it refuses (card #764).
+ */
+export async function openWritableSeason(
+  request: SeasonRequest,
+): Promise<{ opened: OpenedSeasons; row: HajjSeasonRow }> {
+  const opened = await openSeasons(request);
+  const { status } = await requireSeasonRow(opened, request.seasonId);
+  return { opened, row: await writeSeason(opened, request.seasonId, { status }) };
 }
 
 export async function listHajjSeasons(caller: SeasonCaller): Promise<HajjSeasonListItem[]> {

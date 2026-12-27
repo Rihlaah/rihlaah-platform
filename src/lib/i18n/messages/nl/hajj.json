@@ -194,6 +194,19 @@
         "kindYesNo": "Ja of nee",
         "required": "Moet beantwoord worden"
       }
+    },
+    "priceMail": {
+      "title": "Bericht over de prijzen",
+      "waiting": "{count, plural, =0 {Er wacht niemand op bericht over de prijzen.} one {1 persoon wacht op bericht over de prijzen.} other {# personen wachten op bericht over de prijzen.}}",
+      "publishFirst": "Publiceer het seizoen eerst: in de mail staat een link naar de pagina.",
+      "button": "Prijzen zijn bekend: stuur mail",
+      "sending": "Mails versturen…",
+      "confirmTitle": "Mail over de prijzen versturen",
+      "confirmMessage": "{count, plural, one {1 persoon krijgt} other {# personen krijgen}} een mail dat de prijzen bekend zijn, met een link naar de pagina van dit seizoen. Iedereen krijgt deze mail één keer.",
+      "confirm": "Ja, verstuur",
+      "sent": "{count, plural, =0 {Er is geen mail verstuurd.} one {1 mail is verstuurd.} other {# mails zijn verstuurd.}}",
+      "left": "{count, plural, one {1 mail is niet verstuurd.} other {# mails zijn niet verstuurd.}} Probeer het later opnieuw.",
+      "failed": "Niet alle mails zijn verstuurd. Probeer het opnieuw: wie de mail al kreeg, krijgt hem niet nog een keer."
     }
   },
   "api": {

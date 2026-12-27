@@ -4,10 +4,8 @@ import { NextResponse } from 'next/server';
 
 import { sendHajjProgressLink } from '@/lib/email/hajj-progress-link';
 import { addHajjPriceSubscription } from '@/lib/repositories/hajj-price-subscription-repository';
-import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
-import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { normalizeHajjFeatures } from '@/lib/types/hajj-season-features';
 import {
   hajjPriceUpdatesSchema,
@@ -69,17 +67,10 @@ export async function answerProgressLink(
   return result.success ? sent() : hajjApiError('INTERNAL', language);
 }
 
-async function tellOrganizer(gate: PublicHajjApiSeason, email: string): Promise<void> {
-  await raiseOrgAlert(getSupabaseAdmin(), {
-    organizationId: gate.organization.id,
-    category: 'operational',
-    urgency: 'info',
-    title: 'Bericht gevraagd over de hadj-prijzen',
-    message: `${labelOf(gate)} · ${email}`,
-  });
-}
-
-/** Keeps the address for the organizer. An address that is already known gets the same answer. */
+/**
+ * Keeps the address until the organizer mails that the prices are known (card #764). An address that
+ * is already known gets the same answer.
+ */
 export async function answerPriceUpdates(request: HajjMailRequest): Promise<NextResponse> {
   const { gate, body, language } = request;
   if (!normalizeHajjFeatures(gate.season.features).updates) {
@@ -92,14 +83,10 @@ export async function answerPriceUpdates(request: HajjMailRequest): Promise<Next
   if (!parsed.success) {
     return invalidEmail(language);
   }
-  const { email } = parsed.data;
-  const isNew = await addHajjPriceSubscription({
+  await addHajjPriceSubscription({
     organizationId: gate.organization.id,
     seasonId: gate.season.id,
-    email,
+    email: parsed.data.email,
   });
-  if (isNew) {
-    await tellOrganizer(gate, email);
-  }
   return sent();
 }

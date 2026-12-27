@@ -56,4 +56,14 @@ export interface HajjSeasonDetail {
   status: HajjSeasonStatus;
   values: HajjSeasonFormValues;
   addresses: HajjSeasonAddresses;
+  registrationCount: number;
+  /** How many people asked for a mail about the prices and did not get it yet (card #764). */
+  waitingForPrices: number;
+}
+
+/** What one request of "stuur mail" did; `waiting` counts the failed ones too. */
+export interface HajjPriceMailResult {
+  sent: number;
+  failed: number;
+  waiting: number;
 }

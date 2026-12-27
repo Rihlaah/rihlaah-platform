@@ -28,11 +28,23 @@ const mocks = vi.hoisted(() => ({
   publishHajjSeason: vi.fn(),
   unpublishHajjSeason: vi.fn(),
 }));
+const actions = vi.hoisted(() => ({ deleteHajjSeason: vi.fn(), mailHajjPricesKnown: vi.fn() }));
 
 vi.mock('@/lib/services/hajj-seasons/hajj-season-service', () => mocks);
+vi.mock('@/lib/services/hajj-seasons/hajj-season-delete-service', () => ({
+  deleteHajjSeason: actions.deleteHajjSeason,
+}));
+vi.mock('@/lib/services/hajj-seasons/hajj-price-mail-service', () => ({
+  mailHajjPricesKnown: actions.mailHajjPricesKnown,
+}));
 
 const { GET: getList, POST: create } = await import('@/app/api/organizer/hajj/seasons/route');
-const { GET: getOne, PATCH: update } = await import('@/app/api/organizer/hajj/seasons/[id]/route');
+const {
+  GET: getOne,
+  PATCH: update,
+  DELETE: remove,
+} = await import('@/app/api/organizer/hajj/seasons/[id]/route');
+const { POST: mailPrices } = await import('@/app/api/organizer/hajj/seasons/[id]/price-mail/route');
 const { POST: publish } = await import('@/app/api/organizer/hajj/seasons/[id]/publish/route');
 const { POST: unpublish } = await import('@/app/api/organizer/hajj/seasons/[id]/unpublish/route');
 
@@ -230,5 +242,40 @@ describe('publish and unpublish', () => {
         )
       ).status,
     ).toBe(409);
+  });
+});
+
+// Card #764.
+describe('deleting a season and mailing the prices', () => {
+  const CALLER = { authHeader: 'Bearer token', organizationId: 'org-1', seasonId: SEASON_ID };
+  const PATH = `/api/organizer/hajj/seasons/${SEASON_ID}`;
+
+  it('DELETE deletes the season of the organisation of the headers', async () => {
+    const response = await remove(request(PATH, 'DELETE'), IDENTITY);
+
+    expect(await response.json()).toEqual({ deleted: true });
+    expect(actions.deleteHajjSeason).toHaveBeenCalledWith(CALLER);
+  });
+
+  it('POST price-mail tells what was sent', async () => {
+    const result = { sent: 2, failed: 0, waiting: 0 };
+    actions.mailHajjPricesKnown.mockResolvedValue(result);
+
+    const response = await mailPrices(request(`${PATH}/price-mail`, 'POST'), IDENTITY);
+
+    expect(await response.json()).toEqual(result);
+    expect(actions.mailHajjPricesKnown).toHaveBeenCalledWith(CALLER);
+  });
+
+  it.each([
+    [new HajjSeasonStateError(), 409],
+    [new HajjSeasonPermissionError(), 403],
+    [new OrganizerNotFoundError('x'), 404],
+  ])('answers %s with %i', async (error, status) => {
+    actions.deleteHajjSeason.mockRejectedValue(error);
+    actions.mailHajjPricesKnown.mockRejectedValue(error);
+
+    expect((await remove(request(PATH, 'DELETE'), IDENTITY)).status).toBe(status);
+    expect((await mailPrices(request(PATH, 'POST'), IDENTITY)).status).toBe(status);
   });
 });

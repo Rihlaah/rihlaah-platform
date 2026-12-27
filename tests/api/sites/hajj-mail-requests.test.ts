@@ -115,7 +115,7 @@ describe('POST /hajj/seasons/{seasonSlug}/progress-link', () => {
 });
 
 describe('POST /hajj/seasons/{seasonSlug}/price-updates', () => {
-  it('keeps the address and tells the organizer once', async () => {
+  it('keeps the address without an alert for the organizer', async () => {
     expect((await askPrices({ email: EMAIL })).status).toBe(200);
     mocks.addHajjPriceSubscription.mockResolvedValue(false);
     expect((await askPrices({ email: EMAIL })).status).toBe(200);
@@ -125,7 +125,7 @@ describe('POST /hajj/seasons/{seasonSlug}/price-updates', () => {
       seasonId: SEASON_ID,
       email: 'fatima@example.com',
     });
-    expect(mocks.raiseOrgAlert).toHaveBeenCalledTimes(1);
+    expect(mocks.raiseOrgAlert).not.toHaveBeenCalled();
   });
 
   it('answers 404 while the feature is off', async () => {

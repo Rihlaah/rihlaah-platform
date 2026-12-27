@@ -86,5 +86,11 @@
       "tripInvalid": "This trip is not a Hajj trip of your organisation. Choose another trip.",
       "inUse": "This package cannot be deleted because there are registrations for it. Deactivate the package."
     }
+  },
+  "delete": {
+    "button": "Delete",
+    "title": "Delete season",
+    "message": "Are you sure you want to delete {name}? You cannot undo this. {count, plural, =0 {There are no registrations.} one {The registration is deleted too, with all details and documents. Customers who are already assigned to a trip stay on that trip.} other {All # registrations are deleted too, with all details and documents. Customers who are already assigned to a trip stay on that trip.}}",
+    "confirm": "Yes, delete"
   }
 }

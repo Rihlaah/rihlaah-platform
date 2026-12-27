@@ -77,7 +77,10 @@ describe('season features', () => {
     const payload = payloadOf({ features });
     expect(payload.features).toEqual({ other: true, questions: ['nusuk', 'call_me'] });
     expect(
-      toSeasonDetail({ ...ROW, features: payload.features }, ADDRESSES).values.features,
+      toSeasonDetail(
+        { ...ROW, features: payload.features },
+        { addresses: ADDRESSES, waitingForPrices: 0 },
+      ).values.features,
     ).toEqual(features);
   });
 
@@ -133,7 +136,7 @@ describe('toSeasonDetail and toSeasonListItem', () => {
   const addresses = { rihlaahPath: '/hadj/umrah/hadj-mei-2027', rihlaahUrl: null, ownUrl: null };
 
   it('turns a row into form values with empty strings for what is not set', () => {
-    const detail = toSeasonDetail(ROW, addresses);
+    const detail = toSeasonDetail(ROW, { addresses, waitingForPrices: 0 });
 
     expect(detail.values).toEqual({
       ...FORM,
@@ -150,7 +153,7 @@ describe('toSeasonDetail and toSeasonListItem', () => {
   });
 
   it('tolerates a contact without keys and a null partner list', () => {
-    const detail = toSeasonDetail({ ...ROW, contact: null }, addresses);
+    const detail = toSeasonDetail({ ...ROW, contact: null }, { addresses, waitingForPrices: 0 });
 
     expect(detail.values.whatsappNumber).toBe('');
     expect(detail.values.communityUrl).toBe('');

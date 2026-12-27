@@ -194,6 +194,19 @@
         "kindYesNo": "Yes or no",
         "required": "Must be answered"
       }
+    },
+    "priceMail": {
+      "title": "Message about the prices",
+      "waiting": "{count, plural, =0 {Nobody is waiting for a message about the prices.} one {1 person is waiting for a message about the prices.} other {# people are waiting for a message about the prices.}}",
+      "publishFirst": "Publish the season first: the e-mail contains a link to the page.",
+      "button": "Prices are known: send e-mail",
+      "sending": "Sending e-mails…",
+      "confirmTitle": "Send the e-mail about the prices",
+      "confirmMessage": "{count, plural, one {1 person receives} other {# people receive}} an e-mail that the prices are known, with a link to the page of this season. Everyone receives this e-mail once.",
+      "confirm": "Yes, send",
+      "sent": "{count, plural, =0 {No e-mail has been sent.} one {1 e-mail has been sent.} other {# e-mails have been sent.}}",
+      "left": "{count, plural, one {1 e-mail was not sent.} other {# e-mails were not sent.}} Please try again later.",
+      "failed": "Not all e-mails have been sent. Please try again: whoever already received it does not receive it again."
     }
   },
   "api": {

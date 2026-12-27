@@ -86,5 +86,11 @@
       "tripInvalid": "Deze reis is geen hadj-reis van uw organisatie. Kies een andere reis.",
       "inUse": "Dit pakket kan niet worden verwijderd, omdat er aanmeldingen voor zijn. Deactiveer het pakket."
     }
+  },
+  "delete": {
+    "button": "Verwijderen",
+    "title": "Seizoen verwijderen",
+    "message": "Weet u zeker dat u {name} wilt verwijderen? U kunt dit niet herstellen. {count, plural, =0 {Er zijn geen aanmeldingen.} one {Ook de aanmelding wordt verwijderd, met alle gegevens en documenten. Klanten die al bij een reis zijn ingedeeld, blijven op die reis.} other {Ook alle # aanmeldingen worden verwijderd, met alle gegevens en documenten. Klanten die al bij een reis zijn ingedeeld, blijven op die reis.}}",
+    "confirm": "Ja, verwijderen"
   }
 }
