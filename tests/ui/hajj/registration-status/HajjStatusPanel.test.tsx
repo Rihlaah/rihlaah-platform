@@ -17,7 +17,10 @@ const wrapper = await intlWrapper('nl');
 
 const mocks = vi.hoisted(() => ({ send: vi.fn() }));
 
-vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({ sendHajjRequest: mocks.send }));
+vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({
+  sendHajjRequest: mocks.send,
+  fetchHajjDashboard: vi.fn(),
+}));
 
 function renderPanel(overrides: Partial<HajjRegistrationDetail> = {}) {
   render(
@@ -30,6 +33,11 @@ function renderPanel(overrides: Partial<HajjRegistrationDetail> = {}) {
 
 const button = (name: string) => screen.queryByRole('button', { name });
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+const more = () => click('Meer acties');
+const choose = async (name: string) => {
+  await more();
+  await userEvent.click(screen.getByRole('menuitem', { name }));
+};
 const reason = () => screen.getByRole('textbox', { name: /Reden/ });
 
 beforeEach(() => {
@@ -54,40 +62,97 @@ describe('HajjStatusPanel', () => {
     expect(shown).toEqual(offered);
   });
 
-  it('says "opnieuw" once it was asked, per step', () => {
+  it.each([
+    ['not_requested', null, 'Vraag om gegevens'],
+    ['requested', '2026-12-04T09:00:00Z', 'Vraag opnieuw om gegevens'],
+    ['submitted', '2026-12-04T09:00:00Z', 'Vraag om ontbrekende gegevens'],
+  ] as const)(
+    'asks for the details by their state %s',
+    (detailsState, detailsRequestedAt, name) => {
+      renderPanel({ status: 'package_bought', detailsState, detailsRequestedAt });
+
+      expect(button(name)).toBeInTheDocument();
+      expect(button('Omzetten naar reis')).not.toBeInTheDocument();
+    },
+  );
+
+  it('asks nothing once the details are complete, but offers the conversion', () => {
     renderPanel({
       status: 'package_bought',
-      packageCheckRequestedAt: '2026-12-02T09:00:00Z',
-      detailsRequestedAt: null,
+      detailsState: 'complete',
+      detailsRequestedAt: '2026-12-04T09:00:00Z',
+      packageName: 'A1800',
+      packageTripName: 'Hadj 2029 - A1800',
+      missing: [],
     });
-    expect(button('Vraag om gegevens')).toBeInTheDocument();
+
+    expect(button('Omzetten naar reis')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Vraag/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/worden pelgrims op Hadj 2029 - A1800/)).toBeInTheDocument();
+    expect(screen.getByText('Compleet')).toBeInTheDocument();
+    expect(screen.getByText('Stap 3 van 4')).toBeInTheDocument();
   });
 
-  it('says "opnieuw" for details that were asked before', () => {
-    renderPanel({ status: 'package_bought', detailsRequestedAt: '2026-12-04T09:00:00Z' });
+  it('names what is missing once the customer handed in the details', () => {
+    renderPanel({
+      status: 'package_bought',
+      detailsState: 'submitted',
+      missing: [
+        { code: 'PERSON_FIELD_MISSING', field: 'photo' },
+        { code: 'PERSON_FIELD_MISSING', field: 'photo' },
+        { code: 'COMPANION_OUTSIDE_COUNT', field: null },
+      ],
+    });
 
-    expect(button('Vraag opnieuw om gegevens')).toBeInTheDocument();
+    expect(screen.getByText('Ontbreekt nog:').parentElement).toHaveTextContent(
+      'Ontbreekt nog: Pasfoto, Valt buiten het gemelde aantal',
+    );
+  });
+
+  it('shows the customer, the season and the number of travellers under the number', () => {
+    renderPanel({ travellerCount: 2 });
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('HAJ-2027-05-0001');
+    expect(screen.getByText('Hadj mei 2027 · Aisha Jansen · 2 reizigers')).toBeInTheDocument();
   });
 
   it.each([
-    ['new', ['Geen pakket', 'Annuleren'], ['Heropenen']],
-    ['no_package', ['Annuleren', 'Heropenen'], ['Geen pakket']],
-    ['cancelled', ['Heropenen'], ['Geen pakket', 'Annuleren']],
-  ] as const)('offers the actions of status %s', (status, offered, hidden) => {
+    ['new', ['Klant heeft geen pakket', 'Gegevens wijzigen', 'Aanmelding annuleren']],
+    [
+      'package_bought',
+      [
+        'Klant heeft geen pakket',
+        'Gegevens wijzigen',
+        'Omzetten naar reis',
+        'Aanmelding annuleren',
+      ],
+    ],
+    ['no_package', ['Aanmelding heropenen', 'Gegevens wijzigen', 'Aanmelding annuleren']],
+    ['cancelled', ['Gegevens wijzigen']],
+  ] as const)('has the other actions of status %s in the menu', async (status, offered) => {
     renderPanel({ status });
 
-    for (const name of offered) {
-      expect(button(name)).toBeInTheDocument();
-    }
-    for (const name of hidden) {
-      expect(button(name)).not.toBeInTheDocument();
-    }
+    await more();
+
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(offered);
   });
 
-  it('shows the reason and links to the trip once converted', () => {
+  it('works by keyboard and gives the focus back', async () => {
+    renderPanel();
+    await more();
+
+    expect(screen.getAllByRole('menuitem')[0]).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(screen.getByRole('menuitem', { name: 'Aanmelding annuleren' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(button('Meer acties')).toHaveFocus();
+  });
+
+  it('links to the trip once converted and offers nothing else', () => {
     renderPanel({ status: 'converted', statusReason: null, tripId: 'trip-9' });
 
-    expect(screen.getByText('Ingedeeld')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Naar de Hadj-reis' })).toHaveAttribute(
       'href',
       '/dashboard/organisator/reizen/trip-9',
@@ -102,12 +167,12 @@ describe('HajjStatusPanel', () => {
   });
 
   it.each([
-    ['Geen pakket', 'no_package'],
-    ['Annuleren', 'cancel'],
+    ['Klant heeft geen pakket', 'no_package'],
+    ['Aanmelding annuleren', 'cancel'],
   ])('needs a reason for "%s"', async (name, action) => {
     renderPanel();
 
-    await click(name);
+    await choose(name);
     expect(screen.getByRole('button', { name: 'Bevestigen' })).toBeDisabled();
     await userEvent.type(reason(), '  Op verzoek  ');
     await click('Bevestigen');
@@ -123,7 +188,7 @@ describe('HajjStatusPanel', () => {
   it('reopens without a reason', async () => {
     renderPanel({ status: 'cancelled' });
 
-    await click('Heropenen');
+    await click('Aanmelding heropenen');
     await click('Bevestigen');
 
     expect(mocks.send).toHaveBeenCalledWith(expect.any(String), 'POST', {
@@ -142,7 +207,7 @@ describe('HajjStatusPanel', () => {
     });
     renderPanel({ status: 'cancelled' });
 
-    await click('Heropenen');
+    await click('Aanmelding heropenen');
     await click('Bevestigen');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('al aangemeld');
@@ -152,7 +217,7 @@ describe('HajjStatusPanel', () => {
   it('closes on "Terug" without sending anything', async () => {
     renderPanel();
 
-    await click('Annuleren');
+    await choose('Aanmelding annuleren');
     await click('Terug');
 
     expect(mocks.send).not.toHaveBeenCalled();

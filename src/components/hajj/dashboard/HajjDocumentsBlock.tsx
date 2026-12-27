@@ -28,9 +28,10 @@ type Translate = ReturnType<typeof useTranslations<'hajj.dashboard.documents'>>;
 function personGroup(
   translate: Translate,
   registrationId: string,
-  person: HajjDetailPerson,
+  { person, index }: { person: HajjDetailPerson; index: number },
 ): DocumentGroup {
-  const name = `${person.firstName} ${person.lastName}`.trim();
+  const name =
+    `${person.firstName} ${person.lastName}`.trim() || translate('unnamed', { number: index });
   const present = { photo: person.hasPhoto, passport: person.hasPassportCopy };
   return {
     id: person.id,
@@ -61,8 +62,8 @@ function groupsOf(translate: Translate, registration: HajjRegistrationDetail): D
       },
     ],
   };
-  const persons = registration.persons.map((person) =>
-    personGroup(translate, registration.id, person),
+  const persons = registration.persons.map((person, index) =>
+    personGroup(translate, registration.id, { person, index }),
   );
   return [...persons, confirmation];
 }
