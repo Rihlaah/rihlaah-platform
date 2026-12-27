@@ -17,6 +17,8 @@ const SITE_PATHS = [
   '/api/sites/v1/trips',
   '/api/sites/v1/messages',
   '/api/sites/v1/complete-profile/open',
+  '/api/sites/v1/passport-update/open',
+  '/api/sites/v1/passport-update/submit',
   '/api/sites/v1/bookings/0f8fad5b-d9cb-469f-a165-70867728950e/checkout',
 ];
 

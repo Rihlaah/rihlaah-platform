@@ -32,6 +32,11 @@ vi.mock('@/lib/supabase/admin', () => ({
   })),
 }));
 
+const passportUpdateLinkMock = vi.fn();
+vi.mock('@/lib/services/pilgrim/passport-update-page-link', () => ({
+  passportUpdateLink: (input: unknown) => passportUpdateLinkMock(input),
+}));
+
 const listTripsForPilgrimMock = vi.fn<(pilgrimId: string) => Promise<PilgrimFutureTrip[]>>();
 vi.mock('@/lib/repositories/passport/pilgrim-trip-repository', () => ({
   listTripsForPilgrim: (pilgrimId: string) => listTripsForPilgrimMock(pilgrimId),
@@ -65,7 +70,7 @@ vi.mock('@/lib/email/passport-expiry', () => ({
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
 const PILGRIM_ID = 'pilgrim-1';
-const SITE_URL = 'https://test.app.rihlaah.com';
+const PAGE_LINK = 'https://reizen.test/paspoort-bijwerken#token=abc';
 const TOKEN = 'f0e1d2c3b4a5968778695a4b3c2d1e0ff0e1d2c3b4a59687';
 const BRANDING = { companyName: 'Test Org' };
 const MAIN_BOOKER = { email: 'booker@example.test', name: 'Bilal Booker' };
@@ -99,7 +104,8 @@ async function importService() {
 }
 
 beforeEach(() => {
-  vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE_URL);
+  passportUpdateLinkMock.mockReset();
+  passportUpdateLinkMock.mockResolvedValue(PAGE_LINK);
   pilgrimRow = buildPilgrim();
   listTripsForPilgrimMock.mockReset();
   listTripsForPilgrimMock.mockResolvedValue([buildTrip()]);
@@ -122,30 +128,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
 
 // ── Tests ────────────────────────────────────────────────────────────────────
-
-describe('buildPassportUpdateLink', () => {
-  it('builds the self-service URL from NEXT_PUBLIC_SITE_URL', async () => {
-    const { buildPassportUpdateLink } = await importService();
-
-    expect(buildPassportUpdateLink(TOKEN)).toBe(
-      `${SITE_URL}/pelgrim/update-passport?token=${TOKEN}`,
-    );
-  });
-
-  it('falls back to the production host when NEXT_PUBLIC_SITE_URL is unset', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SITE_URL', '');
-    const { buildPassportUpdateLink } = await importService();
-
-    expect(buildPassportUpdateLink(TOKEN)).toBe(
-      `https://app.rihlaah.com/pelgrim/update-passport?token=${TOKEN}`,
-    );
-  });
-});
 
 describe('sendPassportUpdateLink', () => {
   it('returns pilgrim_not_found without generating a token', async () => {
@@ -293,7 +279,8 @@ describe('sendPassportUpdateLink', () => {
     expect(params.branding).toBe(BRANDING);
     expect(params.organizationId).toBe('org-1');
     expect(params.variant).toBe('reminder');
-    expect(params.updateLink).toBe(`${SITE_URL}/pelgrim/update-passport?token=${TOKEN}`);
+    expect(passportUpdateLinkMock).toHaveBeenCalledWith({ organizationId: 'org-1', token: TOKEN });
+    expect(params.updateLink).toBe(PAGE_LINK);
     expect(params.requiredExpiryDate).toBe('1 juli 2030');
   });
 

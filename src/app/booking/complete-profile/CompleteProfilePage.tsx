@@ -1,9 +1,11 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 
 import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
 import { privateLinkTokenOf } from '@/lib/private-link/link-cookie';
+import { privateLinkMetadata } from '@/lib/private-link/private-link-metadata';
 import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
 import { fetchUpgradeStays } from '@/lib/repositories/hotel-stay-repository';
 import { BookingTokenError } from '@/lib/services/booking/booking-errors';
@@ -27,6 +29,7 @@ import { SpokenLanguagesOptionsProvider } from './SpokenLanguagesOptions';
 import type { Translate } from '@/lib/i18n/translate';
 import type { CompletionBooking, CompletionToken } from '@/lib/services/booking/completion-booking';
 import type { CompletionTokenScope } from '@/lib/services/booking/completion-token-scope';
+import type { Metadata } from 'next';
 
 interface PageProps {
   searchParams: Promise<{ link?: string | string[] }>;
@@ -225,6 +228,17 @@ async function tokenOfLink(searchParams: PageProps['searchParams']): Promise<str
   return privateLinkTokenOf(COMPLETE_PROFILE_LINK, link, (name) => cookieStore.get(name)?.value);
 }
 
+// The title and the page share one lookup per request.
+const findBookingOfLink = cache(fetchTokenWithBooking);
+
+export function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  return privateLinkMetadata(async () => {
+    const token = await tokenOfLink(searchParams);
+    const opened = token ? await findBookingOfLink(token) : null;
+    return opened?.booking.organization_id;
+  });
+}
+
 export default async function CompleteProfilePage({ searchParams }: PageProps) {
   const token = await tokenOfLink(searchParams);
 
@@ -232,7 +246,7 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
     return renderErrorPage('invalidLink');
   }
 
-  const tokenWithBooking = await fetchTokenWithBooking(token);
+  const tokenWithBooking = await findBookingOfLink(token);
 
   if (!tokenWithBooking) {
     return renderErrorPage('invalidLink');

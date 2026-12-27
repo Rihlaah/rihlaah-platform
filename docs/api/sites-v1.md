@@ -47,8 +47,10 @@ Every error is JSON `{ "code": "…", "error": "<sentence>", …extra }`.
 | 409 | `REGISTRATION_CONVERTED` | `/hajj/package/*` (§20): the registration is placed on a trip and can no longer be changed | — |
 | 409 | `PERSON_COUNT_MISMATCH` | `/hajj/package/save` (§20): not the number of persons that was reported in step 1 | — |
 | 409 | `DUPLICATE` | `/hajj/package/save` (§20): a passport number or Nusuk e-mail is already used for this season | `details` |
-| 410 | `LINK_USED`, `LINK_EXPIRED` | `/complete-profile/*`: the details were already sent, or the link is too old | — |
+| 410 | `LINK_USED`, `LINK_EXPIRED` | `/complete-profile/*` and `/passport-update/*` (§22): the details were already sent, or the link is too old | — |
+| 410 | `LINK_REPLACED` | `/passport-update/*` (§22): a newer link replaced this one | — |
 | 413 | `ATTACHMENT_TOO_LARGE` | `POST /messages`: the attachment is over 3 MB decoded | — |
+| 422 | `PASSPORT_STILL_INSUFFICIENT` | `/passport-update/submit` (§22): the new passport expires too soon as well | `trips`, `new_link_sent` |
 | 422 | `MESSAGES_NOT_CONFIGURED` | `POST /messages`: the organisation has neither a contact email nor an email address | — |
 | 429 | `RATE_LIMITED` | Too many calls | `retry_after_seconds` (+ `Retry-After` header) |
 | 409 | `TRIP_NOT_BOOKABLE`, `TRIP_SOLD_OUT`, `ROOM_NOT_BOOKABLE`, `ROOM_FULL`, `PAYMENT_METHOD_UNAVAILABLE`, `PAYMENT_PROVIDER_NOT_CONNECTED`, `DISCOUNT_INVALID`, `DISCOUNT_EXPIRED`, `DISCOUNT_EXHAUSTED`, `PRICE_CHANGED`, `BOOKING_NOT_PENDING`, `BOOKING_CANCELLED`, `PAYMENT_ALREADY_COMPLETED`, `CONFLICT` | Booking and checkout refusals, unchanged from the public booking routes | `PRICE_CHANGED`: `new_total_cents`. Discount refusals on create: `new_total_cents`, `discount_code` |
@@ -56,7 +58,8 @@ Every error is JSON `{ "code": "…", "error": "<sentence>", …extra }`.
 | 503 | `PROVIDER_UNAVAILABLE` | Stripe or Mollie did not answer | — |
 | 500 | `INTERNAL` | Anything unexpected (logged; `POST /bookings` and checkout also raise a P1 alert) | — |
 
-`SITE_KEY_INVALID`, `SITE_API_DISABLED`, `NOT_FOUND`, `LINK_USED` and `LINK_EXPIRED` answer an English sentence; all other codes answer in the
+`SITE_KEY_INVALID`, `SITE_API_DISABLED`, `NOT_FOUND`, `LINK_USED`, `LINK_EXPIRED`,
+`LINK_REPLACED` and `PASSPORT_STILL_INSUFFICIENT` answer an English sentence; all other codes answer in the
 request language. Code on `code`, never on the sentence.
 
 Failed key checks are limited per caller IP (first `X-Forwarded-For` entry): after 30 failed checks in 15 minutes
@@ -77,6 +80,8 @@ with a valid key are not affected.
 | `POST /complete-profile/draft` | 120 |
 | `POST /complete-profile/upload` | 60 |
 | `POST /complete-profile/submit` | 20 |
+| `POST /passport-update/open` | 60 |
+| `POST /passport-update/submit` | 20 |
 | `POST /hajj/package/open` | 60 |
 | `POST /hajj/package/report` | 20 |
 | `POST /hajj/package/save` | 20 |
@@ -1554,3 +1559,65 @@ Body `{ "token": "…", "purpose": "confirm" }` (`/e-mail-bevestigen`) or `"undo
 
 Body `{ "token": "…" }`, on the visitor's button press (never on page load: mail scanners open links). Response `200`
 `{ "status": "confirmed" }` or `{ "status": "undone" }`. Every session of the account ends.
+
+## 22. `POST /passport-update/*`: a new passport for a traveller
+
+A traveller whose passport expires too soon for a trip gets a mail with a link to fill in the new passport (card #838).
+A site in API mode can show that page itself.
+
+**Which page the mails link to.** The admin app has the field "Pagina voor paspoort bijwerken" per website
+(`sites.passport_update_url`, for example `https://www.example.nl/paspoort-bijwerken`). The mails link to
+`<address>#token=<token>` while the company's **own app is active**, the website is active and in API mode, and the
+field is filled in. In every other case, and when this cannot be read, they link to the platform's own page. It is
+decided for every mail: the first one, a resend by the organiser, a reminder, and the new link after a refused passport.
+Fill the field in after the page is live. A token works on both pages, before and after a switch; these endpoints do not
+ask for an active app.
+
+Rules for the page:
+
+- **The token is a secret**: it replaces a passport. Read it once in the browser from `#token=`, else from `?token=`,
+  take it out of the address bar, and send it only in a request body to your own server, which calls these endpoints
+  with the site key. Never log it.
+- No analytics, tag manager or pixel on this page; `Referrer-Policy: no-referrer`; `noindex`; `Cache-Control: no-store`.
+- Ask only for the number, the expiry date and the copy. The API never answers a stored number or date.
+
+Both endpoints check the link first: an unknown link, or one of another organisation, answers `404 NOT_FOUND` (the same
+answer, whatever the state of that link); then `410 LINK_REPLACED` (a newer link replaced it), `410 LINK_USED` (the
+passport was updated with it) or `410 LINK_EXPIRED`. Bodies are strict.
+
+### `POST /passport-update/open`
+
+Body `{ "token": "…" }`. Changes nothing. Response `200`; both names can be `null`:
+
+```json
+{ "status": "valid", "first_name": "Samira", "company_name": "Demo Travel" }
+```
+
+### `POST /passport-update/submit`
+
+`multipart/form-data`, every field exactly once:
+
+| Field | Rules |
+|---|---|
+| `token` | from the link |
+| `passport_number` | 1 to 50 characters |
+| `passport_expiry_date` | an existing date, `YYYY-MM-DD` |
+| `file` | copy of the passport: PDF, JPEG, PNG or WebP, not empty. **Send at most 4 MiB**: Vercel refuses a body above 4.5 MB with a `413` that is not our JSON |
+
+Convert HEIC and make a large photo smaller in the browser. Response `200` `{ "status": "updated" }`; the link is used from
+then on. A wrong field answers `400 VALIDATION_FAILED` with the name of the field in `details[].path`; `file` also when
+the content of the file is not what its type says.
+
+A passport that expires too soon as well answers `422`, and nothing is saved:
+
+```json
+{
+  "code": "PASSPORT_STILL_INSUFFICIENT",
+  "error": "…",
+  "trips": [{ "name": "Umrah eind december", "required_until": "2027-06-22" }],
+  "new_link_sent": true
+}
+```
+
+Treat this link as dead from then on. `new_link_sent: true`: the traveller got a mail with a new link. `false`: they have
+to ask the organisation for one.
