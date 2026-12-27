@@ -37,7 +37,7 @@ function RoomlessNotes({ state, context, extras }: NotesProps) {
   return (
     <WizardNotice tone="error" testId="amendment-upgrade-roomless">
       {roomless.map((person) => (
-        <span key={person.key} className="block">
+        <span key={person.key} className="block" data-ph-mask>
           {translate('upgrade.roomless', { name: person.name, main: main.name, hotel })}
         </span>
       ))}
@@ -73,7 +73,7 @@ function ReleaseNotes({ state, context, extras }: NotesProps) {
   return (
     <WizardNotice tone="warning" testId="amendment-upgrade-release">
       {released.map(({ name, city }) => (
-        <span key={`${name}-${city}`} className="block">
+        <span key={`${name}-${city}`} className="block" data-ph-mask>
           {translate('warnings.roomReleased', { person: name, city })}
         </span>
       ))}

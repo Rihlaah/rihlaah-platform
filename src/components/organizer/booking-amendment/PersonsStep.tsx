@@ -60,13 +60,19 @@ function PersonRow(props: StepProps & { person: AmendmentOptionPerson; onReplace
       data-testid={`amendment-person-${id}`}
     >
       <div>
-        <span className="font-medium text-gray-900">{name}</span>
+        <span className="font-medium text-gray-900" data-ph-mask>
+          {name}
+        </span>
         {person.type === 'main' && (
           <span className="ms-2 rounded bg-gray-100 px-2 py-0.5 text-xs">
             {translate('personsStep.mainBooker')}
           </span>
         )}
-        {status && <p className="text-sm text-gray-600">{status}</p>}
+        {status && (
+          <p className="text-sm text-gray-600" data-ph-mask>
+            {status}
+          </p>
+        )}
       </div>
       <div className="flex gap-3">
         {status ? (
@@ -126,7 +132,9 @@ function AddedRows({ state, dispatch }: Pick<StepProps, 'state' | 'dispatch'>) {
     return (
       <li key={person.client_ref} className="flex items-center justify-between py-2">
         <div>
-          <span className="font-medium text-gray-900">{name}</span>
+          <span className="font-medium text-gray-900" data-ph-mask>
+            {name}
+          </span>
           <p className="text-sm text-gray-600">{translate('personsStep.toBeAdded')}</p>
         </div>
         <WizardButton
@@ -164,7 +172,7 @@ function MainBookerChoice({ state, context, dispatch }: StepProps) {
             checked={state.mainBooker === person.key}
             onChange={() => dispatch({ type: 'setMainBooker', key: person.key })}
           />
-          {person.name}
+          <span data-ph-mask>{person.name}</span>
           {!person.email && (
             <span className="text-sm text-gray-500">{translate('personsStep.noEmail')}</span>
           )}
