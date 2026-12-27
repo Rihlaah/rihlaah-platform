@@ -154,8 +154,9 @@ describe('buildPublicHajjSeasonView', () => {
       const view = build({}, template);
       expect(view.content.heroTitle).toBe('Jouw hadj begint in het hart');
       expect(view.content.heroIntro).toContain('spirituele');
-      expect(view.content.trust.title).toBe('Met een gerust hart op weg met Testreizen');
+      expect(view.content.trust.title).toBe('Met een gerust hart met ons op weg');
       expect(JSON.stringify([view.content, view.steps])).not.toMatch(/\b(?:u|uw|uzelf)\b/i);
+      expect(JSON.stringify([view.content, view.steps])).not.toContain('Testreizen');
       expect(JSON.stringify(view.steps)).not.toMatch(/\{[a-zA-Z]+\}/);
       expect(view.steps.map((step) => step.key)).toEqual(build().steps.map((step) => step.key));
       expect(view.steps[3].nusukLabel).toBe('Upload your Documents');
