@@ -15,25 +15,37 @@ function offeredRoomTypes(packages: readonly HajjPackage[], packageId: string) {
   return packages.find((item) => item.id === packageId)?.roomTypes ?? HAJJ_ROOM_TYPES;
 }
 
+export interface RoomTypeChoices {
+  /** The room type of the registration, with its empty option. */
+  registration: SelectOption[];
+  /** The other room type of one traveller; empty means the one of the registration. */
+  person: SelectOption[];
+}
+
 export function useRoomTypeOptions(
   packages: readonly HajjPackage[],
-  packageId: string,
-): SelectOption[] {
+  { packageId, roomType }: Pick<HajjEditValues, 'packageId' | 'roomType'>,
+): RoomTypeChoices {
   const translate = useTranslations('hajjSeasons.packages.roomTypes');
-  const none = useTranslations('hajj.dashboard.edit');
-  return [
-    { value: '', label: none('noRoomType') },
-    ...offeredRoomTypes(packages, packageId).map((type) => ({
-      value: type,
-      label: translate(type),
-    })),
-  ];
+  const edit = useTranslations('hajj.dashboard.edit');
+  const offered = offeredRoomTypes(packages, packageId).map((type) => ({
+    value: type,
+    label: translate(type),
+  }));
+  const none = { value: '', label: edit('noRoomType') };
+  const chosen = HAJJ_ROOM_TYPES.find((type) => type === roomType);
+  const same = {
+    value: '',
+    label: edit('sameRoomType', { type: chosen ? translate(chosen) : '' }),
+  };
+  return { registration: [none, ...offered], person: [chosen ? same : none, ...offered] };
 }
 
 interface HajjPackageSectionProps {
   values: HajjEditValues;
   packages: readonly HajjPackage[];
   maxPersons: number;
+  roomTypeOptions: readonly SelectOption[];
   onChange: (values: HajjEditValues) => void;
 }
 
@@ -50,10 +62,10 @@ export default function HajjPackageSection({
   values,
   packages,
   maxPersons,
+  roomTypeOptions,
   onChange,
 }: HajjPackageSectionProps) {
   const translate = useTranslations('hajj.dashboard.edit');
-  const roomTypeOptions = useRoomTypeOptions(packages, values.packageId);
   // A package that is no longer offered stays visible for the registration that has it.
   const choices = packages.filter((item) => item.isActive || item.id === values.packageId);
   return (

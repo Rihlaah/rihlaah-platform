@@ -17,6 +17,8 @@ export interface HajjConversionMissingRpc {
   code: string;
   field?: string | null;
   person_id?: string | null;
+  /** Card #764: the place of a companion the database knows nothing of. */
+  sort_order?: number | null;
 }
 
 export interface HajjPreviewPersonRpc {
@@ -84,12 +86,26 @@ export interface HajjConversionTrip {
   endDate: string | null;
 }
 
+/** What only the organiser can solve; the customer is never asked for it. */
+export const HAJJ_ORGANIZER_CODES = [
+  'PACKAGE_TRIP_MISSING',
+  'DUPLICATE_PILGRIM',
+  'STATUS_NOT_PACKAGE_BOUGHT',
+];
+
+/** The most registrations one bulk request takes; the browser sends the rest after it. */
+export const MAX_BULK_CONVERSIONS = 50;
+
 /** One thing that stops the conversion; `personName` when it is about one traveller. */
 export interface HajjMissingDetail {
   code: string;
   field: string | null;
   personId: string | null;
   personName: string | null;
+  /** The place of a companion of whom nothing is known yet. */
+  sortOrder: number | null;
+  /** With a passport that is not valid long enough: until when it is. */
+  expiryDate: string | null;
 }
 
 /** An account of their own, or linked to the main applicant's. */
@@ -98,6 +114,10 @@ export type HajjPreviewAccount = 'own' | 'linked';
 export interface HajjPreviewPerson {
   personId: string;
   name: string;
+  firstName: string;
+  email: string | null;
+  /** `partner`, `child`, …; null for the main applicant or when unknown. */
+  relationship: string | null;
   isMainApplicant: boolean;
   roomType: string | null;
   match: { name: string; by: HajjMatchedBy; nameDiffers: boolean } | null;
@@ -106,6 +126,13 @@ export interface HajjPreviewPerson {
 }
 
 export interface HajjConversionPreview {
+  registrationNumber: string;
+  /** The main applicant. */
+  name: string;
+  seasonId: string;
+  packageName: string | null;
+  /** The room type everyone shares; null when it is chosen per person or unknown. */
+  roomType: string | null;
   trip: HajjConversionTrip | null;
   persons: HajjPreviewPerson[];
   missing: HajjMissingDetail[];
@@ -133,6 +160,8 @@ export type HajjAllocationMailOutcome = 'sent' | 'failed' | 'no_address';
 export interface HajjConvertedPerson {
   personId: string;
   name: string;
+  firstName: string;
+  isMainApplicant: boolean;
   account: HajjAccountOutcome;
   alreadyOnTrip: boolean;
 }
@@ -145,10 +174,13 @@ export interface HajjConvertedDocument {
 }
 
 export interface HajjConversionResult {
+  registrationNumber: string;
   trip: HajjConversionTrip;
   persons: HajjConvertedPerson[];
   documents: HajjConvertedDocument[];
   mail: HajjAllocationMailOutcome;
+  /** Where the mail about the trip went, or should have gone. */
+  mailAddress: string | null;
 }
 
 export type HajjBulkConversionItem = { id: string; registrationNumber: string | null } & (

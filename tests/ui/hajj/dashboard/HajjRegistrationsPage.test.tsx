@@ -5,12 +5,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 import HajjRegistrationsPage from '@/components/hajj/dashboard/HajjRegistrationsPage';
 
+import { listRow } from '../../../stubs/hajj-list-row';
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
 import type {
   HajjDashboardSeason,
   HajjRegistrationListResult,
-  HajjRegistrationListRow,
 } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 
 let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   replace: vi.fn(),
   query: vi.fn(),
+  fetchAll: vi.fn(),
   searchParams: { value: '' },
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND');
@@ -39,15 +40,20 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({ downloadHajjFile: vi.fn() }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
-vi.mock('@/components/hajj/package-request/HajjBulkPackageRequest', () => ({
-  default: ({ seasonSlug, step }: { seasonSlug: string; step: string }) => (
-    <button>
-      Vragen {seasonSlug} {step}
-    </button>
+vi.mock('@/components/hajj/package-request/HajjRequestDialog', () => ({
+  default: ({ step, rows }: { step: string; rows: { id: string }[] }) => (
+    <p>
+      Vragen {step}: {rows.map((row) => row.id).join(',')}
+    </p>
   ),
 }));
 vi.mock('@/components/hajj/conversion/HajjBulkConvert', () => ({
-  default: ({ selectedIds }: { selectedIds: string[] }) => <p>Gekozen: {selectedIds.join(',')}</p>,
+  default: ({ rows }: { rows: { id: string }[] }) => (
+    <p>Omzetten: {rows.map((row) => row.id).join(',')}</p>
+  ),
+}));
+vi.mock('@/lib/repositories/hajj-registration-list-client', () => ({
+  fetchAllRegistrations: mocks.fetchAll,
 }));
 vi.mock('@/components/hajj/registration-add/HajjAddRegistration', () => ({
   default: ({ seasonSlug }: { seasonSlug: string }) => <button>Toevoegen {seasonSlug}</button>,
@@ -69,30 +75,7 @@ const JUNE: HajjDashboardSeason = {
   registrationCount: 1,
 };
 
-const ROW: HajjRegistrationListRow = {
-  id: 'reg-1',
-  registrationNumber: 'HAJ-2027-05-0001',
-  name: 'Aisha Jansen',
-  email: 'aisha@example.com',
-  phone: '0612345678',
-  companionCount: 2,
-  hasPhoto: true,
-  hasPassportCopy: false,
-  createdAt: '2026-12-01T10:30:00Z',
-  status: 'new',
-  packageName: null,
-  missing: [],
-  changedByCustomer: false,
-  packageCheckRequestedAt: null,
-  packageReminderCount: 0,
-  packageReportedAt: null,
-  reportedPersonCount: null,
-  detailsRequestedAt: null,
-  detailsReminderCount: 0,
-  detailsSubmittedAt: null,
-  personCountMismatch: false,
-  detailsState: null,
-};
+const ROW = listRow();
 
 function result(overrides: Partial<HajjRegistrationListResult> = {}): HajjRegistrationListResult {
   return {
@@ -100,6 +83,10 @@ function result(overrides: Partial<HajjRegistrationListResult> = {}): HajjRegist
     season: MAY,
     rows: [ROW],
     total: 1,
+    counts: {
+      active: { registrations: 3, travellers: 7 },
+      all: { registrations: 5, travellers: 9 },
+    },
     page: 1,
     pageSize: 50,
     ...overrides,
@@ -130,44 +117,25 @@ afterEach(() => {
 });
 
 describe('HajjRegistrationsPage', () => {
-  it('shows one row per registration with the count and a link to the detail page', () => {
+  it('shows one row per registration with a link to the detail page', () => {
     render(<HajjRegistrationsPage />, { wrapper });
 
-    expect(screen.getByText('1 aanmelding')).toBeInTheDocument();
     const row = screen.getByRole('row', { name: /HAJ-2027-05-0001/ });
     expect(within(row).getByText('Aisha Jansen')).toBeInTheDocument();
     expect(within(row).getByText('aisha@example.com')).toBeInTheDocument();
-    expect(within(row).getByText('Ja')).toBeInTheDocument();
-    expect(within(row).getByText('Nee')).toBeInTheDocument();
-    expect(within(row).getByText('01-12-2026 11:30')).toBeInTheDocument();
+    expect(within(row).getByText('01-12-2026')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'HAJ-2027-05-0001' })).toHaveAttribute(
       'href',
       '/dashboard/organisator/hadj/registraties/reg-1',
     );
   });
 
-  it('keeps a truncating name on one line, truncates the e-mail with a title, hides lesser columns on a phone', () => {
-    loaded(result());
-
+  it('counts the active registrations and their travellers beside all of them', () => {
     render(<HajjRegistrationsPage />, { wrapper });
 
-    const row = screen.getByText('Aisha Jansen').closest('tr') as HTMLElement;
-    expect(screen.getByText('Aisha Jansen').closest('td')).toHaveClass('whitespace-nowrap');
-    expect(within(row).getByTitle('aisha@example.com')).toHaveClass('truncate');
-    expect(within(row).getByText('aisha@example.com').closest('td')).toHaveClass('hidden');
-    expect(within(row).getByTitle('Aisha Jansen')).toHaveClass('truncate');
-    expect(within(row).getByText('0612345678').closest('td')).toHaveClass('hidden');
-    expect(within(row).getByText('Aisha Jansen').closest('td')).not.toHaveClass('hidden');
-  });
-
-  it('shows the plural count and the season name as plain text for a single season', () => {
-    loaded(result({ total: 12 }));
-
-    render(<HajjRegistrationsPage />, { wrapper });
-
-    expect(screen.getByText('12 aanmeldingen')).toBeInTheDocument();
-    expect(screen.getByText('Hadj mei 2027')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Seizoen')).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Hadj mei 2027 · 3 actieve aanmeldingen (5 in totaal) · 7 reizigers'),
+    ).toBeInTheDocument();
   });
 
   it('asks the query for the state in the URL', () => {
@@ -179,9 +147,7 @@ describe('HajjRegistrationsPage', () => {
       season: 'hadj-juni-2026',
       search: 'aisha',
       page: 2,
-      status: null,
-      packageReported: null,
-      detailsState: null,
+      view: 'active',
     });
   });
 
@@ -248,28 +214,39 @@ describe('HajjRegistrationsPage', () => {
   });
 });
 
-describe('HajjRegistrationsPage status filter (card #770)', () => {
-  it('asks the query for the status in the URL', () => {
+describe('HajjRegistrationsPage tabs (card #764)', () => {
+  const tab = (name: RegExp) => screen.getByRole('link', { name });
+
+  it('starts on the active registrations and counts every tab', () => {
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    expect(tab(/^Actief/)).toHaveAttribute('aria-current', 'page');
+    expect(tab(/^Actief/)).toHaveTextContent('3');
+    expect(tab(/^Alle/)).toHaveTextContent('5');
+    expect(tab(/^Geannuleerd/)).toHaveTextContent('0');
+  });
+
+  it('opens the tab of the URL', () => {
     mocks.searchParams.value = 'status=no_package';
 
     render(<HajjRegistrationsPage />, { wrapper });
 
-    expect(mocks.query).toHaveBeenCalledWith(expect.objectContaining({ status: 'no_package' }));
-    expect(screen.getByLabelText('Status')).toHaveValue('no_package');
+    expect(mocks.query).toHaveBeenCalledWith(expect.objectContaining({ view: 'no_package' }));
+    expect(tab(/^Geen pakket/)).toHaveAttribute('aria-current', 'page');
   });
 
-  it('puts the chosen status in the URL and drops the page', async () => {
+  it('links to a tab with the season and the search, from the first page', () => {
     mocks.searchParams.value = 'seizoen=hadj-mei-2027&q=a&pagina=2';
+
     render(<HajjRegistrationsPage />, { wrapper });
 
-    await userEvent.selectOptions(screen.getByLabelText('Status'), 'cancelled');
-
-    expect(mocks.push).toHaveBeenCalledWith(
+    expect(tab(/^Geannuleerd/)).toHaveAttribute(
+      'href',
       '/dashboard/organisator/hadj?seizoen=hadj-mei-2027&q=a&status=cancelled',
     );
   });
 
-  it('keeps the status while searching and paging', () => {
+  it('keeps the tab while paging', () => {
     mocks.searchParams.value = 'status=new';
     loaded(result({ total: 120 }));
 
@@ -289,40 +266,59 @@ describe('HajjRegistrationsPage status filter (card #770)', () => {
 
     expect(screen.getByText('Er zijn geen aanmeldingen met deze status.')).toBeInTheDocument();
   });
-});
 
-describe('HajjRegistrationsPage steps (card #830)', () => {
-  it('offers the request of each step', () => {
-    render(<HajjRegistrationsPage />, { wrapper });
-
-    expect(screen.getByText('Vragen hadj-mei-2027 package_check')).toBeInTheDocument();
-    expect(screen.getByText('Vragen hadj-mei-2027 details')).toBeInTheDocument();
-  });
-
-  it('puts the filters of both steps in the URL and keeps the others', async () => {
-    mocks.searchParams.value = 'status=package_bought&pakket=ja&pagina=2';
-    render(<HajjRegistrationsPage />, { wrapper });
-
-    expect(screen.getByLabelText('Pakket gemeld')).toHaveDisplayValue('Ja');
-    await userEvent.selectOptions(screen.getByLabelText('Gegevens'), 'Ingediend');
-    expect(mocks.push).toHaveBeenLastCalledWith(
-      '/dashboard/organisator/hadj?status=package_bought&pakket=ja&gegevens=submitted',
-    );
-    await userEvent.selectOptions(screen.getByLabelText('Pakket gemeld'), 'Alle');
-    expect(mocks.push).toHaveBeenLastCalledWith(
-      '/dashboard/organisator/hadj?status=package_bought',
-    );
-  });
-
-  it('says no registration matches the filters', () => {
-    mocks.searchParams.value = 'gegevens=complete';
-    loaded(result({ rows: [], total: 0 }));
+  it('says that a search also finds registrations outside the tab', () => {
+    mocks.searchParams.value = 'q=aisha';
+    const one = { registrations: 1, travellers: 2 };
+    loaded(result({ counts: { active: one, all: { registrations: 2, travellers: 4 } } }));
 
     render(<HajjRegistrationsPage />, { wrapper });
 
     expect(
-      screen.getByText('Er zijn geen aanmeldingen die bij deze filters passen.'),
-    ).toBeInTheDocument();
+      screen.getByRole('link', { name: '1 resultaat buiten Actief – toon alle statussen' }),
+    ).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj?seizoen=hadj-mei-2027&q=aisha&status=all',
+    );
+  });
+});
+
+describe('HajjRegistrationsPage open requests (card #764)', () => {
+  const counts = {
+    all: { registrations: 5, travellers: 9 },
+    ask_package: { registrations: 2, travellers: 2 },
+    ask_details: { registrations: 1, travellers: 3 },
+  };
+
+  it('asks everyone of the season who was not asked yet', async () => {
+    loaded(result({ counts }));
+    mocks.fetchAll.mockResolvedValue([ROW, listRow({ id: 'reg-9' })]);
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Vraag pakket (2)' }));
+
+    expect(mocks.fetchAll).toHaveBeenCalledWith({
+      season: 'hadj-mei-2027',
+      search: '',
+      view: 'ask_package',
+    });
+    expect(await screen.findByText('Vragen package_check: reg-1,reg-9')).toBeInTheDocument();
+  });
+
+  it('is not there when nobody waits', () => {
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    expect(screen.queryByRole('button', { name: /^Vraag/ })).not.toBeInTheDocument();
+  });
+
+  it('says that the registrations could not be read', async () => {
+    loaded(result({ counts }));
+    mocks.fetchAll.mockRejectedValue(new Error('down'));
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Vraag gegevens (1)' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('konden niet worden geladen');
   });
 });
 
@@ -337,7 +333,7 @@ describe('HajjRegistrationsPage empty and error states', () => {
   });
 
   it('says the season has no registrations yet', () => {
-    loaded(result({ rows: [], total: 0 }));
+    loaded(result({ rows: [], total: 0, counts: {} }));
 
     render(<HajjRegistrationsPage />, { wrapper });
 
@@ -406,38 +402,59 @@ describe('HajjRegistrationsPage empty and error states', () => {
   });
 });
 
-// Card #772: the registrations to convert are picked in the list.
+// Cards #772 and #764: what can be done depends on the picked registrations.
 describe('HajjRegistrationsPage selection', () => {
-  const BOUGHT: HajjRegistrationListRow = {
-    ...ROW,
+  const BOUGHT = listRow({
     id: 'reg-2',
     registrationNumber: 'HAJ-2027-05-0002',
     status: 'package_bought',
-  };
+    detailsState: 'not_requested',
+  });
   const pick = (number: string) =>
     screen.getByRole('checkbox', { name: `Selecteer aanmelding ${number}` });
+  const action = (name: string) => screen.getByRole('button', { name });
 
-  it('selects only registrations with a bought package', async () => {
+  it('counts per action how many of the picked ones it is for', async () => {
     loaded(result({ rows: [ROW, BOUGHT], total: 2 }));
     render(<HajjRegistrationsPage />, { wrapper });
 
-    expect(pick('HAJ-2027-05-0001')).toBeDisabled();
-    await userEvent.click(pick('HAJ-2027-05-0002'));
+    await userEvent.click(pick('HAJ-2027-05-0001'));
 
-    expect(pick('HAJ-2027-05-0002')).toBeChecked();
-    expect(pick('HAJ-2027-05-0001')).not.toBeChecked();
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(screen.getByText('1 geselecteerd')).toBeInTheDocument();
+    expect(action('Vraag pakket (1)')).toBeEnabled();
+    expect(action('Vraag gegevens (0)')).toBeDisabled();
+    expect(action('Omzetten naar reis (0)')).toBeDisabled();
     await userEvent.click(pick('HAJ-2027-05-0002'));
-    expect(pick('HAJ-2027-05-0002')).not.toBeChecked();
+    expect(action('Vraag gegevens (1)')).toBeEnabled();
+    await userEvent.click(action('Omzetten naar reis (1)'));
+    expect(screen.getByText('Omzetten: reg-1,reg-2')).toBeInTheDocument();
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 
-  it('hands the picked registrations to the bulk conversion', async () => {
-    loaded(result({ rows: [ROW, BOUGHT], total: 2 }));
+  it('can still ask someone again who was asked before', async () => {
+    loaded(result({ rows: [listRow({ packageCheckRequestedAt: '2026-12-02T09:00:00Z' })] }));
     render(<HajjRegistrationsPage />, { wrapper });
 
-    await userEvent.click(pick('HAJ-2027-05-0002'));
+    await userEvent.click(pick('HAJ-2027-05-0001'));
 
-    expect(screen.getByText(`Gekozen: ${BOUGHT.id}`)).toBeInTheDocument();
+    expect(action('Vraag pakket (0)')).toBeEnabled();
+  });
+
+  it('picks the page and then everything the tab holds', async () => {
+    loaded(result({ rows: [ROW, BOUGHT], total: 3 }));
+    mocks.fetchAll.mockResolvedValue([ROW, BOUGHT, listRow({ id: 'reg-3' })]);
+    render(<HajjRegistrationsPage />, { wrapper });
+
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Selecteer alle aanmeldingen op deze pagina' }),
+    );
+    expect(screen.getByText('2 geselecteerd')).toBeInTheDocument();
+    await userEvent.click(action('Selecteer alle 3'));
+
+    expect(await screen.findByText('3 geselecteerd')).toBeInTheDocument();
+    expect(mocks.fetchAll).toHaveBeenCalledWith(expect.objectContaining({ view: 'active' }));
+    await userEvent.click(action('Selectie wissen'));
+    expect(pick('HAJ-2027-05-0001')).not.toBeChecked();
   });
 
   it('starts an empty selection when the list shows something else', async () => {

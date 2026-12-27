@@ -45,6 +45,7 @@ Every error is JSON `{ "code": "…", "error": "<sentence>", …extra }`.
 | 409 | `PACKAGE_ALREADY_REPORTED` | `/hajj/package/report` (§20): another package or number was reported before | — |
 | 409 | `PACKAGE_NOT_REPORTED` | `/hajj/package/save` (§20): step 1 is not answered with yes | — |
 | 409 | `REGISTRATION_CONVERTED` | `/hajj/package/*` (§20): the registration is placed on a trip and can no longer be changed | — |
+| 409 | `PERSON_COUNT_MISMATCH` | `/hajj/package/save` (§20): not the number of persons that was reported in step 1 | — |
 | 409 | `DUPLICATE` | `/hajj/package/save` (§20): a passport number or Nusuk e-mail is already used for this season | `details` |
 | 410 | `LINK_USED`, `LINK_EXPIRED` | `/complete-profile/*`: the details were already sent, or the link is too old | — |
 | 413 | `ATTACHMENT_TOO_LARGE` | `POST /messages`: the attachment is over 3 MB decoded | — |
@@ -688,7 +689,7 @@ the season is matched by its **exact** slug within that organisation (old slugs 
 | 422 | `CLOSED` | the registration window is not open (drafts, upload, registrations) | — |
 | 422 | `INVALID` | upload or registration not valid | registration: `fields: { "<field>": "<sentence>" }` |
 | 422 | `DRAFT_EXPIRED` | draft token wrong, draft older than 24 hours or already used | — |
-| 409 | `DUPLICATE` | this passport number is already registered for the season | — |
+| 409 | `DUPLICATE` | this passport number or Nusuk e-mail is already registered for the season | for a passport number `fields.passport_number`, the sentence for the field |
 | 400 | `INVALID` | `POST …/events`: the batch is not valid | — |
 | 400 | `VALIDATION_FAILED` | site-only input: `base_url` refused or an unknown query parameter (shape of §1, with `details`) | `details` |
 | 429 | `RATE_LIMITED` | too many calls | `retry_after_seconds` + `Retry-After` |
@@ -1187,7 +1188,8 @@ follow `Accept-Language`, else the organisation's `default_locale`, else Dutch; 
 | 409 | `REGISTRATION_CONVERTED` | `report`, `save`, `upload`, `no-package` | — |
 | 409 | `PACKAGE_ALREADY_REPORTED` | `report`: other values than before; the same values are fine | — |
 | 409 | `PACKAGE_NOT_REPORTED` | `save` without `package_id` | — |
-| 409 | `DUPLICATE` | `save` | `details` (`passport_number` or `nusuk_account_email`) |
+| 409 | `PERSON_COUNT_MISMATCH` | `save`: another number of travellers than `reported_person_count`; open again | — |
+| 409 | `DUPLICATE` | `save` | `details`: the field of the traveller, see below |
 | 429 | `RATE_LIMITED` | all (table in §1) | `retry_after_seconds` + `Retry-After` |
 | 500 | `INTERNAL` | all (logged and alerted) | — |
 
@@ -1224,7 +1226,8 @@ Body `{ "token": "…" }`. Response `200`, while the registration is open:
   },
   "persons": [
     {
-      "id": "0c8b1f62-3f43-4e0e-8d0e-2a4a4f9e7a11", "sort_order": 0, "is_main_applicant": true,
+      "id": "0c8b1f62-3f43-4e0e-8d0e-2a4a4f9e7a11", "sort_order": 0, "outside_count": false,
+      "is_main_applicant": true,
       "person_type": "adult", "relationship": null, "first_name": "Yusuf", "last_name": "El Amrani", "gender": "male",
       "date_of_birth": "1980-03-02", "nationality": "NL", "email": "yusuf@example.com", "phone": "0612345678",
       "nusuk_account_email": "yusuf@example.com", "passport_number": "NX0000001",
@@ -1232,7 +1235,8 @@ Body `{ "token": "…" }`. Response `200`, while the registration is open:
       "passport_valid": true
     },
     {
-      "id": "6f0a5d5a-7b51-4a0b-9d0c-51a7b0f1b8d2", "sort_order": 1, "is_main_applicant": false,
+      "id": "6f0a5d5a-7b51-4a0b-9d0c-51a7b0f1b8d2", "sort_order": 1, "outside_count": false,
+      "is_main_applicant": false,
       "person_type": "child", "relationship": "child", "first_name": "Aya", "last_name": "El Amrani",
       "gender": "female", "date_of_birth": "2015-06-30", "nationality": "NL", "email": null, "phone": null,
       "nusuk_account_email": null, "passport_number": "NX0000002", "passport_expiry_date": "2027-08-01",
@@ -1271,13 +1275,17 @@ After the organisation placed the registration on a trip:
 - `persons`: the main applicant first. `person_type`: `adult` \| `child` \| `baby`; `relationship`: `self` \| `partner`
   \| `child` \| `parent` \| `sibling` \| `other` \| `null`; `gender`: `male` \| `female` \| `null`; `nationality` and
   `address.country_code`: ISO 3166-1 alpha-2.
+- `persons[].sort_order`: the place of the traveller, 0 = the main applicant. A companion that was saved with
+  `"submit": false` can have empty names, gender and passport number.
+- `persons[].outside_count`: `true` for a companion beyond `reported_person_count` (the organisation lowered the number,
+  or the customer reported fewer persons). Do not show a form for them; say that they are not taken along.
 - `has_passport_copy`, `has_photo`, `has_nusuk_confirmation`: the file is stored. There is no way to read it back.
 - `passport_valid`: `false` = the passport expires too early for the season; `null` = no expiry date yet. Show a
   warning on `false`; **do not compute the rule yourself**. It never blocks saving.
 - `packages`: what can be chosen (the chosen one stays listed even when the organiser switched it off).
   `room_types`: `1-persoons` \| `2-persoons` \| `3-persoons` \| `4-persoons`.
 - `max_persons`: the most persons of one registration, the main applicant included.
-- `missing`: what is not complete yet, for the "still missing" list. Treat an unknown `code` as "something is missing".
+- `missing`: what is not complete yet, for the "still missing" list. An item can have a `sort_order`. Treat an unknown `code` as "something is missing".
 
 | `code` | `person_id` | `field` |
 |---|---|---|
@@ -1287,6 +1295,8 @@ After the organisation placed the registration on a trip:
 | `EMERGENCY_CONTACT_MISSING` | — | `name` \| `phone` \| `relationship` |
 | `PERSON_FIELD_MISSING` | yes | `first_name` \| `last_name` \| `gender` \| `date_of_birth` \| `nationality` \| `passport_number` \| `passport_expiry_date` \| `passport_copy` \| `photo` \| `room_type` |
 | `PASSPORT_NOT_VALID` | yes | — |
+| `COMPANION_MISSING`: nothing is known yet of the companion at place `sort_order` | — | — |
+| `COMPANION_OUTSIDE_COUNT`: see `outside_count` | yes | — |
 
 ### `POST /hajj/package/report`
 
@@ -1301,10 +1311,15 @@ Step 1, answered with yes. Response `200`: the object of `open`.
 
 ### `POST /hajj/package/save`
 
-Step 2. Saves the whole form; incomplete data is accepted. Response `200`: the object of `open`. Start the form with
-`reported_person_count` travellers; the customer may change the number.
+Step 2. Saves the whole form; incomplete data is accepted. Response `200`: the object of `open`.
+
+**The number of travellers is fixed.** Show exactly `reported_person_count - 1` companions, without a way to add or
+remove one, and fill each place with the person of that `sort_order`. The place in `companions` is the place of the
+traveller. Handing in another number answers `409 PERSON_COUNT_MISMATCH`; the customer changes the number through the
+organisation.
 
 With `"submit": false` the data is kept without handing it in: the organisation is not told and its reminders go on.
+The companions may then be incomplete or fewer than reported, never more.
 Left out or `true` hands it in.
 
 **Old body:** with `package_id` this endpoint still saves both steps at once, as before the two steps. It will be
@@ -1338,10 +1353,10 @@ removed; use `report` first and leave `package_id` out.
 |---|---|
 | `token`, `companions` | required. The minimum to save |
 | `submit` | `true` (default) \| `false` |
-| `companions` | the **complete** list of fellow travellers: a stored one that is left out is removed; `[]` removes all. At most `max_persons - 1` |
+| `companions` | the **complete** list of fellow travellers: `reported_person_count - 1` of them when handing in |
 | `companions[].id` | the id from `open` for a stored traveller; leave it out for a new one |
 | `companions[].person_type` | required: `adult` \| `child` |
-| `companions[].first_name`, `last_name`, `gender`, `passport_number` | required. Passport number: 5–20 letters and digits (spaces are removed) |
+| `companions[].first_name`, `last_name`, `gender`, `passport_number` | required when handing in, empty or left out with `"submit": false`. Passport number: 5–20 letters and digits (spaces are removed) |
 | `companions[].email` | leave it out or empty for a child or an elderly person without own e-mail. **Never copy the main applicant's** |
 | `companions[].phone` | may be empty |
 | `main_applicant` | only `date_of_birth`, `nationality`, `passport_expiry_date`, `nusuk_account_email`, `room_type`, `passport_path`, `photo_path`. Name, gender, passport number, e-mail and phone of the main applicant cannot be changed here |
@@ -1359,8 +1374,10 @@ leaving its reference out (or sending `""`) keeps the stored file.
 
 `400 VALIDATION_FAILED` `details[].path`: a body path (`companions.0.first_name`, `main_applicant.date_of_birth`), or
 for checks against the stored data `package_id` (no longer offered), `room_type` (not part of the package),
-`companions` (too many, or a type that is not allowed) or `…_path` (unknown reference). `409 DUPLICATE`
-`details[].path`: `passport_number` or `nusuk_account_email`.
+`companions` (too many, or a type that is not allowed) or `…_path` (unknown reference). `409 DUPLICATE`:
+`error` names the traveller and the number, `details[].path` is `companions.0.passport_number` or
+`main_applicant.passport_number` with the sentence for that field. It never says who else has the number. Two saves at
+the same moment can answer the plain path `passport_number`; a Nusuk e-mail answers `nusuk_account_email`.
 
 ### `POST /hajj/package/upload`
 

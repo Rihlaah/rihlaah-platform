@@ -1,3 +1,9 @@
+import {
+  type HajjDuplicatePassport,
+  passportFieldOf,
+  readDuplicatePassport,
+} from '@/lib/services/hajj/duplicate-passport';
+
 // Card #768: what the package page's service answers: a value, or a refusal that both route families
 // turn into their own error shape. A refusal holds codes and keys only, never a value of the request.
 
@@ -7,6 +13,7 @@ export type HajjPackageRefusalCode =
   | 'PACKAGE_ALREADY_REPORTED'
   | 'PACKAGE_NOT_REPORTED'
   | 'INVALID'
+  | 'PERSON_COUNT_MISMATCH'
   | 'DUPLICATE'
   | 'INTERNAL';
 
@@ -17,6 +24,7 @@ export type HajjPackageReason =
   | 'alreadyReported'
   | 'notReported'
   | 'personCount'
+  | 'personCountMismatch'
   | 'invalid'
   | 'packageGone'
   | 'roomType'
@@ -35,6 +43,11 @@ export interface HajjPackageRefusal {
   reason: HajjPackageReason;
   /** The body field that is wrong. */
   field?: string;
+  /** Card #764: the traveller whose passport number is used already. */
+  passport?: HajjDuplicatePassport & {
+    /** By place, as they were sent; blank when no name was given. */
+    names?: string[];
+  };
   /** A Dutch Nusuk refusal of a file, translated by whoever answers. */
   nusukMessage?: string;
 }
@@ -74,6 +87,7 @@ const DATABASE_REFUSALS: Readonly<Record<string, HajjPackageRefusal>> = {
   REGISTRATION_NOT_FOUND: NOT_FOUND_REFUSAL,
   REGISTRATION_CONVERTED: CONVERTED_REFUSAL,
   PACKAGE_ALREADY_REPORTED: { code: 'PACKAGE_ALREADY_REPORTED', reason: 'alreadyReported' },
+  PERSON_COUNT_MISMATCH: { code: 'PERSON_COUNT_MISMATCH', reason: 'personCountMismatch' },
   PACKAGE_NOT_REPORTED: { code: 'PACKAGE_NOT_REPORTED', reason: 'notReported' },
   INVALID_PERSON_COUNT: invalid('personCount', 'person_count'),
   INVALID_PAYLOAD: invalid('invalid'),
@@ -86,6 +100,17 @@ const DATABASE_REFUSALS: Readonly<Record<string, HajjPackageRefusal>> = {
   DUPLICATE_NUSUK_EMAIL: duplicate('duplicateNusukEmail', 'nusuk_account_email'),
 };
 
-export function databaseRefusal(message: string): HajjPackageRefusal | null {
-  return Object.hasOwn(DATABASE_REFUSALS, message) ? DATABASE_REFUSALS[message] : null;
+/** `details` is the DETAIL of the database error; only a duplicate passport number has one. */
+export function databaseRefusal(
+  message: string,
+  details?: string | null,
+): HajjPackageRefusal | null {
+  if (!Object.hasOwn(DATABASE_REFUSALS, message)) {
+    return null;
+  }
+  const refusal = DATABASE_REFUSALS[message];
+  const passport = message === 'DUPLICATE_PASSPORT' ? readDuplicatePassport(details) : null;
+  return passport
+    ? { ...refusal, field: passportFieldOf(passport.sortOrder, 'main_applicant'), passport }
+    : refusal;
 }

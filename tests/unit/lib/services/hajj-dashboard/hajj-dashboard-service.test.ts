@@ -23,6 +23,8 @@ const mocks = vi.hoisted(() => ({
   fetchOrganizationHasHajjTrips: vi.fn(),
   fetchHajjSeasonRows: vi.fn(),
   listHajjRegistrationRows: vi.fn(),
+  countHajjRegistrationViews: vi.fn(),
+  fetchListedRegistration: vi.fn(),
   fetchHajjRegistrationRow: vi.fn(),
   markHajjRegistrationSeen: vi.fn(),
 }));
@@ -40,6 +42,8 @@ vi.mock('@/lib/repositories/hajj-dashboard-repository', () => ({
   fetchOrganizationHasHajjTrips: mocks.fetchOrganizationHasHajjTrips,
   fetchHajjSeasonRows: mocks.fetchHajjSeasonRows,
   listHajjRegistrationRows: mocks.listHajjRegistrationRows,
+  countHajjRegistrationViews: mocks.countHajjRegistrationViews,
+  fetchListedRegistration: mocks.fetchListedRegistration,
   fetchHajjRegistrationRow: mocks.fetchHajjRegistrationRow,
 }));
 
@@ -117,6 +121,9 @@ beforeEach(() => {
   mocks.fetchOrganizationHasHajjTrips.mockResolvedValue(false);
   mocks.fetchHajjSeasonRows.mockResolvedValue([LATEST, OLDER]);
   mocks.listHajjRegistrationRows.mockResolvedValue([]);
+  mocks.countHajjRegistrationViews.mockResolvedValue([
+    { view: 'active', registrations: 2, travellers: 5 },
+  ]);
 });
 
 describe('getHajjModuleStatus', () => {
@@ -202,32 +209,22 @@ describe('listHajjDashboardRegistrations', () => {
       search: 'aisha',
       limit: 50,
       offset: 100,
-      status: null,
-      packageReported: null,
-      detailsState: null,
+      view: 'active',
+    });
+    expect(mocks.countHajjRegistrationViews).toHaveBeenCalledWith(USER_CLIENT, {
+      seasonId: 'season-1',
+      search: 'aisha',
     });
   });
 
-  it('filters the list on both steps (card #830)', async () => {
-    await listHajjDashboardRegistrations({
-      ...base,
-      packageReported: true,
-      detailsState: 'requested',
-    });
+  it('shows the chosen tab with the counts of every tab', async () => {
+    const result = await listHajjDashboardRegistrations({ ...base, view: 'no_package' });
 
     expect(mocks.listHajjRegistrationRows).toHaveBeenCalledWith(
       USER_CLIENT,
-      expect.objectContaining({ packageReported: true, detailsState: 'requested' }),
+      expect.objectContaining({ view: 'no_package' }),
     );
-  });
-
-  it('filters the list on one status', async () => {
-    await listHajjDashboardRegistrations({ ...base, status: 'no_package' });
-
-    expect(mocks.listHajjRegistrationRows).toHaveBeenCalledWith(
-      USER_CLIENT,
-      expect.objectContaining({ status: 'no_package' }),
-    );
+    expect(result.counts).toEqual({ active: { registrations: 2, travellers: 5 } });
   });
 
   it('answers not found for a season that is not one of the organisation', async () => {
@@ -263,11 +260,18 @@ describe('getHajjRegistrationDetail', () => {
 
   it('maps a registration of one of the organisation seasons', async () => {
     mocks.fetchHajjRegistrationRow.mockResolvedValue(registrationRow('season-2'));
+    mocks.fetchListedRegistration.mockResolvedValue({ details_state: 'requested', missing: [] });
 
     const detail = await getHajjRegistrationDetail(input);
 
     expect(detail.registrationNumber).toBe('HAJ-2027-05-0001');
     expect(detail.season.name).toBe('Hadj mei 2027');
+    expect(detail.detailsState).toBe('requested');
+    expect(mocks.fetchListedRegistration).toHaveBeenCalledWith(
+      USER_CLIENT,
+      'season-2',
+      REGISTRATION_ID,
+    );
   });
 
   it('marks the registration as seen for the organisation after reading it', async () => {

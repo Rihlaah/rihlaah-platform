@@ -21,13 +21,19 @@ const URL = 'https://app.rihlaah.test/hadj/al-noor/hadj-2027/pakket?token=abc';
 
 type Step = 'package_check' | 'details';
 
-async function renderIn(locale: 'en' | 'ar', step: Step = 'package_check', reminder = false) {
+async function renderIn(
+  locale: 'en' | 'ar',
+  step: Step = 'package_check',
+  reminder = false,
+  missing?: string[],
+) {
   const language = await languageFor(locale);
   const params = {
     seasonLabel: 'Hadj mei 2027',
     registrationNumber: 'HJ-2027-0042',
     step,
     reminder,
+    missing,
   };
   const html = await renderMail(
     <HajjPackageRequestEmail
@@ -40,7 +46,6 @@ async function renderIn(locale: 'en' | 'ar', step: Step = 'package_check', remin
   );
   const subject = hajjPackageRequestSubject({
     ...params,
-    companyName: TEST_BRANDING.companyName,
     language,
   });
   return { html, text: visibleText(html), subject };
@@ -50,9 +55,9 @@ describe('HajjPackageRequestEmail', () => {
   it('asks in English whether a package was bought, with the personal link', async () => {
     const { html, text, subject } = await renderIn('en');
 
-    expect(subject).toBe('Did you buy a package from Reizen Al Noor? (HJ-2027-0042)');
+    expect(subject).toBe('Did you buy a package from us?');
     expect(text).toContain('Dear Ahmed Al-Hassan,');
-    expect(text).toContain('Did you buy a package from Reizen Al Noor for Hadj mei 2027?');
+    expect(text).toContain('Did you buy a package from us for Hadj mei 2027?');
     expect(text).toContain('This link is personal.');
     expect(html).toContain(`href="${URL}"`);
   });
@@ -60,7 +65,7 @@ describe('HajjPackageRequestEmail', () => {
   it('says that it is a reminder', async () => {
     const { text, subject } = await renderIn('en', 'package_check', true);
 
-    expect(subject).toBe('Reminder: did you buy a package from Reizen Al Noor? (HJ-2027-0042)');
+    expect(subject).toBe('Reminder: did you buy a package from us?');
     expect(text).toContain('We have not received your answer yet.');
   });
 
@@ -70,6 +75,15 @@ describe('HajjPackageRequestEmail', () => {
     expect(subject).toBe('Send us the details of your travellers for Hadj mei 2027 (HJ-2027-0042)');
     expect(text).toContain('the details of all travellers and the confirmation from Nusuk');
     expect(text).not.toContain('Did you buy a package');
+  });
+
+  it('lists what is missing for a customer who handed the details in already', async () => {
+    const { text, subject } = await renderIn('en', 'details', false, ['Fatima: photo']);
+
+    expect(subject).toBe('Some details for Hadj mei 2027 are still missing (HJ-2027-0042)');
+    expect(text).toContain('The following is still missing:');
+    expect(text).toContain('Fatima: photo');
+    expect(text).not.toContain('Keep at hand');
   });
 
   it('is right-to-left in Arabic with the registration number kept left-to-right', async () => {

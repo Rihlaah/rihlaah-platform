@@ -36,9 +36,7 @@ const PERSONS = [
 ];
 
 function linesOf(missing: Parameters<typeof missingLines>[0]['missing']) {
-  return missingLines({ missing, persons: PERSONS, organization: 'Acme', copy }).map(
-    (line) => line.text,
-  );
+  return missingLines({ missing, persons: PERSONS, copy }).map((line) => line.text);
 }
 
 describe('the list of what is still missing', () => {
@@ -78,7 +76,6 @@ describe('the list of what is still missing', () => {
     const [line] = missingLines({
       missing: [{ code: 'PASSPORT_NOT_VALID', person_id: MAIN_PERSON_ID }],
       persons: PERSONS,
-      organization: 'Acme',
       copy,
     });
 
@@ -88,6 +85,18 @@ describe('the list of what is still missing', () => {
     });
   });
 
+  it('names a companion nothing is known of, and one beyond the reported number', () => {
+    expect(
+      linesOf([
+        { code: 'COMPANION_MISSING', sort_order: 2 },
+        { code: 'COMPANION_OUTSIDE_COUNT', person_id: CHILD_PERSON_ID },
+      ]),
+    ).toEqual([
+      'missing.blankTraveller{"person":"travellers.name{\\"number\\":2}"}',
+      'missing.outsideCount{"person":"travellers.name{\\"number\\":1}"}',
+    ]);
+  });
+
   it('has one general sentence for a code or field it does not know', () => {
     const unknown = [
       { code: 'SOMETHING_NEW' },
@@ -95,14 +104,13 @@ describe('the list of what is still missing', () => {
       { code: 'PERSON_FIELD_MISSING', field: 'photo' },
     ];
 
-    expect(linesOf(unknown)).toEqual(unknown.map(() => 'missing.unknown{"organization":"Acme"}'));
+    expect(linesOf(unknown)).toEqual(unknown.map(() => 'missing.unknown'));
   });
 
   it('gives every line its own id', () => {
     const lines = missingLines({
       missing: [{ code: 'SOMETHING' }, { code: 'SOMETHING' }],
       persons: PERSONS,
-      organization: 'Acme',
       copy,
     });
 

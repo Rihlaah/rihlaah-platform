@@ -55,7 +55,7 @@ describe('guide state', () => {
     expect(previousStep(STEPS, second).current).toBe('aanmelden');
   });
 
-  it('Waar bent u nu? checks every earlier step and opens the chosen one', () => {
+  it('Waar sta je in je voorbereiding? checks every earlier step and opens the chosen one', () => {
     const next = markEarlierStepsDone(STEPS, createInitialProgress(STEPS), 'account');
     expect(next.current).toBe('account');
     expect(next.done).toEqual({ documenten: true });

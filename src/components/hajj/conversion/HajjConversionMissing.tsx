@@ -1,41 +1,127 @@
 'use client';
 
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
-import { missingKeyOf } from '@/lib/services/hajj-dashboard/missing-labels';
+import { TriangleAlert } from 'lucide-react';
 
-import type { HajjMissingDetail } from '@/lib/services/hajj-conversion/conversion-types';
+import {
+  HAJJ_ORGANIZER_CODES,
+  type HajjConversionPreview,
+  type HajjMissingDetail,
+} from '@/lib/services/hajj-conversion/conversion-types';
+import { hajjSeasonPackagesPath } from '@/lib/services/hajj-seasons/hajj-season-paths';
+import HajjDialog, { DIALOG_CANCEL, DIALOG_CONFIRM } from '@/components/hajj/dialog/HajjDialog';
+import HajjDialogList from '@/components/hajj/dialog/HajjDialogList';
+import { useHajjMissingLines } from '@/hooks/useHajjMissingLines';
+import { type HajjPackageLinkState, useHajjPackageLink } from '@/hooks/useHajjPackageLink';
 
-// Card #772: everything that still stops a conversion, in words.
+const TRIP_MISSING = 'PACKAGE_TRIP_MISSING';
+const STATUS_WRONG = 'STATUS_NOT_PACKAGE_BOUGHT';
 
-/** Codes that need a sentence of their own instead of the name of a field. */
-const EXPLAINED: Record<string, 'status' | 'duplicatePilgrim'> = {
-  STATUS_NOT_PACKAGE_BOUGHT: 'status',
-  DUPLICATE_PILGRIM: 'duplicatePilgrim',
-};
+const isForOrganizer = ({ code }: HajjMissingDetail) => HAJJ_ORGANIZER_CODES.includes(code);
 
-function useMissingLines(missing: HajjMissingDetail[]): string[] {
-  const field = useTranslations('hajj.dashboard.missing');
+/** What the organiser has to solve, each with where to do it. */
+function OrganizerProblems({ preview }: { preview: HajjConversionPreview }) {
   const translate = useTranslations('hajj.dashboard.conversion');
-  const lines = missing.map((item) => {
-    const explained = EXPLAINED[item.code];
-    const label = explained ? translate(explained) : field(missingKeyOf(item));
-    return item.personName ? translate('missingPerson', { label, name: item.personName }) : label;
-  });
-  return [...new Set(lines)];
-}
-
-export default function HajjConversionMissing({ missing }: { missing: HajjMissingDetail[] }) {
-  const translate = useTranslations('hajj.dashboard.conversion');
-  const lines = useMissingLines(missing);
+  const linesOf = useHajjMissingLines();
+  const problems = preview.missing.filter(isForOrganizer);
+  if (problems.length === 0) {
+    return null;
+  }
+  const needsTrip = problems.some(({ code }) => code === TRIP_MISSING);
+  const others = linesOf(problems.filter(({ code }) => code !== TRIP_MISSING));
   return (
-    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-      <p className="font-medium">{translate('missingTitle')}</p>
-      <ul className="list-disc ps-5">
-        {lines.map((line) => (
-          <li key={line}>{line}</li>
+    <section>
+      <h3 className="mb-2 text-sm font-semibold text-gray-700">{translate('byOrganizer')}</h3>
+      <ul className="divide-y divide-yellow-200 rounded-lg border border-yellow-300 bg-yellow-50 text-yellow-900">
+        {needsTrip && (
+          <li className="flex flex-wrap justify-between gap-x-4 px-4 py-3">
+            {translate('packageTrip', { name: preview.packageName ?? '' })}
+            <Link
+              href={hajjSeasonPackagesPath(preview.seasonId)}
+              className="font-medium text-gray-900 underline"
+            >
+              {translate('linkTrip')}
+            </Link>
+          </li>
+        )}
+        {others.map((line) => (
+          <li key={line.id} className="px-4 py-3">
+            {line.name} ({line.note})
+          </li>
         ))}
       </ul>
-    </div>
+    </section>
+  );
+}
+
+function AskOutcome({ status }: { status: HajjPackageLinkState }) {
+  const translate = useTranslations('hajj.dashboard.conversion');
+  if (status.state === 'failed') {
+    return (
+      <p role="alert" className="font-medium text-red-700">
+        {status.message}
+      </p>
+    );
+  }
+  return (
+    status.state === 'sent' && (
+      <p role="status" className="font-medium text-green-700">
+        {translate('askedMissing')}
+      </p>
+    )
+  );
+}
+
+/** Card #764: "not ready yet": what the organiser solves and what the customer still hands in. */
+export default function HajjConversionMissing({
+  registrationId,
+  preview,
+  onClose,
+}: {
+  registrationId: string;
+  preview: HajjConversionPreview;
+  onClose: () => void;
+}) {
+  const translate = useTranslations('hajj.dashboard.conversion');
+  const linesOf = useHajjMissingLines();
+  const { status, send } = useHajjPackageLink(registrationId, 'details');
+  const fromCustomer = linesOf(preview.missing.filter((item) => !isForOrganizer(item)));
+  const canAsk =
+    fromCustomer.length > 0 && !preview.missing.some(({ code }) => code === STATUS_WRONG);
+  const isSending = status.state === 'sending';
+  return (
+    <HajjDialog
+      icon={TriangleAlert}
+      tone="amber"
+      title={translate('notReady')}
+      subtitle={translate('subject', { number: preview.registrationNumber, name: preview.name })}
+      onClose={onClose}
+      isBusy={isSending}
+      footer={
+        <>
+          <button type="button" className={DIALOG_CANCEL} disabled={isSending} onClick={onClose}>
+            {translate('close')}
+          </button>
+          {canAsk && status.state !== 'sent' && (
+            <button
+              type="button"
+              className={DIALOG_CONFIRM}
+              disabled={isSending}
+              onClick={() => void send()}
+            >
+              {translate('askMissing')}
+            </button>
+          )}
+        </>
+      }
+    >
+      <OrganizerProblems preview={preview} />
+      {fromCustomer.length > 0 && (
+        <HajjDialogList title={translate('byCustomer')} lines={fromCustomer} />
+      )}
+      <AskOutcome status={status} />
+    </HajjDialog>
   );
 }

@@ -25,7 +25,6 @@ import {
   validateRegistrationForm,
 } from '@/lib/services/hajj-registration-form/registration-form-validation';
 import { maxCompanionsOf } from '@/lib/validations/hajj-registration-rules';
-import { useHajjSentence } from '@/components/hajj/shell/HajjCopy';
 
 import { useHajjDocumentUpload } from './useHajjDocumentUpload';
 import { type HajjRegistrationFormState } from './useHajjRegistrationForm';
@@ -44,16 +43,14 @@ function useVisibleErrors(errors: FieldErrors, form: HajjRegistrationForm) {
   return useMemo(() => withoutAnsweredDocumentErrors(errors, form), [errors, form]);
 }
 
-/** Shows the fields the API refused, in the voice of the page. */
+/** Shows the fields the API refused, at the form. */
 function useRefusedFields(
   update: HajjRegistrationFormState['update'],
   showErrors: (found: FieldErrors) => void,
 ) {
-  const sentence = useHajjSentence();
   return (fields: Record<string, string>) => {
     update((current) => withoutRefusedDocuments(current, Object.keys(fields)));
-    const worded = Object.entries(fields).map(([path, text]) => [path, sentence(text)]);
-    showErrors(Object.fromEntries(worded));
+    showErrors(fields);
   };
 }
 

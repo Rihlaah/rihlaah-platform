@@ -116,21 +116,53 @@ function requiredName(messages: Messages, message: string) {
   return z.string({ message }).trim().min(1, message).max(NAME_MAX, messages.tooLong);
 }
 
-function companionSchema(messages: Messages) {
+/** A passport number without spaces. */
+function passportNumber(messages: Messages) {
+  const passport = messages.translate('passportInvalid');
+  return z
+    .string({ message: passport })
+    .transform((value) => value.replace(/\s/g, '').toUpperCase())
+    .pipe(z.string().regex(PASSPORT_PATTERN, passport));
+}
+
+/** What everyone who travels must have before the details are handed in. */
+function requiredIdentity(messages: Messages) {
+  const { translate } = messages;
+  return {
+    first_name: requiredName(messages, translate('firstNameRequired')),
+    last_name: requiredName(messages, translate('lastNameRequired')),
+    gender: z.enum(HAJJ_GENDERS, { message: translate('genderInvalid') }),
+    passport_number: passportNumber(messages),
+  };
+}
+
+/** Kept for later: the same fields, each of them may still be open. */
+function openIdentity(messages: Messages) {
+  const blank = z.literal('').transform(() => null);
+  return {
+    first_name: text(messages, NAME_MAX),
+    last_name: text(messages, NAME_MAX),
+    gender: z
+      .union([z.enum(HAJJ_GENDERS), blank], { message: messages.translate('genderInvalid') })
+      .nullable()
+      .optional(),
+    passport_number: z
+      .union([blank, passportNumber(messages)], {
+        message: messages.translate('passportInvalid'),
+      })
+      .nullable()
+      .optional(),
+  };
+}
+
+function companionSchema<Identity extends z.ZodRawShape>(messages: Messages, identity: Identity) {
   const { technical, translate } = messages;
-  const passport = translate('passportInvalid');
   return z
     .object({
+      ...identity,
       id: z.string({ message: technical }).uuid(technical).optional(),
       person_type: z.enum(HAJJ_CUSTOMER_PERSON_TYPES, { message: technical }),
       relationship: z.enum(HAJJ_RELATIONSHIPS, { message: technical }).nullable().optional(),
-      first_name: requiredName(messages, translate('firstNameRequired')),
-      last_name: requiredName(messages, translate('lastNameRequired')),
-      gender: z.enum(HAJJ_GENDERS, { message: translate('genderInvalid') }),
-      passport_number: z
-        .string({ message: passport })
-        .transform((value) => value.replace(/\s/g, '').toUpperCase())
-        .pipe(z.string().regex(PASSPORT_PATTERN, passport)),
       email: email(messages),
       phone: blankOr(messages, PHONE_PATTERN, translate('phoneInvalid')),
       ...personShape(messages),
@@ -160,34 +192,55 @@ function emergencySchema(messages: Messages) {
     .strict();
 }
 
-/** `translate` reads `hajj.public.package.validation`. */
-export function createHajjPackageSaveSchema(translate: Translate) {
-  const messages = {
-    technical: translate('technical'),
-    tooLong: translate('tooLong'),
-    translate,
-  };
-  const packageRequired = translate('packageRequired');
+function companionList<Companion extends z.ZodType>(messages: Messages, companion: Companion) {
   return z
-    .object(
-      {
-        token: hajjPackageTokenSchema,
-        package_id: z.string({ message: packageRequired }).uuid(packageRequired).optional(),
-        /** False keeps what is there without handing it in. */
-        submit: z.boolean({ message: messages.technical }).optional(),
-        room_type: z.enum(HAJJ_ROOM_TYPES, { message: messages.technical }).nullable().optional(),
-        nusuk_reference: text(messages, NAME_MAX),
-        nusuk_confirmation_path: text(messages, PATH_MAX),
-        main_applicant: z.object(personShape(messages)).strict().optional(),
-        address: addressSchema(messages).optional(),
-        emergency: emergencySchema(messages).optional(),
-        companions: z
-          .array(companionSchema(messages), { message: messages.technical })
-          .max(HAJJ_MAX_COMPANIONS, translate('companionMaximum')),
-      },
-      { message: messages.technical },
-    )
-    .strict();
+    .array(companion, { message: messages.technical })
+    .max(HAJJ_MAX_COMPANIONS, messages.translate('companionMaximum'));
+}
+
+function detailsShape(messages: Messages) {
+  return {
+    token: hajjPackageTokenSchema,
+    room_type: z.enum(HAJJ_ROOM_TYPES, { message: messages.technical }).nullable().optional(),
+    nusuk_reference: text(messages, NAME_MAX),
+    nusuk_confirmation_path: text(messages, PATH_MAX),
+    main_applicant: z.object(personShape(messages)).strict().optional(),
+    address: addressSchema(messages).optional(),
+    emergency: emergencySchema(messages).optional(),
+  };
+}
+
+/**
+ * `submit: false` keeps what is there without handing it in; the travellers may then be incomplete
+ * (card #764). `translate` reads `hajj.public.package.validation`.
+ */
+export function createHajjPackageSaveSchema(translate: Translate) {
+  const technical = translate('technical');
+  const messages = { technical, tooLong: translate('tooLong'), translate };
+  const packageRequired = translate('packageRequired');
+  const complete = companionSchema(messages, requiredIdentity(messages));
+  const open = companionSchema(messages, openIdentity(messages));
+  return z.discriminatedUnion(
+    'submit',
+    [
+      z
+        .object({
+          ...detailsShape(messages),
+          submit: z.literal(true).optional(),
+          package_id: z.string({ message: packageRequired }).uuid(packageRequired).optional(),
+          companions: companionList(messages, complete),
+        })
+        .strict(),
+      z
+        .object({
+          ...detailsShape(messages),
+          submit: z.literal(false),
+          companions: companionList(messages, open),
+        })
+        .strict(),
+    ],
+    { message: technical },
+  );
 }
 
 /** Card #830: step 1, answered with yes. `translate` reads `hajj.public.package.validation`. */

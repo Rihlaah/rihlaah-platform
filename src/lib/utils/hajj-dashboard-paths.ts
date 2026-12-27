@@ -28,7 +28,7 @@ export interface HajjListState extends Partial<HajjListFilter> {
   page?: number;
 }
 
-/** The list URL with its state: `?seizoen=<slug>&q=…&status=new&pagina=2`. */
+/** The list URL with its state: `?seizoen=<slug>&q=…&status=new&pagina=2`; the default tab is left out. */
 export function buildHajjListHref(state: HajjListState): string {
   const params = new URLSearchParams();
   if (state.season) {
@@ -54,3 +54,6 @@ export function parseHajjListParams(params: URLSearchParams): Required<HajjListS
     page: Number.isInteger(page) && page >= 1 ? page : 1,
   };
 }
+
+/** The heading of the form on the detail page; "Gegevens wijzigen" goes there. */
+export const HAJJ_EDIT_HEADING_ID = 'hajj-edit';

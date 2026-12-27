@@ -84,7 +84,7 @@ vi.mock('@/lib/repositories/hajj-season-admin-repository', () => ({
   findSeasonRow: mocks.findSeasonRow,
 }));
 vi.mock('@/lib/services/hajj-seasons/hajj-season-mapper', () => ({
-  toSeasonDetail: (_row: unknown, addresses: unknown) => ({ addresses }),
+  toSeasonDetail: (_row: unknown, facts: object) => facts,
 }));
 
 const OWN_SEASON_URL = 'https://boeken.acme.nl/hadj/hadj-2027';

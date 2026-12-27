@@ -306,67 +306,98 @@
     "whenSoon": "binnen een uur"
   },
   "hajjRegistration": {
-    "subject": "Uw vooraanmelding voor {seasonLabel} ({registrationNumber})",
-    "preview": "Uw vooraanmelding voor {seasonLabel} is ontvangen ({registrationNumber})",
+    "subject": "Je vooraanmelding voor {seasonLabel} ({registrationNumber})",
+    "preview": "Je vooraanmelding voor {seasonLabel} is ontvangen ({registrationNumber})",
     "headerTitle": "Vooraanmelding ontvangen",
     "cta": "Ga verder met stap 2 · Documenten klaarzetten",
-    "thanks": "Bedankt voor uw vooraanmelding bij {companyName}. Wij hebben uw aanmelding goed ontvangen.",
+    "thanks": "Bedankt voor je vooraanmelding bij ons. We hebben je aanmelding goed ontvangen.",
     "numberLabel": "Aanmeldnummer",
     "seasonLabel": "Seizoen",
     "nameLabel": "Naam",
     "companionsLabel": "Medereizigers",
     "seasonValue": "{seasonLabel} · {year} AH",
     "companions": "{count, plural, =0 {geen medereizigers} one {1 medereiziger} other {{count} medereizigers}}",
-    "later": "{companyName} vraagt u later per e-mail om de overige gegevens aan te vullen.",
-    "steps": "Op onze pagina ziet u stap voor stap hoe de inschrijving op Nusuk verder gaat.",
-    "question": "Heeft u een vraag? Beantwoord dan deze e-mail.",
-    "answersTitle": "Uw antwoorden",
+    "later": "Je krijgt later een e-mail van ons om je overige gegevens aan te vullen.",
+    "steps": "Op onze pagina zie je stap voor stap hoe de inschrijving op Nusuk verder gaat.",
+    "question": "Heb je een vraag? Reageer dan op deze e-mail.",
+    "answersTitle": "Je antwoorden",
     "yes": "Ja",
     "no": "Nee"
   },
   "hajjProgressLink": {
-    "subject": "Uw link voor {seasonLabel}",
-    "preview": "Ga verder met {seasonLabel} waar u was",
+    "subject": "Je link voor {seasonLabel}",
+    "preview": "Ga verder met {seasonLabel} waar je was",
     "headerTitle": "Verder op een ander apparaat",
-    "cta": "Ga verder waar u was",
-    "intro": "U vroeg op de hadjpagina van {companyName} om deze link. Open deze e-mail op het apparaat waarop u verder wilt gaan.",
-    "privacy": "De link onthoudt alleen bij welke stap u was. Uw gegevens, uw paspoortnummer en uw foto's zitten er niet in.",
-    "notRequested": "Heeft u deze link niet aangevraagd? Dan kunt u deze e-mail negeren."
+    "cta": "Ga verder waar je was",
+    "intro": "Je vroeg op onze hadjpagina om deze link. Open deze e-mail op het apparaat waarop je verder wilt gaan.",
+    "privacy": "De link onthoudt alleen bij welke stap je was. Je gegevens, je paspoortnummer en je foto's zitten er niet in.",
+    "notRequested": "Heb je deze link niet aangevraagd? Dan kun je deze e-mail negeren."
   },
   "hajjPackageRequest": {
-    "subject": "Heeft u een pakket van {companyName} gekocht? ({registrationNumber})",
-    "reminderSubject": "Herinnering: heeft u een pakket van {companyName} gekocht? ({registrationNumber})",
-    "preview": "Laat ons weten of u een Nusuk-pakket heeft gekocht.",
-    "headerTitle": "Uw pakket",
+    "subject": "Heb je een pakket van ons gekocht?",
+    "reminderSubject": "Herinnering: heb je een pakket van ons gekocht?",
+    "preview": "Laat ons weten of je een pakket hebt gekocht.",
+    "headerTitle": "Je pakket",
     "cta": "Doorgeven",
-    "intro": "Heeft u voor {seasonLabel} een pakket van {companyName} gekocht?",
-    "reminderIntro": "Wij hebben nog geen antwoord van u ontvangen. Heeft u voor {seasonLabel} een pakket van {companyName} gekocht?",
+    "intro": "Heb je voor {seasonLabel} een pakket van ons gekocht?",
+    "reminderIntro": "We hebben nog geen antwoord van je ontvangen. Heb je voor {seasonLabel} een pakket van ons gekocht?",
     "numberLabel": "Aanmeldnummer",
-    "what": "Via de knop hieronder geeft u dit door. Heeft u een pakket gekocht? Dan vragen wij alleen welk pakket het is en met hoeveel personen u reist.",
-    "extra": "Heeft u geen pakket gekocht? Geef dat dan ook door, dan ontvangt u geen herinnering.",
-    "personal": "Deze link is persoonlijk. Deel hem niet met anderen. Alleen de link uit de laatste e-mail werkt.",
-    "question": "Heeft u een vraag? Beantwoord dan deze e-mail."
+    "what": "Laat ons via onderstaande knop weten of je een pakket hebt gekocht. Heb je geen pakket gekocht? Geef dat dan ook door, dan ontvang je geen verdere mails van ons.",
+    "personal": "Deze link is persoonlijk. Deel hem niet met anderen.",
+    "question": "Heb je een vraag? Reageer dan op deze e-mail."
   },
   "hajjDetailsRequest": {
-    "subject": "Geef de gegevens van uw reizigers door voor {seasonLabel} ({registrationNumber})",
-    "reminderSubject": "Herinnering: geef de gegevens van uw reizigers door voor {seasonLabel} ({registrationNumber})",
-    "preview": "Geef de gegevens van uw reizigers en de bevestiging uit Nusuk door.",
-    "headerTitle": "Uw reizigers",
+    "subject": "Geef de gegevens van je reizigers door voor {seasonLabel} ({registrationNumber})",
+    "reminderSubject": "Herinnering: geef de gegevens van je reizigers door voor {seasonLabel} ({registrationNumber})",
+    "preview": "Geef de gegevens van je reizigers en de bevestiging uit Nusuk door.",
+    "headerTitle": "Je reizigers",
     "cta": "Gegevens doorgeven",
-    "intro": "{companyName} vraagt u om de gegevens van alle reizigers en de bevestiging uit Nusuk voor {seasonLabel}.",
-    "reminderIntro": "U heeft de gegevens van uw reizigers voor {seasonLabel} nog niet verstuurd. {companyName} herinnert u hieraan.",
-    "what": "Houd bij de hand: het paspoort en een pasfoto van elke reiziger, uw Nusuk-boekingsnummer en de bevestiging uit Nusuk.",
-    "extra": "U kunt tussendoor opslaan en later via dezelfde link verdergaan."
+    "intro": "We hebben voor {seasonLabel} nog de gegevens van alle reizigers en de bevestiging uit Nusuk van je nodig.",
+    "reminderIntro": "Je hebt de gegevens van je reizigers voor {seasonLabel} nog niet naar ons verstuurd. We herinneren je hier graag aan.",
+    "what": "Houd bij de hand: het paspoort en een pasfoto van elke reiziger, je Nusuk-boekingsnummer en de bevestiging uit Nusuk.",
+    "extra": "Je kunt tussendoor opslaan en later via dezelfde link verdergaan.",
+    "missingSubject": "Er ontbreken nog gegevens voor {seasonLabel} ({registrationNumber})",
+    "missingPreview": "Vul de laatste gegevens van je reizigers aan.",
+    "missingHeaderTitle": "Nog niet alles is compleet",
+    "missingCta": "Gegevens aanvullen",
+    "missingIntro": "Bedankt voor het doorgeven van je gegevens voor {seasonLabel}. We missen nog het volgende:"
   },
   "hajjAllocation": {
-    "subject": "U bent ingedeeld op {tripName}",
-    "preview": "{companyName} heeft u ingedeeld op de reis {tripName}.",
-    "headerTitle": "U bent ingedeeld",
-    "intro": "{companyName} heeft uw aanmelding ingedeeld op de reis {tripName}.",
+    "subject": "Welkom op de reis {tripName}",
+    "preview": "We hebben al je gegevens ontvangen en je bent toegevoegd aan de reis {tripName}.",
+    "headerTitle": "Welkom op je hadj-reis",
+    "intro": "Gefeliciteerd! We hebben al je gegevens ontvangen en je bent toegevoegd aan de reis <strong>{tripName}</strong>. We kijken ernaar uit om deze bijzondere reis samen met jou te beleven.",
     "numberLabel": "Aanmeldnummer",
     "tripLabel": "Reis",
     "departureLabel": "Vertrek",
     "returnLabel": "Terugkeer",
-    "question": "Heeft u een vraag? Beantwoord dan deze e-mail."
+    "question": "Heb je een vraag? Beantwoord dan deze e-mail of bel ons, we helpen je graag.",
+    "travellersLabel": "Reizigers",
+    "nextTitle": "Hoe gaat het verder?",
+    "next": {
+      "trip": {
+        "title": "Informatie over de reis",
+        "text": "In de aanloop naar de reis houden we je op de hoogte van het programma, de vluchten en wat je kunt meenemen."
+      },
+      "app": {
+        "title": "Onze app",
+        "text": "Enige tijd voor vertrek nodigen we je per e-mail uit voor onze app. Daarin vind je het programma en de praktische informatie, en kunnen onze begeleiders je voor en tijdens de reis berichten sturen."
+      },
+      "details": {
+        "title": "Je gegevens",
+        "text": "Je aanmelding is nu definitief. Moet er iets veranderen, bijvoorbeeld aan je paspoort of een reiziger? Neem dan contact met ons op, dan passen wij het voor je aan."
+      }
+    },
+    "regards": "Met vriendelijke groet,"
+  },
+  "hajjPricesKnown": {
+    "subject": "De prijzen van {seasonLabel} zijn bekend",
+    "preview": "Bekijk de prijzen van onze pakketten.",
+    "headerTitle": "De prijzen zijn bekend",
+    "cta": "Bekijk de pakketten",
+    "greeting": "Beste reiziger,",
+    "intro": "Je vroeg ons om je te laten weten wanneer de prijzen van {seasonLabel} bekend zijn. Dat is nu zo: je vindt ze op onze pagina.",
+    "once": "Je krijgt deze e-mail eenmalig. We hebben je e-mailadres alleen hiervoor gebruikt.",
+    "question": "Heb je een vraag? Reageer dan op deze e-mail."
   }
 }

@@ -1,4 +1,4 @@
-import type { HajjDetailsState } from './list-filters';
+import type { HajjDetailsState, HajjListView } from './list-filters';
 import type { HajjRegistrationStatus } from './registration-status';
 import type { CustomAnswerLine } from '@/lib/services/hajj/custom-answers';
 // Card #683: shapes of the organiser Hajj dashboard. These are what the browser receives, so they
@@ -33,8 +33,6 @@ export interface HajjStepProgress {
   detailsRequestedAt: string | null;
   detailsReminderCount: number;
   detailsSubmittedAt: string | null;
-  /** The details hold another number of travellers than step 1. */
-  personCountMismatch: boolean;
 }
 
 export interface HajjRegistrationListRow extends HajjStepProgress {
@@ -44,9 +42,8 @@ export interface HajjRegistrationListRow extends HajjStepProgress {
   name: string;
   email: string;
   phone: string;
-  companionCount: number;
-  hasPhoto: boolean;
-  hasPassportCopy: boolean;
+  /** The reported number of persons, or else those of the registration. */
+  travellerCount: number;
   createdAt: string;
   status: HajjRegistrationStatus;
   packageName: string | null;
@@ -55,7 +52,18 @@ export interface HajjRegistrationListRow extends HajjStepProgress {
   /** The applicant changed something after the organiser last looked. */
   changedByCustomer: boolean;
   detailsState: HajjDetailsState | null;
+  /** How many of the asked details are filled in; null while no package is reported. */
+  detailsFilled: number | null;
+  detailsTotal: number | null;
 }
+
+/** Card #764: how many registrations and travellers a view holds. */
+export interface HajjViewCount {
+  registrations: number;
+  travellers: number;
+}
+
+export type HajjViewCounts = Partial<Record<HajjListView, HajjViewCount>>;
 
 export interface HajjRegistrationListResult {
   seasons: HajjDashboardSeason[];
@@ -63,6 +71,8 @@ export interface HajjRegistrationListResult {
   season: HajjDashboardSeason | null;
   rows: HajjRegistrationListRow[];
   total: number;
+  /** Per view, with the search applied; the views that ask something ignore the search. */
+  counts: HajjViewCounts;
   /** 1-based. */
   page: number;
   pageSize: number;
@@ -105,7 +115,13 @@ export interface HajjEmergencyContact {
   relationship: string | null;
 }
 
-export interface HajjRegistrationDetail extends HajjStepProgress {
+/** Card #764: where the details of a registration stand, by the check the conversion uses. */
+export type HajjDetailsProgress = Pick<
+  HajjRegistrationListRow,
+  'travellerCount' | 'missing' | 'detailsState' | 'detailsFilled' | 'detailsTotal'
+>;
+
+export interface HajjRegistrationDetail extends HajjStepProgress, HajjDetailsProgress {
   id: string;
   registrationNumber: string;
   season: { id: string; slug: string; name: string; maxPersons: number };
@@ -120,6 +136,9 @@ export interface HajjRegistrationDetail extends HajjStepProgress {
   address: HajjAddress;
   emergency: HajjEmergencyContact;
   packageId: string | null;
+  packageName: string | null;
+  /** The trip the package leads to. */
+  packageTripName: string | null;
   roomType: string | null;
   nusukReference: string | null;
   hasNusukConfirmation: boolean;

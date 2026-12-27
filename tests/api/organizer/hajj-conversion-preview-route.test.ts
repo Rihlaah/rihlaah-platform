@@ -40,6 +40,15 @@ const ID = '7d0f3c1e-1b2a-4c3d-8e9f-0a1b2c3d4e5f';
 const USER_CLIENT = { marker: 'user-client' };
 const CONTEXT = { params: Promise.resolve({ id: ID }) };
 
+const NOBODY = {
+  field: null,
+  personId: null,
+  personName: null,
+  sortOrder: null,
+  expiryDate: null,
+};
+const AHMED = { ...NOBODY, personId: 'person-1', personName: 'Ahmed Ali', sortOrder: 0 };
+
 function request(): NextRequest {
   return new NextRequest(
     `https://platform.test/api/organizer/hajj/registrations/${ID}/conversion`,
@@ -84,7 +93,23 @@ beforeEach(() => {
   mocks.fetchHajjActionRegistration.mockResolvedValue({
     id: ID,
     status: 'package_bought',
-    persons: [{ id: 'person-1', email: 'ahmed@example.test' }],
+    registration_number: 'HAJ-1',
+    season_id: 'season-1',
+    contact_first_name: 'Ahmed',
+    contact_last_name: 'Ali',
+    contact_email: 'contact@example.test',
+    package: { name: 'A1800' },
+    persons: [
+      {
+        id: 'person-1',
+        email: 'ahmed@example.test',
+        first_name: 'Ahmed',
+        last_name: 'Ali',
+        sort_order: 0,
+        relationship: 'self',
+        passport_expiry_date: '2027-09-30',
+      },
+    ],
   });
   mocks.fetchPilgrimLogins.mockResolvedValue([]);
   mocks.previewHajjConversionRpc.mockResolvedValue(preview());
@@ -105,11 +130,19 @@ describe('GET conversion preview', () => {
       mocks.previewHajjConversionRpc.mock.invocationCallOrder[0],
     );
     expect(await response.json()).toEqual({
+      registrationNumber: 'HAJ-1',
+      name: 'Ahmed Ali',
+      seasonId: 'season-1',
+      packageName: 'A1800',
+      roomType: '2-persoons',
       trip: { id: 'trip-1', name: 'Hadj 2027', startDate: '2027-05-10', endDate: '2027-06-01' },
       persons: [
         {
           personId: 'person-1',
           name: 'Ahmed Ali',
+          firstName: 'Ahmed',
+          email: 'contact@example.test',
+          relationship: null,
           isMainApplicant: true,
           roomType: '2-persoons',
           match: null,
@@ -175,6 +208,8 @@ describe('GET conversion preview', () => {
         missing: [
           { code: 'PACKAGE_TRIP_MISSING' },
           { code: 'PERSON_FIELD_MISSING', field: 'photo', person_id: 'person-1' },
+          { code: 'PASSPORT_NOT_VALID', person_id: 'person-1' },
+          { code: 'COMPANION_MISSING', sort_order: 2 },
         ],
       }),
     );
@@ -183,13 +218,10 @@ describe('GET conversion preview', () => {
 
     expect(body.trip).toBeNull();
     expect(body.missing).toEqual([
-      { code: 'PACKAGE_TRIP_MISSING', field: null, personId: null, personName: null },
-      {
-        code: 'PERSON_FIELD_MISSING',
-        field: 'photo',
-        personId: 'person-1',
-        personName: 'Ahmed Ali',
-      },
+      { code: 'PACKAGE_TRIP_MISSING', ...NOBODY },
+      { ...AHMED, code: 'PERSON_FIELD_MISSING', field: 'photo' },
+      { ...AHMED, code: 'PASSPORT_NOT_VALID', expiryDate: '2027-09-30' },
+      { code: 'COMPANION_MISSING', ...NOBODY, sortOrder: 2 },
     ]);
   });
 

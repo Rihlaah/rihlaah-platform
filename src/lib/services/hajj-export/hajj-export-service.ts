@@ -6,12 +6,12 @@ import {
 } from '@/lib/repositories/hajj-dashboard-repository';
 import { mergeSeasonContent } from '@/lib/services/hajj/resolve-season-content';
 import { openHajjSeasonReader } from '@/lib/services/hajj-dashboard/hajj-dashboard-service';
+import { DEFAULT_LIST_VIEW, type HajjListFilter } from '@/lib/services/hajj-dashboard/list-filters';
 
 import { buildHajjRegistrationsCsv, type CsvCustomAnswers } from './hajj-registrations-csv';
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { HajjListRpcRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-rows';
-import type { HajjListFilter } from '@/lib/services/hajj-dashboard/list-filters';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Card #683: the CSV export of one season's Hajj registrations. The checks (sign-in, module on, the
@@ -100,9 +100,7 @@ export async function exportHajjRegistrations(
   const rows = await readAllRows(client, {
     seasonId: season.id,
     search: request.search.trim(),
-    status: request.status ?? null,
-    packageReported: request.packageReported ?? null,
-    detailsState: request.detailsState ?? null,
+    view: request.view ?? DEFAULT_LIST_VIEW,
   });
   const custom = await customAnswersOfSeason(client, season);
   return {

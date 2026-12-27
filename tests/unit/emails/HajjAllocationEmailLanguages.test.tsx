@@ -11,7 +11,7 @@ import {
   visibleText,
 } from './golden/mail-test-helpers';
 
-// Card #772: "U bent ingedeeld op [reis]" in English and Arabic. Dutch is pinned by
+// Card #772: "Welkom op je hadj-reis op [reis]" in English and Arabic. Dutch is pinned by
 // dutch-golden.test.ts.
 
 async function renderIn(locale: 'en' | 'ar', dates = true) {
@@ -24,6 +24,7 @@ async function renderIn(locale: 'en' | 'ar', dates = true) {
       tripName="Hadj mei 2027"
       startDate={dates ? '2027-05-10' : null}
       endDate={dates ? '2027-06-01' : null}
+      travellerNames={['Ahmed Al-Hassan', 'Fatima Al-Hassan']}
       language={language}
     />,
   );
@@ -38,13 +39,15 @@ describe('HajjAllocationEmail', () => {
   it('names the trip and its dates in English', async () => {
     const { text, subject } = await renderIn('en');
 
-    expect(subject).toBe('You have been placed on Hadj mei 2027');
+    expect(subject).toBe('Welcome to the trip Hadj mei 2027');
     expect(text).toContain('Dear Ahmed Al-Hassan,');
     expect(text).toContain(
-      'Reizen Al Noor has placed your registration on the trip Hadj mei 2027.',
+      'We have received all your details and you have been added to the trip Hadj mei 2027.',
     );
     expect(text).toContain('10 May 2027');
     expect(text).toContain('1 June 2027');
+    expect(text).toContain('Ahmed Al-Hassan, Fatima Al-Hassan');
+    expect(text).toContain('What happens next?');
   });
 
   it('leaves out unknown dates', async () => {

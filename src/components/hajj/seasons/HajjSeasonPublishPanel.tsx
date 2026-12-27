@@ -9,7 +9,7 @@ import type { HajjSeasonStatusAction } from '@/hooks/queries/useHajjSeasons';
 import type { HajjSeasonStatus } from '@/lib/services/hajj-seasons/hajj-season-types';
 
 // Card #683: publish and withdraw a season. Each asks first and says what will happen. There is
-// no archive and no delete button: that is not decided.
+// no archive button: that is not decided. Deleting is in HajjSeasonDelete.
 
 interface HajjSeasonPublishPanelProps {
   status: HajjSeasonStatus;

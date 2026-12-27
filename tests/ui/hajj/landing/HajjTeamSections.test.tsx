@@ -30,7 +30,7 @@ describe('HajjGuidesSection', () => {
   it('shows every guide in order, with the photo or a silhouette', async () => {
     render(<HajjGuidesSection guides={GUIDES} />, { wrapper: await intlWrapper('nl') });
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Uw begeleiders' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Je begeleiders' })).toBeInTheDocument();
     const [first, second] = guideCards();
     expect(within(first!).getByRole('heading', { name: 'Yusuf Qa' })).toBeInTheDocument();
     expect(within(first!).getByText('Reisleider')).toBeInTheDocument();

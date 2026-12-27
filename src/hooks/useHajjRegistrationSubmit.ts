@@ -43,10 +43,11 @@ export interface SubmitTarget {
 }
 
 // Card #687: why a send was refused: the first refused field, or duplicate / draft_expired / server.
-function submitErrorTargetOf(error: SubmitError): string {
+function submitErrorTargetOf(error: SubmitError, code: string | null): string {
+  if (code === 'DUPLICATE') {
+    return 'duplicate';
+  }
   switch (error.kind) {
-    case 'duplicate':
-      return 'duplicate';
     case 'photos_expired':
       return 'draft_expired';
     case 'invalid':
@@ -58,14 +59,15 @@ function submitErrorTargetOf(error: SubmitError): string {
 
 function toSubmitError(failure: HajjApiFailure): SubmitError {
   const text = { message: failure.message, fallback: failure.fallback };
-  if (failure.code === 'DUPLICATE') {
-    return { kind: 'duplicate', ...text };
-  }
   if (failure.code === 'DRAFT_EXPIRED') {
     return { kind: 'photos_expired', ...text };
   }
-  if (failure.code === 'INVALID' && failure.fields) {
+  // A passport number that is used already comes with its field (card #764).
+  if (failure.fields && (failure.code === 'INVALID' || failure.code === 'DUPLICATE')) {
     return { kind: 'invalid', fields: failure.fields, ...text };
+  }
+  if (failure.code === 'DUPLICATE') {
+    return { kind: 'duplicate', ...text };
   }
   return { kind: 'other', ...text };
 }
@@ -94,7 +96,7 @@ export function useHajjRegistrationSubmit(target: SubmitTarget) {
         return null;
       }
       const submitError = toSubmitError(result);
-      trackHajjEvent('submit_error', { target: submitErrorTargetOf(submitError) });
+      trackHajjEvent('submit_error', { target: submitErrorTargetOf(submitError, result.code) });
       if (submitError.kind === 'photos_expired') {
         target.onPhotosExpired();
       }

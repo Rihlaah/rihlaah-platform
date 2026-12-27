@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { fetchHajjRegistrationRow } from '@/lib/repositories/hajj-dashboard-repository';
 import { toRegistrationDetail } from '@/lib/services/hajj-dashboard/hajj-detail-mapper';
 
+import { listRpcRow } from '../../../../stubs/hajj-list-rpc-row';
+
 import type {
   HajjRegistrationPersonRow,
   HajjRegistrationRow,
@@ -61,6 +63,7 @@ function registration(overrides: Partial<HajjRegistrationRow> = {}): HajjRegistr
     emergency_contact_phone: '0687654321',
     emergency_contact_relationship: 'broer',
     package_id: 'package-1',
+    package: { name: 'A1800', trip: { name: 'Hadj 2027' } },
     room_type: '4-persoons',
     nusuk_reference: 'NSK-1',
     nusuk_confirmation_path: 'drafts/hajj/secret-draft/nusuk/a.pdf',
@@ -85,11 +88,11 @@ function registration(overrides: Partial<HajjRegistrationRow> = {}): HajjRegistr
   };
 }
 
-const OTHER_NUMBER = 3;
+const CONTEXT = { seasonName: 'Hadj mei 2027', listed: undefined };
 
 describe('toRegistrationDetail', () => {
   it('maps the registration, its season, address, emergency contact and package', () => {
-    const detail = toRegistrationDetail(registration(), 'Hadj mei 2027');
+    const detail = toRegistrationDetail(registration(), CONTEXT);
 
     expect(detail).toMatchObject({
       status: 'package_bought',
@@ -97,6 +100,8 @@ describe('toRegistrationDetail', () => {
       address: { street: 'Teststraat', houseNumber: '1', postalCode: '1000AA', city: 'Amsterdam' },
       emergency: { name: 'Nood', phone: '0687654321', relationship: 'broer' },
       packageId: 'package-1',
+      packageName: 'A1800',
+      packageTripName: 'Hadj 2027',
       roomType: '4-persoons',
       nusukReference: 'NSK-1',
       hasNusukConfirmation: true,
@@ -107,24 +112,45 @@ describe('toRegistrationDetail', () => {
     });
   });
 
-  // Card #830: the same rule as the list.
-  it.each([
-    ['another number, handed in', OTHER_NUMBER, '2026-12-05T09:00:00Z', true],
-    ['another number, not handed in yet', OTHER_NUMBER, null, false],
-    ['the same number', 2, '2026-12-05T09:00:00Z', false],
-    ['no number of step 1', null, '2026-12-05T09:00:00Z', false],
-  ])('marks a different number of travellers: %s', (_label, reported, submittedAt, mismatch) => {
-    const row = registration({
-      companion_count: 1,
-      reported_person_count: reported,
-      details_submitted_at: submittedAt,
+  // Card #764: the check of the details is the one the list shows.
+  it('takes the state of the details from the list', () => {
+    const listed = listRpcRow({
+      details_state: 'submitted',
+      details_filled: 5,
+      details_total: 9,
+      missing: [{ code: 'COMPANION_MISSING', sort_order: 1 }],
     });
 
-    expect(toRegistrationDetail(row, 'Hadj').personCountMismatch).toBe(mismatch);
+    expect(toRegistrationDetail(registration(), { ...CONTEXT, listed })).toMatchObject({
+      detailsState: 'submitted',
+      detailsFilled: 5,
+      detailsTotal: 9,
+      missing: [{ code: 'COMPANION_MISSING', field: null }],
+    });
+    expect(toRegistrationDetail(registration(), CONTEXT)).toMatchObject({
+      detailsState: null,
+      missing: null,
+    });
+  });
+
+  it('counts the travellers the customer reported, or the ones of the registration', () => {
+    const countOf = (row: HajjRegistrationRow) => toRegistrationDetail(row, CONTEXT).travellerCount;
+
+    expect(countOf(registration({ reported_person_count: 1 }))).toBe(1);
+    expect(countOf(registration({ reported_person_count: null }))).toBe(2);
+  });
+
+  it('leaves the names of a traveller who is not filled in yet empty', () => {
+    const row = registration({ persons: [person({ first_name: null, last_name: null })] });
+
+    expect(toRegistrationDetail(row, CONTEXT).persons[0]).toMatchObject({
+      firstName: '',
+      lastName: '',
+    });
   });
 
   it('maps every person with booleans for the documents', () => {
-    const [main] = toRegistrationDetail(registration(), 'Hadj').persons;
+    const [main] = toRegistrationDetail(registration(), CONTEXT).persons;
 
     expect(main).toEqual({
       id: 'person-1',
@@ -155,13 +181,13 @@ describe('toRegistrationDetail', () => {
       person({ id: 'p2', sort_order: 1, is_main_applicant: false }),
     ];
 
-    const detail = toRegistrationDetail(registration({ persons: rows }), 'Hadj');
+    const detail = toRegistrationDetail(registration({ persons: rows }), CONTEXT);
 
     expect(detail.persons.map(({ id }) => id)).toEqual(['p1', 'p2', 'p3']);
   });
 
   it('never carries a storage path to the browser', () => {
-    const detail = toRegistrationDetail(registration(), 'Hadj');
+    const detail = toRegistrationDetail(registration(), CONTEXT);
 
     expect(JSON.stringify(detail)).not.toMatch(/drafts\/|_path|draft_id|token/);
   });
@@ -169,7 +195,7 @@ describe('toRegistrationDetail', () => {
   it('has no persons and no confirmation when there are none', () => {
     const detail = toRegistrationDetail(
       registration({ persons: null, nusuk_confirmation_path: null }),
-      'Hadj',
+      CONTEXT,
     );
 
     expect(detail.persons).toEqual([]);
@@ -180,7 +206,7 @@ describe('toRegistrationDetail', () => {
 describe('a traveller who is off the trip', () => {
   const PILGRIM = '11111111-1111-4111-8111-111111111111';
   const offTrip = (status: string, links: Partial<HajjRegistrationPersonRow>) =>
-    toRegistrationDetail(registration({ status, persons: [person(links)] }), 'Hadj').persons[0]!
+    toRegistrationDetail(registration({ status, persons: [person(links)] }), CONTEXT).persons[0]!
       .isOffTrip;
 
   it('had a pilgrim on the trip and has none any more', () => {
@@ -197,7 +223,7 @@ describe('a traveller who is off the trip', () => {
   it('is told without the ids of the pilgrim', () => {
     const detail = toRegistrationDetail(
       registration({ status: 'converted', persons: [person({ previous_pilgrim_id: PILGRIM })] }),
-      'Hadj',
+      CONTEXT,
     );
     expect(JSON.stringify(detail)).not.toContain(PILGRIM);
   });

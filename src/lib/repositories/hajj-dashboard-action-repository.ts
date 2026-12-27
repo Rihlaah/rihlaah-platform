@@ -13,10 +13,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // client, so RLS proves access; the writes use the service role and name the organisation.
 
 const ACTION_COLUMNS = `id, status, registration_number, season_id, submitted_at, customer_updated_at,
-  contact_first_name, contact_last_name, contact_email, package_check_requested_at,
-  package_reminder_count, details_requested_at, details_reminder_count,
-  season:hajj_seasons(slug, label, expected_start_date),
-  persons:hajj_registration_persons(id, sort_order, is_main_applicant, first_name, last_name, email)`;
+  contact_first_name, contact_last_name, contact_email, room_type, package_check_requested_at,
+  package_reminder_count, details_requested_at, details_reminder_count, details_submitted_at,
+  season:hajj_seasons(slug, label, expected_start_date), package:hajj_packages(name),
+  persons:hajj_registration_persons(id, sort_order, is_main_applicant, first_name, last_name, email,
+    relationship, passport_expiry_date)`;
 
 export interface HajjActionPerson {
   id: string;
@@ -25,6 +26,8 @@ export interface HajjActionPerson {
   first_name: string | null;
   last_name: string | null;
   email: string | null;
+  relationship: string | null;
+  passport_expiry_date: string | null;
 }
 
 export interface HajjActionRegistration {
@@ -37,11 +40,14 @@ export interface HajjActionRegistration {
   contact_first_name: string;
   contact_last_name: string;
   contact_email: string;
+  room_type: string | null;
   package_check_requested_at: string | null;
   package_reminder_count: number;
   details_requested_at: string | null;
   details_reminder_count: number;
+  details_submitted_at: string | null;
   season: { slug: string; label: string; expected_start_date: string | null } | null;
+  package: { name: string } | null;
   persons: HajjActionPerson[] | null;
 }
 
@@ -50,7 +56,8 @@ export interface HajjRegistrationKey {
   organizationId: string;
 }
 
-export type HajjRpcResult<T> = { ok: true; data: T } | { ok: false; code: HajjRefusalCode };
+export type HajjRpcResult<T> =
+  { ok: true; data: T } | { ok: false; code: HajjRefusalCode; details: string | null };
 
 function failed(action: string, error: { message: string }): Error {
   return new Error(`Hajj registration: ${action} failed: ${error.message}`);
@@ -60,13 +67,13 @@ function failed(action: string, error: { message: string }): Error {
 function rpcResult<T>(
   action: string,
   data: unknown,
-  error: { message: string } | null,
+  error: { message: string; details?: string | null } | null,
 ): HajjRpcResult<T> {
   if (!error) {
     return { ok: true, data: data as T };
   }
   if (isHajjRefusalCode(error.message)) {
-    return { ok: false, code: error.message };
+    return { ok: false, code: error.message, details: error.details ?? null };
   }
   throw failed(action, error);
 }

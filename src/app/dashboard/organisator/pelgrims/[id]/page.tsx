@@ -65,6 +65,7 @@ import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewB
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
+import HajjPilgrimRegistrationRow from '@/components/hajj/pilgrim/HajjPilgrimRegistrationRow';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
@@ -84,6 +85,7 @@ import NoteTimestamp from '@/components/pilgrim/NoteTimestamp';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import EditButton from '@/components/ui/EditButton';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
+import { useHajjPilgrimRegistrations } from '@/hooks/queries/useHajjPilgrimRegistrations';
 import {
   useCreatePilgrimNote,
   useDeletePilgrim,
@@ -1290,14 +1292,17 @@ function formatMedicalConditions(
 }
 
 function BoekingenSection({
+  pilgrimId,
   bookings,
   onNavigate,
 }: {
+  pilgrimId: string;
   bookings: BookingRecord[];
   onNavigate: (id: string) => void;
 }) {
   const translate = useTranslations('pilgrims.detail');
   const locale = useAppLocale();
+  const { data: registrations = [] } = useHajjPilgrimRegistrations(pilgrimId);
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <SectionTitle title={translate('sections.bookings')} className="mb-4" />
@@ -1339,7 +1344,10 @@ function BoekingenSection({
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200 bg-white">
-            {bookings.length === 0 ? (
+            {registrations.map((registration) => (
+              <HajjPilgrimRegistrationRow key={registration.id} registration={registration} />
+            ))}
+            {bookings.length + registrations.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-6 py-4 text-center whitespace-nowrap text-gray-500">
                   {translate('bookings.empty')}
@@ -3247,6 +3255,7 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
 
           {/* Boekingen Section */}
           <BoekingenSection
+            pilgrimId={pilgrim.id}
             bookings={bookings}
             onNavigate={(id) => router.push(`/dashboard/organisator/boekingen/${id}`)}
           />

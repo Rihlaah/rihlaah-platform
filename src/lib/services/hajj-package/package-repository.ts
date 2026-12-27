@@ -29,7 +29,7 @@ async function callRpc<Value>(
   if (!error) {
     return accepted(data as Value);
   }
-  const refusal = databaseRefusal(error.message);
+  const refusal = databaseRefusal(error.message, error.details);
   if (refusal) {
     return refused(refusal);
   }

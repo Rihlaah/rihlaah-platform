@@ -47,9 +47,7 @@ function KnownDetails({ main }: { main?: HajjPackagePerson }) {
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-sm">
-        {copy('main.knownHint', { organization: view.organization.name })}
-      </p>
+      <p className="mt-2 text-sm">{copy('main.knownHint')}</p>
     </div>
   );
 }

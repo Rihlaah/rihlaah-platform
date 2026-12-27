@@ -3,76 +3,91 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
+import { Check } from 'lucide-react';
+
 import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 import { buildHajjTripHref } from '@/lib/utils/hajj-dashboard-paths';
+import HajjDialog, { DIALOG_CANCEL, DIALOG_CONFIRM } from '@/components/hajj/dialog/HajjDialog';
+
+import HajjConversionNotices from './HajjConversionNotices';
+import HajjPersonLine from './HajjPersonLine';
 
 import type {
+  HajjAccountOutcome,
   HajjConversionResult,
-  HajjConvertedDocument,
-  HajjConvertedPerson,
 } from '@/lib/services/hajj-conversion/conversion-types';
 
-// Card #772: what happened: per traveller the account, the documents that did not come over and
-// whether the mail went.
+const BADGES = {
+  invited: { label: 'invited', tone: 'yellow' },
+  later: { label: 'later', tone: 'yellow' },
+  ready: { label: 'ready', tone: 'grey' },
+  linked: { label: 'linked', tone: 'grey' },
+  no_email: { label: 'attention', tone: 'red' },
+  no_account_pages: { label: 'attention', tone: 'red' },
+  app_disabled: { label: 'attention', tone: 'red' },
+  failed: { label: 'attention', tone: 'red' },
+} as const satisfies Record<HajjAccountOutcome, { label: string; tone: string }>;
 
-export function HajjAccountLines({ persons }: { persons: HajjConvertedPerson[] }) {
+function Travellers({ persons }: Pick<HajjConversionResult, 'persons'>) {
   const translate = useTranslations('hajj.dashboard.conversion');
+  const main = persons.find((person) => person.isMainApplicant)?.firstName ?? '';
   return (
-    <ul className="text-sm text-gray-700">
-      {persons.map((person) => (
-        <li key={person.personId}>
-          {translate(`account.${person.account}`, { name: person.name })}
-        </li>
-      ))}
+    <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200">
+      {persons.map(({ personId, name, account, isMainApplicant }) => {
+        const role = translate(isMainApplicant ? 'person.main' : 'account.role');
+        const text = translate(`account.${account}`, { main });
+        return (
+          <HajjPersonLine
+            key={personId}
+            name={name}
+            description={
+              account === 'linked' ? (
+                <span className="inline-block first-letter:uppercase">{text}</span>
+              ) : (
+                `${role} · ${text}`
+              )
+            }
+            badge={translate(`badge.${BADGES[account].label}`)}
+            tone={BADGES[account].tone}
+          />
+        );
+      })}
     </ul>
   );
 }
 
-export function HajjFailedDocuments({ documents }: { documents: HajjConvertedDocument[] }) {
+/** Cards #772 and #764: what happened, per traveller, and whether the mail went. */
+export default function HajjConversionOutcome({
+  result,
+  onClose,
+}: {
+  result: HajjConversionResult;
+  onClose: () => void;
+}) {
   const translate = useTranslations('hajj.dashboard.conversion');
-  const failed = documents.filter((document) => document.outcome === 'failed');
-  if (failed.length === 0) {
-    return null;
-  }
+  const { trip, persons, registrationNumber } = result;
   return (
-    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-      <p className="font-medium">{translate('documentsFailed')}</p>
-      <ul className="list-disc ps-5">
-        {failed.map((document) => (
-          <li key={`${document.personId}-${document.kind}`}>
-            {translate('documentOf', {
-              kind: translate(`kind.${document.kind}`),
-              name: document.name,
-            })}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export function HajjMailLine({ mail }: { mail: HajjConversionResult['mail'] }) {
-  const translate = useTranslations('hajj.dashboard.conversion');
-  return <p className="text-sm text-gray-700">{translate(`mail.${mail}`)}</p>;
-}
-
-export default function HajjConversionOutcome({ result }: { result: HajjConversionResult }) {
-  const translate = useTranslations('hajj.dashboard.conversion');
-  const actions = useTranslations('hajj.dashboard.actions');
-  return (
-    <div className="flex flex-col gap-3 text-start" {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}>
-      <p role="status" className="font-medium text-gray-900">
-        {translate('done', { trip: result.trip.name })}
-      </p>
-      <HajjAccountLines persons={result.persons} />
-      <HajjFailedDocuments documents={result.documents} />
-      <HajjMailLine mail={result.mail} />
-      <Link
-        href={buildHajjTripHref(result.trip.id)}
-        className="self-start text-sm font-medium text-gray-900 underline"
-      >
-        {actions('toTrip')}
-      </Link>
-    </div>
+    <HajjDialog
+      icon={Check}
+      tone="green"
+      title={translate('doneTitle', { trip: trip.name })}
+      subtitle={translate('doneSubtitle', { number: registrationNumber, count: persons.length })}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className={DIALOG_CANCEL} onClick={onClose}>
+            {translate('close')}
+          </button>
+          <Link href={buildHajjTripHref(trip.id)} className={DIALOG_CONFIRM}>
+            {translate('toTrip')}
+          </Link>
+        </>
+      }
+    >
+      <div role="status" className="flex flex-col gap-5" {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}>
+        <Travellers persons={persons} />
+        <HajjConversionNotices result={result} />
+      </div>
+    </HajjDialog>
   );
 }

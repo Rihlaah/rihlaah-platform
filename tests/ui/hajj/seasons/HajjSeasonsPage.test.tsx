@@ -20,7 +20,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({ notFound: mocks.notFound }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
-vi.mock('@/hooks/queries/useHajjSeasons', () => ({ useHajjSeasonList: () => mocks.query() }));
+vi.mock('@/hooks/queries/useHajjSeasons', () => ({
+  useHajjSeasonList: () => mocks.query(),
+  useDeleteHajjSeason: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
 vi.mock('@/hooks/queries/usePublicPagesState', () => ({
   usePublicPagesState: () => mocks.publicPagesState(),
 }));
@@ -75,6 +78,9 @@ describe('HajjSeasonsPage', () => {
     expect(within(draftRow).getByText('Vanaf 10 april 2027 18:00')).toBeInTheDocument();
     expect(within(draftRow).getByText('4 aanmeldingen')).toBeInTheDocument();
     expect(screen.getByText('1 aanmelding')).toBeInTheDocument();
+    // Card #764: only a season that is not published can be deleted.
+    expect(within(draftRow).getByRole('button', { name: 'Verwijderen' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Verwijderen' })).toHaveLength(1);
   });
 
   it('links Bewerken to the edit page and Voorbeeld to the public page in a new tab', async () => {

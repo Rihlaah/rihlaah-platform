@@ -18,6 +18,7 @@ export function packagePerson(overrides: Partial<HajjPackageRpcOpen['persons'][n
   return {
     id: MAIN_PERSON_ID,
     sort_order: 0,
+    outside_count: false,
     is_main_applicant: true,
     person_type: 'adult' as const,
     relationship: null,
@@ -129,7 +130,10 @@ export const PACKAGE_ORGANIZATION_ROW = {
   hajj_enabled: true,
 };
 
-type RpcAnswer = { data?: unknown; error?: { message: string; code?: string } | null };
+type RpcAnswer = {
+  data?: unknown;
+  error?: { message: string; code?: string; details?: string } | null;
+};
 
 function tableBuilder(rows: Record<string, unknown>[]) {
   let matching = rows;

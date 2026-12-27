@@ -2,7 +2,6 @@ import 'server-only';
 
 import { type NextRequest, NextResponse } from 'next/server';
 
-import { translateNusukMessage } from '@/lib/hajj-photo/nusuk-messages';
 import { hajjApiLanguage } from '@/lib/services/hajj-registration/hajj-api-language';
 import {
   hajjApiError,
@@ -12,6 +11,7 @@ import {
 } from '@/lib/services/hajj-registration/hajj-api-responses';
 
 import { packageFieldMessages, readFormFields } from './package-body';
+import { packageRefusalText } from './package-refusal-text';
 import { HAJJ_ORGANIZATION_HEADER } from './package-request';
 
 import type { HajjPackageOutcome, HajjPackageRefusal } from './package-outcome';
@@ -29,6 +29,7 @@ const REFUSAL_STATUS: Record<HajjPackageRefusal['code'], number> = {
   INVALID: 422,
   PACKAGE_ALREADY_REPORTED: 409,
   PACKAGE_NOT_REPORTED: 409,
+  PERSON_COUNT_MISMATCH: 409,
   DUPLICATE: 409,
   INTERNAL: 500,
 };
@@ -46,11 +47,10 @@ async function refusalAnswer(
   language: HajjApiLanguage,
 ): Promise<NextResponse> {
   const translate = await language.translator();
-  const error = refusal.nusukMessage
-    ? translateNusukMessage(refusal.nusukMessage, translate)
-    : translate(`package.api.${refusal.reason}`);
+  const { message, fieldMessage } = packageRefusalText(refusal, translate);
+  const fields = refusal.field ? { fields: { [refusal.field]: fieldMessage } } : {};
   return NextResponse.json(
-    { code: refusal.code, error, ...(refusal.field ? { fields: { [refusal.field]: error } } : {}) },
+    { code: refusal.code, error: message, ...fields },
     { status: REFUSAL_STATUS[refusal.code] },
   );
 }

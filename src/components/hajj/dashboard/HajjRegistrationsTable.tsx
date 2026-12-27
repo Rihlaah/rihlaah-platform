@@ -1,177 +1,66 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
-import { canConvertRegistration } from '@/lib/services/hajj-dashboard/registration-status';
-import { hajjRegistrationDashboardPath } from '@/lib/utils/hajj-dashboard-paths';
-import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
-import LocalDateTime from '@/components/time-zone/LocalDateTime';
+import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 
-import HajjCompleteness from './HajjCompleteness';
-import HajjStatusBadge from './HajjStatusBadge';
-import { HajjDetailsCell, HajjPackageCell } from './HajjStepCells';
+import HajjRegistrationRow, { LESSER_CELL } from './HajjRegistrationRow';
 
 import type { HajjSelection } from '@/hooks/useHajjSelection';
-import type { Translate } from '@/lib/i18n/translate';
 import type { HajjRegistrationListRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 
 interface HajjRegistrationsTableProps {
   rows: HajjRegistrationListRow[];
-  /** Offers a column to pick registrations for the bulk conversion. */
-  selection?: HajjSelection;
+  selection: HajjSelection;
 }
 
-// Below md only number and name stay (the row arrow needs the room); the rest is on the detail page.
-const LESSER_COLUMN = 'hidden md:table-cell';
-const EMAIL_MAX_WIDTH = 'block max-w-[10rem] truncate';
-const NAME_MAX_WIDTH = 'block max-w-[6rem] truncate md:max-w-[10rem]';
+const COLUMNS = [
+  { key: 'registration', className: '' },
+  { key: 'customer', className: '' },
+  { key: 'travellers', className: LESSER_CELL },
+  { key: 'package', className: LESSER_CELL },
+  { key: 'status', className: 'hidden sm:table-cell' },
+  { key: 'progress', className: `${LESSER_CELL} w-1/4` },
+] as const;
 
-function identityColumns(translate: Translate): Column<HajjRegistrationListRow>[] {
-  return [
-    {
-      header: translate('registrationNumber'),
-      render: (row) => (
-        <Link
-          href={hajjRegistrationDashboardPath(row.id)}
-          onClick={(event) => event.stopPropagation()}
-          className="font-medium text-gray-900 underline decoration-yellow-400 underline-offset-2"
-        >
-          <bdi>{row.registrationNumber}</bdi>
-        </Link>
-      ),
-    },
-    {
-      header: translate('name'),
-      render: (row) => (
-        <>
-          <span className={`mx-auto ${NAME_MAX_WIDTH}`} title={row.name}>
-            {row.name}
-          </span>
-          {row.changedByCustomer && (
-            <span className="mt-1 inline-block rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-800">
-              {translate('changedByCustomer')}
-            </span>
-          )}
-        </>
-      ),
-    },
-    {
-      header: translate('email'),
-      render: (row) => (
-        <span className={`mx-auto ${EMAIL_MAX_WIDTH}`} title={row.email}>
-          <bdi>{row.email}</bdi>
-        </span>
-      ),
-      className: LESSER_COLUMN,
-    },
-  ];
-}
-
-function detailColumns(translate: Translate): Column<HajjRegistrationListRow>[] {
-  const yesNo = (value: boolean) => (value ? translate('yes') : translate('no'));
-  return [
-    {
-      header: translate('phone'),
-      render: (row) => <bdi>{row.phone}</bdi>,
-      className: LESSER_COLUMN,
-    },
-    {
-      header: translate('companions'),
-      render: (row) => row.companionCount,
-      className: LESSER_COLUMN,
-    },
-    { header: translate('photo'), render: (row) => yesNo(row.hasPhoto), className: LESSER_COLUMN },
-    {
-      header: translate('passportCopy'),
-      render: (row) => yesNo(row.hasPassportCopy),
-      className: LESSER_COLUMN,
-    },
-    {
-      header: translate('createdAt'),
-      render: (row) => <LocalDateTime value={row.createdAt} />,
-      className: LESSER_COLUMN,
-    },
-  ];
-}
-
-function statusColumns(translate: Translate, steps: Translate): Column<HajjRegistrationListRow>[] {
-  return [
-    {
-      header: translate('status'),
-      render: (row) => <HajjStatusBadge status={row.status} />,
-      className: LESSER_COLUMN,
-    },
-    {
-      header: steps('packageReported'),
-      render: (row) => <HajjPackageCell row={row} />,
-      className: LESSER_COLUMN,
-    },
-    {
-      header: steps('details'),
-      render: (row) => <HajjDetailsCell row={row} />,
-      className: LESSER_COLUMN,
-    },
-    {
-      header: translate('completeness'),
-      render: (row) => <HajjCompleteness missing={row.missing} />,
-      className: LESSER_COLUMN,
-    },
-  ];
-}
-
-function selectionColumn(
-  translate: Translate,
-  { isSelected, toggle }: HajjSelection,
-): Column<HajjRegistrationListRow> {
-  return {
-    header: translate('select'),
-    render: (row) => {
-      const selectable = canConvertRegistration(row.status);
-      return (
-        // The whole cell is the target: a click beside the box must not open the registration.
-        <label className="inline-flex p-2" onClick={(event) => event.stopPropagation()}>
+function HeaderRow({ selection }: { selection: HajjSelection }) {
+  const translate = useTranslations('hajj.dashboard.table');
+  return (
+    <tr>
+      <th className="w-12 py-3 ps-4 text-start">
+        <label className="inline-flex p-2">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-gray-900"
-            aria-label={translate('selectRow', { number: row.registrationNumber })}
-            checked={selectable && isSelected(row.id)}
-            disabled={!selectable}
-            onChange={() => toggle(row.id)}
+            className="h-4 w-4 accent-yellow-500"
+            aria-label={translate('selectPage')}
+            checked={selection.isPageSelected}
+            onChange={selection.togglePage}
           />
         </label>
-      );
-    },
-  };
+      </th>
+      {COLUMNS.map(({ key, className }) => (
+        <th key={key} className={`px-3 py-3 text-start font-medium ${className}`}>
+          {translate(key)}
+        </th>
+      ))}
+      <th className="w-10" aria-hidden="true" />
+    </tr>
+  );
 }
 
-function columnsFor(
-  translate: Translate,
-  steps: Translate,
-  selection: HajjSelection | undefined,
-): Column<HajjRegistrationListRow>[] {
-  return [
-    ...(selection ? [selectionColumn(translate, selection)] : []),
-    ...identityColumns(translate),
-    ...statusColumns(translate, steps),
-    ...detailColumns(translate),
-  ];
-}
-
+/** Card #764: the registrations, without scrolling sideways. */
 export default function HajjRegistrationsTable({ rows, selection }: HajjRegistrationsTableProps) {
-  const router = useRouter();
   const translate = useTranslations('hajj.dashboard.table');
-  const steps = useTranslations('hajj.dashboard.steps');
   return (
-    <DashboardTable
-      maskRows
-      data={rows}
-      columns={columnsFor(translate, steps, selection)}
-      onRowClick={(row) => router.push(hajjRegistrationDashboardPath(row.id))}
-      getRowId={(row) => row.id}
-      scrollRegionLabel={translate('label')}
-      compact
-    />
+    <table className="w-full text-base" aria-label={translate('label')}>
+      <thead className="border-y border-gray-200 bg-gray-50 text-sm text-gray-600">
+        <HeaderRow selection={selection} />
+      </thead>
+      <tbody className="divide-y divide-gray-200" {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}>
+        {rows.map((row) => (
+          <HajjRegistrationRow key={row.id} row={row} selection={selection} />
+        ))}
+      </tbody>
+    </table>
   );
 }

@@ -3,6 +3,7 @@
 import { type FormEvent } from 'react';
 
 import { PANEL_CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
+import { FAILURE_BOX } from '@/lib/utils/hajj-package-styles';
 import ErrorSummary from '@/components/hajj/registration/ErrorSummary';
 import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
 import {
@@ -22,12 +23,14 @@ function FormActions({ onCancel }: { onCancel?: () => void }) {
   const { view, errors, failure, attempt, isSaving, uploads, save } = usePackageForm();
   const copy = useHajjPackageCopy();
   const isSubmitted = Boolean(view.registration.details_submitted_at);
+  // A sentence about one traveller stands at their card.
+  const isAtTraveller = Object.keys(errors).some((path) => path.startsWith('companions.'));
   const isBlocked = isSaving || uploads.isUploading;
   return (
     <div className={`${PANEL_CARD} flex flex-col gap-4`}>
-      <ErrorSummary errors={errors} attempt={attempt} />
-      {failure && (
-        <p role="alert" className="rounded-[14px] border border-red-300 bg-red-50 p-4 text-red-900">
+      {!failure && <ErrorSummary errors={errors} attempt={attempt} />}
+      {failure && !isAtTraveller && (
+        <p role="alert" className={FAILURE_BOX}>
           {failure}
         </p>
       )}

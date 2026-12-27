@@ -2,7 +2,6 @@ import 'server-only';
 
 import { type NextRequest, NextResponse } from 'next/server';
 
-import { translateNusukMessage } from '@/lib/hajj-photo/nusuk-messages';
 import { alertWhenSiteRouteFailed } from '@/lib/services/sites/site-alert';
 import { siteCodeResponse, siteValidationFailedWith } from '@/lib/services/sites/site-api-errors';
 import { siteHajjLanguage } from '@/lib/services/sites/site-hajj-language';
@@ -12,6 +11,8 @@ import {
   type SiteRateLimitRule,
 } from '@/lib/services/sites/site-rate-limit';
 import { withSiteAuth } from '@/lib/services/sites/with-site-auth';
+
+import { type HajjRefusalText, packageRefusalText } from './package-refusal-text';
 
 import type { HajjPackageScope } from './package-access';
 import type { HajjPackageOutcome, HajjPackageRefusal } from './package-outcome';
@@ -25,14 +26,12 @@ import type { z } from 'zod';
 
 const HTTP_CONFLICT = 409;
 
-async function refusalMessage(
+async function refusalText(
   refusal: HajjPackageRefusal,
   context: SiteRequestContext,
-): Promise<string> {
+): Promise<HajjRefusalText> {
   const translate = await siteHajjLanguage(context.errors.locale).translator();
-  return refusal.nusukMessage
-    ? translateNusukMessage(refusal.nusukMessage, translate)
-    : translate(`package.api.${refusal.reason}`);
+  return packageRefusalText(refusal, translate);
 }
 
 async function refusalAnswer(
@@ -45,8 +44,8 @@ async function refusalAnswer(
   if (refusal.code === 'INTERNAL') {
     return context.errors.codeResponse('INTERNAL');
   }
-  const message = await refusalMessage(refusal, context);
-  const details = [{ path: refusal.field ?? '', message }];
+  const { message, fieldMessage } = await refusalText(refusal, context);
+  const details = [{ path: refusal.field ?? '', message: fieldMessage }];
   if (refusal.code === 'INVALID') {
     return siteValidationFailedWith(context.errors, details);
   }

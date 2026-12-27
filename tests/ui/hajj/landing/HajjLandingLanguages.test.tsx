@@ -95,7 +95,9 @@ describe('registration notice', () => {
     const view = viewOf({ registrationState: 'not_open' });
     render(<RegistrationNotice view={view} />, { wrapper: await intlWrapper('nl') });
     expect(screen.getByText('De vooraanmelding opent op 1 maart 2027')).toBeInTheDocument();
-    expect(screen.getByText('U kunt de stappen hieronder alvast doorlopen.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Je kunt de stappen hieronder alvast bekijken en je voorbereiden.'),
+    ).toBeInTheDocument();
 
     const english = render(<RegistrationNotice view={view} />, {
       wrapper: await intlWrapper('en'),
@@ -110,7 +112,7 @@ describe('registration notice', () => {
     });
 
     expect(screen.getByText('التسجيل المسبق مغلق')).toBeInTheDocument();
-    expect(screen.getByText('هل لديك سؤال؟ تواصل مع \u2068Testreizen\u2069.')).toBeInTheDocument();
+    expect(screen.getByText('هل لديك سؤال؟ تواصل معنا.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'info@example.test' })).toHaveAttribute('dir', 'ltr');
     expect(screen.getByRole('link', { name: '+31 20 123 45 67' })).toHaveAttribute('dir', 'ltr');
   });

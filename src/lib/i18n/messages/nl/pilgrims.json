@@ -384,7 +384,9 @@
       "status": "Boekingsstatus",
       "paymentStatus": "Betaalstatus",
       "empty": "Geen boekingen gevonden.",
-      "navigate": "Navigate"
+      "navigate": "Navigate",
+      "hajjAssigned": "Ingedeeld",
+      "hajjPayment": "Via Nusuk"
     },
     "trips": {
       "date": "Reisdatum",

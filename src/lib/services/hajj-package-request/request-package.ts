@@ -6,6 +6,7 @@ import {
 } from '@/lib/repositories/hajj-dashboard-package-repository';
 
 import { type HajjPackageMailOutcome, mailHajjPackageLink } from './mail-package-link';
+import { readMissingDetails } from './missing-details';
 
 import type { HajjRequestStep } from '@/lib/services/hajj-dashboard/registration-status';
 
@@ -20,7 +21,12 @@ export interface HajjStepRequest {
 
 export async function requestHajjStep(request: HajjStepRequest): Promise<HajjPackageMailOutcome> {
   const { organizationId, registration, step } = request;
-  const outcome = await mailHajjPackageLink({ ...request, reminder: false });
+  // Handed in but not complete: the mail says what is missing.
+  const missing =
+    step === 'details' && registration.details_submitted_at
+      ? (await readMissingDetails(registration.id)).linesOf
+      : undefined;
+  const outcome = await mailHajjPackageLink({ ...request, reminder: false, missing });
   if (outcome !== 'sent') {
     return outcome;
   }

@@ -23,11 +23,17 @@ function isPageTemplate(value: string): boolean {
   return WEB_ADDRESS_PATTERN.test(value) && value.includes(SEASON_PLACEHOLDER);
 }
 
-async function sitePageUrl(organizationId: string, seasonSlug: string): Promise<string | null> {
+async function sitePageUrl(
+  organizationId: string,
+  seasonSlug: string,
+  addressOf: (template: string) => string = (template) => template,
+): Promise<string | null> {
   try {
     const pages = await fetchHajjPackageSitePages(organizationId);
     const template = pages.find(isPageTemplate);
-    return template?.replace(SEASON_PLACEHOLDER, encodeURIComponent(seasonSlug)) ?? null;
+    return template
+      ? addressOf(template).replace(SEASON_PLACEHOLDER, encodeURIComponent(seasonSlug))
+      : null;
   } catch (error: unknown) {
     await sendAlert({
       severity: 'P3',
@@ -40,7 +46,7 @@ async function sitePageUrl(organizationId: string, seasonSlug: string): Promise<
   }
 }
 
-async function platformPageUrl(organizationId: string, seasonSlug: string): Promise<string> {
+async function platformSeasonUrl(organizationId: string, seasonSlug: string): Promise<string> {
   const orgSlug = await fetchHajjOrganizationSlug(organizationId);
   await ensureBookingDomainsLoaded();
   // No request headers: a mail link points at a host from our own configuration (the organisation's
@@ -48,7 +54,7 @@ async function platformPageUrl(organizationId: string, seasonSlug: string): Prom
   const seasonUrl =
     hajjOwnDomainSeasonUrl(orgSlug, seasonSlug) ??
     hajjSeasonPageUrl({ headers: new Headers(), orgSlug, seasonSlug });
-  return `${seasonUrl}${PLATFORM_PAGE_SEGMENT}`;
+  return seasonUrl;
 }
 
 export interface HajjPackageLinkInput {
@@ -64,6 +70,22 @@ export async function hajjPackageLink({
 }: HajjPackageLinkInput): Promise<string> {
   const pageUrl =
     (await sitePageUrl(organizationId, seasonSlug)) ??
-    (await platformPageUrl(organizationId, seasonSlug));
+    `${await platformSeasonUrl(organizationId, seasonSlug)}${PLATFORM_PAGE_SEGMENT}`;
   return `${pageUrl}?token=${encodeURIComponent(token)}`;
+}
+
+/** The package page of a client website stands under its season page: /hadj/{season}/pakket. */
+function seasonPageOf(template: string): string {
+  return template.slice(0, template.indexOf(SEASON_PLACEHOLDER) + SEASON_PLACEHOLDER.length);
+}
+
+/** Card #764: the public page of a season, on the website that shows it. */
+export async function hajjSeasonLink({
+  organizationId,
+  seasonSlug,
+}: Omit<HajjPackageLinkInput, 'token'>): Promise<string> {
+  return (
+    (await sitePageUrl(organizationId, seasonSlug, seasonPageOf)) ??
+    (await platformSeasonUrl(organizationId, seasonSlug))
+  );
 }

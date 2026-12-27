@@ -36,6 +36,11 @@ export function canEditRegistration(status: HajjRegistrationStatus): boolean {
   return status !== 'converted';
 }
 
+/** Card #764: a registration the organiser can still do something with. */
+export function isOpenRegistration(status: HajjRegistrationStatus): boolean {
+  return status !== 'converted' && status !== 'cancelled';
+}
+
 /** Card #772: only a bought package can be converted to a trip. */
 export function canConvertRegistration(status: HajjRegistrationStatus): boolean {
   return status === 'package_bought';

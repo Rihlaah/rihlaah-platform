@@ -16,7 +16,7 @@ import type { HajjFormPart } from '@/lib/services/hajj-demo-travel/hajj-form-val
 import type { HajjPageData, HajjTransport } from '@/lib/services/hajj-demo-travel/hajj-page-types';
 
 const PART_NAMES = ['Gegevens', 'Foto’s', 'Controle'];
-const NEXT_LABEL = ['Naar uw foto’s', 'Naar controle'];
+const NEXT_LABEL = ['Naar je foto’s', 'Naar controle'];
 
 function PartSteps() {
   const { part, setPart } = useFormController();
@@ -81,7 +81,7 @@ function ClearLine() {
   if (!asks) {
     return (
       <p className="h-hint h-clear">
-        Wat u invult, bewaren wij tot het versturen alleen op dit apparaat.{' '}
+        Wat je invult, bewaren wij tot het versturen alleen op dit apparaat.{' '}
         <button type="button" className="btn-text btn-text--sm" onClick={() => setAsks(true)}>
           Gegevens wissen
         </button>
@@ -92,8 +92,8 @@ function ClearLine() {
     <p className="h-hint h-clear">
       <strong>
         {isAnother
-          ? 'Wilt u alle ingevulde gegevens van deze aanmelding wissen?'
-          : 'Wilt u alle ingevulde gegevens en de foto’s op dit apparaat wissen?'}
+          ? 'Wil je alle ingevulde gegevens van deze aanmelding wissen?'
+          : 'Wil je alle ingevulde gegevens en de foto’s op dit apparaat wissen?'}
       </strong>{' '}
       <button type="button" className="btn-text btn-text--sm" onClick={clear}>
         Gegevens wissen

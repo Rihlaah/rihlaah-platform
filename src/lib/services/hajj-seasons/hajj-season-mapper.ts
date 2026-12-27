@@ -78,9 +78,13 @@ function toFormValues(row: HajjSeasonRow): HajjSeasonFormValues {
   };
 }
 
+function registrationCountOf(row: HajjSeasonRow): number {
+  return row.hajj_registrations?.[0]?.count ?? 0;
+}
+
 export function toSeasonDetail(
   row: HajjSeasonRow,
-  addresses: HajjSeasonAddresses,
+  facts: Pick<HajjSeasonDetail, 'addresses' | 'waitingForPrices'>,
 ): HajjSeasonDetail {
   return {
     id: row.id,
@@ -88,7 +92,8 @@ export function toSeasonDetail(
     name: seasonDisplayLabel(row.label, row.expected_start_date),
     status: row.status as HajjSeasonStatus,
     values: toFormValues(row),
-    addresses,
+    registrationCount: registrationCountOf(row),
+    ...facts,
   };
 }
 
@@ -106,7 +111,7 @@ export function toSeasonListItem(
     endDate: row.expected_end_date,
     registrationOpensAt: row.registration_opens_at ? localOf(row.registration_opens_at) : null,
     registrationClosesAt: row.registration_closes_at ? localOf(row.registration_closes_at) : null,
-    registrationCount: row.hajj_registrations?.[0]?.count ?? 0,
+    registrationCount: registrationCountOf(row),
     addresses,
   };
 }

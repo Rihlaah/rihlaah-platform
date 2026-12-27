@@ -15,7 +15,6 @@ export type PackageChoice = 'bought' | 'none' | null;
 
 interface PackageChoicesProps {
   chosen: PackageChoice;
-  organization: string;
   onBought: () => void;
   onNone: () => void;
 }
@@ -25,7 +24,6 @@ const SELECTED = 'ring-2 ring-[var(--hajj-accent)]';
 /** The two answers, always on top of an open registration. */
 export default function PackageChoices(props: PackageChoicesProps) {
   const copy = useHajjPackageCopy();
-  const values = { organization: props.organization };
   const choices = [
     { key: 'bought' as const, hint: 'choice.boughtHint', onClick: props.onBought },
     { key: 'none' as const, hint: 'choice.noneHint', onClick: props.onNone },
@@ -41,8 +39,8 @@ export default function PackageChoices(props: PackageChoicesProps) {
           onClick={choice.onClick}
           className={`${CHOICE_CARD} flex flex-col gap-2 p-6 text-start ${props.chosen === choice.key ? SELECTED : ''}`}
         >
-          <span className={ROW_TITLE}>{copy(`choice.${choice.key}`, values)}</span>
-          <span className={ROW_TEXT}>{copy(choice.hint, values)}</span>
+          <span className={ROW_TITLE}>{copy(`choice.${choice.key}`)}</span>
+          <span className={ROW_TEXT}>{copy(choice.hint)}</span>
         </button>
       ))}
     </fieldset>
@@ -50,7 +48,6 @@ export default function PackageChoices(props: PackageChoicesProps) {
 }
 
 interface NoPackageConfirmProps {
-  organization: string;
   isBusy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -63,7 +60,7 @@ export function NoPackageConfirm(props: NoPackageConfirmProps) {
       <h2 id="hajj-package-confirm" className={CARD_TITLE_SECTION}>
         {copy('confirm.title')}
       </h2>
-      <p>{copy('confirm.body', { organization: props.organization })}</p>
+      <p>{copy('confirm.body')}</p>
       <div className="flex flex-wrap gap-3">
         <button
           type="button"

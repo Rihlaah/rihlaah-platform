@@ -7,6 +7,8 @@ import { describeRegistrationWindow } from '@/lib/services/hajj-seasons/hajj-sea
 import { usePublicPagesState } from '@/hooks/queries/usePublicPagesState';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
+import HajjSeasonDelete from './HajjSeasonDelete';
+
 import type { HajjSeasonListItem } from '@/lib/services/hajj-seasons/hajj-season-types';
 
 // Card #683: one season in the list. A draft is previewed on this host (staff only, the session
@@ -69,6 +71,7 @@ export default function HajjSeasonRow({ season }: { season: HajjSeasonListItem }
           {translate('row.edit')}
         </Link>
         <PublicLink season={season} />
+        <HajjSeasonDelete season={season} />
       </div>
     </li>
   );

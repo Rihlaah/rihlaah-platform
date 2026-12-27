@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { NUSUK_PDF_MESSAGE } from '@/lib/hajj-photo/nusuk-photo-rules';
 import PhotoChooseStep from '@/components/hajj/photo-tool/PhotoChooseStep';
 import { PhotoSubjectProvider } from '@/components/hajj/photo-tool/PhotoSubject';
-import { HajjCopyProvider } from '@/components/hajj/shell/HajjCopy';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
@@ -32,11 +31,11 @@ describe('PhotoChooseStep camera button', () => {
 describe('PhotoChooseStep for a co-traveller', () => {
   async function renderFor(kind: 'pasfoto' | 'passport', locale: 'nl' | 'en' | 'ar' = 'nl') {
     render(
-      <HajjCopyProvider informal>
+      <>
         <PhotoSubjectProvider value="traveller">
           <PhotoChooseStep kind={kind} error={NUSUK_PDF_MESSAGE} isBusy={false} onPick={vi.fn()} />
         </PhotoSubjectProvider>
-      </HajjCopyProvider>,
+      </>,
       { wrapper: await intlWrapper(locale) },
     );
   }

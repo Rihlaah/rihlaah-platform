@@ -90,10 +90,10 @@ describe('HajjRegistrationEditor', () => {
     renderEditor();
 
     await userEvent.selectOptions(
-      traveller('Medereiziger 1').getByLabelText('Kamertype'),
+      traveller('Medereiziger 1').getByLabelText('Kamertype (afwijkend)'),
       '4-persoons',
     );
-    await userEvent.type(screen.getByLabelText('Nusuk-referentie'), 'NSK-9');
+    await userEvent.type(screen.getByLabelText('Nusuk-boekingsnummer'), 'NSK-9');
     await save();
 
     expect(mocks.send).toHaveBeenCalledTimes(1);
@@ -247,7 +247,7 @@ describe('HajjRegistrationEditor and a save by the customer in the meantime', ()
   it('sends the moment of the data the draft was started from', async () => {
     const { refetched } = renderEditor({ customerUpdatedAt: LOADED_AT });
 
-    await userEvent.type(screen.getByLabelText('Nusuk-referentie'), 'NSK-9');
+    await userEvent.type(screen.getByLabelText('Nusuk-boekingsnummer'), 'NSK-9');
     refetched({ customerUpdatedAt: LATER_AT });
     await save();
 
@@ -273,7 +273,7 @@ describe('HajjRegistrationEditor and a save by the customer in the meantime', ()
     });
     const { client, refetched } = renderEditor({ customerUpdatedAt: LOADED_AT });
     const invalidate = vi.spyOn(client, 'invalidateQueries');
-    await userEvent.type(screen.getByLabelText('Nusuk-referentie'), 'NSK-9');
+    await userEvent.type(screen.getByLabelText('Nusuk-boekingsnummer'), 'NSK-9');
     expect(reload()).not.toBeInTheDocument();
 
     await save();
@@ -282,7 +282,7 @@ describe('HajjRegistrationEditor and a save by the customer in the meantime', ()
     await userEvent.click(reload()!);
 
     expect(invalidate).toHaveBeenCalled();
-    expect(screen.getByLabelText('Nusuk-referentie')).toHaveValue('VAN-KLANT');
+    expect(screen.getByLabelText('Nusuk-boekingsnummer')).toHaveValue('VAN-KLANT');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     mocks.send.mockResolvedValue({ ok: true, data: { ok: true } });
     await save();

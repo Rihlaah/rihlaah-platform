@@ -54,8 +54,8 @@ export function DevicePhotos({ announced, maximum, devicePhotos }: DevicePhotosP
     <section className="h-dev">
       <h4 className="h-block">Foto’s per persoon</h4>
       <p className="text-muted">
-        Wat u hier maakt, blijft op dit apparaat; wij ontvangen deze bestanden niet. Met ‘Deze foto
-        gebruiken’ wordt het bestand ook op uw apparaat opgeslagen.
+        Wat je hier maakt, blijft op dit apparaat; wij ontvangen deze bestanden niet. Met ‘Deze foto
+        gebruiken’ wordt het bestand ook op je apparaat opgeslagen.
       </p>
       {!devicePhotos.isPersistent && (
         <p className="h-hint">
@@ -64,8 +64,8 @@ export function DevicePhotos({ announced, maximum, devicePhotos }: DevicePhotosP
         </p>
       )}
       <div className="h-person">
-        <h5 className="h-person__t">Uw eigen foto’s</h5>
-        <p className="h-hint">Uw aanmelding bij Demo Travel verandert hierdoor niet.</p>
+        <h5 className="h-person__t">Je eigen foto’s</h5>
+        <p className="h-hint">Je aanmelding bij ons verandert hierdoor niet.</p>
         <PersonPhotos personIndex={0} devicePhotos={devicePhotos} />
       </div>
       {blocks.numbers.map((number) => (
@@ -83,7 +83,7 @@ export function DevicePhotos({ announced, maximum, devicePhotos }: DevicePhotosP
               </button>
             )}
           </div>
-          <p className="h-hint">Niet verplicht: u kunt dit blok overslaan.</p>
+          <p className="h-hint">Niet verplicht: je kunt dit blok overslaan.</p>
           <PersonPhotos personIndex={number} devicePhotos={devicePhotos} />
         </div>
       ))}

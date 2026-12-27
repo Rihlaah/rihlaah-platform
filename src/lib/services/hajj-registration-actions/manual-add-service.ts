@@ -5,15 +5,27 @@ import { z } from 'zod';
 import { fetchHajjSeasonRows } from '@/lib/repositories/hajj-dashboard-repository';
 import { createHajjRegistration } from '@/lib/repositories/hajj-registration-repository';
 import { OrganizerNotFoundError } from '@/lib/services/organizer/organizer-service-errors';
+import { parsePhoneNumber } from '@/lib/utils/phone';
 
 import { HajjRegistrationActionError } from './action-error';
 import { passportNumber, requiredText } from './edit-schema';
 import { type HajjOrganizerCaller, openHajjOrganizerSession } from './open-registration';
+import { refusalWithPassport } from './passport-refusal';
 import { isHajjRefusalCode } from './refusals';
 
 // Card #770: the organiser adds a registration by hand, also outside the registration window. It
 // holds the main applicant only, with the least the database accepts; the rest is filled in on the
 // detail page or by the applicant.
+
+/** Stored with its country code; a number without one is Dutch. */
+const phone = requiredText.transform((value, context) => {
+  const parsed = parsePhoneNumber(value);
+  if (!parsed.isValid) {
+    context.addIssue({ code: 'custom' });
+    return z.NEVER;
+  }
+  return parsed.e164;
+});
 
 const addSchema = z.object({
   season: requiredText,
@@ -21,7 +33,7 @@ const addSchema = z.object({
   lastName: requiredText,
   gender: z.enum(['male', 'female']),
   email: z.string().trim().pipe(z.email()),
-  phone: requiredText,
+  phone,
   passportNumber,
 });
 
@@ -65,12 +77,18 @@ function parseAddition(body: unknown): ManualRegistration {
   return parsed.data;
 }
 
-function refusalOf(errorMessage: string): Error {
+function refusalOf(
+  { errorMessage, details }: { errorMessage: string; details: string | null },
+  added: ManualRegistration,
+): Error {
   if (!isHajjRefusalCode(errorMessage)) {
     return new Error(`Adding a Hajj registration failed: ${errorMessage}`);
   }
-  const fields = errorMessage === 'DUPLICATE_PASSPORT' ? ['passportNumber'] : undefined;
-  return new HajjRegistrationActionError(errorMessage, fields);
+  return refusalWithPassport(
+    { code: errorMessage, details },
+    [`${added.firstName} ${added.lastName}`],
+    () => 'passportNumber',
+  );
 }
 
 export async function addHajjRegistration(
@@ -89,7 +107,7 @@ export async function addHajjRegistration(
     payload: toCreatePayload(added),
   });
   if (!result.ok) {
-    throw refusalOf(result.errorMessage);
+    throw refusalOf(result, added);
   }
   return {
     id: result.registration.registration_id,

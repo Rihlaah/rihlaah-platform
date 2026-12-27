@@ -1,6 +1,7 @@
 import { HAJJ_TRIP_TYPE } from '@/lib/utils/trip-type';
 
 import type {
+  HajjCountRpcRow,
   HajjListRpcRow,
   HajjRegistrationRow,
   HajjSeasonRow,
@@ -18,7 +19,7 @@ const SEASON_COLUMNS =
 const REGISTRATION_COLUMNS = `id, registration_number, status, status_reason, source, created_at,
   consent_at, companion_count, contact_first_name, contact_last_name, contact_email, contact_phone,
   street, house_number, postal_code, city, country_code, emergency_contact_name,
-  emergency_contact_phone, emergency_contact_relationship, package_id, room_type, nusuk_reference,
+  emergency_contact_phone, emergency_contact_relationship, package_id, package:hajj_packages(name, trip:trips(name:trip_name)), room_type, nusuk_reference,
   nusuk_confirmation_path, trip_id, package_check_requested_at, package_reminder_count,
   package_reported_at, reported_person_count, details_requested_at, details_reminder_count,
   details_submitted_at, customer_updated_at, extras,
@@ -97,14 +98,43 @@ export async function listHajjRegistrationRows(
     p_search: search === '' ? null : search,
     p_limit: params.limit,
     p_offset: params.offset,
-    p_status: params.status ?? null,
-    p_package_reported: params.packageReported ?? null,
-    p_details_state: params.detailsState ?? null,
+    p_view: params.view ?? 'all',
   });
   if (error) {
     throw failed('listing the registrations', error);
   }
   return (data ?? []) as HajjListRpcRow[];
+}
+
+/** Card #764: one registration as the list shows it, with the check of its details. */
+export async function fetchListedRegistration(
+  client: SupabaseClient,
+  seasonId: string,
+  registrationId: string,
+): Promise<HajjListRpcRow | undefined> {
+  const { data, error } = await client.rpc('rpc_list_hajj_registrations', {
+    p_season_id: seasonId,
+    p_registration_ids: [registrationId],
+  });
+  if (error) {
+    throw failed('checking the details of the registration', error);
+  }
+  return ((data ?? []) as HajjListRpcRow[])[0];
+}
+
+/** Card #764: how many registrations and travellers each view of a season holds. */
+export async function countHajjRegistrationViews(
+  client: SupabaseClient,
+  { seasonId, search }: { seasonId: string; search: string },
+): Promise<HajjCountRpcRow[]> {
+  const { data, error } = await client.rpc('rpc_count_hajj_registrations', {
+    p_season_id: seasonId,
+    p_search: search === '' ? null : search,
+  });
+  if (error) {
+    throw failed('counting the registrations', error);
+  }
+  return (data ?? []) as HajjCountRpcRow[];
 }
 
 export async function fetchHajjRegistrationRow(

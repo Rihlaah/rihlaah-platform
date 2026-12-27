@@ -84,7 +84,16 @@ describe('POST bulk conversion', () => {
   });
 
   it('goes on after a registration that fails', async () => {
-    const missing = [{ code: 'ADDRESS_MISSING', field: null, personId: null, personName: null }];
+    const missing = [
+      {
+        code: 'ADDRESS_MISSING',
+        field: null,
+        personId: null,
+        personName: null,
+        sortOrder: null,
+        expiryDate: null,
+      },
+    ];
     mocks.convertOpenedHajjRegistration
       .mockRejectedValueOnce(new HajjConversionIncompleteError(missing))
       .mockRejectedValueOnce(new HajjRegistrationActionError('ALREADY_CONVERTED'))

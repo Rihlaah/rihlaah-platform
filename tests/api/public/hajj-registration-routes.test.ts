@@ -117,6 +117,23 @@ describe('POST registrations', () => {
     expect(body).toMatchObject({ code: 'DUPLICATE', error: expect.stringMatching(/al geregistreerd/) });
   });
 
+  it('puts a used passport number at its field, without saying who holds it', async () => {
+    mocks.submitHajjRegistration.mockResolvedValue({
+      kind: 'duplicate',
+      passport: { number: 'NX1234567', name: 'Aisha Jansen' },
+    });
+    const { status, body } = await register();
+    expect(status).toBe(409);
+    expect(body).toEqual({
+      code: 'DUPLICATE',
+      error:
+        'Het paspoortnummer NX1234567 van Aisha Jansen is al gebruikt voor dit seizoen. Controleer het nummer. Je ingevulde gegevens staan er nog.',
+      fields: {
+        passport_number: 'Dit paspoortnummer is al gebruikt voor dit seizoen. Controleer het nummer.',
+      },
+    });
+  });
+
   it('answers 422 DRAFT_EXPIRED for an expired or foreign draft', async () => {
     mocks.submitHajjRegistration.mockResolvedValue({ kind: 'draft_expired' });
     expect((await register()).body.code).toBe('DRAFT_EXPIRED');

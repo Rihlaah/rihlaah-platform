@@ -22,7 +22,7 @@ describe('toStepProgress', () => {
       [2, 5],
       [3, 4],
     ]);
-    expect(phases[0].title).toBe('Voorbereiden met {orgName}');
+    expect(phases[0].title).toBe('Voorbereiden met ons');
   });
 
   it('gives each step its opened and completed visitors', () => {

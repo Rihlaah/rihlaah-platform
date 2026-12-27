@@ -3,15 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Card #769: who a package mail goes to. The mail names the season with the month of its expected
-// start, as the season page does, so both reads ask for that date. They also ask whether a request
-// or reminder went out before: only then can a failed mail have cost the customer a link.
+// start, as the season page does, so both reads ask for that date. They also ask when a
+// request went out before: nobody is asked twice by accident.
 
 const mocks = vi.hoisted(() => ({ from: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/supabase/admin', () => ({ getSupabaseAdmin: () => ({ from: mocks.from }) }));
 
-const { fetchHajjReminderRecipient, listHajjRequestRecipients, stampHajjRequest } =
+const { fetchHajjReminderRecipient, fetchHajjRequestRecipient, stampHajjRequest } =
   await import('@/lib/repositories/hajj-dashboard-package-repository');
 
 const COLUMNS = [
@@ -40,18 +40,17 @@ function emptyClient() {
 }
 
 describe('the columns the package mail needs', () => {
-  it('are in the list of new registrations', async () => {
+  it('are in the read for one customer of the organisation', async () => {
     const client = emptyClient();
+    const key = { registrationId: 'reg-1', organizationId: 'org-1' };
 
-    await listHajjRequestRecipients(client, {
-      organizationId: 'org-1',
-      seasonId: 'season-1',
-      step: 'package_check',
-      after: null,
-      limit: 1,
-    });
+    await expect(fetchHajjRequestRecipient(client, key)).resolves.toBeNull();
 
     expectColumns(client.select.mock.calls[0]?.[0]);
+    expect(client.eq.mock.calls).toEqual([
+      ['id', 'reg-1'],
+      ['organization_id', 'org-1'],
+    ]);
   });
 
   it('are in the read of a reminder', async () => {
@@ -64,28 +63,8 @@ describe('the columns the package mail needs', () => {
   });
 });
 
-// Card #830: each step has its own recipients and its own stamp.
+// Card #830: each step has its own stamp.
 describe('the two steps', () => {
-  const page = { organizationId: 'org-1', seasonId: 'season-1', after: null, limit: 1 };
-
-  it('asks for the package at the new registrations', async () => {
-    const client = emptyClient();
-
-    await listHajjRequestRecipients(client, { ...page, step: 'package_check' });
-
-    expect(client.eq).toHaveBeenCalledWith('status', 'new');
-    expect(client.is).not.toHaveBeenCalled();
-  });
-
-  it('asks for the details where a package is reported and they were not handed in', async () => {
-    const client = emptyClient();
-
-    await listHajjRequestRecipients(client, { ...page, step: 'details' });
-
-    expect(client.eq).toHaveBeenCalledWith('status', 'package_bought');
-    expect(client.is).toHaveBeenCalledWith('details_submitted_at', null);
-  });
-
   it.each([
     ['package_check', 'package_check_requested_at', 'package_reminder_count'],
     ['details', 'details_requested_at', 'details_reminder_count'],

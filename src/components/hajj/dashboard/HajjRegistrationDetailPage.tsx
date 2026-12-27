@@ -8,7 +8,6 @@ import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-e
 import { buildHajjListHref } from '@/lib/utils/hajj-dashboard-paths';
 import HajjRegistrationEditor from '@/components/hajj/registration-edit/HajjRegistrationEditor';
 import HajjStatusPanel from '@/components/hajj/registration-status/HajjStatusPanel';
-import PageTitle from '@/components/layout/PageTitle';
 import { useHajjRegistration } from '@/hooks/queries/useHajjDashboard';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
@@ -63,7 +62,6 @@ export default function HajjRegistrationDetailPage({
       >
         {translate('dashboard.detail.back')}
       </Link>
-      <PageTitle title={data.registrationNumber} subtitle={data.season.name} />
       <div className="flex flex-col gap-6">
         <HajjStatusPanel registration={data} />
         <HajjRegistrationFacts registration={data} />

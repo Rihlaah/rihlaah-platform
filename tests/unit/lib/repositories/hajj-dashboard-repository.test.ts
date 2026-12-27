@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  countHajjRegistrationViews,
   fetchHajjRegistrationRow,
   fetchHajjSeasonRows,
+  fetchListedRegistration,
   fetchOrganizationHajjEnabled,
   fetchOrganizationHasHajjTrips,
   listHajjRegistrationRows,
@@ -129,15 +131,13 @@ describe('listHajjRegistrationRows', () => {
           p_search: 'aisha',
           p_limit: 50,
           p_offset: 100,
-          p_status: null,
-          p_package_reported: null,
-          p_details_state: null,
+          p_view: 'all',
         },
       ],
     });
   });
 
-  it('passes one status to the list function', async () => {
+  it('passes the chosen tab to the list function', async () => {
     const { client, calls } = fakeClient(OK([]));
 
     await listHajjRegistrationRows(client, {
@@ -145,11 +145,11 @@ describe('listHajjRegistrationRows', () => {
       search: '',
       limit: 50,
       offset: 0,
-      status: 'cancelled',
+      view: 'cancelled',
     });
 
     const rpcCall = calls.find((call) => call.method === 'rpc');
-    expect((rpcCall?.args[1] as { p_status: unknown }).p_status).toBe('cancelled');
+    expect((rpcCall?.args[1] as { p_view: unknown }).p_view).toBe('cancelled');
   });
 
   it('sends no filter for a blank search', async () => {
@@ -173,6 +173,44 @@ describe('listHajjRegistrationRows', () => {
       [],
     );
     await expect(listHajjRegistrationRows(fakeClient(FAILED).client, params)).rejects.toThrow();
+  });
+});
+
+describe('the counts and one listed registration (card #764)', () => {
+  it('counts the views of a season for the search', async () => {
+    const rows = [{ view: 'active', registrations: 3, travellers: 7 }];
+    const { client, calls } = fakeClient(OK(rows));
+
+    await expect(
+      countHajjRegistrationViews(client, { seasonId: 'season-1', search: 'aisha' }),
+    ).resolves.toEqual(rows);
+    expect(calls).toEqual([
+      {
+        method: 'rpc',
+        args: ['rpc_count_hajj_registrations', { p_season_id: 'season-1', p_search: 'aisha' }],
+      },
+    ]);
+  });
+
+  it('reads one registration as the list shows it', async () => {
+    const { client, calls } = fakeClient(OK([{ registration_id: 'reg-1' }]));
+
+    await expect(fetchListedRegistration(client, 'season-1', 'reg-1')).resolves.toEqual({
+      registration_id: 'reg-1',
+    });
+    expect(calls[0]?.args[1]).toEqual({
+      p_season_id: 'season-1',
+      p_registration_ids: ['reg-1'],
+    });
+  });
+
+  it('throws on a database error', async () => {
+    const { client } = fakeClient(FAILED);
+
+    await expect(
+      countHajjRegistrationViews(client, { seasonId: 's', search: '' }),
+    ).rejects.toThrow();
+    await expect(fetchListedRegistration(client, 's', 'r')).rejects.toThrow();
   });
 });
 

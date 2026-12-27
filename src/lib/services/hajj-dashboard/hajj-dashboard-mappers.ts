@@ -1,14 +1,20 @@
 import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
 
-import { parseDetailsState } from './list-filters';
+import { parseDetailsState, parseListView } from './list-filters';
 import { parseRegistrationStatus } from './registration-status';
 import { stepProgressOf } from './step-progress';
 
-import type { HajjListRpcRow, HajjMissingRow, HajjSeasonRow } from './hajj-dashboard-rows';
+import type {
+  HajjCountRpcRow,
+  HajjListRpcRow,
+  HajjMissingRow,
+  HajjSeasonRow,
+} from './hajj-dashboard-rows';
 import type {
   HajjDashboardSeason,
   HajjMissingItem,
   HajjRegistrationListRow,
+  HajjViewCounts,
 } from './hajj-dashboard-types';
 
 // Card #683: database row -> what the browser may see. The storage paths stay on the server; only
@@ -30,7 +36,7 @@ export function toDashboardSeason(row: HajjSeasonRow): HajjDashboardSeason {
   };
 }
 
-function toMissingItems(rows: HajjMissingRow[] | null): HajjMissingItem[] | null {
+export function toMissingItems(rows: HajjMissingRow[] | null): HajjMissingItem[] | null {
   return rows?.map((row) => ({ code: row.code, field: row.field ?? null })) ?? null;
 }
 
@@ -41,7 +47,9 @@ function progressOf(row: HajjListRpcRow) {
     missing: toMissingItems(row.missing),
     changedByCustomer: row.changed_by_customer,
     detailsState: parseDetailsState(row.details_state),
-    ...stepProgressOf(row, row.person_count_mismatch === true),
+    detailsFilled: row.details_filled,
+    detailsTotal: row.details_total,
+    ...stepProgressOf(row),
   };
 }
 
@@ -53,10 +61,22 @@ export function toRegistrationListRow(row: HajjListRpcRow): HajjRegistrationList
     name: mainName || fullName(row.contact_first_name, row.contact_last_name),
     email: row.contact_email,
     phone: row.contact_phone,
-    companionCount: row.companion_count,
-    hasPhoto: row.has_photo,
-    hasPassportCopy: row.has_passport_copy,
+    travellerCount: row.reported_person_count ?? row.companion_count + 1,
     createdAt: row.created_at,
     ...progressOf(row),
   };
+}
+
+export function toViewCounts(rows: HajjCountRpcRow[]): HajjViewCounts {
+  const counts: HajjViewCounts = {};
+  for (const row of rows) {
+    const view = parseListView(row.view);
+    if (view) {
+      counts[view] = {
+        registrations: Number(row.registrations),
+        travellers: Number(row.travellers),
+      };
+    }
+  }
+  return counts;
 }

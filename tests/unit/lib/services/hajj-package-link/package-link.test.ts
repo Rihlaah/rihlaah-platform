@@ -16,7 +16,8 @@ vi.mock('@/lib/supabase/admin', () => ({
 }));
 vi.mock('@/lib/monitoring/alert', () => ({ sendAlert: mocks.sendAlert }));
 
-const { hajjPackageLink } = await import('@/lib/services/hajj-package-link/package-link');
+const { hajjPackageLink, hajjSeasonLink } =
+  await import('@/lib/services/hajj-package-link/package-link');
 
 const ORG = 'org-a';
 const SITE_PAGE = 'https://reizen.test/hadj/{season}/pakket';
@@ -124,5 +125,20 @@ describe('hajjPackageLink for an organisation with its own domain', () => {
     vi.stubEnv('BOOKING_CUSTOM_DOMAINS', 'boeken.ander.test=andere-reizen');
 
     expect(await linkWith([])).toBe(OUR_LINK);
+  });
+});
+
+// Card #764: the page of the season itself, for the mail about the prices.
+describe('hajjSeasonLink', () => {
+  const linkOf = (sites: Record<string, unknown>[]) => {
+    mocks.db = createFakeDb({ sites, organizations: [{ id: ORG, slug: 'reizen-al-noor' }] });
+    return hajjSeasonLink({ organizationId: ORG, seasonSlug: 'hadj-2027' });
+  };
+
+  it.each([
+    ['the website that shows the season', [site()], 'https://reizen.test/hadj/hadj-2027'],
+    ['our page without one', [], 'https://app.rihlaah.test/hadj/reizen-al-noor/hadj-2027'],
+  ])('links %s', async (_case, sites, link) => {
+    expect(await linkOf(sites)).toBe(link);
   });
 });

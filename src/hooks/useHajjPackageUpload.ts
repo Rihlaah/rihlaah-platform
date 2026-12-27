@@ -6,7 +6,7 @@ import {
   type PackageFailure,
   uploadPackageFile,
 } from '@/lib/services/hajj-package/page/package-api-client';
-import { useHajjPackageCopy, useHajjPackageSentence } from '@/hooks/useHajjPackageCopy';
+import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
 
 import type { HajjPackageUploadKind } from '@/lib/validations/hajj-package-requests.schema';
 
@@ -30,7 +30,6 @@ interface PackageFile {
 
 export function useHajjPackageUpload({ orgSlug, token, onRefused }: UploadInput) {
   const copy = useHajjPackageCopy();
-  const sentence = useHajjPackageSentence();
   const [statuses, setStatuses] = useState<Record<string, PackageUploadStatus | undefined>>({});
   const mark = (slot: string, status: PackageUploadStatus | undefined) =>
     setStatuses((current) => ({ ...current, [slot]: status }));
@@ -44,7 +43,7 @@ export function useHajjPackageUpload({ orgSlug, token, onRefused }: UploadInput)
       mark(slot, undefined);
       return reply.data.path;
     }
-    fail(slot, sentence(reply.message) || copy('uploadFailed'));
+    fail(slot, reply.message || copy('uploadFailed'));
     onRefused(reply);
     return null;
   };

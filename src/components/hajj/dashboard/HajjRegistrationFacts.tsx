@@ -3,8 +3,6 @@ import { useTranslations } from 'next-intl';
 import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
 
-import { HajjMismatchBadge } from './HajjStepCells';
-
 import type { HajjRegistrationDetail } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 import type { ReactNode } from 'react';
 
@@ -91,23 +89,6 @@ function AskedAt({ at, reminders }: { at: string | null; reminders: number }) {
   );
 }
 
-function PersonCounts({ registration }: HajjRegistrationFactsProps) {
-  const translate = useTranslations('hajj.dashboard.steps');
-  const { reportedPersonCount, companionCount, personCountMismatch } = registration;
-  if (!personCountMismatch) {
-    return reportedPersonCount ?? EMPTY;
-  }
-  return (
-    <span className="flex flex-col items-start">
-      {reportedPersonCount}
-      <HajjMismatchBadge />
-      <span className="text-sm font-normal text-gray-700">
-        {translate('mismatchDetail', { count: companionCount + 1 })}
-      </span>
-    </span>
-  );
-}
-
 /** Card #830: when each step was asked and answered. */
 function StepFacts({ registration }: HajjRegistrationFactsProps) {
   const translate = useTranslations('hajj.dashboard.steps');
@@ -136,10 +117,7 @@ function StepFacts({ registration }: HajjRegistrationFactsProps) {
         label={translate('detailsSubmittedAt')}
         value={moment(registration.detailsSubmittedAt)}
       />
-      <Fact
-        label={translate('reportedPersonCount')}
-        value={<PersonCounts registration={registration} />}
-      />
+      <Fact label={translate('reportedPersonCount')} value={registration.reportedPersonCount} />
     </FactsCard>
   );
 }

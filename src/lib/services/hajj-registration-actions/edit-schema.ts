@@ -36,6 +36,11 @@ export const passportNumber = z
   .transform((value) => value.replace(/\s+/g, '').toUpperCase())
   .pipe(z.string().regex(PASSPORT_PATTERN));
 
+const blank = z
+  .string()
+  .regex(/^\s*$/)
+  .transform(() => null);
+
 const roomType = z
   .union([z.literal(''), z.enum(HAJJ_ROOM_TYPES)])
   .transform((value) => value || null);
@@ -52,15 +57,15 @@ const personSchema = z.object({
   isMainApplicant: z.boolean(),
   personType: z.enum(['adult', 'child']),
   relationship: z.enum(['', 'self', 'partner', 'child', 'parent', 'sibling', 'other']),
-  firstName: requiredText,
-  lastName: requiredText,
-  gender: z.enum(['male', 'female']),
+  firstName: optional,
+  lastName: optional,
+  gender: z.union([z.literal(''), z.enum(['male', 'female'])]).transform((value) => value || null),
   dateOfBirth: matching(DATE_PATTERN),
   nationality: country,
   email: z.string().trim().pipe(email).transform(orNull),
   phone: optional,
   nusukAccountEmail: z.string().trim().pipe(email).transform(orNull),
-  passportNumber,
+  passportNumber: z.union([blank, passportNumber]),
   passportExpiryDate: matching(DATE_PATTERN),
   roomType,
 });
@@ -70,6 +75,17 @@ type Person = z.infer<typeof personSchema>;
 /** Exactly one main applicant, and first: the database keeps that row apart from the companions. */
 function hasOneMainApplicantFirst(persons: Person[]): boolean {
   return persons.every((person, index) => person.isMainApplicant === (index === 0));
+}
+
+const MAIN_APPLICANT_FIELDS = ['firstName', 'lastName', 'gender', 'passportNumber'] as const;
+
+/** Card #764: only a companion may still be unknown. */
+function requireMainApplicant(persons: Person[], context: z.RefinementCtx): void {
+  for (const field of MAIN_APPLICANT_FIELDS) {
+    if (!persons[0]?.[field]) {
+      context.addIssue({ code: 'custom', path: [0, field] });
+    }
+  }
 }
 
 export const registrationEditSchema = z.object({
@@ -93,7 +109,12 @@ export const registrationEditSchema = z.object({
   reportedPersonCount: personCount,
   roomType,
   nusukReference: optional,
-  persons: z.array(personSchema).min(1).max(PERSONS_MAX).refine(hasOneMainApplicantFirst),
+  persons: z
+    .array(personSchema)
+    .min(1)
+    .max(PERSONS_MAX)
+    .refine(hasOneMainApplicantFirst)
+    .superRefine(requireMainApplicant),
 });
 
 export type RegistrationEdit = z.output<typeof registrationEditSchema>;

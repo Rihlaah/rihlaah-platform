@@ -103,10 +103,10 @@ describe('the default texts in the visitor’s language', () => {
     const view = build(await languageOf('en'), { saudi_partner_names: ['Alpha Tours', 'Beta'] });
 
     expect(view.content.heroTitle).toBe('Your Hajj, step by step');
-    expect(view.content.trust.title).toBe('How Testreizen helps you');
+    expect(view.content.trust.title).toBe('How we help you');
     expect(view.content.price.title).toBe('Prices Hadj May 2027');
     expect(view.steps[0]).toMatchObject({
-      title: 'Register with Testreizen',
+      title: 'Register with us',
       durationLabel: '10 min',
     });
     expect(view.steps[2]?.how[0]).toBe('Go to hajj.nusuk.sa and choose [[Start Registration]].');
@@ -131,7 +131,7 @@ describe('the default texts in the visitor’s language', () => {
     expect(view.steps[0]?.durationLabel).toBe('10 دقائق');
     expect(view.steps[1]?.nusukRequirements[0]).toContain('⁨480 × 640⁩');
     expect(view.steps[8]?.how[1]).toBe('ابحث في القائمة عن: ⁨Alpha Tours⁩ و⁨Beta⁩.');
-    expect(view.content.trust.title).toBe('كيف تساعدك ⁨Testreizen⁩');
+    expect(view.content.trust.title).toBe('كيف نساعدك');
     expect(everyText(view).join(' ')).not.toMatch(/[٠-٩]/);
   });
 
@@ -148,7 +148,7 @@ describe('the default texts in the visitor’s language', () => {
 
       expect(view).toEqual(build(undefined, {}, template));
       expect(view.season.label).toBe('Hadj mei 2027');
-      expect(view.steps[0]?.title).toBe('Aanmelden bij Testreizen');
+      expect(view.steps[0]?.title).toBe('Aanmelden bij ons');
     },
   );
 

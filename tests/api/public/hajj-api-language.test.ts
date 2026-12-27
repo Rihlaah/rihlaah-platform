@@ -238,7 +238,7 @@ describe('the answers that carry values or a verdict of the form', () => {
       companion_count: 'You can register at most 9 co-travellers.',
     });
     expect(dutch.body.fields).toEqual({
-      companion_count: 'U kunt met maximaal 9 medereizigers aanmelden.',
+      companion_count: 'Je kunt met maximaal 9 medereizigers aanmelden.',
     });
   });
 

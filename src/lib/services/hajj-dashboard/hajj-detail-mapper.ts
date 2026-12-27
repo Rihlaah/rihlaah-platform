@@ -1,10 +1,20 @@
 import { customAnswersOf } from '@/lib/services/hajj/custom-answers';
 
+import { toMissingItems } from './hajj-dashboard-mappers';
+import { parseDetailsState } from './list-filters';
 import { parseRegistrationStatus } from './registration-status';
 import { stepProgressOf } from './step-progress';
 
-import type { HajjRegistrationPersonRow, HajjRegistrationRow } from './hajj-dashboard-rows';
-import type { HajjDetailPerson, HajjRegistrationDetail } from './hajj-dashboard-types';
+import type {
+  HajjListRpcRow,
+  HajjRegistrationPersonRow,
+  HajjRegistrationRow,
+} from './hajj-dashboard-rows';
+import type {
+  HajjDetailPerson,
+  HajjDetailsProgress,
+  HajjRegistrationDetail,
+} from './hajj-dashboard-types';
 
 // Card #683/#770: one registration as the organiser's detail page receives it. Storage paths stay
 // on the server; only "is there a file" crosses over.
@@ -20,8 +30,8 @@ function toDetailPerson(row: HajjRegistrationPersonRow, status: string): HajjDet
     isMainApplicant: row.is_main_applicant,
     personType: row.person_type === 'child' ? 'child' : 'adult',
     relationship: row.relationship,
-    firstName: row.first_name,
-    lastName: row.last_name,
+    firstName: row.first_name ?? '',
+    lastName: row.last_name ?? '',
     gender: row.gender,
     dateOfBirth: row.date_of_birth,
     nationality: row.nationality,
@@ -67,32 +77,44 @@ function contactDetailsOf(row: HajjRegistrationRow) {
   };
 }
 
-/** The rule of the list (`rpc_list_hajj_registrations`): only details that were handed in count. */
-function hasOtherPersonCount(row: HajjRegistrationRow): boolean {
-  return (
-    row.details_submitted_at !== null &&
-    row.reported_person_count !== null &&
-    row.reported_person_count !== row.companion_count + 1
-  );
-}
-
 function progressDetailsOf(row: HajjRegistrationRow) {
   return {
     status: parseRegistrationStatus(row.status) ?? 'new',
     statusReason: row.status_reason,
     packageId: row.package_id,
+    packageName: row.package?.name ?? null,
+    packageTripName: row.package?.trip?.name ?? null,
     roomType: row.room_type,
     nusukReference: row.nusuk_reference,
     hasNusukConfirmation: Boolean(row.nusuk_confirmation_path),
     tripId: row.trip_id,
-    ...stepProgressOf(row, hasOtherPersonCount(row)),
+    ...stepProgressOf(row),
     customerUpdatedAt: row.customer_updated_at,
   };
 }
 
+function detailsProgressOf(
+  row: HajjRegistrationRow,
+  listed: HajjListRpcRow | undefined,
+): HajjDetailsProgress {
+  return {
+    travellerCount: row.reported_person_count ?? row.companion_count + 1,
+    missing: toMissingItems(listed?.missing ?? null),
+    detailsState: parseDetailsState(listed?.details_state),
+    detailsFilled: listed?.details_filled ?? null,
+    detailsTotal: listed?.details_total ?? null,
+  };
+}
+
+export interface HajjDetailContext {
+  seasonName: string;
+  /** The same registration as the list shows it: that read holds the check of the details. */
+  listed: HajjListRpcRow | undefined;
+}
+
 export function toRegistrationDetail(
   row: HajjRegistrationRow,
-  seasonName: string,
+  { seasonName, listed }: HajjDetailContext,
 ): HajjRegistrationDetail {
   return {
     id: row.id,
@@ -109,6 +131,7 @@ export function toRegistrationDetail(
     companionCount: row.companion_count,
     ...contactDetailsOf(row),
     ...progressDetailsOf(row),
+    ...detailsProgressOf(row, listed),
     persons: [...(row.persons ?? [])]
       .sort(inOrder)
       .map((person) => toDetailPerson(person, row.status)),

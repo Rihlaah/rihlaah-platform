@@ -42,6 +42,7 @@ vi.mock('@/hooks/queries/useHajjDashboard', () => ({
 vi.mock('@/lib/repositories/hajj-dashboard-client', () => ({
   uploadHajjRegistrationDocument: vi.fn(),
   sendHajjRequest: vi.fn(),
+  fetchHajjDashboard: vi.fn(),
 }));
 vi.mock('@/lib/repositories/secure-document-repository', () => ({
   viewDocument: (params: unknown) => mocks.viewDocument(params),
@@ -75,7 +76,7 @@ describe('HajjRegistrationDetailPage', () => {
   it('offers the status actions and the editable details', () => {
     render(<HajjRegistrationDetailPage registrationId="reg-1" />, { wrapper });
 
-    expect(screen.getByRole('button', { name: 'Geen pakket' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Meer acties' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Wijzigingen opslaan' })).toBeInTheDocument();
   });
 

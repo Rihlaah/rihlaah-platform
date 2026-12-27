@@ -5,6 +5,8 @@
 export interface HajjPackagePerson {
   id: string;
   sort_order: number;
+  /** Beyond the number of persons reported in step 1. */
+  outside_count: boolean;
   is_main_applicant: boolean;
   person_type: 'adult' | 'child' | 'baby';
   relationship: string | null;
@@ -39,6 +41,8 @@ export interface HajjPackageMissingItem {
   code: string;
   person_id?: string;
   field?: string;
+  /** The place of a companion of whom nothing is known yet (`COMPANION_MISSING`). */
+  sort_order?: number;
 }
 
 export interface HajjPackageContact {

@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   status: vi.fn(),
+  remove: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND');
   }),
@@ -44,6 +45,8 @@ vi.mock('@/hooks/queries/useHajjSeasons', () => ({
   useCreateHajjSeason: () => ({ mutateAsync: mocks.create, isPending: false }),
   useUpdateHajjSeason: () => ({ mutateAsync: mocks.update, isPending: false }),
   useChangeHajjSeasonStatus: () => ({ mutateAsync: mocks.status, isPending: false }),
+  useDeleteHajjSeason: () => ({ mutateAsync: mocks.remove, isPending: false }),
+  useMailHajjPrices: () => ({ mutate: vi.fn(), isPending: false, data: undefined, error: null }),
 }));
 
 const VALUES = {
@@ -59,6 +62,8 @@ const SEASON: HajjSeasonDetail = {
   name: 'Hadj mei 2027',
   status: 'draft',
   values: VALUES,
+  registrationCount: 0,
+  waitingForPrices: 0,
   addresses: {
     rihlaahPath: '/hadj/umrah/hadj-mei-2027',
     rihlaahUrl: 'https://book.rihlaah.com/hadj/umrah/hadj-mei-2027',
@@ -181,6 +186,20 @@ describe('HajjSeasonFormPage, existing season', () => {
     await user.click(screen.getByRole('button', { name: 'Ja, publiceren' }));
 
     await waitFor(() => expect(mocks.status).toHaveBeenCalledWith('publish'));
+  });
+
+  it('goes back to the list after deleting the season', async () => {
+    const user = userEvent.setup();
+    mocks.detail.mockReturnValue({ data: SEASON, isPending: false, error: null });
+    mocks.remove.mockResolvedValue({ deleted: true });
+    render(<HajjSeasonFormPage seasonId="s1" />, { wrapper });
+
+    await user.click(screen.getByRole('button', { name: 'Verwijderen' }));
+    await user.click(screen.getByRole('button', { name: 'Ja, verwijderen' }));
+
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith('/dashboard/organisator/hadj/seizoenen'),
+    );
   });
 
   it('shows the message when the admin has no rights to publish', async () => {

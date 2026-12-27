@@ -32,7 +32,7 @@ function Contact({ organization }: { organization: HajjPackageOrganizationView }
   ].filter((link) => !!link);
   return (
     <div>
-      <p className="font-bold">{copy('contact.title', { organization: organization.name })}</p>
+      <p className="font-bold">{copy('contact.title')}</p>
       <p className="flex flex-wrap gap-x-5 gap-y-1">
         {links.map((link) => (
           <a key={link.href} href={link.href} dir="ltr" className="underline">
@@ -48,7 +48,7 @@ export function InvalidLink({ organization }: { organization: HajjPackageOrganiz
   const copy = useHajjPackageCopy();
   return (
     <MessageCard title={copy('invalid.title')}>
-      <p>{copy('invalid.body', { organization: organization.name })}</p>
+      <p>{copy('invalid.body')}</p>
       <Contact organization={organization} />
     </MessageCard>
   );

@@ -32,6 +32,7 @@ const REGISTRATION_FIELDS = [
 const PERSON_FIELDS = [
   'id',
   'sort_order',
+  'outside_count',
   'is_main_applicant',
   'person_type',
   'relationship',
@@ -94,7 +95,7 @@ function openView(state: HajjPackageRpcOpen, context: HajjPackageContext): HajjP
     registration: registrationView(state),
     persons: state.persons.map((person) => pick(person, PERSON_FIELDS)),
     packages: state.packages.map((option) => pick(option, PACKAGE_FIELDS)),
-    missing: state.missing.map((item) => pick(item, ['code', 'person_id', 'field'])),
+    missing: state.missing.map((item) => pick(item, ['code', 'person_id', 'field', 'sort_order'])),
   };
 }
 

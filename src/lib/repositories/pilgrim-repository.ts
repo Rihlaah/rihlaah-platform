@@ -2,6 +2,7 @@ import { getPilgrimDocuments } from '@/lib/actions/pilgrim-documents';
 import { withMainSpokenLanguage } from '@/lib/spoken-languages/preferred';
 import { supabase } from '@/lib/supabase/client';
 
+import { fetchHajjFellowTravellers } from './hajj-pilgrim-repository';
 import { roomAssignmentService } from './room-repository';
 
 import type { Pilgrim } from '@/lib/types';
@@ -773,15 +774,15 @@ export const pilgrimService = {
       throw new Error(`Database error: ${bookingsError.message}`);
     }
 
-    if (!pilgrimBookingRecords || pilgrimBookingRecords.length === 0) {
-      return [];
-    }
-
-    return fetchAndMapRelatedPilgrims(
-      pilgrimId,
-      (pilgrimBookingRecords as BookingPilgrimRecord[])
-        .map((record) => record.booking_id)
-        .filter(Boolean),
+    const bookingIds = ((pilgrimBookingRecords ?? []) as BookingPilgrimRecord[])
+      .map((record) => record.booking_id)
+      .filter(Boolean);
+    const [booked, registered] = await Promise.all([
+      fetchAndMapRelatedPilgrims(pilgrimId, bookingIds),
+      fetchHajjFellowTravellers(pilgrimId),
+    ]);
+    return [...booked, ...registered].sort((first, second) =>
+      first.reis.localeCompare(second.reis),
     );
   },
 
@@ -1022,7 +1023,6 @@ async function filterAvailablePilgrims(
   return allPilgrims.filter((pilgrim) => !excludedIds.has(pilgrim.id));
 }
 
-// eslint-disable-next-line max-lines-per-function -- will be split in phase 5E
 async function fetchAndMapRelatedPilgrims(pilgrimId: string, bookingIds: string[]) {
   if (bookingIds.length === 0) {
     return [];
@@ -1075,11 +1075,7 @@ async function fetchAndMapRelatedPilgrims(pilgrimId: string, bookingIds: string[
   const storedRelationships = await fetchStoredRelationships(pilgrimId, tripIds);
   const relationshipMap = buildRelationshipMap(storedRelationships);
 
-  const relationships = records.map((item) =>
-    mapRelatedPilgrimRecord(item, relationshipMap, storedRelationships),
-  );
-
-  return relationships.sort((relA, relB) => (relA.reis ?? '').localeCompare(relB.reis ?? ''));
+  return records.map((item) => mapRelatedPilgrimRecord(item, relationshipMap, storedRelationships));
 }
 
 async function updateExistingRelationship(

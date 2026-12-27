@@ -5,55 +5,49 @@ import { notFound, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
-import { HAJJ_REQUEST_STEPS } from '@/lib/services/hajj-dashboard/registration-status';
 import {
   buildHajjListHref,
   type HajjListState,
   parseHajjListParams,
 } from '@/lib/utils/hajj-dashboard-paths';
-import HajjBulkConvert from '@/components/hajj/conversion/HajjBulkConvert';
-import HajjBulkPackageRequest from '@/components/hajj/package-request/HajjBulkPackageRequest';
-import HajjAddRegistration from '@/components/hajj/registration-add/HajjAddRegistration';
-import PageTitle from '@/components/layout/PageTitle';
 import { useHajjRegistrations } from '@/hooks/queries/useHajjDashboard';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useHajjListActions } from '@/hooks/useHajjListActions';
 import { useHajjSelection } from '@/hooks/useHajjSelection';
 
-import HajjExportButton from './HajjExportButton';
+import HajjListDialog from './HajjListDialog';
+import HajjListHeader from './HajjListHeader';
 import HajjListPagination from './HajjListPagination';
+import HajjOpenRequestsBar from './HajjOpenRequestsBar';
+import HajjOutsideResults from './HajjOutsideResults';
 import HajjRegistrationsEmptyState, { type HajjEmptyKind } from './HajjRegistrationsEmptyState';
 import HajjRegistrationsTable from './HajjRegistrationsTable';
 import HajjSearchField from './HajjSearchField';
-import HajjSeasonPicker from './HajjSeasonPicker';
-import HajjStatusFilter from './HajjStatusFilter';
-import HajjStepFilters from './HajjStepFilters';
+import HajjSelectionBar from './HajjSelectionBar';
+import HajjViewTabs from './HajjViewTabs';
 
 import type { HajjRegistrationListResult } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
-import type { HajjListFilter } from '@/lib/services/hajj-dashboard/list-filters';
 
 const HTTP_NOT_FOUND = 404;
 const PAGE_CLASS = 'mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8';
 
+/** The tabs of registrations that are finished with. */
+const CLOSED_TABS = ['converted', 'cancelled'] as const;
+
 function emptyKindOf(
-  result: HajjRegistrationListResult,
-  { search, status, packageReported, detailsState }: Required<HajjListState>,
+  { rows, page, counts }: HajjRegistrationListResult,
+  { search }: HajjListState,
 ): HajjEmptyKind | null {
-  if (!result.season) {
-    return 'no-season';
-  }
-  if (result.rows.length > 0) {
+  if (rows.length > 0) {
     return null;
   }
   if (search) {
     return 'no-results';
   }
-  if (packageReported !== null || detailsState) {
-    return 'no-filter-results';
+  if (page > 1) {
+    return 'empty-page';
   }
-  if (status) {
-    return 'no-status-results';
-  }
-  return result.page > 1 ? 'empty-page' : 'no-registrations';
+  return counts.all?.registrations ? 'no-status-results' : 'no-registrations';
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -83,108 +77,109 @@ function LoadError() {
   );
 }
 
-interface ListToolbarProps {
-  data: HajjRegistrationListResult;
-  state: Required<HajjListState>;
-  onSelectSeason: (slug: string) => void;
-  onFilter: (change: Partial<HajjListFilter>) => void;
-  onSearch: (term: string) => void;
-}
-
-function ListToolbar(props: ListToolbarProps) {
-  const { data, state, onSelectSeason, onFilter, onSearch } = props;
-  const { status, packageReported, detailsState } = state;
-  const filter = { status, packageReported, detailsState };
-  const season = data.season;
-  if (!season) {
-    return null;
-  }
-  return (
-    <div className="mb-6 flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-        <HajjSeasonPicker
-          seasons={data.seasons}
-          selectedSlug={season.slug}
-          onSelect={onSelectSeason}
-        />
-        <HajjStatusFilter value={status} onSelect={(next) => onFilter({ status: next })} />
-        <HajjStepFilters filter={filter} onSelect={onFilter} />
-      </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
-        <HajjSearchField value={state.search} onSearch={onSearch} />
-        <HajjExportButton
-          seasonSlug={season.slug}
-          search={state.search}
-          {...filter}
-          total={data.total}
-        />
-        <HajjAddRegistration seasonSlug={season.slug} />
-        {HAJJ_REQUEST_STEPS.map((step) => (
-          <HajjBulkPackageRequest key={step} seasonSlug={season.slug} step={step} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function useListNavigation(state: Required<HajjListState>) {
   const router = useRouter();
-  const { season, search, status, packageReported, detailsState } = state;
-  const searchTo = useCallback(
-    (term: string) =>
-      router.replace(
-        buildHajjListHref({ season, status, packageReported, detailsState, search: term }),
-      ),
-    [router, season, status, packageReported, detailsState],
-  );
+  const { season, search, view } = state;
   // Without the page: another choice starts at the first one.
-  const filter = { status, packageReported, detailsState };
+  const onSearch = useCallback(
+    (term: string) => router.replace(buildHajjListHref({ season, view, search: term })),
+    [router, season, view],
+  );
   return {
-    onSearch: searchTo,
+    onSearch,
     onSelectSeason: (slug: string) =>
-      router.push(buildHajjListHref({ season: slug, search, ...filter })),
-    onFilter: (change: Partial<HajjListFilter>) =>
-      router.push(buildHajjListHref({ season, search, ...filter, ...change })),
+      router.push(buildHajjListHref({ season: slug, search, view })),
   };
 }
 
-function ListBody({
-  data,
-  state,
-}: {
+interface ListProps {
   data: HajjRegistrationListResult;
   state: Required<HajjListState>;
-}) {
-  const emptyKind = emptyKindOf(data, state);
-  const selection = useHajjSelection(data.rows);
-  const listState = { ...state, season: data.season?.slug ?? state.season };
+}
+
+/** How many registrations of the shown tab can be picked: the closed ones cannot. */
+function selectableTotalOf({ data, state }: ListProps): number {
+  const closed = CLOSED_TABS.reduce(
+    (count, tab) => count + (data.counts[tab]?.registrations ?? 0),
+    0,
+  );
+  return state.view === 'all' ? data.total - closed : data.total;
+}
+
+function ActionBar({ data, state, selection, actions }: ListProps & ListTools) {
+  const selectAll = async () => {
+    const rows = await actions.loadView(state.view, state.search);
+    selection.add(rows ?? []);
+  };
+  if (selection.selected.length === 0) {
+    return <HajjOpenRequestsBar counts={data.counts} actions={actions} />;
+  }
   return (
-    <>
-      <HajjBulkConvert
-        selectedIds={selection.selected.map((row) => row.id)}
-        onFinished={selection.clear}
-      />
+    <HajjSelectionBar
+      selection={selection}
+      actions={actions}
+      selectableTotal={selectableTotalOf({ data, state })}
+      onSelectAll={() => void selectAll()}
+    />
+  );
+}
+
+interface ListTools {
+  selection: ReturnType<typeof useHajjSelection>;
+  actions: ReturnType<typeof useHajjListActions>;
+}
+
+function ListCard({
+  data,
+  state,
+  selection,
+  onSearch,
+}: ListProps & Pick<ListTools, 'selection'> & { onSearch: (term: string) => void }) {
+  const emptyKind = emptyKindOf(data, state);
+  return (
+    <div className="overflow-hidden rounded-xl bg-white shadow-sm">
+      <div className="flex flex-col gap-2 p-5">
+        <HajjSearchField value={state.search} onSearch={onSearch} />
+        <HajjOutsideResults state={state} counts={data.counts} />
+      </div>
       {emptyKind ? (
         <HajjRegistrationsEmptyState kind={emptyKind} search={state.search} />
       ) : (
         <HajjRegistrationsTable rows={data.rows} selection={selection} />
       )}
+    </div>
+  );
+}
+
+function List(props: ListProps & { onSearch: (term: string) => void }) {
+  const { data, state } = props;
+  const selection = useHajjSelection(data.rows);
+  const actions = useHajjListActions(state.season ?? '');
+  return (
+    <>
+      <ActionBar data={data} state={state} selection={selection} actions={actions} />
+      {actions.error && (
+        <p role="alert" className="mb-4 font-medium text-red-700">
+          {actions.error}
+        </p>
+      )}
+      <ListCard {...props} selection={selection} />
       <HajjListPagination
         total={data.total}
         page={data.page}
         pageSize={data.pageSize}
-        state={listState}
+        state={state}
       />
+      <HajjListDialog actions={actions} onFinished={selection.clear} />
     </>
   );
 }
 
 export default function HajjRegistrationsPage() {
   useDashboardGuard();
-  const translate = useTranslations('hajj.dashboard');
-  const state = parseHajjListParams(useSearchParams());
-  const { data, isPending, error } = useHajjRegistrations(state);
-  const navigation = useListNavigation(state);
+  const requested = parseHajjListParams(useSearchParams());
+  const { data, isPending, error } = useHajjRegistrations(requested);
+  const { onSearch, onSelectSeason } = useListNavigation(requested);
 
   if (error instanceof HajjDashboardHttpError && error.status === HTTP_NOT_FOUND) {
     notFound();
@@ -195,15 +190,19 @@ export default function HajjRegistrationsPage() {
   if (!data) {
     return <LoadError />;
   }
+  const state = { ...requested, season: data.season?.slug ?? requested.season };
   return (
     <Shell>
-      <PageTitle
-        title={translate('title')}
-        subtitle={data.season ? translate('count', { count: data.total }) : undefined}
-      />
-      <ListToolbar data={data} state={state} {...navigation} />
-      {/* The key drops the selection when the list shows something else. */}
-      <ListBody key={JSON.stringify([data.season?.slug, state])} data={data} state={state} />
+      <HajjListHeader data={data} state={state} onSelectSeason={onSelectSeason} />
+      {data.season ? (
+        <>
+          <HajjViewTabs state={state} counts={data.counts} />
+          {/* The key drops the selection when the list shows something else. */}
+          <List key={JSON.stringify(state)} data={data} state={state} onSearch={onSearch} />
+        </>
+      ) : (
+        <HajjRegistrationsEmptyState kind="no-season" />
+      )}
     </Shell>
   );
 }

@@ -40,6 +40,7 @@ export async function loadGoldenSenders(): Promise<void> {
     import('@/lib/email/guide-added'),
     import('@/lib/email/hajj-allocation'),
     import('@/lib/email/hajj-package-request'),
+    import('@/lib/email/hajj-prices-known'),
     import('@/lib/email/hajj-registration'),
     import('@/lib/email/invoice'),
     import('@/lib/email/passport-expiry'),
@@ -52,7 +53,7 @@ export async function loadGoldenSenders(): Promise<void> {
   ]);
 }
 
-function packageRequest(step: 'package_check' | 'details', reminder: boolean) {
+function packageRequest(step: 'package_check' | 'details', reminder: boolean, missing?: string[]) {
   return async () => {
     const { sendHajjPackageRequest } = await import('@/lib/email/hajj-package-request');
     return sendHajjPackageRequest({
@@ -67,6 +68,7 @@ function packageRequest(step: 'package_check' | 'details', reminder: boolean) {
         step,
         reminder,
       },
+      missing: missing && (() => missing),
     });
   };
 }
@@ -635,6 +637,7 @@ function accountMailCases(): GoldenCase[] {
             tripName: 'Hadj mei 2027',
             startDate: '2027-05-10',
             endDate: '2027-06-01',
+            travellerNames: ['Ahmed Al-Hassan', 'Fatima Al-Hassan'],
           },
         });
       },
@@ -643,6 +646,25 @@ function accountMailCases(): GoldenCase[] {
     { name: 'hajj-package-reminder', send: packageRequest('package_check', true) },
     { name: 'hajj-details-request', send: packageRequest('details', false) },
     { name: 'hajj-details-reminder', send: packageRequest('details', true) },
+    {
+      name: 'hajj-details-missing',
+      send: packageRequest('details', false, ['Fatima Al-Hassan: pasfoto', 'Adres: postcode']),
+    },
+    {
+      name: 'hajj-prices-known',
+      send: async () => {
+        const { sendHajjPricesKnown } = await import('@/lib/email/hajj-prices-known');
+        return sendHajjPricesKnown({
+          to: 'ahmed@example.test',
+          organizationId: ORGANIZATION_ID,
+          props: {
+            branding: BRANDING,
+            seasonLabel: 'Hadj mei 2027',
+            pageUrl: 'https://app.rihlaah.test/hadj/al-noor/2027',
+          },
+        });
+      },
+    },
     {
       name: 'hajj-progress-link',
       send: async () => {

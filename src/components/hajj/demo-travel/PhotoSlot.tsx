@@ -28,7 +28,7 @@ const KIND = {
     title: 'Pasfoto',
     description:
       'Een recente foto op een witte, effen achtergrond. Wij zetten hem in het formaat van Nusuk.',
-    cropHelp: 'Zet uw gezicht in het midden',
+    cropHelp: 'Zet je gezicht in het midden',
   },
   passport: {
     title: 'Paspoortkopie',
@@ -84,7 +84,7 @@ function StageLine({ stage }: { stage: Exclude<Stage, 'done'> }) {
 function StillFrame(props: { kind: NusukPhotoKind; stage: Stage; url: string | null }) {
   const { kind, stage, url } = props;
   const isTraveller = useIsTravellerPhoto();
-  const own = kind === 'pasfoto' ? 'Uw pasfoto' : 'Uw paspoortfoto';
+  const own = kind === 'pasfoto' ? 'Je pasfoto' : 'Je paspoortfoto';
   const alt = isTraveller ? TRAVELLER_PHOTO_COPY.alt[kind] : own;
   return (
     <div className={`h-frame h-frame--${kind} is-${stage}`}>

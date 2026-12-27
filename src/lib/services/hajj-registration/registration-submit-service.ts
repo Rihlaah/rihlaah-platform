@@ -21,11 +21,17 @@ import type { HajjRegistrationInput } from '@/lib/validations/hajj-registration.
 // the main booker as the contact and as the only person, plus the number of co-travellers. The
 // draft (the uploads) is checked here because the RPC does not check its token or its expiry.
 
+/** Whose number is used already: the traveller as typed (card #764). */
+interface DuplicatePassport {
+  number: string;
+  name: string;
+}
+
 export type SubmitHajjRegistrationOutcome =
   | { kind: 'created'; registrationId: string; registrationNumber: string }
   | { kind: 'invalid'; fields?: Record<string, string> }
   | { kind: 'draft_expired' }
-  | { kind: 'duplicate' }
+  | { kind: 'duplicate'; passport?: DuplicatePassport }
   | { kind: 'not_found' }
   | { kind: 'failed' };
 
@@ -143,6 +149,17 @@ async function removeReplacedUploads(draftId: string, keptPaths: string[]): Prom
   }
 }
 
+function refusalOf(
+  errorMessage: string,
+  registration: HajjRegistrationInput,
+): SubmitHajjRegistrationOutcome {
+  if (errorMessage.trim() !== 'DUPLICATE_PASSPORT') {
+    return { kind: mapCreateRegistrationError(errorMessage) };
+  }
+  const { passport_number: number, first_name, last_name } = registration;
+  return { kind: 'duplicate', passport: { number, name: `${first_name} ${last_name}` } };
+}
+
 export async function submitHajjRegistration(input: {
   season: HajjSeasonRow;
   registration: HajjRegistrationInput;
@@ -166,7 +183,7 @@ export async function submitHajjRegistration(input: {
   });
   if (!result.ok) {
     console.error('[hajj-registration] rpc_create_hajj_registration refused', result.errorMessage);
-    return { kind: mapCreateRegistrationError(result.errorMessage) };
+    return refusalOf(result.errorMessage, input.registration);
   }
   if (draft.draftId) {
     await removeReplacedUploads(draft.draftId, documentPathsOf(input.registration));

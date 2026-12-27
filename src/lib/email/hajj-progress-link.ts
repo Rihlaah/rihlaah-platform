@@ -6,8 +6,8 @@ import {
   hajjProgressLinkSubject,
 } from '@/emails/HajjProgressLinkEmail';
 
+import { resolveHajjMailLanguage } from './hajj-mail-language';
 import { type HajjMailResult, sendAndLogHajjMail } from './hajj-mail-sender';
-import { resolveEmailLanguage } from './recipient-language';
 import { rihlaahFrom } from './rihlaah-sender';
 
 /** Card #763: the link to continue the Hajj guide on another device, in the organization's branding. */
@@ -17,7 +17,7 @@ export async function sendHajjProgressLink(input: {
   props: HajjProgressLinkEmailProps;
 }): Promise<HajjMailResult> {
   const { branding, seasonLabel } = input.props;
-  const language = await resolveEmailLanguage({
+  const language = await resolveHajjMailLanguage({
     organizationId: input.organizationId,
     email: input.to,
   });

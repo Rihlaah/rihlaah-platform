@@ -37,9 +37,7 @@ export const HajjProgressLinkEmail = ({
       language={language}
       cta={{ text: translate('hajjProgressLink.cta'), link: progressUrl }}
     >
-      <Text style={styles.paragraph}>
-        {translate('hajjProgressLink.intro', { companyName: branding.companyName })}
-      </Text>
+      <Text style={styles.paragraph}>{translate('hajjProgressLink.intro')}</Text>
       <Text style={styles.paragraph}>{translate('hajjProgressLink.privacy')}</Text>
       <Text style={styles.paragraph}>{translate('hajjProgressLink.notRequested')}</Text>
     </EmailLayout>

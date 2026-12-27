@@ -20,7 +20,10 @@ import type {
   HajjPreviewPerson,
   HajjPreviewPersonRpc,
 } from './conversion-types';
-import type { HajjActionPerson } from '@/lib/repositories/hajj-dashboard-action-repository';
+import type {
+  HajjActionPerson,
+  HajjActionRegistration,
+} from '@/lib/repositories/hajj-dashboard-action-repository';
 
 // Card #772: what "Omzetten naar reis" would do, for the check screen.
 
@@ -85,12 +88,31 @@ function accountRule(
   };
 }
 
-function toPerson(person: HajjPreviewPersonRpc, accountFor: AccountFor): HajjPreviewPerson {
+/** The room type when everyone has the same one. */
+function commonRoomType(persons: HajjPreviewPerson[]): string | null {
+  const [first, ...others] = new Set(persons.map((person) => person.roomType));
+  return others.length === 0 ? (first ?? null) : null;
+}
+
+interface PreviewContext {
+  registration: HajjActionRegistration;
+  accountFor: AccountFor;
+}
+
+function toPerson(
+  person: HajjPreviewPersonRpc,
+  { registration, accountFor }: PreviewContext,
+): HajjPreviewPerson {
   const name = personName(person.first_name, person.last_name);
+  const entered = registration.persons?.find(({ id }) => id === person.person_id);
+  const isMain = person.is_main_applicant;
   return {
     personId: person.person_id,
     name,
-    isMainApplicant: person.is_main_applicant,
+    firstName: person.first_name ?? '',
+    email: (isMain ? registration.contact_email : entered?.email) || null,
+    relationship: isMain ? null : (entered?.relationship ?? null),
+    isMainApplicant: isMain,
     roomType: person.room_type,
     match: toMatch(person, name),
     alreadyOnTrip: person.already_on_trip,
@@ -98,13 +120,20 @@ function toPerson(person: HajjPreviewPersonRpc, accountFor: AccountFor): HajjPre
   };
 }
 
-function toPreview(data: HajjConversionPreviewRpc, accountFor: AccountFor): HajjConversionPreview {
-  const persons = data.persons.map((person) => toPerson(person, accountFor));
-  const names = new Map(persons.map((person) => [person.personId, person.name]));
+function toPreview(data: HajjConversionPreviewRpc, context: PreviewContext): HajjConversionPreview {
+  const { registration } = context;
+  const persons = data.persons.map((person) => toPerson(person, context));
   return {
+    registrationNumber: registration.registration_number,
+    name:
+      persons.find((person) => person.isMainApplicant)?.name ||
+      personName(registration.contact_first_name, registration.contact_last_name),
+    seasonId: registration.season_id,
+    packageName: registration.package?.name ?? null,
+    roomType: commonRoomType(persons),
     trip: data.trip ? toConversionTrip(data.trip) : null,
     persons,
-    missing: toMissingDetails(data.missing, names),
+    missing: toMissingDetails(data.missing, registration.persons ?? []),
   };
 }
 
@@ -121,5 +150,6 @@ export async function previewHajjConversion(
   const logins = pilgrimIds.length
     ? await fetchPilgrimLogins(client, { pilgrimIds, organizationId })
     : [];
-  return toPreview(result.data, accountRule(persons, registration.persons ?? [], logins));
+  const accountFor = accountRule(persons, registration.persons ?? [], logins);
+  return toPreview(result.data, { registration, accountFor });
 }

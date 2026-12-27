@@ -42,6 +42,8 @@ beforeEach(() => {
   window.sessionStorage.clear();
   URL.createObjectURL = vi.fn(() => 'blob:preview');
   URL.revokeObjectURL = vi.fn();
+  // jsdom has no layout, so it cannot scroll.
+  Element.prototype.scrollIntoView = vi.fn();
   api = fakePackageApi();
 });
 
@@ -49,9 +51,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function openForm(view = detailsView(), isInformal = false) {
+/** The page of a customer who reported this many travellers besides themselves. */
+const withCompanions = (count: number) =>
+  detailsView({ registration: { reported_person_count: count + 1 } });
+
+async function openForm(view = detailsView()) {
   api.answers.open = { body: view };
-  await renderPackagePage({ isInformal });
+  await renderPackagePage();
   await loaded();
   // Details that were saved before are summarised first.
   const edit = screen.queryByRole('button', { name: /^(Aanpassen|Verder invullen)$/ });
@@ -62,7 +68,7 @@ async function openForm(view = detailsView(), isInformal = false) {
 
 const traveller = (number: number) =>
   within(screen.getByRole('region', { name: `Medereiziger ${number}` }));
-const ownDetails = () => within(screen.getByRole('region', { name: 'Uw gegevens' }));
+const ownDetails = () => within(screen.getByRole('region', { name: 'Je gegevens' }));
 const save = () =>
   user().click(screen.getByRole('button', { name: /^(Gegevens indienen|Opslaan)$/ }));
 const keep = () => user().click(screen.getByRole('button', { name: 'Tussentijds opslaan' }));
@@ -73,10 +79,6 @@ const noEmailOf = (number: number) =>
     name: 'Deze reiziger heeft geen eigen e-mailadres',
   });
 
-async function addTraveller() {
-  await user().click(screen.getByRole('button', { name: 'Medereiziger toevoegen' }));
-}
-
 /** The whole value at once: typing it key by key is too slow in a busy test run. */
 const write = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 
@@ -84,7 +86,7 @@ async function fillRequired(number: number) {
   write(traveller(number).getByLabelText('Voornaam (zoals in paspoort)'), 'Amina');
   write(traveller(number).getByLabelText('Achternaam (zoals in paspoort)'), 'Haddad');
   await user().click(traveller(number).getByRole('radio', { name: 'Vrouw' }));
-  write(traveller(number).getByLabelText('Paspoortnummer'), 'nc 123456');
+  write(traveller(number).getByLabelText('Paspoortnummer'), `nc 12345${number}`);
   write(emailOf(number), `amina${number}@example.test`);
 }
 
@@ -124,7 +126,7 @@ describe('saving', () => {
     await save();
 
     // The long form is gone: the confirmation takes the focus, which also scrolls it into view.
-    expect(await screen.findByText('Uw gegevens zijn opgeslagen.')).toHaveFocus();
+    expect(await screen.findByText('Je gegevens zijn opgeslagen.')).toHaveFocus();
     expect(api.bodyOf('save')).toMatchObject({
       token: PACKAGE_TOKEN,
       submit: true,
@@ -148,23 +150,26 @@ describe('saving', () => {
     await keep();
 
     expect(
-      await screen.findByText('Uw gegevens zijn bewaard, maar nog niet ingediend.'),
+      await screen.findByText('Je gegevens zijn bewaard, maar nog niet ingediend.'),
     ).toHaveFocus();
-    // The first place is still blank and is not sent.
+    // The blank first place is sent too: the place in the list tells who it is.
     expect(api.bodyOf('save')).toMatchObject({ submit: false });
-    expect(api.bodyOf('save').companions).toHaveLength(1);
+    expect(api.bodyOf('save').companions).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Verder invullen' })).toBeInTheDocument();
   });
 
-  it('puts an error of a later traveller at that traveller when a blank one is left out', async () => {
-    await openForm(detailsView({ registration: { reported_person_count: 3 } }));
+  it('keeps a traveller of whom only the name is known, at the same place', async () => {
+    api.answers.save = { body: withCompanions(2) };
+    await openForm(withCompanions(2));
     write(traveller(2).getByLabelText('Voornaam (zoals in paspoort)'), 'Amina');
 
     await keep();
 
-    expect(traveller(2).getByText('Kies man of vrouw.')).toBeInTheDocument();
-    expect(traveller(1).queryByText('Kies man of vrouw.')).not.toBeInTheDocument();
-    expect(api.callsOf('save')).toHaveLength(0);
+    await waitFor(() => expect(api.callsOf('save')).toHaveLength(1));
+    expect(api.bodyOf('save').companions).toMatchObject([
+      { first_name: '' },
+      { first_name: 'Amina', gender: '' },
+    ]);
   });
 
   it('offers only "Opslaan" once the details were handed in', async () => {
@@ -187,8 +192,7 @@ describe('saving', () => {
   });
 
   it('asks for the required fields of a traveller, and accepts them once filled', async () => {
-    await openForm();
-    await addTraveller();
+    await openForm(withCompanions(1));
 
     await save();
 
@@ -208,8 +212,7 @@ describe('saving', () => {
   });
 
   it('never fills in the main applicant’s e-mail address for a traveller', async () => {
-    await openForm();
-    await addTraveller();
+    await openForm(withCompanions(1));
     expect(emailOf(1)).toHaveValue('');
     expect(traveller(1).getByLabelText('Telefoonnummer (optioneel)')).toHaveValue('');
 
@@ -238,24 +241,57 @@ describe('saving', () => {
     expect(screen.getByRole('button', { name: 'Gegevens indienen' })).toBeEnabled();
   });
 
-  // The routes write their sentences with "u" for every client; the Celebrity page rewords them.
-  const FORMAL_EMAIL =
-    'Dit e-mailadres is al gebruikt, door uzelf of door een andere reiziger. ' +
-    'Gebruik voor elke reiziger een eigen e-mailadres.';
-
-  it.each([
-    [true, FORMAL_EMAIL.replace('uzelf', 'jezelf')],
-    [false, FORMAL_EMAIL],
-  ])('words the server’s field reason for the voice (je: %s)', async (isInformal, shown) => {
+  it('links the server’s reason at a field to that field', async () => {
+    const reason = 'Dit e-mailadres is al gebruikt.';
     api.answers.save = {
       status: 422,
-      body: { code: 'INVALID', error: 'x', fields: { nusuk_reference: FORMAL_EMAIL } },
+      body: { code: 'INVALID', error: 'x', fields: { nusuk_reference: reason } },
     };
-    await openForm(detailsView(), isInformal);
+    await openForm();
 
     await save();
 
-    expect(await screen.findByRole('link', { name: shown })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: reason })).toBeInTheDocument();
+  });
+
+  it('names the traveller whose passport number is taken, at the card and the field', async () => {
+    const sentence = 'Het paspoortnummer NC123452 van Amina Haddad is al gebruikt.';
+    const inline = 'Dit paspoortnummer is al gebruikt voor dit seizoen.';
+    api.answers.save = {
+      status: 409,
+      body: {
+        code: 'DUPLICATE',
+        error: sentence,
+        fields: { 'companions.1.passport_number': inline },
+      },
+    };
+    await openForm(withCompanions(2));
+    await fillRequired(1);
+    await fillRequired(2);
+
+    await save();
+
+    expect(await traveller(2).findByRole('alert')).toHaveTextContent(sentence);
+    expect(traveller(2).getByText('Controleer')).toBeInTheDocument();
+    expect(traveller(2).getByText(inline)).toBeInTheDocument();
+    expect(traveller(2).getByLabelText('Paspoortnummer')).toHaveAttribute('aria-invalid', 'true');
+    expect(traveller(1).queryByText('Controleer')).not.toBeInTheDocument();
+    expect(traveller(1).getByLabelText('Voornaam (zoals in paspoort)')).toHaveValue('Amina');
+  });
+
+  it('reads the registration again when the number of persons was changed meanwhile', async () => {
+    api.answers.save = {
+      status: 409,
+      body: { code: 'PERSON_COUNT_MISMATCH', error: 'Het aantal personen is gewijzigd.' },
+    };
+    await openForm(withCompanions(1));
+    await fillRequired(1);
+    api.answers.open = { body: withCompanions(2) };
+
+    await save();
+
+    expect(await screen.findByText('Medereizigers (2)')).toBeInTheDocument();
+    expect(api.callsOf('open')).toHaveLength(2);
   });
 
   it('shows its own sentence when there was no answer', async () => {
@@ -275,7 +311,7 @@ describe('saving', () => {
     await save();
 
     expect(
-      await screen.findByRole('heading', { name: 'U bent ingedeeld op Hadj 2027' }),
+      await screen.findByRole('heading', { name: 'Je bent ingedeeld op Hadj 2027' }),
     ).toBeInTheDocument();
   });
 
@@ -293,8 +329,7 @@ describe('saving', () => {
 
 describe('the room type', () => {
   it('is one for everyone, or one per person', async () => {
-    await openForm();
-    await addTraveller();
+    await openForm(withCompanions(1));
     await fillRequired(1);
     await user().selectOptions(screen.getByRole('combobox', { name: 'Kamertype' }), '2-persoons');
 
@@ -316,37 +351,49 @@ describe('the room type', () => {
 
 describe('the travellers', () => {
   // Card #830: step 1 told how many people travel.
-  it('have a place for everyone reported in step 1', async () => {
-    await openForm(detailsView({ registration: { reported_person_count: 3 } }));
+  it('have exactly one place for everyone reported in step 1', async () => {
+    await openForm(withCompanions(2));
 
+    expect(screen.getByRole('heading', { name: 'Medereizigers (2)' })).toBeInTheDocument();
     expect(traveller(2).getByLabelText('Voornaam (zoals in paspoort)')).toHaveValue('');
     expect(screen.queryByRole('region', { name: 'Medereiziger 3' })).not.toBeInTheDocument();
     const needed = within(screen.getByRole('region', { name: 'Nog nodig' }));
     expect(needed.getByText('Medereiziger 1: alle gegevens')).toBeInTheDocument();
-    await addTraveller();
-    expect(screen.getByRole('region', { name: 'Medereiziger 3' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /toevoegen|verwijderen/i })).toBeNull();
   });
 
-  it('can be added up to the season’s maximum and removed again', async () => {
-    await openForm(detailsView({ registration: { max_persons: 3 } }));
+  it('are not asked of someone who travels alone', async () => {
+    await openForm(withCompanions(0));
 
-    await addTraveller();
-    await addTraveller();
+    expect(screen.queryByRole('heading', { name: /Medereizigers/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /^Medereiziger/ })).not.toBeInTheDocument();
+  });
 
-    expect(screen.getByRole('button', { name: 'Medereiziger toevoegen' })).toBeDisabled();
-    expect(screen.getByText('U heeft het maximale aantal personen bereikt.')).toBeInTheDocument();
-    await user().type(traveller(2).getByLabelText('Voornaam (zoals in paspoort)'), 'Idris');
+  it('beyond the reported number are not taken along, after a notice', async () => {
+    const companion = (place: number, isOutside: boolean) =>
+      packagePerson({
+        id: `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa${place}`,
+        sort_order: place,
+        is_main_applicant: false,
+        first_name: `Reiziger${place}`,
+        outside_count: isOutside,
+      });
+    await openForm(
+      detailsView({
+        registration: { reported_person_count: 2 },
+        persons: [packagePerson(), companion(1, false), companion(2, true)],
+      }),
+    );
 
-    await user().click(screen.getByRole('button', { name: 'Medereiziger 1 verwijderen' }));
-
-    expect(traveller(1).getByLabelText('Voornaam (zoals in paspoort)')).toHaveValue('Idris');
+    expect(traveller(1).getByLabelText('Voornaam (zoals in paspoort)')).toHaveValue('Reiziger1');
     expect(screen.queryByRole('region', { name: 'Medereiziger 2' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Medereiziger toevoegen' })).toBeEnabled();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Je hebt 2 personen doorgegeven; 1 eerdere medereiziger wordt niet meegenomen.',
+    );
   });
 
   it('are adults or children', async () => {
-    await openForm();
-    await addTraveller();
+    await openForm(withCompanions(1));
 
     const options = within(traveller(1).getByLabelText('Volwassene of kind')).getAllByRole(
       'option',
@@ -360,15 +407,14 @@ describe('the travellers', () => {
 describe('the e-mail address of a traveller', () => {
   const REQUIRED = 'Vul een e-mailadres in, of kies ‘geen eigen e-mailadres’.';
   const TAKEN =
-    'Dit e-mailadres is al gebruikt, door uzelf of door een andere reiziger. ' +
+    'Dit e-mailadres is al gebruikt, door jezelf of door een andere reiziger. ' +
     'Gebruik voor elke reiziger een eigen e-mailadres.';
   const LINKED_HINT =
-    'Deze reiziger wordt dan aan uw account gekoppeld: u ziet zijn of haar reis in de app.';
-  const CHILD_HINT = 'Zonder e-mailadres wordt het kind aan uw account gekoppeld.';
+    'Deze reiziger wordt dan aan je account gekoppeld: je ziet zijn of haar reis in de app.';
+  const CHILD_HINT = 'Zonder e-mailadres wordt het kind aan je account gekoppeld.';
 
   async function openTraveller() {
-    await openForm();
-    await addTraveller();
+    await openForm(withCompanions(1));
     await fillRequired(1);
     write(emailOf(1), '');
   }
@@ -438,10 +484,10 @@ describe('the e-mail address of a traveller', () => {
   });
 
   it('is not that of another traveller', async () => {
-    await openTraveller();
-    write(emailOf(1), 'amina2@example.test');
-    await addTraveller();
+    await openForm(withCompanions(2));
+    await fillRequired(1);
     await fillRequired(2);
+    write(emailOf(1), 'amina2@example.test');
 
     await save();
 
@@ -471,7 +517,7 @@ describe('the e-mail address of a traveller', () => {
 
   it('counts as left out for a stored adult without one once it was saved', async () => {
     const view = detailsView({
-      registration: { details_submitted_at: SUBMITTED_AT },
+      registration: { details_submitted_at: SUBMITTED_AT, reported_person_count: 2 },
       persons: [
         packagePerson(),
         packagePerson({
@@ -491,6 +537,7 @@ describe('the e-mail address of a traveller', () => {
 
 describe('the passport warning', () => {
   const expiring = detailsView({
+    registration: { reported_person_count: 2 },
     persons: [
       packagePerson(),
       packagePerson({
@@ -555,24 +602,9 @@ describe('the files', () => {
     expect(screen.queryByText('Bevestiging ontvangen')).not.toBeInTheDocument();
   });
 
-  const FORMAL_PDF = 'Een pdf werkt niet bij Nusuk. Maak een foto van uw paspoort.';
-
-  it.each([
-    [true, 'Een pdf werkt niet bij Nusuk. Maak een foto van je paspoort.'],
-    [false, FORMAL_PDF],
-  ])('words the server’s upload reason for the voice (je: %s)', async (isInformal, shown) => {
-    api.answers.upload = { status: 422, body: { code: 'INVALID', error: FORMAL_PDF } };
-    await openForm(detailsView(), isInformal);
-
-    await user().upload(confirmation(), pdf());
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(shown);
-  });
-
   it('keeps a traveller’s passport copy and photo under the same key on save', async () => {
     api.answers.upload = { body: { path: 'new/pasfoto_1.png' } };
-    await openForm();
-    await addTraveller();
+    await openForm(withCompanions(1));
     await fillRequired(1);
 
     await user().click(traveller(1).getByRole('button', { name: 'tool-pasfoto' }));
@@ -587,8 +619,7 @@ describe('the files', () => {
   });
 
   it('speaks about the traveller in that traveller’s tool, and to the reader in the own one', async () => {
-    await openForm();
-    await addTraveller();
+    await openForm(withCompanions(1));
     const photo = { name: 'tool-pasfoto' };
     expect(traveller(1).getByRole('button', photo)).toHaveAttribute('data-subject', 'traveller');
     expect(ownDetails().getByRole('button', photo)).toHaveAttribute('data-subject', 'self');
@@ -604,7 +635,7 @@ describe('the files', () => {
 });
 
 describe('the list of what is still needed, in the form', () => {
-  const HINT = 'Deze lijst wordt bijgewerkt als u opslaat.';
+  const HINT = 'Deze lijst wordt bijgewerkt als je opslaat.';
   const needed = () => within(screen.getByRole('region', { name: 'Nog nodig' }));
   const lines = () =>
     needed()
@@ -612,7 +643,7 @@ describe('the list of what is still needed, in the form', () => {
       .map((item) => item.textContent);
   const stored = (overrides: Parameters<typeof packagePerson>[0] = {}) =>
     detailsView({
-      registration: { details_submitted_at: SUBMITTED_AT },
+      registration: { details_submitted_at: SUBMITTED_AT, reported_person_count: 2 },
       persons: [
         packagePerson(),
         packagePerson({
@@ -620,6 +651,7 @@ describe('the list of what is still needed, in the form', () => {
           sort_order: 1,
           is_main_applicant: false,
           first_name: 'Maryam',
+          passport_number: 'NC999999',
           email: 'maryam@example.test',
           ...overrides,
         }),
@@ -661,9 +693,10 @@ describe('the list of what is still needed, in the form', () => {
     expect(needed().getByText(/Alles is compleet/)).toBeInTheDocument();
   });
 
-  it('names what saving asks of a new traveller, and forgets one who is removed', async () => {
-    await openForm(stored());
-    await addTraveller();
+  it('names what saving asks of a traveller of whom something is known', async () => {
+    const view = stored();
+    view.registration.reported_person_count = 3;
+    await openForm(view);
     expect(lines()).toEqual(['Medereiziger 2: alle gegevens']);
 
     write(traveller(2).getByLabelText('Paspoort geldig tot'), '2032-01-01');
@@ -674,9 +707,6 @@ describe('the list of what is still needed, in the form', () => {
       'Medereiziger 2: paspoortnummer',
       'Medereiziger 2: een eigen e-mailadres',
     ]);
-
-    await user().click(traveller(2).getByRole('button', { name: /verwijderen/i }));
-    expect(lines()).toEqual([]);
   });
 
   it('lists what the organization misses too, each detail once', async () => {
@@ -687,8 +717,5 @@ describe('the list of what is still needed, in the form', () => {
     ];
     await openForm(view);
     expect(lines()).toEqual(['De bevestiging uit Nusuk', 'El Amrani: voornaam']);
-
-    await user().click(traveller(1).getByRole('button', { name: /verwijderen/i }));
-    expect(lines()).toEqual(['De bevestiging uit Nusuk']);
   });
 });

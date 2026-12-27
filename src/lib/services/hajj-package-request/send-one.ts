@@ -11,7 +11,6 @@ import {
   openHajjRegistration,
 } from '@/lib/services/hajj-registration-actions/open-registration';
 
-import { hadPackageLink } from './mail-package-link';
 import { requestHajjStep } from './request-package';
 
 import type { HajjActionRegistration } from '@/lib/repositories/hajj-dashboard-action-repository';
@@ -48,8 +47,6 @@ export async function sendHajjPackageLink(
     throw new HajjRegistrationActionError('REGISTRATION_CLOSED');
   }
   if (outcome === 'failed') {
-    throw new HajjRegistrationActionError(
-      hadPackageLink(registration) ? 'MAIL_NOT_SENT_LINK_LOST' : 'MAIL_NOT_SENT',
-    );
+    throw new HajjRegistrationActionError('MAIL_NOT_SENT');
   }
 }

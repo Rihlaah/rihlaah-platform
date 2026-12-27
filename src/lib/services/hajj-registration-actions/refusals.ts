@@ -30,8 +30,6 @@ export const HAJJ_REFUSALS = {
   CHANGED_BY_CUSTOMER: { status: 409, messageKey: 'changedByCustomer' },
   // Not a code of the database: the mail provider did not take the mail (card #769).
   MAIL_NOT_SENT: { status: 502, messageKey: 'mailNotSent' },
-  // The same, for a customer whose earlier link the new token ended.
-  MAIL_NOT_SENT_LINK_LOST: { status: 502, messageKey: 'mailNotSentLinkLost' },
 } as const;
 
 export type HajjRefusalCode = keyof typeof HAJJ_REFUSALS;

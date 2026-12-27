@@ -16,8 +16,8 @@ import {
 } from './package-repository';
 import { toPackageView } from './package-view';
 
-import type { HajjPackageOutcome } from './package-outcome';
-import type { HajjPackageRpcState, HajjPackageView } from './package-types';
+import type { HajjPackageOutcome, HajjPackageRefused } from './package-outcome';
+import type { HajjPackageRpcOpen, HajjPackageRpcState, HajjPackageView } from './package-types';
 import type {
   HajjPackageReport,
   HajjPackageSave,
@@ -53,6 +53,26 @@ export async function reportHajjPackage(
   return reported.ok ? viewOf(reported.value) : reported;
 }
 
+type NamedPerson = { first_name?: string | null; last_name?: string | null };
+
+const fullName = (person: NamedPerson | undefined) =>
+  [person?.first_name, person?.last_name].filter(Boolean).join(' ');
+
+/** Card #764: a passport number that is used already is reported with the name of its traveller. */
+function withTravellerNames(
+  saved: HajjPackageRefused,
+  state: HajjPackageRpcOpen,
+  { companions }: HajjPackageSave,
+): HajjPackageRefused {
+  const { refusal } = saved;
+  if (!refusal.passport) {
+    return saved;
+  }
+  const main = state.persons.find((person) => person.is_main_applicant);
+  const names = [main, ...companions].map(fullName);
+  return refused({ ...refusal, passport: { ...refusal.passport, names } });
+}
+
 export async function saveHajjPackage(
   save: HajjPackageSave,
   scope: HajjPackageScope = {},
@@ -65,9 +85,9 @@ export async function saveHajjPackage(
   if (!payload.ok) {
     return payload;
   }
-  const submit = save.package_id ? submitPackage : submitDetails;
+  const submit = 'package_id' in save && save.package_id ? submitPackage : submitDetails;
   const saved = await submit(save.token, payload.value);
-  return saved.ok ? viewOf(saved.value) : saved;
+  return saved.ok ? viewOf(saved.value) : withTravellerNames(saved, current.value, save);
 }
 
 export async function reportHajjNoPackage(

@@ -95,7 +95,7 @@ async function fillDetails(firstName: string, email: string) {
 
 async function sendRest(photo?: 'pasfoto') {
   const user = userEvent.setup({ delay: null });
-  await user.click(screen.getByRole('button', { name: 'Naar uw foto’s' }));
+  await user.click(screen.getByRole('button', { name: 'Naar je foto’s' }));
   if (photo) {
     await user.click(heroCard().getByRole('button', { name: `Gebruik ${photo}` }));
   }
@@ -150,7 +150,7 @@ describe('Demo Travel: register somebody else', () => {
       expect(field).toHaveValue('');
     }
     await fillDetails('Maryam', 'maryam@example.test');
-    await userEvent.click(screen.getByRole('button', { name: 'Naar uw foto’s' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Naar je foto’s' }));
     expect(heroCard().getByTestId('slot-pasfoto')).toHaveTextContent('geen foto');
     expect(screen.queryByRole('button', { name: /al aangemeld/ })).not.toBeInTheDocument();
   });
@@ -194,7 +194,7 @@ describe('Demo Travel: register somebody else', () => {
     renderPage();
     await openAnother();
     await fillDetails('Maryam', 'maryam@example.test');
-    await userEvent.click(screen.getByRole('button', { name: 'Naar uw foto’s' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Naar je foto’s' }));
     await userEvent.click(heroCard().getByRole('button', { name: 'Gebruik pasfoto' }));
     await waitFor(() =>
       expect(heroCard().getByTestId('slot-pasfoto')).toHaveTextContent('tweede-pasfoto'),
@@ -226,9 +226,9 @@ describe('Demo Travel: register somebody else', () => {
 describe('Demo Travel: who the registration is for', () => {
   const MYSELF = 'Voor mijzelf';
   const SOMEONE_ELSE = 'Voor iemand anders';
-  const CHOOSE = 'Kies voor wie u deze aanmelding doet.';
+  const CHOOSE = 'Kies voor wie je deze aanmelding doet.';
   const radio = (name: string) => screen.getByRole('radio', { name });
-  const next = () => userEvent.click(screen.getByRole('button', { name: 'Naar uw foto’s' }));
+  const next = () => userEvent.click(screen.getByRole('button', { name: 'Naar je foto’s' }));
   const WITH_OTHER = { features: { ...demoTravelPageData().features, other: true } };
 
   it('is the visitor on the first registration', async () => {

@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import NoAccountPagesNotice from '@/components/dashboard/NoAccountPagesNotice';
-import HajjBulkConversionBody from '@/components/hajj/conversion/HajjBulkConversionBody';
-import { HajjAccountLines } from '@/components/hajj/conversion/HajjConversionOutcome';
+import HajjBulkConversionResult from '@/components/hajj/conversion/HajjBulkConversionResult';
+import HajjConversionOutcome from '@/components/hajj/conversion/HajjConversionOutcome';
 
 import { intlWrapper } from '../stubs/intl-wrapper';
 
@@ -15,8 +15,19 @@ const wrapper = await intlWrapper('nl');
 const PERSON = {
   personId: 'p1',
   name: 'Ahmed Ali',
+  firstName: 'Ahmed',
+  isMainApplicant: true,
   account: 'no_account_pages' as const,
   alreadyOnTrip: false,
+};
+
+const RESULT = {
+  registrationNumber: 'H-7',
+  trip: { id: 'trip-1', name: 'Hadj 2027', startDate: null, endDate: null },
+  persons: [PERSON],
+  documents: [],
+  mail: 'sent' as const,
+  mailAddress: 'a@example.com',
 };
 
 describe('no account pages, staff notices', () => {
@@ -29,34 +40,26 @@ describe('no account pages, staff notices', () => {
   });
 
   it('shows per traveller after a Hajj conversion', () => {
-    render(<HajjAccountLines persons={[PERSON]} />, { wrapper });
+    render(<HajjConversionOutcome result={RESULT} onClose={() => {}} />, { wrapper });
 
-    expect(screen.getByRole('listitem').textContent).toBe(
-      "Ahmed Ali: Geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
+    expect(screen.getByRole('listitem').textContent).toContain(
+      "geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app",
     );
   });
 
   it('keeps the traveller in the list of a bulk conversion', () => {
-    const result = {
-      trip: { id: 'trip-1', name: 'Hadj 2027', start_date: null, end_date: null },
-      persons: [PERSON],
-      documents: [],
-      mail: 'sent',
-    };
     render(
-      <HajjBulkConversionBody
-        onConvert={() => {}}
-        state={
-          {
-            step: 'done',
-            results: [{ id: 'r1', registrationNumber: 'H-7', outcome: 'converted', result }],
-            error: null,
-          } as never
-        }
+      <HajjBulkConversionResult
+        rows={[]}
+        results={[
+          { id: 'r1', registrationNumber: 'H-7', outcome: 'converted' as const, result: RESULT },
+        ]}
+        error={null}
+        onClose={() => {}}
       />,
       { wrapper },
     );
 
-    expect(screen.getByText(/Ahmed Ali: Geen activatiemail verstuurd/)).toBeTruthy();
+    expect(screen.getByText(/Ahmed Ali: geen activatiemail verstuurd/)).toBeTruthy();
   });
 });
