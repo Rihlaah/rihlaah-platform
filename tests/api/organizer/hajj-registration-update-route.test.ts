@@ -183,14 +183,14 @@ describe('PATCH registration', () => {
       'contact.email',
     ],
     [
-      'a traveller without passport number',
-      { persons: [MAIN, { ...COMPANION, passportNumber: '' }] },
-      'persons.1.passportNumber',
+      'a main applicant without passport number',
+      { persons: [{ ...MAIN, passportNumber: '' }, COMPANION] },
+      'persons.0.passportNumber',
     ],
     [
-      'a traveller without gender',
-      { persons: [MAIN, { ...COMPANION, gender: '' }] },
-      'persons.1.gender',
+      'a main applicant without gender',
+      { persons: [{ ...MAIN, gender: '' }, COMPANION] },
+      'persons.0.gender',
     ],
     [
       'an impossible date',
@@ -208,6 +208,54 @@ describe('PATCH registration', () => {
     expect(body.code).toBe('INVALID_PAYLOAD');
     expect(body.fields).toContain(field);
     expect(mocks.updateHajjRegistration).not.toHaveBeenCalled();
+  });
+
+  // Card #764: the number of travellers is known before their details are.
+  it('saves a co-traveller who is not filled in yet', async () => {
+    const blank = { firstName: '', lastName: '', gender: '', passportNumber: '' };
+
+    const response = await PATCH(
+      request(values({ persons: [MAIN, { ...COMPANION, ...blank }] })),
+      CONTEXT,
+    );
+
+    expect(response.status).toBe(200);
+    const [{ payload }] = mocks.updateHajjRegistration.mock.calls[0];
+    expect(payload.companions[0]).toMatchObject({
+      first_name: null,
+      last_name: null,
+      gender: null,
+      passport_number: null,
+    });
+  });
+
+  // Card #764: it says whose number it is, never who else has it.
+  it.each([
+    [
+      'on another registration',
+      { sort_order: 1, passport_number: 'AB7654321' },
+      'Het paspoortnummer AB7654321 van Omar Jansen is al gebruikt voor dit seizoen. Controleer het nummer.',
+    ],
+    [
+      'twice in this one',
+      { sort_order: 1, passport_number: 'AB7654321', same_as_sort_order: 0 },
+      'Het paspoortnummer AB7654321 van Omar Jansen is al ingevuld bij Aisha Jansen. Controleer het nummer.',
+    ],
+  ])('names the traveller of a passport number used %s', async (_label, detail, message) => {
+    mocks.updateHajjRegistration.mockResolvedValue({
+      ok: false,
+      code: 'DUPLICATE_PASSPORT',
+      details: JSON.stringify(detail),
+    });
+
+    const response = await PATCH(request(values()), CONTEXT);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      code: 'DUPLICATE_PASSPORT',
+      error: message,
+      fields: ['persons.1.passportNumber'],
+    });
   });
 
   it('saves nothing without a sign-in or for a registration the organiser cannot read', async () => {

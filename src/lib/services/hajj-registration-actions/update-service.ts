@@ -1,10 +1,12 @@
 import 'server-only';
 
 import { updateHajjRegistration } from '@/lib/repositories/hajj-dashboard-action-repository';
+import { personName } from '@/lib/services/hajj-conversion/conversion-mappers';
 
 import { HajjRegistrationActionError } from './action-error';
 import { registrationEditSchema } from './edit-schema';
 import { type HajjOrganizerCaller, openHajjRegistration } from './open-registration';
+import { refusalWithPassport } from './passport-refusal';
 import { toUpdatePayload } from './update-payload';
 
 // Card #770: one save of the whole registration. The answer of the database function is not passed
@@ -32,6 +34,9 @@ export async function saveHajjRegistration(request: HajjUpdateRequest): Promise<
     payload: toUpdatePayload(parsed.data),
   });
   if (!result.ok) {
-    throw new HajjRegistrationActionError(result.code);
+    const names = parsed.data.persons.map(({ firstName, lastName }) =>
+      personName(firstName, lastName),
+    );
+    throw refusalWithPassport(result, names, (index) => `persons.${index}.passportNumber`);
   }
 }

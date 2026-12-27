@@ -31,6 +31,9 @@ export default function HajjTravellerList({
 }: HajjTravellerListProps) {
   const translate = useTranslations('hajj.dashboard.edit');
   const { persons } = values;
+  const reported = Number(values.reportedPersonCount) || Infinity;
+  // Once one traveller has a room type of their own, everyone's is shown.
+  const hasOwnRoomTypes = persons.some((person) => person.roomType !== '');
   const setPersons = (next: HajjEditValues['persons']) => onChange({ ...values, persons: next });
   return (
     <>
@@ -40,6 +43,9 @@ export default function HajjTravellerList({
           person={person}
           index={index}
           isOffTrip={offTripIds.includes(person.id ?? '')}
+          isOutsideCount={index >= reported}
+          showRoomType={hasOwnRoomTypes}
+          canChooseRoomType={!readOnly && values.roomType !== ''}
           roomTypeOptions={roomTypeOptions}
           onChange={(changed) =>
             setPersons(persons.map((other) => (other.key === changed.key ? changed : other)))

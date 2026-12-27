@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import HajjOffTripBadge from '@/components/hajj/dashboard/HajjOffTripBadge';
@@ -37,13 +38,20 @@ export interface HajjTravellerProps {
   /** Its place in the list; 0 is the main applicant. */
   index: number;
   isOffTrip: boolean;
+  /** Card #764: there are more travellers than the customer reported. */
+  isOutsideCount: boolean;
+  /** Whether the field for another room type stands open. */
+  showRoomType: boolean;
+  /** Offers that field when it does not. */
+  canChooseRoomType: boolean;
   roomTypeOptions: readonly SelectOption[];
   onChange: (person: HajjEditPerson) => void;
   onRemove?: () => void;
 }
 
 /** Gender of everyone; age group and relationship only of the co-travellers. */
-function ChoiceFields({ person, index, roomTypeOptions, onChange }: HajjTravellerProps) {
+function ChoiceFields(props: HajjTravellerProps) {
+  const { person, index, onChange } = props;
   const translate = useTranslations('hajj.dashboard.edit');
   const choose = { value: '', label: translate('choose') };
   const field = (name: keyof HajjEditPerson) => ({
@@ -84,13 +92,42 @@ function ChoiceFields({ person, index, roomTypeOptions, onChange }: HajjTravelle
           />
         </>
       )}
-      <SelectField label={translate('roomType')} {...field('roomType')} options={roomTypeOptions} />
+      <OtherRoomType {...props} />
     </>
   );
 }
 
+/** Card #764: the room type of the registration counts for everyone without one of their own. */
+function OtherRoomType(props: HajjTravellerProps) {
+  const { person, index, showRoomType, canChooseRoomType, roomTypeOptions, onChange } = props;
+  const translate = useTranslations('hajj.dashboard.edit');
+  const [isOpen, setIsOpen] = useState(false);
+  if (showRoomType || (isOpen && canChooseRoomType)) {
+    return (
+      <SelectField
+        label={translate('personRoomType')}
+        path={`persons.${index}.roomType`}
+        value={person.roomType}
+        onChange={(roomType) => onChange({ ...person, roomType })}
+        options={roomTypeOptions}
+      />
+    );
+  }
+  return (
+    canChooseRoomType && (
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        className="self-end justify-self-start py-2 text-sm font-medium text-gray-700 underline"
+      >
+        {translate('otherRoomType')}
+      </button>
+    )
+  );
+}
+
 export default function HajjTravellerFields(props: HajjTravellerProps) {
-  const { person, index, isOffTrip, onChange, onRemove } = props;
+  const { person, index, isOffTrip, isOutsideCount, onChange, onRemove } = props;
   const translate = useTranslations('hajj.dashboard.edit');
   const legend = person.isMainApplicant
     ? translate('mainApplicant')
@@ -101,6 +138,11 @@ export default function HajjTravellerFields(props: HajjTravellerProps) {
         <>
           {legend}
           {isOffTrip && <HajjOffTripBadge />}
+          {isOutsideCount && (
+            <span className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 text-sm font-medium text-amber-900">
+              {translate('outsideCount')}
+            </span>
+          )}
         </>
       }
     >

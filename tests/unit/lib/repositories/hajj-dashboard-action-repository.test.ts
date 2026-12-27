@@ -104,6 +104,7 @@ describe('setHajjRegistrationStatus', () => {
     await expect(setHajjRegistrationStatus(params)).resolves.toEqual({
       ok: false,
       code: 'INVALID_STATUS_CHANGE',
+      details: null,
     });
   });
 
@@ -154,6 +155,7 @@ describe('updateHajjRegistration', () => {
     await expect(updateHajjRegistration(save)).resolves.toEqual({
       ok: false,
       code: 'TOO_MANY_PERSONS',
+      details: null,
     });
   });
 });

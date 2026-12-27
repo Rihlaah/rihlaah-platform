@@ -30,12 +30,12 @@ function failureOf(
 ): HajjEditOutcome {
   const refusal = result && !result.ok ? result : null;
   const code = refusal?.code ?? null;
-  const named = code === 'INVALID_PAYLOAD' ? refusal?.fields : undefined;
   return {
     state: 'failed',
     code,
     message: refusal?.message ?? fallback,
-    fields: named ?? refusedFields(code, forms),
+    // A refusal the server cannot place is placed by what was changed.
+    fields: refusal?.fields.length ? refusal.fields : refusedFields(code, forms),
   };
 }
 

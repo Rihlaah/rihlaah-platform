@@ -1,9 +1,11 @@
 'use client';
 
+import { type ReactNode, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 import { canEditRegistration } from '@/lib/services/hajj-dashboard/registration-status';
+import { HAJJ_EDIT_HEADING_ID } from '@/lib/utils/hajj-dashboard-paths';
 import { useHajjPackages } from '@/hooks/queries/useHajjPackages';
 import { type HajjEditOutcome, useHajjRegistrationEdit } from '@/hooks/useHajjRegistrationEdit';
 
@@ -21,6 +23,18 @@ function useRefusals(outcome: HajjEditOutcome): FieldRefusals {
   }
   const message = outcome.code === 'INVALID_PAYLOAD' ? translate('invalidField') : outcome.message;
   return { fields: outcome.fields, message };
+}
+
+/** Card #764: brings the first refused field into view. */
+function useFocusOnRefusal(refusals: FieldRefusals) {
+  const form = useRef<HTMLFormElement>(null);
+  const refused = refusals.fields.join();
+  useEffect(() => {
+    if (refused) {
+      form.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus();
+    }
+  }, [refused]);
+  return form;
 }
 
 function SaveFailure({
@@ -78,6 +92,46 @@ function SaveBar({
   );
 }
 
+interface EditorFormProps {
+  children: ReactNode;
+  refusals: FieldRefusals;
+  onSave: () => Promise<void>;
+}
+
+function EditorForm({ children, refusals, onSave }: EditorFormProps) {
+  const form = useFocusOnRefusal(refusals);
+  return (
+    <FieldRefusalsContext.Provider value={refusals}>
+      <form
+        ref={form}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          void onSave();
+        }}
+      >
+        {children}
+      </form>
+    </FieldRefusalsContext.Provider>
+  );
+}
+
+function EditorHeading() {
+  const translate = useTranslations('hajj.dashboard.edit');
+  return (
+    <h2
+      id={HAJJ_EDIT_HEADING_ID}
+      tabIndex={-1}
+      className="mb-4 text-xl font-semibold text-gray-900 outline-none"
+    >
+      {translate('title')}
+    </h2>
+  );
+}
+
+const offTripIdsOf = ({ persons }: HajjRegistrationDetail) =>
+  persons.filter((person) => person.isOffTrip).map(({ id }) => id);
+
 /**
  * Card #770: everything of a registration except its documents, saved in one go. Read-only once the
  * registration is converted.
@@ -87,47 +141,39 @@ export default function HajjRegistrationEditor({
 }: {
   registration: HajjRegistrationDetail;
 }) {
-  const translate = useTranslations('hajj.dashboard.edit');
   const { values, change, save, reload, outcome } = useHajjRegistrationEdit(registration);
   const packages = useHajjPackages(registration.season.id).data?.packages ?? [];
-  const roomTypeOptions = useRoomTypeOptions(packages, values.packageId);
+  const roomTypes = useRoomTypeOptions(packages, values);
   const refusals = useRefusals(outcome);
-  const offTripIds = registration.persons.filter((person) => person.isOffTrip).map(({ id }) => id);
   const readOnly = !canEditRegistration(registration.status);
-  const form = { values, maxPersons: registration.season.maxPersons, onChange: change };
+  const shared = { values, maxPersons: registration.season.maxPersons, onChange: change };
   return (
     <section
-      aria-labelledby="hajj-edit"
+      aria-labelledby={HAJJ_EDIT_HEADING_ID}
       className="rounded-lg bg-white p-6 shadow"
       {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}
     >
-      <h2 id="hajj-edit" className="mb-4 text-xl font-semibold text-gray-900">
-        {translate('title')}
-      </h2>
-      <FieldRefusalsContext.Provider value={refusals}>
-        <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
+      <EditorHeading />
+      <EditorForm refusals={refusals} onSave={save}>
+        <fieldset
+          disabled={readOnly || outcome.state === 'saving'}
+          className="flex min-w-0 flex-col gap-4"
         >
-          <fieldset
-            disabled={readOnly || outcome.state === 'saving'}
-            className="flex min-w-0 flex-col gap-4"
-          >
-            <HajjContactSections values={values} onChange={change} />
-            <HajjPackageSection {...form} packages={packages} />
-            <HajjTravellerList
-              {...form}
-              readOnly={readOnly}
-              offTripIds={offTripIds}
-              roomTypeOptions={roomTypeOptions}
-            />
-            {!readOnly && <SaveBar outcome={outcome} onReload={reload} />}
-          </fieldset>
-        </form>
-      </FieldRefusalsContext.Provider>
+          <HajjContactSections values={values} onChange={change} />
+          <HajjPackageSection
+            {...shared}
+            packages={packages}
+            roomTypeOptions={roomTypes.registration}
+          />
+          <HajjTravellerList
+            {...shared}
+            readOnly={readOnly}
+            offTripIds={offTripIdsOf(registration)}
+            roomTypeOptions={roomTypes.person}
+          />
+          {!readOnly && <SaveBar outcome={outcome} onReload={reload} />}
+        </fieldset>
+      </EditorForm>
     </section>
   );
 }

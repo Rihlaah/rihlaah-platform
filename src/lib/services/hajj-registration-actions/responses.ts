@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { hajjErrorResponse } from '@/lib/helpers/hajj-dashboard-api';
 
-import { HajjRegistrationActionError } from './action-error';
+import { type HajjPassportRefusal, HajjRegistrationActionError } from './action-error';
 import { HAJJ_REFUSALS, type HajjRefusalCode } from './refusals';
 
 import type { Translate } from '@/lib/i18n/translate';
@@ -23,12 +23,31 @@ export function refusalResponse(
   );
 }
 
+/** Names the traveller and the number, so the organiser knows where to look (card #764). */
+function passportResponse(
+  { number, name, other }: HajjPassportRefusal,
+  translate: Translate,
+  fields?: string[],
+): NextResponse {
+  const error =
+    other === null
+      ? translate('dashboard.api.duplicatePassportOf', { number, name })
+      : translate('dashboard.api.duplicatePassportTwice', { number, name, other });
+  const { status } = HAJJ_REFUSALS.DUPLICATE_PASSPORT;
+  return NextResponse.json(
+    { code: 'DUPLICATE_PASSPORT', error, fields },
+    { status, headers: { 'Cache-Control': 'no-store' } },
+  );
+}
+
 export async function hajjActionErrorResponse(
   error: unknown,
   translate: Translate,
 ): Promise<NextResponse> {
   if (error instanceof HajjRegistrationActionError) {
-    return refusalResponse(error.code, translate, error.fields);
+    return error.passport
+      ? passportResponse(error.passport, translate, error.fields)
+      : refusalResponse(error.code, translate, error.fields);
   }
   return hajjErrorResponse(error, translate);
 }
