@@ -99,14 +99,14 @@ const registersOther = (values: HajjFormValues, data: HajjPageData) =>
 
 function emailMessage({ email }: HajjFormValues): string {
   if (!email.trim()) {
-    return 'Vul uw e-mailadres in.';
+    return 'Vul je e-mailadres in.';
   }
   return isEmail(email) ? '' : 'Vul een geldig e-mailadres in.';
 }
 
 function phoneMessage({ phone }: HajjFormValues): string {
   if (!phone.trim()) {
-    return 'Vul uw telefoonnummer in.';
+    return 'Vul je telefoonnummer in.';
   }
   return PHONE.test(phone.trim())
     ? ''
@@ -121,32 +121,32 @@ function isAnswered(answer: string | boolean | undefined): boolean {
 
 const CHECKS: Partial<Record<HajjFieldKey, Check>> = {
   who: (values, data) =>
-    needs(data.features.other && !values.who, 'Kies voor wie u deze aanmelding doet.'),
+    needs(data.features.other && !values.who, 'Kies voor wie je deze aanmelding doet.'),
   contact_name: (values, data) =>
     needs(
       registersOther(values, data) && !FULL_NAME.test(values.contact_name.trim()),
-      'Vul uw voornaam en achternaam in.',
+      'Vul je voornaam en achternaam in.',
     ),
   relation: (values, data) =>
-    needs(registersOther(values, data) && !values.relation, 'Kies uw relatie met de reiziger.'),
+    needs(registersOther(values, data) && !values.relation, 'Kies je relatie met de reiziger.'),
   first_name: (values) =>
-    needs(!values.first_name.trim(), 'Vul uw voornaam in zoals in uw paspoort.'),
+    needs(!values.first_name.trim(), 'Vul je voornaam in zoals in je paspoort.'),
   last_name: (values) =>
-    needs(!values.last_name.trim(), 'Vul uw achternaam in zoals in uw paspoort.'),
+    needs(!values.last_name.trim(), 'Vul je achternaam in zoals in je paspoort.'),
   gender: (values) => needs(!values.gender, 'Kies man of vrouw.'),
   email: emailMessage,
   phone: phoneMessage,
   passport: (values) =>
     needs(
       !PASSPORT_NUMBER.test(values.passport.replace(/\s/g, '')),
-      'Vul uw paspoortnummer in (letters en cijfers).',
+      'Vul je paspoortnummer in (letters en cijfers).',
     ),
   photo_path: (values, data) =>
-    needs(data.requirements.pasfoto === 'required' && !values.photo_path, 'Voeg uw pasfoto toe.'),
+    needs(data.requirements.pasfoto === 'required' && !values.photo_path, 'Voeg je pasfoto toe.'),
   passport_path: (values, data) =>
     needs(
       data.requirements.passport === 'required' && !values.passport_path,
-      'Voeg de foto van uw paspoort toe.',
+      'Voeg de foto van je paspoort toe.',
     ),
   custom: (values, data) => {
     const missing = data.customQuestions.find(
@@ -154,7 +154,7 @@ const CHECKS: Partial<Record<HajjFieldKey, Check>> = {
     );
     return needs(!!missing, `Beantwoord de vraag: ${missing?.label ?? ''}`);
   },
-  consent: (values) => needs(!values.consent, 'Geef toestemming om uw aanmelding te versturen.'),
+  consent: (values) => needs(!values.consent, 'Geef toestemming om je aanmelding te versturen.'),
 };
 
 /** The errors of these fields; a field without one is left out. */

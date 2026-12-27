@@ -91,7 +91,7 @@ describe('parseHajjRegistration', () => {
     const rules = { ...HAJJ_REQUIRED_RULES, maxPersons: 3 };
     expect(errorsOf(hajjShortPayload({ companion_count: 2 }), rules)).toEqual({});
     expect(errorsOf(hajjShortPayload({ companion_count: 3 }), rules)).toEqual({
-      companion_count: 'U kunt met maximaal 2 medereizigers aanmelden.',
+      companion_count: 'Je kunt met maximaal 2 medereizigers aanmelden.',
     });
     expect(
       errorsOf(hajjShortPayload({ companion_count: 1 }), { ...rules, maxPersons: 1 })

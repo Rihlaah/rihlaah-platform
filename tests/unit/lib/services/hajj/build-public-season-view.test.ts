@@ -99,7 +99,7 @@ describe('buildPublicHajjSeasonView', () => {
 
   it('fills the placeholders with the organisation and season values', () => {
     const view = build();
-    expect(view.content.trust.title).toContain('Testreizen');
+    expect(view.content.trust.title).toBe('Zo helpen we je');
     expect(view.content.price.title).toBe('Prijzen Hadj mei 2027');
     expect(JSON.stringify(view)).not.toMatch(/\{[a-zA-Z]+\}/);
   });

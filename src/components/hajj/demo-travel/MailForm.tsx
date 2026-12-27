@@ -79,7 +79,7 @@ export function MailForm({ id, buttonLabel, buttonClassName, sentText, onSend }:
             type="email"
             id={id}
             autoComplete="email"
-            placeholder="Voer uw e-mailadres in"
+            placeholder="Voer je e-mailadres in"
             value={email}
             aria-invalid={!!error}
             aria-describedby={`${id}-e`}

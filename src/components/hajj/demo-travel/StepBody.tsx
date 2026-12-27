@@ -30,16 +30,16 @@ function RegisteredNote({ number, sent }: { number: string; sent: SentRegistrati
     <p className="notice h-above" role="status">
       <HajjIcon name="check" />
       <span>
-        <strong>U bent aangemeld.</strong> Uw aanmeldnummer is <strong>{number}</strong>. U krijgt
+        <strong>Je bent aangemeld.</strong> Je aanmeldnummer is <strong>{number}</strong>. Je krijgt
         een bevestiging per e-mail.
         {sent?.travellerName && (
           <>
             {' '}
-            U heeft <strong>{sent.travellerName}</strong> aangemeld.
+            Je hebt <strong>{sent.travellerName}</strong> aangemeld.
           </>
         )}
         {!!sent?.news.length &&
-          ` Zodra de prijzen bekend zijn, hoort u dat ${sent.news.join(' en ')}.`}
+          ` Zodra de prijzen bekend zijn, hoor je dat ${sent.news.join(' en ')}.`}
       </span>
     </p>
   );
@@ -58,7 +58,7 @@ function NotesAbove({ data, step, guide, sent }: StepBodyProps) {
         <p className="notice h-above" role="status">
           <HajjIcon name="info" />
           <span>
-            U heeft zich nog niet aangemeld bij Demo Travel.{' '}
+            Je hebt je nog niet aangemeld bij Demo Travel.{' '}
             <button type="button" className="btn-text btn-text--sm" onClick={remind}>
               Naar stap 1
             </button>

@@ -1,6 +1,6 @@
 'use client';
 
-// The top of the page: the photo with the title, and one card that is the menu "Waar bent u nu?",
+// The top of the page: the photo with the title, and one card that is the menu "Waar ben je nu?",
 // the registration form, or the confirmation.
 
 import Image from 'next/image';
@@ -41,7 +41,7 @@ function WhereMenu({ data, guide }: Pick<HajjHeroProps, 'data' | 'guide'>) {
   return (
     <div className="h-where h-where--list">
       <p className="h-where__title" id="where-t">
-        Waar bent u nu?
+        Waar ben je nu?
       </p>
       <div role="group" aria-labelledby="where-t">
         {choices.map(
@@ -74,7 +74,7 @@ function BackButton({ guide, isAnother }: { guide: HajjGuideController; isAnothe
       onClick={() => void guide.leaveForm()}
     >
       <HajjIcon name="chevron-left" />
-      {isAnother ? 'Terug naar mijn aanmelding' : 'Waar bent u nu?'}
+      {isAnother ? 'Terug naar mijn aanmelding' : 'Waar ben je nu?'}
     </button>
   );
 }
@@ -89,7 +89,7 @@ function FormCard(props: HajjHeroProps) {
         <h2 className="h3" tabIndex={-1} data-card-title>
           {isAnother ? 'Nog iemand aanmelden' : data.steps[0]?.title}
         </h2>
-        <p className="text-muted">De vooraanmelding is gratis en u zit nergens aan vast.</p>
+        <p className="text-muted">De vooraanmelding is gratis en je zit nergens aan vast.</p>
       </div>
       <RegistrationForm {...props} />
       {!isAnother && (
@@ -151,7 +151,7 @@ function WhyList({ trust }: { trust: HajjPageData['trust'] }) {
         ))}
       </ul>
       <p className="text-muted">
-        Aanmelden is gratis en verplicht u tot niets. Loopt u ergens op vast, dan denken wij met u
+        Aanmelden is gratis en verplicht je tot niets. Loop je ergens op vast, dan denken wij met je
         mee.
       </p>
     </div>

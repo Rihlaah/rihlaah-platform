@@ -131,7 +131,7 @@ export function PassportFrame({
 }) {
   const { width, height } = source.dimensions;
   const isTraveller = useIsTravellerPhoto();
-  const alt = isTraveller ? TRAVELLER_PHOTO_COPY.cropAlt : 'Foto van uw paspoort';
+  const alt = isTraveller ? TRAVELLER_PHOTO_COPY.cropAlt : 'Foto van je paspoort';
   const { stage, onMove, onCorner } = usePassportCropHandlers({
     image: source.dimensions,
     rect,

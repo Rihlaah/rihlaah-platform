@@ -112,7 +112,7 @@ describe('registration notice', () => {
     });
 
     expect(screen.getByText('التسجيل المسبق مغلق')).toBeInTheDocument();
-    expect(screen.getByText('هل لديك سؤال؟ تواصل مع \u2068Testreizen\u2069.')).toBeInTheDocument();
+    expect(screen.getByText('هل لديك سؤال؟ تواصل معنا.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'info@example.test' })).toHaveAttribute('dir', 'ltr');
     expect(screen.getByRole('link', { name: '+31 20 123 45 67' })).toHaveAttribute('dir', 'ltr');
   });

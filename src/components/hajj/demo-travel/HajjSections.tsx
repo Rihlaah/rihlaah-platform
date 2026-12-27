@@ -20,7 +20,7 @@ export function DeviceSection({
       <div>
         <h3 className="h3">Verder op een ander apparaat?</h3>
         <p className="text-muted">
-          Wij mailen u een link. Daarmee gaat u op uw telefoon of computer verder waar u was. Uw
+          Wij mailen je een link. Daarmee ga je op je telefoon of computer verder waar je was. Je
           paspoortnummer en foto’s gaan niet mee.
         </p>
       </div>
@@ -29,7 +29,7 @@ export function DeviceSection({
           id="x-device-mail"
           buttonLabel="Stuur mij de link"
           buttonClassName="btn btn--secondary"
-          sentText="Kijk in uw mail en open de link op het andere apparaat."
+          sentText="Kijk in je mail en open de link op het andere apparaat."
           onSend={onSend}
         />
       </div>
@@ -161,9 +161,9 @@ export function TeamSection({ team }: { team: Team }) {
     <section className="section x-team container" aria-labelledby="team-title">
       <div className="section-head">
         <h2 className="h2" id="team-title">
-          Uw begeleiders
+          Je begeleiders
         </h2>
-        <p className="lead">Deze mensen reizen met u mee.</p>
+        <p className="lead">Deze mensen reizen met je mee.</p>
       </div>
       <GuideList guides={team.guides} />
       {team.reviews.length > 0 && (
@@ -203,14 +203,14 @@ export function PriceSection(props: { data: HajjPageData; transport: HajjTranspo
               <p>
                 <strong>Nog niet aanmelden, wel op de hoogte blijven?</strong>
               </p>
-              <p>U krijgt één e-mail zodra de prijzen bekend zijn.</p>
+              <p>Je krijgt één e-mail zodra de prijzen bekend zijn.</p>
             </div>
             <div>
               <MailForm
                 id="x-news-mail"
                 buttonLabel="Houd mij op de hoogte"
                 buttonClassName="btn btn--primary"
-                sentText="Gelukt. Wij mailen u zodra de prijzen bekend zijn."
+                sentText="Gelukt. Wij mailen je zodra de prijzen bekend zijn."
                 onSend={transport.followPrices}
               />
             </div>

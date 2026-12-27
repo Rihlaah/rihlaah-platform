@@ -36,14 +36,14 @@ function MailAndPhone() {
       <TextField
         name="email"
         label="E-mailadres"
-        placeholder="Voer uw e-mailadres in"
+        placeholder="Voer je e-mailadres in"
         type="email"
         autoComplete="email"
       />
       <TextField
         name="phone"
         label="Telefoonnummer"
-        placeholder="Voer uw telefoonnummer in"
+        placeholder="Voer je telefoonnummer in"
         type="tel"
         autoComplete="tel"
       />
@@ -67,15 +67,15 @@ function WhoSections({ isOther }: { isOther: boolean }) {
       </section>
       {isOther && (
         <section className="h-sec" data-in="0">
-          <h4 className="h-sec__title">Uw contactgegevens</h4>
+          <h4 className="h-sec__title">Je contactgegevens</h4>
           <p className="h-hint h-hint--top">
-            U reist zelf niet mee. Wij nemen contact op met u, niet met de reiziger.
+            Je reist zelf niet mee. Wij nemen contact op met jou, niet met de reiziger.
           </p>
           <div className="form-grid">
             <TextField
               name="contact_name"
-              label="Uw naam"
-              placeholder="Voer uw naam in"
+              label="Je naam"
+              placeholder="Voer je naam in"
               autoComplete="name"
             />
             <SelectField
@@ -125,8 +125,8 @@ function CompanionStepper({ data, isOther }: PartProps) {
       </div>
       <p className="h-hint">
         {isOther
-          ? 'Hoeveel mensen reizen met deze persoon mee? Hun gegevens levert u later aan.'
-          : 'Met hoeveel personen reist u mee, uzelf niet meegeteld? Alleen het aantal: de gegevens van uw medereizigers levert u later aan. U ontvangt hierover een e-mail.'}
+          ? 'Hoeveel mensen reizen met deze persoon mee? Hun gegevens lever je later aan.'
+          : 'Met hoeveel personen reis je mee, jezelf niet meegeteld? Alleen het aantal: de gegevens van je medereizigers lever je later aan. Je ontvangt hierover een e-mail.'}
       </p>
     </div>
   );
@@ -138,13 +138,13 @@ function NameAndGender() {
       <TextField
         name="first_name"
         label="Voornaam"
-        placeholder="Voer uw voornaam in"
+        placeholder="Voer je voornaam in"
         autoComplete="given-name"
       />
       <TextField
         name="last_name"
         label="Achternaam"
-        placeholder="Voer uw achternaam in"
+        placeholder="Voer je achternaam in"
         autoComplete="family-name"
       />
       <ChoiceField
@@ -165,11 +165,11 @@ export function DetailsPart({ data, isOther }: PartProps) {
     <>
       {data.features.other && <WhoSections isOther={isOther} />}
       <section className="h-sec" data-part="0" hidden={part !== 0}>
-        <h4 className="h-sec__title">{isOther ? 'Gegevens van de reiziger' : 'Uw gegevens'}</h4>
+        <h4 className="h-sec__title">{isOther ? 'Gegevens van de reiziger' : 'Je gegevens'}</h4>
         <p className="h-hint h-hint--top">
           {isOther
             ? 'Vul de naam in zoals in het paspoort van de reiziger.'
-            : 'Vul uw naam in zoals in uw paspoort. Alle vragen zijn verplicht, tenzij er optioneel staat.'}
+            : 'Vul je naam in zoals in je paspoort. Alle vragen zijn verplicht, tenzij er optioneel staat.'}
         </p>
         <div className="form-grid">
           <NameAndGender />
@@ -177,12 +177,12 @@ export function DetailsPart({ data, isOther }: PartProps) {
           <TextField
             name="passport"
             label="Paspoortnummer"
-            placeholder="Voer uw paspoortnummer in"
+            placeholder="Voer je paspoortnummer in"
             autoComplete="off"
             hint={
               isOther
                 ? 'Zoals het in het paspoort van de reiziger staat.'
-                : 'Zoals het in uw paspoort staat.'
+                : 'Zoals het in je paspoort staat.'
             }
           />
           {data.maxCompanions > 0 && <CompanionStepper data={data} isOther={isOther} />}
@@ -232,7 +232,7 @@ function ChoiceQuestions({ asks }: { asks: Asks }) {
       {asks('nusuk') && (
         <ChoiceField
           name="nusuk"
-          legend="Heeft u al een Nusuk-account?"
+          legend="Heb je al een Nusuk-account?"
           options={[
             ['no', 'Nee'],
             ['yes', 'Ja'],
@@ -243,7 +243,7 @@ function ChoiceQuestions({ asks }: { asks: Asks }) {
       {asks('wheelchair') && (
         <ChoiceField
           name="wheelchair"
-          legend="Heeft u een rolstoel nodig?"
+          legend="Heb je een rolstoel nodig?"
           options={[
             ['no', 'Nee'],
             ['far', 'Lange afstanden'],
@@ -266,7 +266,7 @@ function PassportValidity({ validUntilMinimum }: { validUntilMinimum: string | n
         <p className="notice" id="x-valid">
           <HajjIcon name="info" />
           <span>
-            Uw paspoort moet na aankomst nog 6 maanden geldig zijn. Vraag op tijd een nieuw paspoort
+            Je paspoort moet na aankomst nog 6 maanden geldig zijn. Vraag op tijd een nieuw paspoort
             aan.
           </span>
         </p>
@@ -281,7 +281,7 @@ function ExtraQuestions(props: { data: HajjPageData; validUntilMinimum: string |
     <section className="h-sec" data-in="1">
       <h4 className="h-sec__title">Extra vragen</h4>
       <p className="h-hint h-hint--top">
-        Deze vragen zijn optioneel. Met uw antwoorden kunnen wij u beter helpen.
+        Deze vragen zijn optioneel. Met je antwoorden kunnen wij je beter helpen.
       </p>
       <div className="form-grid">
         <ChoiceQuestions asks={asks} />
@@ -315,12 +315,12 @@ export function PhotosPart(
     <>
       <section className="h-sec" data-part="1" hidden={part !== 1}>
         <h4 className="h-sec__title">
-          {isOther ? 'Foto’s van de reiziger' : 'Uw foto’s voor Nusuk'}
+          {isOther ? 'Foto’s van de reiziger' : 'Je foto’s voor Nusuk'}
         </h4>
         <p className="h-hint h-hint--top">
           {isOther
             ? 'Maak hier de pasfoto en paspoortkopie van de reiziger klaar in het formaat dat Nusuk vraagt.'
-            : 'Maak hier uw eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt.'}
+            : 'Maak hier je eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt.'}
         </p>
         <div className="h-photos">
           <FormPhoto kind="pasfoto" field="photo_path" {...shared} />
@@ -403,11 +403,11 @@ function NewsChoices() {
   return (
     <fieldset className="fieldset x-news-form">
       <legend className="fieldset__legend">
-        Wilt u bericht als de prijzen bekend zijn? <span className="opt">(optioneel)</span>
+        Wil je bericht als de prijzen bekend zijn? <span className="opt">(optioneel)</span>
       </legend>
       <CheckField name="news_mail">Ja, per e-mail</CheckField>
       <CheckField name="news_wa">Ja, via WhatsApp</CheckField>
-      <p className="h-hint">U kunt zich altijd weer afmelden.</p>
+      <p className="h-hint">Je kunt je altijd weer afmelden.</p>
     </fieldset>
   );
 }
@@ -445,7 +445,7 @@ export function CheckPart({ data, isOther }: PartProps) {
         )}
         <p className="h-hint h-lock">
           <HajjIcon name="lock" />
-          <span>Gratis en vrijblijvend. U boekt hiermee nog geen reis.</span>
+          <span>Gratis en vrijblijvend. Je boekt hiermee nog geen reis.</span>
         </p>
       </div>
     </section>

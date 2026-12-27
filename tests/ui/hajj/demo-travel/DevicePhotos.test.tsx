@@ -35,7 +35,7 @@ describe('Demo Travel: the photos of a fellow traveller', () => {
     const block = blockOf('Medereiziger 1');
 
     expect(within(block).getByText(/Kies een foto van deze reiziger\./)).toBeInTheDocument();
-    expect(block.textContent).not.toMatch(/uzelf|selfie|uw (?:paspoort|gezicht|schouders|foto)/i);
+    expect(block.textContent).not.toMatch(/jezelf|selfie|je (?:paspoort|gezicht|schouders|foto)/i);
     for (const camera of within(block).getAllByLabelText('Foto maken met camera', {
       selector: 'input',
     })) {
@@ -46,7 +46,7 @@ describe('Demo Travel: the photos of a fellow traveller', () => {
   it('leave the visitor’s own block as it was', () => {
     const own = blockOf('Je eigen foto’s');
 
-    expect(within(own).getByText(/Kies een foto van uzelf\./)).toBeInTheDocument();
+    expect(within(own).getByText(/Kies een foto van jezelf\./)).toBeInTheDocument();
     expect(within(own).getByLabelText('Selfie maken', { selector: 'input' })).toHaveAttribute(
       'capture',
       'user',

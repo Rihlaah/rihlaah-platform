@@ -49,7 +49,7 @@ export function StepBadges({ step }: { step: HajjPageStep }) {
 function Needs({ step, guide }: { step: HajjPageStep; guide: HajjGuideController }) {
   return (
     <section className="h-needs">
-      <h4 className="h-block">Dit heeft u nodig</h4>
+      <h4 className="h-block">Dit heb je nodig</h4>
       <ul>
         {step.needs.map((need, index) => {
           const checkKey = `${step.key}:${index}`;
@@ -82,7 +82,7 @@ function MainColumn({ step }: { step: HajjPageStep }) {
         <p className="h-nusuk">
           <HajjIcon name="info" />
           <span>
-            Op Nusuk ziet u dit als{' '}
+            Op Nusuk zie je dit als{' '}
             <kbd className="h-kbd" dir="ltr">
               {step.nusukLabel}
             </kbd>
@@ -91,7 +91,7 @@ function MainColumn({ step }: { step: HajjPageStep }) {
       )}
       {step.how.length > 0 && (
         <section>
-          <h4 className="h-block">Zo doet u het</h4>
+          <h4 className="h-block">Zo doe je het</h4>
           <ol className="h-how">
             {step.how.map((line) => (
               <li key={line}>

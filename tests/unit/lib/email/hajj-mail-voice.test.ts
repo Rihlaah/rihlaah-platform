@@ -30,9 +30,11 @@ beforeEach(() => {
   mocks.send.mockReset().mockResolvedValue({ data: { id: 'mail-1' }, error: null });
 });
 
+const HAJJ_MAIL_COUNT = 7;
+
 describe('the voice of the Hajj mails', () => {
   it('covers every Hajj mail', () => {
-    expect(CASES.length).toBeGreaterThanOrEqual(7);
+    expect(CASES.length).toBeGreaterThanOrEqual(HAJJ_MAIL_COUNT);
   });
 
   it.each(CASES)('$name says "je" in the subject and the whole mail', async ({ send }) => {

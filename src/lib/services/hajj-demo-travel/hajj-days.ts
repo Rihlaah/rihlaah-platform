@@ -2,20 +2,20 @@
 // al-Qura calendar; the moon sighting can move them by a day, and the page says so.
 
 const DAYS = [
-  ['Mina', 'U gaat in ihram en reist naar Mina. Daar bidt u en blijft u slapen.'],
+  ['Mina', 'Je gaat in ihram en reist naar Mina. Daar bid je en blijf je slapen.'],
   [
     'Arafat',
-    'De belangrijkste dag. U bent tot zonsondergang op Arafat en slaapt daarna in Muzdalifah.',
+    'De belangrijkste dag. Je bent tot zonsondergang op Arafat en slaapt daarna in Muzdalifah.',
   ],
   [
     'Mina en Mekka',
-    'Het Offerfeest. U gooit steentjes, er wordt geofferd, uw haar wordt geknipt en u verricht de tawaf.',
+    'Het Offerfeest. Je gooit steentjes, er wordt geofferd, je haar wordt geknipt en je verricht de tawaf.',
   ],
-  ['Mina', 'U gooit steentjes bij de drie zuilen en blijft slapen in Mina.'],
+  ['Mina', 'Je gooit steentjes bij de drie zuilen en blijft slapen in Mina.'],
   ['Mina', 'Opnieuw de drie zuilen. Wie wil, vertrekt voor zonsondergang uit Mina.'],
   [
     'Mina en Mekka',
-    'Wie bleef, gooit voor het laatst. Voor uw vertrek uit Mekka verricht u de afscheidstawaf.',
+    'Wie bleef, gooit voor het laatst. Voor je vertrek uit Mekka verricht je de afscheidstawaf.',
   ],
 ];
 

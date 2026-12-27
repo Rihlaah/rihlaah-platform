@@ -14,15 +14,15 @@ import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 
 const TIPS: Record<NusukPhotoKind, string[]> = {
   pasfoto: [
-    'Kies een foto van uzelf. JPG, PNG of HEIC, minimaal 480 x 640 pixels.',
-    'Kijk recht in de camera, met uw schouders in beeld.',
+    'Kies een foto van jezelf. JPG, PNG of HEIC, minimaal 480 x 640 pixels.',
+    'Kijk recht in de camera, met je schouders in beeld.',
     'Sta voor een lichte, effen achtergrond, zoals een witte muur.',
-    'Uw gezicht is helemaal zichtbaar: geen zonnebril of pet. Een hoofddoek mag, zolang uw gezicht vrij blijft.',
+    'Je gezicht is helemaal zichtbaar: geen zonnebril of pet. Een hoofddoek mag, zolang je gezicht vrij blijft.',
   ],
   passport: [
-    'Kies een foto van de gegevenspagina van uw paspoort. Een pdf werkt niet.',
-    'Leg uw paspoort geopend op een vlakke, effen ondergrond.',
-    'Fotografeer de pagina met uw foto en de twee regels onderaan (de coderegels).',
+    'Kies een foto van de gegevenspagina van je paspoort. Een pdf werkt niet.',
+    'Leg je paspoort geopend op een vlakke, effen ondergrond.',
+    'Fotografeer de pagina met je foto en de twee regels onderaan (de coderegels).',
     'Zorg voor goed licht, zonder weerspiegeling.',
   ],
 };

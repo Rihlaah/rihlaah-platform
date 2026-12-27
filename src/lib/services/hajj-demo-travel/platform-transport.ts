@@ -26,7 +26,7 @@ import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 // reverse-proxied page). demotravel.nl has its own transport, over the site API.
 
 const FAILURE_TEXT = {
-  network: 'Er is geen verbinding. Controleer uw internet en probeer het opnieuw.',
+  network: 'Er is geen verbinding. Controleer je internet en probeer het opnieuw.',
   generic: 'Er ging iets mis. Probeer het opnieuw.',
 };
 

@@ -92,7 +92,7 @@ describe('toAnalyticsSeasonContent', () => {
     );
 
     expect(content.steps).toHaveLength(11);
-    expect(content.phaseTitles[0]).toBe('Voorbereiden met Voorbeeld Reizen');
+    expect(content.phaseTitles[0]).toBe('Voorbereiden met ons');
     expect(content.faqQuestions[0]).toBe('Wat is Nusuk?');
   });
 
