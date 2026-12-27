@@ -143,6 +143,12 @@ describe('E-mailadres wijzigen', () => {
     return section;
   }
 
+  it('hides the current address in session replays (card #670)', () => {
+    render(<ChangeEmailSection currentEmail="oud@voorbeeld.nl" />, { wrapper });
+
+    expect(screen.getByText('oud@voorbeeld.nl').closest('[data-ph-mask]')).not.toBeNull();
+  });
+
   it('always shows the same neutral text after a 200 and clears the password', async () => {
     emailApi.requestEmailChange.mockResolvedValue(OK);
     render(<ChangeEmailSection currentEmail="oud@voorbeeld.nl" />, { wrapper });
