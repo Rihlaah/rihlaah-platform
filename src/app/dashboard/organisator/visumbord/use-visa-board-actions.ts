@@ -170,9 +170,8 @@ function showBulkResult(total: number, failedNames: string[], text: VisaText): v
     );
   }
   if (failedNames.length > 0) {
-    showVisaErrorToast(
-      text.translate('toast.bulkFailed', { names: joinNames(failedNames, text.locale) }),
-    );
+    const names = joinNames(failedNames, text.locale);
+    showVisaErrorToast(text.translate('toast.bulkFailed', { names }), true);
   }
 }
 

@@ -41,6 +41,8 @@ function isBoardColumn(value: unknown): value is BoardColumn {
 export default function VisaBoardDnd({ trip, actions }: VisaBoardDndProps) {
   const text = useVisaText();
   const [activeRow, setActiveRow] = useState<VisaBoardRow | null>(null);
+  // The drag announcements name the pilgrim: they are written into a masked element.
+  const [liveRegion, setLiveRegion] = useState<HTMLDivElement | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: POINTER_ACTIVATION_DISTANCE_PX },
@@ -62,12 +64,14 @@ export default function VisaBoardDnd({ trip, actions }: VisaBoardDndProps) {
       sensors={sensors}
       accessibility={{
         announcements: dragAnnouncements(text),
+        container: liveRegion ?? undefined,
         screenReaderInstructions: { draggable: text.translate('drag.instructions') },
       }}
       onDragStart={(event) => setActiveRow(readRow(event))}
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveRow(null)}
     >
+      <div ref={setLiveRegion} data-ph-mask />
       <div className="grid gap-4 md:grid-cols-3">
         {BOARD_COLUMNS.map((column) => (
           <VisaColumn key={column} column={column} rows={trip.columns[column]} actions={actions} />
