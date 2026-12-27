@@ -9,7 +9,7 @@ import { intlWrapper } from '../../stubs/intl-wrapper';
 // is already in the language of the request and passes through unchanged.
 
 const NETWORK = {
-  nl: 'Er is geen verbinding. Controleer uw internet en probeer het opnieuw.',
+  nl: 'Er is geen verbinding. Controleer je internet en probeer het opnieuw.',
   en: 'There is no connection. Check your internet and try again.',
   ar: 'لا يوجد اتصال. يرجى التحقق من الإنترنت والمحاولة مرة أخرى.',
 } as const;
