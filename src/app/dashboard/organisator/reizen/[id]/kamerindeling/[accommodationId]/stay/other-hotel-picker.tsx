@@ -18,9 +18,12 @@ interface PickerFieldProps {
   value: string;
   options: Array<{ value: string; label: string; disabled?: boolean }>;
   onChange: (value: string) => void;
+  /** The options name people: hidden in session replays. */
+  isPersonal?: boolean;
 }
 
-function PickerField({ label, placeholder, value, options, onChange }: PickerFieldProps) {
+function PickerField(props: PickerFieldProps) {
+  const { label, placeholder, value, options, onChange, isPersonal } = props;
   return (
     <label className="block">
       <span className="mb-1 block font-medium">{label}</span>
@@ -31,7 +34,12 @@ function PickerField({ label, placeholder, value, options, onChange }: PickerFie
       >
         <option value="">{placeholder}</option>
         {options.map((option) => (
-          <option key={option.value} value={option.value} disabled={option.disabled}>
+          <option
+            key={option.value}
+            value={option.value}
+            disabled={option.disabled}
+            data-ph-mask={isPersonal || undefined}
+          >
             {option.label}
           </option>
         ))}
@@ -68,6 +76,7 @@ function PickerFields(props: PickerFieldsProps) {
   return (
     <>
       <PickerField
+        isPersonal
         label={translate('pilgrim')}
         placeholder={translate('choosePilgrim')}
         value={props.pilgrimId}

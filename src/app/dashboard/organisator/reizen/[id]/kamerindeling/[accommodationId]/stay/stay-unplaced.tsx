@@ -82,7 +82,7 @@ function UnplacedPeople(props: StayUnplacedProps) {
             person={{ kind: 'pilgrim', pilgrimId: pilgrim.id }}
             {...row}
           >
-            <bdi>
+            <bdi data-ph-mask>
               {pilgrim.first_name} {pilgrim.last_name}
             </bdi>
             {reason && <span className="mt-1 block text-sm text-red-600">{reason}</span>}
@@ -95,7 +95,7 @@ function UnplacedPeople(props: StayUnplacedProps) {
           person={{ kind: 'guide', guideId: guide.id, from: null }}
           {...row}
         >
-          <bdi>{formatGuideName(guide)}</bdi>
+          <bdi data-ph-mask>{formatGuideName(guide)}</bdi>
           <GuideBadge />
         </UnplacedRow>
       ))}

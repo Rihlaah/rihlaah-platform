@@ -23,7 +23,7 @@ interface StayDialogProps {
 export default function StayDialog({ title, onClose, actions, children }: StayDialogProps) {
   return (
     <StandardModal isOpen title={title} onClose={onClose} showCloseButton={false} maxWidth="lg">
-      <div className="space-y-4 text-gray-800" data-ph-mask>
+      <div className="space-y-4 text-gray-800">
         {children}
         <div className="flex flex-wrap justify-end gap-3 pt-4">
           {actions.map((action) => (
