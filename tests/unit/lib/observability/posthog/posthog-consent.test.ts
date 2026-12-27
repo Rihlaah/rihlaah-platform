@@ -73,6 +73,6 @@ describe('buildPosthogOptions consent', () => {
     const event = addSuperProperties({ properties: {} } as unknown as CaptureResult);
 
     expect(event?.properties).toEqual({ environment: 'prod', surface: 'booking' });
-    expect(addSuperProperties(null)).toBeNull();
+    expect(addSuperProperties(null as unknown as CaptureResult)).toBeNull();
   });
 });

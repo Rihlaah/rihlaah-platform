@@ -8,7 +8,10 @@ import {
 } from '@/lib/analytics/tag-consent';
 import { CONSENT_COOKIE, writeAnalyticsConsent } from '@/lib/consent/analytics-consent';
 
-type TagWindow = Window & { dataLayer?: IArguments[]; fbq?: ReturnType<typeof vi.fn> };
+type TagWindow = Omit<Window, 'fbq' | 'dataLayer'> & {
+  dataLayer?: IArguments[];
+  fbq?: ReturnType<typeof vi.fn>;
+};
 
 const tagWindow = window as unknown as TagWindow;
 const CONSENT_TYPES = ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage'];
