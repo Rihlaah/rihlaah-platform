@@ -20,6 +20,9 @@ export function isConsentRequiredHost(hostname: string): boolean {
 }
 
 export function readAnalyticsConsent(): AnalyticsConsent | null {
+  if (typeof document === 'undefined') {
+    return null;
+  }
   const match = CONSENT_COOKIE_PATTERN.exec(document.cookie);
   return (match?.[1] as AnalyticsConsent | undefined) ?? null;
 }

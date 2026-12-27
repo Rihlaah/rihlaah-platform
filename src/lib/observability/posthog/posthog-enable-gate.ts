@@ -3,9 +3,9 @@ import { privateLinkPageAt } from '@/lib/private-link/private-link-pages';
 import type { DeployEnvironment } from '@/lib/observability/deploy-environment';
 
 // Card #667: PostHog runs on staging and production builds only: the app, the
-// public booking hosts and organization custom domains, without a consent
-// banner (card #670 adds the banner). Everything else stays silent: no script,
-// no request.
+// public booking hosts and organization custom domains. On the public pages the
+// visitor's consent decides what is kept (card #670). Everything else stays
+// silent: no script, no request.
 
 const RECORDED_ENVIRONMENTS: ReadonlySet<DeployEnvironment> = new Set(['prod', 'staging']);
 

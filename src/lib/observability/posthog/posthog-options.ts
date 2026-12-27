@@ -1,3 +1,5 @@
+import { readAnalyticsConsent } from '@/lib/consent/analytics-consent';
+import { applyPosthogConsent } from '@/lib/observability/posthog/posthog-consent';
 import {
   POSTHOG_PROXY_PATH,
   withoutTrailingSlash,
@@ -12,7 +14,7 @@ import {
 } from '@/lib/observability/posthog/posthog-url-scrub';
 
 import type { DeployEnvironment } from '@/lib/observability/deploy-environment';
-import type { PostHogConfig } from 'posthog-js';
+import type { CaptureResult, PostHogConfig } from 'posthog-js';
 
 // Card #667: every request goes through the same-origin proxy, which
 // next.config.ts rewrites to PostHog Cloud EU. No CSP host is needed.
@@ -48,10 +50,33 @@ function superProperties(environment: DeployEnvironment, context: PosthogPageCon
 }
 
 /**
+ * Card #670: public pages run opted out until the visitor accepts: no cookie and
+ * no replay, only cookieless events. A consent change clears the super
+ * properties, so they are also added to every event here.
+ */
+function consentOptions(
+  environment: DeployEnvironment,
+  context: PosthogPageContext,
+): Partial<PostHogConfig> {
+  const properties = superProperties(environment, context);
+  const addSuperProperties = (event: CaptureResult | null) =>
+    event && { ...event, properties: { ...properties, ...event.properties } };
+  return {
+    opt_out_capturing_by_default: true,
+    cookieless_mode: 'on_reject',
+    before_send: [addSuperProperties, scrubPosthogEvent],
+    loaded: (instance) => {
+      applyPosthogConsent(instance, readAnalyticsConsent());
+      instance.register(properties);
+    },
+  };
+}
+
+/**
  * Replay and error capture only. On the app host recording waits for a
  * signed-in user (see posthog-identity.ts). The public pages (booking, Hajj)
- * record anonymous visitors from the first page view, without a consent
- * banner (card #670 adds it) and without ever identifying them. The cookie
+ * record anonymous visitors once they accept the consent banner (card #670)
+ * and never identify them. The cookie
  * stays on this host so the hosts share nothing, and autocapture is off: it would send clicked element text,
  * which on these pages is pilgrim names.
  *
@@ -77,5 +102,6 @@ export function buildPosthogOptions(
     capture_exceptions: true,
     session_recording: sessionRecordingOptions(),
     before_send: scrubPosthogEvent,
+    ...(recordsAnonymously(context.surface) ? consentOptions(environment, context) : {}),
   };
 }
