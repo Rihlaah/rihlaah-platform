@@ -27,6 +27,8 @@ const HTTP_CREATED = 201;
 
 type CreatedOutcome = Extract<SubmitHajjRegistrationOutcome, { kind: 'created' }>;
 
+type DuplicateOutcome = Extract<SubmitHajjRegistrationOutcome, { kind: 'duplicate' }>;
+
 export interface HajjRegistrationRequest {
   gate: PublicHajjApiSeason;
   body: unknown;
@@ -35,13 +37,28 @@ export interface HajjRegistrationRequest {
   linksFor: (registrationId: string) => HajjMailLinks;
 }
 
+/** A used passport number is said at its field; who else holds it is never told (card #764). */
+async function duplicateResponse(
+  passport: DuplicateOutcome['passport'],
+  language: HajjApiLanguage,
+): Promise<NextResponse> {
+  if (!passport) {
+    return hajjApiError('DUPLICATE', language);
+  }
+  const translate = await language.translator();
+  return hajjApiError('DUPLICATE', language, {
+    message: translate('package.api.duplicatePassportOf', { ...passport }),
+    fields: { passport_number: translate('validation.passportUsed') },
+  });
+}
+
 function failureResponse(
   outcome: Exclude<SubmitHajjRegistrationOutcome, CreatedOutcome>,
   language: HajjApiLanguage,
 ): Promise<NextResponse> {
   switch (outcome.kind) {
     case 'duplicate':
-      return hajjApiError('DUPLICATE', language);
+      return duplicateResponse(outcome.passport, language);
     case 'draft_expired':
       return hajjApiError('DRAFT_EXPIRED', language);
     case 'invalid':

@@ -213,6 +213,20 @@ describe('the field messages', () => {
     expect(await screen.findByText(sent)).toBeInTheDocument();
   });
 
+  it('marks the field of a passport number that is used already', async () => {
+    const used = 'Dit paspoortnummer is al gebruikt voor dit seizoen. Controleer het nummer.';
+    await sendFilled(409, {
+      code: 'DUPLICATE',
+      error: 'Het paspoortnummer NX1 van Aisha Jansen is al gebruikt.',
+      fields: { passport_number: used },
+    });
+
+    expect(await screen.findByRole('link', { name: used })).toBeInTheDocument();
+    expect(
+      screen.getByText('Het paspoortnummer NX1 van Aisha Jansen is al gebruikt.'),
+    ).toBeInTheDocument();
+  });
+
   it('says "je" when there is no connection', async () => {
     await fillAndSend(vi.fn().mockRejectedValue(new Error('offline')));
 

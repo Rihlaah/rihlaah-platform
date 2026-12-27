@@ -149,8 +149,20 @@ describe('submitHajjRegistration', () => {
     expect(repository.findHajjDraft).not.toHaveBeenCalled();
   });
 
+  it('says whose passport number is used already', async () => {
+    repository.createHajjRegistration.mockResolvedValue({
+      ok: false,
+      errorMessage: 'DUPLICATE_PASSPORT',
+    });
+    expect(
+      await submit({ first_name: 'Aisha', last_name: 'Jansen', passport_number: 'NX1234567' }),
+    ).toEqual({
+      kind: 'duplicate',
+      passport: { number: 'NX1234567', name: 'Aisha Jansen' },
+    });
+  });
+
   it.each([
-    ['DUPLICATE_PASSPORT', 'duplicate'],
     ['DUPLICATE_NUSUK_EMAIL', 'duplicate'],
     ['DRAFT_NOT_FOUND', 'draft_expired'],
     ['something else', 'failed'],
