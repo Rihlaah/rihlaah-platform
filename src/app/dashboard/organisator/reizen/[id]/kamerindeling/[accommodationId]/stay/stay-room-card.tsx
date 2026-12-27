@@ -74,7 +74,7 @@ function PilgrimRow({ assignment, card }: { assignment: RoomAssignment; card: St
         )
       }
     >
-      <bdi>{name}</bdi>
+      <bdi data-ph-mask>{name}</bdi>
       {typeName && <span> · {typeName.toLowerCase()}</span>}
       {card.isBookedElsewhere(assignment.pilgrim_id) && (
         <span className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
@@ -102,7 +102,7 @@ function GuideRow({ guide, card }: { guide: RoomGuideAssignment; card: StayRoomC
         )
       }
     >
-      <bdi>{name}</bdi>
+      <bdi data-ph-mask>{name}</bdi>
       <GuideBadge />
     </DragPerson>
   );

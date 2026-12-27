@@ -38,7 +38,7 @@ function KeptList({ kept, names }: KeptListProps) {
             hotel: hotelName(names.hotels, pilgrim.actualAccommodationId),
           };
           return (
-            <li key={pilgrim.pilgrimId}>
+            <li key={pilgrim.pilgrimId} data-ph-mask>
               {room ? translate('keptRoom', { ...values, room }) : translate('keptHotel', values)}
             </li>
           );

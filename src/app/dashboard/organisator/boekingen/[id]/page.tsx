@@ -417,7 +417,7 @@ function TripCard({ trip }: TripCardProps) {
           </div>
           <div className="flex items-center gap-2">
             <Image src="/icons/Guide_icon.png" alt={translate('guideAlt')} width={40} height={40} />
-            <span>{trip.guide_name || '-'}</span>
+            <span data-ph-mask>{trip.guide_name || '-'}</span>
           </div>
         </div>
       </div>
@@ -565,7 +565,7 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
     {
       header: translate('detail.payments.transactionId'),
       render: (payment) => (
-        <bdi className="break-all" title={getTransactionId(payment)}>
+        <bdi className="break-all" title={getTransactionId(payment)} data-ph-mask>
           {getTransactionId(payment)}
         </bdi>
       ),
@@ -1511,6 +1511,7 @@ function MainBookerCard({ booking }: MainBookerCardProps) {
         <div className="space-y-3">
           <DataField
             label={translateMainBooker('fullName')}
+            isPersonal
             value={
               mainBooker?.first_name && mainBooker?.last_name
                 ? `${mainBooker.first_name} ${mainBooker.last_name}`
@@ -1520,6 +1521,7 @@ function MainBookerCard({ booking }: MainBookerCardProps) {
           {mainBooker?.email && (
             <DataField
               label={translateMainBooker('email')}
+              isPersonal
               value={
                 <a href={`mailto:${mainBooker.email}`} className="text-gray-900 underline">
                   <bdi>{mainBooker.email}</bdi>
@@ -1528,7 +1530,11 @@ function MainBookerCard({ booking }: MainBookerCardProps) {
             />
           )}
           {mainBooker?.phone && (
-            <DataField label={translateMainBooker('phone')} value={<bdi>{mainBooker.phone}</bdi>} />
+            <DataField
+              isPersonal
+              label={translateMainBooker('phone')}
+              value={<bdi>{mainBooker.phone}</bdi>}
+            />
           )}
         </div>
 
@@ -1602,7 +1608,10 @@ function BeheerCard({
               : 'border border-red-200 bg-red-50 text-red-800'
           }`}
         >
-          {resendMessage.text}
+          {/* A success names the address the mail went to; an error stays readable. */}
+          <span data-ph-mask={resendMessage.type === 'success' || undefined}>
+            {resendMessage.text}
+          </span>
         </div>
       )}
       <div className="flex flex-wrap items-start gap-3">
@@ -1754,7 +1763,7 @@ function BookingDetailContent() {
   const outstandingForBalance = computeOutstandingAmount(booking);
 
   return (
-    <div className="min-h-screen bg-gray-50" data-ph-mask>
+    <div className="min-h-screen bg-gray-50">
       <OrganizerHeader />
 
       <div className="container mx-auto px-4 py-8">

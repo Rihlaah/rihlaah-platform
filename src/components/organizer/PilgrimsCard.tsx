@@ -91,6 +91,7 @@ export default function PilgrimsCard({ pilgrims, personTypes, onPilgrimClick }: 
       <SectionTitle title={translate('roomCard.title')} className="mb-4" />
       {pilgrims && pilgrims.length > 0 ? (
         <DashboardTable
+          maskRows
           columns={columns}
           data={pilgrims}
           scrollRegionLabel={translate('roomCard.title')}

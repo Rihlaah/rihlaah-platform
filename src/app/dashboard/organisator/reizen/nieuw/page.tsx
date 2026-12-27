@@ -1923,7 +1923,7 @@ export default function NieuweReisPage() {
             >
               <option value="">{translate('step1.selectGuide')}</option>
               {guides.map((guide) => (
-                <option key={guide.id} value={guide.id}>
+                <option key={guide.id} value={guide.id} data-ph-mask>
                   {guide.first_name} {guide.last_name}
                 </option>
               ))}

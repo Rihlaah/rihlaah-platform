@@ -79,7 +79,7 @@ export default function VisaDocumentPicker(props: VisaDocumentPickerProps) {
         >
           <option value="">{translate('document.none')}</option>
           {visaDocuments.map((doc) => (
-            <option key={doc.id} value={doc.id}>
+            <option key={doc.id} value={doc.id} data-ph-mask>
               {isolateLeftToRight(doc.document_name, locale)} (
               {formatDateNl(doc.upload_date, locale)})
             </option>

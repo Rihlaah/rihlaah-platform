@@ -54,7 +54,10 @@ describe('buildPosthogOptions', () => {
       surface: 'hajj',
       organizationSlug: 'celebrityhajj',
     });
-    publicOptions.loaded?.({ register } as unknown as PostHog);
+    publicOptions.loaded?.({
+      register,
+      get_explicit_consent_status: () => 'pending',
+    } as unknown as PostHog);
 
     expect(publicOptions.disable_session_recording).toBe(false);
     expect(register).toHaveBeenCalledWith({

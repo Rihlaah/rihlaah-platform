@@ -344,7 +344,7 @@ export default function NieuwePelgrimPage() {
                       alt={translate('photoPreviewAlt')}
                       width={80}
                       height={80}
-                      className="rounded-full border-2 border-gray-300 object-cover"
+                      className="ph-no-capture rounded-full border-2 border-gray-300 object-cover"
                       unoptimized
                     />
                   ) : (

@@ -9,11 +9,14 @@ export default function PilgrimColumnHeader({ name }: { name: string }) {
     >
       <span
         aria-hidden="true"
+        data-ph-mask
         className="mx-auto mb-2 flex size-10 items-center justify-center rounded-full bg-yellow-100 text-sm font-semibold text-gray-900"
       >
         {pilgrimInitials(name)}
       </span>
-      <span className="block text-sm font-medium break-words text-gray-900">{name}</span>
+      <span className="block text-sm font-medium break-words text-gray-900" data-ph-mask>
+        {name}
+      </span>
     </th>
   );
 }

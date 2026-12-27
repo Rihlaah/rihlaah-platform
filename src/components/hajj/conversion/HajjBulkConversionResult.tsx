@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 
 import { CircleAlert, CircleCheck } from 'lucide-react';
 
-import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 import { hajjRegistrationDashboardPath } from '@/lib/utils/hajj-dashboard-paths';
 import HajjDialog, { DIALOG_CONFIRM } from '@/components/hajj/dialog/HajjDialog';
 import { useHajjMissingLines } from '@/hooks/useHajjMissingLines';
@@ -39,7 +38,7 @@ function Converted({ result }: { result: HajjConversionResult }) {
         {result.persons
           .filter((person) => PROBLEMS.has(person.account))
           .map((person) => (
-            <li key={person.personId}>
+            <li key={person.personId} data-ph-mask>
               {person.name}: {translate(`account.${person.account}`, { main: '' })}
             </li>
           ))}
@@ -64,7 +63,7 @@ function ItemOutcome({ item }: { item: HajjBulkConversionItem }) {
       <ul className="list-disc ps-5">
         {linesOf(item.missing).map((line) => (
           <li key={line.id}>
-            {line.name} ({line.note})
+            {line.name} (<span data-ph-mask>{line.note}</span>)
           </li>
         ))}
       </ul>
@@ -84,12 +83,13 @@ function Items({ items, rows }: ItemsProps) {
     <ul
       className="max-h-96 divide-y divide-gray-200 overflow-y-auto rounded-lg border border-gray-200"
       tabIndex={0}
-      {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}
     >
       {items.map((item) => (
         <li key={item.id} className="flex flex-col gap-1 px-4 py-3 text-sm text-gray-700">
           <span className="flex flex-wrap justify-between gap-x-4 text-base">
-            <span className="font-medium text-gray-900">{names.get(item.id)}</span>
+            <span className="font-medium text-gray-900" data-ph-mask>
+              {names.get(item.id)}
+            </span>
             <Link href={hajjRegistrationDashboardPath(item.id)} className="underline">
               <bdi>{item.registrationNumber ?? translate('bulkUnknown')}</bdi>
             </Link>

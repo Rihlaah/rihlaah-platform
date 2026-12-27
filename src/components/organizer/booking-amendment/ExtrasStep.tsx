@@ -124,7 +124,7 @@ function RemovedExtrasChoice(props: StepProps & { person: AmendmentOptionPerson 
       className="rounded-lg border border-yellow-300 bg-yellow-50 p-4"
       data-testid={`amendment-removed-extras-${id}`}
     >
-      <legend className="px-1 font-medium text-gray-900">
+      <legend className="px-1 font-medium text-gray-900" data-ph-mask>
         {translate('extrasStep.removedLegend', { name, summary: heldSummary(context, id) })}
       </legend>
       {[
@@ -141,7 +141,8 @@ function RemovedExtrasChoice(props: StepProps & { person: AmendmentOptionPerson 
             checked={selected === option.key}
             onChange={() => set(option.key)}
           />
-          {option.label}
+          {/* Only the "keep with nobody" choice names no person. */}
+          <span data-ph-mask={option.key !== 'drop' || undefined}>{option.label}</span>
         </label>
       ))}
     </fieldset>

@@ -59,7 +59,8 @@ function MessageChip({ row }: { row: VisaBoardRow }) {
       className={`flex items-start gap-1.5 rounded-md text-xs ${padding} ${CHIP_CLASSES[message.kind]}`}
     >
       <MessageIcon kind={message.kind} row={row} />
-      <span>{message.text}</span>
+      {/* A rejection reason is free text about the pilgrim. */}
+      <span data-ph-mask={message.kind === 'critical' || undefined}>{message.text}</span>
     </p>
   );
 }
@@ -73,7 +74,7 @@ function PreviousRejectionChip({ row }: { row: VisaBoardRow }) {
   return (
     <p className="flex items-start gap-1.5 rounded-md border border-red-300 px-2 py-1 text-xs text-red-700">
       <CircleX aria-hidden className="mt-px h-3.5 w-3.5 shrink-0 text-red-600" />
-      <span>{label}</span>
+      <span data-ph-mask>{label}</span>
     </p>
   );
 }
@@ -116,7 +117,7 @@ function ApprovedVisaDetails({ row, interactive }: { row: VisaBoardRow; interact
   }
   return (
     <div className="flex items-end justify-between gap-2">
-      <div className="text-xs text-gray-700">
+      <div className="text-xs text-gray-700" data-ph-mask>
         <p>
           {translate.rich('card.validUntil', {
             date: summary.validUntil,

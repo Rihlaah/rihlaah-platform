@@ -214,7 +214,7 @@ function DependentPilgrimNotice({ dependentInfo }: { dependentInfo: PilgrimDepen
 
   return (
     <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4">
-      <p className="text-blue-800">
+      <p className="text-blue-800" data-ph-mask>
         {translate('dependent.notice', { name: isolate(mainBookerName) })}
       </p>
     </div>
@@ -433,6 +433,7 @@ function EditableMobileField({
   if (!isEditing) {
     return (
       <DataField
+        isPersonal
         label={translate('mobile')}
         value={formatMobileWithDialCode(storedCountryCode, storedMobile)}
       />
@@ -471,7 +472,7 @@ function EditableTextField({
   onChange: (value: string) => void;
 }) {
   if (!isEditing) {
-    return <DataField label={label} value={value} />;
+    return <DataField isPersonal label={label} value={value} />;
   }
   return (
     <div>
@@ -502,7 +503,7 @@ function EditableSelectField({
   onChange: (value: string) => void;
 }) {
   if (!isEditing) {
-    return <DataField label={label} value={value} />;
+    return <DataField isPersonal label={label} value={value} />;
   }
   return (
     <div>
@@ -853,7 +854,7 @@ function EmailField({
 }) {
   const translate = useTranslations('pilgrims.detail');
   if (!isEditing) {
-    return <DataField label={translate('fields.email')} value={email} />;
+    return <DataField isPersonal label={translate('fields.email')} value={email} />;
   }
   return (
     <>
@@ -1174,6 +1175,7 @@ function MedischSection({
       ) : (
         <div className="space-y-4">
           <DataField
+            isPersonal
             label={translate('fields.medicalConditions')}
             value={formatMedicalConditions(pilgrim.medical_conditions, {
               translate,
@@ -1182,6 +1184,7 @@ function MedischSection({
             })}
           />
           <DataField
+            isPersonal
             label={translate('fields.wheelchair')}
             value={pilgrim.wheelchair ? translate('values.yes') : translate('values.no')}
           />
@@ -1573,10 +1576,10 @@ function RelatedPilgrimsSection({
                   className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}
                 >
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                    {relatedPilgrim.first_name}
+                    <span data-ph-mask>{relatedPilgrim.first_name}</span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                    {relatedPilgrim.last_name}
+                    <span data-ph-mask>{relatedPilgrim.last_name}</span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                     {editingRelationship === `${relatedPilgrim.id}-${relatedPilgrim.trip_id}` ? (
@@ -1829,7 +1832,9 @@ function DocumentRow({
   const translatePilgrims = useTranslations('pilgrims');
   return (
     <tr className="hover:bg-gray-50">
-      <td className="px-6 py-4 whitespace-nowrap text-gray-900">{doc.document_name}</td>
+      <td className="px-6 py-4 whitespace-nowrap text-gray-900" data-ph-mask>
+        {doc.document_name}
+      </td>
       <td className="px-6 py-4 whitespace-nowrap text-gray-900">
         {documentTypeText(doc.document_type, translatePilgrims)}
       </td>
@@ -1985,10 +1990,10 @@ function NoteContent({
   return (
     <div className="flex-1">
       <p dir="auto" className="mb-2 text-gray-900">
-        {note.note_text}
+        <span data-ph-mask>{note.note_text}</span>
       </p>
       <div className="flex items-center space-x-4 text-sm text-gray-600">
-        <span>{translate('notes.by', { name: isolate(note.user_name) })}</span>
+        <span data-ph-mask>{translate('notes.by', { name: isolate(note.user_name) })}</span>
         <span>•</span>
         <span>
           <NoteTimestamp createdAt={note.created_at} />
@@ -2360,7 +2365,15 @@ function ActionMessageBanner({ message }: { message: StatusMessage | null }) {
   }
   const colorClasses =
     message.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
-  return <div className={`mb-4 rounded-lg p-3 ${colorClasses}`}>{message.message}</div>;
+  // A success can name the pilgrim or an address; an error stays readable.
+  return (
+    <div
+      className={`mb-4 rounded-lg p-3 ${colorClasses}`}
+      data-ph-mask={message.type === 'success' || undefined}
+    >
+      {message.message}
+    </div>
+  );
 }
 
 /** Why the pilgrim cannot get into the app; null when there is access (card #826). */
@@ -3139,13 +3152,13 @@ function PelgrimProfielContent({ params }: { params: Promise<{ id: string }> }) 
 
   return (
     // Card #667: a pilgrim's personal, passport and visa data stay masked in a replay.
-    <div className="min-h-screen bg-gray-50" data-ph-mask>
+    <div className="min-h-screen bg-gray-50">
       <OrganizerHeader currentPage="pelgrims" />
 
       <PageContainer>
         {/* Page Header */}
         <div className="mb-8">
-          <PageTitle title={`${pilgrim.first_name} ${pilgrim.last_name}`} />
+          <PageTitle isPersonal title={`${pilgrim.first_name} ${pilgrim.last_name}`} />
         </div>
 
         <DependentPilgrimNotice dependentInfo={dependentInfo} />

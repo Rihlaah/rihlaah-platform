@@ -4,13 +4,17 @@ import {
   type DeployEnvironment,
   resolveDeployEnvironment,
 } from '@/lib/observability/deploy-environment';
+import { applyPosthogConsent } from '@/lib/observability/posthog/posthog-consent';
 import { shouldEnablePosthog } from '@/lib/observability/posthog/posthog-enable-gate';
 import { buildPosthogOptions } from '@/lib/observability/posthog/posthog-options';
 import {
   organizationSlugFromUrl,
   type PosthogSurface,
   posthogSurface,
+  recordsAnonymously,
 } from '@/lib/observability/posthog/posthog-surface';
+
+import type { AnalyticsConsent } from '@/lib/consent/analytics-consent';
 
 // Card #667: the browser bootstrap, called once from instrumentation-client.ts.
 // Without the key, outside staging/prod or under webdriver
@@ -66,6 +70,13 @@ export function initPosthog(browser: BrowserFacts = currentBrowserFacts()): bool
   active = true;
   activeSurface = surface;
   return true;
+}
+
+/** Card #670: a click in the consent banner; the signed-in app has no consent state. */
+export function applyVisitorConsent(choice: AnalyticsConsent): void {
+  if (active && activeSurface && recordsAnonymously(activeSurface)) {
+    applyPosthogConsent(posthog, choice);
+  }
 }
 
 /** Only the signed-in app identifies users; the public pages stay anonymous. */

@@ -148,7 +148,7 @@ describe('HajjBulkConvert', () => {
     expect(
       screen.getByText('De e-mail over de reis naar a@example.com is niet verstuurd.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Adres (Aanmelding)')).toBeInTheDocument();
+    expect(screen.getByText('Aanmelding').closest('li')).toHaveTextContent('Adres (Aanmelding)');
     expect(screen.getByText('Niet omgezet: Niet gevonden.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Onbekende aanmelding' })).toBeInTheDocument();
     expect(mocks.finished).toHaveBeenCalledTimes(1);

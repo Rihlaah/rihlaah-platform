@@ -114,6 +114,29 @@ describe('OrgAnalytics', () => {
   });
 });
 
+describe('OrgAnalytics consent', () => {
+  it.each([
+    ['gtag', 'G-ABC1234', null, '#org-ga-init', "gtag('config'"],
+    ['GTM', null, 'GTM-ABC123', '#org-gtm-init', "'gtm.start'"],
+  ])('sets the %s consent default before the tag starts', (_mode, ga, gtm, selector, start) => {
+    const { container } = renderLoader(ga, gtm);
+
+    const script = container.querySelector(selector)?.textContent ?? '';
+    expect(script.indexOf("'consent','default'")).toBeGreaterThan(-1);
+    expect(script.indexOf("'consent','default'")).toBeLessThan(script.indexOf(start));
+  });
+
+  it('revokes the pixel consent before its init', () => {
+    const { container } = render(
+      <OrgAnalytics gaMeasurementId={null} gtmContainerId={null} metaPixelId="599569950607562" />,
+    );
+
+    const script = container.querySelector('#org-meta-pixel-init')?.textContent ?? '';
+    expect(script.indexOf("fbq('consent','revoke')")).toBeGreaterThan(-1);
+    expect(script.indexOf("fbq('consent','revoke')")).toBeLessThan(script.indexOf("fbq('init'"));
+  });
+});
+
 describe('OrgAnalytics Meta pixel', () => {
   const PIXEL_ID = '599569950607562';
 

@@ -29,7 +29,7 @@ function RoomSelect({ state, context, dispatch, person }: StepProps & { person: 
   return (
     <div>
       <FieldLabel htmlFor={id}>
-        <bdi>{person.name}</bdi>
+        <bdi data-ph-mask>{person.name}</bdi>
       </FieldLabel>
       <SelectInput
         id={id}
@@ -73,7 +73,7 @@ export default function RoomsStep(props: StepProps) {
           <RoomSelect key={person.key} {...props} person={person} />
         ))}
       {withoutPlace.map((person) => (
-        <p key={person.key} className="text-sm text-gray-600">
+        <p key={person.key} className="text-sm text-gray-600" data-ph-mask>
           {translate('roomsStep.noRoomPlace', { name: person.name })}
         </p>
       ))}

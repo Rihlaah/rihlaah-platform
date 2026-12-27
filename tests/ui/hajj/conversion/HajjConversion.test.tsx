@@ -234,7 +234,10 @@ describe('conversion: not ready yet (card #764)', () => {
       'href',
       '/dashboard/organisator/hadj/seizoenen/s-1/pakketten',
     );
-    expect(screen.getByText(/pas het e-mailadres aan.*\(Ahmed Ali\)/)).toBeInTheDocument();
+    // The name is its own element, so that replays can mask it.
+    expect(screen.getAllByText('Ahmed Ali')[0].closest('li')).toHaveTextContent(
+      /pas het e-mailadres aan.*\(Ahmed Ali\)/,
+    );
     const list = screen.getByRole('list', { name: 'Ontbreekt bij de klant' });
     const lines = within(list)
       .getAllByRole('listitem')

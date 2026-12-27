@@ -287,7 +287,7 @@ function CustomerAddress({ customer }: CustomerAddressProps) {
   const hasPostalOrCity = customer.postal_code || customer.city;
   const separator = customer.postal_code && customer.city ? ' ' : '';
   return (
-    <div className="text-base text-gray-600">
+    <div className="text-base text-gray-600" data-ph-mask>
       {customer.first_name && customer.last_name && (
         <div>
           {customer.first_name} {customer.last_name}
@@ -530,7 +530,15 @@ function EmailMessageBanner({ emailMessage }: EmailMessageBannerProps) {
   }
   const colorClass =
     emailMessage.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
-  return <div className={`mb-4 rounded-lg p-3 text-sm ${colorClass}`}>{emailMessage.message}</div>;
+  // A success names the address the invoice went to; an error stays readable.
+  return (
+    <div
+      className={`mb-4 rounded-lg p-3 text-sm ${colorClass}`}
+      data-ph-mask={emailMessage.type === 'success' || undefined}
+    >
+      {emailMessage.message}
+    </div>
+  );
 }
 
 interface InvoiceActionsProps {
@@ -854,7 +862,7 @@ export default function InvoicePage() {
   const documentLabel = isCreditNote ? 'creditnota' : 'factuur';
 
   return (
-    <div className="min-h-screen bg-gray-50 print:bg-white" data-ph-mask>
+    <div className="min-h-screen bg-gray-50 print:bg-white">
       <div className="print:hidden">
         <OrganizerHeader />
       </div>

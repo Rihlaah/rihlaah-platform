@@ -58,7 +58,7 @@ function VisaRow({ visa, onEdit, onDelete }: VisaRowProps) {
         <bdi>{formatCalendarDate(visa.expiry_date, locale, 'numeric')}</bdi>
       </td>
       <td className="px-4 py-3 whitespace-nowrap">
-        <bdi>{visa.visa_number || '–'}</bdi>
+        <bdi data-ph-mask>{visa.visa_number || '–'}</bdi>
       </td>
       <td className="px-4 py-3 whitespace-nowrap">
         {visa.document_id ? (
@@ -224,7 +224,7 @@ export default function PilgrimVisasSection({
   };
 
   return (
-    <div className="rounded-lg bg-white p-6 shadow" data-ph-mask>
+    <div className="rounded-lg bg-white p-6 shadow">
       <SectionHeader onAdd={() => setFormModal({ visa: null, documentId: null })} />
       {uploadedVisaDocumentId && (
         <UploadPrompt onRecord={openRecordFromUpload} onDismiss={onDismissUploadPrompt} />

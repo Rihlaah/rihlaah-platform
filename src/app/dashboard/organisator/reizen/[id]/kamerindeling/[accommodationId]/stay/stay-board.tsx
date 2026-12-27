@@ -246,7 +246,7 @@ export default function StayBoard(props: StayBoardProps) {
   const subtitle = translate(props.hotels.length > 1 ? 'subtitle' : 'subtitleOneHotel');
   const error = board.moves.error ?? board.edits.error;
   return (
-    <div className="min-h-screen bg-gray-50" data-ph-mask>
+    <div className="min-h-screen bg-gray-50">
       <OrganizerHeader currentPage="reizen" />
       <PageContainer>
         <PageTitle title={translate('title', { city })} subtitle={subtitle} />

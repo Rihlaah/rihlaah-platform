@@ -128,7 +128,7 @@ function ExtraBlock({ extra, pilgrims, quantities, isLocked, onChange }: ExtraBl
           return (
             <li key={pilgrim.id} className="flex items-center justify-between gap-4 py-2">
               <span className="min-w-0 break-words text-gray-700">
-                <bdi>{pilgrim.name}</bdi>
+                <bdi data-ph-mask>{pilgrim.name}</bdi>
               </span>
               {isLocked ? (
                 <span className="font-semibold text-gray-900">×{value}</span>

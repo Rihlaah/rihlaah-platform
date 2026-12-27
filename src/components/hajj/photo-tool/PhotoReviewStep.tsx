@@ -116,7 +116,7 @@ export default function PhotoReviewStep({
       <img
         src={result.previewUrl}
         alt={copy(kind === 'pasfoto' ? 'photo.review.altPasfoto' : 'photo.review.altPassport')}
-        className="max-h-[420px] max-w-full rounded-md border border-[color:var(--hajj-line,#d1d5db)] bg-white"
+        className="ph-no-capture max-h-[420px] max-w-full rounded-md border border-[color:var(--hajj-line,#d1d5db)] bg-white"
         data-testid={`photo-result-${kind}`}
       />
       <p className="font-medium text-[color:var(--hajj-ink,#1f2937)]" data-testid="photo-summary">
@@ -138,7 +138,7 @@ export default function PhotoReviewStep({
         onBack={onBack}
         onStartOver={onStartOver}
       />
-      <p className={`text-xs ${MUTED}`}>
+      <p className={`text-xs ${MUTED}`} data-ph-mask>
         {copy('photo.review.fileName', { fileName: isolateLeftToRight(fileName, locale) })}
       </p>
     </div>

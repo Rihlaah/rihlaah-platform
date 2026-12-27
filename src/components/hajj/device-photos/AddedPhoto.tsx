@@ -21,7 +21,7 @@ export default function AddedPhoto({ fileName, imageAlt, previewUrl, onReplace }
         <img
           src={previewUrl}
           alt={imageAlt}
-          className="h-24 w-auto rounded-md border border-[var(--hajj-line)]"
+          className="ph-no-capture h-24 w-auto rounded-md border border-[var(--hajj-line)]"
         />
       )}
       <p role="status" className="font-medium text-green-800">

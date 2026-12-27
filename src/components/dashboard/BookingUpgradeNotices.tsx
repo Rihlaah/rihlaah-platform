@@ -37,7 +37,7 @@ function RoomlessList({ tripId, extras, pilgrims, quantities }: RoomlessProps) {
       {pilgrims
         .filter((pilgrim) => pilgrim.hasBed === false)
         .map((pilgrim) => (
-          <p key={pilgrim.id}>
+          <p key={pilgrim.id} data-ph-mask>
             {translate('roomless', { name: pilgrim.name, main: main.name, hotel })}
           </p>
         ))}

@@ -48,13 +48,14 @@ interface ProfileFieldProps {
   value: string;
   /** E-mail addresses, phone numbers and other left-to-right values. */
   isolate?: boolean;
+  isPersonal?: boolean;
 }
 
-function ProfileField({ label, value, isolate = false }: ProfileFieldProps) {
+function ProfileField({ label, value, isolate = false, isPersonal }: ProfileFieldProps) {
   return (
     <div className="flex flex-col">
       <span className="text-sm font-medium text-gray-500">{label}</span>
-      <span className="mt-1 text-base text-gray-900">
+      <span className="mt-1 text-base text-gray-900" data-ph-mask={isPersonal || undefined}>
         {isolate ? <bdi dir="ltr">{value}</bdi> : value}
       </span>
     </div>
@@ -96,9 +97,9 @@ function ProfileDetails({ user }: ProfileDetailsProps) {
     <div className="rounded-lg bg-white p-8 shadow">
       <SectionTitle title={translate('personalDetails')} />
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <ProfileField label={translate('name')} value={formatFullName(user)} />
-        <ProfileField label={translate('email')} value={user.email || '-'} isolate />
-        <ProfileField label={translate('mobile')} value={user.mobile || '-'} isolate />
+        <ProfileField isPersonal label={translate('name')} value={formatFullName(user)} />
+        <ProfileField isPersonal label={translate('email')} value={user.email || '-'} isolate />
+        <ProfileField isPersonal label={translate('mobile')} value={user.mobile || '-'} isolate />
         <ProfileField
           label={translate('primaryRole')}
           value={primaryRoleLabel(translateRole, user.role)}
@@ -156,7 +157,7 @@ export default function OrganisatorProfielPage() {
   useDashboardGuard();
 
   return (
-    <div className="min-h-screen bg-gray-50" data-ph-mask>
+    <div className="min-h-screen bg-gray-50">
       <OrganizerHeader currentPage="profiel" />
       <PageContainer>
         <PageTitle title={translate('title')} />

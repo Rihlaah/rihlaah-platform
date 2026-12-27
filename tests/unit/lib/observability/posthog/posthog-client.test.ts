@@ -8,6 +8,9 @@ const posthogMock = vi.hoisted(() => ({
   stopSessionRecording: vi.fn(),
   get_session_replay_url: vi.fn(),
   _isIdentified: vi.fn(),
+  get_explicit_consent_status: vi.fn(() => 'pending'),
+  opt_in_capturing: vi.fn(),
+  opt_out_capturing: vi.fn(),
 }));
 
 vi.mock('posthog-js', () => ({ default: posthogMock }));
@@ -40,7 +43,10 @@ describe('initPosthog', () => {
     );
 
     const register = vi.fn();
-    posthogMock.init.mock.calls[0][1].loaded({ register });
+    posthogMock.init.mock.calls[0][1].loaded({
+      register,
+      get_explicit_consent_status: () => 'pending',
+    });
     expect(register).toHaveBeenCalledWith({ environment: 'staging', surface: 'app' });
   });
 
@@ -83,7 +89,7 @@ describe('initPosthog', () => {
     const options = posthogMock.init.mock.calls[0][1];
     expect(options.disable_session_recording).toBe(false);
     const register = vi.fn();
-    options.loaded({ register });
+    options.loaded({ register, get_explicit_consent_status: () => 'pending' });
     expect(register).toHaveBeenCalledWith({ environment: 'prod', surface: 'booking' });
     expect(posthogMock.identify).not.toHaveBeenCalled();
   });
@@ -97,7 +103,10 @@ describe('initPosthog', () => {
       pathname: '/hadj/celebrityhajj/2027',
     });
     const register = vi.fn();
-    posthogMock.init.mock.calls[0][1].loaded({ register });
+    posthogMock.init.mock.calls[0][1].loaded({
+      register,
+      get_explicit_consent_status: () => 'pending',
+    });
     expect(register).toHaveBeenCalledWith({
       environment: 'staging',
       surface: 'hajj',
@@ -117,6 +126,26 @@ describe('initPosthog', () => {
 
     expect(client.initPosthog({ hostname: 'localhost', isWebdriver: false })).toBe(false);
     expect(posthogMock.init).not.toHaveBeenCalled();
+  });
+
+  it('passes a visitor choice on to PostHog on public pages only', async () => {
+    const client = await loadClient();
+    client.applyVisitorConsent('accepted');
+    expect(posthogMock.opt_in_capturing).not.toHaveBeenCalled();
+
+    client.initPosthog({ hostname: 'book.rihlaah.com', isWebdriver: false, pathname: '/x' });
+    client.applyVisitorConsent('accepted');
+
+    expect(posthogMock.opt_in_capturing).toHaveBeenCalledTimes(1);
+  });
+
+  it('never changes consent on the signed-in app', async () => {
+    const client = await loadClient();
+    client.initPosthog(STAGING_APP);
+
+    client.applyVisitorConsent('rejected');
+
+    expect(posthogMock.opt_out_capturing).not.toHaveBeenCalled();
   });
 
   it('gives the replay URL only while active', async () => {

@@ -62,7 +62,7 @@ function PilgrimAvatar({ pilgrim }: { pilgrim: Pilgrim }) {
           alt={`${pilgrim.first_name} ${pilgrim.last_name}`}
           width={32}
           height={32}
-          className="h-full w-full object-cover"
+          className="ph-no-capture h-full w-full object-cover"
           unoptimized
           onError={() => setHasError(true)}
         />

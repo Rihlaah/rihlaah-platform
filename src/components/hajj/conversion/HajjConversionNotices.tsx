@@ -20,7 +20,7 @@ function FailedDocuments({ documents }: Pick<HajjConversionResult, 'documents'>)
       <p className="font-medium">{translate('documentsFailed')}</p>
       <ul className="list-disc ps-5">
         {failed.map((document) => (
-          <li key={`${document.personId}-${document.kind}`}>
+          <li key={`${document.personId}-${document.kind}`} data-ph-mask>
             {translate('documentOf', {
               kind: translate(`kind.${document.kind}`),
               name: document.name,
@@ -41,7 +41,9 @@ export default function HajjConversionNotices({ result }: { result: HajjConversi
       <FailedDocuments documents={documents} />
       <p className={`flex gap-3 ${mail === 'sent' ? DONE : WARNING}`}>
         <Mail className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-        <span className="min-w-0">{translate(`mail.${mail}`, { email: mailAddress ?? '' })}</span>
+        <span className="min-w-0" data-ph-mask>
+          {translate(`mail.${mail}`, { email: mailAddress ?? '' })}
+        </span>
       </p>
     </>
   );

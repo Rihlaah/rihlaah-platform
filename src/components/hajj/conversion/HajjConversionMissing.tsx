@@ -48,7 +48,7 @@ function OrganizerProblems({ preview }: { preview: HajjConversionPreview }) {
         )}
         {others.map((line) => (
           <li key={line.id} className="px-4 py-3">
-            {line.name} ({line.note})
+            {line.name} (<span data-ph-mask>{line.note}</span>)
           </li>
         ))}
       </ul>
@@ -74,6 +74,11 @@ function AskOutcome({ status }: { status: HajjPackageLinkState }) {
   );
 }
 
+/** Asking helps only when something is the customer's to hand in and the status allows it. */
+function canAskCustomer(preview: HajjConversionPreview, fromCustomer: number): boolean {
+  return fromCustomer > 0 && !preview.missing.some(({ code }) => code === STATUS_WRONG);
+}
+
 /** Card #764: "not ready yet": what the organiser solves and what the customer still hands in. */
 export default function HajjConversionMissing({
   registrationId,
@@ -88,8 +93,7 @@ export default function HajjConversionMissing({
   const linesOf = useHajjMissingLines();
   const { status, send } = useHajjPackageLink(registrationId, 'details');
   const fromCustomer = linesOf(preview.missing.filter((item) => !isForOrganizer(item)));
-  const canAsk =
-    fromCustomer.length > 0 && !preview.missing.some(({ code }) => code === STATUS_WRONG);
+  const canAsk = canAskCustomer(preview, fromCustomer.length);
   const isSending = status.state === 'sending';
   return (
     <HajjDialog
@@ -97,6 +101,7 @@ export default function HajjConversionMissing({
       tone="amber"
       title={translate('notReady')}
       subtitle={translate('subject', { number: preview.registrationNumber, name: preview.name })}
+      isSubtitlePersonal
       onClose={onClose}
       isBusy={isSending}
       footer={
@@ -119,7 +124,7 @@ export default function HajjConversionMissing({
     >
       <OrganizerProblems preview={preview} />
       {fromCustomer.length > 0 && (
-        <HajjDialogList title={translate('byCustomer')} lines={fromCustomer} />
+        <HajjDialogList title={translate('byCustomer')} lines={fromCustomer} personal="note" />
       )}
       <AskOutcome status={status} />
     </HajjDialog>

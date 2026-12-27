@@ -2,6 +2,8 @@
 
 import { createContext, type ReactNode, useContext, useId } from 'react';
 
+import { quotesDocumentNumber } from '@/lib/observability/posthog/posthog-mask';
+
 // Card #770: the inputs of the registration editor. A refused field is marked and says why.
 
 export interface FieldRefusals {
@@ -63,7 +65,11 @@ function Field({
         </span>
       )}
       {refused && (
-        <span id={errorId} className="text-sm text-red-700">
+        <span
+          id={errorId}
+          className="text-sm text-red-700"
+          data-ph-mask={quotesDocumentNumber(refusals.message) || undefined}
+        >
           {refusals.message}
         </span>
       )}

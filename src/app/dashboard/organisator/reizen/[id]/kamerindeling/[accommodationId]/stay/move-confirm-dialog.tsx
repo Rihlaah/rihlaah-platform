@@ -44,8 +44,8 @@ export default function MoveConfirmDialog(props: MoveConfirmDialogProps) {
         },
       ]}
     >
-      <p>{translate('question', { name, booked, hotel })}</p>
-      <p className="text-sm text-gray-500">
+      <p data-ph-mask>{translate('question', { name, booked, hotel })}</p>
+      <p className="text-sm text-gray-500" data-ph-mask>
         {current &&
           current.hotelId !== pending.hotelId &&
           `${translate('leaves', { name, room: current.roomNumber, hotel: nameOf(current.hotelId) })} `}

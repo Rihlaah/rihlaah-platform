@@ -22,8 +22,13 @@ export default function HajjPersonLine(props: HajjPersonLineProps) {
   return (
     <li className="flex items-center justify-between gap-4 px-4 py-3">
       <div className="min-w-0">
-        <p className="font-medium text-gray-900">{name}</p>
-        <p className="text-sm text-gray-600">{description}</p>
+        <p className="font-medium text-gray-900" data-ph-mask>
+          {name}
+        </p>
+        {/* Age, relation and the like: about this person. */}
+        <p className="text-sm text-gray-600" data-ph-mask>
+          {description}
+        </p>
         {children}
       </div>
       <span
