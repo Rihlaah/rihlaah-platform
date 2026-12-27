@@ -1,8 +1,10 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 
 import { privateLinkTokenOf } from '@/lib/private-link/link-cookie';
+import { privateLinkMetadata } from '@/lib/private-link/private-link-metadata';
 import { PASSPORT_UPDATE_LINK } from '@/lib/private-link/private-link-pages';
 import {
   classifyPassportUpdateToken,
@@ -20,6 +22,7 @@ import type {
   PassportUpdateTokenState,
   PassportUpdateTokenWithPilgrim,
 } from '@/lib/repositories/passport/passport-update-token-repository';
+import type { Metadata } from 'next';
 
 /**
  * Public landing page for the passport-update link mailed to a pilgrim whose
@@ -203,6 +206,17 @@ async function tokenOfLink(searchParams: PageProps['searchParams']): Promise<str
   return privateLinkTokenOf(PASSPORT_UPDATE_LINK, link, (name) => cookieStore.get(name)?.value);
 }
 
+// The title and the page share one lookup per request.
+const findRecord = cache(findPassportUpdateTokenByToken);
+
+export function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  return privateLinkMetadata(async () => {
+    const token = await tokenOfLink(searchParams);
+    const record = token ? await findRecord(token) : null;
+    return record?.pilgrim.organization_id;
+  });
+}
+
 export default async function UpdatePassportPage({ searchParams }: PageProps) {
   const token = await tokenOfLink(searchParams);
 
@@ -210,7 +224,7 @@ export default async function UpdatePassportPage({ searchParams }: PageProps) {
     return renderErrorPage('invalidLink');
   }
 
-  const record = await findPassportUpdateTokenByToken(token);
+  const record = await findRecord(token);
 
   if (!record) {
     return renderErrorPage('invalidLink');
