@@ -19,6 +19,8 @@ import type { HajjRegistrationListRow } from '@/lib/services/hajj-dashboard/hajj
 const CELL = 'px-3 py-4 align-middle';
 /** Not on a small screen: it is on the detail page. */
 export const LESSER_CELL = 'hidden lg:table-cell';
+/** Card #764: every column after the registration number is centred, heading and content. */
+export const CENTRED = 'text-center';
 
 interface HajjRegistrationRowProps {
   row: HajjRegistrationListRow;
@@ -48,7 +50,7 @@ function SelectCell({ row, selection }: HajjRegistrationRowProps) {
 function CustomerCell({ row }: { row: HajjRegistrationListRow }) {
   const translate = useTranslations('hajj.dashboard.table');
   return (
-    <td className={`${CELL} min-w-0`}>
+    <td className={`${CELL} ${CENTRED} min-w-0`}>
       <span className="block font-medium text-gray-900">{row.name}</span>
       <span className="block text-sm break-all text-gray-600">
         <bdi>{row.email}</bdi>
@@ -71,7 +73,7 @@ function CustomerCell({ row }: { row: HajjRegistrationListRow }) {
 function PackageCell({ row }: { row: HajjRegistrationListRow }) {
   const translate = useTranslations('hajj.dashboard.table');
   return (
-    <td className={`${CELL} ${LESSER_CELL} font-medium text-gray-900`}>
+    <td className={`${CELL} ${LESSER_CELL} ${CENTRED} font-medium text-gray-900`}>
       {row.packageName ?? (
         <>
           <span aria-hidden="true">—</span>
@@ -102,12 +104,12 @@ export default function HajjRegistrationRow({ row, selection }: HajjRegistration
         </span>
       </td>
       <CustomerCell row={row} />
-      <td className={`${CELL} ${LESSER_CELL} text-gray-900`}>{row.travellerCount}</td>
+      <td className={`${CELL} ${LESSER_CELL} ${CENTRED} text-gray-900`}>{row.travellerCount}</td>
       <PackageCell row={row} />
-      <td className={`${CELL} hidden sm:table-cell`}>
-        <HajjStatusBadge {...row} />
+      <td className={`${CELL} ${CENTRED} hidden sm:table-cell`}>
+        <HajjStatusBadge status={row.displayStatus} />
       </td>
-      <td className={`${CELL} ${LESSER_CELL}`}>
+      <td className={`${CELL} ${LESSER_CELL} ${CENTRED}`}>
         <HajjProgressCell row={row} />
       </td>
       <td className="py-4 pe-4 text-end align-middle">

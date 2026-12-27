@@ -2,7 +2,7 @@ import { customAnswersOf } from '@/lib/services/hajj/custom-answers';
 
 import { toMissingItems } from './hajj-dashboard-mappers';
 import { parseDetailsState } from './list-filters';
-import { parseRegistrationStatus } from './registration-status';
+import { statusesOf } from './registration-status';
 import { stepProgressOf } from './step-progress';
 
 import type {
@@ -79,7 +79,6 @@ function contactDetailsOf(row: HajjRegistrationRow) {
 
 function progressDetailsOf(row: HajjRegistrationRow) {
   return {
-    status: parseRegistrationStatus(row.status) ?? 'new',
     statusReason: row.status_reason,
     packageId: row.package_id,
     packageName: row.package?.name ?? null,
@@ -130,6 +129,7 @@ export function toRegistrationDetail(
     consentAt: row.consent_at,
     companionCount: row.companion_count,
     ...contactDetailsOf(row),
+    ...statusesOf(row.status, listed?.display_status),
     ...progressDetailsOf(row),
     ...detailsProgressOf(row, listed),
     persons: [...(row.persons ?? [])]

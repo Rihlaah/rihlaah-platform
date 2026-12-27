@@ -1,6 +1,6 @@
 import { dutchText } from '@/lib/i18n/dutch-text';
 import { customAnswersOf } from '@/lib/services/hajj/custom-answers';
-import { parseRegistrationStatus } from '@/lib/services/hajj-dashboard/registration-status';
+import { parseDisplayStatus } from '@/lib/services/hajj-dashboard/registration-status';
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { HajjListRpcRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-rows';
@@ -88,9 +88,10 @@ export function formatAmsterdamDateTime(isoTimestamp: string): string {
   return `${parts.day}-${parts.month}-${parts.year} ${parts.hour}:${parts.minute}`;
 }
 
-function statusLabel(value: string, translate: Translate): string {
-  const status = parseRegistrationStatus(value);
-  return status ? translate(`status.${status}`) : value;
+/** The same status as the list and its tabs. */
+function statusLabel(row: HajjListRpcRow, translate: Translate): string {
+  const status = parseDisplayStatus(row.display_status);
+  return status ? translate(`status.${status}`) : row.status;
 }
 
 function hasMainBooker(row: HajjListRpcRow): boolean {
@@ -137,7 +138,7 @@ function toCells(row: HajjListRpcRow, translate: Translate, custom?: CsvCustomAn
     documentCell(row.has_photo, row, translate),
     documentCell(row.has_passport_copy, row, translate),
     formatAmsterdamDateTime(row.created_at),
-    statusLabel(row.status, translate),
+    statusLabel(row, translate),
     row.package_name ?? '',
     ...customCells(row, custom, translate),
   ];

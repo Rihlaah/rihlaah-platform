@@ -115,6 +115,7 @@ describe('toRegistrationDetail', () => {
   // Card #764: the check of the details is the one the list shows.
   it('takes the state of the details from the list', () => {
     const listed = listRpcRow({
+      display_status: 'waiting',
       details_state: 'submitted',
       details_filled: 5,
       details_total: 9,
@@ -122,6 +123,7 @@ describe('toRegistrationDetail', () => {
     });
 
     expect(toRegistrationDetail(registration(), { ...CONTEXT, listed })).toMatchObject({
+      displayStatus: 'waiting',
       detailsState: 'submitted',
       detailsFilled: 5,
       detailsTotal: 9,

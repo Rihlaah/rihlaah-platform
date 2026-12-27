@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -22,7 +22,8 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 const ORIGINAL_TZ = process.env.TZ;
 
-const ROW = listRow({ id: 'r-1', registrationNumber: 'HJ-0001', name: 'Jan Jansen' });
+const REGISTRATION = { id: 'r-1', registrationNumber: 'HJ-0001', name: 'Jan Jansen' };
+const ROW = listRow(REGISTRATION);
 
 function selectionOf(picked: string[] = []): HajjSelection {
   return {
@@ -61,9 +62,8 @@ describe('HajjRegistrationsTable registration moment (card #681)', () => {
 });
 
 function rowFor(overrides: Partial<HajjRegistrationListRow>) {
-  render(<HajjRegistrationsTable rows={[{ ...ROW, ...overrides }]} selection={selectionOf()} />, {
-    wrapper,
-  });
+  const row = listRow({ ...REGISTRATION, ...overrides });
+  render(<HajjRegistrationsTable rows={[row]} selection={selectionOf()} />, { wrapper });
   return screen.getByText('HJ-0001').closest('tr') as HTMLElement;
 }
 
@@ -78,10 +78,38 @@ describe('HajjRegistrationsTable status and progress (card #770)', () => {
     expect(within(rowFor({ status })).getByText(label)).toBeInTheDocument();
   });
 
-  it('says that a new registration waits for the customer once it was asked', () => {
-    const row = rowFor({ packageCheckRequestedAt: '2026-12-02T09:00:00Z' });
+  // Card #764: the badge is the tab the registration is in.
+  it.each([
+    ['new', 'waiting', 'Wacht op klant'],
+    ['package_bought', 'ready', 'Klaar om om te zetten'],
+  ] as const)('shows a registration with status %s that is %s as %s', (status, shown, label) => {
+    const row = rowFor({ status, displayStatus: shown });
 
-    expect(within(row).getByText('Wacht op klant')).toBeInTheDocument();
+    expect(within(row).getByText(label)).toBeInTheDocument();
+    expect(within(row).queryByText('Pakket gekocht')).not.toBeInTheDocument();
+  });
+
+  it('gives a ready registration another colour than a bought package', () => {
+    const ready = within(rowFor({ status: 'package_bought', displayStatus: 'ready' }));
+    expect(ready.getByText('Klaar om om te zetten')).toHaveClass('bg-green-100');
+    cleanup();
+
+    const bought = within(rowFor({ status: 'package_bought' }));
+    expect(bought.getByText('Pakket gekocht')).not.toHaveClass('bg-green-100');
+  });
+
+  it('centres every column after the registration number, heading and content', () => {
+    const row = rowFor({ packageName: 'Comfort' });
+    const headings = ['Klant', 'Reizigers', 'Pakket', 'Status', 'Voortgang'];
+
+    for (const name of headings) {
+      expect(screen.getByRole('columnheader', { name })).toHaveClass('text-center');
+    }
+    const cells = within(row)
+      .getAllByRole('cell')
+      .slice(2, 2 + headings.length);
+    expect(cells).toHaveLength(headings.length);
+    cells.forEach((cell) => expect(cell).toHaveClass('text-center'));
   });
 
   it('shows the package and the number of travellers', () => {

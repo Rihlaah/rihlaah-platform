@@ -104,7 +104,7 @@ const LIST_LOOKUPS: Lookup[] = [
   ),
   lookup(
     `${LIST}/HajjStatusBadge.tsx`,
-    'translate(`status.${shown}`)',
+    'translate(`status.${status}`)',
     under('status.', keysOf(`${LIST}/HajjStatusBadge.tsx`, 'TONES')),
   ),
 ];

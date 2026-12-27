@@ -27,7 +27,6 @@ vi.mock('@/lib/repositories/secure-document-repository', () => ({
 }));
 vi.mock('@/components/hajj/photo-tool/HajjPhotoTool', () => ({ default: () => null }));
 
-const ROW = listRow();
 const SELECTION: HajjSelection = {
   selected: [],
   isPageSelected: false,
@@ -56,7 +55,7 @@ describe('registrations table', () => {
     'shows the %s heading, status and progress',
     async (locale, heading, status, line) => {
       render(
-        <HajjRegistrationsTable rows={[{ ...ROW, status: 'no_package' }]} selection={SELECTION} />,
+        <HajjRegistrationsTable rows={[listRow({ status: 'no_package' })]} selection={SELECTION} />,
         { wrapper: await intlWrapper(locale) },
       );
 

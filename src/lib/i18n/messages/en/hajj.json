@@ -245,7 +245,9 @@
       "package_bought": "Package bought",
       "no_package": "No package",
       "converted": "Converted",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "waiting": "Waiting for customer",
+      "ready": "Ready to convert"
     }
   },
   "dashboard": {
@@ -343,7 +345,8 @@
       "no_package": "No package",
       "converted": "Converted",
       "cancelled": "Cancelled",
-      "waiting": "Waiting for customer"
+      "waiting": "Waiting for customer",
+      "ready": "Ready to convert"
     },
     "missing": {
       "package": "Package",

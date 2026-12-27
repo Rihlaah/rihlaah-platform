@@ -59,6 +59,7 @@ describe('toRegistrationListRow', () => {
       travellerCount: 3,
       createdAt: '2026-12-01T10:30:00Z',
       status: 'new',
+      displayStatus: 'new',
       packageName: 'Comfort',
       missing: [{ code: 'PERSON_FIELD_MISSING', field: 'photo' }],
       changedByCustomer: false,
@@ -102,6 +103,19 @@ describe('toRegistrationListRow', () => {
       travellerCount: 4,
       detailsFilled: 4,
       detailsTotal: 7,
+    });
+  });
+
+  // Card #764: the database decides; an unknown one shows the status itself.
+  it.each([
+    ['ready', 'ready'],
+    ['future', 'package_bought'],
+  ])('shows the display status %s as %s', (displayStatus, shown) => {
+    const row = listRpcRow({ status: 'package_bought', display_status: displayStatus });
+
+    expect(toRegistrationListRow(row)).toMatchObject({
+      status: 'package_bought',
+      displayStatus: shown,
     });
   });
 

@@ -245,7 +245,9 @@
       "package_bought": "تم شراء الباقة",
       "no_package": "بدون باقة",
       "converted": "تم التحويل",
-      "cancelled": "ملغى"
+      "cancelled": "ملغى",
+      "waiting": "بانتظار العميل",
+      "ready": "جاهز للتحويل"
     }
   },
   "dashboard": {
@@ -343,7 +345,8 @@
       "no_package": "بدون باقة",
       "converted": "تم التحويل",
       "cancelled": "ملغى",
-      "waiting": "بانتظار العميل"
+      "waiting": "بانتظار العميل",
+      "ready": "جاهز للتحويل"
     },
     "missing": {
       "package": "الباقة",

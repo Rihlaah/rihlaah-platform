@@ -76,6 +76,13 @@ describe('HajjStatusPanel', () => {
     },
   );
 
+  it('shows the status of the list beside the number', () => {
+    renderPanel({ status: 'package_bought', displayStatus: 'ready', detailsState: 'complete' });
+
+    expect(screen.getByText('Klaar om om te zetten')).toBeInTheDocument();
+    expect(screen.queryByText('Pakket gekocht')).not.toBeInTheDocument();
+  });
+
   it('asks nothing once the details are complete, but offers the conversion', () => {
     renderPanel({
       status: 'package_bought',

@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 
-import HajjRegistrationRow, { LESSER_CELL } from './HajjRegistrationRow';
+import HajjRegistrationRow, { CENTRED, LESSER_CELL } from './HajjRegistrationRow';
 
 import type { HajjSelection } from '@/hooks/useHajjSelection';
 import type { HajjRegistrationListRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
@@ -15,12 +15,12 @@ interface HajjRegistrationsTableProps {
 }
 
 const COLUMNS = [
-  { key: 'registration', className: '' },
-  { key: 'customer', className: '' },
-  { key: 'travellers', className: LESSER_CELL },
-  { key: 'package', className: LESSER_CELL },
-  { key: 'status', className: 'hidden sm:table-cell' },
-  { key: 'progress', className: `${LESSER_CELL} w-1/4` },
+  { key: 'registration', className: 'text-start' },
+  { key: 'customer', className: CENTRED },
+  { key: 'travellers', className: `${LESSER_CELL} ${CENTRED}` },
+  { key: 'package', className: `${LESSER_CELL} ${CENTRED}` },
+  { key: 'status', className: `hidden sm:table-cell ${CENTRED}` },
+  { key: 'progress', className: `${LESSER_CELL} ${CENTRED} w-1/4` },
 ] as const;
 
 function HeaderRow({ selection }: { selection: HajjSelection }) {
@@ -39,7 +39,7 @@ function HeaderRow({ selection }: { selection: HajjSelection }) {
         </label>
       </th>
       {COLUMNS.map(({ key, className }) => (
-        <th key={key} className={`px-3 py-3 text-start font-medium ${className}`}>
+        <th key={key} className={`px-3 py-3 font-medium ${className}`}>
           {translate(key)}
         </th>
       ))}

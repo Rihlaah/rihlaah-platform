@@ -12,6 +12,18 @@ export const HAJJ_REGISTRATION_STATUSES = [
 
 export type HajjRegistrationStatus = (typeof HAJJ_REGISTRATION_STATUSES)[number];
 
+/**
+ * Card #764: what the organiser reads: the status, or how far an open one is. `waiting` was asked for
+ * its package, `ready` can be converted now. The database decides (hajj_display_status).
+ */
+export type HajjDisplayStatus = HajjRegistrationStatus | 'waiting' | 'ready';
+
+const DISPLAY_STATUSES: readonly HajjDisplayStatus[] = [
+  ...HAJJ_REGISTRATION_STATUSES,
+  'waiting',
+  'ready',
+];
+
 export const HAJJ_STATUS_ACTIONS = ['no_package', 'cancel', 'reopen'] as const;
 
 export type HajjStatusAction = (typeof HAJJ_STATUS_ACTIONS)[number];
@@ -26,6 +38,16 @@ const ACTIONS: Record<HajjRegistrationStatus, readonly HajjStatusAction[]> = {
 
 export function parseRegistrationStatus(value: unknown): HajjRegistrationStatus | null {
   return HAJJ_REGISTRATION_STATUSES.find((status) => status === value) ?? null;
+}
+
+export function parseDisplayStatus(value: unknown): HajjDisplayStatus | null {
+  return DISPLAY_STATUSES.find((status) => status === value) ?? null;
+}
+
+/** Both statuses of a row; without a known display status the status itself is shown. */
+export function statusesOf(status: string, displayStatus: string | undefined) {
+  const stored = parseRegistrationStatus(status) ?? 'new';
+  return { status: stored, displayStatus: parseDisplayStatus(displayStatus) ?? stored };
 }
 
 export function statusActionsFor(status: HajjRegistrationStatus): readonly HajjStatusAction[] {

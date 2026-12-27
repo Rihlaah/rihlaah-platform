@@ -58,7 +58,7 @@ function StatusReason({ reason }: { reason: string }) {
 
 function Heading({ registration }: RegistrationProps) {
   const translate = useTranslations('hajj.dashboard.next');
-  const { registrationNumber, status, statusReason, persons, contact } = registration;
+  const { registrationNumber, displayStatus, statusReason, persons, contact } = registration;
   const main = persons.find((person) => person.isMainApplicant) ?? contact;
   return (
     <div className="min-w-0">
@@ -66,10 +66,7 @@ function Heading({ registration }: RegistrationProps) {
         <h1 className="text-title text-3xl font-bold tracking-tight break-words">
           <bdi>{registrationNumber}</bdi>
         </h1>
-        <HajjStatusBadge
-          status={status}
-          packageCheckRequestedAt={registration.packageCheckRequestedAt}
-        />
+        <HajjStatusBadge status={displayStatus} />
       </div>
       <p className="mt-1 text-lg text-gray-600" {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}>
         {translate('subtitle', {

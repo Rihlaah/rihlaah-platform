@@ -1,5 +1,5 @@
 import type { HajjDetailsState, HajjListView } from './list-filters';
-import type { HajjRegistrationStatus } from './registration-status';
+import type { HajjDisplayStatus, HajjRegistrationStatus } from './registration-status';
 import type { CustomAnswerLine } from '@/lib/services/hajj/custom-answers';
 // Card #683: shapes of the organiser Hajj dashboard. These are what the browser receives, so they
 // never hold a storage path, a draft id or any other internal column: the documents are booleans.
@@ -46,6 +46,8 @@ export interface HajjRegistrationListRow extends HajjStepProgress {
   travellerCount: number;
   createdAt: string;
   status: HajjRegistrationStatus;
+  /** The status as shown; it is also the tab of the registration. */
+  displayStatus: HajjDisplayStatus;
   packageName: string | null;
   /** Null when unknown; an empty list is a complete registration. */
   missing: HajjMissingItem[] | null;
@@ -126,6 +128,8 @@ export interface HajjRegistrationDetail extends HajjStepProgress, HajjDetailsPro
   registrationNumber: string;
   season: { id: string; slug: string; name: string; maxPersons: number };
   status: HajjRegistrationStatus;
+  /** The status as shown, the same as in the list. */
+  displayStatus: HajjDisplayStatus;
   /** Why it has no package or was cancelled. */
   statusReason: string | null;
   source: string | null;

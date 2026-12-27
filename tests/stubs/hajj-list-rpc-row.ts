@@ -7,6 +7,7 @@ export function listRpcRow(overrides: Partial<HajjListRpcRow> = {}): HajjListRpc
     registration_id: 'reg-1',
     registration_number: 'HAJ-2027-05-0001',
     status: 'new',
+    display_status: overrides.status ?? 'new',
     created_at: '2026-12-01T10:30:00Z',
     contact_first_name: 'Contact',
     contact_last_name: 'Persoon',
