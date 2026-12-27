@@ -5,7 +5,9 @@ export type AnalyticsConsent = 'accepted' | 'rejected';
 
 export const CONSENT_COOKIE = 'rihlaah_consent';
 // Six months, then the visitor is asked again.
-const CONSENT_MAX_AGE_SECONDS = 60 * 60 * 24 * 182;
+const CONSENT_MAX_AGE_DAYS = 182;
+const SECONDS_PER_DAY = 86_400;
+const CONSENT_MAX_AGE_SECONDS = CONSENT_MAX_AGE_DAYS * SECONDS_PER_DAY;
 const CONSENT_CHANGED_EVENT = 'rihlaah:consent-changed';
 
 // Both patterns are also inlined into the tag bootstraps
