@@ -2,9 +2,11 @@ import React from 'react';
 
 interface ErrorToastProps {
   message: string;
+  /** The message names a person or an address: hidden in session replays. */
+  isPersonal?: boolean;
 }
 
-export const ErrorToast = ({ message }: ErrorToastProps) => {
+export const ErrorToast = ({ message, isPersonal }: ErrorToastProps) => {
   return (
     <div className="mx-auto flex w-[90vw] max-w-[1200px] items-center justify-center gap-6 rounded-2xl border-4 border-red-200 bg-red-50 p-6 shadow-2xl">
       {/* Groot Icoon */}
@@ -22,7 +24,10 @@ export const ErrorToast = ({ message }: ErrorToastProps) => {
       </svg>
 
       {/* Grote Tekst */}
-      <span className="text-center text-2xl leading-tight font-extrabold text-red-800">
+      <span
+        className="text-center text-2xl leading-tight font-extrabold text-red-800"
+        data-ph-mask={isPersonal || undefined}
+      >
         {message}
       </span>
     </div>
