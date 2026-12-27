@@ -7,6 +7,7 @@ import {
   revokePassportUpdateTokensForPilgrim,
 } from '@/lib/repositories/passport/passport-update-token-repository';
 import { listTripsForPilgrim } from '@/lib/repositories/passport/pilgrim-trip-repository';
+import { passportUpdateLink } from '@/lib/services/pilgrim/passport-update-page-link';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import {
   findFutureTripsWithInsufficientPassport,
@@ -54,15 +55,7 @@ interface SendContext {
   input: SendPassportUpdateLinkInput;
 }
 
-const DEFAULT_SITE_URL = 'https://app.rihlaah.com';
 const PILGRIM_SELECT = 'id, first_name, last_name, email, organization_id, passport_expiry_date';
-
-// --- Link ---
-
-export function buildPassportUpdateLink(token: string): string {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL;
-  return `${siteUrl}/pelgrim/update-passport?token=${token}`;
-}
 
 // --- Lookups ---
 
@@ -152,7 +145,10 @@ export async function sendPassportUpdateEmail(params: {
     requiredExpiryDateValue: requiredExpiryDate.toISOString(),
     branding,
     organizationId: params.pilgrim.organization_id,
-    updateLink: buildPassportUpdateLink(params.token),
+    updateLink: await passportUpdateLink({
+      organizationId: params.pilgrim.organization_id,
+      token: params.token,
+    }),
     variant: params.variant,
     linkExpiresText: params.linkExpiresText,
     linkExpiresAtValue: params.linkExpiresAt,
