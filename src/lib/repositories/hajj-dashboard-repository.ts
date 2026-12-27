@@ -19,7 +19,7 @@ const SEASON_COLUMNS =
 const REGISTRATION_COLUMNS = `id, registration_number, status, status_reason, source, created_at,
   consent_at, companion_count, contact_first_name, contact_last_name, contact_email, contact_phone,
   street, house_number, postal_code, city, country_code, emergency_contact_name,
-  emergency_contact_phone, emergency_contact_relationship, package_id, package:hajj_packages(name, trip:trips(name)), room_type, nusuk_reference,
+  emergency_contact_phone, emergency_contact_relationship, package_id, package:hajj_packages(name, trip:trips(name:trip_name)), room_type, nusuk_reference,
   nusuk_confirmation_path, trip_id, package_check_requested_at, package_reminder_count,
   package_reported_at, reported_person_count, details_requested_at, details_reminder_count,
   details_submitted_at, customer_updated_at, extras,
