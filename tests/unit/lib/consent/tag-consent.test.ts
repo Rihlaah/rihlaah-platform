@@ -78,6 +78,9 @@ describe('metaConsentBootstrap', () => {
 
 describe('applyTagConsent', () => {
   it('updates gtag and the pixel on accept', () => {
+    runOnHost(gtagConsentBootstrap(), 'book.rihlaah.com');
+    tagWindow.dataLayer = [];
+
     applyTagConsent('accepted');
 
     expect(commands()).toEqual([['consent', 'update', all('granted')]]);
@@ -89,6 +92,9 @@ describe('applyTagConsent', () => {
     document.cookie = '_ga_ABC=GS1; path=/';
     document.cookie = '_fbp=fb.1; path=/';
     document.cookie = 'keep=1; path=/';
+
+    runOnHost(gtagConsentBootstrap(), 'book.rihlaah.com');
+    tagWindow.dataLayer = [];
 
     applyTagConsent('rejected');
 
