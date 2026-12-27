@@ -1,5 +1,6 @@
 import { readAnalyticsConsent } from '@/lib/consent/analytics-consent';
 import { applyPosthogConsent } from '@/lib/observability/posthog/posthog-consent';
+import { maskPersonalAttribute } from '@/lib/observability/posthog/posthog-mask';
 import {
   POSTHOG_PROXY_PATH,
   withoutTrailingSlash,
@@ -30,6 +31,10 @@ function sessionRecordingOptions(): PostHogConfig['session_recording'] {
     maskAllInputs: true,
     maskTextSelector: `[${POSTHOG_MASK_ATTRIBUTE}]`,
     blockClass: POSTHOG_BLOCK_CLASS,
+    maskAttributeFn: maskPersonalAttribute,
+    // The PostHog project settings must not be able to switch these on.
+    recordBody: false,
+    recordHeaders: false,
     maskCapturedNetworkRequestFn: scrubPosthogNetworkRequest,
   };
 }
