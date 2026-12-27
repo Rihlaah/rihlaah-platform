@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { CircleAlert } from 'lucide-react';
 
+import { quotesDocumentNumber } from '@/lib/observability/posthog/posthog-mask';
 import { hasOwnCountryCode } from '@/lib/services/hajj-registration-actions/add-form';
 
 // Card #764: the inputs of "Registratie toevoegen". A refused field says why, right under it.
@@ -26,7 +27,13 @@ function FieldError({ id, children }: { id: string; children?: ReactNode }) {
     children && (
       <p id={id} className="flex items-start gap-2 text-sm text-red-700">
         <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>{children}</span>
+        <span
+          data-ph-mask={
+            (typeof children === 'string' && quotesDocumentNumber(children)) || undefined
+          }
+        >
+          {children}
+        </span>
       </p>
     )
   );

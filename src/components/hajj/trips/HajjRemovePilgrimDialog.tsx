@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 import StandardModal from '@/components/modals/StandardModal';
 import { useHajjTravellerRemoval } from '@/hooks/useHajjTravellerRemoval';
 
@@ -25,7 +24,9 @@ function ReasonChoice({ legend, chosen, onChoose }: ReasonChoiceProps) {
   const translate = useTranslations('hajj.dashboard.removal');
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-gray-800">{legend}</legend>
+      <legend className="mb-2 text-gray-800" data-ph-mask>
+        {legend}
+      </legend>
       {REASONS.map((reason) => (
         <label key={reason} className="flex items-start gap-2 text-sm text-gray-800">
           <input
@@ -94,7 +95,7 @@ function Question({ kind, name, needsReason, reason, onChoose }: QuestionProps) 
     return null;
   }
   if (!needsReason) {
-    return <p>{translate('message', { name })}</p>;
+    return <p data-ph-mask>{translate('message', { name })}</p>;
   }
   return (
     <ReasonChoice
@@ -125,7 +126,7 @@ function Removal({ tripId, pilgrim, traveller, onClose, onRemoved }: RemovalProp
   const needsReason = reasonAsked || (traveller.kind === 'hajj' && traveller.lastTraveller);
   const shownError = traveller.kind === 'failed' ? translate('checkFailed') : error;
   return (
-    <div className="flex flex-col gap-4 text-start" {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}>
+    <div className="flex flex-col gap-4 text-start">
       <Question
         kind={traveller.kind}
         name={pilgrim.name}

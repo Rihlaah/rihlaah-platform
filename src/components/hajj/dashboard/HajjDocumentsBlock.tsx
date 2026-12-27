@@ -80,7 +80,8 @@ function DocumentGroupRows({ group, readOnly, adding, onChange }: GroupProps) {
   return (
     <section aria-labelledby={headingId} className="mt-4">
       <h3 id={headingId} className="font-semibold text-gray-900">
-        {group.title}
+        {/* Every group but the Nusuk confirmation is headed by the name of a traveller. */}
+        <span data-ph-mask={group.id !== 'nusuk' || undefined}>{group.title}</span>
         {group.isOffTrip && <HajjOffTripBadge />}
       </h3>
       <ul className="divide-y divide-gray-200">
@@ -116,11 +117,7 @@ export default function HajjDocumentsBlock({
   const [adding, setAdding] = useState<string | null>(null);
   const [addedMessage, setAddedMessage] = useState<string | null>(null);
   return (
-    <section
-      aria-labelledby="hajj-documents"
-      className="rounded-lg bg-white p-6 shadow"
-      data-ph-mask
-    >
+    <section aria-labelledby="hajj-documents" className="rounded-lg bg-white p-6 shadow">
       <h2 id="hajj-documents" className="mb-2 text-xl font-semibold text-gray-900">
         {translate('title')}
       </h2>

@@ -15,3 +15,11 @@ export function maskPersonalAttribute(name: string, value: string): string {
   const isPersonal = DESCRIBING_ATTRIBUTES.has(name) || CONTACT_LINK.test(value);
   return value && isPersonal ? MASKED_VALUE : value;
 }
+
+// Six or more capitals and digits, at least one a digit: how a passport number reads.
+const DOCUMENT_NUMBER = /\b(?=[A-Z0-9]*\d)[A-Z0-9]{6,}\b/;
+
+/** A "this passport number is already used" error names the number and its holder. */
+export function quotesDocumentNumber(message: string): boolean {
+  return DOCUMENT_NUMBER.test(message);
+}

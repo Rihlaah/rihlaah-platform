@@ -24,6 +24,8 @@ interface HajjDialogProps {
   tone?: keyof typeof TONES;
   title: string;
   subtitle?: ReactNode;
+  /** The subtitle names a person: hidden in session replays. */
+  isSubtitlePersonal?: boolean;
   footer: ReactNode;
   children?: ReactNode;
   onClose: () => void;
@@ -66,7 +68,11 @@ function DialogHeading(props: HajjDialogProps & { titleId: string }) {
         <h2 id={titleId} className="text-xl font-bold text-gray-900">
           {title}
         </h2>
-        {subtitle && <p className="mt-1 text-gray-600">{subtitle}</p>}
+        {subtitle && (
+          <p className="mt-1 text-gray-600" data-ph-mask={props.isSubtitlePersonal || undefined}>
+            {subtitle}
+          </p>
+        )}
       </div>
       {!isBusy && (
         <button

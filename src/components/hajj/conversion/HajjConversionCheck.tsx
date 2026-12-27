@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 
 import { ArrowRight, CircleAlert } from 'lucide-react';
 
-import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 import { formatDateNumeric } from '@/lib/utils/date-time';
 import HajjDialog, { DIALOG_CANCEL, DIALOG_CONFIRM } from '@/components/hajj/dialog/HajjDialog';
 
@@ -62,7 +61,7 @@ function MatchWarnings({ person }: { person: HajjPreviewPerson }) {
   return (
     <>
       {match && (
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-gray-700" data-ph-mask>
           {translate('existingPilgrim', { name: match.name, how: translate(`how.${match.by}`) })}
         </p>
       )}
@@ -84,10 +83,7 @@ function Travellers({ preview }: { preview: HajjConversionPreview }) {
       <h3 className="mb-2 text-sm font-semibold text-gray-700">
         {[translate('travellers', { count: persons.length }), room].filter(Boolean).join(SEPARATOR)}
       </h3>
-      <ul
-        className="divide-y divide-gray-200 rounded-lg border border-gray-200"
-        {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}
-      >
+      <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200">
         {persons.map((person) => (
           <HajjPersonLine
             key={person.personId}
@@ -122,6 +118,7 @@ export default function HajjConversionCheck(props: HajjConversionCheckProps) {
       icon={ArrowRight}
       title={translate('title')}
       subtitle={translate('subject', { number: registrationNumber, name })}
+      isSubtitlePersonal
       onClose={onClose}
       isBusy={converting}
       footer={

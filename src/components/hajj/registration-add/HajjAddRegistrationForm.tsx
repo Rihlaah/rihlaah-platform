@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
+import { quotesDocumentNumber } from '@/lib/observability/posthog/posthog-mask';
 import {
   EMPTY_HAJJ_ADD_VALUES,
   type HajjAddField,
@@ -101,7 +101,6 @@ export default function HajjAddRegistrationForm({
         onSubmit(values, askPackage);
       }}
       className="flex flex-col gap-4"
-      {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}
     >
       <h3 className="text-sm font-semibold tracking-wide text-gray-600 uppercase">
         {translate('mainApplicant')}
@@ -109,7 +108,11 @@ export default function HajjAddRegistrationForm({
       <ApplicantFields fieldOf={fieldOf} />
       <PackageQuestion checked={askPackage} onChange={setAskPackage} />
       {refusal?.message && (
-        <p role="alert" className="text-sm font-medium text-red-700">
+        <p
+          role="alert"
+          className="text-sm font-medium text-red-700"
+          data-ph-mask={quotesDocumentNumber(refusal.message) || undefined}
+        >
           {refusal.message}
         </p>
       )}

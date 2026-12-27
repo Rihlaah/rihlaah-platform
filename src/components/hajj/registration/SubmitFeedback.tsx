@@ -1,3 +1,4 @@
+import { quotesDocumentNumber } from '@/lib/observability/posthog/posthog-mask';
 import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
 import { useHajjFailureText } from '@/hooks/useHajjFailureText';
 
@@ -59,7 +60,9 @@ export default function SubmitFeedback({
   }
   return (
     <div role="alert" className="rounded-[14px] border border-red-300 bg-red-50 p-4 text-red-900">
-      <p className="font-bold">{failureText(error)}</p>
+      <p className="font-bold" data-ph-mask={quotesDocumentNumber(failureText(error)) || undefined}>
+        {failureText(error)}
+      </p>
       {error.kind === 'duplicate' && <ContactLinks config={config} />}
     </div>
   );

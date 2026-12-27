@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 
 import { Check } from 'lucide-react';
 
-import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 import { buildHajjTripHref } from '@/lib/utils/hajj-dashboard-paths';
 import HajjDialog, { DIALOG_CANCEL, DIALOG_CONFIRM } from '@/components/hajj/dialog/HajjDialog';
 
@@ -84,7 +83,7 @@ export default function HajjConversionOutcome({
         </>
       }
     >
-      <div role="status" className="flex flex-col gap-5" {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}>
+      <div role="status" className="flex flex-col gap-5">
         <Travellers persons={persons} />
         <HajjConversionNotices result={result} />
       </div>

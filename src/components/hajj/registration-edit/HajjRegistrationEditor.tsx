@@ -3,7 +3,7 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
+import { quotesDocumentNumber } from '@/lib/observability/posthog/posthog-mask';
 import { canEditRegistration } from '@/lib/services/hajj-dashboard/registration-status';
 import { HAJJ_EDIT_HEADING_ID } from '@/lib/utils/hajj-dashboard-paths';
 import { useHajjPackages } from '@/hooks/queries/useHajjPackages';
@@ -50,7 +50,11 @@ function SaveFailure({
   }
   return (
     <>
-      <p role="alert" className="text-sm font-medium text-red-700">
+      <p
+        role="alert"
+        className="text-sm font-medium text-red-700"
+        data-ph-mask={quotesDocumentNumber(outcome.message) || undefined}
+      >
         {outcome.message}
       </p>
       {outcome.code === 'CHANGED_BY_CUSTOMER' && (
@@ -148,11 +152,7 @@ export default function HajjRegistrationEditor({
   const readOnly = !canEditRegistration(registration.status);
   const shared = { values, maxPersons: registration.season.maxPersons, onChange: change };
   return (
-    <section
-      aria-labelledby={HAJJ_EDIT_HEADING_ID}
-      className="rounded-lg bg-white p-6 shadow"
-      {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}
-    >
+    <section aria-labelledby={HAJJ_EDIT_HEADING_ID} className="rounded-lg bg-white p-6 shadow">
       <EditorHeading />
       <EditorForm refusals={refusals} onSave={save}>
         <fieldset
