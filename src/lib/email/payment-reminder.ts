@@ -68,24 +68,28 @@ export const sendBrandedPaymentReminder = async (params: SendBrandedPaymentRemin
     const subject = paymentReminderSubject(resolvedTripName, startDateIso ?? startDate, language);
     const facts = localizeFacts(params, language);
 
-    const data = await sendEmail(organizationId, {
-      from: rihlaahFrom(branding.companyName),
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: PaymentReminderEmail({
-        customerName: bookerNameFor(language, customerName),
-        bookingNumber,
-        tripName: resolvedTripName,
-        startDate: facts.startDate,
-        startDateIso,
-        outstandingBalance: facts.outstandingBalance,
-        paymentLink,
-        deadline: facts.deadline,
-        branding,
-        language,
-      }),
-    });
+    const data = await sendEmail(
+      organizationId,
+      {
+        from: rihlaahFrom(branding.companyName),
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: PaymentReminderEmail({
+          customerName: bookerNameFor(language, customerName),
+          bookingNumber,
+          tripName: resolvedTripName,
+          startDate: facts.startDate,
+          startDateIso,
+          outstandingBalance: facts.outstandingBalance,
+          paymentLink,
+          deadline: facts.deadline,
+          branding,
+          language,
+        }),
+      },
+      'payment_reminder',
+    );
 
     if (data && !data.error) {
       await logEmailToDB({

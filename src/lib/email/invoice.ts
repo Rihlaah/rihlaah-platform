@@ -81,14 +81,18 @@ export const sendInvoiceEmail = async (params: SendInvoiceEmailParams) => {
       organizationId: params.organizationId ?? null,
       email: to,
     });
-    const data = await sendEmail(params.organizationId, {
-      from: rihlaahFrom(organization.name),
-      to: [to],
-      replyTo: organization.email,
-      subject: language.translate('invoice.legacySubject', { invoiceNumber }),
-      html: buildLegacyInvoiceHtml(params, language),
-      attachments: [{ filename: `factuur-${invoiceNumber}.pdf`, content: pdfBuffer }],
-    });
+    const data = await sendEmail(
+      params.organizationId,
+      {
+        from: rihlaahFrom(organization.name),
+        to: [to],
+        replyTo: organization.email,
+        subject: language.translate('invoice.legacySubject', { invoiceNumber }),
+        html: buildLegacyInvoiceHtml(params, language),
+        attachments: [{ filename: `factuur-${invoiceNumber}.pdf`, content: pdfBuffer }],
+      },
+      'invoice',
+    );
 
     return { success: true, data };
   } catch (error) {
@@ -124,22 +128,26 @@ export const sendBrandedInvoiceEmail = async (params: SendBrandedInvoiceEmailPar
       email: to,
     });
     const subject = invoiceSubject({ invoiceNumber, bookingNumber, isCreditNote, language });
-    const data = await sendEmail(organizationId, {
-      from: rihlaahFrom(branding.companyName),
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: InvoiceEmail({
-        ...params,
-        customerName: params.customerName || language.translate('common.fallbackClientName'),
-        invoiceDate: localizedDate(language, params.invoiceDate, params.invoiceDateValue),
-        isCreditNote,
-        language,
-      }),
-      attachments: [
-        { filename: `${documentType.toLowerCase()}-${invoiceNumber}.pdf`, content: pdfBuffer },
-      ],
-    });
+    const data = await sendEmail(
+      organizationId,
+      {
+        from: rihlaahFrom(branding.companyName),
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: InvoiceEmail({
+          ...params,
+          customerName: params.customerName || language.translate('common.fallbackClientName'),
+          invoiceDate: localizedDate(language, params.invoiceDate, params.invoiceDateValue),
+          isCreditNote,
+          language,
+        }),
+        attachments: [
+          { filename: `${documentType.toLowerCase()}-${invoiceNumber}.pdf`, content: pdfBuffer },
+        ],
+      },
+      'invoice',
+    );
 
     if (data && !data.error) {
       await logEmailToDB({

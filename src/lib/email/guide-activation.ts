@@ -40,21 +40,25 @@ export const sendBrandedGuideActivationEmail = async (
     });
     const subject = accountActivationSubject(undefined, language, app?.appName);
 
-    const data = await sendEmail(senderOrganizationId, {
-      from,
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: AccountActivationEmail({
-        firstName,
-        tripName: undefined,
-        activationLink,
-        branding,
-        language,
-        isOrganizer,
-        app,
-      }),
-    });
+    const data = await sendEmail(
+      senderOrganizationId,
+      {
+        from,
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: AccountActivationEmail({
+          firstName,
+          tripName: undefined,
+          activationLink,
+          branding,
+          language,
+          isOrganizer,
+          app,
+        }),
+      },
+      'guide_activation',
+    );
 
     if (data?.error) {
       return { success: false, error: data.error };

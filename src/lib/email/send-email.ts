@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
 
 import { resend, withLoadTestSuppression } from './client';
+import { tagMailCategory } from './loadtest-capture';
 import { getOrganizationSender, type OrganizationSender } from './organization-sender';
 import { fromHeaderOf } from './sender-name';
 
@@ -17,19 +18,29 @@ function ownFromHeader(from: string, sender: OrganizationSender): string {
   return fromHeaderOf(sender.fromName ?? displayNameOf(from), sender.fromAddress);
 }
 
+function tagged(payload: SendPayload, category: string | undefined): SendPayload {
+  if (category) {
+    tagMailCategory(payload, category);
+  }
+  return payload;
+}
+
 /**
  * Sends a mail on behalf of an organisation. With its own sender (set in rihlaah-admin) the mail goes through
  * the organisation's Resend account from its own address; otherwise through Rihlaah's, as before.
  * A failing own key is an error of that organisation's mail, not a reason to fall back to Rihlaah.
+ * `category` is the mail_logs category; only a kept load-test mail uses it.
  */
 export async function sendEmail(
   organizationId: string | null | undefined,
   payload: SendPayload,
+  category?: string,
 ): Promise<SendResult> {
   const sender = organizationId ? await getOrganizationSender(organizationId) : null;
   if (!sender) {
-    return resend.emails.send(payload);
+    return resend.emails.send(tagged(payload, category));
   }
   const emails = withLoadTestSuppression(new Resend(sender.apiKey).emails);
-  return emails.send({ ...payload, from: ownFromHeader(payload.from ?? '', sender) });
+  const own = { ...payload, from: ownFromHeader(payload.from ?? '', sender) };
+  return emails.send(tagged(own, category));
 }

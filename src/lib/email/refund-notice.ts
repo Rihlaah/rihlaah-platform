@@ -31,20 +31,24 @@ export const sendBrandedRefundNoticeEmail = async (params: SendBrandedRefundNoti
       email: to,
     });
     const subject = refundNoticeSubject(bookingNumber, language);
-    const data = await sendEmail(organizationId, {
-      from: rihlaahFrom(branding.companyName),
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: RefundNoticeEmail({
-        customerName: bookerNameFor(language, params.customerName),
-        bookingNumber,
-        onlineAmount: params.onlineAmount,
-        cashAmount: params.cashAmount,
-        branding,
-        language,
-      }),
-    });
+    const data = await sendEmail(
+      organizationId,
+      {
+        from: rihlaahFrom(branding.companyName),
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: RefundNoticeEmail({
+          customerName: bookerNameFor(language, params.customerName),
+          bookingNumber,
+          onlineAmount: params.onlineAmount,
+          cashAmount: params.cashAmount,
+          branding,
+          language,
+        }),
+      },
+      'refund_notice',
+    );
 
     if (data && !data.error) {
       await logEmailToDB({

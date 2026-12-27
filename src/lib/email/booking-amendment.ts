@@ -44,22 +44,26 @@ export const sendBrandedBookingAmendmentEmail = async (
       params.language ??
       (await resolveEmailLanguage({ organizationId: organizationId ?? null, email: to }));
     const subject = bookingAmendmentSubject(bookingNumber, language);
-    const data = await sendEmail(organizationId, {
-      from: rihlaahFrom(branding.companyName),
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: BookingAmendmentEmail({
-        customerName: bookerNameFor(language, params.customerName),
-        bookingNumber,
-        diff: params.diff,
-        money: params.money,
-        completion: params.completion,
-        branding,
-        language,
-      }),
-      ...(attachments.length > 0 ? { attachments } : {}),
-    });
+    const data = await sendEmail(
+      organizationId,
+      {
+        from: rihlaahFrom(branding.companyName),
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: BookingAmendmentEmail({
+          customerName: bookerNameFor(language, params.customerName),
+          bookingNumber,
+          diff: params.diff,
+          money: params.money,
+          completion: params.completion,
+          branding,
+          language,
+        }),
+        ...(attachments.length > 0 ? { attachments } : {}),
+      },
+      'booking_amendment',
+    );
 
     if (data && !data.error) {
       await logEmailToDB({

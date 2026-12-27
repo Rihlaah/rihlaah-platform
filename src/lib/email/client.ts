@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
 
 import { withChaosFaults } from '@/lib/chaos/chaos-resend';
+import { keepSuppressedMail } from '@/lib/email/loadtest-capture';
 import { shouldSuppressEmail } from '@/lib/email/loadtest-suppression';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -34,6 +35,7 @@ function suppressedSendResult(): SendResult {
 
 // Skips load-test recipients on non-production deployments (see loadtest-suppression.ts);
 // every other call, and every other method, passes through to the real client untouched.
+// A skipped mail to a run address is kept for the QA harness (see loadtest-capture.ts).
 export function withLoadTestSuppression(emails: ResendEmails): ResendEmails {
   return new Proxy(emails, {
     get(target, property) {
@@ -44,6 +46,7 @@ export function withLoadTestSuppression(emails: ResendEmails): ResendEmails {
       return (payload: SendPayload, ...rest: unknown[]) => {
         if (shouldSuppressEmail(payload.to)) {
           console.warn('[email] suppressed a load-test email (non-production)');
+          keepSuppressedMail(payload);
           return Promise.resolve(suppressedSendResult());
         }
         return (value as (...args: unknown[]) => Promise<SendResult>).call(

@@ -79,13 +79,17 @@ export async function sendBrandedPassportExpiryAlert(
       language,
     });
 
-    const result = await sendEmail(organizationId, {
-      from: rihlaahFrom(branding.companyName),
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: PassportExpiryEmail(localizedProps(params, language)),
-    });
+    const result = await sendEmail(
+      organizationId,
+      {
+        from: rihlaahFrom(branding.companyName),
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: PassportExpiryEmail(localizedProps(params, language)),
+      },
+      category,
+    );
 
     if (result?.error) {
       return;

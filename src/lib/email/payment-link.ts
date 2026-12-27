@@ -48,13 +48,17 @@ export const sendBrandedPaymentLinkEmail = async (params: SendBrandedPaymentLink
     });
     const subject = paymentLinkSubject(tripNameFor(language, tripName), language);
 
-    const data = await sendEmail(organizationId, {
-      from: rihlaahFrom(branding.companyName),
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: paymentLinkMessage(params, language),
-    });
+    const data = await sendEmail(
+      organizationId,
+      {
+        from: rihlaahFrom(branding.companyName),
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: paymentLinkMessage(params, language),
+      },
+      'payment_link',
+    );
 
     if (data && !data.error) {
       await logEmailToDB({

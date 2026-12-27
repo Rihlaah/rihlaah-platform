@@ -28,18 +28,22 @@ async function sendPaymentFailedMessage(
   params: SendBrandedPaymentFailedEmailParams,
   language: EmailLanguage,
 ) {
-  return sendEmail(params.organizationId, {
-    from: rihlaahFrom(params.branding.companyName),
-    to: [params.to],
-    replyTo: params.branding.companyEmail,
-    subject: paymentFailedSubject(params.bookingNumber, language),
-    react: PaymentFailedEmail({
-      ...params,
-      customerName: customerNameFor(language, params.customerName),
-      tripName: tripNameFor(language, params.tripName),
-      language,
-    }),
-  });
+  return sendEmail(
+    params.organizationId,
+    {
+      from: rihlaahFrom(params.branding.companyName),
+      to: [params.to],
+      replyTo: params.branding.companyEmail,
+      subject: paymentFailedSubject(params.bookingNumber, language),
+      react: PaymentFailedEmail({
+        ...params,
+        customerName: customerNameFor(language, params.customerName),
+        tripName: tripNameFor(language, params.tripName),
+        language,
+      }),
+    },
+    'payment_failed',
+  );
 }
 
 // Logged with the real subject and the booking's organization (card #456).
