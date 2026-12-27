@@ -1,7 +1,7 @@
 import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
 
 import { parseDetailsState, parseListView } from './list-filters';
-import { parseRegistrationStatus } from './registration-status';
+import { statusesOf } from './registration-status';
 import { stepProgressOf } from './step-progress';
 
 import type {
@@ -42,7 +42,7 @@ export function toMissingItems(rows: HajjMissingRow[] | null): HajjMissingItem[]
 
 function progressOf(row: HajjListRpcRow) {
   return {
-    status: parseRegistrationStatus(row.status) ?? 'new',
+    ...statusesOf(row.status, row.display_status),
     packageName: row.package_name,
     missing: toMissingItems(row.missing),
     changedByCustomer: row.changed_by_customer,

@@ -12,6 +12,7 @@ export function listRow(overrides: Partial<HajjRegistrationListRow> = {}): HajjR
     travellerCount: 3,
     createdAt: '2026-12-01T10:30:00Z',
     status: 'new',
+    displayStatus: overrides.status ?? 'new',
     packageName: null,
     missing: [],
     changedByCustomer: false,

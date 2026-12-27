@@ -35,6 +35,8 @@ export interface HajjListRpcRow extends HajjStepColumns {
   registration_id: string;
   registration_number: string;
   status: string;
+  /** The status with `waiting` and `ready`: the tab the registration is in. */
+  display_status: string;
   created_at: string;
   contact_first_name: string;
   contact_last_name: string;

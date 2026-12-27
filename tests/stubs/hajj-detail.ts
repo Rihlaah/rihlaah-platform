@@ -37,6 +37,7 @@ export function registrationDetail(
     registrationNumber: 'HAJ-2027-05-0001',
     season: { id: 's2', slug: 'hadj-mei-2027', name: 'Hadj mei 2027', maxPersons: 4 },
     status: 'new',
+    displayStatus: overrides.status ?? 'new',
     statusReason: null,
     source: 'public',
     createdAt: '2026-12-01T10:30:00Z',

@@ -245,7 +245,9 @@
       "package_bought": "Pakket gekocht",
       "no_package": "Geen pakket",
       "converted": "Omgezet",
-      "cancelled": "Geannuleerd"
+      "cancelled": "Geannuleerd",
+      "waiting": "Wacht op klant",
+      "ready": "Klaar om om te zetten"
     }
   },
   "dashboard": {
@@ -343,7 +345,8 @@
       "no_package": "Geen pakket",
       "converted": "Omgezet",
       "cancelled": "Geannuleerd",
-      "waiting": "Wacht op klant"
+      "waiting": "Wacht op klant",
+      "ready": "Klaar om om te zetten"
     },
     "missing": {
       "package": "Pakket",

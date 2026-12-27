@@ -119,6 +119,15 @@ describe('buildHajjRegistrationsCsv', () => {
     expect(data.endsWith(`;"${label}";"Comfort"`)).toBe(true);
   });
 
+  it.each([
+    ['waiting', 'Wacht op klant'],
+    ['ready', 'Klaar om om te zetten'],
+  ])('writes the display status %s of the list as %s', (displayStatus, label) => {
+    const [, data] = lines(buildHajjRegistrationsCsv([row({ display_status: displayStatus })]));
+
+    expect(data).toContain(`;"${label}";`);
+  });
+
   it('neutralises a package name that looks like a formula', () => {
     const [, data] = lines(buildHajjRegistrationsCsv([row({ package_name: '=1+1' })]));
 

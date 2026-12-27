@@ -19,6 +19,9 @@ const API_RESPONSES = 'src/lib/services/hajj-registration/hajj-api-responses.ts'
 const DEFAULT_CONTENT = 'src/lib/services/hajj/default-season-content.ts';
 const DEFAULT_STEPS = 'src/lib/services/hajj/default-season-steps.ts';
 const STATUS_RULES = 'src/lib/services/hajj-dashboard/registration-status.ts';
+/** The statuses as shown: the stored ones and the two that are derived. */
+const csvStatuses = () =>
+  under('status.', [...valuesOf(STATUS_RULES, 'HAJJ_REGISTRATION_STATUSES'), 'waiting', 'ready']);
 const STATUS_REASON = 'src/lib/services/hajj-dashboard/status-reason.ts';
 const ACTION_RESPONSES = 'src/lib/services/hajj-registration-actions/responses.ts';
 const REFUSAL_CODES = 'src/lib/services/hajj-registration-actions/refusals.ts';
@@ -167,15 +170,10 @@ export const HAJJ_LOOKUPS: Lookup[] = [
     under('csv.', [
       ...literalKeysIn(CSV),
       ...under('headers.', valuesOf(CSV, 'HEADER_KEYS')),
-      ...under('status.', valuesOf(STATUS_RULES, 'HAJJ_REGISTRATION_STATUSES')),
+      ...csvStatuses(),
     ]),
   ),
-  lookup(
-    CSV,
-    'translate(`status.${status}`)',
-    under('status.', valuesOf(STATUS_RULES, 'HAJJ_REGISTRATION_STATUSES')),
-    'hajj.csv',
-  ),
+  lookup(CSV, 'translate(`status.${status}`)', csvStatuses(), 'hajj.csv'),
   lookup(
     'src/app/api/organizer/hajj/registrations/[id]/documents/route.ts',
     'translate(`api.document.${key}`)',
