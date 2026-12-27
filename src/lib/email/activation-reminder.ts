@@ -68,21 +68,25 @@ export const sendBrandedActivationReminder = async (
       language,
     });
 
-    const data = await sendEmail(senderOrganizationId, {
-      from,
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: AccountActivationReminderEmail({
-        firstName: pilgrimNameFor(language, firstName),
-        tripName: resolvedTripName,
-        loginLink,
-        daysUntilTrip,
-        branding,
-        language,
-        app,
-      }),
-    });
+    const data = await sendEmail(
+      senderOrganizationId,
+      {
+        from,
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: AccountActivationReminderEmail({
+          firstName: pilgrimNameFor(language, firstName),
+          tripName: resolvedTripName,
+          loginLink,
+          daysUntilTrip,
+          branding,
+          language,
+          app,
+        }),
+      },
+      'activation_reminder',
+    );
 
     if (data && !data.error) {
       await logReminder({ bookingId, organizationId, email: to, subject, locale: language.locale });

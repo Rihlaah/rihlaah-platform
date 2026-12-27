@@ -22,13 +22,17 @@ export async function sendAndLogHajjMail(input: {
   locale: string;
 }): Promise<HajjMailResult> {
   try {
-    const result = await sendEmail(input.organizationId, {
-      from: input.from,
-      to: [input.to],
-      replyTo: input.replyTo,
-      subject: input.subject,
-      react: input.react,
-    });
+    const result = await sendEmail(
+      input.organizationId,
+      {
+        from: input.from,
+        to: [input.to],
+        replyTo: input.replyTo,
+        subject: input.subject,
+        react: input.react,
+      },
+      input.category,
+    );
     if (result.error) {
       console.error(`[hajj-mail] ${input.category} refused by the mail provider`, result.error);
       return { success: false };

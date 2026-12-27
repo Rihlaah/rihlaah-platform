@@ -39,19 +39,23 @@ export const sendBrandedBookingCancellationEmail = async ({
     });
     const subject = bookingCancellationSubject(bookingNumber, language);
 
-    const data = await sendEmail(organizationId, {
-      from: rihlaahFrom(branding.companyName),
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: BookingCancellationEmail({
-        customerName: bookerNameFor(language, customerName),
-        bookingNumber,
-        refundDetails,
-        branding,
-        language,
-      }),
-    });
+    const data = await sendEmail(
+      organizationId,
+      {
+        from: rihlaahFrom(branding.companyName),
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: BookingCancellationEmail({
+          customerName: bookerNameFor(language, customerName),
+          bookingNumber,
+          refundDetails,
+          branding,
+          language,
+        }),
+      },
+      'cancellation',
+    );
 
     if (data && !data.error) {
       await logEmailToDB({

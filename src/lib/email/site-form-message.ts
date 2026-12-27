@@ -58,14 +58,18 @@ export async function sendSiteFormMessage(
     siteFormMessageSubject({ formTitle: input.request.form_title, siteName }),
   );
   try {
-    const result = await sendEmail(input.organizationId, {
-      from: `"${siteName}" <${rihlaahSenderAddress()}>`,
-      to: [input.to],
-      replyTo: input.request.reply_to,
-      subject,
-      attachments: resendAttachmentsOf(input.request.attachments),
-      react: SiteFormMessageEmail(toEmailProps(input)),
-    });
+    const result = await sendEmail(
+      input.organizationId,
+      {
+        from: `"${siteName}" <${rihlaahSenderAddress()}>`,
+        to: [input.to],
+        replyTo: input.request.reply_to,
+        subject,
+        attachments: resendAttachmentsOf(input.request.attachments),
+        react: SiteFormMessageEmail(toEmailProps(input)),
+      },
+      MAIL_CATEGORY,
+    );
     if (result.error) {
       console.error(
         '[site-form-message] refused by the mail provider',

@@ -34,19 +34,23 @@ export const sendBrandedGuideAddedEmail = async (params: SendBrandedGuideAddedEm
     const resolvedName = organizationName || language.translate('common.fallbackOrganizationName');
     const subject = guideAddedSubject(resolvedName, language);
 
-    const data = await sendEmail(senderOrganizationId, {
-      from,
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: GuideAddedEmail({
-        firstName,
-        organizationName: resolvedName,
-        branding,
-        language,
-        app,
-      }),
-    });
+    const data = await sendEmail(
+      senderOrganizationId,
+      {
+        from,
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: GuideAddedEmail({
+          firstName,
+          organizationName: resolvedName,
+          branding,
+          language,
+          app,
+        }),
+      },
+      'guide_added',
+    );
 
     if (data?.error) {
       return { success: false, error: data.error };

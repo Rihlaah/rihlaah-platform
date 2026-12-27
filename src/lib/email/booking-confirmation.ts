@@ -128,15 +128,19 @@ async function sendToGroup(mail: ConfirmationMail, group: RecipientLanguageGroup
     mail.subjectBookingNumber,
     group.language,
   );
-  const data = await sendEmail(mail.organizationId, {
-    from: mail.from,
-    to: group.to,
-    cc: group.cc.length > 0 ? group.cc : undefined,
-    replyTo: mail.replyTo,
-    subject,
-    react: BookingConfirmationEmail(props),
-    ...(mail.attachments?.length ? { attachments: mail.attachments } : {}),
-  });
+  const data = await sendEmail(
+    mail.organizationId,
+    {
+      from: mail.from,
+      to: group.to,
+      cc: group.cc.length > 0 ? group.cc : undefined,
+      replyTo: mail.replyTo,
+      subject,
+      react: BookingConfirmationEmail(props),
+      ...(mail.attachments?.length ? { attachments: mail.attachments } : {}),
+    },
+    'booking_confirmation',
+  );
   return { data, subject };
 }
 

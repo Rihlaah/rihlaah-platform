@@ -38,20 +38,24 @@ export const sendBrandedProfileReminder = async ({
     });
     const subject = profileReminderSubject(expiresInHours, bookingNumber, language);
 
-    const data = await sendEmail(organizationId, {
-      from: rihlaahFrom(branding.companyName),
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: ProfileCompletionReminderEmail({
-        customerName,
-        bookingNumber,
-        completionLink,
-        expiresInHours,
-        branding,
-        language,
-      }),
-    });
+    const data = await sendEmail(
+      organizationId,
+      {
+        from: rihlaahFrom(branding.companyName),
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: ProfileCompletionReminderEmail({
+          customerName,
+          bookingNumber,
+          completionLink,
+          expiresInHours,
+          branding,
+          language,
+        }),
+      },
+      'profile_reminder',
+    );
 
     if (data && !data.error) {
       await logEmailToDB({

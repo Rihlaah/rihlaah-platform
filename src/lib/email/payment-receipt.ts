@@ -46,25 +46,29 @@ export const sendBrandedPaymentReceipt = async ({
       email: to,
     });
     const subject = paymentReceiptSubject(bookingNumber, language);
-    const data = await sendEmail(organizationId, {
-      from: rihlaahFrom(branding.companyName),
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: PaymentReceiptEmail({
-        customerName: customerNameFor(language, customerName),
-        bookingNumber,
-        tripName: tripNameFor(language, tripName),
-        paymentAmount,
-        paymentMethod,
-        totalAmount,
-        paidAmount,
-        outstandingAmount,
-        paymentLink,
-        branding,
-        language,
-      }),
-    });
+    const data = await sendEmail(
+      organizationId,
+      {
+        from: rihlaahFrom(branding.companyName),
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: PaymentReceiptEmail({
+          customerName: customerNameFor(language, customerName),
+          bookingNumber,
+          tripName: tripNameFor(language, tripName),
+          paymentAmount,
+          paymentMethod,
+          totalAmount,
+          paidAmount,
+          outstandingAmount,
+          paymentLink,
+          branding,
+          language,
+        }),
+      },
+      'payment_receipt',
+    );
 
     // The caller logs the mail (internal-payment-receipt-service) with this subject and language.
     return { success: true, data, subject, locale: language.locale };

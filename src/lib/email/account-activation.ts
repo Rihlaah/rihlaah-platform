@@ -56,22 +56,26 @@ export const sendBrandedActivationEmail = async (params: SendBrandedActivationEm
     });
     const subject = accountActivationSubject(tripName, language, app?.appName);
 
-    const data = await sendEmail(senderOrganizationId, {
-      from,
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: AccountActivationEmail({
-        firstName,
-        tripName,
-        ...localizedTripDates(params, language),
-        activationLink,
-        branding,
-        isOrganizer,
-        language,
-        app,
-      }),
-    });
+    const data = await sendEmail(
+      senderOrganizationId,
+      {
+        from,
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: AccountActivationEmail({
+          firstName,
+          tripName,
+          ...localizedTripDates(params, language),
+          activationLink,
+          branding,
+          isOrganizer,
+          language,
+          app,
+        }),
+      },
+      'account_activation',
+    );
 
     if (data?.error) {
       return { success: false, error: data.error };
@@ -104,6 +108,17 @@ interface SendActivationEmailParams {
   organizationId?: string | null;
 }
 
+function plainBrandingOf(organization: SendActivationEmailParams['organization']): EmailBranding {
+  return {
+    logoUrl: '',
+    headerBackgroundColor: '#1F2937',
+    buttonColor: '#2563EB',
+    companyName: organization.name,
+    companyEmail: organization.email,
+    companyPhone: organization.phone || '',
+  };
+}
+
 export const sendActivationEmail = async ({
   to,
   firstName,
@@ -112,14 +127,7 @@ export const sendActivationEmail = async ({
   organization,
   organizationId,
 }: SendActivationEmailParams) => {
-  const branding: EmailBranding = {
-    logoUrl: '',
-    headerBackgroundColor: '#1F2937',
-    buttonColor: '#2563EB',
-    companyName: organization.name,
-    companyEmail: organization.email,
-    companyPhone: organization.phone || '',
-  };
+  const branding = plainBrandingOf(organization);
 
   try {
     const groups = await groupRecipientsByLanguage([
@@ -132,20 +140,24 @@ export const sendActivationEmail = async ({
     ]);
     const results = await Promise.all(
       groups.map((group) =>
-        sendEmail(organizationId, {
-          from: companyAccountFromHeader(organization.name),
-          to: group.to,
-          cc: group.cc.length > 0 ? group.cc : undefined,
-          replyTo: organization.email,
-          subject: accountActivationSubject(tripName, group.language),
-          react: AccountActivationEmail({
-            firstName,
-            tripName,
-            activationLink,
-            branding,
-            language: group.language,
-          }),
-        }),
+        sendEmail(
+          organizationId,
+          {
+            from: companyAccountFromHeader(organization.name),
+            to: group.to,
+            cc: group.cc.length > 0 ? group.cc : undefined,
+            replyTo: organization.email,
+            subject: accountActivationSubject(tripName, group.language),
+            react: AccountActivationEmail({
+              firstName,
+              tripName,
+              activationLink,
+              branding,
+              language: group.language,
+            }),
+          },
+          'account_activation',
+        ),
       ),
     );
 
