@@ -94,7 +94,11 @@ export default function ChangeEmailSection({ currentEmail }: { currentEmail: str
         currentEmail
           ? translate.rich('description', {
               email: currentEmail,
-              ltr: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
+              ltr: (chunks) => (
+                <bdi dir="ltr" data-ph-mask>
+                  {chunks}
+                </bdi>
+              ),
             })
           : translate('descriptionFallback')
       }
