@@ -71,6 +71,7 @@ export function PasfotoFrame({
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL */}
       <img
+        className="ph-no-capture"
         src={source.objectUrl}
         alt=""
         draggable={false}
@@ -145,7 +146,7 @@ export function PassportFrame({
       style={{ aspectRatio: `${width} / ${height}` }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL */}
-      <img src={source.objectUrl} alt={alt} draggable={false} />
+      <img className="ph-no-capture" src={source.objectUrl} alt={alt} draggable={false} />
       <div
         className="h-corners"
         style={{

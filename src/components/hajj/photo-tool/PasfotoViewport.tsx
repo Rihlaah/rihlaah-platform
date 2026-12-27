@@ -44,7 +44,13 @@ export default function PasfotoViewport({ source, rect, onPan, onKeyDown }: Pasf
       {...drag}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
-      <img src={source.objectUrl} alt="" draggable={false} style={imageStyle(rect, source)} />
+      <img
+        className="ph-no-capture"
+        src={source.objectUrl}
+        alt=""
+        draggable={false}
+        style={imageStyle(rect, source)}
+      />
     </div>
   );
 }

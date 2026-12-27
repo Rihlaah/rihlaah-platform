@@ -91,7 +91,7 @@ function StillFrame(props: { kind: NusukPhotoKind; stage: Stage; url: string | n
       {url && stage !== 'choose' ? (
         <div className="h-frame__pic">
           {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL */}
-          <img src={url} alt={alt} />
+          <img src={url} alt={alt} className="ph-no-capture" />
         </div>
       ) : (
         <div className="h-frame__pic">

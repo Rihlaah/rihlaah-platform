@@ -42,7 +42,7 @@ export default function PassportCropStep({
             src={source.objectUrl}
             alt={copy('photo.crop.passportAlt')}
             draggable={false}
-            className="block w-full"
+            className="ph-no-capture block w-full"
           />
           <PassportCropOverlay
             rect={rect}
