@@ -219,7 +219,7 @@
   },
   "activation": {
     "resend": "Activatielink opnieuw versturen",
-    "sent": "Nieuwe activatielink verstuurd. De vorige link werkt niet meer."
+    "sent": "Nieuwe activatielink verstuurd."
   },
   "roomCard": {
     "title": "Pelgrims",

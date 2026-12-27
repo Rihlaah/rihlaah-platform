@@ -219,7 +219,7 @@
   },
   "activation": {
     "resend": "Resend activation link",
-    "sent": "New activation link sent. The previous link no longer works."
+    "sent": "New activation link sent."
   },
   "roomCard": {
     "title": "Pilgrims",
