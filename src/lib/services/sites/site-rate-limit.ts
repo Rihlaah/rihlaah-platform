@@ -40,6 +40,8 @@ export const SITE_RATE_LIMITS = {
   completionDraft: { name: 'completion-draft', limit: 120 },
   completionUpload: { name: 'completion-upload', limit: 60 },
   completionSubmit: { name: 'completion-submit', limit: 20 },
+  passportOpen: { name: 'passport-open', limit: 60 },
+  passportSubmit: { name: 'passport-submit', limit: 20 },
   hajjEvents: { name: 'hajj-events', limit: 3000 },
   accountForgot: { name: 'account-forgot', limit: 5 },
   accountResetValidate: { name: 'account-reset-validate', limit: 60 },

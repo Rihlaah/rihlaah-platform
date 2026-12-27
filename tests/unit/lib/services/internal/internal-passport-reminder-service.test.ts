@@ -188,6 +188,17 @@ describe('sendPassportUpdateReminder', () => {
     expect(fetchPilgrimMock).not.toHaveBeenCalled();
   });
 
+  it('sends the reminder without the link of the backend, and never passes that link on', async () => {
+    const { sendPassportUpdateReminder } = await importService();
+
+    const withoutLink = buildValidBody({ updateLink: undefined });
+    expect(await sendPassportUpdateReminder(withoutLink)).toEqual({ status: 'sent' });
+    expect(await sendPassportUpdateReminder(buildValidBody())).toEqual({ status: 'sent' });
+    for (const [params] of sendPassportUpdateEmailMock.mock.calls) {
+      expect(params).not.toHaveProperty('updateLink');
+    }
+  });
+
   it('revokes the token and returns skipped/passport_no_longer_insufficient when no trip needs it', async () => {
     listTripsForPilgrimMock.mockResolvedValue([]);
     const { sendPassportUpdateReminder } = await importService();

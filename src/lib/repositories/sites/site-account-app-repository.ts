@@ -13,9 +13,12 @@ export interface SiteAccountAppRow {
   link_scheme: string | null;
   /** The client's own hostname of our API; null when it has none. */
   api_host: string | null;
+  /** The app's privacy statement; the Hajj page uses it for a season without one (card #838). */
+  privacy_url: string | null;
 }
 
-const APP_COLUMNS = 'id, status, android_store_url, ios_store_url, link_scheme, api_host';
+const APP_COLUMNS =
+  'id, status, android_store_url, ios_store_url, link_scheme, api_host, privacy_url';
 
 async function findAppIdOfOrganization(organizationId: string): Promise<Lookup<string>> {
   const { data, error } = await getSupabaseAdmin()

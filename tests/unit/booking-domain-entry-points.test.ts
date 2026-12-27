@@ -62,6 +62,7 @@ vi.mock('@/lib/repositories/hajj-season-repository', () => ({
 vi.mock('@/lib/services/sites/public-pages-rule', () => ({
   arePublicPagesOff: async () => false,
 }));
+vi.mock('@/lib/services/hajj/season-privacy-url', () => ({ seasonPrivacyUrl: async () => null }));
 vi.mock('@/lib/services/hajj/build-public-season-view', () => ({
   buildPublicHajjSeasonView: mocks.buildPublicHajjSeasonView,
 }));

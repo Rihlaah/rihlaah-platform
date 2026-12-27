@@ -46,7 +46,9 @@ const PassportUpdateReminderBodySchema = z.object({
   reminderType: z.enum(['7d', '48h', '24h']),
   expiresAt: z.string().min(1),
   organizationId: z.string().uuid(),
-  updateLink: z.string().url(),
+  // Ignored: the link of every mail comes from passportUpdateLink (card #838). The backend sends it
+  // until this version is in production.
+  updateLink: z.string().optional(),
 });
 
 type PassportUpdateReminderInput = z.infer<typeof PassportUpdateReminderBodySchema>;

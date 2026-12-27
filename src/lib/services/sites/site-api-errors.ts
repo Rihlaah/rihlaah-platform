@@ -28,6 +28,12 @@ const SITE_ONLY_CODES = {
   NOT_FOUND: { status: HTTP_NOT_FOUND, message: 'Not found.' },
   LINK_USED: { status: HTTP_GONE, message: 'The link was used: the details are complete.' },
   LINK_EXPIRED: { status: HTTP_GONE, message: 'The link has expired.' },
+  // Card #838: the passport-update page of a company's own website.
+  LINK_REPLACED: { status: HTTP_GONE, message: 'The link was replaced by a newer link.' },
+  PASSPORT_STILL_INSUFFICIENT: {
+    status: HTTP_UNPROCESSABLE,
+    message: 'The passport is not valid long enough for every trip.',
+  },
   ATTACHMENT_TOO_LARGE: {
     status: HTTP_PAYLOAD_TOO_LARGE,
     message: 'The attachment is larger than 3 MB.',

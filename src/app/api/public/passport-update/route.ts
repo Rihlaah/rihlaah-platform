@@ -6,6 +6,7 @@ import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { submitPassportUpdate } from '@/lib/services/pilgrim/passport-update-submit-service';
+import { hasPassportCopySize, hasPassportCopyType } from '@/lib/validations/passport-copy-file';
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { PassportUpdateErrorCode } from '@/lib/repositories/passport/passport-update-token-repository';
@@ -21,14 +22,6 @@ import type { NextRequest } from 'next/server';
 const TOKEN_PATTERN = /^[0-9a-f]{48}$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_PASSPORT_NUMBER_LENGTH = 50;
-const ALLOWED_FILE_TYPES = [
-  'application/pdf',
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'image/webp',
-];
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_INTERNAL = 500;
@@ -49,14 +42,8 @@ const STATUS_BY_CODE: Record<PassportUpdateErrorCode, number> = {
 function createPassportFileSchema(translate: Translate) {
   return z
     .instanceof(File, { message: translate('public.passportUpdate.api.fileRequired') })
-    .refine(
-      (file) => file.size > 0 && file.size <= MAX_FILE_SIZE_BYTES,
-      translate('pilgrims.messages.documentTooLarge'),
-    )
-    .refine(
-      (file) => ALLOWED_FILE_TYPES.includes(file.type),
-      translate('public.completeProfile.api.fileTypeNotAllowed'),
-    );
+    .refine(hasPassportCopySize, translate('pilgrims.messages.documentTooLarge'))
+    .refine(hasPassportCopyType, translate('public.completeProfile.api.fileTypeNotAllowed'));
 }
 
 function createPassportUpdateSchema(translate: Translate) {

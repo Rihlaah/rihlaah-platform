@@ -18,6 +18,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { hajjPublicBasePath } from '@/lib/utils/booking-domain-utils';
 
 import { buildPublicHajjSeasonView } from './build-public-season-view';
+import { seasonPrivacyUrl } from './season-privacy-url';
 
 import type { SeasonLanguage } from './season-language';
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
@@ -86,7 +87,10 @@ async function loadPublicHajjSeason(
   return buildPublicHajjSeasonView({
     organization,
     settings,
-    season,
+    season: {
+      ...season,
+      privacy_url: await seasonPrivacyUrl(organization.id, season.privacy_url),
+    },
     basePath: await readBasePath(orgSlug, seasonSlug),
     isPreview,
     language: await readSeasonLanguage(),

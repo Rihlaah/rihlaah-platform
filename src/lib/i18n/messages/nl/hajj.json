@@ -42,7 +42,7 @@
       "window": "Tijden in Nederlandse tijd. Leeg betekent geen limiet: zonder openingsdatum kan men direct aanmelden, zonder sluitingsdatum blijft de aanmelding open.",
       "whatsapp": "Met landcode, bijvoorbeeld +31612345678. Leeg laten verbergt de WhatsApp-knop.",
       "community": "Begint met https://. Leeg laten verbergt dit onderdeel op de pagina.",
-      "privacy": "Begint met https://. Leeg laten gebruikt de privacyverklaring van Rihlaah.",
+      "privacy": "Begint met https://. Leeg laten gebruikt de privacyverklaring van uw eigen app, of zonder eigen app die van Rihlaah.",
       "maxPersons": "De hoofdboeker telt mee.",
       "maxPersonsExample": "De hoofdboeker telt mee. Bij {persons} kan men met maximaal {companions} medereizigers aanmelden."
     },
