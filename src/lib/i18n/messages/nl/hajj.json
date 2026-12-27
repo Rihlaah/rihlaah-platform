@@ -231,13 +231,12 @@
       "new": "Nieuw",
       "package_bought": "Pakket gekocht",
       "no_package": "Geen pakket",
-      "converted": "Ingedeeld",
+      "converted": "Omgezet",
       "cancelled": "Geannuleerd"
     }
   },
   "dashboard": {
-    "title": "Hadj",
-    "count": "{count, plural, one {1 aanmelding} other {{count} aanmeldingen}}",
+    "title": "Hadj-aanmeldingen",
     "loadError": "Er is een fout opgetreden bij het ophalen van de aanmeldingen.",
     "newSeason": "Nieuw seizoen",
     "season": "Seizoen",
@@ -246,30 +245,26 @@
       "noRegistrations": "Er zijn nog geen aanmeldingen voor dit seizoen.",
       "noResults": "Geen aanmeldingen gevonden voor “{search}”.",
       "emptyPage": "Er zijn geen aanmeldingen op deze pagina.",
-      "noStatusResults": "Er zijn geen aanmeldingen met deze status.",
-      "noFilterResults": "Er zijn geen aanmeldingen die bij deze filters passen."
+      "noStatusResults": "Er zijn geen aanmeldingen met deze status."
     },
     "search": {
       "label": "Zoeken",
-      "placeholder": "Zoek op nummer, naam, e-mail, telefoon of paspoort"
+      "placeholder": "Zoek op nummer, naam, e-mail, telefoon of paspoort",
+      "outside": "{count, plural, one {# resultaat} other {# resultaten}} buiten {view} – toon alle statussen"
     },
     "table": {
       "label": "Aanmeldingen",
-      "registrationNumber": "Aanmeldnummer",
-      "name": "Naam",
-      "email": "E-mail",
-      "phone": "Telefoon",
-      "companions": "Medereizigers",
-      "photo": "Pasfoto",
-      "passportCopy": "Paspoortkopie",
-      "createdAt": "Aangemeld op",
-      "yes": "Ja",
-      "no": "Nee",
       "status": "Status",
-      "completeness": "Volledigheid",
       "changedByCustomer": "Gewijzigd door klant",
-      "select": "Selectie",
-      "selectRow": "Selecteer aanmelding {number}"
+      "selectRow": "Selecteer aanmelding {number}",
+      "registration": "Aanmelding",
+      "customer": "Klant",
+      "travellers": "Reizigers",
+      "package": "Pakket",
+      "progress": "Voortgang",
+      "none": "Geen",
+      "selectPage": "Selecteer alle aanmeldingen op deze pagina",
+      "openRow": "Aanmelding {number} openen"
     },
     "pagination": {
       "label": "Paginering",
@@ -326,22 +321,21 @@
       "nusukConfirmation": "Nusuk-bevestiging",
       "confirmationAdded": "De Nusuk-bevestiging is toegevoegd.",
       "confirmationFile": "Kies de Nusuk-bevestiging (PDF, JPG of PNG, maximaal 4 MB)",
-      "mainApplicant": "{name} (hoofdaanvrager)"
+      "mainApplicant": "{name} (hoofdaanvrager)",
+      "unnamed": "Medereiziger {number}"
     },
     "status": {
       "new": "Nieuw",
       "package_bought": "Pakket gekocht",
       "no_package": "Geen pakket",
-      "converted": "Ingedeeld",
-      "cancelled": "Geannuleerd"
+      "converted": "Omgezet",
+      "cancelled": "Geannuleerd",
+      "waiting": "Wacht op klant"
     },
     "missing": {
-      "complete": "Compleet",
-      "unknown": "Onbekend",
-      "separator": ",",
       "package": "Pakket",
       "packageTrip": "Reis bij het pakket",
-      "nusukReference": "Nusuk-referentie",
+      "nusukReference": "Nusuk-boekingsnummer",
       "nusukConfirmation": "Nusuk-bevestiging",
       "address": "Adres",
       "passportValidity": "Paspoort niet lang genoeg geldig",
@@ -358,12 +352,10 @@
       "photo": "Pasfoto",
       "roomType": "Kamertype",
       "other": "Overige gegevens",
-      "duplicatePilgrim": "Dubbele reiziger"
-    },
-    "filter": {
-      "status": "Status",
-      "allStatuses": "Alle statussen",
-      "all": "Alle"
+      "duplicatePilgrim": "Dubbele reiziger",
+      "companion": "Alle gegevens",
+      "outsideCount": "Valt buiten het gemelde aantal",
+      "passportValidityUntil": "Paspoort niet lang genoeg geldig (tot {date})"
     },
     "api": {
       "registrationNotFound": "Deze aanmelding is niet gevonden.",
@@ -388,9 +380,10 @@
       "removeViaHajj": "Deze reiziger komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw.",
       "conversionFailed": "Het omzetten is niet gelukt. Open de aanmelding om te zien of zij al is omgezet.",
       "tripArchived": "Pelgrims kunnen niet worden verwijderd uit een gearchiveerde reis.",
-      "mailNotSentLinkLost": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.",
       "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.",
-      "invalidPersonCount": "Dit aantal personen kan niet. Kies een aantal tot en met het maximum van dit seizoen."
+      "invalidPersonCount": "Dit aantal personen kan niet. Kies een aantal tot en met het maximum van dit seizoen.",
+      "duplicatePassportOf": "Het paspoortnummer {number} van {name} is al gebruikt voor dit seizoen. Controleer het nummer.",
+      "duplicatePassportTwice": "Het paspoortnummer {number} van {name} is al ingevuld bij {other}. Controleer het nummer."
     },
     "edit": {
       "title": "Gegevens",
@@ -410,8 +403,8 @@
       "package": "Pakket",
       "noPackage": "Geen pakket gekozen",
       "roomType": "Kamertype",
-      "noRoomType": "Geen keuze",
-      "nusukReference": "Nusuk-referentie",
+      "noRoomType": "Nog niet gekozen",
+      "nusukReference": "Nusuk-boekingsnummer",
       "choose": "Kies...",
       "fields": {
         "firstName": "Voornaam",
@@ -451,13 +444,16 @@
       "reload": "Registratie opnieuw laden",
       "emailHint": "Zonder e-mailadres wordt de reiziger aan het account van de hoofdaanvrager gekoppeld.",
       "reportedPersonCount": "Aantal personen (gemeld)",
-      "notReported": "Niet opgegeven"
+      "notReported": "Niet opgegeven",
+      "personRoomType": "Kamertype (afwijkend)",
+      "sameRoomType": "Zelfde als aanmelding ({type})",
+      "otherRoomType": "Ander kamertype voor deze reiziger",
+      "outsideCount": "Valt buiten het gemelde aantal"
     },
     "actions": {
-      "title": "Status",
-      "no_package": "Geen pakket",
-      "cancel": "Annuleren",
-      "reopen": "Heropenen",
+      "no_package": "Klant heeft geen pakket",
+      "cancel": "Aanmelding annuleren",
+      "reopen": "Aanmelding heropenen",
       "dialogTitle": {
         "no_package": "Geen pakket gekocht",
         "cancel": "Aanmelding annuleren",
@@ -468,8 +464,10 @@
       "confirm": "Bevestigen",
       "back": "Terug",
       "failed": "Het is niet gelukt. Probeer het opnieuw.",
-      "converted": "Deze aanmelding is ingedeeld op een reis. De gegevens kunnen hier niet meer worden gewijzigd.",
-      "toTrip": "Naar de Hadj-reis"
+      "toTrip": "Naar de Hadj-reis",
+      "more": "Meer acties",
+      "edit": "Gegevens wijzigen",
+      "convert": "Omzetten naar reis"
     },
     "add": {
       "button": "Registratie toevoegen",
@@ -486,27 +484,43 @@
         "package_check": {
           "button": "Vraag of klant een pakket heeft gekocht",
           "again": "Vraag opnieuw of klant een pakket heeft gekocht",
-          "confirm": "U vraagt {count, plural, one {# aanmelding} other {# aanmeldingen}} met de status Nieuw per e-mail of zij een pakket hebben gekocht. Eerder verstuurde links werken daarna niet meer.",
-          "none": "Er zijn geen aanmeldingen met de status Nieuw."
+          "intro": "Elke klant krijgt een mail met een persoonlijke link om het pakket en het aantal reizigers door te geven."
         },
         "details": {
           "button": "Vraag om gegevens",
           "again": "Vraag opnieuw om gegevens",
-          "confirm": "U vraagt {count, plural, one {# aanmelding} other {# aanmeldingen}} met een gekocht pakket per e-mail om de gegevens van de reizigers en de bevestiging uit Nusuk. Eerder verstuurde links werken daarna niet meer.",
-          "none": "Er zijn geen aanmeldingen met een gekocht pakket waarvan de gegevens nog ontbreken."
+          "intro": "Elke klant krijgt een mail met een persoonlijke link om de gegevens van alle reizigers in te vullen.",
+          "missing": "Vraag om ontbrekende gegevens"
         }
       },
-      "counting": "Bezig met tellen...",
-      "send": "Versturen",
       "close": "Sluiten",
       "progress": "Bezig met versturen: {done} van {count}. Sluit deze pagina niet.",
-      "summary": "Verstuurd: {sent}. Mislukt: {failed}. Overgeslagen: {skipped}.",
-      "notSent": "Niet verstuurd:",
       "interrupted": "Het versturen is onderbroken. Probeer het opnieuw.",
       "failed": "Het is niet gelukt. Probeer het opnieuw.",
       "sent": "De link is verstuurd.",
-      "failedLine": "De e-mail kon niet worden verzonden. Probeer het later opnieuw.",
-      "failedLineLinkLost": "De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw."
+      "recipients": "{count, plural, =0 {Geen klant krijgt een mail} one {# klant krijgt een mail} other {# klanten krijgen een mail}}",
+      "skipped": "{count} overgeslagen",
+      "askedOn": "{count} al gevraagd op {date} – {count, plural, one {wordt} other {worden}} overgeslagen",
+      "askedBefore": "{count} al eerder gevraagd – {count, plural, one {wordt} other {worden}} overgeslagen",
+      "askAgain": "Ook opnieuw vragen",
+      "cancel": "Annuleren",
+      "sendCount": "{count, plural, one {Verstuur # mail} other {Verstuur # mails}}",
+      "doneTitle": "{count, plural, =0 {Geen mails verstuurd} one {# mail verstuurd} other {# mails verstuurd}}",
+      "sentTo": "Verstuurd aan",
+      "failedCount": "{count} mislukt – probeer het later opnieuw",
+      "mailFailed": "Mail niet verstuurd",
+      "unknown": "Onbekende aanmelding",
+      "reason": {
+        "package_reported": "Pakket al gemeld",
+        "package_not_reported": "Pakket nog niet gemeld",
+        "no_package": "Klant heeft geen pakket",
+        "converted": "Al omgezet naar reis",
+        "cancelled": "Aanmelding geannuleerd",
+        "details_complete": "Gegevens al compleet",
+        "already_asked": "Al gevraagd op {date}",
+        "no_email": "Geen e-mailadres",
+        "not_found": "Aanmelding niet gevonden"
+      }
     },
     "reason": {
       "customer": "Doorgegeven door de klant",
@@ -516,14 +530,9 @@
       "pilgrimDeleted": "Pelgrim verwijderd"
     },
     "conversion": {
-      "button": "Omzetten naar reis",
       "title": "Omzetten naar reis",
       "checking": "Gegevens controleren…",
       "checkFailed": "De controle is niet gelukt. Probeer het opnieuw.",
-      "lead": "Controleer de gegevens. Na het omzetten kan de aanmelding niet meer worden gewijzigd.",
-      "mainApplicant": "{name} (hoofdaanvrager)",
-      "roomType": "Kamertype: {roomType}",
-      "noRoomType": "Nog geen kamertype",
       "newPilgrim": "Nieuwe pelgrim",
       "existingPilgrim": "Bestaande pelgrim: {name} ({how})",
       "how": {
@@ -534,25 +543,22 @@
       },
       "nameDiffers": "Dit e-mailadres hoort bij een bestaande pelgrim met een andere naam. Klopt dit niet, pas dan eerst het e-mailadres van de reiziger aan.",
       "alreadyOnTrip": "Staat al op deze reis",
-      "missingTitle": "Nog nodig voordat u kunt omzetten",
-      "missingPerson": "{label} ({name})",
       "status": "De aanmelding heeft niet de status ‘Pakket gekocht’",
       "duplicatePilgrim": "Twee reizigers hebben hetzelfde e-mailadres of zijn dezelfde bestaande pelgrim; pas het e-mailadres aan",
-      "confirm": "Omzetten",
       "converting": "Bezig met omzetten…",
-      "cancel": "Terug",
+      "cancel": "Annuleren",
       "close": "Sluiten",
       "failed": "Het omzetten is niet gelukt. Probeer het opnieuw.",
-      "done": "De aanmelding is ingedeeld op de reis {trip}.",
       "account": {
-        "invited": "{name}: Startmail voor de app wordt verstuurd",
-        "later": "{name}: De startmail volgt zodra er toegang tot de app is",
-        "ready": "{name}: Heeft al een account",
-        "no_email": "{name}: Geen e-mailadres en geen account om aan te koppelen. Controleer de pelgrim.",
-        "failed": "{name}: Het account of de activatiemail is niet gelukt. Controleer de pelgrim.",
-        "linked": "{name}: Gekoppeld aan het account van de hoofdaanvrager",
-        "no_account_pages": "{name}: Geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
-        "app_disabled": "{name}: Geen account gemaakt: de app van dit bedrijf is uitgeschakeld."
+        "invited": "startmail voor de app wordt verstuurd",
+        "later": "startmail volgt als de app voor de reis opengaat",
+        "ready": "heeft al een account",
+        "no_email": "geen e-mailadres en geen account om aan te koppelen. Controleer de pelgrim.",
+        "failed": "het account of de activatiemail is niet gelukt. Controleer de pelgrim.",
+        "linked": "gekoppeld aan het account van {main}",
+        "no_account_pages": "geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app",
+        "app_disabled": "geen account gemaakt: de app van dit bedrijf is uitgeschakeld",
+        "role": "Eigen account"
       },
       "documentsFailed": "Deze documenten zijn niet overgenomen. Voeg ze toe bij de pelgrim.",
       "documentOf": "{kind} van {name}",
@@ -562,22 +568,64 @@
         "nusuk_confirmation": "Nusuk-bevestiging"
       },
       "mail": {
-        "sent": "De e-mail over de reis is verstuurd.",
-        "failed": "De e-mail over de reis is niet verstuurd.",
+        "sent": "De e-mail over de reis is verstuurd naar {email}.",
+        "failed": "De e-mail over de reis naar {email} is niet verstuurd.",
         "no_address": "Er is geen e-mailadres, dus er is geen e-mail over de reis verstuurd."
       },
-      "bulkButton": "Omzetten ({count})",
       "bulkTitle": "Aanmeldingen omzetten",
-      "bulkConfirm": "U zet {count, plural, one {# aanmelding} other {# aanmeldingen}} om naar de reis van het pakket. Een aanmelding waar nog iets ontbreekt, wordt niet omgezet.",
       "bulkProgress": "Bezig met omzetten: {done} van {count}.",
-      "bulkSummary": "Omgezet: {converted}. Niet omgezet: {skipped}.",
       "bulkConverted": "Omgezet",
       "bulkIncomplete": "Niet omgezet, er ontbreken gegevens",
       "bulkRefused": "Niet omgezet: {message}",
       "bulkUnknown": "Onbekende aanmelding",
       "bulkInterrupted": "Het omzetten is onderbroken. Niet verwerkt: {count}. Controleer de lijst en probeer het opnieuw.",
-      "ownAccount": "Eigen account",
-      "linkedAccount": "Wordt gekoppeld aan de hoofdaanvrager"
+      "subject": "{number} · {name}",
+      "placedOn": "Wordt ingedeeld op",
+      "packageName": "pakket {name}",
+      "travellers": "{count, plural, one {# reiziger} other {# reizigers}}",
+      "room": {
+        "1-persoons": "1-persoonskamer",
+        "2-persoons": "2-persoonskamer",
+        "3-persoons": "3-persoonskamer",
+        "4-persoons": "4-persoonskamer"
+      },
+      "person": {
+        "main": "Hoofdaanvrager",
+        "partner": "Partner",
+        "child": "Kind",
+        "parent": "Ouder",
+        "sibling": "Broer of zus",
+        "other": "Medereiziger",
+        "ownAccount": "eigen account",
+        "linked": "gekoppeld aan {name}"
+      },
+      "existing": "Bestaande pelgrim",
+      "explanation": "Na het omzetten zijn de reizigers pelgrims op de reis en kan de klant de aanmelding niet meer wijzigen. De activatiemail volgt wanneer de app voor de reis opengaat.",
+      "notReady": "Nog niet klaar om om te zetten",
+      "byOrganizer": "Door de organisator op te lossen",
+      "byCustomer": "Ontbreekt bij de klant",
+      "packageTrip": "Pakket {name} heeft nog geen reis",
+      "linkTrip": "Reis koppelen",
+      "registration": "Aanmelding",
+      "companion": "Medereiziger {number}",
+      "askMissing": "Vraag om ontbrekende gegevens",
+      "askedMissing": "De klant heeft een mail gekregen met wat er nog ontbreekt.",
+      "doneTitle": "Ingedeeld op {trip}",
+      "doneSubtitle": "{number} · {count, plural, one {# reiziger is nu pelgrim} other {# reizigers zijn nu pelgrims}} op deze reis.",
+      "toTrip": "Naar de reis",
+      "badge": {
+        "invited": "Uitgenodigd",
+        "later": "Startmail volgt",
+        "ready": "Heeft account",
+        "linked": "Gekoppeld",
+        "attention": "Controleren"
+      },
+      "bulkIntro": "Elke aanmelding wordt ingedeeld op de reis van het pakket. Een aanmelding waar nog iets ontbreekt, wordt niet omgezet.",
+      "bulkRecipients": "{count, plural, =0 {Geen aanmelding wordt omgezet} one {# aanmelding wordt omgezet} other {# aanmeldingen worden omgezet}}",
+      "bulkSkipped": "{count} overgeslagen",
+      "bulkSend": "{count, plural, one {Zet # aanmelding om} other {Zet # aanmeldingen om}}",
+      "bulkDone": "{count, plural, =0 {Geen aanmeldingen omgezet} one {# aanmelding omgezet} other {# aanmeldingen omgezet}}",
+      "bulkNotDone": "{count} niet omgezet"
     },
     "removal": {
       "title": "Pelgrim verwijderen uit reis",
@@ -607,13 +655,92 @@
         "submitted": "Ingediend",
         "complete": "Compleet"
       },
-      "mismatch": "Aantal reizigers wijkt af",
-      "mismatchDetail": "In de gegevens {count, plural, one {staat # reiziger} other {staan # reizigers}}.",
       "packageAskedAt": "Pakketvraag verstuurd op",
       "packageReportedAt": "Pakket gemeld op",
       "detailsAskedAt": "Gegevens gevraagd op",
       "detailsSubmittedAt": "Gegevens ingediend op",
       "reportedPersonCount": "Gemeld aantal personen"
+    },
+    "summary": "{active, plural, one {# actieve aanmelding} other {# actieve aanmeldingen}} ({total} in totaal) · {travellers, plural, one {# reiziger} other {# reizigers}}",
+    "views": {
+      "label": "Aanmeldingen per status",
+      "active": "Actief",
+      "all": "Alle",
+      "new": "Nieuw",
+      "waiting": "Wacht op klant",
+      "package_bought": "Pakket gekocht",
+      "ready": "Klaar om om te zetten",
+      "converted": "Omgezet",
+      "no_package": "Geen pakket",
+      "cancelled": "Geannuleerd"
+    },
+    "progress": {
+      "bar": "Stap {done} van {total}",
+      "packageNotAsked": "Pakketvraag nog niet verstuurd",
+      "packageAsked": "Pakketvraag {when} · {count, plural, one {# herinnering} other {# herinneringen}}",
+      "detailsNotAsked": "Gegevens nog niet gevraagd",
+      "detailsAsked": "Gegevens gevraagd · {filled} van {total} ingevuld",
+      "detailsSubmitted": "Gegevens ingediend · {filled} van {total} ingevuld",
+      "complete": "Gegevens compleet · klaar om om te zetten",
+      "completeWithoutTrip": "Gegevens compleet · pakket heeft nog geen reis",
+      "converted": "Omgezet naar reis",
+      "noPackage": "Klant heeft geen pakket",
+      "cancelled": "Aanmelding geannuleerd"
+    },
+    "selection": {
+      "label": "Acties voor aanmeldingen",
+      "count": "{count} geselecteerd",
+      "all": "Selecteer alle {count}",
+      "clear": "Selectie wissen",
+      "askPackage": "Vraag pakket ({count})",
+      "askDetails": "Vraag gegevens ({count})",
+      "convert": "Omzetten naar reis ({count})",
+      "nonePackage": "Geen van de geselecteerde klanten kan de pakketvraag krijgen.",
+      "noneDetails": "Bij geen van de geselecteerde aanmeldingen kunnen gegevens worden gevraagd: het pakket is niet gemeld of de gegevens zijn compleet.",
+      "noneConvert": "Geen van de geselecteerde aanmeldingen heeft een gekocht pakket.",
+      "openPackage": "<b>{count, plural, one {# aanmelding} other {# aanmeldingen}}</b> {count, plural, one {wacht} other {wachten}} op de pakketvraag",
+      "openDetails": "<b>{count, plural, one {# aanmelding} other {# aanmeldingen}}</b> {count, plural, one {wacht} other {wachten}} op de gegevensvraag",
+      "openDetailsToo": "<b>{count}</b> op de gegevensvraag",
+      "loadFailed": "De aanmeldingen konden niet worden geladen. Probeer het opnieuw."
+    },
+    "csv": {
+      "status": {
+        "converted": "Omgezet"
+      }
+    },
+    "next": {
+      "title": "Volgende stap",
+      "subtitle": "{season} · {name} · {count, plural, one {# reiziger} other {# reizigers}}",
+      "steps": "Voortgang van de aanmelding",
+      "step": {
+        "registered": "Aangemeld",
+        "package": "Pakket gemeld",
+        "details": "Gegevens",
+        "converted": "Omgezet"
+      },
+      "fact": {
+        "package": "Pakket",
+        "reportedCount": "Gemeld aantal",
+        "reportedAt": "Gemeld op",
+        "trip": "Reis",
+        "roomType": "Kamertype",
+        "details": "Gegevens",
+        "noTrip": "Nog geen reis",
+        "travellers": "{count, plural, one {# reiziger} other {# reizigers}}"
+      },
+      "text": {
+        "packageNotAsked": "Vraag de klant of er een pakket op Nusuk is gekocht. De klant krijgt een mail met een persoonlijke link.",
+        "packageAsked": "De klant heeft de vraag naar het pakket gekregen en nog niet geantwoord. U kunt het opnieuw vragen.",
+        "detailsNotAsked": "Het pakket is gemeld. Vraag de klant om de gegevens van alle reizigers: kamertype, Nusuk-bevestiging, paspoorten en pasfoto's.",
+        "detailsAsked": "De klant is om de gegevens gevraagd en heeft ze nog niet ingediend. U kunt het opnieuw vragen.",
+        "detailsSubmitted": "De klant heeft de gegevens ingediend, maar er ontbreekt nog iets. In de mail staat wat er nog nodig is.",
+        "complete": "Alle gegevens zijn compleet. Zet de aanmelding om naar de reis van het pakket; de reizigers worden pelgrims op {trip}.",
+        "completeWithoutTrip": "Alle gegevens zijn compleet, maar het pakket heeft nog geen reis. Koppel eerst een reis aan het pakket.",
+        "converted": "Deze aanmelding is omgezet naar een reis. De gegevens kunnen hier niet meer worden gewijzigd.",
+        "noPackage": "De klant heeft geen pakket gekocht. Is dat veranderd? Vraag het de klant opnieuw.",
+        "cancelled": "Deze aanmelding is geannuleerd. Heropen de aanmelding om ermee verder te gaan."
+      },
+      "missing": "Ontbreekt nog"
     }
   },
   "analytics": {

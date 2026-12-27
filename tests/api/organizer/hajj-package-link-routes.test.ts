@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Cards #769 and #830: asking one customer, or every customer a step applies to, for the package
+// Cards #769, #830 and #764: asking one customer, or the ones picked in the list, for the package
 // (step 1) or the details (step 2). The token goes into the mail only, and a mail that did not go out
 // is not stamped.
 
@@ -12,8 +12,8 @@ const mocks = vi.hoisted(() => ({
   fetchOrganizationHajjEnabled: vi.fn(),
   fetchHajjSeasonRows: vi.fn(),
   fetchHajjActionRegistration: vi.fn(),
-  countHajjRequestRecipients: vi.fn(),
-  listHajjRequestRecipients: vi.fn(),
+  fetchHajjRequestRecipient: vi.fn(),
+  readMissingDetails: vi.fn(),
   issueHajjAccessToken: vi.fn(),
   stampHajjRequest: vi.fn(),
   hajjPackageLink: vi.fn(),
@@ -34,13 +34,15 @@ vi.mock('@/lib/repositories/hajj-dashboard-action-repository', () => ({
   fetchHajjActionRegistration: mocks.fetchHajjActionRegistration,
 }));
 vi.mock('@/lib/repositories/hajj-dashboard-package-repository', () => ({
-  countHajjRequestRecipients: mocks.countHajjRequestRecipients,
-  listHajjRequestRecipients: mocks.listHajjRequestRecipients,
+  fetchHajjRequestRecipient: mocks.fetchHajjRequestRecipient,
   issueHajjAccessToken: mocks.issueHajjAccessToken,
   stampHajjRequest: mocks.stampHajjRequest,
 }));
 vi.mock('@/lib/services/hajj-package-link/package-link', () => ({
   hajjPackageLink: mocks.hajjPackageLink,
+}));
+vi.mock('@/lib/services/hajj-package-request/missing-details', () => ({
+  readMissingDetails: mocks.readMissingDetails,
 }));
 vi.mock('@/lib/email/hajj-package-request', () => ({
   sendHajjPackageRequest: mocks.sendHajjPackageRequest,
@@ -57,10 +59,6 @@ const TOKEN = 'secret-token-value';
 const CONTEXT = { params: Promise.resolve({ id: ID }) };
 const BASE = 'https://platform.test/api/organizer/hajj/registrations';
 const NOT_SENT = 'De e-mail kon niet worden verzonden. Probeer het later opnieuw.';
-const LINK_GONE =
-  'De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.';
-/** A request that went out before: the customer has a link. */
-const MAILED_BEFORE = { package_check_requested_at: '2026-12-20T10:00:00Z' };
 
 function registration(id: string, overrides: Record<string, unknown> = {}) {
   return {
@@ -89,8 +87,8 @@ function post(url: string, body?: unknown): NextRequest {
 
 const callOne = (step = 'package_check') =>
   single.POST(post(`${BASE}/${ID}/package-link`, { step }), CONTEXT);
-const callBulk = (after: string | null, step = 'package_check') =>
-  bulk.POST(post(`${BASE}/package-links`, { season: 'hadj-2027', step, after }));
+const uuidOf = (number: number) => `11111111-1111-4111-8111-${String(number).padStart(12, '0')}`;
+const callBulk = (body: object) => bulk.POST(post(`${BASE}/package-links`, body));
 
 /** The answer, without waiting out the pause before a second try. */
 async function answered<T>(pending: Promise<T>): Promise<T> {
@@ -99,7 +97,8 @@ async function answered<T>(pending: Promise<T>): Promise<T> {
 }
 
 const sendOne = (step?: string) => answered(callOne(step));
-const sendBulk = (after: string | null = null, step?: string) => answered(callBulk(after, step));
+const sendBulk = (registrationIds: string[], more: object = {}) =>
+  answered(callBulk({ step: 'package_check', registrationIds, ...more }));
 
 let logged: unknown[] = [];
 
@@ -116,6 +115,7 @@ beforeEach(() => {
   mocks.fetchHajjActionRegistration.mockResolvedValue(registration(ID));
   mocks.issueHajjAccessToken.mockResolvedValue({ ok: true, data: TOKEN });
   mocks.hajjPackageLink.mockImplementation(async ({ token }) => `https://x.test/p?token=${token}`);
+  mocks.readMissingDetails.mockResolvedValue({ isComplete: false, missing: [] });
   mocks.getOrganizationBranding.mockResolvedValue({ branding: { companyName: 'Al Noor' } });
   mocks.sendHajjPackageRequest.mockResolvedValue({ success: true });
 });
@@ -174,7 +174,6 @@ describe('POST one package link', () => {
     expect(JSON.stringify([body, logged])).not.toContain(TOKEN);
   });
 
-  // Issuing the token ended the customer's previous link, so one failed delivery is not the end.
   it.each([
     ['is refused', () => mocks.sendHajjPackageRequest.mockResolvedValueOnce({ success: false })],
     ['throws', () => mocks.sendHajjPackageRequest.mockRejectedValueOnce(new Error(`no ${TOKEN}`))],
@@ -201,21 +200,6 @@ describe('POST one package link', () => {
 
     expect(response.status).toBe(502);
     expect(mocks.sendHajjPackageRequest).toHaveBeenCalledTimes(2);
-  });
-
-  it.each([
-    ['a request went out', MAILED_BEFORE],
-    ['a reminder went out', { package_reminder_count: 1 }],
-    ['the details were asked', { details_requested_at: '2026-12-21T10:00:00Z' }],
-  ])('says the earlier link is gone when %s before', async (_label, before) => {
-    mocks.fetchHajjActionRegistration.mockResolvedValue(registration(ID, before));
-    mocks.sendHajjPackageRequest.mockResolvedValue({ success: false });
-
-    const response = await sendOne();
-    const body = await response.json();
-
-    expect(response.status).toBe(502);
-    expect(body.error).toBe(LINK_GONE);
   });
 
   it.each(['converted', 'cancelled'])('sends nothing for a %s registration', async (status) => {
@@ -273,116 +257,141 @@ describe('POST one package link', () => {
 });
 
 describe('bulk package links', () => {
-  const many = (count: number) =>
-    Array.from({ length: count }, (_, index) => registration(`r${index + 10}`));
-
-  it('counts the registrations of the season a step applies to, read as the organiser', async () => {
-    mocks.countHajjRequestRecipients.mockResolvedValue(3);
-
-    const response = await bulk.GET(
-      new NextRequest(`${BASE}/package-links?season=hadj-2027&step=details`, {
-        headers: { authorization: 'Bearer token' },
-      }),
+  const ASKED_AT = '2026-12-20T10:00:00Z';
+  const [ONE, TWO, THREE] = [uuidOf(1), uuidOf(2), uuidOf(3)] as [string, string, string];
+  const known = (overrides: Record<string, Record<string, unknown> | null> = {}) =>
+    mocks.fetchHajjRequestRecipient.mockImplementation(async (_client, { registrationId }) =>
+      overrides[registrationId] === null
+        ? null
+        : registration(registrationId, overrides[registrationId] ?? {}),
+    );
+  const outcomes = async (response: Response) =>
+    ((await response.json()).results as { outcome: string; reason?: string }[]).map((line) =>
+      [line.outcome, line.reason].filter(Boolean).join(' '),
     );
 
-    expect(await response.json()).toEqual({ count: 3 });
-    expect(mocks.countHajjRequestRecipients).toHaveBeenCalledWith(mocks.createBearerUserClient(), {
-      organizationId: 'org-1',
-      seasonId: 'season-1',
-      step: 'details',
-    });
-  });
-
-  it('reports per registration and stamps only the mails that went out', async () => {
-    mocks.listHajjRequestRecipients.mockResolvedValue(many(3));
+  it('mails the picked registrations, read as the organiser, and stamps what went out', async () => {
+    known();
     mocks.sendHajjPackageRequest
       .mockResolvedValueOnce({ success: true })
       .mockResolvedValue({ success: false });
-    mocks.issueHajjAccessToken
-      .mockResolvedValueOnce({ ok: true, data: TOKEN })
-      .mockResolvedValueOnce({ ok: true, data: TOKEN })
-      .mockResolvedValueOnce({ ok: false, code: 'REGISTRATION_CLOSED' });
 
-    const response = await sendBulk();
+    const response = await sendBulk([ONE, TWO]);
 
     expect(await response.json()).toEqual({
       results: [
-        { id: 'r10', registrationNumber: 'HAJ-r10', outcome: 'sent' },
-        { id: 'r11', registrationNumber: 'HAJ-r11', outcome: 'failed' },
-        { id: 'r12', registrationNumber: 'HAJ-r12', outcome: 'skipped' },
+        { id: ONE, registrationNumber: `HAJ-${ONE}`, name: 'Aisha Jansen', outcome: 'sent' },
+        { id: TWO, registrationNumber: `HAJ-${TWO}`, name: 'Aisha Jansen', outcome: 'failed' },
       ],
-      next: null,
+      remaining: [],
+    });
+    expect(mocks.fetchHajjRequestRecipient).toHaveBeenCalledWith(mocks.createBearerUserClient(), {
+      registrationId: ONE,
+      organizationId: 'org-1',
     });
     expect(mocks.stampHajjRequest.mock.calls).toEqual([
-      [{ registrationId: 'r10', organizationId: 'org-1', step: 'package_check' }],
+      [{ registrationId: ONE, organizationId: 'org-1', step: 'package_check' }],
     ]);
   });
 
-  it('marks the failed registrations that had a link before', async () => {
-    mocks.listHajjRequestRecipients.mockResolvedValue([
-      registration('r1', MAILED_BEFORE),
-      registration('r2'),
-      registration('r3', MAILED_BEFORE),
+  // The finding of card #764: everyone was mailed again with every bulk request.
+  it('never mails someone again who was asked before, unless that was chosen', async () => {
+    known({ [ONE]: { package_check_requested_at: ASKED_AT } });
+
+    const body = await (await sendBulk([ONE])).json();
+    expect(body.results[0]).toMatchObject({
+      outcome: 'skipped',
+      reason: 'already_asked',
+      askedAt: ASKED_AT,
+    });
+    expect(mocks.sendHajjPackageRequest).not.toHaveBeenCalled();
+
+    expect(await outcomes(await sendBulk([ONE], { includeAsked: true }))).toEqual(['sent']);
+  });
+
+  it('mails a registration that is named twice once', async () => {
+    known();
+
+    expect(await outcomes(await sendBulk([ONE, ONE]))).toEqual(['sent']);
+    expect(mocks.sendHajjPackageRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it('says why someone gets no package question', async () => {
+    known({
+      [ONE]: { status: 'package_bought' },
+      [TWO]: { status: 'cancelled' },
+      [THREE]: null,
+      [uuidOf(4)]: { contact_email: '' },
+      [uuidOf(5)]: { status: 'no_package' },
+    });
+
+    const response = await sendBulk([ONE, TWO, THREE, uuidOf(4), uuidOf(5)]);
+
+    expect(await outcomes(response)).toEqual([
+      'skipped package_reported',
+      'skipped cancelled',
+      'skipped not_found',
+      'skipped no_email',
+      'sent',
     ]);
-    mocks.sendHajjPackageRequest.mockImplementation(async ({ to }) => ({
-      success: to === 'r3@example.com',
+  });
+
+  it('asks for the details only while they are not complete', async () => {
+    known({ [ONE]: { status: 'package_bought' }, [TWO]: { status: 'package_bought' } });
+    mocks.readMissingDetails.mockImplementation(async (id: string) => ({
+      isComplete: id === ONE,
+      missing: [],
     }));
 
-    const body = await (await sendBulk()).json();
+    const response = await sendBulk([ONE, TWO, THREE], { step: 'details' });
 
-    expect(body.results).toEqual([
-      { id: 'r1', registrationNumber: 'HAJ-r1', outcome: 'failed', linkLost: true },
-      { id: 'r2', registrationNumber: 'HAJ-r2', outcome: 'failed' },
-      { id: 'r3', registrationNumber: 'HAJ-r3', outcome: 'sent' },
+    expect(await outcomes(response)).toEqual([
+      'skipped details_complete',
+      'sent',
+      'skipped package_not_reported',
     ]);
+    expect(mocks.sendHajjPackageRequest.mock.calls[0]?.[0].props.step).toBe('details');
+    expect(mocks.stampHajjRequest.mock.calls[0]?.[0]).toMatchObject({ step: 'details' });
   });
 
-  it('sends a batch and says where the next one starts', async () => {
-    mocks.listHajjRequestRecipients.mockResolvedValue(many(11));
+  it('goes on after one that fails', async () => {
+    known();
+    mocks.fetchHajjRequestRecipient.mockRejectedValueOnce(new Error('down'));
+    mocks.issueHajjAccessToken.mockRejectedValueOnce(new Error('down'));
 
-    const response = await sendBulk('r05');
-    const body = await response.json();
+    expect(await outcomes(await sendBulk([ONE, TWO, THREE]))).toEqual(['failed', 'failed', 'sent']);
+  });
 
-    expect(mocks.listHajjRequestRecipients).toHaveBeenCalledWith(mocks.createBearerUserClient(), {
-      organizationId: 'org-1',
-      seasonId: 'season-1',
-      step: 'package_check',
-      after: 'r05',
-      limit: 11,
+  it('stops for everyone when the module was switched off meanwhile', async () => {
+    known();
+    mocks.issueHajjAccessToken.mockResolvedValue({ ok: false, code: 'HAJJ_MODULE_DISABLED' });
+
+    const response = await sendBulk([ONE, TWO]);
+
+    expect((await response.json()).code).toBe('HAJJ_MODULE_DISABLED');
+    expect(mocks.issueHajjAccessToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives back what it had no time for', async () => {
+    known();
+    mocks.sendHajjPackageRequest.mockImplementation(async () => {
+      vi.setSystemTime(Date.now() + 25_000);
+      return { success: true };
     });
-    expect(body.results).toHaveLength(10);
-    expect(body.next).toBe('r19');
-    expect(mocks.sendHajjPackageRequest).toHaveBeenCalledTimes(10);
+
+    const body = await (await sendBulk([ONE, TWO, THREE])).json();
+
+    expect(body.results).toHaveLength(2);
+    expect(body.remaining).toEqual([THREE]);
   });
 
-  it('mails and stamps the details request', async () => {
-    mocks.listHajjRequestRecipients.mockResolvedValue(many(1));
-
-    await sendBulk(null, 'details');
-
-    expect(mocks.listHajjRequestRecipients.mock.calls[0][1]).toMatchObject({ step: 'details' });
-    expect(mocks.sendHajjPackageRequest.mock.calls[0][0].props.step).toBe('details');
-    expect(mocks.stampHajjRequest.mock.calls[0][0]).toMatchObject({ step: 'details' });
-  });
-
-  it('refuses a request without a known step', async () => {
-    expect((await sendBulk(null, 'nonsense')).status).toBe(422);
-    expect(mocks.listHajjRequestRecipients).not.toHaveBeenCalled();
-  });
-
-  it('skips a registration without e-mail address', async () => {
-    mocks.listHajjRequestRecipients.mockResolvedValue([registration('r1', { contact_email: '' })]);
-
-    const body = await (await sendBulk()).json();
-
-    expect(body.results[0].outcome).toBe('skipped');
-    expect(mocks.issueHajjAccessToken).not.toHaveBeenCalled();
-  });
-
-  it('sends nothing for a season that is not the organisation’s', async () => {
-    mocks.fetchHajjSeasonRows.mockResolvedValue([]);
-
-    expect((await sendBulk()).status).toBe(404);
-    expect(mocks.listHajjRequestRecipients).not.toHaveBeenCalled();
+  it.each([
+    ['an unknown step', { step: 'nonsense' }],
+    ['no registration', { registrationIds: [] }],
+    ['an id that is none', { registrationIds: ['x'] }],
+    ['too many', { registrationIds: Array.from({ length: 201 }, (_, index) => uuidOf(index)) }],
+  ])('refuses %s', async (_label, body) => {
+    expect((await sendBulk([ONE], body)).status).toBe(422);
+    expect(mocks.fetchHajjRequestRecipient).not.toHaveBeenCalled();
   });
 });

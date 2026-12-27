@@ -118,6 +118,22 @@ export function formatDateTime(
   return new Intl.DateTimeFormat(intlTagOf(locale), options).format(new Date(moment));
 }
 
+const MS_PER_DAY = 86_400_000;
+const SOON = 1;
+
+/** The number of calendar days between two moments, as the viewer's clock counts them. */
+function calendarDaysBetween(from: Date, to: Date): number {
+  const dayOf = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return Math.round((dayOf(to) - dayOf(from)) / MS_PER_DAY);
+}
+
+/** How long ago a moment was, in days: "vandaag", "gisteren", "2 dagen geleden". */
+export function formatDaysAgo(moment: string, locale: EnabledLocale, now = new Date()): string {
+  const days = Math.max(0, calendarDaysBetween(new Date(moment), now));
+  const numeric = days > SOON ? 'always' : 'auto';
+  return new Intl.RelativeTimeFormat(intlTagOf(locale), { numeric }).format(-days, 'day');
+}
+
 export function formatNumber(
   value: number,
   locale: EnabledLocale,

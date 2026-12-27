@@ -231,13 +231,12 @@
       "new": "New",
       "package_bought": "Package bought",
       "no_package": "No package",
-      "converted": "Assigned",
+      "converted": "Converted",
       "cancelled": "Cancelled"
     }
   },
   "dashboard": {
-    "title": "Hajj",
-    "count": "{count, plural, one {1 registration} other {{count} registrations}}",
+    "title": "Hajj registrations",
     "loadError": "An error occurred while loading the registrations.",
     "newSeason": "New season",
     "season": "Season",
@@ -246,30 +245,26 @@
       "noRegistrations": "There are no registrations for this season yet.",
       "noResults": "No registrations found for “{search}”.",
       "emptyPage": "There are no registrations on this page.",
-      "noStatusResults": "There are no registrations with this status.",
-      "noFilterResults": "There are no registrations that match these filters."
+      "noStatusResults": "There are no registrations with this status."
     },
     "search": {
       "label": "Search",
-      "placeholder": "Search by number, name, email, phone or passport"
+      "placeholder": "Search by number, name, email, phone or passport",
+      "outside": "{count, plural, one {# result} other {# results}} outside {view} – show all statuses"
     },
     "table": {
       "label": "Registrations",
-      "registrationNumber": "Registration number",
-      "name": "Name",
-      "email": "Email",
-      "phone": "Phone",
-      "companions": "Co-travellers",
-      "photo": "Passport photo",
-      "passportCopy": "Passport copy",
-      "createdAt": "Registered on",
-      "yes": "Yes",
-      "no": "No",
       "status": "Status",
-      "completeness": "Completeness",
       "changedByCustomer": "Changed by customer",
-      "select": "Select",
-      "selectRow": "Select registration {number}"
+      "selectRow": "Select registration {number}",
+      "registration": "Registration",
+      "customer": "Customer",
+      "travellers": "Travellers",
+      "package": "Package",
+      "progress": "Progress",
+      "none": "None",
+      "selectPage": "Select all registrations on this page",
+      "openRow": "Open registration {number}"
     },
     "pagination": {
       "label": "Pagination",
@@ -326,22 +321,21 @@
       "nusukConfirmation": "Nusuk confirmation",
       "confirmationAdded": "The Nusuk confirmation has been added.",
       "confirmationFile": "Choose the Nusuk confirmation (PDF, JPG or PNG, up to 4 MB)",
-      "mainApplicant": "{name} (main applicant)"
+      "mainApplicant": "{name} (main applicant)",
+      "unnamed": "Companion {number}"
     },
     "status": {
       "new": "New",
       "package_bought": "Package bought",
       "no_package": "No package",
-      "converted": "Assigned",
-      "cancelled": "Cancelled"
+      "converted": "Converted",
+      "cancelled": "Cancelled",
+      "waiting": "Waiting for customer"
     },
     "missing": {
-      "complete": "Complete",
-      "unknown": "Unknown",
-      "separator": ",",
       "package": "Package",
       "packageTrip": "Trip for the package",
-      "nusukReference": "Nusuk reference",
+      "nusukReference": "Nusuk booking number",
       "nusukConfirmation": "Nusuk confirmation",
       "address": "Address",
       "passportValidity": "Passport not valid long enough",
@@ -358,12 +352,10 @@
       "photo": "Photo",
       "roomType": "Room type",
       "other": "Other details",
-      "duplicatePilgrim": "Duplicate traveller"
-    },
-    "filter": {
-      "status": "Status",
-      "allStatuses": "All statuses",
-      "all": "All"
+      "duplicatePilgrim": "Duplicate traveller",
+      "companion": "All details",
+      "outsideCount": "Outside the reported number",
+      "passportValidityUntil": "Passport not valid long enough (until {date})"
     },
     "api": {
       "registrationNotFound": "This registration was not found.",
@@ -388,9 +380,10 @@
       "removeViaHajj": "This traveller comes from a Hajj registration and can only be removed through the Hajj module. Refresh the page and try again.",
       "conversionFailed": "The conversion failed. Open the registration to see whether it has already been converted.",
       "tripArchived": "Pilgrims cannot be removed from an archived trip.",
-      "mailNotSentLinkLost": "The e-mail could not be sent. The link sent earlier no longer works: send the link again.",
       "appDisabled": "This company's app is disabled: no people can be added.",
-      "invalidPersonCount": "This number of persons is not possible. Choose a number up to the maximum of this season."
+      "invalidPersonCount": "This number of persons is not possible. Choose a number up to the maximum of this season.",
+      "duplicatePassportOf": "The passport number {number} of {name} is already used for this season. Check the number.",
+      "duplicatePassportTwice": "The passport number {number} of {name} is already entered for {other}. Check the number."
     },
     "edit": {
       "title": "Details",
@@ -410,8 +403,8 @@
       "package": "Package",
       "noPackage": "No package chosen",
       "roomType": "Room type",
-      "noRoomType": "No choice",
-      "nusukReference": "Nusuk reference",
+      "noRoomType": "Not chosen yet",
+      "nusukReference": "Nusuk booking number",
       "choose": "Choose...",
       "fields": {
         "firstName": "First name",
@@ -451,13 +444,16 @@
       "reload": "Reload the registration",
       "emailHint": "Without an email address the traveller is linked to the main applicant’s account.",
       "reportedPersonCount": "Number of persons (reported)",
-      "notReported": "Not given"
+      "notReported": "Not given",
+      "personRoomType": "Room type (different)",
+      "sameRoomType": "Same as registration ({type})",
+      "otherRoomType": "Other room type for this traveller",
+      "outsideCount": "Outside the reported number"
     },
     "actions": {
-      "title": "Status",
-      "no_package": "No package",
-      "cancel": "Cancel",
-      "reopen": "Reopen",
+      "no_package": "Customer has no package",
+      "cancel": "Cancel registration",
+      "reopen": "Reopen registration",
       "dialogTitle": {
         "no_package": "No package bought",
         "cancel": "Cancel the registration",
@@ -468,8 +464,10 @@
       "confirm": "Confirm",
       "back": "Back",
       "failed": "That did not work. Please try again.",
-      "converted": "This registration has been placed on a trip. The details can no longer be changed here.",
-      "toTrip": "Go to the Hajj trip"
+      "toTrip": "Go to the Hajj trip",
+      "more": "More actions",
+      "edit": "Change details",
+      "convert": "Convert to trip"
     },
     "add": {
       "button": "Add a registration",
@@ -486,27 +484,43 @@
         "package_check": {
           "button": "Ask whether the customer bought a package",
           "again": "Ask again whether the customer bought a package",
-          "confirm": "You ask {count, plural, one {# registration} other {# registrations}} with status New by e-mail whether they bought a package. Links sent earlier stop working.",
-          "none": "There are no registrations with status New."
+          "intro": "Every customer gets a mail with a personal link to report the package and the number of travellers."
         },
         "details": {
           "button": "Ask for details",
           "again": "Ask for details again",
-          "confirm": "You ask {count, plural, one {# registration} other {# registrations}} with a bought package by e-mail for the details of the travellers and the confirmation from Nusuk. Links sent earlier stop working.",
-          "none": "There are no registrations with a bought package whose details are still missing."
+          "intro": "Every customer gets a mail with a personal link to fill in the details of all travellers.",
+          "missing": "Ask for missing details"
         }
       },
-      "counting": "Counting...",
-      "send": "Send",
       "close": "Close",
       "progress": "Sending: {done} of {count}. Do not close this page.",
-      "summary": "Sent: {sent}. Failed: {failed}. Skipped: {skipped}.",
-      "notSent": "Not sent:",
       "interrupted": "Sending was interrupted. Please try again.",
       "failed": "That did not work. Please try again.",
       "sent": "The link has been sent.",
-      "failedLine": "The e-mail could not be sent. Please try again later.",
-      "failedLineLinkLost": "The e-mail could not be sent. The link sent earlier no longer works: send the link again."
+      "recipients": "{count, plural, =0 {No customer gets a mail} one {# customer gets a mail} other {# customers get a mail}}",
+      "skipped": "{count} skipped",
+      "askedOn": "{count} already asked on {date} – will be skipped",
+      "askedBefore": "{count} already asked before – will be skipped",
+      "askAgain": "Ask them again too",
+      "cancel": "Cancel",
+      "sendCount": "{count, plural, one {Send # mail} other {Send # mails}}",
+      "doneTitle": "{count, plural, =0 {No mails sent} one {# mail sent} other {# mails sent}}",
+      "sentTo": "Sent to",
+      "failedCount": "{count} failed – try again later",
+      "mailFailed": "Mail not sent",
+      "unknown": "Unknown registration",
+      "reason": {
+        "package_reported": "Package already reported",
+        "package_not_reported": "Package not reported yet",
+        "no_package": "Customer has no package",
+        "converted": "Already converted to a trip",
+        "cancelled": "Registration cancelled",
+        "details_complete": "Details already complete",
+        "already_asked": "Already asked on {date}",
+        "no_email": "No e-mail address",
+        "not_found": "Registration not found"
+      }
     },
     "reason": {
       "customer": "Reported by the customer",
@@ -516,14 +530,9 @@
       "pilgrimDeleted": "Pilgrim deleted"
     },
     "conversion": {
-      "button": "Convert to trip",
       "title": "Convert to trip",
       "checking": "Checking the details…",
       "checkFailed": "The check failed. Please try again.",
-      "lead": "Check the details. After converting, the registration can no longer be changed.",
-      "mainApplicant": "{name} (main applicant)",
-      "roomType": "Room type: {roomType}",
-      "noRoomType": "No room type yet",
       "newPilgrim": "New pilgrim",
       "existingPilgrim": "Existing pilgrim: {name} ({how})",
       "how": {
@@ -534,25 +543,22 @@
       },
       "nameDiffers": "This e-mail address belongs to an existing pilgrim with another name. If that is wrong, change the traveller’s e-mail address first.",
       "alreadyOnTrip": "Already on this trip",
-      "missingTitle": "Still needed before you can convert",
-      "missingPerson": "{label} ({name})",
       "status": "The registration does not have the status ‘Package bought’",
       "duplicatePilgrim": "Two travellers have the same e-mail address or are the same existing pilgrim; change the e-mail address",
-      "confirm": "Convert",
       "converting": "Converting…",
-      "cancel": "Back",
+      "cancel": "Cancel",
       "close": "Close",
       "failed": "Converting failed. Please try again.",
-      "done": "The registration is placed on the trip {trip}.",
       "account": {
-        "invited": "{name}: The start e-mail for the app is being sent",
-        "later": "{name}: The start e-mail follows as soon as there is access to the app",
-        "ready": "{name}: Already has an account",
-        "no_email": "{name}: No e-mail address and no account to link to. Check the pilgrim.",
-        "failed": "{name}: The account or the activation e-mail failed. Check the pilgrim.",
-        "linked": "{name}: Linked to the main applicant’s account",
-        "no_account_pages": "{name}: No activation e-mail sent: no account pages are set up for this app.",
-        "app_disabled": "{name}: No account made: this company's app is disabled."
+        "invited": "start mail for the app is being sent",
+        "later": "start mail follows when the app opens for the trip",
+        "ready": "already has an account",
+        "no_email": "no e-mail address and no account to link to. Check the pilgrim.",
+        "failed": "the account or the activation mail failed. Check the pilgrim.",
+        "linked": "linked to the account of {main}",
+        "no_account_pages": "no activation mail sent: no account pages set for this app",
+        "app_disabled": "no account made: this company's app is disabled",
+        "role": "Own account"
       },
       "documentsFailed": "These documents were not copied. Add them on the pilgrim.",
       "documentOf": "{kind} of {name}",
@@ -562,22 +568,64 @@
         "nusuk_confirmation": "Nusuk confirmation"
       },
       "mail": {
-        "sent": "The e-mail about the trip has been sent.",
-        "failed": "The e-mail about the trip was not sent.",
+        "sent": "The mail about the trip was sent to {email}.",
+        "failed": "The mail about the trip to {email} was not sent.",
         "no_address": "There is no e-mail address, so no e-mail about the trip was sent."
       },
-      "bulkButton": "Convert ({count})",
       "bulkTitle": "Convert registrations",
-      "bulkConfirm": "You are converting {count, plural, one {# registration} other {# registrations}} to the trip of the package. A registration that misses something is not converted.",
       "bulkProgress": "Converting: {done} of {count}.",
-      "bulkSummary": "Converted: {converted}. Not converted: {skipped}.",
       "bulkConverted": "Converted",
       "bulkIncomplete": "Not converted, details are missing",
       "bulkRefused": "Not converted: {message}",
       "bulkUnknown": "Unknown registration",
       "bulkInterrupted": "Converting was interrupted. Not processed: {count}. Check the list and try again.",
-      "ownAccount": "Own account",
-      "linkedAccount": "Will be linked to the main applicant"
+      "subject": "{number} · {name}",
+      "placedOn": "Will be placed on",
+      "packageName": "package {name}",
+      "travellers": "{count, plural, one {# traveller} other {# travellers}}",
+      "room": {
+        "1-persoons": "Single room",
+        "2-persoons": "2-person room",
+        "3-persoons": "3-person room",
+        "4-persoons": "4-person room"
+      },
+      "person": {
+        "main": "Main applicant",
+        "partner": "Partner",
+        "child": "Child",
+        "parent": "Parent",
+        "sibling": "Sibling",
+        "other": "Companion",
+        "ownAccount": "own account",
+        "linked": "linked to {name}"
+      },
+      "existing": "Existing pilgrim",
+      "explanation": "After converting, the travellers are pilgrims on the trip and the customer can no longer change the registration. The activation mail follows when the app opens for the trip.",
+      "notReady": "Not ready to convert yet",
+      "byOrganizer": "To be solved by the organizer",
+      "byCustomer": "Missing from the customer",
+      "packageTrip": "Package {name} has no trip yet",
+      "linkTrip": "Link a trip",
+      "registration": "Registration",
+      "companion": "Companion {number}",
+      "askMissing": "Ask for missing details",
+      "askedMissing": "The customer got a mail with what is still missing.",
+      "doneTitle": "Placed on {trip}",
+      "doneSubtitle": "{number} · {count, plural, one {# traveller is now a pilgrim} other {# travellers are now pilgrims}} on this trip.",
+      "toTrip": "To the trip",
+      "badge": {
+        "invited": "Invited",
+        "later": "Start mail follows",
+        "ready": "Has account",
+        "linked": "Linked",
+        "attention": "Check"
+      },
+      "bulkIntro": "Every registration is placed on the trip of its package. A registration that still misses something is not converted.",
+      "bulkRecipients": "{count, plural, =0 {No registration will be converted} one {# registration will be converted} other {# registrations will be converted}}",
+      "bulkSkipped": "{count} skipped",
+      "bulkSend": "{count, plural, one {Convert # registration} other {Convert # registrations}}",
+      "bulkDone": "{count, plural, =0 {No registrations converted} one {# registration converted} other {# registrations converted}}",
+      "bulkNotDone": "{count} not converted"
     },
     "removal": {
       "title": "Remove pilgrim from trip",
@@ -607,13 +655,92 @@
         "submitted": "Submitted",
         "complete": "Complete"
       },
-      "mismatch": "Different number of travellers",
-      "mismatchDetail": "The details hold {count, plural, one {# traveller} other {# travellers}}.",
       "packageAskedAt": "Package question sent on",
       "packageReportedAt": "Package reported on",
       "detailsAskedAt": "Details requested on",
       "detailsSubmittedAt": "Details submitted on",
       "reportedPersonCount": "Reported number of persons"
+    },
+    "summary": "{active, plural, one {# active registration} other {# active registrations}} ({total} in total) · {travellers, plural, one {# traveller} other {# travellers}}",
+    "views": {
+      "label": "Registrations by status",
+      "active": "Active",
+      "all": "All",
+      "new": "New",
+      "waiting": "Waiting for customer",
+      "package_bought": "Package bought",
+      "ready": "Ready to convert",
+      "converted": "Converted",
+      "no_package": "No package",
+      "cancelled": "Cancelled"
+    },
+    "progress": {
+      "bar": "Step {done} of {total}",
+      "packageNotAsked": "Package question not sent yet",
+      "packageAsked": "Package question {when} · {count, plural, one {# reminder} other {# reminders}}",
+      "detailsNotAsked": "Details not requested yet",
+      "detailsAsked": "Details requested · {filled} of {total} filled in",
+      "detailsSubmitted": "Details handed in · {filled} of {total} filled in",
+      "complete": "Details complete · ready to convert",
+      "completeWithoutTrip": "Details complete · package has no trip yet",
+      "converted": "Converted to a trip",
+      "noPackage": "Customer has no package",
+      "cancelled": "Registration cancelled"
+    },
+    "selection": {
+      "label": "Actions for registrations",
+      "count": "{count} selected",
+      "all": "Select all {count}",
+      "clear": "Clear selection",
+      "askPackage": "Ask for package ({count})",
+      "askDetails": "Ask for details ({count})",
+      "convert": "Convert to trip ({count})",
+      "nonePackage": "None of the selected customers can be asked about the package.",
+      "noneDetails": "None of the selected registrations can be asked for details: the package is not reported or the details are complete.",
+      "noneConvert": "None of the selected registrations has a bought package.",
+      "openPackage": "<b>{count, plural, one {# registration} other {# registrations}}</b> {count, plural, one {is} other {are}} waiting for the package question",
+      "openDetails": "<b>{count, plural, one {# registration} other {# registrations}}</b> {count, plural, one {is} other {are}} waiting for the details request",
+      "openDetailsToo": "<b>{count}</b> for the details request",
+      "loadFailed": "The registrations could not be loaded. Try again."
+    },
+    "csv": {
+      "status": {
+        "converted": "Converted"
+      }
+    },
+    "next": {
+      "title": "Next step",
+      "subtitle": "{season} · {name} · {count, plural, one {# traveller} other {# travellers}}",
+      "steps": "Progress of the registration",
+      "step": {
+        "registered": "Registered",
+        "package": "Package reported",
+        "details": "Details",
+        "converted": "Converted"
+      },
+      "fact": {
+        "package": "Package",
+        "reportedCount": "Reported number",
+        "reportedAt": "Reported on",
+        "trip": "Trip",
+        "roomType": "Room type",
+        "details": "Details",
+        "noTrip": "No trip yet",
+        "travellers": "{count, plural, one {# traveller} other {# travellers}}"
+      },
+      "text": {
+        "packageNotAsked": "Ask the customer whether a package was bought on Nusuk. The customer gets a mail with a personal link.",
+        "packageAsked": "The customer got the question about the package and has not answered yet. You can ask again.",
+        "detailsNotAsked": "The package is reported. Ask the customer for the details of all travellers: room type, Nusuk confirmation, passports and photos.",
+        "detailsAsked": "The customer was asked for the details and has not handed them in yet. You can ask again.",
+        "detailsSubmitted": "The customer handed in the details, but something is still missing. The mail says what is still needed.",
+        "complete": "All details are complete. Convert the registration to the trip of the package; the travellers become pilgrims on {trip}.",
+        "completeWithoutTrip": "All details are complete, but the package has no trip yet. Link a trip to the package first.",
+        "converted": "This registration was converted to a trip. The details can no longer be changed here.",
+        "noPackage": "The customer bought no package. Has that changed? Ask the customer again.",
+        "cancelled": "This registration was cancelled. Reopen it to continue."
+      },
+      "missing": "Still missing"
     }
   },
   "analytics": {

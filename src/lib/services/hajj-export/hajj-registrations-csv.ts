@@ -46,10 +46,15 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 });
 
+/** Stands for "not asked any more"; on its own it is no formula. */
+const NOT_APPLICABLE = '-';
+/** Card #764: nothing is still expected from these registrations. */
+const CLOSED_STATUSES = ['no_package', 'cancelled', 'converted'];
+
 function neutralise(value: string): string {
-  const prefixed = FORMULA_TRIGGERS.some((trigger) => value.startsWith(trigger))
-    ? `'${value}`
-    : value;
+  const isFormula =
+    value !== NOT_APPLICABLE && FORMULA_TRIGGERS.some((trigger) => value.startsWith(trigger));
+  const prefixed = isFormula ? `'${value}` : value;
   return prefixed.replace(/\r\n|\r|\n/g, ' ');
 }
 
@@ -66,6 +71,13 @@ function genderLabel(gender: HajjListRpcRow['main_gender'], translate: Translate
 
 function yesNo(value: boolean, translate: Translate): string {
   return value ? translate('yes') : translate('no');
+}
+
+/** Whether a document is there; a missing one of a closed registration is not a "no". */
+function documentCell(isPresent: boolean, row: HajjListRpcRow, translate: Translate): string {
+  return !isPresent && CLOSED_STATUSES.includes(row.status)
+    ? NOT_APPLICABLE
+    : yesNo(isPresent, translate);
 }
 
 /** `dd-mm-jjjj uu:mm` in the time of Amsterdam. */
@@ -122,8 +134,8 @@ function toCells(row: HajjListRpcRow, translate: Translate, custom?: CsvCustomAn
     row.contact_phone,
     row.main_passport_number ?? '',
     String(row.companion_count),
-    yesNo(row.has_photo, translate),
-    yesNo(row.has_passport_copy, translate),
+    documentCell(row.has_photo, row, translate),
+    documentCell(row.has_passport_copy, row, translate),
     formatAmsterdamDateTime(row.created_at),
     statusLabel(row.status, translate),
     row.package_name ?? '',

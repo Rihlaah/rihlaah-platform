@@ -70,7 +70,7 @@ export default function HajjExportButton(props: HajjExportButtonProps) {
         onClick={runExport}
         disabled={busy || nothingToExport}
         title={nothingToExport ? translate('nothing') : undefined}
-        className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 font-medium text-gray-900 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {busy ? translate('busy') : translate('idle')}
       </button>

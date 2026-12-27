@@ -7,6 +7,7 @@ import {
   formatCurrency,
   formatDateRangeText,
   formatDateTime,
+  formatDaysAgo,
   formatNumber,
   formatTime,
 } from '@/lib/i18n/format';
@@ -114,5 +115,21 @@ describe('formatDateRangeText', () => {
     expect(formatDateRangeText({ start: '13-01-2027', end: '23-01-2027' }, 'ar', arabic)).toBe(
       '\u2068' + '13-01-2027' + '\u2069 حتى \u2068' + '23-01-2027' + '\u2069',
     );
+  });
+});
+
+describe('formatDaysAgo', () => {
+  const NOW = new Date('2027-04-10T09:00:00');
+  const lateOn = (day: string) => new Date(`2027-04-${day}T23:00:00`).toISOString();
+
+  it('counts calendar days, with words for the latest ones', () => {
+    expect(formatDaysAgo(lateOn('10'), 'nl', NOW)).toBe('vandaag');
+    expect(formatDaysAgo(lateOn('09'), 'nl', NOW)).toBe('gisteren');
+    expect(formatDaysAgo(lateOn('08'), 'nl', NOW)).toBe('2 dagen geleden');
+    expect(formatDaysAgo(lateOn('08'), 'en', NOW)).toBe('2 days ago');
+  });
+
+  it('writes Western digits in Arabic', () => {
+    expect(formatDaysAgo(lateOn('05'), 'ar', NOW)).not.toMatch(NON_ASCII_DIGITS);
   });
 });

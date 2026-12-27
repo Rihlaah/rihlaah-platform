@@ -62,6 +62,28 @@ export function skipReasonOf(
   return askedAtOf(candidate, step) && !includeAsked ? 'already_asked' : null;
 }
 
+export interface HajjRequestSplit<Row> {
+  recipients: Row[];
+  skipped: { row: Row; reason: HajjSkipReason }[];
+}
+
+/** Who gets the mail and who does not, before it is sent. */
+export function splitRecipients<Row extends HajjRequestCandidate & { email: string }>(
+  rows: Row[],
+  choice: { step: HajjRequestStep; includeAsked: boolean },
+): HajjRequestSplit<Row> {
+  const split: HajjRequestSplit<Row> = { recipients: [], skipped: [] };
+  for (const row of rows) {
+    const reason = skipReasonOf(row, choice) ?? (row.email ? null : 'no_email');
+    if (reason) {
+      split.skipped.push({ row, reason });
+    } else {
+      split.recipients.push(row);
+    }
+  }
+  return split;
+}
+
 export interface HajjBulkRequestLine {
   id: string;
   /** Null when the registration was not found. */

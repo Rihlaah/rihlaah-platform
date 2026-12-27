@@ -8,7 +8,8 @@ import {
   unionOf,
   valuesOf,
 } from './domains';
-import { type Exemption, type Lookup, lookup, under } from './registry';
+import { exempt, type Exemption, type Lookup, lookup, under } from './registry';
+import { HAJJ_MAIL_LOOKUPS, HAJJ_REGISTRATION_LOOKUPS } from './registry-hajj-registrations';
 
 // Card #703: the dynamic lookups of the Hajj dashboard, seasons, analytics and public page.
 
@@ -18,103 +19,27 @@ const API_RESPONSES = 'src/lib/services/hajj-registration/hajj-api-responses.ts'
 const DEFAULT_CONTENT = 'src/lib/services/hajj/default-season-content.ts';
 const DEFAULT_STEPS = 'src/lib/services/hajj/default-season-steps.ts';
 const STATUS_RULES = 'src/lib/services/hajj-dashboard/registration-status.ts';
-const MISSING_LABELS = 'src/lib/services/hajj-dashboard/missing-labels.ts';
 const STATUS_REASON = 'src/lib/services/hajj-dashboard/status-reason.ts';
 const ACTION_RESPONSES = 'src/lib/services/hajj-registration-actions/responses.ts';
 const REFUSAL_CODES = 'src/lib/services/hajj-registration-actions/refusals.ts';
 const SEASON_HTTP = 'src/lib/services/hajj-seasons/hajj-season-http.ts';
 const PACKAGE_SCHEMA = 'src/lib/validations/hajj-package.schema.ts';
 const CONVERSION_TYPES = 'src/lib/services/hajj-conversion/conversion-types.ts';
-const CONVERSION_MISSING = 'src/components/hajj/conversion/HajjConversionMissing.tsx';
-const CONVERSION_OUTCOME = 'src/components/hajj/conversion/HajjConversionOutcome.tsx';
-const PACKAGE_ROUTE = 'src/lib/services/hajj-package/package-public-route.ts';
-const PACKAGE_SITE_ROUTE = 'src/lib/services/hajj-package/package-site-route.ts';
-const PACKAGE_OUTCOME = 'src/lib/services/hajj-package/package-outcome.ts';
 const PACKAGE_BODY = 'src/lib/services/hajj-package/package-body.ts';
 const PACKAGE_SAVE_SCHEMA = 'src/lib/validations/hajj-package-save.schema.ts';
 const HAJJ_PUBLIC_UI = ['src/components/hajj', 'src/app/(public)/hajj'];
 // Card #768: the `copy` of the package page reads below hajj.public.package.
 const PACKAGE_PAGE_UI = 'src/components/hajj/package/';
 
-// Card #830: the mail of each step has its own group of texts.
-const PACKAGE_MAIL = 'src/emails/HajjPackageRequestEmail.tsx';
-const mailKeys = (...names: string[]) =>
-  valuesOf(PACKAGE_MAIL, 'MAIL_TEXTS').flatMap((group) => under(`${group}.`, names));
-const PACKAGE_MAIL_LOOKUPS: Lookup[] = [
-  lookup(
-    PACKAGE_MAIL,
-    "translate(`${MAIL_TEXTS[params.step]}.${params.reminder ? 'reminderSubject' : 'subject'}`)",
-    mailKeys('reminderSubject', 'subject'),
-    'email',
-  ),
-  lookup(
-    PACKAGE_MAIL,
-    "translate(`${texts}.${props.reminder ? 'reminderIntro' : 'intro'}`)",
-    mailKeys('reminderIntro', 'intro'),
-    'email',
-  ),
-  ...['preview', 'headerTitle', 'cta', 'what', 'extra'].map((name) =>
-    lookup(PACKAGE_MAIL, `translate(\`\${texts}.${name}\`)`, mailKeys(name), 'email'),
-  ),
-];
-
-const LIST_FILTERS = 'src/lib/services/hajj-dashboard/list-filters.ts';
-const stepKeys = (...names: string[]) =>
-  valuesOf(STATUS_RULES, 'HAJJ_REQUEST_STEPS').flatMap((step) => under(`steps.${step}.`, names));
-const REQUEST_STEP_LOOKUPS: Lookup[] = [
-  lookup(
-    'src/components/hajj/package-request/HajjBulkPackageRequest.tsx',
-    'translate(`steps.${step}.button`)',
-    stepKeys('button'),
-  ),
-  lookup(
-    'src/components/hajj/package-request/HajjBulkProgress.tsx',
-    'translate(`steps.${requestStep}.none`)',
-    stepKeys('none'),
-  ),
-  lookup(
-    'src/components/hajj/package-request/HajjBulkProgress.tsx',
-    'translate(`steps.${requestStep}.confirm`)',
-    stepKeys('confirm'),
-  ),
-  lookup(
-    'src/components/hajj/package-request/HajjSendLinkButton.tsx',
-    "translate(`steps.${step}.${again ? 'again' : 'button'}`)",
-    stepKeys('again', 'button'),
-  ),
-  lookup(
-    'src/components/hajj/dashboard/HajjStepFilters.tsx',
-    'translate(`steps.state.${state}`)',
-    under('steps.state.', valuesOf(LIST_FILTERS, 'HAJJ_DETAILS_STATES')),
-  ),
-  lookup(
-    'src/components/hajj/dashboard/HajjStepCells.tsx',
-    'translate(`state.${row.detailsState}`)',
-    under('state.', valuesOf(LIST_FILTERS, 'HAJJ_DETAILS_STATES')),
-  ),
-];
-
 export const HAJJ_LOOKUPS: Lookup[] = [
-  lookup(
-    PACKAGE_SITE_ROUTE,
-    'translate(`package.api.${refusal.reason}`)',
-    under('package.api.', unionOf(PACKAGE_OUTCOME, 'HajjPackageReason')),
-    'hajj.public',
-  ),
-  lookup(
-    PACKAGE_ROUTE,
-    'translate(`package.api.${refusal.reason}`)',
-    under('package.api.', unionOf(PACKAGE_OUTCOME, 'HajjPackageReason')),
-    'hajj.public',
-  ),
   lookup(
     PACKAGE_BODY,
     'translate(`package.validation.${key}`)',
     under('package.validation.', literalKeysIn(PACKAGE_SAVE_SCHEMA)),
     'hajj.public',
   ),
-  ...PACKAGE_MAIL_LOOKUPS,
-  ...REQUEST_STEP_LOOKUPS,
+  ...HAJJ_MAIL_LOOKUPS,
+  ...HAJJ_REGISTRATION_LOOKUPS,
   lookup(
     'src/components/hajj/registration-add/HajjAddRegistrationForm.tsx',
     'edit(`fields.${name}`)',
@@ -199,11 +124,6 @@ export const HAJJ_LOOKUPS: Lookup[] = [
   ),
   lookup(
     'src/components/hajj/registration-status/HajjStatusPanel.tsx',
-    'translate(offered)',
-    valuesOf('src/lib/services/hajj-dashboard/registration-status.ts', 'HAJJ_STATUS_ACTIONS'),
-  ),
-  lookup(
-    'src/components/hajj/registration-status/HajjStatusPanel.tsx',
     'translate(`dialogTitle.${action}`)',
     under(
       'dialogTitle.',
@@ -258,47 +178,6 @@ export const HAJJ_LOOKUPS: Lookup[] = [
     'src/components/hajj/conversion/HajjConversionCheck.tsx',
     'translate(`how.${match.by}`)',
     under('how.', unionOf(CONVERSION_TYPES, 'HajjMatchedBy')),
-  ),
-  lookup(
-    'src/components/hajj/conversion/HajjConversionCheck.tsx',
-    'rooms(roomType)',
-    valuesOf(PACKAGE_SCHEMA, 'HAJJ_ROOM_TYPES'),
-  ),
-  lookup(CONVERSION_MISSING, 'field(missingKeyOf(item))', [
-    ...valuesOf(MISSING_LABELS, 'CODE_KEYS'),
-    ...valuesOf(MISSING_LABELS, 'PERSON_FIELD_KEYS'),
-    ...valuesOf(MISSING_LABELS, 'OTHER_KEY'),
-  ]),
-  lookup(CONVERSION_MISSING, 'translate(explained)', valuesOf(CONVERSION_MISSING, 'EXPLAINED')),
-  lookup(
-    CONVERSION_OUTCOME,
-    'translate(`account.${person.account}`)',
-    under('account.', unionOf(CONVERSION_TYPES, 'HajjAccountOutcome')),
-  ),
-  lookup(
-    CONVERSION_OUTCOME,
-    'translate(`kind.${document.kind}`)',
-    under('kind.', unionOf(CONVERSION_TYPES, 'HajjDocumentCopyKind')),
-  ),
-  lookup(
-    CONVERSION_OUTCOME,
-    'translate(`mail.${mail}`)',
-    under('mail.', unionOf(CONVERSION_TYPES, 'HajjAllocationMailOutcome')),
-  ),
-  lookup('src/components/hajj/dashboard/HajjCompleteness.tsx', 'translate(missingKeyOf(item))', [
-    ...valuesOf(MISSING_LABELS, 'CODE_KEYS'),
-    ...valuesOf(MISSING_LABELS, 'PERSON_FIELD_KEYS'),
-    ...valuesOf(MISSING_LABELS, 'OTHER_KEY'),
-  ]),
-  lookup(
-    'src/components/hajj/dashboard/HajjStatusBadge.tsx',
-    'translate(`status.${status}`)',
-    under('status.', valuesOf(STATUS_RULES, 'HAJJ_REGISTRATION_STATUSES')),
-  ),
-  lookup(
-    'src/components/hajj/dashboard/HajjStatusFilter.tsx',
-    'translate(`status.${status}`)',
-    under('status.', valuesOf(STATUS_RULES, 'HAJJ_REGISTRATION_STATUSES')),
   ),
   lookup(
     'src/app/api/organizer/hajj/registrations/export/route.ts',
@@ -538,4 +417,10 @@ function hajjFailureFallbacks(): string[] {
   ];
 }
 
-export const HAJJ_EXEMPTIONS: Exemption[] = [];
+export const HAJJ_EXEMPTIONS: Exemption[] = [
+  exempt(
+    'src/lib/email/hajj-mail-language.ts',
+    'translate(key)',
+    'passes the key of the mail on to the translator it wraps; the mails register their own keys',
+  ),
+];

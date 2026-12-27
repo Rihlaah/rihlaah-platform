@@ -13,6 +13,8 @@ const CODE_KEYS: Record<string, string> = {
   EMERGENCY_CONTACT_MISSING: 'emergencyContact',
   NUSUK_ACCOUNT_EMAIL_MISSING: 'nusukAccountEmail',
   DUPLICATE_PILGRIM: 'duplicatePilgrim',
+  COMPANION_MISSING: 'companion',
+  COMPANION_OUTSIDE_COUNT: 'outsideCount',
 };
 
 const PERSON_FIELD_KEYS: Record<string, string> = {

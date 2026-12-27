@@ -80,25 +80,36 @@ async function request(
   return outcome === 'skipped' ? { outcome, reason: 'cancelled' } : { outcome };
 }
 
+/** Nobody can be asked any more, so the rest is not tried. */
+const stopsEveryone = (error: unknown): boolean =>
+  error instanceof HajjRegistrationActionError && error.code === 'HAJJ_MODULE_DISABLED';
+
 async function requestOne(
-  session: HajjOrganizerSession,
+  { client, organizationId }: HajjOrganizerSession,
   id: string,
   bulk: BulkRequest,
 ): Promise<HajjBulkRequestLine> {
-  const { client, organizationId } = session;
-  const registration = await fetchHajjRequestRecipient(client, {
-    registrationId: id,
-    organizationId,
-  });
-  if (!registration) {
-    return { id, registrationNumber: null, name: '', outcome: 'skipped', reason: 'not_found' };
+  const key = { registrationId: id, organizationId };
+  let line = { id, registrationNumber: null as string | null, name: '' };
+  try {
+    const registration = await fetchHajjRequestRecipient(client, key);
+    if (!registration) {
+      return { ...line, outcome: 'skipped', reason: 'not_found' };
+    }
+    line = {
+      id,
+      registrationNumber: registration.registration_number,
+      name: `${registration.contact_first_name} ${registration.contact_last_name}`.trim(),
+    };
+    return { ...line, ...(await request(organizationId, registration, bulk)) };
+  } catch (error: unknown) {
+    if (stopsEveryone(error)) {
+      throw error;
+    }
+    // One that fails never hides what was sent to the others.
+    console.error('[hajj-package-request] one registration of a bulk request failed', error);
+    return { ...line, outcome: 'failed' };
   }
-  return {
-    id,
-    registrationNumber: registration.registration_number,
-    name: `${registration.contact_first_name} ${registration.contact_last_name}`.trim(),
-    ...(await request(organizationId, registration, bulk)),
-  };
 }
 
 export async function requestHajjRegistrations(

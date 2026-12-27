@@ -2,8 +2,10 @@ import 'server-only';
 
 import { markHajjRegistrationSeen } from '@/lib/repositories/hajj-dashboard-action-repository';
 import {
+  countHajjRegistrationViews,
   fetchHajjRegistrationRow,
   fetchHajjSeasonRows,
+  fetchListedRegistration,
   fetchOrganizationHajjEnabled,
   fetchOrganizationHasHajjTrips,
   listHajjRegistrationRows,
@@ -12,9 +14,10 @@ import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import { OrganizerNotFoundError } from '@/lib/services/organizer/organizer-service-errors';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
 
-import { toDashboardSeason, toRegistrationListRow } from './hajj-dashboard-mappers';
+import { toDashboardSeason, toRegistrationListRow, toViewCounts } from './hajj-dashboard-mappers';
 import { HAJJ_DASHBOARD_PAGE_SIZE } from './hajj-dashboard-types';
 import { toRegistrationDetail } from './hajj-detail-mapper';
+import { DEFAULT_LIST_VIEW } from './list-filters';
 
 import type { HajjSeasonRow } from './hajj-dashboard-rows';
 import type { HajjRegistrationDetail, HajjRegistrationListResult } from './hajj-dashboard-types';
@@ -103,26 +106,29 @@ export async function listHajjDashboardRegistrations(
     season: null,
     rows: [],
     total: 0,
+    counts: {},
     page,
     pageSize: HAJJ_DASHBOARD_PAGE_SIZE,
   };
   if (!chosen) {
     return empty;
   }
-  const rows = await listHajjRegistrationRows(client, {
-    seasonId: chosen.id,
-    search: request.search.trim(),
-    limit: HAJJ_DASHBOARD_PAGE_SIZE,
-    offset: (page - 1) * HAJJ_DASHBOARD_PAGE_SIZE,
-    status: request.status ?? null,
-    packageReported: request.packageReported ?? null,
-    detailsState: request.detailsState ?? null,
-  });
+  const scope = { seasonId: chosen.id, search: request.search.trim() };
+  const [rows, counts] = await Promise.all([
+    listHajjRegistrationRows(client, {
+      ...scope,
+      limit: HAJJ_DASHBOARD_PAGE_SIZE,
+      offset: (page - 1) * HAJJ_DASHBOARD_PAGE_SIZE,
+      view: request.view ?? DEFAULT_LIST_VIEW,
+    }),
+    countHajjRegistrationViews(client, scope),
+  ]);
   return {
     ...empty,
     season: toDashboardSeason(chosen),
     rows: rows.map(toRegistrationListRow),
     total: Number(rows[0]?.total_count ?? 0),
+    counts: toViewCounts(counts),
   };
 }
 
@@ -179,12 +185,15 @@ export async function getHajjRegistrationDetail(
     throw new OrganizerNotFoundError(NOT_FOUND_MESSAGE);
   }
   const { client, organizationId } = await openEnabledDashboard(request);
-  const row = await fetchHajjRegistrationRow(client, request.registrationId);
-  const seasonRows = await fetchHajjSeasonRows(client, organizationId);
+  const [row, seasonRows] = await Promise.all([
+    fetchHajjRegistrationRow(client, request.registrationId),
+    fetchHajjSeasonRows(client, organizationId),
+  ]);
   const season = seasonRows.find((candidate) => candidate.id === row?.season?.id);
   if (!row || !season) {
     throw new OrganizerNotFoundError(NOT_FOUND_MESSAGE);
   }
+  const listed = await fetchListedRegistration(client, season.id, row.id);
   await markSeen(row.id, organizationId);
-  return toRegistrationDetail(row, toDashboardSeason(season).name);
+  return toRegistrationDetail(row, { seasonName: toDashboardSeason(season).name, listed });
 }

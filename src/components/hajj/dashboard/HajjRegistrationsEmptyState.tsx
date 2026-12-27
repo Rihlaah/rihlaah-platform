@@ -6,12 +6,7 @@ import { HAJJ_NEW_SEASON_PATH } from '@/lib/services/hajj-seasons/hajj-season-pa
 import type { Translate } from '@/lib/i18n/translate';
 
 export type HajjEmptyKind =
-  | 'no-season'
-  | 'no-registrations'
-  | 'no-results'
-  | 'no-status-results'
-  | 'no-filter-results'
-  | 'empty-page';
+  'no-season' | 'no-registrations' | 'no-results' | 'no-status-results' | 'empty-page';
 
 interface HajjRegistrationsEmptyStateProps {
   kind: HajjEmptyKind;
@@ -28,8 +23,6 @@ function messageFor(kind: HajjEmptyKind, search: string, translate: Translate): 
       return translate('empty.noResults', { search });
     case 'no-status-results':
       return translate('empty.noStatusResults');
-    case 'no-filter-results':
-      return translate('empty.noFilterResults');
     case 'empty-page':
       return translate('empty.emptyPage');
   }

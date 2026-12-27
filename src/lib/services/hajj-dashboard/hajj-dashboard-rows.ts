@@ -28,6 +28,7 @@ export interface HajjMissingRow {
   code: string;
   field?: string | null;
   person_id?: string | null;
+  sort_order?: number | null;
 }
 
 export interface HajjListRpcRow extends HajjStepColumns {
@@ -52,10 +53,18 @@ export interface HajjListRpcRow extends HajjStepColumns {
   package_name: string | null;
   /** Null until the package is reported. */
   details_state: string | null;
-  person_count_mismatch: boolean | null;
+  details_filled: number | null;
+  details_total: number | null;
   changed_by_customer: boolean;
   /** Null when the database would not tell; never to be read as "complete". */
   missing: HajjMissingRow[] | null;
+}
+
+/** One view of the list, counted. */
+export interface HajjCountRpcRow {
+  view: string;
+  registrations: number | string;
+  travellers: number | string;
 }
 
 export interface HajjRegistrationPersonRow {
@@ -64,8 +73,9 @@ export interface HajjRegistrationPersonRow {
   person_type: string;
   relationship: string | null;
   is_main_applicant: boolean;
-  first_name: string;
-  last_name: string;
+  /** Unknown for a companion who still has to be filled in. */
+  first_name: string | null;
+  last_name: string | null;
   gender: 'male' | 'female' | null;
   email: string | null;
   phone: string | null;
@@ -105,6 +115,7 @@ export interface HajjRegistrationRow extends HajjStepColumns {
   emergency_contact_phone: string | null;
   emergency_contact_relationship: string | null;
   package_id: string | null;
+  package: { name: string; trip: { name: string } | null } | null;
   room_type: string | null;
   nusuk_reference: string | null;
   nusuk_confirmation_path: string | null;

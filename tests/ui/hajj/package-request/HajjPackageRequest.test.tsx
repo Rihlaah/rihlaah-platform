@@ -3,17 +3,20 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import HajjBulkPackageRequest from '@/components/hajj/package-request/HajjBulkPackageRequest';
+import HajjRequestDialog from '@/components/hajj/package-request/HajjRequestDialog';
 import HajjSendLinkButton from '@/components/hajj/package-request/HajjSendLinkButton';
 
+import { listRow } from '../../../stubs/hajj-list-row';
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
+import type { HajjRegistrationListRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
+import type { HajjRequestStep } from '@/lib/services/hajj-dashboard/registration-status';
 import type { ReactElement } from 'react';
 
 const wrapper = await intlWrapper('nl');
 
-// Cards #769 and #830: the two requests on the list, each with a confirmation that names the count,
-// and the request for one registration.
+// Cards #769, #830 and #764: the request for the picked registrations, with who gets a mail and who
+// does not, and the request for one registration.
 
 const mocks = vi.hoisted(() => ({ send: vi.fn(), fetch: vi.fn() }));
 
@@ -30,125 +33,128 @@ function show(element: ReactElement) {
 
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 const PACKAGE_BUTTON = 'Vraag of klant een pakket heeft gekocht';
-const openBulk = () => click(PACKAGE_BUTTON);
-
-const result = (number: string, outcome: string) => ({
-  id: number,
-  registrationNumber: number,
-  outcome,
+const PATH = '/api/organizer/hajj/registrations/package-links';
+const NEW = listRow({ id: 'a', name: 'Noura Benali', registrationNumber: 'HAJ-1' });
+const ASKED = listRow({
+  id: 'b',
+  name: 'Samira Ouali',
+  packageCheckRequestedAt: '2026-12-26T12:00:00Z',
 });
+const BOUGHT = listRow({ id: 'c', name: 'Khadija Bouzid', status: 'package_bought' });
+const finished = vi.fn();
+const closed = vi.fn();
 
-const batch = (results: unknown[], next: string | null) => ({
+const ask = (rows: HajjRegistrationListRow[], step: HajjRequestStep = 'package_check') =>
+  show(<HajjRequestDialog step={step} rows={rows} onSent={finished} onClose={closed} />);
+const list = (name: string) => screen.getByRole('list', { name });
+
+const line = (name: string, outcome: string, overrides: object = {}) => ({
+  id: name,
+  registrationNumber: `HAJ-${name}`,
+  name,
+  outcome,
+  ...overrides,
+});
+const answer = (results: unknown[], remaining: string[] = []) => ({
   ok: true,
-  data: { results, next },
+  data: { results, remaining },
 });
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.fetch.mockResolvedValue({ count: 3 });
 });
 
-describe('HajjBulkPackageRequest', () => {
-  it('asks to confirm with the number of new registrations before anything is sent', async () => {
-    show(<HajjBulkPackageRequest seasonSlug="hadj 2027" step="package_check" />);
+describe('HajjRequestDialog', () => {
+  it('shows who gets a mail, who was asked before and who is left out', () => {
+    ask([NEW, ASKED, BOUGHT]);
 
-    await openBulk();
-
-    expect(await screen.findByText(/3 aanmeldingen met de status Nieuw/)).toBeInTheDocument();
-    expect(mocks.fetch).toHaveBeenCalledWith(
-      '/api/organizer/hajj/registrations/package-links?season=hadj%202027&step=package_check',
+    expect(screen.getByRole('dialog', { name: PACKAGE_BUTTON })).toBeInTheDocument();
+    expect(list('1 klant krijgt een mail')).toHaveTextContent('Noura BenaliHAJ-1');
+    expect(list('1 al gevraagd op 26-12-2026 – wordt overgeslagen')).toHaveTextContent(
+      'Samira Ouali',
     );
+    expect(list('1 overgeslagen')).toHaveTextContent('Khadija BouzidPakket al gemeld');
     expect(mocks.send).not.toHaveBeenCalled();
   });
 
-  it('asks for the details of the registrations with a package', async () => {
-    mocks.send.mockResolvedValue(batch([result('HAJ-1', 'sent')], null));
-    show(<HajjBulkPackageRequest seasonSlug="hadj-2027" step="details" />);
+  it('mails who was asked before only when that is chosen', async () => {
+    mocks.send.mockResolvedValue(answer([line('Noura', 'sent'), line('Samira', 'sent')]));
+    ask([NEW, ASKED]);
 
-    await click('Vraag om gegevens');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Ook opnieuw vragen' }));
+    await click('Verstuur 2 mails');
 
-    expect(await screen.findByText(/3 aanmeldingen met een gekocht pakket/)).toBeInTheDocument();
-    expect(mocks.fetch).toHaveBeenCalledWith(expect.stringContaining('step=details'));
-    await click('Versturen');
-    expect(mocks.send.mock.calls[0]?.[2]).toMatchObject({ step: 'details' });
+    expect(mocks.send).toHaveBeenCalledWith(PATH, 'POST', {
+      step: 'package_check',
+      registrationIds: ['a', 'b'],
+      includeAsked: true,
+    });
+    expect(await screen.findByRole('dialog', { name: '2 mails verstuurd' })).toBeInTheDocument();
   });
 
-  it('sends batch after batch and sums up, naming what did not go out', async () => {
+  it('skips complete details', () => {
+    ask([{ ...BOUGHT, detailsState: 'complete' }], 'details');
+
+    expect(list('1 overgeslagen')).toHaveTextContent('Gegevens al compleet');
+    expect(screen.getByRole('button', { name: /^Verstuur/ })).toBeDisabled();
+  });
+
+  it('sends what is left over again and says what did not go out', async () => {
     mocks.send
-      .mockResolvedValueOnce(batch([result('HAJ-1', 'sent'), result('HAJ-2', 'failed')], 'id-2'))
-      .mockResolvedValueOnce(batch([result('HAJ-3', 'skipped')], null));
-    show(<HajjBulkPackageRequest seasonSlug="hadj-2027" step="package_check" />);
-    await openBulk();
+      .mockResolvedValueOnce(answer([line('Noura', 'sent')], ['b', 'd']))
+      .mockResolvedValueOnce(
+        answer([
+          line('Omar', 'failed'),
+          line('Sara', 'skipped', { reason: 'cancelled' }),
+          { ...line('', 'skipped', { reason: 'not_found' }), id: 'x' },
+        ]),
+      );
+    ask([NEW, listRow({ id: 'b' }), listRow({ id: 'd' })]);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Versturen' }));
+    await click('Verstuur 3 mails');
 
-    expect(
-      await screen.findByText('Verstuurd: 1. Mislukt: 1. Overgeslagen: 1.'),
-    ).toBeInTheDocument();
-    expect(mocks.send.mock.calls.map((call) => call[2])).toEqual([
-      { season: 'hadj-2027', step: 'package_check', after: null },
-      { season: 'hadj-2027', step: 'package_check', after: 'id-2' },
+    expect(await screen.findByRole('dialog', { name: '1 mail verstuurd' })).toBeInTheDocument();
+    expect(mocks.send.mock.calls.map(([, , body]) => body.registrationIds)).toEqual([
+      ['a', 'b', 'd'],
+      ['b', 'd'],
     ]);
-    const [failed, skipped] = screen.getAllByRole('listitem');
-    expect(failed).toHaveTextContent(
-      'HAJ-2: De e-mail kon niet worden verzonden. Probeer het later opnieuw.',
-    );
-    expect(skipped).toHaveTextContent(/^HAJ-3$/);
-    expect(screen.queryByText('HAJ-1')).not.toBeInTheDocument();
+    expect(list('Verstuurd aan')).toHaveTextContent('Noura');
+    expect(list('1 mislukt – probeer het later opnieuw')).toHaveTextContent('Omar');
+    expect(list('2 overgeslagen')).toHaveTextContent('Aanmelding geannuleerd');
+    expect(list('2 overgeslagen')).toHaveTextContent('Onbekende aanmelding');
+    expect(finished).toHaveBeenCalledTimes(1);
   });
 
-  it('says that the earlier link is gone only where there was one', async () => {
-    mocks.send.mockResolvedValue(batch([{ ...result('HAJ-4', 'failed'), linkLost: true }], null));
-    show(<HajjBulkPackageRequest seasonSlug="hadj-2027" step="package_check" />);
-    await openBulk();
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Versturen' }));
-
-    expect(await screen.findByRole('listitem')).toHaveTextContent(
-      'HAJ-4: De e-mail kon niet worden verzonden. De eerder verstuurde link werkt niet meer: stuur de link opnieuw.',
-    );
-  });
-
-  it('keeps what was sent when a batch is refused', async () => {
+  it('keeps what was sent when a request is refused', async () => {
     mocks.send
-      .mockResolvedValueOnce(batch([result('HAJ-1', 'sent')], 'id-1'))
+      .mockResolvedValueOnce(answer([line('Noura', 'sent')], ['b']))
       .mockResolvedValueOnce({ ok: false, status: 409, message: 'De module staat uit.' });
-    show(<HajjBulkPackageRequest seasonSlug="hadj-2027" step="package_check" />);
-    await openBulk();
+    ask([NEW, listRow({ id: 'b' })]);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Versturen' }));
+    await click('Verstuur 2 mails');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('De module staat uit.');
-    expect(screen.getByText('Verstuurd: 1. Mislukt: 0. Overgeslagen: 0.')).toBeInTheDocument();
+    expect(list('Verstuurd aan')).toHaveTextContent('Noura');
   });
 
-  it('has nothing to send without new registrations', async () => {
-    mocks.fetch.mockResolvedValue({ count: 0 });
-    show(<HajjBulkPackageRequest seasonSlug="hadj-2027" step="package_check" />);
+  it('closes with Escape, but not while it sends', async () => {
+    mocks.send.mockReturnValue(new Promise(() => undefined));
+    ask([NEW]);
 
-    await openBulk();
+    await userEvent.keyboard('{Escape}');
+    expect(closed).toHaveBeenCalledTimes(1);
+    await click('Verstuur 1 mail');
+    await userEvent.keyboard('{Escape}');
 
-    expect(
-      await screen.findByText('Er zijn geen aanmeldingen met de status Nieuw.'),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Versturen' })).not.toBeInTheDocument();
-  });
-
-  it('says that counting failed', async () => {
-    mocks.fetch.mockRejectedValue(new Error('down'));
-    show(<HajjBulkPackageRequest seasonSlug="hadj-2027" step="package_check" />);
-
-    await openBulk();
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Versturen' })).not.toBeInTheDocument();
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status')).toHaveTextContent('Sluit deze pagina niet');
   });
 });
 
 describe('HajjSendLinkButton', () => {
   it('sends the link and confirms', async () => {
     mocks.send.mockResolvedValue({ ok: true, data: { ok: true } });
-    show(<HajjSendLinkButton registrationId="reg/1" step="details" again />);
+    show(<HajjSendLinkButton registrationId="reg/1" step="details" variant="again" />);
 
     await click('Vraag opnieuw om gegevens');
 

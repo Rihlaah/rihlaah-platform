@@ -2,25 +2,41 @@
 
 import { useState } from 'react';
 
-import { canConvertRegistration } from '@/lib/services/hajj-dashboard/registration-status';
+import { isOpenRegistration } from '@/lib/services/hajj-dashboard/registration-status';
 
 import type { HajjRegistrationListRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 
-// Card #772: the registrations picked in the list for the bulk conversion. A row that is no longer
-// shown, or can no longer be converted, drops out by itself.
-export function useHajjSelection(rows: HajjRegistrationListRow[]) {
-  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const selected = rows.filter((row) => canConvertRegistration(row.status) && picked.has(row.id));
-  const toggle = (id: string) =>
+// Cards #772 and #764: the registrations picked in the list. A row that was closed meanwhile drops
+// out by itself; a picked row of another page stays.
+
+type Rows = HajjRegistrationListRow[];
+
+export function useHajjSelection(rows: Rows) {
+  const [picked, setPicked] = useState<ReadonlyMap<string, HajjRegistrationListRow>>(new Map());
+  const latest = new Map(rows.map((row) => [row.id, row]));
+  const selected = [...picked.values()]
+    .map((row) => latest.get(row.id) ?? row)
+    .filter((row) => isOpenRegistration(row.status));
+  const selectable = rows.filter((row) => isOpenRegistration(row.status));
+  const isPageSelected = selectable.length > 0 && selectable.every((row) => picked.has(row.id));
+
+  const add = (added: Rows) =>
+    setPicked((current) => new Map([...current, ...added.map((row) => [row.id, row] as const)]));
+  const remove = (removed: Rows) =>
     setPicked((current) => {
-      const next = new Set(current);
-      if (!next.delete(id)) {
-        next.add(id);
-      }
-      return next;
+      const gone = new Set(removed.map((row) => row.id));
+      return new Map([...current].filter(([id]) => !gone.has(id)));
     });
-  const clear = () => setPicked(new Set());
-  return { selected, isSelected: (id: string) => picked.has(id), toggle, clear };
+
+  return {
+    selected,
+    isPageSelected,
+    isSelected: (id: string) => picked.has(id),
+    toggle: (row: HajjRegistrationListRow) => (picked.has(row.id) ? remove([row]) : add([row])),
+    togglePage: () => (isPageSelected ? remove(selectable) : add(selectable)),
+    add,
+    clear: () => setPicked(new Map()),
+  };
 }
 
-export type HajjSelection = Pick<ReturnType<typeof useHajjSelection>, 'isSelected' | 'toggle'>;
+export type HajjSelection = ReturnType<typeof useHajjSelection>;

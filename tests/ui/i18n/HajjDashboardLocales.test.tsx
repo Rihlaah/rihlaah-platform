@@ -9,9 +9,10 @@ import HajjRegistrationsEmptyState from '@/components/hajj/dashboard/HajjRegistr
 import HajjRegistrationsTable from '@/components/hajj/dashboard/HajjRegistrationsTable';
 
 import { detailPerson, registrationDetail } from '../../stubs/hajj-detail';
+import { listRow } from '../../stubs/hajj-list-row';
 import { intlWrapper } from '../../stubs/intl-wrapper';
 
-import type { HajjRegistrationListRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
+import type { HajjSelection } from '@/hooks/useHajjSelection';
 
 // Card #703: the organiser's Hajj registrations screens in nl, en and ar. Names, numbers, e-mail
 // addresses and the season name are data and stay as they are.
@@ -26,29 +27,15 @@ vi.mock('@/lib/repositories/secure-document-repository', () => ({
 }));
 vi.mock('@/components/hajj/photo-tool/HajjPhotoTool', () => ({ default: () => null }));
 
-const ROW: HajjRegistrationListRow = {
-  id: 'reg-1',
-  registrationNumber: 'HAJ-2027-05-0001',
-  name: 'Aisha Jansen',
-  email: 'aisha@example.com',
-  phone: '0612345678',
-  companionCount: 2,
-  hasPhoto: true,
-  hasPassportCopy: false,
-  createdAt: '2026-12-01T10:30:00Z',
-  status: 'new',
-  packageName: null,
-  missing: [],
-  changedByCustomer: false,
-  packageCheckRequestedAt: null,
-  packageReminderCount: 0,
-  packageReportedAt: null,
-  reportedPersonCount: null,
-  detailsRequestedAt: null,
-  detailsReminderCount: 0,
-  detailsSubmittedAt: null,
-  personCountMismatch: false,
-  detailsState: null,
+const ROW = listRow();
+const SELECTION: HajjSelection = {
+  selected: [],
+  isPageSelected: false,
+  isSelected: () => false,
+  toggle: vi.fn(),
+  togglePage: vi.fn(),
+  add: vi.fn(),
+  clear: vi.fn(),
 };
 
 const REGISTRATION = registrationDetail({
@@ -62,32 +49,25 @@ type Wrapper = Awaited<ReturnType<typeof intlWrapper>>;
 
 describe('registrations table', () => {
   it.each([
-    ['nl', 'Aanmeldnummer', 'Ja', 'Nee'],
-    ['en', 'Registration number', 'Yes', 'No'],
-    ['ar', 'رقم التسجيل', 'نعم', 'لا'],
-  ] as const)('shows the %s headings and yes / no', async (locale, heading, yes, no) => {
-    render(<HajjRegistrationsTable rows={[ROW]} />, { wrapper: await intlWrapper(locale) });
+    ['nl', 'Aanmelding', 'Geen pakket', 'Klant heeft geen pakket'],
+    ['en', 'Registration', 'No package', 'Customer has no package'],
+    ['ar', 'التسجيل', 'بدون باقة', undefined],
+  ] as const)(
+    'shows the %s heading, status and progress',
+    async (locale, heading, status, line) => {
+      render(
+        <HajjRegistrationsTable rows={[{ ...ROW, status: 'no_package' }]} selection={SELECTION} />,
+        { wrapper: await intlWrapper(locale) },
+      );
 
-    expect(screen.getByRole('columnheader', { name: heading })).toBeInTheDocument();
-    expect(screen.getByText(yes)).toBeInTheDocument();
-    expect(screen.getByText(no)).toBeInTheDocument();
-    expect(screen.getByText('HAJ-2027-05-0001')).toBeInTheDocument();
-  });
-});
-
-describe('registration status', () => {
-  it.each([
-    ['nl', 'Geen pakket', 'Compleet'],
-    ['en', 'No package', 'Complete'],
-    ['ar', 'بدون باقة', 'مكتمل'],
-  ] as const)('shows the %s status and completeness', async (locale, status, complete) => {
-    render(<HajjRegistrationsTable rows={[{ ...ROW, status: 'no_package' }]} />, {
-      wrapper: await intlWrapper(locale),
-    });
-
-    expect(screen.getByText(status)).toBeInTheDocument();
-    expect(screen.getByText(complete)).toBeInTheDocument();
-  });
+      expect(screen.getByRole('columnheader', { name: heading })).toBeInTheDocument();
+      expect(screen.getByText(status)).toBeInTheDocument();
+      if (line) {
+        expect(screen.getByText(line)).toBeInTheDocument();
+      }
+      expect(screen.getByText('HAJ-2027-05-0001')).toBeInTheDocument();
+    },
+  );
 });
 
 describe('empty state, pagination and facts', () => {

@@ -74,13 +74,13 @@ describe('GET /api/organizer/hajj/registrations/export', () => {
     );
   });
 
-  it('passes the status filter on', async () => {
+  it('passes the tab on', async () => {
     mocks.exportHajjRegistrations.mockResolvedValue({ csv: 'a', filename: 'a.csv' });
 
     await GET(request('/api/organizer/hajj/registrations/export?status=cancelled'));
 
     expect(mocks.exportHajjRegistrations).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'cancelled' }),
+      expect.objectContaining({ view: 'cancelled' }),
     );
   });
 

@@ -32,24 +32,11 @@ describe('buildHajjListHref', () => {
     );
   });
 
-  it('carries the status filter before the page', () => {
-    expect(buildHajjListHref({ season: 's', status: 'no_package', page: 2 })).toBe(
+  it('carries the tab before the page, and leaves the default one out', () => {
+    expect(buildHajjListHref({ season: 's', view: 'no_package', page: 2 })).toBe(
       '/dashboard/organisator/hadj?seizoen=s&status=no_package&pagina=2',
     );
-    expect(buildHajjListHref({ status: null })).toBe('/dashboard/organisator/hadj');
-  });
-
-  it('carries the filters on both steps, and reads them back (card #830)', () => {
-    const href = buildHajjListHref({ packageReported: false, detailsState: 'submitted' });
-    expect(href).toBe('/dashboard/organisator/hadj?pakket=nee&gegevens=submitted');
-    expect(parseHajjListParams(new URLSearchParams(href.split('?')[1]))).toMatchObject({
-      packageReported: false,
-      detailsState: 'submitted',
-    });
-    expect(parseHajjListParams(new URLSearchParams('pakket=x&gegevens=y'))).toMatchObject({
-      packageReported: null,
-      detailsState: null,
-    });
+    expect(buildHajjListHref({ view: 'active' })).toBe('/dashboard/organisator/hadj');
   });
 
   it('encodes the search term and drops a blank one', () => {
@@ -66,9 +53,7 @@ describe('parseHajjListParams', () => {
       season: 'hadj-mei-2027',
       search: 'aisha',
       page: 3,
-      status: null,
-      packageReported: null,
-      detailsState: null,
+      view: 'active',
     });
   });
 
@@ -77,13 +62,11 @@ describe('parseHajjListParams', () => {
       season: null,
       search: '',
       page: 1,
-      status: null,
-      packageReported: null,
-      detailsState: null,
+      view: 'active',
     });
     expect(parseHajjListParams(new URLSearchParams('pagina=abc')).page).toBe(1);
-    expect(parseHajjListParams(new URLSearchParams('status=cancelled')).status).toBe('cancelled');
-    expect(parseHajjListParams(new URLSearchParams('status=paid')).status).toBeNull();
+    expect(parseHajjListParams(new URLSearchParams('status=cancelled')).view).toBe('cancelled');
+    expect(parseHajjListParams(new URLSearchParams('status=paid')).view).toBe('active');
     expect(parseHajjListParams(new URLSearchParams('pagina=0')).page).toBe(1);
   });
 });
