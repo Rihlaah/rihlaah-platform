@@ -42,6 +42,8 @@ export const RELATIONSHIP_OPTIONS: OptionList = {
     Kind: 'child',
     'Broer/Zus': 'sibling',
     'Vriend/Vriendin': 'friend',
+    // Travellers of one Hajj registration without a closer relation (card #764).
+    Medereiziger: 'fellowTraveller',
     Anders: 'other',
   },
 };

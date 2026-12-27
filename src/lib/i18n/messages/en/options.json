@@ -12,7 +12,8 @@
     "sibling": "Brother/Sister",
     "friend": "Friend",
     "other": "Other",
-    "family": "Family"
+    "family": "Family",
+    "fellowTraveller": "Fellow traveller"
   },
   "gender": {
     "male": "Male",

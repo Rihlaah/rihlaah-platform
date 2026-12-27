@@ -12,7 +12,8 @@
     "sibling": "Broer/Zus",
     "friend": "Vriend/Vriendin",
     "other": "Anders",
-    "family": "Familie"
+    "family": "Familie",
+    "fellowTraveller": "Medereiziger"
   },
   "gender": {
     "male": "Man",

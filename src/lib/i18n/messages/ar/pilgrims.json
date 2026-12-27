@@ -384,7 +384,9 @@
       "status": "حالة الحجز",
       "paymentStatus": "حالة الدفع",
       "empty": "لم يتم العثور على حجوزات.",
-      "navigate": "انتقال"
+      "navigate": "انتقال",
+      "hajjAssigned": "تم التعيين لرحلة",
+      "hajjPayment": "عبر نسك"
     },
     "trips": {
       "date": "تواريخ الرحلة",
