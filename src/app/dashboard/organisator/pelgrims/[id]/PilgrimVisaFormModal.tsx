@@ -55,7 +55,7 @@ function DocumentSelect({ documents, value, onChange }: DocumentSelectProps) {
       >
         <option value="">{translate('noDocument')}</option>
         {documents.map((document) => (
-          <option key={document.id} value={document.id}>
+          <option key={document.id} value={document.id} data-ph-mask>
             {document.document_name}
           </option>
         ))}

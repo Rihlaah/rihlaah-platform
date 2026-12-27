@@ -55,7 +55,9 @@ function MailLogTable({ mailLogs }: { mailLogs: MailLogEntry[] }) {
           ) : (
             mailLogs.map((log) => (
               <tr key={log.id}>
-                <td className="px-6 py-4 whitespace-nowrap text-gray-900">{log.subject}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-gray-900" data-ph-mask>
+                  {log.subject}
+                </td>
                 <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                   <LocalDateTime value={log.created_at} format="date" />
                 </td>

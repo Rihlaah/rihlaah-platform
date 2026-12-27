@@ -130,7 +130,7 @@ function renderAvatarCell(guide: Guide): React.ReactNode {
         <img
           src={guide.profile_photo_url}
           alt={`${guide.first_name} ${guide.last_name}`}
-          className="h-full w-full object-cover"
+          className="ph-no-capture h-full w-full object-cover"
           onError={handleImageError}
         />
       ) : null}

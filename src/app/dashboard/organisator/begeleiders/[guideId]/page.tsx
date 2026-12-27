@@ -231,6 +231,7 @@ function EditableTextField({
   if (!isEditing) {
     return (
       <DataField
+        isPersonal
         label={label}
         value={isLatinValue ? <bdi dir="ltr">{displayValue}</bdi> : displayValue}
       />
@@ -268,7 +269,7 @@ function ProfilePhoto({ guide, isEditing, uploadingPhoto, onUpload }: ProfilePho
             alt={`${guide.first_name} ${guide.last_name}`}
             width={128}
             height={128}
-            className="h-full w-full object-cover"
+            className="ph-no-capture h-full w-full object-cover"
           />
         ) : (
           <svg className="h-16 w-16 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
@@ -457,7 +458,7 @@ function SelectField({
   children,
 }: SelectFieldProps) {
   if (!isEditing) {
-    return <DataField label={label} value={displayValue} />;
+    return <DataField isPersonal label={label} value={displayValue} />;
   }
   return (
     <>
@@ -640,7 +641,9 @@ function RelationshipField({ isEditing, value, storedValue, onChange }: Relation
           <option value="Anders">{options('relations.other')}</option>
         </select>
       ) : (
-        <p className="text-gray-900">{optionLabels.relation(storedValue) || '-'}</p>
+        <p className="text-gray-900" data-ph-mask>
+          {optionLabels.relation(storedValue) || '-'}
+        </p>
       )}
     </div>
   );
@@ -704,7 +707,9 @@ function NoodcontactSection({
                 />
               ) : (
                 <p className="text-gray-900">
-                  <bdi dir="ltr">{guide.emergency_contact_mobile || '-'}</bdi>
+                  <bdi dir="ltr" data-ph-mask>
+                    {guide.emergency_contact_mobile || '-'}
+                  </bdi>
                 </p>
               )}
             </div>
@@ -720,7 +725,9 @@ function NoodcontactSection({
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 />
               ) : (
-                <p className="text-gray-900">{guide.emergency_contact_name || '-'}</p>
+                <p className="text-gray-900" data-ph-mask>
+                  {guide.emergency_contact_name || '-'}
+                </p>
               )}
             </div>
           </div>
@@ -772,7 +779,9 @@ function PaspoortFields({
           />
         ) : (
           <p className="text-gray-900">
-            <bdi dir="ltr">{guide.passport_number || '-'}</bdi>
+            <bdi dir="ltr" data-ph-mask>
+              {guide.passport_number || '-'}
+            </bdi>
           </p>
         )}
       </div>
@@ -788,7 +797,9 @@ function PaspoortFields({
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           />
         ) : (
-          <p className="text-gray-900">{formatDate(guide.passport_expiry_date || '', locale)}</p>
+          <p className="text-gray-900" data-ph-mask>
+            {formatDate(guide.passport_expiry_date || '', locale)}
+          </p>
         )}
       </div>
     </>
@@ -819,7 +830,9 @@ function VisumFields({ guide, formData, isEditing, onInputChange }: Documentinfo
             <option value="To request">{options('visa.toRequest')}</option>
           </select>
         ) : (
-          <p className="text-gray-900">{optionLabels.visaStatus(guide.visa_status || '') || '-'}</p>
+          <p className="text-gray-900" data-ph-mask>
+            {optionLabels.visaStatus(guide.visa_status || '') || '-'}
+          </p>
         )}
       </div>
       <div>
@@ -834,7 +847,9 @@ function VisumFields({ guide, formData, isEditing, onInputChange }: Documentinfo
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           />
         ) : (
-          <p className="text-gray-900">{formatDate(guide.visa_expiry_date || '', locale)}</p>
+          <p className="text-gray-900" data-ph-mask>
+            {formatDate(guide.visa_expiry_date || '', locale)}
+          </p>
         )}
       </div>
     </>
@@ -933,7 +948,7 @@ function MedischeSection({
                 placeholder={translate('fields.medicalPlaceholder')}
               />
             ) : (
-              <p className="text-gray-900">
+              <p className="text-gray-900" data-ph-mask>
                 {guide.medical_conditions || translate('fields.medicalNone')}
               </p>
             )}
@@ -1191,7 +1206,7 @@ function DocumentRow({
   return (
     <tr className="hover:bg-gray-50">
       <td className="px-6 py-4 text-sm whitespace-nowrap text-gray-900">
-        {document.document_name}
+        <span data-ph-mask>{document.document_name}</span>
       </td>
       <td className="px-6 py-4 text-sm whitespace-nowrap text-gray-900">
         <LocalDateTime value={document.upload_date} fallback="-" />
@@ -2051,11 +2066,11 @@ export default function GuideProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50" data-ph-mask>
+    <div className="min-h-screen bg-gray-50">
       <OrganizerHeader currentPage="begeleiders" />
 
       <PageContainer>
-        <PageTitle title={`${guide.first_name} ${guide.last_name}`} />
+        <PageTitle isPersonal title={`${guide.first_name} ${guide.last_name}`} />
 
         {pageError && (
           <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">

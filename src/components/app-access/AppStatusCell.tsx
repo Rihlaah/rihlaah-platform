@@ -72,7 +72,9 @@ export default function AppStatusCell(props: AppStatusCellProps) {
         <StatusDetail {...props} />
       </span>
       {viaName && (
-        <span className="text-xs text-gray-500">{translate('via', { name: viaName })}</span>
+        <span className="text-xs text-gray-500" data-ph-mask>
+          {translate('via', { name: viaName })}
+        </span>
       )}
     </div>
   );

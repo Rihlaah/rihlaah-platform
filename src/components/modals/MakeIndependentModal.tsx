@@ -230,7 +230,7 @@ export default function MakeIndependentModal({
       maxWidth="custom"
     >
       <div className="space-y-6">
-        <p className="text-gray-700">
+        <p className="text-gray-700" data-ph-mask>
           {buildExplanation({ pilgrimName, mainBookerName }, translate, locale)}
         </p>
         <EmailField
