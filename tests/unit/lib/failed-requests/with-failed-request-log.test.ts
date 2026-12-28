@@ -29,8 +29,8 @@ beforeAll(() => {
     dsn: 'https://public@sentry.test/1',
     defaultIntegrations: false,
     transport: () => ({
-      send: async ([, items]) => {
-        for (const [header, payload] of items) {
+      send: async (envelope: unknown[]) => {
+        for (const [header, payload] of envelope[1] as [{ type: string }, unknown][]) {
           if (header.type === 'event') {
             sent.push(payload as Sentry.Event);
           }
