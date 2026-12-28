@@ -65,6 +65,17 @@ describe('notifyHajjRegistration recipients and dashboard link', () => {
     );
   });
 
+  it('tells the mail which photo failed to upload, leaving out a hidden one', async () => {
+    const notice = noticeWith({});
+    notice.season.photo_requirement = 'required';
+    notice.season.passport_copy_requirement = 'hidden';
+    notice.registration.photos_failed = ['photo_path', 'passport_path'];
+
+    await notifyHajjRegistration(notice);
+
+    expect(mocks.sendConfirmation.mock.calls[0][0].props.missingPhotos).toEqual(['photo_path']);
+  });
+
   it('raises the alert without a link when the dashboard is not available', async () => {
     await notifyHajjRegistration(noticeWith({}));
 

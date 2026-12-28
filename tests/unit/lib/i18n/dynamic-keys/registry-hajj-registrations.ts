@@ -22,6 +22,7 @@ const PACKAGE_SCHEMA = 'src/lib/validations/hajj-package.schema.ts';
 const PACKAGE_MAIL = 'src/emails/HajjPackageRequestEmail.tsx';
 const ALLOCATION_MAIL = 'src/emails/HajjAllocationEmail.tsx';
 const PRICES_MAIL = 'src/emails/HajjPricesKnownEmail.tsx';
+const REGISTRATION_MAIL = 'src/emails/HajjRegistrationConfirmationEmail.tsx';
 
 const roomTypes = () => valuesOf(PACKAGE_SCHEMA, 'HAJJ_ROOM_TYPES');
 const accounts = () => under('account.', unionOf(CONVERSION_TYPES, 'HajjAccountOutcome'));
@@ -76,6 +77,12 @@ export const HAJJ_MAIL_LOOKUPS: Lookup[] = [
       valuesOf(ALLOCATION_MAIL, 'NEXT_STEPS').map((step) => `hajjAllocation.next.${step}.${name}`),
       'email',
     ),
+  ),
+  lookup(
+    REGISTRATION_MAIL,
+    'translate(`hajjRegistration.missingPhotos.${key}`)',
+    under('hajjRegistration.missingPhotos.', ['pasfoto', 'passport', 'both']),
+    'email',
   ),
   lookup(
     PRICES_MAIL,
