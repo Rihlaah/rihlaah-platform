@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { PENDING_BOOKING_COOKIE } from '@/lib/services/booking/pending-booking-cookie';
 import { discardPendingBooking } from '@/lib/services/booking/pending-booking-service';
@@ -41,6 +42,7 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
     }
     return withoutPendingCookie(NextResponse.json({ discarded: outcome === 'cancelled' }));
   } catch (error) {
+    noteRouteError(error);
     console.error('[booking/pending/discard] failed', {
       message: error instanceof Error ? error.message : String(error),
     });

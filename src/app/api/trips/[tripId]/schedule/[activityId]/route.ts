@@ -4,6 +4,7 @@ import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   invalidTimeZoneResponse,
@@ -64,6 +65,7 @@ async function handlePut(
       message: translate('activityUpdated'),
     });
   } catch (error) {
+    noteRouteError(error);
     return await mapUpdateError(error, tripId);
   }
 }
@@ -109,6 +111,7 @@ async function handleDelete(
     const translate = await getRequestTranslator('trips.apiMessages');
     return NextResponse.json({ success: true, message: translate('activityDeleted') });
   } catch (error) {
+    noteRouteError(error);
     if (error instanceof TripNotFoundOrForbidden) {
       return NextResponse.json({ error: await serverMessage('errors.notFound') }, { status: 404 });
     }

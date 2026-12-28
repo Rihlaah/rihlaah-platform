@@ -4,6 +4,7 @@ import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   invalidTimeZoneResponse,
@@ -110,6 +111,7 @@ async function handlePost(
     const body = await request.json();
     return await dispatchScheduleMutation(tripId, body, user.authUserId);
   } catch (error) {
+    noteRouteError(error);
     return reportIfUnhandled(await mapSchedulePostError(error), tripId);
   }
 }
@@ -124,6 +126,7 @@ async function handleGet(
     const activities = await fetchTripActivities(tripId);
     return NextResponse.json({ activities });
   } catch (error) {
+    noteRouteError(error);
     if (error instanceof TripNotFoundOrForbidden) {
       return NextResponse.json({ error: await serverMessage('errors.notFound') }, { status: 404 });
     }

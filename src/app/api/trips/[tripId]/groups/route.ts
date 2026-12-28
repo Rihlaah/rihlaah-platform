@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { groupService } from '@/lib/repositories/group-repository';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
@@ -19,6 +20,7 @@ async function handleGet(
       groups: groups.map((group) => ({ id: group.id, group_name: group.group_name })),
     });
   } catch (error) {
+    noteRouteError(error);
     if (error instanceof TripNotFoundOrForbidden) {
       return NextResponse.json({ error: await serverMessage('errors.notFound') }, { status: 404 });
     }

@@ -5,6 +5,7 @@ import { notAFormResponse, readFormData } from '@/lib/helpers/form-body';
 import { uploadFailureResponse } from '@/lib/helpers/upload-error-response';
 import { getUploadTexts, type UploadTexts } from '@/lib/i18n/server/upload-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { isDocumentTooLargeError } from '@/lib/repositories/secure-document-repository';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
@@ -108,6 +109,7 @@ async function handlePost(request: NextRequest) {
       fileName: result.fileName,
     });
   } catch (error) {
+    noteRouteError(error);
     if (!isExpectedUploadRejection(error)) {
       reportUploadFailure(undefined, 'exception');
     }
