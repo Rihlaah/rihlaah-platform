@@ -1,5 +1,11 @@
 // The registration form of the Demo Travel Hajj page: its values, its checks and the request body.
 
+import {
+  type HajjPhotoField,
+  parseStoredPhotosFailed,
+  unsentPhotosOf,
+} from '@/lib/hajj-photo/unsent-photos';
+
 import type { HajjPageData, HajjPageFeatures } from './hajj-page-types';
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 
@@ -17,6 +23,8 @@ export interface HajjFormValues {
   mates: number;
   photo_path: string | null;
   passport_path: string | null;
+  /** Photos whose upload failed for a technical reason; the form may be sent without them. */
+  photos_failed: HajjPhotoField[];
   nusuk: '' | 'no' | 'yes' | 'busy';
   wheelchair: '' | 'no' | 'far' | 'always';
   nationality: string;
@@ -42,6 +50,7 @@ export const EMPTY_FORM: HajjFormValues = {
   mates: 0,
   photo_path: null,
   passport_path: null,
+  photos_failed: [],
   nusuk: '',
   wheelchair: '',
   nationality: '',
@@ -119,6 +128,11 @@ function isAnswered(answer: string | boolean | undefined): boolean {
   return typeof answer === 'boolean' || (typeof answer === 'string' && answer.trim() !== '');
 }
 
+/** An empty slot that is not the result of a failed upload. */
+function isLeftOut(values: HajjFormValues, field: HajjPhotoField): boolean {
+  return !values[field] && !unsentPhotosOf(values).includes(field);
+}
+
 const CHECKS: Partial<Record<HajjFieldKey, Check>> = {
   who: (values, data) =>
     needs(data.features.other && !values.who, 'Kies voor wie je deze aanmelding doet.'),
@@ -142,10 +156,13 @@ const CHECKS: Partial<Record<HajjFieldKey, Check>> = {
       'Vul je paspoortnummer in (letters en cijfers).',
     ),
   photo_path: (values, data) =>
-    needs(data.requirements.pasfoto === 'required' && !values.photo_path, 'Voeg je pasfoto toe.'),
+    needs(
+      data.requirements.pasfoto === 'required' && isLeftOut(values, 'photo_path'),
+      'Voeg je pasfoto toe.',
+    ),
   passport_path: (values, data) =>
     needs(
-      data.requirements.passport === 'required' && !values.passport_path,
+      data.requirements.passport === 'required' && isLeftOut(values, 'passport_path'),
       'Voeg de foto van je paspoort toe.',
     ),
   custom: (values, data) => {
@@ -255,6 +272,7 @@ export function toPayload(
   website: string,
 ): Record<string, unknown> {
   const { features, customQuestions: questions } = asked;
+  const unsent = unsentPhotosOf(values);
   return {
     first_name: values.first_name.trim(),
     last_name: values.last_name.trim(),
@@ -267,6 +285,7 @@ export function toPayload(
     website,
     ...(values.photo_path ? { photo_path: values.photo_path } : {}),
     ...(values.passport_path ? { passport_path: values.passport_path } : {}),
+    ...(unsent.length ? { photos_failed: unsent } : {}),
     ...(features.other ? contactAnswers(values) : {}),
     ...questionAnswers(values, features),
     ...customAnswers(values, questions),
@@ -302,7 +321,11 @@ export function parseStoredValues(raw: string | null): HajjFormValues {
       const isUsable = empty === null ? typeof value === 'string' : typeof value === typeof empty;
       return [key, isUsable ? value : empty];
     });
-    return { ...(Object.fromEntries(known) as HajjFormValues), consent: false };
+    return {
+      ...(Object.fromEntries(known) as HajjFormValues),
+      photos_failed: parseStoredPhotosFailed(stored?.photos_failed),
+      consent: false,
+    };
   } catch {
     return EMPTY_FORM;
   }

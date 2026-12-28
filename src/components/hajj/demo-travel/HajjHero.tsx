@@ -108,7 +108,11 @@ function DoneCard({ data, guide }: Pick<HajjHeroProps, 'data' | 'guide'>) {
   const step = data.steps.find(({ key }) => key === current);
   return (
     <>
-      <Confirmation number={registrationNumber ?? ''} earlier={earlierRegistrationNumbers} />
+      <Confirmation
+        number={registrationNumber ?? ''}
+        earlier={earlierRegistrationNumbers}
+        missingPhotos={guide.progress.missingPhotos}
+      />
       <button
         type="button"
         className="btn btn--primary btn--lg"

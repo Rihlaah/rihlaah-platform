@@ -3,7 +3,9 @@
 // The three parts of the registration form: the details, the photos with the extra questions, and the
 // check before sending.
 
+import { missingPhotosKey, unsentPhotosOf } from '@/lib/hajj-photo/unsent-photos';
 import { NATIONALITIES, partOf, RELATIONS } from '@/lib/services/hajj-demo-travel/hajj-form-values';
+import { PHOTO_NOT_SENT_SUMMARY } from '@/lib/services/hajj-demo-travel/photo-texts';
 
 import { CustomQuestions } from './CustomQuestions';
 import {
@@ -213,6 +215,7 @@ function FormPhoto(props: {
       isReady={!!values[field]}
       file={copies?.[kind] ?? null}
       error={errors[field]}
+      isNotSent={unsentPhotosOf(values).includes(field)}
       onUse={(file) => takePhoto(kind, file)}
       onOpen={() => transport.track?.('photo_tool_open', { target: kind })}
     />
@@ -335,7 +338,15 @@ export function PhotosPart(
   );
 }
 
-function photoSummary(paths: { photo_path: string | null; passport_path: string | null }): string {
+function photoSummary(paths: HajjFormValues): string {
+  const notSent = missingPhotosKey(unsentPhotosOf(paths));
+  if (notSent) {
+    const added = [
+      paths.photo_path && 'Pasfoto toegevoegd',
+      paths.passport_path && 'Paspoortkopie toegevoegd',
+    ];
+    return [...added, PHOTO_NOT_SENT_SUMMARY[notSent]].filter(Boolean).join('. ');
+  }
   if (paths.photo_path && paths.passport_path) {
     return 'Pasfoto en paspoortkopie toegevoegd';
   }

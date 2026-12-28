@@ -2,8 +2,10 @@
 
 // The open step of the route.
 
+import { type HajjPhotoField, missingPhotosKey } from '@/lib/hajj-photo/unsent-photos';
 import { REGISTER_STEP_KEY, showsRegistrationReminder } from '@/lib/services/hajj/guide-state';
 import { whatsappLink } from '@/lib/services/hajj/hajj-step-text';
+import { PHOTO_STILL_MISSING } from '@/lib/services/hajj-demo-travel/photo-texts';
 
 import { DevicePhotos } from './DevicePhotos';
 import { HajjIcon } from './HajjIcon';
@@ -25,7 +27,13 @@ export interface StepBodyProps {
   devicePhotos: DevicePhotosController;
 }
 
-function RegisteredNote({ number, sent }: { number: string; sent: SentRegistration | null }) {
+function RegisteredNote(props: {
+  number: string;
+  sent: SentRegistration | null;
+  missingPhotos?: HajjPhotoField[];
+}) {
+  const { number, sent } = props;
+  const missing = missingPhotosKey(props.missingPhotos);
   return (
     <p className="notice h-above" role="status">
       <HajjIcon name="check" />
@@ -40,6 +48,7 @@ function RegisteredNote({ number, sent }: { number: string; sent: SentRegistrati
         )}
         {!!sent?.news.length &&
           ` Zodra de prijzen bekend zijn, hoor je dat ${sent.news.join(' en ')}.`}
+        {missing && ` ${PHOTO_STILL_MISSING[missing]}`}
       </span>
     </p>
   );
@@ -52,7 +61,11 @@ function NotesAbove({ data, step, guide, sent }: StepBodyProps) {
   return (
     <>
       {isJustRegistered && step.key !== REGISTER_STEP_KEY && progress.registrationNumber && (
-        <RegisteredNote number={progress.registrationNumber} sent={sent} />
+        <RegisteredNote
+          number={progress.registrationNumber}
+          sent={sent}
+          missingPhotos={progress.missingPhotos}
+        />
       )}
       {showsReminder && (
         <p className="notice h-above" role="status">
@@ -74,7 +87,11 @@ function RegisterSlot({ data, guide }: StepBodyProps) {
   if (registrationNumber) {
     return (
       <div className="h-reg">
-        <Confirmation number={registrationNumber} earlier={earlierRegistrationNumbers} />
+        <Confirmation
+          number={registrationNumber}
+          earlier={earlierRegistrationNumbers}
+          missingPhotos={guide.progress.missingPhotos}
+        />
         <AnotherButton guide={guide} />
       </div>
     );

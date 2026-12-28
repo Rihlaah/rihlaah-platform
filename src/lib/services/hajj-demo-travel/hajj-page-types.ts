@@ -96,6 +96,8 @@ export interface HajjFailure {
   code: string | null;
   message: string;
   fields?: Record<string, string>;
+  /** An upload that failed for anything but the picture itself; absent counts as the picture. */
+  isTechnical?: boolean;
 }
 
 export type HajjResult<T = unknown> = ({ ok: true } & T) | HajjFailure;
