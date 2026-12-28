@@ -258,7 +258,9 @@ describe('withFailedRequestLog', () => {
     await runScheduled();
 
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('https://db.test/functions/v1/failed-request-store');
+    expect(url).toBe(
+      'https://db.test/functions/v1/failed-request-store?forceFunctionRegion=eu-central-1',
+    );
     expect(init.headers).toEqual({ Authorization: 'Bearer service-key' });
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });

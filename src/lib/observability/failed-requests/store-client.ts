@@ -1,3 +1,5 @@
+import { withFunctionRegion } from '@/lib/supabase/function-region';
+
 import type { BodyContent } from './request-body';
 import type { FailedRequestPayload } from './request-payload';
 
@@ -17,6 +19,7 @@ export interface StoreAnswer {
   repeated?: boolean;
 }
 
+const STORE_PATH = '/functions/v1/failed-request-store';
 const STORE_TIMEOUT_MS = 8_000;
 
 function formOf(
@@ -47,7 +50,7 @@ export async function storeFailedRequest(
   if (!url || !key) {
     return null;
   }
-  const response = await fetch(`${url}/functions/v1/failed-request-store`, {
+  const response = await fetch(withFunctionRegion(`${url}${STORE_PATH}`), {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}` },
     body: formOf(meta, payload, uploads),
