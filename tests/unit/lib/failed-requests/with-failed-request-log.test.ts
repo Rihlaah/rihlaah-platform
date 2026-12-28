@@ -28,6 +28,8 @@ beforeAll(() => {
   Sentry.init({
     dsn: 'https://public@sentry.test/1',
     defaultIntegrations: false,
+    // As on the server: the SDK would attach the incoming request to every event.
+    integrations: [Sentry.requestDataIntegration()],
     transport: () => ({
       send: async (envelope: unknown[]) => {
         for (const [header, payload] of envelope[1] as [{ type: string }, unknown][]) {
@@ -125,6 +127,15 @@ describe('withFailedRequestLog', () => {
     const handler = withFailedRequestLog(ROUTE, async (_req: Request) =>
       apiError('Internal server error', SERVER_ERROR, { error: cause, context: 'x' }),
     );
+
+    Sentry.getIsolationScope().setSDKProcessingMetadata({
+      normalizedRequest: {
+        url: 'https://app.test/api/trips/abc123?email=a@b.nl',
+        query_string: 'email=a@b.nl',
+        data: '{"password":"hunter2"}',
+      },
+    });
+    Sentry.addBreadcrumb({ message: 'signed in as a@b.nl' });
 
     await handler(post());
     await runScheduled();
