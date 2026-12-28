@@ -123,7 +123,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     // Card #667: same-origin proxy to PostHog Cloud EU. src/proxy.ts leaves
     // /ingest/* alone on every host (see isPosthogProxyRequest).
-    return posthogProxyRewrites();
+    return posthogProxyRewrites(process.env.NEXT_PUBLIC_POSTHOG_KEY);
   },
   async headers() {
     return [

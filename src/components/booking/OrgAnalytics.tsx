@@ -67,7 +67,8 @@ ${gtagConsentBootstrap()}
  *
  * Card #670: Consent Mode v2 starts denied on public pages and follows the
  * consent banner (src/lib/analytics/tag-consent.ts). In GTM mode the container's
- * non-Google tags must respect consent themselves.
+ * non-Google tags must respect consent themselves. A build without PostHog has no
+ * banner and no Consent Mode.
  */
 export default function OrgAnalytics({ nonce, ...config }: OrgAnalyticsProps) {
   return (

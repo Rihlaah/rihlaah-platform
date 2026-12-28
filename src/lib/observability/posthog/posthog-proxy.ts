@@ -15,8 +15,14 @@ export interface ProxyRewrite {
   destination: string;
 }
 
-/** The `next.config.ts` rewrites: assets as they are, API paths with `/`. */
-export function posthogProxyRewrites(): ProxyRewrite[] {
+/**
+ * The `next.config.ts` rewrites: assets as they are, API paths with `/`.
+ * None without a project key: that build has no route to PostHog.
+ */
+export function posthogProxyRewrites(projectKey: string | undefined): ProxyRewrite[] {
+  if (!projectKey) {
+    return [];
+  }
   return [
     {
       source: `${POSTHOG_PROXY_PATH}/static/:path*`,

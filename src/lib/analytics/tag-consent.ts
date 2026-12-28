@@ -2,11 +2,13 @@ import {
   ACCEPTED_COOKIE_PATTERN,
   type AnalyticsConsent,
   APP_HOST_PATTERN,
+  isConsentAsked,
 } from '@/lib/consent/analytics-consent';
 
 // Card #670: the organization's GA4 (Consent Mode v2) and Meta pixel follow the
 // visitor's choice. The bootstraps read the cookie themselves, so they are right
-// whenever next/script runs them. The app host has no banner and stays as it was.
+// whenever next/script runs them. The app host has no banner and stays as it was, and so does
+// a build without PostHog: denying there would block the tags for good, as nobody is asked.
 
 const CONSENT_TYPES = [
   'ad_storage',
@@ -29,6 +31,9 @@ const hasAccepted = `${ACCEPTED_COOKIE_PATTERN}.test(document.cookie)`;
 
 /** Runs before gtag.js or gtm.js gets its first command. */
 export function gtagConsentBootstrap(): string {
+  if (!isConsentAsked()) {
+    return '';
+  }
   return `(function(){window.dataLayer=window.dataLayer||[];function g(){window.dataLayer.push(arguments);}window.rihlaahConsentGtag=g;
 if(${needsConsent}){g('consent','default',${JSON.stringify(consentState('denied'))});
 if(${hasAccepted}){g('consent','update',${JSON.stringify(consentState('granted'))});}}})();`;
@@ -36,6 +41,9 @@ if(${hasAccepted}){g('consent','update',${JSON.stringify(consentState('granted')
 
 /** Runs before `fbq('init')`: a revoked pixel sends nothing and sets no cookie. */
 export function metaConsentBootstrap(): string {
+  if (!isConsentAsked()) {
+    return '';
+  }
   return `if(${needsConsent}){fbq('consent','revoke');if(${hasAccepted}){fbq('consent','grant');}}`;
 }
 

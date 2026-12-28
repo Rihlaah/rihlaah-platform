@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import OrgAnalytics from '@/components/booking/OrgAnalytics';
 
@@ -115,6 +115,14 @@ describe('OrgAnalytics', () => {
 });
 
 describe('OrgAnalytics consent', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'phc_test');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it.each([
     ['gtag', 'G-ABC1234', null, '#org-ga-init', "gtag('config'"],
     ['GTM', null, 'GTM-ABC123', '#org-gtm-init', "'gtm.start'"],
@@ -134,6 +142,23 @@ describe('OrgAnalytics consent', () => {
     const script = container.querySelector('#org-meta-pixel-init')?.textContent ?? '';
     expect(script.indexOf("fbq('consent','revoke')")).toBeGreaterThan(-1);
     expect(script.indexOf("fbq('consent','revoke')")).toBeLessThan(script.indexOf("fbq('init'"));
+  });
+
+  it('starts the tags without a consent state when PostHog is not configured', () => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', '');
+
+    const { container } = render(
+      <OrgAnalytics
+        gaMeasurementId="G-ABC1234"
+        gtmContainerId={null}
+        metaPixelId="599569950607562"
+      />,
+    );
+
+    const scripts = container.innerHTML;
+    expect(scripts).toContain("gtag('config', 'G-ABC1234')");
+    expect(scripts).toContain("fbq('init','599569950607562')");
+    expect(scripts).not.toContain("'consent'");
   });
 });
 

@@ -16,9 +16,17 @@ export const APP_HOST_PATTERN = /(^|\.)app\.rihlaah\.com$/i;
 export const ACCEPTED_COOKIE_PATTERN = /(^|; )rihlaah_consent=accepted(;|$)/;
 const CONSENT_COOKIE_PATTERN = /(?:^|; )rihlaah_consent=(accepted|rejected)(?:;|$)/;
 
+/**
+ * PostHog is optional: a build without its key asks nothing and leaves the
+ * organization's own tags alone. Next.js inlines the key, so a change needs a new build.
+ */
+export function isConsentAsked(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY);
+}
+
 /** The signed-in app host has no banner; every other host is a public page. */
 export function isConsentRequiredHost(hostname: string): boolean {
-  return !APP_HOST_PATTERN.test(hostname);
+  return isConsentAsked() && !APP_HOST_PATTERN.test(hostname);
 }
 
 export function readAnalyticsConsent(): AnalyticsConsent | null {
