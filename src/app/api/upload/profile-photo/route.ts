@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
+import { notAFormResponse, readFormData } from '@/lib/helpers/form-body';
 import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
 import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
@@ -21,7 +22,10 @@ async function resolveGuideOrganizationId(guideId: string): Promise<string | nul
 async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
   try {
-    const formData = await request.formData();
+    const formData = await readFormData(request);
+    if (!formData) {
+      return notAFormResponse(texts.uploadFailed);
+    }
     const file = formData.get('file') as File;
     const guideId = formData.get('guideId') as string;
 

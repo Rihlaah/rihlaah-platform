@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { notAFormResponse, readFormData } from '@/lib/helpers/form-body';
 import { uploadFailureResponse } from '@/lib/helpers/upload-error-response';
 import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
@@ -32,7 +33,10 @@ async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
   let documentId: string | undefined;
   try {
-    const formData = await request.formData();
+    const formData = await readFormData(request);
+    if (!formData) {
+      return notAFormResponse(texts.documentOverwriteFailed);
+    }
     const file = formData.get('file') as File;
     documentId = formData.get('documentId') as string;
 

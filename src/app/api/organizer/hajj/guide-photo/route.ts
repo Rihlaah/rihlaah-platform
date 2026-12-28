@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { readFormData } from '@/lib/helpers/form-body';
 import { hajjCallerOf, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
@@ -14,7 +15,7 @@ async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
   const translate = await getRequestTranslator('hajj');
   try {
-    const file = (await request.formData()).get('file');
+    const file = (await readFormData(request))?.get('file');
     if (!(file instanceof File)) {
       return NextResponse.json({ error: texts.noFile }, { status: 400 });
     }

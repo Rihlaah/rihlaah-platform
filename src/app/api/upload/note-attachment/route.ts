@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
+import { notAFormResponse, readFormData } from '@/lib/helpers/form-body';
 import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
 import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertOrganizerSession, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
@@ -13,7 +14,10 @@ async function handlePost(request: NextRequest) {
   try {
     await assertOrganizerSession();
 
-    const formData = await request.formData();
+    const formData = await readFormData(request);
+    if (!formData) {
+      return notAFormResponse(texts.uploadFailed);
+    }
     const file = formData.get('file') as File;
 
     if (!file) {

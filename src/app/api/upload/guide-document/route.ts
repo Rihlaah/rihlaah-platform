@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { isDocumentTypeMissing } from '@/lib/documents/document-type-required';
+import { notAFormResponse, readFormData } from '@/lib/helpers/form-body';
 import { uploadFailureResponse } from '@/lib/helpers/upload-error-response';
 import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
 import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
@@ -22,7 +23,10 @@ async function resolveGuideOrganizationId(guideId: string): Promise<string | nul
 async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
   try {
-    const formData = await request.formData();
+    const formData = await readFormData(request);
+    if (!formData) {
+      return notAFormResponse(texts.documentUploadFailed);
+    }
     const file = formData.get('file') as File;
     const guideId = formData.get('guideId') as string;
     const documentName = formData.get('documentName') as string;

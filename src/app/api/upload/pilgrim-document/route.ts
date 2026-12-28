@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { isDocumentTypeMissing } from '@/lib/documents/document-type-required';
+import { notAFormResponse, readFormData } from '@/lib/helpers/form-body';
 import { uploadFailureResponse } from '@/lib/helpers/upload-error-response';
 import { getUploadTexts, type UploadTexts } from '@/lib/i18n/server/upload-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
@@ -65,7 +66,10 @@ function isExpectedUploadRejection(error: unknown): boolean {
 async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
   try {
-    const formData = await request.formData();
+    const formData = await readFormData(request);
+    if (!formData) {
+      return notAFormResponse(texts.documentUploadFailed);
+    }
     const file = formData.get('file') as File;
     const pilgrimId = formData.get('pilgrimId') as string;
     const documentName = formData.get('documentName') as string;
