@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   parseHajjDraftUpload,
   storeHajjDraftUpload,
@@ -15,30 +16,33 @@ import { withSiteAuth } from '@/lib/services/sites/with-site-auth';
 // Card #756: POST /api/sites/v1/hajj/seasons/{seasonSlug}/drafts/{draftId}/upload — one photo
 // of the main booker into a draft of this season (multipart, header x-draft-token), with the
 // public route's validation, size cap and encrypted storage.
-export const POST = withSiteAuth<{ seasonSlug: string; draftId: string }>(
-  async (req, context, { seasonSlug, draftId }) => {
-    const language = siteHajjLanguage(context.errors.locale);
-    const limited = await refuseWhenSiteRateLimited(req, context, SITE_RATE_LIMITS.hajjUpload);
-    if (limited) {
-      return limited;
-    }
-    try {
-      const gate = await loadPublishedHajjSeasonOfOrganization(
-        context.site.organizationId,
-        seasonSlug,
-      );
-      if (!gate || !(await isDraftOfSeason({ draftId, seasonId: gate.season.id }))) {
-        return await hajjApiError('NOT_FOUND', language);
+export const POST = withFailedRequestLog(
+  '/api/sites/v1/hajj/seasons/[seasonSlug]/drafts/[draftId]/upload',
+  withSiteAuth<{ seasonSlug: string; draftId: string }>(
+    async (req, context, { seasonSlug, draftId }) => {
+      const language = siteHajjLanguage(context.errors.locale);
+      const limited = await refuseWhenSiteRateLimited(req, context, SITE_RATE_LIMITS.hajjUpload);
+      if (limited) {
+        return limited;
       }
-      if (gate.registrationState !== 'open') {
-        return await hajjApiError('CLOSED', language);
+      try {
+        const gate = await loadPublishedHajjSeasonOfOrganization(
+          context.site.organizationId,
+          seasonSlug,
+        );
+        if (!gate || !(await isDraftOfSeason({ draftId, seasonId: gate.season.id }))) {
+          return await hajjApiError('NOT_FOUND', language);
+        }
+        if (gate.registrationState !== 'open') {
+          return await hajjApiError('CLOSED', language);
+        }
+        const input = await parseHajjDraftUpload(req, draftId);
+        return input
+          ? await storeHajjDraftUpload(gate, input, language)
+          : await hajjApiError('INVALID', language);
+      } catch (error) {
+        return hajjInternalError('site draft upload', error, language);
       }
-      const input = await parseHajjDraftUpload(req, draftId);
-      return input
-        ? await storeHajjDraftUpload(gate, input, language)
-        : await hajjApiError('INVALID', language);
-    } catch (error) {
-      return hajjInternalError('site draft upload', error, language);
-    }
-  },
+    },
+  ),
 );

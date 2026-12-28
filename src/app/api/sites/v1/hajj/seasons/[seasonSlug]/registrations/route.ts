@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   hajjApiError,
   hajjInternalError,
@@ -57,22 +58,29 @@ async function registerForSite(
 // Card #756: POST /api/sites/v1/hajj/seasons/{seasonSlug}/registrations — the public Hajj
 // pre-registration (same body, honeypot `website` included) plus an optional `base_url`: the
 // season page on the client site that the confirmation mail links to.
-export const POST = withSiteAuth<{ seasonSlug: string }>(async (req, context, { seasonSlug }) => {
-  const language = siteHajjLanguage(context.errors.locale);
-  const limited = await refuseWhenSiteRateLimited(req, context, SITE_RATE_LIMITS.hajjRegistrations);
-  if (limited) {
-    return limited;
-  }
-  try {
-    const gate = await loadPublishedHajjSeasonOfOrganization(
-      context.site.organizationId,
-      seasonSlug,
+export const POST = withFailedRequestLog(
+  '/api/sites/v1/hajj/seasons/[seasonSlug]/registrations',
+  withSiteAuth<{ seasonSlug: string }>(async (req, context, { seasonSlug }) => {
+    const language = siteHajjLanguage(context.errors.locale);
+    const limited = await refuseWhenSiteRateLimited(
+      req,
+      context,
+      SITE_RATE_LIMITS.hajjRegistrations,
     );
-    if (!gate) {
-      return await hajjApiError('NOT_FOUND', language);
+    if (limited) {
+      return limited;
     }
-    return await registerForSite(context, gate, await readJsonBody(req));
-  } catch (error) {
-    return hajjInternalError('site create registration', error, language);
-  }
-});
+    try {
+      const gate = await loadPublishedHajjSeasonOfOrganization(
+        context.site.organizationId,
+        seasonSlug,
+      );
+      if (!gate) {
+        return await hajjApiError('NOT_FOUND', language);
+      }
+      return await registerForSite(context, gate, await readJsonBody(req));
+    } catch (error) {
+      return hajjInternalError('site create registration', error, language);
+    }
+  }),
+);

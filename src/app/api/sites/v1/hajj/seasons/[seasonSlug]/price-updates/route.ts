@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   hajjApiError,
   hajjInternalError,
@@ -11,22 +12,29 @@ import { withSiteAuth } from '@/lib/services/sites/with-site-auth';
 
 // Card #763: POST /api/sites/v1/hajj/seasons/{seasonSlug}/price-updates — the public
 // route of the same name, for the organization of the site key.
-export const POST = withSiteAuth<{ seasonSlug: string }>(async (req, context, { seasonSlug }) => {
-  const language = siteHajjLanguage(context.errors.locale);
-  const limited = await refuseWhenSiteRateLimited(req, context, SITE_RATE_LIMITS.hajjPriceUpdates);
-  if (limited) {
-    return limited;
-  }
-  try {
-    const gate = await loadPublishedHajjSeasonOfOrganization(
-      context.site.organizationId,
-      seasonSlug,
+export const POST = withFailedRequestLog(
+  '/api/sites/v1/hajj/seasons/[seasonSlug]/price-updates',
+  withSiteAuth<{ seasonSlug: string }>(async (req, context, { seasonSlug }) => {
+    const language = siteHajjLanguage(context.errors.locale);
+    const limited = await refuseWhenSiteRateLimited(
+      req,
+      context,
+      SITE_RATE_LIMITS.hajjPriceUpdates,
     );
-    if (!gate) {
-      return await hajjApiError('NOT_FOUND', language);
+    if (limited) {
+      return limited;
     }
-    return await answerPriceUpdates({ gate, body: await readJsonBody(req), language });
-  } catch (error) {
-    return hajjInternalError('site price updates', error, language);
-  }
-});
+    try {
+      const gate = await loadPublishedHajjSeasonOfOrganization(
+        context.site.organizationId,
+        seasonSlug,
+      );
+      if (!gate) {
+        return await hajjApiError('NOT_FOUND', language);
+      }
+      return await answerPriceUpdates({ gate, body: await readJsonBody(req), language });
+    } catch (error) {
+      return hajjInternalError('site price updates', error, language);
+    }
+  }),
+);

@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { passportRoute } from '@/lib/services/sites/passport-update/site-passport-route';
 import { submitSitePassport } from '@/lib/services/sites/passport-update/site-passport-submit';
 import { siteValidationFailedWith } from '@/lib/services/sites/site-api-errors';
@@ -36,9 +37,12 @@ async function parseSubmission(
 
 // POST /api/sites/v1/passport-update/submit — the new passport of one traveller with a copy, with
 // the checks and the encrypted storage of our own page. After this the link is used.
-export const POST = passportRoute({
-  name: 'submit',
-  rateLimit: SITE_RATE_LIMITS.passportSubmit,
-  parse: parseSubmission,
-  handle: ({ data, context }) => submitSitePassport(data, context.errors),
-});
+export const POST = withFailedRequestLog(
+  '/api/sites/v1/passport-update/submit',
+  passportRoute({
+    name: 'submit',
+    rateLimit: SITE_RATE_LIMITS.passportSubmit,
+    parse: parseSubmission,
+    handle: ({ data, context }) => submitSitePassport(data, context.errors),
+  }),
+);
