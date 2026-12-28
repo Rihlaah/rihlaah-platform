@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { refuseWhenAccountCreationLimited } from '@/lib/helpers/account-creation-limit';
 import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertActiveOrganizer } from '@/lib/services/mobile-organizer/access';
 import { addMobileOrganizer } from '@/lib/services/mobile-organizer/add-service';
 import { listMobileOrganizers } from '@/lib/services/mobile-organizer/manage-service';
@@ -17,7 +18,7 @@ import type { NextRequest } from 'next/server';
 // Card #817: the mobile organizers of a company. Only its active organizers may
 // read or change them, and the role is fixed here, never taken from the request.
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   try {
     const organizationId = request.nextUrl.searchParams.get('organization_id');
     if (!organizationId || !isUuid(organizationId)) {
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   try {
     const body: unknown = await request.json().catch(() => null);
     const validation = await validateBodyInRequestLanguage(addMobileOrganizerSchema, body);
@@ -48,3 +49,6 @@ export async function POST(request: NextRequest) {
     return mobileOrganizerErrorResponse(error, 'mobile-organizers-add');
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/mobile-organizers', handleGet);
+export const POST = withFailedRequestLog('/api/organizer/mobile-organizers', handlePost);

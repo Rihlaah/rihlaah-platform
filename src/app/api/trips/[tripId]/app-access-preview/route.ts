@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { parseAccessDays } from '@/lib/helpers/app-access-setting';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { previewTripAppAccess } from '@/lib/repositories/app-access-repository';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 
@@ -20,7 +21,7 @@ const querySchema = z.object({
 });
 
 /** Card #825: what a change of the app access of a trip would do. Changes nothing. */
-export async function GET(
+async function handleGet(
   request: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },
 ) {
@@ -46,3 +47,5 @@ export async function GET(
     });
   }
 }
+
+export const GET = withFailedRequestLog('/api/trips/[tripId]/app-access-preview', handleGet);

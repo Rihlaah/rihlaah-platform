@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { recordHajjAnalyticsBatch } from '@/lib/services/hajj-analytics/hajj-event-ingest';
 import { hajjApiLanguage } from '@/lib/services/hajj-registration/hajj-api-language';
 import {
@@ -24,7 +25,7 @@ interface RouteContext {
 
 // Card #687: the anonymous events of the public Hajj page. 204 | 400 {code:'INVALID'} |
 // 404 {code:'NOT_FOUND'} | 429. No personal data: ids, event keys and enums only.
-export async function POST(req: NextRequest, { params }: RouteContext) {
+async function handlePost(req: NextRequest, { params }: RouteContext) {
   const { org, season } = await params;
   const language = hajjApiLanguage(req, org);
   try {
@@ -50,3 +51,5 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     return hajjInternalError('record analytics events', error, language);
   }
 }
+
+export const POST = withFailedRequestLog('/api/public/hajj/[org]/[season]/events', handlePost);

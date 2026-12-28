@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { loadCompletionForm } from '@/lib/services/sites/complete-profile/site-completion-form';
 import { completionRoute } from '@/lib/services/sites/complete-profile/site-completion-route';
 import { submissionProblems } from '@/lib/services/sites/complete-profile/site-completion-rules';
@@ -11,20 +12,23 @@ import { siteCompletionSubmitResponseSchema } from '@/lib/validations/sites-v1-c
 
 // POST /api/sites/v1/complete-profile/submit — everybody's details and who gets which extra. After
 // this the link is used and the travellers get their app login.
-export const POST = completionRoute({
-  name: 'submit',
-  rateLimit: SITE_RATE_LIMITS.completionSubmit,
-  parse: (req, { errors }) => parseSiteBody(req, siteCompletionSubmitSchema, errors),
-  handle: async (submission, { errors }) => {
-    const form = await loadCompletionForm(submission.token);
-    const problems = submissionProblems(form, submission);
-    if (problems.length > 0) {
-      return siteValidationFailedWith(errors, problems);
-    }
-    await submitSiteCompletion(form, submission);
-    return siteJson(siteCompletionSubmitResponseSchema, {
-      status: 'completed',
-      booking_number: form.booking.booking_number,
-    });
-  },
-});
+export const POST = withFailedRequestLog(
+  '/api/sites/v1/complete-profile/submit',
+  completionRoute({
+    name: 'submit',
+    rateLimit: SITE_RATE_LIMITS.completionSubmit,
+    parse: (req, { errors }) => parseSiteBody(req, siteCompletionSubmitSchema, errors),
+    handle: async (submission, { errors }) => {
+      const form = await loadCompletionForm(submission.token);
+      const problems = submissionProblems(form, submission);
+      if (problems.length > 0) {
+        return siteValidationFailedWith(errors, problems);
+      }
+      await submitSiteCompletion(form, submission);
+      return siteJson(siteCompletionSubmitResponseSchema, {
+        status: 'completed',
+        booking_number: form.booking.booking_number,
+      });
+    },
+  }),
+);

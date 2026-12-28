@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   generateOnboardUrl,
   StripeConnectError,
@@ -37,7 +38,7 @@ async function verifyUserFromToken(accessToken: string) {
   return supabase.auth.getUser(accessToken);
 }
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   try {
     const accessToken = extractAccessToken(req.headers.get('authorization'));
 
@@ -83,3 +84,5 @@ export async function GET(req: NextRequest) {
     );
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/stripe-connect/onboard-url', handleGet);

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   isOrganizerOfOrganization,
   sendOrganizerActivation,
@@ -13,7 +14,7 @@ import type { NextRequest } from 'next/server';
 
 const HTTP_BAD_GATEWAY = 502;
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   try {
     const caller = await assertOrganizerSession();
 
@@ -55,3 +56,5 @@ export async function POST(request: NextRequest) {
     });
   }
 }
+
+export const POST = withFailedRequestLog('/api/auth/send-organizer-activation', handlePost);

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { refuseWhenAccountCreationLimited } from '@/lib/helpers/account-creation-limit';
 import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { accountCreationErrorResponse } from '@/lib/services/auth/account-creation-response';
 import { addOrganizer } from '@/lib/services/auth/add-organizer-service';
 import { assertOrgMembership } from '@/lib/services/trip/trip-auth-guard';
@@ -15,7 +16,7 @@ import type { NextRequest } from 'next/server';
  * the browser client. The answer is `{ success: true }` whether or not the
  * address already had a login; no account id leaves the server.
  */
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   try {
     const body: unknown = await request.json().catch(() => null);
     const validation = await validateBodyInRequestLanguage(addOrganizerSchema, body);
@@ -33,3 +34,5 @@ export async function POST(request: NextRequest) {
     return accountCreationErrorResponse(error, 'organisatoren-add');
   }
 }
+
+export const POST = withFailedRequestLog('/api/organisatoren', handlePost);

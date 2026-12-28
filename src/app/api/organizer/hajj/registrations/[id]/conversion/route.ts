@@ -1,5 +1,6 @@
 import { hajjCallerOf, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { hajjConversionErrorResponse } from '@/lib/services/hajj-conversion/conversion-responses';
 import { convertHajjRegistration } from '@/lib/services/hajj-conversion/convert-service';
 import { previewHajjConversion } from '@/lib/services/hajj-conversion/preview-service';
@@ -15,7 +16,7 @@ interface RouteContext {
 }
 
 /** Card #772: what converting this registration would do. */
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   try {
     return hajjJson(await previewHajjConversion({ ...hajjCallerOf(request), registrationId: id }));
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
 }
 
 /** Card #772: "Omzetten naar reis". */
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   try {
     return hajjJson(
@@ -35,3 +36,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return hajjConversionErrorResponse(error, await getRequestTranslator('hajj'));
   }
 }
+
+export const GET = withFailedRequestLog(
+  '/api/organizer/hajj/registrations/[id]/conversion',
+  handleGet,
+);
+export const POST = withFailedRequestLog(
+  '/api/organizer/hajj/registrations/[id]/conversion',
+  handlePost,
+);

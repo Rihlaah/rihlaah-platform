@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { raisePartialRoomAlertsIfNeeded } from '@/lib/services/booking/partial-room-alert-service';
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import {
@@ -45,7 +46,7 @@ async function mapError(error: unknown): Promise<NextResponse> {
  * Card #804: called after the organiser assigned or changed a hotel upgrade on the booking page
  * (the assignment itself is saved from the browser).
  */
-export async function POST(
+async function handlePost(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
 ) {
@@ -65,3 +66,8 @@ export async function POST(
     return mapError(error);
   }
 }
+
+export const POST = withFailedRequestLog(
+  '/api/organizer/bookings/[bookingId]/partial-room-check',
+  handlePost,
+);

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { fetchOrganizationAppName } from '@/lib/repositories/client-app-repository';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { isUuid } from '@/lib/utils/uuid';
@@ -13,7 +14,7 @@ const HTTP_INTERNAL_SERVER_ERROR = 500;
 
 // Card #817: the name of the organization's own app, so the team and pilgrim
 // pages can say where begeleiders and pilgrims sign in. Null without an own app.
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   try {
     const organizationId = request.nextUrl.searchParams.get('organizationId');
     if (!isUuid(organizationId)) {
@@ -34,3 +35,5 @@ export async function GET(request: NextRequest) {
     });
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/own-app', handleGet);

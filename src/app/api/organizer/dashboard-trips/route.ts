@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { getOrganizerDashboardTrips } from '@/lib/services/organizer/organizer-dashboard-trips-service';
 import {
   OrganizerAuthError,
@@ -32,7 +33,7 @@ async function mapServiceError(error: unknown): Promise<NextResponse> {
   });
 }
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   try {
     const trips = await getOrganizerDashboardTrips({
       authHeader: req.headers.get('authorization'),
@@ -43,3 +44,5 @@ export async function GET(req: NextRequest) {
     return mapServiceError(error);
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/dashboard-trips', handleGet);

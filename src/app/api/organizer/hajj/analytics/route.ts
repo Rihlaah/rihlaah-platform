@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { hajjCallerOf, hajjErrorResponse, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { isRangeAcceptable } from '@/lib/services/hajj-analytics-dashboard/analytics-range';
 import { getHajjAnalytics } from '@/lib/services/hajj-analytics-dashboard/hajj-analytics-service';
 
@@ -30,7 +31,7 @@ function invalidPeriod(translate: Translate): NextResponse {
   );
 }
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const translate = await getRequestTranslator('hajj');
   const params = request.nextUrl.searchParams;
   const from = parseMoment(params.get('from'));
@@ -50,3 +51,5 @@ export async function GET(request: NextRequest) {
     return hajjErrorResponse(error, translate);
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/hajj/analytics', handleGet);

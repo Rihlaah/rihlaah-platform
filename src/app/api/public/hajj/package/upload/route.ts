@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   parsePackageForm,
   publicPackageRoute,
@@ -7,9 +8,9 @@ import { hajjPackageUploadSchema } from '@/lib/validations/hajj-package-requests
 
 // Card #768: POST /api/public/hajj/package/upload (multipart token, person_key, kind, file) — one
 // file of the registration, answered with the reference to send along with "save".
-export const POST = publicPackageRoute({
+export const POST = withFailedRequestLog('/api/public/hajj/package/upload', publicPackageRoute({
   name: 'upload',
   limit: 60,
   parse: (req, language) => parsePackageForm(req, hajjPackageUploadSchema, language),
   run: (upload) => uploadHajjPackageDocument(upload),
-});
+}));

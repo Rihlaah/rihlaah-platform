@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 import {
   OrganizerAuthError,
   OrganizerForbiddenError,
@@ -26,6 +27,7 @@ const HTTP_SERVICE_UNAVAILABLE = 503;
 const MOLLIE_UNAVAILABLE_MESSAGE = 'Mollie is tijdelijk niet bereikbaar, probeer het later opnieuw';
 
 function alertUnhandled(routeName: string, error: unknown): void {
+  noteRouteError(error);
   console.error(`[mollie-connect/${routeName}]`, error);
   void sendAlert({
     severity: 'P1',

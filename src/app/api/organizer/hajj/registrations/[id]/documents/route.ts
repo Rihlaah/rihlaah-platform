@@ -1,6 +1,7 @@
 import { hajjCallerOf, hajjErrorResponse } from '@/lib/helpers/hajj-dashboard-api';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { addDocumentResponse } from '@/lib/services/hajj-document-add/add-document-responses';
 import { addHajjRegistrationDocument } from '@/lib/services/hajj-document-add/add-document-service';
 import { HajjRegistrationActionError } from '@/lib/services/hajj-registration-actions/action-error';
@@ -60,7 +61,7 @@ function withoutPaths(error: unknown): unknown {
   return scrubbed;
 }
 
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   const translate = await getRequestTranslator('hajj');
   try {
@@ -84,3 +85,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return hajjErrorResponse(withoutPaths(error), translate);
   }
 }
+
+export const POST = withFailedRequestLog(
+  '/api/organizer/hajj/registrations/[id]/documents',
+  handlePost,
+);

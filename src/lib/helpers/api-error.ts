@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { dutchText } from '@/lib/i18n/dutch-text';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 
 import type { Translate } from '@/lib/i18n/translate';
 
@@ -23,6 +24,7 @@ function logUnderlyingError(status: number, options: ApiErrorOptions): void {
   if (options.error === undefined) {
     return;
   }
+  noteRouteError(options.error);
   console.error('[api-error]', {
     status,
     context: options.context,

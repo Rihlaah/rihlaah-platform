@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import { hajjApiLanguage } from '@/lib/services/hajj-registration/hajj-api-language';
 import {
@@ -19,7 +20,7 @@ interface RouteContext {
 }
 
 // Card #763: mails the visitor a link to go on with the guide on another device. 200 {ok} | 422 INVALID.
-export async function POST(req: NextRequest, { params }: RouteContext) {
+async function handlePost(req: NextRequest, { params }: RouteContext) {
   const { org, season } = await params;
   const language = hajjApiLanguage(req, org);
   try {
@@ -45,3 +46,5 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     return hajjInternalError('progress link', error, language);
   }
 }
+
+export const POST = withFailedRequestLog('/api/public/hajj/[org]/[season]/progress-link', handlePost);

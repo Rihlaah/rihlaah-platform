@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { loadCompletionForm } from '@/lib/services/sites/complete-profile/site-completion-form';
 import { completionRoute } from '@/lib/services/sites/complete-profile/site-completion-route';
 import { completionViewOf } from '@/lib/services/sites/complete-profile/site-completion-view';
@@ -9,10 +10,13 @@ import { siteCompletionViewSchema } from '@/lib/validations/sites-v1-complete-pr
 
 // POST /api/sites/v1/complete-profile/open — the form behind the link of a mail. A POST although it
 // only reads: the token is a secret and stays out of the address.
-export const POST = completionRoute({
-  name: 'open',
-  rateLimit: SITE_RATE_LIMITS.completionOpen,
-  parse: (req, { errors }) => parseSiteBody(req, siteCompletionOpenSchema, errors),
-  handle: async ({ token }, { errors }) =>
-    siteJson(siteCompletionViewSchema, completionViewOf(await loadCompletionForm(token), errors)),
-});
+export const POST = withFailedRequestLog(
+  '/api/sites/v1/complete-profile/open',
+  completionRoute({
+    name: 'open',
+    rateLimit: SITE_RATE_LIMITS.completionOpen,
+    parse: (req, { errors }) => parseSiteBody(req, siteCompletionOpenSchema, errors),
+    handle: async ({ token }, { errors }) =>
+      siteJson(siteCompletionViewSchema, completionViewOf(await loadCompletionForm(token), errors)),
+  }),
+);

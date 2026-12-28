@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server';
 import { tripHasBookingsResponse } from '@/lib/helpers/trip-refusal-response';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import { deleteTripWithoutBookings } from '@/lib/services/trip/trip-delete-service';
 
@@ -28,7 +30,7 @@ async function reportDeleteFailure(tripId: string | undefined): Promise<NextResp
  * Deletes a trip of the caller's organization (card #506). A trip with
  * bookings (cancelled included) answers 409 TRIP_HAS_BOOKINGS.
  */
-export async function DELETE(
+async function handleDelete(
   _request: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },
 ) {
@@ -42,6 +44,7 @@ export async function DELETE(
     }
     return NextResponse.json({ success: true });
   } catch (error) {
+    noteRouteError(error);
     if (error instanceof TripNotFoundOrForbidden) {
       const translate = await getRequestTranslator('trips.refusals');
       return NextResponse.json(
@@ -53,3 +56,5 @@ export async function DELETE(
     return await reportDeleteFailure(tripId);
   }
 }
+
+export const DELETE = withFailedRequestLog('/api/trips/[tripId]', handleDelete);

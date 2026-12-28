@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   deleteOrganizer,
   OrganizerHasRegisteredDataError,
@@ -21,7 +22,7 @@ async function resolveOrganizerOrg(organizerId: string): Promise<string | null> 
   return data?.organization_id ?? null;
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleDelete(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
 
@@ -66,3 +67,5 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     });
   }
 }
+
+export const DELETE = withFailedRequestLog('/api/organisatoren/[id]', handleDelete);

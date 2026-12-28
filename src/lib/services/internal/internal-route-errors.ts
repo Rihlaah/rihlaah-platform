@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 
 import { verifyAdminSecret } from './internal-auth';
 import {
@@ -20,6 +21,7 @@ const HTTP_INTERNAL_SERVER_ERROR = 500;
 
 /** Maps the Internal* service errors to the response shapes the sibling mail routes use. */
 export function mapInternalError(error: unknown, context: string): NextResponse {
+  noteRouteError(error);
   if (error instanceof InternalConfigError) {
     return NextResponse.json(
       { error: 'Server configuration error' },

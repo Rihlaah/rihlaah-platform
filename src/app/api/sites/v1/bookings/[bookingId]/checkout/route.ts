@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { alertWhenSiteRouteFailed } from '@/lib/services/sites/site-alert';
 import { siteCodeResponse, siteValidationFailedWith } from '@/lib/services/sites/site-api-errors';
 import {
@@ -71,22 +72,25 @@ async function checkoutForSite(
 
 // Card #756: POST /api/sites/v1/bookings/{bookingId}/checkout — opens the
 // payment page of a booking of the key's organization.
-export const POST = withSiteAuth<{ bookingId: string }>(async (req, context, { bookingId }) => {
-  const limited = await refuseWhenSiteRateLimited(req, context, SITE_RATE_LIMITS.checkout);
-  if (limited) {
-    return limited;
-  }
-  const body = await parseSiteBody(req, siteCheckoutSchema, context.errors);
-  if (!body.ok) {
-    // A missing or malformed result_proof reads like a wrong one: the booking is unknown.
-    return isResultProofIssue(body.error) ? siteCodeResponse('NOT_FOUND') : body.response;
-  }
-  return alertWhenSiteRouteFailed(
-    await checkoutForSite(req, context, { bookingId, request: body.data }),
-    {
-      eventKey: 'api.sites.booking.checkout.unhandled',
-      title: 'Unhandled error starting a checkout through the site API',
-      siteId: context.site.siteId,
-    },
-  );
-});
+export const POST = withFailedRequestLog(
+  '/api/sites/v1/bookings/[bookingId]/checkout',
+  withSiteAuth<{ bookingId: string }>(async (req, context, { bookingId }) => {
+    const limited = await refuseWhenSiteRateLimited(req, context, SITE_RATE_LIMITS.checkout);
+    if (limited) {
+      return limited;
+    }
+    const body = await parseSiteBody(req, siteCheckoutSchema, context.errors);
+    if (!body.ok) {
+      // A missing or malformed result_proof reads like a wrong one: the booking is unknown.
+      return isResultProofIssue(body.error) ? siteCodeResponse('NOT_FOUND') : body.response;
+    }
+    return alertWhenSiteRouteFailed(
+      await checkoutForSite(req, context, { bookingId, request: body.data }),
+      {
+        eventKey: 'api.sites.booking.checkout.unhandled',
+        title: 'Unhandled error starting a checkout through the site API',
+        siteId: context.site.siteId,
+      },
+    );
+  }),
+);

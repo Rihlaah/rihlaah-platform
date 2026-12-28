@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 import {
   createHajjRegistration,
   listHajjDraftFiles,
@@ -183,6 +184,7 @@ export async function submitHajjRegistration(input: {
   });
   if (!result.ok) {
     console.error('[hajj-registration] rpc_create_hajj_registration refused', result.errorMessage);
+    noteRouteError(new Error(result.errorMessage));
     return refusalOf(result.errorMessage, input.registration);
   }
   if (draft.draftId) {

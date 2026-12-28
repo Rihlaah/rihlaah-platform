@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { processCompletion } from '@/lib/services/booking/booking-completion-service';
 import { getRequestBookingErrors } from '@/lib/services/booking/request-booking-errors';
 
 import type { NextRequest } from 'next/server';
 
 // Card #703: the refusals are in the language of the request (the profile page sends it).
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const { mapError } = await getRequestBookingErrors();
   try {
     const body = await request.json();
@@ -23,3 +24,5 @@ export async function POST(request: NextRequest) {
     return mapError(error, 'process-completion');
   }
 }
+
+export const POST = withFailedRequestLog('/api/booking/process-completion', handlePost);

@@ -1,5 +1,6 @@
 import { hajjCallerOf, hajjErrorResponse, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { listHajjDashboardRegistrations } from '@/lib/services/hajj-dashboard/hajj-dashboard-service';
 import { readListFilter } from '@/lib/services/hajj-dashboard/list-filters';
 import { addHajjRegistration } from '@/lib/services/hajj-registration-actions/manual-add-service';
@@ -12,7 +13,7 @@ import type { NextRequest } from 'next/server';
 
 const MAX_SEARCH_LENGTH = 100;
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   try {
     const result = await listHajjDashboardRegistrations({
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest) {
 }
 
 /** Card #770: adds a registration by hand. */
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   try {
     const added = await addHajjRegistration({
       ...hajjCallerOf(request),
@@ -40,3 +41,6 @@ export async function POST(request: NextRequest) {
     return hajjActionErrorResponse(error, await getRequestTranslator('hajj'));
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/hajj/registrations', handleGet);
+export const POST = withFailedRequestLog('/api/organizer/hajj/registrations', handlePost);

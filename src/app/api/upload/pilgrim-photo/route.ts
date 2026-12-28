@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
+import { notAFormResponse, readFormData } from '@/lib/helpers/form-body';
 import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { uploadPilgrimPhoto } from '@/lib/services/upload/upload-pilgrim-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -17,10 +19,13 @@ async function resolvePilgrimOrganizationId(pilgrimId: string): Promise<string |
   return data?.organization_id ?? null;
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
   try {
-    const formData = await request.formData();
+    const formData = await readFormData(request);
+    if (!formData) {
+      return notAFormResponse(texts.uploadFailed);
+    }
     const file = formData.get('file') as File;
     const pilgrimId = formData.get('pilgrimId') as string;
     const skipCleanup = formData.get('skipCleanup') === 'true';
@@ -52,3 +57,5 @@ export async function POST(request: NextRequest) {
     });
   }
 }
+
+export const POST = withFailedRequestLog('/api/upload/pilgrim-photo', handlePost);

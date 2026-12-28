@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { uploadErrorResponse } from '@/lib/helpers/upload-error-response';
 import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import { deleteRemovedTripPhotos } from '@/lib/services/upload/trip-photo-cleanup-service';
 
@@ -21,7 +22,7 @@ const cleanupRequestSchema = z.object({
   urls: z.array(z.string().max(MAX_URL_LENGTH)).max(MAX_URLS),
 });
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
   try {
     const parsed = cleanupRequestSchema.safeParse(await request.json().catch(() => null));
@@ -40,3 +41,5 @@ export async function POST(request: NextRequest) {
     return uploadErrorResponse(error, texts.uploadFailed, 'trip-photo-cleanup');
   }
 }
+
+export const POST = withFailedRequestLog('/api/upload/trip-photo/cleanup', handlePost);

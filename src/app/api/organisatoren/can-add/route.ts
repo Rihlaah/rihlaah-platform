@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   checkCanAddOrganizer,
   ForbiddenError,
@@ -20,7 +21,7 @@ function extractAccessToken(request: NextRequest): string | null {
   return authHeader.substring(7);
 }
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   try {
     const accessToken = extractAccessToken(request);
     if (!accessToken) {
@@ -60,3 +61,5 @@ export async function GET(request: NextRequest) {
     });
   }
 }
+
+export const GET = withFailedRequestLog('/api/organisatoren/can-add', handleGet);

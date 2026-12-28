@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { completionRoute } from '@/lib/services/sites/complete-profile/site-completion-route';
 import { storeSiteCompletionUpload } from '@/lib/services/sites/complete-profile/site-completion-save';
 import { siteValidationFailedWith } from '@/lib/services/sites/site-api-errors';
@@ -27,12 +28,15 @@ async function parseUpload(
 
 // POST /api/sites/v1/complete-profile/upload — one passport copy or passport photo of one person,
 // with the checks and the encrypted storage of our own page. The answer holds no address of it.
-export const POST = completionRoute({
-  name: 'upload',
-  rateLimit: SITE_RATE_LIMITS.completionUpload,
-  parse: parseUpload,
-  handle: async (upload) => {
-    await storeSiteCompletionUpload(upload);
-    return siteJson(siteCompletionUploadResponseSchema, { status: 'stored' });
-  },
-});
+export const POST = withFailedRequestLog(
+  '/api/sites/v1/complete-profile/upload',
+  completionRoute({
+    name: 'upload',
+    rateLimit: SITE_RATE_LIMITS.completionUpload,
+    parse: parseUpload,
+    handle: async (upload) => {
+      await storeSiteCompletionUpload(upload);
+      return siteJson(siteCompletionUploadResponseSchema, { status: 'stored' });
+    },
+  }),
+);

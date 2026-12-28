@@ -6,6 +6,7 @@ import { apiError } from '@/lib/helpers/api-error';
 import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { applyAmendment } from '@/lib/services/booking/amendment/amendment-apply';
 import {
   AmendmentApplyRefusalError,
@@ -112,7 +113,7 @@ async function readJson(req: NextRequest): Promise<unknown> {
  * creates logins, records the audit row and calls the backend edge function booking-amend.
  * Answers the backend's JSON with its HTTP status.
  */
-export async function POST(
+async function handlePost(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
 ) {
@@ -143,3 +144,8 @@ export async function POST(
     return mapError(error, bookingId);
   }
 }
+
+export const POST = withFailedRequestLog(
+  '/api/organizer/bookings/[bookingId]/amendments',
+  handlePost,
+);

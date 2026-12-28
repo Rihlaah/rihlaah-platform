@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { findOrganizationActivationStatus } from '@/lib/services/auth/account-activation-service';
 import { assertOrganizerSession, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { isUuid } from '@/lib/utils/uuid';
@@ -17,7 +18,7 @@ const HTTP_INTERNAL_SERVER_ERROR = 500;
 // to activate their account, so the profile only offers "Activatielink
 // opnieuw versturen" while it can work. A user of another organization
 // answers the same 404 as an unknown one.
-export async function GET(
+async function handleGet(
   _request: NextRequest,
   { params }: { params: Promise<{ userId: string }> },
 ) {
@@ -43,3 +44,8 @@ export async function GET(
     });
   }
 }
+
+export const GET = withFailedRequestLog(
+  '/api/organizer/users/[userId]/activation-status',
+  handleGet,
+);

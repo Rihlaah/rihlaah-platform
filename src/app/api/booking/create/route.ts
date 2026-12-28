@@ -5,6 +5,7 @@ import { validateBody } from '@/lib/helpers/api-validation';
 import { hasLoadTestBypass } from '@/lib/helpers/loadtest-bypass';
 import { consumeSharedRateLimit } from '@/lib/helpers/shared-rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { createBooking } from '@/lib/services/booking/booking-create-service';
 import {
   BOOKING_RESULT_COOKIE,
@@ -101,7 +102,7 @@ async function refuseWhenRateLimited(
   return decision.allowed ? null : errors.rateLimited(decision.retryAfterSeconds);
 }
 
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   const errors = await getRequestBookingErrors();
   try {
     const rateLimited = await refuseWhenRateLimited(req, errors);
@@ -140,3 +141,5 @@ export async function POST(req: NextRequest) {
     return await reportIfUnhandled(errors.mapError(error, 'booking/create'));
   }
 }
+
+export const POST = withFailedRequestLog('/api/booking/create', handlePost);

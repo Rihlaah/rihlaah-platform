@@ -4,6 +4,7 @@ import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { hasLoadTestBypass } from '@/lib/helpers/loadtest-bypass';
 import { consumeSharedRateLimit } from '@/lib/helpers/shared-rate-limit';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { processCheckout } from '@/lib/services/booking/booking-checkout-service';
 import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import {
@@ -54,7 +55,7 @@ async function reportIfUnhandled(
   return response;
 }
 
-export async function POST(
+async function handlePost(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
 ): Promise<NextResponse> {
@@ -100,3 +101,5 @@ export async function POST(
     );
   }
 }
+
+export const POST = withFailedRequestLog('/api/booking/[bookingId]/checkout', handlePost);

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { InvoicePdfDataError } from '@/lib/services/invoice/invoice-pdf-model';
 import { getOrganizerInvoicePdf } from '@/lib/services/organizer/organizer-invoice-pdf-service';
 import {
@@ -36,7 +37,7 @@ async function mapServiceError(error: unknown): Promise<NextResponse> {
  * Card #650: the server-rendered invoice / credit note PDF — the same file the
  * invoice mails attach — for the "PDF downloaden" and "Printen" buttons.
  */
-export async function GET(
+async function handleGet(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string; invoiceId: string }> },
 ) {
@@ -60,3 +61,8 @@ export async function GET(
     return mapServiceError(error);
   }
 }
+
+export const GET = withFailedRequestLog(
+  '/api/organizer/bookings/[bookingId]/invoices/[invoiceId]/pdf',
+  handleGet,
+);

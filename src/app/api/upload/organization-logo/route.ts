@@ -1,16 +1,21 @@
 import { NextResponse } from 'next/server';
 
+import { notAFormResponse, readFormData } from '@/lib/helpers/form-body';
 import { uploadFailureResponse } from '@/lib/helpers/upload-error-response';
 import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertOrgMembership } from '@/lib/services/trip/trip-auth-guard';
 import { uploadOrganizationLogo } from '@/lib/services/upload/upload-organization-service';
 
 import type { NextRequest } from 'next/server';
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
   try {
-    const formData = await request.formData();
+    const formData = await readFormData(request);
+    if (!formData) {
+      return notAFormResponse(texts.uploadFailed);
+    }
     const file = formData.get('file') as File;
     const organizationId = formData.get('organizationId') as string;
 
@@ -35,3 +40,5 @@ export async function POST(request: NextRequest) {
     });
   }
 }
+
+export const POST = withFailedRequestLog('/api/upload/organization-logo', handlePost);

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertActiveOrganizer } from '@/lib/services/mobile-organizer/access';
 import {
   removeMobileOrganizer,
@@ -17,7 +18,7 @@ import type { NextRequest } from 'next/server';
 
 type RouteContext = { params: Promise<{ userId: string }> };
 
-export async function PATCH(request: NextRequest, { params }: RouteContext) {
+async function handlePatch(request: NextRequest, { params }: RouteContext) {
   try {
     const { userId } = await params;
     const body: unknown = await request.json().catch(() => null);
@@ -36,7 +37,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: RouteContext) {
+async function handleDelete(request: NextRequest, { params }: RouteContext) {
   try {
     const { userId } = await params;
     const organizationId = request.nextUrl.searchParams.get('organization_id');
@@ -50,3 +51,9 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
     return mobileOrganizerErrorResponse(error, 'mobile-organizers-remove');
   }
 }
+
+export const PATCH = withFailedRequestLog('/api/organizer/mobile-organizers/[userId]', handlePatch);
+export const DELETE = withFailedRequestLog(
+  '/api/organizer/mobile-organizers/[userId]',
+  handleDelete,
+);

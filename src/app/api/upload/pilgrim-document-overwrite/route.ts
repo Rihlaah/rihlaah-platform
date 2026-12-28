@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 
+import { notAFormResponse, readFormData } from '@/lib/helpers/form-body';
 import { uploadFailureResponse } from '@/lib/helpers/upload-error-response';
 import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { isDocumentTooLargeError } from '@/lib/repositories/secure-document-repository';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { overwritePilgrimDocument } from '@/lib/services/upload/upload-pilgrim-service';
@@ -27,11 +29,14 @@ async function resolvePilgrimDocumentOrganizationId(documentId: string): Promise
   return pilgrim?.organization_id ?? null;
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
   let documentId: string | undefined;
   try {
-    const formData = await request.formData();
+    const formData = await readFormData(request);
+    if (!formData) {
+      return notAFormResponse(texts.documentOverwriteFailed);
+    }
     const file = formData.get('file') as File;
     documentId = formData.get('documentId') as string;
 
@@ -73,3 +78,5 @@ export async function POST(request: NextRequest) {
     });
   }
 }
+
+export const POST = withFailedRequestLog('/api/upload/pilgrim-document-overwrite', handlePost);

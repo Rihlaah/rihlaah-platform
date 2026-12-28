@@ -1,5 +1,6 @@
 import { hajjCallerOf, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { deleteHajjSeason } from '@/lib/services/hajj-seasons/hajj-season-delete-service';
 import {
   hajjSeasonErrorResponse,
@@ -14,7 +15,7 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-export async function GET(request: NextRequest, { params }: RouteContext) {
+async function handleGet(request: NextRequest, { params }: RouteContext) {
   const translate = await getRequestTranslator('hajj');
   try {
     const { id } = await params;
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 export const maxDuration = 60;
 
 // The whole form is sent; a key the form does not know is rejected by the schema.
-export async function PATCH(request: NextRequest, { params }: RouteContext) {
+async function handlePatch(request: NextRequest, { params }: RouteContext) {
   const translate = await getRequestTranslator('hajj');
   try {
     const { id } = await params;
@@ -45,7 +46,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 }
 
 /** Card #764: a season that is not published, with everything in it. It cannot be undone. */
-export async function DELETE(request: NextRequest, { params }: RouteContext) {
+async function handleDelete(request: NextRequest, { params }: RouteContext) {
   try {
     const { id } = await params;
     await deleteHajjSeason({ ...hajjCallerOf(request), seasonId: id });
@@ -54,3 +55,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
     return hajjSeasonErrorResponse(error, await getRequestTranslator('hajj'));
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/hajj/seasons/[id]', handleGet);
+export const PATCH = withFailedRequestLog('/api/organizer/hajj/seasons/[id]', handlePatch);
+export const DELETE = withFailedRequestLog('/api/organizer/hajj/seasons/[id]', handleDelete);

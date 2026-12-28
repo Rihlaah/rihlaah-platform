@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { submitPassportUpdate } from '@/lib/services/pilgrim/passport-update-submit-service';
 import { hasPassportCopySize, hasPassportCopyType } from '@/lib/validations/passport-copy-file';
 
@@ -104,7 +105,7 @@ function toFailureResponse(result: SubmitFailure): NextResponse {
   return NextResponse.json({ error: result.code }, { status });
 }
 
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   const formData = await readFormData(req);
   if (!formData) {
     return apiError(API_ERRORS.VALIDATION, HTTP_BAD_REQUEST);
@@ -132,3 +133,5 @@ export async function POST(req: NextRequest) {
     return apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL, { error, context: 'passport-update' });
   }
 }
+
+export const POST = withFailedRequestLog('/api/public/passport-update', handlePost);

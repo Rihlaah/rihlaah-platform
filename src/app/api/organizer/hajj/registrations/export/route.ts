@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { hajjCallerOf, hajjErrorResponse } from '@/lib/helpers/hajj-dashboard-api';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { readListFilter } from '@/lib/services/hajj-dashboard/list-filters';
 import {
   exportHajjRegistrations,
@@ -17,7 +18,7 @@ const MAX_SEARCH_LENGTH = 100;
 const HTTP_UNPROCESSABLE = 422;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const translate = await getRequestTranslator('hajj');
   const params = request.nextUrl.searchParams;
   try {
@@ -46,3 +47,5 @@ export async function GET(request: NextRequest) {
     return hajjErrorResponse(error, translate);
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/hajj/registrations/export', handleGet);

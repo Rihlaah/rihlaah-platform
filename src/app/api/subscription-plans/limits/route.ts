@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   getSubscriptionLimits,
   SubscriptionPlanError,
@@ -22,7 +23,7 @@ async function verifyUserFromToken(accessToken: string) {
   return supabase.auth.getUser(accessToken);
 }
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   try {
     const accessToken = extractAccessToken(request.headers.get('authorization'));
 
@@ -60,3 +61,5 @@ export async function GET(request: NextRequest) {
     });
   }
 }
+
+export const GET = withFailedRequestLog('/api/subscription-plans/limits', handleGet);

@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { alertWhenSiteRouteFailed } from '@/lib/services/sites/site-alert';
 import { siteCodeResponse } from '@/lib/services/sites/site-api-errors';
 import { createSiteBooking } from '@/lib/services/sites/site-booking-create';
@@ -49,18 +50,21 @@ async function bookForSite(
 
 // Card #756: POST /api/sites/v1/bookings — books a trip of the key's
 // organization through the public booking create service.
-export const POST = withSiteAuth(async (req, context) => {
-  const limited = await refuseWhenSiteRateLimited(req, context, SITE_RATE_LIMITS.bookingCreate);
-  if (limited) {
-    return limited;
-  }
-  const body = await parseSiteBody(req, siteBookingSchema, context.errors);
-  if (!body.ok) {
-    return body.response;
-  }
-  return alertWhenSiteRouteFailed(await bookForSite(req, context, body.data), {
-    eventKey: 'api.sites.booking.create.unhandled',
-    title: 'Unhandled error creating a booking through the site API',
-    siteId: context.site.siteId,
-  });
-});
+export const POST = withFailedRequestLog(
+  '/api/sites/v1/bookings',
+  withSiteAuth(async (req, context) => {
+    const limited = await refuseWhenSiteRateLimited(req, context, SITE_RATE_LIMITS.bookingCreate);
+    if (limited) {
+      return limited;
+    }
+    const body = await parseSiteBody(req, siteBookingSchema, context.errors);
+    if (!body.ok) {
+      return body.response;
+    }
+    return alertWhenSiteRouteFailed(await bookForSite(req, context, body.data), {
+      eventKey: 'api.sites.booking.create.unhandled',
+      title: 'Unhandled error creating a booking through the site API',
+      siteId: context.site.siteId,
+    });
+  }),
+);

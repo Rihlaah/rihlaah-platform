@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { validateStrictCronAuth } from '@/lib/services/cron/cron-auth-guard';
 import {
   type HajjReminderFailure,
@@ -37,7 +38,7 @@ async function reportFailures(failures: HajjReminderFailure[]): Promise<void> {
   }
 }
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const { authorized, reason } = validateStrictCronAuth(req);
   if (!authorized) {
     const status = reason?.includes('not configured') ? 500 : 401;
@@ -60,3 +61,5 @@ export async function GET(req: NextRequest) {
     return apiError(API_ERRORS.INTERNAL, 500, { error, context: 'cron-hajj-package-reminders' });
   }
 }
+
+export const GET = withFailedRequestLog('/api/cron/hajj-package-reminders', handleGet);

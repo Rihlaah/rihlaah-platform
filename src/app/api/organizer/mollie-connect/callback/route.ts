@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { completeMollieCallback } from '@/lib/services/mollie/mollie-callback-service';
 import { MollieCallbackError } from '@/lib/services/mollie/mollie-connect-errors';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -46,7 +47,7 @@ function reportCallbackFailure(reason: string, error: unknown): void {
   });
 }
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const query = req.nextUrl.searchParams;
   try {
     await completeMollieCallback({
@@ -62,3 +63,5 @@ export async function GET(req: NextRequest) {
     return redirectToDashboard(req, `mollie=error&reason=${encodeURIComponent(reason)}`);
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/mollie-connect/callback', handleGet);

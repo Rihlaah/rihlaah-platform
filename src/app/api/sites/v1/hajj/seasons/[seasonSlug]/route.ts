@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { hajjApiError } from '@/lib/services/hajj-registration/hajj-api-responses';
 import {
   siteValidationFailed,
@@ -20,8 +21,9 @@ const BASE_URL_REFUSED = [
 
 // Card #756: GET /api/sites/v1/hajj/seasons/{seasonSlug}?base_url=… — the public view of a
 // published season of the key's organization (exact slug). Draft, archived, unknown → 404.
-export const GET = withSiteAuth<{ seasonSlug: string }>(
-  async (req, { site, errors }, { seasonSlug }) => {
+export const GET = withFailedRequestLog(
+  '/api/sites/v1/hajj/seasons/[seasonSlug]',
+  withSiteAuth<{ seasonSlug: string }>(async (req, { site, errors }, { seasonSlug }) => {
     const query = siteHajjSeasonQuerySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams));
     if (!query.success) {
       return siteValidationFailed(errors, query.error);
@@ -43,5 +45,5 @@ export const GET = withSiteAuth<{ seasonSlug: string }>(
     return view
       ? siteJson(siteHajjSeasonResponseSchema, view)
       : hajjApiError('NOT_FOUND', siteHajjLanguage(errors.locale));
-  },
+  }),
 );

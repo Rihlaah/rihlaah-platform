@@ -4,6 +4,8 @@ import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   invalidTimeZoneResponse,
   isInvalidTimeZoneError,
@@ -92,7 +94,7 @@ async function dispatchScheduleMutation(
   });
 }
 
-export async function POST(
+async function handlePost(
   request: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },
 ) {
@@ -109,11 +111,12 @@ export async function POST(
     const body = await request.json();
     return await dispatchScheduleMutation(tripId, body, user.authUserId);
   } catch (error) {
+    noteRouteError(error);
     return reportIfUnhandled(await mapSchedulePostError(error), tripId);
   }
 }
 
-export async function GET(
+async function handleGet(
   request: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },
 ) {
@@ -123,9 +126,13 @@ export async function GET(
     const activities = await fetchTripActivities(tripId);
     return NextResponse.json({ activities });
   } catch (error) {
+    noteRouteError(error);
     if (error instanceof TripNotFoundOrForbidden) {
       return NextResponse.json({ error: await serverMessage('errors.notFound') }, { status: 404 });
     }
     return NextResponse.json({ error: await serverMessage('errors.internal') }, { status: 500 });
   }
 }
+
+export const POST = withFailedRequestLog('/api/trips/[tripId]/schedule', handlePost);
+export const GET = withFailedRequestLog('/api/trips/[tripId]/schedule', handleGet);

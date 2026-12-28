@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   OrganizerAuthError,
   OrganizerForbiddenError,
@@ -17,7 +18,7 @@ const HTTP_INTERNAL_SERVER_ERROR = 500;
 
 // Connection status of the caller's own organization. Refreshes the stored
 // charges_enabled / details_submitted flags from Stripe when they are old.
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   try {
     const { organizationId } = await authenticatePaymentConnect(req.headers);
     return NextResponse.json(await refreshStripeConnectionStatus(organizationId));
@@ -34,3 +35,5 @@ export async function GET(req: NextRequest) {
     });
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/stripe-connect/status', handleGet);

@@ -4,12 +4,13 @@ import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { requestAppAccessRun } from '@/lib/services/app-access/app-access-run';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 
 import type { NextRequest } from 'next/server';
 
-export async function POST(
+async function handlePost(
   _request: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },
 ) {
@@ -40,3 +41,5 @@ export async function POST(
     });
   }
 }
+
+export const POST = withFailedRequestLog('/api/trips/[tripId]/reconcile-pilgrims', handlePost);
