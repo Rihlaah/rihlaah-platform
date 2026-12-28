@@ -6,6 +6,7 @@ import { apiErrorCode } from '@/lib/helpers/api-error';
 import { hasLoadTestBypass } from '@/lib/helpers/loadtest-bypass';
 import { consumeSharedRateLimit } from '@/lib/helpers/shared-rate-limit';
 import { dutchText } from '@/lib/i18n/dutch-text';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 
 import type { HajjApiLanguage } from './hajj-api-language';
 import type { NextRequest } from 'next/server';
@@ -71,6 +72,7 @@ export function hajjInternalError(
   language: HajjApiLanguage,
 ): Promise<NextResponse> {
   console.error(`[hajj-api] ${context}`, error);
+  noteRouteError(error);
   return hajjApiError('INTERNAL', language);
 }
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 import { verifyAdminSecret } from '@/lib/services/internal/internal-auth';
 import { sendPassportUpdateReminder } from '@/lib/services/internal/internal-passport-reminder-service';
 import {
@@ -33,6 +34,7 @@ function reportIfUnhandled(
 }
 
 function mapServiceError(error: unknown): NextResponse {
+  noteRouteError(error);
   if (error instanceof InternalConfigError) {
     return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
   }
