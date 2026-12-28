@@ -5,8 +5,13 @@ import HeroActions from '@/components/hajj/landing/HeroActions';
 
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
 
-function viewWith(communityUrl: string | null): PublicHajjSeasonView {
-  return { season: { communityUrl }, registrationState: 'open' } as PublicHajjSeasonView;
+function viewWith(communityUrl: string | null, orgSlug = 'other-travel'): PublicHajjSeasonView {
+  return {
+    organization: { slug: orgSlug },
+    season: { communityUrl, slug: 'hadj-2027' },
+    registrationState: 'open',
+    basePath: '/hadj/hadj-2027',
+  } as PublicHajjSeasonView;
 }
 
 describe('Hajj WhatsApp action', () => {
@@ -28,5 +33,30 @@ describe('Hajj WhatsApp action', () => {
   it('hides the WhatsApp action without a URL', () => {
     render(<HeroActions view={viewWith(null)} />);
     expect(screen.queryByRole('link', { name: /WhatsApp/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('Hajj webinar action', () => {
+  it('opens the webinar page in the same tab, after the WhatsApp button', () => {
+    render(<HeroActions view={viewWith('https://chat.whatsapp.com/example', 'celebrity-hajj')} />);
+    const link = screen.getByRole('link', { name: 'Webinar bekijken' });
+    expect(link).toHaveAttribute('href', '/hadj/hadj-2027/webinars');
+    expect(link).not.toHaveAttribute('target');
+    expect(screen.getAllByRole('link').map((action) => action.textContent)).toEqual([
+      'Aanmelden',
+      'WhatsApp-community',
+      'Webinar bekijken',
+    ]);
+  });
+
+  it('stays visible when registration is closed and there is no community', () => {
+    const view = { ...viewWith(null, 'celebrity-hajj'), registrationState: 'closed' as const };
+    render(<HeroActions view={view} />);
+    expect(screen.getByRole('link', { name: 'Webinar bekijken' })).toBeInTheDocument();
+  });
+
+  it('is hidden for an organization without webinars', () => {
+    render(<HeroActions view={viewWith(null)} />);
+    expect(screen.queryByRole('link', { name: 'Webinar bekijken' })).not.toBeInTheDocument();
   });
 });
