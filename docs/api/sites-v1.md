@@ -847,14 +847,16 @@ registration. Errors: `404 NOT_FOUND`, `422 CLOSED`, `429`, `500 INTERNAL`.
 One Nusuk-ready photo of the **main booker** into a draft of this season. The draft must have been made for this
 season (and so for this organisation); any other draft id answers `404 NOT_FOUND`.
 
-Request: `Content-Type: multipart/form-data` (let the HTTP client set the boundary), header
-`X-Draft-Token: <draft_token>`, and these form fields:
+Request: `Content-Type: multipart/form-data` (let the HTTP client set the boundary) with these form fields.
+Send the draft token as the field `draft_token`. The header `X-Draft-Token: <draft_token>` is still read when the
+field is absent, but a proxy between the visitor and the API can drop it, so send both or the field.
 
 | Field | Value |
 |---|---|
 | `file` | the image file, at most 1 MiB. `kind=pasfoto`: PNG of exactly 480 × 640 pixels. `kind=passport`: JPEG, long side at most 1200 pixels. The content is checked (magic bytes and header dimensions); the file name and declared type are ignored |
 | `kind` | `pasfoto` (passport photo) or `passport` (copy of the passport page) |
 | `person_key` | always `"0"` (the main booker) |
+| `draft_token` | the `draft_token` of this draft |
 
 Response `200`:
 
@@ -868,6 +870,11 @@ encrypted; it cannot be downloaded through the site API.
 Errors: `404 NOT_FOUND` (season or draft), `422 CLOSED`, `422 DRAFT_EXPIRED` (wrong token, expired or used draft),
 `422 INVALID` (missing or wrong field, wrong `person_key`, a kind the season hides, or a file that fails the photo
 check; then `error` says what is wrong in the request language), `429`, `500 INTERNAL` (storage failed).
+
+When the picture itself is refused (the file check), the `422 INVALID` body also carries
+`"reason": "invalid_file"`: the visitor has to choose another file. Every other failure is technical and not the
+visitor's fault. Let them try again, and let them send the registration without that photo by naming it in
+`photos_failed` (section 16).
 
 ## 16. `POST /hajj/seasons/{seasonSlug}/registrations`
 
