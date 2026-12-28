@@ -16,6 +16,7 @@ vi.mock('@/lib/supabase/admin', () => ({
       const builder: Record<string, unknown> = {
         select: () => builder,
         eq: () => builder,
+        gt: () => builder,
         order: () => builder,
         in: (_column: string, ids: string[]) => {
           filters.push(ids);
@@ -71,7 +72,6 @@ describe('loadTripOffer on a trip with an upgrade hotel', () => {
     });
 
     expect(offer.roomTypes.map((room) => room.id)).toEqual(['r1']);
-    expect(offer.hasUpgradeHotel).toBe(true);
     expect(offer.extras.map((extra) => [extra.code, extra.upgrade])).toEqual([
       [
         'UP',

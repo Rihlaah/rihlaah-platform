@@ -375,7 +375,7 @@
     },
     "errors": {
       "roomTypeRequired": "اختر نوع غرفة لـ {persons}.",
-      "roomTypeNotInTrip": "نوع الغرفة المختار لا يتبع الرحلة ({persons}).",
+      "roomTypeNotInTrip": "نوع الغرفة المختار غير متاح للحجز في هذه الرحلة ({persons}).",
       "roomPlacesMismatch": "عدد أماكن الغرف غير صحيح.",
       "roomPlacesMismatchFor": "عدد أماكن الغرف غير صحيح ({persons}).",
       "mainBookerRequired": "اختر صاحب حجز رئيسي جديدا.",
@@ -451,7 +451,8 @@
       "suggestion": "تم اختيار أنواع غرف الرحلة الجديدة التي تحمل الاسم نفسه مسبقا.",
       "chooseRoomType": "اختر نوع غرفة",
       "roomTypePrice": "{roomType} — {price} للشخص",
-      "noRoomPlace": "{name}: بدون مكان في غرفة"
+      "noRoomPlace": "{name}: بدون مكان في غرفة",
+      "noRoomTypes": "لا توجد في هذه الرحلة أنواع غرف متاحة للحجز ولها سعر. أدخل أسعار غرف الرحلة أولا."
     },
     "extrasStep": {
       "perBookingPrice": "{name} ({price} لكل حجز)",

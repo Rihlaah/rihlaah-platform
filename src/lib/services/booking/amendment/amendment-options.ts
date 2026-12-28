@@ -180,9 +180,6 @@ function optionPersonTypes(offer: TripOffer): AmendmentOptionPersonType[] {
 }
 
 function optionRoomTypes(offer: TripOffer, persons: AmendmentOptionPerson[]): RoomTypeOffer[] {
-  if (!offer.hasUpgradeHotel) {
-    return offer.roomTypes;
-  }
   const booked = new Set(persons.flatMap((person) => person.room_type_count_id ?? []));
   return oncePerType(offer.roomTypes, booked);
 }
