@@ -1,10 +1,20 @@
 import * as Sentry from '@sentry/nextjs';
 
+import { redactText } from './redact';
+
 import type { FailedRequestMeta } from './store-client';
 import type { Event } from '@sentry/nextjs';
 
 const FLUSH_TIMEOUT_MS = 2_000;
 const EMAIL_ADDRESS = /[^\s@"'(<=]+@[^\s@"')>,]+\.[a-z]{2,}/gi;
+
+// A JSON parse error quotes the body it could not read.
+const QUOTED_BODY = /^[\s\S]*is not valid JSON$/;
+
+function withoutValues(message: string): string {
+  const unquoted = message.replace(QUOTED_BODY, 'The body is not valid JSON');
+  return redactText(unquoted).replace(EMAIL_ADDRESS, '[email]');
+}
 
 /** No body, query, header, cookie, breadcrumb or address goes with these events. */
 function withoutPersonalData<Sent extends Event>(event: Sent): Sent {
@@ -12,7 +22,7 @@ function withoutPersonalData<Sent extends Event>(event: Sent): Sent {
   delete event.user;
   delete event.breadcrumbs;
   for (const exception of event.exception?.values ?? []) {
-    exception.value = exception.value?.replace(EMAIL_ADDRESS, '[email]');
+    exception.value = exception.value && withoutValues(exception.value);
   }
   return event;
 }

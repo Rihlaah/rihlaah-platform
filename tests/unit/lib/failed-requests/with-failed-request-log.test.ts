@@ -163,6 +163,16 @@ describe('withFailedRequestLog', () => {
     expect(sent[0].request).toBeUndefined();
   });
 
+  it('does not send the body a JSON parse error quotes', async () => {
+    const handler = withFailedRequestLog(ROUTE, async (req: Request) => req.json());
+
+    await expect(handler(post('Jan Jansen'))).rejects.toThrow(SyntaxError);
+    await runScheduled();
+
+    expect(sent[0].exception?.values?.[0].value).toBe('The body is not valid JSON');
+    expect(JSON.stringify(sent[0])).not.toContain('Jansen');
+  });
+
   it('groups a 500 without a caught error per route and status', async () => {
     const handler = withFailedRequestLog(ROUTE, async () =>
       NextResponse.json({ code: 'INTERNAL' }, { status: 503 }),
