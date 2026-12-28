@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import {
   OrganizerAuthError,
@@ -38,7 +39,7 @@ async function failureResponse(error: unknown): Promise<NextResponse> {
 // Card #756: whether Rihlaah hosts public booking and Hajj pages for the organization of the
 // session (false when its website runs on the site API). The dashboard reads it to show a notice
 // instead of a Rihlaah address. One boolean: the browser never learns about sites or keys.
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   try {
     const { organizationId } = await authenticateOrganizer(
       request.headers.get('authorization'),
@@ -52,3 +53,5 @@ export async function GET(request: NextRequest) {
     return failure(error);
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/public-pages', handleGet);

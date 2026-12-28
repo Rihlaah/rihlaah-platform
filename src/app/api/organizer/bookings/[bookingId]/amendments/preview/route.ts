@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/helpers/api-error';
 import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { AmendmentRefusalError } from '@/lib/services/booking/amendment/amendment-errors';
 import { previewAmendment } from '@/lib/services/booking/amendment/amendment-preview';
 import { amendmentRequestSchema } from '@/lib/services/booking/amendment/amendment-request.schema';
@@ -47,7 +48,7 @@ async function readJson(req: NextRequest): Promise<unknown> {
  * Card #645: prices a "Boeking wijzigen" request without changing anything.
  * Body = the wizard's amendment request (same schema as the apply route).
  */
-export async function POST(
+async function handlePost(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
 ) {
@@ -77,3 +78,8 @@ export async function POST(
     return mapError(error);
   }
 }
+
+export const POST = withFailedRequestLog(
+  '/api/organizer/bookings/[bookingId]/amendments/preview',
+  handlePost,
+);

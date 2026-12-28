@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { hajjCallerOf, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   hajjPackageErrorResponse,
   hajjPackageTranslators,
@@ -22,7 +23,7 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-export async function GET(request: NextRequest, { params }: RouteContext) {
+async function handleGet(request: NextRequest, { params }: RouteContext) {
   const translators = await hajjPackageTranslators();
   try {
     const { id } = await params;
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   }
 }
 
-export async function POST(request: NextRequest, { params }: RouteContext) {
+async function handlePost(request: NextRequest, { params }: RouteContext) {
   const translators = await hajjPackageTranslators();
   try {
     const { id } = await params;
@@ -50,3 +51,6 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     return hajjPackageErrorResponse(error, translators);
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/hajj/seasons/[id]/packages', handleGet);
+export const POST = withFailedRequestLog('/api/organizer/hajj/seasons/[id]/packages', handlePost);

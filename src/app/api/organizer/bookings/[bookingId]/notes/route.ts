@@ -4,6 +4,7 @@ import { apiError } from '@/lib/helpers/api-error';
 import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { createNote } from '@/lib/services/organizer/organizer-notes-service';
 import {
   OrganizerAuthError,
@@ -44,7 +45,7 @@ async function mapServiceError(error: unknown): Promise<NextResponse> {
   });
 }
 
-export async function POST(
+async function handlePost(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
 ) {
@@ -73,3 +74,5 @@ export async function POST(
     return mapServiceError(error);
   }
 }
+
+export const POST = withFailedRequestLog('/api/organizer/bookings/[bookingId]/notes', handlePost);

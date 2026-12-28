@@ -5,6 +5,7 @@ import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   OrganizerAuthError,
   OrganizerForbiddenError,
@@ -46,7 +47,7 @@ async function mapAuthorizeAuthError(error: unknown): Promise<NextResponse | nul
   return null;
 }
 
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   try {
     const { organizationId } = await authenticatePaymentConnect(req.headers);
     const body = await req.json();
@@ -113,7 +114,7 @@ async function connectFromCallback(req: NextRequest): Promise<string> {
   return 'stripe_connect=success';
 }
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   try {
     return redirectToDashboard(req, await connectFromCallback(req));
   } catch (error) {
@@ -121,3 +122,6 @@ export async function GET(req: NextRequest) {
     return redirectToDashboard(req, 'stripe_error=oauth_failed');
   }
 }
+
+export const POST = withFailedRequestLog('/api/organizer/stripe-connect/authorize', handlePost);
+export const GET = withFailedRequestLog('/api/organizer/stripe-connect/authorize', handleGet);

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   OrganizerAuthError,
   OrganizerDatabaseError,
@@ -36,7 +37,7 @@ async function mapServiceError(error: unknown): Promise<NextResponse> {
   });
 }
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   try {
     const searchParams = req.nextUrl.searchParams;
 
@@ -52,3 +53,5 @@ export async function GET(req: NextRequest) {
     return mapServiceError(error);
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/statistieken', handleGet);

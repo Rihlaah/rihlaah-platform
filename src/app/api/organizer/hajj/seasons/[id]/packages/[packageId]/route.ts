@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { hajjCallerOf, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   hajjPackageErrorResponse,
   hajjPackageTranslators,
@@ -28,7 +29,7 @@ async function packageRequestOf(request: NextRequest, { params }: RouteContext) 
 }
 
 // The whole form is sent, or only `isActive`.
-export async function PATCH(request: NextRequest, context: RouteContext) {
+async function handlePatch(request: NextRequest, context: RouteContext) {
   const translators = await hajjPackageTranslators();
   try {
     const updated = await updateHajjPackage({
@@ -42,7 +43,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   }
 }
 
-export async function DELETE(request: NextRequest, context: RouteContext) {
+async function handleDelete(request: NextRequest, context: RouteContext) {
   const translators = await hajjPackageTranslators();
   try {
     await deleteHajjPackage(await packageRequestOf(request, context));
@@ -54,3 +55,12 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     return hajjPackageErrorResponse(error, translators);
   }
 }
+
+export const PATCH = withFailedRequestLog(
+  '/api/organizer/hajj/seasons/[id]/packages/[packageId]',
+  handlePatch,
+);
+export const DELETE = withFailedRequestLog(
+  '/api/organizer/hajj/seasons/[id]/packages/[packageId]',
+  handleDelete,
+);

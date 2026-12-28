@@ -3,13 +3,14 @@ import { NextResponse } from 'next/server';
 import { hajjCallerOf, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { uploadHajjGuidePhoto } from '@/lib/services/hajj-seasons/hajj-guide-photo-service';
 import { hajjSeasonErrorResponse } from '@/lib/services/hajj-seasons/hajj-season-http';
 import { UploadValidationError } from '@/lib/services/upload/file-upload-service';
 
 import type { NextRequest } from 'next/server';
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
   const translate = await getRequestTranslator('hajj');
   try {
@@ -26,3 +27,5 @@ export async function POST(request: NextRequest) {
     return hajjSeasonErrorResponse(error, translate);
   }
 }
+
+export const POST = withFailedRequestLog('/api/organizer/hajj/guide-photo', handlePost);

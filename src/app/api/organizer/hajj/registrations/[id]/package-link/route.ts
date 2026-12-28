@@ -1,5 +1,6 @@
 import { hajjCallerOf, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { sendHajjPackageLink } from '@/lib/services/hajj-package-request/send-one';
 import {
   hajjActionErrorResponse,
@@ -13,7 +14,7 @@ interface RouteContext {
 }
 
 /** Cards #769 and #830: `{step}`, asks this customer for the package or the details (again). */
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   try {
     const body = await readJsonBody(request);
@@ -23,3 +24,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return hajjActionErrorResponse(error, await getRequestTranslator('hajj'));
   }
 }
+
+export const POST = withFailedRequestLog(
+  '/api/organizer/hajj/registrations/[id]/package-link',
+  handlePost,
+);

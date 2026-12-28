@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { getInvoiceData } from '@/lib/services/organizer/organizer-invoice-service';
 import {
   OrganizerAuthError,
@@ -34,10 +35,7 @@ async function mapServiceError(error: unknown, context: string): Promise<NextRes
   return apiError(await serverMessage('errors.internal'), 500, { error, context });
 }
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ bookingId: string }> },
-) {
+async function handleGet(req: NextRequest, { params }: { params: Promise<{ bookingId: string }> }) {
   try {
     const { bookingId } = await params;
     const { searchParams } = new URL(req.url);
@@ -54,3 +52,5 @@ export async function GET(
     return mapServiceError(error, 'organizer-invoice-get');
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/bookings/[bookingId]/invoice', handleGet);

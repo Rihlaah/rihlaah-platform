@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { AmendmentRefusalError } from '@/lib/services/booking/amendment/amendment-errors';
 import { loadAmendmentOptions } from '@/lib/services/booking/amendment/amendment-options';
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
@@ -46,10 +47,7 @@ function readTripId(req: NextRequest): { valid: boolean; tripId: string | null }
  * (persons, extras, trips, and the room types / extras / person types of the
  * current trip or of `?trip_id=`). Read-only.
  */
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ bookingId: string }> },
-) {
+async function handleGet(req: NextRequest, { params }: { params: Promise<{ bookingId: string }> }) {
   const { bookingId } = await params;
   const { valid, tripId } = readTripId(req);
   if (!uuidSchema.safeParse(bookingId).success || !valid) {
@@ -70,3 +68,8 @@ export async function GET(
     return mapError(error);
   }
 }
+
+export const GET = withFailedRequestLog(
+  '/api/organizer/bookings/[bookingId]/amendments/options',
+  handleGet,
+);

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { deleteNote, updateNote } from '@/lib/services/organizer/organizer-notes-service';
 import {
   OrganizerAuthError,
@@ -45,7 +46,7 @@ async function mapServiceError(error: unknown, context: string): Promise<NextRes
   return apiError(await serverMessage('errors.internal'), 500, { error, context });
 }
 
-export async function PATCH(
+async function handlePatch(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string; noteId: string }> },
 ) {
@@ -70,7 +71,7 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
+async function handleDelete(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string; noteId: string }> },
 ) {
@@ -88,3 +89,12 @@ export async function DELETE(
     return await mapServiceError(error, 'booking-notes-delete');
   }
 }
+
+export const PATCH = withFailedRequestLog(
+  '/api/organizer/bookings/[bookingId]/notes/[noteId]',
+  handlePatch,
+);
+export const DELETE = withFailedRequestLog(
+  '/api/organizer/bookings/[bookingId]/notes/[noteId]',
+  handleDelete,
+);

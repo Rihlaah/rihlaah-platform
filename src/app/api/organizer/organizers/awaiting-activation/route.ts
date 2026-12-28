@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { findOrganizersAwaitingActivation } from '@/lib/services/auth/organizer-activation-service';
 import { assertOrganizerSession, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 
@@ -9,7 +10,7 @@ const HTTP_INTERNAL_SERVER_ERROR = 500;
 
 // Which organizers of the caller's organization never signed in, so Mijn
 // organisatie only offers "Activatiemail opnieuw sturen" for them.
-export async function GET() {
+async function handleGet() {
   try {
     const caller = await assertOrganizerSession();
     const organizerIds = await findOrganizersAwaitingActivation(caller.organizationId);
@@ -24,3 +25,5 @@ export async function GET() {
     });
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/organizers/awaiting-activation', handleGet);

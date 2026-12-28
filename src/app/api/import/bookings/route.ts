@@ -5,6 +5,7 @@ import { appDisabledResponse } from '@/lib/auth/app-disabled-response';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { isDevEnv } from '@/lib/helpers/env';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { GroupConsistencyError } from '@/lib/services/import/csv-booking-grouper';
 import {
   CsvImportDuplicateError,
@@ -53,7 +54,7 @@ function templateResponse(): NextResponse {
   });
 }
 
-export async function GET(): Promise<NextResponse> {
+async function handleGet(): Promise<NextResponse> {
   if (!isDevEnv()) {
     return disabledInProduction();
   }
@@ -97,7 +98,7 @@ function mapKnownError(error: unknown): NextResponse | null {
   return null;
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function handlePost(request: NextRequest): Promise<NextResponse> {
   if (!isDevEnv()) {
     return disabledInProduction();
   }
@@ -130,3 +131,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return apiError(API_ERRORS.INTERNAL, 500, { error, context: 'import-bookings' });
   }
 }
+
+export const GET = withFailedRequestLog('/api/import/bookings', handleGet);
+export const POST = withFailedRequestLog('/api/import/bookings', handlePost);

@@ -1,5 +1,6 @@
 import { hajjCallerOf, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   describeHajjTraveller,
   removeHajjTraveller,
@@ -20,7 +21,7 @@ async function travellerRequest(request: NextRequest, context: RouteContext) {
 }
 
 /** Card #773: whether this pilgrim came through a hajj registration, and is its last traveller. */
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const traveller = await travellerRequest(request, context);
   try {
     return hajjJson(await describeHajjTraveller(traveller));
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
 }
 
 /** Card #773: removes a traveller of a converted registration from the hajj trip. */
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const traveller = await travellerRequest(request, context);
   try {
     const body = await readJsonBody(request);
@@ -39,3 +40,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return hajjActionErrorResponse(error, await getRequestTranslator('hajj'));
   }
 }
+
+export const GET = withFailedRequestLog(
+  '/api/organizer/hajj/trips/[tripId]/travellers/[pilgrimId]',
+  handleGet,
+);
+export const POST = withFailedRequestLog(
+  '/api/organizer/hajj/trips/[tripId]/travellers/[pilgrimId]',
+  handlePost,
+);

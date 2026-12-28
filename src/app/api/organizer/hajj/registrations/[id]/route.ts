@@ -1,5 +1,6 @@
 import { hajjCallerOf, hajjErrorResponse, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { getHajjRegistrationDetail } from '@/lib/services/hajj-dashboard/hajj-dashboard-service';
 import {
   hajjActionErrorResponse,
@@ -13,7 +14,7 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   try {
     return hajjJson(
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
 }
 
 /** Card #770: saves the whole registration, until the conversion. */
-export async function PATCH(request: NextRequest, context: RouteContext) {
+async function handlePatch(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   try {
     await saveHajjRegistration({
@@ -38,3 +39,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return hajjActionErrorResponse(error, await getRequestTranslator('hajj'));
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/hajj/registrations/[id]', handleGet);
+export const PATCH = withFailedRequestLog('/api/organizer/hajj/registrations/[id]', handlePatch);

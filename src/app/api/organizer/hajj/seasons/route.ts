@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { hajjCallerOf, hajjJson } from '@/lib/helpers/hajj-dashboard-api';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   hajjSeasonErrorResponse,
   readJsonBody,
@@ -16,7 +17,7 @@ import type { NextRequest } from 'next/server';
 
 const HTTP_CREATED = 201;
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const translate = await getRequestTranslator('hajj');
   try {
     return hajjJson({ seasons: await listHajjSeasons(hajjCallerOf(request)) });
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const translate = await getRequestTranslator('hajj');
   try {
     const season = await createHajjSeason({
@@ -41,3 +42,6 @@ export async function POST(request: NextRequest) {
     return hajjSeasonErrorResponse(error, translate);
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/hajj/seasons', handleGet);
+export const POST = withFailedRequestLog('/api/organizer/hajj/seasons', handlePost);
