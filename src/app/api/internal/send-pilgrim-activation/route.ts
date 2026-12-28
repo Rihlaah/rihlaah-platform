@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { verifyAdminSecret } from '@/lib/services/internal/internal-auth';
 import { sendPilgrimActivation } from '@/lib/services/internal/internal-pilgrim-activation-service';
 import {
@@ -56,7 +57,7 @@ function mapServiceError(error: unknown): NextResponse {
   return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'send-pilgrim-activation' });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   let bookingId: string | undefined;
   let organizationId: string | undefined;
   try {
@@ -84,3 +85,5 @@ export async function POST(request: NextRequest) {
     return reportIfUnhandled(mapServiceError(error), bookingId, organizationId);
   }
 }
+
+export const POST = withFailedRequestLog('/api/internal/send-pilgrim-activation', handlePost);

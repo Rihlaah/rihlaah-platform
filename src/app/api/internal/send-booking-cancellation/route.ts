@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { sendBookingCancellationEmail } from '@/lib/services/booking/cancellation-email-service';
 import { verifyAdminSecret } from '@/lib/services/internal/internal-auth';
 import {
@@ -44,7 +45,7 @@ function mapAuthError(error: unknown): NextResponse | null {
 
 // Called by the cancel-booking edge function once a cancellation is final, so
 // the customer gets exactly one cancellation mail no matter who cancelled.
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   try {
     verifyAdminSecret(request.headers.get('x-admin-secret'));
     const body = await request.json();
@@ -73,3 +74,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = withFailedRequestLog('/api/internal/send-booking-cancellation', handlePost);

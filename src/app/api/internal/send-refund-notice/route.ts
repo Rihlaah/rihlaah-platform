@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { parseRefundNoticeInput } from '@/lib/services/booking/amendment-mail-input';
 import { sendRefundNoticeEmail } from '@/lib/services/booking/refund-notice-service';
 import {
@@ -28,7 +29,7 @@ function reportIfServerError(response: NextResponse, bookingId: string | undefin
 
 // Called by the backend once a refund is started (amendment wizard or the
 // standalone "Terugbetalen" flow).
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   let bookingId: string | undefined;
   try {
     const input = parseRefundNoticeInput(await readAuthorizedJsonBody(request));
@@ -39,3 +40,5 @@ export async function POST(request: NextRequest) {
     return reportIfServerError(mapInternalError(error, CONTEXT), bookingId);
   }
 }
+
+export const POST = withFailedRequestLog('/api/internal/send-refund-notice', handlePost);

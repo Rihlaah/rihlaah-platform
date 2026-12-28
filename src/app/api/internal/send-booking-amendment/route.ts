@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { parseAmendmentMailInput } from '@/lib/services/booking/amendment-mail-input';
 import { sendBookingAmendmentEmail } from '@/lib/services/booking/amendment-mail-service';
 import { syncPartialRoomAlertsAfterAmendment } from '@/lib/services/booking/partial-room-alert-service';
@@ -30,7 +31,7 @@ function reportIfServerError(response: NextResponse, bookingId: string | undefin
 // Called by the booking-amend edge function after every applied amendment. The
 // body only carries ids and the money facts the function created; everything
 // else is read from booking_amendments (before/after snapshot, result).
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   let bookingId: string | undefined;
   try {
     const input = parseAmendmentMailInput(await readAuthorizedJsonBody(request));
@@ -44,3 +45,5 @@ export async function POST(request: NextRequest) {
     return reportIfServerError(mapInternalError(error, CONTEXT), bookingId);
   }
 }
+
+export const POST = withFailedRequestLog('/api/internal/send-booking-amendment', handlePost);

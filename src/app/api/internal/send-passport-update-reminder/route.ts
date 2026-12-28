@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { verifyAdminSecret } from '@/lib/services/internal/internal-auth';
 import { sendPassportUpdateReminder } from '@/lib/services/internal/internal-passport-reminder-service';
 import {
@@ -57,7 +58,7 @@ function mapServiceError(error: unknown): NextResponse {
   });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   let organizationId: string | undefined;
   try {
     verifyAdminSecret(request.headers.get('x-admin-secret'));
@@ -72,3 +73,5 @@ export async function POST(request: NextRequest) {
     return reportIfUnhandled(mapServiceError(error), organizationId);
   }
 }
+
+export const POST = withFailedRequestLog('/api/internal/send-passport-update-reminder', handlePost);
