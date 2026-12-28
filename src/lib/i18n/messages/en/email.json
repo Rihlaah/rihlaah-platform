@@ -322,7 +322,12 @@
     "question": "Do you have a question? Then reply to this e-mail.",
     "answersTitle": "Your answers",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "missingPhotos": {
+      "pasfoto": "Please note: we do not have your passport photo yet. Your registration did arrive. You can give us the photo later.",
+      "passport": "Please note: we do not have the photo of your passport yet. Your registration did arrive. You can give us the photo later.",
+      "both": "Please note: we do not have your passport photo or the photo of your passport yet. Your registration did arrive. You can give us the photos later."
+    }
   },
   "hajjProgressLink": {
     "subject": "Your link for {seasonLabel}",

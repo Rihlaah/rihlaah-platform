@@ -1,11 +1,19 @@
 'use client';
 
+import { type HajjPhotoField, missingPhotosKey } from '@/lib/hajj-photo/unsent-photos';
 import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
 import { HajjText } from '@/components/hajj/shell/HajjCopy';
 
 // Card #683: shown above step 2 right after registering, so the visitor sees the registration
 // went through while the guide moves on. Step 1 keeps the full confirmation.
-export default function RegisteredNotice({ registrationNumber }: { registrationNumber: string }) {
+export default function RegisteredNotice({
+  registrationNumber,
+  missingPhotos,
+}: {
+  registrationNumber: string;
+  missingPhotos?: HajjPhotoField[];
+}) {
+  const missing = missingPhotosKey(missingPhotos);
   return (
     <p
       role="status"
@@ -19,6 +27,12 @@ export default function RegisteredNotice({ registrationNumber }: { registrationN
         {registrationNumber}
       </bdi>
       . <HajjText id="guide.registered.email" />
+      {missing && (
+        <>
+          {' '}
+          <HajjText id={`registration.confirmation.missing.${missing}`} />
+        </>
+      )}
     </p>
   );
 }

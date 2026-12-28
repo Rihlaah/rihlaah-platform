@@ -8,6 +8,11 @@ import { flushSync } from 'react-dom';
 
 import { clearDevicePhotos, saveDevicePhoto } from '@/lib/hajj-photo/device-photo-store';
 import {
+  unsentPhotosOf,
+  withoutPhotoFailed,
+  withPhotoFailed,
+} from '@/lib/hajj-photo/unsent-photos';
+import {
   CHECKED_FIELDS,
   checkFields,
   EMPTY_FORM,
@@ -26,6 +31,7 @@ import {
 import { scrollToElement } from './useHajjGuide';
 
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
+import type { DeviceRegistration } from '@/lib/services/hajj/guide-state';
 import type {
   HajjFailure,
   HajjPageData,
@@ -175,9 +181,26 @@ function usePhotoCopies(data: HajjPageData, isAnother: boolean) {
 
 type PhotoCopies = ReturnType<typeof usePhotoCopies>;
 
+/**
+ * After a technical failure the form may go out without this photo; a refused picture is for the
+ * visitor to fix.
+ */
+function useFailedPhoto(transport: HajjTransport, { setValues, setErrors }: Answers) {
+  return (kind: NusukPhotoKind, isTechnical: boolean) => {
+    const field = PATH_FIELD[kind];
+    if (!isTechnical) {
+      return setValues((current) => withoutPhotoFailed(current, field));
+    }
+    transport.track?.('submit_error', { target: `upload_${kind}` });
+    setValues((current) => withPhotoFailed(current, field));
+    setErrors((current) => ({ ...current, [field]: undefined }));
+  };
+}
+
 /** Sends a finished photo and keeps a copy. */
 function usePhotoUpload(transport: HajjTransport, answers: Answers, copies: PhotoCopies) {
   const { setValues, setErrors } = answers;
+  const noteFailed = useFailedPhoto(transport, answers);
   /** The text of what went wrong, or null. */
   const takePhoto = async (kind: NusukPhotoKind, file: File): Promise<string | null> => {
     const field = PATH_FIELD[kind];
@@ -187,10 +210,11 @@ function usePhotoUpload(transport: HajjTransport, answers: Answers, copies: Phot
       result = await transport.upload(kind, file);
     }
     if (!result.ok) {
+      noteFailed(kind, !!result.isTechnical);
       return result.message;
     }
     const { path } = result;
-    setValues((current) => ({ ...current, [field]: path }));
+    setValues((current) => withoutPhotoFailed({ ...current, [field]: path }, field));
     setErrors((current) => ({ ...current, [field]: undefined }));
     await copies.keep(kind, file);
     transport.track?.('photo_added', { target: kind });
@@ -204,7 +228,7 @@ interface HajjFormOptions {
   transport: HajjTransport;
   /** "Nog iemand aanmelden": somebody was registered from this device before. */
   isAnother: boolean;
-  onRegistered: (registration: { registrationNumber: string; companionCount: number }) => void;
+  onRegistered: (registration: DeviceRegistration) => void;
 }
 
 /** Sends the registration and puts every refusal where the visitor can fix it. */
@@ -248,10 +272,15 @@ function useSubmit(options: HajjFormOptions, answers: Answers, parts: ReturnType
       return refuse(result);
     }
     setSent(sentRegistrationOf(values, data));
+    const missingPhotos = unsentPhotosOf(values);
     setValues(EMPTY_FORM);
     parts.setPartState(0);
     const { registrationNumber } = result;
-    return onRegistered({ registrationNumber, companionCount: values.mates });
+    return onRegistered({
+      registrationNumber,
+      companionCount: values.mates,
+      ...(missingPhotos.length ? { missingPhotos } : {}),
+    });
   };
   return { notice, setNotice, isSending, sent, submit };
 }

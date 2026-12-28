@@ -2,14 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { withoutPhotoFailed, withPhotoFailed } from '@/lib/hajj-photo/unsent-photos';
+import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import {
   createHajjDraftRequest,
   type HajjApiFailure,
   type HajjApiResult,
   type HajjFailureFallback,
+  isTechnicalUploadFailure,
   uploadHajjDocumentRequest,
 } from '@/lib/services/hajj-registration-form/registration-api-client';
 import {
+  documentFieldOf,
   type HajjDraftRef,
   type HajjRegistrationForm,
   hasDocuments,
@@ -152,6 +156,42 @@ function useUploadAttempts(apiBase: string, drafts: UploadDraftSource) {
   return uploadToFormDraft;
 }
 
+/** A photo that went to a draft the form no longer holds did not arrive either. */
+function failureStatusOf(result: UploadAttempt['result']): DocumentUploadStatus {
+  return result.ok
+    ? { state: 'error', message: '', fallback: 'staleUpload' }
+    : { state: 'error', message: result.message, fallback: result.fallback };
+}
+
+/**
+ * Remembers what a failed upload means: after a technical failure the form may go out without the
+ * photo (and the file is kept to try again); a refused picture is for the visitor to fix.
+ */
+function useFailedUploads(update: FormUpdate) {
+  const [failedFiles, setFailedFiles] = useState<Partial<Record<NusukPhotoKind, File>>>({});
+
+  const forget = useCallback((kind: NusukPhotoKind) => {
+    setFailedFiles(({ [kind]: _done, ...rest }) => rest);
+  }, []);
+
+  const note = useCallback(
+    ({ kind, file }: UploadInput, result: UploadAttempt['result']) => {
+      const field = documentFieldOf(kind);
+      if (!result.ok && !isTechnicalUploadFailure(result)) {
+        forget(kind);
+        update((form) => withoutPhotoFailed(form, field));
+        return;
+      }
+      trackHajjEvent('submit_error', { target: `upload_${kind}` });
+      setFailedFiles((current) => ({ ...current, [kind]: file }));
+      update((form) => withPhotoFailed(form, field));
+    },
+    [forget, update],
+  );
+
+  return { failedFiles, note, forget };
+}
+
 export function useHajjDocumentUpload(input: {
   apiBase: string;
   form: HajjRegistrationForm;
@@ -166,6 +206,7 @@ export function useHajjDocumentUpload(input: {
   const drafts = useUploadDraft({ ...input, onPhotosReset });
   const { currentDraftId } = drafts;
   const uploadToFormDraft = useUploadAttempts(apiBase, drafts);
+  const { failedFiles, note, forget } = useFailedUploads(update);
 
   const setStatus = useCallback((kind: NusukPhotoKind, status: DocumentUploadStatus) => {
     setStatuses((current) => ({ ...current, [kind]: status }));
@@ -176,19 +217,18 @@ export function useHajjDocumentUpload(input: {
       setStatus(upload.kind, { state: 'uploading' });
       const { result, draftId } = await uploadToFormDraft(upload);
       if (!result.ok || draftId !== currentDraftId()) {
-        const failure: DocumentUploadStatus = result.ok
-          ? { state: 'error', message: '', fallback: 'staleUpload' }
-          : { state: 'error', message: result.message, fallback: result.fallback };
-        setStatus(upload.kind, failure);
+        note(upload, result);
+        setStatus(upload.kind, failureStatusOf(result));
         return false;
       }
       const { path } = result;
       update((form) => withDocumentPath(form, upload.kind, path));
       setStatus(upload.kind, { state: 'idle' });
+      forget(upload.kind);
       return true;
     },
-    [currentDraftId, setStatus, update, uploadToFormDraft],
+    [currentDraftId, forget, note, setStatus, update, uploadToFormDraft],
   );
 
-  return { upload, statuses, notice, dismissNotice: () => setNotice(null) };
+  return { upload, statuses, failedFiles, notice, dismissNotice: () => setNotice(null) };
 }

@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
+import { unsentPhotosOf } from '@/lib/hajj-photo/unsent-photos';
 import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import { hajjApiBasePath } from '@/lib/services/hajj-registration-form/registration-api-client';
 import {
@@ -54,11 +55,13 @@ function useRefusedFields(
   };
 }
 
-// A photo added after a failed send answers its error: drop it from the fields and the summary
+// A photo added after a failed send, or one that failed to upload, answers its error: drop it from the fields and the summary
 // (filtered, so the summary keeps the order of the form).
 function withoutAnsweredDocumentErrors(errors: FieldErrors, form: HajjRegistrationForm) {
+  const unsent: string[] = unsentPhotosOf(form);
   const isAnswered = (field: string) =>
-    (field === 'photo_path' || field === 'passport_path') && !!form[field];
+    (field === 'photo_path' || field === 'passport_path') &&
+    (!!form[field] || unsent.includes(field));
   return Object.fromEntries(Object.entries(errors).filter(([field]) => !isAnswered(field)));
 }
 

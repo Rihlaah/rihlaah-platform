@@ -6,6 +6,7 @@ import { uploadHajjDocumentRequest } from '@/lib/services/hajj-registration-form
 
 const HTTP_OK = 200;
 const HTTP_PAYLOAD_TOO_LARGE = 413;
+const HTTP_UNPROCESSABLE = 422;
 const fetchMock = vi.fn();
 const input = {
   apiBase: '/api/public/hajj/org/season',
@@ -66,5 +67,29 @@ describe('uploadHajjDocumentRequest retry', () => {
 
     expect(result).toMatchObject({ ok: false, status: HTTP_PAYLOAD_TOO_LARGE, code: 'TOO_LARGE' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('what the upload sends and reads', () => {
+  it('sends the draft token as a field and as a header', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(HTTP_OK, { path: 'a/b.png' }));
+
+    await uploadWithTimers();
+
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect((init.body as FormData).get('draft_token')).toBe('token-1');
+    expect(init.headers).toEqual({ 'x-draft-token': 'token-1' });
+  });
+
+  it('keeps the reason of a refused picture', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(HTTP_UNPROCESSABLE, {
+        error: 'Geen PNG',
+        code: 'INVALID',
+        reason: 'invalid_file',
+      }),
+    );
+
+    expect(await uploadWithTimers()).toMatchObject({ reason: 'invalid_file' });
   });
 });

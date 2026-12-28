@@ -4,6 +4,7 @@ import { Section, Text } from '@react-email/components';
 
 import { directedStyles } from '@/lib/email/directed-styles';
 import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+import { type HajjPhotoField, missingPhotosKey } from '@/lib/hajj-photo/unsent-photos';
 
 import { directionAttributes, isolated, ltr } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
@@ -25,6 +26,8 @@ export interface HajjRegistrationConfirmationEmailProps {
   nextStepUrl: string;
   /** The organiser's own questions with the answers of this registration. */
   answers?: Array<{ question: string; answer: string | boolean }>;
+  // The photos that could not be uploaded with this registration.
+  missingPhotos?: HajjPhotoField[];
   // Card #703: the recipient's language; without one the e-mail stays Dutch.
   language?: EmailLanguage;
 }
@@ -96,6 +99,15 @@ const AnswersBlock = (props: RegistrationProps) => {
   );
 };
 
+const MissingPhotosText = ({ language, missingPhotos }: RegistrationProps) => {
+  const key = missingPhotosKey(missingPhotos);
+  return key ? (
+    <Text style={directedStyles(baseStyles, language).paragraph}>
+      {language.translate(`hajjRegistration.missingPhotos.${key}`)}
+    </Text>
+  ) : null;
+};
+
 export const HajjRegistrationConfirmationEmail = ({
   language = DUTCH_EMAIL_LANGUAGE,
   ...props
@@ -119,6 +131,7 @@ export const HajjRegistrationConfirmationEmail = ({
       <Text style={styles.paragraph}>{translate('hajjRegistration.thanks')}</Text>
       <RegistrationBlock {...props} language={language} />
       <AnswersBlock {...props} language={language} />
+      <MissingPhotosText {...props} language={language} />
       <Text style={styles.paragraph}>{translate('hajjRegistration.later')}</Text>
       <Text style={styles.paragraph}>{translate('hajjRegistration.steps')}</Text>
       <Text style={styles.paragraph}>{translate('hajjRegistration.question')}</Text>

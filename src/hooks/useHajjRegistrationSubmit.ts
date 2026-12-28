@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
+import { unsentPhotosOf } from '@/lib/hajj-photo/unsent-photos';
 import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import {
   type HajjApiFailure,
@@ -40,6 +41,12 @@ export interface SubmitTarget {
   customQuestions: HajjCustomQuestion[];
   onSuccess: (registration: DeviceRegistration) => void;
   onPhotosExpired: () => void;
+}
+
+// Only said when a photo is missing: an ordinary registration hands over what it always did.
+function missingPhotosOf(form: HajjRegistrationForm): Pick<DeviceRegistration, 'missingPhotos'> {
+  const missingPhotos = unsentPhotosOf(form);
+  return missingPhotos.length ? { missingPhotos } : {};
 }
 
 // Card #687: why a send was refused: the first refused field, or duplicate / draft_expired / server.
@@ -92,6 +99,7 @@ export function useHajjRegistrationSubmit(target: SubmitTarget) {
         target.onSuccess({
           registrationNumber: result.registration_number,
           companionCount: form.companion_count,
+          ...missingPhotosOf(form),
         });
         return null;
       }

@@ -17,6 +17,10 @@ import type { NextRequest } from 'next/server';
 export type HajjApiErrorCode =
   'NOT_FOUND' | 'CLOSED' | 'INVALID' | 'DRAFT_EXPIRED' | 'DUPLICATE' | 'INTERNAL';
 
+// Set only when the picture itself is refused, which the visitor can fix. Every other failed
+// upload is technical and lets the form go out without that photo.
+export type HajjApiErrorReason = 'invalid_file';
+
 // Decision #28 (hajj-contract.md §3): the exact wording of the duplicate message.
 export const HAJJ_DUPLICATE_MESSAGE = dutchText('hajj.public.api')('duplicate');
 
@@ -35,7 +39,7 @@ const HTTP_BAD_REQUEST = 400;
 export async function hajjApiError(
   code: HajjApiErrorCode,
   language: HajjApiLanguage,
-  extra?: { message?: string; fields?: Record<string, string> },
+  extra?: { message?: string; fields?: Record<string, string>; reason?: HajjApiErrorReason },
 ): Promise<NextResponse> {
   const { status, messageKey } = RESPONSES[code];
   const translate = await language.translator();
@@ -44,6 +48,7 @@ export async function hajjApiError(
       code,
       error: extra?.message ?? translate(`api.${messageKey}`),
       ...(extra?.fields ? { fields: extra.fields } : {}),
+      ...(extra?.reason ? { reason: extra.reason } : {}),
     },
     { status },
   );

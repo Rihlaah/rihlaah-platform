@@ -17,7 +17,11 @@ import {
 // Card #703: the Hajj registration confirmation in English and Arabic. Dutch is
 // pinned by dutch-golden.test.ts.
 
-async function renderIn(locale: 'en' | 'ar', companionCount?: number) {
+async function renderIn(
+  locale: 'en' | 'ar',
+  companionCount?: number,
+  missingPhotos?: ('photo_path' | 'passport_path')[],
+) {
   const language = await languageFor(locale);
   const html = await renderMail(
     <HajjRegistrationConfirmationEmail
@@ -28,6 +32,7 @@ async function renderIn(locale: 'en' | 'ar', companionCount?: number) {
       hijriYear={1448}
       companionsLabel="2 medereizigers"
       companionCount={companionCount}
+      missingPhotos={missingPhotos}
       nextStepUrl="https://app.rihlaah.test/hadj/2027#na-aanmelding"
       language={language}
     />,
@@ -50,6 +55,12 @@ describe('HajjRegistrationConfirmationEmail', () => {
     expect(text).toContain('Hadj mei 2027 · 1448 AH');
     expect(text).toContain('2 travel companions');
     expect(text).toContain('Continue with step 2');
+  });
+
+  it('says which photo is still needed, only when one failed to upload', async () => {
+    const { text } = await renderIn('en', 0, ['passport_path']);
+    expect(text).toContain('we do not have the photo of your passport yet');
+    expect((await renderIn('en', 0)).text).not.toContain('Please note');
   });
 
   it.each([

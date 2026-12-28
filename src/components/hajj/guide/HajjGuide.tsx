@@ -135,12 +135,14 @@ function useGuideRegistrationValue(
     },
     [act],
   );
-  const { registrationNumber, earlierRegistrationNumbers, companionCount } = progress;
+  const { registrationNumber, earlierRegistrationNumbers, companionCount, missingPhotos } =
+    progress;
   return useMemo(
     () => ({
       registrationNumber,
       earlierRegistrationNumbers,
       companionCount,
+      missingPhotos,
       isRegisteringAnother,
       setIsRegisteringAnother,
       onRegistered,
@@ -150,6 +152,7 @@ function useGuideRegistrationValue(
       registrationNumber,
       earlierRegistrationNumbers,
       companionCount,
+      missingPhotos,
       isRegisteringAnother,
       onRegistered,
       justRegistered,
@@ -186,7 +189,10 @@ function OpenStep({ guide, step, progress, act, registration, headingRef }: Open
   return (
     <>
       {justRegistered && isStepAfterRegistering && (
-        <RegisteredNotice registrationNumber={justRegistered} />
+        <RegisteredNotice
+          registrationNumber={justRegistered}
+          missingPhotos={registration.missingPhotos}
+        />
       )}
       {remindsOfRegistration && (
         <RegistrationReminder

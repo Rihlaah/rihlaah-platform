@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from 'react';
 
+import type { HajjPhotoField } from '@/lib/hajj-photo/unsent-photos';
 import type { DeviceRegistration } from '@/lib/services/hajj/guide-state';
 
 // Card #683: what the registration form in guide step 1 (a slot from the page) needs from the
@@ -14,6 +15,8 @@ export interface GuideRegistration {
   // The numbers sent from this device before that one.
   earlierRegistrationNumbers: string[];
   companionCount: number | null;
+  // The photos that could not be uploaded with the latest registration.
+  missingPhotos?: HajjPhotoField[];
   isRegisteringAnother: boolean;
   setIsRegisteringAnother: (isRegisteringAnother: boolean) => void;
   onRegistered: (registration: DeviceRegistration) => void;

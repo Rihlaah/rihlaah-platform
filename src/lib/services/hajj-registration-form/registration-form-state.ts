@@ -1,3 +1,9 @@
+import {
+  type HajjPhotoField,
+  parseStoredPhotosFailed,
+  unsentPhotosOf,
+  withoutPhotoFailed,
+} from '@/lib/hajj-photo/unsent-photos';
 import { isOwnDraftDocumentPath } from '@/lib/services/hajj-registration/draft-paths';
 
 import {
@@ -37,6 +43,8 @@ export interface HajjRegistrationForm {
   companion_count: number;
   passport_path: string | null;
   photo_path: string | null;
+  /** Photos whose upload failed for a technical reason; the form may be sent without them. */
+  photos_failed: HajjPhotoField[];
   consent: boolean;
   draft: HajjDraftRef | null;
   // Card #763: answers of the optional season features.
@@ -44,10 +52,10 @@ export interface HajjRegistrationForm {
 }
 
 export type HajjTextField = 'first_name' | 'last_name' | 'email' | 'phone' | 'passport_number';
-export type HajjDocumentField = 'passport_path' | 'photo_path';
+export type HajjDocumentField = HajjPhotoField;
 export type EditableField = Exclude<
   keyof HajjRegistrationForm,
-  'version' | 'draft' | 'answers' | HajjDocumentField
+  'version' | 'draft' | 'answers' | 'photos_failed' | HajjDocumentField
 >;
 
 const TEXT_FIELDS: HajjTextField[] = [
@@ -74,6 +82,7 @@ export function createEmptyForm(): HajjRegistrationForm {
     companion_count: 0,
     passport_path: null,
     photo_path: null,
+    photos_failed: [],
     consent: false,
     draft: null,
     answers: EMPTY_ANSWERS,
@@ -128,7 +137,9 @@ export function withDocumentPath(
   kind: NusukPhotoKind,
   path: string | null,
 ): HajjRegistrationForm {
-  return { ...form, [documentFieldOf(kind)]: path };
+  const field = documentFieldOf(kind);
+  const next = { ...form, [field]: path };
+  return path ? withoutPhotoFailed(next, field) : next;
 }
 
 export function hasDocuments(form: HajjRegistrationForm): boolean {
@@ -186,6 +197,7 @@ export function toRegistrationPayload(
   asked: { features?: HajjSeasonFeatures; customQuestions?: readonly HajjCustomQuestion[] } = {},
 ) {
   const usesDraft = hasDocuments(form);
+  const unsent = unsentPhotosOf(form);
   return {
     first_name: form.first_name,
     last_name: form.last_name,
@@ -196,6 +208,7 @@ export function toRegistrationPayload(
     companion_count: form.companion_count,
     passport_path: form.passport_path,
     photo_path: form.photo_path,
+    ...(unsent.length ? { photos_failed: unsent } : {}),
     consent: form.consent,
     draft_id: usesDraft ? (form.draft?.id ?? null) : null,
     draft_token: usesDraft ? (form.draft?.token ?? null) : null,
@@ -249,6 +262,7 @@ export function parseStoredForm(raw: string | null): HajjRegistrationForm | null
       companion_count: Math.max(parsed.companion_count, 0),
       passport_path: storedPath(parsed.passport_path),
       photo_path: storedPath(parsed.photo_path),
+      photos_failed: parseStoredPhotosFailed(parsed.photos_failed),
       consent: parsed.consent,
       draft: parsed.draft,
       answers: parseStoredAnswers((parsed as { answers?: unknown }).answers),

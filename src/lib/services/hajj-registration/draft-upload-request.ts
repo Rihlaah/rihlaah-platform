@@ -21,6 +21,7 @@ import type { NextRequest } from 'next/server';
 // both answer through these two steps.
 
 export const DRAFT_TOKEN_HEADER = 'x-draft-token';
+export const DRAFT_TOKEN_FIELD = 'draft_token';
 
 // The public flow takes only the main booker's own documents (person_key 0); the files of
 // co-travellers are made with the photo tool and never uploaded here.
@@ -48,10 +49,24 @@ function requirementOf(gate: PublicHajjApiSeason, kind: HajjDraftUploadInput['ki
     : gate.season.photo_requirement;
 }
 
+// The form field comes first: a proxy in front of a client site can drop the header.
+function draftTokenOf(req: NextRequest, formData: FormData, gate: PublicHajjApiSeason): unknown {
+  const token = formData.get(DRAFT_TOKEN_FIELD) || req.headers.get(DRAFT_TOKEN_HEADER);
+  if (!token) {
+    console.warn('[hajj-draft-upload] no draft token in the form or the header', {
+      organization: gate.organization.slug,
+      season: gate.season.slug,
+      host: req.headers.get('x-forwarded-host') ?? req.headers.get('host'),
+    });
+  }
+  return token ?? '';
+}
+
 /** The multipart upload and its draft token, or null when anything is missing or malformed. */
 export async function parseHajjDraftUpload(
   req: NextRequest,
   draftId: string,
+  gate: PublicHajjApiSeason,
 ): Promise<HajjDraftUploadInput | null> {
   const formData = await readFormData(req);
   if (!formData) {
@@ -59,7 +74,7 @@ export async function parseHajjDraftUpload(
   }
   const validation = validateBody(uploadSchema, {
     draftId,
-    token: req.headers.get(DRAFT_TOKEN_HEADER) ?? '',
+    token: draftTokenOf(req, formData, gate),
     kind: formData.get('kind'),
     personKey: formData.get('person_key'),
     file: formData.get('file'),
@@ -97,6 +112,7 @@ export async function storeHajjDraftUpload(
     const translate = await language.translator();
     return hajjApiError('INVALID', language, {
       message: translateNusukMessage(result.message, translate),
+      reason: 'invalid_file',
     });
   }
   return hajjUploadFailedError(language);
