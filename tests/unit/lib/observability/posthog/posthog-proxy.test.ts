@@ -9,7 +9,7 @@ import {
 
 describe('posthogProxyRewrites', () => {
   it('sends assets to the EU assets host and the API to the EU host', () => {
-    expect(posthogProxyRewrites()).toEqual([
+    expect(posthogProxyRewrites('phc_test')).toEqual([
       {
         source: '/ingest/static/:path*',
         destination: 'https://eu-assets.i.posthog.com/static/:path*',
@@ -20,6 +20,10 @@ describe('posthogProxyRewrites', () => {
       },
       { source: '/ingest/:path*', destination: 'https://eu.i.posthog.com/:path*/' },
     ]);
+  });
+
+  it.each([undefined, ''])('has no route to PostHog without a project key (%s)', (projectKey) => {
+    expect(posthogProxyRewrites(projectKey)).toEqual([]);
   });
 });
 
