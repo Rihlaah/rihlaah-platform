@@ -1576,7 +1576,12 @@
         "title": "You are registered",
         "number": "Your registration number",
         "email": "You will receive a confirmation by e-mail.",
-        "later": "We will ask you by e-mail later to complete the remaining details."
+        "later": "We will ask you by e-mail later to complete the remaining details.",
+        "missing": {
+          "pasfoto": "Please note: we do not have your passport photo yet. Your registration did arrive. You can give us the photo later.",
+          "passport": "Please note: we do not have the photo of your passport yet. Your registration did arrive. You can give us the photo later.",
+          "both": "Please note: we do not have your passport photo or the photo of your passport yet. Your registration did arrive. You can give us the photos later."
+        }
       },
       "another": {
         "button": "Register someone else",
@@ -1593,6 +1598,12 @@
         "imageAlt": {
           "pasfoto": "Your passport photo",
           "passport": "Your passport copy"
+        },
+        "notSent": {
+          "pasfoto": "Sending your passport photo did not work. This is not your fault. You can send your registration now, without this photo. You can give us the photo later.",
+          "passport": "Sending the photo of your passport did not work. This is not your fault. You can send your registration now, without this photo. You can give us the photo later.",
+          "chooseAgain": "Would you like to try again? Choose your photo again.",
+          "retry": "Try again"
         }
       },
       "extras": {

@@ -1576,7 +1576,12 @@
         "title": "Je bent aangemeld",
         "number": "Je aanmeldnummer",
         "email": "Je ontvangt een bevestiging per e-mail.",
-        "later": "Je krijgt later een e-mail van ons om je overige gegevens aan te vullen."
+        "later": "Je krijgt later een e-mail van ons om je overige gegevens aan te vullen.",
+        "missing": {
+          "pasfoto": "Let op: je pasfoto is nog niet bij ons. Je aanmelding is wel binnen. De foto kun je later aan ons geven.",
+          "passport": "Let op: de foto van je paspoort is nog niet bij ons. Je aanmelding is wel binnen. De foto kun je later aan ons geven.",
+          "both": "Let op: je pasfoto en de foto van je paspoort zijn nog niet bij ons. Je aanmelding is wel binnen. De foto’s kun je later aan ons geven."
+        }
       },
       "another": {
         "button": "Nog iemand aanmelden",
@@ -1593,6 +1598,12 @@
         "imageAlt": {
           "pasfoto": "Je pasfoto",
           "passport": "Je paspoortkopie"
+        },
+        "notSent": {
+          "pasfoto": "Het versturen van je pasfoto is niet gelukt. Dat ligt niet aan jou. Je kunt je aanmelding nu al versturen, zonder deze foto. De foto kun je later aan ons geven.",
+          "passport": "Het versturen van de foto van je paspoort is niet gelukt. Dat ligt niet aan jou. Je kunt je aanmelding nu al versturen, zonder deze foto. De foto kun je later aan ons geven.",
+          "chooseAgain": "Wil je het nog eens proberen? Kies dan je foto opnieuw.",
+          "retry": "Opnieuw proberen"
         }
       },
       "extras": {

@@ -6,6 +6,19 @@ export const HAJJ_PHOTO_FIELDS = ['photo_path', 'passport_path'] as const;
 
 export type HajjPhotoField = (typeof HAJJ_PHOTO_FIELDS)[number];
 
+/** Which catalog text names the missing photos, or null when none is missing. */
+export function missingPhotosKey(
+  fields: readonly HajjPhotoField[] = [],
+): 'pasfoto' | 'passport' | 'both' | null {
+  if (fields.length > 1) {
+    return 'both';
+  }
+  if (!fields.length) {
+    return null;
+  }
+  return fields[0] === 'photo_path' ? 'pasfoto' : 'passport';
+}
+
 interface PhotoAnswers {
   photo_path?: string | null;
   passport_path?: string | null;
