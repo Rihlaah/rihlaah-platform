@@ -13,6 +13,11 @@ const BUTTON_BASE =
 const FILLED = `${BUTTON_BASE} bg-[var(--hajj-accent)] px-6 py-4 text-[var(--hajj-accent-text)] [[data-hajj-skin=celebrity]_&]:px-5 [[data-hajj-skin=celebrity]_&]:py-[15px] md:[[data-hajj-skin=celebrity]_&]:px-[25px]`;
 const OUTLINED = `${BUTTON_BASE} border border-[var(--hajj-ink)] px-6 py-[15px] text-[var(--hajj-ink)] [[data-hajj-skin=celebrity]_&]:px-3 [[data-hajj-skin=celebrity]_&]:py-3.5 md:[[data-hajj-skin=celebrity]_&]:px-6`;
 
+// The three buttons are wider than the Celebrity hero's 630 px text column; from 1440 px there is
+// room beside it to keep them on one row.
+const BUTTON_ROW =
+  'mt-[30px] flex flex-wrap gap-[15px] md:mt-11 min-[1440px]:[[data-hajj-skin=celebrity]_&]:-mr-[90px]';
+
 // "Aanmelden" (opens guide step 1), the WhatsApp community and the recorded webinars; each hidden
 // without its value.
 export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
@@ -23,7 +28,7 @@ export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
     return null;
   }
   return (
-    <div className="mt-[30px] flex flex-wrap gap-[15px] md:mt-11">
+    <div className={BUTTON_ROW}>
       {canRegister && (
         <a
           href={REGISTER_ANCHOR}
