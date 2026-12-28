@@ -10,7 +10,6 @@ function viewWith(communityUrl: string | null, orgSlug = 'other-travel'): Public
     organization: { slug: orgSlug },
     season: { communityUrl, slug: 'hadj-2027' },
     registrationState: 'open',
-    basePath: '/hadj/hadj-2027',
   } as PublicHajjSeasonView;
 }
 
@@ -37,10 +36,10 @@ describe('Hajj WhatsApp action', () => {
 });
 
 describe('Hajj webinar action', () => {
-  it('opens the webinar page in the same tab, after the WhatsApp button', () => {
+  it('opens the webinar page of the website in the same tab, after the WhatsApp button', () => {
     render(<HeroActions view={viewWith('https://chat.whatsapp.com/example', 'celebrity-hajj')} />);
     const link = screen.getByRole('link', { name: 'Webinar bekijken' });
-    expect(link).toHaveAttribute('href', '/hadj/hadj-2027/webinars');
+    expect(link).toHaveAttribute('href', 'https://celebrityhajj.nl/webinars/');
     expect(link).not.toHaveAttribute('target');
     expect(screen.getAllByRole('link').map((action) => action.textContent)).toEqual([
       'Aanmelden',
@@ -55,7 +54,7 @@ describe('Hajj webinar action', () => {
     expect(screen.getByRole('link', { name: 'Webinar bekijken' })).toBeInTheDocument();
   });
 
-  it('is hidden for an organization without webinars', () => {
+  it('is hidden for an organization without a webinar page', () => {
     render(<HeroActions view={viewWith(null)} />);
     expect(screen.queryByRole('link', { name: 'Webinar bekijken' })).not.toBeInTheDocument();
   });

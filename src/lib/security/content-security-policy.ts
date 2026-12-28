@@ -155,8 +155,6 @@ export function buildContentSecurityPolicy(nonce: string): string {
     styleSources(nonce),
     STYLE_ATTRIBUTE_SOURCES,
     `img-src 'self' data: blob: https://*.supabase.co${supabaseImgHost}${vercelToolbarImgHosts}${GA4_BEACON_HOSTS} ${META_PIXEL_HOSTS}`,
-    // The recorded webinars of the public Hajj page play from Supabase Storage (card #843).
-    `media-src 'self' https://*.supabase.co${supabaseImgHost}`,
     `font-src 'self' data:${vercelToolbarFontHosts}`,
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co${supabaseConnectHosts}${devLocalSupabaseHosts}${vercelToolbarConnectHosts}${sentryConnectHosts}${GA4_BEACON_HOSTS} https://www.googletagmanager.com ${META_PIXEL_HOSTS}`,
     // GTM's Preview / Tag Assistant debug badge is an iframe from this host.
