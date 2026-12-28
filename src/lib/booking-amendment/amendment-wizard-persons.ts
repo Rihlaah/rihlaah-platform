@@ -7,6 +7,7 @@ import type {
   AmendmentOptionPerson,
   AmendmentOptions,
 } from '@/lib/services/booking/amendment/amendment-options';
+import type { RoomTypeOffer } from '@/lib/services/booking/amendment/amendment-types';
 
 /**
  * Card #646: the persons of the booking as the wizard sees them after its
@@ -114,6 +115,42 @@ export function effectiveRoom(
   }
   const booked = context.base.persons.find((item) => item.booking_pilgrim_id === person.key);
   return booked?.room_type_count_id ?? null;
+}
+
+/** The room a person of the booking has today; null for a new person and on a trip change. */
+function bookedRoomOf(
+  state: WizardState,
+  context: WizardContext,
+  person: WizardPerson,
+): RoomTypeOffer | null {
+  const booked = context.base.persons.find((item) => item.booking_pilgrim_id === person.key);
+  if (state.tripId || !booked?.room_type_count_id) {
+    return null;
+  }
+  return {
+    id: booked.room_type_count_id,
+    room_type: booked.room_type ?? '',
+    price_per_person: booked.room_unit_price ?? 0,
+  };
+}
+
+/**
+ * Card #839: the room types a person can choose, each type once. The room they have stays
+ * in the list, also when the trip no longer offers it.
+ */
+export function roomTypesFor(
+  state: WizardState,
+  context: WizardContext,
+  person: WizardPerson,
+): RoomTypeOffer[] {
+  const offered = activeOffer(state, context).room_types;
+  const booked = bookedRoomOf(state, context, person);
+  if (!booked || offered.some((roomType) => roomType.id === booked.id)) {
+    return offered;
+  }
+  return offered.some((roomType) => roomType.room_type === booked.room_type)
+    ? offered.map((roomType) => (roomType.room_type === booked.room_type ? booked : roomType))
+    : [...offered, booked];
 }
 
 /**

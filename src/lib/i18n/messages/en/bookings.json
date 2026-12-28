@@ -375,7 +375,7 @@
     },
     "errors": {
       "roomTypeRequired": "Choose a room type for {persons}.",
-      "roomTypeNotInTrip": "The chosen room type does not belong to the trip ({persons}).",
+      "roomTypeNotInTrip": "The chosen room type cannot be booked on this trip ({persons}).",
       "roomPlacesMismatch": "The number of room places is not correct.",
       "roomPlacesMismatchFor": "The number of room places is not correct ({persons}).",
       "mainBookerRequired": "Choose a new main booker.",
@@ -451,7 +451,8 @@
       "suggestion": "The room types of the new trip with the same name have already been selected.",
       "chooseRoomType": "Choose a room type",
       "roomTypePrice": "{roomType} — {price} p.p.",
-      "noRoomPlace": "{name}: no room place"
+      "noRoomPlace": "{name}: no room place",
+      "noRoomTypes": "This trip has no bookable room types with a price. Enter the room prices of the trip first."
     },
     "extrasStep": {
       "perBookingPrice": "{name} ({price} per booking)",

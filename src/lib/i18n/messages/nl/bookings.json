@@ -375,7 +375,7 @@
     },
     "errors": {
       "roomTypeRequired": "Kies een kamertype voor {persons}.",
-      "roomTypeNotInTrip": "Het gekozen kamertype hoort niet bij de reis ({persons}).",
+      "roomTypeNotInTrip": "Het gekozen kamertype is niet te boeken op deze reis ({persons}).",
       "roomPlacesMismatch": "Het aantal kamerplaatsen klopt niet.",
       "roomPlacesMismatchFor": "Het aantal kamerplaatsen klopt niet ({persons}).",
       "mainBookerRequired": "Kies een nieuwe hoofdboeker.",
@@ -451,7 +451,8 @@
       "suggestion": "De kamertypes van de nieuwe reis met dezelfde naam zijn alvast gekozen.",
       "chooseRoomType": "Kies een kamertype",
       "roomTypePrice": "{roomType} — {price} p.p.",
-      "noRoomPlace": "{name}: geen kamerplaats"
+      "noRoomPlace": "{name}: geen kamerplaats",
+      "noRoomTypes": "Deze reis heeft geen boekbare kamertypes met een prijs. Vul eerst de kamerprijzen van de reis in."
     },
     "extrasStep": {
       "perBookingPrice": "{name} ({price} per boeking)",
