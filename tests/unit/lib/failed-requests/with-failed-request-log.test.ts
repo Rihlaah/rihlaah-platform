@@ -4,6 +4,7 @@ import * as Sentry from '@sentry/nextjs';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiError } from '@/lib/helpers/api-error';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 
 const scheduled: (() => Promise<void>)[] = [];
@@ -171,6 +172,20 @@ describe('withFailedRequestLog', () => {
 
     expect(sent[0].exception?.values?.[0].value).toBe('The body is not valid JSON');
     expect(JSON.stringify(sent[0])).not.toContain('Jansen');
+  });
+
+  it('does not send the value a database error quotes', async () => {
+    const handler = withFailedRequestLog(ROUTE, async (_req: Request) => {
+      noteRouteError(new Error('invalid input syntax for type date: "Jan Jansen"'));
+      return new Response('', { status: 500 });
+    });
+
+    await handler(post());
+    await runScheduled();
+
+    expect(sent[0].exception?.values?.[0].value).toBe(
+      'invalid input syntax for type date: [value]',
+    );
   });
 
   it('groups a 500 without a caught error per route and status', async () => {

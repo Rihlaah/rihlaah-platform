@@ -11,8 +11,13 @@ const EMAIL_ADDRESS = /[^\s@"'(<=]+@[^\s@"')>,]+\.[a-z]{2,}/gi;
 // A JSON parse error quotes the body it could not read.
 const QUOTED_BODY = /^[\s\S]*is not valid JSON$/;
 
+// Postgres quotes the refused value at the end: `invalid input syntax for type uuid: "…"`.
+const QUOTED_VALUE = /: "[\s\S]*"$/;
+
 function withoutValues(message: string): string {
-  const unquoted = message.replace(QUOTED_BODY, 'The body is not valid JSON');
+  const unquoted = message
+    .replace(QUOTED_BODY, 'The body is not valid JSON')
+    .replace(QUOTED_VALUE, ': [value]');
   return redactText(unquoted).replace(EMAIL_ADDRESS, '[email]');
 }
 
