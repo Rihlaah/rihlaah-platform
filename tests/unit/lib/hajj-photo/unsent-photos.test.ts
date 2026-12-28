@@ -58,6 +58,8 @@ describe('a registration without a photo', () => {
   });
 });
 
+const NOT_A_FIELD = 3;
+
 describe('the list of failed photos', () => {
   const empty = { photo_path: null as string | null, passport_path: null as string | null };
 
@@ -73,7 +75,7 @@ describe('the list of failed photos', () => {
   });
 
   it('reads only known fields back from storage', () => {
-    expect(parseStoredPhotosFailed(['photo_path', 'x', 3])).toEqual(['photo_path']);
+    expect(parseStoredPhotosFailed(['photo_path', 'x', NOT_A_FIELD])).toEqual(['photo_path']);
     expect(parseStoredPhotosFailed('photo_path')).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import { uploadHajjDocumentRequest } from '@/lib/services/hajj-registration-form
 
 const HTTP_OK = 200;
 const HTTP_PAYLOAD_TOO_LARGE = 413;
+const HTTP_UNPROCESSABLE = 422;
 const fetchMock = vi.fn();
 const input = {
   apiBase: '/api/public/hajj/org/season',
@@ -82,7 +83,11 @@ describe('what the upload sends and reads', () => {
 
   it('keeps the reason of a refused picture', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(422, { error: 'Geen PNG', code: 'INVALID', reason: 'invalid_file' }),
+      jsonResponse(HTTP_UNPROCESSABLE, {
+        error: 'Geen PNG',
+        code: 'INVALID',
+        reason: 'invalid_file',
+      }),
     );
 
     expect(await uploadWithTimers()).toMatchObject({ reason: 'invalid_file' });
