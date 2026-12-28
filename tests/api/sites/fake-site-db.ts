@@ -37,11 +37,17 @@ function matches(row: Row, filters: [string, unknown][]): boolean {
 
 function selectBuilder(db: FakeDb, table: string) {
   const filters: [string, unknown][] = [];
+  const minimums: [string, string | number][] = [];
+  const isAboveMinimums = (row: Row) =>
+    minimums.every(
+      ([column, minimum]) => ((row[column] as string | number | null) ?? '') > minimum,
+    );
   const result = () => {
     if (db.failing.has(table)) {
       return { data: null, error: { message: `${table} read failed`, code: 'XX000' } };
     }
-    return { data: (db.tables[table] ?? []).filter((row) => matches(row, filters)), error: null };
+    const rows = (db.tables[table] ?? []).filter((row) => matches(row, filters));
+    return { data: rows.filter(isAboveMinimums), error: null };
   };
   const builder = {
     select: (columns: string = '*') => {
@@ -56,7 +62,10 @@ function selectBuilder(db: FakeDb, table: string) {
       filters.push([column, values]);
       return builder;
     },
-    gt: () => builder,
+    gt: (column: string, minimum: string | number) => {
+      minimums.push([column, minimum]);
+      return builder;
+    },
     order: () => builder,
     limit: () => builder,
     maybeSingle: async () => {
