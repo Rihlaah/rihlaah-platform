@@ -6,12 +6,13 @@ import {
   effectiveRoom,
   remainingPersons,
   roomPriceFor,
+  roomTypesFor,
   type WizardContext,
   type WizardPerson,
 } from '@/lib/booking-amendment/amendment-wizard-persons';
 import { useAmendmentText } from '@/hooks/useAmendmentText';
 
-import { FieldLabel, SelectInput } from './WizardControls';
+import { FieldLabel, SelectInput, WizardNotice } from './WizardControls';
 
 import type { WizardAction, WizardState } from '@/lib/booking-amendment/amendment-wizard-state';
 import type { Dispatch } from 'react';
@@ -25,7 +26,7 @@ interface StepProps {
 function RoomSelect({ state, context, dispatch, person }: StepProps & { person: WizardPerson }) {
   const { translate, locale } = useAmendmentText();
   const id = `amendment-room-${person.key}`;
-  const roomTypes = activeOffer(state, context).room_types;
+  const roomTypes = roomTypesFor(state, context, person);
   return (
     <div>
       <FieldLabel htmlFor={id}>
@@ -61,10 +62,16 @@ function RoomSelect({ state, context, dispatch, person }: StepProps & { person: 
 export default function RoomsStep(props: StepProps) {
   const { translate } = useAmendmentText();
   const persons = remainingPersons(props.state, props.context);
+  const hasRoomTypes = activeOffer(props.state, props.context).room_types.length > 0;
   const withoutPlace = persons.filter((person) => person.roomPlaces <= 0);
   return (
     <div className="space-y-4" data-testid="amendment-step-rooms">
-      {props.state.tripId && (
+      {!hasRoomTypes && (
+        <WizardNotice tone="warning" testId="amendment-no-room-types">
+          {translate('roomsStep.noRoomTypes')}
+        </WizardNotice>
+      )}
+      {props.state.tripId && hasRoomTypes && (
         <p className="text-sm text-gray-600">{translate('roomsStep.suggestion')}</p>
       )}
       {persons

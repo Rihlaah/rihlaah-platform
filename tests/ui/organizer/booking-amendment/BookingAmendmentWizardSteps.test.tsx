@@ -140,3 +140,19 @@ describe('C1 / C2 — persons step', () => {
     ).toHaveTextContent('3');
   });
 });
+
+describe('#839 — a trip without priced room types', () => {
+  it('says so in the rooms step', async () => {
+    const badr = person(40, ['Badr', 'A'], { type: 'main', email: 'badr@x.nl' });
+    fakeApi({ options: { ...options({ persons: [badr] }), room_types: [] } });
+    const { user } = renderWizard();
+    await screen.findByTestId('amendment-step-trip');
+    await user.click(screen.getByRole('button', next));
+    await user.click(screen.getByRole('button', next));
+
+    expect(await screen.findByTestId('amendment-no-room-types')).toHaveTextContent(
+      'Deze reis heeft geen boekbare kamertypes met een prijs.',
+    );
+    expect(screen.getByLabelText('Badr A')).toHaveValue(ROOMS.t1.two);
+  });
+});

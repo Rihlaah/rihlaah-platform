@@ -60,6 +60,7 @@ const db = createFakeDb({
       organization_id: 'org-1',
       slug: 'later',
       trip_name: 'Later',
+      start_date: '2099-01-01',
       type: 'umrah',
       'trip_booking_settings.enable_booking_url': true,
       'trip_booking_settings.trip_is_bookable': true,
