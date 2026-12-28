@@ -68,3 +68,23 @@ describe('uploadHajjDocumentRequest retry', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('what the upload sends and reads', () => {
+  it('sends the draft token as a field and as a header', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(HTTP_OK, { path: 'a/b.png' }));
+
+    await uploadWithTimers();
+
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect((init.body as FormData).get('draft_token')).toBe('token-1');
+    expect(init.headers).toEqual({ 'x-draft-token': 'token-1' });
+  });
+
+  it('keeps the reason of a refused picture', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(422, { error: 'Geen PNG', code: 'INVALID', reason: 'invalid_file' }),
+    );
+
+    expect(await uploadWithTimers()).toMatchObject({ reason: 'invalid_file' });
+  });
+});
