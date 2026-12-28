@@ -28,6 +28,14 @@ export interface Failure extends Exchange {
   content: Promise<BodyContent> | null;
 }
 
+// The store refuses a whole report over one odd value, and these fields are kept unencrypted.
+const CODE_PATTERN = /^[\w.:$-]{1,100}$/;
+const HOST_PATTERN = /^[a-z0-9.-]{1,253}(:\d{1,5})?$/i;
+
+function matching(pattern: RegExp, value: string | null): string | null {
+  return value !== null && pattern.test(value) ? value : null;
+}
+
 export function metaOf(failure: Failure, reasonCode: string | null): FailedRequestMeta {
   const { request, route, status, slot } = failure;
   const occurredAt = new Date().toISOString();
@@ -35,10 +43,10 @@ export function metaOf(failure: Failure, reasonCode: string | null): FailedReque
     reference: failure.reference,
     method: request?.method ?? 'GET',
     route,
-    host: request?.headers ? hostOf(request.headers) : null,
+    host: matching(HOST_PATTERN, request?.headers ? hostOf(request.headers) : null),
     status,
-    reason_code: reasonCode,
-    error_name: slot.error instanceof Error ? slot.error.name : null,
+    reason_code: matching(CODE_PATTERN, reasonCode),
+    error_name: matching(CODE_PATTERN, slot.error instanceof Error ? slot.error.name : null),
     visitor_hash: request?.headers ? visitorHashOf(request.headers, route, occurredAt) : null,
     occurred_at: occurredAt,
   };
@@ -64,21 +72,24 @@ async function deliver(failure: Failure): Promise<void> {
   }
   const { payload, uploads } = await payloadOf(failure, responseBody);
   const stored = await storeFailedRequest(meta, payload, uploads).catch(() => null);
+  if (!stored) {
+    logUndelivered('not stored', failure);
+  }
   if (!isServerError && stored?.repeated) {
     captureRepeatedRefusal(meta);
   }
+}
+
+// Never the contents: only where and what.
+function logUndelivered(problem: string, { reference, route, status }: Failure): void {
+  console.error(`[failed-request] ${problem}`, { reference, route, status });
 }
 
 export async function reportFailure(failure: Failure): Promise<void> {
   try {
     await deliver(failure);
   } catch {
-    // Never the contents: only where and what.
-    console.error('[failed-request] not reported', {
-      reference: failure.reference,
-      route: failure.route,
-      status: failure.status,
-    });
+    logUndelivered('not reported', failure);
   }
   await flushSentry().catch(() => undefined);
 }

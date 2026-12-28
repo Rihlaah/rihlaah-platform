@@ -38,7 +38,9 @@ export function allowedHeaders(headers: Headers): Record<string, string> {
 }
 
 export function hostOf(headers: Headers): string | null {
-  return headers.get('x-forwarded-host') ?? headers.get('host');
+  // Several proxies in a row make a list: the first is the address the visitor used.
+  const forwarded = headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  return forwarded || headers.get('host');
 }
 
 /** A site's server calls for its visitor and names the address; elsewhere Vercel does. */

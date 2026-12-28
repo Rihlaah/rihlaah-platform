@@ -237,6 +237,50 @@ describe('withFailedRequestLog', () => {
     expect(sent).toHaveLength(0);
   });
 
+  it('sends null for metadata the store would refuse', async () => {
+    const handler = withFailedRequestLog(ROUTE, async (_req: Request) =>
+      NextResponse.json({ code: 'Not a code: a@b.nl' }, { status: 400 }),
+    );
+    const request = new Request('https://app.test/api/trips/1', {
+      headers: { 'x-forwarded-host': 'client.nl/<b>' },
+    });
+
+    await handler(request);
+    await runScheduled();
+
+    expect((await storedForm()).meta).toMatchObject({ reason_code: null, host: null });
+  });
+
+  it('names the address the visitor used behind several proxies', async () => {
+    const handler = withFailedRequestLog(
+      ROUTE,
+      async (_req: Request) => new Response('', { status: 400 }),
+    );
+    const headers = { 'x-forwarded-host': 'client.nl, book.app.test' };
+
+    await handler(new Request('https://app.test/api/trips/1', { headers }));
+    await runScheduled();
+
+    expect((await storedForm()).meta).toMatchObject({ host: 'client.nl' });
+  });
+
+  it('says so in the log, without contents, when the store refuses a report', async () => {
+    fetchMock.mockImplementation(async () => new Response('', { status: 400 }));
+    const handler = withFailedRequestLog(
+      ROUTE,
+      async (_req: Request) => new Response('', { status: 422 }),
+    );
+
+    await handler(post());
+    await runScheduled();
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith('[failed-request] not stored', {
+      reference: expect.any(String),
+      route: ROUTE,
+      status: 422,
+    });
+  });
+
   it('warns about a refusal only when the store says it is repeated', async () => {
     fetchMock.mockImplementation(async () => Response.json({ repeated: true }));
     const handler = withFailedRequestLog(ROUTE, async (_req: Request) =>
