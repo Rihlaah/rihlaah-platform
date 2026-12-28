@@ -110,6 +110,28 @@ describe('POST registrations', () => {
     expect((await register()).status).toBe(201);
   });
 
+  it('accepts a named failed photo and logs it without personal data', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const body = hajjShortPayload({ photo_path: null, photos_failed: ['photo_path'] });
+    expect((await register(body)).status).toBe(201);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('without a required photo'), {
+      organization: 'umrah-travel',
+      season: 'hadj-mei-2027',
+      fields: ['photo_path'],
+      host: null,
+    });
+    warn.mockRestore();
+  });
+
+  it('refuses a missing photo that is not named', async () => {
+    const { status, body } = await register(
+      hajjShortPayload({ photo_path: null, photos_failed: ['passport_path'] }),
+    );
+    expect(status).toBe(422);
+    expect(body).toMatchObject({ fields: { photo_path: expect.any(String) } });
+    expect(mocks.submitHajjRegistration).not.toHaveBeenCalled();
+  });
+
   it('answers 409 DUPLICATE with the decision #28 text', async () => {
     mocks.submitHajjRegistration.mockResolvedValue({ kind: 'duplicate' });
     const { status, body } = await register();

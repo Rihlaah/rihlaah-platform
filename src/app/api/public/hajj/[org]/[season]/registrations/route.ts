@@ -44,7 +44,8 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
         seasonSlug: gate.season.slug,
         registrationId,
       });
-    return await answerHajjRegistration({ gate, body, language, linksFor });
+    const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+    return await answerHajjRegistration({ gate, body, language, host, linksFor });
   } catch (error) {
     return hajjInternalError('create registration', error, language);
   }

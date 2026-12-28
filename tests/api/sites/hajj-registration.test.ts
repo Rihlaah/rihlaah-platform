@@ -304,6 +304,24 @@ describe('POST /hajj/seasons/{seasonSlug}/registrations', () => {
     );
   });
 
+  it('takes a registration without the photo that is named as failed', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const response = await register(
+      hajjShortPayload({ photo_path: null, photos_failed: ['photo_path'] }),
+    );
+
+    expect(response.status).toBe(201);
+    const { registration } = mocks.submitHajjRegistration.mock.calls[0]![0];
+    expect(registration.photos_failed).toEqual(['photo_path']);
+  });
+
+  it('refuses a missing photo that is not named', async () => {
+    const response = await register(hajjShortPayload({ photo_path: null }));
+
+    expect(response.status).toBe(422);
+    expect(mocks.submitHajjRegistration).not.toHaveBeenCalled();
+  });
+
   it('mails links to the platform season page without base_url', async () => {
     await register(hajjShortPayload());
 
