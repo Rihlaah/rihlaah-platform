@@ -24,11 +24,13 @@ function runOnHost(script: string, hostname: string) {
 }
 
 beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'phc_test');
   tagWindow.dataLayer = undefined;
   tagWindow.fbq = vi.fn();
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   document.cookie = `${CONSENT_COOKIE}=; path=/; max-age=0`;
 });
 
@@ -76,6 +78,17 @@ describe('metaConsentBootstrap', () => {
     runOnHost(metaConsentBootstrap(), 'staging.app.rihlaah.com');
 
     expect(tagWindow.fbq).not.toHaveBeenCalled();
+  });
+});
+
+describe('without a PostHog key', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', '');
+  });
+
+  it('leaves the GA4 and Meta tags as they are, because nobody is asked', () => {
+    expect(gtagConsentBootstrap()).toBe('');
+    expect(metaConsentBootstrap()).toBe('');
   });
 });
 

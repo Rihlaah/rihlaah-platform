@@ -22,10 +22,12 @@ const button = (name: string) => screen.getByRole('button', { name });
 describe('CookieConsent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'phc_test');
     location.pathname = '/acme/umrah';
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     document.cookie = `${CONSENT_COOKIE}=; path=/; max-age=0`;
   });
 
@@ -74,6 +76,23 @@ describe('CookieConsent', () => {
       expect(container).toBeEmptyDOMElement();
     },
   );
+
+  it('shows nothing without a PostHog key', async () => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', '');
+
+    const { container } = await renderBanner();
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows no settings link without a PostHog key, also after an earlier choice', async () => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', '');
+    document.cookie = `${CONSENT_COOKIE}=accepted; path=/`;
+
+    const { container } = await renderBanner();
+
+    expect(container).toBeEmptyDOMElement();
+  });
 
   it.each(['en', 'ar'] as const)('is translated (%s)', async (locale) => {
     await renderBanner(locale);

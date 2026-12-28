@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   CONSENT_COOKIE,
@@ -10,7 +10,12 @@ import {
 } from '@/lib/consent/analytics-consent';
 
 describe('analytics consent', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'phc_test');
+  });
+
   afterEach(() => {
+    vi.unstubAllEnvs();
     document.cookie = `${CONSENT_COOKIE}=; path=/; max-age=0`;
   });
 
@@ -51,5 +56,11 @@ describe('analytics consent', () => {
     ['Test.App.Rihlaah.com', false],
   ])('asks for consent on %s: %s', (hostname, required) => {
     expect(isConsentRequiredHost(hostname)).toBe(required);
+  });
+
+  it.each([undefined, ''])('asks nowhere without a PostHog key (%s)', (projectKey) => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', projectKey);
+
+    expect(isConsentRequiredHost('book.rihlaah.com')).toBe(false);
   });
 });

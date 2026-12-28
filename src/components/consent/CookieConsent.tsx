@@ -22,7 +22,7 @@ import { RIHLAAH_PRIVACY_URL } from '@/lib/services/hajj-registration-form/regis
 const CHOICE_BUTTON =
   'flex-1 cursor-pointer rounded-md border border-neutral-900 bg-neutral-900 px-5 py-2 text-sm font-semibold text-white hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2 focus-visible:outline-none sm:flex-none';
 
-// `off` covers the server render and the app host, where nothing is shown.
+// `off` covers the server render, the app host and a build without PostHog, where nothing is shown.
 type ConsentState = AnalyticsConsent | 'undecided' | 'off';
 
 function clientConsentState(): ConsentState {
