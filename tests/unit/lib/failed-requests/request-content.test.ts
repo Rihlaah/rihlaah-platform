@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readAnswerContent } from '@/lib/observability/failed-requests/answer-content';
 import { REDACTED } from '@/lib/observability/failed-requests/redact';
 import {
+  EMPTY_BODY,
   MAX_REQUEST_BYTES,
   readBodyContent,
 } from '@/lib/observability/failed-requests/request-body';
 import { allowedHeaders, visitorHashOf } from '@/lib/observability/failed-requests/request-meta';
+import { buildPayload } from '@/lib/observability/failed-requests/request-payload';
 
 const URL_ = 'https://app.test/api/x';
 
@@ -102,6 +104,34 @@ describe('readAnswerContent', () => {
       body: 'boom',
     });
     expect(await readAnswerContent(null)).toEqual({ reasonCode: null, body: null });
+  });
+});
+
+describe('buildPayload', () => {
+  it('redacts the one-time code of a payment provider in the URL and keeps the rest', () => {
+    const request = new Request(`${URL_}?code=ac_1&state=s1&error=access_denied`);
+
+    const payload = buildPayload({
+      request,
+      content: EMPTY_BODY,
+      error: undefined,
+      responseBody: null,
+    });
+
+    expect(payload.query).toEqual({ code: REDACTED, state: REDACTED, error: 'access_denied' });
+  });
+
+  it('keeps a discount code in the body', async () => {
+    const content = await readBodyContent(post('{"code":"EARLY10"}'), '/api/booking/create');
+
+    const payload = buildPayload({
+      request: post(''),
+      content,
+      error: undefined,
+      responseBody: null,
+    });
+
+    expect(payload.json).toEqual({ code: 'EARLY10' });
   });
 });
 

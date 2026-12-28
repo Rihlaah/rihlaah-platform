@@ -1,8 +1,10 @@
-import { redactEntries, redactText } from './redact';
+import { REDACTED, redactEntries, redactText } from './redact';
 import { type BodyContent } from './request-body';
 import { allowedHeaders } from './request-meta';
 
 const MAX_MESSAGE_LENGTH = 2_000;
+// What Stripe and Mollie Connect send back in the URL. Only there: a discount `code` in a body stays.
+const ONE_TIME_QUERY_NAMES = new Set(['code', 'state']);
 
 export interface FailedRequestPayload {
   url_path: string;
@@ -15,6 +17,15 @@ export interface FailedRequestPayload {
   files: BodyContent['files'];
   error_message: string | null;
   response_body: unknown;
+}
+
+function queryOf(params: URLSearchParams): Record<string, unknown> {
+  return redactEntries(
+    [...params].map(([name, value]): [string, unknown] => [
+      name,
+      ONE_TIME_QUERY_NAMES.has(name.toLowerCase()) ? REDACTED : value,
+    ]),
+  );
 }
 
 function messageOf(error: unknown): string | null {
@@ -37,7 +48,7 @@ export function buildPayload(input: {
   const { fields, json, text, files } = content;
   return {
     url_path: url.pathname,
-    query: redactEntries(url.searchParams),
+    query: queryOf(url.searchParams),
     headers: allowedHeaders(request.headers),
     content_type: request.headers.get('content-type'),
     fields,
