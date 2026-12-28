@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { HAJJ_PHOTO_FIELDS } from '@/lib/hajj-photo/unsent-photos';
+
 import type { Translate } from '@/lib/i18n/translate';
 
 // Card #683 (round 2): the short public Hajj pre-registration. Only the main booker, plus the
@@ -118,6 +120,11 @@ export function createHajjRegistrationSchema(translate: Translate) {
       companion_count: companionCountSchema(translate),
       passport_path: documentPath,
       photo_path: documentPath,
+      // Photos whose upload failed for a technical reason: the only ones that may be left out.
+      photos_failed: z
+        .array(z.enum(HAJJ_PHOTO_FIELDS, { message: technical }), { message: technical })
+        .max(HAJJ_PHOTO_FIELDS.length, technical)
+        .optional(),
       consent: z.literal(true, { message: translate('consentRequired') }),
       draft_id: z.string({ message: technical }).uuid(technical).nullable().optional(),
       draft_token: z

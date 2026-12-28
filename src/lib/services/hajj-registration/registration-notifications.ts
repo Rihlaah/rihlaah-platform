@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { sendHajjRegistrationConfirmation } from '@/lib/email/hajj-registration';
+import { type HajjPhotoField, unsentPhotosOf } from '@/lib/hajj-photo/unsent-photos';
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { customAnswersOf } from '@/lib/services/hajj/custom-answers';
@@ -50,6 +51,15 @@ function answeredLinesOf(notice: HajjRegistrationNotice) {
     .map((line) => ({ question: line.question, answer: line.answer as string | boolean }));
 }
 
+/** The photos that failed to upload, as far as this season asks for them. */
+function missingPhotosOf({ registration, season }: HajjRegistrationNotice): HajjPhotoField[] {
+  const requirements = {
+    photo_path: season.photo_requirement,
+    passport_path: season.passport_copy_requirement,
+  };
+  return unsentPhotosOf(registration).filter((field) => requirements[field] !== 'hidden');
+}
+
 function sendCustomerMail(notice: HajjRegistrationNotice, branding: EmailBranding) {
   const { season, registration } = notice;
   return sendHajjRegistrationConfirmation({
@@ -65,6 +75,7 @@ function sendCustomerMail(notice: HajjRegistrationNotice, branding: EmailBrandin
       companionCount: registration.companion_count,
       nextStepUrl: `${notice.links.seasonUrl}${AFTER_REGISTRATION_ANCHOR}`,
       answers: answeredLinesOf(notice),
+      missingPhotos: missingPhotosOf(notice),
     },
   });
 }

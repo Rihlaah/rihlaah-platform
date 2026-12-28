@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { NUSUK_BACKGROUND_WARNING, NUSUK_PDF_MESSAGE } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { TRAVELLER_PHOTO_COPY, travellerPhotoMessage } from '@/lib/hajj-photo/traveller-photo-copy';
 import { zoomCropForTarget } from '@/lib/passport-photo/target-crop-geometry';
+import { PHOTO_CHOOSE_AGAIN, PHOTO_NOT_SENT } from '@/lib/services/hajj-demo-travel/photo-texts';
 import { PASFOTO_TARGET } from '@/hooks/hajj-photo/useFinishPhoto';
 import { useNusukPhotoFlow } from '@/hooks/hajj-photo/useNusukPhotoFlow';
 
@@ -56,6 +57,8 @@ export interface PhotoSlotProps {
   isReady: boolean;
   file: File | null;
   error?: string;
+  /** The upload failed for a technical reason and the slot is still empty. */
+  isNotSent?: boolean;
   /** Takes the finished file; the text of what went wrong, or null. */
   onUse: (file: File) => Promise<string | null>;
   onOpen?: () => void;
@@ -184,9 +187,11 @@ function ReviewControls(props: {
   kind: NusukPhotoKind;
   flow: Flow;
   isSaving: boolean;
+  isNotSent?: boolean;
   onUse: () => void;
 }) {
-  const { kind, flow, isSaving, onUse } = props;
+  const { kind, flow, isSaving, isNotSent, onUse } = props;
+  const useLabel = isNotSent ? 'Opnieuw proberen' : 'Deze foto gebruiken';
   const isTraveller = useIsTravellerPhoto();
   const own = flow.result?.backgroundWarning;
   const warning = isTraveller ? travellerPhotoMessage(own, READER_MESSAGES) : own;
@@ -205,7 +210,7 @@ function ReviewControls(props: {
           disabled={isSaving}
           onClick={onUse}
         >
-          {isSaving ? 'Bezig…' : 'Deze foto gebruiken'}
+          {isSaving ? 'Bezig…' : useLabel}
         </button>
       </div>
       <button
@@ -291,8 +296,13 @@ function SlotTitle({ kind, isOptional }: { kind: NusukPhotoKind; isOptional: boo
   );
 }
 
-function SlotScreen(props: { kind: NusukPhotoKind; slot: Slot; onPick: (file: File) => void }) {
-  const { kind, slot, onPick } = props;
+function SlotScreen(props: {
+  kind: NusukPhotoKind;
+  slot: Slot;
+  isNotSent?: boolean;
+  onPick: (file: File) => void;
+}) {
+  const { kind, slot, isNotSent, onPick } = props;
   const { flow, stage, isSaving } = slot;
   switch (stage) {
     case 'choose':
@@ -307,10 +317,20 @@ function SlotScreen(props: { kind: NusukPhotoKind; slot: Slot; onPick: (file: Fi
           kind={kind}
           flow={flow}
           isSaving={isSaving}
+          isNotSent={isNotSent}
           onUse={() => void slot.save()}
         />
       );
   }
+}
+
+/** The sentence of a failed upload, with what to do once the chosen file is gone. */
+function notSentText({ kind, isNotSent }: PhotoSlotProps, { stage, isSaving }: Slot) {
+  if (!isNotSent || isSaving) {
+    return undefined;
+  }
+  const again = stage === 'choose' ? ` ${PHOTO_CHOOSE_AGAIN}` : '';
+  return `${PHOTO_NOT_SENT[kind]}${again}`;
 }
 
 export function PhotoSlot(props: PhotoSlotProps) {
@@ -320,7 +340,8 @@ export function PhotoSlot(props: PhotoSlotProps) {
   const readyUrl = useObjectUrl(file);
   const isTraveller = useIsTravellerPhoto();
   const refusal = isTraveller ? travellerPhotoMessage(flow.error, READER_MESSAGES) : flow.error;
-  const problem = saveError ?? refusal ?? (stage === 'choose' ? error : undefined);
+  const problem =
+    refusal ?? notSentText(props, slot) ?? saveError ?? (stage === 'choose' ? error : undefined);
   const pick = (picked: File) => {
     onOpen?.();
     void flow.choose(picked);
@@ -337,7 +358,7 @@ export function PhotoSlot(props: PhotoSlotProps) {
         <SlotTitle kind={kind} isOptional={isOptional} />
         {stage === 'choose' && <p className="text-small text-muted">{KIND[kind].description}</p>}
         {stage !== 'done' && <StageLine stage={stage} />}
-        <SlotScreen kind={kind} slot={slot} onPick={pick} />
+        <SlotScreen kind={kind} slot={slot} isNotSent={props.isNotSent} onPick={pick} />
         {problem && (
           <p className="field__message" role="alert">
             <HajjIcon name="alert" />

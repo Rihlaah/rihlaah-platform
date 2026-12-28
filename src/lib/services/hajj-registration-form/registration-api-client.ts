@@ -18,6 +18,8 @@ export interface HajjApiFailure {
   message: string;
   fields?: Record<string, string>;
   fallback?: HajjFailureFallback;
+  // 'invalid_file': the picture itself was refused (upload route).
+  reason?: string;
 }
 
 export type HajjApiResult<T> = ({ ok: true } & T) | HajjApiFailure;
@@ -26,6 +28,15 @@ interface ErrorBody {
   code?: string;
   error?: string;
   fields?: Record<string, string>;
+  reason?: string;
+}
+
+/**
+ * An upload that failed for anything but the picture itself. The visitor cannot fix that, so the
+ * form may be sent without the photo.
+ */
+export function isTechnicalUploadFailure(failure: { reason?: string }): boolean {
+  return failure.reason !== 'invalid_file';
 }
 
 export function hajjApiBasePath(orgSlug: string, seasonSlug: string): string {
@@ -49,6 +60,7 @@ async function toFailure(response: Response): Promise<HajjApiFailure> {
     code: body?.code ?? null,
     message,
     fields: body?.fields,
+    reason: body?.reason,
     fallback: message ? undefined : 'generic',
   };
 }
@@ -101,6 +113,8 @@ function sendUploadAttempt(
   body.append('kind', input.kind);
   body.append('person_key', String(input.personKey));
   body.append('file', input.file, input.file.name);
+  // Also as a field: a proxy in front of a client site can drop the header.
+  body.append('draft_token', input.draft.token);
   return send(`${input.apiBase}/drafts/${encodeURIComponent(input.draft.id)}/upload`, {
     method: 'POST',
     headers: { 'x-draft-token': input.draft.token },

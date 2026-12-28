@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { MAIN_BOOKER_PERSON_INDEX } from '@/lib/hajj-photo/nusuk-photo-rules';
+import { unsentPhotosOf } from '@/lib/hajj-photo/unsent-photos';
 import { documentFieldOf } from '@/lib/services/hajj-registration-form/registration-form-state';
 import { CARD_TITLE_SECTION } from '@/lib/utils/hajj-landing-styles';
 import PhotoPair from '@/components/hajj/device-photos/PhotoPair';
@@ -86,6 +87,8 @@ export default function MainBookerDocuments(props: MainBookerDocumentsProps) {
       <PhotoPair>
         {slots.map(({ kind, requirement }) => {
           const field = documentFieldOf(kind);
+          const isNotSent = unsentPhotosOf(form).includes(field);
+          const failed = uploads.failedFiles[kind];
           return (
             <DocumentSlot
               key={kind}
@@ -95,7 +98,9 @@ export default function MainBookerDocuments(props: MainBookerDocumentsProps) {
               deviceFile={copies.files[kind] ?? null}
               requirement={requirement}
               status={uploads.statuses[kind] ?? IDLE}
-              error={form[field] ? undefined : errors[field]}
+              isNotSent={isNotSent}
+              onRetry={failed && (() => void sendAndKeep(kind, failed))}
+              error={form[field] || isNotSent ? undefined : errors[field]}
               organizationName={config.organizationName}
               seasonSlug={config.seasonSlug}
               isPreview={config.isPreview}

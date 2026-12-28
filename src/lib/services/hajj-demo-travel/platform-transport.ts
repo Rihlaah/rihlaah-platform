@@ -8,6 +8,7 @@ import {
   createHajjDraftRequest,
   hajjApiBasePath,
   type HajjApiFailure,
+  isTechnicalUploadFailure,
   sendHajjMailRequest,
   submitHajjRegistrationRequest,
   uploadHajjDocumentRequest,
@@ -32,7 +33,13 @@ const FAILURE_TEXT = {
 
 function toPageFailure(failure: HajjApiFailure): HajjFailure {
   const { code, fields, message, fallback } = failure;
-  return { ok: false, code, fields, message: fallback ? FAILURE_TEXT[fallback] : message };
+  return {
+    ok: false,
+    code,
+    fields,
+    message: fallback ? FAILURE_TEXT[fallback] : message,
+    isTechnical: isTechnicalUploadFailure(failure),
+  };
 }
 
 /** The photo draft of this page, kept on the device so a reload does not lose the photos. */

@@ -37,7 +37,7 @@ async function isForeignDraft(gate: PublicHajjApiSeason, registration: unknown):
 async function registerForSite(
   context: SiteRequestContext,
   gate: PublicHajjApiSeason,
-  body: unknown,
+  { body, host }: { body: unknown; host: string | null },
 ): Promise<NextResponse> {
   const language = siteHajjLanguage(context.errors.locale);
   const { page, rest: registration } = siteHajjPageOfBody({
@@ -52,7 +52,7 @@ async function registerForSite(
     return hajjApiError('NOT_FOUND', language);
   }
   const linksFor = (registrationId: string) => siteHajjMailLinks(page, gate, registrationId);
-  return answerHajjRegistration({ gate, body: registration, language, linksFor });
+  return answerHajjRegistration({ gate, body: registration, language, host, linksFor });
 }
 
 // Card #756: POST /api/sites/v1/hajj/seasons/{seasonSlug}/registrations — the public Hajj
@@ -78,7 +78,8 @@ export const POST = withFailedRequestLog(
       if (!gate) {
         return await hajjApiError('NOT_FOUND', language);
       }
-      return await registerForSite(context, gate, await readJsonBody(req));
+      const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+      return await registerForSite(context, gate, { body: await readJsonBody(req), host });
     } catch (error) {
       return hajjInternalError('site create registration', error, language);
     }

@@ -1,6 +1,9 @@
 // What stands in the place of the registration: closed or not open yet, the confirmation, and the
 // WhatsApp buttons.
 
+import { type HajjPhotoField, missingPhotosKey } from '@/lib/hajj-photo/unsent-photos';
+import { PHOTO_STILL_MISSING } from '@/lib/services/hajj-demo-travel/photo-texts';
+
 import { HajjIcon } from './HajjIcon';
 
 import type { HajjGuideController } from '@/hooks/useHajjGuide';
@@ -62,9 +65,12 @@ interface ConfirmationProps {
   number: string;
   /** The numbers sent from this device before this one. */
   earlier: string[];
+  /** The photos that could not be uploaded with this registration. */
+  missingPhotos?: HajjPhotoField[];
 }
 
-export function Confirmation({ number, earlier }: ConfirmationProps) {
+export function Confirmation({ number, earlier, missingPhotos }: ConfirmationProps) {
+  const missing = missingPhotosKey(missingPhotos);
   return (
     <div className="h-ok" tabIndex={-1}>
       <span className="h-ok__icon">
@@ -80,6 +86,7 @@ export function Confirmation({ number, earlier }: ConfirmationProps) {
         Je krijgt een bevestiging per e-mail. Later vragen wij je per e-mail om de overige gegevens
         aan te vullen.
       </p>
+      {missing && <p>{PHOTO_STILL_MISSING[missing]}</p>}
     </div>
   );
 }

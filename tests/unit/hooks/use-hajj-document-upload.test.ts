@@ -19,7 +19,13 @@ const api = vi.hoisted(() => ({
   uploadHajjDocumentRequest: vi.fn(),
 }));
 
-vi.mock('@/lib/services/hajj-registration-form/registration-api-client', () => api);
+vi.mock('@/lib/services/hajj-registration-form/registration-api-client', async (original) => ({
+  ...(await original<object>()),
+  ...api,
+}));
+
+const track = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/services/hajj-analytics/hajj-tracker', () => ({ trackHajjEvent: track }));
 
 const API_BASE = '/api/public/hajj/org/season';
 const PASFOTO = new File(['p'], 'pasfoto.png', { type: 'image/png' });
@@ -102,5 +108,70 @@ describe('useHajjDocumentUpload', () => {
 
     expect(api.createHajjDraftRequest).toHaveBeenCalledTimes(1);
     expect(result.current.form.passport_path).toContain('draft-1/');
+  });
+
+  const addPasfoto = (result: ReturnType<typeof renderUpload>['result']) =>
+    act(async () => {
+      await result.current.uploads.upload({ kind: 'pasfoto', file: PASFOTO });
+    });
+
+  function failWith(failure: Record<string, unknown>) {
+    api.uploadHajjDocumentRequest.mockResolvedValue({ ok: false, message: 'mislukt', ...failure });
+  }
+
+  it.each([
+    ['no connection', { status: 0, code: 'NETWORK' }],
+    ['a server error', { status: 500, code: 'INTERNAL' }],
+    ['a rate limit', { status: 429, code: 'RATE_LIMITED' }],
+    ['a request the server cannot read', { status: 422, code: 'INVALID' }],
+    ['a draft that stays expired', { status: 422, code: 'DRAFT_EXPIRED' }],
+  ])('lets the form go out without the photo after %s', async (_label, failure) => {
+    failWith(failure);
+    const { result } = renderUpload();
+    await addPasfoto(result);
+
+    expect(result.current.form.photos_failed).toEqual(['photo_path']);
+    expect(result.current.uploads.failedFiles.pasfoto).toBe(PASFOTO);
+    expect(track).toHaveBeenCalledWith('submit_error', { target: 'upload_pasfoto' });
+  });
+
+  it('does not open the way out when the picture itself is refused', async () => {
+    failWith({ status: 422, code: 'INVALID', reason: 'invalid_file' });
+    const { result } = renderUpload();
+    await addPasfoto(result);
+
+    expect(result.current.form.photos_failed).toEqual([]);
+    expect(result.current.uploads.failedFiles.pasfoto).toBeUndefined();
+  });
+
+  it('notes only the slot that failed, and a successful retry clears it', async () => {
+    failWith({ status: 500, code: 'INTERNAL' });
+    const { result } = renderUpload();
+    await addPasfoto(result);
+    api.uploadHajjDocumentRequest.mockImplementation(async (input) => ({
+      ok: true,
+      path: pathOf(input),
+    }));
+    await act(async () => {
+      await result.current.uploads.upload({ kind: 'passport', file: PASSPORT });
+    });
+    expect(result.current.form.photos_failed).toEqual(['photo_path']);
+
+    await addPasfoto(result);
+    expect(result.current.form.photos_failed).toEqual([]);
+    expect(result.current.uploads.failedFiles).toEqual({});
+  });
+
+  it('notes the photo when no draft can be made', async () => {
+    api.createHajjDraftRequest.mockResolvedValue({
+      ok: false,
+      status: 500,
+      code: 'INTERNAL',
+      message: 'mislukt',
+    });
+    const { result } = renderUpload();
+    await addPasfoto(result);
+
+    expect(result.current.form.photos_failed).toEqual(['photo_path']);
   });
 });

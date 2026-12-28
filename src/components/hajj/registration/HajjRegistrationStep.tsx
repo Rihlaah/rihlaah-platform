@@ -40,6 +40,7 @@ function RegisteredPart({ config }: { config: HajjRegistrationFormConfig }) {
     <RegistrationConfirmation
       registrationNumber={registration.registrationNumber ?? ''}
       earlierNumbers={registration.earlierRegistrationNumbers}
+      missingPhotos={registration.missingPhotos}
       organizationName={config.organizationName}
       onRegisterAnother={config.isOpen ? openForm : undefined}
       takesFocus={hasOpenedForm}

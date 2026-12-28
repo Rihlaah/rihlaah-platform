@@ -1,6 +1,8 @@
 // Pure state logic of the Nusuk step guide (card #683). No React, no browser
 // APIs: the components only call these functions, so they are unit-tested.
 
+import { type HajjPhotoField, parseStoredPhotosFailed } from '@/lib/hajj-photo/unsent-photos';
+
 export interface GuideStepRef {
   key: string;
   number: number;
@@ -21,6 +23,8 @@ export interface GuideProgress {
   // The co-travellers announced in the FIRST registration of this device: step 2 shows a photo block
   // for each. "Nog iemand aanmelden" leaves the count alone, as it does the photos kept here.
   companionCount: number | null;
+  // The photos that could not be uploaded with the latest registration.
+  missingPhotos?: HajjPhotoField[];
   // The step to reopen when the visitor says they registered already: the step chosen in "Waar
   // bent u nu?" or the one they left through the reminder link. Null: the step after step 1.
   returnStepKey: string | null;
@@ -30,6 +34,7 @@ export interface GuideProgress {
 export interface DeviceRegistration {
   registrationNumber: string;
   companionCount: number;
+  missingPhotos?: HajjPhotoField[];
 }
 
 export type GuideAction =
@@ -87,6 +92,12 @@ function asCompanionCount(value: unknown): number | null {
   return isCount ? value : null;
 }
 
+// Absent when nothing is missing, so an ordinary registration stores what it always did.
+function asMissingPhotos(value: unknown): HajjPhotoField[] | undefined {
+  const fields = parseStoredPhotosFailed(value);
+  return fields.length ? fields : undefined;
+}
+
 function asStepKey(value: unknown, isKnown: (key: string) => boolean): string | null {
   return typeof value === 'string' && isKnown(value) ? value : null;
 }
@@ -114,6 +125,7 @@ function parseDeviceFields(parsed: Partial<GuideProgress> | null, knownKeys: Set
       registrationNumber,
     ),
     companionCount: asCompanionCount(parsed?.companionCount),
+    missingPhotos: asMissingPhotos(parsed?.missingPhotos),
     returnStepKey: asStepKey(parsed?.returnStepKey, (key) => knownKeys.has(key)),
   };
 }
@@ -250,13 +262,14 @@ export function markAlreadyRegistered(
 /** "Nog iemand aanmelden" was sent: the new number, and the open step stays open. */
 function markAnotherRegistered(
   progress: GuideProgress,
-  { registrationNumber }: DeviceRegistration,
+  { registrationNumber, missingPhotos }: DeviceRegistration,
 ): GuideProgress {
   const earlier = [...progress.earlierRegistrationNumbers, progress.registrationNumber];
   return {
     ...progress,
     registrationNumber,
     earlierRegistrationNumbers: asEarlierNumbers(earlier, registrationNumber),
+    missingPhotos: asMissingPhotos(missingPhotos),
   };
 }
 
@@ -277,6 +290,7 @@ export function markRegistered(
     done: index < 0 ? progress.done : { ...progress.done, [REGISTER_STEP_KEY]: true },
     registrationNumber: registration.registrationNumber,
     companionCount: asCompanionCount(registration.companionCount),
+    missingPhotos: asMissingPhotos(registration.missingPhotos),
     returnStepKey: null,
   };
 }

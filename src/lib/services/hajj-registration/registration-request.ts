@@ -4,7 +4,11 @@ import { NextResponse } from 'next/server';
 
 import { mergeSeasonContent } from '@/lib/services/hajj/resolve-season-content';
 import { normalizeHajjFeatures } from '@/lib/types/hajj-season-features';
-import { parseHajjRegistration, toFieldErrors } from '@/lib/validations/hajj-registration-rules';
+import {
+  parseHajjRegistration,
+  toFieldErrors,
+  waivedPhotosOf,
+} from '@/lib/validations/hajj-registration-rules';
 
 import { hajjApiError } from './hajj-api-responses';
 import { honeypotRegistrationNumber, isHoneypotFilled } from './honeypot';
@@ -33,6 +37,8 @@ export interface HajjRegistrationRequest {
   gate: PublicHajjApiSeason;
   body: unknown;
   language: HajjApiLanguage;
+  /** The host the request came in on, for the log. */
+  host: string | null;
   /** The links of the confirmation mail and the dashboard alert for the new registration. */
   linksFor: (registrationId: string) => HajjMailLinks;
 }
@@ -89,6 +95,24 @@ async function notifyQuietly(
   }
 }
 
+function warnAboutWaivedPhotos(
+  { gate, host }: HajjRegistrationRequest,
+  registration: HajjRegistrationInput,
+): void {
+  const fields = waivedPhotosOf(registration, {
+    photoRequirement: gate.season.photo_requirement,
+    passportCopyRequirement: gate.season.passport_copy_requirement,
+  });
+  if (fields.length) {
+    console.warn('[hajj-registration] accepted without a required photo', {
+      organization: gate.organization.slug,
+      season: gate.season.slug,
+      fields,
+      host,
+    });
+  }
+}
+
 async function register(request: HajjRegistrationRequest): Promise<NextResponse> {
   const { gate, language } = request;
   const translate = await language.translator();
@@ -116,6 +140,7 @@ async function register(request: HajjRegistrationRequest): Promise<NextResponse>
   if (outcome.kind !== 'created') {
     return failureResponse(outcome, language);
   }
+  warnAboutWaivedPhotos(request, parsed.data);
   await notifyQuietly(request, parsed.data, outcome);
   return NextResponse.json(
     { registration_number: outcome.registrationNumber },

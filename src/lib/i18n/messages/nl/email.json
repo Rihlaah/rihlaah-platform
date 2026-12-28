@@ -322,7 +322,12 @@
     "question": "Heb je een vraag? Reageer dan op deze e-mail.",
     "answersTitle": "Je antwoorden",
     "yes": "Ja",
-    "no": "Nee"
+    "no": "Nee",
+    "missingPhotos": {
+      "pasfoto": "Let op: je pasfoto is nog niet bij ons. Je aanmelding is wel binnen. De foto kun je later aan ons geven.",
+      "passport": "Let op: de foto van je paspoort is nog niet bij ons. Je aanmelding is wel binnen. De foto kun je later aan ons geven.",
+      "both": "Let op: je pasfoto en de foto van je paspoort zijn nog niet bij ons. Je aanmelding is wel binnen. De foto’s kun je later aan ons geven."
+    }
   },
   "hajjProgressLink": {
     "subject": "Je link voor {seasonLabel}",

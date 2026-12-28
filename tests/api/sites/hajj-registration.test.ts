@@ -76,7 +76,7 @@ function register(body: unknown, slug = SEASON_SLUG) {
 function uploadRequest(
   draftId: string,
   form: Record<string, string | File>,
-  token = HAJJ_DRAFT_TOKEN,
+  token: string | null = HAJJ_DRAFT_TOKEN,
 ) {
   const data = new FormData();
   for (const [key, value] of Object.entries(form)) {
@@ -88,7 +88,7 @@ function uploadRequest(
       method: 'POST',
       headers: {
         authorization: `Bearer ${SITE_KEY}`,
-        'x-draft-token': token,
+        ...(token === null ? {} : { 'x-draft-token': token }),
         'x-rihlaah-visitor-ip': '203.0.113.7',
       },
       body: data,
@@ -247,7 +247,25 @@ describe('POST /hajj/seasons/{seasonSlug}/drafts/{draftId}/upload', () => {
     });
 
     expect(response.status).toBe(422);
-    expect(await response.json()).toMatchObject({ code: 'INVALID', error: expect.any(String) });
+    expect(await response.json()).toMatchObject({
+      code: 'INVALID',
+      reason: 'invalid_file',
+      error: expect.any(String),
+    });
+  });
+
+  it('takes the token from the form field when the header was dropped', async () => {
+    const form = { kind: 'pasfoto', person_key: '0', file: photo() };
+    const response = await uploadRequest(
+      DRAFT_ID,
+      { ...form, draft_token: HAJJ_DRAFT_TOKEN },
+      null,
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.isUsableHajjDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ token: HAJJ_DRAFT_TOKEN }),
+    );
   });
 
   it('answers 422 DRAFT_EXPIRED for a wrong or expired token', async () => {
@@ -284,6 +302,24 @@ describe('POST /hajj/seasons/{seasonSlug}/registrations', () => {
     expect(mocks.consumeSharedRateLimit).toHaveBeenCalledWith(
       expect.objectContaining({ bucket: `sites:${SITE_ID}:hajj-registrations`, limit: 5 }),
     );
+  });
+
+  it('takes a registration without the photo that is named as failed', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const response = await register(
+      hajjShortPayload({ photo_path: null, photos_failed: ['photo_path'] }),
+    );
+
+    expect(response.status).toBe(201);
+    const { registration } = mocks.submitHajjRegistration.mock.calls[0]![0];
+    expect(registration.photos_failed).toEqual(['photo_path']);
+  });
+
+  it('refuses a missing photo that is not named', async () => {
+    const response = await register(hajjShortPayload({ photo_path: null }));
+
+    expect(response.status).toBe(422);
+    expect(mocks.submitHajjRegistration).not.toHaveBeenCalled();
   });
 
   it('mails links to the platform season page without base_url', async () => {

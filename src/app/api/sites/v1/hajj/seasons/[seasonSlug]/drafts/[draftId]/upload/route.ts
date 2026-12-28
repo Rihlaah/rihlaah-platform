@@ -14,7 +14,8 @@ import { refuseWhenSiteRateLimited, SITE_RATE_LIMITS } from '@/lib/services/site
 import { withSiteAuth } from '@/lib/services/sites/with-site-auth';
 
 // Card #756: POST /api/sites/v1/hajj/seasons/{seasonSlug}/drafts/{draftId}/upload — one photo
-// of the main booker into a draft of this season (multipart, header x-draft-token), with the
+// of the main booker into a draft of this season (multipart, form field
+// draft_token or header x-draft-token), with the
 // public route's validation, size cap and encrypted storage.
 export const POST = withFailedRequestLog(
   '/api/sites/v1/hajj/seasons/[seasonSlug]/drafts/[draftId]/upload',
@@ -36,7 +37,7 @@ export const POST = withFailedRequestLog(
         if (gate.registrationState !== 'open') {
           return await hajjApiError('CLOSED', language);
         }
-        const input = await parseHajjDraftUpload(req, draftId);
+        const input = await parseHajjDraftUpload(req, draftId, gate);
         return input
           ? await storeHajjDraftUpload(gate, input, language)
           : await hajjApiError('INVALID', language);

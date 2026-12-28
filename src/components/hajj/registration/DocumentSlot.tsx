@@ -6,9 +6,11 @@ import { trackGaEvent } from '@/lib/analytics/ga';
 import { nusukFileName, type NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
+import { SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
 import {
   FIELD_ERROR,
   FIELD_HINT,
+  FIELD_WARNING,
   hajjErrorId,
   hajjFieldId,
 } from '@/lib/utils/hajj-registration-ui';
@@ -29,6 +31,10 @@ export interface DocumentSlotProps {
   deviceFile: File | null;
   requirement: HajjDocumentRequirement;
   status: DocumentUploadStatus;
+  // The upload failed for a technical reason and the slot is still empty.
+  isNotSent?: boolean;
+  // Sends the same file again; absent after a reload, when the file is gone.
+  onRetry?: () => void;
   error?: string;
   organizationName: string;
   seasonSlug: string;
@@ -36,7 +42,25 @@ export interface DocumentSlotProps {
   onFile: (file: File) => Promise<boolean>;
 }
 
-function UploadFeedback({ status }: { status: DocumentUploadStatus }) {
+/** Not the visitor's fault: the form goes out without this photo, or the upload is tried again. */
+function NotSentNotice({ kind, onRetry }: Pick<DocumentSlotProps, 'kind' | 'onRetry'>) {
+  const copy = useHajjCopy();
+  return (
+    <div role="alert" className="flex flex-col items-start gap-2">
+      <p className={FIELD_WARNING}>{copy(`registration.documents.notSent.${kind}`)}</p>
+      {onRetry ? (
+        <button type="button" className={SECONDARY_BUTTON} onClick={onRetry}>
+          {copy('registration.documents.notSent.retry')}
+        </button>
+      ) : (
+        <p className={FIELD_HINT}>{copy('registration.documents.notSent.chooseAgain')}</p>
+      )}
+    </div>
+  );
+}
+
+function UploadFeedback(props: DocumentSlotProps) {
+  const { status } = props;
   const copy = useHajjCopy();
   const failureText = useHajjFailureText();
   if (status.state === 'uploading') {
@@ -45,6 +69,9 @@ function UploadFeedback({ status }: { status: DocumentUploadStatus }) {
         {copy('registration.submitting')}
       </p>
     );
+  }
+  if (props.isNotSent) {
+    return <NotSentNotice kind={props.kind} onRetry={props.onRetry} />;
   }
   if (status.state === 'error') {
     return (
@@ -69,7 +96,7 @@ function SlotIntro(props: DocumentSlotProps) {
   return (
     <>
       <PhotoSlotHeading kind={props.kind} level="h5" suffix={suffix} />
-      {isOptional && !props.hasDocument && (
+      {isOptional && !props.hasDocument && !props.isNotSent && (
         <p className={FIELD_HINT}>
           <HajjText
             id="registration.documents.laterHint"
@@ -142,7 +169,7 @@ export default function DocumentSlot(props: DocumentSlotProps) {
       sectionId={sectionId}
       describedBy={describedBy}
     >
-      <UploadFeedback status={props.status} />
+      <UploadFeedback {...props} />
     </PhotoSlot>
   );
 }
