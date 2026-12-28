@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import { hajjApiLanguage } from '@/lib/services/hajj-registration/hajj-api-language';
 import {
@@ -20,7 +21,7 @@ interface RouteContext {
 
 // Card #683: the short public Hajj pre-registration (guide step 1). 201 {registration_number} |
 // 409 {code:'DUPLICATE'} | 422 {code:'CLOSED'|'INVALID'|'DRAFT_EXPIRED', fields?}.
-export async function POST(req: NextRequest, { params }: RouteContext) {
+async function handlePost(req: NextRequest, { params }: RouteContext) {
   const { org, season } = await params;
   const language = hajjApiLanguage(req, org);
   try {
@@ -49,3 +50,5 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     return hajjInternalError('create registration', error, language);
   }
 }
+
+export const POST = withFailedRequestLog('/api/public/hajj/[org]/[season]/registrations', handlePost);

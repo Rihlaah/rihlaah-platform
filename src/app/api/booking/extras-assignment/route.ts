@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { saveBookingExtrasAssignments } from '@/lib/services/booking/booking-extras-service';
 import { getRequestBookingErrors } from '@/lib/services/booking/request-booking-errors';
 
@@ -28,7 +29,7 @@ const saveExtrasAssignmentSchema = z.object({
 // Card #612: the main booker's completion token is the only credential; it is
 // validated server-side and the RPCs run with the service-role client.
 // Card #703: the refusals are in the language of the request (the profile page sends it).
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   const { mapError } = await getRequestBookingErrors();
   try {
     const validation = await validateBodyInRequestLanguage(
@@ -44,3 +45,5 @@ export async function POST(req: NextRequest) {
     return mapError(error, 'extras-assignment');
   }
 }
+
+export const POST = withFailedRequestLog('/api/booking/extras-assignment', handlePost);

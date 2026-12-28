@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { parseHajjDraftUpload, storeHajjDraftUpload } from '@/lib/services/hajj-registration/draft-upload-request';
 import { hajjApiLanguage } from '@/lib/services/hajj-registration/hajj-api-language';
 import {
@@ -17,7 +18,7 @@ interface RouteContext {
 
 // Card #683: one Nusuk-ready photo of the main booker into the caller's own draft (header
 // x-draft-token).
-export async function POST(req: NextRequest, { params }: RouteContext) {
+async function handlePost(req: NextRequest, { params }: RouteContext) {
   const { org, season, draftId } = await params;
   const language = hajjApiLanguage(req, org);
   try {
@@ -41,3 +42,5 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     return hajjInternalError('draft upload', error, language);
   }
 }
+
+export const POST = withFailedRequestLog('/api/public/hajj/[org]/[season]/drafts/[draftId]/upload', handlePost);

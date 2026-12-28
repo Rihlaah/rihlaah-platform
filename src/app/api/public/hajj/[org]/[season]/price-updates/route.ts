@@ -1,3 +1,4 @@
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { hajjApiLanguage } from '@/lib/services/hajj-registration/hajj-api-language';
 import {
   hajjApiError,
@@ -17,7 +18,7 @@ interface RouteContext {
 }
 
 // Card #763: keeps an address that wants to hear when the prices are known. 200 {ok} | 422 INVALID.
-export async function POST(req: NextRequest, { params }: RouteContext) {
+async function handlePost(req: NextRequest, { params }: RouteContext) {
   const { org, season } = await params;
   const language = hajjApiLanguage(req, org);
   try {
@@ -37,3 +38,5 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     return hajjInternalError('price updates', error, language);
   }
 }
+
+export const POST = withFailedRequestLog('/api/public/hajj/[org]/[season]/price-updates', handlePost);

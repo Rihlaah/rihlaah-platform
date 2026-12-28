@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { updateBookingPaymentProvider } from '@/lib/services/booking/booking-payment-method-service';
 import { getRequestBookingErrors } from '@/lib/services/booking/request-booking-errors';
 import { updatePaymentMethodSchema } from '@/lib/validations';
@@ -12,7 +13,7 @@ import type { NextRequest } from 'next/server';
 // payment method before re-invoking POST /checkout, which reads the stored
 // payment_provider column. Same rate-limit budget as /checkout — this sits
 // on the same public, unauthenticated, bookingId-is-the-only-key flow.
-export async function PATCH(
+async function handlePatch(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
 ): Promise<NextResponse> {
@@ -37,3 +38,5 @@ export async function PATCH(
     return errors.mapError(error, 'booking/payment-method');
   }
 }
+
+export const PATCH = withFailedRequestLog('/api/booking/[bookingId]/payment-method', handlePatch);
