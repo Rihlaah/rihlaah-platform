@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useState, useTransition } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
-import { toJpeg } from 'html-to-image';
-import { jsPDF } from 'jspdf';
 import { ArrowLeft, Download, Loader2, Mail, Printer } from 'lucide-react';
 
 import { emailInvoiceToCustomer } from '@/lib/actions/invoice';
@@ -13,6 +12,7 @@ import { type BookingLine, buildBookingLines } from '@/lib/services/booking/book
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import { resolvePersonTypes } from '@/lib/types/person-type';
+import { fetchInvoicePdf, openInvoicePdf, saveInvoicePdf } from '@/lib/utils/invoice-pdf-file';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import SectionTitle from '@/components/layout/SectionTitle';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
@@ -83,6 +83,16 @@ interface InvoiceData {
   discount_code_name: string | null;
   invoice_date: string;
   original_invoice_number: string | null;
+  // Present for invoices with a frozen snapshot (card #634): the server built
+  // the lines with the same builder as the invoice mail.
+  lines?: SnapshotLine[] | null;
+}
+
+interface SnapshotLine {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
 }
 
 interface RoomSelectionItem {
@@ -150,6 +160,7 @@ function toBookingLineRoomSelection(roomSelection: RoomSelectionItem[]) {
   return roomSelection.map((room) => ({
     room_type_label: room.room_type_label ?? '',
     unit_price_per_person: room.unit_price_per_person ?? 0,
+    quantity: room.quantity,
   }));
 }
 
@@ -211,70 +222,39 @@ function convertColorToHex(color: string | null): string {
   }
 }
 
-async function generateInvoicePDF(elementId: string): Promise<jsPDF> {
-  const element = document.getElementById(elementId);
-  if (!element) {
-    throw new Error('Factuur element niet gevonden');
+async function organizerRequestHeaders(): Promise<Record<string, string>> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    throw new Error('No session found');
   }
-
-  const dataUrl = await toJpeg(element, {
-    quality: 0.85,
-    pixelRatio: 1.5,
-    backgroundColor: '#ffffff',
-  });
-
-  const img = new window.Image();
-  img.src = dataUrl;
-  await new Promise((resolve, reject) => {
-    img.onload = resolve;
-    img.onerror = reject;
-  });
-
-  const pdf = new jsPDF('p', 'mm', 'a4');
-  const pdfWidth = pdf.internal.pageSize.getWidth();
-  const pdfHeight = pdf.internal.pageSize.getHeight();
-
-  const imgProps = pdf.getImageProperties(dataUrl);
-  const widthRatio = pdfWidth / imgProps.width;
-  const heightRatio = pdfHeight / imgProps.height;
-  const ratio = Math.min(widthRatio, heightRatio);
-
-  const finalWidth = imgProps.width * ratio;
-  const finalHeight = imgProps.height * ratio;
-  const imgX = (pdfWidth - finalWidth) / 2;
-
-  pdf.addImage(dataUrl, 'JPEG', imgX, 0, finalWidth, finalHeight);
-
-  return pdf;
+  const headers: Record<string, string> = { Authorization: `Bearer ${session.access_token}` };
+  const organizationId = getCurrentOrganizationId();
+  if (organizationId) {
+    headers['X-Organization-Id'] = organizationId;
+  }
+  return headers;
 }
 
-async function printInvoicePDF(): Promise<void> {
+// Card #650: the server-rendered PDF, the same file the invoice mails attach.
+async function fetchPaperPdf(bookingId: string, invoice: InvoiceData['invoice']) {
+  const prefix = invoice.type === 'credit_note' ? 'creditnota' : 'factuur';
+  return fetchInvoicePdf({
+    bookingId,
+    invoiceId: invoice.id,
+    headers: await organizerRequestHeaders(),
+    fallbackFilename: `${prefix}-${invoice.invoice_number}.pdf`,
+  });
+}
+
+async function withWaitCursor(task: () => Promise<void>): Promise<void> {
   document.body.style.cursor = 'wait';
   try {
-    const pdf = await generateInvoicePDF('invoice-paper');
-    pdf.autoPrint();
-    const blob = pdf.output('bloburl');
-    window.open(blob, '_blank');
+    await task();
   } finally {
     document.body.style.cursor = 'default';
   }
-}
-
-async function downloadInvoicePDF(invoiceNumber: string): Promise<void> {
-  document.body.style.cursor = 'wait';
-  try {
-    const pdf = await generateInvoicePDF('invoice-paper');
-    pdf.save(`factuur-${invoiceNumber}.pdf`);
-  } finally {
-    document.body.style.cursor = 'default';
-  }
-}
-
-async function buildPdfBase64(): Promise<string> {
-  const pdf = await generateInvoicePDF('invoice-paper');
-  const pdfBlob = pdf.output('blob');
-  const arrayBuffer = await pdfBlob.arrayBuffer();
-  return Buffer.from(arrayBuffer).toString('base64');
 }
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
@@ -307,7 +287,7 @@ function CustomerAddress({ customer }: CustomerAddressProps) {
   const hasPostalOrCity = customer.postal_code || customer.city;
   const separator = customer.postal_code && customer.city ? ' ' : '';
   return (
-    <div className="text-base text-gray-600">
+    <div className="text-base text-gray-600" data-ph-mask>
       {customer.first_name && customer.last_name && (
         <div>
           {customer.first_name} {customer.last_name}
@@ -501,7 +481,33 @@ interface InvoiceTableBodyProps {
   formatCurrency: (amount: number) => string;
 }
 
+function SnapshotInvoiceLines({
+  lines,
+  formatCurrency,
+}: {
+  lines: SnapshotLine[];
+  formatCurrency: (amount: number) => string;
+}) {
+  return (
+    <>
+      {lines.map((line, index) => (
+        <InvoiceLineRow
+          key={`snapshot-${index}`}
+          rowKey={`snapshot-${index}`}
+          label={line.description}
+          quantity={line.quantity}
+          unitPrice={formatCurrency(line.unitPrice)}
+          total={formatCurrency(line.total)}
+        />
+      ))}
+    </>
+  );
+}
+
 function InvoiceTableBody({ invoiceData, formatCurrency }: InvoiceTableBodyProps) {
+  if (invoiceData.lines) {
+    return <SnapshotInvoiceLines lines={invoiceData.lines} formatCurrency={formatCurrency} />;
+  }
   return (
     <>
       <PilgrimInvoiceLines invoiceData={invoiceData} formatCurrency={formatCurrency} />
@@ -524,7 +530,15 @@ function EmailMessageBanner({ emailMessage }: EmailMessageBannerProps) {
   }
   const colorClass =
     emailMessage.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
-  return <div className={`mb-4 rounded-lg p-3 text-sm ${colorClass}`}>{emailMessage.message}</div>;
+  // A success names the address the invoice went to; an error stays readable.
+  return (
+    <div
+      className={`mb-4 rounded-lg p-3 text-sm ${colorClass}`}
+      data-ph-mask={emailMessage.type === 'success' || undefined}
+    >
+      {emailMessage.message}
+    </div>
+  );
 }
 
 interface InvoiceActionsProps {
@@ -544,6 +558,7 @@ function InvoiceActions({
   hasCustomerEmail,
   emailMessage,
 }: InvoiceActionsProps) {
+  const translate = useTranslations('bookings.invoice');
   const emailDisabled = isSendingEmail || !hasCustomerEmail;
   const emailButtonClass = emailDisabled
     ? 'cursor-not-allowed bg-gray-300 text-gray-500'
@@ -552,7 +567,7 @@ function InvoiceActions({
   return (
     <div className="no-print lg:w-64">
       <div className="sticky top-8 rounded-lg bg-white p-6 shadow-md">
-        <SectionTitle title="Acties" className="mb-4" />
+        <SectionTitle title={translate('actions')} className="mb-4" />
         <EmailMessageBanner emailMessage={emailMessage} />
         <div className="space-y-3">
           <button
@@ -561,7 +576,7 @@ function InvoiceActions({
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-yellow-400 px-4 py-3 font-medium text-black transition-colors hover:bg-yellow-500"
           >
             <Download className="h-5 w-5" />
-            Download PDF
+            {translate('download')}
           </button>
           <button
             type="button"
@@ -569,24 +584,24 @@ function InvoiceActions({
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-yellow-400 px-4 py-3 font-medium text-black transition-colors hover:bg-yellow-500"
           >
             <Printer className="h-5 w-5" />
-            Print
+            {translate('print')}
           </button>
           <button
             type="button"
             onClick={onSendEmail}
             disabled={emailDisabled}
             className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 font-medium transition-colors ${emailButtonClass}`}
-            title={!hasCustomerEmail ? 'Klant heeft geen e-mailadres' : ''}
+            title={!hasCustomerEmail ? translate('noCustomerEmail') : ''}
           >
             {isSendingEmail ? (
               <>
                 <Loader2 className="h-5 w-5 animate-spin" />
-                Versturen...
+                {translate('sending')}
               </>
             ) : (
               <>
                 <Mail className="h-5 w-5" />
-                Verstuur naar klant
+                {translate('sendToCustomer')}
               </>
             )}
           </button>
@@ -616,7 +631,9 @@ function InvoicePaperHeader({ invoiceData, invoiceTitle, buttonColor }: InvoiceP
             />
           </div>
         ) : (
-          <h2 className="mb-2 text-2xl font-bold">{invoiceData.organization.company_name}</h2>
+          <h2 className="mb-2 text-2xl font-bold">
+            <bdi>{invoiceData.organization.company_name}</bdi>
+          </h2>
         )}
         <OrganizationAddress organization={invoiceData.organization} />
       </div>
@@ -628,6 +645,7 @@ function InvoicePaperHeader({ invoiceData, invoiceTitle, buttonColor }: InvoiceP
           <div>Datum {invoiceData.invoice_date}</div>
           <div>Factuurnr {invoiceData.invoice.invoice_number}</div>
           <div>Boekingnr {invoiceData.booking.booking_number}</div>
+          {invoiceData.trip?.trip_name && <div>Reis {invoiceData.trip.trip_name}</div>}
         </div>
       </div>
     </div>
@@ -694,6 +712,7 @@ function InvoicePaperFooter({
 // ─── Page component ───────────────────────────────────────────────────────────
 
 export default function InvoicePage() {
+  const translate = useTranslations('bookings.invoice');
   const params = useParams();
   const router = useRouter();
   const bookingId = params.id as string;
@@ -740,15 +759,12 @@ export default function InvoicePage() {
       const data: InvoiceData = await response.json();
       setInvoiceData(data);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het laden van de factuur';
+      const message = err instanceof Error ? err.message : translate('loadFailed');
       setPageError(message);
     } finally {
       setLoading(false);
     }
-  }, [bookingId]);
+  }, [bookingId, translate]);
 
   useDashboardGuard();
 
@@ -757,28 +773,37 @@ export default function InvoicePage() {
   }, [loadInvoiceData]);
 
   const handlePrint = useCallback(async () => {
-    try {
-      await printInvoicePDF();
-    } catch {
-      alert('Kon afdrukvoorbeeld niet laden.');
+    if (!invoiceData) {
+      return;
     }
-  }, []);
+    try {
+      await withWaitCursor(async () =>
+        openInvoicePdf(await fetchPaperPdf(bookingId, invoiceData.invoice)),
+      );
+    } catch {
+      alert(translate('printFailed'));
+    }
+  }, [bookingId, invoiceData, translate]);
 
   const handleDownloadPDF = useCallback(async () => {
-    const invoiceNumber = invoiceData?.invoice.invoice_number ?? 'concept';
-    try {
-      await downloadInvoicePDF(invoiceNumber);
-    } catch {
-      alert('Het is niet gelukt de PDF te genereren. Probeer het opnieuw.');
+    if (!invoiceData) {
+      return;
     }
-  }, [invoiceData]);
+    try {
+      await withWaitCursor(async () =>
+        saveInvoicePdf(await fetchPaperPdf(bookingId, invoiceData.invoice)),
+      );
+    } catch {
+      alert(translate('pdfFailed'));
+    }
+  }, [bookingId, invoiceData, translate]);
 
   const handleSendEmail = useCallback(async () => {
     if (!invoiceData) {
       return;
     }
     if (!invoiceData.customer?.email) {
-      setEmailMessage({ type: 'error', message: 'Hoofdboeker heeft geen e-mailadres.' });
+      setEmailMessage({ type: 'error', message: translate('mainBookerNoEmail') });
       return;
     }
 
@@ -786,17 +811,20 @@ export default function InvoicePage() {
 
     startEmailTransition(async () => {
       try {
-        const base64 = await buildPdfBase64();
-        const result = await emailInvoiceToCustomer(bookingId, invoiceData.invoice.id, base64);
+        const result = await emailInvoiceToCustomer(
+          bookingId,
+          invoiceData.invoice.id,
+          getCurrentOrganizationId(),
+        );
         setEmailMessage({
           type: result.success ? 'success' : 'error',
           message: result.message,
         });
       } catch {
-        setEmailMessage({ type: 'error', message: 'Er is een fout opgetreden bij het versturen.' });
+        setEmailMessage({ type: 'error', message: translate('sendFailed') });
       }
     });
-  }, [bookingId, invoiceData, startEmailTransition]);
+  }, [bookingId, invoiceData, startEmailTransition, translate]);
 
   const formatCurrency = useCallback(
     (amount: number): string => {
@@ -811,7 +839,7 @@ export default function InvoicePage() {
       <div className="min-h-screen bg-gray-50">
         <OrganizerHeader />
         <div className="container mx-auto px-4 py-8">
-          <div className="text-center">Laden...</div>
+          <div className="text-center">{translate('loading')}</div>
         </div>
       </div>
     );
@@ -822,7 +850,7 @@ export default function InvoicePage() {
       <div className="min-h-screen bg-gray-50">
         <OrganizerHeader />
         <div className="container mx-auto px-4 py-8">
-          <div className="text-center text-red-600">{pageError ?? 'Factuur niet gevonden'}</div>
+          <div className="text-center text-red-600">{pageError ?? translate('notFound')}</div>
         </div>
       </div>
     );
@@ -845,8 +873,8 @@ export default function InvoicePage() {
           onClick={() => router.push(`/dashboard/organisator/boekingen/${bookingId}`)}
           className="no-print mb-6 flex items-center gap-2 text-gray-600 transition-colors hover:text-gray-900"
         >
-          <ArrowLeft className="h-5 w-5" />
-          <span>Terug naar boeking</span>
+          <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
+          <span>{translate('backToBooking')}</span>
         </button>
 
         <div className="flex flex-col gap-8 lg:flex-row">

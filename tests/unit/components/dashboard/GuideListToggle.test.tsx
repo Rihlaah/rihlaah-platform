@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
   GUIDE_LIST_TOGGLE_LABEL,
@@ -9,10 +9,22 @@ import {
   GuideListToggle,
 } from '@/components/dashboard/GuideListToggle';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
+
+function renderInDutch(ui: React.ReactElement) {
+  return render(ui, { wrapper });
+}
+
 describe('GuideListToggle', () => {
   it('reports a changed value under the guide-list label', async () => {
     const onChange = vi.fn();
-    render(<GuideListToggle extraName="Diner" checked={false} onChange={onChange} />);
+    renderInDutch(<GuideListToggle extraName="Diner" checked={false} onChange={onChange} />);
 
     await userEvent
       .setup()
@@ -21,7 +33,7 @@ describe('GuideListToggle', () => {
   });
 
   it('shows an explanation and a read value', () => {
-    render(
+    renderInDutch(
       <>
         <GuideListExplanation />
         <GuideListReadValue value={true} />

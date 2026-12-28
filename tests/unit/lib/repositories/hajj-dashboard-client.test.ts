@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   downloadHajjFile,
   fetchHajjDashboard,
+  sendHajjRequest,
   uploadHajjRegistrationDocument,
 } from '@/lib/repositories/hajj-dashboard-client';
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
@@ -127,9 +128,11 @@ describe('uploadHajjRegistrationDocument', () => {
   it('posts kind and file as a form with the token and organisation', async () => {
     const fetchMock = stubFetch(Response.json({ ok: true }, { status: HTTP_CREATED }));
 
-    await expect(uploadHajjRegistrationDocument('reg/1', 'photo', file)).resolves.toEqual({
-      ok: true,
-    });
+    await expect(uploadHajjRegistrationDocument('reg/1', { kind: 'photo' }, file)).resolves.toEqual(
+      {
+        ok: true,
+      },
+    );
 
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/organizer/hajj/registrations/reg%2F1/documents');
@@ -140,6 +143,15 @@ describe('uploadHajjRegistrationDocument', () => {
     expect((body.get('file') as File).name).toBe('nusuk-pasfoto.png');
   });
 
+  it('names the person the file belongs to', async () => {
+    const fetchMock = stubFetch(Response.json({ ok: true }, { status: HTTP_CREATED }));
+
+    await uploadHajjRegistrationDocument('reg-1', { kind: 'photo', personId: 'person-2' }, file);
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect((init.body as FormData).get('person_id')).toBe('person-2');
+  });
+
   it('returns the status and the Dutch message of a refusal', async () => {
     stubFetch(
       Response.json(
@@ -148,7 +160,9 @@ describe('uploadHajjRegistrationDocument', () => {
       ),
     );
 
-    await expect(uploadHajjRegistrationDocument('reg-1', 'passport', file)).resolves.toEqual({
+    await expect(
+      uploadHajjRegistrationDocument('reg-1', { kind: 'passport' }, file),
+    ).resolves.toEqual({
       ok: false,
       status: HTTP_CONFLICT,
       message: 'Dit document is al aangeleverd.',
@@ -158,10 +172,61 @@ describe('uploadHajjRegistrationDocument', () => {
   it('returns no message when the body is not the expected JSON', async () => {
     stubFetch(new Response('gateway', { status: HTTP_SERVER_ERROR }));
 
-    await expect(uploadHajjRegistrationDocument('reg-1', 'photo', file)).resolves.toEqual({
+    await expect(uploadHajjRegistrationDocument('reg-1', { kind: 'photo' }, file)).resolves.toEqual(
+      {
+        ok: false,
+        status: HTTP_SERVER_ERROR,
+        message: null,
+      },
+    );
+  });
+});
+
+describe('sendHajjRequest', () => {
+  it('sends JSON with the session token and returns the answer', async () => {
+    const fetchMock = stubFetch(Response.json({ ok: true }, { status: HTTP_CREATED }));
+
+    await expect(sendHajjRequest('/x', 'PATCH', { a: 1 })).resolves.toEqual({
+      ok: true,
+      data: { ok: true },
+    });
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/x');
+    expect(init.method).toBe('PATCH');
+    expect(init.body).toBe('{"a":1}');
+    expect(init.headers).toMatchObject({
+      Authorization: 'Bearer token',
+      'Content-Type': 'application/json',
+    });
+  });
+
+  it('returns a refusal with its code, sentence and fields', async () => {
+    stubFetch(
+      Response.json(
+        { code: 'DUPLICATE_PASSPORT', error: 'Al aangemeld.', fields: ['roomType'] },
+        { status: HTTP_CONFLICT },
+      ),
+    );
+
+    await expect(sendHajjRequest('/x', 'POST')).resolves.toEqual({
+      ok: false,
+      status: HTTP_CONFLICT,
+      code: 'DUPLICATE_PASSPORT',
+      message: 'Al aangemeld.',
+      fields: ['roomType'],
+    });
+  });
+
+  it('has no sentence for an answer that is not JSON', async () => {
+    stubFetch(new Response('<html>', { status: HTTP_SERVER_ERROR }));
+
+    await expect(sendHajjRequest('/x', 'POST')).resolves.toEqual({
       ok: false,
       status: HTTP_SERVER_ERROR,
+      code: null,
       message: null,
+      fields: [],
     });
   });
 });

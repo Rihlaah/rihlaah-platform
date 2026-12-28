@@ -3,9 +3,11 @@
 import { useMemo } from 'react';
 
 import { type ExportFlight, sortFlightsForExport } from '@/lib/exports/export-rows';
-import { formatDateNumeric } from '@/lib/utils/date-time';
+import { DEFAULT_ORGANIZATION_TIME_ZONE, formatDateNumeric } from '@/lib/utils/date-time';
 import StandardModal from '@/components/modals/StandardModal';
 import { useAirlineNamelistFlow } from '@/hooks/useAirlineNamelistFlow';
+import { useAppLocale } from '@/hooks/useAppLocale';
+import { useExportText } from '@/hooks/useExportText';
 
 import ExportConfirmFooter from './ExportConfirmFooter';
 import ExportWarningsList from './ExportWarningsList';
@@ -31,7 +33,11 @@ function FlightOption({
   selected: boolean;
   onSelect: () => void;
 }) {
-  const direction = flight.flight_type === 'heen' ? 'Heenvlucht' : 'Terugvlucht';
+  const { translate } = useExportText();
+  const locale = useAppLocale();
+  const direction = translate(
+    flight.flight_type === 'heen' ? 'namelist.outbound' : 'namelist.inbound',
+  );
   return (
     <label
       className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${
@@ -47,10 +53,18 @@ function FlightOption({
       />
       <span className="text-sm text-gray-800">
         <span className="block font-semibold">
-          {direction} - {formatDateNumeric(flight.departure_date)} - {flight.flight_number}
+          {direction} -{' '}
+          <bdi>
+            {formatDateNumeric(flight.departure_date, DEFAULT_ORGANIZATION_TIME_ZONE, locale)}
+          </bdi>{' '}
+          - <bdi>{flight.flight_number}</bdi>
         </span>
         <span className="block text-gray-600">
-          {flight.airline} - {flight.departure_airport} naar {flight.arrival_airport}
+          {translate('namelist.route', {
+            airline: flight.airline,
+            from: flight.departure_airport,
+            to: flight.arrival_airport,
+          })}
         </span>
       </span>
     </label>
@@ -58,30 +72,34 @@ function FlightOption({
 }
 
 function ErrorBanner({ message }: { message: string | null }) {
+  const { localize } = useExportText();
   if (!message) {
     return null;
   }
   return (
     <div role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-red-700">
-      {message}
+      {localize(message)}
     </div>
   );
 }
 
 function CheckSummary({ pilgrimCount, extraBaggageCount, fileName }: CheckSummaryProps) {
+  const { translate } = useExportText();
   return (
     <dl className="mb-4 space-y-1 text-sm text-gray-800">
       <div className="flex justify-between">
-        <dt>Aantal pelgrims</dt>
+        <dt>{translate('common.pilgrimCount')}</dt>
         <dd className="font-semibold">{pilgrimCount}</dd>
       </div>
       <div className="flex justify-between">
-        <dt>Met extra bagage (geel)</dt>
+        <dt>{translate('namelist.extraBaggage')}</dt>
         <dd className="font-semibold">{extraBaggageCount}</dd>
       </div>
       <div className="flex justify-between">
-        <dt>Bestandsnaam</dt>
-        <dd className="font-semibold">{fileName}</dd>
+        <dt>{translate('namelist.fileName')}</dt>
+        <dd className="font-semibold">
+          <bdi>{fileName}</bdi>
+        </dd>
       </div>
     </dl>
   );
@@ -96,9 +114,10 @@ interface CheckSummaryProps {
 type NamelistFlow = ReturnType<typeof useAirlineNamelistFlow>;
 
 function ChooseFlightStep({ flow, flights }: { flow: NamelistFlow; flights: ExportFlight[] }) {
+  const { translate } = useExportText();
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-700">Kies de vlucht waarvoor je de namelist wilt maken.</p>
+      <p className="text-sm text-gray-700">{translate('namelist.chooseFlight')}</p>
       <div className="space-y-2">
         {flights.map((flight) => (
           <FlightOption
@@ -116,7 +135,7 @@ function ChooseFlightStep({ flow, flights }: { flow: NamelistFlow; flights: Expo
           disabled={!flow.selectedFlightId}
           className={PRIMARY_BUTTON_CLASS}
         >
-          Controleren
+          {translate('common.check')}
         </button>
       </div>
     </div>
@@ -124,15 +143,17 @@ function ChooseFlightStep({ flow, flights }: { flow: NamelistFlow; flights: Expo
 }
 
 function CheckingStep() {
+  const { translate } = useExportText();
   return (
     <div className="flex items-center justify-center py-8" role="status">
       <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-yellow-400" />
-      <span className="ml-2 text-gray-600">Gegevens controleren...</span>
+      <span className="ms-2 text-gray-600">{translate('common.checking')}</span>
     </div>
   );
 }
 
 function ReviewStep({ flow, check }: { flow: NamelistFlow; check: AirlineNamelistCheck }) {
+  const { translate } = useExportText();
   return (
     <div className="space-y-4">
       <CheckSummary
@@ -143,7 +164,7 @@ function ReviewStep({ flow, check }: { flow: NamelistFlow; check: AirlineNamelis
       {flow.hasWarnings ? (
         <ExportWarningsList check={check} />
       ) : (
-        <p className="text-sm text-green-700">Geen waarschuwingen. De namelist is klaar.</p>
+        <p className="text-sm text-green-700">{translate('namelist.ready')}</p>
       )}
       <ExportConfirmFooter
         hasWarnings={flow.hasWarnings}
@@ -158,6 +179,7 @@ function ReviewStep({ flow, check }: { flow: NamelistFlow; check: AirlineNamelis
 }
 
 function FlowStep({ flow, flights }: { flow: NamelistFlow; flights: ExportFlight[] }) {
+  const { translate } = useExportText();
   const { phase, check } = flow;
   if (phase === 'choose') {
     return <ChooseFlightStep flow={flow} flights={flights} />;
@@ -168,7 +190,7 @@ function FlowStep({ flow, flights }: { flow: NamelistFlow; flights: ExportFlight
   if (phase === 'done') {
     return (
       <p role="status" className="text-center text-gray-800">
-        {flow.downloadedFileName} is gedownload.
+        {translate('common.downloaded', { file: flow.downloadedFileName ?? '' })}
       </p>
     );
   }
@@ -181,6 +203,7 @@ export default function AirlineNamelistModal({
   isOpen,
   onClose,
 }: AirlineNamelistModalProps) {
+  const { translate } = useExportText();
   const flow = useAirlineNamelistFlow({ tripId, flights });
   const sortedFlights = useMemo(() => sortFlightsForExport(flights), [flights]);
   const showClose = flow.phase === 'choose' || flow.phase === 'done';
@@ -188,7 +211,7 @@ export default function AirlineNamelistModal({
   return (
     <StandardModal
       isOpen={isOpen}
-      title="Namelist luchtvaartmaatschappij"
+      title={translate('namelist.title')}
       onClose={onClose}
       showCloseButton={showClose}
       maxWidth="xl"

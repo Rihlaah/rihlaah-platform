@@ -1,3 +1,6 @@
+import { formatCalendarDate } from '@/lib/i18n/format';
+
+import { DUTCH_RESULT_LANGUAGE, type ResultLanguage } from './booking-result-language';
 import {
   DEFAULT_ORGANIZATION_TIME_ZONE,
   formatDateLong,
@@ -87,18 +90,22 @@ export function calculateDaysAndNights(
   }
 }
 
-// "3 augustus 2026 t/m 11 augustus 2026" for the success and cancel pages'
-// booking overview. Moved verbatim out of BookingSuccessPage.tsx.
-function formatDate(dateString: string | null): string {
-  return dateString ? formatDateLong(dateString) || dateString : '';
+// "3 augustus 2026 t/m 11 augustus 2026" (Dutch), "3 August 2026 to 11 August
+// 2026" (English) for the success and cancel pages' booking overview.
+function formatDate(dateString: string | null, language: ResultLanguage): string {
+  return dateString ? formatCalendarDate(dateString, language.locale) : '';
 }
 
-export function buildDateRange(startDate: string | null, endDate: string | null): string {
-  const start = formatDate(startDate);
-  const end = formatDate(endDate);
+export function buildDateRange(
+  startDate: string | null,
+  endDate: string | null,
+  language: ResultLanguage = DUTCH_RESULT_LANGUAGE,
+): string {
+  const start = formatDate(startDate, language);
+  const end = formatDate(endDate, language);
 
   if (start && end) {
-    return `${start} t/m ${end}`;
+    return language.translate('booking.hero.dateRange', { start, end });
   }
-  return start || end || 'Datum niet beschikbaar';
+  return start || end || language.translate('booking.summary.dateUnavailable');
 }

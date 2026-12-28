@@ -1,8 +1,15 @@
 'use client';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
-import { formatDateNumericDutch } from '@/lib/utils/date-utils';
+import { todayInTimeZone } from '@/lib/helpers/trip-archive';
+import { formatDateRangeText } from '@/lib/i18n/format';
+import { DEFAULT_ORGANIZATION_TIME_ZONE, formatDateNumeric } from '@/lib/utils/date-time';
+import { useAppLocale } from '@/hooks/useAppLocale';
+
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 
 interface TripCardProps {
   trip: {
@@ -27,49 +34,44 @@ interface TripCardProps {
   locationText?: string;
 }
 
-function formatDate(dateString: string) {
-  return formatDateNumericDutch(dateString);
+function formatDate(dateString: string, locale: EnabledLocale) {
+  return formatDateNumeric(dateString, DEFAULT_ORGANIZATION_TIME_ZONE, locale);
+}
+
+const ISO_DATE_LENGTH = 10;
+
+/** Whether today's Dutch calendar day lies between two date-only values, both days included. */
+function isTodayWithin(firstDay: string, lastDay: string): boolean {
+  const today = todayInTimeZone();
+  return firstDay.slice(0, ISO_DATE_LENGTH) <= today && today <= lastDay.slice(0, ISO_DATE_LENGTH);
 }
 
 function isTripCurrentlyActive(trip: TripCardProps['trip']) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const startDate = new Date(trip.start_date);
-  const endDate = new Date(trip.end_date);
-  startDate.setHours(0, 0, 0, 0);
-  endDate.setHours(0, 0, 0, 0);
-
   return (
     trip.status === 'on_trip' ||
-    (today >= startDate && today <= endDate && trip.status !== 'archived')
+    (trip.status !== 'archived' && isTodayWithin(trip.start_date, trip.end_date))
   );
 }
 
 function findCurrentCity(
   accommodations: NonNullable<TripCardProps['trip']['trip_accommodations']>,
+  translate: Translate,
 ) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const current = accommodations.find((acc) =>
+    isTodayWithin(acc.check_in_date, acc.check_out_date),
+  );
 
-  const current = accommodations.find((acc) => {
-    const checkIn = new Date(acc.check_in_date);
-    const checkOut = new Date(acc.check_out_date);
-    checkIn.setHours(0, 0, 0, 0);
-    checkOut.setHours(0, 0, 0, 0);
-    return today >= checkIn && today <= checkOut;
-  });
-
-  return current ? current.city : 'Onbekend';
+  return current ? current.city : translate('unknownLocation');
 }
 
-function getCurrentLocation(trip: TripCardProps['trip']) {
+function getCurrentLocation(trip: TripCardProps['trip'], translate: Translate) {
   if (!isTripCurrentlyActive(trip)) {
-    return 'Nog niet op reis';
+    return translate('notYetOnTrip');
   }
   if (!trip.trip_accommodations || trip.trip_accommodations.length === 0) {
-    return 'Onbekend';
+    return translate('unknownLocation');
   }
-  return findCurrentCity(trip.trip_accommodations);
+  return findCurrentCity(trip.trip_accommodations, translate);
 }
 
 function TripMetric({
@@ -99,12 +101,33 @@ function getGuideLabel(trip: TripCardProps['trip']) {
   return trip.guides_info || '-';
 }
 
+/** "13-01-2027 t/m 23-01-2027" in the language of the page. */
+function useTripDateRange(trip: TripCardProps['trip']): string {
+  const translateCommon = useTranslations('common');
+  const locale = useAppLocale();
+  const range = {
+    start: formatDate(trip.start_date, locale),
+    end: formatDate(trip.end_date, locale),
+  };
+  return formatDateRangeText(range, locale, translateCommon);
+}
+
+function TripName({ name }: { name: string }) {
+  return (
+    <h3 className="mb-1 text-base font-semibold text-gray-800">
+      <bdi>{name}</bdi>
+    </h3>
+  );
+}
+
 export default function TripCard({
   trip,
   showLocation: _showLocation = true,
   locationText,
 }: TripCardProps) {
   const router = useRouter();
+  const translate = useTranslations('trips.card');
+  const dateRange = useTripDateRange(trip);
 
   return (
     <div
@@ -113,36 +136,34 @@ export default function TripCard({
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex-1">
-          <h3 className="mb-1 text-base font-semibold text-gray-800">{trip.trip_name}</h3>
-          <p className="text-base text-gray-600">
-            {formatDate(trip.start_date)} t/m {formatDate(trip.end_date)}
-          </p>
+          <TripName name={trip.trip_name} />
+          <p className="text-base text-gray-600">{dateRange}</p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:mr-8 sm:grid-cols-3 sm:gap-12">
+        <div className="grid grid-cols-1 gap-4 sm:me-8 sm:grid-cols-3 sm:gap-12">
           <TripMetric
             iconSrc="/icons/Guide_icon.png"
-            iconAlt="Begeleider"
+            iconAlt={translate('guideAlt')}
             iconClass="h-14 w-[66px]"
             label={getGuideLabel(trip)}
           />
           <TripMetric
             iconSrc="/icons/Pilgrims_icon.png"
-            iconAlt="Pelgrims"
+            iconAlt={translate('pilgrimsAlt')}
             iconClass="h-[63px] w-[67px]"
             label={String(trip.pilgrim_count ?? 0)}
           />
           <TripMetric
             iconSrc="/icons/Location_icon.png"
-            iconAlt="Locatie"
+            iconAlt={translate('locationAlt')}
             iconClass="h-[50px] w-[50px]"
-            label={locationText || getCurrentLocation(trip)}
+            label={locationText || getCurrentLocation(trip, translate)}
           />
         </div>
 
         <Image
           src="/icons/Arrow_icon.png"
-          alt="Navigeer"
+          alt={translate('navigateAlt')}
           width={40}
           height={40}
           className="h-10 w-10"

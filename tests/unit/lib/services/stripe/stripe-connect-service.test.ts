@@ -45,6 +45,8 @@ function createQueryChain(table: string) {
       return chain;
     },
     single: async () => adminResponses[table] ?? { data: null, error: null },
+    then: (resolve: (value: AdminResponse) => unknown) =>
+      resolve(adminResponses[table] ?? { data: null, error: null }),
   };
   return chain;
 }
@@ -97,7 +99,12 @@ async function importService() {
 
 describe('TC-ONBOARD-004: generateOnboardUrl', () => {
   it('reuses an existing stripe_account_id instead of creating a new account', async () => {
-    adminResponses.users = { data: { role: ['organizer'], organization_id: ORG_ID }, error: null };
+    adminResponses.users = {
+      data: [
+        { role: ['organizer'], organization_id: ORG_ID, login_app_id: null, status: 'active' },
+      ],
+      error: null,
+    };
     adminResponses.organizations = { data: { stripe_account_id: 'acct_existing' }, error: null };
     accountLinksCreateMock.mockResolvedValue({
       url: 'https://connect.stripe.com/setup/x',
@@ -118,8 +125,58 @@ describe('TC-ONBOARD-004: generateOnboardUrl', () => {
     expect(result.expiresAt).toBeGreaterThan(Math.floor(Date.now() / 1000));
   });
 
+  // Card #818: the page sends the company it shows.
+  it('refuses a company the caller does not organize', async () => {
+    adminResponses.users = {
+      data: [
+        { role: ['organizer'], organization_id: ORG_ID, login_app_id: null, status: 'active' },
+      ],
+      error: null,
+    };
+
+    const { generateOnboardUrl } = await importService();
+
+    await expect(
+      generateOnboardUrl({
+        userContext: { authUserId: 'auth-1', email: 'org@test.nl' },
+        requestedOrganizationId: 'org-of-someone-else',
+        baseUrl: 'https://app.rihlaah.test',
+      }),
+    ).rejects.toMatchObject({ statusCode: HTTP_FORBIDDEN });
+    expect(accountLinksCreateMock).not.toHaveBeenCalled();
+  });
+
+  it('onboards the company on screen for an organizer of two', async () => {
+    adminResponses.users = {
+      data: ['org-other', ORG_ID].map((organization_id) => ({
+        role: ['organizer'],
+        organization_id,
+        login_app_id: null,
+        status: 'active',
+      })),
+      error: null,
+    };
+    adminResponses.organizations = { data: { stripe_account_id: 'acct_existing' }, error: null };
+    accountLinksCreateMock.mockResolvedValue({ url: 'https://stripe.test/x', expires_at: 1 });
+
+    const { generateOnboardUrl } = await importService();
+    await generateOnboardUrl({
+      userContext: { authUserId: 'auth-1', email: 'org@test.nl' },
+      requestedOrganizationId: ORG_ID,
+      baseUrl: 'https://app.rihlaah.test',
+    });
+
+    const [[callArgs]] = accountLinksCreateMock.mock.calls;
+    expect(callArgs.return_url).toContain(`state=${ORG_ID}`);
+  });
+
   it('creates a Stripe account and persists it when none exists yet', async () => {
-    adminResponses.users = { data: { role: ['organizer'], organization_id: ORG_ID }, error: null };
+    adminResponses.users = {
+      data: [
+        { role: ['organizer'], organization_id: ORG_ID, login_app_id: null, status: 'active' },
+      ],
+      error: null,
+    };
     adminResponses.organizations = { data: { stripe_account_id: null }, error: null };
     accountsCreateMock.mockResolvedValue({ id: 'acct_new' });
     accountLinksCreateMock.mockResolvedValue({
@@ -148,7 +205,12 @@ describe('TC-ONBOARD-004: generateOnboardUrl', () => {
   });
 
   it('includes the organization id as the state parameter on the return/refresh URLs', async () => {
-    adminResponses.users = { data: { role: ['organizer'], organization_id: ORG_ID }, error: null };
+    adminResponses.users = {
+      data: [
+        { role: ['organizer'], organization_id: ORG_ID, login_app_id: null, status: 'active' },
+      ],
+      error: null,
+    };
     adminResponses.organizations = { data: { stripe_account_id: 'acct_existing' }, error: null };
     accountLinksCreateMock.mockResolvedValue({
       url: 'https://connect.stripe.com/setup/z',
@@ -171,7 +233,10 @@ describe('TC-ONBOARD-004: generateOnboardUrl', () => {
   });
 
   it.each([[['pilgrim']]])('rejects a %j user', async (role) => {
-    adminResponses.users = { data: { role, organization_id: ORG_ID }, error: null };
+    adminResponses.users = {
+      data: [{ role, organization_id: ORG_ID, login_app_id: null, status: 'active' }],
+      error: null,
+    };
 
     const { generateOnboardUrl, StripeConnectError } = await importService();
 
@@ -190,7 +255,10 @@ describe('TC-ONBOARD-004: generateOnboardUrl', () => {
     'rejects a %j user without a grant',
     async (role) => {
       actingContext = { kind: 'admin-no-grant' };
-      adminResponses.users = { data: { role, organization_id: ORG_ID }, error: null };
+      adminResponses.users = {
+        data: [{ role, organization_id: ORG_ID, login_app_id: null, status: 'active' }],
+        error: null,
+      };
 
       const { generateOnboardUrl, StripeConnectError } = await importService();
 

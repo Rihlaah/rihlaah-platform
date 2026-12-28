@@ -1,0 +1,43 @@
+{
+  "main": {
+    "dashboard": "Dashboard",
+    "trips": "Reizen",
+    "myOrganization": "Mijn organisatie",
+    "feedback": "Feedback"
+  },
+  "bookings": {
+    "menu": "Boekingen",
+    "overview": "Overzicht",
+    "statistics": "Statistieken",
+    "analytics": "Analytics",
+    "settings": "Instellingen",
+    "discountCodes": "Kortingscodes"
+  },
+  "manage": {
+    "menu": "Beheer",
+    "guides": "Begeleiders",
+    "pilgrims": "Pelgrims",
+    "visaBoard": "Visumbord"
+  },
+  "hajj": {
+    "menu": "Hadj",
+    "applications": "Aanmeldingen",
+    "seasons": "Seizoenen",
+    "analytics": "Analytics",
+    "trips": "Hadj-reizen"
+  },
+  "user": {
+    "menu": "Gebruikersmenu",
+    "switchOrganization": "Organisatie wisselen",
+    "switchRole": "Rol wisselen",
+    "signOut": "Uitloggen"
+  },
+  "adminGrant": {
+    "hint": "Je werkt als organisator van deze organisatie; notities worden als 'Administrator' getoond.",
+    "label": "Rihlaah-beheerder · {company}",
+    "end": "Act-as beëindigen"
+  },
+  "dispatch": {
+    "redirecting": "Doorsturen naar dashboard..."
+  }
+}

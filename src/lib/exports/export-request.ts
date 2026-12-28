@@ -1,3 +1,4 @@
+import { appLocaleHeaders } from '@/lib/i18n/browser-locale';
 import { supabase } from '@/lib/supabase/client';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 
@@ -37,6 +38,7 @@ async function sendExportRequest(
         Authorization: `Bearer ${accessToken}`,
         apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
         'Content-Type': 'application/json',
+        ...appLocaleHeaders(),
       },
       body: JSON.stringify(body),
     });

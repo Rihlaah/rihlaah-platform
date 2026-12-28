@@ -14,6 +14,12 @@ vi.mock('@/lib/email/client', () => ({
   resend: { emails: { send: resendSendMock } },
   logEmailToDB: logEmailToDBMock,
 }));
+// Card #703: the sender asks the recipient's language. Without this mock it
+// builds a real Supabase client (CI sets placeholder env vars) and waits for a
+// network answer that never comes, so every test would hit the 5 s timeout.
+vi.mock('@/lib/repositories/locale/recipient-locale-repository', () => ({
+  resolveRecipientLocale: async () => 'nl',
+}));
 
 const branding: EmailBranding = {
   logoUrl: 'https://example.test/logo.png',

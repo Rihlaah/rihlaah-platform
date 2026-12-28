@@ -3,6 +3,7 @@
 // canonical radio values the payment-method PATCH endpoint accepts (see
 // PROVIDER_ENABLEMENT_CHECKS in booking-payment-method-service.ts).
 
+import { dutchText } from '@/lib/i18n/dutch-text';
 import {
   isBancontactEnabled,
   isCashEnabled,
@@ -12,38 +13,43 @@ import {
   type PaymentProviders,
 } from '@/lib/utils/payment-provider-enablement';
 
+import type { Translate } from '@/lib/i18n/translate';
+
+const dutchMethodLabels = dutchText('public.paymentMethods');
+
 // Shown to the pilgrim when no online payment can be taken (G28 U-10), both
 // in the payment-method block and as the checkout error.
-export const ONLINE_PAYMENT_UNAVAILABLE_MESSAGE =
-  'Online betalen is op dit moment niet mogelijk. Neem contact op met de reisorganisatie.';
+export const ONLINE_PAYMENT_UNAVAILABLE_MESSAGE = dutchText('bookings.apiErrors')(
+  'PAYMENT_PROVIDER_NOT_CONNECTED',
+);
 
 // Stripe orgs: the label must not promise a method, Checkout decides.
-export const ONLINE_PAYMENT_LABEL = 'Online betalen';
+export const ONLINE_PAYMENT_LABEL = dutchMethodLabels('online');
 
 export interface PaymentMethodOption {
   value: string;
   label: string;
 }
 
+// Stored value and catalog key (`public.paymentMethods`) of each option.
 const PAYMENT_METHOD_OPTIONS: Array<{
   isEnabled: (providers: PaymentProviders) => boolean;
-  option: PaymentMethodOption;
+  value: string;
+  labelKey: string;
 }> = [
-  { isEnabled: isOnlineEnabled, option: { value: 'online', label: ONLINE_PAYMENT_LABEL } },
-  { isEnabled: isIdealEnabled, option: { value: 'ideal', label: 'iDEAL' } },
-  { isEnabled: isBancontactEnabled, option: { value: 'bancontact', label: 'Bancontact' } },
-  {
-    isEnabled: isCreditCardEnabled,
-    option: { value: 'creditcard', label: 'Credit-/Debetkaarten' },
-  },
-  { isEnabled: isCashEnabled, option: { value: 'cash', label: 'Contant betalen op kantoor' } },
+  { isEnabled: isOnlineEnabled, value: 'online', labelKey: 'online' },
+  { isEnabled: isIdealEnabled, value: 'ideal', labelKey: 'ideal' },
+  { isEnabled: isBancontactEnabled, value: 'bancontact', labelKey: 'bancontact' },
+  { isEnabled: isCreditCardEnabled, value: 'creditcard', labelKey: 'cards' },
+  { isEnabled: isCashEnabled, value: 'cash', labelKey: 'cash' },
 ];
 
 export function listEnabledPaymentMethodOptions(
   providers: PaymentProviders,
+  labels: Translate = dutchMethodLabels,
 ): PaymentMethodOption[] {
   return PAYMENT_METHOD_OPTIONS.filter(({ isEnabled }) => isEnabled(providers)).map(
-    ({ option }) => option,
+    ({ value, labelKey }) => ({ value, label: labels(labelKey) }),
   );
 }
 

@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The service transitively imports `@/lib/email` which spins up a Resend
-// client at module load. Stub the key before the dynamic import in the
-// tests so we never construct a real client.
-process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
+import { resolvePaymentLink } from '@/lib/services/booking/payment-reminder-service';
+
+// The service transitively imports `@/lib/email` which spins up a Resend client at module load.
+// The key is set before the static import above runs (vi.hoisted), so no real client is built.
+// A dynamic import inside the first test paid the whole module graph (the Dutch catalog too)
+// against the 5 s test timeout on a busy machine.
+vi.hoisted(() => {
+  process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
+});
 
 const OUTSTANDING_CENTS = 287_700;
 
@@ -60,7 +65,6 @@ describe('resolvePaymentLink', () => {
       error: null,
     });
 
-    const { resolvePaymentLink } = await import('@/lib/services/booking/payment-reminder-service');
     const link = await resolvePaymentLink('booking-1', OUTSTANDING_CENTS);
 
     expect(link).toBe('https://preview.test/pay/existing-id');
@@ -75,7 +79,6 @@ describe('resolvePaymentLink', () => {
       error: null,
     });
 
-    const { resolvePaymentLink } = await import('@/lib/services/booking/payment-reminder-service');
     const link = await resolvePaymentLink('booking-1', OUTSTANDING_CENTS);
 
     expect(link).toBe('https://preview.test/pay/pay-uuid-99');
@@ -106,7 +109,6 @@ describe('resolvePaymentLink', () => {
     });
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    const { resolvePaymentLink } = await import('@/lib/services/booking/payment-reminder-service');
     const link = await resolvePaymentLink('booking-1', OUTSTANDING_CENTS);
 
     expect(link).toBeUndefined();
@@ -122,7 +124,6 @@ describe('resolvePaymentLink', () => {
     });
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    const { resolvePaymentLink } = await import('@/lib/services/booking/payment-reminder-service');
     const link = await resolvePaymentLink('booking-1', OUTSTANDING_CENTS);
 
     expect(link).toBeUndefined();

@@ -114,6 +114,8 @@ describe('category and age bounds (Card #622)', () => {
     expect(payload.persons_config).toEqual([
       { name: 'Volwassenen', category: 'adult', min_age: 12, max_age: null },
     ]);
-    expect(payload.extras_config).toEqual([{ name: 'Diner', category: 'dinner' }]);
+    expect(payload.extras_config).toEqual([
+      { name: 'Diner', category: 'dinner', max_per_person: 1 },
+    ]);
   });
 });

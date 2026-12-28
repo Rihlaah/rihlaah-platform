@@ -1,24 +1,27 @@
 import 'server-only';
 
+import { markHajjRegistrationSeen } from '@/lib/repositories/hajj-dashboard-action-repository';
 import {
+  countHajjRegistrationViews,
   fetchHajjRegistrationRow,
   fetchHajjSeasonRows,
+  fetchListedRegistration,
   fetchOrganizationHajjEnabled,
+  fetchOrganizationHasHajjTrips,
   listHajjRegistrationRows,
 } from '@/lib/repositories/hajj-dashboard-repository';
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import { OrganizerNotFoundError } from '@/lib/services/organizer/organizer-service-errors';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
 
-import {
-  toDashboardSeason,
-  toRegistrationDetail,
-  toRegistrationListRow,
-} from './hajj-dashboard-mappers';
+import { toDashboardSeason, toRegistrationListRow, toViewCounts } from './hajj-dashboard-mappers';
 import { HAJJ_DASHBOARD_PAGE_SIZE } from './hajj-dashboard-types';
+import { toRegistrationDetail } from './hajj-detail-mapper';
+import { DEFAULT_LIST_VIEW } from './list-filters';
 
 import type { HajjSeasonRow } from './hajj-dashboard-rows';
 import type { HajjRegistrationDetail, HajjRegistrationListResult } from './hajj-dashboard-types';
+import type { HajjListFilter } from './list-filters';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Card #683: the organiser's Hajj dashboard. Every read runs as the SIGNED-IN user (their bearer
@@ -55,9 +58,18 @@ async function openEnabledDashboard(caller: DashboardCaller): Promise<OpenedDash
   return dashboard;
 }
 
-export async function getHajjModuleStatus(caller: DashboardCaller): Promise<{ enabled: boolean }> {
-  const { moduleEnabled } = await openDashboard(caller);
-  return { enabled: moduleEnabled };
+export interface HajjModuleStatus {
+  enabled: boolean;
+  /** Card #766: only with the module off: whether Hajj trips are still there to read. */
+  hasTrips?: boolean;
+}
+
+export async function getHajjModuleStatus(caller: DashboardCaller): Promise<HajjModuleStatus> {
+  const { client, organizationId, moduleEnabled } = await openDashboard(caller);
+  if (moduleEnabled) {
+    return { enabled: true };
+  }
+  return { enabled: false, hasTrips: await fetchOrganizationHasHajjTrips(client, organizationId) };
 }
 
 function pickSeason(seasonRows: HajjSeasonRow[], seasonSlug: string | null | undefined) {
@@ -75,7 +87,7 @@ function normalisePage(page: number): number {
   return Number.isInteger(page) && page >= 1 ? page : 1;
 }
 
-export interface HajjListRequest extends DashboardCaller {
+export interface HajjListRequest extends DashboardCaller, Partial<HajjListFilter> {
   seasonSlug?: string | null;
   search: string;
   page: number;
@@ -94,23 +106,29 @@ export async function listHajjDashboardRegistrations(
     season: null,
     rows: [],
     total: 0,
+    counts: {},
     page,
     pageSize: HAJJ_DASHBOARD_PAGE_SIZE,
   };
   if (!chosen) {
     return empty;
   }
-  const rows = await listHajjRegistrationRows(client, {
-    seasonId: chosen.id,
-    search: request.search.trim(),
-    limit: HAJJ_DASHBOARD_PAGE_SIZE,
-    offset: (page - 1) * HAJJ_DASHBOARD_PAGE_SIZE,
-  });
+  const scope = { seasonId: chosen.id, search: request.search.trim() };
+  const [rows, counts] = await Promise.all([
+    listHajjRegistrationRows(client, {
+      ...scope,
+      limit: HAJJ_DASHBOARD_PAGE_SIZE,
+      offset: (page - 1) * HAJJ_DASHBOARD_PAGE_SIZE,
+      view: request.view ?? DEFAULT_LIST_VIEW,
+    }),
+    countHajjRegistrationViews(client, scope),
+  ]);
   return {
     ...empty,
     season: toDashboardSeason(chosen),
     rows: rows.map(toRegistrationListRow),
     total: Number(rows[0]?.total_count ?? 0),
+    counts: toViewCounts(counts),
   };
 }
 
@@ -151,6 +169,15 @@ export interface HajjDetailRequest extends DashboardCaller {
   registrationId: string;
 }
 
+// Only clears the "changed by the customer" mark in the list, so a failure never blocks the page.
+async function markSeen(registrationId: string, organizationId: string): Promise<void> {
+  try {
+    await markHajjRegistrationSeen({ registrationId, organizationId });
+  } catch (error: unknown) {
+    console.error('[hajj-dashboard] marking a registration as seen failed', error);
+  }
+}
+
 export async function getHajjRegistrationDetail(
   request: HajjDetailRequest,
 ): Promise<HajjRegistrationDetail> {
@@ -158,11 +185,15 @@ export async function getHajjRegistrationDetail(
     throw new OrganizerNotFoundError(NOT_FOUND_MESSAGE);
   }
   const { client, organizationId } = await openEnabledDashboard(request);
-  const row = await fetchHajjRegistrationRow(client, request.registrationId);
-  const seasonRows = await fetchHajjSeasonRows(client, organizationId);
+  const [row, seasonRows] = await Promise.all([
+    fetchHajjRegistrationRow(client, request.registrationId),
+    fetchHajjSeasonRows(client, organizationId),
+  ]);
   const season = seasonRows.find((candidate) => candidate.id === row?.season?.id);
   if (!row || !season) {
     throw new OrganizerNotFoundError(NOT_FOUND_MESSAGE);
   }
-  return toRegistrationDetail(row, toDashboardSeason(season).name);
+  const listed = await fetchListedRegistration(client, season.id, row.id);
+  await markSeen(row.id, organizationId);
+  return toRegistrationDetail(row, { seasonName: toDashboardSeason(season).name, listed });
 }

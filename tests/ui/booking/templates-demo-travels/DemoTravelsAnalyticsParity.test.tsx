@@ -9,6 +9,8 @@ import DemoTravelsSummary, {
   type DemoTravelsSummaryProps,
 } from '@/components/booking/templates-demo-travels/DemoTravelsSummary';
 
+import { stepperButton } from './stepper';
+
 /**
  * Mirror of tests/ui/booking/templates/CelebrityHolidaysHadjAnalyticsParity.test.tsx for
  * the demotravel.nl template: each step-1 control fires the same internal
@@ -45,7 +47,7 @@ describe('DemoTravels template analytics parity', () => {
     const props = selectionProps();
     render(<DemoTravelsSelectionSections {...props} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Meer Volwassenen' }));
+    await userEvent.click(stepperButton('Volwassenen', 'Meer'));
 
     expect(props.updateTraveler).toHaveBeenCalledWith('Volwassenen', 1);
     expect(props.trackEvent).toHaveBeenCalledWith('interaction_persons', {
@@ -58,7 +60,7 @@ describe('DemoTravels template analytics parity', () => {
     const props = selectionProps();
     render(<DemoTravelsSelectionSections {...props} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Minder Volwassenen' }));
+    await userEvent.click(stepperButton('Volwassenen', 'Minder'));
 
     expect(props.updateTraveler).toHaveBeenCalledWith('Volwassenen', -1);
     expect(props.trackEvent).not.toHaveBeenCalled();
@@ -70,7 +72,7 @@ describe('DemoTravels template analytics parity', () => {
     });
     render(<DemoTravelsSelectionSections {...props} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Meer 2 Persoonskamer' }));
+    await userEvent.click(stepperButton('2 Persoonskamer', 'Meer'));
 
     expect(props.handleRoomChange).toHaveBeenCalledWith('room-1', 1);
     expect(props.trackEvent).toHaveBeenCalledWith('interaction_rooms', {
@@ -86,7 +88,7 @@ describe('DemoTravels template analytics parity', () => {
     });
     render(<DemoTravelsSelectionSections {...props} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Meer Ziyarah-tour Medina' }));
+    await userEvent.click(stepperButton('Ziyarah-tour Medina', 'Meer'));
 
     expect(props.updateExtra).toHaveBeenCalledWith('extra-0-extra-1', 1);
     expect(props.trackEvent).toHaveBeenCalledWith('interaction_extras', {
@@ -114,6 +116,7 @@ describe('DemoTravels template analytics parity', () => {
     const trackEvent = vi.fn().mockResolvedValue(undefined);
     const setPaymentRegulation = vi.fn();
     const summaryProps: DemoTravelsSummaryProps = {
+      variant: 'page',
       trip: {
         tripName: 'Umrah december',
         startDate: '2026-12-20',
@@ -128,7 +131,7 @@ describe('DemoTravels template analytics parity', () => {
         extras: [],
         selectedExtras: {},
       },
-      pricing: { subTotal: 0, discountTotal: 0, total: 0 },
+      pricing: { subTotal: 0, discountTotal: 0, total: 0, isPriced: false },
       payment: {
         depositEnabled: true,
         depositPercentage: 30,
@@ -138,6 +141,7 @@ describe('DemoTravels template analytics parity', () => {
       bookingStep: 1,
       discount: null,
       continuation: { canContinue: true, hint: null, onContinue: vi.fn() },
+      onEdit: vi.fn(),
       trackEvent,
     };
     render(<DemoTravelsSummary {...summaryProps} />);

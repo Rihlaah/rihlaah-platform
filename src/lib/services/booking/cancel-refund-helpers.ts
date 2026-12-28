@@ -1,3 +1,8 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
+import { parseBookingBalance } from '@/lib/utils/booking-balance-summary';
+
+import type { Translate } from '@/lib/i18n/translate';
+
 export interface PaymentRecord {
   stripe_status: string;
   payment_type: string;
@@ -13,6 +18,16 @@ export type RefundAction = 'full_refund' | 'partial_refund' | 'no_refund';
 
 export type OnlineProcessor = 'stripe' | 'mollie';
 
+/**
+ * What can still be refunded: booking_balance.net_paid (refunds already
+ * subtracted), or the paid rows when the backend sends no balance yet.
+ */
+export function resolveTotalPaid(balance: unknown, payments: PaymentRecord[]): number {
+  const parsedBalance = parseBookingBalance(balance);
+  return parsedBalance ? Math.max(0, parsedBalance.net_paid) : calculateTotalPaid(payments);
+}
+
+// Fallback for a backend without booking_balance; resolveTotalPaid is the entry point.
 export function calculateTotalPaid(payments: PaymentRecord[]): number {
   return payments
     .filter((pm) => pm.stripe_status === 'paid' && pm.payment_type !== 'refund')
@@ -51,13 +66,18 @@ export function calculateRefundAmount(
   return 0;
 }
 
-export function validatePartialRefund(refundAmount: string, totalPaid: number): string | null {
+/** The refusal text is Dutch unless a translator (namespace bookings.cancel) is given. */
+export function validatePartialRefund(
+  refundAmount: string,
+  totalPaid: number,
+  translate: Translate = dutchText('bookings.cancel'),
+): string | null {
   const amount = parseFloat(refundAmount);
   if (isNaN(amount) || amount <= 0) {
-    return 'Voer een geldig bedrag in voor gedeeltelijke terugbetaling';
+    return translate('invalidPartialAmount');
   }
   if (amount > totalPaid) {
-    return `Het terugbetalingsbedrag mag niet hoger zijn dan het betaalde bedrag (€${totalPaid.toFixed(2)})`;
+    return translate('partialTooHigh', { amount: `€${totalPaid.toFixed(2)}` });
   }
   return null;
 }

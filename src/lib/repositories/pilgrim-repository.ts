@@ -1,6 +1,8 @@
 import { getPilgrimDocuments } from '@/lib/actions/pilgrim-documents';
+import { withMainSpokenLanguage } from '@/lib/spoken-languages/preferred';
 import { supabase } from '@/lib/supabase/client';
 
+import { fetchHajjFellowTravellers } from './hajj-pilgrim-repository';
 import { roomAssignmentService } from './room-repository';
 
 import type { Pilgrim } from '@/lib/types';
@@ -297,9 +299,17 @@ function mapRelatedPilgrimRecord(
   return buildRelatedPilgrimPayload({ item, relatedPilgrimId, storedRelationships, relationType });
 }
 
+// `spoken_languages` is answered by the pilgrim (complete-profile, app); the organizer form only
+// shows it, so a stale copy in the edit buffer must not overwrite a newer answer (card #735).
 // `auth_user_id` is the login link: only the backend (provision-account, the
 // make-independent RPC) sets it, never an edit form (card #587).
-const NON_UPDATABLE_PILGRIM_FIELDS = ['id', 'created_at', 'search_text', 'auth_user_id'] as const;
+const NON_UPDATABLE_PILGRIM_FIELDS = [
+  'id',
+  'created_at',
+  'search_text',
+  'auth_user_id',
+  'spoken_languages',
+] as const;
 
 function stripNonUpdatablePilgrimFields(
   data: Partial<PilgrimCreateInput>,
@@ -479,7 +489,8 @@ export const pilgrimService = {
     const { data, error } = await supabase
       .from('pilgrims')
       .select('*')
-      .order('last_name', { ascending: true });
+      .order('last_name', { ascending: true })
+      .order('id', { ascending: true });
 
     if (error) {
       throw new Error(`Database error: ${error.message}`);
@@ -504,7 +515,8 @@ export const pilgrimService = {
       `,
       )
       .eq('organization_id', organizationId)
-      .order('last_name', { ascending: true });
+      .order('last_name', { ascending: true })
+      .order('id', { ascending: true });
 
     if (error) {
       throw new Error(`Database error: ${error.message}`);
@@ -649,6 +661,30 @@ export const pilgrimService = {
     return data as Pilgrim;
   },
 
+  /**
+   * Card #735 (findings): makes [code] the pilgrim's main spoken language ("Voorkeurstaal").
+   * Reads the stored list fresh and only moves or adds [code] at the front, so the rest of a
+   * newer answer of the pilgrim is kept; the backend mirrors it into preferred_language.
+   */
+  async setMainSpokenLanguage(pilgrimId: string, code: string): Promise<void> {
+    const { data, error } = await supabase
+      .from('pilgrims')
+      .select('spoken_languages')
+      .eq('id', pilgrimId)
+      .single();
+    if (error) {
+      throw new Error(`Database error: ${error.message}`);
+    }
+    const current = (data as { spoken_languages?: string[] | null }).spoken_languages ?? [];
+    const { error: updateError } = await supabase
+      .from('pilgrims')
+      .update({ spoken_languages: withMainSpokenLanguage(current, code) })
+      .eq('id', pilgrimId);
+    if (updateError) {
+      throw new Error(`Database error: ${updateError.message}`);
+    }
+  },
+
   async updateStatus(pilgrimId: string, _status: 'Actief' | 'Inactief'): Promise<Pilgrim> {
     const { data, error } = await supabase.from('pilgrims').select().eq('id', pilgrimId).single();
 
@@ -738,15 +774,15 @@ export const pilgrimService = {
       throw new Error(`Database error: ${bookingsError.message}`);
     }
 
-    if (!pilgrimBookingRecords || pilgrimBookingRecords.length === 0) {
-      return [];
-    }
-
-    return fetchAndMapRelatedPilgrims(
-      pilgrimId,
-      (pilgrimBookingRecords as BookingPilgrimRecord[])
-        .map((record) => record.booking_id)
-        .filter(Boolean),
+    const bookingIds = ((pilgrimBookingRecords ?? []) as BookingPilgrimRecord[])
+      .map((record) => record.booking_id)
+      .filter(Boolean);
+    const [booked, registered] = await Promise.all([
+      fetchAndMapRelatedPilgrims(pilgrimId, bookingIds),
+      fetchHajjFellowTravellers(pilgrimId),
+    ]);
+    return [...booked, ...registered].sort((first, second) =>
+      first.reis.localeCompare(second.reis),
     );
   },
 
@@ -987,7 +1023,6 @@ async function filterAvailablePilgrims(
   return allPilgrims.filter((pilgrim) => !excludedIds.has(pilgrim.id));
 }
 
-// eslint-disable-next-line max-lines-per-function -- will be split in phase 5E
 async function fetchAndMapRelatedPilgrims(pilgrimId: string, bookingIds: string[]) {
   if (bookingIds.length === 0) {
     return [];
@@ -1040,11 +1075,7 @@ async function fetchAndMapRelatedPilgrims(pilgrimId: string, bookingIds: string[
   const storedRelationships = await fetchStoredRelationships(pilgrimId, tripIds);
   const relationshipMap = buildRelationshipMap(storedRelationships);
 
-  const relationships = records.map((item) =>
-    mapRelatedPilgrimRecord(item, relationshipMap, storedRelationships),
-  );
-
-  return relationships.sort((relA, relB) => (relA.reis ?? '').localeCompare(relB.reis ?? ''));
+  return records.map((item) => mapRelatedPilgrimRecord(item, relationshipMap, storedRelationships));
 }
 
 async function updateExistingRelationship(

@@ -2,7 +2,12 @@ import { parseServerProblems } from '@/lib/auth-policy/password-messages';
 import { supabase } from '@/lib/supabase/client';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 
-import { describeFlowError, type LinkTokenStatus, toLinkTokenStatus } from './auth-flow-messages';
+import {
+  dutchAuthText,
+  flowErrorKey,
+  type LinkTokenStatus,
+  toLinkTokenStatus,
+} from './auth-flow-messages';
 
 import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
 
@@ -16,8 +21,10 @@ type JsonObject = Record<string, unknown>;
 export interface FlowFailure {
   ok: false;
   errorCode: string;
-  /** Dutch text for the code; never text from the backend. */
+  /** Dutch text for the code; never text from the backend. Screens translate `messageKey`. */
   message: string;
+  /** Catalog key (namespace `auth`) of the text for the code in the active language. */
+  messageKey?: string;
   /** `token_not_usable` only, when the backend named why. */
   status?: LinkTokenStatus;
   /** `weak_password` only: the problems the rule named (empty: none named). */
@@ -31,7 +38,7 @@ export interface FlowCall {
   body: JsonObject;
   /** Own session for the functions that need a JWT. */
   accessToken?: string;
-  /** Per call overrides of the Dutch text of a code. */
+  /** Per call overrides of the text of a code: the catalog key (namespace `auth`) to use. */
   messages?: Readonly<Record<string, string>>;
 }
 
@@ -55,7 +62,8 @@ export function failure(
   messages?: FlowCall['messages'],
   extra: Partial<FlowFailure> = {},
 ): FlowFailure {
-  return { ok: false, errorCode, message: describeFlowError(errorCode, messages), ...extra };
+  const messageKey = flowErrorKey(errorCode, messages);
+  return { ok: false, errorCode, message: dutchAuthText(messageKey), messageKey, ...extra };
 }
 
 function failureFromBody(body: JsonObject, messages?: FlowCall['messages']): FlowFailure {

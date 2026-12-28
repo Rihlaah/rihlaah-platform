@@ -5,7 +5,7 @@
 // moves it into pilgrim_documents.
 
 import { PASSPORT_PHOTO_DOCUMENT_TYPE } from '@/lib/passport-photo/passport-photo-rules';
-import { validatePassportPhotoFile } from '@/lib/passport-photo/validate-passport-photo';
+import { passportPhotoRejectionOfFile } from '@/lib/passport-photo/validate-passport-photo';
 import { uploadDocument } from '@/lib/repositories/secure-document-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -13,6 +13,7 @@ import { validateTokenAndPilgrimOwnership, validateUploadInput } from './booking
 import { BookingRpcError, BookingValidationError } from './booking-errors';
 
 import type { UploadDraftParams, UploadDraftResult } from './booking-types';
+import type { PassportPhotoRejection } from '@/lib/passport-photo/validate-passport-photo';
 
 const BUCKET = 'pilgrim-documents';
 const BUCKET_URL_SEPARATOR = `/${BUCKET}/`;
@@ -21,10 +22,18 @@ function draftPhotoPath(bookingPilgrimId: string): string {
   return `drafts/${bookingPilgrimId}/pasfoto_${Date.now()}.jpg`;
 }
 
+// Card #703: the refusal is a catalog key, answered in the language of the request.
+const REJECTION_KEYS: Record<PassportPhotoRejection, string> = {
+  not_jpeg: 'pilgrims.passportPhoto.messages.notJpeg',
+  wrong_dimensions: 'pilgrims.passportPhoto.messages.wrongDimensions',
+  too_small: 'pilgrims.passportPhoto.messages.tooSmallFile',
+  too_large: 'pilgrims.passportPhoto.messages.tooLargeFile',
+};
+
 async function assertValidPassportPhoto(file: File): Promise<void> {
-  const rejection = await validatePassportPhotoFile(file);
+  const rejection = await passportPhotoRejectionOfFile(file);
   if (rejection) {
-    throw new BookingValidationError(rejection);
+    throw new BookingValidationError({ key: REJECTION_KEYS[rejection] });
   }
 }
 

@@ -10,6 +10,9 @@ vi.mock('@/lib/email/client', () => ({
   resend: { emails: { send: resendSendMock } },
   logEmailToDB: logEmailToDBMock,
 }));
+vi.mock('@/lib/repositories/locale/recipient-locale-repository', () => ({
+  resolveRecipientLocale: async () => 'nl',
+}));
 
 const branding: EmailBranding = {
   logoUrl: 'https://example.test/logo.png',
@@ -50,7 +53,7 @@ describe('sendBrandedPassportExpiryAlert', () => {
     expect(resendSendMock).toHaveBeenCalledTimes(1);
     const call = resendSendMock.mock.calls[0]![0];
     expect(call.to).toEqual(['pilgrim@example.test']);
-    expect(call.from).toBe('Test Org <bookings@mail.rihlaah.com>');
+    expect(call.from).toBe('Test Org <notifications@mail.rihlaah.com>');
     expect(call.replyTo).toBe('org@example.test');
     expect(call.subject).toBe('Actie vereist: paspoort verloopt te vroeg voor Umrah 2026');
     expect(call.react).toBeDefined();
@@ -64,6 +67,7 @@ describe('sendBrandedPassportExpiryAlert', () => {
       category: 'passport_expiry_alert',
       bookingId: 'b-1',
       organizationId: 'o-1',
+      locale: 'nl',
     });
   });
 

@@ -1,10 +1,14 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { calculateBookingPrice } from '@/lib/services/booking/pricing';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type {
   ExtraLineInput,
   RoomLineInput,
 } from '@/lib/services/booking/pricing/booking-price-calculator';
 import type { PersonTypeConfig, PriceRule } from '@/lib/types/person-type';
+
+const dutchPriceRuleText = dutchText('public.booking.priceRule');
 
 export interface ExtraItem {
   id?: string;
@@ -15,6 +19,10 @@ export interface ExtraItem {
   text_field_3?: string | null;
   image_url?: string | null;
   is_active?: boolean;
+  category?: string | null;
+  max_per_person?: number | null;
+  /** Card #811: the standard hotel of the stay an upgrade extra belongs to. */
+  upgrade_stay_id?: string | null;
   price_per_person?: number;
   unit_price?: number;
   price_type?: 'per_person' | 'per_booking';
@@ -34,19 +42,18 @@ export interface RoomTypeItem {
 }
 
 /**
- * Dutch one-liner describing a person type's price rule, or null when the
- * type is priced by its room place (`none`). The caller supplies the
- * currency formatter so each template keeps its own number style.
+ * One-liner describing a person type's price rule, or null when the type is
+ * priced by its room place (`none`). The caller supplies the number formatter
+ * so each template keeps its own number style; the words are Dutch unless the
+ * caller passes the `public.booking.priceRule` translator (card #703).
  */
 export function priceRuleLabel(
   rule: PriceRule,
   formatAmount: (amount: number) => string,
+  translate: Translate = dutchPriceRuleText,
 ): string | null {
-  if (rule.kind === 'fixed') {
-    return `Vaste prijs € ${formatAmount(rule.amount)}`;
-  }
-  if (rule.kind === 'discount') {
-    return `€ ${formatAmount(rule.amount)} korting`;
+  if (rule.kind === 'fixed' || rule.kind === 'discount') {
+    return translate(rule.kind, { amount: formatAmount(rule.amount) });
   }
   return null;
 }
@@ -79,6 +86,11 @@ export function findExtraByKey(key: string, extras: ExtraItem[]): ExtraItem | nu
   const uniqueExtras = buildUniqueExtrasMap(extras);
   const found = uniqueExtras.find(({ originalIndex }) => originalIndex === index);
   return found?.extra ?? null;
+}
+
+/** Card #795: the lookup the extra limits use to find the extra of a selection key. */
+export function extraLookup(extras: ExtraItem[]) {
+  return (key: string): ExtraItem | null => findExtraByKey(key, extras);
 }
 
 export function calculateExtraPrice(extra: ExtraItem, count: number): number {

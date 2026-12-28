@@ -1,8 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import NewPasswordFields from '@/components/forms/NewPasswordFields';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const STRONG = 'Welkom01!';
 
@@ -18,7 +26,7 @@ async function typeBoth(password: string, confirmation = password) {
 describe('NewPasswordFields', () => {
   it('starts neutral, invalid and with new-password autocomplete', () => {
     const onChange = vi.fn();
-    render(<NewPasswordFields onChange={onChange} />);
+    render(<NewPasswordFields onChange={onChange} />, { wrapper });
 
     expect(screen.getByLabelText('Nieuw wachtwoord')).toHaveAttribute(
       'autocomplete',
@@ -34,7 +42,7 @@ describe('NewPasswordFields', () => {
 
   it('reports valid once a strong password matches its confirmation', async () => {
     const onChange = vi.fn();
-    render(<NewPasswordFields onChange={onChange} />);
+    render(<NewPasswordFields onChange={onChange} />, { wrapper });
 
     await typeBoth(STRONG);
 
@@ -43,7 +51,7 @@ describe('NewPasswordFields', () => {
 
   it('is invalid and says so when the confirmation differs', async () => {
     const onChange = vi.fn();
-    render(<NewPasswordFields onChange={onChange} />);
+    render(<NewPasswordFields onChange={onChange} />, { wrapper });
 
     await typeBoth(STRONG, 'iets anders');
 
@@ -52,7 +60,7 @@ describe('NewPasswordFields', () => {
   });
 
   it('shows the checklist copy and marks each failing requirement', async () => {
-    render(<NewPasswordFields onChange={vi.fn()} />);
+    render(<NewPasswordFields onChange={vi.fn()} />, { wrapper });
 
     await userEvent.type(screen.getByLabelText('Nieuw wachtwoord'), 'password');
 
@@ -70,7 +78,7 @@ describe('NewPasswordFields', () => {
 
   it('shows the strength meter as advice and still accepts a weak-scoring password that meets the rule', async () => {
     const onChange = vi.fn();
-    render(<NewPasswordFields onChange={onChange} />);
+    render(<NewPasswordFields onChange={onChange} />, { wrapper });
     expect(screen.getByText('Sterkte: nog niets ingevuld')).toBeInTheDocument();
 
     await typeBoth(STRONG);
@@ -81,7 +89,7 @@ describe('NewPasswordFields', () => {
   });
 
   it('toggles each field between hidden and shown with accessible button names', async () => {
-    render(<NewPasswordFields onChange={vi.fn()} />);
+    render(<NewPasswordFields onChange={vi.fn()} />, { wrapper });
     const field = screen.getByLabelText('Nieuw wachtwoord');
     expect(field).toHaveAttribute('type', 'password');
 
@@ -95,7 +103,7 @@ describe('NewPasswordFields', () => {
 
   it('allows pasting into both fields', async () => {
     const onChange = vi.fn();
-    render(<NewPasswordFields onChange={onChange} />);
+    render(<NewPasswordFields onChange={onChange} />, { wrapper });
 
     await userEvent.click(screen.getByLabelText('Nieuw wachtwoord'));
     await userEvent.paste(STRONG);
@@ -106,7 +114,7 @@ describe('NewPasswordFields', () => {
   });
 
   it('shows the problems named by the server, including leaked, until the next edit', async () => {
-    render(<NewPasswordFields onChange={vi.fn()} serverProblems={['leaked']} />);
+    render(<NewPasswordFields onChange={vi.fn()} serverProblems={['leaked']} />, { wrapper });
 
     expect(screen.getByTestId('password-server-problems')).toHaveTextContent('bekend datalek');
     await userEvent.type(screen.getByLabelText('Nieuw wachtwoord'), 'x');
@@ -115,7 +123,7 @@ describe('NewPasswordFields', () => {
   });
 
   it('shows a fallback line for a weak_password answer without problems', () => {
-    render(<NewPasswordFields onChange={vi.fn()} serverProblems={[]} />);
+    render(<NewPasswordFields onChange={vi.fn()} serverProblems={[]} />, { wrapper });
 
     expect(screen.getByTestId('password-server-problems')).toHaveTextContent(
       'voldoet niet aan de eisen',

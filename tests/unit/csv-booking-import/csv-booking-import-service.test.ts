@@ -30,8 +30,9 @@ function makeBookingImportsBuilder() {
   return builder;
 }
 
+const rpcMock = vi.fn();
 vi.mock('@/lib/supabase/admin', () => ({
-  getSupabaseAdmin: () => ({ from: () => makeBookingImportsBuilder() }),
+  getSupabaseAdmin: () => ({ from: () => makeBookingImportsBuilder(), rpc: rpcMock }),
 }));
 
 const { runCsvImport, CsvImportDuplicateError, CsvImportTooManyRowsError } =
@@ -113,6 +114,8 @@ beforeEach(() => {
   existingImport = null;
   insertedRecords.length = 0;
   importBookingGroupMock.mockReset();
+  rpcMock.mockReset();
+  rpcMock.mockResolvedValue({ data: false, error: null });
 });
 
 afterEach(() => {
@@ -202,5 +205,58 @@ describe('runCsvImport', () => {
     const outcome = await runCsvImport(importInput({ fileBuffer: csv, dryRun: false }));
 
     expect(outcome.report.status).toBe('failed');
+  });
+});
+
+// Card #819: a disabled app takes nobody new, so the import must not create a booking for it.
+describe('runCsvImport for a company whose app is disabled', () => {
+  const csv = () => buildCsv([csvRow()]);
+
+  it('refuses the whole import before anything is created', async () => {
+    rpcMock.mockResolvedValue({ data: true, error: null });
+
+    await expect(
+      runCsvImport(importInput({ fileBuffer: csv(), dryRun: false })),
+    ).rejects.toMatchObject({ errorCode: 'app_disabled' });
+    expect(rpcMock).toHaveBeenCalledWith('organization_app_disabled', {
+      p_organization_id: 'org-1',
+    });
+    expect(importBookingGroupMock).not.toHaveBeenCalled();
+    expect(insertedRecords).toEqual([]);
+  });
+
+  it('refuses the preview too', async () => {
+    rpcMock.mockResolvedValue({ data: true, error: null });
+
+    await expect(
+      runCsvImport(importInput({ fileBuffer: csv(), dryRun: true })),
+    ).rejects.toMatchObject({ errorCode: 'app_disabled' });
+    expect(insertedRecords).toEqual([]);
+  });
+
+  it('imports nothing when the app state cannot be read', async () => {
+    rpcMock.mockResolvedValue({ data: null, error: { message: 'timeout' } });
+
+    await expect(runCsvImport(importInput({ fileBuffer: csv(), dryRun: false }))).rejects.toThrow(
+      'timeout',
+    );
+    expect(importBookingGroupMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('runCsvImport before the backend can disable an app', () => {
+  it.each([
+    { code: 'PGRST202', message: 'Could not find the function' },
+    { code: '42883', message: 'function organization_app_disabled(uuid) does not exist' },
+  ])('imports as before ($code)', async (error) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    rpcMock.mockResolvedValue({ data: null, error });
+    importBookingGroupMock.mockResolvedValue(successResult('BK001'));
+
+    const outcome = await runCsvImport(
+      importInput({ fileBuffer: buildCsv([csvRow()]), dryRun: false }),
+    );
+
+    expect(outcome.report.status).toBe('succeeded');
   });
 });

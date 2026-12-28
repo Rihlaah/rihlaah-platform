@@ -1,12 +1,16 @@
 import 'server-only';
 
 import { HAJJ_PUBLIC_HOST_HEADER } from '@/lib/services/hajj/public-season-service';
-import { bookingBaseUrlFor, hajjPublicBasePath } from '@/lib/utils/booking-domain-utils';
+import {
+  bookingBaseUrlFor,
+  hajjPublicBasePath,
+  isBookingHostFor,
+} from '@/lib/utils/booking-domain-utils';
 import { hajjRegistrationDashboardPath } from '@/lib/utils/hajj-dashboard-paths';
 
-// Card #683: absolute links for the Hajj mail and alert. A request header can only pick a host we already
-// serve (a booking host or a registered custom domain); anything else falls back to the app URL,
-// so a forged Host header can never put a foreign link in a mail.
+// Card #683: absolute links for the Hajj mail and alert. A request header can only pick a shared
+// booking host or the organisation's own custom domain (card #807); anything else falls back to
+// the app URL, so a forged Host header can never put a foreign link in a mail.
 
 const LOCAL_FALLBACK_SITE_URL = 'http://localhost:3000';
 
@@ -32,13 +36,29 @@ function hostOfOrigin(origin: string | null): string | null {
   }
 }
 
-function knownPublicHost(headers: Headers): string | null {
+function knownPublicHost(headers: Headers, orgSlug: string): string | null {
   const candidates = [
     headers.get(HAJJ_PUBLIC_HOST_HEADER),
     hostOfOrigin(headers.get('origin')),
     headers.get('host'),
   ];
-  return candidates.find((host) => !!host && !!bookingBaseUrlFor(host)) ?? null;
+  return candidates.find((host) => isBookingHostFor(host, orgSlug)) ?? null;
+}
+
+/** The absolute season page on the host of the request (a host we serve), else on the app URL. */
+export function hajjSeasonPageUrl(input: {
+  headers: Headers;
+  orgSlug: string;
+  seasonSlug: string;
+}): string {
+  const publicHost = knownPublicHost(input.headers, input.orgSlug);
+  const origin = (publicHost && bookingBaseUrlFor(publicHost)) || siteUrl();
+  const basePath = hajjPublicBasePath({
+    orgSlug: input.orgSlug,
+    seasonSlug: input.seasonSlug,
+    requestHosts: [publicHost],
+  });
+  return `${origin}${basePath}`;
 }
 
 export function buildHajjMailLinks(input: {
@@ -47,16 +67,8 @@ export function buildHajjMailLinks(input: {
   seasonSlug: string;
   registrationId: string;
 }): HajjMailLinks {
-  const publicHost = knownPublicHost(input.headers);
-  const origin = (publicHost && bookingBaseUrlFor(publicHost)) || siteUrl();
-  const basePath = hajjPublicBasePath({
-    orgSlug: input.orgSlug,
-    seasonSlug: input.seasonSlug,
-    requestHosts: [publicHost],
-  });
-  const dashboardPath = hajjRegistrationDashboardPath(input.registrationId);
   return {
-    seasonUrl: `${origin}${basePath}`,
-    dashboardPath,
+    seasonUrl: hajjSeasonPageUrl(input),
+    dashboardPath: hajjRegistrationDashboardPath(input.registrationId),
   };
 }

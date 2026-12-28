@@ -1,12 +1,15 @@
 'use client';
 
 import { type MutableRefObject } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { TriangleAlert } from 'lucide-react';
 
 import { COUNTRIES } from '@/lib/constants/countries';
+import { countryLabel } from '@/lib/i18n/country-names';
 import { resolveFormSurfaceColor } from '@/lib/utils/form-surface-color';
 import SearchableSelect from '@/components/forms/SearchableSelect';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { type EventType } from '@/hooks/useBookingAnalytics';
 
 interface BookingFormSectionProps {
@@ -76,7 +79,7 @@ function AanhefRadioOption({ value, label, selectedValue, onSelect }: AanhefRadi
         className="sr-only"
       />
       <div
-        className={`mr-3 flex h-5 w-5 items-center justify-center rounded-full border-2 ${
+        className={`me-3 flex h-5 w-5 items-center justify-center rounded-full border-2 ${
           isSelected ? 'border-[#C5A065]' : 'border-gray-300'
         }`}
       >
@@ -105,6 +108,7 @@ function AanhefField({
   hasTrackedFormInteraction,
   trackEvent,
 }: AanhefFieldProps) {
+  const translate = useTranslations('public.booking.form');
   function handleAanhefChange(value: 'heer' | 'mevrouw') {
     setAanhef(value);
     clearFieldError('aanhef', setValidationErrors);
@@ -113,18 +117,18 @@ function AanhefField({
 
   return (
     <div className="grid grid-cols-[30%_70%] items-start gap-4">
-      <label className="pt-3 font-bold text-gray-700">Aanhef</label>
+      <label className="pt-3 font-bold text-gray-700">{translate('fields.salutation')}</label>
       <div className="flex flex-col">
         <div className="flex gap-6">
           <AanhefRadioOption
             value="heer"
-            label="De heer"
+            label={translate('salutationMr')}
             selectedValue={aanhef}
             onSelect={handleAanhefChange}
           />
           <AanhefRadioOption
             value="mevrouw"
-            label="Mevrouw"
+            label={translate('salutationMrs')}
             selectedValue={aanhef}
             onSelect={handleAanhefChange}
           />
@@ -148,6 +152,15 @@ interface TextFieldProps {
   headerBackgroundColor?: string | null;
 }
 
+// Typed values that are never translated: an e-mail address and a phone number
+// read left-to-right in every language; other text follows its own script.
+function inputDirectionFor(type: string): 'ltr' | 'auto' | undefined {
+  if (type === 'email' || type === 'tel') {
+    return 'ltr';
+  }
+  return type === 'date' ? undefined : 'auto';
+}
+
 function FormTextField({
   label,
   value,
@@ -164,6 +177,7 @@ function FormTextField({
       <div className="flex flex-col">
         <input
           type={type}
+          dir={inputDirectionFor(type)}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onFocus={onFocus}
@@ -189,9 +203,11 @@ function LandField({
   BookingFormSectionProps,
   'land' | 'setLand' | 'validationErrors' | 'setValidationErrors' | 'headerBackgroundColor'
 >) {
+  const translate = useTranslations('public.booking.form');
+  const locale = useAppLocale();
   return (
     <div className="grid grid-cols-[30%_70%] items-start gap-4">
-      <label className="pt-3 font-bold text-gray-700">Land</label>
+      <label className="pt-3 font-bold text-gray-700">{translate('fields.country')}</label>
       <div className="flex flex-col">
         <SearchableSelect
           value={land}
@@ -200,7 +216,8 @@ function LandField({
             setValidationErrors((prev) => ({ ...prev, land: '', postal_code: '' }));
           }}
           options={COUNTRIES}
-          placeholder="Selecteer uw land"
+          getOptionLabel={(country) => countryLabel(country, locale)}
+          placeholder={translate('placeholders.country')}
           className={`w-full rounded-lg px-4 py-3 text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none ${
             validationErrors.land ? 'ring-2 ring-red-500' : ''
           }`}
@@ -219,14 +236,13 @@ function LandField({
 }
 
 function PassportWarningBanner() {
+  const translate = useTranslations('public.booking.form');
   return (
     <div className="mb-8 flex items-start gap-4 rounded-xl bg-[#F9F4E8] p-6">
       <TriangleAlert className="h-8 w-8 shrink-0 text-[#B89B5F]" />
       <div>
-        <p className="font-bold text-gray-900">Let op!</p>
-        <p className="text-gray-700">
-          De gegevens moeten overeenkomen met de gegevens op uw paspoort!
-        </p>
+        <p className="font-bold text-gray-900">{translate('passportNoticeTitle')}</p>
+        <p className="text-gray-700">{translate('passportNotice')}</p>
       </div>
     </div>
   );
@@ -287,23 +303,24 @@ function PersonalDetailsFields({
   headerBackgroundColor,
   helpers,
 }: PersonalDetailsFieldsProps) {
+  const translate = useTranslations('public.booking.form');
   return (
     <>
       <FormTextField
-        label="Voornaam"
+        label={translate('fields.firstName')}
         value={first_name}
         onChange={makeFieldChangeHandler(helpers, setFirstName, 'first_name')}
         onFocus={makeFieldTracker(helpers, 'first_name')}
-        placeholder="Voer uw voornaam in"
+        placeholder={translate('placeholders.firstName')}
         error={validationErrors.first_name}
         headerBackgroundColor={headerBackgroundColor}
       />
       <FormTextField
-        label="Achternaam"
+        label={translate('fields.lastName')}
         value={last_name}
         onChange={makeFieldChangeHandler(helpers, setLastName, 'last_name')}
         onFocus={makeFieldTracker(helpers, 'last_name')}
-        placeholder="Voer uw achternaam in"
+        placeholder={translate('placeholders.lastName')}
         error={validationErrors.last_name}
         headerBackgroundColor={headerBackgroundColor}
       />
@@ -326,13 +343,14 @@ function StreetAddressField({
   headerBackgroundColor,
   helpers,
 }: StreetAddressFieldProps) {
+  const translate = useTranslations('public.booking.form');
   return (
     <FormTextField
-      label="Adres"
+      label={translate('fields.address')}
       value={address}
       onChange={makeFieldChangeHandler(helpers, setAddress, 'address')}
       onFocus={makeFieldTracker(helpers, 'address')}
-      placeholder="Voer uw adres in"
+      placeholder={translate('placeholders.address')}
       error={validationErrors.address}
       headerBackgroundColor={headerBackgroundColor}
     />
@@ -362,21 +380,22 @@ function PostalLocationFields({
   setValidationErrors,
   headerBackgroundColor,
 }: PostalLocationFieldsProps) {
+  const translate = useTranslations('public.booking.form');
   return (
     <>
       <FormTextField
-        label="Postcode"
+        label={translate('fields.postalCode')}
         value={postal_code}
         onChange={makeSimpleChangeHandler(setValidationErrors, setPostalCode, 'postal_code')}
-        placeholder="Voer uw postcode in"
+        placeholder={translate('placeholders.postalCode')}
         error={validationErrors.postal_code}
         headerBackgroundColor={headerBackgroundColor}
       />
       <FormTextField
-        label="Stad"
+        label={translate('fields.city')}
         value={city}
         onChange={makeSimpleChangeHandler(setValidationErrors, setCity, 'city')}
-        placeholder="Voer uw stad in"
+        placeholder={translate('placeholders.city')}
         error={validationErrors.city}
         headerBackgroundColor={headerBackgroundColor}
       />
@@ -414,10 +433,11 @@ function ContactFields({
   setValidationErrors,
   headerBackgroundColor,
 }: ContactFieldsProps) {
+  const translate = useTranslations('public.booking.form');
   return (
     <>
       <FormTextField
-        label="Geboortedatum"
+        label={translate('fields.dateOfBirth')}
         value={date_of_birth}
         onChange={makeSimpleChangeHandler(setValidationErrors, setDateOfBirth, 'date_of_birth')}
         placeholder=""
@@ -426,19 +446,19 @@ function ContactFields({
         headerBackgroundColor={headerBackgroundColor}
       />
       <FormTextField
-        label="Telefoon"
+        label={translate('fields.phone')}
         value={phone}
         onChange={makeSimpleChangeHandler(setValidationErrors, setPhone, 'phone')}
-        placeholder="Voer uw telefoonnummer in"
+        placeholder={translate('placeholders.phone')}
         type="tel"
         error={validationErrors.phone}
         headerBackgroundColor={headerBackgroundColor}
       />
       <FormTextField
-        label="E-mailadres"
+        label={translate('fields.email')}
         value={emailadres}
         onChange={makeSimpleChangeHandler(setValidationErrors, setEmailadres, 'emailadres')}
-        placeholder="Voer uw e-mailadres in"
+        placeholder={translate('placeholders.email')}
         type="email"
         error={validationErrors.emailadres}
         headerBackgroundColor={headerBackgroundColor}
@@ -525,9 +545,10 @@ export function BookingFormFields(props: BookingFormSectionProps) {
 }
 
 export default function BookingFormSection(props: BookingFormSectionProps) {
+  const translate = useTranslations('public.booking.form');
   return (
     <div className="flex min-h-0 flex-1 flex-col rounded-[32px] border border-gray-100/50 bg-white p-8 shadow-sm">
-      <h2 className="mb-6 text-2xl font-bold text-gray-900">Gegevens hoofdboeker</h2>
+      <h2 className="mb-6 text-2xl font-bold text-gray-900">{translate('title')}</h2>
       <PassportWarningBanner />
       <BookingFormFields {...props} />
     </div>

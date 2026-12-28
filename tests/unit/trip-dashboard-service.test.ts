@@ -32,17 +32,22 @@ function makeFilterChain(rows: Record<string, unknown>[]) {
   return chain;
 }
 
-function mockDashboardTables(groupPilgrims: GroupPilgrimRow[]) {
+function mockDashboardTables(
+  groupPilgrims: GroupPilgrimRow[],
+  extraTables: Record<string, Record<string, unknown>[]> = {},
+  tripPilgrims?: Record<string, unknown>[],
+) {
   const tables: Record<string, Record<string, unknown>[]> = {
     trips: [{ id: TRIP_ID, trip_name: 'Umrah test' }],
     trip_flights: [],
     trip_accommodations: [],
     trip_transport: [],
-    trip_pilgrims: [
+    trip_pilgrims: tripPilgrims ?? [
       { trip_id: TRIP_ID, pilgrim: { id: 'p-bed' }, room_type_booked: '2-persoons' },
       { trip_id: TRIP_ID, pilgrim: { id: 'p-no-bed' }, room_type_booked: null },
     ],
     group_pilgrims: groupPilgrims as unknown as Record<string, unknown>[],
+    ...extraTables,
   };
   vi.doMock('@/lib/supabase/admin', () => ({
     getSupabaseAdmin: vi.fn(() => ({
@@ -110,6 +115,36 @@ describe('getTripDashboardData pilgrim groups', () => {
     const trip = await getTripDashboardData(TRIP_ID);
 
     expect(trip.pilgrims?.map((pilgrim) => pilgrim.group_name)).toEqual(['Groep 1', null]);
+  });
+});
+
+describe('getTripDashboardData booking link', () => {
+  // Card #636: the trip page needs the booking behind a pilgrim to block removal.
+  it('carries booking_pilgrim_id, booking number and booking id; unbooked stay null', async () => {
+    mockDashboardTables(
+      [],
+      {
+        booking_pilgrims: [
+          { id: 'bp-1', booking_id: 'booking-1', booking: { booking_number: 'RIH-1001' } },
+        ],
+      },
+      [
+        { trip_id: TRIP_ID, pilgrim: { id: 'p-booked' }, booking_pilgrim_id: 'bp-1' },
+        { trip_id: TRIP_ID, pilgrim: { id: 'p-free' }, booking_pilgrim_id: null },
+        { trip_id: TRIP_ID, pilgrim: { id: 'p-old-backend' } },
+      ],
+    );
+    const { getTripDashboardData } = await import('@/lib/services/trip/trip-dashboard-service');
+
+    const trip = await getTripDashboardData(TRIP_ID);
+
+    expect(
+      trip.pilgrims?.map((p) => [p.booking_pilgrim_id, p.booking_number, p.booking_id]),
+    ).toEqual([
+      ['bp-1', 'RIH-1001', 'booking-1'],
+      [null, null, null],
+      [null, null, null],
+    ]);
   });
 });
 

@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
-import {
-  getInvoiceData,
-  updateInvoiceNumber,
-} from '@/lib/services/organizer/organizer-invoice-service';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
+import { getInvoiceData } from '@/lib/services/organizer/organizer-invoice-service';
 import {
   OrganizerAuthError,
   OrganizerDatabaseError,
@@ -15,7 +14,7 @@ import {
 
 import type { NextRequest } from 'next/server';
 
-function mapServiceError(error: unknown, context: string): NextResponse {
+async function mapServiceError(error: unknown, context: string): Promise<NextResponse> {
   if (error instanceof OrganizerValidationError) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
@@ -30,16 +29,13 @@ function mapServiceError(error: unknown, context: string): NextResponse {
   }
   if (error instanceof OrganizerDatabaseError) {
     console.error(`[${context}] database error:`, error);
-    return apiError(API_ERRORS.INTERNAL, 500, { error, context });
+    return apiError(await serverMessage('errors.internal'), 500, { error, context });
   }
   console.error(`[${context}] unexpected error:`, error);
-  return apiError(API_ERRORS.INTERNAL, 500, { error, context });
+  return apiError(await serverMessage('errors.internal'), 500, { error, context });
 }
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ bookingId: string }> },
-) {
+async function handleGet(req: NextRequest, { params }: { params: Promise<{ bookingId: string }> }) {
   try {
     const { bookingId } = await params;
     const { searchParams } = new URL(req.url);
@@ -57,23 +53,4 @@ export async function GET(
   }
 }
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ bookingId: string }> },
-) {
-  try {
-    const { bookingId } = await params;
-    const body = await req.json();
-
-    const invoice = await updateInvoiceNumber({
-      bookingId,
-      authHeader: req.headers.get('authorization'),
-      organizationId: req.headers.get('x-organization-id'),
-      invoiceNumber: body.invoice_number,
-    });
-
-    return NextResponse.json({ invoice });
-  } catch (error: unknown) {
-    return mapServiceError(error, 'organizer-invoice-patch');
-  }
-}
+export const GET = withFailedRequestLog('/api/organizer/bookings/[bookingId]/invoice', handleGet);

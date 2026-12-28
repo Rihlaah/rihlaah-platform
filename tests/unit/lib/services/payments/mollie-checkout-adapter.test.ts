@@ -51,6 +51,24 @@ describe('startMollieCheckout', () => {
     expect(body.metadata.payment_method).toBe('full');
   });
 
+  it('asks Mollie for the Dutch checkout unless a locale is given', async () => {
+    const fetchImpl = vi.fn(async () => paymentResponse('open', 'https://mollie.test/c'));
+
+    await startMollieCheckout(INPUT, { fetchImpl, getAccessToken });
+
+    const init = (fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(JSON.parse(String(init.body)).locale).toBe('nl_NL');
+  });
+
+  it('asks Mollie for the checkout in the locale of the booker', async () => {
+    const fetchImpl = vi.fn(async () => paymentResponse('open', 'https://mollie.test/c'));
+
+    await startMollieCheckout({ ...INPUT, paymentLocale: 'en_GB' }, { fetchImpl, getAccessToken });
+
+    const init = (fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(JSON.parse(String(init.body)).locale).toBe('en_GB');
+  });
+
   it('sends testmode false when MOLLIE_MODE is live', async () => {
     process.env.MOLLIE_MODE = 'live';
     const fetchImpl = vi.fn(async () => paymentResponse('open', 'https://mollie.test/c'));

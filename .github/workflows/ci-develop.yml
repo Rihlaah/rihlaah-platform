@@ -4,10 +4,52 @@ on:
   push:
     branches: [develop]
 
+env:
+  TAG_PREFIX: platform-v
+  # The contract-retire rule of next-version.sh is for the backend only.
+  CONTRACT_RETIRE_RULE: "off"
+
 jobs:
+  # Card #755: number this commit, and earlier merges without a number, as
+  # platform-vX.Y.Z-dev.N. It needs no other job and no other job needs it:
+  # Vercel deploys the push on its own, and a failure here is a warning, never
+  # a red run. One run numbers at a time; the others wait (`queue: max`),
+  # because a replaced waiting job would mark its whole run as cancelled.
+  tag-dev:
+    name: Tag develop
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    continue-on-error: true
+    concurrency:
+      group: platform-tag-dev
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Create tag
+        id: tag
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          git fetch --tags --force origin
+          bash scripts/ci/next-version.sh tag-dev
+          label="$(bash scripts/ci/next-version.sh dev-label)"
+          echo "### Develop version: ${TAG_PREFIX}${label}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Report a missing tag
+        if: steps.tag.outcome != 'success'
+        run: |
+          echo "::warning::This commit got no ${TAG_PREFIX}X.Y.Z-dev.N tag. Re-run this job, or let the next push to develop number it."
+          echo "### No dev tag for this commit: see the step \"Create tag\"" >> "$GITHUB_STEP_SUMMARY"
+
   security:
     name: Secret Scan
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -15,7 +57,8 @@ jobs:
       - name: Install gitleaks
         run: |
           curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
-            | tar xz -C /usr/local/bin gitleaks
+            | tar xz -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Run gitleaks
         run: gitleaks detect --source . -c .gitleaks.toml --verbose --log-opts="$LOG_OPTS"
         env:
@@ -32,7 +75,7 @@ jobs:
   # this is where pre-existing findings and rule-pack updates surface.
   sast:
     name: SAST (Semgrep)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     container:
       image: semgrep/semgrep
     steps:
@@ -50,13 +93,16 @@ jobs:
 
   e2e:
     name: E2E Tests
-    runs-on: ubuntu-latest
+    # Long job: CI_RUNNER_LONG sends it to the ci-long runners, so the short checks run first.
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LONG || vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: security
     environment: develop
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: "26"
           cache: "pnpm"
@@ -69,6 +115,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-playwright-
       - name: Install Playwright system deps
+        # The self-hosted runner has these libraries already and no sudo.
+        if: runner.environment == 'github-hosted'
         run: pnpm exec playwright install-deps chromium
       - name: Install Playwright browsers (cache miss only)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -87,13 +135,15 @@ jobs:
 
   smoke-test:
     name: Smoke Test — test.app.rihlaah.com
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: [e2e]
     environment: develop
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: "26"
           cache: "pnpm"
@@ -106,6 +156,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-playwright-
       - name: Install Playwright system deps
+        # The self-hosted runner has these libraries already and no sudo.
+        if: runner.environment == 'github-hosted'
         run: pnpm exec playwright install-deps chromium
       - name: Install Playwright browsers (cache miss only)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -117,7 +169,7 @@ jobs:
 
   dast:
     name: DAST (OWASP ZAP)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     needs: [smoke-test]
     environment: develop
     permissions:

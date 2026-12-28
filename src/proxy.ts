@@ -1,8 +1,10 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import { type NextFetchEvent, type NextRequest, NextResponse } from 'next/server';
 
 import { createServerClient } from '@supabase/ssr';
 
 import { fetchActingOrgId } from '@/lib/auth/acting-org';
+import { isBearerOfOtherLogin } from '@/lib/auth/bearer-login';
+import { isPlatformLoginRow, type LoginAppRow } from '@/lib/auth/login-app';
 import {
   ADMIN_ORG_PICKER_PATH,
   holdsWebRole,
@@ -13,12 +15,28 @@ import {
   resolvePlatformAccess,
 } from '@/lib/auth/platform-access';
 import { isBrowserCallbackPath, POST_LOGIN_QUERY_PARAM } from '@/lib/auth/post-login-path';
+import { isUnreachableError, WEB_ACCESS_DENIED_NOTICE } from '@/lib/auth/session-guard';
+import { LAST_ACTIVITY_COOKIE } from '@/lib/auth/session-limits/activity-cookie';
+import { SESSION_IDLE_NOTICE, SESSION_MAX_AGE_NOTICE } from '@/lib/auth/session-limits/limits';
+import { isLimitedRequest, isPageNavigation } from '@/lib/auth/session-limits/request-kind';
+import { verdictOfRequest } from '@/lib/auth/session-limits/request-verdict';
 import {
-  isUnreachableError,
-  SERVER_UNREACHABLE_MESSAGE,
-  SESSION_EXPIRED_MESSAGE,
-  WEB_ACCESS_DENIED_NOTICE,
-} from '@/lib/auth/session-guard';
+  deleteLastActivityCookie,
+  writeLastActivityCookie,
+} from '@/lib/auth/session-limits/response-cookies';
+import { htmlLanguageAttributes, proxyLocaleOf, proxyTranslator } from '@/lib/i18n/proxy-messages';
+import {
+  PUBLIC_PAGE_CONTEXT_HEADER,
+  type PublicPageContext,
+  publicPageContextOf,
+  publicPageContextOfReferer,
+  serializePublicPageContext,
+} from '@/lib/i18n/public-page-context';
+import {
+  isPosthogProxyPath,
+  posthogProxyRequestHeaders,
+} from '@/lib/observability/posthog/posthog-proxy';
+import { privateLinkRedirect } from '@/lib/private-link/link-redirect';
 import { buildContentSecurityPolicy, createCspNonce } from '@/lib/security/content-security-policy';
 import {
   type CrossSiteRequestFacts,
@@ -27,10 +45,15 @@ import {
   requestHostOf,
 } from '@/lib/security/cross-site-request';
 import {
+  ensureBookingDomainsLoaded,
+  hasBookingDomainList,
+  type KeepAlive,
+} from '@/lib/services/booking/booking-domain-loader';
+import {
   BOOKING_ORG_SLUG_HEADER,
   bookingOrgSlugFromPath,
 } from '@/lib/services/booking/booking-org-slug-header';
-import { bookingHostAction, isBookingHost } from '@/lib/utils/booking-domain-utils';
+import { bookingHostAction, isBookingHost, isOwnHost } from '@/lib/utils/booking-domain-utils';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -50,11 +73,17 @@ const PUBLIC_PATHS = [
   '/pelgrim/update-passport',
   '/pay',
   '/api/booking',
+  // Card #756: the server-to-server site API. Its routes check the secret
+  // site key themselves and never read a session. The trailing slash keeps a
+  // look-alike path such as /api/sitesettings behind the session check.
+  '/api/sites/',
   '/_next',
   '/favicon.ico',
   '/forgot-password',
   '/reset-password',
   '/reset-app',
+  // Card #822: the button of the app mails.
+  '/open-app',
   // Card #618: the activation page and the app-link files (iOS/Android fetch
   // them without a session; a redirect to /login breaks the association).
   '/activeren',
@@ -102,10 +131,33 @@ function forwardBookingOrgSlug(request: NextRequest, pathname: string) {
   }
 }
 
+// Card #703: the organisation context of a public page, for the request
+// locale (custom templates stay Dutch). Always set or removed here, so a
+// browser cannot send its own.
+function publicPageContextOfRequest(request: NextRequest, url: URL): PublicPageContext | null {
+  const readCookie = (name: string) => request.cookies.get(name)?.value;
+  const pageContext = publicPageContextOf(url.pathname, url.searchParams, readCookie);
+  if (pageContext || !isApiRoute(url.pathname)) {
+    return pageContext;
+  }
+  // An API call carries no page: the page that made it names the organisation.
+  return publicPageContextOfReferer(request.headers.get('referer'), request.headers.get('host'));
+}
+
+function forwardPublicPageContext(request: NextRequest, url: URL) {
+  const context = publicPageContextOfRequest(request, url);
+  if (context) {
+    request.headers.set(PUBLIC_PAGE_CONTEXT_HEADER, serializePublicPageContext(context));
+  } else {
+    request.headers.delete(PUBLIC_PAGE_CONTEXT_HEADER);
+  }
+}
+
 function bookingRewrite(request: NextRequest, pathname: string) {
   const url = request.nextUrl.clone();
   url.pathname = pathname;
   forwardBookingOrgSlug(request, pathname);
+  forwardPublicPageContext(request, url);
   return NextResponse.rewrite(url, { request: { headers: request.headers } });
 }
 
@@ -168,7 +220,8 @@ function refuseCrossSiteRequest(request: NextRequest): NextResponse | null {
   if (decision.allowed) {
     return null;
   }
-  const body = { code: decision.code, error: 'Dit verzoek is geweigerd.' };
+  const translate = proxyTranslator(proxyLocaleOf(request), 'common.server.proxy');
+  const body = { code: decision.code, error: translate('refused') };
   return NextResponse.json(body, { status: 403 });
 }
 
@@ -183,13 +236,16 @@ function createLoginRedirect(request: NextRequest, params?: Record<string, strin
 
 function handleAuthServerUnreachable(request: NextRequest) {
   const headers = { 'Retry-After': '5' };
+  const locale = proxyLocaleOf(request);
+  const message = proxyTranslator(locale, 'auth.session')('serverUnreachable');
   if (request.nextUrl.pathname.startsWith('/api/')) {
     return NextResponse.json(
-      { code: 'SERVER_UNREACHABLE', error: SERVER_UNREACHABLE_MESSAGE },
+      { code: 'SERVER_UNREACHABLE', error: message },
       { status: 503, headers },
     );
   }
-  const page = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Server niet bereikbaar</title></head><body><p>${SERVER_UNREACHABLE_MESSAGE}</p><p><a href="${request.nextUrl.pathname}">Opnieuw proberen</a></p></body></html>`;
+  const translate = proxyTranslator(locale, 'common.server.proxy');
+  const page = `<!doctype html><html ${htmlLanguageAttributes(locale)}><head><meta charset="utf-8"><title>${translate('unreachableTitle')}</title></head><body><p>${message}</p><p><a href="${request.nextUrl.pathname}">${translate('retry')}</a></p></body></html>`;
   return new NextResponse(page, {
     status: 503,
     headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
@@ -217,10 +273,8 @@ function handleUnauthenticated(request: NextRequest) {
     return createCallbackLoginRedirect(request);
   }
   if (request.nextUrl.pathname.startsWith('/api/')) {
-    return NextResponse.json(
-      { code: 'SESSION_EXPIRED', error: SESSION_EXPIRED_MESSAGE },
-      { status: 401 },
-    );
+    const error = proxyTranslator(proxyLocaleOf(request), 'auth.session')('expired');
+    return NextResponse.json({ code: 'SESSION_EXPIRED', error }, { status: 401 });
   }
   return createLoginRedirect(request, { next: request.nextUrl.pathname });
 }
@@ -235,7 +289,7 @@ function normalizeRoleField(role: string | string[] | null): string[] {
   return [];
 }
 
-interface AccountRoleRow {
+interface AccountRoleRow extends LoginAppRow {
   role: string | string[] | null;
   status: string | null;
 }
@@ -258,13 +312,14 @@ async function fetchAccountRoles(
 ): Promise<AccountRoles | null> {
   const { data, error } = await supabase
     .from('users')
-    .select('role, status')
+    .select('role, status, login_app_id')
     .eq('auth_user_id', authUserId);
   if (error || !data) {
     console.error('[proxy] account roles query failed:', error?.code ?? 'no data');
     return null;
   }
-  const rows = data as AccountRoleRow[];
+  // Card #817: the login of a company's own app has no role on the platform.
+  const rows = (data as AccountRoleRow[]).filter(isPlatformLoginRow);
   return { all: rolesOf(rows), active: rolesOf(rows.filter((row) => row.status === 'active')) };
 }
 
@@ -400,7 +455,8 @@ function handleAccountCheckFailed({ request, responseRef }: AuthenticatedRequest
 // and see the login form's own "use the mobile app" message.
 async function handleNoWebRole({ request, supabase, responseRef }: AuthenticatedRequest) {
   if (isApiRoute(request.nextUrl.pathname)) {
-    const body = { code: 'WEB_ACCESS_DENIED', error: 'Geen toegang.' };
+    const translate = proxyTranslator(proxyLocaleOf(request), 'common.server.proxy');
+    const body = { code: 'WEB_ACCESS_DENIED', error: translate('noAccess') };
     return withSessionCookies(NextResponse.json(body, { status: 403 }), responseRef.current);
   }
   await supabase.auth.signOut({ scope: 'local' });
@@ -469,6 +525,67 @@ function createSupabaseMiddlewareClient(
   );
 }
 
+// Browser cookie sessions end after the idle limit or the absolute limit
+// (session-limits/limits.ts). A prefetch or a Bearer-token call is never
+// signed out; an API call gets the same 401 as a missing session.
+async function accessTokenOf(supabase: SupabaseClient): Promise<string | undefined> {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token;
+}
+
+async function handleSessionLimitExceeded(
+  { request, supabase, responseRef }: AuthenticatedRequest,
+  verdict: 'idle' | 'expired',
+): Promise<NextResponse> {
+  await supabase.auth.signOut({ scope: 'local' });
+  const { pathname } = request.nextUrl;
+  const redirect = () =>
+    createLoginRedirect(request, {
+      error: verdict === 'idle' ? SESSION_IDLE_NOTICE : SESSION_MAX_AGE_NOTICE,
+      next: pathname,
+    });
+  const response = isApiRoute(pathname) ? handleUnauthenticated(request) : redirect();
+  deleteLastActivityCookie(withSessionCookies(response, responseRef.current));
+  return response;
+}
+
+async function enforceSessionLimits(context: AuthenticatedRequest): Promise<NextResponse | null> {
+  const { request, supabase, responseRef } = context;
+  const facts = {
+    method: request.method,
+    pathname: request.nextUrl.pathname,
+    headers: request.headers,
+  };
+  if (!isLimitedRequest(facts)) {
+    return null;
+  }
+  const now = Date.now();
+  const verdict = verdictOfRequest({
+    accessToken: await accessTokenOf(supabase),
+    lastActivityCookie: request.cookies.get(LAST_ACTIVITY_COOKIE)?.value,
+    now,
+  });
+  if (verdict !== 'ok') {
+    return handleSessionLimitExceeded(context, verdict);
+  }
+  if (isPageNavigation(facts)) {
+    writeLastActivityCookie(responseRef.current, {
+      now,
+      secure: request.nextUrl.protocol === 'https:',
+    });
+  }
+  return null;
+}
+
+// Whoever reaches the login page starts a new session: the activity cookie of
+// an earlier one must not sign them out again right after signing in.
+function startFreshActivityOnLogin(request: NextRequest, response: NextResponse): NextResponse {
+  if (isPathOrSubPath(request.nextUrl.pathname, '/login')) {
+    deleteLastActivityCookie(response);
+  }
+  return response;
+}
+
 async function routeRequest(request: NextRequest): Promise<NextResponse> {
   const host = request.headers.get('host') ?? '';
   if (isBookingHost(host)) {
@@ -488,7 +605,7 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   const supabase = createSupabaseMiddlewareClient(request, responseRef);
 
   if (isPublicRoute(request.nextUrl.pathname)) {
-    return responseRef.current;
+    return startFreshActivityOnLogin(request, responseRef.current);
   }
 
   const {
@@ -502,7 +619,16 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
     return handleUnauthenticated(request);
   }
 
-  return routeSignedInUser({ request, supabase, responseRef }, user.id);
+  return routeSession({ request, supabase, responseRef }, user.id);
+}
+
+async function routeSession(context: AuthenticatedRequest, userId: string): Promise<NextResponse> {
+  const { request, responseRef } = context;
+  if (isBearerOfOtherLogin(request.headers.get('authorization'), userId)) {
+    return withSessionCookies(handleUnauthenticated(request), responseRef.current);
+  }
+  const limitResponse = await enforceSessionLimits(context);
+  return limitResponse ?? routeSignedInUser(context, userId);
 }
 
 type ActiveCheck = 'active' | 'inactive' | 'unknown';
@@ -538,7 +664,51 @@ async function routeSignedInUser(
   return routeAuthenticatedAccount(context, userId);
 }
 
-export async function proxy(request: NextRequest) {
+// Card #667: /ingest/* is the same-origin PostHog proxy on every host (app,
+// booking hosts, custom domains); the rewrite in next.config.ts forwards it.
+// No session, no CSP, no redirect, and without the cookies.
+function isPosthogProxyRequest(request: NextRequest): boolean {
+  return isPosthogProxyPath(request.nextUrl.pathname);
+}
+
+function passPosthogProxyRequest(request: NextRequest): NextResponse {
+  return NextResponse.next({ request: { headers: posthogProxyRequestHeaders(request.headers) } });
+}
+
+// Card #807: an instance that never read the booking domains cannot tell a client's domain
+// from any other, and must not show the app (login, dashboard) on it.
+function isHostUndecidable(request: NextRequest): boolean {
+  const host = request.headers.get('host');
+  return !hasBookingDomainList() && !isOwnHost(host) && !isBookingHost(host);
+}
+
+function temporarilyUnavailable(): NextResponse {
+  return new NextResponse('Service temporarily unavailable', {
+    status: 503,
+    headers: { 'Retry-After': '5', 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}
+
+function keepAliveOf(event: NextFetchEvent | undefined): KeepAlive | undefined {
+  return event && ((task) => event.waitUntil(task));
+}
+
+export async function proxy(request: NextRequest, event?: NextFetchEvent) {
+  if (isPosthogProxyRequest(request)) {
+    return passPosthogProxyRequest(request);
+  }
+
+  const linkRedirect = privateLinkRedirect(request);
+  if (linkRedirect) {
+    return linkRedirect;
+  }
+
+  // Card #807: the booking host checks below are synchronous.
+  await ensureBookingDomainsLoaded(keepAliveOf(event));
+  if (isHostUndecidable(request)) {
+    return temporarilyUnavailable();
+  }
+
   const nonce = createCspNonce();
   const contentSecurityPolicy = buildContentSecurityPolicy(nonce);
 
@@ -546,6 +716,7 @@ export async function proxy(request: NextRequest) {
   // these headers, and Next.js reads the nonce off the request while server
   // rendering to stamp it onto the inline scripts it emits.
   forwardBookingOrgSlug(request, request.nextUrl.pathname);
+  forwardPublicPageContext(request, request.nextUrl);
   request.headers.set('x-nonce', nonce);
   request.headers.set('Content-Security-Policy', contentSecurityPolicy);
 

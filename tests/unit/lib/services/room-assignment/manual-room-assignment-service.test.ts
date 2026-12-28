@@ -123,4 +123,47 @@ describe('assignPilgrimToRoom', () => {
     });
     expect(result.ok).toBe(true);
   });
+
+  it('tells the database that another hotel than booked was confirmed', async () => {
+    rpc.mockResolvedValue({ error: null });
+
+    await assignPilgrimToRoom({ ...request, otherHotelConfirmed: true }, SOURCES);
+
+    expect(rpc).toHaveBeenCalledWith('rpc_assign_pilgrim_room', {
+      p_trip_pilgrim_id: 'tp-1',
+      p_room_availability_id: 'room-1',
+      p_other_hotel_confirmed: true,
+    });
+  });
+
+  it('keeps the confirmation on the fallback insert', async () => {
+    rpc.mockResolvedValue({ error: { code: 'PGRST202', message: 'not found' } });
+
+    await assignPilgrimToRoom({ ...request, otherHotelConfirmed: true }, SOURCES);
+
+    expect(adminInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ other_hotel_confirmed: true }),
+    );
+  });
+
+  it('answers a refusal for another booked hotel with both hotel names', async () => {
+    const details = JSON.stringify({
+      hotel_name: 'The Address',
+      accommodation_id: 'addr',
+      booked_hotel_name: 'VOCO',
+      booked_accommodation_id: 'voco',
+    });
+    rpc.mockResolvedValue({
+      error: { code: 'P0001', message: 'PILGRIM_BOOKED_OTHER_HOTEL', details },
+    });
+
+    const result = await assignPilgrimToRoom(request, SOURCES);
+
+    expect(result).toEqual({
+      ok: false,
+      code: 'PILGRIM_BOOKED_OTHER_HOTEL',
+      error: 'Deze pelgrim heeft een ander hotel geboekt. Bevestig eerst de plaatsing.',
+      otherHotel: { hotelName: 'The Address', bookedHotelName: 'VOCO' },
+    });
+  });
 });

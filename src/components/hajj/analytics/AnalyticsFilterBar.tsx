@@ -1,10 +1,11 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import {
   type AnalyticsPeriodKey,
   isPeriodKey,
   PERIOD_KEYS,
-  PERIOD_LABELS,
 } from '@/lib/services/hajj-analytics-dashboard/analytics-period';
 import HajjSeasonPicker from '@/components/hajj/dashboard/HajjSeasonPicker';
 
@@ -28,10 +29,11 @@ function PeriodSelect({
   value: AnalyticsPeriodKey;
   onChange: (key: AnalyticsPeriodKey) => void;
 }) {
+  const translate = useTranslations('hajj.analytics.period');
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor="hajj-analytics-period" className="text-sm font-medium text-gray-700">
-        Periode
+        {translate('label')}
       </label>
       <select
         id="hajj-analytics-period"
@@ -41,7 +43,7 @@ function PeriodSelect({
       >
         {PERIOD_KEYS.map((key) => (
           <option key={key} value={key}>
-            {PERIOD_LABELS[key]}
+            {translate(key)}
           </option>
         ))}
       </select>
@@ -56,15 +58,17 @@ function CustomDates({
   state: AnalyticsUrlState;
   onChange: (next: AnalyticsUrlState) => void;
 }) {
+  const translate = useTranslations('hajj.analytics.period');
   return (
     <div className="flex items-end gap-2">
       <div className="flex flex-col gap-1">
         <label htmlFor="hajj-analytics-from" className="text-sm font-medium text-gray-700">
-          Van
+          {translate('from')}
         </label>
         <input
           id="hajj-analytics-from"
           type="date"
+          dir="ltr"
           value={state.customFrom}
           onChange={(event) => onChange({ ...state, customFrom: event.target.value })}
           className={FIELD_CLASS}
@@ -72,11 +76,12 @@ function CustomDates({
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor="hajj-analytics-to" className="text-sm font-medium text-gray-700">
-          Tot en met
+          {translate('to')}
         </label>
         <input
           id="hajj-analytics-to"
           type="date"
+          dir="ltr"
           value={state.customTo}
           onChange={(event) => onChange({ ...state, customTo: event.target.value })}
           className={FIELD_CLASS}

@@ -32,4 +32,47 @@ describe('buildPayload', () => {
 
     expect(payload).toEqual({ welcome_text: 'Welkom' });
   });
+
+  // Card #757: the organisation's labelled texts are saved with the legacy fields derived from them.
+  it('derives the legacy text fields from the labelled texts of the modal config', () => {
+    const payload = buildPayload({
+      modal_config: {
+        promotion_label: 'Deal',
+        text_items: [
+          { label: ' Periode ', value: 'December' },
+          { label: 'Beoordeling', value: '700+' },
+        ],
+      },
+    });
+
+    expect(payload.modal_config).toMatchObject({
+      promotion_label: 'Deal',
+      text_items: [
+        { label: 'Periode', value: 'December' },
+        { label: 'Beoordeling', value: '700+' },
+      ],
+      text_field_1: 'December',
+      text_field_2: '700+',
+      text_field_3: '',
+    });
+  });
+
+  it('sends no modal config when there is none', () => {
+    expect(buildPayload({ welcome_text: 'Welkom' })).toEqual({ welcome_text: 'Welkom' });
+  });
+});
+
+// Card #795: the maximum per person is always saved explicitly.
+describe('buildPayload extras', () => {
+  it('writes max_per_person as 1 or null on every extra', () => {
+    const payload = buildPayload({
+      extras_config: [
+        { name: 'Diner', category: 'dinner' },
+        { name: 'Koffer', category: 'baggage' },
+        { name: 'Visum', category: 'visa', max_per_person: null },
+      ],
+    });
+
+    expect(payload.extras_config?.map((extra) => extra.max_per_person)).toEqual([1, null, null]);
+  });
 });

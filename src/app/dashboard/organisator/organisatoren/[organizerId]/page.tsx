@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { needsLoginEmailChange } from '@/lib/services/auth/account-email-change';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -19,6 +20,7 @@ import {
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useLoginEmailChange } from '@/hooks/useLoginEmailChange';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { Organizer, UserWithOrganization } from '@/lib/types';
 
 interface OrganizerFormData {
@@ -45,31 +47,36 @@ function withoutLoginEmail(
   return rest;
 }
 
-const SAVE_FAILED_MESSAGE = 'Er is een fout opgetreden bij het opslaan van de organisator';
 const RAW_DATABASE_ERROR_PREFIX = 'Database error';
 
 // The repository wraps raw database text in "Database error: ..." and keeps
 // its own Dutch limit message; only the Dutch one is shown (card #587, F19).
-function extractErrorMessage(err: unknown): string {
+function extractErrorMessage(err: unknown, saveFailedMessage: string): string {
   if (err instanceof Error && !err.message.startsWith(RAW_DATABASE_ERROR_PREFIX)) {
     return err.message;
   }
-  return SAVE_FAILED_MESSAGE;
+  return saveFailedMessage;
 }
 
-function resolveLoadError(
-  organizer: Organizer | null | undefined,
-  organizerIsError: boolean,
-  user: UserWithOrganization | null | undefined,
-): string {
+type LoadErrorParams = Pick<
+  PageErrorParams,
+  'organizer' | 'organizerIsError' | 'user' | 'translate'
+>;
+
+function resolveLoadError({
+  organizer,
+  organizerIsError,
+  user,
+  translate,
+}: LoadErrorParams): string {
   if (organizerIsError) {
-    return 'Er is een fout opgetreden bij het laden van de gegevens';
+    return translate('messages.loadFailed');
   }
   if (!organizer) {
-    return 'Organisator niet gevonden';
+    return translate('messages.notFound');
   }
   if (user && organizer.organization_id !== user.organization_id) {
-    return 'Je hebt geen toegang tot deze organisator';
+    return translate('messages.noAccess');
   }
   return '';
 }
@@ -91,6 +98,7 @@ interface PageErrorParams {
   organizerIsError: boolean;
   user: UserWithOrganization | null | undefined;
   actionError: string;
+  translate: Translate;
 }
 
 function resolvePageError({
@@ -99,11 +107,12 @@ function resolvePageError({
   organizerIsError,
   user,
   actionError,
+  translate,
 }: PageErrorParams): string {
   if (loading) {
     return '';
   }
-  return resolveLoadError(organizer, organizerIsError, user) || actionError;
+  return resolveLoadError({ organizer, organizerIsError, user, translate }) || actionError;
 }
 
 function shouldBlockOnLoadError(
@@ -113,8 +122,8 @@ function shouldBlockOnLoadError(
   return !!pageError && !organizer;
 }
 
-function resolveSaveButtonLabel(saving: boolean): string {
-  return saving ? 'Opslaan...' : 'Opslaan';
+function resolveSaveButtonLabel(saving: boolean, translate: Translate): string {
+  return saving ? translate('actions.saving') : translate('actions.save');
 }
 
 function ErrorBanner({ message }: { message: string }) {
@@ -140,6 +149,7 @@ function SuccessBanner({ message }: { message: string }) {
 }
 
 export default function EditOrganizerPage() {
+  const translate = useTranslations('organizerUsers.edit');
   const router = useRouter();
   const params = useParams();
   const organizerId = params.organizerId as string;
@@ -185,7 +195,14 @@ export default function EditOrganizerPage() {
     }
   }, [organizer]);
 
-  const pageError = resolvePageError({ loading, organizer, organizerIsError, user, actionError });
+  const pageError = resolvePageError({
+    loading,
+    organizer,
+    organizerIsError,
+    user,
+    actionError,
+    translate,
+  });
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -198,10 +215,10 @@ export default function EditOrganizerPage() {
         organizationId: target.organization_id,
         formData: rowData,
       });
-      setSuccess('Organisator succesvol bijgewerkt');
+      setSuccess(translate('messages.saved'));
       router.push('/dashboard/organisator/mijn-organisatie?reload=' + Date.now());
     } catch (err: unknown) {
-      setActionError(extractErrorMessage(err));
+      setActionError(extractErrorMessage(err, translate('messages.saveFailed')));
     }
   };
 
@@ -227,7 +244,9 @@ export default function EditOrganizerPage() {
     }
 
     const confirmed = window.confirm(
-      `Weet je zeker dat je ${organizer.first_name} ${organizer.last_name} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.`,
+      translate('messages.confirmDelete', {
+        name: `${organizer.first_name} ${organizer.last_name}`,
+      }),
     );
 
     if (!confirmed) {
@@ -241,13 +260,11 @@ export default function EditOrganizerPage() {
         organizerId: organizer.id,
         organizationId: organizer.organization_id,
       });
-      setSuccess('Organisator succesvol verwijderd');
+      setSuccess(translate('messages.deleted'));
       router.push('/dashboard/organisator/mijn-organisatie?reload=' + Date.now());
     } catch (err: unknown) {
       setActionError(
-        err instanceof DeleteRefusedError
-          ? err.message
-          : 'Er is een fout opgetreden bij het verwijderen van de organisator',
+        err instanceof DeleteRefusedError ? err.message : translate('messages.deleteFailed'),
       );
     }
   };
@@ -284,14 +301,14 @@ export default function EditOrganizerPage() {
         <PageContainer className="max-w-4xl">
           <div className="rounded-lg bg-white p-8 shadow">
             <div className="text-center">
-              <PageTitle title="Fout" />
+              <PageTitle title={translate('errorTitle')} />
               <p className="mb-6 text-red-600">{pageError}</p>
               <button
                 type="button"
                 onClick={() => router.push('/dashboard/organisator/mijn-organisatie')}
                 className="rounded-lg bg-yellow-400 px-6 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
               >
-                Terug naar Mijn Organisatie
+                {translate('back')}
               </button>
             </div>
           </div>
@@ -305,10 +322,10 @@ export default function EditOrganizerPage() {
       <OrganizerHeader />
 
       <PageContainer className="max-w-4xl">
-        <PageTitle title="Organisator bewerken" className="mb-8" />
+        <PageTitle title={translate('title')} className="mb-8" />
 
         <div className="rounded-lg bg-white p-8 shadow">
-          <SectionTitle title="Gegevens" className="mb-6" />
+          <SectionTitle title={translate('section')} className="mb-6" />
 
           <ErrorBanner message={pageError} />
 
@@ -316,7 +333,9 @@ export default function EditOrganizerPage() {
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">Voornaam</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                {translate('fields.firstName')}
+              </label>
               <input
                 type="text"
                 value={formData.first_name}
@@ -327,7 +346,9 @@ export default function EditOrganizerPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">Achternaam</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                {translate('fields.lastName')}
+              </label>
               <input
                 type="text"
                 value={formData.last_name}
@@ -338,9 +359,12 @@ export default function EditOrganizerPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">E-mailadres</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                {translate('fields.email')}
+              </label>
               <input
                 type="email"
+                dir="ltr"
                 value={formData.email}
                 onChange={(e) => handleInputChange('email', e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
@@ -349,9 +373,12 @@ export default function EditOrganizerPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                {translate('fields.mobile')}
+              </label>
               <input
                 type="tel"
+                dir="ltr"
                 value={formData.mobile}
                 onChange={(e) => handleInputChange('mobile', e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
@@ -360,16 +387,18 @@ export default function EditOrganizerPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">Status</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                {translate('fields.status')}
+              </label>
               <select
                 value={formData.status}
                 onChange={(e) => handleInputChange('status', e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 disabled={saving}
               >
-                <option value="active">Actief</option>
-                <option value="inactive">Inactief</option>
-                <option value="pending">In behandeling</option>
+                <option value="active">{translate('status.active')}</option>
+                <option value="inactive">{translate('status.inactive')}</option>
+                <option value="pending">{translate('status.pending')}</option>
               </select>
             </div>
           </div>
@@ -381,17 +410,17 @@ export default function EditOrganizerPage() {
               disabled={saving}
               className="rounded-lg bg-red-600 px-6 py-2 text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Verwijder
+              {translate('actions.delete')}
             </button>
 
-            <div className="flex space-x-4">
+            <div className="flex space-x-4 rtl:space-x-reverse">
               <button
                 type="button"
                 onClick={handleCancel}
                 disabled={saving}
                 className="rounded-lg border border-yellow-400 bg-white px-6 py-2 text-yellow-400 transition-colors hover:bg-yellow-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Annuleer
+                {translate('actions.cancel')}
               </button>
 
               <button
@@ -400,7 +429,7 @@ export default function EditOrganizerPage() {
                 disabled={saving}
                 className="rounded-lg bg-yellow-400 px-6 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {resolveSaveButtonLabel(saving)}
+                {resolveSaveButtonLabel(saving, translate)}
               </button>
             </div>
           </div>

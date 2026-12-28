@@ -1,5 +1,9 @@
 'use client';
 
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
+
+import { usePhotoSubject } from './PhotoSubject';
+
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 
 interface PhotoFileInputsProps {
@@ -16,6 +20,9 @@ export default function PhotoFileInputs({
   cameraInput,
   onPick,
 }: PhotoFileInputsProps) {
+  const copy = useHajjCopy();
+  const subject = usePhotoSubject();
+  const isSelfie = kind === 'pasfoto' && subject === 'self';
   const handle = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -30,7 +37,7 @@ export default function PhotoFileInputs({
         type="file"
         accept="image/*,.heic,.heif,application/pdf"
         className="sr-only"
-        aria-label={kind === 'pasfoto' ? 'Foto kiezen voor pasfoto' : 'Foto kiezen van paspoort'}
+        aria-label={copy(`photo.choose.inputLabel.${kind}`)}
         data-testid={`photo-file-${kind}`}
         onChange={handle}
       />
@@ -38,9 +45,9 @@ export default function PhotoFileInputs({
         ref={cameraInput}
         type="file"
         accept="image/*"
-        capture={kind === 'pasfoto' ? 'user' : 'environment'}
+        capture={isSelfie ? 'user' : 'environment'}
         className="sr-only"
-        aria-label="Foto maken met camera"
+        aria-label={copy('photo.choose.cameraPassport')}
         data-testid={`photo-camera-${kind}`}
         onChange={handle}
       />

@@ -1,13 +1,21 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
+import { type PersonTypeTexts } from '@/lib/booking-settings/person-type-display';
 import { buildPersonTypeLines, type PersonTypeLine } from '@/lib/services/booking/pricing';
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
+import { formatBookingDateNumeric, formatBookingDateRange } from '@/lib/utils/booking-date-text';
 import { resolveFormSurfaceColor } from '@/lib/utils/form-surface-color';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDiscountValidation } from '@/hooks/useDiscountValidation';
+import { useLeftToRight, useMinusMoney, useMoney } from '@/hooks/useMoney';
+import { usePersonTypeTexts } from '@/hooks/usePersonTypeTexts';
 
 import { calculateBookingPrices, type ExtraItem } from './bookingPriceUtils';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
+import type { Translate } from '@/lib/i18n/translate';
 
 type DiscountValidationState = ReturnType<typeof useDiscountValidation>;
 
@@ -57,6 +65,15 @@ interface BookingSummaryProps {
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
 
+type PersonTexts = (person: PersonTypeConfig) => PersonTypeTexts;
+
+// The stored name keys the travelers, so it stays as it is. Only the label of a
+// price line is the shown text (card #703: a shipped default in the reader's
+// language, text the organisation typed as typed).
+function withShownSingular(personTypes: PersonTypeConfig[], texts: PersonTexts) {
+  return personTypes.map((person) => ({ ...person, label_singular: texts(person).singular }));
+}
+
 interface InvoiceLine {
   label: string;
   quantity: number;
@@ -70,29 +87,6 @@ interface UniqueExtra {
 }
 
 // ─── Pure helper functions ────────────────────────────────────────────────────
-
-function formatDutchDate(dateString: string | null): string {
-  if (!dateString) {
-    return '';
-  }
-  try {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('nl-NL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  } catch {
-    return dateString;
-  }
-}
-
-function formatAmount(amount: number): string {
-  return new Intl.NumberFormat('nl-NL', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
-}
 
 function buildExtraKey(extra: Extra, originalIndex: number): string {
   return `extra-${originalIndex}-${extra.code || extra.id || extra.name || 'unnamed'}`;
@@ -133,13 +127,16 @@ function buildRemainingPlaces(
 function buildRoomlessLines(
   travelers: Record<string, number>,
   personTypes: PersonTypeConfig[],
+  { translate, isolate }: { translate: Translate; isolate: (text: string) => string },
 ): InvoiceLine[] {
   return personTypes
     .filter((personType) => personType.room_places === 0)
     .filter((personType) => personType.price_rule.kind === 'none')
     .filter((personType) => (travelers[personType.name] || 0) > 0)
     .map((personType) => ({
-      label: `${personType.label_singular ?? personType.name} (op kamer bij ouders)`,
+      label: translate('summary.roomlessLine', {
+        name: isolate(personType.label_singular ?? personType.name),
+      }),
       quantity: travelers[personType.name],
       price: 0,
       roomType: 'roomless',
@@ -174,14 +171,21 @@ function buildPersonDiscountLines(
 }
 
 function PersonDiscountDetails({ lines }: { lines: PersonTypeLine[] }) {
+  const translate = useTranslations('public.booking');
+  const money = useMoney();
+  const isolate = useLeftToRight();
   if (lines.length === 0) {
     return null;
   }
   return (
     <div className="-mt-1 space-y-1">
       {lines.map((line) => (
-        <div key={line.label} className="text-right text-sm text-gray-500">
-          {line.label}: {line.quantity} × € {formatAmount(line.unitAmount)}
+        <div key={line.label} className="text-end text-sm text-gray-500">
+          {translate('summary.discountLine', {
+            label: isolate(line.label),
+            quantity: line.quantity,
+            amount: money(line.unitAmount),
+          })}
         </div>
       ))}
     </div>
@@ -189,6 +193,9 @@ function PersonDiscountDetails({ lines }: { lines: PersonTypeLine[] }) {
 }
 
 interface InvoiceLinesInput {
+  translate: Translate;
+  isolate: (text: string) => string;
+  personTexts: PersonTexts;
   roomtypes: RoomType[];
   selectedRooms: Record<string, number>;
   travelers: Record<string, number>;
@@ -196,8 +203,13 @@ interface InvoiceLinesInput {
 }
 
 function buildRoomInvoiceLines(input: InvoiceLinesInput): InvoiceLine[] {
-  const { roomtypes, selectedRooms, travelers, personTypes } = input;
+  const { roomtypes, selectedRooms, travelers, personTypes, translate, isolate, personTexts } =
+    input;
   const remainingTravelers = buildRemainingPlaces(travelers, personTypes);
+  const shownNames = Object.fromEntries(
+    personTypes.map((person) => [person.name, personTexts(person).name]),
+  );
+  const shownPersonTypes = withShownSingular(personTypes, personTexts);
   const invoiceLines: InvoiceLine[] = [];
 
   roomtypes.forEach((room) => {
@@ -209,17 +221,19 @@ function buildRoomInvoiceLines(input: InvoiceLinesInput): InvoiceLine[] {
     allocatePersonsToRoom({
       roomQuantity,
       occupancy: room.places ?? 1,
-      roomTypeLabel: room.room_type || 'Kamer',
+      roomTypeLabel: room.room_type || translate('summary.roomFallback'),
+      isolate,
       roomPricePerPerson: room.price_per_person || 0,
       remainingTravelers,
+      shownNames,
       invoiceLines,
     });
   });
 
   return [
     ...invoiceLines,
-    ...buildRoomlessLines(travelers, personTypes),
-    ...buildPersonRuleLines(travelers, personTypes),
+    ...buildRoomlessLines(travelers, shownPersonTypes, { translate, isolate }),
+    ...buildPersonRuleLines(travelers, shownPersonTypes),
   ];
 }
 
@@ -227,16 +241,20 @@ function allocatePersonsToRoom(params: {
   roomQuantity: number;
   occupancy: number;
   roomTypeLabel: string;
+  isolate: (text: string) => string;
   roomPricePerPerson: number;
   remainingTravelers: Record<string, number>;
+  shownNames: Record<string, string>;
   invoiceLines: InvoiceLine[];
 }): void {
   const {
     roomQuantity,
     occupancy,
     roomTypeLabel,
+    isolate,
     roomPricePerPerson,
     remainingTravelers,
+    shownNames,
     invoiceLines,
   } = params;
   let personsToAllocate = roomQuantity;
@@ -261,7 +279,7 @@ function allocatePersonsToRoom(params: {
       if (countToAdd > 0) {
         addOrMergeInvoiceLine({
           invoiceLines,
-          label: `${personType} - ${roomTypeLabel}`,
+          label: `${shownNames[personType] ?? personType} - ${isolate(roomTypeLabel)}`,
           roomType: roomTypeLabel,
           countToAdd,
           price: roomPricePerPerson,
@@ -313,28 +331,30 @@ function TripDatesSummary({
   endDate?: string | null;
   textColor?: string | null;
 }) {
+  const translate = useTranslations('public.booking');
+  const locale = useAppLocale();
   return (
     <div className="mb-4">
       <h4 className="mb-3 text-lg font-bold" style={{ color: textColor || '#000' }}>
-        Reisdata
+        {translate('summary.tripDates')}
       </h4>
       <div className="space-y-2 text-lg">
         <div className="flex justify-between">
-          <span className="text-gray-600">Aantal dagen:</span>
+          <span className="text-gray-600">{translate('summary.daysLabel')}</span>
           <span className="font-medium" style={{ color: textColor || '#000' }}>
             {durationDays}
           </span>
         </div>
         <div className="flex justify-between">
-          <span className="text-gray-600">Heenreis:</span>
+          <span className="text-gray-600">{translate('summary.outbound')}</span>
           <span className="font-medium" style={{ color: textColor || '#000' }}>
-            {formatDutchDate(startDate ?? null)}
+            {formatBookingDateNumeric(startDate ?? null, locale)}
           </span>
         </div>
         <div className="flex justify-between">
-          <span className="text-gray-600">Terugreis:</span>
+          <span className="text-gray-600">{translate('summary.inbound')}</span>
           <span className="font-medium" style={{ color: textColor || '#000' }}>
-            {formatDutchDate(endDate ?? null)}
+            {formatBookingDateNumeric(endDate ?? null, locale)}
           </span>
         </div>
       </div>
@@ -351,15 +371,17 @@ function TravelersSummaryStep1({
   travelers: Record<string, number>;
   textColor?: string | null;
 }) {
+  const translate = useTranslations('public.booking');
+  const personTexts = usePersonTypeTexts();
   return (
     <div className="mb-4">
       <h4 className="mb-3 text-lg font-bold" style={{ color: textColor || '#000' }}>
-        Personen
+        {translate('summary.persons')}
       </h4>
       <div className="space-y-2 text-lg">
         {personsList.map((person: PersonTypeConfig) => (
           <div key={person.name} className="flex justify-between">
-            <span className="text-gray-600">{person.name}:</span>
+            <span className="text-gray-600">{personTexts(person).name}:</span>
             <span className="font-medium" style={{ color: textColor || '#000' }}>
               {travelers[person.name] || 0}
             </span>
@@ -379,15 +401,17 @@ function RoomsSummaryStep1({
   selectedRooms: Record<string, number>;
   textColor?: string | null;
 }) {
+  const translate = useTranslations('public.booking');
+  const isolate = useLeftToRight();
   return (
     <div className="mb-4">
       <h4 className="mb-3 text-lg font-bold" style={{ color: textColor || '#000' }}>
-        Kamers
+        {translate('summary.rooms')}
       </h4>
       <div className="space-y-2 text-lg">
         {roomtypes.map((room) => (
           <div key={room.id} className="flex justify-between">
-            <span className="text-gray-600">{room.room_type}:</span>
+            <span className="text-gray-600">{isolate(room.room_type ?? '')}:</span>
             <span className="font-medium" style={{ color: textColor || '#000' }}>
               {selectedRooms[room.room_type_count_id || room.id] || 0}
             </span>
@@ -407,6 +431,7 @@ function ExtrasSummaryStep1({
   selectedExtras: Record<string, number>;
   textColor?: string | null;
 }) {
+  const translate = useTranslations('public.booking');
   const uniqueExtras = deduplicateExtras(extras);
   if (uniqueExtras.length === 0) {
     return null;
@@ -415,14 +440,16 @@ function ExtrasSummaryStep1({
   return (
     <div className="mb-4">
       <h4 className="mb-3 text-lg font-bold" style={{ color: textColor || '#000' }}>
-        Extra&apos;s
+        {translate('summary.extras')}
       </h4>
       <div className="space-y-2 text-lg">
         {uniqueExtras.map(({ extra, originalIndex }) => {
           const extraKey = buildExtraKey(extra, originalIndex);
           return (
-            <div key={extraKey} className="flex justify-between">
-              <span className="text-gray-600">{extra.name}:</span>
+            <div key={extraKey} className="flex justify-between gap-3">
+              <span className="text-gray-600">
+                <bdi>{extra.name}</bdi>:
+              </span>
               <span className="font-medium" style={{ color: textColor || '#000' }}>
                 {selectedExtras[extraKey] || 0}
               </span>
@@ -447,31 +474,34 @@ function PricingRows({
   total: number;
   textColor?: string | null;
 }) {
+  const translate = useTranslations('public.booking');
+  const money = useMoney();
+  const minusMoney = useMinusMoney();
   return (
     <div className="mb-4 space-y-3">
       <div className="flex justify-between text-lg">
-        <span className="text-gray-700">Subtotaal</span>
+        <span className="text-gray-700">{translate('summary.subtotal')}</span>
         <span className="font-medium" style={{ color: textColor || '#000' }}>
-          € {formatAmount(subTotal)}
+          {money(subTotal)}
         </span>
       </div>
       <div className="flex justify-between text-lg">
-        <span className="text-gray-700">Korting</span>
+        <span className="text-gray-700">{translate('summary.discount')}</span>
         <span
           className={`font-medium ${discountAmount > 0 ? 'text-green-600' : ''}`}
           style={discountAmount > 0 ? {} : { color: textColor || '#000' }}
         >
-          - € {formatAmount(discountAmount)}
+          {minusMoney(discountAmount)}
         </span>
       </div>
       <PersonDiscountDetails lines={personDiscountLines} />
       <div className="mt-3 border-t border-gray-300 pt-3">
         <div className="flex justify-between">
           <span className="text-lg font-bold" style={{ color: textColor || '#000' }}>
-            Totaal
+            {translate('summary.total')}
           </span>
           <span className="text-lg font-bold" style={{ color: textColor || '#000' }}>
-            € {formatAmount(total)}
+            {money(total)}
           </span>
         </div>
       </div>
@@ -506,7 +536,7 @@ function RadioOption({
         disabled={isSoldOut}
       />
       <div
-        className={`mr-3 flex h-5 w-5 items-center justify-center rounded-full border-2 ${
+        className={`me-3 flex h-5 w-5 items-center justify-center rounded-full border-2 ${
           checked ? 'border-gray-600' : 'border-gray-300'
         }`}
       >
@@ -536,6 +566,7 @@ function PaymentRegulationSection({
   isSoldOut?: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }) {
+  const translate = useTranslations('public.booking');
   const handleChange = (method: 'full' | 'deposit') => {
     setPaymentRegulation(method);
     if (trackEvent) {
@@ -548,7 +579,7 @@ function PaymentRegulationSection({
       <RadioOption
         value="deposit"
         checked={paymentRegulation === 'deposit'}
-        label={`Aanbetaling (${depositPercentage}%)`}
+        label={translate('summary.deposit', { percentage: depositPercentage })}
         indicatorColor={buttonColor || textColor || '#000'}
         isSoldOut={isSoldOut}
         onChange={() => handleChange('deposit')}
@@ -556,7 +587,7 @@ function PaymentRegulationSection({
       <RadioOption
         value="full"
         checked={paymentRegulation === 'full'}
-        label="Volledig betalen"
+        label={translate('summary.payInFull')}
         indicatorColor={buttonColor || '#000'}
         isSoldOut={isSoldOut}
         onChange={() => handleChange('full')}
@@ -593,7 +624,8 @@ function ApplyButton({
   buttonColor?: string | null;
   onClick: () => void;
 }) {
-  const label = isValidating ? '...' : 'Pas toe';
+  const translate = useTranslations('public.booking');
+  const label = isValidating ? '...' : translate('summary.apply');
   const disabledClass = isDisabled ? 'cursor-not-allowed opacity-50' : '';
   return (
     <>
@@ -636,9 +668,11 @@ function DiscountTextInput({
   onCodeChange: (code: string, lastValidatedCode: string | null) => void;
   onApply: () => void;
 }) {
+  const translate = useTranslations('public.booking');
   return (
     <input
       type="text"
+      dir="ltr"
       value={discountCode}
       onChange={(event) =>
         resolveCodeChange({
@@ -648,7 +682,7 @@ function DiscountTextInput({
           onCodeChange,
         })
       }
-      placeholder="Kortingscode"
+      placeholder={translate('summary.codePlaceholder')}
       disabled={isSoldOut || isValidating}
       className="max-w-[70%] flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-gray-400 focus:outline-none"
       onKeyDown={(event) => {
@@ -766,6 +800,7 @@ function applyCodeChange(
 }
 
 function DiscountCodeSection(props: DiscountCodeSectionProps) {
+  const translate = useTranslations('public.booking');
   const {
     showDiscountInput,
     discountCode,
@@ -790,7 +825,7 @@ function DiscountCodeSection(props: DiscountCodeSectionProps) {
           className={`cursor-pointer text-lg text-gray-600 underline transition-colors hover:text-gray-800 ${isSoldOut ? 'pointer-events-none opacity-50' : ''}`}
           disabled={isSoldOut}
         >
-          Heb je een kortingscode?
+          {translate('summary.haveCode')}
         </button>
       ) : (
         <div className={`space-y-2 ${isSoldOut ? 'pointer-events-none opacity-50' : ''}`}>
@@ -935,6 +970,7 @@ function ActionButton({
   trackEvent,
   setBookingStep,
 }: ActionButtonProps) {
+  const translate = useTranslations('public.booking');
   const isStep1Incomplete =
     bookingStep === 1 && (totalTravelers === 0 || totalSelectedSpots !== totalBookedPlaces);
 
@@ -965,7 +1001,7 @@ function ActionButton({
       disabled={isStep1Incomplete}
       onClick={handleClick}
     >
-      {bookingStep === 1 ? 'Verder naar gegevens' : 'Definitief boeken'}
+      {translate(bookingStep === 1 ? 'summary.continue' : 'summary.finalize')}
     </button>
   );
 }
@@ -985,33 +1021,28 @@ function TripInfoStep2({
   durationDays: number;
   textColor?: string | null;
 }) {
+  const translate = useTranslations('public.booking');
+  const locale = useAppLocale();
   const hasDateRange = startDate && endDate;
 
   return (
-    <div className="mb-8 text-left">
+    <div className="mb-8 text-start">
       <div className="text-xl font-medium" style={{ color: textColor || '#000' }}>
-        {tripName}
+        <bdi>{tripName}</bdi>
       </div>
       <div className="mt-1 text-gray-600">
         {hasDateRange ? (
           <>
-            {new Date(startDate).toLocaleDateString('nl-NL', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            })}{' '}
-            t/m{' '}
-            {new Date(endDate).toLocaleDateString('nl-NL', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
+            {formatBookingDateRange(startDate, endDate, {
+              locale,
+              translate: (key, values) => translate(`hero.${key}`, values),
             })}
           </>
         ) : (
-          'Datum niet beschikbaar'
+          translate('summary.dateUnavailable')
         )}
       </div>
-      <div className="text-gray-600">({durationDays} dagen)</div>
+      <div className="text-gray-600">{translate('hero.duration', { count: durationDays })}</div>
     </div>
   );
 }
@@ -1025,10 +1056,12 @@ function TravelersOverviewStep2({
   travelers: Record<string, number>;
   textColor?: string | null;
 }) {
+  const translate = useTranslations('public.booking');
+  const personTexts = usePersonTypeTexts();
   return (
     <div>
       <div className="mb-1 text-lg font-bold" style={{ color: textColor || '#000' }}>
-        Aantal reizigers
+        {translate('summary.travelerCount')}
       </div>
       {personsList.map((person: PersonTypeConfig) => {
         const count = travelers[person.name] || 0;
@@ -1037,7 +1070,7 @@ function TravelersOverviewStep2({
         }
         return (
           <div key={person.name} className="flex items-center pl-0 text-gray-700">
-            <span className="flex-[2]">{person.name}:</span>
+            <span className="flex-[2]">{personTexts(person).name}:</span>
             <span className="w-16 text-center">{count}</span>
           </div>
         );
@@ -1055,10 +1088,12 @@ function RoomsOverviewStep2({
   selectedRooms: Record<string, number>;
   textColor?: string | null;
 }) {
+  const translate = useTranslations('public.booking');
+  const isolate = useLeftToRight();
   return (
     <div>
       <div className="mb-1 text-lg font-bold" style={{ color: textColor || '#000' }}>
-        Kamerkeuze
+        {translate('summary.roomChoice')}
       </div>
       {roomtypes.map((room) => {
         const quantity = selectedRooms[room.id] || 0;
@@ -1067,7 +1102,7 @@ function RoomsOverviewStep2({
         }
         return (
           <div key={room.id} className="flex items-center pl-0 text-gray-700">
-            <span className="flex-[2]">{room.room_type}:</span>
+            <span className="flex-[2]">{isolate(room.room_type ?? '')}:</span>
             <span className="w-16 text-center">{quantity}</span>
           </div>
         );
@@ -1085,6 +1120,7 @@ function ExtrasOverviewStep2({
   selectedExtras: Record<string, number>;
   textColor?: string | null;
 }) {
+  const translate = useTranslations('public.booking');
   const uniqueExtras = deduplicateExtras(extras);
   const extrasWithQuantity = uniqueExtras.filter(({ extra, originalIndex }) => {
     const extraKey = buildExtraKey(extra, originalIndex);
@@ -1098,7 +1134,7 @@ function ExtrasOverviewStep2({
   return (
     <div>
       <div className="mb-1 text-lg font-bold" style={{ color: textColor || '#000' }}>
-        Extra&apos;s
+        {translate('summary.extras')}
       </div>
       {uniqueExtras.map(({ extra, originalIndex }) => {
         const extraKey = buildExtraKey(extra, originalIndex);
@@ -1123,6 +1159,57 @@ function calculateExtraTotal(extra: Extra, quantity: number): number {
   return priceType === 'per_booking' ? price : price * quantity;
 }
 
+function InvoiceRow({
+  label,
+  quantity,
+  amount,
+}: {
+  label: string;
+  quantity: number;
+  amount: number;
+}) {
+  const money = useMoney();
+  return (
+    <div className="flex items-center border-b border-gray-200 py-2">
+      <div className="flex-[2] text-base text-gray-700">{label}</div>
+      <div className="w-16 text-center text-base text-gray-700">{quantity}</div>
+      <div className="w-20 text-end text-base text-gray-700">{money(amount)}</div>
+    </div>
+  );
+}
+
+function ExtraInvoiceRows({
+  extras,
+  selectedExtras,
+}: {
+  extras: Extra[];
+  selectedExtras: Record<string, number>;
+}) {
+  const translate = useTranslations('public.booking');
+  const isolate = useLeftToRight();
+  const uniqueExtras = deduplicateExtras(extras);
+
+  return (
+    <>
+      {uniqueExtras.map(({ extra, originalIndex }) => {
+        const extraKey = buildExtraKey(extra, originalIndex);
+        const quantity = selectedExtras[extraKey] || 0;
+        if (quantity === 0) {
+          return null;
+        }
+        return (
+          <InvoiceRow
+            key={extraKey}
+            label={translate('summary.extraLine', { name: isolate(extra.name ?? '') })}
+            quantity={quantity}
+            amount={calculateExtraTotal(extra, quantity)}
+          />
+        );
+      })}
+    </>
+  );
+}
+
 function InvoiceLinesTable({
   roomtypes,
   selectedRooms,
@@ -1138,39 +1225,30 @@ function InvoiceLinesTable({
   extras: Extra[];
   selectedExtras: Record<string, number>;
 }) {
-  const invoiceLines = buildRoomInvoiceLines({ roomtypes, selectedRooms, travelers, personTypes });
-  const uniqueExtras = deduplicateExtras(extras);
+  const translate = useTranslations('public.booking');
+  const personTexts = usePersonTypeTexts();
+  const isolate = useLeftToRight();
+  const invoiceLines = buildRoomInvoiceLines({
+    roomtypes,
+    selectedRooms,
+    travelers,
+    personTypes,
+    translate,
+    isolate,
+    personTexts,
+  });
 
   return (
     <div className="space-y-2">
       {invoiceLines.map((line, index) => (
-        <div
+        <InvoiceRow
           key={`invoice-line-${index}`}
-          className="flex items-center border-b border-gray-200 py-2"
-        >
-          <div className="flex-[2] text-base text-gray-700">{line.label}</div>
-          <div className="w-16 text-center text-base text-gray-700">{line.quantity}</div>
-          <div className="w-20 text-right text-base text-gray-700">
-            € {formatAmount(line.quantity * line.price)}
-          </div>
-        </div>
+          label={line.label}
+          quantity={line.quantity}
+          amount={line.quantity * line.price}
+        />
       ))}
-      {uniqueExtras.map(({ extra, originalIndex }) => {
-        const extraKey = buildExtraKey(extra, originalIndex);
-        const quantity = selectedExtras[extraKey] || 0;
-        if (quantity === 0) {
-          return null;
-        }
-        return (
-          <div key={extraKey} className="flex items-center border-b border-gray-200 py-2">
-            <div className="flex-[2] text-base text-gray-700">Extra - {extra.name}</div>
-            <div className="w-16 text-center text-base text-gray-700">{quantity}</div>
-            <div className="w-20 text-right text-base text-gray-700">
-              € {formatAmount(calculateExtraTotal(extra, quantity))}
-            </div>
-          </div>
-        );
-      })}
+      <ExtraInvoiceRows extras={extras} selectedExtras={selectedExtras} />
     </div>
   );
 }
@@ -1203,19 +1281,23 @@ function DepositRows({
   depositAmount: number;
   textColor?: string | null;
 }) {
+  const translate = useTranslations('public.booking');
+  const money = useMoney();
   return (
     <>
       <div className="mt-2 flex justify-between">
-        <span className="text-gray-700">Aanbetaling ({depositPercentage}%)</span>
-        <span className="text-gray-700">€ {formatAmount(depositAmount)}</span>
+        <span className="text-gray-700">
+          {translate('summary.deposit', { percentage: depositPercentage })}
+        </span>
+        <span className="text-gray-700">{money(depositAmount)}</span>
       </div>
       <div className="my-4 border-b border-gray-300" />
       <div className="flex justify-between">
         <span className="font-bold" style={{ color: textColor || '#000' }}>
-          Nu te betalen:
+          {translate('summary.payNow')}
         </span>
         <span className="font-bold" style={{ color: textColor || '#000' }}>
-          € {formatAmount(depositAmount)}
+          {money(depositAmount)}
         </span>
       </div>
     </>
@@ -1235,16 +1317,19 @@ function PaymentTotalsSection({
   total: number;
   textColor?: string | null;
 }) {
+  const translate = useTranslations('public.booking');
+  const money = useMoney();
+  const minusMoney = useMinusMoney();
   return (
     <>
       <div className="mb-2 flex justify-between">
-        <span className="text-gray-700">Subtotaal</span>
-        <span className="text-gray-700">€ {formatAmount(subTotal)}</span>
+        <span className="text-gray-700">{translate('summary.subtotal')}</span>
+        <span className="text-gray-700">{money(subTotal)}</span>
       </div>
       {discountAmount > 0 && (
         <div className="mb-2 flex justify-between">
-          <span className="text-gray-700">Korting</span>
-          <span className="text-green-600">- € {formatAmount(discountAmount)}</span>
+          <span className="text-gray-700">{translate('summary.discount')}</span>
+          <span className="text-green-600">{minusMoney(discountAmount)}</span>
         </div>
       )}
       {discountAmount > 0 && (
@@ -1254,10 +1339,10 @@ function PaymentTotalsSection({
       )}
       <div className="flex justify-between">
         <span className="font-bold" style={{ color: textColor || '#000' }}>
-          Totaal
+          {translate('summary.total')}
         </span>
         <span className="font-bold" style={{ color: textColor || '#000' }}>
-          € {formatAmount(total)}
+          {money(total)}
         </span>
       </div>
     </>
@@ -1273,6 +1358,7 @@ function PaymentDetailsBlock(props: PaymentDetailsBlockProps) {
     headerBackgroundColor,
     textColor,
   } = props;
+  const translate = useTranslations('public.booking');
   const showDepositRow = depositEnabled && depositPercentage && paymentRegulation === 'deposit';
 
   return (
@@ -1281,12 +1367,12 @@ function PaymentDetailsBlock(props: PaymentDetailsBlockProps) {
       style={{ backgroundColor: resolveFormSurfaceColor(headerBackgroundColor, '#F9F4E8') }}
     >
       <h4 className="mb-4 text-xl font-bold" style={{ color: textColor || '#000' }}>
-        Betaaloverzicht
+        {translate('summary.paymentOverview')}
       </h4>
       <div className="mb-3 flex border-b border-gray-300 pb-2 text-base font-bold">
-        <div className="flex-[2] text-left">Product</div>
-        <div className="w-16 text-center">Aantal</div>
-        <div className="w-20 text-right">Subtotaal</div>
+        <div className="flex-[2] text-start">{translate('summary.columnProduct')}</div>
+        <div className="w-16 text-center">{translate('summary.columnQuantity')}</div>
+        <div className="w-20 text-end">{translate('summary.subtotal')}</div>
       </div>
       <InvoiceLinesTable {...props} />
       <div className="my-4 border-b border-gray-300" />
@@ -1338,11 +1424,12 @@ interface Step1LayoutProps extends SharedLayoutProps {
 
 function Step1Layout(props: Step1LayoutProps) {
   const { textColor, tripName } = props;
+  const translate = useTranslations('public.booking');
 
   return (
     <>
       <h2 className="mb-6 text-2xl font-bold" style={{ color: textColor || '#000' }}>
-        &nbsp;&nbsp;&nbsp;Boekingssamenvatting
+        <span className="ps-6">{translate('summary.title')}</span>
       </h2>
       <div className="w-full rounded-[32px] border border-gray-100/50 bg-white p-8 shadow-sm">
         <div className="rounded-2xl bg-white p-6 pt-3">
@@ -1350,7 +1437,7 @@ function Step1Layout(props: Step1LayoutProps) {
             className="mb-2 text-center text-2xl font-bold"
             style={{ color: textColor || '#000' }}
           >
-            {tripName}
+            <bdi>{tripName}</bdi>
           </h3>
           <div className="my-3 border-b-2 border-dashed border-gray-200" />
           <TripDatesSummary {...props} />
@@ -1372,15 +1459,16 @@ interface Step2LayoutProps extends SharedLayoutProps {
 
 function Step2Layout(props: Step2LayoutProps) {
   const { textColor } = props;
+  const translate = useTranslations('public.booking');
 
   return (
     <div className="flex h-full min-h-0 flex-col rounded-[32px] border border-gray-100/50 bg-white p-8 shadow-sm">
       <h2 className="mb-4 text-3xl font-bold" style={{ color: textColor || '#000' }}>
-        Uw boeking
+        {translate('summary.title2')}
       </h2>
       <TripInfoStep2 {...props} />
       <h3 className="mt-8 mb-4 text-xl font-bold" style={{ color: textColor || '#000' }}>
-        Boekingsoverzicht
+        {translate('summary.overview')}
       </h3>
       <div className="space-y-6">
         <TravelersOverviewStep2 {...props} />
@@ -1483,7 +1571,7 @@ function buildStep1ExtraProps(
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-function computeBookingTotals(props: BookingSummaryProps) {
+function computeBookingTotals(props: BookingSummaryProps, personTexts: PersonTexts) {
   const {
     personTypes,
     travelers,
@@ -1517,7 +1605,10 @@ function computeBookingTotals(props: BookingSummaryProps) {
     depositEnabled && depositPercentage && paymentRegulation === 'deposit'
       ? total * (depositPercentage / 100)
       : 0;
-  const personDiscountLines = buildPersonDiscountLines(travelers, personTypes);
+  const personDiscountLines = buildPersonDiscountLines(
+    travelers,
+    withShownSingular(personTypes, personTexts),
+  );
 
   return {
     personsList,
@@ -1545,7 +1636,7 @@ function useBookingSummaryState(props: BookingSummaryProps) {
     personDiscountLines,
     total,
     depositAmount,
-  } = computeBookingTotals(props);
+  } = computeBookingTotals(props, usePersonTypeTexts());
 
   const discount = useDiscountValidation({
     organizationId,

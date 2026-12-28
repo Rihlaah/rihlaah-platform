@@ -12,7 +12,8 @@ import {
 } from '@dnd-kit/core';
 
 import { BOARD_COLUMNS } from '@/lib/types/visa-board';
-import { DRAG_ANNOUNCEMENTS, DRAG_SCREEN_READER_INSTRUCTIONS } from '@/lib/visa/visa-board-copy';
+import { dragAnnouncements } from '@/lib/visa/visa-board-copy';
+import { useVisaText } from '@/hooks/useVisaText';
 
 import { VisaCardPreview } from './VisaCard';
 import VisaColumn from './VisaColumn';
@@ -38,7 +39,10 @@ function isBoardColumn(value: unknown): value is BoardColumn {
 
 /** One DndContext per trip, so a card can never be dropped on another trip. */
 export default function VisaBoardDnd({ trip, actions }: VisaBoardDndProps) {
+  const text = useVisaText();
   const [activeRow, setActiveRow] = useState<VisaBoardRow | null>(null);
+  // The drag announcements name the pilgrim: they are written into a masked element.
+  const [liveRegion, setLiveRegion] = useState<HTMLDivElement | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: POINTER_ACTIVATION_DISTANCE_PX },
@@ -59,13 +63,15 @@ export default function VisaBoardDnd({ trip, actions }: VisaBoardDndProps) {
     <DndContext
       sensors={sensors}
       accessibility={{
-        announcements: DRAG_ANNOUNCEMENTS,
-        screenReaderInstructions: { draggable: DRAG_SCREEN_READER_INSTRUCTIONS },
+        announcements: dragAnnouncements(text),
+        container: liveRegion ?? undefined,
+        screenReaderInstructions: { draggable: text.translate('drag.instructions') },
       }}
       onDragStart={(event) => setActiveRow(readRow(event))}
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveRow(null)}
     >
+      <div ref={setLiveRegion} data-ph-mask />
       <div className="grid gap-4 md:grid-cols-3">
         {BOARD_COLUMNS.map((column) => (
           <VisaColumn key={column} column={column} rows={trip.columns[column]} actions={actions} />

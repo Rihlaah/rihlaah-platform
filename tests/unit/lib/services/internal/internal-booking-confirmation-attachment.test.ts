@@ -249,3 +249,24 @@ describe('sendBookingConfirmation attachment', () => {
     expect(order).toEqual(['email', 'alert']);
   });
 });
+
+describe('the complete-profile link of the confirmation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    seedBooking();
+    tables.email_attachments = { data: null };
+    sendBrandedBookingConfirmationMock.mockResolvedValue({ success: true });
+  });
+
+  it('is our own page for an organization without a page on its website', async () => {
+    tables.sites = { data: [] };
+    const { sent } = await sendAndCapture();
+    expect(sent.portalLink).toMatch(/\/booking\/complete-profile\?token=tok$/);
+  });
+
+  it("is the website's page when the organization has one", async () => {
+    tables.sites = { data: [{ complete_profile_url: 'https://reizen.test/gegevens' }] };
+    const { sent } = await sendAndCapture();
+    expect(sent.portalLink).toBe('https://reizen.test/gegevens?token=tok');
+  });
+});

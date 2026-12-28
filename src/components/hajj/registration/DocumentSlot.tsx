@@ -4,16 +4,21 @@ import { useCallback, useRef } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
 import { nusukFileName, type NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
+import { SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
 import {
   FIELD_ERROR,
   FIELD_HINT,
+  FIELD_WARNING,
   hajjErrorId,
   hajjFieldId,
 } from '@/lib/utils/hajj-registration-ui';
 import PhotoSlot, { PHOTO_SLOT_BOX } from '@/components/hajj/device-photos/PhotoSlot';
 import PhotoSlotHeading from '@/components/hajj/device-photos/PhotoSlotHeading';
 import { HajjText, useHajjCopy } from '@/components/hajj/shell/HajjCopy';
+import { useAppLocale } from '@/hooks/useAppLocale';
+import { useHajjFailureText } from '@/hooks/useHajjFailureText';
 
 import type { DocumentUploadStatus } from '@/hooks/useHajjDocumentUpload';
 import type { HajjDocumentRequirement } from '@/lib/types/hajj';
@@ -26,6 +31,10 @@ export interface DocumentSlotProps {
   deviceFile: File | null;
   requirement: HajjDocumentRequirement;
   status: DocumentUploadStatus;
+  // The upload failed for a technical reason and the slot is still empty.
+  isNotSent?: boolean;
+  // Sends the same file again; absent after a reload, when the file is gone.
+  onRetry?: () => void;
   error?: string;
   organizationName: string;
   seasonSlug: string;
@@ -33,23 +42,41 @@ export interface DocumentSlotProps {
   onFile: (file: File) => Promise<boolean>;
 }
 
-const IMAGE_ALT: Record<NusukPhotoKind, string> = {
-  pasfoto: 'Uw pasfoto',
-  passport: 'Uw paspoortkopie',
-};
+/** Not the visitor's fault: the form goes out without this photo, or the upload is tried again. */
+function NotSentNotice({ kind, onRetry }: Pick<DocumentSlotProps, 'kind' | 'onRetry'>) {
+  const copy = useHajjCopy();
+  return (
+    <div role="alert" className="flex flex-col items-start gap-2">
+      <p className={FIELD_WARNING}>{copy(`registration.documents.notSent.${kind}`)}</p>
+      {onRetry ? (
+        <button type="button" className={SECONDARY_BUTTON} onClick={onRetry}>
+          {copy('registration.documents.notSent.retry')}
+        </button>
+      ) : (
+        <p className={FIELD_HINT}>{copy('registration.documents.notSent.chooseAgain')}</p>
+      )}
+    </div>
+  );
+}
 
-function UploadFeedback({ status }: { status: DocumentUploadStatus }) {
+function UploadFeedback(props: DocumentSlotProps) {
+  const { status } = props;
+  const copy = useHajjCopy();
+  const failureText = useHajjFailureText();
   if (status.state === 'uploading') {
     return (
       <p role="status" className="text-[15px] font-medium text-[var(--hajj-ink)]">
-        Bezig met versturen…
+        {copy('registration.submitting')}
       </p>
     );
+  }
+  if (props.isNotSent) {
+    return <NotSentNotice kind={props.kind} onRetry={props.onRetry} />;
   }
   if (status.state === 'error') {
     return (
       <p role="alert" className={FIELD_ERROR}>
-        {status.message}
+        {failureText(status)}
       </p>
     );
   }
@@ -57,18 +84,23 @@ function UploadFeedback({ status }: { status: DocumentUploadStatus }) {
 }
 
 function SlotIntro(props: DocumentSlotProps) {
+  const copy = useHajjCopy();
+  const locale = useAppLocale();
   const isOptional = props.requirement === 'optional';
   const suffix = isOptional ? (
-    <span className="font-normal text-[var(--hajj-muted)]"> (optioneel)</span>
+    <span className="font-normal text-[var(--hajj-muted)]">
+      {' '}
+      {copy('registration.documents.optional')}
+    </span>
   ) : null;
   return (
     <>
       <PhotoSlotHeading kind={props.kind} level="h5" suffix={suffix} />
-      {isOptional && !props.hasDocument && (
+      {isOptional && !props.hasDocument && !props.isNotSent && (
         <p className={FIELD_HINT}>
           <HajjText
-            formal={`Heeft u deze nu niet bij de hand? Dan kunt u hem later aan ${props.organizationName} geven.`}
-            informal={`Heb je deze nu niet bij de hand? Dan kun je hem later aan ${props.organizationName} geven.`}
+            id="registration.documents.laterHint"
+            values={{ name: isolateLeftToRight(props.organizationName, locale) }}
           />
         </p>
       )}
@@ -120,7 +152,7 @@ export default function DocumentSlot(props: DocumentSlotProps) {
     return (
       <section id={sectionId} tabIndex={-1} className={PHOTO_SLOT_BOX}>
         {header}
-        <p className={FIELD_HINT}>In de voorbeeldweergave worden geen foto’s verstuurd.</p>
+        <p className={FIELD_HINT}>{copy('registration.documents.previewNote')}</p>
       </section>
     );
   }
@@ -128,10 +160,7 @@ export default function DocumentSlot(props: DocumentSlotProps) {
     <PhotoSlot
       kind={props.kind}
       fileName={nusukFileName(props.kind)}
-      imageAlt={copy(
-        IMAGE_ALT[props.kind],
-        props.kind === 'pasfoto' ? 'Je pasfoto' : 'Je paspoortkopie',
-      )}
+      imageAlt={copy(`registration.documents.imageAlt.${props.kind}`)}
       file={props.deviceFile}
       isAdded={props.hasDocument}
       header={header}
@@ -140,7 +169,7 @@ export default function DocumentSlot(props: DocumentSlotProps) {
       sectionId={sectionId}
       describedBy={describedBy}
     >
-      <UploadFeedback status={props.status} />
+      <UploadFeedback {...props} />
     </PhotoSlot>
   );
 }

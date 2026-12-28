@@ -74,7 +74,12 @@ interface AccommodationWithRoomData {
 export class RoomAssignmentRefusedError extends Error {
   readonly code: string;
 
-  constructor(code: string, message: string) {
+  constructor(
+    code: string,
+    message: string,
+    /** Card #803: set when another hotel was booked, to ask for the confirmation. */
+    readonly otherHotel?: { hotelName: string; bookedHotelName: string },
+  ) {
     super(message);
     this.name = 'RoomAssignmentRefusedError';
     this.code = code;
@@ -134,7 +139,9 @@ async function fetchAccommodationIdForRoom(roomAvailabilityId: string): Promise<
   return data.accommodation_id;
 }
 
-async function checkTripArchivedViaRoomAvailability(roomAvailabilityId: string): Promise<void> {
+export async function checkTripArchivedViaRoomAvailability(
+  roomAvailabilityId: string,
+): Promise<void> {
   const accommodationId = await fetchAccommodationIdForRoom(roomAvailabilityId);
   await checkTripArchivedViaAccommodation(accommodationId);
 }
@@ -307,6 +314,11 @@ async function bulkInsertRooms(newRooms: NewRoomRecord[]): Promise<void> {
   if (error) {
     throw new Error(`Database error: ${error.message}`);
   }
+}
+
+/** Card #680: a guide in a room lapses with the room, so it needs the same warning as a pilgrim. */
+function holdsPilgrimsOrGuides(room: RoomAvailability): boolean {
+  return (room.assignments ?? []).length > 0 || (room.guide_assignments ?? []).length > 0;
 }
 
 async function processRoomRemovals(removals: RoomAvailability[]): Promise<void> {
@@ -521,17 +533,15 @@ export const roomTypeCountsService = {
     const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
     const changes = calculateRoomChanges(existingCounts, roomTypeCounts, existingRooms);
 
-    const roomsToRemoveWithPilgrims = changes.removals.filter(
-      (room) => room.assignments && room.assignments.length > 0,
-    );
+    const roomsToRemoveWithPeople = changes.removals.filter(holdsPilgrimsOrGuides);
 
-    if (roomsToRemoveWithPilgrims.length > 0) {
+    if (roomsToRemoveWithPeople.length > 0) {
       return {
         needsConfirmation: true,
         changes,
         roomTypeCounts,
-        affectedRooms: roomsToRemoveWithPilgrims,
-        totalAffectedPilgrims: roomsToRemoveWithPilgrims.reduce(
+        affectedRooms: roomsToRemoveWithPeople,
+        totalAffectedPilgrims: roomsToRemoveWithPeople.reduce(
           (sum, room) => sum + (room.assignments?.length ?? 0),
           0,
         ),
@@ -851,14 +861,18 @@ export const roomAssignmentService = {
    * server enforces archived trip, gender lock and capacity. A refusal
    * throws `RoomAssignmentRefusedError` whose message is the Dutch copy.
    */
-  async assignPilgrim(assignmentData: { room_availability_id: string; pilgrim_id: string }) {
+  async assignPilgrim(assignmentData: {
+    room_availability_id: string;
+    pilgrim_id: string;
+    other_hotel_confirmed?: boolean;
+  }) {
     const { assignPilgrimToRoomAction } = await import('@/lib/actions/room-assignment');
-    const result = await assignPilgrimToRoomAction(
-      assignmentData.room_availability_id,
-      assignmentData.pilgrim_id,
-    );
+    const { room_availability_id: roomId, pilgrim_id: pilgrimId } = assignmentData;
+    const result = await (assignmentData.other_hotel_confirmed
+      ? assignPilgrimToRoomAction(roomId, pilgrimId, true)
+      : assignPilgrimToRoomAction(roomId, pilgrimId));
     if (!result.ok) {
-      throw new RoomAssignmentRefusedError(result.code, result.error);
+      throw new RoomAssignmentRefusedError(result.code, result.error, result.otherHotel);
     }
     return result.assignment as RoomAssignment | null;
   },

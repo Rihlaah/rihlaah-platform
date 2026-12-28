@@ -5,11 +5,15 @@
 //
 // Card #184 adds a second family: an organization can serve the same flow from
 // a domain it owns (product.celebrityhajj.nl). Those cannot be derived from
-// anything, so they are registered explicitly — see BOOKING_CUSTOM_DOMAINS.
+// anything, so they are registered explicitly: on the site row in the database
+// (card #807), with BOOKING_CUSTOM_DOMAINS as the fallback.
 
 const BOOKING_APEX_HOST = 'book.rihlaah.com';
 const APP_APEX_HOST = 'app.rihlaah.com';
 const LOCAL_BOOKING_HOST = 'book.localhost';
+const OWN_DOMAINS = ['rihlaah.com', 'vercel.app'];
+const IPV4_ADDRESS = /^\d{1,3}(\.\d{1,3}){3}$/;
+const LOCAL_SUFFIXES = /\.(localhost|internal)$/;
 
 // Only the API namespaces the public booking flow needs. Anything else under
 // /api is answered as not-found — the booking host must not widen API
@@ -20,6 +24,8 @@ const SERVE_AS_IS_PREFIXES = [
   '/api/booking',
   '/api/public',
   '/api/health',
+  // Card #756: the site API, called server-to-server with a site key.
+  '/api/sites',
   '/_next',
 ];
 const SERVE_AS_IS_PATHS = ['/favicon.ico'];
@@ -53,13 +59,35 @@ function hostnameOf(host: string): string {
 }
 
 // Custom booking domains, as "<host>=<orgSlug>" pairs:
-//   BOOKING_CUSTOM_DOMAINS="product.demotravel.nl=umrah-travel,product.celebrityhajj.nl=celebrityhajj"
-// Adding an organization is one environment-variable entry and a DNS record on
-// their side; no code change. Read through a cache keyed on the raw value so
+//   BOOKING_CUSTOM_DOMAINS="product.demotravel.nl=demo-travel,product.celebrityhajj.nl=celebrityhajj"
+// The environment fallback of the database list. Read through a cache keyed on the raw value so
 // tests can vary it between cases without reaching into module state.
 let parsedCustomDomains: { raw: string; hosts: Map<string, string> } | null = null;
 
+// Card #807: the domains kept on the site rows in the database. This module is
+// client-importable, so it never reads them itself: the server-only loader
+// (booking-domain-loader.ts) hands them in before a server entry point asks.
+let databaseDomains: ReadonlyMap<string, string> = new Map();
+
+export function setDatabaseBookingDomains(domains: ReadonlyMap<string, string>): void {
+  databaseDomains = domains;
+}
+
+// Database entries come first, so the reverse lookup prefers them, and they win
+// over an environment entry for the same host.
 function customBookingDomains(): Map<string, string> {
+  const hosts = new Map(databaseDomains);
+
+  for (const [host, orgSlug] of environmentBookingDomains()) {
+    if (!hosts.has(host)) {
+      hosts.set(host, orgSlug);
+    }
+  }
+
+  return hosts;
+}
+
+function environmentBookingDomains(): Map<string, string> {
   const raw = process.env.BOOKING_CUSTOM_DOMAINS ?? '';
 
   if (parsedCustomDomains?.raw !== raw) {
@@ -132,12 +160,43 @@ export function isSharedBookingHost(host: string | null): boolean {
   );
 }
 
+// The hosts this deployment answers on by itself: rihlaah.com and its subdomains (no client
+// domain can be one of those), Vercel previews, the configured site addresses, and hosts that
+// can never be a client's domain (localhost, an IP address, a name without a dot).
+export function isOwnHost(host: string | null): boolean {
+  if (!host) {
+    return true;
+  }
+  const hostname = hostnameOf(host);
+
+  return (
+    OWN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) ||
+    isLocalHostname(hostname) ||
+    configuredSiteHostnames().includes(hostname)
+  );
+}
+
+function isLocalHostname(hostname: string): boolean {
+  return !hostname.includes('.') || IPV4_ADDRESS.test(hostname) || LOCAL_SUFFIXES.test(hostname);
+}
+
+function configuredSiteHostnames(): string[] {
+  return [process.env.NEXT_PUBLIC_SITE_URL, process.env.NEXT_PUBLIC_APP_URL]
+    .filter((url): url is string => !!url && URL.canParse(url))
+    .map((url) => new URL(url).hostname);
+}
+
 export function isBookingHost(host: string | null): boolean {
   return isSharedBookingHost(host) || (!!host && customBookingDomains().has(hostnameOf(host)));
 }
 
+// A shared booking host serves every organization; a custom domain only its own.
+export function isBookingHostFor(host: string | null, orgSlug: string | null): boolean {
+  return isSharedBookingHost(host) || (!!orgSlug && customBookingDomainOrg(host) === orgSlug);
+}
+
 // Only ever returns a booking origin we recognize, or null: one of our own
-// booking hosts, or a domain registered in BOOKING_CUSTOM_DOMAINS. The host
+// booking hosts, or a registered custom domain. The host
 // header can pick the environment, never an arbitrary return-URL target — this
 // is what the Stripe success/cancel URLs are built from, so a custom domain
 // that is not registered must keep falling through to NEXT_PUBLIC_APP_URL.
@@ -187,7 +246,7 @@ function hostOfOriginHeader(origin: string | null): string | null {
 // can grow per-organization layouts; non-booking hosts get null and the caller
 // falls back to the app origin.
 export function bookingReturnBaseFor(host: string | null, orgSlug: string | null): string | null {
-  const base = bookingBaseUrlFor(host);
+  const base = isBookingHostFor(host, orgSlug) ? bookingBaseUrlFor(host) : null;
 
   if (!base) {
     return null;
@@ -345,7 +404,7 @@ export interface HajjBasePathInput {
 }
 
 // The public base path of a season (no trailing slash), used for EVERY internal
-// link of the Hajj pages. A host registered in BOOKING_CUSTOM_DOMAINS for this
+// link of the Hajj pages. A registered custom domain of this
 // organization (also behind a proxy that reports it) gets the short form.
 export function hajjPublicBasePath(input: HajjBasePathInput): string {
   const onOwnDomain = input.requestHosts.some(

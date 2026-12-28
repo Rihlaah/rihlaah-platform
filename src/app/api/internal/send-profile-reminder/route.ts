@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { verifyAdminSecret } from '@/lib/services/internal/internal-auth';
 import { sendProfileReminder } from '@/lib/services/internal/internal-profile-reminder-service';
 import {
@@ -33,6 +35,7 @@ function reportIfUnhandled(
 }
 
 function mapServiceError(error: unknown): NextResponse {
+  noteRouteError(error);
   if (error instanceof InternalConfigError) {
     return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
   }
@@ -52,7 +55,9 @@ function mapServiceError(error: unknown): NextResponse {
   return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'send-profile-reminder' });
 }
 
-export async function POST(request: NextRequest) {
+// The caller (the reminder cron) still sends a `completionLink`; the platform makes the link itself,
+// because it can be a page on the organization's own website.
+async function handlePost(request: NextRequest) {
   let organizationId: string | undefined;
   try {
     verifyAdminSecret(request.headers.get('x-admin-secret'));
@@ -65,7 +70,6 @@ export async function POST(request: NextRequest) {
       customerEmail: body.customerEmail,
       customerName: body.customerName,
       bookingNumber: body.bookingNumber,
-      completionLink: body.completionLink,
       expiresInHours: body.expiresInHours,
       organizationId: body.organizationId,
     });
@@ -79,3 +83,5 @@ export async function POST(request: NextRequest) {
     return reportIfUnhandled(mapServiceError(error), organizationId);
   }
 }
+
+export const POST = withFailedRequestLog('/api/internal/send-profile-reminder', handlePost);

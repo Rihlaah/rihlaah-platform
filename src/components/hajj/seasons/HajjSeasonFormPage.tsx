@@ -1,15 +1,20 @@
 'use client';
 
-import { notFound } from 'next/navigation';
+import { notFound, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { HajjSeasonApiError } from '@/lib/repositories/hajj-season-api-error';
 import { EMPTY_SEASON_FORM_VALUES } from '@/lib/services/hajj-seasons/hajj-season-form-values';
+import { HAJJ_SEASONS_PATH } from '@/lib/services/hajj-seasons/hajj-season-paths';
+import HajjSeasonTabs from '@/components/hajj/packages/HajjSeasonTabs';
 import PageTitle from '@/components/layout/PageTitle';
 import { useHajjSeason } from '@/hooks/queries/useHajjSeasons';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useHajjSeasonFormActions } from '@/hooks/useHajjSeasonFormActions';
 
+import HajjPriceMailPanel from './HajjPriceMailPanel';
 import HajjSeasonAddresses from './HajjSeasonAddresses';
+import HajjSeasonDelete from './HajjSeasonDelete';
 import HajjSeasonForm from './HajjSeasonForm';
 import HajjSeasonPublishPanel from './HajjSeasonPublishPanel';
 import HajjSeasonShell from './HajjSeasonShell';
@@ -26,7 +31,9 @@ interface SeasonFormBodyProps {
 }
 
 function SeasonFormBody({ seasonId, season }: SeasonFormBodyProps) {
+  const translate = useTranslations('hajj.seasonForm');
   const actions = useHajjSeasonFormActions(seasonId);
+  const router = useRouter();
   return (
     <div className="flex flex-col gap-6">
       {season && (
@@ -37,12 +44,13 @@ function SeasonFormBody({ seasonId, season }: SeasonFormBodyProps) {
             errorMessage={actions.statusError}
             onChange={actions.changeStatusOf}
           />
+          <HajjPriceMailPanel season={season} />
           <HajjSeasonAddresses slug={season.slug} addresses={season.addresses} />
         </>
       )}
       <HajjSeasonForm
         initialValues={season ? season.values : EMPTY_SEASON_FORM_VALUES}
-        submitLabel={season ? 'Opslaan' : 'Seizoen aanmaken'}
+        submitLabel={season ? translate('save') : translate('create')}
         isSaving={actions.isSaving}
         serverErrors={actions.fieldErrors}
         formError={actions.formError}
@@ -50,8 +58,13 @@ function SeasonFormBody({ seasonId, season }: SeasonFormBodyProps) {
       />
       {actions.saved && (
         <p role="status" className="text-green-700">
-          Opgeslagen.
+          {translate('saved')}
         </p>
+      )}
+      {season && (
+        <div>
+          <HajjSeasonDelete season={season} onDeleted={() => router.push(HAJJ_SEASONS_PATH)} />
+        </div>
       )}
     </div>
   );
@@ -59,6 +72,7 @@ function SeasonFormBody({ seasonId, season }: SeasonFormBodyProps) {
 
 export default function HajjSeasonFormPage({ seasonId }: { seasonId: string | null }) {
   useDashboardGuard();
+  const translate = useTranslations('hajj');
   const { data: season, isPending, error } = useHajjSeason(seasonId ?? '');
 
   if (seasonId && error instanceof HajjSeasonApiError && error.status === HTTP_NOT_FOUND) {
@@ -67,11 +81,17 @@ export default function HajjSeasonFormPage({ seasonId }: { seasonId: string | nu
   const isLoading = seasonId !== null && isPending;
   return (
     <HajjSeasonShell>
-      <PageTitle title={season?.name ?? (seasonId ? 'Seizoen' : 'Nieuw seizoen')} />
+      <PageTitle
+        title={
+          season?.name ??
+          (seasonId ? translate('seasonForm.titleSeason') : translate('seasonForm.titleNew'))
+        }
+      />
+      <HajjSeasonTabs seasonId={seasonId} active="season" />
       {isLoading ? (
         <div
           role="status"
-          aria-label="Laden"
+          aria-label={translate('loading')}
           className="h-64 animate-pulse rounded-lg bg-gray-100"
         />
       ) : (

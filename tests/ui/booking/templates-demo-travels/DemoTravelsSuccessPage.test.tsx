@@ -6,7 +6,7 @@ import type { CustomTemplateOrgInfo } from '@/components/booking/templates/Templ
 // next/font/google needs Next's bundler transform; Vitest imports the file raw.
 vi.mock('next/font/google', () => {
   const font = () => ({ className: 'font-mock', variable: 'font-variable-mock' });
-  return { Cinzel: font, Work_Sans: font, Oswald: font };
+  return { Mona_Sans: font, Oswald: font };
 });
 
 const { default: DemoTravelsSuccessPage } =
@@ -108,7 +108,7 @@ describe('DemoTravelsSuccessPage', () => {
   it('renders the company wordmark when no logo is uploaded', () => {
     renderPage();
     expect(screen.queryByRole('img', { name: 'Demo Travels' })).toBeNull();
-    expect(screen.getByRole('banner')).toHaveTextContent('Demo Travels');
+    expect(screen.getByRole('banner')).toHaveTextContent('DEMO TRAVELS');
   });
 
   it('renders the uploaded logo instead of the wordmark', () => {
@@ -118,13 +118,14 @@ describe('DemoTravelsSuccessPage', () => {
 
   it('renders the phone pill in the header and omits it without a phone', () => {
     const { unmount } = renderPage();
-    expect(within(screen.getByRole('banner')).getByRole('link')).toHaveTextContent(
-      '+31 (0)20 123 45 67',
-    );
+    const phoneLinks = within(screen.getByRole('banner')).getAllByRole('link', {
+      name: '+31 (0)20 123 45 67',
+    });
+    expect(phoneLinks[0]).toHaveAttribute('href', 'tel:+31201234567');
     unmount();
 
     renderPage({ phone: null });
-    expect(within(screen.getByRole('banner')).queryByRole('link')).toBeNull();
+    expect(within(screen.getByRole('banner')).queryAllByRole('link', { name: /\+31/ })).toEqual([]);
   });
 
   it('renders no script elements (analytics stay with the page)', () => {

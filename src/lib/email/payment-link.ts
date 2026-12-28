@@ -1,51 +1,64 @@
-'use server';
+import 'server-only';
 
-import { PaymentLinkEmail } from '@/emails/PaymentLinkEmail';
+import { PaymentLinkEmail, paymentLinkSubject } from '@/emails/PaymentLinkEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
+import { customerNameFor, localizedAmount, tripNameFor } from './localized-facts';
+import { resolveEmailLanguage } from './recipient-language';
+import { rihlaahFrom } from './rihlaah-sender';
+import { sendEmail } from './send-email';
 
+import type { EmailLanguage } from './email-language';
 import type { EmailBranding } from '@/emails/EmailLayout';
 
 interface SendBrandedPaymentLinkEmailParams {
   to: string;
-  customerName: string;
+  // `null` = unknown: the language of the mail writes the stand-in.
+  customerName: string | null;
   bookingNumber: string;
-  tripName: string;
-  amount: string; // Formatted currency string
+  tripName: string | null;
+  amount: string; // Formatted currency string (Dutch)
+  /** Card #703: the raw amount, so other languages can format it themselves. */
+  amountValue?: number;
   paymentLink: string;
   branding: EmailBranding;
   bookingId?: string | null;
   organizationId?: string | null;
 }
 
-export const sendBrandedPaymentLinkEmail = async ({
-  to,
-  customerName,
-  bookingNumber,
-  tripName,
-  amount,
-  paymentLink,
-  branding,
-  bookingId,
-  organizationId,
-}: SendBrandedPaymentLinkEmailParams) => {
-  try {
-    const subject = `Betaallink voor je ${tripName} reis`;
+function paymentLinkMessage(params: SendBrandedPaymentLinkEmailParams, language: EmailLanguage) {
+  const { customerName, bookingNumber, amount, amountValue, paymentLink, branding } = params;
+  return PaymentLinkEmail({
+    customerName: customerNameFor(language, customerName),
+    bookingNumber,
+    tripName: tripNameFor(language, params.tripName),
+    amount: localizedAmount(language, amount, amountValue),
+    paymentLink,
+    branding,
+    language,
+  });
+}
 
-    const data = await resend.emails.send({
-      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: PaymentLinkEmail({
-        customerName,
-        bookingNumber,
-        tripName,
-        amount,
-        paymentLink,
-        branding,
-      }),
+export const sendBrandedPaymentLinkEmail = async (params: SendBrandedPaymentLinkEmailParams) => {
+  const { to, bookingNumber, tripName, branding, bookingId, organizationId } = params;
+  try {
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
     });
+    const subject = paymentLinkSubject(tripNameFor(language, tripName), language);
+
+    const data = await sendEmail(
+      organizationId,
+      {
+        from: rihlaahFrom(branding.companyName),
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: paymentLinkMessage(params, language),
+      },
+      'payment_link',
+    );
 
     if (data && !data.error) {
       await logEmailToDB({
@@ -55,6 +68,7 @@ export const sendBrandedPaymentLinkEmail = async ({
         subject,
         category: 'payment_link',
         organizationId: organizationId || null,
+        locale: language.locale,
       });
     }
 

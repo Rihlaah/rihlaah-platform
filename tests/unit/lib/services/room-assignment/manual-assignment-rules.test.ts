@@ -87,6 +87,24 @@ describe('refusalFromRpcMessage', () => {
     });
   });
 
+  it.each([
+    ['GUIDE_NOT_ON_TRIP', 'Deze begeleider hoort niet bij deze reis.'],
+    ['GUIDE_ALREADY_IN_ROOM', 'Deze begeleider staat al in een kamer van dit hotel.'],
+    [
+      'GUIDE_GENDER_UNKNOWN',
+      'Het geslacht van deze begeleider is niet ingevuld. Vul dit in bij de begeleider of kies een kamer zonder geslacht.',
+    ],
+  ])('maps the guide refusal %s to its Dutch copy', (message, copy) => {
+    expect(refusalFromRpcMessage(message)).toEqual({ code: message, error: copy });
+  });
+
+  it('keeps the pilgrim refusals for the guide path: a full or locked room', () => {
+    expect(refusalFromRpcMessage('ROOM_FULL')?.code).toBe('ROOM_FULL');
+    expect(refusalFromRpcMessage('ROOM_GENDER_LOCKED:men')?.error).toBe(
+      'Deze kamer is voor mannen.',
+    );
+  });
+
   it('returns null for unknown or missing messages', () => {
     expect(refusalFromRpcMessage('duplicate key value')).toBeNull();
     expect(refusalFromRpcMessage(undefined)).toBeNull();

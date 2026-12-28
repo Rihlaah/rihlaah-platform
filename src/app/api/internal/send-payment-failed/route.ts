@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { verifyAdminSecret } from '@/lib/services/internal/internal-auth';
 import { sendPaymentFailedMail } from '@/lib/services/internal/internal-payment-failed-service';
 import {
@@ -39,6 +41,7 @@ function reportIfUnhandled(response: NextResponse, bookingId: string | undefined
 }
 
 function mapServiceError(error: unknown): NextResponse {
+  noteRouteError(error);
   if (error instanceof InternalConfigError) {
     return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
   }
@@ -58,7 +61,7 @@ function mapServiceError(error: unknown): NextResponse {
   return apiError(API_ERRORS.INTERNAL, 500, { error, context: 'send-payment-failed' });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   let bookingId: string | undefined;
   try {
     verifyAdminSecret(request.headers.get('x-admin-secret'));
@@ -74,3 +77,5 @@ export async function POST(request: NextRequest) {
     return reportIfUnhandled(mapServiceError(error), bookingId);
   }
 }
+
+export const POST = withFailedRequestLog('/api/internal/send-payment-failed', handlePost);

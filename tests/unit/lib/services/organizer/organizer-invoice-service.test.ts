@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Card #192: the organizer invoice page crashed for every booking with
 // "Cannot read properties of null (reading 'map')". Root cause -
@@ -73,7 +73,13 @@ const organizationFixture = {
 
 const brandingFixture = { branding_logo_url: null, branding_button_color: '#123456' };
 const tripFixture = { id: 'trip-1', trip_name: 'Umrah Reis' };
-const dbUserFixture = { id: 'db-user-1', organization_id: ORG_ID };
+const dbUserFixture = {
+  id: 'db-user-1',
+  organization_id: ORG_ID,
+  role: ['organizer'],
+  status: 'active',
+  login_app_id: null,
+};
 
 function resolveSingle(table: string) {
   if (table === 'bookings') {
@@ -102,6 +108,9 @@ function resolveMaybeSingle(table: string) {
 }
 
 function resolveAwait(table: string, usedIn: boolean) {
+  if (table === 'users') {
+    return { data: [dbUserFixture], error: null };
+  }
   if (table === 'booking_pilgrims') {
     return usedIn
       ? { data: [{ id: pilgrimFixture.id, person_type_label: 'Volwassenen' }], error: null }
@@ -269,5 +278,52 @@ describe('Card #240 P3: getInvoiceData resolves person_types', () => {
       'Kinderen',
       "Baby's",
     ]);
+  });
+});
+
+// Card #681, bug 6: the invoice date in the API payload (printed raw on the
+// invoice page and in the PDF) is the Dutch calendar day, whatever zone the
+// server runs in.
+describe('getInvoiceData invoice date (card #681, bug 6)', () => {
+  const originalTimeZone = process.env.TZ;
+  const originalInvoiceDate = invoiceFixture.invoice_date;
+  const originalCreatedAt = invoiceFixture.created_at;
+
+  afterEach(() => {
+    invoiceFixture.invoice_date = originalInvoiceDate;
+    invoiceFixture.created_at = originalCreatedAt;
+    if (originalTimeZone === undefined) {
+      delete process.env.TZ;
+      return;
+    }
+    process.env.TZ = originalTimeZone;
+  });
+
+  async function printedInvoiceDate(): Promise<string> {
+    const { getInvoiceData } = await importService();
+    const result = await getInvoiceData({
+      bookingId: BOOKING_ID,
+      authHeader: 'Bearer test-token',
+      organizationId: null,
+      invoiceId: null,
+    });
+    return result.invoice_date;
+  }
+
+  it('prints the Dutch day for an invoice created just after Amsterdam midnight', async () => {
+    process.env.TZ = 'UTC';
+    // @ts-expect-error - the invoice has no separate invoice date in this case
+    invoiceFixture.invoice_date = null;
+    // 5 dec 00:30 in Amsterdam, still 4 dec on a UTC server.
+    invoiceFixture.created_at = '2026-12-04T23:30:00.000Z';
+
+    expect(await printedInvoiceDate()).toBe('05-12-2026');
+  });
+
+  it('keeps the day of a date-only invoice date on a server west of Amsterdam', async () => {
+    process.env.TZ = 'America/Los_Angeles';
+    invoiceFixture.invoice_date = '2026-12-05';
+
+    expect(await printedInvoiceDate()).toBe('05-12-2026');
   });
 });

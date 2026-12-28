@@ -764,3 +764,15 @@ describe('hajjPublicBasePath', () => {
     ).toBe('/hadj/other/2027');
   });
 });
+
+describe('bookingHostAction — site API (card #756)', () => {
+  it('serves the server-to-server site API as-is on a booking host', () => {
+    expect(bookingHostAction('/api/sites')).toEqual({ kind: 'serve' });
+    expect(bookingHostAction('/api/sites/v1/trips')).toEqual({ kind: 'serve' });
+  });
+
+  it('keeps refusing a look-alike path', () => {
+    expect(bookingHostAction('/api/sitesettings')).not.toEqual({ kind: 'serve' });
+    expect(bookingHostAction('/api/sitesettings/x')).toEqual({ kind: 'not-found-page' });
+  });
+});

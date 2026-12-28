@@ -1,10 +1,14 @@
-import 'dayjs/locale/nl';
-
 import dayjs from 'dayjs';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { standardHotels, upgradeHotelsOf } from '@/lib/utils/upgrade-hotels';
 
-dayjs.locale('nl');
+import {
+  INVALID_TIME_ZONE,
+  isInvalidTimeZoneFailure,
+  resolveActivityTimeZone,
+} from './activity-time-zone';
+import { type ActivityPair, pairWithExisting } from './trip-schedule-matching';
 
 export interface ActivityData {
   trip_id: string;
@@ -15,11 +19,15 @@ export interface ActivityData {
   remarks: string | null;
   activity_type?: string | null;
   deadline_time?: string | null;
+  /** IANA zone of the place where the activity happens (activities.time_zone). */
+  time_zone?: string | null;
   send_notification?: boolean;
   show_in_schedule?: boolean;
   response_type?: string | null;
   target_group?: string | null;
   is_manual?: boolean;
+  /** The standard hotel of the stay of a check-in or check-out item (card #805). */
+  stay_accommodation_id?: string | null;
 }
 
 export interface CreateSingleActivityInput {
@@ -30,8 +38,9 @@ export interface CreateSingleActivityInput {
   remarks?: string | null;
   activity_type?: string | null;
   deadline_time?: string | null;
+  /** IANA zone; omitted = the server fills the stay zone of that date, else Europe/Amsterdam. */
+  time_zone?: string | null;
   send_notification?: boolean;
-  show_in_schedule?: boolean;
   response_type?: string | null;
   target_group?: string | null;
   is_manual?: boolean;
@@ -56,15 +65,22 @@ interface FlightSegment {
   departure_date?: string | null;
   departure_airport: string | null;
   arrival_airport: string | null;
+  /** IANA zone of the departure airport (card #681); null when unknown. */
+  departure_time_zone?: string | null;
 }
 
 interface AccommodationRecord {
+  id?: string;
+  /** Set on an upgrade hotel: the standard hotel of its stay. */
+  upgrade_of_id?: string | null;
   city: string;
   hotel_name: string;
   check_in_date: string;
   check_out_date: string;
   check_in_time: string | null;
   check_out_time: string | null;
+  /** IANA zone of the stay's place (card #681); null when unknown. */
+  time_zone?: string | null;
 }
 
 interface TransportRecord {
@@ -72,6 +88,14 @@ interface TransportRecord {
   transport_type: string;
   transport_date: string;
   transport_time: string;
+  /** IANA zone of the place of the transfer (card #681); null when unknown. */
+  time_zone?: string | null;
+}
+
+// A generated item keeps the zone of its source; without one the key is left
+// out and the server fills its default (stay zone of that date, else Amsterdam).
+function zoneOf(source: { time_zone?: string | null }): { time_zone?: string } {
+  return source.time_zone ? { time_zone: source.time_zone } : {};
 }
 
 function determineActivityType(name: string, description: string): string {
@@ -102,14 +126,20 @@ function determineActivityType(name: string, description: string): string {
 }
 
 const GENERATED_ACTIVITY_RESPONSE_TYPE = 'confirm_presence';
+const GENERATED_ACTIVITY_TARGET_GROUP = 'all';
 
+// Every generated activity (flight, transport, check-in, check-out) is built here.
 function buildActivityWithType(
-  activityData: Omit<ActivityData, 'activity_type' | 'is_manual' | 'response_type'>,
+  activityData: Omit<
+    ActivityData,
+    'activity_type' | 'is_manual' | 'response_type' | 'target_group'
+  >,
 ): ActivityData {
   return {
     ...activityData,
     activity_type: determineActivityType(activityData.name, activityData.description),
     response_type: GENERATED_ACTIVITY_RESPONSE_TYPE,
+    target_group: GENERATED_ACTIVITY_TARGET_GROUP,
     is_manual: false,
   };
 }
@@ -164,6 +194,7 @@ function generateHeenvluchtActivities(
       name: buildHeenvluchtName(segment, index, segments.length),
       description: buildFlightDescription(segment),
       remarks: null,
+      ...zoneOf({ time_zone: segment.departure_time_zone }),
     }),
   );
 }
@@ -181,6 +212,7 @@ function generateTerugvluchtActivities(
       name: buildTerugvluchtName(segment, index, segments.length),
       description: buildFlightDescription(segment),
       remarks: null,
+      ...zoneOf({ time_zone: segment.departure_time_zone }),
     }),
   );
 }
@@ -206,6 +238,7 @@ function generateTransportActivities(
       name: transport.route_name ?? 'Transport',
       description: buildTransportDescription(transport),
       remarks: null,
+      ...zoneOf(transport),
     }),
   );
 }
@@ -231,100 +264,95 @@ function findTransportsNotOnDates(
   );
 }
 
-function generateFirstAccommodationActivities(
+const FIRST_CHECKIN_TIME = '14:00';
+const LATER_CHECKIN_TIME = '18:30';
+const DEFAULT_CHECKOUT_TIME = '13:00';
+const APP_HINT = 'Houd de app in de gaten voor verdere instructies van je begeleider.';
+
+/** A standard hotel with the names of all hotels of its stay. */
+interface Stay {
+  hotel: AccommodationRecord;
+  hotelNames: string[];
+}
+
+function staysOf(sortedAccommodations: AccommodationRecord[]): Stay[] {
+  return standardHotels(sortedAccommodations).map((hotel) => ({
+    hotel,
+    hotelNames: [
+      hotel.hotel_name,
+      ...upgradeHotelsOf(sortedAccommodations, hotel.id ?? '')
+        .map((upgrade) => upgrade.hotel_name)
+        .sort((first, second) => first.localeCompare(second)),
+    ],
+  }));
+}
+
+/** "VOCO of The Address"; the server recognises "A, B of C" for more hotels. */
+function hotelChoice(names: string[]): string {
+  const last = names[names.length - 1];
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} of ${last}` : last;
+}
+
+function stayLinkOf(hotel: AccommodationRecord): { stay_accommodation_id?: string } {
+  return hotel.id ? { stay_accommodation_id: hotel.id } : {};
+}
+
+// The server compares a generated item with these defaults: only the first stay
+// of the trip (by date) checks in at 14:00.
+function buildCheckIn(tripId: string, stay: Stay, firstDate: string): ActivityData {
+  const { hotel } = stay;
+  const defaultTime = hotel.check_in_date > firstDate ? LATER_CHECKIN_TIME : FIRST_CHECKIN_TIME;
+  return buildActivityWithType({
+    trip_id: tripId,
+    date: hotel.check_in_date,
+    time: hotel.check_in_time ?? defaultTime,
+    name: `Inchecken hotel ${hotel.city}`,
+    description: `Inchecken in ${hotelChoice(stay.hotelNames)}. ${APP_HINT}`,
+    remarks: null,
+    ...zoneOf(hotel),
+    ...stayLinkOf(hotel),
+  });
+}
+
+function buildCheckOut(tripId: string, stay: Stay): ActivityData {
+  const { hotel } = stay;
+  return buildActivityWithType({
+    trip_id: tripId,
+    date: hotel.check_out_date,
+    time: hotel.check_out_time ?? DEFAULT_CHECKOUT_TIME,
+    name: `Uitchecken hotel ${hotel.city}`,
+    description: `Uitchecken uit ${hotelChoice(stay.hotelNames)}. ${APP_HINT}`,
+    remarks: null,
+    ...zoneOf(hotel),
+    ...stayLinkOf(hotel),
+  });
+}
+
+// Transfers of the first arrival come before its check-in, transfers of a
+// check-out day after the check-out. Each day is placed once.
+function generateStayActivities(
   tripId: string,
-  accommodation: AccommodationRecord,
-  transportsFromAirport: TransportRecord[],
+  stays: Stay[],
+  sortedTransport: TransportRecord[],
 ): ActivityData[] {
-  const activities: ActivityData[] = [];
+  const firstDate = stays[0].hotel.check_in_date;
+  const consumedDates: string[] = [];
+  const transportsOf = (date: string) => {
+    if (consumedDates.includes(date)) {
+      return [];
+    }
+    consumedDates.push(date);
+    return generateTransportActivities(tripId, findTransportsOnDate(sortedTransport, date));
+  };
 
-  activities.push(...generateTransportActivities(tripId, transportsFromAirport));
-
-  activities.push(
-    buildActivityWithType({
-      trip_id: tripId,
-      date: accommodation.check_in_date,
-      time: accommodation.check_in_time ?? '14:00',
-      name: `Inchecken hotel ${accommodation.city}`,
-      description: `Inchecken in ${accommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
-      remarks: null,
-    }),
-  );
-
-  return activities;
-}
-
-function generateCheckoutWithTransport(
-  tripId: string,
-  accommodation: AccommodationRecord,
-  transportsOnDay: TransportRecord[],
-): ActivityData[] {
-  const activities: ActivityData[] = [];
-
-  activities.push(
-    buildActivityWithType({
-      trip_id: tripId,
-      date: accommodation.check_out_date,
-      time: accommodation.check_out_time ?? '13:00',
-      name: `Uitchecken hotel ${accommodation.city}`,
-      description: `Uitchecken uit ${accommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
-      remarks: null,
-    }),
-  );
-
-  activities.push(...generateTransportActivities(tripId, transportsOnDay));
-
-  return activities;
-}
-
-const DEFAULT_SECOND_CHECKIN_TIME = '18:30';
-
-interface TwoAccommodationParams {
-  tripId: string;
-  firstAccommodation: AccommodationRecord;
-  secondAccommodation: AccommodationRecord;
-  sortedTransport: TransportRecord[];
-}
-
-function generateSecondAccommodationActivities(params: TwoAccommodationParams): ActivityData[] {
-  const { tripId, firstAccommodation, secondAccommodation, sortedTransport } = params;
-  const activities: ActivityData[] = [];
-  const checkoutTransports = findTransportsOnDate(
-    sortedTransport,
-    firstAccommodation.check_out_date,
-  );
-  activities.push(...generateCheckoutWithTransport(tripId, firstAccommodation, checkoutTransports));
-
-  activities.push(
-    buildActivityWithType({
-      trip_id: tripId,
-      date: secondAccommodation.check_in_date,
-      time: secondAccommodation.check_in_time ?? DEFAULT_SECOND_CHECKIN_TIME,
-      name: `Inchecken hotel ${secondAccommodation.city}`,
-      description: `Inchecken in ${secondAccommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
-      remarks: null,
-    }),
-  );
-
-  const airportTransports = findTransportsOnDate(
-    sortedTransport,
-    secondAccommodation.check_out_date,
-  );
-  activities.push(...generateCheckoutWithTransport(tripId, secondAccommodation, airportTransports));
-  return activities;
-}
-
-function buildConsumedTransportDates(sortedAccommodations: AccommodationRecord[]): string[] {
-  const firstAccommodation = sortedAccommodations[0];
-  const consumedDates = [firstAccommodation.check_in_date];
-
-  if (sortedAccommodations.length > 1) {
-    consumedDates.push(firstAccommodation.check_out_date, sortedAccommodations[1].check_out_date);
-  } else {
-    consumedDates.push(firstAccommodation.check_out_date);
+  const activities = transportsOf(firstDate);
+  for (const stay of stays) {
+    activities.push(buildCheckIn(tripId, stay, firstDate), buildCheckOut(tripId, stay));
+    activities.push(...transportsOf(stay.hotel.check_out_date));
   }
 
-  return consumedDates;
+  const unmatched = findTransportsNotOnDates(sortedTransport, consumedDates);
+  return [...activities, ...generateTransportActivities(tripId, unmatched)];
 }
 
 function generateAccommodationActivities(
@@ -332,45 +360,11 @@ function generateAccommodationActivities(
   sortedAccommodations: AccommodationRecord[],
   sortedTransport: TransportRecord[],
 ): ActivityData[] {
-  if (sortedAccommodations.length === 0) {
+  const stays = staysOf(sortedAccommodations);
+  if (stays.length === 0) {
     return generateTransportActivities(tripId, sortedTransport);
   }
-
-  const firstAccommodation = sortedAccommodations[0];
-  const transportsFromAirport = findTransportsOnDate(
-    sortedTransport,
-    firstAccommodation.check_in_date,
-  );
-  const activities = generateFirstAccommodationActivities(
-    tripId,
-    firstAccommodation,
-    transportsFromAirport,
-  );
-
-  if (sortedAccommodations.length > 1) {
-    activities.push(
-      ...generateSecondAccommodationActivities({
-        tripId,
-        firstAccommodation,
-        secondAccommodation: sortedAccommodations[1],
-        sortedTransport,
-      }),
-    );
-  } else {
-    const airportTransports = findTransportsOnDate(
-      sortedTransport,
-      firstAccommodation.check_out_date,
-    );
-    activities.push(
-      ...generateCheckoutWithTransport(tripId, firstAccommodation, airportTransports),
-    );
-  }
-
-  const consumedDates = buildConsumedTransportDates(sortedAccommodations);
-  const unmatchedTransports = findTransportsNotOnDates(sortedTransport, consumedDates);
-  activities.push(...generateTransportActivities(tripId, unmatchedTransports));
-
-  return activities;
+  return generateStayActivities(tripId, stays, sortedTransport);
 }
 
 function sortTripData(trip: TripWithDetails): {
@@ -449,59 +443,6 @@ async function fetchExistingSystemActivities(tripId: string): Promise<ActivityDa
   return (data ?? []) as ActivityData[];
 }
 
-const TIME_FORMAT_LENGTH = 5;
-
-function buildActivityKey(date: string, time: string, name: string): string {
-  const normalizedTijd = time ? time.substring(0, TIME_FORMAT_LENGTH) : '';
-  const normalizedName = name ? name.trim() : '';
-  return `${date}_${normalizedTijd}_${normalizedName}`;
-}
-
-function buildDatumNaamKey(date: string, name: string): string {
-  const normalizedName = name ? name.trim() : '';
-  return `${date}_${normalizedName}`;
-}
-
-function buildExistingActivityMaps(existingActivities: ActivityData[]): {
-  byKey: Map<string, ActivityData>;
-  byDatumNaam: Map<string, ActivityData>;
-} {
-  const byKey = new Map<string, ActivityData>();
-  const byDatumNaam = new Map<string, ActivityData>();
-
-  for (const activity of existingActivities) {
-    const key = buildActivityKey(activity.date, activity.time, activity.name);
-    byKey.set(key, activity);
-
-    const dateNaamKey = buildDatumNaamKey(activity.date, activity.name);
-    const existing = byDatumNaam.get(dateNaamKey);
-    const hasOpmerkingen = activity.remarks && activity.remarks !== '';
-    if (!existing || hasOpmerkingen) {
-      byDatumNaam.set(dateNaamKey, activity);
-    }
-  }
-
-  return { byKey, byDatumNaam };
-}
-
-function preserveOpmerkingen(
-  activities: ActivityData[],
-  byKey: Map<string, ActivityData>,
-  byDatumNaam: Map<string, ActivityData>,
-): ActivityData[] {
-  return activities.map((activity) => {
-    const key = buildActivityKey(activity.date, activity.time, activity.name);
-    const dateNaamKey = buildDatumNaamKey(activity.date, activity.name);
-    const matched = byKey.get(key) ?? byDatumNaam.get(dateNaamKey);
-
-    if (matched?.remarks && matched.remarks !== '') {
-      return { ...activity, remarks: matched.remarks };
-    }
-
-    return activity;
-  });
-}
-
 async function insertActivities(activities: ActivityData[]): Promise<ActivityData[]> {
   const { data, error } = await getSupabaseAdmin().from('activities').insert(activities).select();
 
@@ -522,30 +463,9 @@ async function deleteActivitiesById(ids: string[]): Promise<void> {
 
 type ActivityWithId = ActivityData & { id: string };
 
-function resolvePreservedOpmerkingen(
-  newOpmerkingen: string | null | undefined,
-  existingOpmerkingen: string | null | undefined,
-): string | null {
-  const newIsEmpty = !newOpmerkingen || newOpmerkingen === null;
-  return newIsEmpty && existingOpmerkingen ? existingOpmerkingen : (newOpmerkingen ?? null);
-}
-
-function classifyActivityForUpsert(
-  newActivity: ActivityData,
-  byKey: Map<string, ActivityData>,
-  byDatumNaam: Map<string, ActivityData>,
-): { toUpdate: ActivityWithId | null; toInsert: ActivityData | null } {
-  const key = buildActivityKey(newActivity.date, newActivity.time, newActivity.name);
-  const dateNaamKey = buildDatumNaamKey(newActivity.date, newActivity.name);
-  const matched = byKey.get(key) ?? byDatumNaam.get(dateNaamKey);
-  const matchedWithId = matched as (ActivityData & { id?: string }) | undefined;
-
-  if (matchedWithId?.id) {
-    const remarks = resolvePreservedOpmerkingen(newActivity.remarks, matched?.remarks);
-    return { toUpdate: { ...newActivity, id: matchedWithId.id, remarks }, toInsert: null };
-  }
-
-  return { toUpdate: null, toInsert: newActivity };
+/** The generated item with the remark its existing item carries. */
+function withKeptRemarks({ activity, existing }: ActivityPair): ActivityData {
+  return { ...activity, remarks: activity.remarks || existing?.remarks || null };
 }
 
 async function persistUpdatedActivities(toUpdate: ActivityWithId[]): Promise<void> {
@@ -572,18 +492,18 @@ async function upsertActivities(
   newActivities: ActivityData[],
   existingActivities: ActivityData[],
 ): Promise<ActivityData[]> {
-  const { byKey, byDatumNaam } = buildExistingActivityMaps(existingActivities);
   const existingIds = new Set<string>();
   const toUpdate: ActivityWithId[] = [];
   const toInsert: ActivityData[] = [];
 
-  for (const newActivity of newActivities) {
-    const classified = classifyActivityForUpsert(newActivity, byKey, byDatumNaam);
-    if (classified.toUpdate) {
-      toUpdate.push(classified.toUpdate);
-      existingIds.add(classified.toUpdate.id);
-    } else if (classified.toInsert) {
-      toInsert.push(classified.toInsert);
+  for (const pair of pairWithExisting(newActivities, existingActivities)) {
+    const activity = withKeptRemarks(pair);
+    const { id } = (pair.existing ?? {}) as Partial<ActivityWithId>;
+    if (id) {
+      toUpdate.push({ ...activity, id });
+      existingIds.add(id);
+    } else {
+      toInsert.push(activity);
     }
   }
 
@@ -620,11 +540,17 @@ function buildSingleActivityInsertData(
     activity_type: input.activity_type ?? null,
     deadline_time: input.deadline_time ?? null,
     send_notification: input.send_notification ?? false,
-    show_in_schedule: input.show_in_schedule ?? true,
+    show_in_schedule: true,
     response_type: input.response_type ?? null,
     target_group: input.target_group ?? null,
     is_manual: input.is_manual !== undefined ? input.is_manual : true,
+    ...zoneColumn(input.time_zone),
   };
+}
+
+function zoneColumn(timeZone: unknown): { time_zone?: string } {
+  const resolved = resolveActivityTimeZone(timeZone);
+  return resolved === undefined ? {} : { time_zone: resolved };
 }
 
 async function persistSingleActivity(insertData: ActivityData): Promise<ActivityData> {
@@ -634,6 +560,9 @@ async function persistSingleActivity(insertData: ActivityData): Promise<Activity
     .select()
     .single();
 
+  if (isInvalidTimeZoneFailure(error)) {
+    throw new Error(INVALID_TIME_ZONE);
+  }
   if (error || !data) {
     throw new Error(`Failed to create activity: ${error?.message ?? 'No data returned'}`);
   }
@@ -661,14 +590,11 @@ export async function generateBulkActivities(
   }
 
   const generatedActivities = generateActivitiesFromTripData(trip);
-  const { byKey, byDatumNaam } = buildExistingActivityMaps(existingActivities);
-  const activitiesWithOpmerkingen = preserveOpmerkingen(generatedActivities, byKey, byDatumNaam);
-
-  if (overwrite && existingActivities.length > 0) {
-    return upsertActivities(tripId, activitiesWithOpmerkingen, existingActivities);
+  if (existingActivities.length > 0) {
+    return upsertActivities(tripId, generatedActivities, existingActivities);
   }
 
-  return insertActivities(activitiesWithOpmerkingen);
+  return insertActivities(generatedActivities);
 }
 
 async function fetchGuideId(authUserId: string): Promise<string | null> {

@@ -1,4 +1,14 @@
+import { throwIfAppDisabled } from '@/lib/auth/app-disabled';
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+// Card #703: the Dutch prefix comes from the nl catalog (trips.guides.profileErrors);
+// the server action shows it in the language of the request.
+const profileErrorText = dutchText('trips.guides.profileErrors');
+
+function profileError(step: string, detail: string): string {
+  return profileErrorText(step, { detail });
+}
 
 interface GuideFormData {
   email: string;
@@ -9,7 +19,7 @@ interface GuideFormData {
   [key: string]: unknown;
 }
 
-interface UpsertUserInput {
+export interface UpsertUserInput {
   authUserId: string;
   organizationId: string;
   formData: GuideFormData;
@@ -41,12 +51,18 @@ function sanitizeGuideData(input: UpsertUserInput): Record<string, unknown> {
   return data;
 }
 
+export interface UpsertedUserRecord {
+  userId: string;
+  /** True when this request inserted the row. */
+  inserted: boolean;
+}
+
 export async function upsertUserRecord({
   authUserId,
   organizationId,
   formData,
   createdByUserId,
-}: UpsertUserInput): Promise<string> {
+}: UpsertUserInput): Promise<UpsertedUserRecord> {
   const supabase = getSupabaseAdmin();
 
   const { data: existing, error: fetchError } = await supabase
@@ -57,14 +73,16 @@ export async function upsertUserRecord({
     .maybeSingle();
 
   if (fetchError) {
-    throw new Error(`Fout bij controleren gebruiker: ${fetchError.message}`);
+    throw new Error(profileError('checkUser', fetchError.message));
   }
 
   if (existing) {
-    return updateUserGuideRole(existing.id, existing.role ?? []);
+    const userId = await updateUserGuideRole(existing.id, existing.role ?? []);
+    return { userId, inserted: false };
   }
 
-  return insertNewUser({ authUserId, organizationId, formData, createdByUserId });
+  const userId = await insertNewUser({ authUserId, organizationId, formData, createdByUserId });
+  return { userId, inserted: true };
 }
 
 async function updateUserGuideRole(userId: string, currentRoles: string[]): Promise<string> {
@@ -79,7 +97,8 @@ async function updateUserGuideRole(userId: string, currentRoles: string[]): Prom
     .eq('id', userId);
 
   if (error) {
-    throw new Error(`Fout bij updaten rollen: ${error.message}`);
+    throwIfAppDisabled(error);
+    throw new Error(profileError('updateRoles', error.message));
   }
   return userId;
 }
@@ -109,9 +128,39 @@ async function insertNewUser({
     .single();
 
   if (error) {
-    throw new Error(`Fout bij aanmaken gebruiker: ${error.message}`);
+    throwIfAppDisabled(error);
+    throw new Error(profileError('createUser', error.message));
   }
   return data.id;
+}
+
+const LOGIN_TABLES = ['pilgrims', 'guides', 'users'] as const;
+
+interface CreatedLogin {
+  authUserId: string;
+  /** The `users` row this request inserted, if any. */
+  ownUserRowId: string | null;
+}
+
+async function tableUsesLogin(
+  table: (typeof LOGIN_TABLES)[number],
+  { authUserId, ownUserRowId }: CreatedLogin,
+): Promise<boolean> {
+  let query = getSupabaseAdmin().from(table).select('id').eq('auth_user_id', authUserId);
+  if (table === 'users' && ownUserRowId) {
+    query = query.neq('id', ownUserRowId);
+  }
+  const { data, error } = await query.limit(1);
+  return Boolean(error) || (data ?? []).length > 0;
+}
+
+/**
+ * True when a row that this request did not make uses the login it created, in
+ * any organization. A failed query counts as in use: the login then stays.
+ */
+export async function createdLoginInUse(login: CreatedLogin): Promise<boolean> {
+  const answers = await Promise.all(LOGIN_TABLES.map((table) => tableUsesLogin(table, login)));
+  return answers.includes(true);
 }
 
 export async function upsertGuideRecord(input: UpsertUserInput): Promise<string> {
@@ -126,20 +175,22 @@ export async function upsertGuideRecord(input: UpsertUserInput): Promise<string>
     .maybeSingle();
 
   if (fetchError) {
-    throw new Error(`Fout bij controleren gids: ${fetchError.message}`);
+    throw new Error(profileError('checkGuide', fetchError.message));
   }
 
   if (existing) {
     const { error } = await supabase.from('guides').update(guideData).eq('id', existing.id);
     if (error) {
-      throw new Error(`Fout bij updaten gids: ${error.message}`);
+      throwIfAppDisabled(error);
+      throw new Error(profileError('updateGuide', error.message));
     }
     return existing.id;
   }
 
   const { data, error } = await supabase.from('guides').insert(guideData).select('id').single();
   if (error) {
-    throw new Error(`Fout bij aanmaken gids: ${error.message}`);
+    throwIfAppDisabled(error);
+    throw new Error(profileError('createGuide', error.message));
   }
   return data.id;
 }

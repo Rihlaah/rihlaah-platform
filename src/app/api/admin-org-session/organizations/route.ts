@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 
+import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import type { AdminPickerOrganization } from '@/lib/admin-org-session/types';
 
-const UNAUTHORIZED = { error: 'Unauthorized' };
-const FORBIDDEN = { error: 'Forbidden' };
-const INTERNAL_ERROR = { error: 'Internal server error' };
+async function refuse(messageKey: string, status: number): Promise<NextResponse> {
+  return NextResponse.json({ error: await serverMessage(messageKey) }, { status });
+}
 
 interface AdminPickerOrganizationRow {
   id: string;
@@ -18,7 +20,7 @@ function toPickerOrganization(row: AdminPickerOrganizationRow): AdminPickerOrgan
   return { id: row.id, companyName: row.company_name, status: row.status };
 }
 
-export async function GET() {
+async function handleGet() {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -26,18 +28,20 @@ export async function GET() {
   } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    return NextResponse.json(UNAUTHORIZED, { status: 401 });
+    return await refuse('access.unauthorized', 401);
   }
 
   const { data, error } = await supabase.rpc('list_organizations_for_admin_picker');
   if (error) {
     if (error.code === '42501') {
-      return NextResponse.json(FORBIDDEN, { status: 403 });
+      return await refuse('access.forbidden', 403);
     }
     console.error('[admin-org-session/organizations] rpc failed:', error);
-    return NextResponse.json(INTERNAL_ERROR, { status: 500 });
+    return await refuse('errors.internal', 500);
   }
 
   const rows = (data ?? []) as AdminPickerOrganizationRow[];
   return NextResponse.json({ organizations: rows.map(toPickerOrganization) });
 }
+
+export const GET = withFailedRequestLog('/api/admin-org-session/organizations', handleGet);

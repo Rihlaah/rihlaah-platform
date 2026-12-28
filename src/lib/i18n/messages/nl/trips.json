@@ -1,0 +1,1399 @@
+{
+  "status": {
+    "planned": "Gepland",
+    "on_trip": "Op reis",
+    "archived": "Gearchiveerd"
+  },
+  "guides": {
+    "unassigned": "Nog niet toegewezen",
+    "checkbox": {
+      "legend": "Begeleiders",
+      "empty": "Er zijn nog geen begeleiders in deze organisatie"
+    },
+    "list": {
+      "title": "Begeleiders",
+      "count": "{count} begeleiders",
+      "search": "Zoeken",
+      "add": "Nieuwe begeleider toevoegen",
+      "emptySearch": "Geen begeleiders gevonden die beginnen met \"{searchTerm}\"",
+      "empty": "Geen begeleiders gevonden",
+      "loadFailed": "Er is een fout opgetreden bij het ophalen van de begeleiders.",
+      "notLinked": "Niet gekoppeld aan een actieve reisgroep",
+      "columns": {
+        "firstName": "Voornaam",
+        "lastName": "Achternaam",
+        "email": "E-mailadres",
+        "mobile": "Mobiel",
+        "group": "Groep"
+      }
+    },
+    "new": {
+      "title": "Nieuwe begeleider",
+      "subtitle": "Voeg een nieuwe begeleider toe aan jouw organisatie",
+      "errors": {
+        "photoType": "Alleen JPEG, PNG en WebP bestanden zijn toegestaan",
+        "photoSize": "Bestand is te groot. Maximum grootte is 5MB",
+        "noOrganization": "Geen organisatie gevonden",
+        "createFailed": "Er is een fout opgetreden bij het aanmaken van de begeleider"
+      },
+      "sections": {
+        "photo": "Profielfoto",
+        "personal": "Persoonsgegevens",
+        "contact": "Contactgegevens",
+        "emergency": "Noodcontact",
+        "documents": "Reis- en documentinformatie",
+        "medical": "Medische en bijzondere behoeften"
+      },
+      "photo": {
+        "preview": "Profielfoto preview",
+        "hint": "JPEG, PNG of WebP. Maximaal 5MB."
+      },
+      "fields": {
+        "firstName": "Voornaam *",
+        "lastName": "Achternaam *",
+        "dateOfBirth": "Geboortedatum *",
+        "nationality": "Nationaliteit *",
+        "gender": "Geslacht *",
+        "preferredLanguage": "Voorkeurstaal *",
+        "status": "Status",
+        "statusActive": "Actief",
+        "statusInactive": "Inactief",
+        "email": "E-mailadres *",
+        "mobile": "Mobiel *",
+        "address": "Adres *",
+        "postalCode": "Postcode *",
+        "city": "Stad *",
+        "relationship": "Relatie *",
+        "fullName": "Volledige naam *",
+        "passportNumber": "Paspoortnummer *",
+        "passportExpiry": "Vervaldatum paspoort *",
+        "visaStatus": "Visum status *",
+        "visaExpiry": "Vervaldatum visum",
+        "medicalConditions": "Medische aandoeningen"
+      },
+      "actions": {
+        "create": "Aanmaken",
+        "toList": "Naar begeleiders",
+        "creating": "Aanmaken..."
+      }
+    },
+    "options": {
+      "languages": {
+        "dutch": "Nederlands",
+        "arabicDarija": "Arabisch (darija)",
+        "arabicFusha": "Arabisch(فصحى)",
+        "english": "Engels"
+      },
+      "relations": {
+        "partner": "Partner",
+        "parent": "Ouder",
+        "child": "Kind",
+        "sibling": "Broer/Zus",
+        "friend": "Vriend/Vriendin",
+        "other": "Anders"
+      },
+      "visa": {
+        "valid": "Geldig",
+        "expired": "Verlopen",
+        "requested": "Aangevraagd",
+        "toRequest": "Nog aanvragen"
+      },
+      "gender": {
+        "male": "Man",
+        "female": "Vrouw"
+      },
+      "placeholders": {
+        "gender": "Selecteer geslacht",
+        "preferredLanguage": "Selecteer voorkeurstaal",
+        "relationship": "Selecteer relatie",
+        "visaStatus": "Selecteer status"
+      },
+      "visaStored": {
+        "valid": "Valid",
+        "expired": "Expired",
+        "requested": "Requested",
+        "toRequest": "To request"
+      }
+    },
+    "detail": {
+      "appOrganizerStatusConfirm": "Deze persoon is ook mobiele organisator. De status geldt ook voor die toegang. Doorgaan?",
+      "travelStatus": {
+        "planned": "Gepland",
+        "on_trip": "Op reis",
+        "completed": "Voltooid",
+        "cancelled": "Geannuleerd",
+        "archived": "Gearchiveerd",
+        "unknown": "Onbekend"
+      },
+      "sections": {
+        "persoonsgegevens": "Persoonsgegevens",
+        "contactgegevens": "Contactgegevens",
+        "noodcontact": "Noodcontact",
+        "documentinformatie": "Reis- en documentinformatie",
+        "medische": "Medische en bijzondere behoeften",
+        "travels": "Reizen",
+        "documents": "Documenten",
+        "access": "Toegang & appgebruik",
+        "manage": "Beheer"
+      },
+      "actions": {
+        "cancelEdit": "Annuleer",
+        "upload": "Upload",
+        "uploading": "Uploaden..."
+      },
+      "fields": {
+        "firstName": "Voornaam",
+        "lastName": "Achternaam",
+        "gender": "Geslacht",
+        "dateOfBirth": "Geboortedatum",
+        "nationality": "Nationaliteit",
+        "preferredLanguage": "Voorkeurstaal",
+        "email": "E-mailadres",
+        "mobile": "Mobiel",
+        "address": "Adres",
+        "postalCode": "Postcode",
+        "city": "Stad",
+        "relationship": "Relatie",
+        "fullName": "Volledige naam",
+        "passportNumber": "Paspoortnummer",
+        "passportExpiry": "Vervaldatum paspoort",
+        "visaStatus": "Visum status",
+        "visaExpiry": "Vervaldatum visum",
+        "medicalConditions": "Medische aandoeningen",
+        "medicalPlaceholder": "Vermeld relevante medische informatie...",
+        "medicalNone": "Geen"
+      },
+      "travels": {
+        "date": "Reisdatum",
+        "trip": "Reis",
+        "status": "Reisstatus",
+        "empty": "Geen reizen gevonden.",
+        "open": "Navigate"
+      },
+      "documents": {
+        "name": "Naam",
+        "uploadDate": "Uploaddatum",
+        "empty": "Geen documenten gevonden.",
+        "view": "Document bekijken",
+        "download": "Document downloaden",
+        "overwrite": "Document overschrijven",
+        "delete": "Document verwijderen",
+        "confirmDelete": "Weet je zeker dat je dit document wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
+        "types": {
+          "paspoort": "Paspoort",
+          "visum": "Visum",
+          "certificaat": "Certificaat",
+          "verzekering": "Verzekering",
+          "overig": "Overig"
+        }
+      },
+      "access": {
+        "accountStatus": "Accountstatus",
+        "lastLogin": "Laatste app login",
+        "lastLoginNone": "Geen",
+        "appVersion": "Appversie",
+        "appNotOpened": "Nog niet geopend",
+        "documentVerification": "Verificatiestatus documenten",
+        "statuses": {
+          "active": "Active",
+          "inactive": "Inactive",
+          "pending": "Pending",
+          "complete": "Complete"
+        }
+      },
+      "manage": {
+        "resetPassword": "Wachtwoord resetten",
+        "anonymize": "AVG anonimiseren",
+        "delete": "Begeleider verwijderen",
+        "deactivate": "Account deactiveren",
+        "activate": "Account activeren"
+      },
+      "deleteModal": {
+        "title": "Begeleider Verwijderen",
+        "message": "Weet je zeker dat je deze begeleider wilt verwijderen? Dit kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen.",
+        "confirmationText": "verwijder"
+      },
+      "errors": {
+        "title": "Fout",
+        "notFound": "Begeleider niet gevonden",
+        "noOrganization": "Geen organisatie gevonden voor deze gebruiker",
+        "noAccess": "Je hebt geen toegang tot deze begeleider",
+        "loadFailed": "Er is een fout opgetreden bij het laden van de begeleider gegevens",
+        "saveFailed": "Er is een fout opgetreden bij het opslaan van de begeleider",
+        "deleteFailed": "Er is een fout opgetreden bij het verwijderen van de begeleider",
+        "statusFailed": "Er is een fout opgetreden bij het wijzigen van de accountstatus",
+        "photoNotImage": "Alleen afbeeldingen zijn toegestaan",
+        "photoTooLarge": "Bestand is te groot. Maximum 5MB toegestaan",
+        "photoUploadFallback": "Upload mislukt",
+        "photoUploadFailed": "Er is een fout opgetreden bij het uploaden van de foto",
+        "documentTypes": "Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan",
+        "documentUploadFailed": "Er is een fout opgetreden bij het uploaden van het document",
+        "documentOverwriteFailed": "Er is een fout opgetreden bij het overschrijven van het document",
+        "documentDeleteFailed": "Er is een fout opgetreden bij het verwijderen van het document"
+      },
+      "back": "Terug naar Begeleiders"
+    },
+    "serverMessages": {
+      "accountFailed": "Het account van de begeleider kon niet worden aangemaakt. Probeer het later opnieuw.",
+      "notAuthorized": "Niet geautoriseerd. Log opnieuw in.",
+      "profileNotFound": "Je gebruikersprofiel kon niet worden gevonden.",
+      "onlyOrganizers": "Alleen organisatoren kunnen begeleiders toevoegen.",
+      "ownOrganization": "Je kunt alleen begeleiders toevoegen voor je eigen organisatie.",
+      "unexpected": "Er is een onverwachte fout opgetreden.",
+      "added": "Begeleider toegevoegd. Er is een e-mail verstuurd naar het opgegeven adres.",
+      "addedWithoutAccountPages": "Begeleider toegevoegd, maar er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
+      "leadGuideOf": "Deze begeleider is hoofdbegeleider van {trips}. Wijs eerst een andere hoofdbegeleider aan.",
+      "unnamedTrip": "een reis",
+      "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd."
+    },
+    "profileErrors": {
+      "checkUser": "Fout bij controleren gebruiker: {detail}",
+      "updateRoles": "Fout bij updaten rollen: {detail}",
+      "createUser": "Fout bij aanmaken gebruiker: {detail}",
+      "checkGuide": "Fout bij controleren begeleider: {detail}",
+      "updateGuide": "Fout bij updaten begeleider: {detail}",
+      "createGuide": "Fout bij aanmaken begeleider: {detail}"
+    }
+  },
+  "list": {
+    "title": "Reizen",
+    "newTrip": "Nieuwe reis aanmaken",
+    "columns": {
+      "tripName": "Reisnaam",
+      "startDate": "Startdatum",
+      "endDate": "Einddatum",
+      "groups": "Groepen",
+      "pilgrims": "Pelgrims",
+      "guides": "Begeleiders",
+      "status": "Status"
+    },
+    "emptySearch": "Geen reizen gevonden met \"{searchTerm}\" in de trip_name",
+    "empty": "Geen reizen gevonden",
+    "loadError": "Er is een fout opgetreden bij het laden van de reizen",
+    "limitTitle": "Maximum aantal reizen bereikt",
+    "limitReached": "Het maximum van {maxTrips} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.",
+    "noSubscription": "Geen actief abonnement gevonden. Neem contact op met uw accountmanager."
+  },
+  "settings": {
+    "title": "Standaard instellingen voor reizen",
+    "loadError": "Er is een fout opgetreden bij het laden van de instellingen",
+    "saveError": "Er is een fout opgetreden bij het opslaan van de instellingen",
+    "paymentReminderInvalid": "Betaalherinnering: kies een geheel aantal dagen tussen 1 en 60.",
+    "maxGroupSize": "Maximale groepsgrootte",
+    "notifyOnScheduleChange": "Pushbericht bij wijziging in reisschema",
+    "appAccess": {
+      "title": "App-toegang voor pelgrims",
+      "defaultHint": "Dit geldt voor nieuwe reizen. Bestaande reizen veranderen niet.",
+      "mode": {
+        "after_deposit": "Direct na aanbetaling",
+        "days_before": "Vanaf een aantal dagen voor vertrek, na aanbetaling",
+        "off": "Geen app-toegang"
+      },
+      "days": "Dagen voor vertrek",
+      "daysInvalid": "App-toegang: vul een geheel aantal dagen in van 0 tot en met 365.",
+      "previewFailed": "Het gevolg van deze wijziging kon niet worden berekend. Er is niets opgeslagen.",
+      "saveFailed": "De app-toegang kon niet worden opgeslagen.",
+      "confirmTitle": "App-toegang wijzigen",
+      "mails": "{count, plural, one {# account krijgt} other {# accounts krijgen}} nu een mail.",
+      "losing": "{count, plural, one {# pelgrim verliest} other {# pelgrims verliezen}} direct de toegang tot deze reis.",
+      "regaining": "{count, plural, one {# pelgrim krijgt} other {# pelgrims krijgen}} de toegang direct terug, zonder nieuwe mail.",
+      "noEffect": "Er gaan nu geen mails uit en niemand verliest toegang.",
+      "proceed": "Doorgaan?"
+    },
+    "surveyDays": "Stuur survey aantal dagen na reis",
+    "appAccessLabel": "App-toegang stopt (dagen na reis)",
+    "appAccessHint": "Pelgrims en begeleiders van deze reis kunnen zoveel dagen na de terugkeer niet meer inloggen in de app, tenzij ze nog een andere lopende of komende reis hebben.",
+    "paymentReminder": "Betaalherinnering (dagen voor vertrek)",
+    "paymentReminderShort": "Betaalherinnering",
+    "decrease": "{label} verlagen",
+    "increase": "{label} verhogen"
+  },
+  "detail": {
+    "errors": {
+      "archivedSchedule": "Reisschema van gearchiveerde reizen kan niet worden aangemaakt of bewerkt",
+      "archivedNoEdit": "Deze reis is gearchiveerd en kan niet meer worden bewerkt",
+      "noChanges": "Geen wijzigingen om op te slaan",
+      "saveFailed": "Er is een fout opgetreden bij het opslaan",
+      "flightSaveFailed": "Kon vlucht niet opslaan",
+      "deleteTripFailed": "Er is een fout opgetreden bij het verwijderen van de reis.",
+      "archivedPilgrimRemove": "Pelgrims kunnen niet worden verwijderd uit een gearchiveerde reis",
+      "removePilgrimFailed": "Er is een fout opgetreden bij het verwijderen van de pelgrim uit de reis.",
+      "createGroupFailed": "Er is een fout opgetreden bij het aanmaken van de groep",
+      "archivedPilgrimAdd": "Pelgrims kunnen niet worden toegevoegd aan een gearchiveerde reis",
+      "tripInfoMissing": "Reis of organization informatie ontbreekt",
+      "loadAvailablePilgrimsFailed": "Er is een fout opgetreden bij het laden van beschikbare pelgrims",
+      "selectRoomType": "Selecteer een kamertype",
+      "addPilgrimFailed": "Er is een fout opgetreden bij het toevoegen van de pelgrim aan de reis",
+      "refreshGroupsFailed": "Er is een fout opgetreden bij het vernieuwen van de groepen.",
+      "settingUpdateFailed": "Er is een fout opgetreden bij het bijwerken van de instelling",
+      "paymentReminderInvalid": "Betaalherinnering: kies een geheel aantal dagen tussen 1 en 60."
+    },
+    "bookingSettings": {
+      "errors": {
+        "loadFailed": "Er is een fout opgetreden bij het laden van de instellingen",
+        "imageType": "Alleen JPEG, PNG, WebP en SVG bestanden zijn toegestaan",
+        "photoType": "Alleen JPEG, PNG en WebP bestanden zijn toegestaan",
+        "imageTooLarge": "Bestand is te groot. Maximum 5MB toegestaan",
+        "uploadFailed": "Upload mislukt",
+        "tripIdMissing": "Reis ID ontbreekt",
+        "organizationIdMissing": "Organisatie ID ontbreekt",
+        "roomTypeNotFound": "Kamertype niet gevonden",
+        "extraNotFound": "Extra niet gevonden",
+        "uploadHeaderFailed": "Er is een fout opgetreden bij het uploaden van de omslagfoto",
+        "uploadRoomTypeFailed": "Er is een fout opgetreden bij het uploaden van de kamertype foto",
+        "uploadExtraFailed": "Er is een fout opgetreden bij het uploaden van de extra foto",
+        "saveFailed": "Er is een fout opgetreden bij het opslaan van de instellingen",
+        "invalidPersons": "Controleer de personen-configuratie: er staan nog ongeldige regels in.",
+        "extraCategoryRequired": "Kies bij elke extra een categorie voordat je opslaat.",
+        "fixInvalidRows": "Los eerst de ongeldige regels op voordat je opslaat."
+      },
+      "saved": "Instellingen succesvol opgeslagen",
+      "bookingUrl": "Boekings-url",
+      "copyUrl": "Kopieer URL",
+      "sections": {
+        "bookable": "Reis online boekbaar",
+        "modal": "Reisinformatie-modal",
+        "persons": "Personen",
+        "roomTypes": "Kamertypes",
+        "extras": "Extra's",
+        "deposit": "Aanbetaling",
+        "paymentMethods": "Betaalmethoden",
+        "tripInfo": "Reisinformatie",
+        "faq": "Veelgestelde vragen",
+        "gallery": "Galeriefoto's"
+      },
+      "soldOut": "Reis uitverkocht",
+      "departedToggleTooltip": "Deze reis kan niet meer online worden gepubliceerd, omdat de reis al is gestart.",
+      "departedUrlNote": "Deze boekingspagina is niet meer online, omdat de reis al is gestart.",
+      "publicPagesOffNotice": "De website van deze organisatie is gekoppeld via de API. Rihlaah maakt daarom geen boekingslink aan: de website toont deze reis zelf en haalt de gegevens op via de API. Neem contact op met de beheerder als dit niet klopt.",
+      "slugLabel": "Korte naam van de reis",
+      "coverPhoto": "Omslagfoto",
+      "noCoverPhoto": "Geen omslagfoto geüpload",
+      "coverPhotos": "Omslagfoto's",
+      "coverPhotosHint": "De eerste foto is de hoofdomslagfoto. Maximaal {max} foto's, JPEG, PNG of WebP, elk maximaal 5 MB.",
+      "addCoverPhotos": "Omslagfoto's toevoegen",
+      "galleryPhoto": "Galeriefoto",
+      "galleryPhotosHint": "Te zien in de fotogalerij van de reispagina. Maximaal {max} foto's, JPEG, PNG of WebP, elk maximaal 5 MB.",
+      "addGalleryPhotos": "Galeriefoto's toevoegen",
+      "noGalleryPhotos": "Geen galeriefoto's geüpload",
+      "videoPlaceholder": "https://www.youtube.com/watch?v=...",
+      "videoHint": "Wordt als laatste item in de fotogalerij bovenaan de boekingspagina getoond.",
+      "videoInvalid": "Dit is geen geldige YouTube-link. Gebruik bijvoorbeeld https://www.youtube.com/watch?v=... of https://youtu.be/...",
+      "addVideo": "Video toevoegen",
+      "videoLinkLabel": "YouTube-link",
+      "videoConfirm": "Toevoegen",
+      "videoCancel": "Annuleren",
+      "videoTileLabel": "Video",
+      "removeVideo": "Video verwijderen",
+      "videoTileAria": "Video: {url}",
+      "photoCount": "{count} van {max} foto's",
+      "photoLimitReached": "Het maximum van {max} foto's is bereikt.",
+      "movePhotoEarlier": "Foto {number} eerder zetten",
+      "movePhotoLater": "Foto {number} later zetten",
+      "removePhoto": "Foto {number} verwijderen",
+      "mainPhoto": "Hoofdfoto",
+      "tooManyPhotos": "Het maximum van {max} foto's is bereikt: {count} van de gekozen bestanden zijn toegevoegd, de rest is overgeslagen.",
+      "groupPlaceholder": "Optioneel, bijv. Betalen",
+      "promotionLabel": "Promotielabel",
+      "promotionPlaceholder": "Mega deal!",
+      "textField": "Tekstveld {number}",
+      "headers": {
+        "order": "Volgorde",
+        "name": "Naam",
+        "description": "Omschrijving",
+        "category": "Categorie",
+        "minAge": "Minimumleeftijd",
+        "maxAge": "Maximumleeftijd",
+        "priceRule": "Prijsregel",
+        "amount": "Bedrag (€)",
+        "roomOccupancy": "Bezetting in kamer",
+        "singular": "Enkelvoud",
+        "actions": "Acties",
+        "age": "Leeftijd",
+        "occupancy": "Bezetting",
+        "photo": "Foto",
+        "pricePerPerson": "Prijs per persoon",
+        "visible": "Zichtbaar",
+        "question": "Vraag",
+        "answer": "Antwoord",
+        "group": "Groep"
+      },
+      "noPersons": "Geen personen geconfigureerd",
+      "addType": "+ Type toevoegen",
+      "noRoomTypes": "Geen kamertypes beschikbaar",
+      "noRoomTypesAddAccommodations": "Geen kamertypes beschikbaar. Voeg eerst accommodaties toe aan deze reis.",
+      "noExtras": "Geen extra's geconfigureerd",
+      "addExtra": "+ Extra toevoegen",
+      "paymentMethods": {
+        "ideal": "IDEAL",
+        "bancontact": "Bancontact",
+        "cards": "Credit-/Debetkaarten (EER)",
+        "cash": "Contante betaling"
+      },
+      "resetToTemplate": "Reset naar sjabloon",
+      "insertVariables": "Variabelen invoegen:",
+      "insertVariableHint": "Klik op een variabele om deze in te voegen op de cursor positie in de editor hierboven.",
+      "noFaq": "Geen FAQ's geconfigureerd",
+      "addQuestion": "+ Vraag toevoegen",
+      "deposit": {
+        "active": "Actief",
+        "percentage": "Percentage"
+      },
+      "spokenLanguages": {
+        "title": "Gesproken talen",
+        "help": "Voor deze reis een andere lijst gebruiken dan die van de organisatie. Leeg betekent: de lijst van de organisatie.",
+        "allLanguages": "Alle talen",
+        "orgList": "Lijst van de organisatie",
+        "override": "Aangepast voor deze reis",
+        "cancel": "Annuleer",
+        "save": "Opslaan",
+        "saving": "Opslaan..."
+      },
+      "textItems": {
+        "heading": "Teksten",
+        "hint": "Elke tekst heeft een label. Een website kiest met het label welke tekst waar getoond wordt. Maximaal {max} teksten.",
+        "labelPlaceholder": "Label, bijv. Hotel Mekka",
+        "valuePlaceholder": "Tekst",
+        "labelAria": "Label van tekst {number}",
+        "valueAria": "Tekst {number}",
+        "add": "Tekst toevoegen",
+        "remove": "Tekst {number} verwijderen",
+        "moveEarlier": "Tekst {number} eerder zetten",
+        "moveLater": "Tekst {number} later zetten",
+        "empty": "Geen teksten",
+        "fromOrganization": "uit de organisatie-instellingen",
+        "limitReached": "Het maximum van {max} teksten is bereikt.",
+        "errors": {
+          "emptyLabel": "Geef elke tekst een label.",
+          "duplicateLabel": "Elk label mag maar één keer voorkomen.",
+          "tooMany": "Er zijn te veel teksten (maximaal {max})."
+        }
+      }
+    },
+    "flight": {
+      "loading": "Laden…",
+      "selectAirport": "Selecteer luchthaven",
+      "selectAirline": "Selecteer airline",
+      "outbound": "Heenvlucht",
+      "return": "Terugvlucht",
+      "part": "Deel {number}",
+      "edit": "Vlucht wijzigen",
+      "noOutbound": "Geen heenvlucht informatie beschikbaar",
+      "noReturn": "Geen terugvlucht informatie beschikbaar",
+      "none": "Geen vluchtinformatie beschikbaar"
+    },
+    "notFound": {
+      "title": "Reis niet gevonden",
+      "message": "De gevraagde reis kon niet worden gevonden.",
+      "back": "Terug naar reizen"
+    },
+    "accommodation": {
+      "cityTitle": "Stad {number}",
+      "city": "Stad",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "hotel": "Hotel",
+      "selectHotel": "Selecteer hotel",
+      "noHotels": "Er zijn nog geen hotels ingevoerd voor {city}.",
+      "none": "Geen verblijfinformatie beschikbaar",
+      "imageAlt": "Afbeelding van de accommodatie"
+    },
+    "transport": {
+      "route": "Route",
+      "type": "Transporttype",
+      "selectType": "Selecteer transporttype",
+      "dateTime": "Datum & Tijd",
+      "types": {
+        "bus": "Bus",
+        "train": "Trein",
+        "taxi": "Taxi",
+        "privateCar": "Privé auto"
+      },
+      "none": "Geen transportinformatie beschikbaar"
+    },
+    "tabs": {
+      "tripInfo": "Reisinformatie",
+      "statistics": "Statistieken & Configuratie",
+      "bookingSettings": "Boeking-instellingen"
+    },
+    "upload": {
+      "uploading": "Uploaden...",
+      "replace": "Vervangen",
+      "upload": "Uploaden",
+      "photoFor": "Foto voor {name}",
+      "extraFallbackName": "extra",
+      "roomTypeFallbackName": "kamertype",
+      "noPhoto": "Geen foto"
+    },
+    "fields": {
+      "startDate": "Startdatum",
+      "endDate": "Einddatum",
+      "cityCount": "Aantal steden",
+      "status": "Status"
+    },
+    "cancelShort": "Annuleer",
+    "sections": {
+      "flight": "Vlucht",
+      "stay": "Verblijf",
+      "transport": "Transport",
+      "groups": "Groepen",
+      "rooms": "Kamerindeling",
+      "schedule": "Reisschema",
+      "bookingsRevenue": "Boekingen & Omzet",
+      "medical": "Medische en bijzondere behoeften",
+      "occupancy": "Kamerbezetting",
+      "configuration": "Configuratie"
+    },
+    "pilgrims": {
+      "title": "Pelgrims",
+      "titleWithCount": "Pelgrims ({count})",
+      "titleFiltered": "Pelgrims ({shown} van {total})",
+      "columns": {
+        "firstName": "Voornaam",
+        "lastName": "Achternaam",
+        "group": "Groep",
+        "extras": "Extra’s",
+        "booking": "Boeking",
+        "appStatus": "App-status"
+      },
+      "noMatch": "Geen pelgrims gevonden die overeenkomen met je zoekopdracht.",
+      "none": "Er zijn nog geen pelgrims gekoppeld aan deze reis. Importeer pelgrims, zodat deze automatisch aan een groep worden toegevoegd.",
+      "withoutBooking": "zonder boeking",
+      "bookingFallback": "Boeking",
+      "bookedTooltip": "Het is niet mogelijk de pelgrim van deze reis te verwijderen, omdat de pelgrim in een bevestigde boeking zit. Wijzig in plaats daarvan de boeking van de pelgrim.",
+      "remove": "Verwijder",
+      "removing": "Verwijderen..."
+    },
+    "groups": {
+      "creating": "Aanmaken...",
+      "arrange": "Groepen indelen",
+      "rearrange": "Groepen opnieuw indelen",
+      "pilgrimCount": "{count} pelgrims",
+      "none": "Er zijn nog geen groepen aangemaakt. Klik op 'Groepen indelen' om alle pelgrims automatisch in groepen in te delen.",
+      "noGuide": "Geen begeleider toegewezen"
+    },
+    "rooms": {
+      "availability": "Kamerbeschikbaarheid",
+      "entered": "Ingevoerd",
+      "notEntered": "Niet ingevoerd"
+    },
+    "schedule": {
+      "creating": "Schema aanmaken...",
+      "create": "Schema aanmaken",
+      "refresh": "Reisschema bijwerken met laatste reisgegevens",
+      "none": "Geen reisschema beschikbaar"
+    },
+    "stats": {
+      "bookingCount": "Aantal boekingen",
+      "pilgrimCount": "Aantal pelgrims",
+      "revenue": "Totale omzet",
+      "bookingNumber": "Boekingsnr",
+      "date": "Datum",
+      "amount": "Bedrag",
+      "status": {
+        "confirmed": "Bevestigd",
+        "cancelled": "Geannuleerd",
+        "pending": "In behandeling"
+      },
+      "noBookings": "Geen boekingen gevonden",
+      "viewAllBookings": "Bekijk alle boekingen"
+    },
+    "medical": {
+      "none": "Geen medische gegevens beschikbaar",
+      "conditions": "Medische aandoeningen",
+      "noConditions": "Geen medische aandoeningen",
+      "wheelchairUsers": "Rolstoelgebruikers",
+      "wheelchair": "Rolstoel",
+      "noWheelchair": "Geen wheelchair",
+      "noWheelchairUsers": "Geen rolstoelgebruikers"
+    },
+    "occupancy": {
+      "noRoomData": "Geen kamergegevens beschikbaar",
+      "noAccommodation": "Geen accommodatie geselecteerd",
+      "occupiedRooms": "Bezette kamers",
+      "roomTitle": "Kamer {roomNumber}: {occupied}/{places} bezet",
+      "free": "- Vrij",
+      "occupied": "- Bezet"
+    },
+    "modals": {
+      "deleteTrip": {
+        "title": "Reis Verwijderen",
+        "message": "Weet je zeker dat je deze reis wilt verwijderen? Dit kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen.",
+        "confirmWord": "verwijder"
+      },
+      "overwriteSchedule": {
+        "title": "Reisschema Overschrijven",
+        "message": "Er is al een schema aangemaakt voor deze reis. Wil je het overschrijven?",
+        "confirm": "Overschrijven"
+      },
+      "zeroPrice": {
+        "title": "Kamerprijs op €0 zetten?",
+        "message": "Je hebt kamertypes met een prijs van €0,00. Deze worden niet getoond op de boekingspagina. Wil je doorgaan?",
+        "confirm": "Bevestig"
+      },
+      "addPilgrim": {
+        "title": "Pelgrim toevoegen aan reis",
+        "roomType": "Kamertype",
+        "selectRoomType": "Selecteer kamertype",
+        "back": "Terug",
+        "adding": "Toevoegen...",
+        "allLinked": "Alle pelgrims zijn al gekoppeld aan een reis.",
+        "searchByName": "Zoeken op naam...",
+        "noAccountPages": "De pelgrim is aan de reis toegevoegd. Er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app."
+      },
+      "refreshGroups": {
+        "message": "Weet je zeker dat je alle groepen opnieuw wilt indelen? Alle bestaande groepen worden verwijderd en pelgrims worden opnieuw ingedeeld op basis van de huidige maximale groepsgrootte.",
+        "confirm": "Opnieuw indelen"
+      },
+      "removePilgrim": {
+        "title": "Pelgrim verwijderen uit reis",
+        "message": "Weet je zeker dat je de pelgrim uit deze reis wilt verwijderen?"
+      },
+      "deleteAccommodation": {
+        "title": "Accommodatie verwijderen",
+        "instruction": "Selecteer welke accommodatie(s) u wilt verwijderen. U moet {count} accommodatie(s) verwijderen.",
+        "cityLine": "Stad {number}: {city}",
+        "hotelLine": "Hotel: {hotel}",
+        "notFilled": "Niet ingevuld",
+        "confirm": "Verwijderen ({selected}/{required})",
+        "mustSelect": "U moet precies {count} accommodatie(s) selecteren om te verwijderen"
+      },
+      "editFlight": {
+        "airline": "Airline",
+        "flightNumber": "Vluchtnummer",
+        "date": "Datum",
+        "departureTime": "Vertrektijd",
+        "arrivalTime": "Aankomsttijd",
+        "departureAirport": "Vertrek luchthaven",
+        "arrivalAirport": "Aankomst luchthaven"
+      }
+    }
+  },
+  "timeZone": {
+    "choose": "Kies tijdzone",
+    "places": {
+      "Europe_Amsterdam": "Nederland",
+      "Asia_Riyadh": "Saudi-Arabië",
+      "Europe_Brussels": "België",
+      "Europe_Berlin": "Duitsland",
+      "Europe_Paris": "Frankrijk",
+      "Europe_London": "Verenigd Koninkrijk",
+      "Europe_Madrid": "Spanje",
+      "Europe_Rome": "Italië",
+      "Europe_Vienna": "Oostenrijk",
+      "Europe_Zurich": "Zwitserland",
+      "Europe_Stockholm": "Zweden",
+      "Europe_Oslo": "Noorwegen",
+      "Europe_Copenhagen": "Denemarken",
+      "Europe_Istanbul": "Turkije",
+      "Africa_Casablanca": "Marokko",
+      "Africa_Algiers": "Algerije",
+      "Africa_Tunis": "Tunesië",
+      "Africa_Cairo": "Egypte",
+      "Asia_Dubai": "Verenigde Arabische Emiraten",
+      "Asia_Qatar": "Qatar",
+      "Asia_Kuwait": "Koeweit",
+      "Asia_Amman": "Jordanië",
+      "Asia_Karachi": "Pakistan",
+      "Asia_Kolkata": "India",
+      "Asia_Jakarta": "Indonesië (west)",
+      "Asia_Kuala_Lumpur": "Maleisië",
+      "America_Paramaribo": "Suriname",
+      "America_New_York": "Verenigde Staten (oost)"
+    },
+    "label": "Tijdzone",
+    "searchAria": "Zoek {label}",
+    "searchPlaceholder": "Zoek op plaats of GMT+3",
+    "localSuffix": " · lokale tijd",
+    "airportTime": "Tijd op locatie ({gmt})",
+    "placeTime": "(tijd op locatie)",
+    "deadline": "Deadline {time}",
+    "stayMessage": "Op {date} verblijft de groep in {place} ({gmt}).",
+    "stayAction": "Gebruik {gmt}",
+    "dayOffset": "{sign}{count} {count, plural, one {dag} other {dagen}}",
+    "flight": {
+      "departureLabel": "Tijdzone vertrek",
+      "arrivalLabel": "Tijdzone aankomst",
+      "fromAirport": "{label}: {gmt} (van de luchthaven)",
+      "noZone": "Deze luchthaven heeft nog geen tijdzone."
+    }
+  },
+  "createdBy": {
+    "text": "Aangemaakt door Rihlaah-beheer namens {organization}",
+    "fallbackOrganization": "de organisatie"
+  },
+  "leadGuide": {
+    "label": "Hoofdbegeleider",
+    "help": "Deze begeleider leidt de reis, kan de hele reis in de app zien en wordt aan de pelgrims getoond als hoofdbegeleider. Kies je niemand, dan is de eerste begeleider van de eerste groep de hoofdbegeleider.",
+    "optional": "(optioneel)",
+    "none": "Geen begeleider"
+  },
+  "createGroup": {
+    "title": "Groep toevoegen",
+    "create": "Aanmaken",
+    "creating": "Aanmaken..."
+  },
+  "schedule": {
+    "day": "Dag {number} - {dayName} {date}",
+    "addActivity": "+ Activiteit",
+    "editActivity": "Bewerk activiteit",
+    "loading": "Reisschema laden...",
+    "empty": "Geen reisschema beschikbaar",
+    "loadFailed": "Er is een fout opgetreden bij het ophalen van het reisschema",
+    "noActivities": "Er zijn geen groepsactiviteiten gepland voor deze dag",
+    "columns": {
+      "time": "Tijd",
+      "activity": "Activiteit",
+      "description": "Omschrijving"
+    }
+  },
+  "activity": {
+    "titleNew": "Nieuwe activiteit",
+    "titleEdit": "Activiteit bewerken",
+    "fields": {
+      "category": "Categorie",
+      "title": "Titel",
+      "date": "Datum",
+      "startTime": "Starttijd",
+      "deadline": "Deadline (optioneel)",
+      "deadlineShort": "Deadline",
+      "sendMethod": "Verzendmethode",
+      "sendNotification": "Stuur notificatie",
+      "responseType": "Type Reactie",
+      "targetGroup": "Doelgroep",
+      "description": "Omschrijving"
+    },
+    "deadlineZoneNote": "Dezelfde tijdzone als de starttijd ({gmt}).",
+    "types": {
+      "Actie": "Actie",
+      "Vlucht": "Vlucht",
+      "Verblijf": "Verblijf",
+      "Transport": "Transport",
+      "Excursie": "Excursie"
+    },
+    "responseTypes": {
+      "no_response": "Geen reactie vereist",
+      "mark_read": "Markeren als gelezen",
+      "mark_done": "Markeren als gedaan",
+      "confirm_presence": "Aanwezigheid bevestigen",
+      "participation_choice": "Deelnamekeuze"
+    },
+    "targets": {
+      "all": "Alle pelgrims",
+      "men": "Mannen",
+      "women": "Vrouwen",
+      "extra_care": "Extra begeleiding",
+      "menGroup": "Mannen {group}",
+      "womenGroup": "Vrouwen {group}"
+    },
+    "delete": "Verwijder",
+    "deleting": "Verwijderen...",
+    "cancel": "Annuleer"
+  },
+  "notifications": {
+    "overduePayment": {
+      "departsIn": "Reis vertrekt over {days, plural, one {{days} dag} other {{days} dagen}}."
+    },
+    "partialRoom": {
+      "placesBooked": "{remainder, plural, one {{remainder} van de {places} plekken is geboekt} other {{remainder} van de {places} plekken zijn geboekt}}"
+    },
+    "title": "Meldingen",
+    "loading": "Laden...",
+    "totalOpen": "Totaal openstaand",
+    "highUrgency": "Hoog urgent",
+    "tabs": {
+      "current": "Actueel",
+      "history": "Historie"
+    },
+    "categories": {
+      "Financieel": "Financieel",
+      "Operationeel": "Operationeel",
+      "Documentatie": "Documentatie",
+      "PaymentFailed": "Mislukte betaling"
+    },
+    "clearFilters": "Wis filters",
+    "emptyCurrent": "Geen openstaande meldingen",
+    "emptyHistory": "Geen meldingen in de historie",
+    "columns": {
+      "urgency": "Urgentie",
+      "notification": "Melding",
+      "date": "Datum"
+    },
+    "urgency": {
+      "high": "Hoog",
+      "medium": "Middel",
+      "info": "Info"
+    },
+    "reopen": "Heropen melding",
+    "markResolved": "Markeer als afgehandeld"
+  },
+  "create": {
+    "title": "Nieuwe reis aanmaken",
+    "subtitle": "Stap {step} van 5 - {stepName}",
+    "steps": {
+      "1": "Reisgegevens",
+      "2": "Heenvlucht",
+      "3": "Terugvlucht",
+      "4": "Verblijf & Route",
+      "5": "Logistieke Tijdlijn"
+    },
+    "incompleteStep": "Vul alle velden in stap {step} ({stepName}) in voordat u verdergaat.",
+    "tripType": {
+      "label": "Soort reis",
+      "umrah": "Umrah",
+      "hajj": "Hadj",
+      "help": "Dit kan na het aanmaken niet meer worden gewijzigd."
+    },
+    "nav": {
+      "previous": "Vorige",
+      "cancel": "Annuleer",
+      "next": "Verder",
+      "create": "Aanmaken",
+      "creating": "Aanmaken..."
+    },
+    "step1": {
+      "tripName": "Reisnaam",
+      "tripNamePlaceholder": "Bijv. Umrah december 2025",
+      "startDate": "Startdatum",
+      "endDate": "Einddatum",
+      "guide": "Hoofdbegeleider",
+      "guideHelp": "Deze begeleider leidt de reis, kan de hele reis in de app zien en wordt aan de pelgrims getoond als hoofdbegeleider. Kies je niemand, dan is de eerste begeleider van de eerste groep de hoofdbegeleider.",
+      "optional": "(optioneel)",
+      "selectGuide": "Selecteer begeleider",
+      "cityCount": "Aantal steden"
+    },
+    "flights": {
+      "addFlight": "+ Vlucht toevoegen",
+      "outbound": "Heenvlucht",
+      "return": "Terugvlucht",
+      "flightN": "Vlucht {number}",
+      "loading": "Laden…",
+      "selectAirport": "Selecteer luchthaven",
+      "selectAirline": "Selecteer airline",
+      "remove": "Verwijder",
+      "flightNumber": "Vluchtnummer",
+      "date": "Datum",
+      "lookup": "Haal op",
+      "flightType": "Vluchttype",
+      "selectFlightType": "Selecteer vluchttype",
+      "types": {
+        "Direct": "Direct",
+        "withStopover": "Met overstap"
+      },
+      "departureAirport": "Vertrek luchthaven",
+      "arrivalAirport": "Aankomst luchthaven",
+      "departureTime": "Vertrektijd",
+      "arrivalTime": "Aankomsttijd",
+      "timePlaceholder": "uu:mm",
+      "airline": "Airline",
+      "lookupUnknownError": "Onbekende fout bij ophalen vluchtgegevens.",
+      "lookupFailed": "Er is een fout opgetreden bij het ophalen van de vluchtgegevens.",
+      "segmentNotFound": "Vlucht segment niet gevonden",
+      "needNumberAndDate": "Vul eerst het vluchtnummer en de datum in"
+    },
+    "stays": {
+      "intro": "Bepaal de structuur van uw reis. Selecteer voor elke stad het hotel en het aantal nachten.",
+      "stayCity": "Verblijf Stad {number}",
+      "city": "Stad",
+      "selectCity": "Selecteer stad",
+      "hotel": "Hotel",
+      "selectHotel": "Selecteer hotel",
+      "noHotels": "Er zijn nog geen hotels ingevoerd voor {city}.",
+      "nights": "Aantal nachten"
+    },
+    "timeline": {
+      "notFilledIn": "Niet ingevuld",
+      "notSelected": "Niet geselecteerd",
+      "nights": "{count, plural, one {{count} nacht} other {{count} nachten}}",
+      "cityHeading": "Stad {number}",
+      "edit": "Wijzig",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "checkOutNeedsTransport": "Selecteer eerst het transport hieronder om de tijd te berekenen",
+      "adjustToOverride": "Pas aan om te overrulen",
+      "outboundHeading": "Heenvlucht",
+      "returnHeading": "Terugvlucht",
+      "departureLine": "Vertrek: {time}",
+      "arrivalLine": "Aankomst: {time}",
+      "arrivalAirportLabel": "Aankomst luchthaven:",
+      "departureAirportLabel": "Vertrek luchthaven:",
+      "transportTo": "Transport naar {place}",
+      "transportToAirport": "Transport naar {airport}{from}",
+      "fromHotel": " (van {hotel})",
+      "airportFallback": "Luchthaven",
+      "hotelFallback": "Hotel Stad 1",
+      "busTransfer": "Bus Transfer",
+      "arrivalDeparture": "Vertrektijd (Na douane & bagage)",
+      "beforeFlightDeparture": "Vertrektijd (Voor vlucht)",
+      "resetArrival": "Reset naar automatische berekening (+1u)",
+      "resetDeparture": "Reset naar automatische berekening (-7u)",
+      "manual": "Handmatig aangepast",
+      "autoArrival": "Automatisch berekend (+1u na landing)",
+      "autoDeparture": "Automatisch berekend (-7u voor vlucht vertrek)"
+    },
+    "transport": {
+      "between": "Transport tussen {from} en {to}",
+      "cityFallback": "Stad {number}",
+      "bus": "Bus",
+      "train": "Trein",
+      "busDeparture": "Vertrektijd Bus",
+      "trainDeparture": "Vertrektijd Trein",
+      "trainGenerator": "Trein Generator - 3 stappen:",
+      "fillDepartureFirst": "Vul eerst de vertrektijd in om de stappen te zien",
+      "stepBusToStation": "1. Bus: Hotel → Station ({time})",
+      "stepTrain": "2. Trein: Station → Station ({time})",
+      "stepBusToHotel": "3. Bus: Station → Hotel ({time})"
+    }
+  },
+  "rooms": {
+    "stay": {
+      "title": "Kamerindeling {city}",
+      "subtitle": "Sleep een pelgrim of begeleider naar een kamer. Een pelgrim naar het andere hotel slepen vraagt om bevestiging.",
+      "subtitleOneHotel": "Sleep een pelgrim of begeleider naar een kamer.",
+      "cities": "Steden",
+      "cityWithHotels": "{city} ({count} hotels)",
+      "standard": "Standaard",
+      "upgrade": "Upgrade",
+      "assign": "Automatisch indelen",
+      "otherHotel": "Pelgrim uit ander hotel",
+      "otherHotelBooked": "Ander hotel geboekt",
+      "unplaced": "Niet geplaatst ({count})",
+      "dragHint": "sleep naar een kamer",
+      "allPlaced": "Iedereen heeft een kamer. Sleep iemand hierheen om de kamer vrij te maken.",
+      "dragInstructions": "Druk op spatie om iemand op te pakken, ga met de pijltjestoetsen naar een kamer en druk weer op spatie om te plaatsen. Escape annuleert.",
+      "room": "Kamer {number}",
+      "freeBeds": "{count, plural, one {{count} plek vrij} other {{count} plekken vrij}}",
+      "loading": "Bezig met laden",
+      "missingRoomType": "Geen {roomType}kamer in {hotel}. Voeg dit kamertype toe bij Kamerbeschikbaarheid of plaats {name} handmatig.",
+      "confirm": {
+        "title": "Pelgrim uit ander hotel plaatsen",
+        "question": "{name} heeft {booked} geboekt. Toch in {hotel} plaatsen?",
+        "leaves": "{name} verdwijnt uit kamer {room} in {hotel}.",
+        "unchanged": "De boeking en de prijs veranderen niet.",
+        "place": "Toch plaatsen"
+      },
+      "rerun": {
+        "title": "Automatische indeling opnieuw uitvoeren?",
+        "intro": "De huidige indeling van <strong>{hotel}</strong> wordt gewist.",
+        "kept": "{count, plural, one {Deze pelgrim is bewust in een ander hotel geplaatst dan geboekt en blijft staan; het bed telt als bezet:} other {Deze pelgrims zijn bewust in een ander hotel geplaatst dan geboekt en blijven staan; de bedden tellen als bezet:}}",
+        "keptRoom": "{name} · geboekt {booked} · kamer {room} in {hotel}",
+        "keptHotel": "{name} · geboekt {booked} · in {hotel}",
+        "rest": "Andere handmatige plaatsingen vervallen. Kamers met een begeleider blijven staan.",
+        "start": "Opnieuw indelen"
+      },
+      "picker": {
+        "title": "Pelgrim uit ander hotel",
+        "pilgrim": "Pelgrim",
+        "room": "Kamer in {hotel}",
+        "choosePilgrim": "Kies een pelgrim",
+        "chooseRoom": "Kies een kamer",
+        "roomOption": "Kamer {number} ({type}, {taken}/{places})",
+        "none": "Niemand uit een ander hotel kan hier worden geplaatst.",
+        "next": "Verder"
+      }
+    },
+    "page": {
+      "back": "Terug",
+      "notFilledIn": "Niet ingevuld",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out"
+    },
+    "availability": {
+      "title": "Kamerbeschikbaarheid",
+      "roomType": "Kamertype",
+      "roomCount": "Aantal kamers",
+      "capacity": "Capaciteit",
+      "remarks": "Opmerkingen",
+      "selectRoomType": "Selecteer kamertype",
+      "enterQuantity": "Voer aantal in",
+      "capacityPerRoom": "Capaciteit per kamer",
+      "addRoomType": "+ Kamertype",
+      "roomTypeOption": "{count}-persoons",
+      "empty": "Er is nog geen kamerbeschikbaarheid ingevoerd.",
+      "copyFromOther": "Overnemen van andere accommodatie",
+      "enterManually": "Handmatig invoeren"
+    },
+    "allocation": {
+      "title": "Kamerindeling",
+      "empty": "Er is nog geen kamerindeling uitgevoerd. Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten.",
+      "noMatches": "Geen kamers gevonden die overeenkomen met je zoekopdracht."
+    },
+    "unassigned": {
+      "fallbackReason": "Niet toegewezen"
+    },
+    "copy": {
+      "title": "Kamerdata overnemen",
+      "intro": "Selecteer de accommodatie waarvan je de kamerbeschikbaarheid en kamerindeling wilt overnemen:",
+      "none": "Geen andere accommodaties met kamerdata gevonden.",
+      "roomTypesAvailable": "{count, plural, one {{count} kamertype beschikbaar} other {{count} kamertypes beschikbaar}}"
+    },
+    "modals": {
+      "removeTitle": "Kamers verwijderen?",
+      "startTitle": "Kamerindeling starten?",
+      "startTitleHotel": "Kamerindeling voor {hotel} starten?",
+      "startMessage": "De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Kamers waar een begeleider in staat blijven ongewijzigd. Wil je nu de automatische kamerverdeling starten op basis van deze gegevens?",
+      "startConfirm": "Start",
+      "startLater": "Later",
+      "copyConfirmTitle": "Kamerdata overnemen?",
+      "copyConfirmMessage": "Weet je zeker dat je de kamerbeschikbaarheid en kamerindeling wilt overnemen? Bestaande kamerdata voor deze accommodatie wordt overschreven.",
+      "copyConfirm": "Overnemen"
+    },
+    "removal": {
+      "lead": "De volgende kamers worden verwijderd: {rooms}.",
+      "unknown": "Onbekend",
+      "room": "Kamer {number} ({type})",
+      "pilgrimsRemoved": "{count, plural, one {{count} pelgrim wordt uit de kamer gehaald.} other {{count} pelgrims worden uit hun kamer gehaald.}}",
+      "oneGuide": "In kamer {number} staat begeleider {names}. Als je de kamer verwijdert, vervalt deze plaatsing.",
+      "manyGuides": "In kamer {number} staan begeleiders {names}. Als je de kamer verwijdert, vervallen deze plaatsingen.",
+      "unknownGuide": "Begeleider"
+    },
+    "occupancy": {
+      "unlabeledSingular": "Persoon zonder bed",
+      "unlabeledPlural": "Personen zonder bed"
+    },
+    "errors": {
+      "loadAllocation": "Er is een fout opgetreden bij het laden van de kamerindeling",
+      "loadAvailability": "Er is een fout opgetreden bij het laden van de kamerbeschikbaarheid",
+      "accommodationNotFound": "Accommodatie niet gevonden",
+      "loadData": "Er is een fout opgetreden bij het laden van de gegevens",
+      "archivedAvailability": "Kamerbeschikbaarheid van gearchiveerde reizen kan niet worden bewerkt",
+      "capacityRequired": "Vul voor elk kamertype de capaciteit in (minimaal 1).",
+      "saveAvailability": "Er is een fout opgetreden bij het opslaan van de kamerbeschikbaarheid",
+      "userNotFound": "Gebruiker niet gevonden",
+      "archivedAllocation": "Kamerindeling van gearchiveerde reizen kan niet worden bewerkt",
+      "autoFailed": "Automatische kamerindeling mislukt: {errors}",
+      "autoError": "Er is een fout opgetreden bij de automatische kamerindeling",
+      "removeRooms": "Er is een fout opgetreden bij het verwijderen van de kamers",
+      "loadAccommodations": "Fout bij het laden van accommodaties",
+      "selectSource": "Selecteer een accommodatie om van te kopiëren",
+      "copyFailed": "Fout bij het kopiëren van kamerdata: {detail}",
+      "renameRoom": "Fout bij het bijwerken van kamernaam",
+      "removeRoom": "Fout bij het verwijderen van de kamer",
+      "removePilgrim": "Fout bij het verwijderen van pelgrim",
+      "addPilgrim": "Fout bij het toevoegen van pelgrim",
+      "addGuide": "Fout bij het toevoegen van begeleider",
+      "removeGuide": "Fout bij het verwijderen van begeleider"
+    },
+    "edit": {
+      "roomNamePlaceholder": "Kamernaam",
+      "editRoomName": "Kamernaam bewerken",
+      "deleteRoom": "Verwijder kamer",
+      "deleteModal": {
+        "title": "Kamer verwijderen",
+        "message": "Weet je zeker dat je kamer {number} wilt verwijderen?",
+        "occupants": "{names} {count, plural, one {staat} other {staan}} daarna bij Niet geplaatst."
+      },
+      "guides": {
+        "badge": "Begeleider",
+        "removeLabel": "{name} uit kamer verwijderen",
+        "unknownName": "Begeleider"
+      }
+    }
+  },
+  "groupDetail": {
+    "noGuide": "Geen begeleider toegewezen",
+    "notFound": "Groep niet gevonden",
+    "editTitle": "Groep bewerken",
+    "fields": {
+      "groupName": "Groepsnaam",
+      "guides": "Begeleiders"
+    },
+    "actions": {
+      "deleteGroup": "Verwijder groep",
+      "deleting": "Verwijderen...",
+      "remove": "Verwijder",
+      "adding": "Toevoegen..."
+    },
+    "pilgrims": {
+      "title": "Pelgrims {countLabel}",
+      "emptySearch": "Geen pelgrims gevonden die beginnen met \"{searchTerm}\"",
+      "empty": "Geen pelgrims in deze groep"
+    },
+    "columns": {
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "group": "Groep"
+    },
+    "addModal": {
+      "title": "Pelgrim toevoegen aan groep",
+      "allAssigned": "Alle pelgrims zijn al toegewezen aan een groep."
+    },
+    "removeModal": {
+      "title": "Pelgrim verwijderen uit groep",
+      "message": "Weet je zeker dat je {name} uit deze groep wilt verwijderen?"
+    },
+    "deleteModal": {
+      "title": "Groep verwijderen",
+      "message": "Weet je zeker dat je de groep \"{name}\" wilt verwijderen? Alle pelgrims worden uit de groep verwijderd maar blijven wel in de reis."
+    },
+    "errors": {
+      "loadFailed": "Er is een fout opgetreden bij het laden van de groep",
+      "archivedEdit": "Groepen van gearchiveerde reizen kunnen niet worden bewerkt",
+      "archivedAdd": "Pelgrims kunnen niet worden toegevoegd aan groepen van gearchiveerde reizen",
+      "saveFailed": "Er is een fout opgetreden bij het opslaan van de wijzigingen",
+      "removeFailed": "Er is een fout opgetreden bij het verwijderen van de pelgrim",
+      "targetNotFound": "Doelgroep niet gevonden",
+      "moveFailed": "Er is een fout opgetreden bij het verplaatsen van de pelgrim",
+      "addFailed": "Er is een fout opgetreden bij het toevoegen van de pelgrim",
+      "deleteFailed": "Er is een fout opgetreden bij het verwijderen van de groep",
+      "groupFull": "Deze groep is vol ({count}/{max}). Verwijder eerst een pelgrim uit deze groep.",
+      "targetGroupFull": "Groep {name} is vol ({count}/{max}). Verwijder eerst een pelgrim uit deze groep."
+    }
+  },
+  "categories": {
+    "person": {
+      "adult": "Volwassene",
+      "child": "Kind",
+      "infant": "Baby"
+    },
+    "extra": {
+      "baggage": "Bagage",
+      "dinner": "Diner",
+      "excursion": "Excursie/Ziyarat",
+      "transport": "Vervoer/Transfer",
+      "room": "Kamer",
+      "baby_cot": "Babybed",
+      "passport": "Paspoort",
+      "visa": "Visum",
+      "insurance": "Verzekering",
+      "assistance": "Assistentie",
+      "hotel_upgrade": "Hotel-upgrade",
+      "other": "Overig"
+    },
+    "messages": {
+      "iataWarning": "Luchtvaartmaatschappijen hanteren: baby 0–1, kind 2–11, volwassene vanaf 12 jaar. Exports voor luchtvaartmaatschappijen volgen altijd deze grenzen.",
+      "personCategoryRequired": "Kies een categorie voor dit persoonstype.",
+      "extraCategoryRequired": "Kies een categorie voor deze extra.",
+      "minAgeRequired": "Minimumleeftijd is verplicht.",
+      "ageNotWhole": "Leeftijden moeten hele getallen vanaf 0 zijn.",
+      "maxBelowMin": "Maximumleeftijd mag niet lager zijn dan de minimumleeftijd."
+    },
+    "backend": {
+      "personTypeCategoryInvalid": "Kies bij elk persoonstype een geldige categorie (volwassene, kind of baby).",
+      "personTypeAgeInvalid": "De leeftijden van een persoonstype zijn ongeldig. Controleer de minimum- en maximumleeftijd.",
+      "extraCategoryInvalid": "Kies bij elke extra een geldige categorie.",
+      "validationError": "Controleer de ingevoerde gegevens, zoals de categorieën en leeftijden, en probeer het opnieuw.",
+      "upgradeHotelRequired": "Kies bij elke hotelupgrade een upgradehotel.",
+      "upgradeHotelInvalid": "Het gekozen upgradehotel hoort niet bij deze reis. Kies het opnieuw.",
+      "upgradePriceType": "Een hotelupgrade wordt altijd per persoon berekend.",
+      "maxPerPersonInvalid": "Het maximum per persoon van een extra is ongeldig."
+    },
+    "ui": {
+      "category": "Categorie",
+      "chooseCategory": "Kies categorie…",
+      "maxPerPerson": "Maximaal per persoon",
+      "unlimited": "Onbeperkt",
+      "minAge": "Minimumleeftijd",
+      "maxAge": "Maximumleeftijd",
+      "noMaximum": "geen maximum",
+      "priceRule": "Prijsregel",
+      "remove": "Verwijderen",
+      "ageFrom": "vanaf {min} jaar",
+      "ageRange": "{min} t/m {max} jaar",
+      "maxPerPersonFixed": "Vast voor deze categorie",
+      "maxPerPersonFixedValue": "1 (vast)"
+    },
+    "priceKind": {
+      "none": "Kamerprijs",
+      "fixed": "Vaste prijs",
+      "discount": "Korting op kamerprijs"
+    },
+    "priceRule": {
+      "fixed": "Vaste prijs {amount}",
+      "discount": "Korting {amount}"
+    }
+  },
+  "personTypeMessages": {
+    "nameRequired": "Naam is verplicht.",
+    "amountInvalid": "Bedrag moet een getal ≥ 0 zijn.",
+    "placesInvalid": "Aantal plekken moet een geheel getal ≥ 0 zijn.",
+    "fixedNoPlaces": "Een vaste prijs mag geen kamerplek innemen (plekken moet 0 zijn).",
+    "discountNeedsPlace": "Een korting vereist minstens 1 kamerplek.",
+    "unknownKind": "Onbekend prijsregeltype: \"{kind}\"."
+  },
+  "templateVariables": {
+    "reisnaam": {
+      "label": "Reisnaam",
+      "description": "Voegt de naam van de reis in"
+    },
+    "startdatum": {
+      "label": "Startdatum",
+      "description": "Voegt de startdatum van de reis in (bijv. \"13 november 2025\")"
+    },
+    "einddatum": {
+      "label": "Einddatum",
+      "description": "Voegt de einddatum van de reis in (bijv. \"23 november 2025\")"
+    },
+    "dagen": {
+      "label": "Dagen",
+      "description": "Voegt het aantal dagen van de reis in"
+    },
+    "nachten": {
+      "label": "Nachten",
+      "description": "Voegt het aantal nachten van de reis in"
+    },
+    "vlucht_heen": {
+      "label": "Airline heenvlucht",
+      "description": "Voegt alle airlines van de heenvlucht in (bijv. \"Turkish Airlines & Saudia\")"
+    },
+    "vlucht_heen_route": {
+      "label": "Vlucht heen route",
+      "description": "Voegt de volledige route in (bijv. \"Amsterdam → Istanbul → Jeddah\")"
+    },
+    "vlucht_heen_vertrek_luchthaven": {
+      "label": "Vertrek luchthaven heenvlucht",
+      "description": "Voegt de vertrek luchthaven van de heenvlucht in"
+    },
+    "vlucht_heen_aankomst_luchthaven": {
+      "label": "Aankomst luchthaven heenvlucht",
+      "description": "Voegt de aankomst luchthaven van de heenvlucht in (laatste segment)"
+    },
+    "vlucht_heen_vertrektijd": {
+      "label": "Vlucht heen vertrektijd",
+      "description": "Voegt de vertrektijd van de heenvlucht in (eerste segment)"
+    },
+    "vlucht_heen_aankomsttijd": {
+      "label": "Vlucht heen aankomsttijd",
+      "description": "Voegt de aankomsttijd van de heenvlucht in (laatste segment)"
+    },
+    "vlucht_terug": {
+      "label": "Airline terugvlucht",
+      "description": "Voegt alle airlines van de terugvlucht in (bijv. \"Saudia & Turkish Airlines\")"
+    },
+    "vlucht_terug_route": {
+      "label": "Vlucht terug route",
+      "description": "Voegt de volledige route in (bijv. \"Jeddah → Istanbul → Amsterdam\")"
+    },
+    "vlucht_terug_vertrek_luchthaven": {
+      "label": "Vertrek luchthaven terugvlucht",
+      "description": "Voegt de vertrek luchthaven van de terugvlucht in"
+    },
+    "vlucht_terug_aankomst_luchthaven": {
+      "label": "Aankomst luchthaven terugvlucht",
+      "description": "Voegt de aankomst luchthaven van de terugvlucht in (laatste segment)"
+    },
+    "vlucht_terug_vertrektijd": {
+      "label": "Vlucht terug vertrektijd",
+      "description": "Voegt de vertrektijd van de terugvlucht in (eerste segment)"
+    },
+    "vlucht_terug_aankomsttijd": {
+      "label": "Vlucht terug aankomsttijd",
+      "description": "Voegt de aankomsttijd van de terugvlucht in (laatste segment)"
+    },
+    "hotel_mekka": {
+      "label": "Hotel Mekka",
+      "description": "Voegt de naam van het hotel in Mekka in"
+    },
+    "hotel_medina": {
+      "label": "Hotel Medina",
+      "description": "Voegt de naam van het hotel in Medina in"
+    },
+    "nachten_mekka": {
+      "label": "Nachten Mekka",
+      "description": "Voegt het totaal aantal nachten in Mekka in"
+    },
+    "nachten_medina": {
+      "label": "Nachten Medina",
+      "description": "Voegt het totaal aantal nachten in Medina in"
+    },
+    "prijs_extra_paspoort": {
+      "label": "Prijs Paspoort",
+      "description": "Voegt de prijs van het paspoort extra in (bijv. \"€ 150,00\")"
+    }
+  },
+  "guideListToggle": {
+    "label": "Toon in pelgrimslijst van begeleider",
+    "explanation": "Als dit aan staat, ziet de begeleider in de app bij elke pelgrim of deze extra is geboekt. Op reisniveau kunt u de instelling van de organisatie overschrijven.",
+    "extraFallback": "extra",
+    "yes": "Ja",
+    "no": "Nee"
+  },
+  "refusals": {
+    "archived": "Deze reis is gearchiveerd en kan niet meer worden gewijzigd.",
+    "endDateInPast": "De einddatum ligt in het verleden. Kies een einddatum vanaf vandaag.",
+    "guideNotFound": "De gekozen begeleider bestaat niet in deze organisatie. Kies een andere begeleider of laat het veld leeg.",
+    "nameExists": "Er bestaat al een reis met deze naam. Kies een andere naam.",
+    "hajjModuleDisabled": "De Hadj-module staat uit voor deze organisatie. Een Hadj-reis aanmaken kan daarom niet.",
+    "createFailed": "De reis kon niet worden aangemaakt. Probeer het opnieuw. Blijft het misgaan, neem dan contact op met support.",
+    "hasBookings": "Deze reis heeft {count, plural, one {1 boeking} other {{count} boekingen}} en kan daarom niet worden verwijderd. Een reis kan alleen worden verwijderd als er geen boekingen aan gekoppeld zijn, ook geannuleerde boekingen tellen mee, omdat boekingen en facturen bewaard moeten blijven.",
+    "pilgrimBooked": "Deze pelgrim hoort bij boeking {bookingNumber} — wijzig de boeking",
+    "pilgrimBookedNoNumber": "Deze pelgrim hoort bij een boeking — wijzig de boeking",
+    "roomFull": "Deze kamer is vol.",
+    "roomMenOnly": "Deze kamer is voor mannen.",
+    "roomWomenOnly": "Deze kamer is voor vrouwen.",
+    "otherHotelBooked": "Deze pelgrim heeft een ander hotel geboekt. Bevestig eerst de plaatsing.",
+    "guideNotOnTrip": "Deze begeleider hoort niet bij deze reis.",
+    "guideAlreadyInRoom": "Deze begeleider staat al in een kamer van dit hotel.",
+    "guideGenderUnknown": "Het geslacht van deze begeleider is niet ingevuld. Vul dit in bij de begeleider of kies een kamer zonder geslacht.",
+    "forbidden": "Geen toegang.",
+    "generic": "Er is een fout opgetreden. Probeer het later opnieuw.",
+    "noPilgrimsToAssign": "Geen pelgrims om in te delen.",
+    "noRoomAccess": "Je hebt geen toegang tot de kamerindeling van deze accommodatie.",
+    "reconcileFailed": "Er is een fout opgetreden bij het bijwerken van de pelgrimstatus.",
+    "duplicateTripCode": "Er bestaat al een reis met deze trip_code. Probeer het opnieuw.",
+    "databaseError": "Database fout: {message}",
+    "editConflict": "Dit item is intussen gewijzigd door een ander. Herlaad de pagina om de nieuwste versie te zien.",
+    "pilgrimHajj": "Deze pelgrim komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw."
+  },
+  "apiMessages": {
+    "activityCreated": "Activiteit succesvol aangemaakt",
+    "activityUpdated": "Activiteit succesvol bijgewerkt",
+    "activityDeleted": "Activiteit succesvol verwijderd",
+    "systemActivitiesUpdated": "Systeem-activities succesvol bijgewerkt",
+    "activityFieldsRequired": "Tijd, naam en datum zijn verplicht",
+    "pilgrimIdRequired": "pilgrimId is verplicht",
+    "roomTypeInvalid": "roomTypeBooked moet 1-persoons, 2-persoons, 3-persoons of 4-persoons zijn",
+    "pilgrimAlreadyLinked": "Pelgrim is al gekoppeld aan deze reis",
+    "tripNotFound": "Reis niet gevonden",
+    "pilgrimNotFound": "Pelgrim niet gevonden"
+  },
+  "card": {
+    "notYetOnTrip": "Nog niet op reis",
+    "unknownLocation": "Onbekend",
+    "guideAlt": "Begeleider",
+    "pilgrimsAlt": "Pelgrims",
+    "locationAlt": "Locatie",
+    "navigateAlt": "Navigeer"
+  },
+  "upgradeHotel": {
+    "add": "Upgradehotel toevoegen",
+    "title": "Upgradehotel",
+    "remove": "Verwijderen",
+    "hotel": "Hotel",
+    "selectHotel": "Selecteer hotel",
+    "price": "+ {price} p.p.",
+    "follows": "Datums en tijden volgen {hotel}: {from} tot {until}.",
+    "followsNoDates": "Datums en tijden volgen {hotel}.",
+    "roomType": "{size}-persoonskamer",
+    "missingRoomType": "<strong>Let op:</strong> {upgrade} heeft geen boekbare <strong>{rooms}</strong>, {standard} wel. Pelgrims met een {roomsEither} en een upgrade kunnen niet worden ingedeeld.",
+    "missingHotel": "Kies een upgradehotel of verwijder de regel.",
+    "archivedBadge": "Gearchiveerd",
+    "archivedNotice": "Deze reis is gearchiveerd. Hotels, upgradehotel en extra's zijn alleen te bekijken.",
+    "column": "Upgradehotel",
+    "choose": "Kies een upgradehotel",
+    "option": "{hotel} ({city})",
+    "required": "* verplicht",
+    "extraNeedsHotel": "Kies een upgradehotel voor elke extra van de categorie Hotel-upgrade.",
+    "bookable": "Boekbaar",
+    "notBookable": "Niet boekbaar",
+    "templateHint": "Sjabloon zonder hotel. Kies per reis een upgradehotel; pas dan kunnen klanten dit boeken.",
+    "wholeBooking": "Geldt voor de hele boeking: iedereen met een bed betaalt deze toeslag.",
+    "inUse": {
+      "title": "{hotel} kan niet worden verwijderd",
+      "intro": "Er verwijzen nog gegevens naar dit hotel:",
+      "extra": "extra <strong>{name}</strong>",
+      "bookings": "{count, plural, one {# boeking} other {# boekingen}} met deze upgrade ({numbers})",
+      "upgradeHotel": "upgradehotel <strong>{name}</strong>",
+      "other": "andere gegevens van deze reis",
+      "bookingsAdvice": "Haal eerst de upgrade van deze boekingen af en verwijder daarna de extra.",
+      "extraAdvice": "Verwijder eerst de extra.",
+      "attached": "{standard} kan niet weg zolang {upgrade} eraan hangt.",
+      "close": "Sluiten"
+    },
+    "errors": {
+      "otherTrip": "Het upgradehotel moet bij een hotel van deze reis horen.",
+      "nested": "Een upgradehotel kan geen eigen upgradehotel hebben.",
+      "hasRoomAssignments": "Dit hotel heeft al een kamerindeling en kan daarom niet als upgradehotel worden gekoppeld. Haal eerst de pelgrims uit de kamers van dit hotel."
+    }
+  }
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import { SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 
 interface AddedPhotoProps {
   fileName: string;
@@ -12,6 +13,7 @@ interface AddedPhotoProps {
 
 // A ready photo: thumbnail, "Toegevoegd", the same file to keep for Nusuk, and a way to redo it.
 export default function AddedPhoto({ fileName, imageAlt, previewUrl, onReplace }: AddedPhotoProps) {
+  const copy = useHajjCopy();
   return (
     <div className="flex flex-wrap items-center gap-4">
       {previewUrl && (
@@ -19,19 +21,19 @@ export default function AddedPhoto({ fileName, imageAlt, previewUrl, onReplace }
         <img
           src={previewUrl}
           alt={imageAlt}
-          className="h-24 w-auto rounded-md border border-[var(--hajj-line)]"
+          className="ph-no-capture h-24 w-auto rounded-md border border-[var(--hajj-line)]"
         />
       )}
       <p role="status" className="font-medium text-green-800">
-        ✓ Toegevoegd
+        ✓ {copy('devicePhotos.added')}
       </p>
       {previewUrl && (
         <a href={previewUrl} download={fileName} className={SECONDARY_BUTTON}>
-          Opslaan op mijn apparaat
+          {copy('photo.review.download')}
         </a>
       )}
       <button type="button" className={SECONDARY_BUTTON} onClick={onReplace}>
-        Andere foto kiezen
+        {copy('photo.chooseOther')}
       </button>
     </div>
   );

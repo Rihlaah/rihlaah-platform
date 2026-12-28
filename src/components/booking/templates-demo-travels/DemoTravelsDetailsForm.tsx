@@ -1,12 +1,12 @@
 'use client';
 
-// Demo Travels checkout template (demotravel.nl look).
+// Demo Travel checkout template: step 2 "Gegevens hoofdboeker" in the site's markup.
 // Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
 import { COUNTRIES } from '@/lib/constants/countries';
 
-import { DTS_COLORS, DTS_FONT_SIZES, DTS_INPUT_CLASS, DTS_RADII } from './DemoTravelsTheme';
-import { DemoTravelsCard, DemoTravelsCardTitle, FieldError } from './DemoTravelsUi';
+import { FieldMessage } from './DemoTravelsFieldMessage';
+import { Icon } from './DemoTravelsIcons';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
 import type { MutableRefObject } from 'react';
@@ -153,132 +153,147 @@ function recordFieldEdit(form: DemoTravelsDetailsFormState, errorKeys: string[])
   }
 }
 
-const FIELD_LABEL_CLASS = 'flex flex-col gap-1.5';
-
 function TextField({
   form,
   config,
+  wide,
 }: {
   form: DemoTravelsDetailsFormState;
   config: TextFieldConfig;
+  wide?: boolean;
 }) {
   const error = form.validationErrors[config.field];
   return (
-    <label className={FIELD_LABEL_CLASS} style={{ fontSize: DTS_FONT_SIZES.small }}>
-      {config.label}
-      <input
-        className={DTS_INPUT_CLASS}
-        type={config.type ?? 'text'}
-        value={form[config.field]}
-        placeholder={config.placeholder}
-        autoComplete={config.autoComplete}
-        aria-invalid={error ? true : undefined}
-        onChange={(event) => {
-          form[config.setter](event.target.value);
-          recordFieldEdit(form, [config.field]);
-        }}
-      />
-      <FieldError message={error} />
-    </label>
-  );
-}
-
-function CountryField({ form }: { form: DemoTravelsDetailsFormState }) {
-  return (
-    <label className={FIELD_LABEL_CLASS} style={{ fontSize: DTS_FONT_SIZES.small }}>
-      Land
-      <select
-        className={DTS_INPUT_CLASS}
-        value={form.land}
-        autoComplete="country-name"
-        aria-invalid={form.validationErrors.land ? true : undefined}
-        onChange={(event) => {
-          form.setLand(event.target.value);
-          recordFieldEdit(form, ['land', 'postal_code']);
-        }}
-      >
-        <option value="" disabled>
-          Selecteer uw land
-        </option>
-        {COUNTRIES.map((country) => (
-          <option key={country} value={country}>
-            {country}
-          </option>
-        ))}
-      </select>
-      <FieldError message={form.validationErrors.land} />
-    </label>
-  );
-}
-
-function AanhefField({ form }: { form: DemoTravelsDetailsFormState }) {
-  return (
-    <fieldset
-      className="m-0 flex flex-col gap-1.5 border-0 p-0"
-      style={{ fontSize: DTS_FONT_SIZES.small }}
-    >
-      <legend className="mb-1.5 p-0">Aanhef</legend>
-      <div className="flex gap-5">
-        {AANHEF_OPTIONS.map((option) => (
-          <label
-            key={option.value}
-            className="flex cursor-pointer items-center gap-2"
-            style={{ fontSize: DTS_FONT_SIZES.base }}
-          >
-            <input
-              type="radio"
-              name="dts-aanhef"
-              checked={form.aanhef === option.value}
-              onChange={() => {
-                form.setAanhef(option.value);
-                recordFieldEdit(form, ['aanhef']);
-              }}
-              style={{ accentColor: DTS_COLORS.gold }}
-            />
-            {option.label}
-          </label>
-        ))}
-      </div>
-      <FieldError message={form.validationErrors.aanhef} />
-    </fieldset>
-  );
-}
-
-function PassportWarning() {
-  return (
-    <div
-      className="px-4 py-3"
-      style={{
-        background: DTS_COLORS.noticeBackground,
-        border: `1px solid ${DTS_COLORS.noticeBorder}`,
-        borderRadius: DTS_RADII.small,
-        fontSize: DTS_FONT_SIZES.small,
-        color: DTS_COLORS.noticeText,
-      }}
-    >
-      <strong>Let op!</strong> De gegevens moeten overeenkomen met de gegevens op uw paspoort!
+    <div className={wide ? 'field-group field-group--wide' : 'field-group'}>
+      <label className={error ? 'field field--error' : 'field'}>
+        <span className="field__label">{config.label}</span>
+        <input
+          className="field__input"
+          type={config.type ?? 'text'}
+          name={config.field}
+          data-field={config.field}
+          value={form[config.field]}
+          placeholder={config.placeholder}
+          autoComplete={config.autoComplete}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `err-${config.field}` : undefined}
+          onChange={(event) => {
+            form[config.setter](event.target.value);
+            recordFieldEdit(form, [config.field]);
+          }}
+        />
+      </label>
+      <FieldMessage id={`err-${config.field}`} message={error} />
     </div>
   );
 }
 
-// "Gegevens hoofdboeker": own fields in the demotravel.nl 2-column grid
-// (the shared BookingFormFields has a fixed label-left layout), bound to the
-// same booking-flow state so validation and submit stay shared.
+function CountryField({ form }: { form: DemoTravelsDetailsFormState }) {
+  const error = form.validationErrors.land;
+  return (
+    <div className="field-group">
+      <label className={error ? 'field field--select field--error' : 'field field--select'}>
+        <span className="field__label">Land</span>
+        <select
+          className="field__input"
+          name="country"
+          data-field="land"
+          value={form.land}
+          autoComplete="country-name"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'err-land' : undefined}
+          onChange={(event) => {
+            form.setLand(event.target.value);
+            recordFieldEdit(form, ['land', 'postal_code']);
+          }}
+        >
+          <option value="" disabled>
+            Selecteer uw land
+          </option>
+          {COUNTRIES.map((country) => (
+            <option key={country} value={country}>
+              {country}
+            </option>
+          ))}
+        </select>
+        <Icon name="chevron-down" className="field__chevron" />
+      </label>
+      <FieldMessage id="err-land" message={error} />
+    </div>
+  );
+}
+
+function AanhefField({ form }: { form: DemoTravelsDetailsFormState }) {
+  const error = form.validationErrors.aanhef;
+  return (
+    <fieldset className="fieldset" data-field="aanhef">
+      <legend className="fieldset__legend">Aanhef</legend>
+      <div className="choice-row">
+        {AANHEF_OPTIONS.map((option) => (
+          <label
+            key={option.value}
+            className={error ? 'choice choice--row choice--error' : 'choice choice--row'}
+          >
+            <input
+              className="choice__input"
+              type="radio"
+              name="aanhef"
+              value={option.value}
+              checked={form.aanhef === option.value}
+              aria-describedby={error ? 'err-aanhef' : undefined}
+              onChange={() => {
+                form.setAanhef(option.value);
+                recordFieldEdit(form, ['aanhef']);
+              }}
+            />
+            <span className="choice__body">
+              <span className="choice__title">{option.label}</span>
+            </span>
+            <span className="choice__check">
+              <Icon name="check" />
+            </span>
+          </label>
+        ))}
+      </div>
+      <FieldMessage id="err-aanhef" message={error} />
+    </fieldset>
+  );
+}
+
+function PassportNotice() {
+  return (
+    <p className="notice">
+      <Icon name="info" />
+      <span>
+        <strong>Let op!</strong> De gegevens moeten overeenkomen met de gegevens op uw paspoort!
+      </span>
+    </p>
+  );
+}
+
+// "Gegevens hoofdboeker", bound to the same booking-flow state so validation and submit stay shared.
 export default function DemoTravelsDetailsForm({ form }: { form: DemoTravelsDetailsFormState }) {
   return (
-    <DemoTravelsCard labelledBy="dts-details" spacing="gap-[18px]">
-      <DemoTravelsCardTitle id="dts-details">Gegevens hoofdboeker</DemoTravelsCardTitle>
-      <PassportWarning />
+    <section className="form-tile" aria-labelledby="tile-booker">
+      <h2 className="form-tile__title h3" id="tile-booker">
+        Gegevens hoofdboeker
+      </h2>
+      <PassportNotice />
       <AanhefField form={form} />
-      <div className="grid grid-cols-1 gap-x-[18px] gap-y-[14px] sm:grid-cols-2">
+      <div className="form-grid">
         {TEXT_FIELDS_BEFORE_COUNTRY.map((config) => (
           <TextField key={config.field} form={form} config={config} />
         ))}
         <CountryField form={form} />
         {TEXT_FIELDS_AFTER_COUNTRY.map((config) => (
-          <TextField key={config.field} form={form} config={config} />
+          <TextField
+            key={config.field}
+            form={form}
+            config={config}
+            wide={config.field === 'emailadres'}
+          />
         ))}
       </div>
-    </DemoTravelsCard>
+    </section>
   );
 }

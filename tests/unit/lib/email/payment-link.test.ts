@@ -10,6 +10,11 @@ vi.mock('@/lib/email/client', () => ({
   logEmailToDB: logEmailToDBMock,
 }));
 
+// Card #703: the mail is written in the language of its recipient (Dutch here).
+vi.mock('@/lib/repositories/locale/recipient-locale-repository', () => ({
+  resolveRecipientLocale: async () => 'nl',
+}));
+
 const branding: EmailBranding = {
   logoUrl: 'https://example.test/logo.png',
   headerBackgroundColor: '#000000',
@@ -52,7 +57,7 @@ describe('sendBrandedPaymentLinkEmail', () => {
 
     const call = resendSendMock.mock.calls[0]![0];
     expect(call.to).toEqual(['pilgrim@example.test']);
-    expect(call.from).toBe('Test Org <bookings@mail.rihlaah.com>');
+    expect(call.from).toBe('Test Org <notifications@mail.rihlaah.com>');
     expect(call.replyTo).toBe('org@example.test');
     expect(call.subject).toBe('Betaallink voor je Umrah 2026 reis');
     expect(call.react).toBeDefined();
@@ -64,6 +69,7 @@ describe('sendBrandedPaymentLinkEmail', () => {
       subject: 'Betaallink voor je Umrah 2026 reis',
       category: 'payment_link',
       organizationId: 'o-1',
+      locale: 'nl',
     });
   });
 

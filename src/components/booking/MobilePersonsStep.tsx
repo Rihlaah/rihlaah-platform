@@ -1,6 +1,12 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
+
+import { formatNumber } from '@/lib/i18n/format';
+import { type EnabledLocale } from '@/lib/i18n/locale-registry';
+import { useAppLocale } from '@/hooks/useAppLocale';
+import { usePersonTypeTexts } from '@/hooks/usePersonTypeTexts';
 
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
@@ -65,6 +71,7 @@ function VerticalCounter({
   isSoldOut,
   backgroundColor,
 }: VerticalCounterProps) {
+  const translate = useTranslations('public.booking.mobile');
   const containerClass = `flex h-24 w-12 flex-col items-center justify-between rounded-xl border border-gray-100/50 shadow-sm ${isSoldOut ? 'opacity-50' : ''}`;
   const incrementClass = `flex h-9 w-full items-center justify-center text-gray-600 transition-colors hover:text-gray-900 ${isSoldOut ? 'cursor-not-allowed opacity-50' : ''}`;
 
@@ -75,7 +82,7 @@ function VerticalCounter({
         className={incrementClass}
         type="button"
         disabled={isSoldOut}
-        aria-label="Meer"
+        aria-label={translate('more')}
       >
         <ChevronUpIcon />
       </button>
@@ -87,7 +94,7 @@ function VerticalCounter({
         className="flex h-9 w-full items-center justify-center text-gray-600 transition-colors hover:text-gray-900 disabled:opacity-30"
         type="button"
         disabled={isSoldOut || value <= 0}
-        aria-label="Minder"
+        aria-label={translate('less')}
       >
         <ChevronDownIcon />
       </button>
@@ -95,13 +102,10 @@ function VerticalCounter({
   );
 }
 
-// Whole euros with a Dutch thousands separator, matching the desktop
+// Whole euros with the reader's thousands separator, matching the desktop
 // persons section ("Vaste prijs € 1.375").
-function formatRuleAmount(amount: number): string {
-  return new Intl.NumberFormat('nl-NL', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(amount);
+function formatRuleAmount(amount: number, locale: EnabledLocale): string {
+  return formatNumber(amount, locale, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
 function PersonRow({
@@ -117,12 +121,25 @@ function PersonRow({
   isSoldOut: boolean;
   backgroundColor: string;
 }) {
-  const ruleLabel = priceRuleLabel(person.price_rule, formatRuleAmount);
+  const locale = useAppLocale();
+  const texts = usePersonTypeTexts()(person);
+  const priceRuleText = useTranslations('public.booking.priceRule');
+  const ruleLabel = priceRuleLabel(
+    person.price_rule,
+    (amount) => formatRuleAmount(amount, locale),
+    priceRuleText,
+  );
   return (
     <div className="mx-4 mb-3 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
       <div>
-        <div className="font-bold text-gray-900">{person.name}</div>
-        {person.description && <div className="text-xs text-gray-500">{person.description}</div>}
+        <div className="font-bold text-gray-900">
+          <bdi>{texts.name}</bdi>
+        </div>
+        {texts.description && (
+          <div className="text-xs text-gray-500">
+            <bdi>{texts.description}</bdi>
+          </div>
+        )}
         {ruleLabel && <div className="text-xs font-medium text-gray-700">{ruleLabel}</div>}
       </div>
       <VerticalCounter
@@ -143,9 +160,10 @@ export default function MobilePersonsStep({
   isSoldOut,
   backgroundColor,
 }: MobilePersonsStepProps) {
+  const translate = useTranslations('public.booking.persons');
   return (
     <div className="mb-6">
-      <h2 className="mb-3 px-4 text-lg font-bold">1. Aantal personen</h2>
+      <h2 className="mb-3 px-4 text-lg font-bold">{translate('title')}</h2>
       <div className="space-y-3">
         {personsList.map((person, index) => (
           <PersonRow

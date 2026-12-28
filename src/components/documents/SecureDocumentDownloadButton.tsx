@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { downloadObjectUrl, revokeObjectUrlLater } from '@/lib/utils/document-delivery';
 import { resolveDownloadFilename } from '@/lib/utils/document-download-filename';
 import ReauthDialog from '@/components/modals/ReauthDialog';
@@ -17,18 +19,42 @@ interface SecureDocumentDownloadButtonProps {
   documentId: string;
   /** Only for `hajj_registrations` (card #683). */
   documentKind?: HajjDocumentKind;
+  /** Only for `hajj_registrations` (card #770): a traveller. */
+  personId?: string;
   children: ReactNode;
   className?: string;
   title?: string;
 }
-
-const GENERIC_MESSAGE = 'Het document kon niet worden gedownload. Probeer het later opnieuw.';
 
 /** Saves the decrypted bytes as a file without ever persisting them or opening a window. */
 function saveDecryptedDocument(blob: Blob, documentName: string): void {
   const objectUrl = URL.createObjectURL(blob);
   downloadObjectUrl(objectUrl, resolveDownloadFilename(documentName, blob.type));
   revokeObjectUrlLater(objectUrl);
+}
+
+function DownloadDialogs({ download }: { download: ReturnType<typeof useSecureDocumentAccess> }) {
+  const translate = useTranslations('pilgrims.documents.access');
+  return (
+    <div className="contents whitespace-normal">
+      <ReauthDialog
+        action="download"
+        isOpen={download.isModalOpen}
+        isVerifying={download.isVerifying}
+        errorMessage={download.errorMessage}
+        onSubmit={(password) => void download.handlePasswordSubmit(password)}
+        onClose={download.closeModal}
+      />
+      <StandardModal
+        isOpen={download.standaloneErrorMessage !== null}
+        title={translate('downloadFailedTitle')}
+        onClose={download.dismissStandaloneError}
+        maxWidth="md"
+      >
+        <p className="text-center text-gray-700">{download.standaloneErrorMessage}</p>
+      </StandardModal>
+    </div>
+  );
 }
 
 /**
@@ -41,16 +67,19 @@ export default function SecureDocumentDownloadButton({
   source,
   documentId,
   documentKind,
+  personId,
   children,
   className,
   title,
 }: SecureDocumentDownloadButtonProps) {
+  const translate = useTranslations('pilgrims.documents.access');
   const download = useSecureDocumentAccess({
     source,
     documentId,
     documentKind,
+    personId,
     deliverDocument: saveDecryptedDocument,
-    genericErrorMessage: GENERIC_MESSAGE,
+    genericErrorMessage: translate('downloadFailed'),
     firstAttemptErrorDisplay: 'standalone-notice',
   });
 
@@ -67,24 +96,7 @@ export default function SecureDocumentDownloadButton({
       >
         {children}
       </button>
-      <div className="contents whitespace-normal">
-        <ReauthDialog
-          action="download"
-          isOpen={download.isModalOpen}
-          isVerifying={download.isVerifying}
-          errorMessage={download.errorMessage}
-          onSubmit={(password) => void download.handlePasswordSubmit(password)}
-          onClose={download.closeModal}
-        />
-        <StandardModal
-          isOpen={download.standaloneErrorMessage !== null}
-          title="Downloaden mislukt"
-          onClose={download.dismissStandaloneError}
-          maxWidth="md"
-        >
-          <p className="text-center text-gray-700">{download.standaloneErrorMessage}</p>
-        </StandardModal>
-      </div>
+      <DownloadDialogs download={download} />
     </>
   );
 }

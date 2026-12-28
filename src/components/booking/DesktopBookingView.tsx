@@ -1,5 +1,7 @@
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
+import type { TripTextItem } from '@/lib/booking-settings/trip-text-items';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 import TabNavigation from '@/app/(public)/book/[orgSlug]/[tripSlug]/TabNavigation';
@@ -30,6 +32,8 @@ export interface BookingExtra {
   is_active?: boolean;
   price_per_person?: number;
   unit_price?: number;
+  category?: string | null;
+  max_per_person?: number | null;
   [key: string]: unknown;
 }
 
@@ -37,6 +41,8 @@ export interface BookingAccommodation {
   check_in_date?: string;
   city?: string;
   hotel_name?: string;
+  /** Card #802: set when an upgrade hotel can be booked for this stay. */
+  upgrade_hotel_name?: string;
   [key: string]: unknown;
 }
 
@@ -90,6 +96,7 @@ export interface DesktopBookingViewProps {
 
   // Config
   modalConfig: ModalConfig;
+  texts?: TripTextItem[];
 
   // TabNavigation props
   longInfo: string | null;
@@ -111,19 +118,20 @@ export interface DesktopBookingViewProps {
 }
 
 function CoverImage({ headerImageUrl }: { headerImageUrl: string | null }) {
+  const translate = useTranslations('public.booking.hero');
   return (
     <div className="group relative h-[720px] overflow-hidden rounded-[32px] border border-gray-100/50 bg-white shadow-sm lg:col-span-3">
       {headerImageUrl ? (
         <Image
           src={headerImageUrl}
-          alt="Omslagfoto"
+          alt={translate('coverAlt')}
           fill
           className="object-cover transition-transform duration-700 group-hover:scale-105"
           priority
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center bg-gray-200 text-gray-400">
-          Geen afbeelding
+          {translate('noImage')}
         </div>
       )}
     </div>
@@ -141,12 +149,15 @@ function PromotionLabel({
   buttonColor: string | null;
   textColor: string;
 }) {
+  const translate = useTranslations('public.booking.hero');
   return (
     <div
       className={`max-w-[55%] text-2xl leading-tight font-bold ${isSoldOut ? 'text-red-500' : ''}`}
       style={isSoldOut ? {} : { color: buttonColor || textColor }}
     >
-      {isSoldOut ? 'Uitverkocht' : modalConfig?.promotion_label || 'Unieke reis'}
+      {isSoldOut
+        ? translate('soldOut')
+        : modalConfig?.promotion_label || translate('defaultPromotion')}
     </div>
   );
 }
@@ -160,16 +171,17 @@ function PriceDisplay({
   textColor: string;
   formattedPrice: string;
 }) {
+  const translate = useTranslations('public.booking.hero');
   return (
-    <div className="flex shrink-0 flex-col items-end text-right">
+    <div className="flex shrink-0 flex-col items-end text-end">
       <span
         className="mb-0 text-lg font-bold opacity-80"
         style={{ color: buttonColor || textColor }}
       >
-        vanaf p.p.
+        {translate('priceFrom')}
       </span>
       <span className="text-4xl font-bold" style={{ color: buttonColor || textColor }}>
-        € {formattedPrice}
+        {translate('priceValue', { price: formattedPrice })}
       </span>
     </div>
   );
@@ -234,16 +246,17 @@ function TripDetails({
   durationDays: number;
   textColor: string;
 }) {
+  const translate = useTranslations('public.booking.hero');
   return (
     <div className="relative z-10 mt-4 flex w-full shrink-0 flex-col gap-2">
       <h1 className="text-3xl leading-tight font-bold" style={{ color: textColor }}>
-        {trip.trip_name}
+        <bdi>{trip.trip_name}</bdi>
       </h1>
       <p className="text-lg font-medium" style={{ color: textColor }}>
-        {formattedStartDate} t/m {formattedEndDate}
+        {translate('dateRange', { start: formattedStartDate, end: formattedEndDate })}
       </p>
       <p className="text-base opacity-80" style={{ color: textColor }}>
-        ({durationDays} dagen)
+        {translate('duration', { count: durationDays })}
       </p>
     </div>
   );
@@ -302,7 +315,7 @@ interface TripInfoPanelProps {
 function TripInfoPanel(props: TripInfoPanelProps) {
   return (
     <div
-      className="relative flex h-[720px] flex-col items-start justify-start overflow-hidden rounded-[32px] border border-gray-100/50 p-8 text-left shadow-sm transition-transform hover:scale-[1.01] lg:col-span-2"
+      className="relative flex h-[720px] flex-col items-start justify-start overflow-hidden rounded-[32px] border border-gray-100/50 p-8 text-start shadow-sm transition-transform hover:scale-[1.01] lg:col-span-2"
       style={{ backgroundColor: props.secondaryColor || '#fff' }}
     >
       <TripDetails
@@ -388,6 +401,7 @@ export default function DesktopBookingView(props: DesktopBookingViewProps) {
         extras={rest.extras}
         tripId={rest.tripId}
         tripSlug={rest.tripSlug}
+        texts={rest.texts}
         organizationId={rest.organizationId}
         isVolgeboekt={isSoldOut}
       />

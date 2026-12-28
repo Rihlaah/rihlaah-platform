@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
   type BookedExtraAssignment,
@@ -10,7 +10,15 @@ import {
   changeQuantity,
 } from '@/lib/booking-extras/extras-assignment';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import ExtrasAssignmentSection from '@/app/booking/complete-profile/ExtrasAssignmentSection';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const SETTINGS = {
   primaryColor: '#000000',
@@ -56,7 +64,7 @@ function Harness({ automatic = [] }: { automatic?: BookedExtraAssignment[] }) {
 
 describe('ExtrasAssignmentSection', () => {
   it('lists every pilgrim, including a baby, and counts down the remainder', async () => {
-    render(<Harness />);
+    render(<Harness />, { wrapper });
     const section = screen.getByTestId('extra-section-diner');
     expect(within(section).getAllByRole('listitem')).toHaveLength(4);
     expect(within(section).getByText('Nora Baby')).toBeTruthy();
@@ -71,7 +79,7 @@ describe('ExtrasAssignmentSection', () => {
   });
 
   it('disables all plus buttons once everything is assigned', async () => {
-    render(<Harness />);
+    render(<Harness />, { wrapper });
     await userEvent.click(screen.getByLabelText(/Meer: .* voor Ali Jansen/));
     await userEvent.click(screen.getByLabelText(/Meer: .* voor Sara Jansen/));
 
@@ -91,7 +99,7 @@ describe('ExtrasAssignmentSection', () => {
       assigned_quantity: 4,
       assignments: [],
     };
-    render(<Harness automatic={[bagage]} />);
+    render(<Harness automatic={[bagage]} />, { wrapper });
     expect(screen.getByTestId('extras-auto-assigned').textContent).toContain('Extra bagage');
   });
 });

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { getPaginationItems, type PaginationItem } from '@/lib/utils/pagination-window';
 
 interface PageNumberPaginationProps {
@@ -48,15 +50,19 @@ export default function PageNumberPagination({
   totalPages,
   onPageChange,
 }: PageNumberPaginationProps) {
+  const translate = useTranslations('common.pagination');
   return (
-    <nav aria-label="Paginering" className="mt-6 flex flex-wrap items-center justify-center gap-2">
+    <nav
+      aria-label={translate('label')}
+      className="mt-6 flex flex-wrap items-center justify-center gap-2"
+    >
       <button
         type="button"
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage === 1}
         className={NAV_BUTTON_CLASS}
       >
-        Vorige
+        {translate('previous')}
       </button>
       {getPaginationItems(currentPage, totalPages).map((item) => (
         <PageItem key={item} item={item} currentPage={currentPage} onPageChange={onPageChange} />
@@ -67,7 +73,7 @@ export default function PageNumberPagination({
         disabled={currentPage === totalPages}
         className={NAV_BUTTON_CLASS}
       >
-        Volgende
+        {translate('next')}
       </button>
     </nav>
   );

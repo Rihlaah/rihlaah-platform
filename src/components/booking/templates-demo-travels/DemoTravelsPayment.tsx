@@ -1,11 +1,9 @@
 'use client';
 
-// Demo Travels checkout template (demotravel.nl look).
+// Demo Travel checkout template: step 2 "Betaalmethode" + terms + Boeken, in the site's markup.
 // Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
 import { useEffect, useMemo } from 'react';
-
-import { Loader2 } from 'lucide-react';
 
 import { CONFIRM_AND_PAY_LABEL } from '@/lib/utils/booking-price-confirmation';
 import {
@@ -14,14 +12,8 @@ import {
 } from '@/lib/utils/payment-method-options';
 import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
 
-import { DTS_COLORS, DTS_FONT_SIZES } from './DemoTravelsTheme';
-import {
-  DemoTravelsCard,
-  DemoTravelsCardTitle,
-  FieldError,
-  PaymentOptionRow,
-  PrimaryBlockButton,
-} from './DemoTravelsUi';
+import { FieldMessage } from './DemoTravelsFieldMessage';
+import { Icon } from './DemoTravelsIcons';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
 import type { PaymentProviders } from '@/lib/utils/payment-provider-enablement';
@@ -53,38 +45,51 @@ function usePreselectedProvider(props: DemoTravelsPaymentProps, firstProvider: s
   }, [paymentProvider, firstProvider, setPaymentProvider]);
 }
 
-function submitLabel(confirmationRequired: boolean | undefined): string {
-  return confirmationRequired ? CONFIRM_AND_PAY_LABEL : 'Boeken';
+function SubmitButton(props: DemoTravelsPaymentProps & { hasMethods: boolean }) {
+  const label = props.confirmationRequired ? CONFIRM_AND_PAY_LABEL : 'Boeken';
+  return (
+    <button
+      className="btn btn--primary btn--lg btn--block"
+      type="submit"
+      disabled={props.isBooking || !props.hasMethods}
+      aria-busy={props.isBooking}
+    >
+      {props.isBooking ? (
+        <>
+          <span className="spinner" aria-hidden="true" />
+          Verwerken...
+        </>
+      ) : (
+        label
+      )}
+    </button>
+  );
 }
 
 function TermsAndSubmit(props: DemoTravelsPaymentProps & { hasMethods: boolean }) {
   return (
-    <div
-      className="flex flex-col gap-2.5 pt-4"
-      style={{ borderTop: `1px solid ${DTS_COLORS.divider}` }}
-    >
-      <p className="m-0" style={{ fontSize: DTS_FONT_SIZES.helper, color: DTS_COLORS.muted }}>
-        Je persoonlijke gegevens zullen worden gebruikt om je bestelling te verwerken, om je
+    <div className="form-tile__rule">
+      <p className="form-tile__privacy">
+        Uw persoonlijke gegevens zullen worden gebruikt om uw bestelling te verwerken, om uw
         beleving op deze site te optimaliseren en voor andere doeleinden zoals beschreven in onze
         privacybeleid.
       </p>
-      <label
-        className="flex cursor-pointer items-center gap-2.5"
-        style={{ fontSize: DTS_FONT_SIZES.small }}
-      >
-        <input
-          type="checkbox"
-          checked={props.termsAccepted}
-          onChange={(event) => props.onTermsChange(event.target.checked)}
-          style={{ accentColor: DTS_COLORS.gold }}
-        />
-        Ik ga akkoord met de algemene voorwaarden.
-      </label>
-      <FieldError message={props.termsError} />
-      <PrimaryBlockButton disabled={props.isBooking || !props.hasMethods} onClick={props.onBook}>
-        {props.isBooking && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-        {props.isBooking ? 'Verwerken...' : submitLabel(props.confirmationRequired)}
-      </PrimaryBlockButton>
+      <div className="field-group">
+        <label className={props.termsError ? 'check check--error' : 'check'}>
+          <input
+            className="check__input"
+            type="checkbox"
+            name="terms"
+            data-field="terms"
+            checked={props.termsAccepted}
+            aria-describedby={props.termsError ? 'err-terms' : undefined}
+            onChange={(event) => props.onTermsChange(event.target.checked)}
+          />
+          <span className="check__text">Ik ga akkoord met de algemene voorwaarden.</span>
+        </label>
+        <FieldMessage id="err-terms" message={props.termsError} />
+      </div>
+      <SubmitButton {...props} />
       {props.bookingError && props.onDismissBookingError && (
         <BookingErrorAlert
           message={props.bookingError}
@@ -97,8 +102,7 @@ function TermsAndSubmit(props: DemoTravelsPaymentProps & { hasMethods: boolean }
   );
 }
 
-// "Betaalmethode" card of step 2: the enabled providers as option rows, the
-// privacy note, a real terms checkbox and the Boeken button.
+// "Betaalmethode": the enabled providers as choice rows, the privacy note, the terms and Boeken.
 export default function DemoTravelsPayment(props: DemoTravelsPaymentProps) {
   const options = useMemo(
     () => listEnabledPaymentMethodOptions(props.paymentProviders),
@@ -112,21 +116,37 @@ export default function DemoTravelsPayment(props: DemoTravelsPaymentProps) {
   }
 
   return (
-    <DemoTravelsCard labelledBy="dts-payment" spacing="gap-[18px]">
-      <DemoTravelsCardTitle id="dts-payment">Betaalmethode</DemoTravelsCardTitle>
-      <div role="radiogroup" aria-labelledby="dts-payment" className="flex flex-col gap-2.5">
-        {options.map((option) => (
-          <PaymentOptionRow
-            key={option.value}
-            name="dts-payment-method"
-            label={option.label}
-            checked={props.paymentProvider === option.value}
-            onSelect={() => handleSelect(option.value)}
-          />
-        ))}
-      </div>
-      {options.length === 0 && <FieldError message={ONLINE_PAYMENT_UNAVAILABLE_MESSAGE} />}
+    <section className="form-tile" aria-labelledby="tile-pay">
+      <h2 className="form-tile__title h3" id="tile-pay">
+        Betaalmethode
+      </h2>
+      <fieldset className="fieldset" data-field="payment">
+        <legend className="visually-hidden">Betaalmethode</legend>
+        <div className="choice-list">
+          {options.map((option) => (
+            <label key={option.value} className="choice choice--row">
+              <input
+                className="choice__input"
+                type="radio"
+                name="betaalmethode"
+                value={option.value}
+                checked={props.paymentProvider === option.value}
+                onChange={() => handleSelect(option.value)}
+              />
+              <span className="choice__body">
+                <span className="choice__title">{option.label}</span>
+              </span>
+              <span className="choice__check">
+                <Icon name="check" />
+              </span>
+            </label>
+          ))}
+        </div>
+        {options.length === 0 && (
+          <FieldMessage id="err-payment" message={ONLINE_PAYMENT_UNAVAILABLE_MESSAGE} />
+        )}
+      </fieldset>
       <TermsAndSubmit {...props} hasMethods={options.length > 0} />
-    </DemoTravelsCard>
+    </section>
   );
 }

@@ -36,6 +36,25 @@ const LABELS: Readonly<Record<string, string>> = {
   [PASSPORT_PHOTO_DOCUMENT_TYPE]: PASSPORT_PHOTO_DOCUMENT_LABEL,
 };
 
+const TYPE_SLUGS: Readonly<Record<string, string>> = {
+  passport: 'passport',
+  visum: 'visum',
+  certificaat: 'certificate',
+  verzekering: 'insurance',
+  overig: 'other',
+  [PASSPORT_PHOTO_DOCUMENT_TYPE]: 'passportPhoto',
+};
+
+/**
+ * Catalog key (namespace `pilgrims`) of the label of a known document type, or null when the type
+ * is unknown (it is then shown as written). Card #703: the Dutch words are those of `LABELS`.
+ */
+export function documentTypeKey(documentType: string | null | undefined): string | null {
+  const normalized = normalizeDocumentType(documentType)?.trim().toLowerCase();
+  const slug = normalized && Object.hasOwn(TYPE_SLUGS, normalized) ? TYPE_SLUGS[normalized] : null;
+  return slug ? `detail.documentTypes.${slug}` : null;
+}
+
 /** Same mapping as the database's normalize_document_type; null stays null. */
 export function normalizeDocumentType(documentType: string | null | undefined): string | null {
   if (documentType === null || documentType === undefined) {

@@ -8,9 +8,8 @@ import { EMPTY_TRIP_PERSON_TYPES, useTripPersonTypes } from '@/hooks/queries/use
 import type { TripPersonTypes } from '@/hooks/queries/useTrips';
 
 /**
- * Person-type context for the trip in the route. Shared by the kamerindeling
- * overview and its bewerken screen so both name a room's bedless occupants
- * from the person type they booked.
+ * Person-type context for the trip in the route, so the kamerindeling screen names a room's
+ * bedless occupants from the person type they booked.
  */
 export function useOccupancyPersonTypes(): TripPersonTypes {
   const params = useParams();

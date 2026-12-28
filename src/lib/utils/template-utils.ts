@@ -1,4 +1,5 @@
 import { calculateDaysAndNights, calculateNights, formatDateDutch } from './date-utils';
+import { standardHotels } from './upgrade-hotels';
 
 interface FlightSegment {
   flight_type?: string;
@@ -16,6 +17,7 @@ interface Accommodation {
   hotel_name?: string;
   check_in_date?: string;
   check_out_date?: string;
+  upgrade_of_id?: string | null;
 }
 
 interface ExtraItem {
@@ -271,18 +273,20 @@ export function resolveTripTemplate(params: ResolveTripTemplateParams): string {
   resolved = resolveFlightPlaceholders(resolved, heenSegments, 'heen');
   resolved = resolveFlightPlaceholders(resolved, terugSegments, 'terug');
 
-  const mekkaAcc = findAccommodationByCity(accommodations, ['mekka', 'makkah']);
-  const medinaAcc = findAccommodationByCity(accommodations, ['madinah', 'medina']);
+  // Card #801: an upgrade hotel is the same stay, so only the standard hotel names and counts it.
+  const stays = standardHotels(accommodations);
+  const mekkaAcc = findAccommodationByCity(stays, ['mekka', 'makkah']);
+  const medinaAcc = findAccommodationByCity(stays, ['madinah', 'medina']);
   resolved = resolved.replace(/\{\{hotel_mekka\}\}/g, getValue(mekkaAcc?.hotel_name));
   resolved = resolved.replace(/\{\{hotel_medina\}\}/g, getValue(medinaAcc?.hotel_name));
 
   resolved = resolved.replace(
     /\{\{nachten_mekka\}\}/g,
-    String(calculateNightsByCity(accommodations, ['mekka', 'makkah'])),
+    String(calculateNightsByCity(stays, ['mekka', 'makkah'])),
   );
   resolved = resolved.replace(
     /\{\{nachten_medina\}\}/g,
-    String(calculateNightsByCity(accommodations, ['madinah', 'medina'])),
+    String(calculateNightsByCity(stays, ['madinah', 'medina'])),
   );
 
   const paspoortExtra = searchExtrasArray(extras, 'paspoort');

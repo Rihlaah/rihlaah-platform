@@ -12,7 +12,7 @@ import {
   SECONDARY_BUTTON,
 } from '@/lib/utils/hajj-guide-styles';
 import { HEADING_WEIGHT, STEP_TITLE } from '@/lib/utils/hajj-landing-styles';
-import { HajjText } from '@/components/hajj/shell/HajjCopy';
+import { HajjText, useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import HajjInfoIcon from '@/components/hajj/shell/HajjInfoIcon';
 
 import AlreadyRegisteredButton from './AlreadyRegisteredButton';
@@ -24,9 +24,6 @@ import StepText from './StepText';
 import type { HajjStep } from '@/lib/types/hajj';
 
 const PHOTO_STEP_KEY = 'documenten-klaarzetten';
-const DEFAULT_NEXT_LABEL = 'Gelukt, volgende stap';
-const LAST_STEP_LABEL = 'Gelukt, ik ben klaar';
-const READ_ONLY_NEXT_LABEL = 'Volgende stap bekijken';
 
 export interface GuideStepCardProps {
   step: HajjStep;
@@ -52,19 +49,28 @@ export interface GuideStepCardProps {
   onComplete: () => void;
 }
 
-function nextLabelOf(step: HajjStep, isLast: boolean, isReadOnly: boolean): string {
+type Copy = ReturnType<typeof useHajjCopy>;
+
+interface StepPosition {
+  isLast: boolean;
+  isReadOnly: boolean;
+}
+
+function nextLabelOf(copy: Copy, step: HajjStep, position: StepPosition): string {
+  const { isLast, isReadOnly } = position;
   if (isReadOnly) {
-    return READ_ONLY_NEXT_LABEL;
+    return copy('guide.card.readOnlyNext');
   }
   if (step.nextLabel) {
     return step.nextLabel;
   }
-  return isLast ? LAST_STEP_LABEL : DEFAULT_NEXT_LABEL;
+  return copy(isLast ? 'guide.card.last' : 'guide.card.next');
 }
 
 const GuideStepCard = forwardRef<HTMLHeadingElement, GuideStepCardProps>(
   function GuideStepCard(props, headingRef) {
     const { step } = props;
+    const copy = useHajjCopy();
     return (
       <article className="flex flex-col gap-8" aria-labelledby="guide-step-title">
         <header className="flex flex-col gap-4">
@@ -75,6 +81,7 @@ const GuideStepCard = forwardRef<HTMLHeadingElement, GuideStepCardProps>(
           />
           <h3
             id="guide-step-title"
+            dir="auto"
             ref={headingRef}
             tabIndex={-1}
             className={`${STEP_TITLE} outline-none`}
@@ -82,7 +89,7 @@ const GuideStepCard = forwardRef<HTMLHeadingElement, GuideStepCardProps>(
             {step.number}. {step.title}
           </h3>
           {!props.hidesIntro && (
-            <p className="max-w-[760px] text-base leading-relaxed">
+            <p dir="auto" className="max-w-[760px] text-base leading-relaxed">
               <StepText text={step.intro} />
             </p>
           )}
@@ -90,7 +97,11 @@ const GuideStepCard = forwardRef<HTMLHeadingElement, GuideStepCardProps>(
         <StepBody {...props} />
         <StepNavigation
           isFirst={props.isFirst}
-          nextLabel={props.hidesNext ? null : nextLabelOf(step, props.isLast, !!props.isReadOnly)}
+          nextLabel={
+            props.hidesNext
+              ? null
+              : nextLabelOf(copy, step, { isLast: props.isLast, isReadOnly: !!props.isReadOnly })
+          }
           onPrevious={props.onPrevious}
           onComplete={props.onComplete}
         />
@@ -140,8 +151,10 @@ function StepExplanation(props: GuideStepCardProps) {
         <div className={`${INFO_BOX} items-center`}>
           <HajjInfoIcon />
           <p className="text-base leading-6">
-            <HajjText formal="Op Nusuk ziet u dit als" informal="Op Nusuk heet dit" />{' '}
-            <kbd className={NUSUK_CHIP}>{step.nusukLabel}</kbd>
+            <HajjText id="guide.card.nusukCalls" />{' '}
+            <kbd dir="ltr" className={NUSUK_CHIP}>
+              {step.nusukLabel}
+            </kbd>
           </p>
         </div>
       )}
@@ -164,10 +177,11 @@ function StepExplanation(props: GuideStepCardProps) {
 }
 
 function StepVideo({ url }: { url: string }) {
+  const copy = useHajjCopy();
   return (
     <div className={`${CREAM_ROW} p-4`}>
       <a href={url} target="_blank" rel="noopener noreferrer" className={SECONDARY_BUTTON}>
-        <span aria-hidden="true">▷</span> Bekijk de uitlegvideo
+        <span aria-hidden="true">▷</span> {copy('guide.card.video')}
       </a>
     </div>
   );
@@ -180,7 +194,7 @@ function StepHowList({ stepKey, lines }: { stepKey: string; lines: string[] }) {
   return (
     <section aria-labelledby={`how-${stepKey}`}>
       <h4 id={`how-${stepKey}`} className={`${BLOCK_HEADING} mb-3`}>
-        <HajjText formal="Zo doet u het" informal="Zo ga je verder" />
+        <HajjText id="guide.card.howTitle" />
       </h4>
       <ol className="flex flex-col gap-4">
         {lines.map((line, index) => (
@@ -191,7 +205,7 @@ function StepHowList({ stepKey, lines }: { stepKey: string; lines: string[] }) {
             >
               {index + 1}
             </span>
-            <span className="text-base leading-snug">
+            <span dir="auto" className="text-base leading-snug">
               <StepText text={line} />
             </span>
           </li>
@@ -202,15 +216,18 @@ function StepHowList({ stepKey, lines }: { stepKey: string; lines: string[] }) {
 }
 
 function StepRequirements({ lines }: { lines: string[] }) {
+  const copy = useHajjCopy();
   if (lines.length === 0) {
     return null;
   }
   return (
     <section className={`${CREAM_ROW} px-5 py-4`}>
-      <h4 className={`${BLOCK_HEADING} mb-2`}>Wat Nusuk eist</h4>
-      <ul className="flex list-disc flex-col gap-1 pl-5 text-[15px]">
+      <h4 className={`${BLOCK_HEADING} mb-2`}>{copy('guide.card.requirementsTitle')}</h4>
+      <ul className="flex list-disc flex-col gap-1 ps-5 text-[15px]">
         {lines.map((line) => (
-          <li key={line}>{line}</li>
+          <li key={line} dir="auto">
+            {line}
+          </li>
         ))}
       </ul>
     </section>
@@ -218,17 +235,22 @@ function StepRequirements({ lines }: { lines: string[] }) {
 }
 
 function StepNotes({ lines }: { lines: string[] }) {
+  const copy = useHajjCopy();
   if (lines.length === 0) {
     return null;
   }
   return (
-    <aside className={INFO_BOX} aria-label="Let op">
+    <aside className={INFO_BOX} aria-label={copy('guide.card.notesTitle')}>
       <HajjInfoIcon />
       <div>
-        <p className={`mb-2 text-base ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>Let op</p>
-        <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[15px]">
+        <p className={`mb-2 text-base ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>
+          {copy('guide.card.notesTitle')}
+        </p>
+        <ul className="flex list-disc flex-col gap-1.5 ps-5 text-[15px]">
           {lines.map((line) => (
-            <li key={line}>{line}</li>
+            <li key={line} dir="auto">
+              {line}
+            </li>
           ))}
         </ul>
       </div>

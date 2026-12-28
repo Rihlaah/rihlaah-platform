@@ -1,5 +1,6 @@
 'use client';
 
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { usePointerDrag } from '@/hooks/hajj-photo/usePointerDrag';
 
 import PassportCropHandle from './PassportCropHandle';
@@ -29,6 +30,7 @@ export default function PassportCropOverlay({
   onMove,
   onCorner,
 }: PassportCropOverlayProps) {
+  const copy = useHajjCopy();
   const drag = usePointerDrag(onMove);
   return (
     <div
@@ -44,7 +46,7 @@ export default function PassportCropOverlay({
     >
       <div className="pointer-events-none absolute inset-[6%] border border-dashed border-white/90" />
       <span className="pointer-events-none absolute right-[8%] bottom-[8%] left-[8%] rounded bg-black/55 px-1 text-center text-[11px] leading-tight text-white">
-        Beide coderegels onderaan zichtbaar
+        {copy('photo.crop.guideLabel')}
       </span>
       {CORNERS.map((corner) => (
         <PassportCropHandle key={corner} corner={corner} onDrag={onCorner} />

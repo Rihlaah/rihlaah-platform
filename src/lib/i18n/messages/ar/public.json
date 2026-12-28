@@ -1,0 +1,593 @@
+{
+  "layout": {
+    "logoAlt": "شعار {name}",
+    "terms": "الشروط والأحكام العامة",
+    "privacy": "سياسة الخصوصية",
+    "contact": "اتصل بنا"
+  },
+  "notFound": {
+    "title": "الصفحة غير موجودة.",
+    "body": "حدث خطأ ما. الصفحة التي تحاول زيارتها غير موجودة أو لم تعد موجودة. عد إلى الصفحة التي جئت منها، أو تواصل مع شركة السفر.",
+    "goToWebsite": "الانتقال إلى الموقع",
+    "imageAlt": "الصفحة غير موجودة"
+  },
+  "contact": {
+    "byEmail": "عبر البريد الإلكتروني",
+    "byPhone": "عبر الهاتف",
+    "or": "أو"
+  },
+  "returnPoller": {
+    "checking": "جار التحقق من الحالة",
+    "noConfirmation": "لم يتم استلام التأكيد بعد",
+    "viewBookingStatus": "عرض حالة حجزك",
+    "questionsEmailAndPhone": "لديك أسئلة؟ تواصل مع شركة السفر عبر <emailLink>{email}</emailLink> أو <phoneLink>{phone}</phoneLink>.",
+    "questionsEmail": "لديك أسئلة؟ تواصل مع شركة السفر عبر <emailLink>{email}</emailLink>.",
+    "questionsPhone": "لديك أسئلة؟ تواصل مع شركة السفر عبر <phoneLink>{phone}</phoneLink>."
+  },
+  "paymentMethods": {
+    "full": "مدفوع بالكامل",
+    "deposit": "الدفعة المقدمة",
+    "cash": "الدفع نقدا في المكتب",
+    "online": "الدفع عبر الإنترنت",
+    "ideal": "iDEAL",
+    "bancontact": "Bancontact",
+    "creditCard": "بطاقة ائتمان",
+    "cards": "بطاقات الائتمان والخصم",
+    "sofort": "Sofort",
+    "giropay": "Giropay",
+    "eps": "EPS",
+    "p24": "Przelewy24",
+    "sepaDebit": "SEPA Direct Debit",
+    "unknown": "غير معروف"
+  },
+  "clientErrors": {
+    "unknown": "خطأ غير معروف",
+    "updatePaymentMethod": "تعذر تحديث طريقة الدفع",
+    "startPayment": "تعذر بدء الدفع",
+    "noCheckoutUrl": "لم يتم استلام رابط الدفع",
+    "generic": "حدث خطأ"
+  },
+  "notices": {
+    "pendingBooking": {
+      "text": "لديك حجز مفتوح لهذه الرحلة.",
+      "finish": "إتمام الحجز",
+      "startNew": "بدء حجز جديد",
+      "error": "حدث خطأ. حاول مرة أخرى لاحقا."
+    },
+    "errorAlert": {
+      "retry": "إعادة المحاولة",
+      "dismiss": "إغلاق"
+    },
+    "termsHint": "يجب الموافقة على الشروط والأحكام العامة لإتمام الحجز",
+    "processing": {
+      "title": "جار معالجة الدفع…",
+      "body": "ننتظر تأكيدا من مزود الدفع. يستغرق ذلك عادة بضع ثوان."
+    },
+    "alreadyPaid": {
+      "title": "تم دفع حجزك بالفعل.",
+      "nothingToDo": "لا حاجة لأي إجراء آخر.",
+      "questions": "لديك أسئلة؟ يمكنك التواصل معنا <contact></contact>.",
+      "toBooking": "الانتقال إلى حجزك"
+    },
+    "cancelled": {
+      "title": "تم إلغاء هذا الحجز",
+      "refund": "هل دفعت مقابل هذا الحجز؟ إذا كان الأمر كذلك، فستتواصل معك شركة السفر بشأن استرداد المبلغ.",
+      "questions": "للاستفسار يمكنك التواصل معنا <contact></contact>"
+    }
+  },
+  "retry": {
+    "title": "طريقة الدفع",
+    "amountDue": "المبلغ المستحق: {amount}",
+    "submitting": "جار المعالجة...",
+    "payAgain": "إعادة الدفع"
+  },
+  "booking": {
+    "hero": {
+      "coverAlt": "صورة الغلاف",
+      "noImage": "لا توجد صورة",
+      "soldOut": "نفدت الأماكن",
+      "defaultPromotion": "رحلة فريدة",
+      "priceFrom": "ابتداء من (للشخص)",
+      "dateRange": "من {start} إلى {end}",
+      "duration": "({count, plural, zero {{count} يوم} one {يوم واحد} two {يومان} few {{count} أيام} many {{count} يوما} other {{count} يوم}})",
+      "priceValue": "{price} €"
+    },
+    "tabs": {
+      "label": "علامات التبويب",
+      "booking": "الأسعار والحجز",
+      "info": "معلومات الرحلة",
+      "faq": "الأسئلة الشائعة"
+    },
+    "backToOverview": "العودة إلى النظرة العامة",
+    "faq": {
+      "title": "الأسئلة الشائعة",
+      "questionFallback": "السؤال {number}",
+      "noAnswer": "لا توجد إجابة متاحة.",
+      "empty": "لا توجد أسئلة شائعة متاحة."
+    },
+    "info": {
+      "title": "معلومات الرحلة",
+      "empty": "لا توجد معلومات إضافية متاحة."
+    },
+    "timeline": {
+      "title": "هكذا تبدو رحلتك",
+      "dateUnavailable": "التاريخ غير متاح",
+      "noDate": "لا يوجد تاريخ متاح",
+      "outbound": "رحلة الذهاب",
+      "return": "رحلة العودة",
+      "flightAlt": "رحلة جوية",
+      "stayAlt": "الإقامة",
+      "stayIn": "الإقامة في {hotel}",
+      "nights": "{count, plural, zero {{count} ليلة} one {ليلة واحدة} two {ليلتان} few {{count} ليال} many {{count} ليلة} other {{count} ليلة}}",
+      "transportAlt": "النقل",
+      "tripFromTo": "رحلة من {from} إلى {to}",
+      "startFallback": "البداية",
+      "endFallback": "النهاية",
+      "umrahAlt": "العمرة",
+      "umrahActivity": "أداء العمرة",
+      "unknownCity": "المدينة غير معروفة",
+      "regionLabel": "جدول الرحلة",
+      "upgradePossible": "الترقية متاحة: {hotel}"
+    },
+    "priceRule": {
+      "fixed": "سعر ثابت {amount} €",
+      "discount": "خصم {amount} €"
+    },
+    "persons": {
+      "title": "1. عدد الأشخاص"
+    },
+    "counter": {
+      "increase": "زيادة عدد {name}",
+      "decrease": "تقليل عدد {name}"
+    },
+    "rooms": {
+      "title": "2. اختيار الغرفة",
+      "photoAlt": "صورة الغرفة",
+      "roomFallback": "الغرفة",
+      "price": "{price} €",
+      "perPerson": "للشخص الواحد"
+    },
+    "extras": {
+      "title": "3. الإضافات",
+      "photoAlt": "صورة الإضافة",
+      "perBooking": "للحجز الواحد",
+      "perPerson": "للشخص الواحد",
+      "price": "{price} €",
+      "select": "اختر",
+      "selected": "تم الاختيار",
+      "selectExtra": "اختر {name}",
+      "upgradeWholeBooking": "ينطبق على جميع الأشخاص الذين لديهم سرير في هذا الحجز."
+    },
+    "form": {
+      "title": "بيانات صاحب الحجز الرئيسي",
+      "passportNoticeTitle": "تنبيه!",
+      "passportNotice": "يجب أن تطابق البيانات المدونة في جواز سفرك.",
+      "salutationMr": "السيد",
+      "salutationMrs": "السيدة",
+      "fields": {
+        "salutation": "اللقب",
+        "firstName": "الاسم الأول",
+        "lastName": "اسم العائلة",
+        "address": "العنوان",
+        "postalCode": "الرمز البريدي",
+        "city": "المدينة",
+        "country": "الدولة",
+        "dateOfBirth": "تاريخ الميلاد",
+        "phone": "الهاتف",
+        "email": "البريد الإلكتروني"
+      },
+      "placeholders": {
+        "firstName": "أدخل اسمك الأول",
+        "lastName": "أدخل اسم العائلة",
+        "address": "أدخل عنوانك",
+        "postalCode": "أدخل الرمز البريدي",
+        "city": "أدخل مدينتك",
+        "country": "اختر دولتك",
+        "phone": "أدخل رقم هاتفك",
+        "email": "أدخل بريدك الإلكتروني"
+      }
+    },
+    "validation": {
+      "required": "{field} مطلوب",
+      "invalidEmail": "صيغة البريد الإلكتروني غير صالحة",
+      "termsRequired": "يجب الموافقة على الشروط والأحكام العامة",
+      "postalCodeNl": "يجب أن يكون الرمز البريدي بصيغة 1234 AB (هولندا)",
+      "postalCodeBe": "يجب أن يكون الرمز البريدي بصيغة 1234 (بلجيكا)",
+      "invalidPhone": "أدخل رقم هاتف صالحا (مثال: +31 6 12345678)."
+    },
+    "payment": {
+      "methodsTitle": "طريقة الدفع",
+      "privacy": "ستستخدم بياناتك الشخصية لمعالجة طلبك ولتحسين تجربتك على هذا الموقع ولأغراض أخرى كما هو موضح في <privacy>سياسة الخصوصية</privacy> لدينا.",
+      "terms": "أوافق على <terms>الشروط والأحكام العامة</terms>.",
+      "book": "احجز",
+      "processing": "جار المعالجة...",
+      "confirmAndPay": "تأكيد الحجز والدفع",
+      "cashLogoAlt": "الدفع نقدا"
+    },
+    "priceConfirmation": {
+      "priceChanged": "تم تغيير سعر هذه الرحلة. الإجمالي الجديد هو {total} €. يرجى مراجعة حجزك وتأكيده من جديد.",
+      "discountRemoved": "رمز الخصم {code} لم يعد صالحا. الإجمالي الجديد هو {total} €.",
+      "discountRemovedWithoutCode": "رمز الخصم لم يعد صالحا. الإجمالي الجديد هو {total} €.",
+      "createFailed": "تعذر إنشاء الحجز"
+    },
+    "flow": {
+      "selectPersonsFirst": "اختر أولا عدد الأشخاص الذين تريد الحجز لهم.",
+      "personsMismatch": "عدد الأشخاص لا يطابق اختيارك. عدل عدد الأشخاص أولا.",
+      "selectPaymentMethod": "اختر طريقة الدفع",
+      "dataMissing": "تعذر إتمام الحجز: بيانات ناقصة",
+      "checkoutFailed": "تعذر بدء الدفع. حاول مرة أخرى.",
+      "bookingFailed": "حدث خطأ أثناء الحجز. حاول مرة أخرى.",
+      "checkoutInitFailed": "حدث خطأ أثناء بدء الدفع",
+      "noCheckoutUrl": "لم يتم استلام رابط الدفع"
+    },
+    "summary": {
+      "title": "ملخص الحجز",
+      "tripDates": "تواريخ الرحلة",
+      "daysLabel": "عدد الأيام:",
+      "outbound": "رحلة الذهاب:",
+      "inbound": "رحلة العودة:",
+      "persons": "الأشخاص",
+      "rooms": "الغرف",
+      "extras": "الإضافات",
+      "subtotal": "المجموع الفرعي",
+      "discount": "الخصم",
+      "total": "الإجمالي",
+      "deposit": "دفعة مقدمة ({percentage}%)",
+      "payInFull": "الدفع بالكامل",
+      "apply": "تطبيق",
+      "codePlaceholder": "رمز الخصم",
+      "haveCode": "هل لديك رمز خصم؟",
+      "continue": "المتابعة إلى البيانات",
+      "finalize": "إتمام الحجز",
+      "dateUnavailable": "التاريخ غير متوفر",
+      "title2": "حجزك",
+      "overview": "نظرة عامة على الحجز",
+      "travelerCount": "عدد المسافرين",
+      "roomChoice": "اختيار الغرف",
+      "paymentOverview": "ملخص الدفع",
+      "columnProduct": "المنتج",
+      "columnQuantity": "الكمية",
+      "payNow": "المبلغ المستحق الآن:",
+      "extraLine": "إضافة - {name}",
+      "roomlessLine": "{name} (في غرفة الوالدين)",
+      "discountLine": "{label}: {quantity} × {amount}",
+      "roomFallback": "غرفة"
+    },
+    "discount": {
+      "applied": "تم تطبيق الخصم: {amount}",
+      "appliedShort": "تم تطبيق الخصم",
+      "enterCode": "أدخل رمز الخصم",
+      "stillInvalid": "الرمز لم يعد صالحا لهذا المبلغ",
+      "notValid": "الرمز غير صالح",
+      "revalidateFailed": "تعذر التحقق من الخصم مرة أخرى. تحقق من الرمز مرة أخرى.",
+      "validationFailed": "حدث خطأ أثناء التحقق من الرمز."
+    },
+    "mobile": {
+      "more": "زيادة",
+      "less": "تقليل",
+      "perPerson": "للشخص",
+      "perBooking": "للحجز الواحد",
+      "defaultPromotion": "أفضل عرض!",
+      "formTitle": "أدخل بياناتك",
+      "processing": "جار المعالجة...",
+      "termsAndPrivacy": "أوافق على <terms>الشروط والأحكام العامة</terms> و<privacy>سياسة الخصوصية</privacy>.",
+      "birthdatePlaceholder": "dd-mm-yyyy",
+      "cash": "الدفع نقدا",
+      "mobileField": "الجوال",
+      "invalidBirthdate": "أدخل تاريخ ميلاد صالحا (dd-mm-yyyy)",
+      "invalidPostalCode": "أدخل رمزا بريديا هولنديا صالحا (1234AB)",
+      "termsRequired": "يجب الموافقة على الشروط",
+      "choosePayment": "اختر طريقة الدفع",
+      "checkFields": "تحقق من الحقول المحددة",
+      "minOneRoomPerson": "يجب أن يكون هناك مسافر واحد على الأقل بمكان خاص به في الغرفة.",
+      "maxPlaces": "يمكنك اختيار {places, plural, zero {{places} مكان} one {مكان واحد} two {مكانين} few {{places} أماكن} many {{places} مكانا} other {{places} مكان}} على الأكثر لعدد {persons, plural, zero {{persons} شخص} one {شخص واحد} two {شخصين} few {{persons} أشخاص} many {{persons} شخصا} other {{persons} شخص}}.",
+      "unexpectedError": "حدث خطأ غير متوقع. حاول مرة أخرى.",
+      "checkoutInitFailed": "حدث خطأ أثناء بدء الدفع",
+      "noPaymentUrl": "لم يتم استلام رابط الدفع",
+      "noTripInfo": "لا توجد معلومات عن الرحلة."
+    },
+    "personTypes": {
+      "adult": {
+        "name": "البالغون",
+        "description": "من 12 سنة فما فوق",
+        "singular": "بالغ"
+      },
+      "child": {
+        "name": "الأطفال",
+        "description": "من 2 إلى 11 سنة",
+        "singular": "طفل"
+      },
+      "infant": {
+        "name": "الرضع",
+        "description": "من 0 إلى 1 سنة",
+        "singular": "رضيع"
+      }
+    }
+  },
+  "result": {
+    "success": {
+      "cashTitle": "شكرا لك على حجزك!",
+      "cashBody": "تم استلام حجزك. ستدفع نقدا في المكتب. ستصلك رسالة تأكيد الحجز عبر البريد الإلكتروني خلال دقائق.",
+      "paidTitle": "شكرا لك! تم إتمام حجزك بنجاح.",
+      "paidBody": "استلمنا دفعتك وتم تأكيد حجزك. ستصلك رسالة تأكيد الحجز عبر البريد الإلكتروني خلال دقائق.",
+      "noEmail": "لم تصلك رسالة بريد إلكتروني؟ تحقق من مجلد البريد غير المرغوب فيه.",
+      "noEmailContact": "لم تصلك رسالة بريد إلكتروني؟ تحقق من مجلد البريد غير المرغوب فيه أو تواصل مع <mail>{email}</mail>.",
+      "overviewTitle": "ملخص الحجز",
+      "bookingNumber": "رقم الحجز:",
+      "trip": "الرحلة:",
+      "dates": "تواريخ الرحلة:",
+      "travelers": "عدد المسافرين:",
+      "total": "المبلغ الإجمالي:",
+      "paid": "المدفوع:",
+      "outstanding": "المتبقي:",
+      "paymentMethod": "طريقة الدفع:",
+      "stepOne": "الخطوة 1: تحقق من بياناتك في رسالة التأكيد.",
+      "stepTwo": "الخطوة 2: ستصلك رسالة لإكمال بياناتك وبيانات المسافرين معك.",
+      "stepThree": "الخطوة 3: قبل السفر بعدة أيام ستصلك رسالة تحتوي على رابط لإنشاء حساب في تطبيق الحجاج لدينا.",
+      "questions": "للاستفسار يمكنك التواصل معنا <contact></contact>"
+    },
+    "backToTrip": "العودة إلى معلومات الرحلة",
+    "cancel": {
+      "title": "لم تنجح عملية الدفع",
+      "body": "حاول مرة أخرى. لم يكتمل حجزك بعد.",
+      "noticeTitle": "تنبيه!",
+      "notice": "مكانك <strong>غير مضمون بعد</strong> إلى أن تكتمل عملية الدفع بنجاح.",
+      "help": "هل تحتاج إلى مساعدة؟ يمكنك التواصل معنا <contact></contact>. يسعدنا مساعدتك."
+    }
+  },
+  "pay": {
+    "closeButton": "إغلاق",
+    "pay": "دفع",
+    "payAgain": "إعادة الدفع",
+    "processing": "جار المعالجة...",
+    "notConfigured": "عنوان Supabase غير مهيأ",
+    "errors": {
+      "fallback": "تعذر بدء الدفع. حاول مرة أخرى.",
+      "linkExpired": "رابط الدفع هذا لم يعد صالحا. تواصل مع شركة السفر.",
+      "amendmentInProgress": "يجري تعديل هذا الحجز حاليا. حاول مرة أخرى بعد بضع دقائق.",
+      "amountExceedsOpen": "هذا المبلغ أعلى من المبلغ المتبقي. تواصل مع شركة السفر."
+    },
+    "blocked": {
+      "cancelledTitle": "الدفع غير متاح",
+      "cancelledMessage": "تم إلغاء هذا الحجز. لا يمكنك إجراء أي دفعة له بعد الآن.",
+      "expiredTitle": "رابط الدفع لم يعد صالحا",
+      "alreadyPaidTitle": "تم السداد بالفعل",
+      "alreadyPaidMessage": "تم دفع هذا الحجز بالكامل. لا يوجد رصيد مستحق.",
+      "overpaidTitle": "تغير الرصيد المستحق",
+      "overpaidMessage": "مبلغ رابط الدفع هذا ({linkAmount}) أعلى من الرصيد المستحق الحالي ({openAmount}).",
+      "overpaidExtra": "اطلب رابط دفع جديدا بالمبلغ المتبقي الصحيح."
+    },
+    "success": {
+      "title": "شكرا لك على دفعتك!",
+      "received": "استلمنا دفعتك بنجاح.",
+      "closing": "والآن علينا أن نجعل رحلتك رحلة لا تنسى. إلى اللقاء قريبا!",
+      "paidAmount": "المبلغ المدفوع"
+    },
+    "bookingNumber": "رقم الحجز",
+    "form": {
+      "title": "طلب دفع من {organization}",
+      "description": "الوصف",
+      "trip": "الرحلة",
+      "amountDue": "المبلغ المستحق"
+    },
+    "failedNotice": "تعذر إتمام الدفع. حاول مرة أخرى.",
+    "refreshPage": "تحديث الصفحة",
+    "contact": {
+      "needHelp": "هل تحتاج إلى مساعدة؟",
+      "contactOrganisation": "تواصل مع شركة السفر.",
+      "email": "البريد الإلكتروني: {email}",
+      "phone": "الهاتف: {phone}"
+    }
+  },
+  "apiMessages": {
+    "mainBookerRequired": "أدخل الاسم الأول واسم العائلة والبريد الإلكتروني وصيغة المخاطبة لصاحب الحجز الرئيسي.",
+    "placesMismatch": "عدد أماكن الغرف المختارة ({selected}) لا يطابق عدد الأماكن المطلوبة للمسافرين المدخلين ({needed}). عدل اختيارك للغرف.",
+    "chooseRoom": "اختر غرفة واحدة على الأقل.",
+    "extraUnavailable": "إحدى الإضافات المختارة لم تعد متاحة. عدل اختيارك.",
+    "openBooking": "يوجد حجز مفتوح بالفعل لهذا البريد الإلكتروني ولهذه الرحلة.",
+    "stripeUnavailable": "تعذر بدء الدفع. حاول مرة أخرى بعد قليل.",
+    "paymentNotCreated": "تعذر إنشاء عملية الدفع. حاول مرة أخرى.",
+    "saveFailedReference": "تعذر حفظ البيانات. حاول مرة أخرى لاحقا أو تواصل مع شركة السفر واذكر رمز الخطأ {reference}.",
+    "rateLimitedRetry": "طلبات كثيرة جدا. حاول مرة أخرى بعد {seconds, plural, zero {{seconds} ثانية} one {ثانية واحدة} two {ثانيتين} few {{seconds} ثوان} many {{seconds} ثانية} other {{seconds} ثانية}}.",
+    "paymentInProgress": "هناك عملية دفع جارية بالفعل لهذا الحجز. تواصل مع شركة السفر.",
+    "checkoutInProgress": "بدأت عملية الدفع بالفعل. يرجى المحاولة مرة أخرى بعد لحظات."
+  },
+  "passportUpdate": {
+    "title": "تحديث بيانات جواز السفر",
+    "intro": "للمسافر {name}. أدخل بيانات جواز السفر الجديد وارفع نسخة منه.",
+    "invalidLink": {
+      "title": "الرابط غير صالح",
+      "message": "هذا الرابط غير صالح أو لم يعد صالحا. يرجى التواصل مع شركة السفر."
+    },
+    "revoked": {
+      "title": "تم استبدال الرابط",
+      "message": "تم استبدال هذا الرابط برابط أحدث. يرجى استخدام الرابط الموجود في أحدث رسالة بريد إلكتروني."
+    },
+    "used": {
+      "title": "تم استخدام الرابط من قبل",
+      "message": "تم تحديث بيانات جواز سفرك مسبقا عبر هذا الرابط."
+    },
+    "expired": {
+      "title": "انتهت صلاحية الرابط",
+      "message": "انتهت صلاحية هذا الرابط. يرجى التواصل مع شركة السفر للحصول على رابط جديد."
+    },
+    "submit": "حفظ البيانات",
+    "success": "شكرا لك! تم تحديث بيانات جواز سفرك.",
+    "missingFields": "أدخل رقم جواز السفر وتاريخ الانتهاء وارفع نسخة من جواز سفرك.",
+    "genericError": "حدث خطأ ما. يرجى المحاولة مرة أخرى لاحقا.",
+    "insufficient": {
+      "heading": "جواز السفر هذا غير صالح لمدة كافية:",
+      "trip": "{trip}: صالح حتى {date} على الأقل",
+      "newLinkSent": "أرسلنا إليك رسالة بريد إلكتروني تحتوي على رابط جديد للمحاولة مرة أخرى.",
+      "noNewLink": "لا يمكن استخدام هذا الرابط مرة أخرى. يرجى التواصل مع شركة السفر للحصول على رابط جديد."
+    },
+    "api": {
+      "fileRequired": "نسخة جواز السفر مطلوبة",
+      "invalidLink": "رابط غير صالح",
+      "numberRequired": "رقم جواز السفر مطلوب",
+      "numberTooLong": "رقم جواز السفر طويل جدا",
+      "invalidDate": "تنسيق التاريخ غير صالح (YYYY-MM-DD)"
+    }
+  },
+  "completeProfile": {
+    "api": {
+      "fileTypeNotAllowed": "يسمح بملفات PDF والصور فقط",
+      "invalidLink": "رابط غير صالح أو منتهي الصلاحية",
+      "linkExpired": "انتهت صلاحية الرابط",
+      "noFile": "لم يتم رفع أي ملف",
+      "personsOutOfScope": "هذا الرابط لا ينطبق على جميع المسافرين الذين تم إدخال بياناتهم.",
+      "personsCountMismatch": "عدد المسافرين الذين تم إدخال بياناتهم لا يطابق هذا الرابط. أعد تحميل الصفحة.",
+      "tokenUnusable": "انتهت صلاحية هذا الرابط أو تم استخدامه بالفعل. يرجى التواصل مع شركة السفر.",
+      "pilgrimCountMismatch": "عدد المسافرين لا يطابق حجزك. قم بتحديث الصفحة وحاول مرة أخرى.",
+      "roomTypeMismatch": "نوع الغرفة لا يطابق حجزك. يرجى التواصل مع شركة السفر."
+    },
+    "fields": {
+      "emergencyName": "الاسم *",
+      "medicalConditions": "الحالات الطبية *",
+      "wheelchair": "استخدام كرسي متحرك *",
+      "yes": "نعم",
+      "no": "لا",
+      "searchNationality": "ابحث عن الجنسية...",
+      "searchCondition": "ابحث عن حالة طبية..."
+    },
+    "passport": {
+      "heading": "جواز السفر",
+      "expiry": "تاريخ الانتهاء *",
+      "copy": "نسخة من جواز السفر *",
+      "uploading": "جار الرفع… {name}",
+      "uploaded": "✓ تم رفع المستند",
+      "chosen": "✓ {name}",
+      "chooseFile": "اختيار ملف"
+    },
+    "guidelines": {
+      "exampleAlt": "مثال لصورة جواز السفر: صحيحة (من الأعلى بشكل مستقيم مع ظهور كل شيء) وخاطئة (مائلة أو فيها انعكاس أو يظهر فيها الإبهام)",
+      "title": "كيف تلتقط صورة جيدة لجواز السفر",
+      "intro": "تستخدم هذه الصورة في طلب التأشيرة ويجب أن يمكن قراءتها تلقائيا. يرجى الانتباه إلى ما يلي:",
+      "enlarge": "تكبير صورة المثال",
+      "enlargedLabel": "مثال لصورة جواز السفر",
+      "tapToEnlarge": "اضغط على الصورة لتكبيرها.",
+      "items": {
+        "openPassport": "التقط صورة لجواز السفر <strong>مفتوحا</strong>، بحيث تظهر <strong>صفحة الصورة والبيانات كاملة</strong> (جميع الزوايا). يمكن أن تظهر الصفحة التي فوقها أيضا.",
+        "machineLines": "يجب أن يكون <strong>السطران اللذان فيهما {chevrons} في الأسفل</strong> ظاهرين بالكامل وبوضوح.",
+        "flat": "ضع جواز السفر على سطح مستو والتقط الصورة <strong>من الأعلى بشكل مستقيم</strong> وليس بزاوية مائلة. اجعل الكاميرا قريبة حتى يملأ جواز السفر أكبر مساحة ممكنة من الصورة.",
+        "noGlare": "<strong>بدون فلاش وبدون بقع ضوء أو انعكاسات</strong>؛ استخدم ضوء النهار.",
+        "sharp": "يجب أن يكون كل النص وصورتك الشخصية <strong>واضحين ومقروءين</strong>.",
+        "nothingOver": "لا تضع أصابع أو غلافا أو أي أشياء أخرى فوق الصفحة.",
+        "original": "أرسل <strong>صورة أصلية ملونة</strong>: وليس لقطة شاشة ولا صورة أعيد إرسالها عبر واتساب."
+      }
+    },
+    "page": {
+      "invalidLink": {
+        "title": "الرابط لم يعد صالحا",
+        "message": "هذا الرابط لم يعد صالحا أو غير موجود."
+      },
+      "expired": {
+        "title": "انتهت صلاحية الرابط",
+        "message": "انتهت صلاحية هذا الرابط. يرجى التواصل مع شركة السفر للحصول على رابط جديد."
+      },
+      "used": {
+        "title": "تم استخدام الرابط من قبل",
+        "message": "تم استخدام هذا الرابط من قبل. إذا أردت تعديل بياناتك، يرجى التواصل مع شركة السفر."
+      },
+      "noMainBooker": {
+        "title": "لم يتم العثور على البيانات",
+        "message": "تعذر العثور على بيانات صاحب الحجز الرئيسي."
+      },
+      "loadError": {
+        "title": "حدث خطأ",
+        "message": "تعذر جلب البيانات."
+      },
+      "organizationError": {
+        "title": "حدث خطأ",
+        "message": "تعذر جلب بيانات الشركة."
+      }
+    },
+    "partialHeading": "أدخل بيانات: {names}",
+    "versionConflict": {
+      "reload": "إعادة تحميل الصفحة"
+    },
+    "card": {
+      "title": "المسافر {number} ({type})",
+      "thisPilgrim": "هذا المسافر",
+      "moreInfo": "مزيد من المعلومات",
+      "useMainBookerData": "استخدام بيانات صاحب الحجز الرئيسي",
+      "appLoginTooltip": "يحصل كل مسافر على حساب خاص به في التطبيق ليتمكن من الحصول على الإرشاد المناسب أثناء الرحلة. إذا كان المسافر طفلا أو شخصا مسنا بدون هاتف ذكي، فحدد هذا الخيار ليتم ربط المسافر بحساب صاحب الحجز الرئيسي في التطبيق.",
+      "useMainBookerAddress": "استخدام بيانات العنوان نفسها لصاحب الحجز الرئيسي",
+      "addressFromMainBooker": "يتم أخذ العنوان من صاحب الحجز الرئيسي",
+      "useMainBookerEmergency": "استخدام البيانات نفسها لصاحب الحجز الرئيسي",
+      "emergencyFromMainBooker": "يتم أخذ جهة الاتصال للطوارئ من صاحب الحجز الرئيسي"
+    },
+    "sections": {
+      "address": "بيانات العنوان"
+    },
+    "photo": {
+      "heading": "الصورة الشخصية *",
+      "uploading": "جار رفع الصورة الشخصية…",
+      "saved": "✓ تم حفظ الصورة الشخصية",
+      "choose": "اختيار صورة",
+      "chosenAlt": "الصورة الشخصية المختارة",
+      "missing": "الصورة الشخصية مفقودة للمسافر {name}. ارفع الصورة الشخصية للمتابعة."
+    },
+    "success": {
+      "title": "جزاك الله خيرا!",
+      "thanks": "شكرا لك على إدخال بياناتك. لقد استلمنا جميع المعلومات وسنقوم بمعالجتها.",
+      "questionsNoContact": "إذا كانت لديك أي أسئلة بخصوص رحلتك، فلا تتردد في التواصل معنا.",
+      "questionsWithContact": "إذا كانت لديك أي أسئلة بخصوص رحلتك، فلا تتردد في التواصل معنا {contact}.",
+      "viaBoth": "عبر {email} أو {phone}",
+      "viaEmail": "عبر {email}",
+      "viaPhone": "عبر {phone}"
+    },
+    "welcome": {
+      "title": "مرحبا {name}",
+      "intro": "أدخل البيانات أدناه لرحلتك إلى <trip>{tripName}</trip>.",
+      "customerFallback": "عميلنا الكريم",
+      "tripFallback": "الرحلة"
+    },
+    "rooms": {
+      "title": "من سينام في أي غرفة؟",
+      "sameRoom": "نفس غرفة {name}",
+      "select": "اختر الغرفة..."
+    },
+    "form": {
+      "pilgrimFallback": "المسافر {number}",
+      "extrasBlocked": "قم أولا بتوزيع جميع القطع المحجوزة قبل حفظ البيانات: {names}.",
+      "saveDraft": "حفظ مؤقت",
+      "submit": "حفظ البيانات",
+      "saveError": "حدث خطأ أثناء حفظ البيانات",
+      "uploadFailedRetry": "فشل الرفع. يرجى المحاولة مرة أخرى.",
+      "assignExtrasFirst": "قم أولا بتوزيع جميع الإضافات المحجوزة على المسافرين.",
+      "passportCopyRequired": "ارفع نسخة من جواز السفر لكل مسافر قبل الحفظ.",
+      "photoMissing": "الصورة الشخصية مفقودة للمسافرين: {names}. ارفع الصورة الشخصية لكل مسافر قبل الحفظ.",
+      "draftSaved": "تم حفظ البيانات مؤقتا. يمكنك العودة لاحقا عبر الرابط الموجود في بريدك الإلكتروني."
+    },
+    "extras": {
+      "title": "من يحصل على أي إضافة؟",
+      "intro": "حدد لكل إضافة المسافرين الذين سيحصلون عليها. يجب توزيع جميع القطع المحجوزة.",
+      "remaining": "المتبقي للتوزيع: {remaining}",
+      "ofBooked": "(من أصل {booked} محجوزة)",
+      "autoAssignedSingle": "تم توزيع {name} ({quantity}×) لك.",
+      "autoAssignedEach": "تم توزيع {name} ({quantity}×) تلقائيا: واحدة لكل شخص.",
+      "roomlessNote": "{count, plural, one {{names} بدون سرير ولا يظهر في هذه القائمة، ويرافق صاحب الحجز {booker}.} other {{names} بدون سرير ولا يظهرون في هذه القائمة، ويرافقون صاحب الحجز {booker}.}}",
+      "roomlessSleeps": "{count, plural, one {{names} ينام مع صاحب الحجز.} other {{names} ينامون مع صاحب الحجز.}}",
+      "family": "عائلة {name}",
+      "everyoneHasUpgrade": "كل من له سرير حصل على الترقية",
+      "sleepIn": "{count, plural, one {{names} يقيم في {city} في <strong>{hotel}</strong>.} other {{names} يقيمون في {city} في <strong>{hotel}</strong>.}}"
+    },
+    "spokenLanguages": {
+      "title": "اللغات المحكية",
+      "label": "ما اللغات التي تتحدثها؟",
+      "empty": "اختر اللغات",
+      "required": "اختر لغة واحدة على الأقل.",
+      "missingToast": "اختر لغة محكية واحدة على الأقل لكل مسافر قبل الحفظ.",
+      "mainHint": "اللغة الأولى التي تختارها تصبح اللغة الرئيسية."
+    }
+  },
+  "consent": {
+    "title": "ملفات تعريف الارتباط وتسجيل الزيارة",
+    "body": "إذا وافقت، فسنستخدم نحن والجهة المنظمة للرحلة ملفات تعريف الارتباط لقياس استخدام هذه الصفحة (بما في ذلك عبر Google Analytics وMeta)، وسنسجل زيارتك لإصلاح الأخطاء. وإذا رفضت، فلن نضع هذه الملفات ولن نسجل شيئا.",
+    "privacy": "سياسة الخصوصية",
+    "accept": "موافقة",
+    "reject": "رفض",
+    "settings": "إعدادات ملفات تعريف الارتباط"
+  }
+}

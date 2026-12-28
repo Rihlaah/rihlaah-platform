@@ -20,6 +20,7 @@ export { accommodationService } from './reference/accommodation-repository';
 export { airlineService } from './reference/airline-repository';
 export { airportService } from './reference/airport-repository';
 export { cityService } from './reference/city-repository';
+export { roomGuideAssignmentService } from './room-guide-repository';
 export {
   roomAssignmentService,
   roomAvailabilityService,

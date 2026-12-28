@@ -1,16 +1,19 @@
 import { NextResponse } from 'next/server';
 
-import { validateBody } from '@/lib/helpers/api-validation';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { saveDraft } from '@/lib/services/booking/booking-draft-service';
-import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
+import { getRequestBookingErrors } from '@/lib/services/booking/request-booking-errors';
 import { saveDraftSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
 
-export async function POST(req: NextRequest) {
+// Card #703: the refusals are in the language of the request (the profile page sends it).
+async function handlePost(req: NextRequest) {
+  const { mapError } = await getRequestBookingErrors();
   try {
     const body = await req.json();
-    const validation = validateBody(saveDraftSchema, body);
+    const validation = await validateBodyInRequestLanguage(saveDraftSchema, body);
     if (!validation.success) {
       return validation.response;
     }
@@ -18,6 +21,8 @@ export async function POST(req: NextRequest) {
     const result = await saveDraft(validation.data);
     return NextResponse.json(result);
   } catch (error) {
-    return mapBookingErrorToResponse(error, 'save-draft');
+    return mapError(error, 'save-draft');
   }
 }
+
+export const POST = withFailedRequestLog('/api/booking/save-draft', handlePost);

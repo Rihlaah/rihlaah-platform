@@ -4,12 +4,30 @@
 // The booking page then shows the new total and books only after the pilgrim
 // clicks "Bevestigen en betalen"; that click sends the confirmed total.
 
-export const CONFIRM_AND_PAY_LABEL = 'Bevestigen en betalen';
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
+import { dutchText } from '@/lib/i18n/dutch-text';
+import { formatNumber } from '@/lib/i18n/format';
+import { type EnabledLocale } from '@/lib/i18n/locale-registry';
+
+import type { Translate } from '@/lib/i18n/translate';
+
+// Card #703: the texts come from `public.booking`. Without a language the
+// Dutch text is used (custom templates and plain callers); a default page
+// passes its locale and its `public.booking` translator.
+const dutchBooking = dutchText('public.booking');
+const DEFAULT_LANGUAGE: ConfirmationLanguage = { locale: 'nl', translate: dutchBooking };
+
+export const CONFIRM_AND_PAY_LABEL = dutchBooking('payment.confirmAndPay');
+
+export interface ConfirmationLanguage {
+  locale: EnabledLocale;
+  translate: Translate;
+}
 
 const CENTS_PER_EURO = 100;
 const DISCOUNT_REFUSAL_CODES = ['DISCOUNT_INVALID', 'DISCOUNT_EXPIRED', 'DISCOUNT_EXHAUSTED'];
 const PRICE_CHANGED_CODE = 'PRICE_CHANGED';
-const CREATE_FAILED_MESSAGE = 'Fout bij aanmaken van boeking';
+const CREATE_FAILED_MESSAGE = dutchBooking('priceConfirmation.createFailed');
 
 /** A refused booking create: the Dutch `error` plus the code and the server total. */
 export class BookingCreateRefusal extends Error {
@@ -48,10 +66,13 @@ function numberOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-export async function readBookingCreateRefusal(response: Response): Promise<BookingCreateRefusal> {
+export async function readBookingCreateRefusal(
+  response: Response,
+  fallbackMessage: string = CREATE_FAILED_MESSAGE,
+): Promise<BookingCreateRefusal> {
   const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   return new BookingCreateRefusal({
-    message: stringOrNull(body.error) ?? CREATE_FAILED_MESSAGE,
+    message: stringOrNull(body.error) ?? fallbackMessage,
     code: stringOrNull(body.code),
     newTotalCents: numberOrNull(body.new_total_cents),
     discountCode: stringOrNull(body.discount_code),
@@ -62,22 +83,27 @@ export function toTotalCents(totalAmount: number, discountAmount: number): numbe
   return Math.max(0, Math.round((totalAmount - discountAmount) * CENTS_PER_EURO));
 }
 
-export function formatEuroCents(cents: number): string {
-  return new Intl.NumberFormat('nl-NL', {
+export function formatEuroCents(cents: number, locale: EnabledLocale = 'nl'): string {
+  return formatNumber(cents / CENTS_PER_EURO, locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(cents / CENTS_PER_EURO);
+  });
 }
 
-function confirmationMessage(refusal: BookingCreateRefusal, totalCents: number): string {
-  const total = formatEuroCents(totalCents);
+function confirmationMessage(
+  refusal: BookingCreateRefusal,
+  totalCents: number,
+  { locale, translate }: ConfirmationLanguage,
+): string {
+  const total = isolateLeftToRight(formatEuroCents(totalCents, locale), locale);
   if (refusal.code === PRICE_CHANGED_CODE) {
-    return `De prijs van deze reis is gewijzigd. Het nieuwe totaal is € ${total}. Controleer uw boeking en bevestig opnieuw.`;
+    return translate('priceConfirmation.priceChanged', { total });
   }
-  const codeName = refusal.discountCode
-    ? `Kortingscode ${refusal.discountCode}`
-    : 'De kortingscode';
-  return `${codeName} is niet meer geldig. Het nieuwe totaal is € ${total}.`;
+  if (!refusal.discountCode) {
+    return translate('priceConfirmation.discountRemovedWithoutCode', { total });
+  }
+  const code = isolateLeftToRight(refusal.discountCode, locale);
+  return translate('priceConfirmation.discountRemoved', { code, total });
 }
 
 type ConfirmableRefusal = BookingCreateRefusal & { newTotalCents: number };
@@ -97,13 +123,14 @@ function isConfirmableRefusal(error: unknown): error is ConfirmableRefusal {
 export function priceConfirmationFor(
   error: unknown,
   pageTotals: { withDiscountCents: number; withoutDiscountCents: number },
+  language: ConfirmationLanguage = DEFAULT_LANGUAGE,
 ): PriceConfirmation | null {
   if (!isConfirmableRefusal(error)) {
     return null;
   }
   const removesDiscount = error.code !== PRICE_CHANGED_CODE;
   return {
-    message: confirmationMessage(error, error.newTotalCents),
+    message: confirmationMessage(error, error.newTotalCents, language),
     confirmedTotalCents: error.newTotalCents,
     displayedTotalCents: removesDiscount
       ? pageTotals.withoutDiscountCents

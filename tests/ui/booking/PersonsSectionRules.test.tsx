@@ -1,9 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+import { intlRenderers } from '../../stubs/intl-render';
 
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 import PersonsSection from '@/app/(public)/book/[orgSlug]/[tripSlug]/PersonsSection';
+
+const { render } = intlRenderers();
 
 /**
  * Card #240: a person type priced by a rule has to say so in the counter

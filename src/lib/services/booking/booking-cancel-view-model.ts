@@ -5,6 +5,8 @@
 
 import { parseDateOnly } from '@/lib/utils/date-time';
 
+import type { BookingBalance } from '@/lib/utils/booking-balance-summary';
+
 export interface AmountDueInput {
   payment_method: string;
   total_amount: number;
@@ -14,11 +16,16 @@ export interface AmountDueInput {
 // Mirrors booking-checkout-service.ts's resolvePaymentAmount: the amount a
 // retry would actually charge is the deposit only when the booking was
 // started as a deposit payment AND a deposit_amount was recorded.
-export function resolveAmountDue(booking: AmountDueInput): number {
-  if (booking.payment_method === 'deposit' && booking.deposit_amount) {
-    return booking.deposit_amount;
-  }
-  return booking.total_amount;
+// When booking_balance is known, a retry never charges more than what is open.
+export function resolveAmountDue(
+  booking: AmountDueInput,
+  balance?: Pick<BookingBalance, 'balance'> | null,
+): number {
+  const chargeable =
+    booking.payment_method === 'deposit' && booking.deposit_amount
+      ? booking.deposit_amount
+      : booking.total_amount;
+  return balance ? Math.min(chargeable, Math.max(0, balance.balance)) : chargeable;
 }
 
 export interface RoomSelectionItem {

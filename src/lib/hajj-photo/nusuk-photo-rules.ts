@@ -47,9 +47,9 @@ export const NUSUK_BACKGROUND_RULES = {
   maxLuminanceSpread: 30,
 } as const;
 
-export const NUSUK_PDF_MESSAGE = 'Een pdf werkt niet bij Nusuk. Maak een foto van uw paspoort.';
+export const NUSUK_PDF_MESSAGE = 'Een pdf werkt niet bij Nusuk. Maak een foto van je paspoort.';
 export const NUSUK_BACKGROUND_WARNING =
-  'Uw achtergrond lijkt niet wit of effen; Nusuk kan de foto weigeren.';
+  'Je achtergrond lijkt niet wit of effen; Nusuk kan de foto weigeren.';
 export const NUSUK_UNSUPPORTED_TYPE_MESSAGE =
   'Dit bestandstype wordt niet ondersteund. Kies een JPG, PNG of HEIC foto.';
 export const NUSUK_UNREADABLE_MESSAGE = 'Deze foto kon niet worden geopend. Kies een andere foto.';
@@ -67,18 +67,27 @@ export const NUSUK_WRONG_FORMAT_MESSAGE = {
   passport: 'De paspoortfoto moet een JPG-bestand zijn.',
 } as const;
 
-export const NUSUK_RULE_LABELS = {
+/** The checklist of the review screen: a key below `hajj.public.photo.checklist.rules` and its values. */
+export interface NusukRuleLabel {
+  key: string;
+  values?: Record<string, string | number>;
+}
+
+export const NUSUK_RULE_LABELS: Record<NusukPhotoKind, readonly NusukRuleLabel[]> = {
   pasfoto: [
-    `Precies ${NUSUK_PASFOTO_RULES.width} x ${NUSUK_PASFOTO_RULES.height} pixels`,
-    'PNG-bestand',
-    'Maximaal 1 MB',
+    {
+      key: 'pasfotoSize',
+      values: { size: `${NUSUK_PASFOTO_RULES.width} x ${NUSUK_PASFOTO_RULES.height}` },
+    },
+    { key: 'pngFile' },
+    { key: 'maxOneMb' },
   ],
   passport: [
-    `Langste zijde maximaal ${NUSUK_PASSPORT_RULES.maxLongSide} pixels`,
-    'JPG-bestand',
-    'Maximaal 1 MB',
+    { key: 'passportLongSide', values: { maxLongSide: NUSUK_PASSPORT_RULES.maxLongSide } },
+    { key: 'jpgFile' },
+    { key: 'maxOneMb' },
   ],
-} as const;
+};
 
 export function nusukFileName(kind: NusukPhotoKind): string {
   return kind === 'pasfoto' ? NUSUK_PASFOTO_RULES.fileName : NUSUK_PASSPORT_RULES.fileName;

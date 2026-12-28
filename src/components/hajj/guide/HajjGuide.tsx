@@ -25,6 +25,7 @@ import { registerStepViewOf } from '@/lib/services/hajj/register-step-view';
 import { trackHajjStepView } from '@/lib/services/hajj-analytics/hajj-tracker';
 import { FOCUS_RING, PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
 import { SECTION_TITLE } from '@/lib/utils/hajj-landing-styles';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { useGuideProgress } from '@/hooks/useGuideProgress';
 import { useOpenStepViewOnLoad } from '@/hooks/useOpenStepViewOnLoad';
 
@@ -118,23 +119,44 @@ function stepAfter(steps: HajjStep[], stepKey: string): string | null {
 }
 
 // A registration from the form of step 1: it is stored in the guide progress (step 1 done, the
-// next step opens) and announced above that next step during this visit.
+// next step opens) and announced above that next step during this visit. Registering somebody else
+// leaves step 1 open: the confirmation there shows the new number.
 function useGuideRegistrationValue(
   progress: GuideProgress,
   act: (action: GuideAction) => void,
 ): GuideRegistration & { justRegistered: string | null } {
   const [justRegistered, setJustRegistered] = useState<string | null>(null);
+  const [isRegisteringAnother, setIsRegisteringAnother] = useState(false);
   const onRegistered = useCallback(
     (registration: DeviceRegistration) => {
       setJustRegistered(registration.registrationNumber);
+      setIsRegisteringAnother(false);
       act({ type: 'registered', ...registration });
     },
     [act],
   );
-  const { registrationNumber, companionCount } = progress;
+  const { registrationNumber, earlierRegistrationNumbers, companionCount, missingPhotos } =
+    progress;
   return useMemo(
-    () => ({ registrationNumber, companionCount, onRegistered, justRegistered }),
-    [registrationNumber, companionCount, onRegistered, justRegistered],
+    () => ({
+      registrationNumber,
+      earlierRegistrationNumbers,
+      companionCount,
+      missingPhotos,
+      isRegisteringAnother,
+      setIsRegisteringAnother,
+      onRegistered,
+      justRegistered,
+    }),
+    [
+      registrationNumber,
+      earlierRegistrationNumbers,
+      companionCount,
+      missingPhotos,
+      isRegisteringAnother,
+      onRegistered,
+      justRegistered,
+    ],
   );
 }
 
@@ -156,7 +178,8 @@ function OpenStep({ guide, step, progress, act, registration, headingRef }: Open
     hasRegistrationSlot: !!guide.registrationSlot,
     registrationState: guide.registrationState,
     isPreview: !!guide.isPreview,
-    registrationNumber: registration.registrationNumber,
+    // With the form for somebody else open, step 1 is as before registering.
+    registrationNumber: registration.isRegisteringAnother ? null : registration.registrationNumber,
   });
   const isUnregisteredStepOne =
     step.key === REGISTER_STEP_KEY && !progress.done[step.key] && !registration.registrationNumber;
@@ -166,7 +189,10 @@ function OpenStep({ guide, step, progress, act, registration, headingRef }: Open
   return (
     <>
       {justRegistered && isStepAfterRegistering && (
-        <RegisteredNotice registrationNumber={justRegistered} />
+        <RegisteredNotice
+          registrationNumber={justRegistered}
+          missingPhotos={registration.missingPhotos}
+        />
       )}
       {remindsOfRegistration && (
         <RegistrationReminder
@@ -348,10 +374,12 @@ function GuideTop({ props, progress, currentStep, onChoose, onOpenDrawer }: Guid
 function GuideIntro({ title, intro }: { title: string; intro: string }) {
   return (
     <div className="mb-6 max-w-[760px]">
-      <h2 id="guide-title" className={SECTION_TITLE}>
+      <h2 id="guide-title" dir="auto" className={SECTION_TITLE}>
         {title}
       </h2>
-      <p className="mt-5">{intro}</p>
+      <p dir="auto" className="mt-5">
+        {intro}
+      </p>
     </div>
   );
 }
@@ -364,14 +392,16 @@ interface StepListToggleProps {
 
 // Phones: "Stap 4 van 11 · title" opens the step list (the drawer).
 function StepListToggle({ currentStep, stepCount, onOpen }: StepListToggleProps) {
+  const copy = useHajjCopy();
   return (
     <button
       type="button"
       onClick={onOpen}
-      className={`${FOCUS_RING} mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-gray-100/50 bg-white px-4 text-left text-[16px] font-bold text-[var(--hajj-ink)] shadow-sm lg:hidden [[data-hajj-skin=celebrity]_&]:rounded-[10px] [[data-hajj-skin=celebrity]_&]:border-0 [[data-hajj-skin=celebrity]_&]:border-r-[8px] [[data-hajj-skin=celebrity]_&]:border-[var(--hajj-accent)] [[data-hajj-skin=celebrity]_&]:text-[15px] [[data-hajj-skin=celebrity]_&]:shadow-[4px_4px_60px_4px_rgba(0,0,0,0.08)]`}
+      className={`${FOCUS_RING} mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-gray-100/50 bg-white px-4 text-start text-[16px] font-bold text-[var(--hajj-ink)] shadow-sm lg:hidden [[data-hajj-skin=celebrity]_&]:rounded-[10px] [[data-hajj-skin=celebrity]_&]:border-0 [[data-hajj-skin=celebrity]_&]:border-r-[8px] [[data-hajj-skin=celebrity]_&]:border-[var(--hajj-accent)] [[data-hajj-skin=celebrity]_&]:text-[15px] [[data-hajj-skin=celebrity]_&]:shadow-[4px_4px_60px_4px_rgba(0,0,0,0.08)]`}
     >
       <span className="truncate">
-        Stap {currentStep.number} van {stepCount} · {currentStep.title}
+        {copy('guide.progress.step', { number: currentStep.number, count: stepCount })} ·{' '}
+        <span dir="auto">{currentStep.title}</span>
       </span>
       <span aria-hidden="true" className="text-[var(--hajj-accent-dark)]">
         ▾

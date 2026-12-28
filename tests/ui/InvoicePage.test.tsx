@@ -1,5 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
 
 import InvoicePage from '@/app/dashboard/organisator/boekingen/[id]/invoice/page';
 
@@ -111,9 +113,11 @@ beforeEach(() => {
   }) as unknown as typeof fetch;
 });
 
+const wrapper = await intlWrapper('nl');
+
 describe('TC-BUG-192: invoice page renders when extras_selection is null', () => {
   it('renders the invoice content instead of throwing', async () => {
-    render(<InvoicePage />);
+    render(<InvoicePage />, { wrapper });
 
     expect(await screen.findByText('Factuurnr INV-0001')).toBeInTheDocument();
     expect(screen.getByText('Test Reisbureau')).toBeInTheDocument();
@@ -125,7 +129,7 @@ describe('TC-BUG-192: invoice page renders when extras_selection is null', () =>
   });
 
   it('still exposes working download/print/email actions', async () => {
-    render(<InvoicePage />);
+    render(<InvoicePage />, { wrapper });
 
     await screen.findByText('Factuurnr INV-0001');
 
@@ -168,10 +172,119 @@ describe('Card #240 P3: invoice page renders fixed lines from person_types', () 
       }),
     }) as unknown as typeof fetch;
 
-    render(<InvoicePage />);
+    render(<InvoicePage />, { wrapper });
 
     expect(await screen.findByText('Factuurnr INV-0001')).toBeInTheDocument();
     expect(screen.getByText('Volwassene - Standaard')).toBeInTheDocument();
     expect(screen.getByText('Kinderen zonder bed')).toBeInTheDocument();
+  });
+});
+
+// Card #634: an invoice with a frozen snapshot renders the lines the server
+// built from it (rooms, extras with different prices, the amendment fee).
+describe('Card #634: invoice page renders snapshot lines', () => {
+  it('shows the snapshot lines instead of deriving them from the live booking', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ...invoiceApiPayload,
+        amounts: { total: 3240 },
+        lines: [
+          { description: 'Volwassene - Standaard', quantity: 2, unitPrice: 1925, total: 3850 },
+          { description: 'Rolstoel', quantity: 1, unitPrice: 100, total: 100 },
+          { description: 'Rolstoel', quantity: 1, unitPrice: 120, total: 120 },
+          { description: 'Wijzigingskosten', quantity: 1, unitPrice: 90, total: 90 },
+        ],
+      }),
+    }) as unknown as typeof fetch;
+
+    render(<InvoicePage />, { wrapper });
+
+    expect(await screen.findByText('Factuurnr INV-0001')).toBeInTheDocument();
+    expect(screen.getByText('Volwassene - Standaard')).toBeInTheDocument();
+    expect(screen.getAllByText('Rolstoel')).toHaveLength(2);
+    expect(screen.getByText('Wijzigingskosten')).toBeInTheDocument();
+  });
+});
+
+// Card #650 round 3: "PDF downloaden" and "Printen" use the server-rendered PDF,
+// the same file the invoice mails attach, instead of a screenshot of the page.
+describe('Card #650: the invoice PDF comes from the server', () => {
+  const pdfBlob = new Blob(['%PDF-'], { type: 'application/pdf' });
+  const pdfUrl = `/api/organizer/bookings/${BOOKING_ID}/invoices/inv-1/pdf`;
+
+  function mockInvoiceAndPdf() {
+    const fetchMock = vi.fn(async (url: string) =>
+      url === pdfUrl
+        ? {
+            ok: true,
+            headers: new Headers({
+              'content-disposition': 'attachment; filename="factuur-INV-0001.pdf"',
+            }),
+            blob: async () => pdfBlob,
+          }
+        : { ok: true, json: async () => invoiceApiPayload },
+    );
+    global.fetch = fetchMock as unknown as typeof fetch;
+    URL.createObjectURL = vi.fn(() => 'blob:invoice-pdf');
+    URL.revokeObjectURL = vi.fn();
+    return fetchMock;
+  }
+
+  it('downloads the PDF the server renders for this invoice', async () => {
+    const fetchMock = mockInvoiceAndPdf();
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    render(<InvoicePage />, { wrapper });
+    await screen.findByText('Factuurnr INV-0001');
+
+    fireEvent.click(screen.getByRole('button', { name: /download pdf/i }));
+
+    await waitFor(() => expect(clickSpy).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledWith(
+      pdfUrl,
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'Bearer test-token' }),
+      }),
+    );
+    expect(URL.createObjectURL).toHaveBeenCalledWith(pdfBlob);
+    const anchor = clickSpy.mock.contexts[0] as HTMLAnchorElement;
+    expect(anchor.download).toBe('factuur-INV-0001.pdf');
+    clickSpy.mockRestore();
+  });
+
+  it('opens the server PDF for printing', async () => {
+    mockInvoiceAndPdf();
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    render(<InvoicePage />, { wrapper });
+    await screen.findByText('Factuurnr INV-0001');
+
+    fireEvent.click(screen.getByRole('button', { name: /print/i }));
+
+    await waitFor(() => expect(openSpy).toHaveBeenCalledWith('blob:invoice-pdf', '_blank'));
+    openSpy.mockRestore();
+  });
+});
+
+// Card #754: the page names the trip like the PDF does. The server sends the name frozen on the
+// invoice, so an old invoice keeps the old trip after the booking moved.
+describe('Card #754: the invoice page names the trip', () => {
+  it('shows the trip under the booking number', async () => {
+    render(<InvoicePage />, { wrapper });
+
+    const bookingNumber = await screen.findByText('Boekingnr BK-0001');
+    expect(bookingNumber.nextElementSibling).toHaveTextContent('Reis Umrah Reis');
+  });
+
+  it('has no trip line when the trip is unknown', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ...invoiceApiPayload, trip: null }),
+    }) as unknown as typeof fetch;
+    render(<InvoicePage />, { wrapper });
+
+    const bookingNumber = await screen.findByText('Boekingnr BK-0001');
+    expect(bookingNumber.nextElementSibling).toBeNull();
   });
 });

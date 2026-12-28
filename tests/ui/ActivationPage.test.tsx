@@ -1,8 +1,16 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
 
 import ActivationPage from '@/app/(auth)/activeren/ActivationPage';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const api = vi.hoisted(() => ({
   validateActivationToken: vi.fn(),
@@ -12,6 +20,18 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/activation/activation-api', () => api);
+const widget = vi.hoisted(() => ({ onToken: null as null | ((token: string) => void) }));
+vi.mock('@/lib/captcha/turnstile-script', () => ({
+  loadTurnstile: () =>
+    Promise.resolve({
+      render: (_container: HTMLElement, options: { callback: (token: string) => void }) => {
+        widget.onToken = options.callback;
+        return 'w1';
+      },
+      reset: vi.fn(),
+      remove: vi.fn(),
+    }),
+}));
 vi.mock('next/font/google', () => ({
   Lexend_Deca: () => ({ className: 'lexend-deca-mock' }),
 }));
@@ -21,7 +41,7 @@ const PASSWORD = 'Welkom01!';
 
 function openWithToken(token: string | null) {
   window.history.replaceState(null, '', token ? `/activeren?token=${token}` : '/activeren');
-  render(<ActivationPage />);
+  render(<ActivationPage />, { wrapper });
 }
 
 function validToken() {
@@ -31,8 +51,16 @@ function validToken() {
   });
 }
 
+// The form appears after the token check resolves; a busy machine needs more than the 1 s default.
+const FORM_APPEARS_TIMEOUT_MS = 4000;
+
 async function fillPassword(password: string, confirmation = password) {
-  await userEvent.type(await screen.findByLabelText('Nieuw wachtwoord'), password);
+  const newPassword = await screen.findByLabelText(
+    'Nieuw wachtwoord',
+    {},
+    { timeout: FORM_APPEARS_TIMEOUT_MS },
+  );
+  await userEvent.type(newPassword, password);
   await userEvent.type(screen.getByLabelText('Wachtwoord bevestigen'), confirmation);
 }
 
@@ -45,7 +73,7 @@ describe('/activeren page', () => {
     validToken();
     openWithToken(TOKEN);
 
-    expect(await screen.findByText('Welkom, Fatima')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welkom, Fatima' })).toBeInTheDocument();
     expect(screen.getByText('Minimaal 8 tekens')).toBeInTheDocument();
     expect(api.validateActivationToken).toHaveBeenCalledWith(TOKEN);
     expect(api.activateAccount).not.toHaveBeenCalled();
@@ -59,7 +87,9 @@ describe('/activeren page', () => {
     await fillPassword(PASSWORD);
     await userEvent.click(screen.getByRole('button', { name: 'Account activeren' }));
 
-    expect(await screen.findByText('Account geactiveerd')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Account geactiveerd', {}, { timeout: FORM_APPEARS_TIMEOUT_MS }),
+    ).toBeInTheDocument();
     expect(api.activateAccount).toHaveBeenCalledTimes(1);
     expect(api.activateAccount).toHaveBeenCalledWith(TOKEN, PASSWORD);
     expect(screen.getByRole('link', { name: 'Inloggen op het web' })).toHaveAttribute(
@@ -160,7 +190,31 @@ describe('/activeren page', () => {
     );
 
     expect(await screen.findByText('Nieuwe activatielink verstuurd')).toBeInTheDocument();
-    expect(api.resendActivationByToken).toHaveBeenCalledWith(TOKEN);
+    expect(api.resendActivationByToken).toHaveBeenCalledWith(TOKEN, null);
+  });
+
+  it('asks for a captcha on captcha_required and resends with the token (card #690)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
+    api.validateActivationToken.mockResolvedValue({
+      ok: true,
+      data: { status: 'expired', displayName: null },
+    });
+    api.resendActivationByToken.mockResolvedValueOnce({ ok: false, errorCode: 'captcha_required' });
+    openWithToken(TOKEN);
+    const resend = await screen.findByRole('button', { name: 'Stuur nieuwe activatielink' });
+    await userEvent.click(resend);
+
+    expect(await screen.findByTestId('turnstile-widget')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Bevestig hieronder');
+    expect(resend).toBeDisabled();
+    await waitFor(() => expect(widget.onToken).not.toBeNull());
+    act(() => widget.onToken?.('tok-1'));
+    api.resendActivationByToken.mockResolvedValueOnce({ ok: true, data: { expiresAt: null } });
+    await userEvent.click(resend);
+
+    expect(await screen.findByText('Nieuwe activatielink verstuurd')).toBeInTheDocument();
+    expect(api.resendActivationByToken).toHaveBeenLastCalledWith(TOKEN, 'tok-1');
+    vi.unstubAllEnvs();
   });
 
   it('explains a revoked token and offers a new link', async () => {
@@ -200,5 +254,27 @@ describe('/activeren page', () => {
     openWithToken(TOKEN);
 
     expect(await screen.findByText('Ongeldige activatielink')).toBeInTheDocument();
+  });
+});
+
+describe('the token in the address bar (card #819)', () => {
+  it('is taken out at once, and the page still works with it', async () => {
+    validToken();
+    openWithToken(TOKEN);
+
+    expect(window.location.search).toBe('');
+    expect(await screen.findByRole('heading', { name: 'Welkom, Fatima' })).toBeInTheDocument();
+    expect(api.validateActivationToken).toHaveBeenCalledWith(TOKEN);
+  });
+
+  it('is still there for a retry after the check failed', async () => {
+    api.validateActivationToken.mockResolvedValueOnce({ ok: false, errorCode: 'internal_error' });
+    validToken();
+    openWithToken(TOKEN);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Opnieuw proberen' }));
+
+    expect(await screen.findByRole('heading', { name: 'Welkom, Fatima' })).toBeInTheDocument();
+    expect(api.validateActivationToken).toHaveBeenNthCalledWith(2, TOKEN);
   });
 });

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   sendActivationReminders1DayBeforeTrip,
   sendActivationReminders2DaysBeforeTrip,
@@ -11,7 +12,7 @@ import { validateStrictCronAuth } from '@/lib/services/cron/cron-auth-guard';
 
 import type { NextRequest } from 'next/server';
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const startTime = Date.now();
 
   const { authorized, reason } = validateStrictCronAuth(req);
@@ -60,3 +61,5 @@ export async function GET(req: NextRequest) {
     });
   }
 }
+
+export const GET = withFailedRequestLog('/api/cron/activation-reminders', handleGet);

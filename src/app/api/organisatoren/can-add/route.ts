@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   checkCanAddOrganizer,
   ForbiddenError,
@@ -19,14 +21,11 @@ function extractAccessToken(request: NextRequest): string | null {
   return authHeader.substring(7);
 }
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   try {
     const accessToken = extractAccessToken(request);
     if (!accessToken) {
-      return NextResponse.json(
-        { error: 'Unauthorized - No authorization token found' },
-        { status: 401 },
-      );
+      return NextResponse.json({ error: await serverMessage('access.noToken') }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
@@ -56,6 +55,11 @@ export async function GET(request: NextRequest) {
         maxOrganizers: error.maxOrganizers,
       });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organizers-can-add' });
+    return apiError(await serverMessage('errors.internal'), 500, {
+      error: error,
+      context: 'organizers-can-add',
+    });
   }
 }
+
+export const GET = withFailedRequestLog('/api/organisatoren/can-add', handleGet);

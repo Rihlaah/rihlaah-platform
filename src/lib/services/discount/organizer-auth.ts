@@ -1,5 +1,5 @@
 import { type AdminActingContext, resolveActingContext } from '@/lib/auth/acting-context';
-import { canActAsOrganizer } from '@/lib/auth/platform-access';
+import { isActiveOrganizerRow } from '@/lib/auth/organizer-row';
 import { isAccountAllowedOnPlatform } from '@/lib/auth/platform-access-server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -46,12 +46,12 @@ async function authorizeDbOrganizer(
 ): Promise<AuthorizedOrganizer | null> {
   const { data: dbUser } = await getSupabaseAdmin()
     .from('users')
-    .select('organization_id, role')
+    .select('organization_id, role, status, login_app_id')
     .eq('auth_user_id', authUserId)
     .eq('organization_id', organizationId)
     .maybeSingle();
 
-  if (!dbUser || !canActAsOrganizer(dbUser.role)) {
+  if (!dbUser || !isActiveOrganizerRow(dbUser)) {
     return null;
   }
 

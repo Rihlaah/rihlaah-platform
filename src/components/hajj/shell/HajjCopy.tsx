@@ -1,28 +1,19 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { useTranslations } from 'next-intl';
 
-import type { ReactNode } from 'react';
+type CopyValues = Record<string, string | number>;
 
-const InformalCopyContext = createContext(false);
+export type HajjCopy = (key: string, values?: CopyValues) => string;
 
-// Shared form/guide controls keep the same voice as the season's editorial copy.
-export function HajjCopyProvider({
-  informal,
-  children,
-}: {
-  informal: boolean;
-  children: ReactNode;
-}) {
-  return <InformalCopyContext value={informal}>{children}</InformalCopyContext>;
+/** Text of the `hajj.public` catalog by key; every skin reads the same texts. */
+export function useHajjCopy(): HajjCopy {
+  const translate = useTranslations('hajj.public');
+  return (key, values) => translate(key, values);
 }
 
-export function useHajjCopy() {
-  const informal = useContext(InformalCopyContext);
-  return (formalText: string, informalText: string) => (informal ? informalText : formalText);
-}
-
-export function HajjText({ formal, informal }: { formal: string; informal: string }) {
+/** One text of the catalog, for a server component. */
+export function HajjText({ id, values }: { id: string; values?: CopyValues }) {
   const copy = useHajjCopy();
-  return copy(formal, informal);
+  return copy(id, values);
 }

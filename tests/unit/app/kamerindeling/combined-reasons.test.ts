@@ -30,4 +30,16 @@ describe('buildCombinedReasons', () => {
     });
     expect(reasons).toEqual([]);
   });
+
+  it('marks the generated fallback so the screen can translate it', () => {
+    const reasons = buildCombinedReasons({
+      unassigned: [AMINA],
+      persistentReasons: [],
+      manualRemovalLog: [],
+      hasExistingAssignments: true,
+    });
+    expect(reasons).toEqual([
+      { pilgrim: AMINA, reason: 'Niet toegewezen', reasonCode: 'not_assigned' },
+    ]);
+  });
 });

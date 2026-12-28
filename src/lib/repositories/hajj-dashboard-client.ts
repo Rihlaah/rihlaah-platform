@@ -74,14 +74,23 @@ async function readRefusalMessage(response: Response): Promise<string | null> {
   }
 }
 
-/** "Document toevoegen": sends one prepared file; a refusal comes back with its Dutch message. */
+export interface HajjDocumentTarget {
+  kind: HajjDocumentKind;
+  personId?: string;
+}
+
+/** "Document toevoegen": sends one prepared file; a refusal comes back with its Dutch message.
+ * Without a person it belongs to the main applicant (the Nusuk confirmation has no person). */
 export async function uploadHajjRegistrationDocument(
   registrationId: string,
-  kind: HajjDocumentKind,
+  { kind, personId }: HajjDocumentTarget,
   file: File,
 ): Promise<HajjDocumentUploadResult> {
   const body = new FormData();
   body.append('kind', kind);
+  if (personId) {
+    body.append('person_id', personId);
+  }
   body.append('file', file, file.name);
   const response = await fetch(
     `/api/organizer/hajj/registrations/${encodeURIComponent(registrationId)}/documents`,
@@ -91,4 +100,47 @@ export async function uploadHajjRegistrationDocument(
     return { ok: true };
   }
   return { ok: false, status: response.status, message: await readRefusalMessage(response) };
+}
+
+export type HajjWriteResult<T> =
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      status: number;
+      code: string | null;
+      /** The server's sentence, in the organiser's language. */
+      message: string | null;
+      fields: string[];
+    };
+
+async function refusalBody(response: Response) {
+  const body = (await response.json().catch(() => null)) as {
+    code?: string;
+    error?: string;
+    fields?: string[];
+  } | null;
+  return {
+    status: response.status,
+    code: body?.code ?? null,
+    message: body?.error ?? null,
+    fields: body?.fields ?? [],
+  };
+}
+
+/** A write of the organiser API (card #770). A refusal is a result, not an error. */
+export async function sendHajjRequest<T>(
+  path: string,
+  method: 'POST' | 'PATCH',
+  body?: unknown,
+): Promise<HajjWriteResult<T>> {
+  const response = await fetch(path, {
+    method,
+    headers: { ...(await buildHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body ?? {}),
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    return { ok: false, ...(await refusalBody(response)) };
+  }
+  return { ok: true, data: (await response.json()) as T };
 }

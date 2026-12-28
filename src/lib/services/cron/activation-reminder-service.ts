@@ -1,5 +1,7 @@
 import { buildAppLoginDeepLink } from '@/lib/auth/app-deep-link';
 import { sendBrandedActivationReminder } from '@/lib/email/activation-reminder';
+import { findAppOfLogin } from '@/lib/repositories/login-app-repository';
+import { isPlatformLogin } from '@/lib/repositories/platform-login-repository';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -24,10 +26,12 @@ interface EligiblePilgrim {
   bookingId: string;
   organizationId: string;
   email: string;
-  firstName: string;
-  tripName: string;
+  firstName: string | null;
+  tripName: string | null;
   tripStartDate: string;
   authUserId: string;
+  /** Card #819: the app of the login; absent: Rihlaah. */
+  appId?: string;
 }
 
 // ============================================
@@ -84,30 +88,49 @@ async function logReminderSent(
 // User last_login check
 // ============================================
 
-async function fetchNeverLoggedInSet(authUserIds: string[]): Promise<Set<string>> {
+// Card #823: this job stops when the backend's cron-app-reminders is switched on. Until then it
+// skips accounts without app access: they cannot log in.
+/** The active logins that never signed in, each with its app (null: Rihlaah). */
+async function fetchNeverLoggedIn(authUserIds: string[]): Promise<Map<string, string | null>> {
   if (!authUserIds.length) {
-    return new Set();
+    return new Map();
   }
 
   const { data } = await getSupabaseAdmin()
     .from('users')
-    .select('auth_user_id')
+    .select('auth_user_id, login_app_id')
     .in('auth_user_id', authUserIds)
+    .eq('status', 'active')
     .is('last_login', null);
 
-  return new Set((data ?? []).map((user) => user.auth_user_id));
+  return new Map((data ?? []).map((user) => [user.auth_user_id, user.login_app_id ?? null]));
 }
 
 // ============================================
 // Email sending
 // ============================================
 
+// Card #819: an app login opens its own app, a platform login (organizer, marketer) the platform.
+// Throws rather than guessing.
+async function audienceOfReminder({ appId, authUserId }: EligiblePilgrim) {
+  if ((appId ?? 'rihlaah') === 'rihlaah') {
+    return (await isPlatformLogin(authUserId))
+      ? { platformLogin: true, loginLink: `${process.env.NEXT_PUBLIC_SITE_URL}/login` }
+      : { loginLink: buildAppLoginDeepLink() };
+  }
+  const app = await findAppOfLogin(authUserId);
+  if (!app) {
+    return { loginLink: buildAppLoginDeepLink() };
+  }
+  return { app, loginLink: app.linkScheme ? `${app.linkScheme}://reset-callback/` : '' };
+}
+
 async function sendReminder(
   pilgrim: EligiblePilgrim,
   reminderType: ReminderType,
 ): Promise<'sent' | 'failed'> {
   try {
-    const loginLink = buildAppLoginDeepLink();
+    const audience = await audienceOfReminder(pilgrim);
     const daysUntilTrip = calculateDaysFromNow(pilgrim.tripStartDate);
     const { branding } = await getOrganizationBranding(pilgrim.organizationId);
 
@@ -115,7 +138,7 @@ async function sendReminder(
       to: pilgrim.email,
       firstName: pilgrim.firstName,
       tripName: pilgrim.tripName,
-      loginLink,
+      ...audience,
       daysUntilTrip,
       branding,
       bookingId: pilgrim.bookingId,
@@ -219,11 +242,9 @@ async function fetchEligibleForTrigger1(): Promise<EligiblePilgrim[]> {
 
   // Bulk check: which pilgrims have never logged in?
   const authUserIds = candidates.map((bpItem) => bpItem.pilgrim.auth_user_id);
-  const neverLoggedIn = await fetchNeverLoggedInSet(authUserIds);
+  const neverLoggedIn = await fetchNeverLoggedIn(authUserIds);
 
-  return candidates
-    .filter((bpItem) => neverLoggedIn.has(bpItem.pilgrim.auth_user_id))
-    .map(mapToEligiblePilgrim);
+  return eligiblePilgrims(candidates, neverLoggedIn);
 }
 
 // ============================================
@@ -282,11 +303,9 @@ async function fetchEligibleForTripDaysTrigger(daysBeforeTrip: number): Promise<
 
   // Bulk check: which pilgrims have never logged in?
   const authUserIds = candidates.map((candidate) => candidate.pilgrim.auth_user_id);
-  const neverLoggedIn = await fetchNeverLoggedInSet(authUserIds);
+  const neverLoggedIn = await fetchNeverLoggedIn(authUserIds);
 
-  return candidates
-    .filter((bp) => neverLoggedIn.has(bp.pilgrim.auth_user_id))
-    .map(mapToEligiblePilgrim);
+  return eligiblePilgrims(candidates, neverLoggedIn);
 }
 
 // ============================================
@@ -326,14 +345,26 @@ interface RawBooking {
   booking_pilgrims: Array<Omit<RawBookingPilgrim, 'booking'> & { booking?: RawBookingContext }>;
 }
 
+function eligiblePilgrims(
+  candidates: RawBookingPilgrim[],
+  neverLoggedIn: Map<string, string | null>,
+): EligiblePilgrim[] {
+  return candidates
+    .filter((candidate) => neverLoggedIn.has(candidate.pilgrim.auth_user_id))
+    .map((candidate) => ({
+      ...mapToEligiblePilgrim(candidate),
+      appId: neverLoggedIn.get(candidate.pilgrim.auth_user_id) ?? undefined,
+    }));
+}
+
 function mapToEligiblePilgrim(bp: RawBookingPilgrim): EligiblePilgrim {
   return {
     bookingPilgrimId: bp.id,
     bookingId: bp.booking.id,
     organizationId: bp.booking.organization_id,
     email: bp.email!,
-    firstName: bp.first_name || 'Pelgrim',
-    tripName: bp.booking.trip?.trip_name ?? 'Reis',
+    firstName: bp.first_name || null,
+    tripName: bp.booking.trip?.trip_name ?? null,
     tripStartDate: bp.booking.trip?.start_date ?? '',
     authUserId: bp.pilgrim.auth_user_id,
   };

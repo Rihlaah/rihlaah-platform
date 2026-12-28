@@ -5,7 +5,7 @@ import { FormErrorBanner, PrimaryButton } from './AuthFormParts';
 interface AccountSectionProps {
   id: string;
   title: string;
-  description: string;
+  description: React.ReactNode;
   children: React.ReactNode;
 }
 

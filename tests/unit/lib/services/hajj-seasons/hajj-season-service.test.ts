@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   findOrganizationSlug: vi.fn(),
   insertSeasonRow: vi.fn(),
   updateSeasonRow: vi.fn(),
+  countWaitingForHajjPrices: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -30,6 +31,9 @@ vi.mock('@/lib/services/organizer/organizer-auth', () => ({
 vi.mock('@/lib/supabase/bearer', () => ({ createBearerUserClient: mocks.createBearerUserClient }));
 vi.mock('@/lib/repositories/hajj-dashboard-repository', () => ({
   fetchOrganizationHajjEnabled: mocks.fetchOrganizationHajjEnabled,
+}));
+vi.mock('@/lib/repositories/hajj-price-subscription-repository', () => ({
+  countWaitingForHajjPrices: mocks.countWaitingForHajjPrices,
 }));
 vi.mock('@/lib/repositories/hajj-season-admin-repository', () => ({
   listSeasonRows: mocks.listSeasonRows,
@@ -43,6 +47,7 @@ const {
   createHajjSeason,
   getHajjSeason,
   listHajjSeasons,
+  openWritableSeason,
   publishHajjSeason,
   unpublishHajjSeason,
   updateHajjSeason,
@@ -98,6 +103,7 @@ beforeEach(() => {
   mocks.createBearerUserClient.mockReturnValue(USER_CLIENT);
   mocks.fetchOrganizationHajjEnabled.mockResolvedValue(true);
   mocks.findOrganizationSlug.mockResolvedValue('umrah-travel');
+  mocks.countWaitingForHajjPrices.mockResolvedValue(0);
 });
 
 describe('listHajjSeasons', () => {
@@ -130,6 +136,22 @@ describe('getHajjSeason', () => {
     expect(mocks.findSeasonRow).toHaveBeenCalledWith(USER_CLIENT, ORG_ID, SEASON_ID);
     expect(detail.values.label).toBe('Hadj 2027');
     expect(detail.addresses.rihlaahPath).toBe('/hadj/umrah-travel/hadj-mei-2027');
+  });
+
+  it('tells how many wait for the prices, and stays readable without that number', async () => {
+    mocks.findSeasonRow.mockResolvedValue(row({ hajj_registrations: [{ count: 4 }] }));
+    mocks.countWaitingForHajjPrices.mockResolvedValueOnce(2);
+    const request = { ...CALLER, seasonId: SEASON_ID };
+
+    expect(await getHajjSeason(request)).toMatchObject({
+      registrationCount: 4,
+      waitingForPrices: 2,
+    });
+    expect(mocks.countWaitingForHajjPrices).toHaveBeenCalledWith(USER_CLIENT, SEASON_ID);
+
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mocks.countWaitingForHajjPrices.mockRejectedValueOnce(new Error('down'));
+    expect((await getHajjSeason(request)).waitingForPrices).toBe(0);
   });
 
   it('answers not found for an unknown id, another organisation and a malformed id', async () => {
@@ -279,5 +301,32 @@ describe('publishing', () => {
     await expect(publishHajjSeason({ ...CALLER, seasonId: SEASON_ID })).rejects.toBeInstanceOf(
       HajjSeasonPermissionError,
     );
+  });
+});
+
+// Card #764: before the service role deletes a season or mails its prices.
+describe('openWritableSeason', () => {
+  const REQUEST = { ...CALLER, seasonId: SEASON_ID };
+
+  it('writes the status as it is, as the signed-in user', async () => {
+    mocks.findSeasonRow.mockResolvedValue(row({ status: 'archived' }));
+    mocks.updateSeasonRow.mockResolvedValue(row({ status: 'archived' }));
+
+    const { opened, row: season } = await openWritableSeason(REQUEST);
+
+    expect(opened.organizationId).toBe(ORG_ID);
+    expect(season.status).toBe('archived');
+    expect(mocks.updateSeasonRow).toHaveBeenCalledWith(
+      USER_CLIENT,
+      { organizationId: ORG_ID, seasonId: SEASON_ID },
+      { status: 'archived' },
+    );
+  });
+
+  it('refuses someone who may only read the season', async () => {
+    mocks.findSeasonRow.mockResolvedValue(row());
+    mocks.updateSeasonRow.mockResolvedValue(null);
+
+    await expect(openWritableSeason(REQUEST)).rejects.toBeInstanceOf(HajjSeasonPermissionError);
   });
 });

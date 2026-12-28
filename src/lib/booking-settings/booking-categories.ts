@@ -9,6 +9,15 @@
  * sync: this file is the ONE place on the platform that knows them.
  */
 
+import { dutchText } from '@/lib/i18n/dutch-text';
+
+import type { Translate } from '@/lib/i18n/translate';
+
+// Card #703: the Dutch labels and messages below come from the nl catalog
+// (trips.categories); a screen shows them in the reader's language through the
+// translator it passes in, or through translateBookingSettingsMessage.
+const categoryText = dutchText('trips.categories');
+
 export type PersonTypeCategory = 'adult' | 'child' | 'infant';
 
 export type ExtraCategory =
@@ -22,6 +31,7 @@ export type ExtraCategory =
   | 'visa'
   | 'insurance'
   | 'assistance'
+  | 'hotel_upgrade'
   | 'other';
 
 export interface AgeBounds {
@@ -37,23 +47,24 @@ export interface CategoryOption<TCode extends string> {
 }
 
 export const PERSON_TYPE_CATEGORY_OPTIONS: CategoryOption<PersonTypeCategory>[] = [
-  { value: 'adult', label: 'Volwassene' },
-  { value: 'child', label: 'Kind' },
-  { value: 'infant', label: 'Baby' },
+  { value: 'adult', label: categoryText('person.adult') },
+  { value: 'child', label: categoryText('person.child') },
+  { value: 'infant', label: categoryText('person.infant') },
 ];
 
 export const EXTRA_CATEGORY_OPTIONS: CategoryOption<ExtraCategory>[] = [
-  { value: 'baggage', label: 'Bagage' },
-  { value: 'dinner', label: 'Diner' },
-  { value: 'excursion', label: 'Excursie/Ziyarat' },
-  { value: 'transport', label: 'Vervoer/Transfer' },
-  { value: 'room', label: 'Kamer' },
-  { value: 'baby_cot', label: 'Babybed' },
-  { value: 'passport', label: 'Paspoort' },
-  { value: 'visa', label: 'Visum' },
-  { value: 'insurance', label: 'Verzekering' },
-  { value: 'assistance', label: 'Assistentie' },
-  { value: 'other', label: 'Overig' },
+  { value: 'baggage', label: categoryText('extra.baggage') },
+  { value: 'dinner', label: categoryText('extra.dinner') },
+  { value: 'excursion', label: categoryText('extra.excursion') },
+  { value: 'transport', label: categoryText('extra.transport') },
+  { value: 'room', label: categoryText('extra.room') },
+  { value: 'baby_cot', label: categoryText('extra.baby_cot') },
+  { value: 'passport', label: categoryText('extra.passport') },
+  { value: 'visa', label: categoryText('extra.visa') },
+  { value: 'insurance', label: categoryText('extra.insurance') },
+  { value: 'assistance', label: categoryText('extra.assistance') },
+  { value: 'hotel_upgrade', label: categoryText('extra.hotel_upgrade') },
+  { value: 'other', label: categoryText('extra.other') },
 ];
 
 /** Airline age bounds: baby 0-1, kind 2-11, volwassene vanaf 12. */
@@ -63,14 +74,13 @@ export const IATA_AGE_BOUNDS: Readonly<Record<PersonTypeCategory, AgeBounds>> = 
   adult: { min_age: 12, max_age: null },
 };
 
-export const IATA_DEVIATION_WARNING =
-  'Luchtvaartmaatschappijen hanteren: baby 0–1, kind 2–11, volwassene vanaf 12 jaar. Exports voor luchtvaartmaatschappijen volgen altijd deze grenzen.';
+export const IATA_DEVIATION_WARNING = categoryText('messages.iataWarning');
 
-export const PERSON_CATEGORY_REQUIRED_MESSAGE = 'Kies een categorie voor dit persoonstype.';
-export const EXTRA_CATEGORY_REQUIRED_MESSAGE = 'Kies een categorie voor deze extra.';
-export const MIN_AGE_REQUIRED_MESSAGE = 'Minimumleeftijd is verplicht.';
-export const AGE_NOT_WHOLE_NUMBER_MESSAGE = 'Leeftijden moeten hele getallen vanaf 0 zijn.';
-export const MAX_BELOW_MIN_MESSAGE = 'Maximumleeftijd mag niet lager zijn dan de minimumleeftijd.';
+export const PERSON_CATEGORY_REQUIRED_MESSAGE = categoryText('messages.personCategoryRequired');
+export const EXTRA_CATEGORY_REQUIRED_MESSAGE = categoryText('messages.extraCategoryRequired');
+export const MIN_AGE_REQUIRED_MESSAGE = categoryText('messages.minAgeRequired');
+export const AGE_NOT_WHOLE_NUMBER_MESSAGE = categoryText('messages.ageNotWhole');
+export const MAX_BELOW_MIN_MESSAGE = categoryText('messages.maxBelowMin');
 
 export interface PersonTypeCategoryFields {
   category?: PersonTypeCategory | null;
@@ -82,8 +92,101 @@ export interface ExtraCategoryFields {
   category?: ExtraCategory | null;
 }
 
-export function extraCategoryLabel(category: ExtraCategory | null | undefined): string {
-  return EXTRA_CATEGORY_OPTIONS.find((option) => option.value === category)?.label ?? '-';
+/** Card #795: how many of an extra one person can have; null = unlimited. */
+export type ExtraMaxPerPerson = 1 | null;
+
+export interface ExtraLimitFields {
+  category?: string | null;
+  /** A missing key is legacy and means the category default; null is unlimited. */
+  max_per_person?: number | null;
+}
+
+export function defaultMaxPerPerson(category: string | null | undefined): ExtraMaxPerPerson {
+  return category === 'baggage' || category === 'other' ? null : 1;
+}
+
+export const UPGRADE_CATEGORY = 'hotel_upgrade';
+
+/** Card #801: the extra that books an upgrade hotel. */
+export function isUpgradeExtra(extra: { category?: string | null }): boolean {
+  return extra.category === UPGRADE_CATEGORY;
+}
+
+export interface UpgradeExtraFields {
+  category?: string | null;
+  /** The upgrade hotel of the trip; absent on an organisation template. */
+  trip_accommodation_id?: string | null;
+}
+
+/** An upgrade extra without a hotel is a template and cannot be booked. */
+export function isBookableExtra(extra: UpgradeExtraFields): boolean {
+  return !isUpgradeExtra(extra) || Boolean(extra.trip_accommodation_id);
+}
+
+/** True when every upgrade extra points to one of the trip's upgrade hotels. */
+export function upgradeExtrasHaveHotel(
+  extras: UpgradeExtraFields[],
+  upgradeHotelIds: string[],
+): boolean {
+  return extras
+    .filter(isUpgradeExtra)
+    .every((extra) => upgradeHotelIds.includes(extra.trip_accommodation_id ?? ''));
+}
+
+/** A pilgrim sleeps in one hotel, so the maximum of this category cannot be changed. */
+export function hasFixedMaxPerPerson(extra: ExtraLimitFields): boolean {
+  return isUpgradeExtra(extra);
+}
+
+export function resolveMaxPerPerson(extra: ExtraLimitFields): ExtraMaxPerPerson {
+  if (hasFixedMaxPerPerson(extra)) {
+    return 1;
+  }
+  if (extra.max_per_person === null) {
+    return null;
+  }
+  return extra.max_per_person === 1 ? 1 : defaultMaxPerPerson(extra.category);
+}
+
+/** The most of an extra a booking of `personCount` persons can hold. */
+export function maxExtraQuantity(extra: ExtraLimitFields, personCount: number): number {
+  const perPerson = resolveMaxPerPerson(extra);
+  return perPerson === null ? Number.POSITIVE_INFINITY : perPerson * personCount;
+}
+
+/** Choosing a category prefills the maximum; the organiser can change it afterwards. */
+export function applyExtraCategory<T extends object>(
+  extra: T,
+  category: ExtraCategory | undefined,
+): T & { category: ExtraCategory | undefined; max_per_person: ExtraMaxPerPerson } {
+  return { ...extra, category, max_per_person: defaultMaxPerPerson(category) };
+}
+
+/**
+ * Save payload: every extra carries max_per_person explicitly (1 or null). The database refuses a
+ * hotel upgrade that is not priced per person.
+ */
+export function withExplicitMaxPerPerson<T extends ExtraLimitFields>(
+  extra: T,
+): T & { max_per_person: ExtraMaxPerPerson } {
+  const perPerson = isUpgradeExtra(extra) && 'price_type' in extra && { price_type: 'per_person' };
+  return { ...extra, ...perPerson, max_per_person: resolveMaxPerPerson(extra) };
+}
+
+/** The label of an extra's category: Dutch, or in the language of `translate` (namespace trips.categories). */
+export function extraCategoryLabel(
+  category: ExtraCategory | null | undefined,
+  translate: Translate = categoryText,
+): string {
+  return isExtraCategory(category) ? translate(`extra.${category}`) : '-';
+}
+
+/** The label of a person type's category, in the language of `translate` (namespace trips.categories). */
+export function personTypeCategoryLabel(
+  category: PersonTypeCategory | null | undefined,
+  translate: Translate = categoryText,
+): string {
+  return isPersonTypeCategory(category) ? translate(`person.${category}`) : '-';
 }
 
 export function isPersonTypeCategory(value: unknown): value is PersonTypeCategory {
@@ -179,31 +282,32 @@ export function parseAgeInput(value: string): number | undefined {
   return Number.isNaN(parsed) ? undefined : parsed;
 }
 
-const BACKEND_ERROR_MESSAGES: ReadonlyArray<readonly [string, string]> = [
-  [
-    'PERSON_TYPE_CATEGORY_INVALID',
-    'Kies bij elk persoonstype een geldige categorie (volwassene, kind of baby).',
-  ],
-  [
-    'PERSON_TYPE_AGE_INVALID',
-    'De leeftijden van een persoonstype zijn ongeldig. Controleer de minimum- en maximumleeftijd.',
-  ],
-  ['EXTRA_CATEGORY_INVALID', 'Kies bij elke extra een geldige categorie.'],
-  [
-    'Validation error',
-    'Controleer de ingevoerde gegevens, zoals de categorieën en leeftijden, en probeer het opnieuw.',
-  ],
+const backendText = dutchText('trips.categories.backend');
+
+const BACKEND_ERROR_KEYS: ReadonlyArray<readonly [string, string]> = [
+  ['PERSON_TYPE_CATEGORY_INVALID', 'personTypeCategoryInvalid'],
+  ['PERSON_TYPE_AGE_INVALID', 'personTypeAgeInvalid'],
+  ['EXTRA_CATEGORY_INVALID', 'extraCategoryInvalid'],
+  ['EXTRA_UPGRADE_HOTEL_REQUIRED', 'upgradeHotelRequired'],
+  ['EXTRA_UPGRADE_HOTEL_INVALID', 'upgradeHotelInvalid'],
+  ['EXTRA_PRICE_TYPE_INVALID', 'upgradePriceType'],
+  ['EXTRA_MAX_PER_PERSON_INVALID', 'maxPerPersonInvalid'],
+  ['Validation error', 'validationError'],
 ];
 
 /**
- * Dutch message for a booking-settings save error from the backend, or null
- * when the error is not one of the category/age errors. The English
- * `details` of the backend are deliberately never shown.
+ * Message for a booking-settings save error from the backend, or null when the
+ * error is not one of the category/age errors. Dutch unless `translate` (namespace
+ * trips.categories.backend) is given. The English `details` of the backend are
+ * deliberately never shown.
  */
-export function bookingSettingsErrorMessage(backendMessage: string | undefined): string | null {
+export function bookingSettingsErrorMessage(
+  backendMessage: string | undefined,
+  translate: Translate = backendText,
+): string | null {
   if (!backendMessage) {
     return null;
   }
-  const match = BACKEND_ERROR_MESSAGES.find(([code]) => backendMessage.includes(code));
-  return match ? match[1] : null;
+  const match = BACKEND_ERROR_KEYS.find(([code]) => backendMessage.includes(code));
+  return match ? translate(match[1]) : null;
 }

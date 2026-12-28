@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   deleteOrganizer,
   OrganizerHasRegisteredDataError,
@@ -20,17 +22,23 @@ async function resolveOrganizerOrg(organizerId: string): Promise<string | null> 
   return data?.organization_id ?? null;
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleDelete(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
 
     if (!id) {
-      return NextResponse.json({ error: 'Organizer ID is required' }, { status: 400 });
+      return NextResponse.json(
+        { error: await serverMessage('required.organizerId') },
+        { status: 400 },
+      );
     }
 
     const organizationId = await resolveOrganizerOrg(id);
     if (!organizationId) {
-      return NextResponse.json({ error: 'Organizer not found' }, { status: 404 });
+      return NextResponse.json(
+        { error: await serverMessage('errors.organizerNotFound') },
+        { status: 404 },
+      );
     }
     await assertOrgMembership(organizationId);
 
@@ -42,11 +50,22 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       return NextResponse.json({ error: error.publicMessage }, { status: error.status });
     }
     if (error instanceof OrganizerNotFoundError) {
-      return NextResponse.json({ error: 'Organizer not found' }, { status: 404 });
+      return NextResponse.json(
+        { error: await serverMessage('errors.organizerNotFound') },
+        { status: 404 },
+      );
     }
     if (error instanceof OrganizerHasRegisteredDataError) {
-      return NextResponse.json({ error: error.message }, { status: 409 });
+      return NextResponse.json(
+        { error: await serverMessage('organizers.hasRegisteredData') },
+        { status: 409 },
+      );
     }
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organizers-delete' });
+    return apiError(await serverMessage('errors.internal'), 500, {
+      error: error,
+      context: 'organizers-delete',
+    });
   }
 }
+
+export const DELETE = withFailedRequestLog('/api/organisatoren/[id]', handleDelete);

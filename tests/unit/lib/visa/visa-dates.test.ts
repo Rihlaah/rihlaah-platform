@@ -19,6 +19,13 @@ import {
 
 const TODAY = new Date(2026, 2, 10); // 10 March 2026, local midnight
 
+describe('formatDateNl in Arabic (card #703)', () => {
+  it('is one left-to-right run, so the year does not move to the front', () => {
+    expect(formatDateNl('2026-03-04', 'ar')).toBe('\u206604-03-2026\u2069');
+    expect(formatDateNl('2026-03-04', 'en')).toBe('04-03-2026');
+  });
+});
+
 describe('formatDateNl', () => {
   it('formats a date-only string zero-padded', () => {
     expect(formatDateNl('2026-03-04')).toBe('04-03-2026');

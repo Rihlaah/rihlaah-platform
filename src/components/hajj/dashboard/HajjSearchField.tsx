@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
+
+import { Search } from 'lucide-react';
 
 const DEBOUNCE_MS = 300;
-const PLACEHOLDER = 'Zoek op nummer, naam, e-mail, telefoon of paspoort';
 
 interface HajjSearchFieldProps {
   /** The term as it is in the URL now. */
@@ -13,6 +15,7 @@ interface HajjSearchFieldProps {
 
 /** One search box; typing is debounced before the term goes to the URL. */
 export default function HajjSearchField({ value, onSearch }: HajjSearchFieldProps) {
+  const translate = useTranslations('hajj.dashboard.search');
   const [typed, setTyped] = useState(value);
 
   useEffect(() => {
@@ -28,13 +31,19 @@ export default function HajjSearchField({ value, onSearch }: HajjSearchFieldProp
   }, [typed, value, onSearch]);
 
   return (
-    <input
-      type="search"
-      aria-label="Zoeken"
-      placeholder={PLACEHOLDER}
-      value={typed}
-      onChange={(event) => setTyped(event.target.value)}
-      className="block w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 sm:w-[30rem]"
-    />
+    <div className="relative">
+      <Search
+        className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500"
+        aria-hidden="true"
+      />
+      <input
+        type="search"
+        aria-label={translate('label')}
+        placeholder={translate('placeholder')}
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+        className="block w-full rounded-lg border border-gray-300 py-3 ps-12 pe-4 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+      />
+    </div>
   );
 }

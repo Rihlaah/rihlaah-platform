@@ -88,6 +88,11 @@ describe('resolveBookingNotFoundBranding', () => {
       email: 'info@example.com',
       website: null,
       logoUrl: 'https://cdn.example.com/logo.png',
+      address: null,
+      postalCode: null,
+      city: null,
+      cocNumber: null,
+      vatNumber: null,
     });
     expect(result.branding).not.toHaveProperty('checkout_template');
   });

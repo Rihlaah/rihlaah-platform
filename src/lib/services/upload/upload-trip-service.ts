@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { extractStoragePath } from '@/lib/services/storage/storage-path-extractor';
 import {
   assertValidUploadFile,
@@ -19,7 +21,7 @@ const TRIP_IMAGE_VALIDATION = {
   sizeErrorMessage: 'Bestand is te groot. Maximum grootte is 5MB',
 };
 
-const TRIP_BUCKET = 'organization-logos';
+export const TRIP_BUCKET = 'organization-logos';
 
 interface RoomTypeConfigEntry {
   name?: string;
@@ -87,6 +89,47 @@ export async function uploadTripHeaderImage(
   return uploadFileToStorage(file, {
     bucketName: TRIP_BUCKET,
     filePath: `trip-header-images/${fileName}`,
+  });
+}
+
+// Card #757: a trip keeps several cover photos and gallery photos. Each one is
+// stored under its own name and nothing is deleted here: the photo list is only
+// saved when the organizer saves the section, and the save may still be cancelled.
+export type TripPhotoKind = 'cover' | 'gallery';
+
+export const TRIP_PHOTO_FOLDERS: Record<TripPhotoKind, string> = {
+  cover: 'trip-header-images',
+  gallery: 'trip-gallery-images',
+};
+
+// The extension follows the validated type, never the client's file name.
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
+export function isTripPhotoKind(value: unknown): value is TripPhotoKind {
+  return typeof value === 'string' && Object.hasOwn(TRIP_PHOTO_FOLDERS, value);
+}
+
+interface TripPhotoUploadParams {
+  tripId: string;
+  kind: TripPhotoKind;
+  file: File;
+}
+
+export async function uploadTripPhoto(params: TripPhotoUploadParams): Promise<UploadResult> {
+  const { tripId, kind, file } = params;
+
+  await assertValidUploadFile(file, TRIP_IMAGE_VALIDATION);
+
+  const fileName = `${tripId}_${kind}_${randomUUID()}.${IMAGE_EXTENSIONS[file.type]}`;
+
+  return uploadFileToStorage(file, {
+    bucketName: TRIP_BUCKET,
+    filePath: `${TRIP_PHOTO_FOLDERS[kind]}/${fileName}`,
   });
 }
 

@@ -35,7 +35,8 @@ const SECRET_PREFIXES = ['/api/internal', '/api/webhooks', '/api/cron'];
 // booking domains and the partner demo proxy. Bound to booking/completion
 // tokens or harmless without a session, so the cookie is not what authorizes
 // them and an Origin rule could only break the flow.
-const PUBLIC_PREFIXES = ['/api/booking', '/api/public', '/api/health'];
+// Card #756: /api/sites is authorised by the site key alone, never a cookie.
+const PUBLIC_PREFIXES = ['/api/booking', '/api/public', '/api/health', '/api/sites'];
 
 // Supabase SSR stores the session as `sb-<ref>-auth-token`, chunked into
 // `.0`, `.1`, ... when large. The PKCE `-code-verifier` cookie is no session.

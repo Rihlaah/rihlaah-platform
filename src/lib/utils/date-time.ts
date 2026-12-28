@@ -7,9 +7,14 @@
 // formatted from their parts and never through `new Date('YYYY-MM-DD')`,
 // which parses as UTC midnight and shifts the day in western time zones.
 
+import { isolateAsLeftToRight } from '@/lib/i18n/bidi';
+import { type EnabledLocale, intlTagOf } from '@/lib/i18n/locale-registry';
+
 export const DEFAULT_ORGANIZATION_TIME_ZONE = 'Europe/Amsterdam';
 
-const DUTCH_LOCALE = 'nl-NL';
+// Card #703: every formatter takes the reader's language as its last argument
+// and writes Dutch when none is given, so untranslated callers do not change.
+const DEFAULT_LOCALE: EnabledLocale = 'nl';
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MONTH_INDEX_OFFSET = 1;
 
@@ -46,10 +51,15 @@ function pickPart(parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFormatPar
 }
 
 // Date-only values are rendered in UTC so the stored calendar day is kept.
+interface FormatContext {
+  timeZone: string;
+  locale: EnabledLocale;
+}
+
 function formatWithOptions(
   value: DateInput,
   options: Intl.DateTimeFormatOptions,
-  timeZone: string,
+  { timeZone, locale }: FormatContext,
 ): Intl.DateTimeFormatPart[] | null {
   const dateOnly = parseDateOnly(value);
   const instant = dateOnly ? dateOnlyToUtcDate(dateOnly) : toValidDate(value);
@@ -57,7 +67,7 @@ function formatWithOptions(
     return null;
   }
   const effectiveZone = dateOnly ? 'UTC' : timeZone;
-  return new Intl.DateTimeFormat(DUTCH_LOCALE, {
+  return new Intl.DateTimeFormat(intlTagOf(locale), {
     ...options,
     timeZone: effectiveZone,
   }).formatToParts(instant);
@@ -69,44 +79,54 @@ const NUMERIC_DATE: Intl.DateTimeFormatOptions = {
   year: 'numeric',
 };
 
-/** dd-mm-yyyy, or '' when the value is empty or invalid. */
+/**
+ * dd-mm-yyyy, or '' when the value is empty or invalid. In Arabic the date is one left-to-right
+ * run, so right-to-left text around it does not turn it into year-month-day.
+ */
 export function formatDateNumeric(
   value: DateInput,
   timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
+  locale: EnabledLocale = DEFAULT_LOCALE,
 ): string {
-  const parts = formatWithOptions(value, NUMERIC_DATE, timeZone);
+  const parts = formatWithOptions(value, NUMERIC_DATE, { timeZone, locale });
   if (!parts) {
     return '';
   }
-  return `${pickPart(parts, 'day')}-${pickPart(parts, 'month')}-${pickPart(parts, 'year')}`;
+  const numeric = `${pickPart(parts, 'day')}-${pickPart(parts, 'month')}-${pickPart(parts, 'year')}`;
+  return isolateAsLeftToRight(numeric, locale);
 }
 
 /** dd-mm-yyyy HH:mm in the organization's time zone, or '' when invalid. */
 export function formatDateTimeNumeric(
   value: DateInput,
   timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
+  locale: EnabledLocale = DEFAULT_LOCALE,
 ): string {
   const parts = formatWithOptions(
     value,
     { ...NUMERIC_DATE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
-    timeZone,
+    { timeZone, locale },
   );
   if (!parts) {
     return '';
   }
   const date = `${pickPart(parts, 'day')}-${pickPart(parts, 'month')}-${pickPart(parts, 'year')}`;
-  return `${date} ${pickPart(parts, 'hour')}:${pickPart(parts, 'minute')}`;
+  return isolateAsLeftToRight(
+    `${date} ${pickPart(parts, 'hour')}:${pickPart(parts, 'minute')}`,
+    locale,
+  );
 }
 
 /** "3 augustus 2026", or '' when the value is empty or invalid. */
 export function formatDateLong(
   value: DateInput,
   timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
+  locale: EnabledLocale = DEFAULT_LOCALE,
 ): string {
   const parts = formatWithOptions(
     value,
     { day: 'numeric', month: 'long', year: 'numeric' },
-    timeZone,
+    { timeZone, locale },
   );
   if (!parts) {
     return '';
@@ -118,11 +138,12 @@ export function formatDateLong(
 export function formatDateShortWeekday(
   value: DateInput,
   timeZone: string = DEFAULT_ORGANIZATION_TIME_ZONE,
+  locale: EnabledLocale = DEFAULT_LOCALE,
 ): string {
   const parts = formatWithOptions(
     value,
     { weekday: 'short', day: 'numeric', month: 'short' },
-    timeZone,
+    { timeZone, locale },
   );
   if (!parts) {
     return '';

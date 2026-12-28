@@ -43,7 +43,20 @@ console errors and HTTP 5xx responses. Run with `node scripts/route-health-sweep
 ### ci/next-version.sh
 
 Computes the next version from commit titles (used by `version-pr.yml` and the
-staging and main version guards); `next-version.test.sh` tests it.
+staging and main version guards) and makes the develop, staging and main tags;
+`next-version.test.sh` tests it.
+
+### generate-invoice-dua-outline.py
+
+Shapes the du'a at the foot of the invoice PDF (with its harakat) with HarfBuzz
+and writes the glyph outlines to
+`src/lib/services/invoice/invoice-pdf-dua-outline.json`. Run it again when the
+du'a on the invoice page changes. Needs Noto Naskh Arabic Regular (OFL).
+
+```bash
+uv run --no-project --with uharfbuzz --with fonttools \
+  python3 scripts/generate-invoice-dua-outline.py --font /path/to/NotoNaskhArabic-Regular.ttf
+```
 
 ---
 

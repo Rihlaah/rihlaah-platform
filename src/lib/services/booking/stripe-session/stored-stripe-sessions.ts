@@ -52,21 +52,29 @@ export async function markStripeSessionRowExpired(rowId: string): Promise<void> 
 
 // p_method stays null: the webhook fills payment_provider from the booking,
 // exactly as it did when it inserted the row itself.
+// UC-CHAOS-031: the RPC claims the booking under its row lock and refuses
+// with CHECKOUT_IN_PROGRESS while a parallel call is still starting its
+// session, so parallel calls open one Checkout session.
 export async function initiateStripePayment(input: InitiateStripePaymentInput): Promise<string> {
-  const { data, error } = await getSupabaseAdmin().rpc('rpc_payment_initiate', {
+  const { data, error } = await getSupabaseAdmin().rpc('rpc_payment_initiate_stripe_exclusive', {
     p_booking_id: input.bookingId,
     p_amount: input.amount,
     p_payment_type: input.paymentType,
-    p_processor: 'stripe',
-    p_method: null,
   });
-  if (error?.message?.includes('BOOKING_NOT_PAYABLE')) {
-    throw new CheckoutConflictError('BOOKING_NOT_PENDING');
-  }
+  throwRefusalOf(error?.message);
   if (error || !data) {
     throw new Error(`rpc_payment_initiate failed: ${error?.message ?? 'no payment id'}`);
   }
   return data as string;
+}
+
+function throwRefusalOf(message: string | undefined): void {
+  if (message?.includes('BOOKING_NOT_PAYABLE')) {
+    throw new CheckoutConflictError('BOOKING_NOT_PENDING');
+  }
+  if (message?.includes('CHECKOUT_IN_PROGRESS')) {
+    throw new CheckoutConflictError('CHECKOUT_IN_PROGRESS');
+  }
 }
 
 export async function attachStripeSession(rowId: string, sessionId: string): Promise<void> {

@@ -8,7 +8,7 @@ process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
 
 // --- Mock fixtures controlled per test -------------------------------------
 
-type UsersRow = { id: string; organization_id: string; email: string; auth_user_id: string };
+type UsersRow = { id: string; organization_id: string; email: string; auth_user_id: string | null };
 
 const insertMock = vi.fn();
 const updateMock = vi.fn();
@@ -21,7 +21,7 @@ type Filters = Record<string, unknown>;
 function matchesFilters(row: UsersRow, filters: Filters): boolean {
   return Object.entries(filters).every(([column, value]) => {
     const cell = row[column as keyof UsersRow];
-    return Array.isArray(value) ? value.includes(cell.toLowerCase()) : cell === value;
+    return Array.isArray(value) ? value.includes(cell?.toLowerCase()) : cell === value;
   });
 }
 
@@ -39,6 +39,7 @@ function makeQueryBuilder(table: string) {
     in: (column: string, values: unknown) => ((filters[column] = values), builder),
     eq: (column: string, value: unknown) => ((filters[column] = value), builder),
     ilike: (column: string, value: unknown) => ((filters[column] = value), builder),
+    is: () => builder,
     not: () => builder,
     limit: () => builder,
     maybeSingle: () => respond(false),
@@ -53,7 +54,7 @@ function makeQueryBuilder(table: string) {
     },
     update: (patch: unknown) => {
       updateMock(table, patch);
-      return { eq: () => Promise.resolve({ data: null, error: null }) };
+      return { eq: () => ({ is: () => Promise.resolve({ data: null, error: null }) }) };
     },
   };
   return builder;
@@ -69,6 +70,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 vi.mock('@/lib/auth/provision-account', () => ({
   provisionAccount: vi.fn(async () => ({
     authUserId: 'auth-pilgrim',
+    appId: 'rihlaah',
     created: false,
     neverSignedIn: false,
   })),
@@ -119,13 +121,24 @@ describe('enrichPilgrimsWithAuth (users row per organization)', () => {
     );
   });
 
-  it('updates the existing row instead of inserting when the organization already has one', async () => {
-    usersRows.push({ id: 'u-b', organization_id: ORG_B, email: EMAIL, auth_user_id: 'auth-old' });
+  it('links the existing row without a login instead of inserting', async () => {
+    usersRows.push({ id: 'u-b', organization_id: ORG_B, email: EMAIL, auth_user_id: null });
 
     await enrichAtOrganizationB();
 
     expect(insertMock).not.toHaveBeenCalled();
     expect(updateMock).toHaveBeenCalledWith('users', { auth_user_id: AUTH_ID });
+  });
+
+  // Card #816: an address alone never moves a row to another login.
+  it('leaves the row of another login alone', async () => {
+    usersRows.push({ id: 'u-b', organization_id: ORG_B, email: EMAIL, auth_user_id: 'auth-other' });
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await enrichAtOrganizationB();
+
+    expect(insertMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
   });
 
   it('logs a warning and continues when the insert hits a unique violation', async () => {

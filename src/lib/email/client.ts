@@ -1,5 +1,7 @@
 import { Resend } from 'resend';
 
+import { withChaosFaults } from '@/lib/chaos/chaos-resend';
+import { keepSuppressedMail } from '@/lib/email/loadtest-capture';
 import { shouldSuppressEmail } from '@/lib/email/loadtest-suppression';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -33,7 +35,8 @@ function suppressedSendResult(): SendResult {
 
 // Skips load-test recipients on non-production deployments (see loadtest-suppression.ts);
 // every other call, and every other method, passes through to the real client untouched.
-function withLoadTestSuppression(emails: ResendEmails): ResendEmails {
+// A skipped mail to a run address is kept for the QA harness (see loadtest-capture.ts).
+export function withLoadTestSuppression(emails: ResendEmails): ResendEmails {
   return new Proxy(emails, {
     get(target, property) {
       const value = Reflect.get(target, property, target);
@@ -43,6 +46,7 @@ function withLoadTestSuppression(emails: ResendEmails): ResendEmails {
       return (payload: SendPayload, ...rest: unknown[]) => {
         if (shouldSuppressEmail(payload.to)) {
           console.warn('[email] suppressed a load-test email (non-production)');
+          keepSuppressedMail(payload);
           return Promise.resolve(suppressedSendResult());
         }
         return (value as (...args: unknown[]) => Promise<SendResult>).call(
@@ -57,7 +61,7 @@ function withLoadTestSuppression(emails: ResendEmails): ResendEmails {
 
 export const resend: Pick<Resend, 'emails'> = {
   get emails() {
-    return withLoadTestSuppression(getResendClient().emails);
+    return withChaosFaults(withLoadTestSuppression(getResendClient().emails));
   },
 };
 
@@ -68,6 +72,8 @@ interface LogEmailToDBParams {
   subject: string;
   category: string;
   organizationId?: string | null;
+  /** Card #703: the language the e-mail was rendered in (mail_logs.locale). */
+  locale?: string | null;
 }
 
 async function resolveBookingId(
@@ -116,6 +122,7 @@ export async function logEmailToDB({
   subject,
   category,
   organizationId,
+  locale,
 }: LogEmailToDBParams): Promise<void> {
   try {
     let finalBookingId: string | null = bookingId || null;
@@ -140,6 +147,7 @@ export async function logEmailToDB({
       recipient_email: email,
       subject,
       category,
+      ...(locale ? { locale } : {}),
     });
   } catch {
     // intentionally ignored

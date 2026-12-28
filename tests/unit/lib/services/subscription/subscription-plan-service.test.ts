@@ -65,11 +65,16 @@ function buildAdminMock() {
       if (table === 'users') {
         return {
           select: () => ({
-            eq: () => ({
-              single: async () => ({
-                data: { role: state.usersRole, organization_id: state.usersOrganizationId },
-                error: null,
-              }),
+            eq: async () => ({
+              data: [
+                {
+                  role: state.usersRole,
+                  organization_id: state.usersOrganizationId,
+                  login_app_id: null,
+                  status: 'active',
+                },
+              ],
+              error: null,
             }),
           }),
         };

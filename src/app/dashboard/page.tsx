@@ -2,15 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { fetchAdminGrant } from '@/lib/admin-org-session/client';
 import { isSignedOutAuthEvent } from '@/lib/auth/dashboard-guard';
+import { isPlatformLoginRow } from '@/lib/auth/login-app';
 import {
   ADMIN_ORG_PICKER_PATH,
   MARKETER_HOME_PATH,
   MARKETER_ROLE,
   resolvePlatformAccess,
 } from '@/lib/auth/platform-access';
+import { fetchDefaultWebUser } from '@/lib/auth/user-data';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import {
@@ -40,9 +43,12 @@ function toRoleList(dbUserRole: string | string[]): string[] {
 }
 
 async function fetchAccountRoles(authUserId: string): Promise<string[]> {
-  const { data } = await supabase.from('users').select('role').eq('auth_user_id', authUserId);
+  const { data } = await supabase
+    .from('users')
+    .select('role, login_app_id')
+    .eq('auth_user_id', authUserId);
   const roles = new Set<string>();
-  (data ?? []).forEach((row: { role: string | string[] }) => {
+  (data ?? []).filter(isPlatformLoginRow).forEach((row: { role: string | string[] }) => {
     toRoleList(row.role).forEach((role) => roles.add(role));
   });
   return [...roles];
@@ -68,17 +74,18 @@ function getPlatformDenialPath(dbUserRole: string | string[]): string | null {
   return platformAccess.allowed ? null : `/login?error=${platformAccess.reason}`;
 }
 
-async function resolveEffectiveRole(dbUserRole: string | string[]): Promise<string> {
-  const { getPrimaryRole, filterWebAccessibleRoles } = await import('@/lib/helpers/role-utils');
+async function resolveEffectiveRole(dbUserRole: string | string[]): Promise<string | null> {
+  const { resolveDefaultWebRole, filterWebAccessibleRoles } =
+    await import('@/lib/helpers/role-utils');
   const selectedRole = getCurrentRole();
-  const roles = Array.isArray(dbUserRole) ? dbUserRole : [dbUserRole];
+  const roles = toRoleList(dbUserRole);
   const webRoles = filterWebAccessibleRoles(roles);
 
   if (selectedRole && webRoles.includes(selectedRole)) {
     return selectedRole;
   }
 
-  return getPrimaryRole(webRoles) ?? 'pilgrim';
+  return resolveDefaultWebRole(roles);
 }
 
 export default function DashboardPage() {
@@ -87,6 +94,8 @@ export default function DashboardPage() {
   const [showOrganizationModal, setShowOrganizationModal] = useState(false);
   const [userOrganizations, setUserOrganizations] = useState<UserOrganization[]>([]);
   const router = useRouter();
+  const translateStatus = useTranslations('common.status');
+  const translateNavigation = useTranslations('navigation.dispatch');
 
   useEffect(() => {
     const promptOrganizationSelection = (organizations: UserOrganization[]) => {
@@ -105,7 +114,7 @@ export default function DashboardPage() {
         return;
       }
       const roleToUse = await resolveEffectiveRole(dbUserRole);
-      router.replace(getDashboardPathForRole(roleToUse));
+      router.replace(roleToUse ? getDashboardPathForRole(roleToUse) : '/login');
     };
 
     const handleMultipleOrganizations = async (
@@ -139,10 +148,10 @@ export default function DashboardPage() {
       await routeByResolvedRole(dbUser.role);
     };
 
-    const handleSingleOrganization = async (authUser: User) => {
+    const handleSingleOrganization = async (authUser: User, organizations: UserOrganization[]) => {
       await updateLastLogin();
 
-      const dbUser = await userService.getById(authUser.id);
+      const dbUser = await fetchDefaultWebUser(authUser.id, organizations);
 
       if (!dbUser) {
         router.replace('/login');
@@ -186,7 +195,7 @@ export default function DashboardPage() {
         }
 
         try {
-          await handleSingleOrganization(user);
+          await handleSingleOrganization(user, organizations);
         } catch {
           router.replace('/login');
         }
@@ -221,7 +230,7 @@ export default function DashboardPage() {
       <div className="flex min-h-screen items-center justify-center bg-white">
         <div className="text-center">
           <Logo size="2xl" showTagline={true} className="mb-4" />
-          <p className="text-gray-500">Laden...</p>
+          <p className="text-gray-500">{translateStatus('loading')}</p>
         </div>
       </div>
     );
@@ -277,7 +286,7 @@ export default function DashboardPage() {
       <div className="flex min-h-screen items-center justify-center bg-white">
         <div className="text-center">
           <Logo size="2xl" showTagline={true} className="mb-4" />
-          <p className="text-gray-500">Doorsturen naar dashboard...</p>
+          <p className="text-gray-500">{translateNavigation('redirecting')}</p>
         </div>
       </div>
 

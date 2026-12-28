@@ -1,3 +1,5 @@
+import { dutchExportText } from './export-text';
+
 /** Warning shapes shared by every export function's `mode=check` response. */
 export interface ExportWarning {
   type: string;
@@ -21,7 +23,7 @@ export function hasExportWarnings(check: ExportCheckWarnings): boolean {
 
 /** Step-3 button text: "Toch exporteren" once there is something to acknowledge. */
 export function exportButtonLabel(hasWarnings: boolean): string {
-  return hasWarnings ? 'Toch exporteren' : 'Exporteren';
+  return dutchExportText(hasWarnings ? 'footer.exportAnyway' : 'footer.export');
 }
 
 /** Export is allowed without warnings, or after the acknowledge checkbox is ticked. */
@@ -29,4 +31,4 @@ export function canRunExport(hasWarnings: boolean, acknowledged: boolean): boole
   return !hasWarnings || acknowledged;
 }
 
-export const WARNINGS_ACKNOWLEDGE_LABEL = 'Ik heb de waarschuwingen gezien';
+export const WARNINGS_ACKNOWLEDGE_LABEL = dutchExportText('footer.acknowledge');

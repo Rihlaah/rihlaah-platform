@@ -1,10 +1,18 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import PaymentOnboardingBanner from '@/components/organizer/PaymentOnboardingBanner';
 
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
 import type { StripeConnectionState } from '@/lib/services/payment/online-payment-availability';
 import type { Organization } from '@/lib/types';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const mocks = vi.hoisted(() => ({
   organization: undefined as Partial<Organization> | undefined,
@@ -33,7 +41,7 @@ const MOLLIE_NEEDS_DATA: Partial<Organization> = {
 };
 
 function renderBanner() {
-  render(<PaymentOnboardingBanner organizationId="org-1" />);
+  render(<PaymentOnboardingBanner organizationId="org-1" />, { wrapper });
 }
 
 describe('PaymentOnboardingBanner', () => {

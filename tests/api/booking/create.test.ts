@@ -8,6 +8,11 @@ const LOADTEST_RAPID_CALL_COUNT = 25;
 const createBookingMock = vi.fn();
 const supersedeOpenBookingsMock = vi.fn();
 
+// Card #756: public pages are on for these cases; a plain function survives every mock reset.
+vi.mock('@/lib/services/sites/public-pages-rule', () => ({
+  arePublicPagesOff: async () => false,
+}));
+
 vi.mock('@/lib/services/booking/open-booking-guard', () => ({
   supersedeOpenBookingsForEmail: supersedeOpenBookingsMock,
 }));
@@ -152,6 +157,23 @@ describe('POST /api/booking/create', () => {
     const params = createBookingMock.mock.calls[0][0];
     expect(params).toMatchObject({ expected_total_cents: 250000, currency: 'eur' });
     expect(params).not.toHaveProperty('discount_amount');
+  });
+
+  it('passes a UUID Idempotency-Key header to the service (UC-CHAOS-003)', async () => {
+    createBookingMock.mockResolvedValue({ success: true, booking: { id: 'bk-1' } });
+    const key = '55555555-5555-4555-8555-555555555555';
+
+    await callRoute(validBody, { 'x-forwarded-for': uniqueIp(), 'idempotency-key': key });
+
+    expect(createBookingMock.mock.calls[0][1]).toEqual({ idempotencyKey: key });
+  });
+
+  it('ignores an Idempotency-Key header that is not a UUID', async () => {
+    createBookingMock.mockResolvedValue({ success: true, booking: { id: 'bk-1' } });
+
+    await callRoute(validBody, { 'x-forwarded-for': uniqueIp(), 'idempotency-key': 'not-a-key' });
+
+    expect(createBookingMock.mock.calls[0][1]).toEqual({ idempotencyKey: null });
   });
 
   it('answers a refusal with its code, Dutch text and new total', async () => {

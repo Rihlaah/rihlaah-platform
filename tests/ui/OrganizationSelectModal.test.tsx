@@ -1,9 +1,17 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
 
+import { intlWrapper } from '../stubs/intl-wrapper';
+
 import type { UserOrganization } from '@/lib/types';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 function organization(id: string, status: UserOrganization['status']): UserOrganization {
   return {
@@ -27,6 +35,7 @@ describe('OrganizationSelectModal status labels', () => {
         organizations={[organization('a', status)]}
         onSelect={() => {}}
       />,
+      { wrapper },
     );
 
     expect(screen.getByText(label, { exact: true })).toBeInTheDocument();

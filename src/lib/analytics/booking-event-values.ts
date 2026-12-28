@@ -1,6 +1,8 @@
 // Pure helpers behind the values the booking-funnel events share (GA4 and the
 // Meta pixel). No DOM access here, so they unit-test without a browser.
 
+import { textLabelKey, type TripTextItem } from '@/lib/booking-settings/trip-text-items';
+
 const DUTCH_MONTH_NAMES = [
   'Januari',
   'Februari',
@@ -24,6 +26,21 @@ export function tripItemCategory(startDate: string | null | undefined): string |
   return DUTCH_MONTH_NAMES[monthNumber - 1];
 }
 
+function textValue(texts: readonly TripTextItem[] | undefined, label: string): string | undefined {
+  const value = texts?.find((item) => textLabelKey(item.label) === textLabelKey(label))?.value;
+  return value?.trim() || undefined;
+}
+
+export function tripItemCategories(
+  startDate: string | null | undefined,
+  texts?: readonly TripTextItem[],
+): { category?: string; category2?: string } {
+  const category =
+    textValue(texts, 'GA4 categorie') ?? textValue(texts, 'Maand') ?? tripItemCategory(startDate);
+  const category2 = textValue(texts, 'Pakket');
+  return { category, ...(category2 ? { category2 } : {}) };
+}
+
 interface PricedRoomType {
   is_bookable?: boolean;
   price_per_person?: number;
@@ -38,18 +55,6 @@ export function lowestRoomPrice(
     .map((room) => room.price_per_person)
     .filter((price): price is number => typeof price === 'number' && price > 0);
   return prices.length > 0 ? Math.min(...prices) : undefined;
-}
-
-interface AmountPaidNowInput {
-  paymentMethod: string | null;
-  depositAmount: number | null;
-  totalAmount: number | null;
-}
-
-/** What the customer pays at checkout: the deposit for deposit bookings, else the total. */
-export function amountPaidNow(input: AmountPaidNowInput): number {
-  const amount = input.paymentMethod === 'deposit' ? input.depositAmount : input.totalAmount;
-  return amount ?? 0;
 }
 
 export interface CommonEventParams {
@@ -81,6 +86,11 @@ export function buildCommonEventParams(page: PageLocation): CommonEventParams {
 export function buildTripEventValues(trip: {
   startDate: string | null | undefined;
   roomtypes: readonly PricedRoomType[] | undefined;
+  texts?: readonly TripTextItem[];
 }) {
-  return { tripStartDate: trip.startDate, fromPrice: lowestRoomPrice(trip.roomtypes) };
+  return {
+    tripStartDate: trip.startDate,
+    fromPrice: lowestRoomPrice(trip.roomtypes),
+    ...(trip.texts ? { tripTexts: trip.texts } : {}),
+  };
 }

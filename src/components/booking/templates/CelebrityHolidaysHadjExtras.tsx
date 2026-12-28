@@ -3,6 +3,15 @@
 import Image from 'next/image';
 
 import {
+  canAddExtra,
+  canSelectUpgrade,
+  type ExtraPersons,
+  upgradeToggleDelta,
+} from '@/lib/booking-extras/extra-limits';
+import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
+import UpgradeWholeBookingNote from '@/components/booking/UpgradeWholeBookingNote';
+
+import {
   CHH_CARD_SHADOW,
   CHH_COLORS,
   resolveExtraFallbackImage,
@@ -26,6 +35,8 @@ interface CelebrityHolidaysHadjExtrasProps {
   extras: ExtraItem[];
   selectedExtras: Record<string, number>;
   updateExtra: (key: string, delta: number) => void;
+  /** Card #795: the travellers; caps how many of an extra can be chosen. */
+  persons: ExtraPersons;
   isSoldOut: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
@@ -81,6 +92,11 @@ function ExtraCardInfo({ extra }: { extra: ExtraItem }) {
           <CheckLine key={line} text={line} />
         ))}
       </div>
+      <UpgradeWholeBookingNote
+        extra={extra}
+        className="mt-3 text-[16px]"
+        style={{ color: CHH_COLORS.muted }}
+      />
     </div>
   );
 }
@@ -104,10 +120,12 @@ function ExtraCheckboxControl({
   count,
   onSelect,
   onClear,
+  disabled = false,
 }: {
   count: number;
   onSelect: () => void;
   onClear: () => void;
+  disabled?: boolean;
 }) {
   const label = count > 0 ? 'Geselecteerd' : 'Selecteer';
   return (
@@ -120,6 +138,7 @@ function ExtraCheckboxControl({
           checked={count > 0}
           onChange={(value) => (value ? onSelect() : onClear())}
           label={label}
+          disabled={disabled}
         />
       </span>
     </div>
@@ -135,23 +154,41 @@ function trackExtraIncrement(
   }
 }
 
-function ExtraCardControl({
-  extra,
-  price,
-  extraKey,
-  count,
-  updateExtra,
-  isSoldOut,
-  trackEvent,
-}: {
+interface ExtraCardControlProps {
   extra: ExtraItem;
   price: number;
   extraKey: string;
   count: number;
   updateExtra: (key: string, delta: number) => void;
+  persons: ExtraPersons;
   isSoldOut: boolean;
   trackEvent?: CelebrityHolidaysHadjExtrasProps['trackEvent'];
-}) {
+}
+
+// Card #811: the box of a hotel upgrade selects every person with a bed, not one.
+function UpgradeCheckboxControl(props: ExtraCardControlProps) {
+  const { extraKey, count, updateExtra, persons, isSoldOut, trackEvent } = props;
+  const toggle = () => {
+    updateExtra(extraKey, upgradeToggleDelta(count, persons));
+    if (count === 0) {
+      trackExtraIncrement(trackEvent, extraKey);
+    }
+  };
+  return (
+    <ExtraCheckboxControl
+      count={count}
+      onSelect={toggle}
+      onClear={toggle}
+      disabled={isSoldOut || !canSelectUpgrade(persons)}
+    />
+  );
+}
+
+function ExtraCardControl(props: ExtraCardControlProps) {
+  const { extra, price, extraKey, count, updateExtra, persons, isSoldOut, trackEvent } = props;
+  if (isUpgradeExtra(extra)) {
+    return <UpgradeCheckboxControl {...props} />;
+  }
   if (isCheckboxControl(extra, price)) {
     return (
       <ExtraCheckboxControl
@@ -172,6 +209,7 @@ function ExtraCardControl({
         trackExtraIncrement(trackEvent, extraKey);
       }}
       onDecrement={() => updateExtra(extraKey, -1)}
+      atMaximum={!canAddExtra(extra, count, persons)}
       disabled={isSoldOut}
     />
   );
@@ -182,6 +220,7 @@ function ExtraCard({
   extraKey,
   count,
   updateExtra,
+  persons,
   isSoldOut,
   trackEvent,
 }: {
@@ -189,6 +228,7 @@ function ExtraCard({
   extraKey: string;
   count: number;
   updateExtra: (key: string, delta: number) => void;
+  persons: ExtraPersons;
   isSoldOut: boolean;
   trackEvent?: CelebrityHolidaysHadjExtrasProps['trackEvent'];
 }) {
@@ -214,6 +254,7 @@ function ExtraCard({
           extraKey={extraKey}
           count={count}
           updateExtra={updateExtra}
+          persons={persons}
           isSoldOut={isSoldOut}
           trackEvent={trackEvent}
         />
@@ -238,6 +279,7 @@ export default function CelebrityHolidaysHadjExtras(props: CelebrityHolidaysHadj
               extraKey={extraKey}
               count={props.selectedExtras[extraKey] || 0}
               updateExtra={props.updateExtra}
+              persons={props.persons}
               isSoldOut={props.isSoldOut}
               trackEvent={props.trackEvent}
             />

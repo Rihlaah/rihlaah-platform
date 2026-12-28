@@ -7,6 +7,7 @@ import {
   type NusukPhotoKind,
 } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { validateNusukUpload } from '@/lib/hajj-photo/validate-nusuk-upload';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 import { HAJJ_DOCUMENTS_BUCKET } from '@/lib/repositories/hajj-registration-repository';
 import { uploadDocument } from '@/lib/repositories/secure-document-repository';
 
@@ -41,6 +42,7 @@ async function storeEncrypted(
     return true;
   } catch (error) {
     console.error('[hajj-draft-upload] encrypted upload failed', error);
+    noteRouteError(error);
     return false;
   }
 }

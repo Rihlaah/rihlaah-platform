@@ -1,16 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { SecureDocumentError, viewDocument } from '@/lib/repositories/secure-document-repository';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type {
   HajjDocumentKind,
   SecureDocumentSource,
 } from '@/lib/repositories/secure-document-repository';
-
-const WRONG_PASSWORD_MESSAGE = 'Onjuist wachtwoord. Probeer het opnieuw.';
-const NOT_FOUND_MESSAGE = 'Document niet gevonden.';
 
 /** Where an error of the first, password-less attempt is shown. */
 export type FirstAttemptErrorDisplay = 'password-modal' | 'standalone-notice';
@@ -20,27 +19,36 @@ export interface SecureDocumentAccessOptions {
   documentId: string;
   /** Only for `hajj_registrations` (card #683). */
   documentKind?: HajjDocumentKind;
+  personId?: string;
   /** Hands the decrypted bytes to the browser; must never persist them. */
   deliverDocument: (blob: Blob, filename: string) => void;
   genericErrorMessage: string;
   firstAttemptErrorDisplay: FirstAttemptErrorDisplay;
 }
 
-function resolveErrorMessage(error: unknown, genericErrorMessage: string): string {
+function resolveErrorMessage(
+  error: unknown,
+  genericErrorMessage: string,
+  translate: Translate,
+): string {
   if (!(error instanceof SecureDocumentError)) {
     return genericErrorMessage;
   }
   if (error.code === 'invalid_password') {
-    return WRONG_PASSWORD_MESSAGE;
+    return translate('wrongPassword');
   }
   if (error.code === 'not_found') {
-    return NOT_FOUND_MESSAGE;
+    return translate('notFound');
   }
   return genericErrorMessage;
 }
 
 function isReauthRequired(error: unknown): boolean {
   return error instanceof SecureDocumentError && error.code === 'reauth_required';
+}
+
+function targetOf({ source, documentId, documentKind, personId }: SecureDocumentAccessOptions) {
+  return { source, documentId, documentKind, personId };
 }
 
 type AccessState = ReturnType<typeof useAccessState>;
@@ -91,12 +99,14 @@ function useAccessState() {
  * original action. The password is never stored.
  */
 export function useSecureDocumentAccess(options: SecureDocumentAccessOptions) {
-  const { source, documentId, documentKind, deliverDocument, genericErrorMessage } = options;
+  const { deliverDocument, genericErrorMessage } = options;
+  const target = targetOf(options);
   const state = useAccessState();
-  const message = (error: unknown) => resolveErrorMessage(error, genericErrorMessage);
+  const translate = useTranslations('pilgrims.documents.access');
+  const message = (error: unknown) => resolveErrorMessage(error, genericErrorMessage, translate);
 
   async function fetchAndDeliver(password?: string) {
-    const { blob, filename } = await viewDocument({ source, documentId, documentKind, password });
+    const { blob, filename } = await viewDocument({ ...target, password });
     deliverDocument(blob, filename);
   }
 

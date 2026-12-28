@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase/client';
 // message and the messages per field, so the form can show them next to the inputs.
 
 const HTTP_UNAUTHORIZED = 401;
+const HTTP_NO_CONTENT = 204;
 
 async function buildHeaders(): Promise<Record<string, string>> {
   const {
@@ -35,7 +36,7 @@ async function failureOf(response: Response): Promise<HajjSeasonApiError> {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
 }
 
@@ -54,5 +55,24 @@ export async function requestHajjSeasons<T>(
   if (!response.ok) {
     throw await failureOf(response);
   }
+  if (response.status === HTTP_NO_CONTENT) {
+    return undefined as T;
+  }
   return (await response.json()) as T;
+}
+
+/** Uploads the photo of a guide; the answer is the public https address to keep in the season. */
+export async function uploadHajjGuidePhoto(file: File): Promise<string> {
+  const headers = await buildHeaders();
+  const body = new FormData();
+  body.set('file', file);
+  const response = await fetch('/api/organizer/hajj/guide-photo', {
+    method: 'POST',
+    headers,
+    body,
+  });
+  if (!response.ok) {
+    throw await failureOf(response);
+  }
+  return ((await response.json()) as { url: string }).url;
 }

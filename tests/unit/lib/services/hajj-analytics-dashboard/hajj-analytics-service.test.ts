@@ -129,7 +129,7 @@ describe('getHajjAnalytics', () => {
     const view = await getHajjAnalytics(request);
 
     expect(view.stepProgress.phases.flatMap((phase) => phase.steps)).toHaveLength(11);
-    expect(view.stepProgress.phases[0].title).toBe('Voorbereiden met Voorbeeld Reizen');
+    expect(view.stepProgress.phases[0].title).toBe('Voorbereiden met ons');
   });
 
   it('returns an empty view, and reads nothing more, for an organisation without a season', async () => {

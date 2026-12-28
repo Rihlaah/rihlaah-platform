@@ -4,7 +4,10 @@ import { useEffect, useRef } from 'react';
 
 import { NUSUK_PASFOTO_RULES } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { MUTED } from '@/lib/hajj-photo/photo-tool-classes';
-import { HajjText, useHajjCopy } from '@/components/hajj/shell/HajjCopy';
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
+import { useAppLocale } from '@/hooks/useAppLocale';
+
+import { usePhotoCopy } from './PhotoSubject';
 
 import type { TargetCropRect } from '@/lib/passport-photo/target-crop-geometry';
 
@@ -15,7 +18,8 @@ interface PasfotoLivePreviewProps {
 
 /** The exact 480 x 640 result, drawn live while the crop changes (shown small). */
 export default function PasfotoLivePreview({ image, rect }: PasfotoLivePreviewProps) {
-  const copy = useHajjCopy();
+  const copy = usePhotoCopy();
+  const locale = useAppLocale();
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const context = canvas.current?.getContext('2d');
@@ -36,11 +40,15 @@ export default function PasfotoLivePreview({ image, rect }: PasfotoLivePreviewPr
         height={NUSUK_PASFOTO_RULES.height}
         className="h-40 w-30 rounded-md border border-[color:var(--hajj-line,#d1d5db)]"
         data-testid="pasfoto-live-preview"
-        aria-label={copy('Voorbeeld van uw pasfoto', 'Voorbeeld van je pasfoto')}
+        aria-label={copy('photo.crop.previewLabel')}
       />
       <figcaption className={`text-xs ${MUTED}`}>
-        <HajjText formal="Zo wordt uw pasfoto" informal="Zo wordt je pasfoto" /> (
-        {NUSUK_PASFOTO_RULES.width} x {NUSUK_PASFOTO_RULES.height})
+        {copy('photo.crop.previewCaption', {
+          size: isolateLeftToRight(
+            `${NUSUK_PASFOTO_RULES.width} x ${NUSUK_PASFOTO_RULES.height}`,
+            locale,
+          ),
+        })}
       </figcaption>
     </figure>
   );

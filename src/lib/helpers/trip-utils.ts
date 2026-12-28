@@ -47,24 +47,6 @@ export const getTripStatusColor = (status: TripStatus): string => {
   }
 };
 
-/**
- * Get display text for trip status
- * @param status - Trip status
- * @returns Human-readable status text
- */
-export const getTripStatusText = (status: TripStatus): string => {
-  switch (status) {
-    case 'planned':
-      return 'Gepland';
-    case 'on_trip':
-      return 'Op reis';
-    case 'archived':
-      return 'Gearchiveerd';
-    default:
-      return status;
-  }
-};
-
 export interface TripDateRange {
   start_date: string;
   end_date: string;

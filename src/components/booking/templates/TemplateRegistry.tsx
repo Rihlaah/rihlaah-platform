@@ -1,6 +1,7 @@
 import {
   BASIC_CHECKOUT_TEMPLATE,
   CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE,
+  DEMO_TRAVEL_CHECKOUT_TEMPLATE,
   normalizeCheckoutTemplateKey,
 } from '@/lib/utils/checkout-templates';
 import { CELEBRITY_SKIN_ID } from '@/lib/utils/hajj-landing-styles';
@@ -69,26 +70,26 @@ export interface CustomNotFoundTemplateProps {
   org: CustomTemplateOrgInfo;
 }
 
-// 'celebrity-holidays-hajj' is the Celebrity Holidays Hadj look; 'demo-travels' is the
-// demotravel.nl look (templates-demo-travels/).
+// 'celebrity-holidays-hajj' is the Celebrity Holidays Hadj look; 'demo-travel' is the
+// demotravel.nl Noor look (templates-demo-travels/).
 const CUSTOM_CHECKOUT_TEMPLATES: Record<string, ComponentType<CustomCheckoutTemplateProps>> = {
   [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjBookingPage,
-  'demo-travels': DemoTravelsBookingPage,
+  [DEMO_TRAVEL_CHECKOUT_TEMPLATE]: DemoTravelsBookingPage,
 };
 
 const CUSTOM_SUCCESS_TEMPLATES: Record<string, ComponentType<CustomSuccessTemplateProps>> = {
   [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjSuccess,
-  'demo-travels': DemoTravelsSuccessPage,
+  [DEMO_TRAVEL_CHECKOUT_TEMPLATE]: DemoTravelsSuccessPage,
 };
 
 const CUSTOM_CANCEL_TEMPLATES: Record<string, ComponentType<CustomCancelTemplateProps>> = {
   [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjCancelPage,
-  'demo-travels': DemoTravelsCancelPage,
+  [DEMO_TRAVEL_CHECKOUT_TEMPLATE]: DemoTravelsCancelPage,
 };
 
 const CUSTOM_NOT_FOUND_TEMPLATES: Record<string, ComponentType<CustomNotFoundTemplateProps>> = {
   [CELEBRITY_HOLIDAYS_HAJJ_CHECKOUT_TEMPLATE]: CelebrityHolidaysHadjNotFound,
-  'demo-travels': DemoTravelsNotFoundPage,
+  [DEMO_TRAVEL_CHECKOUT_TEMPLATE]: DemoTravelsNotFoundPage,
 };
 
 export const CUSTOM_CHECKOUT_TEMPLATE_KEYS = Object.keys(CUSTOM_CHECKOUT_TEMPLATES);
@@ -179,6 +180,7 @@ const CUSTOM_HAJJ_TEMPLATES: Record<string, CustomHajjTemplate> = {
   },
 };
 
+// The Demo Travel Hajj page is not a skin: it is a page of its own (card #763, DemoTravelHajjPage).
 export function resolveCustomHajjTemplate(
   templateKey: string | null | undefined,
 ): CustomHajjTemplate | null {

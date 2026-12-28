@@ -1,0 +1,43 @@
+{
+  "main": {
+    "dashboard": "Dashboard",
+    "trips": "Trips",
+    "myOrganization": "My organisation",
+    "feedback": "Feedback"
+  },
+  "bookings": {
+    "menu": "Bookings",
+    "overview": "Overview",
+    "statistics": "Statistics",
+    "analytics": "Analytics",
+    "settings": "Settings",
+    "discountCodes": "Discount codes"
+  },
+  "manage": {
+    "menu": "Management",
+    "guides": "Guides",
+    "pilgrims": "Pilgrims",
+    "visaBoard": "Visa board"
+  },
+  "hajj": {
+    "menu": "Hajj",
+    "applications": "Applications",
+    "seasons": "Seasons",
+    "analytics": "Analytics",
+    "trips": "Hajj trips"
+  },
+  "user": {
+    "menu": "User menu",
+    "switchOrganization": "Switch organisation",
+    "switchRole": "Switch role",
+    "signOut": "Sign out"
+  },
+  "adminGrant": {
+    "hint": "You are working as organizer of this organisation; notes are shown as 'Administrator'.",
+    "label": "Rihlaah administrator · {company}",
+    "end": "End act-as"
+  },
+  "dispatch": {
+    "redirecting": "Redirecting to the dashboard..."
+  }
+}

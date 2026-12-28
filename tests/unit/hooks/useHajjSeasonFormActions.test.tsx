@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
-import { act, renderHook } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HajjSeasonApiError } from '@/lib/repositories/hajj-season-api-error';
 import { useHajjSeasonFormActions } from '@/hooks/useHajjSeasonFormActions';
 
+import { intlRenderers } from '../../stubs/intl-render';
+
 import type { HajjSeasonFormValues } from '@/lib/services/hajj-seasons/hajj-season-types';
+
+const { renderHook } = intlRenderers();
 
 // Card #683: a conflict that names a field is shown at that field only, not again above the form.
 

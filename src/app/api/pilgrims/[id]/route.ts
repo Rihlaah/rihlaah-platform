@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
-import { validateBody } from '@/lib/helpers/api-validation';
+import { apiError } from '@/lib/helpers/api-error';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   deletePilgrim,
   PilgrimHasBookingError,
@@ -29,29 +31,31 @@ async function assertPilgrimOrgAccess(id: string): Promise<void> {
 }
 
 const HTTP_CONFLICT = 409;
-const HAS_BOOKING_MESSAGE = 'Deze pelgrim heeft een boeking en kan niet worden verwijderd.';
 
-function pilgrimErrorResponse(error: unknown, context: string): NextResponse {
+async function pilgrimErrorResponse(error: unknown, context: string): Promise<NextResponse> {
   if (error instanceof PilgrimHasBookingError) {
-    return NextResponse.json({ error: HAS_BOOKING_MESSAGE }, { status: HTTP_CONFLICT });
+    return NextResponse.json(
+      { error: await serverMessage('errors.pilgrimHasBooking') },
+      { status: HTTP_CONFLICT },
+    );
   }
   if (error instanceof PilgrimNotFoundError) {
-    return apiError(API_ERRORS.NOT_FOUND, 404, { error, context });
+    return apiError(await serverMessage('errors.resourceNotFound'), 404, { error, context });
   }
   if (error instanceof OrgAccessError) {
     return NextResponse.json({ error: error.publicMessage }, { status: error.status });
   }
-  return apiError(API_ERRORS.INTERNAL, 500, { error, context });
+  return apiError(await serverMessage('errors.internal'), 500, { error, context });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePatch(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   let id: string | undefined;
   try {
     ({ id } = await params);
     await assertPilgrimOrgAccess(id);
 
     const body = await req.json();
-    const validation = validateBody(updatePilgrimSchema, body);
+    const validation = await validateBodyInRequestLanguage(updatePilgrimSchema, body);
     if (!validation.success) {
       return validation.response;
     }
@@ -71,12 +75,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleDelete(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
 
     if (!id) {
-      return NextResponse.json({ error: 'Pilgrim ID is required' }, { status: 400 });
+      return NextResponse.json(
+        { error: await serverMessage('required.pilgrimId') },
+        { status: 400 },
+      );
     }
 
     await assertPilgrimOrgAccess(id);
@@ -84,9 +91,12 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
     return NextResponse.json({
       success: true,
-      message: 'Pilgrim deleted successfully',
+      message: await serverMessage('messages.pilgrimDeleted'),
     });
   } catch (error) {
     return pilgrimErrorResponse(error, 'pilgrims-delete');
   }
 }
+
+export const PATCH = withFailedRequestLog('/api/pilgrims/[id]', handlePatch);
+export const DELETE = withFailedRequestLog('/api/pilgrims/[id]', handleDelete);

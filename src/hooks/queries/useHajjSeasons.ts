@@ -7,6 +7,7 @@ import { requestHajjSeasons } from '@/lib/repositories/hajj-season-admin-client'
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 
 import type {
+  HajjPriceMailResult,
   HajjSeasonDetail,
   HajjSeasonFormValues,
   HajjSeasonListItem,
@@ -100,5 +101,49 @@ export function useChangeHajjSeasonStatus(seasonId: string) {
         })
       ).season,
     onSuccess: remember,
+  });
+}
+
+/** Card #764: the registrations of the season go too, so every Hajj screen is read again. */
+export function useDeleteHajjSeason(seasonId: string) {
+  const queryClient = useQueryClient();
+  const organizationId = getCurrentOrganizationId() ?? '';
+  return useMutation({
+    mutationFn: () =>
+      requestHajjSeasons<{ deleted: true }>(seasonUrl(seasonId), { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.removeQueries({
+        queryKey: queryKeys.hajjDashboard.seasonDetail(organizationId, seasonId),
+      });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.hajjDashboard.root });
+    },
+  });
+}
+
+/**
+ * Card #764: mails everyone who waits for the prices. A request sends what fits in its time; the rest
+ * follows while mails still go out, so an address that keeps failing does not repeat for ever.
+ */
+export function useMailHajjPrices(seasonId: string) {
+  const queryClient = useQueryClient();
+  const organizationId = getCurrentOrganizationId() ?? '';
+  const sendBatch = () =>
+    requestHajjSeasons<HajjPriceMailResult>(`${seasonUrl(seasonId)}/price-mail`, {
+      method: 'POST',
+    });
+  return useMutation({
+    mutationFn: async () => {
+      let batch = await sendBatch();
+      let sent = batch.sent;
+      while (batch.waiting > batch.failed && batch.sent > 0) {
+        batch = await sendBatch();
+        sent += batch.sent;
+      }
+      return { sent, waiting: batch.waiting };
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.hajjDashboard.seasonDetail(organizationId, seasonId),
+      }),
   });
 }

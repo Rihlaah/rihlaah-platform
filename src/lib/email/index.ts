@@ -1,5 +1,6 @@
 export { sendActivationEmail, sendBrandedActivationEmail } from './account-activation';
 export { sendBrandedActivationReminder } from './activation-reminder';
+export { sendBrandedBookingAmendmentEmail } from './booking-amendment';
 export { sendBrandedBookingCancellationEmail } from './booking-cancellation';
 export { sendBookingConfirmation, sendBrandedBookingConfirmation } from './booking-confirmation';
 export { sendBrandedGuideActivationEmail } from './guide-activation';
@@ -11,3 +12,4 @@ export { sendBrandedPaymentLinkEmail } from './payment-link';
 export { sendBrandedPaymentReceipt } from './payment-receipt';
 export { sendBrandedPaymentReminder } from './payment-reminder';
 export { sendBrandedProfileReminder } from './profile-reminder';
+export { sendBrandedRefundNoticeEmail } from './refund-notice';

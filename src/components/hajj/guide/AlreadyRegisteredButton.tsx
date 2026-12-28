@@ -1,4 +1,9 @@
+'use client';
+
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 interface AlreadyRegisteredButtonProps {
   organizationName: string;
@@ -11,10 +16,14 @@ export default function AlreadyRegisteredButton({
   organizationName,
   onAlreadyRegistered,
 }: AlreadyRegisteredButtonProps) {
+  const copy = useHajjCopy();
+  const locale = useAppLocale();
   return (
     <div>
       <button type="button" onClick={onAlreadyRegistered} className={SECONDARY_BUTTON}>
-        Ik heb mij al aangemeld bij {organizationName}
+        {copy('guide.card.alreadyRegistered', {
+          name: isolateLeftToRight(organizationName, locale),
+        })}
       </button>
     </div>
   );

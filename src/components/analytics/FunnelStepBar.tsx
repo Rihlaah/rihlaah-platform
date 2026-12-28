@@ -34,7 +34,7 @@ function StepContent({ label, countText, percentageText, icon, isOverlay }: Step
           <div className={`text-base ${countClass}`}>{countText}</div>
         </div>
       </div>
-      <div className="ml-4 flex-shrink-0 text-right">
+      <div className="ms-4 flex-shrink-0 text-end">
         <div className="text-xl font-bold">{percentageText}</div>
       </div>
     </>
@@ -70,7 +70,7 @@ function CompletedBand({
   const shareOfFill = percentage > 0 ? Math.min(100, (innerPercentage / percentage) * 100) : 0;
   return (
     <div
-      className="absolute top-0 left-0 h-full bg-yellow-700 transition-all duration-500 ease-out"
+      className="absolute start-0 top-0 h-full bg-yellow-700 transition-all duration-500 ease-out"
       style={{ width: `${shareOfFill}%` }}
     />
   );
@@ -96,7 +96,7 @@ export default function FunnelStepBar({
       </div>
 
       <div
-        className="absolute top-0 left-0 h-full overflow-hidden bg-yellow-500 transition-all duration-500 ease-out"
+        className="absolute start-0 top-0 h-full overflow-hidden bg-yellow-500 transition-all duration-500 ease-out"
         style={{ width: `${percentage}%` }}
         aria-hidden="true"
       >
@@ -104,7 +104,7 @@ export default function FunnelStepBar({
           <CompletedBand percentage={percentage} innerPercentage={innerPercentage} />
         )}
         <div
-          className="absolute top-0 left-0 flex h-full items-center justify-between px-6 text-white"
+          className="absolute start-0 top-0 flex h-full items-center justify-between px-6 text-white"
           style={{ width: containerWidth > 0 ? `${containerWidth}px` : '100%' }}
         >
           <StepContent {...content} isOverlay />

@@ -1,6 +1,7 @@
 'use client';
 
 import { describePhotoResult } from '@/lib/hajj-photo/describe-photo-result';
+import { translateNusukMessage } from '@/lib/hajj-photo/nusuk-messages';
 import { NUSUK_PASFOTO_RULES, NUSUK_PASSPORT_RULES } from '@/lib/hajj-photo/nusuk-photo-rules';
 import {
   MUTED,
@@ -8,9 +9,11 @@ import {
   SECONDARY_BUTTON,
   WARNING_BOX,
 } from '@/lib/hajj-photo/photo-tool-classes';
-import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import PhotoRuleChecklist from './PhotoRuleChecklist';
+import { usePhotoCopy } from './PhotoSubject';
 
 import type { NusukPhotoResult } from '@/lib/hajj-photo/build-nusuk-result';
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
@@ -56,11 +59,12 @@ function PhotoReviewActions({
   onBack,
   onStartOver,
 }: PhotoReviewActionsProps) {
+  const copy = usePhotoCopy();
   return (
     <div className="flex flex-wrap justify-center gap-3">
       {onUse && (
         <button type="button" className={PRIMARY_BUTTON} disabled={isUsing} onClick={onUse}>
-          {isUsing ? 'Bezig…' : 'Deze foto gebruiken'}
+          {isUsing ? copy('photo.busy') : copy('photo.review.use')}
         </button>
       )}
       {showDownload && (
@@ -69,16 +73,26 @@ function PhotoReviewActions({
           download={fileName}
           className={onUse ? SECONDARY_BUTTON : PRIMARY_BUTTON}
         >
-          Opslaan op mijn apparaat
+          {copy('photo.review.download')}
         </a>
       )}
       <button type="button" className={SECONDARY_BUTTON} onClick={onBack}>
-        Opnieuw bijsnijden
+        {copy('photo.review.recrop')}
       </button>
       <button type="button" className={SECONDARY_BUTTON} onClick={onStartOver}>
-        Andere foto kiezen
+        {copy('photo.chooseOther')}
       </button>
     </div>
+  );
+}
+
+function usePhotoSummary(kind: NusukPhotoKind, result: NusukPhotoResult): string {
+  const translate = usePhotoCopy();
+  const locale = useAppLocale();
+  return describePhotoResult(
+    kind,
+    { width: result.width, height: result.height, bytes: result.file.size },
+    { locale, translate },
   );
 }
 
@@ -92,20 +106,17 @@ export default function PhotoReviewStep({
   onBack,
   onStartOver,
 }: PhotoReviewStepProps) {
-  const copy = useHajjCopy();
-  const imageLabel = kind === 'pasfoto' ? 'pasfoto' : 'paspoortfoto';
-  const summary = describePhotoResult(kind, {
-    width: result.width,
-    height: result.height,
-    bytes: result.file.size,
-  });
+  const copy = usePhotoCopy();
+  const translate = usePhotoCopy();
+  const locale = useAppLocale();
+  const summary = usePhotoSummary(kind, result);
   return (
     <div className="flex flex-col items-center gap-4">
       {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
       <img
         src={result.previewUrl}
-        alt={copy(`Uw ${imageLabel}`, `Je ${imageLabel}`)}
-        className="max-h-[420px] max-w-full rounded-md border border-[color:var(--hajj-line,#d1d5db)] bg-white"
+        alt={copy(kind === 'pasfoto' ? 'photo.review.altPasfoto' : 'photo.review.altPassport')}
+        className="ph-no-capture max-h-[420px] max-w-full rounded-md border border-[color:var(--hajj-line,#d1d5db)] bg-white"
         data-testid={`photo-result-${kind}`}
       />
       <p className="font-medium text-[color:var(--hajj-ink,#1f2937)]" data-testid="photo-summary">
@@ -114,7 +125,7 @@ export default function PhotoReviewStep({
       <PhotoRuleChecklist kind={kind} passed={rulesPassed(kind, result)} />
       {result.backgroundWarning && (
         <p role="status" className={WARNING_BOX} data-testid="background-warning">
-          {result.backgroundWarning}
+          {translateNusukMessage(result.backgroundWarning, translate)}
         </p>
       )}
       <PhotoReviewActions
@@ -127,7 +138,9 @@ export default function PhotoReviewStep({
         onBack={onBack}
         onStartOver={onStartOver}
       />
-      <p className={`text-xs ${MUTED}`}>Bestand: {fileName}</p>
+      <p className={`text-xs ${MUTED}`} data-ph-mask>
+        {copy('photo.review.fileName', { fileName: isolateLeftToRight(fileName, locale) })}
+      </p>
     </div>
   );
 }

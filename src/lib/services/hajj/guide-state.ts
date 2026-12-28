@@ -1,6 +1,8 @@
 // Pure state logic of the Nusuk step guide (card #683). No React, no browser
 // APIs: the components only call these functions, so they are unit-tested.
 
+import { type HajjPhotoField, parseStoredPhotosFailed } from '@/lib/hajj-photo/unsent-photos';
+
 export interface GuideStepRef {
   key: string;
   number: number;
@@ -16,8 +18,13 @@ export interface GuideProgress {
   checks: Record<string, boolean>;
   // Set once this device registered (guide step 1): step 1 then shows the confirmation.
   registrationNumber: string | null;
-  // The number of co-travellers announced in that registration: step 2 shows a photo block for each.
+  // The numbers sent from this device before that one ("Nog iemand aanmelden"), oldest first.
+  earlierRegistrationNumbers: string[];
+  // The co-travellers announced in the FIRST registration of this device: step 2 shows a photo block
+  // for each. "Nog iemand aanmelden" leaves the count alone, as it does the photos kept here.
   companionCount: number | null;
+  // The photos that could not be uploaded with the latest registration.
+  missingPhotos?: HajjPhotoField[];
   // The step to reopen when the visitor says they registered already: the step chosen in "Waar
   // bent u nu?" or the one they left through the reminder link. Null: the step after step 1.
   returnStepKey: string | null;
@@ -27,6 +34,7 @@ export interface GuideProgress {
 export interface DeviceRegistration {
   registrationNumber: string;
   companionCount: number;
+  missingPhotos?: HajjPhotoField[];
 }
 
 export type GuideAction =
@@ -46,6 +54,7 @@ const HASH_PATTERN = /^#stap-(\d+)(?:-.+)?$/;
 const REGISTRATION_NUMBER_PATTERN = /^(?:HAJJ-\d{4}-\d{5,6}|HAJ-\d{4}(?:-\d{2})?-\d{4,6})$/;
 // Far above any season's max_persons; only guards against a tampered entry.
 const MAX_STORED_COMPANIONS = 99;
+const MAX_EARLIER_NUMBERS = 20;
 
 /** Step 1 of the guide: registering with the organization. */
 export const REGISTER_STEP_KEY = 'aanmelden';
@@ -56,6 +65,7 @@ export function createInitialProgress(steps: GuideStepRef[]): GuideProgress {
     done: {},
     checks: {},
     registrationNumber: null,
+    earlierRegistrationNumbers: [],
     companionCount: null,
     returnStepKey: null,
   };
@@ -65,6 +75,14 @@ function asRegistrationNumber(value: unknown): string | null {
   return typeof value === 'string' && REGISTRATION_NUMBER_PATTERN.test(value) ? value : null;
 }
 
+function asEarlierNumbers(value: unknown, latest: string | null): string[] {
+  if (!latest || !Array.isArray(value)) {
+    return [];
+  }
+  const numbers = value.map(asRegistrationNumber).filter((number) => number !== null);
+  return [...new Set(numbers)].filter((number) => number !== latest).slice(-MAX_EARLIER_NUMBERS);
+}
+
 function asCompanionCount(value: unknown): number | null {
   const isCount =
     typeof value === 'number' &&
@@ -72,6 +90,12 @@ function asCompanionCount(value: unknown): number | null {
     value >= 0 &&
     value <= MAX_STORED_COMPANIONS;
   return isCount ? value : null;
+}
+
+// Absent when nothing is missing, so an ordinary registration stores what it always did.
+function asMissingPhotos(value: unknown): HajjPhotoField[] | undefined {
+  const fields = parseStoredPhotosFailed(value);
+  return fields.length ? fields : undefined;
 }
 
 function asStepKey(value: unknown, isKnown: (key: string) => boolean): string | null {
@@ -93,9 +117,15 @@ function keepKnown(record: unknown, isKnown: (key: string) => boolean): Record<s
 }
 
 function parseDeviceFields(parsed: Partial<GuideProgress> | null, knownKeys: Set<string>) {
+  const registrationNumber = asRegistrationNumber(parsed?.registrationNumber);
   return {
-    registrationNumber: asRegistrationNumber(parsed?.registrationNumber),
+    registrationNumber,
+    earlierRegistrationNumbers: asEarlierNumbers(
+      parsed?.earlierRegistrationNumbers,
+      registrationNumber,
+    ),
     companionCount: asCompanionCount(parsed?.companionCount),
+    missingPhotos: asMissingPhotos(parsed?.missingPhotos),
     returnStepKey: asStepKey(parsed?.returnStepKey, (key) => knownKeys.has(key)),
   };
 }
@@ -229,12 +259,29 @@ export function markAlreadyRegistered(
   };
 }
 
-/** After a successful registration: step 1 is done and the step after it opens. */
+/** "Nog iemand aanmelden" was sent: the new number, and the open step stays open. */
+function markAnotherRegistered(
+  progress: GuideProgress,
+  { registrationNumber, missingPhotos }: DeviceRegistration,
+): GuideProgress {
+  const earlier = [...progress.earlierRegistrationNumbers, progress.registrationNumber];
+  return {
+    ...progress,
+    registrationNumber,
+    earlierRegistrationNumbers: asEarlierNumbers(earlier, registrationNumber),
+    missingPhotos: asMissingPhotos(missingPhotos),
+  };
+}
+
+/** After the first registration: step 1 is done and the step after it opens. */
 export function markRegistered(
   steps: GuideStepRef[],
   progress: GuideProgress,
   registration: DeviceRegistration,
 ): GuideProgress {
+  if (progress.registrationNumber) {
+    return markAnotherRegistered(progress, registration);
+  }
   const index = indexOfStep(steps, REGISTER_STEP_KEY);
   const next = steps[index + 1]?.key ?? progress.current;
   return {
@@ -243,6 +290,7 @@ export function markRegistered(
     done: index < 0 ? progress.done : { ...progress.done, [REGISTER_STEP_KEY]: true },
     registrationNumber: registration.registrationNumber,
     companionCount: asCompanionCount(registration.companionCount),
+    missingPhotos: asMissingPhotos(registration.missingPhotos),
     returnStepKey: null,
   };
 }
@@ -322,9 +370,8 @@ export function storageKeyFor(orgSlug: string, seasonSlug: string): string {
   return `rihlaah-hajj-${orgSlug}-${seasonSlug}`;
 }
 
-/** The three "Waar bent u nu?" choices (contract §4): step keys. */
 export const WHERE_AM_I_CHOICES = [
-  { stepKey: REGISTER_STEP_KEY, label: 'Ik begin net' },
-  { stepKey: 'paspoort-en-pasfoto', label: 'Ik heb al een Nusuk-account' },
-  { stepKey: 'e-wallet', label: 'Mijn aanvraag is goedgekeurd' },
+  { stepKey: REGISTER_STEP_KEY, labelKey: 'guide.where.choices.justStarted' },
+  { stepKey: 'paspoort-en-pasfoto', labelKey: 'guide.where.choices.hasAccount' },
+  { stepKey: 'e-wallet', labelKey: 'guide.where.choices.approved' },
 ] as const;

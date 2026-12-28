@@ -6,51 +6,59 @@ import { fetchHajjDashboard } from '@/lib/repositories/hajj-dashboard-client';
 import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 
 // Card #683: whether the current organisation has the Hajj module on, for the organiser header.
+// Card #766: with the module off, existing Hajj trips stay readable ('read-only').
 // The header sits on every page and renders outside any query provider in some tests, so the flag
 // is cached here per organisation for a few minutes instead of being read on every page.
 
 const MODULE_URL = '/api/organizer/hajj/module';
 const CACHE_MS = 300_000;
 
+export type HajjModuleState = 'loading' | 'on' | 'read-only' | 'off';
+
+type KnownState = Exclude<HajjModuleState, 'loading'>;
+
 interface CachedFlag {
   readAt: number;
-  enabled: Promise<boolean>;
+  state: Promise<KnownState>;
 }
 
 const flagsByOrganization = new Map<string, CachedFlag>();
 
-async function readFlag(): Promise<boolean> {
-  const { enabled } = await fetchHajjDashboard<{ enabled: boolean }>(MODULE_URL);
-  return enabled === true;
+async function readState(): Promise<KnownState> {
+  const { enabled, hasTrips } = await fetchHajjDashboard<{ enabled: boolean; hasTrips?: boolean }>(
+    MODULE_URL,
+  );
+  if (enabled === true) {
+    return 'on';
+  }
+  return hasTrips === true ? 'read-only' : 'off';
 }
 
-function loadFlag(organizationKey: string): Promise<boolean> {
+function loadState(organizationKey: string): Promise<KnownState> {
   const cached = flagsByOrganization.get(organizationKey);
   if (cached && Date.now() - cached.readAt < CACHE_MS) {
-    return cached.enabled;
+    return cached.state;
   }
-  const enabled = readFlag().catch(() => {
+  const state = readState().catch((): KnownState => {
     flagsByOrganization.delete(organizationKey);
-    return false;
+    return 'off';
   });
-  flagsByOrganization.set(organizationKey, { readAt: Date.now(), enabled });
-  return enabled;
+  flagsByOrganization.set(organizationKey, { readAt: Date.now(), state });
+  return state;
 }
 
-export type HajjModuleState = 'loading' | 'on' | 'off';
-
-/** The flag as three states: 'loading' until it is known, 'off' when it is off or cannot be read. */
+/** 'loading' until it is known, 'off' when it is off without Hajj trips or cannot be read. */
 export function useHajjModuleState(shouldRead: boolean): HajjModuleState {
-  const [flag, setFlag] = useState<boolean | null>(null);
+  const [state, setState] = useState<HajjModuleState>('loading');
 
   useEffect(() => {
     if (!shouldRead) {
       return;
     }
     let isCurrent = true;
-    void loadFlag(getCurrentOrganizationId() ?? '').then((value) => {
+    void loadState(getCurrentOrganizationId() ?? '').then((value) => {
       if (isCurrent) {
-        setFlag(value);
+        setState(value);
       }
     });
     return () => {
@@ -58,10 +66,7 @@ export function useHajjModuleState(shouldRead: boolean): HajjModuleState {
     };
   }, [shouldRead]);
 
-  if (flag === null) {
-    return 'loading';
-  }
-  return flag ? 'on' : 'off';
+  return state;
 }
 
 /** False until the flag is known, and whenever it cannot be read: the entry then stays hidden. */

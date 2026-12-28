@@ -121,6 +121,9 @@ describe('flightaware provider — SV214 happy path on 2026-05-19', () => {
       departure_time: '15:55',
       arrival_airport: 'Jeddah - King Abdulaziz International Airport',
       arrival_time: '22:45',
+      // Card #681: the airport zones FlightAware already reports are kept.
+      departure_time_zone: 'Europe/Amsterdam',
+      arrival_time_zone: 'Asia/Riyadh',
       flight_type: 'direct',
       direction: 'heen',
     });
@@ -159,6 +162,9 @@ describe('flightaware provider — SV214 happy path on 2026-05-19', () => {
       departure_time: '15:55',
       arrival_airport: 'Jeddah - King Abdulaziz International Airport',
       arrival_time: '22:45',
+      // Card #681: the airport zones FlightAware already reports are kept.
+      departure_time_zone: 'Europe/Amsterdam',
+      arrival_time_zone: 'Asia/Riyadh',
       flight_type: 'direct',
       direction: 'heen',
     });
@@ -227,5 +233,36 @@ describe('flightaware provider — failure modes fall back to null', () => {
     };
     stubFetchOk(buildHtml(onlyWrongDate));
     expect(await flightaware(SV214_INPUT)).toBeNull();
+  });
+});
+
+describe('flightaware provider zones (card #681)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves out a zone the server would refuse', async () => {
+    const [flightKey, entry] = Object.entries(SV214_BOOTSTRAP.flights)[0];
+    const flight = entry.activityLog.flights[0];
+    const bootstrap = {
+      flights: {
+        [flightKey]: {
+          activityLog: {
+            flights: [{ ...flight, destination: { ...flight.destination, TZ: ':Etc/GMT-3' } }],
+          },
+        },
+      },
+    };
+    stubFetchOk(buildHtml(bootstrap));
+
+    const result = await flightaware(SV214_INPUT);
+
+    expect(result).toMatchObject({ departure_time_zone: 'Europe/Amsterdam' });
+    expect(result).not.toHaveProperty('arrival_time_zone');
   });
 });

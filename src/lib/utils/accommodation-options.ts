@@ -71,3 +71,81 @@ export function hotelOptions(params: HotelOptionsParams): SelectOption[] {
 
   return sortOptionsAlphabetically(withCurrentValue(options, currentHotelName));
 }
+
+interface StayPlace {
+  city: string | null | undefined;
+  hotel_name: string | null | undefined;
+}
+
+interface AccommodationLinkParams {
+  accommodations: Accommodation[];
+  cities: City[];
+  /** The stay as the form holds it now. */
+  current: StayPlace;
+  /** The stay as stored; absent for a new stay. */
+  stored?: StayPlace;
+}
+
+function nameKey(value: string | null | undefined): string {
+  return (value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function isSamePlace(left: StayPlace, right: StayPlace): boolean {
+  return (
+    nameKey(left.city) === nameKey(right.city) &&
+    nameKey(left.hotel_name) === nameKey(right.hotel_name)
+  );
+}
+
+function findHotelId(params: AccommodationLinkParams): string | null {
+  const { accommodations, cities, current } = params;
+  const cityId = findCityIdByName(cities, nameKey(current.city));
+  const hotelKey = nameKey(current.hotel_name);
+  if (!cityId || !hotelKey) {
+    return null;
+  }
+  const match = accommodations.find(
+    (accommodation) => accommodation.city_id === cityId && nameKey(accommodation.name) === hotelKey,
+  );
+  return match ? match.id : null;
+}
+
+/**
+ * Card #787: the `accommodation_id` to save with a stay, so the stay keeps its hotel (and the
+ * hotel's image) when the hotel is renamed in the admin dashboard.
+ * - a hotel picked from the list of its city: its id;
+ * - a hotel that is not in the list (free text): null, so the stay is not linked;
+ * - a stay whose city and hotel did not change and whose hotel is no longer listed (for example
+ *   deactivated): nothing, so the stored link stays.
+ */
+export function accommodationLinkPayload(params: AccommodationLinkParams): {
+  accommodation_id?: string | null;
+} {
+  const hotelId = findHotelId(params);
+  if (hotelId) {
+    return { accommodation_id: hotelId };
+  }
+  const { stored, current } = params;
+  return stored && isSamePlace(stored, current) ? {} : { accommodation_id: null };
+}
+
+interface StayImageParams {
+  accommodations: Accommodation[];
+  cities: City[];
+  stay: StayPlace & { accommodation_id?: string | null };
+}
+
+/**
+ * Card #787: the master hotel's image for a trip stay. A linked stay uses its hotel; an unlinked
+ * stay finds the hotel by city and name. Null (= the standard image) when there is no hotel or the
+ * hotel has no image.
+ */
+export function stayHotelImageUrl(params: StayImageParams): string | null {
+  const { accommodations, cities, stay } = params;
+  const linked = stay.accommodation_id
+    ? accommodations.find((accommodation) => accommodation.id === stay.accommodation_id)
+    : undefined;
+  const hotelId = linked ? linked.id : findHotelId({ accommodations, cities, current: stay });
+  const hotel = accommodations.find((accommodation) => accommodation.id === hotelId);
+  return hotel?.image_url?.trim() || null;
+}

@@ -114,7 +114,7 @@ describe('validatePersonTypeCategoryFields', () => {
 });
 
 describe('extra categories', () => {
-  it('maps the 11 Dutch labels to the backend codes', () => {
+  it('maps the 12 Dutch labels to the backend codes', () => {
     expect(EXTRA_CATEGORY_OPTIONS.map((option) => [option.label, option.value])).toEqual([
       ['Bagage', 'baggage'],
       ['Diner', 'dinner'],
@@ -126,6 +126,7 @@ describe('extra categories', () => {
       ['Visum', 'visa'],
       ['Verzekering', 'insurance'],
       ['Assistentie', 'assistance'],
+      ['Hotel-upgrade', 'hotel_upgrade'],
       ['Overig', 'other'],
     ]);
   });

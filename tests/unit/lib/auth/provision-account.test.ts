@@ -52,6 +52,7 @@ describe('provisionAccount request', () => {
       jsonResponse(200, {
         success: true,
         auth_user_id: 'auth-1',
+        app_id: 'rihlaah',
         created: true,
         never_signed_in: true,
       }),
@@ -75,6 +76,7 @@ describe('provisionAccount request', () => {
       jsonResponse(200, {
         success: true,
         auth_user_id: 'auth-1',
+        app_id: 'rihlaah',
         created: false,
         never_signed_in: false,
       }),
@@ -96,6 +98,7 @@ describe('provisionAccount request', () => {
       jsonResponse(200, {
         success: true,
         auth_user_id: 'auth-1',
+        app_id: 'rihlaah',
         created: false,
         never_signed_in: true,
       }),
@@ -113,6 +116,7 @@ describe('provisionAccount request', () => {
       jsonResponse(200, {
         success: true,
         auth_user_id: 'auth-1',
+        app_id: 'rihlaah',
         created: true,
         never_signed_in: true,
       }),
@@ -130,6 +134,7 @@ describe('provisionAccount result', () => {
       jsonResponse(200, {
         success: true,
         auth_user_id: 'auth-9',
+        app_id: 'rihlaah',
         created: false,
         never_signed_in: true,
       }),
@@ -137,6 +142,7 @@ describe('provisionAccount result', () => {
 
     await expect(provisionAccount(INPUT)).resolves.toEqual({
       authUserId: 'auth-9',
+      appId: 'rihlaah',
       created: false,
       neverSignedIn: true,
     });
@@ -169,6 +175,40 @@ describe('provisionAccount result', () => {
 
     await expect(provisionAccount(INPUT)).rejects.toMatchObject({
       errorCode: 'invalid_response',
+    });
+  });
+
+  const ANSWER = {
+    success: true,
+    auth_user_id: 'auth-9',
+    app_id: 'demotravel',
+    created: true,
+    never_signed_in: true,
+  };
+
+  // Card #817: the caller must know which login it got, so no app is no answer.
+  it.each([undefined, null, ''])('rejects a 200 answer with app_id %j', async (appId) => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { ...ANSWER, app_id: appId }));
+
+    await expect(provisionAccount({ ...INPUT, role: 'pilgrim' })).rejects.toMatchObject({
+      errorCode: 'invalid_response',
+    });
+  });
+
+  it.each(['guide', 'pilgrim'] as const)('returns the app login of a %s', async (role) => {
+    fetchMock.mockResolvedValue(jsonResponse(200, ANSWER));
+
+    await expect(provisionAccount({ ...INPUT, role })).resolves.toMatchObject({
+      authUserId: 'auth-9',
+      appId: 'demotravel',
+    });
+  });
+
+  it.each(['organizer', 'marketer'] as const)('refuses an app login for a %s', async (role) => {
+    fetchMock.mockResolvedValue(jsonResponse(200, ANSWER));
+
+    await expect(provisionAccount({ ...INPUT, role })).rejects.toMatchObject({
+      errorCode: 'wrong_login_app',
     });
   });
 

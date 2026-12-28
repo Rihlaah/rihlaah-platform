@@ -1,43 +1,44 @@
+import { useTranslations } from 'next-intl';
+
 import { HajjTextField } from './HajjFormField';
 import HajjPartnerNamesField from './HajjPartnerNamesField';
 
 import type { SeasonFieldGroupProps } from './HajjSeasonBasicFields';
-
-const EMPTY_HIDES_HELP = 'Leeg laten verbergt dit onderdeel op de pagina.';
 
 export default function HajjSeasonContactFields({
   values,
   errors,
   onChange,
 }: SeasonFieldGroupProps) {
+  const translate = useTranslations('hajj.seasonForm');
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <HajjTextField
         id="season-whatsapp"
-        label="WhatsApp-nummer"
+        label={translate('fields.whatsapp')}
         type="tel"
         value={values.whatsappNumber}
         onChange={(whatsappNumber) => onChange({ whatsappNumber })}
         errors={errors.whatsappNumber}
-        help="Met landcode, bijvoorbeeld +31612345678. Leeg laten verbergt de WhatsApp-knop."
+        help={translate('help.whatsapp')}
       />
       <HajjTextField
         id="season-community"
-        label="WhatsApp-communitylink"
+        label={translate('fields.community')}
         type="url"
         value={values.communityUrl}
         onChange={(communityUrl) => onChange({ communityUrl })}
         errors={errors.communityUrl}
-        help={`Begint met https://. ${EMPTY_HIDES_HELP}`}
+        help={translate('help.community')}
       />
       <HajjTextField
         id="season-privacy"
-        label="Privacy-URL"
+        label={translate('fields.privacy')}
         type="url"
         value={values.privacyUrl}
         onChange={(privacyUrl) => onChange({ privacyUrl })}
         errors={errors.privacyUrl}
-        help="Begint met https://. Leeg laten gebruikt de privacyverklaring van Rihlaah."
+        help={translate('help.privacy')}
       />
       <HajjPartnerNamesField
         names={values.saudiPartnerNames}

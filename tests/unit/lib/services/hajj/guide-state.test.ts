@@ -30,6 +30,7 @@ describe('guide state', () => {
       done: {},
       checks: {},
       registrationNumber: null,
+      earlierRegistrationNumbers: [],
       companionCount: null,
       returnStepKey: null,
     });
@@ -54,7 +55,7 @@ describe('guide state', () => {
     expect(previousStep(STEPS, second).current).toBe('aanmelden');
   });
 
-  it('Waar bent u nu? checks every earlier step and opens the chosen one', () => {
+  it('Waar sta je in je voorbereiding? checks every earlier step and opens the chosen one', () => {
     const next = markEarlierStepsDone(STEPS, createInitialProgress(STEPS), 'account');
     expect(next.current).toBe('account');
     expect(next.done).toEqual({ documenten: true });
@@ -91,6 +92,7 @@ describe('guide state', () => {
       done: { aanmelden: true },
       checks: { 'account:1': true },
       registrationNumber: null,
+      earlierRegistrationNumbers: [],
       companionCount: null,
       returnStepKey: null,
     });
@@ -108,6 +110,7 @@ describe('guide state', () => {
       done: { aanmelden: true },
       checks: {},
       registrationNumber: null,
+      earlierRegistrationNumbers: [],
       companionCount: null,
       returnStepKey: null,
     };
@@ -134,6 +137,7 @@ describe('guide state', () => {
       done: { aanmelden: true, account: true },
       checks: {},
       registrationNumber: null,
+      earlierRegistrationNumbers: [],
       companionCount: null,
       returnStepKey: null,
     };
@@ -150,6 +154,7 @@ describe('guide state', () => {
       done: {},
       checks: {},
       registrationNumber: null,
+      earlierRegistrationNumbers: [],
       companionCount: null,
       returnStepKey: null,
     };
@@ -277,5 +282,59 @@ describe('guide state', () => {
     );
     expect(parseStoredProgress(stored('HAJJ-2027-05-00635'), STEPS).registrationNumber).toBeNull();
     expect(parseStoredProgress(stored('HAJJ-2027-635'), STEPS).registrationNumber).toBeNull();
+  });
+
+  describe('a second registration from this device', () => {
+    const FIRST = 'HAJJ-2027-00001';
+    const SECOND = 'HAJJ-2027-00002';
+    const register = (
+      progress: ReturnType<typeof createInitialProgress>,
+      registrationNumber: string,
+      companionCount: number,
+    ) => guideReducer(STEPS, progress, { type: 'registered', registrationNumber, companionCount });
+
+    it('shows the new number and keeps the first as an earlier one', () => {
+      const once = register(createInitialProgress(STEPS), FIRST, 0);
+      expect(once.earlierRegistrationNumbers).toEqual([]);
+      const twice = register(once, SECOND, 0);
+      expect(twice).toMatchObject({
+        registrationNumber: SECOND,
+        earlierRegistrationNumbers: [FIRST],
+      });
+    });
+
+    it('leaves the open step, the checks and the way back as they were', () => {
+      const once = register(createInitialProgress(STEPS), FIRST, 0);
+      const further = { ...once, current: 'wallet', checks: { 'account:1': true } };
+      const twice = register(further, SECOND, 0);
+      expect(twice).toMatchObject({
+        current: 'wallet',
+        checks: { 'account:1': true },
+        done: once.done,
+      });
+    });
+
+    it('keeps the traveller count of the first registration', () => {
+      const once = register(createInitialProgress(STEPS), FIRST, 2);
+      expect(register(once, SECOND, 1).companionCount).toBe(2);
+      // Stored before the count existed.
+      expect(register({ ...once, companionCount: null }, SECOND, 1).companionCount).toBeNull();
+    });
+
+    it('survives a reload', () => {
+      const twice = register(register(createInitialProgress(STEPS), FIRST, 0), SECOND, 0);
+      expect(parseStoredProgress(JSON.stringify(twice), STEPS)).toEqual(twice);
+    });
+
+    it('reads progress stored with one number, and drops what is no registration number', () => {
+      const stored = (earlierRegistrationNumbers: unknown) =>
+        parseStoredProgress(
+          JSON.stringify({ registrationNumber: SECOND, earlierRegistrationNumbers }),
+          STEPS,
+        ).earlierRegistrationNumbers;
+      expect(stored(undefined)).toEqual([]);
+      expect(stored('HAJJ-2027-00001')).toEqual([]);
+      expect(stored([FIRST, '<img src=x>', null, FIRST, SECOND])).toEqual([FIRST]);
+    });
   });
 });

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { BarChart3 } from 'lucide-react';
 
@@ -13,9 +14,10 @@ import {
   MARKETER_HOME_PATH,
   MARKETER_ROLE,
 } from '@/lib/auth/platform-access';
+import { clearRecordedActivity } from '@/lib/auth/session-limits/browser-activity';
 import { getUserData } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
-import { filterWebAccessibleRoles } from '@/lib/helpers/role-utils';
+import { filterWebAccessibleRoles, isAppOrganizerOnly } from '@/lib/helpers/role-utils';
 import {
   clearCurrentOrganizationId,
   getCurrentOrganizationId,
@@ -27,7 +29,7 @@ import AdminGrantBadge from '@/components/admin-org-session/AdminGrantBadge';
 import HajjDropdown from '@/components/layout/HajjNavDropdown';
 import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
 import RoleSelectModal from '@/components/modals/RoleSelectModal';
-import { useHajjModuleEnabled } from '@/hooks/useHajjModuleEnabled';
+import { type HajjModuleState, useHajjModuleState } from '@/hooks/useHajjModuleEnabled';
 
 import Logo from './Logo';
 
@@ -61,8 +63,10 @@ function navigationFromRoles(roles: string[]): NavigationVariant {
   return isAnalyticsOnlyAccount(roles) ? 'analytics-only' : 'organizer';
 }
 
+// Card #817: a row that only exists for the app organizer role has no menu.
 function navigationFromUserData(userData: { role: string | string[] }): NavigationVariant {
-  return navigationFromRoles(Array.isArray(userData.role) ? userData.role : [userData.role]);
+  const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
+  return isAppOrganizerOnly(roles) ? 'pending' : navigationFromRoles(roles);
 }
 
 // Account-wide first guess, before the row of the current organization is
@@ -394,6 +398,7 @@ async function signOutAndRedirect(
   }
   clearCurrentOrganizationId();
   await supabase.auth.signOut();
+  clearRecordedActivity();
   // `replace`: the dashboard must not stay in the back-stack after a sign-out.
   replaceRoute('/login');
 }
@@ -642,6 +647,26 @@ interface BoekingenDropdownProps {
   navLinkClass: string;
 }
 
+function BoekingenAnalyticsLink({
+  currentPage,
+  onClose,
+}: {
+  currentPage: string;
+  onClose: () => void;
+}) {
+  const translate = useTranslations('navigation');
+  return (
+    <Link
+      href="/dashboard/organisator/boekingen/analytics"
+      className={dropdownItemClass(currentPage === 'boekingen-analytics')}
+      onClick={onClose}
+    >
+      <BarChart3 className="h-5 w-5 shrink-0" />
+      <span className="text-base font-medium">{translate('bookings.analytics')}</span>
+    </Link>
+  );
+}
+
 function BoekingenPrimaryLinks({
   currentPage,
   onClose,
@@ -649,6 +674,7 @@ function BoekingenPrimaryLinks({
   currentPage: string;
   onClose: () => void;
 }) {
+  const translate = useTranslations('navigation');
   return (
     <>
       <Link
@@ -664,7 +690,7 @@ function BoekingenPrimaryLinks({
             d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
           />
         </svg>
-        <span className="text-base font-medium">Overzicht</span>
+        <span className="text-base font-medium">{translate('bookings.overview')}</span>
       </Link>
       <Link
         href="/dashboard/organisator/boekingen/statistieken"
@@ -679,16 +705,9 @@ function BoekingenPrimaryLinks({
             d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
           />
         </svg>
-        <span className="text-base font-medium">Statistieken</span>
+        <span className="text-base font-medium">{translate('bookings.statistics')}</span>
       </Link>
-      <Link
-        href="/dashboard/organisator/boekingen/analytics"
-        className={dropdownItemClass(currentPage === 'boekingen-analytics')}
-        onClick={onClose}
-      >
-        <BarChart3 className="h-5 w-5 shrink-0" />
-        <span className="text-base font-medium">Analytics</span>
-      </Link>
+      <BoekingenAnalyticsLink currentPage={currentPage} onClose={onClose} />
     </>
   );
 }
@@ -700,6 +719,7 @@ function BoekingenSecondaryLinks({
   currentPage: string;
   onClose: () => void;
 }) {
+  const translate = useTranslations('navigation');
   return (
     <>
       <Link
@@ -721,7 +741,7 @@ function BoekingenSecondaryLinks({
             d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
           />
         </svg>
-        <span className="text-base font-medium">Instellingen</span>
+        <span className="text-base font-medium">{translate('bookings.settings')}</span>
       </Link>
       <Link
         href="/dashboard/organisator/boekingen/kortingscodes"
@@ -736,7 +756,7 @@ function BoekingenSecondaryLinks({
             d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
           />
         </svg>
-        <span className="text-base font-medium">Kortingscodes</span>
+        <span className="text-base font-medium">{translate('bookings.discountCodes')}</span>
       </Link>
     </>
   );
@@ -750,7 +770,7 @@ function BoekingenDropdownMenu({
   onClose: () => void;
 }) {
   return (
-    <div className="ring-opacity-5 absolute top-full left-0 z-50 mt-2 w-64 rounded-xl bg-white py-2 shadow-xl ring-1 ring-black">
+    <div className="ring-opacity-5 absolute start-0 top-full z-50 mt-2 w-64 rounded-xl bg-white py-2 shadow-xl ring-1 ring-black">
       <BoekingenPrimaryLinks currentPage={currentPage} onClose={onClose} />
       <BoekingenSecondaryLinks currentPage={currentPage} onClose={onClose} />
     </div>
@@ -764,6 +784,7 @@ function BoekingenDropdown({
   onClose,
   navLinkClass,
 }: BoekingenDropdownProps) {
+  const translate = useTranslations('navigation');
   return (
     <div className="relative">
       <button
@@ -771,7 +792,7 @@ function BoekingenDropdown({
         onClick={onToggle}
         className={`${navLinkClass} flex items-center gap-1.5`}
       >
-        <span>Boekingen</span>
+        <span>{translate('bookings.menu')}</span>
         <ChevronDownIcon isOpen={isOpen} />
       </button>
       {isOpen && <BoekingenDropdownMenu currentPage={currentPage} onClose={onClose} />}
@@ -794,8 +815,9 @@ function BeheerDropdownMenu({
   currentPage: string;
   onClose: () => void;
 }) {
+  const translate = useTranslations('navigation');
   return (
-    <div className="ring-opacity-5 absolute top-full left-0 z-50 mt-2 w-64 rounded-xl bg-white py-2 shadow-xl ring-1 ring-black">
+    <div className="ring-opacity-5 absolute start-0 top-full z-50 mt-2 w-64 rounded-xl bg-white py-2 shadow-xl ring-1 ring-black">
       <Link
         href="/dashboard/organisator/begeleiders"
         className={dropdownItemClass(currentPage === 'begeleiders')}
@@ -809,7 +831,7 @@ function BeheerDropdownMenu({
             d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
           />
         </svg>
-        <span className="text-base font-medium">Begeleiders</span>
+        <span className="text-base font-medium">{translate('manage.guides')}</span>
       </Link>
       <Link
         href="/dashboard/organisator/pelgrims"
@@ -824,7 +846,7 @@ function BeheerDropdownMenu({
             d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
           />
         </svg>
-        <span className="text-base font-medium">Pelgrims</span>
+        <span className="text-base font-medium">{translate('manage.pilgrims')}</span>
       </Link>
       <VisumbordDropdownItem currentPage={currentPage} onClose={onClose} />
     </div>
@@ -838,6 +860,7 @@ function VisumbordDropdownItem({
   currentPage: string;
   onClose: () => void;
 }) {
+  const translate = useTranslations('navigation');
   return (
     <Link
       href="/dashboard/organisator/visumbord"
@@ -848,7 +871,7 @@ function VisumbordDropdownItem({
         <rect x="5" y="3" width="14" height="18" rx="2" strokeWidth={2} />
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 9h6M9 13h6" />
       </svg>
-      <span className="text-base font-medium">Visumbord</span>
+      <span className="text-base font-medium">{translate('manage.visaBoard')}</span>
     </Link>
   );
 }
@@ -860,6 +883,7 @@ function BeheerDropdown({
   onClose,
   navLinkClass,
 }: BeheerDropdownProps) {
+  const translate = useTranslations('navigation');
   return (
     <div className="relative">
       <button
@@ -867,7 +891,7 @@ function BeheerDropdown({
         onClick={onToggle}
         className={`${navLinkClass} flex items-center gap-1.5`}
       >
-        <span>Beheer</span>
+        <span>{translate('manage.menu')}</span>
         <ChevronDownIcon isOpen={isOpen} />
       </button>
       {isOpen && <BeheerDropdownMenu currentPage={currentPage} onClose={onClose} />}
@@ -876,19 +900,20 @@ function BeheerDropdown({
 }
 
 function OrganizerAccountLinks({ currentPage }: { currentPage: string }) {
+  const translate = useTranslations('navigation');
   return (
     <>
       <Link
         href="/dashboard/organisator/mijn-organisatie"
         className={resolveNavLinkClass('mijn-organization', currentPage)}
       >
-        Mijn organisatie
+        {translate('main.myOrganization')}
       </Link>
       <Link
         href="/dashboard/organisator/feedback"
         className={resolveNavLinkClass('feedback', currentPage)}
       >
-        Feedback
+        {translate('main.feedback')}
       </Link>
     </>
   );
@@ -899,8 +924,11 @@ interface OrganizerNavigationProps {
   activeDropdown: string | null;
   onToggleDropdown: (name: string) => void;
   onCloseDropdown: () => void;
-  /** Card #683: only an organisation with the Hajj module on gets the Hadj entry. */
-  showHajj: boolean;
+  /**
+   * Card #683: only an organisation with the Hajj module on gets the Hadj entry. Card #766: with
+   * the module off and Hajj trips left ('read-only') the entry holds only those trips.
+   */
+  hajjState: HajjModuleState;
 }
 
 function OrganizerNavigation({
@@ -908,18 +936,19 @@ function OrganizerNavigation({
   activeDropdown,
   onToggleDropdown,
   onCloseDropdown,
-  showHajj,
+  hajjState,
 }: OrganizerNavigationProps) {
+  const translate = useTranslations('navigation');
   return (
     <nav className="hidden items-center gap-1 md:flex">
       <Link href="/dashboard/organisator" className={resolveNavLinkClass('dashboard', currentPage)}>
-        Dashboard
+        {translate('main.dashboard')}
       </Link>
       <Link
         href="/dashboard/organisator/reizen"
         className={resolveNavLinkClass('reizen', currentPage)}
       >
-        Reizen
+        {translate('main.trips')}
       </Link>
       <BoekingenDropdown
         currentPage={currentPage}
@@ -935,8 +964,9 @@ function OrganizerNavigation({
         onClose={onCloseDropdown}
         navLinkClass={resolveNavLinkClass('beheer', currentPage)}
       />
-      {showHajj && (
+      {(hajjState === 'on' || hajjState === 'read-only') && (
         <HajjDropdown
+          tripsOnly={hajjState === 'read-only'}
           isOpen={activeDropdown === 'hadj'}
           onToggle={() => onToggleDropdown('hadj')}
           onClose={onCloseDropdown}
@@ -969,6 +999,7 @@ function UserProfileSwitchButtons({
   onSwitchOrganization,
   onSwitchRole,
 }: UserProfileSwitchButtonsProps) {
+  const translate = useTranslations('navigation');
   return (
     <>
       {hasMultipleOrganizations && (
@@ -985,7 +1016,7 @@ function UserProfileSwitchButtons({
               d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
             />
           </svg>
-          <span>Organisatie wisselen</span>
+          <span>{translate('user.switchOrganization')}</span>
         </button>
       )}
       {hasMultipleRoles && (
@@ -1002,7 +1033,7 @@ function UserProfileSwitchButtons({
               d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
             />
           </svg>
-          <span>Rol wisselen</span>
+          <span>{translate('user.switchRole')}</span>
         </button>
       )}
     </>
@@ -1016,8 +1047,9 @@ function UserProfileDropdownMenu({
   onSwitchRole,
   onSignOut,
 }: UserProfileDropdownMenuProps) {
+  const translate = useTranslations('navigation');
   return (
-    <div className="ring-opacity-5 absolute right-0 z-50 mt-2 w-56 rounded-xl bg-white py-2 shadow-xl ring-1 ring-black">
+    <div className="ring-opacity-5 absolute end-0 z-50 mt-2 w-56 rounded-xl bg-white py-2 shadow-xl ring-1 ring-black">
       <UserProfileSwitchButtons
         hasMultipleOrganizations={hasMultipleOrganizations}
         hasMultipleRoles={hasMultipleRoles}
@@ -1038,7 +1070,7 @@ function UserProfileDropdownMenu({
             d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
           />
         </svg>
-        <span>Uitloggen</span>
+        <span>{translate('user.signOut')}</span>
       </button>
     </div>
   );
@@ -1063,12 +1095,13 @@ function UserProfileDropdown({
   onSwitchRole,
   onSignOut,
 }: UserProfileDropdownProps) {
+  const translate = useTranslations('navigation');
   return (
     <div className="relative">
       <button
         type="button"
         onClick={onToggle}
-        aria-label="Gebruikersmenu"
+        aria-label={translate('user.menu')}
         aria-expanded={isOpen}
         className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400 transition-colors hover:bg-yellow-500"
       >
@@ -1196,10 +1229,11 @@ interface OrganizerHeaderProps {
 }
 
 function AnalyticsOnlyNavigation() {
+  const translate = useTranslations('navigation');
   return (
     <nav className="hidden items-center gap-1 md:flex">
       <Link href={MARKETER_HOME_PATH} className={buildNavLinkClass(true)}>
-        Analytics
+        {translate('bookings.analytics')}
       </Link>
     </nav>
   );
@@ -1219,7 +1253,7 @@ function HeaderNavigation({
   navigationVariant,
   toggleDropdown,
 }: Omit<HeaderLogoAndNavProps, 'onNavigateToDashboard'>) {
-  const hajjEnabled = useHajjModuleEnabled(navigationVariant === 'organizer');
+  const hajjState = useHajjModuleState(navigationVariant === 'organizer');
   if (navigationVariant === 'pending') {
     return <nav className="hidden items-center gap-1 md:flex" />;
   }
@@ -1232,7 +1266,7 @@ function HeaderNavigation({
       activeDropdown={activeDropdown}
       onToggleDropdown={toggleDropdown}
       onCloseDropdown={() => toggleDropdown(activeDropdown ?? '')}
-      showHajj={hajjEnabled}
+      hajjState={hajjState}
     />
   );
 }

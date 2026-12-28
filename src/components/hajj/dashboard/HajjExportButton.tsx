@@ -1,17 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { downloadHajjFile } from '@/lib/repositories/hajj-dashboard-client';
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
+import { type HajjListFilter, writeListFilter } from '@/lib/services/hajj-dashboard/list-filters';
 
 const EXPORT_PATH = '/api/organizer/hajj/registrations/export';
-const IDLE_LABEL = 'Exporteren (CSV)';
-const BUSY_LABEL = 'Exporteren…';
-const NOTHING_TO_EXPORT = 'Er zijn geen aanmeldingen om te exporteren.';
-const GENERIC_ERROR = 'Er is een fout opgetreden bij het exporteren van de aanmeldingen.';
 
-interface HajjExportButtonProps {
+/** With the filters of the list, if any. */
+interface HajjExportButtonProps extends Partial<HajjListFilter> {
   seasonSlug: string;
   /** The search term that is active in the list; the file holds exactly what the list shows. */
   search: string;
@@ -19,11 +18,12 @@ interface HajjExportButtonProps {
   total: number;
 }
 
-function exportUrl(seasonSlug: string, search: string): string {
+function exportUrl({ seasonSlug, search, ...filter }: HajjExportButtonProps): string {
   const params = new URLSearchParams({ season: seasonSlug });
   if (search) {
     params.set('q', search);
   }
+  writeListFilter(params, filter);
   return `${EXPORT_PATH}?${params.toString()}`;
 }
 
@@ -36,14 +36,17 @@ function saveFile(file: { blob: Blob; filename: string }): void {
   URL.revokeObjectURL(url);
 }
 
-function errorMessageOf(error: unknown): string {
+// A refusal the server worded (a file that is too large) follows the request language already.
+function errorMessageOf(error: unknown, genericError: string): string {
   if (error instanceof Error && !(error instanceof HajjDashboardHttpError)) {
     return error.message;
   }
-  return GENERIC_ERROR;
+  return genericError;
 }
 
-export default function HajjExportButton({ seasonSlug, search, total }: HajjExportButtonProps) {
+export default function HajjExportButton(props: HajjExportButtonProps) {
+  const { search, total } = props;
+  const translate = useTranslations('hajj.dashboard.export');
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const nothingToExport = total === 0;
@@ -52,9 +55,9 @@ export default function HajjExportButton({ seasonSlug, search, total }: HajjExpo
     setBusy(true);
     setErrorMessage(null);
     try {
-      saveFile(await downloadHajjFile(exportUrl(seasonSlug, search)));
+      saveFile(await downloadHajjFile(exportUrl(props)));
     } catch (error: unknown) {
-      setErrorMessage(errorMessageOf(error));
+      setErrorMessage(errorMessageOf(error, translate('error')));
     } finally {
       setBusy(false);
     }
@@ -66,16 +69,12 @@ export default function HajjExportButton({ seasonSlug, search, total }: HajjExpo
         type="button"
         onClick={runExport}
         disabled={busy || nothingToExport}
-        title={nothingToExport ? NOTHING_TO_EXPORT : undefined}
-        className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+        title={nothingToExport ? translate('nothing') : undefined}
+        className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 font-medium text-gray-900 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {busy ? BUSY_LABEL : IDLE_LABEL}
+        {busy ? translate('busy') : translate('idle')}
       </button>
-      {search && (
-        <p className="text-xs text-gray-600">
-          Exporteert alleen de aanmeldingen die bij “{search}” passen.
-        </p>
-      )}
+      {search && <p className="text-xs text-gray-600">{translate('onlySearch', { search })}</p>}
       {errorMessage && (
         <p role="alert" className="text-sm text-red-800">
           {errorMessage}

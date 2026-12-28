@@ -2,13 +2,17 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
+import OwnAppSignInNotice from '@/components/organizer/OwnAppSignInNotice';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useGuides } from '@/hooks/queries/useGuides';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 interface Guide {
   id: string;
@@ -126,7 +130,7 @@ function renderAvatarCell(guide: Guide): React.ReactNode {
         <img
           src={guide.profile_photo_url}
           alt={`${guide.first_name} ${guide.last_name}`}
-          className="h-full w-full object-cover"
+          className="ph-no-capture h-full w-full object-cover"
           onError={handleImageError}
         />
       ) : null}
@@ -135,7 +139,7 @@ function renderAvatarCell(guide: Guide): React.ReactNode {
   );
 }
 
-function renderGroepCell(guide: Guide): React.ReactNode {
+function renderGroepCell(guide: Guide, translate: Translate): React.ReactNode {
   if (guide.activeGroupInfo) {
     return (
       <span className="text-gray-900">
@@ -143,27 +147,39 @@ function renderGroepCell(guide: Guide): React.ReactNode {
       </span>
     );
   }
-  return <span style={{ color: '#94a3b8' }}>Niet gekoppeld aan een actieve reisgroep</span>;
+  return <span style={{ color: '#94a3b8' }}>{translate('notLinked')}</span>;
 }
 
-function buildGuideColumns(): Column<Guide>[] {
+function buildGuideColumns(translate: Translate): Column<Guide>[] {
   return [
     { header: '', render: renderAvatarCell },
     {
-      header: 'Voornaam',
-      render: (guide) => <span className="font-medium">{guide.first_name}</span>,
+      header: translate('columns.firstName'),
+      render: (guide) => (
+        <span className="font-medium">
+          <bdi>{guide.first_name}</bdi>
+        </span>
+      ),
       sortable: true,
       field: 'first_name',
     },
     {
-      header: 'Achternaam',
+      header: translate('columns.lastName'),
       render: (guide) => guide.last_name,
       sortable: true,
       field: 'last_name',
     },
-    { header: 'E-mailadres', render: (guide) => guide.email, sortable: true, field: 'email' },
-    { header: 'Mobiel', render: (guide) => guide.mobile || '-' },
-    { header: 'Groep', render: renderGroepCell },
+    {
+      header: translate('columns.email'),
+      render: (guide) => <span dir="ltr">{guide.email}</span>,
+      sortable: true,
+      field: 'email',
+    },
+    {
+      header: translate('columns.mobile'),
+      render: (guide) => <span dir="ltr">{guide.mobile || '-'}</span>,
+    },
+    { header: translate('columns.group'), render: (guide) => renderGroepCell(guide, translate) },
   ];
 }
 
@@ -215,17 +231,16 @@ function BegeleidersEmptyState({
   searchTerm,
   guides,
 }: BegeleidersEmptyStateProps): React.ReactNode {
+  const translate = useTranslations('trips.guides.list');
   return (
     <>
       {sortedGuides.length === 0 && !loading && (
         <div className="py-12 text-center">
           {searchTerm.trim() && (
-            <p className="text-base text-gray-500">
-              Geen begeleiders gevonden die beginnen met &quot;{searchTerm}&quot;
-            </p>
+            <p className="text-base text-gray-500">{translate('emptySearch', { searchTerm })}</p>
           )}
           {!searchTerm.trim() && guides.length === 0 && (
-            <p className="text-base text-gray-500">Geen begeleiders gevonden</p>
+            <p className="text-base text-gray-500">{translate('empty')}</p>
           )}
         </div>
       )}
@@ -234,6 +249,7 @@ function BegeleidersEmptyState({
 }
 
 export default function BegeleidersPage() {
+  const translate = useTranslations('trips.guides.list');
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
   const [sortField, setSortField] = useState<string | null>(null);
@@ -247,9 +263,7 @@ export default function BegeleidersPage() {
   } = useGuides(user?.organization_id);
   const guides = (guidesData ?? []) as Guide[];
   const loading = userPending || guidesPending;
-  const pageError = guidesError
-    ? 'Er is een fout opgetreden bij het ophalen van de begeleiders.'
-    : null;
+  const pageError = guidesError ? translate('loadFailed') : null;
 
   useDashboardGuard();
 
@@ -270,7 +284,7 @@ export default function BegeleidersPage() {
       )
     : filteredGuides;
 
-  const columns = buildGuideColumns();
+  const columns = buildGuideColumns(translate);
 
   const handleEditGuide = (guide: Guide) => {
     router.push(`/dashboard/organisator/begeleiders/${guide.id}`);
@@ -290,12 +304,15 @@ export default function BegeleidersPage() {
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <PageTitle title="Begeleiders" subtitle={`${guides.length} begeleiders`} />
+            <PageTitle
+              title={translate('title')}
+              subtitle={translate('count', { count: guides.length })}
+            />
           </div>
 
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-4 rtl:space-x-reverse">
             <div className="relative">
-              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+              <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3">
                 <svg
                   className="h-5 w-5 text-gray-400"
                   fill="none"
@@ -312,10 +329,10 @@ export default function BegeleidersPage() {
               </div>
               <input
                 type="text"
-                placeholder="Zoeken"
+                placeholder={translate('search')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="block w-64 rounded-lg border border-gray-300 py-2 pr-3 pl-10 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                className="block w-64 rounded-lg border border-gray-300 py-2 ps-10 pe-3 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
               />
             </div>
 
@@ -323,12 +340,15 @@ export default function BegeleidersPage() {
               onClick={() => router.push('/dashboard/organisator/begeleiders/nieuw')}
               className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-white transition-colors hover:bg-yellow-500"
             >
-              Nieuwe begeleider toevoegen
+              {translate('add')}
             </button>
           </div>
         </div>
 
+        <OwnAppSignInNotice organizationId={user?.organization_id} />
+
         <DashboardTable
+          maskRows
           data={sortedGuides}
           columns={columns}
           onSort={handleSort}

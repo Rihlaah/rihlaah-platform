@@ -68,9 +68,9 @@ async function fetchMainBooker(bookingId: string): Promise<MainBooker> {
   return data as MainBooker;
 }
 
-function customerNameOf(booker: MainBooker): string {
+function customerNameOf(booker: MainBooker): string | null {
   const fullName = [booker.first_name, booker.last_name].filter(Boolean).join(' ');
-  return fullName || 'Geachte klant';
+  return fullName || null;
 }
 
 function appBaseUrl(): string {
@@ -96,7 +96,9 @@ function skipReasonOf(booking: FailedPaymentBooking): PaymentFailedMailOutcome |
   }
   // A failed remainder after a deposit still deserves the mail; only a fully
   // paid booking has nothing left to retry.
-  return booking.payment_status === 'paid' ? 'already_paid' : null;
+  return booking.payment_status === 'paid' || booking.payment_status === 'overpaid'
+    ? 'already_paid'
+    : null;
 }
 
 async function sendMailFor(booking: FailedPaymentBooking): Promise<void> {
@@ -109,7 +111,7 @@ async function sendMailFor(booking: FailedPaymentBooking): Promise<void> {
     to: booker.email,
     customerName: customerNameOf(booker),
     bookingNumber: booking.booking_number,
-    tripName: booking.trip?.trip_name || 'Reis',
+    tripName: booking.trip?.trip_name || null,
     retryLink,
     branding,
     bookingId: booking.id,

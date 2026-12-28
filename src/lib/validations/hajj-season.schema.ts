@@ -1,7 +1,19 @@
 import { z } from 'zod';
 
-// Card #683: the season form of an organisation. One schema for the form and for the API routes,
-// every message is Dutch. The registration window is typed as Amsterdam civil time
+import { dutchText } from '@/lib/i18n/dutch-text';
+import { HAJJ_FEATURE_QUESTIONS, NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
+
+import {
+  createHajjSeasonContentSchema,
+  EMPTY_HAJJ_SEASON_CONTENT,
+} from './hajj-season-content.schema';
+
+import type { Translate } from '@/lib/i18n/translate';
+
+// Card #683: the season form of an organisation. One schema for the form and for the API routes.
+// Card #703: the messages come from the translator (`hajj.seasonForm.validation`); the form builds
+// the schema with the reader's language, the routes with the language of the request, and
+// `hajjSeasonInputSchema` is the Dutch one. The registration window is typed as Amsterdam civil time
 // ("2027-04-10T18:00"); turning it into an instant is the job of the season mapper. Not in here on
 // purpose: organisation, slug, status, min_age and content.
 
@@ -22,18 +34,6 @@ const DATE_TIME_PATTERN = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d$/;
 const WHATSAPP_PATTERN = /^\+?[0-9][0-9\s()-]{6,24}$/;
 const SEPARATORS = /[\s()-]/g;
 const HTTPS_PROTOCOL = 'https:';
-
-const LABEL_MESSAGE = 'Vul de naam van het seizoen in.';
-const HIJRI_MESSAGE = `Vul een Hijri-jaar tussen ${HAJJ_HIJRI_YEAR_MIN} en ${HAJJ_HIJRI_YEAR_MAX} in.`;
-const START_MESSAGE = 'Vul de verwachte begindatum in.';
-const END_MESSAGE = 'Vul de verwachte einddatum in.';
-const END_BEFORE_START_MESSAGE = 'De einddatum kan niet voor de begindatum liggen.';
-const DATE_TIME_MESSAGE = 'Vul een geldige datum en tijd in.';
-const CLOSES_BEFORE_OPENS_MESSAGE = 'De aanmelding moet sluiten na het moment van openen.';
-const WHATSAPP_MESSAGE = 'Vul een telefoonnummer in, bijvoorbeeld +31612345678.';
-const HTTPS_MESSAGE = 'Vul een link in die begint met https://.';
-const REQUIREMENT_MESSAGE = 'Kies verplicht, optioneel of niet vragen.';
-const MAX_PERSONS_MESSAGE = `Vul een aantal personen tussen ${HAJJ_MAX_PERSONS_MIN} en ${HAJJ_MAX_PERSONS_MAX} in.`;
 
 function isRealDate(value: string): boolean {
   const match = DATE_PATTERN.exec(value);
@@ -57,24 +57,22 @@ function blankToNull(value: unknown): unknown {
 const requiredDate = (message: string) =>
   z.string({ message }).trim().refine(isRealDate, { message });
 
-const optionalDateTime = z.preprocess(
-  blankToNull,
-  z
-    .string({ message: DATE_TIME_MESSAGE })
-    .trim()
-    .refine(isRealDateTime, { message: DATE_TIME_MESSAGE })
-    .nullable(),
-);
+const optionalDateTime = (message: string) =>
+  z.preprocess(
+    blankToNull,
+    z.string({ message }).trim().refine(isRealDateTime, { message }).nullable(),
+  );
 
-const optionalHttpsUrl = z.preprocess(
-  blankToNull,
-  z
-    .string({ message: HTTPS_MESSAGE })
-    .trim()
-    .max(URL_MAX_LENGTH, HTTPS_MESSAGE)
-    .refine(isHttpsUrl, { message: HTTPS_MESSAGE })
-    .nullable(),
-);
+const optionalHttpsUrl = (message: string) =>
+  z.preprocess(
+    blankToNull,
+    z
+      .string({ message })
+      .trim()
+      .max(URL_MAX_LENGTH, message)
+      .refine(isHttpsUrl, { message })
+      .nullable(),
+  );
 
 function isHttpsUrl(value: string): boolean {
   try {
@@ -86,21 +84,21 @@ function isHttpsUrl(value: string): boolean {
 
 // What the public page needs is the digits (it strips every other character itself); the number is
 // stored in international form without separators: "+31 6 1234-5678" becomes "+31612345678".
-const optionalWhatsappNumber = z.preprocess(
-  blankToNull,
+const optionalWhatsappNumber = (message: string) =>
+  z.preprocess(
+    blankToNull,
+    z
+      .string({ message })
+      .trim()
+      .regex(WHATSAPP_PATTERN, message)
+      .transform((value) => value.replace(SEPARATORS, ''))
+      .nullable(),
+  );
+
+const partnerNames = (message: string) =>
   z
-    .string({ message: WHATSAPP_MESSAGE })
-    .trim()
-    .regex(WHATSAPP_PATTERN, WHATSAPP_MESSAGE)
-    .transform((value) => value.replace(SEPARATORS, ''))
-    .nullable(),
-);
-
-const partnerNames = z
-  .array(z.string({ message: 'Vul een naam in.' }).trim().max(PARTNER_NAME_MAX_LENGTH))
-  .transform((names) => names.filter((name) => name !== ''));
-
-const requirement = z.enum(HAJJ_SEASON_REQUIREMENTS, { message: REQUIREMENT_MESSAGE });
+    .array(z.string({ message }).trim().max(PARTNER_NAME_MAX_LENGTH))
+    .transform((names) => names.filter((name) => name !== ''));
 
 function wholeNumberBetween(minimum: number, maximum: number, message: string) {
   return z.coerce.number({ message }).int(message).min(minimum, message).max(maximum, message);
@@ -113,43 +111,85 @@ interface RangeFields {
   registrationClosesAt?: string | null;
 }
 
-function rangeIssues(fields: RangeFields): Array<{ path: string; message: string }> {
+function rangeIssues(
+  fields: RangeFields,
+  translate: Translate,
+): Array<{ path: string; message: string }> {
   const issues: Array<{ path: string; message: string }> = [];
   const { expectedStartDate: start, expectedEndDate: end } = fields;
   if (start && end && end < start) {
-    issues.push({ path: 'expectedEndDate', message: END_BEFORE_START_MESSAGE });
+    issues.push({ path: 'expectedEndDate', message: translate('endBeforeStart') });
   }
   const { registrationOpensAt: opens, registrationClosesAt: closes } = fields;
   if (opens && closes && closes <= opens) {
-    issues.push({ path: 'registrationClosesAt', message: CLOSES_BEFORE_OPENS_MESSAGE });
+    issues.push({ path: 'registrationClosesAt', message: translate('closesBeforeOpens') });
   }
   return issues;
 }
 
-export const hajjSeasonInputSchema = z
-  .strictObject({
-    label: z
-      .string({ message: LABEL_MESSAGE })
-      .trim()
-      .min(1, LABEL_MESSAGE)
-      .max(LABEL_MAX_LENGTH, `De naam mag maximaal ${LABEL_MAX_LENGTH} tekens bevatten.`),
-    hijriYear: wholeNumberBetween(HAJJ_HIJRI_YEAR_MIN, HAJJ_HIJRI_YEAR_MAX, HIJRI_MESSAGE),
-    expectedStartDate: requiredDate(START_MESSAGE),
-    expectedEndDate: requiredDate(END_MESSAGE),
-    registrationOpensAt: optionalDateTime,
-    registrationClosesAt: optionalDateTime,
-    whatsappNumber: optionalWhatsappNumber,
-    communityUrl: optionalHttpsUrl,
-    saudiPartnerNames: partnerNames,
-    privacyUrl: optionalHttpsUrl,
-    passportCopyRequirement: requirement,
-    photoRequirement: requirement,
-    maxPersons: wholeNumberBetween(HAJJ_MAX_PERSONS_MIN, HAJJ_MAX_PERSONS_MAX, MAX_PERSONS_MESSAGE),
-  })
-  .superRefine((fields, context) => {
-    for (const issue of rangeIssues(fields)) {
-      context.addIssue({ code: 'custom', path: [issue.path], message: issue.message });
-    }
-  });
+const RANGE_LIMITS = {
+  hijri: { min: HAJJ_HIJRI_YEAR_MIN, max: HAJJ_HIJRI_YEAR_MAX },
+  persons: { min: HAJJ_MAX_PERSONS_MIN, max: HAJJ_MAX_PERSONS_MAX },
+};
+
+/**
+ * The season schema with its messages from `translate` (the `hajj.seasonForm.validation` translator).
+ */
+export function createHajjSeasonInputSchema(translate: Translate) {
+  const label = translate('label');
+  const requirement = z.enum(HAJJ_SEASON_REQUIREMENTS, { message: translate('requirement') });
+  const httpsMessage = translate('https');
+  const dateTimeMessage = translate('dateTime');
+  return z
+    .strictObject({
+      label: z
+        .string({ message: label })
+        .trim()
+        .min(1, label)
+        .max(LABEL_MAX_LENGTH, translate('labelMax', { max: LABEL_MAX_LENGTH })),
+      hijriYear: wholeNumberBetween(
+        HAJJ_HIJRI_YEAR_MIN,
+        HAJJ_HIJRI_YEAR_MAX,
+        translate('hijriYear', RANGE_LIMITS.hijri),
+      ),
+      expectedStartDate: requiredDate(translate('start')),
+      expectedEndDate: requiredDate(translate('end')),
+      registrationOpensAt: optionalDateTime(dateTimeMessage),
+      registrationClosesAt: optionalDateTime(dateTimeMessage),
+      whatsappNumber: optionalWhatsappNumber(translate('whatsapp')),
+      communityUrl: optionalHttpsUrl(httpsMessage),
+      saudiPartnerNames: partnerNames(translate('partnerName')),
+      privacyUrl: optionalHttpsUrl(httpsMessage),
+      passportCopyRequirement: requirement,
+      photoRequirement: requirement,
+      maxPersons: wholeNumberBetween(
+        HAJJ_MAX_PERSONS_MIN,
+        HAJJ_MAX_PERSONS_MAX,
+        translate('maxPersons', RANGE_LIMITS.persons),
+      ),
+      // Card #763: absent = all off, so an older client keeps working.
+      features: z
+        .strictObject({
+          dates: z.boolean(),
+          other: z.boolean(),
+          updates: z.boolean(),
+          device: z.boolean(),
+          team: z.boolean(),
+          questions: z.array(z.enum(HAJJ_FEATURE_QUESTIONS)),
+        })
+        .default(NO_HAJJ_FEATURES),
+      // The organiser's own guides, reviews, days and questions; absent = none.
+      content: createHajjSeasonContentSchema(translate).default(EMPTY_HAJJ_SEASON_CONTENT),
+    })
+    .superRefine((fields, context) => {
+      for (const issue of rangeIssues(fields, translate)) {
+        context.addIssue({ code: 'custom', path: [issue.path], message: issue.message });
+      }
+    });
+}
+
+export const hajjSeasonInputSchema = createHajjSeasonInputSchema(
+  dutchText('hajj.seasonForm.validation'),
+);
 
 export type HajjSeasonInput = z.output<typeof hajjSeasonInputSchema>;

@@ -1,8 +1,14 @@
 'use client';
 
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
+import { formatDayMonthShort } from '@/lib/i18n/format';
+import { directionOf, type EnabledLocale } from '@/lib/i18n/locale-registry';
+import { formatBookingDateRange } from '@/lib/utils/booking-date-text';
 import { isIntercityTransport, toYMD } from '@/lib/utils/booking-transport-utils';
+import UpgradeHotelBadge from '@/components/booking/UpgradeHotelBadge';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { BookingAccommodation } from '@/components/booking/DesktopBookingView';
 
@@ -15,6 +21,9 @@ const FLIGHT_ITEM_HEIGHT = 80;
 const FLIGHT_ITEM_SPACING = 4;
 const TRANSPORT_BASE_TOP = 224;
 const TRANSPORT_STACK_OFFSET = 24;
+const ACTIVITY_TOP = 320;
+/** The extra room a one-night stay with an upgrade hotel takes to name that hotel. */
+const NARROW_UPGRADE_SHIFT = 56;
 
 const BASE_ITEM_CLASS =
   'absolute rounded-lg text-white px-1 py-1 flex flex-col items-center justify-center shadow-sm z-10 text-center leading-tight whitespace-normal overflow-hidden';
@@ -61,6 +70,7 @@ interface TransportItemsProps {
 }
 
 interface ActivityItemsProps {
+  top: number;
   activities: Record<string, unknown>[];
   getPosition: (dateStr: string | null) => number;
   itemStyle: React.CSSProperties;
@@ -102,9 +112,28 @@ function createPositionCalculator(start_date: string) {
   };
 }
 
+interface RouteWording {
+  unknownCity: string;
+  joinCities: (from: string, to: string) => string;
+}
+
+/**
+ * Left to right: `A → B`. Right to left: the arrow points left and each city is isolated, so
+ * a Latin city name next to an Arabic one cannot reorder the route.
+ */
+function routeWordingOf(locale: EnabledLocale, unknownCity: string): RouteWording {
+  const isRightToLeft = directionOf(locale) === 'rtl';
+  return {
+    unknownCity,
+    joinCities: (from, to) =>
+      isRightToLeft ? `\u2068${from}\u2069 \u2190 \u2068${to}\u2069` : `${from} \u2192 ${to}`,
+  };
+}
+
 function buildTransportLabel(
   transportItem: Record<string, unknown>,
   accommodations: BookingAccommodation[],
+  wording: RouteWording,
 ): string {
   const transDateStr = toYMD(transportItem.transport_date as string);
   const originAccommodation = accommodations?.find(
@@ -114,50 +143,44 @@ function buildTransportLabel(
     (acc) => toYMD(acc.check_in_date as string) === transDateStr,
   );
 
-  const fromCity = extractCity(originAccommodation);
-  const toCity = extractCity(destinationAccommodation);
+  const cities = {
+    from: extractCity(originAccommodation, wording.unknownCity),
+    to: extractCity(destinationAccommodation, wording.unknownCity),
+  };
 
-  if (fromCity && toCity) {
-    return `${fromCity} \u2192 ${toCity}`;
+  if (cities.from && cities.to) {
+    return wording.joinCities(cities.from, cities.to);
   }
 
-  return buildLabelFromRouteName(transportItem.route_name as string, fromCity, toCity);
+  return buildLabelFromRouteName(transportItem.route_name as string, cities, wording);
 }
 
-function extractCity(accommodation: BookingAccommodation | undefined): string | null {
+function extractCity(
+  accommodation: BookingAccommodation | undefined,
+  unknownCity: string,
+): string | null {
   if (!accommodation) {
     return null;
   }
   if (accommodation.city && String(accommodation.city).trim() !== '') {
     return String(accommodation.city);
   }
-  return accommodation.hotel_name ? 'Stad onbekend' : null;
+  return accommodation.hotel_name ? unknownCity : null;
 }
 
 function buildLabelFromRouteName(
   routeName: string,
-  fromCity: string | null,
-  toCity: string | null,
+  cities: { from: string | null; to: string | null },
+  wording: RouteWording,
 ): string {
   const cleanedRoute = routeName
     .replace(/Station\s+/gi, '')
     .replace(/\s*>\s*/g, ' \u2192 ')
     .replace(/Hotel\s+/gi, '');
   const parts = cleanedRoute.split(/\u2192/);
-  const origin = fromCity || parts[0]?.trim() || '?';
-  const destination = toCity || parts[1]?.trim() || '?';
-  return `${origin} \u2192 ${destination}`;
-}
-
-function formatDateRange(start_date: string, end_date: string): string {
-  const options: Intl.DateTimeFormatOptions = {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  };
-  const start = new Date(start_date).toLocaleDateString('nl-NL', options);
-  const end = new Date(end_date).toLocaleDateString('nl-NL', options);
-  return `${start} t/m ${end}`;
+  const origin = cities.from || parts[0]?.trim() || '?';
+  const destination = cities.to || parts[1]?.trim() || '?';
+  return wording.joinCities(origin, destination);
 }
 
 function isUmrahActivity(activity: Record<string, unknown>): boolean {
@@ -189,16 +212,17 @@ function TimelineIcon({ src, alt, size = 'small' }: TimelineIconProps) {
 }
 
 function TimelineDateHeaders({ days }: TimelineDateHeadersProps) {
+  const locale = useAppLocale();
   return (
     <>
       {days.map((day, index) => (
         <div
           key={index}
-          className="absolute top-0 bottom-0 flex flex-col items-center border-r border-gray-100/50"
-          style={{ left: `${index * COLUMN_WIDTH}px`, width: `${COLUMN_WIDTH}px` }}
+          className="absolute top-0 bottom-0 flex flex-col items-center border-e border-gray-100/50"
+          style={{ insetInlineStart: `${index * COLUMN_WIDTH}px`, width: `${COLUMN_WIDTH}px` }}
         >
           <div className="mt-2 text-[10px] font-medium text-gray-400">
-            {day.toLocaleDateString('nl-NL', { day: '2-digit', month: 'short' })}
+            {formatDayMonthShort(day, locale)}
           </div>
         </div>
       ))}
@@ -224,17 +248,17 @@ function renderFlightRow({
   itemStyle,
 }: FlightRowInput) {
   const step = FLIGHT_ITEM_HEIGHT + FLIGHT_ITEM_SPACING;
-  return flightList.map((_, index) =>
-    renderFlightItem({
-      direction,
-      dayIndex,
-      index,
-      topPosition: startTopOffset + index * step,
-      leftPosition: position,
-      itemStyle,
-      totalCount: flightList.length,
-    }),
-  );
+  return flightList.map((_, index) => (
+    <FlightItem
+      key={`flight-${direction}-${dayIndex}-${index}`}
+      direction={direction}
+      index={index}
+      topPosition={startTopOffset + index * step}
+      leftPosition={position}
+      itemStyle={itemStyle}
+      totalCount={flightList.length}
+    />
+  ));
 }
 
 function FlightItems({
@@ -312,7 +336,6 @@ function filterFlightsForDay({
 
 interface FlightItemInput {
   direction: 'heen' | 'terug';
-  dayIndex: number;
   index: number;
   topPosition: number;
   leftPosition: number;
@@ -320,32 +343,31 @@ interface FlightItemInput {
   totalCount: number;
 }
 
-function renderFlightItem({
+function FlightItem({
   direction,
-  dayIndex,
   index,
   topPosition,
   leftPosition,
   itemStyle,
   totalCount,
 }: FlightItemInput) {
+  const translate = useTranslations('public.booking.timeline');
   const isHeen = direction === 'heen';
   const icon = isHeen ? '/travel/heenvlucht.png' : '/travel/terugvlucht.png';
-  const label = isHeen ? 'Heenvlucht' : 'Terugvlucht';
+  const label = translate(isHeen ? 'outbound' : 'return');
   const suffix = totalCount > 1 ? ` ${index + 1}` : '';
 
   return (
     <div
-      key={`flight-${direction}-${dayIndex}-${index}`}
       className={`${BASE_ITEM_CLASS} h-auto min-h-[80px]`}
       style={{
         ...itemStyle,
-        left: `${leftPosition + 2}px`,
+        insetInlineStart: `${leftPosition + 2}px`,
         width: `${COLUMN_WIDTH - 4}px`,
         top: `${topPosition}px`,
       }}
     >
-      <TimelineIcon src={icon} alt="vlucht" />
+      <TimelineIcon src={icon} alt={translate('flightAlt')} />
       <span className="text-[9px] leading-tight font-bold">
         {label}
         {suffix}
@@ -361,7 +383,14 @@ function AccommodationItems({ accommodations, getPosition, itemStyle }: Accommod
         if (!accommodation.check_in_date || !accommodation.check_out_date) {
           return null;
         }
-        return renderAccommodationItem({ accommodation, index, getPosition, itemStyle });
+        return (
+          <AccommodationItem
+            key={`stay-${index}`}
+            accommodation={accommodation}
+            getPosition={getPosition}
+            itemStyle={itemStyle}
+          />
+        );
       })}
     </>
   );
@@ -369,39 +398,54 @@ function AccommodationItems({ accommodations, getPosition, itemStyle }: Accommod
 
 interface AccommodationItemInput {
   accommodation: BookingAccommodation;
-  index: number;
   getPosition: (dateStr: string | null) => number;
   itemStyle: React.CSSProperties;
 }
 
-function renderAccommodationItem({
-  accommodation,
-  index,
-  getPosition,
-  itemStyle,
-}: AccommodationItemInput) {
-  const startPos = getPosition(accommodation.check_in_date as string);
-  const endPos = getPosition(accommodation.check_out_date as string);
-  const width = Math.max(endPos - startPos, COLUMN_WIDTH);
-  const nights = Math.round(
+function nightsOf(accommodation: BookingAccommodation): number {
+  return Math.round(
     (new Date(accommodation.check_out_date as string).getTime() -
       new Date(accommodation.check_in_date as string).getTime()) /
       DAY_MS,
   );
+}
+
+/** How far the rows under the stays move down, so no grown block is covered. */
+function rowShiftFor(accommodations: BookingAccommodation[]): number {
+  const grows = accommodations?.some((stay) => stay.upgrade_hotel_name && nightsOf(stay) <= 1);
+  return grows ? NARROW_UPGRADE_SHIFT : 0;
+}
+
+function AccommodationItem({ accommodation, getPosition, itemStyle }: AccommodationItemInput) {
+  const translate = useTranslations('public.booking.timeline');
+  const startPos = getPosition(accommodation.check_in_date as string);
+  const endPos = getPosition(accommodation.check_out_date as string);
+  const width = Math.max(endPos - startPos, COLUMN_WIDTH);
+  const nights = nightsOf(accommodation);
+
+  // The block grows for the upgrade hotel, whose name must be read in full.
+  const heightClass = accommodation.upgrade_hotel_name ? 'h-auto min-h-20' : 'h-20';
 
   return (
     <div
-      key={`stay-${index}`}
-      className={`${BASE_ITEM_CLASS} top-32 z-20 h-20`}
-      style={{ ...itemStyle, left: `${startPos + 2}px`, width: `${width - 4}px` }}
+      className={`${BASE_ITEM_CLASS} top-32 z-20 ${heightClass}`}
+      style={{ ...itemStyle, insetInlineStart: `${startPos + 2}px`, width: `${width - 4}px` }}
     >
       <div className="mb-0.5 flex w-full flex-col items-center">
-        <TimelineIcon src="/travel/verblijf.png" alt="verblijf" />
-        <span className="line-clamp-2 text-[9px] font-bold">
-          {accommodation.hotel_name || accommodation.city}
+        <TimelineIcon src="/travel/verblijf.png" alt={translate('stayAlt')} />
+        <span
+          className={`${accommodation.upgrade_hotel_name ? 'line-clamp-1' : 'line-clamp-2'} text-[9px] font-bold`}
+        >
+          <bdi>{accommodation.hotel_name || accommodation.city}</bdi>
         </span>
+        {accommodation.upgrade_hotel_name && (
+          <UpgradeHotelBadge
+            hotel={accommodation.upgrade_hotel_name}
+            className="mt-0.5 max-w-full px-1 text-[8px] break-words"
+          />
+        )}
       </div>
-      <div className="mt-auto text-[8px] opacity-80">{nights} nachten</div>
+      <div className="mt-auto text-[8px] opacity-80">{translate('nights', { count: nights })}</div>
     </div>
   );
 }
@@ -414,6 +458,8 @@ function TransportItems({
   getPosition,
   itemStyle,
 }: TransportItemsProps) {
+  const translate = useTranslations('public.booking.timeline');
+  const wording = routeWordingOf(useAppLocale(), translate('unknownCity'));
   const dayStr = toYMD(day);
   const dailyTransports = filterIntercityTransport(transport, dayStr);
 
@@ -426,17 +472,19 @@ function TransportItems({
   return (
     <div key={`transport-day-${dayIndex}`}>
       {dailyTransports.map((transportItem, index) => {
-        const currentTop = TRANSPORT_BASE_TOP + index * TRANSPORT_STACK_OFFSET;
-        const label = buildTransportLabel(transportItem, accommodations);
-        return renderTransportItem({
-          transportItem,
-          dayIndex,
-          index,
-          topPosition: currentTop,
-          leftPosition: position,
-          itemStyle,
-          label,
-        });
+        const currentTop =
+          TRANSPORT_BASE_TOP + rowShiftFor(accommodations) + index * TRANSPORT_STACK_OFFSET;
+        const label = buildTransportLabel(transportItem, accommodations, wording);
+        return (
+          <TransportItem
+            key={`trans-${dayIndex}-${index}`}
+            transportItem={transportItem}
+            topPosition={currentTop}
+            leftPosition={position}
+            itemStyle={itemStyle}
+            label={label}
+          />
+        );
       })}
     </div>
   );
@@ -461,42 +509,42 @@ function filterIntercityTransport(
 
 interface TransportItemInput {
   transportItem: Record<string, unknown>;
-  dayIndex: number;
-  index: number;
   topPosition: number;
   leftPosition: number;
   itemStyle: React.CSSProperties;
   label: string;
 }
 
-function renderTransportItem({
+function TransportItem({
   transportItem,
-  dayIndex,
-  index,
   topPosition,
   leftPosition,
   itemStyle,
   label,
 }: TransportItemInput) {
+  const translate = useTranslations('public.booking.timeline');
   return (
     <div
-      key={`trans-${dayIndex}-${index}`}
       className={`${BASE_ITEM_CLASS} h-20`}
       style={{
         ...itemStyle,
-        left: `${leftPosition + 2}px`,
+        insetInlineStart: `${leftPosition + 2}px`,
         width: `${COLUMN_WIDTH - 4}px`,
         top: `${topPosition}px`,
         zIndex: 30,
       }}
     >
-      <TimelineIcon src={getTransportIconSrc(transportItem)} alt="transport" size="medium" />
+      <TimelineIcon
+        src={getTransportIconSrc(transportItem)}
+        alt={translate('transportAlt')}
+        size="medium"
+      />
       <span className="line-clamp-3 text-[8px] leading-tight font-bold">{label}</span>
     </div>
   );
 }
 
-function ActivityItems({ activities, getPosition, itemStyle }: ActivityItemsProps) {
+function ActivityItems({ activities, top, getPosition, itemStyle }: ActivityItemsProps) {
   const umrahActivities = activities?.filter(isUmrahActivity) || [];
 
   return (
@@ -505,34 +553,43 @@ function ActivityItems({ activities, getPosition, itemStyle }: ActivityItemsProp
         if (!activity.datum) {
           return null;
         }
-        return renderActivityItem({ activity, index, getPosition, itemStyle });
+        return (
+          <ActivityItem
+            key={`act-${index}`}
+            activity={activity}
+            top={top}
+            getPosition={getPosition}
+            itemStyle={itemStyle}
+          />
+        );
       })}
     </>
   );
 }
 
 interface ActivityItemInput {
+  top: number;
   activity: Record<string, unknown>;
-  index: number;
   getPosition: (dateStr: string | null) => number;
   itemStyle: React.CSSProperties;
 }
 
-function renderActivityItem({ activity, index, getPosition, itemStyle }: ActivityItemInput) {
+function ActivityItem({ activity, top, getPosition, itemStyle }: ActivityItemInput) {
+  const translate = useTranslations('public.booking.timeline');
   const position = getPosition(activity.datum as string);
   return (
     <div
-      key={`act-${index}`}
-      className={`${BASE_ITEM_CLASS} top-80 h-20`}
+      className={`${BASE_ITEM_CLASS} h-20`}
       style={{
         ...itemStyle,
-        left: `${position + 2}px`,
+        top: `${top}px`,
+        insetInlineStart: `${position + 2}px`,
         width: `${COLUMN_WIDTH - 4}px`,
       }}
     >
-      <TimelineIcon src="/travel/umrah.png" alt="umrah" size="medium" />
+      <TimelineIcon src="/travel/umrah.png" alt={translate('umrahAlt')} size="medium" />
       <span className="line-clamp-3 text-[9px] leading-tight font-bold">
-        Verrichten van de Umrah
+        {translate('umrahActivity')}
       </span>
     </div>
   );
@@ -594,7 +651,12 @@ function TimelineItemsGroup({
           itemStyle={itemStyle}
         />
       ))}
-      <ActivityItems activities={activities} getPosition={getPosition} itemStyle={itemStyle} />
+      <ActivityItems
+        activities={activities}
+        top={ACTIVITY_TOP + rowShiftFor(accommodations)}
+        getPosition={getPosition}
+        itemStyle={itemStyle}
+      />
     </>
   );
 }
@@ -610,8 +672,9 @@ function TimelineCanvas({
   itemStyle,
   timelineWidth,
 }: TimelineCanvasProps) {
+  const translate = useTranslations('public.booking.timeline');
   const gridStyle = {
-    height: `${CONTAINER_HEIGHT}px`,
+    height: `${CONTAINER_HEIGHT + rowShiftFor(accommodations)}px`,
     width: `${timelineWidth}px`,
     minWidth: '100%',
   };
@@ -620,7 +683,7 @@ function TimelineCanvas({
       className="no-scrollbar w-full overflow-x-auto"
       tabIndex={0}
       role="region"
-      aria-label="Reisschema"
+      aria-label={translate('regionLabel')}
     >
       <div
         className="relative rounded-xl border border-gray-100/50 bg-yellow-50/20"
@@ -651,15 +714,20 @@ export default function MobileTimeline({
   activities,
   buttonColor,
 }: MobileTimelineProps) {
+  const translate = useTranslations('public.booking.timeline');
+  const heroText = useTranslations('public.booking.hero');
+  const locale = useAppLocale();
   const getPosition = createPositionCalculator(trip.start_date);
   const itemStyle = { backgroundColor: buttonColor || '#b8860b' };
   const timelineWidth = Math.max(days.length * COLUMN_WIDTH, 350);
   const dateRange =
-    trip.start_date && trip.end_date ? formatDateRange(trip.start_date, trip.end_date) : '';
+    trip.start_date && trip.end_date
+      ? formatBookingDateRange(trip.start_date, trip.end_date, { locale, translate: heroText })
+      : '';
 
   return (
     <div className="mx-4 mb-8 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-      <h2 className="mb-1 text-lg font-bold">Zo ziet uw reis eruit</h2>
+      <h2 className="mb-1 text-lg font-bold">{translate('title')}</h2>
       <p className="mb-6 text-xs text-gray-500">{dateRange}</p>
       <TimelineCanvas
         trip={trip}

@@ -1,8 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import BookingErrorAlert from '@/components/booking/BookingErrorAlert';
+
+import { intlRenderers } from '../../stubs/intl-render';
+
+const { render } = intlRenderers();
 
 describe('BookingErrorAlert (card #319)', () => {
   it('announces the message as an alert', () => {

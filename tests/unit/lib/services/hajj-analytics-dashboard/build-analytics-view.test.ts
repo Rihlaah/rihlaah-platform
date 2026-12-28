@@ -73,6 +73,11 @@ describe('toAnalyticsSeasonContent', () => {
     email: null,
     phone: null,
     hajj_enabled: true,
+    address: null,
+    postal_code: null,
+    city: null,
+    coc_number: null,
+    vat_number: null,
   };
 
   it('uses the texts the visitors saw, with the organisation name filled in', () => {
@@ -87,7 +92,7 @@ describe('toAnalyticsSeasonContent', () => {
     );
 
     expect(content.steps).toHaveLength(11);
-    expect(content.phaseTitles[0]).toBe('Voorbereiden met Voorbeeld Reizen');
+    expect(content.phaseTitles[0]).toBe('Voorbereiden met ons');
     expect(content.faqQuestions[0]).toBe('Wat is Nusuk?');
   });
 

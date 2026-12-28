@@ -22,11 +22,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // to the "(niet in lijst)" fallback instead.
 const TRIP_FLIGHT_DASHBOARD_COLUMNS = '*';
 
-const TRIP_ACCOMMODATION_DASHBOARD_COLUMNS =
-  'id, trip_id, city, hotel_name, check_in_date, check_out_date, check_in_time, check_out_time';
+// All columns: `upgrade_of_id` (card #801) does not exist on a database without it.
+const TRIP_ACCOMMODATION_DASHBOARD_COLUMNS = '*';
 
 const TRIP_TRANSPORT_DASHBOARD_COLUMNS =
-  'id, trip_id, route_name, transport_type, transport_date, transport_time';
+  'id, trip_id, route_name, transport_type, transport_date, transport_time, time_zone';
 
 const TRIP_PILGRIM_DASHBOARD_COLUMNS =
   '*, pilgrim:pilgrims(id, first_name, last_name, email, mobile, profile_photo_url)';
@@ -36,6 +36,20 @@ type DashboardClient = SupabaseClient;
 interface TripPilgrimRow {
   pilgrim: { id: string };
   room_type_booked?: string | null;
+  // Absent while the backend has no trip_pilgrims.booking_pilgrim_id column yet.
+  booking_pilgrim_id?: string | null;
+  booking_number?: string | null;
+}
+
+interface BookingLink {
+  bookingId: string;
+  bookingNumber: string | null;
+}
+
+interface BookingPilgrimLinkRow {
+  id: string;
+  booking_id: string;
+  booking: { booking_number: string | null } | null;
 }
 
 interface GroupPilgrimRow {
@@ -107,6 +121,38 @@ async function fetchTripRelatedData(client: DashboardClient, tripId: string) {
   return { flights, accommodations, transport, tripPilgrims };
 }
 
+// Card #636: resolves trip_pilgrims.booking_pilgrim_id to the booking, so the
+// trip page can link to it and name its booking number.
+async function fetchBookingLinks(
+  client: DashboardClient,
+  tripPilgrims: TripPilgrimRow[],
+): Promise<Map<string, BookingLink>> {
+  const bookingPilgrimIds = tripPilgrims
+    .map((tp) => tp.booking_pilgrim_id)
+    .filter((id): id is string => Boolean(id));
+  const links = new Map<string, BookingLink>();
+  if (bookingPilgrimIds.length === 0) {
+    return links;
+  }
+
+  const { data, error } = await client
+    .from('booking_pilgrims')
+    .select('id, booking_id, booking:bookings(booking_number)')
+    .in('id', bookingPilgrimIds);
+
+  if (error) {
+    throw new Error(`Database error: ${error.message}`);
+  }
+
+  for (const row of (data ?? []) as unknown as BookingPilgrimLinkRow[]) {
+    links.set(row.id, {
+      bookingId: row.booking_id,
+      bookingNumber: row.booking?.booking_number ?? null,
+    });
+  }
+  return links;
+}
+
 // A pilgrim row can be linked to several trips (complete-profile matches
 // existing pilgrims by e-mail / passport / name + birthdate) and holds one
 // group_pilgrims row per trip, so the lookup must be scoped to this trip or
@@ -137,11 +183,20 @@ async function buildPilgrimsWithGroups(
     pilgrimGroupMap.set(gp.pilgrim_id, group?.group_name ?? null);
   });
 
-  return tripPilgrims.map((tp) => ({
-    ...tp.pilgrim,
-    group_name: pilgrimGroupMap.get(tp.pilgrim.id) ?? null,
-    room_type_booked: tp.room_type_booked ?? null,
-  }));
+  const bookingLinks = await fetchBookingLinks(client, tripPilgrims);
+
+  return tripPilgrims.map((tp) => {
+    const bookingPilgrimId = tp.booking_pilgrim_id ?? null;
+    const link = bookingPilgrimId ? bookingLinks.get(bookingPilgrimId) : undefined;
+    return {
+      ...tp.pilgrim,
+      group_name: pilgrimGroupMap.get(tp.pilgrim.id) ?? null,
+      room_type_booked: tp.room_type_booked ?? null,
+      booking_pilgrim_id: bookingPilgrimId,
+      booking_number: link?.bookingNumber ?? tp.booking_number ?? null,
+      booking_id: link?.bookingId ?? null,
+    };
+  });
 }
 
 export async function getTripDashboardData(tripId: string): Promise<TripWithDetails> {

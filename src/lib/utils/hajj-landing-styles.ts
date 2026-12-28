@@ -76,3 +76,9 @@ export const REGISTER_ANCHOR = '#stap-1-aanmelden';
 // where every photo is made.
 export const AFTER_REGISTRATION_ANCHOR = '#stap-2-documenten-klaarzetten';
 export const PHOTO_STEP_ANCHOR = AFTER_REGISTRATION_ANCHOR;
+
+// The optional lists of a season (days, guides, reviews; card #763): a title straight on the page
+// and one card per item.
+export const LIST_SECTION_TITLE = 'mb-3 text-3xl font-bold text-[var(--hajj-ink-page)]';
+export const LIST_CARD =
+  'rounded-2xl border border-[var(--hajj-line)] bg-[var(--hajj-surface)] p-6';

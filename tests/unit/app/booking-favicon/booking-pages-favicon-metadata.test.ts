@@ -51,6 +51,8 @@ vi.mock('@/lib/supabase/admin', () => ({
       builder.single = builder.maybeSingle;
       return builder;
     },
+    // booking_balance is not needed for metadata; an unreadable balance is fine.
+    rpc: async () => ({ data: null, error: { message: 'not available' } }),
   }),
 }));
 

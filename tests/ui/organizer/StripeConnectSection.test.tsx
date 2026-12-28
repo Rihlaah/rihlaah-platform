@@ -1,9 +1,17 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import StripeConnectSection from '@/components/organizer/StripeConnectSection';
 
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
 import type { StripeConnectionState } from '@/lib/services/payment/online-payment-availability';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 function renderSection(state: StripeConnectionState, overrides = {}) {
   render(
@@ -14,6 +22,7 @@ function renderSection(state: StripeConnectionState, overrides = {}) {
       onConnectStripe={vi.fn()}
       {...overrides}
     />,
+    { wrapper },
   );
 }
 

@@ -26,11 +26,15 @@ export default tseslint.config(
   // Global ignores
   {
     ignores: [
+      '**/*.webp',
+      // In a git worktree `.git` is a one-line pointer file; never lint it.
+      '.git',
       '.next/',
       '.nvmrc',
       '.pnpmfile.cjs',
       'node_modules/',
       'coverage/',
+      'coverage-room-matcher/',
       'backups/',
       '_DELETE_ME_apps/',
       'supabase/.temp/',

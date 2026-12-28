@@ -2,56 +2,25 @@
 
 import { useRef } from 'react';
 
+import { translateNusukMessage } from '@/lib/hajj-photo/nusuk-messages';
+import { NUSUK_PASFOTO_MIN_SOURCE } from '@/lib/hajj-photo/nusuk-photo-rules';
 import {
   ERROR_TEXT,
   MUTED,
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from '@/lib/hajj-photo/photo-tool-classes';
-import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import PhotoFileInputs from './PhotoFileInputs';
+import { usePhotoCopy } from './PhotoSubject';
 
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 
-const GUIDANCE: Record<NusukPhotoKind, string[]> = {
-  pasfoto: [
-    'Kijk recht in de camera, met uw schouders in beeld.',
-    'Sta voor een lichte, effen achtergrond, zoals een witte muur.',
-    'Uw gezicht is helemaal zichtbaar: geen zonnebril of pet. Een hoofddoek mag, zolang uw gezicht vrij blijft.',
-  ],
-  passport: [
-    'Leg uw paspoort geopend op een vlakke, effen ondergrond.',
-    'Fotografeer de pagina met uw foto en de twee regels onderaan (de coderegels).',
-    'Zorg voor goed licht, zonder weerspiegeling.',
-  ],
-};
-
-const INFORMAL_GUIDANCE: Record<NusukPhotoKind, string[]> = {
-  pasfoto: [
-    'Kijk recht in de camera, met je schouders in beeld.',
-    'Sta voor een lichte, effen achtergrond, zoals een witte muur.',
-    'Zorg dat je gezicht helemaal zichtbaar is, zonder zonnebril of pet. Een hoofddoek mag, zolang je gezicht vrij blijft.',
-  ],
-  passport: [
-    'Leg je paspoort geopend op een vlakke, effen ondergrond.',
-    'Fotografeer de pagina met je foto en de twee coderegels onderaan.',
-    'Zorg voor goed licht, zonder weerspiegeling.',
-  ],
-};
-
-const COPY: Record<NusukPhotoKind, { pick: string; camera: string; help: string }> = {
-  pasfoto: {
-    pick: 'Foto kiezen',
-    camera: 'Selfie maken',
-    help: 'Kies een foto van uzelf. JPG, PNG of HEIC, minimaal 480 x 640 pixels.',
-  },
-  passport: {
-    pick: 'Foto kiezen',
-    camera: 'Foto maken met camera',
-    help: 'Kies een foto van de gegevenspagina van uw paspoort. Een pdf werkt niet.',
-  },
-};
+const PASFOTO_SOURCE_SIZE = `${NUSUK_PASFOTO_MIN_SOURCE.shortSide} x ${NUSUK_PASFOTO_MIN_SOURCE.longSide}`;
+const GUIDANCE_LINES = 3;
+const GUIDANCE_NUMBERS = Array.from({ length: GUIDANCE_LINES }, (_, index) => index + 1);
 
 // Finding 2026-12-11: the camera button only on a phone or tablet. A computer with a mouse has
 // a fine pointer, and there the camera input would only open the same file picker again.
@@ -65,20 +34,16 @@ interface PhotoChooseStepProps {
 }
 
 function PhotoGuidance({ kind }: { kind: NusukPhotoKind }) {
-  const text = useHajjCopy();
+  const copy = usePhotoCopy();
+  const locale = useAppLocale();
+  const values =
+    kind === 'pasfoto' ? { size: isolateLeftToRight(PASFOTO_SOURCE_SIZE, locale) } : undefined;
   return (
     <>
-      <p className={MUTED}>
-        {text(
-          COPY[kind].help,
-          kind === 'pasfoto'
-            ? 'Kies een foto van jezelf. JPG, PNG of HEIC, minimaal 480 x 640 pixels.'
-            : 'Kies een foto van de gegevenspagina van je paspoort. Een pdf werkt niet.',
-        )}
-      </p>
-      <ul className={`list-disc space-y-1 pl-5 text-sm ${MUTED}`}>
-        {GUIDANCE[kind].map((line, index) => (
-          <li key={line}>{text(line, INFORMAL_GUIDANCE[kind][index])}</li>
+      <p className={MUTED}>{copy(`photo.choose.help.${kind}`, values)}</p>
+      <ul className={`list-disc space-y-1 ps-5 text-sm ${MUTED}`}>
+        {GUIDANCE_NUMBERS.map((number) => (
+          <li key={number}>{copy(`photo.choose.guidance.${kind}.${number}`)}</li>
         ))}
       </ul>
     </>
@@ -88,7 +53,8 @@ function PhotoGuidance({ kind }: { kind: NusukPhotoKind }) {
 export default function PhotoChooseStep({ kind, error, isBusy, onPick }: PhotoChooseStepProps) {
   const pickInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
-  const copy = COPY[kind];
+  const copy = usePhotoCopy();
+  const translate = usePhotoCopy();
   return (
     <div className="flex flex-col gap-4">
       <PhotoGuidance kind={kind} />
@@ -99,7 +65,7 @@ export default function PhotoChooseStep({ kind, error, isBusy, onPick }: PhotoCh
           disabled={isBusy}
           onClick={() => pickInput.current?.click()}
         >
-          {isBusy ? 'Bezig\u2026' : copy.pick}
+          {isBusy ? copy('photo.busy') : copy('photo.choose.pick')}
         </button>
         <button
           type="button"
@@ -107,7 +73,7 @@ export default function PhotoChooseStep({ kind, error, isBusy, onPick }: PhotoCh
           disabled={isBusy}
           onClick={() => cameraInput.current?.click()}
         >
-          {copy.camera}
+          {copy(kind === 'pasfoto' ? 'photo.choose.cameraSelfie' : 'photo.choose.cameraPassport')}
         </button>
       </div>
       <PhotoFileInputs
@@ -118,7 +84,7 @@ export default function PhotoChooseStep({ kind, error, isBusy, onPick }: PhotoCh
       />
       {error && (
         <p role="alert" className={ERROR_TEXT}>
-          {error}
+          {translateNusukMessage(error, translate)}
         </p>
       )}
     </div>

@@ -1,0 +1,92 @@
+{
+  "errors": {
+    "invalidUser": "Invalid user.",
+    "userNotFound": "User not found."
+  },
+  "ownApp": {
+    "signIn": "Guides and pilgrims of your organization sign in to the <app>{appName}</app> app. Organizers sign in here, with their Rihlaah account."
+  },
+  "resendActivation": {
+    "label": "Resend activation email",
+    "busy": "Working...",
+    "sent": "Activation email sent",
+    "failed": "The activation email could not be sent. Please try again later."
+  },
+  "edit": {
+    "title": "Edit organizer",
+    "errorTitle": "Error",
+    "section": "Details",
+    "back": "Back to My organisation",
+    "fields": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email address",
+      "mobile": "Mobile",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "pending": "Pending"
+    },
+    "actions": {
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving..."
+    },
+    "messages": {
+      "saveFailed": "An error occurred while saving the organizer",
+      "loadFailed": "An error occurred while loading the data",
+      "notFound": "Organizer not found",
+      "noAccess": "You do not have access to this organizer",
+      "saved": "Organizer updated successfully",
+      "deleted": "Organizer deleted successfully",
+      "deleteFailed": "An error occurred while deleting the organizer",
+      "confirmDelete": "Are you sure you want to delete {name}? This action cannot be undone."
+    }
+  },
+  "mobileOrganizers": {
+    "title": "Mobile organizers",
+    "label": "Mobile organizer",
+    "intro": "A mobile organizer sees all trips of your organization in the app and can do everything a guide can do there, under their own name. A mobile organizer has no access to this portal.",
+    "add": "Add",
+    "addTitle": "Add a new mobile organizer",
+    "adding": "Adding...",
+    "cancel": "Cancel",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email address",
+    "status": "Status",
+    "activation": "Activation",
+    "signedIn": "Signed in",
+    "invited": "Invited",
+    "resendNotice": "If this person has no password yet, a new activation link has been sent. Otherwise they can sign in with their existing password.",
+    "noAccountPages": "The mobile organizer was added, but no activation e-mail was sent: no account pages are set up for this app.",
+    "actions": "Actions",
+    "statusActive": "Active",
+    "statusInactive": "Blocked",
+    "statusPending": "Pending",
+    "block": "Block",
+    "unblock": "Unblock",
+    "remove": "Remove",
+    "empty": "No mobile organizers found",
+    "loadFailed": "The mobile organizers could not be loaded.",
+    "confirmRemove": "Are you sure you want to remove {name} as a mobile organizer? Other roles of this person stay.",
+    "confirmSharedBlock": "{name} also has another role in your organization (for example guide or pilgrim). Blocking also blocks that access. Continue?",
+    "confirmSharedUnblock": "{name} also has another role in your organization (for example guide or pilgrim). Unblocking also restores that access. Continue?",
+    "confirmInactiveAdd": "{name} is already in your organization, but that account is not active (blocked or outside the trip period). Adding them as a mobile organizer makes a pilgrim account active again. A blocked guide stays blocked until you unblock them. Continue?",
+    "errors": {
+      "alreadyOrganizer": "This person is already an organizer of your organization.",
+      "alreadyMobileOrganizer": "This person is already a mobile organizer.",
+      "duplicate": "An account with this email address already exists in your organization.",
+      "conflict": "This person was changed in the meantime. Please try again.",
+      "sharedAccess": "This person has another role too. Confirm that the status applies to it as well.",
+      "notFound": "Mobile organizer not found.",
+      "invalidRequest": "Invalid request.",
+      "failed": "Something went wrong. Please try again later.",
+      "rateLimited": "Too many attempts. Try again in 15 minutes.",
+      "appDisabled": "This company's app is disabled: no people can be added."
+    }
+  }
+}

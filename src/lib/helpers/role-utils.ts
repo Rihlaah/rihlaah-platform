@@ -71,13 +71,20 @@ export function hasMultipleRoles(userRole: string[] | null | undefined): boolean
 }
 
 /**
+ * "Mobiele organisator" (card #817): works in the mobile app only and has no
+ * platform access or right of any kind.
+ */
+export const APP_ORGANIZER_ROLE = 'app_organizer';
+
+/**
  * Roles that never act on the web platform:
  * - `guide` has no web dashboard — it is mobile-app only.
+ * - `app_organizer` is mobile-app only as well.
  * - `admin` works in the separate admin app (rihlaah-admin, card #279). Whether
  *   an account holding `admin` may use the platform at all is decided by
  *   `resolvePlatformAccess` in `src/lib/auth/platform-access.ts`.
  */
-export const PLATFORM_BLOCKED_ROLES: readonly string[] = ['admin', 'guide'];
+export const PLATFORM_BLOCKED_ROLES: readonly string[] = ['admin', 'guide', APP_ORGANIZER_ROLE];
 
 /**
  * Filter out roles that are not accessible from the web platform.
@@ -85,4 +92,25 @@ export const PLATFORM_BLOCKED_ROLES: readonly string[] = ['admin', 'guide'];
  */
 export function filterWebAccessibleRoles(roles: string[]): string[] {
   return roles.filter((role) => !PLATFORM_BLOCKED_ROLES.includes(role));
+}
+
+/** Roles a dashboard role switcher may offer. */
+export function filterAssignableRoles(roles: string[]): string[] {
+  return roles.filter((role) => role !== 'admin' && role !== APP_ORGANIZER_ROLE);
+}
+
+/** A `users` row that only exists for the app organizer role, as far as the web goes. */
+export function isAppOrganizerOnly(roles: string[]): boolean {
+  return roles.includes(APP_ORGANIZER_ROLE) && filterWebAccessibleRoles(roles).length === 0;
+}
+
+/**
+ * The role a row lands on without a stored choice. Null when the row has no
+ * dashboard at all: an app organizer must never fall back to the pilgrim one.
+ */
+export function resolveDefaultWebRole(roles: string[]): string | null {
+  if (isAppOrganizerOnly(roles)) {
+    return null;
+  }
+  return getPrimaryRole(filterWebAccessibleRoles(roles)) ?? 'pilgrim';
 }

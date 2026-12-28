@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { processCompletion } from '@/lib/services/booking/booking-completion-service';
+
 // Card #652: complete-profile must run the partial-room check after the
 // completion RPC, and must still succeed when that check throws.
 
-process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
+// Set before the static import above runs, so no real Resend client is built; a dynamic import
+// in each test paid the whole module graph against the 5 s timeout on a busy machine.
+vi.hoisted(() => {
+  process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 'test-resend-key';
+});
 
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({
@@ -50,8 +56,7 @@ vi.mock('@/lib/services/pilgrim/passport-update-link-service', () => ({
 }));
 vi.mock('@/lib/email/passport-expiry', () => ({ sendBrandedPassportExpiryAlert: vi.fn() }));
 
-async function complete() {
-  const { processCompletion } = await import('@/lib/services/booking/booking-completion-service');
+function complete() {
   return processCompletion({
     token: 'token-1',
     pilgrims: [{ first_name: 'Mohammed', last_name: 'Test', preferred_roomtype: '3-persoons' }],

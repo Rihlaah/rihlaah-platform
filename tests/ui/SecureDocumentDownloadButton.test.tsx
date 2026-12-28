@@ -1,8 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SecureDocumentDownloadButton from '@/components/documents/SecureDocumentDownloadButton';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const { viewDocumentMock, FakeSecureDocumentError } = vi.hoisted(() => {
   class HoistedSecureDocumentError extends Error {
@@ -66,6 +74,7 @@ function renderButton() {
     >
       icon
     </SecureDocumentDownloadButton>,
+    { wrapper },
   );
 }
 
@@ -226,6 +235,7 @@ describe('SecureDocumentDownloadButton for a Hajj registration (card #683)', () 
       >
         icon
       </SecureDocumentDownloadButton>,
+      { wrapper },
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'Pasfoto downloaden' }));

@@ -1,8 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import DocumentUploadForm from '@/components/documents/DocumentUploadForm';
+
+import { intlWrapper } from '../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const TYPE_OPTIONS = [
   { value: 'paspoort', label: 'Paspoort' },
@@ -25,6 +33,7 @@ function renderForm(overrides: Partial<React.ComponentProps<typeof DocumentUploa
       onCancel={onCancel}
       {...overrides}
     />,
+    { wrapper },
   );
   return { onUpload, onCancel, user: userEvent.setup() };
 }

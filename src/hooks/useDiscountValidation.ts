@@ -1,8 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { validateDiscountCode } from '@/lib/actions/validate-discount';
+
+type DiscountTranslate = ReturnType<typeof useTranslations<'public.booking.discount'>>;
 
 interface DiscountValidationOptions {
   organizationId: string;
@@ -30,6 +33,7 @@ export interface DiscountValidationState {
 }
 
 interface RevalidateParams {
+  translate: DiscountTranslate;
   code: string;
   organizationId: string;
   tripId: string;
@@ -45,6 +49,7 @@ interface RevalidateParams {
 }
 
 interface InternalDiscountState {
+  translate: DiscountTranslate;
   organizationId: string;
   tripId: string;
   subTotal: number;
@@ -73,6 +78,7 @@ function shouldRevalidateDiscount(state: InternalDiscountState): boolean {
 
 function buildRevalidateParams(state: InternalDiscountState): RevalidateParams {
   return {
+    translate: state.translate,
     code: state.lastValidatedCode!,
     organizationId: state.organizationId,
     tripId: state.tripId,
@@ -164,8 +170,10 @@ function useDiscountValidationState() {
 function buildInternalState(
   options: DiscountValidationOptions,
   localState: ReturnType<typeof useDiscountValidationState>,
+  translate: DiscountTranslate,
 ): InternalDiscountState {
   return {
+    translate,
     organizationId: options.organizationId,
     tripId: options.tripId,
     subTotal: options.subTotal,
@@ -185,15 +193,16 @@ function buildInternalState(
 }
 
 export function useDiscountValidation(options: DiscountValidationOptions): DiscountValidationState {
+  const translate = useTranslations('public.booking.discount');
   const localState = useDiscountValidationState();
-  const internalState = buildInternalState(options, localState);
+  const internalState = buildInternalState(options, localState, translate);
 
   useDiscountRevalidation(internalState);
   useClearRemovedCodeEffect(options.discountCodeId, localState);
 
   const handleApplyDiscount = async () => {
     if (!localState.discountCode.trim()) {
-      localState.setDiscountError('Voer een kortingscode in');
+      localState.setDiscountError(translate('enterCode'));
       return;
     }
     await applyDiscountCode({
@@ -223,6 +232,7 @@ export function useDiscountValidation(options: DiscountValidationOptions): Disco
 
 async function revalidateAppliedCode(params: RevalidateParams): Promise<void> {
   const {
+    translate,
     code,
     organizationId,
     tripId,
@@ -247,20 +257,20 @@ async function revalidateAppliedCode(params: RevalidateParams): Promise<void> {
     if (result.success) {
       setDiscountAmount(result.discountAmount);
       setDiscountCodeId(result.codeId || null);
-      setDiscountMessage(result.message || 'Korting toegepast');
+      setDiscountMessage(result.message || translate('appliedShort'));
       setDiscountError(null);
       setLastValidatedSubtotal(subTotal);
       setLastValidatedPaxCount(paxCount);
     } else {
       setDiscountAmount(0);
       setDiscountCodeId(null);
-      setDiscountError(result.message || 'Code niet meer geldig voor dit bedrag');
+      setDiscountError(result.message || translate('stillInvalid'));
       setDiscountMessage(null);
     }
   } catch {
     setDiscountAmount(0);
     setDiscountCodeId(null);
-    setDiscountError('Korting kon niet opnieuw worden gevalideerd. Controleer de code opnieuw.');
+    setDiscountError(translate('revalidateFailed'));
     setDiscountMessage(null);
   } finally {
     setIsValidating(false);
@@ -273,6 +283,7 @@ interface ApplyParams extends RevalidateParams {
 
 async function applyDiscountCode(params: ApplyParams): Promise<void> {
   const {
+    translate,
     code,
     organizationId,
     tripId,
@@ -298,7 +309,7 @@ async function applyDiscountCode(params: ApplyParams): Promise<void> {
     if (result.success) {
       setDiscountAmount(result.discountAmount);
       setDiscountCodeId(result.codeId || null);
-      setDiscountMessage(result.message || 'Korting toegepast');
+      setDiscountMessage(result.message || translate('appliedShort'));
       setDiscountError(null);
       setLastValidatedSubtotal(subTotal);
       setLastValidatedPaxCount(paxCount);
@@ -306,14 +317,14 @@ async function applyDiscountCode(params: ApplyParams): Promise<void> {
     } else {
       setDiscountAmount(0);
       setDiscountCodeId(null);
-      setDiscountError(result.message || 'Code niet geldig');
+      setDiscountError(result.message || translate('notValid'));
       setDiscountMessage(null);
       setLastValidatedCode(null);
     }
   } catch {
     setDiscountAmount(0);
     setDiscountCodeId(null);
-    setDiscountError('Er is een fout opgetreden bij het valideren van de code');
+    setDiscountError(translate('validationFailed'));
     setDiscountMessage(null);
   } finally {
     setIsValidating(false);

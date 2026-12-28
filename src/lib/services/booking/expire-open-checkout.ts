@@ -21,7 +21,12 @@ async function fetchStripeAccountId(organizationId: string): Promise<string | nu
 
 // The session id is not stored on our side, so the open sessions of the
 // connected account are matched on the booking id in their metadata.
-async function expireSessionsOf(booking: ReplacedBooking, stripeAccount: string): Promise<void> {
+// Throws when Stripe fails: the checkout (UC-CHAOS-011/013) then starts no
+// new session, as an older one might still be open.
+export async function expireOpenSessionsOfBooking(
+  booking: ReplacedBooking,
+  stripeAccount: string,
+): Promise<void> {
   const stripe = getBookingStripeClient();
   const createdSince = Math.floor(Date.parse(booking.createdAt) / MILLISECONDS_PER_SECOND);
   const { data: openSessions } = await stripe.checkout.sessions.list(
@@ -39,7 +44,7 @@ async function expireOne(booking: ReplacedBooking): Promise<void> {
   try {
     const stripeAccount = await fetchStripeAccountId(booking.organizationId);
     if (stripeAccount) {
-      await expireSessionsOf(booking, stripeAccount);
+      await expireOpenSessionsOfBooking(booking, stripeAccount);
     }
   } catch (error) {
     console.warn(

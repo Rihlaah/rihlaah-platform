@@ -2,6 +2,10 @@ import * as React from 'react';
 
 import { Column, Row, Section, Text } from '@react-email/components';
 
+import { directedStyles } from '@/lib/email/directed-styles';
+import { DUTCH_EMAIL_LANGUAGE, type EmailLanguage } from '@/lib/email/email-language';
+
+import { ltr, richTagsFor } from './EmailBidi';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -15,23 +19,44 @@ interface PaymentLinkEmailProps {
   amount: string; // Already formatted as currency string
   paymentLink: string;
   branding: EmailBranding;
+  // Card #703: the recipient's language. The sender passes `amount` already
+  // written in it. Default: Dutch.
+  language?: EmailLanguage;
 }
 
 // ============================================
 // Sub-components
 // ============================================
 
-const AmountBox = ({ amount, tripName }: { amount: string; tripName: string }) => (
-  <Section style={styles.financialBox}>
-    <Row style={styles.boxRow}>
-      <Column style={styles.boxColumn}>
-        <Text style={styles.boxTitle}>Te betalen bedrag</Text>
-        <Text style={styles.amount}>{amount}</Text>
-        <Text style={styles.boxSubtext}>Reis: {tripName}</Text>
-      </Column>
-    </Row>
-  </Section>
-);
+const AmountBox = ({
+  amount,
+  tripName,
+  language,
+}: {
+  amount: string;
+  tripName: string;
+  language: EmailLanguage;
+}) => {
+  const styles = directedStyles(baseStyles, language);
+  return (
+    <Section style={styles.financialBox}>
+      <Row style={styles.boxRow}>
+        <Column style={styles.boxColumn}>
+          <Text style={styles.boxTitle}>{language.translate('paymentLink.amountTitle')}</Text>
+          <Text style={styles.amount}>{ltr(language, amount)}</Text>
+          <Text style={styles.boxSubtext}>
+            {language.translate.rich('paymentLink.trip', { tripName, ...richTagsFor(language) })}
+          </Text>
+        </Column>
+      </Row>
+    </Section>
+  );
+};
+
+/** The subject line of the payment link mail. */
+export function paymentLinkSubject(tripName: string, language: EmailLanguage): string {
+  return language.translate('paymentLink.subject', { tripName });
+}
 
 // ============================================
 // Payment Link Email Component
@@ -44,26 +69,33 @@ export const PaymentLinkEmail = ({
   amount,
   paymentLink,
   branding,
+  language = DUTCH_EMAIL_LANGUAGE,
 }: PaymentLinkEmailProps) => {
-  const previewText = `Betaallink ontvangen voor je ${tripName} reis`;
+  const { translate } = language;
 
   return (
     <EmailLayout
-      previewText={previewText}
-      headerTitle="Betaallink"
+      previewText={translate('paymentLink.preview', { tripName })}
+      headerTitle={translate('paymentLink.headerTitle')}
       branding={branding}
-      cta={{ text: 'Betaal nu', link: paymentLink }}
+      language={language}
+      cta={{ text: translate('paymentLink.payNow'), link: paymentLink }}
     >
-      <Section style={styles.section}>
-        <Text style={styles.greeting}>Beste {customerName},</Text>
-        <Text style={styles.paragraph}>
-          Hierbij ontvang je een betaallink voor boeking <strong>{bookingNumber}</strong> — reis{' '}
-          <strong>{tripName}</strong>.
+      <Section style={baseStyles.section}>
+        <Text style={baseStyles.greeting}>
+          {translate('common.greeting', { name: customerName })}
         </Text>
-        <Text style={styles.paragraph}>Klik op de knop hieronder om direct te betalen.</Text>
+        <Text style={baseStyles.paragraph}>
+          {translate.rich('paymentLink.intro', {
+            bookingNumber,
+            tripName,
+            ...richTagsFor(language),
+          })}
+        </Text>
+        <Text style={baseStyles.paragraph}>{translate('paymentLink.clickToPay')}</Text>
       </Section>
 
-      <AmountBox amount={amount} tripName={tripName} />
+      <AmountBox amount={amount} tripName={tripName} language={language} />
     </EmailLayout>
   );
 };
@@ -72,7 +104,7 @@ export const PaymentLinkEmail = ({
 // Styles
 // ============================================
 
-const styles = {
+const baseStyles = {
   section: {
     padding: '0 0 20px 0',
   },

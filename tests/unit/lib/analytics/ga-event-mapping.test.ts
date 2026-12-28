@@ -12,6 +12,29 @@ const CONTEXT = {
 const ITEM = { item_id: 'hajj-2026', item_name: 'Hajj 2026', item_category: 'December' };
 
 describe('mapInternalEventToGa', () => {
+  it('uses labelled categories for view and cart events', () => {
+    const context = {
+      ...CONTEXT,
+      tripTexts: [
+        { label: 'Maand', value: 'Ramadan' },
+        { label: 'Pakket', value: 'Budget' },
+      ],
+    };
+    const events = [
+      ...mapInternalEventToGa('view_page', undefined, context),
+      ...mapInternalEventToGa('step_1_completed', undefined, context),
+    ];
+    expect(events.map((event) => event.name)).toEqual([
+      'view_item',
+      'add_to_cart',
+      'begin_checkout',
+    ]);
+    for (const event of events) {
+      expect(event.params.items).toEqual([
+        expect.objectContaining({ item_category: 'Ramadan', item_category2: 'Budget' }),
+      ]);
+    }
+  });
   it('maps view_page to view_item with the from price and the month category', () => {
     expect(mapInternalEventToGa('view_page', undefined, CONTEXT)).toEqual([
       {

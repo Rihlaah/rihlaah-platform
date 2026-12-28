@@ -47,6 +47,7 @@ export const queryKeys = {
     occupancy: (tripId: string) => ['trips', 'detail', tripId, 'occupancy'] as const,
     medicalNeeds: (tripId: string) => ['trips', 'detail', tripId, 'medical-needs'] as const,
     extras: (tripId: string) => ['trips', 'detail', tripId, 'extras'] as const,
+    appStatuses: (tripId: string) => ['trips', 'detail', tripId, 'app-statuses'] as const,
   },
 
   groups: {
@@ -97,6 +98,7 @@ export const queryKeys = {
   organizations: {
     root: ['organizations'] as const,
     detail: (organizationId: string) => ['organizations', 'detail', organizationId] as const,
+    ownApp: (organizationId: string) => ['organizations', 'own-app', organizationId] as const,
   },
 
   organizers: {
@@ -186,6 +188,9 @@ export const queryKeys = {
       ['hajjDashboard', organizationId, 'list', filters ?? {}] as const,
     detail: (organizationId: string, registrationId: string) =>
       ['hajjDashboard', organizationId, 'detail', registrationId] as const,
+    traveller: (tripId: string, pilgrimId: string) =>
+      ['hajjDashboard', 'traveller', tripId, pilgrimId] as const,
+    tripConversions: (tripId: string) => ['hajjDashboard', 'tripConversions', tripId] as const,
 
     // Card #687, the analytics of one season and period.
     analytics: (organizationId: string, filters?: Filters) =>
@@ -196,6 +201,15 @@ export const queryKeys = {
       ['hajjDashboard', organizationId, 'seasons', 'list'] as const,
     seasonDetail: (organizationId: string, seasonId: string) =>
       ['hajjDashboard', organizationId, 'seasons', 'detail', seasonId] as const,
+
+    // Card #765, the packages of one season.
+    packageList: (organizationId: string, seasonId: string) =>
+      ['hajjDashboard', organizationId, 'seasons', 'packages', seasonId] as const,
+  },
+
+  // Card #756: whether Rihlaah hosts public booking and Hajj pages for the organization.
+  publicPages: {
+    byOrganization: (organizationId: string) => ['publicPages', organizationId] as const,
   },
 
   weather: {

@@ -35,7 +35,7 @@ vi.mock('@/lib/services/booking/stripe-session/stored-stripe-sessions', () => ({
 }));
 
 vi.mock('@/lib/services/booking/expire-open-checkout', () => ({
-  expireOpenStripeCheckouts: vi.fn(async () => undefined),
+  expireOpenSessionsOfBooking: vi.fn(async () => undefined),
 }));
 
 interface BookingFixture {
@@ -329,6 +329,7 @@ describe('processCheckout conflict guard (TC-PAY-02)', () => {
   it.each([
     ['paid', 'PAYMENT_ALREADY_COMPLETED'],
     ['deposit_paid', 'PAYMENT_ALREADY_COMPLETED'],
+    ['overpaid', 'PAYMENT_ALREADY_COMPLETED'],
     ['partially_paid', 'BOOKING_NOT_PENDING'],
   ])('refuses a booking whose payment_status is %s with %s', async (paymentStatus, code) => {
     booking = defaultBooking({ payment_status: paymentStatus });
@@ -504,16 +505,34 @@ describe('processCheckout Mollie branch (card #307)', () => {
     return rpcMock.mock.calls.map((call) => call[0]);
   }
 
-  function checkout() {
+  function checkout(language?: 'nl' | 'en' | 'ar') {
     return importService().then(({ processCheckout }) =>
       processCheckout({
         bookingId: 'bk-1',
         paymentMethod: 'full',
         baseUrl: BASE_URL,
         bookingHost: null,
+        language,
       }),
     );
   }
+
+  function mollieLocaleSent(): string {
+    const paymentCall = fetchMock.mock.calls.find(
+      (call) => call[0] === 'https://api.mollie.com/v2/payments',
+    ) as [string, RequestInit];
+    return JSON.parse(String(paymentCall[1].body)).locale;
+  }
+
+  it.each([
+    ['nl', 'nl_NL'],
+    ['en', 'en_GB'],
+    ['ar', 'en_GB'],
+  ] as const)('asks Mollie for the checkout of a %s visitor in %s', async (language, expected) => {
+    await checkout(language);
+
+    expect(mollieLocaleSent()).toBe(expected);
+  });
 
   async function checkoutStatus(): Promise<number> {
     const { mapBookingErrorToResponse } =
@@ -696,5 +715,63 @@ describe('processCheckout Mollie branch (card #307)', () => {
     } finally {
       process.env.STRIPE_SECRET_KEY = savedKey;
     }
+  });
+});
+
+// Card #756: the site API names the client site as the return base; it wins
+// over the booking host and the app base, and existing callers are unchanged.
+describe('processCheckout with an explicit returnBaseUrl (site API)', () => {
+  it('sends the provider back to the client site', async () => {
+    rpcMock.mockImplementation(async (name: string) =>
+      name === 'rpc_generate_booking_completion_token'
+        ? { data: [{ token: 'tok-abc' }], error: null }
+        : { data: null, error: null },
+    );
+    const { processCheckout } = await importService();
+
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+      bookingHost: 'book.rihlaah.com',
+      returnBaseUrl: 'https://test.demotravel.nl/nl',
+    });
+
+    const params = sessionsCreateMock.mock.calls[0][0];
+    expect(params.success_url).toBe(
+      'https://test.demotravel.nl/nl/booking/success?booking_id=bk-1&session_id={CHECKOUT_SESSION_ID}',
+    );
+    expect(params.cancel_url).toBe(
+      'https://test.demotravel.nl/nl/booking/cancel?booking_id=bk-1&token=tok-abc',
+    );
+  });
+});
+
+describe('processCheckout with a custom domain of another organization (card #807)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  async function successUrlFor(fallbackBookingHost: string | null) {
+    vi.stubEnv('BOOKING_CUSTOM_DOMAINS', 'b.example.nl=org-b');
+    const { processCheckout } = await importService();
+
+    await processCheckout({
+      bookingId: 'bk-1',
+      paymentMethod: 'full',
+      baseUrl: BASE_URL,
+      bookingHost: 'b.example.nl',
+      fallbackBookingHost,
+    });
+
+    return sessionsCreateMock.mock.calls[0][0].success_url as string;
+  }
+
+  it('returns to the app, as for an unknown host', async () => {
+    expect(await successUrlFor(null)).toContain(`${BASE_URL}/booking/success`);
+  });
+
+  it('returns to the shared booking host of the request', async () => {
+    expect(await successUrlFor('book.rihlaah.com')).toMatch(
+      /^https:\/\/book\.rihlaah\.com\/.*booking\/success/,
+    );
   });
 });

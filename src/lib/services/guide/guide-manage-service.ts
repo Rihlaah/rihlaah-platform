@@ -1,4 +1,7 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 // --- Custom error classes ---
 
@@ -17,16 +20,23 @@ export class GuideDeleteError extends Error {
 }
 
 export class GuideIsLeadGuideError extends Error {
-  readonly tripNames: string[];
+  /** Names of the trips the guide leads; null for a trip without a name. */
+  readonly tripNames: (string | null)[];
 
-  constructor(tripNames: string[]) {
-    super(`Guide is lead guide of: ${tripNames.join(', ')}`);
+  constructor(tripNames: (string | null)[]) {
+    super(`Guide is lead guide of: ${tripNames.map((name) => name ?? '?').join(', ')}`);
     this.name = 'GuideIsLeadGuideError';
     this.tripNames = tripNames;
   }
 
+  /** The refusal text for the organiser: Dutch unless a translator (namespace trips.guides.serverMessages) is given. */
+  publicMessageIn(translate: Translate): string {
+    const trips = this.tripNames.map((name) => name ?? translate('unnamedTrip')).join(', ');
+    return translate('leadGuideOf', { trips });
+  }
+
   get publicMessage(): string {
-    return `Deze begeleider is hoofdbegeleider van ${this.tripNames.join(', ')}. Wijs eerst een andere hoofdbegeleider aan.`;
+    return this.publicMessageIn(dutchText('trips.guides.serverMessages'));
   }
 }
 
@@ -204,7 +214,7 @@ async function deleteUserRecord(userId: string): Promise<void> {
   }
 }
 
-async function fetchLeadGuideTripNames(guideId: string): Promise<string[]> {
+async function fetchLeadGuideTripNames(guideId: string): Promise<(string | null)[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('trips')
     .select('trip_name')
@@ -213,7 +223,7 @@ async function fetchLeadGuideTripNames(guideId: string): Promise<string[]> {
   if (error) {
     throw new GuideDeleteError('Failed to check lead guide trips');
   }
-  return (data ?? []).map((trip: { trip_name: string | null }) => trip.trip_name ?? 'een reis');
+  return (data ?? []).map((trip: { trip_name: string | null }) => trip.trip_name);
 }
 
 async function assertGuideIsNotLeadGuide(guideId: string): Promise<void> {

@@ -1,10 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useHajjAddDocument } from '@/hooks/useHajjAddDocument';
 
+import { intlRenderers } from '../../stubs/intl-render';
+
 import type { ReactNode } from 'react';
+
+const { renderHook } = intlRenderers();
 
 // Card #683: the organiser adds a missing document. While it is sent the hook says so; a refusal
 // shows the server's Dutch sentence; a success refreshes the dashboard so the block shows the file.
@@ -44,7 +48,11 @@ describe('useHajjAddDocument', () => {
     });
 
     expect(added).toBe(true);
-    expect(mocks.upload).toHaveBeenCalledWith('reg-1', 'photo', FILE);
+    expect(mocks.upload).toHaveBeenCalledWith(
+      'reg-1',
+      { kind: 'photo', personId: undefined },
+      FILE,
+    );
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hajjDashboard'] });
     expect(hook.result.current.status).toEqual({ state: 'idle' });
   });

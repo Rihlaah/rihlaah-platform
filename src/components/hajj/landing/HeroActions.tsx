@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import { REGISTER_ANCHOR } from '@/lib/utils/hajj-landing-styles';
 import WhatsAppIcon from '@/components/hajj/shell/WhatsAppIcon';
 
@@ -10,6 +12,7 @@ const OUTLINED = `${BUTTON_BASE} border border-[var(--hajj-ink)] px-6 py-[15px] 
 
 // "Aanmelden" (opens guide step 1) and the WhatsApp community; each hidden without its value.
 export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
+  const translate = useTranslations('hajj.public.landing');
   const canRegister = view.registrationState === 'open';
   const communityUrl = view.season.communityUrl;
   if (!canRegister && !communityUrl) {
@@ -24,7 +27,7 @@ export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
           data-hajj-event="hero_click"
           data-hajj-target="register"
         >
-          Aanmelden
+          {translate('register')}
         </a>
       )}
       {communityUrl && (
@@ -38,8 +41,8 @@ export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
         >
           <WhatsAppIcon className="h-5 w-5" />
           {communityUrl.startsWith('https://whatsapp.com/channel/')
-            ? 'Volg ons WhatsApp-kanaal'
-            : 'WhatsApp-community'}
+            ? translate('followChannel')
+            : translate('community')}
         </a>
       )}
     </div>

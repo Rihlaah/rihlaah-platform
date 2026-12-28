@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   generateOnboardUrl,
   StripeConnectError,
@@ -36,15 +38,12 @@ async function verifyUserFromToken(accessToken: string) {
   return supabase.auth.getUser(accessToken);
 }
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   try {
     const accessToken = extractAccessToken(req.headers.get('authorization'));
 
     if (!accessToken) {
-      return NextResponse.json(
-        { error: 'Unauthorized - No authorization token found' },
-        { status: 401 },
-      );
+      return NextResponse.json({ error: await serverMessage('access.noToken') }, { status: 401 });
     }
 
     const {
@@ -53,7 +52,7 @@ export async function GET(req: NextRequest) {
     } = await verifyUserFromToken(accessToken);
 
     if (authError || !user) {
-      return apiError(API_ERRORS.UNAUTHORIZED, 401, {
+      return apiError(await serverMessage('access.unauthorized'), 401, {
         error: authError,
         context: 'stripe-connect-onboard-url',
       });
@@ -63,6 +62,7 @@ export async function GET(req: NextRequest) {
 
     const result = await generateOnboardUrl({
       userContext: { authUserId: user.id, email: user.email },
+      requestedOrganizationId: req.headers.get('x-organization-id'),
       baseUrl,
     });
 
@@ -77,10 +77,12 @@ export async function GET(req: NextRequest) {
       );
     }
     return reportIfUnhandled(
-      apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_SERVER_ERROR, {
+      apiError(await serverMessage('errors.internal'), HTTP_INTERNAL_SERVER_ERROR, {
         error: error,
         context: 'stripe-connect-onboard-url',
       }),
     );
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/stripe-connect/onboard-url', handleGet);

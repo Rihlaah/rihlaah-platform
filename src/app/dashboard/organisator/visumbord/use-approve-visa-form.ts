@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react';
 
 import { formatDateNl, getDefaultVisaExpiryDate } from '@/lib/visa/visa-dates';
+import { DUTCH_VISA_TEXT, type VisaText } from '@/lib/visa/visa-text';
+import { useVisaText } from '@/hooks/useVisaText';
 
 import type {
   PilgrimVisa,
@@ -24,11 +26,15 @@ function pickDefaultVisaId(covering: PilgrimVisa[], candidateId: string | null):
   return covering.find((visa) => visa.id === candidateId)?.id ?? covering[0]?.id ?? null;
 }
 
-export function getExpiryDateError(expiryDate: string, tripEndDate: string): string | null {
+export function getExpiryDateError(
+  expiryDate: string,
+  tripEndDate: string,
+  text: VisaText = DUTCH_VISA_TEXT,
+): string | null {
   if (!expiryDate || expiryDate > tripEndDate) {
     return null;
   }
-  return `Het visum moet geldig zijn tot na de terugreis op ${formatDateNl(tripEndDate)}`;
+  return text.translate('approve.dateError', { date: formatDateNl(tripEndDate, text.locale) });
 }
 
 /**
@@ -76,17 +82,20 @@ interface ApproveBlockers {
 }
 
 /** Why "Goedkeuren" is disabled, or null when the form can be submitted. */
-export function getApproveBlockedReason(blockers: ApproveBlockers): string | null {
+export function getApproveBlockedReason(
+  blockers: ApproveBlockers,
+  { translate }: VisaText = DUTCH_VISA_TEXT,
+): string | null {
   if (blockers.mode === 'existing') {
     if (!blockers.hasVisaSelected) {
-      return 'Kies eerst een bestaand visum om te koppelen.';
+      return translate('approve.blockedChoose');
     }
-    return blockers.isChecked ? null : 'Bevestig eerst dat je het visum hebt gecontroleerd.';
+    return blockers.isChecked ? null : translate('approve.blockedCheck');
   }
   if (blockers.isUploading) {
-    return 'Wacht tot het visumdocument is geüpload.';
+    return translate('approve.blockedUpload');
   }
-  return blockers.dateError ? 'Kies een vervaldatum na de terugreis.' : null;
+  return blockers.dateError ? translate('approve.blockedDate') : null;
 }
 
 /** Form state of the approve dialog; defaults follow the pilgrim's covering visas. */
@@ -99,17 +108,21 @@ export function useApproveVisaForm(row: VisaBoardRow, visas: PilgrimVisa[]) {
   const [visaChoice, setSelectedVisaId] = useState<string | null>(null);
   const [isChecked, setIsChecked] = useState(false);
   const newVisa = useNewVisaFields();
+  const text = useVisaText();
 
   const mode: ApproveMode = modeChoice ?? (coveringVisas.length > 0 ? 'existing' : 'new');
   const selectedVisaId = visaChoice ?? pickDefaultVisaId(coveringVisas, row.candidate_visa_id);
-  const dateError = getExpiryDateError(newVisa.expiryDate, row.trip_end_date);
-  const blockedReason = getApproveBlockedReason({
-    mode,
-    hasVisaSelected: Boolean(selectedVisaId),
-    isChecked,
-    dateError,
-    isUploading: newVisa.isUploading,
-  });
+  const dateError = getExpiryDateError(newVisa.expiryDate, row.trip_end_date, text);
+  const blockedReason = getApproveBlockedReason(
+    {
+      mode,
+      hasVisaSelected: Boolean(selectedVisaId),
+      isChecked,
+      dateError,
+      isUploading: newVisa.isUploading,
+    },
+    text,
+  );
   const isValid = blockedReason === null;
 
   const buildInput = (): SetTripPilgrimVisaStatusInput => ({

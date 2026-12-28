@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-// Card #683: the labelled inputs of the season form. An error shows in Dutch under the input and
-// marks it invalid for screen readers.
+// Card #683: the labelled inputs of the season form. An error shows under the input (in the
+// reader's language, from the schema) and marks it invalid for screen readers.
 
 export type HajjFieldErrors = Record<string, string[]>;
 
@@ -43,12 +43,14 @@ interface TextFieldProps extends Omit<FieldFrameProps, 'children'> {
   type?: 'text' | 'number' | 'date' | 'datetime-local' | 'url' | 'tel';
 }
 
+// Numbers, dates, links and phone numbers read left to right in every language.
 export function HajjTextField({ value, onChange, type = 'text', ...frame }: TextFieldProps) {
   return (
     <FieldFrame {...frame}>
       <input
         id={frame.id}
         type={type}
+        dir={type === 'text' ? undefined : 'ltr'}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={frame.errors?.length ? true : undefined}
@@ -81,6 +83,26 @@ export function HajjSelectField({ value, onChange, options, ...frame }: SelectFi
           </option>
         ))}
       </select>
+    </FieldFrame>
+  );
+}
+
+interface TextAreaFieldProps extends Omit<FieldFrameProps, 'children'> {
+  value: string;
+  onChange: (value: string) => void;
+}
+
+export function HajjTextAreaField({ value, onChange, ...frame }: TextAreaFieldProps) {
+  return (
+    <FieldFrame {...frame}>
+      <textarea
+        id={frame.id}
+        rows={3}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={frame.errors?.length ? true : undefined}
+        className={inputClass(frame.errors)}
+      />
     </FieldFrame>
   );
 }

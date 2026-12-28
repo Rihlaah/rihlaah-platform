@@ -2,14 +2,21 @@ import React from 'react';
 
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { intlWrapper } from '../../stubs/intl-wrapper';
 import { FIXED_TODAY, makeRow, withQueryClient } from './visa-board-fixtures';
 
 import type { VisaBoardRow } from '@/lib/types/visa-board';
 import type { ReactElement } from 'react';
 
 import VisumbordPage from '@/app/dashboard/organisator/visumbord/page';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const mocks = vi.hoisted(() => ({
   rows: [] as unknown[],
@@ -91,7 +98,7 @@ const p05 = makeRow({ trip_pilgrim_id: 'tp-05', first_name: 'P05', last_name: 'V
 const ALL_ROWS: VisaBoardRow[] = [p04, p05, p01, p02, p03];
 
 function renderPage() {
-  return render(withQueryClient(<VisumbordPage />));
+  return render(withQueryClient(<VisumbordPage />), { wrapper });
 }
 
 function section(name: string) {
@@ -106,7 +113,7 @@ async function openMenuItem(pilgrimName: string, item: string) {
 
 async function clickLastUndo() {
   const renderToast = mocks.toastRenderers.at(-1) as (id: string) => ReactElement;
-  render(renderToast('toast-1'));
+  render(renderToast('toast-1'), { wrapper });
   await act(async () => {
     screen.getByRole('button', { name: 'Ongedaan maken' }).click();
   });

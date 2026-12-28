@@ -2,11 +2,19 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useLocale, useTranslations } from 'next-intl';
 
 import DOMPurify from 'dompurify';
 import { toast } from 'sonner';
 
 import { buildTripEventValues } from '@/lib/analytics/booking-event-values';
+import { rememberCheckoutPage } from '@/lib/analytics/checkout-page';
+import {
+  countExtraPersons,
+  stepExtraSelection,
+  syncExtraSelection,
+} from '@/lib/booking-extras/extra-limits';
+import { type EnabledLocale, toEnabledLocale } from '@/lib/i18n/locale-registry';
 import { countBookedPlaces, countRoomPersons } from '@/lib/services/booking/pricing';
 import { activePersonTypes } from '@/lib/types/person-type';
 import { bookingResultPathFor } from '@/lib/utils/booking-domain-utils';
@@ -19,6 +27,7 @@ import {
 } from '@/lib/utils/booking-price-confirmation';
 import { getDaysArray } from '@/lib/utils/booking-transport-utils';
 import { createOrReuseBooking, type PendingBooking } from '@/lib/utils/pending-booking-reuse';
+import { readJsonBody, requireJsonBody } from '@/lib/utils/read-json-response';
 import MobileBookingHeader from '@/components/booking/MobileBookingHeader';
 import MobileExtrasStep from '@/components/booking/MobileExtrasStep';
 import MobilePersonsStep from '@/components/booking/MobilePersonsStep';
@@ -29,9 +38,13 @@ import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 import MobileTimeline from './MobileTimeline';
 
 import type { DesktopBookingViewProps } from './DesktopBookingView';
+import type { Translate } from '@/lib/i18n/translate';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
-import { calculateBookingPrices } from '@/app/(public)/book/[orgSlug]/[tripSlug]/bookingPriceUtils';
+import {
+  calculateBookingPrices,
+  extraLookup,
+} from '@/app/(public)/book/[orgSlug]/[tripSlug]/bookingPriceUtils';
 import BookingSummary from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingSummary';
 import { buildTravelersState } from '@/app/(public)/book/[orgSlug]/[tripSlug]/useBookingFlow';
 
@@ -85,64 +98,74 @@ interface FormFields {
   paymentProvider: string;
 }
 
-function validateRequiredFields(fields: FormFields): Record<string, string> {
+// Card #703: every message comes from `public.booking`; `translate` is that
+// namespace's translator.
+function requiredMessage(translate: Translate, labelKey: string): string {
+  return translate('validation.required', { field: translate(labelKey) });
+}
+
+function validateRequiredFields(fields: FormFields, translate: Translate): Record<string, string> {
   const errors: Record<string, string> = {};
   const requiredChecks: [string, string, string][] = [
-    ['first_name', fields.first_name, 'Voornaam is verplicht'],
-    ['last_name', fields.last_name, 'Achternaam is verplicht'],
-    ['emailadres', fields.emailadres, 'E-mailadres is verplicht'],
-    ['phone', fields.phone, 'Mobiel is verplicht'],
-    ['address', fields.address, 'Adres is verplicht'],
-    ['postal_code', fields.postal_code, 'Postcode is verplicht'],
-    ['city', fields.city, 'Stad is verplicht'],
+    ['first_name', fields.first_name, 'form.fields.firstName'],
+    ['last_name', fields.last_name, 'form.fields.lastName'],
+    ['emailadres', fields.emailadres, 'form.fields.email'],
+    ['phone', fields.phone, 'mobile.mobileField'],
+    ['address', fields.address, 'form.fields.address'],
+    ['postal_code', fields.postal_code, 'form.fields.postalCode'],
+    ['city', fields.city, 'form.fields.city'],
   ];
-  for (const [field, value, message] of requiredChecks) {
+  for (const [field, value, labelKey] of requiredChecks) {
     if (!value) {
-      errors[field] = message;
+      errors[field] = requiredMessage(translate, labelKey);
     }
   }
   return errors;
 }
 
-function validateBirthdate(date_of_birth: string): string | null {
+function validateBirthdate(date_of_birth: string, translate: Translate): string | null {
   if (!date_of_birth) {
-    return 'Geboortedatum is verplicht';
+    return requiredMessage(translate, 'form.fields.dateOfBirth');
   }
   if (!isValidDate(date_of_birth)) {
-    return 'Voer een geldige geboortedatum in (dd-mm-jjjj)';
+    return translate('mobile.invalidBirthdate');
   }
   return null;
 }
 
-function validateDutchPostalCode(postal_code: string, land: string): string | null {
+function validateDutchPostalCode(
+  postal_code: string,
+  land: string,
+  translate: Translate,
+): string | null {
   if (!postal_code || (land !== 'NL' && land !== 'Nederland')) {
     return null;
   }
   const cleanPostalCode = postal_code.replace(/\s/g, '');
   if (!/^[0-9]{4}[A-Z]{2}$/.test(cleanPostalCode)) {
-    return 'Voer een geldige Nederlandse postcode in (1234AB)';
+    return translate('mobile.invalidPostalCode');
   }
   return null;
 }
 
-function validateBookingForm(fields: FormFields): Record<string, string> {
-  const errors = validateRequiredFields(fields);
+function validateBookingForm(fields: FormFields, translate: Translate): Record<string, string> {
+  const errors = validateRequiredFields(fields, translate);
 
-  const birthdateError = validateBirthdate(fields.date_of_birth);
+  const birthdateError = validateBirthdate(fields.date_of_birth, translate);
   if (birthdateError) {
     errors.date_of_birth = birthdateError;
   }
 
-  const postalCodeError = validateDutchPostalCode(fields.postal_code, fields.land);
+  const postalCodeError = validateDutchPostalCode(fields.postal_code, fields.land, translate);
   if (postalCodeError) {
     errors.postal_code = postalCodeError;
   }
 
   if (!fields.termsAccepted) {
-    errors.termsAccepted = 'Je moet akkoord gaan met de voorwaarden';
+    errors.termsAccepted = translate('mobile.termsRequired');
   }
   if (!fields.paymentProvider) {
-    errors.paymentProvider = 'Kies een betaalmethode';
+    errors.paymentProvider = translate('mobile.choosePayment');
   }
 
   return errors;
@@ -238,15 +261,16 @@ function TabNavigation({
   setActiveTab: (tab: Tab) => void;
   buttonColor: string | null;
 }) {
+  const translate = useTranslations('public.booking.tabs');
   const tabs: { key: Tab; label: string }[] = [
-    { key: 'booking', label: 'Prijzen en boeken' },
-    { key: 'info', label: 'Reisinformatie' },
-    { key: 'faq', label: 'Veelgestelde vragen' },
+    { key: 'booking', label: translate('booking') },
+    { key: 'info', label: translate('info') },
+    { key: 'faq', label: translate('faq') },
   ];
 
   return (
     <div className="border-b border-gray-200 px-4">
-      <nav className="flex gap-6" aria-label="Tabs">
+      <nav className="flex gap-6" aria-label={translate('label')}>
         {tabs.map(({ key, label }) => (
           <button
             key={key}
@@ -273,6 +297,7 @@ interface FaqItemData {
 }
 
 function InfoTab({ longInfo }: { longInfo: string | null }) {
+  const translate = useTranslations('public.booking.mobile');
   return (
     <div className="px-4 py-6">
       {longInfo ? (
@@ -281,19 +306,20 @@ function InfoTab({ longInfo }: { longInfo: string | null }) {
           dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(longInfo) }}
         />
       ) : (
-        <p className="text-gray-500">Geen reisinformatie beschikbaar.</p>
+        <p className="text-gray-500">{translate('noTripInfo')}</p>
       )}
     </div>
   );
 }
 
 function FaqTab({ faq }: { faq: unknown }) {
+  const translate = useTranslations('public.booking.faq');
   const items = Array.isArray(faq) ? (faq as FaqItemData[]) : [];
 
   if (items.length === 0) {
     return (
       <div className="px-4 py-6">
-        <p className="text-gray-500">Geen veelgestelde vragen beschikbaar.</p>
+        <p className="text-gray-500">{translate('empty')}</p>
       </div>
     );
   }
@@ -304,14 +330,12 @@ function FaqTab({ faq }: { faq: unknown }) {
         {items.map((item, index) => (
           <div key={index} className="border-b border-gray-200 pb-4">
             <h3 className="mb-2 font-bold text-gray-900">
-              {item.question || item.vraag || `Vraag ${index + 1}`}
+              {item.question || item.vraag || translate('questionFallback', { number: index + 1 })}
             </h3>
             <div
               className="prose prose-sm max-w-none text-sm text-gray-600"
               dangerouslySetInnerHTML={{
-                __html: DOMPurify.sanitize(
-                  item.answer || item.antwoord || 'Geen antwoord beschikbaar.',
-                ),
+                __html: DOMPurify.sanitize(item.answer || item.antwoord || translate('noAnswer')),
               }}
             />
           </div>
@@ -471,19 +495,40 @@ function buildBookingData(params: BuildBookingDataParams) {
   };
 }
 
-async function createBooking(bookingData: ReturnType<typeof buildBookingData>) {
+// The texts the submit flow shows itself (not the ones the server answers).
+function flowMessagesOf(translate: Translate) {
+  return {
+    bookingFailed: translate('flow.bookingFailed'),
+    checkoutFailed: translate('flow.checkoutFailed'),
+    createFailed: translate('priceConfirmation.createFailed'),
+    unexpected: translate('mobile.unexpectedError'),
+    checkoutInitFailed: translate('mobile.checkoutInitFailed'),
+    noPaymentUrl: translate('mobile.noPaymentUrl'),
+  };
+}
+
+type FlowMessages = ReturnType<typeof flowMessagesOf>;
+
+async function createBooking(
+  bookingData: ReturnType<typeof buildBookingData>,
+  idempotencyKey: string,
+  messages: FlowMessages,
+) {
   const response = await fetch('/api/booking/create', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
     body: JSON.stringify(bookingData),
   });
 
   if (!response.ok) {
-    throw await readBookingCreateRefusal(response);
+    throw await readBookingCreateRefusal(response, messages.createFailed);
   }
 
-  const { booking } = await response.json();
-  return booking.id as string;
+  const { booking } = await requireJsonBody<{ booking: { id: string } }>(
+    response,
+    messages.bookingFailed,
+  );
+  return booking.id;
 }
 
 // A retry after a failed checkout pays for the booking it left behind as
@@ -491,26 +536,31 @@ async function createBooking(bookingData: ReturnType<typeof buildBookingData>) {
 async function createOrRetryPendingBooking(
   pendingBooking: React.MutableRefObject<PendingBooking | null>,
   bookingData: ReturnType<typeof buildBookingData>,
+  messages: FlowMessages,
 ): Promise<string> {
-  pendingBooking.current = await createOrReuseBooking({
-    pending: pendingBooking.current,
+  const bookingId = await createOrReuseBooking({
+    pendingRef: pendingBooking,
     payload: bookingData,
-    createBooking,
+    createBooking: (data, idempotencyKey) => createBooking(data, idempotencyKey, messages),
   });
-  return pendingBooking.current.bookingId;
+  if (bookingData.trip_id) {
+    rememberCheckoutPage(bookingId, bookingData.trip_id, {
+      href: window.location.href,
+      title: document.title,
+    });
+  }
+  return bookingId;
 }
 
 const HTTP_SERVER_ERROR = 500;
-const CHECKOUT_FAILED_MESSAGE = 'Het starten van de betaling is mislukt. Probeer het opnieuw.';
-const UNEXPECTED_ERROR_MESSAGE = 'Er is een onverwachte fout opgetreden. Probeer het opnieuw.';
 
 // A fetch that never reached the server throws a TypeError with an English
-// browser message; show Dutch copy for that instead.
-function describeSubmitError(error: unknown): string {
+// browser message; show the page's own copy for that instead.
+function describeSubmitError(error: unknown, unexpectedMessage: string): string {
   if (error instanceof Error && !(error instanceof TypeError)) {
     return error.message;
   }
-  return UNEXPECTED_ERROR_MESSAGE;
+  return unexpectedMessage;
 }
 
 async function submitBookingAndRedirect(config: {
@@ -520,9 +570,14 @@ async function submitBookingAndRedirect(config: {
   paymentRegulation: string;
   router: ReturnType<typeof useRouter>;
   orgSlug?: string;
+  messages: FlowMessages;
 }) {
-  const bookingId = await createOrRetryPendingBooking(config.pendingBooking, config.bookingData);
-
+  const { messages } = config;
+  const bookingId = await createOrRetryPendingBooking(
+    config.pendingBooking,
+    config.bookingData,
+    messages,
+  );
   if (
     config.paymentProvider === 'cash' ||
     config.paymentProvider === 'Contant betalen op kantoor'
@@ -543,18 +598,21 @@ async function submitBookingAndRedirect(config: {
   });
 
   if (checkoutResponse.status >= HTTP_SERVER_ERROR) {
-    throw new Error(CHECKOUT_FAILED_MESSAGE);
+    throw new Error(messages.checkoutFailed);
   }
   if (!checkoutResponse.ok) {
-    const errorData = await checkoutResponse.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Fout bij initiëren van betaling');
+    const errorData = (await readJsonBody(checkoutResponse)) as { error?: string } | null;
+    throw new Error(errorData?.error || messages.checkoutInitFailed);
   }
 
-  const { url } = await checkoutResponse.json();
+  const { url } = await requireJsonBody<{ url?: string }>(
+    checkoutResponse,
+    messages.checkoutFailed,
+  );
   if (url) {
     window.location.href = url;
   } else {
-    throw new Error('Geen betaal-URL ontvangen');
+    throw new Error(messages.noPaymentUrl);
   }
 }
 
@@ -691,6 +749,7 @@ function BookingStepOne(props: any) {
         extras={props.extras}
         selectedExtras={props.selectedExtras}
         updateExtra={props.updateExtra}
+        persons={countExtraPersons(props.travelers, props.personTypes)}
         isSoldOut={props.isSoldOut}
         backgroundColor={props.backgroundColor}
         buttonColor={props.buttonColor}
@@ -761,7 +820,11 @@ function buildMobileGaConfig(params: {
     tripSlug: props.tripSlug,
     tripName: props.trip.trip_name,
     bookingTotal,
-    ...buildTripEventValues({ startDate: props.trip.start_date, roomtypes: props.roomtypes }),
+    ...buildTripEventValues({
+      startDate: props.trip.start_date,
+      roomtypes: props.roomtypes,
+      texts: props.texts,
+    }),
     // DesktopBookingView's TabNavigation tree is always mounted alongside
     // this one (CSS-only hidden/block split) and already mirrors view_page —
     // firing it here too would double-count view_item per page load.
@@ -813,14 +876,9 @@ function useMobileBookingState(props: DesktopBookingViewProps) {
     buildMobileGaConfig({ selection, props }),
   );
 
-  const handlers = useMobileBookingHandlers({
-    form,
-    selection,
-    roomtypes,
-    personTypes,
-    trackEvent,
-    tripId,
-  });
+  const { extras } = props;
+  const handlerInput = { form, selection, roomtypes, personTypes, extras, trackEvent, tripId };
+  const handlers = useMobileBookingHandlers(handlerInput);
   const computed = useMobileBookingComputed({ form, selection, trip, personTypes });
   const handleSubmit = useMobileSubmitHandler({
     props,
@@ -888,21 +946,23 @@ function leavesNoRoomPerson(params: {
 }
 
 function handleTravelerUpdate(params: {
+  translate: Translate;
   selection: ReturnType<typeof useSelectionState>;
   personTypes: PersonTypeConfig[];
+  extras: DesktopBookingViewProps['extras'];
   trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'];
   tripId: string | undefined;
   name: string;
   delta: number;
 }) {
-  const { selection, personTypes, trackEvent, tripId, name, delta } = params;
+  const { translate, selection, personTypes, trackEvent, tripId, name, delta } = params;
   const current = selection.travelers[name] || 0;
   const newValue = current + delta;
   if (newValue < 0) {
     return;
   }
   if (leavesNoRoomPerson({ travelers: selection.travelers, personTypes, name, newValue })) {
-    toast.error('Er moet minimaal 1 reiziger met een eigen kamerplek zijn.');
+    toast.error(translate('mobile.minOneRoomPerson'));
     return;
   }
   if (tripId && trackEvent) {
@@ -912,16 +972,22 @@ function handleTravelerUpdate(params: {
     void trackEvent('interaction_persons', { delta, personType: name });
   }
   selection.setTravelers((prev) => ({ ...prev, [name]: newValue }));
+  // Card #811: a selected hotel upgrade follows the persons with a bed, up and down.
+  const persons = countExtraPersons({ ...selection.travelers, [name]: newValue }, personTypes);
+  selection.setSelectedExtras((prev) =>
+    syncExtraSelection(prev, extraLookup(params.extras), persons),
+  );
 }
 
 function handleRoomUpdate(params: {
+  translate: Translate;
   selection: ReturnType<typeof useSelectionState>;
   roomtypes: DesktopBookingViewProps['roomtypes'];
   personTypes: PersonTypeConfig[];
   roomTypeId: string;
   delta: number;
 }) {
-  const { selection, roomtypes, personTypes, roomTypeId, delta } = params;
+  const { translate, selection, roomtypes, personTypes, roomTypeId, delta } = params;
   const room = roomtypes.find((rt) => rt.id === roomTypeId || rt.room_type === roomTypeId);
   if (!room) {
     return;
@@ -936,9 +1002,7 @@ function handleRoomUpdate(params: {
       const roomPersons = countRoomPersons(selection.travelers, personTypes);
       const currentTotal = Object.values(prev).reduce((sum, count) => sum + count, 0);
       if (currentTotal + delta > bookedPlaces) {
-        toast.error(
-          `Je kunt maximaal ${bookedPlaces} plekken selecteren voor ${roomPersons} personen.`,
-        );
+        toast.error(translate('mobile.maxPlaces', { places: bookedPlaces, persons: roomPersons }));
         return prev;
       }
     }
@@ -951,21 +1015,36 @@ function useMobileBookingHandlers(config: {
   selection: ReturnType<typeof useSelectionState>;
   roomtypes: DesktopBookingViewProps['roomtypes'];
   personTypes: PersonTypeConfig[];
+  extras: DesktopBookingViewProps['extras'];
   trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'];
   tripId: string | undefined;
 }) {
-  const { form, selection, roomtypes, personTypes, trackEvent, tripId } = config;
+  const { form, selection, roomtypes, personTypes, extras, trackEvent, tripId } = config;
+  const translate = useTranslations('public.booking');
 
   return {
     updateTraveler: (name: string, delta: number) =>
-      handleTravelerUpdate({ selection, personTypes, trackEvent, tripId, name, delta }),
+      handleTravelerUpdate({
+        translate,
+        selection,
+        personTypes,
+        extras,
+        trackEvent,
+        tripId,
+        name,
+        delta,
+      }),
     updateRoom: (roomTypeId: string, delta: number) =>
-      handleRoomUpdate({ selection, roomtypes, personTypes, roomTypeId, delta }),
+      handleRoomUpdate({ translate, selection, roomtypes, personTypes, roomTypeId, delta }),
     updateExtra: (code: string, delta: number) => {
-      selection.setSelectedExtras((prev) => ({
-        ...prev,
-        [code]: Math.max(0, (prev[code] || 0) + delta),
-      }));
+      selection.setSelectedExtras((prev) =>
+        stepExtraSelection(prev, {
+          key: code,
+          delta,
+          findExtra: extraLookup(extras),
+          persons: countExtraPersons(selection.travelers, personTypes),
+        }),
+      );
     },
     handleBirthdateChange: (e: React.ChangeEvent<HTMLInputElement>) => {
       form.setDateOfBirth(formatBirthdateInput(e.target.value));
@@ -1016,20 +1095,23 @@ function useMobileBookingComputed(config: {
   return { personsList, totalTravelers, totalBookedPlaces, totalSelectedSpots, days, isFormValid };
 }
 
-function validateFormFields(form: ReturnType<typeof useFormFields>) {
-  return validateBookingForm({
-    first_name: form.first_name,
-    last_name: form.last_name,
-    emailadres: form.emailadres,
-    phone: form.phone,
-    address: form.address,
-    postal_code: form.postal_code,
-    city: form.city,
-    land: form.land,
-    date_of_birth: form.date_of_birth,
-    termsAccepted: form.termsAccepted,
-    paymentProvider: form.paymentProvider,
-  });
+function validateFormFields(form: ReturnType<typeof useFormFields>, translate: Translate) {
+  return validateBookingForm(
+    {
+      first_name: form.first_name,
+      last_name: form.last_name,
+      emailadres: form.emailadres,
+      phone: form.phone,
+      address: form.address,
+      postal_code: form.postal_code,
+      city: form.city,
+      land: form.land,
+      date_of_birth: form.date_of_birth,
+      termsAccepted: form.termsAccepted,
+      paymentProvider: form.paymentProvider,
+    },
+    translate,
+  );
 }
 
 function useBookingSubmitHandler(config: {
@@ -1053,6 +1135,8 @@ function useBookingSubmitHandler(config: {
   // booking hosts (see bookingResultPathFor).
   const { orgSlug } = useParams<{ orgSlug?: string }>();
   const pendingBooking = useRef<PendingBooking | null>(null);
+  const translate = useTranslations('public.booking');
+  const locale = toEnabledLocale(useLocale());
 
   return async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1060,17 +1144,25 @@ function useBookingSubmitHandler(config: {
     form.setIsSubmitting(true);
     form.setValidationErrors({});
 
-    const newErrors = validateFormFields(form);
+    const newErrors = validateFormFields(form, translate);
 
     if (Object.keys(newErrors).length > 0) {
       form.setValidationErrors(newErrors);
       form.setIsSubmitting(false);
-      toast.error('Controleer de gemarkeerde velden');
+      toast.error(translate('mobile.checkFields'));
       return;
     }
 
     void handlersConfig.trackEvent('purchase_attempt', { method: form.paymentProvider });
-    const submission = { config, form, selection, computed, handlersConfig, orgSlug };
+    const submission = {
+      config,
+      form,
+      selection,
+      computed,
+      handlersConfig,
+      orgSlug,
+      texts: { translate, locale },
+    };
     await processBookingSubmission({ ...submission, pendingBooking });
   };
 }
@@ -1114,17 +1206,20 @@ function bookingParamsFromSubmission({
 // DISCOUNT_* / PRICE_CHANGED (card #297): drop the refused code, show the
 // new total and wait for the explicit "Bevestigen en betalen" click.
 function showSubmitFailure(params: Parameters<typeof processBookingSubmission>[0], error: unknown) {
-  const { form, selection } = params;
+  const { form, selection, texts } = params;
   const confirmation = priceConfirmationFor(
     error,
     pageTotalsInCents(bookingParamsFromSubmission(params)),
+    texts,
   );
   selection.setPriceConfirmation(confirmation);
   if (confirmation?.removesDiscount) {
     selection.setDiscountCodeId(null);
     selection.setDiscountAmount(0);
   }
-  form.setSubmitError(confirmation?.message ?? describeSubmitError(error));
+  form.setSubmitError(
+    confirmation?.message ?? describeSubmitError(error, texts.translate('mobile.unexpectedError')),
+  );
 }
 
 async function processBookingSubmission(params: {
@@ -1135,8 +1230,9 @@ async function processBookingSubmission(params: {
   handlersConfig: { router: ReturnType<typeof useRouter> };
   orgSlug?: string;
   pendingBooking: React.MutableRefObject<PendingBooking | null>;
+  texts: { translate: Translate; locale: EnabledLocale };
 }) {
-  const { form, selection, handlersConfig } = params;
+  const { form, selection, handlersConfig, texts } = params;
   try {
     const bookingData = buildBookingData(bookingParamsFromSubmission(params));
     await submitBookingAndRedirect({
@@ -1146,6 +1242,7 @@ async function processBookingSubmission(params: {
       paymentRegulation: selection.paymentRegulation,
       router: handlersConfig.router,
       orgSlug: params.orgSlug,
+      messages: flowMessagesOf(texts.translate),
     });
   } catch (error) {
     showSubmitFailure(params, error);
@@ -1208,6 +1305,7 @@ function BookingTabContent(layoutProps: any) {
         buttonColor={props.buttonColor}
         personsList={computed.personsList}
         travelers={selection.travelers}
+        personTypes={props.personTypes}
         updateTraveler={handlers.updateTraveler}
         isSoldOut={props.isSoldOut}
         backgroundColor={props.backgroundColor}

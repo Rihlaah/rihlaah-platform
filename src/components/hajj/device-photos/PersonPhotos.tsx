@@ -7,6 +7,7 @@ import {
 } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { CARD_TITLE_PERSON } from '@/lib/utils/hajj-landing-styles';
 import { FIELD_HINT } from '@/lib/utils/hajj-registration-ui';
+import { PhotoSubjectProvider } from '@/components/hajj/photo-tool/PhotoSubject';
 import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 
 import PhotoPair from './PhotoPair';
@@ -17,9 +18,13 @@ import type { DevicePhoto } from '@/lib/hajj-photo/device-photo-store';
 import type { ReactNode } from 'react';
 
 const KINDS: NusukPhotoKind[] = ['pasfoto', 'passport'];
-const KIND_LABELS: Record<NusukPhotoKind, string> = {
-  pasfoto: 'Pasfoto',
-  passport: 'Paspoortkopie',
+const OWN_ALT_KEYS: Record<NusukPhotoKind, string> = {
+  pasfoto: 'devicePhotos.alt.ownPasfoto',
+  passport: 'devicePhotos.alt.ownPassport',
+};
+const COMPANION_ALT_KEYS: Record<NusukPhotoKind, string> = {
+  pasfoto: 'devicePhotos.alt.companionPasfoto',
+  passport: 'devicePhotos.alt.companionPassport',
 };
 
 export interface PersonPhotosProps {
@@ -33,11 +38,15 @@ export interface PersonPhotosProps {
   action?: ReactNode;
 }
 
-function imageAltOf(kind: NusukPhotoKind, personIndex: number): string {
+function imageAltOf(
+  copy: ReturnType<typeof useHajjCopy>,
+  kind: NusukPhotoKind,
+  personIndex: number,
+) {
   if (personIndex === MAIN_BOOKER_PERSON_INDEX) {
-    return `Uw ${KIND_LABELS[kind].toLowerCase()}`;
+    return copy(OWN_ALT_KEYS[kind]);
   }
-  return `${KIND_LABELS[kind]} van medereiziger ${personIndex}`;
+  return copy(COMPANION_ALT_KEYS[kind], { number: personIndex });
 }
 
 /** One person's pasfoto and passport copy in guide step 2, kept only on this device. */
@@ -45,6 +54,7 @@ export default function PersonPhotos(props: PersonPhotosProps) {
   const copy = useHajjCopy();
   const { personIndex, files, onSave } = props;
   const titleId = `hajj-person-photos-${personIndex}`;
+  const subject = personIndex === MAIN_BOOKER_PERSON_INDEX ? 'self' : 'traveller';
   return (
     <section
       aria-labelledby={titleId}
@@ -60,29 +70,26 @@ export default function PersonPhotos(props: PersonPhotosProps) {
         </div>
         {props.action}
       </div>
-      <PhotoPair>
-        {KINDS.map((kind) => (
-          <PhotoSlot
-            key={kind}
-            kind={kind}
-            fileName={nusukPersonFileName(kind, personIndex)}
-            imageAlt={copy(
-              imageAltOf(kind, personIndex),
-              personIndex === MAIN_BOOKER_PERSON_INDEX
-                ? `Je ${KIND_LABELS[kind].toLowerCase()}`
-                : imageAltOf(kind, personIndex),
-            )}
-            file={files[kind] ?? null}
-            isAdded={!!files[kind]}
-            header={<PhotoSlotHeading kind={kind} level="h6" />}
-            editingNote={props.editingNote}
-            onUse={async (file) => {
-              await onSave({ personIndex, kind, file });
-              return true;
-            }}
-          />
-        ))}
-      </PhotoPair>
+      <PhotoSubjectProvider value={subject}>
+        <PhotoPair>
+          {KINDS.map((kind) => (
+            <PhotoSlot
+              key={kind}
+              kind={kind}
+              fileName={nusukPersonFileName(kind, personIndex)}
+              imageAlt={imageAltOf(copy, kind, personIndex)}
+              file={files[kind] ?? null}
+              isAdded={!!files[kind]}
+              header={<PhotoSlotHeading kind={kind} level="h6" />}
+              editingNote={props.editingNote}
+              onUse={async (file) => {
+                await onSave({ personIndex, kind, file });
+                return true;
+              }}
+            />
+          ))}
+        </PhotoPair>
+      </PhotoSubjectProvider>
     </section>
   );
 }

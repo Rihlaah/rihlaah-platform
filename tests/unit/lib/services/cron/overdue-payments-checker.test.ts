@@ -7,12 +7,37 @@ interface BookingFixture {
   organization_id: string;
   trip_id: string;
   trip: { id: string; start_date: string } | null;
-  booking_payments: {
-    id: string;
-    amount: number;
-    stripe_status: string | null;
-    payment_provider: string | null;
-  }[];
+}
+
+// public.booking_balance.balance per booking id; absent = nothing paid yet.
+let balanceByBooking: Record<string, number | null> = {};
+
+function balanceRow(bookingId: string, totalAmount: number) {
+  const open = bookingId in balanceByBooking ? balanceByBooking[bookingId] : totalAmount;
+  if (open === null) {
+    return { data: null, error: { message: 'booking_balance unavailable' } };
+  }
+  return {
+    data: [
+      {
+        total_amount: totalAmount,
+        received: totalAmount - open,
+        refunded: 0,
+        refund_pending: 0,
+        net_paid: totalAmount - open,
+        balance: open,
+      },
+    ],
+    error: null,
+  };
+}
+
+function rpcFake(procedure: string, args: { p_booking_id: string }) {
+  if (procedure === 'booking_balance') {
+    const booking = bookingsFixture.find((row) => row.id === args.p_booking_id);
+    return Promise.resolve(balanceRow(args.p_booking_id, booking?.total_amount ?? 0));
+  }
+  return raiseAlertMock(procedure, args);
 }
 
 let bookingsFixture: BookingFixture[] = [];
@@ -26,7 +51,7 @@ const raiseAlertMock = vi.fn(async (_procedure: string, args: { p_booking_id: st
 function bookingsChain() {
   const chain = {
     eq: () => chain,
-    neq: () => chain,
+    not: () => chain,
     then: (resolve: (value: { data: BookingFixture[]; error: null }) => void) =>
       resolve({ data: bookingsFixture, error: null }),
   };
@@ -64,7 +89,7 @@ vi.mock('@/lib/supabase/admin', () => ({
       }
       throw new Error(`Unexpected table: ${table}`);
     },
-    rpc: raiseAlertMock,
+    rpc: rpcFake,
   }),
 }));
 
@@ -87,7 +112,6 @@ function makeBooking(overrides: Partial<BookingFixture>): BookingFixture {
     organization_id: 'org-1',
     trip_id: 'trip-1',
     trip: { id: 'trip-1', start_date: daysFromNow(DAYS_INSIDE_WINDOW) },
-    booking_payments: [],
     ...overrides,
   };
 }
@@ -96,6 +120,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(FIXED_NOW);
   bookingsFixture = [];
+  balanceByBooking = {};
   existingAlertBookingIds = new Set();
   raiseAlertMock.mockClear();
 });
@@ -131,11 +156,9 @@ describe('TC-EDGE-07: overdue payment alert deduplication', () => {
       makeBooking({
         id: 'booking-paid',
         total_amount: 100,
-        booking_payments: [
-          { id: 'pay-1', amount: 100, stripe_status: 'paid', payment_provider: 'stripe' },
-        ],
       }),
     ];
+    balanceByBooking = { 'booking-paid': 0 };
 
     const { checkOverduePayments } = await import('@/lib/services/cron/overdue-payments-checker');
 
@@ -143,6 +166,32 @@ describe('TC-EDGE-07: overdue payment alert deduplication', () => {
 
     expect(result.alertsCreated).toBe(0);
     expect(raiseAlertMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('overdue checker reads booking_balance', () => {
+  it('ignores a booking in credit (overpaid) and one it cannot read a balance for', async () => {
+    bookingsFixture = [
+      makeBooking({ id: 'booking-credit', total_amount: 100 }),
+      makeBooking({ id: 'booking-unreadable', total_amount: 100 }),
+    ];
+    balanceByBooking = { 'booking-credit': -25, 'booking-unreadable': null };
+
+    const { checkOverduePayments } = await import('@/lib/services/cron/overdue-payments-checker');
+    const result = await checkOverduePayments();
+
+    expect(result.alertsCreated).toBe(0);
+    expect(raiseAlertMock).not.toHaveBeenCalled();
+  });
+
+  it('alerts on a booking whose open amount only exists because of a refund', async () => {
+    bookingsFixture = [makeBooking({ id: 'booking-refunded', total_amount: 100 })];
+    balanceByBooking = { 'booking-refunded': 40 };
+
+    const { checkOverduePayments } = await import('@/lib/services/cron/overdue-payments-checker');
+    const result = await checkOverduePayments();
+
+    expect(result.alertsCreated).toBe(1);
   });
 });
 
@@ -189,5 +238,30 @@ describe('PLAT-225: an open duplicate raised by a concurrent run', () => {
 
     expect(result.alertsCreated).toBe(0);
     expect(result.alertsSkipped).toBe(1);
+  });
+});
+
+describe('the days until departure in the alert text', () => {
+  // the checker counts the days from local midnight; the server runs in UTC
+  beforeEach(() => {
+    vi.stubEnv('TZ', 'UTC');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    [1, 'Reis vertrekt over 1 dag.'],
+    [DAYS_INSIDE_WINDOW, 'Reis vertrekt over 3 dagen.'],
+  ])('are written to agree with %i', async (days, sentence) => {
+    bookingsFixture = [makeBooking({ trip: { id: 'trip-1', start_date: daysFromNow(days) } })];
+
+    const { checkOverduePayments } = await import('@/lib/services/cron/overdue-payments-checker');
+    await checkOverduePayments();
+
+    expect(raiseAlertMock).toHaveBeenCalledWith(
+      'rpc_raise_org_alert',
+      expect.objectContaining({ p_message: expect.stringContaining(sentence) }),
+    );
   });
 });

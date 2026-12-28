@@ -23,8 +23,20 @@ describe('refusalFromRpcMessage (card #297, #447/#449)', () => {
     expect(refusalFromRpcMessage('TRIP_SOLD_OUT', CONTEXT)?.code).toBe('TRIP_SOLD_OUT');
   });
 
+  it('passes the whole-booking refusal of the database through (card #811)', () => {
+    const refusal = refusalFromRpcMessage('HOTEL_UPGRADE_WHOLE_BOOKING', CONTEXT);
+
+    expect(refusal?.code).toBe('HOTEL_UPGRADE_WHOLE_BOOKING');
+  });
+
   it('maps the database departed-trip guard to TRIP_NOT_BOOKABLE (card #563)', () => {
     const refusal = refusalFromRpcMessage('TRIP_DEPARTED: trip abc has departed', CONTEXT);
+
+    expect(refusal?.code).toBe('TRIP_NOT_BOOKABLE');
+  });
+
+  it('maps the database Hajj-trip guard to TRIP_NOT_BOOKABLE (card #766)', () => {
+    const refusal = refusalFromRpcMessage('HAJJ_TRIP_NOT_BOOKABLE', CONTEXT);
 
     expect(refusal?.code).toBe('TRIP_NOT_BOOKABLE');
   });

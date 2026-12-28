@@ -1,17 +1,27 @@
-import { TRIP_CREATE_FAILED_MESSAGE } from '@/lib/services/trip/trip-refusals';
+import { dutchText } from '@/lib/i18n/dutch-text';
+import { localizeRefusalText } from '@/lib/services/trip/trip-refusals';
 
-const GENERIC_SUBMIT_ERROR = TRIP_CREATE_FAILED_MESSAGE;
+import type { Translate } from '@/lib/i18n/translate';
+
 const OPAQUE_SERVER_MESSAGES = ['Failed to create trip', 'Internal server error'];
 
-export function resolveSubmitError(message: string): string {
+/**
+ * The banner for a failed trip creation: Dutch, or in the language of
+ * `translate` (namespace trips.refusals); a server refusal that is already
+ * Dutch is translated too (card #703).
+ */
+export function resolveSubmitError(
+  message: string,
+  translate: Translate = dutchText('trips.refusals'),
+): string {
   if (message.includes('duplicate key value violates unique constraint')) {
-    return 'Er bestaat al een reis met deze trip_code. Probeer het opnieuw.';
+    return translate('duplicateTripCode');
   }
   if (message.includes('Database error')) {
-    return `Database fout: ${message}`;
+    return translate('databaseError', { message });
   }
   if (!message || OPAQUE_SERVER_MESSAGES.includes(message)) {
-    return GENERIC_SUBMIT_ERROR;
+    return translate('createFailed');
   }
-  return message;
+  return localizeRefusalText(message, translate);
 }

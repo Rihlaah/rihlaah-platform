@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
+import { flowFailureText } from '@/lib/services/auth/flows/flow-failure-text';
 import { changePassword } from '@/lib/services/auth/flows/own-password-client';
 import NewPasswordFields, { type NewPasswordValue } from '@/components/forms/NewPasswordFields';
 import PasswordInput from '@/components/forms/PasswordInput';
@@ -34,6 +36,8 @@ const INITIAL_STATE: PasswordChangeState = {
 };
 
 function usePasswordChange() {
+  const translateAuth = useTranslations('auth');
+  const translateProfile = useTranslations('profile');
   const [state, setState] = useState(INITIAL_STATE);
   const patch = (changes: Partial<PasswordChangeState>) =>
     setState((previous) => ({ ...previous, ...changes }));
@@ -45,12 +49,12 @@ function usePasswordChange() {
       newPassword: state.value.password,
     });
     if (result.ok) {
-      showAccountSuccessToast('Je wachtwoord is gewijzigd.');
+      showAccountSuccessToast(translateProfile('password.changed'));
       setState((previous) => ({ ...INITIAL_STATE, fieldsKey: previous.fieldsKey + 1 }));
     } else if (result.errorCode === 'weak_password') {
       patch({ busy: false, problems: result.problems ?? [] });
     } else {
-      patch({ busy: false, error: result.message });
+      patch({ busy: false, error: flowFailureText(translateAuth, result) });
     }
   };
   return { state, patch, submit };
@@ -58,23 +62,24 @@ function usePasswordChange() {
 
 export default function ChangePasswordSection({ context }: { context: PasswordContext }) {
   const { state, patch, submit } = usePasswordChange();
+  const translate = useTranslations('profile.password');
   return (
     <AccountSection
       id="change-password-heading"
-      title="Wachtwoord wijzigen"
-      description="Kies een nieuw wachtwoord. Je blijft ingelogd op dit apparaat; op andere apparaten log je opnieuw in."
+      title={translate('title')}
+      description={translate('description')}
     >
       <AccountForm
         onSubmit={() => void submit()}
         error={state.error}
-        submitLabel="Wachtwoord wijzigen"
-        busyLabel="Wachtwoord wijzigen..."
+        submitLabel={translate('submit')}
+        busyLabel={translate('busy')}
         busy={state.busy}
         canSubmit={state.current !== '' && state.value.valid}
       >
         <PasswordInput
           id="change-password-current"
-          label="Huidig wachtwoord"
+          label={translate('current')}
           value={state.current}
           onChange={(current) => patch({ current, error: null })}
           autoComplete="current-password"

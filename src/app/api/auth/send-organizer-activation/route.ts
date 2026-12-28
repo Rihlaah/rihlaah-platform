@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   isOrganizerOfOrganization,
   sendOrganizerActivation,
@@ -10,21 +13,23 @@ import { assertOrganizerSession, OrgAccessError } from '@/lib/services/trip/trip
 import type { NextRequest } from 'next/server';
 
 const HTTP_BAD_GATEWAY = 502;
-const ACTIVATION_MAIL_FAILED_MESSAGE =
-  'De activatiemail kon niet worden verstuurd. Probeer het later opnieuw.';
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   try {
     const caller = await assertOrganizerSession();
 
+    const translate = await getRequestTranslator('auth.organizerActivation');
     const { email, firstName } = await request.json();
 
     if (!email) {
-      return NextResponse.json({ error: 'Email is required' }, { status: 400 });
+      return NextResponse.json({ error: await serverMessage('required.email') }, { status: 400 });
     }
 
     if (!(await isOrganizerOfOrganization(email, caller.organizationId))) {
-      return NextResponse.json({ code: 'FORBIDDEN', error: 'Geen toegang.' }, { status: 403 });
+      return NextResponse.json(
+        { code: 'FORBIDDEN', error: translate('forbidden') },
+        { status: 403 },
+      );
     }
 
     const result = await sendOrganizerActivation(email, firstName, caller.organizationId);
@@ -32,22 +37,24 @@ export async function POST(request: NextRequest) {
     if (!result.success) {
       console.error('[send-organizer-activation] failed:', result.error);
       return NextResponse.json(
-        { code: 'ACTIVATION_MAIL_FAILED', error: ACTIVATION_MAIL_FAILED_MESSAGE },
+        { code: 'ACTIVATION_MAIL_FAILED', error: translate('mailFailed') },
         { status: HTTP_BAD_GATEWAY },
       );
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Activation email sent successfully',
+      message: await serverMessage('messages.activationEmailSent'),
     });
   } catch (error) {
     if (error instanceof OrgAccessError) {
       return NextResponse.json({ error: error.publicMessage }, { status: error.status });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, {
+    return apiError(await serverMessage('errors.internal'), 500, {
       error: error,
       context: 'send-organizer-activation',
     });
   }
 }
+
+export const POST = withFailedRequestLog('/api/auth/send-organizer-activation', handlePost);

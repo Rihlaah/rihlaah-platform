@@ -21,7 +21,8 @@ vi.mock('@/lib/services/payments/stripe-checkout-adapter', () => ({
   }),
 }));
 
-const { expireOpenStripeCheckouts } = await import('@/lib/services/booking/expire-open-checkout');
+const { expireOpenStripeCheckouts, expireOpenSessionsOfBooking } =
+  await import('@/lib/services/booking/expire-open-checkout');
 
 const BOOKING = { organizationId: 'org-1', bookingId: 'bk-old', createdAt: '2026-10-01T10:00:00Z' };
 
@@ -66,5 +67,28 @@ describe('expireOpenStripeCheckouts', () => {
       '[booking/create] could not expire the open checkout session of the replaced booking',
       expect.objectContaining({ bookingId: 'bk-old', message: 'stripe down' }),
     );
+  });
+});
+
+// UC-CHAOS-011/013: before a new session the checkout must know that no older
+// one is open, so this sweep fails when Stripe does.
+describe('expireOpenSessionsOfBooking', () => {
+  beforeEach(() => {
+    listMock.mockReset().mockResolvedValue({
+      data: [{ id: 'cs_mine', metadata: { booking_id: 'bk-old' } }],
+    });
+    expireMock.mockReset().mockResolvedValue({});
+  });
+
+  it('expires the open sessions of the booking on the given account', async () => {
+    await expireOpenSessionsOfBooking(BOOKING, 'acct_9');
+
+    expect(expireMock).toHaveBeenCalledWith('cs_mine', {}, { stripeAccount: 'acct_9' });
+  });
+
+  it('throws when Stripe fails', async () => {
+    listMock.mockRejectedValue(new Error('stripe down'));
+
+    await expect(expireOpenSessionsOfBooking(BOOKING, 'acct_9')).rejects.toThrow('stripe down');
   });
 });

@@ -131,8 +131,16 @@ function bookingToUnits(pilgrims: PilgrimForAssignment[]): CohesionUnit[] {
   return units;
 }
 
+/**
+ * A unit shares one booked room type: after an amendment one booking can hold a
+ * double and a single, and the first person's type must not decide for all (#650).
+ */
+function bookingRoomTypeKey(pilgrim: PilgrimForAssignment): string {
+  return `${bookingKey(pilgrim)}\u0000${normalizeRoomType(pilgrim.room_type_booked)}`;
+}
+
 export function buildCohesionUnits(pilgrims: PilgrimForAssignment[]): CohesionUnit[] {
-  const byBooking = groupBy(pilgrims, bookingKey);
+  const byBooking = groupBy(pilgrims, bookingRoomTypeKey);
   const units: CohesionUnit[] = [];
   for (const bookingPilgrims of byBooking.values()) {
     units.push(...bookingToUnits(bookingPilgrims));

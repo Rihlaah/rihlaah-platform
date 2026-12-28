@@ -1,3 +1,4 @@
+import { isAppDisabled, throwIfAppDisabled } from '@/lib/auth/app-disabled';
 import { provisionAccount } from '@/lib/auth/provision-account';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -115,8 +116,13 @@ async function callCompletionRpc(token: string, pilgrims: CompletionRpcPilgrim[]
     p_pilgrims_data: pilgrims,
   });
   if (error) {
+    throwIfAppDisabled(error);
     throw new Error(`Completion RPC failed: ${error.message}`);
   }
+}
+
+function describeAttachError(error: unknown): string {
+  return error instanceof Error ? error.message : 'Unknown attach error';
 }
 
 export async function attachPilgrimsToImportedBooking(input: AttachInput): Promise<AttachOutcome> {
@@ -129,7 +135,10 @@ export async function attachPilgrimsToImportedBooking(input: AttachInput): Promi
     await callCompletionRpc(token, payload);
     return { pilgrimsAttached: payload.length, errors: [] };
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown attach error';
-    return { pilgrimsAttached: 0, errors: [message] };
+    // Card #819: a disabled app fails the whole booking, so the importer removes it.
+    if (isAppDisabled(err)) {
+      throw err;
+    }
+    return { pilgrimsAttached: 0, errors: [describeAttachError(err)] };
   }
 }

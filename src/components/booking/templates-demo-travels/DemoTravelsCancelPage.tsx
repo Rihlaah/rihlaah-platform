@@ -5,7 +5,6 @@
 
 import { useMemo, useState } from 'react';
 
-import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { retryPayment } from '@/lib/services/booking/booking-payment-retry';
@@ -16,20 +15,16 @@ import {
 } from '@/lib/utils/payment-method-options';
 import { ErrorToast } from '@/components/ui/ErrorToast';
 
-import DemoTravelsShell from './DemoTravelsShell';
-import { DTS_COLORS, DTS_FONT_SIZES, DTS_RADII } from './DemoTravelsTheme';
+import { Icon } from './DemoTravelsIcons';
 import {
-  BookingOverviewCard,
-  ContactLine,
-  DemoTravelsCard,
-  DemoTravelsCardTitle,
-  DemoTravelsHeading,
-  formatEuro,
+  BackToTripsLink,
+  BookingOverview,
   type OverviewRow,
-  PaymentOptionRow,
-  PrimaryPillButton,
-  SecondaryPillLink,
-} from './DemoTravelsUi';
+  ResultPage,
+  ResultStatus,
+} from './DemoTravelsResult';
+import DemoTravelsShell from './DemoTravelsShell';
+import { formatEuro } from './DemoTravelsUi';
 
 import type {
   CustomCancelTemplateProps,
@@ -43,28 +38,19 @@ function buildCancelRows(
   paymentMethodLabel: string,
 ): OverviewRow[] {
   return [
-    { label: 'Boekingsnummer', value: booking.bookingNumber },
-    { label: 'Reis', value: booking.tripName },
-    { label: 'Reisdata', value: booking.dateRange },
-    { label: 'Aantal reizigers', value: String(booking.travelersCount) },
-    { label: 'Totaal bedrag', value: formatEuro(booking.totalAmount) },
-    { label: 'Betaald', value: formatEuro(booking.paidAmount) },
-    { label: 'Openstaand', value: formatEuro(booking.outstandingAmount) },
-    { label: 'Betaalmethode', value: paymentMethodLabel },
+    ['Boekingsnummer', booking.bookingNumber],
+    ['Reis', booking.tripName],
+    ['Reisdata', booking.dateRange],
+    ['Aantal reizigers', String(booking.travelersCount)],
+    ['Totaal bedrag', formatEuro(booking.totalAmount)],
+    ['Betaald', formatEuro(booking.paidAmount)],
+    ['Openstaand', formatEuro(booking.outstandingAmount)],
+    ['Betaalmethode', paymentMethodLabel],
   ];
 }
 
-function CancelIntro() {
-  return (
-    <>
-      <DemoTravelsHeading>Uw betaling is niet gelukt</DemoTravelsHeading>
-      <p className="mt-0 mb-[13.2px]" style={{ fontSize: DTS_FONT_SIZES.body }}>
-        Uw betaling is geannuleerd of niet afgerond. Er is niets afgeschreven. U kunt de betaling
-        hieronder opnieuw proberen.
-      </p>
-    </>
-  );
-}
+const CANCEL_TEXT =
+  'Uw betaling is geannuleerd of niet afgerond. Er is niets afgeschreven. U kunt de betaling hieronder opnieuw proberen.';
 
 interface RetryPaymentCardProps {
   props: CustomCancelTemplateProps;
@@ -95,46 +81,81 @@ function useRetryHandler({ props, selectedProvider }: RetryPaymentCardProps) {
   return { isSubmitting, handleRetry };
 }
 
-function RetryPaymentCard(cardProps: RetryPaymentCardProps) {
+function RetryMethodList(props: {
+  options: PaymentMethodOption[];
+  selected: string;
+  onSelect: (value: string) => void;
+}) {
+  return (
+    <fieldset className="fieldset">
+      <legend className="visually-hidden">Betaalmethode</legend>
+      <div className="choice-list">
+        {props.options.map((option) => (
+          <label key={option.value} className="choice choice--row">
+            <input
+              className="choice__input"
+              type="radio"
+              name="retry-betaalmethode"
+              value={option.value}
+              checked={props.selected === option.value}
+              onChange={() => props.onSelect(option.value)}
+            />
+            <span className="choice__body">
+              <span className="choice__title">{option.label}</span>
+            </span>
+            <span className="choice__check">
+              <Icon name="check" />
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function RetryPaymentTile(cardProps: RetryPaymentCardProps) {
   const { options, selectedProvider, onSelectProvider } = cardProps;
   const { isSubmitting, handleRetry } = useRetryHandler(cardProps);
 
   return (
-    <DemoTravelsCard labelledBy="dts-retry-payment">
-      <DemoTravelsCardTitle id="dts-retry-payment">Betaalmethode</DemoTravelsCardTitle>
-      <div role="radiogroup" aria-labelledby="dts-retry-payment" className="flex flex-col gap-2.5">
-        {options.map((option) => (
-          <PaymentOptionRow
-            key={option.value}
-            name="dts-retry-payment-method"
-            label={option.label}
-            checked={selectedProvider === option.value}
-            onSelect={() => onSelectProvider(option.value)}
-          />
-        ))}
-      </div>
-      <div>
-        <PrimaryPillButton disabled={!selectedProvider || isSubmitting} onClick={handleRetry}>
-          {isSubmitting && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-          {isSubmitting ? 'Bezig met verwerken...' : 'Opnieuw betalen'}
-        </PrimaryPillButton>
-      </div>
-    </DemoTravelsCard>
+    <div className="result-retry">
+      <section className="form-tile" aria-labelledby="tile-retry">
+        <h2 className="form-tile__title h3" id="tile-retry">
+          Betaalmethode
+        </h2>
+        <RetryMethodList
+          options={options}
+          selected={selectedProvider}
+          onSelect={onSelectProvider}
+        />
+        <button
+          className="btn btn--primary btn--lg"
+          type="button"
+          disabled={!selectedProvider || isSubmitting}
+          aria-busy={isSubmitting}
+          onClick={handleRetry}
+        >
+          {isSubmitting ? (
+            <>
+              <span className="spinner" aria-hidden="true" />
+              Bezig met verwerken...
+            </>
+          ) : (
+            'Opnieuw betalen'
+          )}
+        </button>
+      </section>
+    </div>
   );
 }
 
 function RetryUnavailableNotice() {
   return (
-    <div
-      role="status"
-      className="mt-5 px-[18px] py-4 sm:px-[26px]"
-      style={{
-        background: DTS_COLORS.surfaceFrosted,
-        borderRadius: DTS_RADII.medium,
-        fontSize: DTS_FONT_SIZES.base,
-      }}
-    >
-      Deze boeking kan niet opnieuw betaald worden. Neem contact met ons op.
+    <div className="result-steps">
+      <p className="banner" role="status">
+        <Icon name="info" />
+        <span>Deze boeking kan niet opnieuw betaald worden. Neem contact met ons op.</span>
+      </p>
     </div>
   );
 }
@@ -152,8 +173,8 @@ function useProviderSelection(props: CustomCancelTemplateProps) {
   return { options, selectedProvider, setChosenProvider, selectedLabel };
 }
 
-// Booking-failed (/booking/cancel) page in the demotravel.nl language: same
-// shell and overview card as the success page, plus the payment retry.
+// Booking-failed (/booking/cancel) page in the demotravel.nl language: same frame and
+// overview as the success page, plus the payment retry.
 export default function DemoTravelsCancelPage(props: CustomCancelTemplateProps) {
   const { options, selectedProvider, setChosenProvider, selectedLabel } =
     useProviderSelection(props);
@@ -161,22 +182,26 @@ export default function DemoTravelsCancelPage(props: CustomCancelTemplateProps) 
 
   return (
     <DemoTravelsShell org={props.org}>
-      <CancelIntro />
-      <BookingOverviewCard rows={buildCancelRows(props.booking, paymentMethodLabel)} />
-      {props.canRetry ? (
-        <RetryPaymentCard
-          props={props}
-          options={options}
-          selectedProvider={selectedProvider}
-          onSelectProvider={setChosenProvider}
+      <ResultPage>
+        <ResultStatus
+          icon="alert"
+          tone="alert"
+          title="Uw betaling is niet gelukt"
+          text={CANCEL_TEXT}
+          actions={<BackToTripsLink href={props.returnLink} secondary />}
         />
-      ) : (
-        <RetryUnavailableNotice />
-      )}
-      <div className="mt-6">
-        <SecondaryPillLink href={props.returnLink}>Terug naar reisinformatie</SecondaryPillLink>
-      </div>
-      <ContactLine org={props.org} />
+        <BookingOverview rows={buildCancelRows(props.booking, paymentMethodLabel)} />
+        {props.canRetry ? (
+          <RetryPaymentTile
+            props={props}
+            options={options}
+            selectedProvider={selectedProvider}
+            onSelectProvider={setChosenProvider}
+          />
+        ) : (
+          <RetryUnavailableNotice />
+        )}
+      </ResultPage>
     </DemoTravelsShell>
   );
 }

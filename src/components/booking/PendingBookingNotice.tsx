@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { startCheckout } from '@/lib/services/booking/booking-payment-retry';
 
@@ -9,30 +10,28 @@ import { startCheckout } from '@/lib/services/booking/booking-payment-retry';
 // open Stripe session is reused); "Nieuwe boeking starten" cancels it first.
 // The booking form underneath stays usable either way.
 
-const NOTICE_TEXT = 'U heeft nog een openstaande boeking voor deze reis.';
-const GENERIC_ERROR = 'Er is een fout opgetreden. Probeer het later opnieuw.';
-
 interface PendingBookingNoticeProps {
   bookingId: string;
   paymentMethod: 'full' | 'deposit';
 }
 
-async function discardPendingBooking(): Promise<void> {
+async function discardPendingBooking(fallbackMessage: string): Promise<void> {
   const response = await fetch('/api/booking/pending/discard', { method: 'POST' });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.error || GENERIC_ERROR);
+    throw new Error(body.error || fallbackMessage);
   }
 }
 
-function errorMessageOf(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : GENERIC_ERROR;
+function errorMessageOf(error: unknown, fallbackMessage: string): string {
+  return error instanceof Error && error.message ? error.message : fallbackMessage;
 }
 
 export default function PendingBookingNotice({
   bookingId,
   paymentMethod,
 }: PendingBookingNoticeProps) {
+  const translate = useTranslations('public.notices.pendingBooking');
   const [isHidden, setIsHidden] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -43,7 +42,7 @@ export default function PendingBookingNotice({
     try {
       await action();
     } catch (error) {
-      setErrorMessage(errorMessageOf(error));
+      setErrorMessage(errorMessageOf(error, translate('error')));
       setIsBusy(false);
     }
   }
@@ -55,7 +54,7 @@ export default function PendingBookingNotice({
 
   const startNewBooking = () =>
     runAction(async () => {
-      await discardPendingBooking();
+      await discardPendingBooking(translate('error'));
       setIsHidden(true);
     });
 
@@ -80,13 +79,14 @@ interface PendingBookingNoticeViewProps {
 }
 
 function PendingBookingNoticeView(props: PendingBookingNoticeViewProps) {
+  const translate = useTranslations('public.notices.pendingBooking');
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pt-4" data-testid="pending-booking-notice">
       <div
         role="status"
         className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-gray-900 shadow-sm"
       >
-        <p className="font-medium">{NOTICE_TEXT}</p>
+        <p className="font-medium">{translate('text')}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
@@ -94,7 +94,7 @@ function PendingBookingNoticeView(props: PendingBookingNoticeViewProps) {
             onClick={props.onFinishBooking}
             className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
-            Boeking afronden
+            {translate('finish')}
           </button>
           <button
             type="button"
@@ -102,7 +102,7 @@ function PendingBookingNoticeView(props: PendingBookingNoticeViewProps) {
             onClick={props.onStartNewBooking}
             className="rounded-md border border-gray-400 bg-white px-4 py-2 text-sm font-medium text-gray-900 disabled:opacity-50"
           >
-            Nieuwe boeking starten
+            {translate('startNew')}
           </button>
         </div>
         {props.errorMessage && (

@@ -1,5 +1,6 @@
 'use client';
 
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { usePointerDrag } from '@/hooks/hajj-photo/usePointerDrag';
 
 import type { PassportPhotoSource } from '@/lib/passport-photo/load-passport-photo-source';
@@ -29,12 +30,13 @@ function imageStyle(rect: TargetCropRect, source: PassportPhotoSource): React.CS
 
 /** The 3:4 window onto the photo: drag to move. No drawing on top (finding 2026-12-11: it confused people). */
 export default function PasfotoViewport({ source, rect, onPan, onKeyDown }: PasfotoViewportProps) {
+  const copy = useHajjCopy();
   const drag = usePointerDrag(onPan);
   return (
     <div
       role="application"
       tabIndex={0}
-      aria-label="Foto bijsnijden. Sleep de foto of gebruik de pijltjestoetsen."
+      aria-label={copy('photo.crop.viewport')}
       onKeyDown={onKeyDown}
       className="relative cursor-move touch-none overflow-hidden rounded-lg bg-gray-100 select-none"
       style={{ width: VIEWPORT_WIDTH_PX, height: VIEWPORT_HEIGHT_PX }}
@@ -42,7 +44,13 @@ export default function PasfotoViewport({ source, rect, onPan, onKeyDown }: Pasf
       {...drag}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
-      <img src={source.objectUrl} alt="" draggable={false} style={imageStyle(rect, source)} />
+      <img
+        className="ph-no-capture"
+        src={source.objectUrl}
+        alt=""
+        draggable={false}
+        style={imageStyle(rect, source)}
+      />
     </div>
   );
 }

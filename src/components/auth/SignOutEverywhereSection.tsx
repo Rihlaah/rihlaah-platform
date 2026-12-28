@@ -2,57 +2,68 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
+import { clearRecordedActivity } from '@/lib/auth/session-limits/browser-activity';
+import { flowFailureText } from '@/lib/services/auth/flows/flow-failure-text';
 import { signOutEverywhere } from '@/lib/services/auth/flows/own-password-client';
 import { supabase } from '@/lib/supabase/client';
-import PasswordInput from '@/components/forms/PasswordInput';
+import { useReauthProof } from '@/hooks/useReauthProof';
+import { useTwoFactorStatus } from '@/hooks/useTwoFactorStatus';
 
 import { AccountForm, AccountSection } from './AccountSection';
+import ReauthProofFields from './ReauthProofFields';
 
 function useSignOutEverywhere() {
+  const translate = useTranslations('auth');
   const router = useRouter();
-  const [password, setPassword] = useState('');
+  const reauth = useReauthProof();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
+    if (!reauth.proof) {
+      return;
+    }
     setBusy(true);
     setError(null);
-    const result = await signOutEverywhere(password);
-    setPassword('');
+    const result = await signOutEverywhere(reauth.proof);
+    reauth.clear();
     if (!result.ok) {
       setBusy(false);
-      setError(result.message);
+      setError(flowFailureText(translate, result));
       return;
     }
     await supabase.auth.signOut({ scope: 'local' });
+    clearRecordedActivity();
     router.push('/login');
   };
-  return { password, setPassword, busy, error, submit };
+  return { reauth, busy, error, submit };
 }
 
 export default function SignOutEverywhereSection() {
   const form = useSignOutEverywhere();
+  const { status } = useTwoFactorStatus();
+  const translate = useTranslations('profile.signOutEverywhere');
+  const translateCommon = useTranslations('common.status');
   return (
     <AccountSection
       id="sign-out-everywhere-heading"
-      title="Overal uitloggen"
-      description="Log uit op alle apparaten en in de app, ook op dit apparaat. Handig als je een apparaat kwijt bent of je account niet vertrouwt."
+      title={translate('title')}
+      description={translate('description')}
     >
       <AccountForm
         onSubmit={() => void form.submit()}
         error={form.error}
-        submitLabel="Overal uitloggen"
-        busyLabel="Bezig..."
+        submitLabel={translate('submit')}
+        busyLabel={translateCommon('busy')}
         busy={form.busy}
-        canSubmit={form.password !== ''}
+        canSubmit={form.reauth.proof !== null}
       >
-        <PasswordInput
-          id="sign-out-everywhere-password"
-          label="Je wachtwoord"
-          value={form.password}
-          onChange={form.setPassword}
-          autoComplete="current-password"
+        <ReauthProofFields
+          idPrefix="sign-out-everywhere"
+          state={form.reauth}
+          twoFactorOn={status?.enabled === true}
           disabled={form.busy}
         />
       </AccountForm>

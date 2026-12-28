@@ -1,4 +1,5 @@
 import { parseServerProblems } from '@/lib/auth-policy/password-messages';
+import { withCaptchaToken } from '@/lib/captcha/captcha-request-body';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 
 import type { PasswordProblem } from '@/lib/auth-policy/password-policy';
@@ -24,6 +25,11 @@ export type ActivationErrorCode =
   | 'unauthorized'
   | 'forbidden'
   | 'send_failed'
+  // Staff mode only (card #819): the app of the login has no account pages.
+  | 'account_pages_missing'
+  | 'captcha_required'
+  | 'captcha_failed'
+  | 'try_again'
   | 'internal_error'
   // Not from the server: the request never got an answer.
   | 'network_error';
@@ -64,6 +70,10 @@ const KNOWN_ERROR_CODES = new Set<string>([
   'unauthorized',
   'forbidden',
   'send_failed',
+  'account_pages_missing',
+  'captcha_required',
+  'captcha_failed',
+  'try_again',
   'internal_error',
 ]);
 
@@ -177,8 +187,13 @@ function readExpiresAt(body: JsonObject): { expiresAt: string | null } {
 /** Expired-link screen: mails a new link, proven by the expired or revoked token. */
 export function resendActivationByToken(
   token: string,
+  captchaToken?: string | null,
 ): Promise<ActivationApiResult<{ expiresAt: string | null }>> {
-  return callFunction({ name: 'resend-activation', payload: { token }, readData: readExpiresAt });
+  return callFunction({
+    name: 'resend-activation',
+    payload: withCaptchaToken({ token }, captchaToken),
+    readData: readExpiresAt,
+  });
 }
 
 /** Organizer dashboard: mails a new link to a user of the organizer's organization. */

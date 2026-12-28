@@ -165,6 +165,7 @@ export async function sendPaymentReminder(
     startDate: input.startDate,
     startDateIso: booking.trip?.start_date ?? undefined,
     outstandingBalance: formatOutstandingBalance(input.outstandingBalance),
+    outstandingAmount: input.outstandingBalance,
     paymentLink,
     branding,
     organizationId: input.organizationId,

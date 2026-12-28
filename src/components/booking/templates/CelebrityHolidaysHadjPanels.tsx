@@ -21,8 +21,13 @@ function faqCategories(items: FaqItem[]): string[] {
   const categories = items
     .map((item) => item.category?.trim())
     .filter((category): category is string => !!category);
-  return Array.from(new Set(categories));
+  // The live site lists its FAQ groups alphabetically (card #757).
+  return Array.from(new Set(categories)).sort((first, second) => first.localeCompare(second, 'nl'));
 }
+
+// The live list: 18px / 27px lines with no space between items, bullets 40px in (card #757).
+const INFO_TEXT_CLASS =
+  'text-[18px] leading-[27px] [&_li]:m-0 [&_p]:m-0 [&_ul]:m-0 [&_ul]:pl-10 [&>ul]:list-disc [&_ul_ul]:list-[circle]';
 
 export function InfoPanel({ longInfo }: { longInfo: string | null }) {
   if (!longInfo) {
@@ -35,7 +40,7 @@ export function InfoPanel({ longInfo }: { longInfo: string | null }) {
 
   return (
     <div
-      className="max-w-3xl text-base leading-relaxed"
+      className={INFO_TEXT_CLASS}
       style={{ color: CHH_COLORS.dark }}
       dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(longInfo) }}
     />
@@ -44,25 +49,39 @@ export function InfoPanel({ longInfo }: { longInfo: string | null }) {
 
 function GalleryPhoto({ src, index }: { src: string; index: number }) {
   return (
-    <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
+    <div className="relative aspect-[3/2] overflow-hidden rounded-[20px]">
       <Image
         src={src}
         alt={`Reisfoto ${index + 1}`}
         fill
-        sizes="(max-width: 768px) 50vw, 33vw"
+        sizes="(max-width: 767px) 50vw, (max-width: 1024px) 33vw, 25vw"
         className="object-cover"
       />
     </div>
   );
 }
 
-export function PhotosPanel() {
+// The live tab: the trip name as the h3 token (25px mobile, 30px tablet, 38px desktop) above a
+// grid of 2 / 3 / 4 columns (10px gaps, 20px from 1025px) with 3:2 pictures (card #757).
+// The trip's gallery photos; a trip without any shows the curated photos.
+export function PhotosPanel({ imageUrls, tripName }: { imageUrls?: string[]; tripName?: string }) {
+  const photos = imageUrls && imageUrls.length > 0 ? imageUrls : CHH_GALLERY;
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-      {CHH_GALLERY.map((src, index) => (
-        <GalleryPhoto key={src} src={src} index={index} />
-      ))}
-    </div>
+    <section className="flex flex-col gap-5">
+      {tripName && (
+        <h3
+          className="text-[25px] leading-[1.1] font-medium min-[1025px]:text-[38px] md:text-[30px]"
+          style={{ color: CHH_COLORS.dark }}
+        >
+          {tripName}
+        </h3>
+      )}
+      <div className="grid grid-cols-2 gap-[10px] min-[1025px]:grid-cols-4 min-[1025px]:gap-5 md:grid-cols-3">
+        {photos.map((src, index) => (
+          <GalleryPhoto key={src} src={src} index={index} />
+        ))}
+      </div>
+    </section>
   );
 }
 

@@ -1,8 +1,19 @@
 'use client';
 
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
 import { Check, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+
+import {
+  canAddExtra,
+  canSelectUpgrade,
+  type ExtraPersons,
+  upgradeToggleDelta,
+} from '@/lib/booking-extras/extra-limits';
+import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
+import ExtraSelectCheckbox from '@/components/booking/ExtraSelectCheckbox';
+import UpgradeWholeBookingNote from '@/components/booking/UpgradeWholeBookingNote';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
 
@@ -18,6 +29,8 @@ interface Extra {
   unit_price?: number;
   price_type?: 'per_person' | 'per_booking';
   is_active?: boolean;
+  category?: string | null;
+  max_per_person?: number | null;
   [key: string]: unknown;
 }
 
@@ -29,6 +42,8 @@ interface ExtrasSectionProps {
   buttonColor?: string | null;
   selectedExtras: Record<string, number>;
   updateExtra: (code: string, delta: number) => void;
+  /** Card #795: the travellers; caps how many of an extra can be chosen. */
+  persons: ExtraPersons;
   isVolgeboekt?: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
@@ -42,6 +57,7 @@ interface ExtraCardProps {
   backgroundColor?: string | null;
   buttonColor?: string | null;
   updateExtra: (code: string, delta: number) => void;
+  persons: ExtraPersons;
   isVolgeboekt: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
@@ -52,6 +68,7 @@ interface ExtraCounterProps {
   textColor?: string | null;
   backgroundColor?: string | null;
   updateExtra: (code: string, delta: number) => void;
+  isAtMaximum: boolean;
   isVolgeboekt: boolean;
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
@@ -68,7 +85,7 @@ interface ExtraFeatureListProps {
 }
 
 interface ExtraInfoProps {
-  name?: string;
+  extra: Extra;
   textFields: (string | null | undefined)[];
   textColor?: string | null;
   buttonColor?: string | null;
@@ -78,14 +95,15 @@ interface ExtraPriceActionProps {
   price: number;
   priceType?: 'per_person' | 'per_booking';
   textColor?: string | null;
-  counterProps: ExtraCounterProps;
+  control: React.ReactNode;
 }
 
 function ExtraImage({ imageUrl, name }: ExtraImageProps) {
+  const translate = useTranslations('public.booking.extras');
   return (
     <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-2xl bg-gray-100 md:w-48">
       {imageUrl ? (
-        <Image src={imageUrl} alt={name || 'Extra foto'} fill className="object-cover" />
+        <Image src={imageUrl} alt={name || translate('photoAlt')} fill className="object-cover" />
       ) : (
         <div className="flex h-full items-center justify-center text-gray-300">
           <Sparkles className="h-10 w-10" />
@@ -116,13 +134,18 @@ function ExtraFeatureList({ textFields, textColor, buttonColor }: ExtraFeatureLi
   );
 }
 
-function ExtraInfo({ name, textFields, textColor, buttonColor }: ExtraInfoProps) {
+function ExtraInfo({ extra, textFields, textColor, buttonColor }: ExtraInfoProps) {
   return (
     <div className="grow pt-2">
       <h3 className="mb-4 text-2xl font-bold" style={{ color: textColor || '#000' }}>
-        {name}
+        <bdi>{extra.name}</bdi>
       </h3>
       <ExtraFeatureList textFields={textFields} textColor={textColor} buttonColor={buttonColor} />
+      <UpgradeWholeBookingNote
+        extra={extra}
+        className="mt-3 text-sm font-medium"
+        style={{ color: textColor || '#000' }}
+      />
     </div>
   );
 }
@@ -130,12 +153,14 @@ function ExtraInfo({ name, textFields, textColor, buttonColor }: ExtraInfoProps)
 function ExtraCounterButtons({
   textColor,
   isVolgeboekt,
+  isAtMaximum,
   isDecrementDisabled,
   onIncrement,
   onDecrement,
 }: {
   textColor?: string | null;
   isVolgeboekt: boolean;
+  isAtMaximum: boolean;
   isDecrementDisabled: boolean;
   onIncrement: () => void;
   onDecrement: () => void;
@@ -146,9 +171,9 @@ function ExtraCounterButtons({
     <div className="flex flex-col gap-1">
       <button
         onClick={onIncrement}
-        className={`transition-opacity hover:opacity-60 ${isVolgeboekt ? 'cursor-not-allowed opacity-50' : ''}`}
+        className={`transition-opacity hover:opacity-60 ${isVolgeboekt || isAtMaximum ? 'cursor-not-allowed opacity-50' : ''}`}
         type="button"
-        disabled={isVolgeboekt}
+        disabled={isVolgeboekt || isAtMaximum}
       >
         <ChevronUp className="h-5 w-5" style={iconStyle} />
       </button>
@@ -173,6 +198,7 @@ function ExtraCounter({
   textColor,
   backgroundColor,
   updateExtra,
+  isAtMaximum,
   isVolgeboekt,
   trackEvent,
 }: ExtraCounterProps) {
@@ -196,6 +222,7 @@ function ExtraCounter({
       <ExtraCounterButtons
         textColor={textColor}
         isVolgeboekt={isVolgeboekt}
+        isAtMaximum={isAtMaximum}
         isDecrementDisabled={isDecrementDisabled}
         onIncrement={handleIncrement}
         onDecrement={() => updateExtra(extraKey, -1)}
@@ -204,48 +231,87 @@ function ExtraCounter({
   );
 }
 
-function ExtraPriceAction({ price, priceType, textColor, counterProps }: ExtraPriceActionProps) {
-  const priceLabel = priceType === 'per_booking' ? 'Per boeking' : 'Per persoon';
+function ExtraPriceAction({ price, priceType, textColor, control }: ExtraPriceActionProps) {
+  const translate = useTranslations('public.booking.extras');
+  const priceLabel = priceType === 'per_booking' ? translate('perBooking') : translate('perPerson');
 
   return (
-    <div className="flex w-full flex-row items-end justify-between pl-4 md:w-auto md:flex-col">
-      <div className="mb-0 text-right md:mb-4">
+    <div className="flex w-full flex-row items-end justify-between ps-4 md:w-auto md:flex-col">
+      <div className="mb-0 text-end md:mb-4">
         <div className="text-2xl font-bold" style={{ color: textColor || '#000' }}>
-          € {Math.round(price)}
+          {translate('price', { price: Math.round(price) })}
         </div>
         <div className="text-sm opacity-60" style={{ color: textColor || '#000' }}>
           {priceLabel}
         </div>
       </div>
-      <ExtraCounter {...counterProps} />
+      {control}
     </div>
   );
 }
 
-function ExtraCard({
-  extra,
-  extraKey,
-  currentCount,
-  textColor,
-  secondaryColor,
-  backgroundColor,
-  buttonColor,
-  updateExtra,
-  isVolgeboekt,
-  trackEvent,
-}: ExtraCardProps) {
+interface UpgradeToggleProps {
+  extra: Extra;
+  extraKey: string;
+  currentCount: number;
+  persons: ExtraPersons;
+  textColor?: string | null;
+  buttonColor?: string | null;
+  backgroundColor?: string | null;
+  updateExtra: (code: string, delta: number) => void;
+  isVolgeboekt: boolean;
+  trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
+}
+
+// Card #811: a hotel upgrade is for the whole booking, so it is a checkbox, not a counter.
+function UpgradeToggle(props: UpgradeToggleProps) {
+  const { extraKey, currentCount, persons, updateExtra, trackEvent } = props;
+  const handleChange = () => {
+    updateExtra(extraKey, upgradeToggleDelta(currentCount, persons));
+    if (currentCount === 0 && trackEvent) {
+      trackEvent('interaction_extras', { extraKey, delta: 1 }).catch(() => {});
+    }
+  };
+  return (
+    <div
+      className="rounded-2xl px-5 py-3"
+      style={{ backgroundColor: props.backgroundColor || '#f3f4f6' }}
+    >
+      <ExtraSelectCheckbox
+        name={props.extra.name ?? ''}
+        checked={currentCount > 0}
+        disabled={props.isVolgeboekt || !canSelectUpgrade(persons)}
+        onChange={handleChange}
+        textColor={props.textColor}
+        accentColor={props.buttonColor}
+      />
+    </div>
+  );
+}
+
+function ExtraControl(props: ExtraCardProps) {
+  const { extra, extraKey, currentCount, persons } = props;
+  if (isUpgradeExtra(extra)) {
+    return <UpgradeToggle {...props} />;
+  }
+  return (
+    <ExtraCounter
+      extraKey={extraKey}
+      currentCount={currentCount}
+      textColor={props.textColor}
+      backgroundColor={props.backgroundColor}
+      updateExtra={props.updateExtra}
+      isAtMaximum={!canAddExtra(extra, currentCount, persons)}
+      isVolgeboekt={props.isVolgeboekt}
+      trackEvent={props.trackEvent}
+    />
+  );
+}
+
+function ExtraCard(props: ExtraCardProps) {
+  const { extra, extraKey, textColor, secondaryColor, buttonColor } = props;
   const price = extra.price_per_person || extra.unit_price || 0;
   const textFields = [extra.text_field_1, extra.text_field_2, extra.text_field_3];
-
-  const counterProps: ExtraCounterProps = {
-    extraKey,
-    currentCount,
-    textColor,
-    backgroundColor,
-    updateExtra,
-    isVolgeboekt,
-    trackEvent,
-  };
 
   return (
     <div
@@ -255,7 +321,7 @@ function ExtraCard({
     >
       <ExtraImage imageUrl={extra.image_url} name={extra.name} />
       <ExtraInfo
-        name={extra.name}
+        extra={extra}
         textFields={textFields}
         textColor={textColor}
         buttonColor={buttonColor}
@@ -264,7 +330,7 @@ function ExtraCard({
         price={price}
         priceType={extra.price_type}
         textColor={textColor}
-        counterProps={counterProps}
+        control={<ExtraControl {...props} />}
       />
     </div>
   );
@@ -292,9 +358,11 @@ export default function ExtrasSection({
   buttonColor,
   selectedExtras,
   updateExtra,
+  persons,
   isVolgeboekt = false,
   trackEvent,
 }: ExtrasSectionProps) {
+  const translate = useTranslations('public.booking.extras');
   const uniqueExtras = deduplicateExtras(extras);
 
   if (uniqueExtras.length === 0) {
@@ -304,7 +372,7 @@ export default function ExtrasSection({
   return (
     <div>
       <h2 className="mb-6 text-2xl font-bold" style={{ color: textColor || '#000' }}>
-        3. Extra&apos;s
+        {translate('title')}
       </h2>
       <div className="flex flex-col gap-6">
         {uniqueExtras.map(({ extra, originalIndex }) => {
@@ -322,6 +390,7 @@ export default function ExtrasSection({
               backgroundColor={backgroundColor}
               buttonColor={buttonColor}
               updateExtra={updateExtra}
+              persons={persons}
               isVolgeboekt={isVolgeboekt}
               trackEvent={trackEvent}
             />

@@ -1,142 +1,141 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
-import SecureDocumentDownloadButton from '@/components/documents/SecureDocumentDownloadButton';
-import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
-import HajjAddDocumentPanel from '@/components/hajj/dashboard-documents/HajjAddDocumentPanel';
+import HajjDocumentRow, {
+  type HajjDocumentSlot,
+} from '@/components/hajj/dashboard-documents/HajjDocumentRow';
 
-import type { HajjDocumentKind } from '@/lib/repositories/secure-document-repository';
+import HajjOffTripBadge from './HajjOffTripBadge';
+
 import type {
-  HajjDocumentState,
-  HajjMainBookerDocuments,
+  HajjDetailPerson,
+  HajjRegistrationDetail,
 } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 
-interface HajjDocumentsBlockProps {
-  registrationId: string;
-  /** Null when the registration has no main booker: nothing to open or add. */
-  documents: HajjMainBookerDocuments | null;
+interface DocumentGroup {
+  id: string;
+  title: string;
+  isOffTrip?: boolean;
+  slots: (HajjDocumentSlot & { added: string })[];
 }
 
-interface DocumentRowProps {
-  registrationId: string;
-  kind: HajjDocumentKind;
-  label: string;
-  state: HajjDocumentState;
-  isAdding: boolean;
-  onStartAdding: () => void;
-  onAdded: () => void;
-  onCancel: () => void;
+const PERSON_KINDS = ['photo', 'passport'] as const;
+
+type Translate = ReturnType<typeof useTranslations<'hajj.dashboard.documents'>>;
+
+function personGroup(
+  translate: Translate,
+  registrationId: string,
+  { person, index }: { person: HajjDetailPerson; index: number },
+): DocumentGroup {
+  const name =
+    `${person.firstName} ${person.lastName}`.trim() || translate('unnamed', { number: index });
+  const present = { photo: person.hasPhoto, passport: person.hasPassportCopy };
+  return {
+    id: person.id,
+    title: person.isMainApplicant ? translate('mainApplicant', { name }) : name,
+    isOffTrip: person.isOffTrip,
+    slots: PERSON_KINDS.map((kind) => ({
+      registrationId,
+      kind,
+      personId: person.isMainApplicant ? undefined : person.id,
+      label: translate(kind),
+      present: present[kind],
+      added: translate('added', { document: translate(kind).toLocaleLowerCase() }),
+    })),
+  };
 }
 
-const BUTTON_CLASS =
-  'rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60';
+function groupsOf(translate: Translate, registration: HajjRegistrationDetail): DocumentGroup[] {
+  const confirmation: DocumentGroup = {
+    id: 'nusuk',
+    title: translate('nusukConfirmation'),
+    slots: [
+      {
+        registrationId: registration.id,
+        kind: 'nusuk_confirmation',
+        label: translate('nusukConfirmation'),
+        present: registration.hasNusukConfirmation,
+        added: translate('confirmationAdded'),
+      },
+    ],
+  };
+  const persons = registration.persons.map((person, index) =>
+    personGroup(translate, registration.id, { person, index }),
+  );
+  return [...persons, confirmation];
+}
 
-const LABELS: Record<HajjDocumentKind, string> = { photo: 'Pasfoto', passport: 'Paspoortkopie' };
-const KINDS: HajjDocumentKind[] = ['photo', 'passport'];
+interface GroupProps {
+  group: DocumentGroup;
+  readOnly: boolean;
+  adding: string | null;
+  onChange: (adding: string | null, addedMessage: string | null) => void;
+}
 
-function PresentActions({
-  registrationId,
-  kind,
-  label,
-}: Omit<DocumentRowProps, 'state' | 'isAdding' | 'onStartAdding' | 'onAdded' | 'onCancel'>) {
-  const lowerCaseLabel = label.toLowerCase();
+function DocumentGroupRows({ group, readOnly, adding, onChange }: GroupProps) {
+  const headingId = `hajj-documents-${group.id}`;
   return (
-    <span className="flex gap-2">
-      <SecureDocumentViewButton
-        source="hajj_registrations"
-        documentId={registrationId}
-        documentKind={kind}
-        title={`${label} bekijken`}
-        className={BUTTON_CLASS}
-      >
-        Bekijken <span className="sr-only">{lowerCaseLabel}</span>
-      </SecureDocumentViewButton>
-      <SecureDocumentDownloadButton
-        source="hajj_registrations"
-        documentId={registrationId}
-        documentKind={kind}
-        title={`Downloaden ${lowerCaseLabel}`}
-        className={BUTTON_CLASS}
-      >
-        Downloaden
-      </SecureDocumentDownloadButton>
-    </span>
+    <section aria-labelledby={headingId} className="mt-4">
+      <h3 id={headingId} className="font-semibold text-gray-900">
+        {/* Every group but the Nusuk confirmation is headed by the name of a traveller. */}
+        <span data-ph-mask={group.id !== 'nusuk' || undefined}>{group.title}</span>
+        {group.isOffTrip && <HajjOffTripBadge />}
+      </h3>
+      <ul className="divide-y divide-gray-200">
+        {group.slots.map(({ added, ...slot }) => {
+          const key = `${group.id}:${slot.kind}`;
+          return (
+            <HajjDocumentRow
+              key={key}
+              {...slot}
+              readOnly={readOnly}
+              isAdding={adding === key}
+              onStartAdding={() => onChange(key, null)}
+              onAdded={() => onChange(null, added)}
+              onCancel={() => onChange(null, null)}
+            />
+          );
+        })}
+      </ul>
+    </section>
   );
 }
-
-function MissingActions({ label, state, isAdding, onStartAdding }: DocumentRowProps) {
-  return (
-    <span className="flex items-center gap-3">
-      <span className="text-gray-500">Niet aangeleverd</span>
-      {state === 'addable' && !isAdding && (
-        <button type="button" className={BUTTON_CLASS} onClick={onStartAdding}>
-          Document toevoegen <span className="sr-only">{label.toLowerCase()}</span>
-        </button>
-      )}
-    </span>
-  );
-}
-
-function DocumentRow(props: DocumentRowProps) {
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-3 py-3">
-      <span className="font-medium text-gray-900">{props.label}</span>
-      {props.state === 'present' ? <PresentActions {...props} /> : <MissingActions {...props} />}
-      {props.isAdding && props.state === 'addable' && (
-        <HajjAddDocumentPanel
-          registrationId={props.registrationId}
-          kind={props.kind}
-          onAdded={props.onAdded}
-          onCancel={props.onCancel}
-        />
-      )}
-    </li>
-  );
-}
-
-const NOTHING_TO_ADD: HajjMainBookerDocuments = {
-  photo: 'not_requested',
-  passport: 'not_requested',
-};
 
 /**
- * The main booker's pasfoto and passport copy, opened through the secure document flow. A missing
- * file the season asks for can be added (card #683, D4); an existing one is never replaced.
+ * The documents of every traveller and the Nusuk confirmation, opened through the secure document
+ * flow. Until the conversion a file can be added or replaced (cards #683, #770).
  */
-export default function HajjDocumentsBlock({ registrationId, documents }: HajjDocumentsBlockProps) {
-  const [addingKind, setAddingKind] = useState<HajjDocumentKind | null>(null);
-  const [addedKind, setAddedKind] = useState<HajjDocumentKind | null>(null);
-  const states = documents ?? NOTHING_TO_ADD;
+export default function HajjDocumentsBlock({
+  registration,
+}: {
+  registration: HajjRegistrationDetail;
+}) {
+  const translate = useTranslations('hajj.dashboard.documents');
+  const [adding, setAdding] = useState<string | null>(null);
+  const [addedMessage, setAddedMessage] = useState<string | null>(null);
   return (
     <section aria-labelledby="hajj-documents" className="rounded-lg bg-white p-6 shadow">
       <h2 id="hajj-documents" className="mb-2 text-xl font-semibold text-gray-900">
-        Documenten
+        {translate('title')}
       </h2>
-      <ul className="divide-y divide-gray-200">
-        {KINDS.map((kind) => (
-          <DocumentRow
-            key={kind}
-            registrationId={registrationId}
-            kind={kind}
-            label={LABELS[kind]}
-            state={states[kind]}
-            isAdding={addingKind === kind}
-            onStartAdding={() => {
-              setAddedKind(null);
-              setAddingKind(kind);
-            }}
-            onAdded={() => {
-              setAddingKind(null);
-              setAddedKind(kind);
-            }}
-            onCancel={() => setAddingKind(null)}
-          />
-        ))}
-      </ul>
-      {addedKind && (
+      {groupsOf(translate, registration).map((group) => (
+        <DocumentGroupRows
+          key={group.id}
+          group={group}
+          readOnly={registration.status === 'converted'}
+          adding={adding}
+          onChange={(next, added) => {
+            setAdding(next);
+            setAddedMessage(added);
+          }}
+        />
+      ))}
+      {addedMessage && (
         <p role="status" className="mt-3 text-sm font-medium text-green-700">
-          De {LABELS[addedKind].toLowerCase()} is toegevoegd.
+          {addedMessage}
         </p>
       )}
     </section>

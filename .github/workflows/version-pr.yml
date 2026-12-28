@@ -5,7 +5,7 @@ name: Version PR
 # (Trello #596). Merge that PR before promoting develop to staging; the
 # staging version guard rejects an unmerged bump. Pushes go through the
 # RELEASE_BOT_TOKEN fine-grained PAT so the bot PR triggers the normal CI.
-# Identical in every repo except TAG_PREFIX.
+# Identical in every repo except TAG_PREFIX and CONTRACT_RETIRE_RULE.
 
 on:
   push:
@@ -26,6 +26,8 @@ permissions:
 
 env:
   TAG_PREFIX: platform-v
+  # The contract-retire rule of next-version.sh is for the backend only.
+  CONTRACT_RETIRE_RULE: "off"
 
 jobs:
   version-pr:

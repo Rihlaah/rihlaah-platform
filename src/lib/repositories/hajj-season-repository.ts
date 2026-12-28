@@ -14,6 +14,11 @@ export interface HajjOrganizationRow {
   email: string | null;
   phone: string | null;
   hajj_enabled: boolean;
+  address: string | null;
+  postal_code: string | null;
+  city: string | null;
+  coc_number: string | null;
+  vat_number: string | null;
 }
 
 export interface HajjOrganizationSettingsRow {
@@ -49,13 +54,15 @@ export interface HajjSeasonRow {
   passport_copy_requirement: HajjDocumentRequirement;
   photo_requirement: HajjDocumentRequirement;
   content: unknown;
+  features?: unknown;
 }
 
-const ORGANIZATION_COLUMNS = 'id, slug, company_name, email, phone, hajj_enabled';
+const ORGANIZATION_COLUMNS =
+  'id, slug, company_name, email, phone, hajj_enabled, address, postal_code, city, coc_number, vat_number';
 const SETTINGS_COLUMNS =
   'checkout_template, favicon_url, branding_logo_url, branding_header_background_color, branding_background_color, branding_button_color, branding_text_color, branding_header_image_url, ga_measurement_id, gtm_container_id, meta_pixel_id';
 const SEASON_COLUMNS =
-  'id, organization_id, label, slug, hijri_year, expected_start_date, expected_end_date, registration_opens_at, registration_closes_at, status, min_age, max_persons, privacy_url, contact, saudi_partner_names, passport_copy_requirement, photo_requirement, content';
+  'id, organization_id, label, slug, hijri_year, expected_start_date, expected_end_date, registration_opens_at, registration_closes_at, status, min_age, max_persons, privacy_url, contact, saudi_partner_names, passport_copy_requirement, photo_requirement, content, features';
 
 /** An active organization with the Hajj module on, or null. */
 export async function findHajjOrganizationBySlug(
@@ -65,6 +72,20 @@ export async function findHajjOrganizationBySlug(
     .from('organizations')
     .select(ORGANIZATION_COLUMNS)
     .eq('slug', organizationSlug)
+    .eq('status', 'active')
+    .eq('hajj_enabled', true)
+    .maybeSingle<HajjOrganizationRow>();
+  return error ? null : data;
+}
+
+/** Card #756: the same rule by id, for the site API (the organization of a site key). */
+export async function findHajjOrganizationById(
+  organizationId: string,
+): Promise<HajjOrganizationRow | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('organizations')
+    .select(ORGANIZATION_COLUMNS)
+    .eq('id', organizationId)
     .eq('status', 'active')
     .eq('hajj_enabled', true)
     .maybeSingle<HajjOrganizationRow>();
@@ -94,4 +115,19 @@ export async function findHajjSeasonBySlug(
     .eq('slug', seasonSlug)
     .maybeSingle<HajjSeasonRow>();
   return error ? null : data;
+}
+
+/** Card #756: the published seasons of an organization, by expected start date. Throws on a failed read. */
+export async function findPublishedHajjSeasons(organizationId: string): Promise<HajjSeasonRow[]> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('hajj_seasons')
+    .select(SEASON_COLUMNS)
+    .eq('organization_id', organizationId)
+    .eq('status', 'published')
+    .order('expected_start_date', { ascending: true });
+  if (error) {
+    console.error('[hajj] published seasons read failed', error);
+    throw new Error('published hajj seasons read failed');
+  }
+  return (data ?? []) as HajjSeasonRow[];
 }

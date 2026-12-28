@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { headers } from 'next/headers';
 
+import { isLanguageChoiceOffered } from '@/lib/i18n/server/language-choice';
 import { resolveBookingNotFoundBranding } from '@/lib/services/booking/booking-not-found-context';
 import { BOOKING_ORG_SLUG_HEADER } from '@/lib/services/booking/booking-org-slug-header';
 import { resolveCustomNotFoundTemplate } from '@/components/booking/templates/TemplateRegistry';
@@ -21,5 +22,11 @@ export default async function BookingPageNotFound() {
   if (CustomNotFound) {
     return createElement(CustomNotFound, { org: templateOrg });
   }
-  return <BookingNotFound organization={organization} branding={branding} />;
+  return (
+    <BookingNotFound
+      organization={organization}
+      branding={branding}
+      showLanguageSwitcher={await isLanguageChoiceOffered()}
+    />
+  );
 }
