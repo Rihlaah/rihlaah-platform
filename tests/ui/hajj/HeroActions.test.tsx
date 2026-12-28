@@ -38,24 +38,24 @@ describe('Hajj WhatsApp action', () => {
 describe('Hajj webinar action', () => {
   it('opens the webinar page of the website in the same tab, after the WhatsApp button', () => {
     render(<HeroActions view={viewWith('https://chat.whatsapp.com/example', 'celebrity-hajj')} />);
-    const link = screen.getByRole('link', { name: 'Webinar bekijken' });
+    const link = screen.getByRole('link', { name: 'Webinar terugkijken' });
     expect(link).toHaveAttribute('href', 'https://celebrityhajj.nl/webinars/');
     expect(link).not.toHaveAttribute('target');
     expect(screen.getAllByRole('link').map((action) => action.textContent)).toEqual([
       'Aanmelden',
       'WhatsApp-community',
-      'Webinar bekijken',
+      'Webinar terugkijken',
     ]);
   });
 
   it('stays visible when registration is closed and there is no community', () => {
     const view = { ...viewWith(null, 'celebrity-hajj'), registrationState: 'closed' as const };
     render(<HeroActions view={view} />);
-    expect(screen.getByRole('link', { name: 'Webinar bekijken' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Webinar terugkijken' })).toBeInTheDocument();
   });
 
   it('is hidden for an organization without a webinar page', () => {
     render(<HeroActions view={viewWith(null)} />);
-    expect(screen.queryByRole('link', { name: 'Webinar bekijken' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Webinar terugkijken' })).not.toBeInTheDocument();
   });
 });

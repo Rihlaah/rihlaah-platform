@@ -60,7 +60,7 @@ export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
           data-hajj-target="webinar"
         >
           <Video aria-hidden="true" className="h-5 w-5" />
-          Webinar bekijken
+          Webinar terugkijken
         </a>
       )}
     </div>

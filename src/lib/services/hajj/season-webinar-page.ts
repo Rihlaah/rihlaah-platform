@@ -1,5 +1,5 @@
 // Card #843: the page with the recorded webinars of a Hajj season, on the organization's own
-// website. An entry shows the "Webinar bekijken" button in the hero of that season's page.
+// website. An entry shows the "Webinar terugkijken" button in the hero of that season's page.
 interface HajjWebinarPage {
   orgSlug: string;
   seasonSlug: string;
