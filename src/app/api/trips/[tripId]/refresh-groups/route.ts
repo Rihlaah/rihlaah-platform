@@ -4,12 +4,13 @@ import { apiError } from '@/lib/helpers/api-error';
 import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import { refreshGroups } from '@/lib/services/trip/trip-group-refresh-service';
 
 import type { NextRequest } from 'next/server';
 
-export async function POST(
+async function handlePost(
   request: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },
 ) {
@@ -55,3 +56,5 @@ export async function POST(
     });
   }
 }
+
+export const POST = withFailedRequestLog('/api/trips/[tripId]/refresh-groups', handlePost);

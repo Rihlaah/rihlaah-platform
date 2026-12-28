@@ -2,12 +2,13 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { getRoomAssignmentsForAccommodation } from '@/lib/services/room-assignment/room-assignments-fetch-service';
 import { assertAccommodationOwnership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 
 import type { NextRequest } from 'next/server';
 
-export async function GET(
+async function handleGet(
   _request: NextRequest,
   { params }: { params: Promise<{ accommodationId: string }> },
 ) {
@@ -28,3 +29,8 @@ export async function GET(
     });
   }
 }
+
+export const GET = withFailedRequestLog(
+  '/api/accommodations/[accommodationId]/room-assignments',
+  handleGet,
+);

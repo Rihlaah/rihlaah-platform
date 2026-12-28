@@ -4,13 +4,14 @@ import { apiError } from '@/lib/helpers/api-error';
 import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { createTrip } from '@/lib/services/trip/trip-create-service';
 import { localizeRefusalText, tripLimitMessage } from '@/lib/services/trip/trip-refusals';
 import { createTripSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
 
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   let organizationId: string | undefined;
   try {
     const body = await req.json();
@@ -55,3 +56,5 @@ export async function POST(req: NextRequest) {
     return apiError(translateRefusals('createFailed'), 500, { error: error, context: 'trips' });
   }
 }
+
+export const POST = withFailedRequestLog('/api/trips', handlePost);

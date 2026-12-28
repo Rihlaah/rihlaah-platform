@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   deletePilgrimNote,
   NoteNotFoundError,
@@ -49,7 +50,7 @@ async function noteErrorResponse(error: unknown, context: string): Promise<NextR
   return apiError(await serverMessage('errors.internal'), 500, { error: error, context });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ noteId: string }> }) {
+async function handlePatch(req: NextRequest, { params }: { params: Promise<{ noteId: string }> }) {
   try {
     const { noteId } = await params;
 
@@ -66,10 +67,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ no
   }
 }
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ noteId: string }> },
-) {
+async function handleDelete(req: NextRequest, { params }: { params: Promise<{ noteId: string }> }) {
   try {
     const { noteId } = await params;
 
@@ -84,3 +82,6 @@ export async function DELETE(
     return noteErrorResponse(error, 'pilgrims-notes-delete');
   }
 }
+
+export const PATCH = withFailedRequestLog('/api/pilgrims/notes/[noteId]', handlePatch);
+export const DELETE = withFailedRequestLog('/api/pilgrims/notes/[noteId]', handleDelete);

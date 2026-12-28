@@ -4,6 +4,7 @@ import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   invalidTimeZoneResponse,
   isInvalidTimeZoneError,
@@ -92,7 +93,7 @@ async function dispatchScheduleMutation(
   });
 }
 
-export async function POST(
+async function handlePost(
   request: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },
 ) {
@@ -113,7 +114,7 @@ export async function POST(
   }
 }
 
-export async function GET(
+async function handleGet(
   request: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },
 ) {
@@ -129,3 +130,6 @@ export async function GET(
     return NextResponse.json({ error: await serverMessage('errors.internal') }, { status: 500 });
   }
 }
+
+export const POST = withFailedRequestLog('/api/trips/[tripId]/schedule', handlePost);
+export const GET = withFailedRequestLog('/api/trips/[tripId]/schedule', handleGet);

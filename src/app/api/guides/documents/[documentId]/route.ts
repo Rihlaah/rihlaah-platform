@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   deleteGuideDocument,
   DocumentNotFoundError,
@@ -38,7 +39,7 @@ async function assertDocumentOrgAccess(documentId: string): Promise<void> {
   await assertOrgMembership(guide.organization_id);
 }
 
-export async function DELETE(
+async function handleDelete(
   req: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -72,3 +73,5 @@ export async function DELETE(
     });
   }
 }
+
+export const DELETE = withFailedRequestLog('/api/guides/documents/[documentId]', handleDelete);

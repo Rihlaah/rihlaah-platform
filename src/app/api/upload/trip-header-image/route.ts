@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { uploadErrorResponse } from '@/lib/helpers/upload-error-response';
 import { getUploadTexts, type UploadTexts } from '@/lib/i18n/server/upload-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import {
   isTripPhotoKind,
@@ -30,7 +31,7 @@ function refuseUnknownKind(texts: UploadTexts) {
   return NextResponse.json({ error: texts.uploadFailed }, { status: 400 });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
   try {
     const formData = await request.formData();
@@ -61,3 +62,5 @@ export async function POST(request: NextRequest) {
     return uploadErrorResponse(error, texts.uploadFailed, 'trip-header-image');
   }
 }
+
+export const POST = withFailedRequestLog('/api/upload/trip-header-image', handlePost);

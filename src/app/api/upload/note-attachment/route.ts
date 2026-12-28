@@ -2,12 +2,13 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertOrganizerSession, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { uploadNoteAttachment } from '@/lib/services/upload/upload-note-service';
 
 import type { NextRequest } from 'next/server';
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
   try {
     await assertOrganizerSession();
@@ -32,3 +33,5 @@ export async function POST(request: NextRequest) {
     });
   }
 }
+
+export const POST = withFailedRequestLog('/api/upload/note-attachment', handlePost);

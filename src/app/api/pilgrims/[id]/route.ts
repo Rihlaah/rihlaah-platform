@@ -4,6 +4,7 @@ import { apiError } from '@/lib/helpers/api-error';
 import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   deletePilgrim,
   PilgrimHasBookingError,
@@ -47,7 +48,7 @@ async function pilgrimErrorResponse(error: unknown, context: string): Promise<Ne
   return apiError(await serverMessage('errors.internal'), 500, { error, context });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePatch(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   let id: string | undefined;
   try {
     ({ id } = await params);
@@ -74,7 +75,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleDelete(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
 
@@ -96,3 +97,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     return pilgrimErrorResponse(error, 'pilgrims-delete');
   }
 }
+
+export const PATCH = withFailedRequestLog('/api/pilgrims/[id]', handlePatch);
+export const DELETE = withFailedRequestLog('/api/pilgrims/[id]', handleDelete);

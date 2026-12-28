@@ -4,6 +4,7 @@ import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   invalidTimeZoneResponse,
   isInvalidTimeZoneError,
@@ -40,7 +41,7 @@ function reportIfUnhandled({
   return response;
 }
 
-export async function PUT(
+async function handlePut(
   request: NextRequest,
   { params }: { params: Promise<{ tripId: string; activityId: string }> },
 ) {
@@ -94,7 +95,7 @@ async function mapUpdateError(error: unknown, tripId: string | undefined): Promi
   });
 }
 
-export async function DELETE(
+async function handleDelete(
   request: NextRequest,
   { params }: { params: Promise<{ tripId: string; activityId: string }> },
 ) {
@@ -125,3 +126,9 @@ export async function DELETE(
     });
   }
 }
+
+export const PUT = withFailedRequestLog('/api/trips/[tripId]/schedule/[activityId]', handlePut);
+export const DELETE = withFailedRequestLog(
+  '/api/trips/[tripId]/schedule/[activityId]',
+  handleDelete,
+);

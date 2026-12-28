@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { fetchWeatherAndHijriData } from '@/lib/services/weather/weather-service';
 
-export async function GET() {
+async function handleGet() {
   try {
     const data = await fetchWeatherAndHijriData();
 
@@ -15,3 +16,5 @@ export async function GET() {
     );
   }
 }
+
+export const GET = withFailedRequestLog('/api/weather', handleGet);

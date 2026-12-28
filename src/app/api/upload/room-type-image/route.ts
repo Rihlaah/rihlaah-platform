@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   assertOrgMembership,
   assertTripOwnership,
@@ -23,7 +24,7 @@ async function assertRoomTypeImageOwnership(
   await assertOrgMembership(organizationId);
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
   try {
     const formData = await request.formData();
@@ -62,3 +63,5 @@ export async function POST(request: NextRequest) {
     });
   }
 }
+
+export const POST = withFailedRequestLog('/api/upload/room-type-image', handlePost);

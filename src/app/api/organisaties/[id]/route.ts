@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   getOrganizationById,
   OrganizationNotFoundError,
@@ -10,7 +11,7 @@ import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-au
 
 import type { NextRequest } from 'next/server';
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleGet(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
 
@@ -42,3 +43,5 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     });
   }
 }
+
+export const GET = withFailedRequestLog('/api/organisaties/[id]', handleGet);

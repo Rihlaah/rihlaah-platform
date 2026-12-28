@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { uuidSchema } from '@/lib/validations';
 
@@ -47,7 +48,7 @@ async function requireAuthenticatedClient(): Promise<SupabaseClient | null> {
   return supabase;
 }
 
-export async function GET() {
+async function handleGet() {
   const supabase = await requireAuthenticatedClient();
   if (!supabase) {
     return await refuse('access.unauthorized', 401);
@@ -76,7 +77,7 @@ function mapStartSessionError(
   return null;
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const supabase = await requireAuthenticatedClient();
   if (!supabase) {
     return await refuse('access.unauthorized', 401);
@@ -115,7 +116,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ grant: toGrant(rows[0]) });
 }
 
-export async function DELETE() {
+async function handleDelete() {
   const supabase = await requireAuthenticatedClient();
   if (!supabase) {
     return await refuse('access.unauthorized', 401);
@@ -129,3 +130,7 @@ export async function DELETE() {
 
   return NextResponse.json({ ended: (data as number) ?? 0 });
 }
+
+export const GET = withFailedRequestLog('/api/admin-org-session', handleGet);
+export const POST = withFailedRequestLog('/api/admin-org-session', handlePost);
+export const DELETE = withFailedRequestLog('/api/admin-org-session', handleDelete);

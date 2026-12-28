@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { isDocumentTypeMissing } from '@/lib/documents/document-type-required';
 import { uploadFailureResponse } from '@/lib/helpers/upload-error-response';
 import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertOrgMembership } from '@/lib/services/trip/trip-auth-guard';
 import { uploadGuideDocument } from '@/lib/services/upload/upload-guide-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -18,7 +19,7 @@ async function resolveGuideOrganizationId(guideId: string): Promise<string | nul
   return data?.organization_id ?? null;
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
   try {
     const formData = await request.formData();
@@ -70,3 +71,5 @@ export async function POST(request: NextRequest) {
     });
   }
 }
+
+export const POST = withFailedRequestLog('/api/upload/guide-document', handlePost);

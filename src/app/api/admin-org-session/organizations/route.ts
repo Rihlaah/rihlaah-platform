@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import type { AdminPickerOrganization } from '@/lib/admin-org-session/types';
@@ -19,7 +20,7 @@ function toPickerOrganization(row: AdminPickerOrganizationRow): AdminPickerOrgan
   return { id: row.id, companyName: row.company_name, status: row.status };
 }
 
-export async function GET() {
+async function handleGet() {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -42,3 +43,5 @@ export async function GET() {
   const rows = (data ?? []) as AdminPickerOrganizationRow[];
   return NextResponse.json({ organizations: rows.map(toPickerOrganization) });
 }
+
+export const GET = withFailedRequestLog('/api/admin-org-session/organizations', handleGet);

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { z } from 'zod';
 
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { forwardPlatformDocumentView } from '@/lib/services/document/platform-document-view';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -86,7 +87,7 @@ async function relayError(upstream: Response): Promise<NextResponse> {
   return errorResponse(body?.error?.message ?? GENERIC_MESSAGE, code, upstream.status);
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const parsed = viewRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return errorResponse('Ongeldig verzoek', 'validation', HTTP_BAD_REQUEST);
@@ -111,3 +112,5 @@ export async function POST(request: NextRequest) {
     return errorResponse(GENERIC_MESSAGE, 'internal_error', HTTP_INTERNAL_ERROR);
   }
 }
+
+export const POST = withFailedRequestLog('/api/documents/view', handlePost);
