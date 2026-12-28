@@ -79,8 +79,6 @@ export interface TripOffer {
   roomTypes: RoomTypeOffer[];
   extras: ExtraOffer[];
   personTypes: PersonTypeConfig[];
-  /** Card #804 */
-  hasUpgradeHotel?: boolean;
 }
 
 /** The booking as it is now, read from the database (step 1 of the pricer). */

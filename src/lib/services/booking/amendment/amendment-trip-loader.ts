@@ -98,7 +98,10 @@ async function fetchTripHotelRows(client: AdminClient, tripId: string): Promise<
   return (data ?? []) as HotelRow[];
 }
 
-/** Card #804: room types come from the standard hotels, never from an upgrade hotel. */
+/**
+ * Card #804: room types come from the standard hotels, never from an upgrade hotel.
+ * Card #839: only what the booking page offers too, so bookable and priced above zero.
+ */
 async function fetchRoomTypeOffers(
   client: AdminClient,
   hotels: HotelRow[],
@@ -111,7 +114,10 @@ async function fetchRoomTypeOffers(
     .from('room_type_counts')
     .select('id, room_type, price_per_person')
     .in('accommodation_id', accommodationIds)
-    .order('room_type', { ascending: true });
+    .gt('price_per_person', 0)
+    .eq('is_bookable', true)
+    .order('room_type', { ascending: true })
+    .order('id', { ascending: true });
   if (error) {
     throw new AmendmentDataError(`room types read failed: ${error.message}`);
   }
@@ -193,13 +199,11 @@ export async function loadTripOffer(trip: TripRow): Promise<TripOffer> {
     fetchExtraOffers(client, { id: trip.id, organizationId: trip.organization_id }, hotels),
     fetchPersonTypesForTrip(client, trip.organization_id, trip.id),
   ]);
-  const hasUpgradeHotel = hotels.some((hotel) => hotel.upgrade_of_id);
   return {
     trip: toTripSummary(trip),
     roomTypes,
     extras,
     personTypes,
-    ...(hasUpgradeHotel && { hasUpgradeHotel }),
   };
 }
 

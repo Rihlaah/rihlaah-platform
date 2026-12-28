@@ -161,4 +161,18 @@ describe('loadAmendmentOptions', () => {
       { name: "Baby's", label: 'Baby', room_places: 0 },
     ]);
   });
+
+  it('#839: lists a room type of several hotels once, the booked row first', async () => {
+    const twin = { id: 'other-hotel', room_type: '2-persoonskamer', price_per_person: 1700 };
+    const offer = tripOffer('T1');
+    const currentTrip = { ...offer, roomTypes: [twin, ...offer.roomTypes] };
+    loadAmendmentInput.mockResolvedValue({
+      booking: bookingA,
+      changes: changes({}, { currentTrip }),
+    });
+
+    const doubles = (await load()).room_types.filter((type) => type.room_type === twin.room_type);
+
+    expect(doubles.map((type) => type.id)).toEqual([IDS.t1.two]);
+  });
 });
