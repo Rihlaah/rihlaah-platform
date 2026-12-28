@@ -99,6 +99,11 @@ describe('buildContentSecurityPolicy', () => {
     expect(directive(policy, 'script-src')).not.toContain('blob:');
   });
 
+  it('plays videos from Supabase Storage and from nowhere else outside the app', () => {
+    expect(directive(policy, 'media-src')).toMatch(/^media-src 'self' https:\/\/\*\.supabase\.co/);
+    expect(directive(policy, 'media-src')).not.toContain('blob:');
+  });
+
   it('allows sonner to inject its stylesheet by hash', () => {
     // sonner has no nonce support, so the injected <style> is hash-allowed.
     expect(directive(policy, 'style-src')).toContain("'sha256-");
