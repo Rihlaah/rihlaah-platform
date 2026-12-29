@@ -7,8 +7,12 @@ import { intlWrapper } from '../../stubs/intl-wrapper';
 
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
 
-function viewWith(communityUrl: string | null): PublicHajjSeasonView {
-  return { season: { communityUrl }, registrationState: 'open' } as PublicHajjSeasonView;
+function viewWith(communityUrl: string | null, orgSlug = 'other-travel'): PublicHajjSeasonView {
+  return {
+    organization: { slug: orgSlug },
+    season: { communityUrl, slug: 'hadj-2027' },
+    registrationState: 'open',
+  } as PublicHajjSeasonView;
 }
 
 describe('Hajj WhatsApp action', () => {
@@ -32,5 +36,32 @@ describe('Hajj WhatsApp action', () => {
   it('hides the WhatsApp action without a URL', async () => {
     render(<HeroActions view={viewWith(null)} />, { wrapper: await intlWrapper('nl') });
     expect(screen.queryByRole('link', { name: /WhatsApp/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('Hajj webinar action', () => {
+  it('opens the webinar page of the website in the same tab, after the WhatsApp button', async () => {
+    render(<HeroActions view={viewWith('https://chat.whatsapp.com/example', 'celebrity-hajj')} />, {
+      wrapper: await intlWrapper('nl'),
+    });
+    const link = screen.getByRole('link', { name: 'Webinar terugkijken' });
+    expect(link).toHaveAttribute('href', 'https://celebrityhajj.nl/webinars/');
+    expect(link).not.toHaveAttribute('target');
+    expect(screen.getAllByRole('link').map((action) => action.textContent)).toEqual([
+      'Aanmelden',
+      'WhatsApp-community',
+      'Webinar terugkijken',
+    ]);
+  });
+
+  it('stays visible when registration is closed and there is no community', async () => {
+    const view = { ...viewWith(null, 'celebrity-hajj'), registrationState: 'closed' as const };
+    render(<HeroActions view={view} />, { wrapper: await intlWrapper('nl') });
+    expect(screen.getByRole('link', { name: 'Webinar terugkijken' })).toBeInTheDocument();
+  });
+
+  it('is hidden for an organization without a webinar page', async () => {
+    render(<HeroActions view={viewWith(null)} />, { wrapper: await intlWrapper('nl') });
+    expect(screen.queryByRole('link', { name: 'Webinar terugkijken' })).not.toBeInTheDocument();
   });
 });
