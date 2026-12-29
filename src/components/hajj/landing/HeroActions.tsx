@@ -1,5 +1,8 @@
 import { useTranslations } from 'next-intl';
 
+import { Video } from 'lucide-react';
+
+import { findWebinarPageUrl } from '@/lib/services/hajj/season-webinar-page';
 import { REGISTER_ANCHOR } from '@/lib/utils/hajj-landing-styles';
 import WhatsAppIcon from '@/components/hajj/shell/WhatsAppIcon';
 
@@ -10,16 +13,23 @@ const BUTTON_BASE =
 const FILLED = `${BUTTON_BASE} bg-[var(--hajj-accent)] px-6 py-4 text-[var(--hajj-accent-text)] [[data-hajj-skin=celebrity]_&]:px-5 [[data-hajj-skin=celebrity]_&]:py-[15px] md:[[data-hajj-skin=celebrity]_&]:px-[25px]`;
 const OUTLINED = `${BUTTON_BASE} border border-[var(--hajj-ink)] px-6 py-[15px] text-[var(--hajj-ink)] [[data-hajj-skin=celebrity]_&]:px-3 [[data-hajj-skin=celebrity]_&]:py-3.5 md:[[data-hajj-skin=celebrity]_&]:px-6`;
 
-// "Aanmelden" (opens guide step 1) and the WhatsApp community; each hidden without its value.
+// The three buttons are wider than the Celebrity hero's 630 px text column; from 1440 px there is
+// room beside it to keep them on one row.
+const BUTTON_ROW =
+  'mt-[30px] flex flex-wrap gap-[15px] md:mt-11 min-[1440px]:[[data-hajj-skin=celebrity]_&]:-mr-[90px]';
+
+// "Aanmelden" (opens guide step 1), the WhatsApp community and the recorded webinars; each hidden
+// without its value.
 export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
   const translate = useTranslations('hajj.public.landing');
   const canRegister = view.registrationState === 'open';
   const communityUrl = view.season.communityUrl;
-  if (!canRegister && !communityUrl) {
+  const webinarPageUrl = findWebinarPageUrl(view.organization.slug, view.season.slug);
+  if (!canRegister && !communityUrl && !webinarPageUrl) {
     return null;
   }
   return (
-    <div className="mt-[30px] flex flex-wrap gap-[15px] md:mt-11">
+    <div className={BUTTON_ROW}>
       {canRegister && (
         <a
           href={REGISTER_ANCHOR}
@@ -43,6 +53,17 @@ export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
           {communityUrl.startsWith('https://whatsapp.com/channel/')
             ? translate('followChannel')
             : translate('community')}
+        </a>
+      )}
+      {webinarPageUrl && (
+        <a
+          href={webinarPageUrl}
+          className={OUTLINED}
+          data-hajj-event="hero_click"
+          data-hajj-target="webinar"
+        >
+          <Video aria-hidden="true" className="h-5 w-5" />
+          {translate('webinar')}
         </a>
       )}
     </div>
