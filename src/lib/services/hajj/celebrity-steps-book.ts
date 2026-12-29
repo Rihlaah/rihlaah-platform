@@ -13,6 +13,7 @@ export const CELEBRITY_BOOK_COPY: Record<string, HajjStepCopy> = {
     needs: [
       { term: 'Overleg', text: 'Bespreek met je reisgezelschap welke categorie jullie kiezen.' },
     ],
+    notes: ['Nusuk bepaalt de categorieën en de prijzen. Ze staan nu live op Nusuk.'],
   },
   'e-wallet': {
     intro:
