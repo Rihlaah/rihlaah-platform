@@ -189,8 +189,8 @@
       },
       "access": {
         "accountStatus": "حالة الحساب",
-        "lastLogin": "آخر تسجيل دخول إلى التطبيق",
-        "lastLoginNone": "لا يوجد",
+        "lastActivity": "آخر نشاط",
+        "lastActivityNone": "لا يوجد",
         "appVersion": "إصدار التطبيق",
         "appNotOpened": "لم يفتح بعد",
         "documentVerification": "حالة التحقق من المستندات",

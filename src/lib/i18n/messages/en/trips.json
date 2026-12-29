@@ -189,8 +189,8 @@
       },
       "access": {
         "accountStatus": "Account status",
-        "lastLogin": "Last app login",
-        "lastLoginNone": "None",
+        "lastActivity": "Last activity",
+        "lastActivityNone": "None",
         "appVersion": "App version",
         "appNotOpened": "Not opened yet",
         "documentVerification": "Document verification status",
