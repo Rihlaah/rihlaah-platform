@@ -14,6 +14,7 @@ import RoomManagementPage from '@/app/dashboard/organisator/reizen/[id]/kamerind
 const handlers = new Proxy({}, { get: () => vi.fn() });
 const state = {
   loading: false,
+  roomTypeCountsLoaded: true,
   error: null,
   accommodationId: 'makkah',
   trip: {

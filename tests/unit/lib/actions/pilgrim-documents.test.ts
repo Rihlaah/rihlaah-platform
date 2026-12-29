@@ -57,14 +57,14 @@ describe('getPilgrimDocuments (card #818)', () => {
   ])('refuses a caller %s before any document is read', async (_label, status) => {
     mocks.assertOrgMembership.mockRejectedValue(new OrgAccessError('refused', status));
 
-    await expect(getPilgrimDocuments('pilgrim-1')).rejects.toThrow();
+    await expect(getPilgrimDocuments('pilgrim-1')).resolves.toEqual([]);
     expect(mocks.documentsRead).not.toHaveBeenCalled();
   });
 
   it('refuses an unknown pilgrim the same way', async () => {
     mocks.pilgrimOrganization = null;
 
-    await expect(getPilgrimDocuments('pilgrim-x')).rejects.toThrow('Geen toegang.');
+    await expect(getPilgrimDocuments('pilgrim-x')).resolves.toEqual([]);
     expect(mocks.documentsRead).not.toHaveBeenCalled();
   });
 });

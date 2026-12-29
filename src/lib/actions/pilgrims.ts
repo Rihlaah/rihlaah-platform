@@ -5,10 +5,7 @@ import { fetchAppStatuses } from '@/lib/repositories/app-access-repository';
 import { updatePilgrimDocumentStatus as updateDocStatus } from '@/lib/services/pilgrim/document-status-service';
 import { makePilgrimIndependent as makeIndependent } from '@/lib/services/pilgrim/make-independent-service';
 import { resendPassportUpdateLinkForOrganizer as resendPassportLink } from '@/lib/services/pilgrim/passport-update-resend-service';
-import {
-  assertPilgrimAccess,
-  fetchPilgrimOrganizationId,
-} from '@/lib/services/pilgrim/pilgrim-organization-guard';
+import { findAccessiblePilgrimOrganization } from '@/lib/services/pilgrim/pilgrim-organization-guard';
 import { updatePilgrimUserStatus as updateStatus } from '@/lib/services/pilgrim/update-status-service';
 
 export async function makePilgrimIndependent(
@@ -24,8 +21,7 @@ export async function resendPassportUpdateLink(pilgrimId: string) {
 
 /** App access per trip of one pilgrim (cards #826 and #827). */
 export async function getPilgrimAppStatuses(pilgrimId: string) {
-  await assertPilgrimAccess(pilgrimId);
-  const organizationId = await fetchPilgrimOrganizationId(pilgrimId);
+  const organizationId = await findAccessiblePilgrimOrganization(pilgrimId);
   return organizationId ? fetchAppStatuses(organizationId, { pilgrimId }) : [];
 }
 

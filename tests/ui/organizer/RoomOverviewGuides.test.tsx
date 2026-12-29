@@ -93,6 +93,7 @@ function renderOverview(overrides: Partial<RoomManagementState> = {}) {
     accommodation: { id: 'acc-1', hotel_name: 'Hotel Haram', city: 'Mekka' },
     roomTypeCounts: [{ room_type: '2-persoons', count: 2, places: 2 }],
     loading: false,
+    roomTypeCountsLoaded: true,
     error: null,
     editingAvailability: false,
     showConfirmationModal: false,

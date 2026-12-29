@@ -159,7 +159,7 @@ function ColumnActions({ column, onOtherHotel }: ColumnActionsProps) {
         type="button"
         onClick={startRun}
         disabled={busy || state.roomTypeCounts.length === 0}
-        className="rounded-lg bg-yellow-500 px-4 py-2 font-medium text-white hover:bg-yellow-600 disabled:opacity-50"
+        className="rounded-lg bg-yellow-400 px-4 py-2 font-medium text-gray-800 hover:bg-yellow-500 disabled:opacity-50"
       >
         {busy ? commonStatus('busy') : translate('assign')}
       </button>
@@ -287,7 +287,7 @@ export default function StayColumn(props: StayColumnProps) {
       className={`grid min-w-0 content-start gap-5 rounded-lg bg-white p-6 shadow ${COLUMN_ROWS}`}
     >
       <ColumnTop column={column} props={props} />
-      {state.accommodation ? (
+      {state.accommodation && state.roomTypeCountsLoaded ? (
         <ColumnBody column={column} props={props} />
       ) : (
         !column.error && <p className="text-gray-500">{translate('loading')}</p>
