@@ -184,6 +184,15 @@ describe('buildPublicHajjSeasonView', () => {
     (template) => expect(build({}, template).content.heroTitle).toBe('Je hadj, stap voor stap'),
   );
 
+  it('says only for Celebrity Hajj that the prices are live on Nusuk', () => {
+    const celebrity = JSON.stringify(build({}, 'celebrity-holidays-hajj'));
+    expect(celebrity).toContain('Ze staan nu live op Nusuk.');
+    expect(celebrity).not.toContain('nog niet bekend');
+    const other = JSON.stringify(build());
+    expect(other).toContain('nog niet bekend');
+    expect(other).not.toContain('live op Nusuk');
+  });
+
   it('keeps stored editorial overrides above the Celebrity Hajj defaults', () => {
     const view = build({ content: { hero_title: 'Een eigen titel' } }, 'celebrity-holidays-hajj');
     expect(view.content.heroTitle).toBe('Een eigen titel');
