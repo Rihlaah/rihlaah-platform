@@ -38,7 +38,7 @@ export const CELEBRITY_SEASON_CONTENT: HajjSeasonContent = {
   },
   price: {
     title: 'Pakketten en prijzen voor {seasonLabel}',
-    text: 'Droom je ervan om mee te gaan? De pakketten en prijzen voor deze hadj zijn nog niet bekend. Zodra Nusuk ze bekendmaakt, delen we meer informatie. Meld je vrijblijvend aan en volg ons WhatsApp-kanaal om op de hoogte te blijven.',
+    text: 'Droom je ervan om mee te gaan? De pakketten en prijzen voor deze hadj staan nu live op Nusuk. Bekijk en vergelijk ze alvast; de pakketboekingen starten volgens de aankondiging op 9 januari 2027. Meld je vrijblijvend aan en volg ons WhatsApp-kanaal om op de hoogte te blijven.',
   },
   phases: ['Voorbereiden met ons', 'Registreren op Nusuk', 'Betalen en boeken'],
   guideTitle: 'Van intentie naar inschrijving',
