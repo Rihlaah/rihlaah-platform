@@ -8,6 +8,7 @@ import { render } from '@react-email/render';
 
 import { shouldSuppressEmail } from '@/lib/email/loadtest-suppression';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { isNonProductionDatabase } from '@/lib/supabase/non-production-database';
 
 import type { Resend } from 'resend';
 
@@ -17,29 +18,12 @@ const CAPTURE_BUCKET = 'loadtest-mail';
 const BUCKET_MISSING = /bucket not found/i;
 const RUN_ADDRESS =
   /^lt-[a-z0-9-]+-(pilgrim|guide|organizer|admin|marketer|app_organizer)-\d{4}@loadtest\.rihlaah\.test$/;
-// Develop, staging and local stacks. Production is deliberately absent.
-const NON_PRODUCTION_SUPABASE_HOSTS = [
-  'xrbciziqiuxjadendhdg.supabase.co',
-  'wuvoglhagtozifrocfwy.supabase.co',
-  'kong',
-  '127.0.0.1',
-  'localhost',
-];
 
 // The category is not part of what goes to the mail provider, so it travels beside the payload.
 const categories = new WeakMap<object, string>();
 
 export function tagMailCategory(payload: SendPayload, category: string): void {
   categories.set(payload, category);
-}
-
-function isNonProductionDatabase(): boolean {
-  try {
-    const { hostname } = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
-    return NON_PRODUCTION_SUPABASE_HOSTS.includes(hostname);
-  } catch {
-    return false;
-  }
 }
 
 function listOf(value: string | string[] | undefined): string[] {
@@ -53,7 +37,8 @@ function bareAddress(recipient: string): string {
 /** The run addresses to keep the mail under; none unless every recipient is a fixture. */
 function capturableAddresses({ to, cc, bcc }: SendPayload): string[] {
   const recipients = [to, cc, bcc].flatMap(listOf);
-  if (!isNonProductionDatabase() || !shouldSuppressEmail(recipients)) {
+  const isTestDatabase = isNonProductionDatabase(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  if (!isTestDatabase || !shouldSuppressEmail(recipients)) {
     return [];
   }
   return [...new Set(recipients.map(bareAddress))].filter((address) => RUN_ADDRESS.test(address));
