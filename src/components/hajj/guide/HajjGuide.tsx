@@ -73,8 +73,17 @@ interface StepFocusOptions {
   shouldMoveFocus: MutableRefObject<boolean>;
 }
 
+/** Where a deep link goes: the open card, or the part of the page outside the guide it names (a FAQ topic). */
+function deepLinkTargetOf(card: HTMLElement | null): HTMLElement | null {
+  const target = document.getElementById(window.location.hash.slice(1));
+  const isOutsideGuide = target && !card?.closest('section')?.contains(target);
+  return isOutsideGuide ? target : card;
+}
+
 // After a visitor's action: focus to the card heading, bring the card into
 // view and report the step view. A deep link (#stap-4-...) also scrolls once.
+// A deep link to a part outside the guide scrolls there: restoring the open step
+// can move that part away from where the browser had scrolled to.
 function useStepFocus({ stepKey, seasonSlug, isRestored, shouldMoveFocus }: StepFocusOptions) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -94,7 +103,8 @@ function useStepFocus({ stepKey, seasonSlug, isRestored, shouldMoveFocus }: Step
       trackHajjStepView(stepKey);
     }
     const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
-    cardRef.current?.scrollIntoView({ block: 'start', behavior });
+    const target = wasUserAction ? cardRef.current : deepLinkTargetOf(cardRef.current);
+    target?.scrollIntoView({ block: 'start', behavior });
   }, [stepKey, seasonSlug, isRestored, shouldMoveFocus]);
 
   return { headingRef, cardRef };
