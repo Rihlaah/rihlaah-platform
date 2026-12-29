@@ -1,9 +1,11 @@
+import { isCelebrityHajjTemplate } from '@/lib/utils/checkout-templates';
 import {
   GUIDE_SECTION_PADDING,
   LANDING_PADDING,
   PAGE_CONTAINER,
   SECTION_SPACING,
 } from '@/lib/utils/hajj-landing-styles';
+import CelebrityFaqSection from '@/components/hajj/celebrity-faq/CelebrityFaqSection';
 import HajjGuide from '@/components/hajj/guide/HajjGuide';
 import { resolveHajjSkin } from '@/components/hajj/shell/HajjSkin';
 
@@ -66,7 +68,11 @@ export default function HajjLanding({ view, registrationSlot, photoToolSlot }: H
           />
         </div>
       </div>
-      <FaqBlock items={content.faq} />
+      {isCelebrityHajjTemplate(organization.checkoutTemplate) ? (
+        <CelebrityFaqSection />
+      ) : (
+        <FaqBlock items={content.faq} />
+      )}
     </main>
   );
 }
