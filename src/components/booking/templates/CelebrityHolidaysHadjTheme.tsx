@@ -80,6 +80,12 @@ export const CHH_HAJJ_PHOTOS = {
   },
 } as const;
 
+// Photo on the "Begeleiding en ondersteuning" banner of the FAQ (card #847).
+export const CHH_FAQ_PHOTO = {
+  src: `${CHH_ASSETS}/hajj-faq-begeleiding.jpg`,
+  alt: 'Twee lachende pelgrims in ihram in gesprek met hun groep',
+} as const;
+
 // Cream band behind the Hajj hero: the same slanted PNG as the booking pages (bg-product.png,
 // 1740x428), anchored at the bottom of the hero; a flat cream layer fills the part above it
 // (24vw is a hair under the image height at any width, so the layers overlap instead of leaving a gap).

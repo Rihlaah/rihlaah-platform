@@ -5,16 +5,16 @@
 # When a patched release ships, bump the dependency and delete the entry
 # instead of extending the date.
 #
-# Last reviewed: 2026-12-05
+# Last reviewed: 2026-12-29
 
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
-ignoreUntil = 2026-12-29
+ignoreUntil = 2027-01-29
 reason = "minimatch 10.2.5/10.2.6, glob-pattern amplification DoS when optimizationLevel >= 2 (fixed in 11.0.1 only). Reached via eslint, typescript-eslint, eslint-plugin-import-x and eslint-plugin-react (devDependencies, patterns come from our own lint config). Not reachable with attacker-controlled patterns in the production runtime. minimatch 11 drops named exports (e.g. makeRe) that eslint-plugin-import-x imports, which breaks eslint, so the override is capped at <11. Remove this entry once eslint-plugin-import-x and the other consumers support minimatch 11."
 
 [[IgnoredVulns]]
 id = "GHSA-c859-jr93-m5j4"
-ignoreUntil = 2026-12-29
+ignoreUntil = 2027-01-29
 reason = "minimatch 10.2.5/10.2.6, second advisory fixed only in 11.0.8 (new major). Same reach as GHSA-g3hv-75wg-m249 above: eslint, typescript-eslint, eslint-plugin-import-x, eslint-plugin-react (devDependencies, patterns come from our own lint config). minimatch 11 drops named exports that eslint-plugin-import-x imports and breaks eslint, so the override stays capped at <11. Remove this entry once the consumers support minimatch 11."
 
 [[IgnoredVulns]]

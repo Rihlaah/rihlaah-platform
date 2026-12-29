@@ -51,13 +51,14 @@ export async function fetchPilgrimOrganizationId(pilgrimId: string): Promise<str
 }
 
 /**
- * Requires a signed-in organizer of the pilgrim's organization (or an admin
- * acting for it). An unknown pilgrim gets the same refusal as a foreign one.
+ * The pilgrim's organization, for a signed-in organizer of it (or an admin
+ * acting for it), else null. An unknown pilgrim answers like a foreign one. For
+ * reads: a server action that throws here would answer 500.
  */
-export async function assertPilgrimAccess(pilgrimId: string): Promise<void> {
+export async function findAccessiblePilgrimOrganization(pilgrimId: string): Promise<string | null> {
   const organizationId = await fetchPilgrimOrganizationId(pilgrimId);
-  const refusal = organizationId ? await refusePilgrimAccess(organizationId) : FORBIDDEN_REFUSAL;
-  if (refusal) {
-    throw new Error(refusal.message);
+  if (!organizationId) {
+    return null;
   }
+  return (await refusePilgrimAccess(organizationId)) ? null : organizationId;
 }

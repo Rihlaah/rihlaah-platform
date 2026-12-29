@@ -162,6 +162,7 @@ function hotelState(hotelId: string, rooms: unknown[], unplaced: unknown[]) {
     },
     accommodation: { hotel_name: hotelId, check_in_date: '2027-05-01', check_out_date: null },
     roomTypeCounts: [{ id: `t-${hotelId}`, room_type: '3-persoons', count: 2, places: 3 }],
+    roomTypeCountsLoaded: true,
     roomAvailability: rooms,
     unassignedPilgrims: unplaced,
     unassignedPilgrimsWithReasons: [],
@@ -272,6 +273,19 @@ describe('both hotels of a stay', () => {
     renderPage();
 
     expect(screen.getAllByRole('region')).toHaveLength(2);
+  });
+
+  it('offers no editing for a hotel whose room types are not loaded yet', () => {
+    mocks.states.voco = {
+      ...(mocks.states.voco as object),
+      loading: true,
+      roomTypeCounts: [],
+      roomTypeCountsLoaded: false,
+    };
+    renderPage();
+
+    expect(column('VOCO').queryByRole('button', { name: 'Bewerken' })).not.toBeInTheDocument();
+    expect(column('The Address').getByRole('button', { name: 'Bewerken' })).toBeEnabled();
   });
 
   it('labels who booked another hotel', () => {

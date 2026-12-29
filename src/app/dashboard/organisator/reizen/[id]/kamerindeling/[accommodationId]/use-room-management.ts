@@ -336,6 +336,11 @@ export interface RoomManagementState {
   trip: TripWithDetails | null;
   accommodation: TripAccommodation | null;
   roomTypeCounts: RoomTypeCount[];
+  /**
+   * False until the stored counts are read, and after a failed read. Editing before that would
+   * save an empty form, which removes every room type and its empty rooms.
+   */
+  roomTypeCountsLoaded: boolean;
   loading: boolean;
   error: string | null;
   editingAvailability: boolean;
@@ -407,6 +412,7 @@ export function useRoomManagement(
   const [trip, setTrip] = useState<TripWithDetails | null>(null);
   const [accommodation, setAccommodation] = useState<TripAccommodation | null>(null);
   const [roomTypeCounts, setRoomTypeCounts] = useState<RoomTypeCount[]>([]);
+  const [roomTypeCountsLoaded, setRoomTypeCountsLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editingAvailability, setEditingAvailability] = useState(false);
@@ -455,15 +461,21 @@ export function useRoomManagement(
     [accommodationId, tripId, trip?.pilgrims, trip?.accommodations, translate],
   );
 
+  const showLoadedRoomTypeCounts = useCallback((counts: RoomTypeCount[]) => {
+    setRoomTypeCounts(counts);
+    setRoomTypes(buildRoomTypesFromCounts(counts));
+    setRoomTypeCountsLoaded(true);
+  }, []);
+
   const loadRoomTypeCounts = useCallback(async () => {
     try {
       const countsData = await roomTypeCountsService.getByAccommodationId(accommodationId);
-      setRoomTypeCounts(countsData);
-      setRoomTypes(buildRoomTypesFromCounts(countsData));
+      showLoadedRoomTypeCounts(countsData);
     } catch {
+      setRoomTypeCountsLoaded(false);
       setError(translate('loadAvailability'));
     }
-  }, [accommodationId, translate]);
+  }, [accommodationId, translate, showLoadedRoomTypeCounts]);
 
   const loadData = useCallback(
     async (keepError: boolean = false) => {
@@ -502,8 +514,7 @@ export function useRoomManagement(
           ]);
 
         setHasAccommodationsWithRoomData(accommodationsResult.hasData);
-        setRoomTypeCounts(roomTypeCountsData);
-        setRoomTypes(buildRoomTypesFromCounts(roomTypeCountsData));
+        showLoadedRoomTypeCounts(roomTypeCountsData);
 
         const hasExistingAssignments = roomData.enrichedData?.some(
           (room) => room.assignments && room.assignments.length > 0,
@@ -518,12 +529,13 @@ export function useRoomManagement(
 
         setUnassignedPilgrimsWithReasons(combinedReasons);
       } catch {
+        setRoomTypeCountsLoaded(false);
         setError(translate('loadData'));
       } finally {
         setLoading(false);
       }
     },
-    [tripId, accommodationId, translate],
+    [tripId, accommodationId, translate, showLoadedRoomTypeCounts],
   );
 
   useEffect(() => {
@@ -546,6 +558,9 @@ export function useRoomManagement(
   }, [loadData, hotelId]);
 
   const handleEditAvailability = () => {
+    if (!roomTypeCountsLoaded) {
+      return;
+    }
     if (trip?.status === 'archived') {
       setError(translate('archivedAvailability'));
       return;
@@ -555,6 +570,9 @@ export function useRoomManagement(
   };
 
   const handleSaveAvailability = async () => {
+    if (!roomTypeCountsLoaded) {
+      return;
+    }
     if (trip?.status === 'archived') {
       setError(translate('archivedAvailability'));
       setEditingAvailability(false);
@@ -717,6 +735,7 @@ export function useRoomManagement(
     trip,
     accommodation,
     roomTypeCounts,
+    roomTypeCountsLoaded,
     loading,
     error,
     editingAvailability,
