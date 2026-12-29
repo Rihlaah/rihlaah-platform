@@ -461,17 +461,21 @@ export function useRoomManagement(
     [accommodationId, tripId, trip?.pilgrims, trip?.accommodations, translate],
   );
 
+  const showLoadedRoomTypeCounts = useCallback((counts: RoomTypeCount[]) => {
+    setRoomTypeCounts(counts);
+    setRoomTypes(buildRoomTypesFromCounts(counts));
+    setRoomTypeCountsLoaded(true);
+  }, []);
+
   const loadRoomTypeCounts = useCallback(async () => {
     try {
       const countsData = await roomTypeCountsService.getByAccommodationId(accommodationId);
-      setRoomTypeCounts(countsData);
-      setRoomTypes(buildRoomTypesFromCounts(countsData));
-      setRoomTypeCountsLoaded(true);
+      showLoadedRoomTypeCounts(countsData);
     } catch {
       setRoomTypeCountsLoaded(false);
       setError(translate('loadAvailability'));
     }
-  }, [accommodationId, translate]);
+  }, [accommodationId, translate, showLoadedRoomTypeCounts]);
 
   const loadData = useCallback(
     async (keepError: boolean = false) => {
@@ -510,9 +514,7 @@ export function useRoomManagement(
           ]);
 
         setHasAccommodationsWithRoomData(accommodationsResult.hasData);
-        setRoomTypeCounts(roomTypeCountsData);
-        setRoomTypes(buildRoomTypesFromCounts(roomTypeCountsData));
-        setRoomTypeCountsLoaded(true);
+        showLoadedRoomTypeCounts(roomTypeCountsData);
 
         const hasExistingAssignments = roomData.enrichedData?.some(
           (room) => room.assignments && room.assignments.length > 0,
@@ -533,7 +535,7 @@ export function useRoomManagement(
         setLoading(false);
       }
     },
-    [tripId, accommodationId, translate],
+    [tripId, accommodationId, translate, showLoadedRoomTypeCounts],
   );
 
   useEffect(() => {
