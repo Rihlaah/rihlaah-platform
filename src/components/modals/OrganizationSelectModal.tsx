@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { filterWebAccessibleRoles, getPrimaryRole } from '@/lib/helpers/role-utils';
 
@@ -15,11 +16,7 @@ interface OrganizationSelectModalProps {
   onClose?: () => void;
 }
 
-const ROLE_DISPLAY_NAMES: Record<string, string> = {
-  organizer: 'Organizer',
-  guide: 'Begeleider',
-  pilgrim: 'Pelgrim',
-};
+const KNOWN_ROLES = ['organizer', 'guide', 'pilgrim', 'app_organizer'];
 
 const STATUS_COLORS: Record<string, string> = {
   active: 'bg-green-100 text-green-800',
@@ -27,11 +24,7 @@ const STATUS_COLORS: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800',
 };
 
-const STATUS_LABELS: Record<UserOrganization['status'], string> = {
-  active: 'Actief',
-  inactive: 'Inactief',
-  pending: 'In afwachting',
-};
+const KNOWN_STATUSES = ['active', 'inactive', 'pending'];
 
 function resolveActiveWebRole(role: string[] | string): string | null {
   const roles = Array.isArray(role) ? role : [role];
@@ -39,7 +32,8 @@ function resolveActiveWebRole(role: string[] | string): string | null {
 }
 
 function RoleBadge({ role, isActive }: { role: string; isActive: boolean }) {
-  const label = ROLE_DISPLAY_NAMES[role] || role;
+  const translate = useTranslations('auth.roleNames');
+  const label = KNOWN_ROLES.includes(role) ? translate(role) : role;
   const styleClass = isActive
     ? 'bg-yellow-100 text-yellow-800 ring-1 ring-yellow-500'
     : 'bg-gray-100 text-gray-600';
@@ -53,18 +47,31 @@ function RoleBadge({ role, isActive }: { role: string; isActive: boolean }) {
 }
 
 function RoleBadgeList({ role }: { role: string[] | string }) {
+  const translate = useTranslations('auth.organizationSelect');
   const roles = Array.isArray(role) ? role : [role];
   if (roles.length === 0) {
-    return <span className="text-sm text-gray-600">Onbekend</span>;
+    return <span className="text-sm text-gray-600">{translate('unknownRole')}</span>;
   }
   const activeRole = resolveActiveWebRole(role);
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="text-sm text-gray-600">Rol:</span>
+      <span className="text-sm text-gray-600">{translate('roleLabel')}</span>
       {roles.map((roleName) => (
         <RoleBadge key={roleName} role={roleName} isActive={roleName === activeRole} />
       ))}
     </div>
+  );
+}
+
+function StatusBadge({ status }: { status: UserOrganization['status'] }) {
+  const translate = useTranslations('auth.selectOrganization.status');
+  const statusColor = STATUS_COLORS[status] || 'bg-gray-100 text-gray-800';
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColor}`}
+    >
+      {KNOWN_STATUSES.includes(status) ? translate(status) : status}
+    </span>
   );
 }
 
@@ -77,34 +84,30 @@ function OrganizationOption({
   isSelected: boolean;
   onSelect: () => void;
 }) {
+  const translate = useTranslations('auth');
   const borderClass = isSelected
     ? 'border-yellow-500 bg-yellow-50'
     : 'border-gray-200 hover:border-yellow-300 hover:bg-gray-50';
-  const statusColor = STATUS_COLORS[org.status] || 'bg-gray-100 text-gray-800';
 
   return (
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full rounded-lg border-2 p-4 text-left transition-all ${borderClass}`}
+      className={`w-full rounded-lg border-2 p-4 text-start transition-all ${borderClass}`}
     >
       <div className="flex items-start justify-between">
         <div className="flex-1">
           <h4 className="mb-1 text-lg font-semibold text-gray-900">
-            {org.organization?.company_name || 'Onbekende organization'}
+            {org.organization?.company_name || translate('organizationSelect.unknownOrganization')}
           </h4>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <RoleBadgeList role={org.role} />
-            <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColor}`}
-            >
-              {STATUS_LABELS[org.status] ?? org.status}
-            </span>
+            <StatusBadge status={org.status} />
           </div>
         </div>
         {isSelected && (
           <svg
-            className="ml-2 h-6 w-6 shrink-0 text-yellow-500"
+            className="ms-2 h-6 w-6 shrink-0 text-yellow-500"
             fill="currentColor"
             viewBox="0 0 20 20"
           >
@@ -129,15 +132,16 @@ function SelectModalFooter({
   onClose?: () => void;
   onConfirm: () => void;
 }) {
+  const translate = useTranslations('common.actions');
   return (
-    <div className="mt-8 flex justify-center space-x-4">
+    <div className="mt-8 flex justify-center gap-4">
       {onClose && (
         <button
           type="button"
           onClick={onClose}
           className="min-w-[140px] rounded-lg border-2 border-yellow-500 bg-white px-8 py-3 font-medium text-yellow-500 transition-colors hover:bg-yellow-50"
         >
-          Annuleren
+          {translate('cancel')}
         </button>
       )}
       <button
@@ -146,7 +150,7 @@ function SelectModalFooter({
         disabled={!selectedValue}
         className="min-w-[140px] rounded-lg bg-yellow-500 px-8 py-3 font-medium text-white transition-colors hover:bg-yellow-600 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Bevestigen
+        {translate('confirm')}
       </button>
     </div>
   );
@@ -158,6 +162,7 @@ export default function OrganizationSelectModal({
   onSelect,
   onClose,
 }: OrganizationSelectModalProps) {
+  const translate = useTranslations('auth');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const handleSelect = () => {
@@ -170,14 +175,16 @@ export default function OrganizationSelectModal({
   return (
     <StandardModal
       isOpen={isOpen}
-      title="Bij welke organisatie wil je inloggen?"
+      title={translate('organizationSelect.title')}
       onClose={onClose || (() => {})}
       showCloseButton={false}
       maxWidth="md"
     >
       <div className="space-y-4">
         {organizations.length === 0 ? (
-          <p className="py-4 text-center text-gray-600">Geen organisaties gevonden.</p>
+          <p className="py-4 text-center text-gray-600">
+            {translate('selectOrganization.noResults')}
+          </p>
         ) : (
           organizations.map((org) => (
             <OrganizationOption

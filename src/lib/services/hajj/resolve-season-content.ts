@@ -2,11 +2,15 @@ import { DEFAULT_SEASON_CONTENT, DEFAULT_STEP_TEMPLATES } from './default-season
 import { interpolateText, type SeasonTextVariables } from './season-text-interpolation';
 
 import type {
+  HajjCustomQuestion,
+  HajjDayContent,
   HajjFaqItem,
   HajjSeasonContent,
   HajjStep,
   HajjStepCopy,
   HajjStepCta,
+  HajjTeamGuide,
+  HajjTeamReview,
   HajjTrustItem,
 } from '@/lib/types/hajj';
 
@@ -71,6 +75,65 @@ function mergePrice(raw: unknown, fallback: HajjSeasonContent['price']) {
   };
 }
 
+type StoredGuide = Omit<HajjTeamGuide, 'photo'> & { photo?: unknown };
+
+function isTeamGuide(entry: unknown): entry is StoredGuide {
+  const record = asRecord(entry);
+  return ['name', 'role', 'text', 'languages'].every((key) => typeof record?.[key] === 'string');
+}
+
+// Only a secure address is a photo; anything else is shown as the silhouette.
+function photoOf(value: unknown): string | null {
+  return typeof value === 'string' && value.startsWith('https://') ? value : null;
+}
+
+function isTeamReview(entry: unknown): entry is HajjTeamReview {
+  const record = asRecord(entry);
+  return typeof record?.quote === 'string' && typeof record?.author === 'string';
+}
+
+// The people and the reviews have no defaults: nothing is made up for an organization.
+function readTeam(raw: unknown): HajjSeasonContent['team'] {
+  const record = asRecord(raw);
+  return {
+    guides: listOf(record?.guides, isTeamGuide, []).map((guide) => ({
+      ...guide,
+      photo: photoOf(guide.photo),
+    })),
+    reviews: listOf(record?.reviews, isTeamReview, []),
+  };
+}
+
+function isDay(entry: unknown): entry is HajjDayContent {
+  const record = asRecord(entry);
+  return typeof record?.place === 'string' && typeof record?.text === 'string';
+}
+
+// A season without its own days keeps the six default days (null).
+function readDays(raw: unknown): HajjDayContent[] | null {
+  const days = Array.isArray(raw) ? raw.filter(isDay) : [];
+  return days.length > 0 ? days.map(({ place, text }) => ({ place, text })) : null;
+}
+
+function isCustomQuestion(entry: unknown): entry is HajjCustomQuestion {
+  const record = asRecord(entry);
+  return (
+    typeof record?.id === 'string' &&
+    typeof record?.label === 'string' &&
+    (record?.kind === 'text' || record?.kind === 'yes_no')
+  );
+}
+
+function readCustomQuestions(raw: unknown): HajjCustomQuestion[] {
+  const questions = Array.isArray(raw) ? raw.filter(isCustomQuestion) : [];
+  return questions.map(({ id, label, kind, required }) => ({
+    id,
+    label,
+    kind,
+    required: required === true,
+  }));
+}
+
 function isText(entry: unknown): entry is string {
   return typeof entry === 'string' && entry.trim().length > 0;
 }
@@ -92,6 +155,9 @@ export function mergeSeasonContent(
     guideIntro: textOr(raw.guide_intro, defaults.guideIntro),
     faq: listOf(normalizeFaq(raw.faq), isFaqItem, defaults.faq),
     ritualGuideUrl: typeof raw.ritual_guide_url === 'string' ? raw.ritual_guide_url : null,
+    team: readTeam(raw.team),
+    days: readDays(raw.days),
+    customQuestions: readCustomQuestions(raw.custom_questions),
   };
 }
 
@@ -153,12 +219,16 @@ function fillStep(
   };
 }
 
-/** The 11 default steps, numbered and with every placeholder filled in. */
+/**
+ * The 11 default steps, numbered and with every placeholder filled in. `templates` are the
+ * steps in the visitor's language (defaultStepTemplates); Dutch without it.
+ */
 export function resolveDefaultSteps(
   variables: SeasonTextVariables,
   overrides: Record<string, HajjStepCopy> = {},
+  templates: Array<Omit<HajjStep, 'number'>> = DEFAULT_STEP_TEMPLATES,
 ): HajjStep[] {
-  return DEFAULT_STEP_TEMPLATES.map((template, index) =>
+  return templates.map((template, index) =>
     fillStep({ ...template, ...overrides[template.key] }, index + 1, variables),
   );
 }

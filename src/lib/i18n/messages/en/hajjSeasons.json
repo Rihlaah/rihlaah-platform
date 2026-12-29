@@ -1,0 +1,96 @@
+{
+  "list": {
+    "title": "Seasons",
+    "newSeason": "New season",
+    "empty": "There is no season yet.",
+    "loading": "Loading",
+    "loadError": "Something went wrong while loading the seasons."
+  },
+  "status": {
+    "draft": "Draft",
+    "published": "Published",
+    "archived": "Archived"
+  },
+  "row": {
+    "hijriYear": "Hijri year {year}",
+    "registrations": "{count, plural, one {1 registration} other {{count} registrations}}",
+    "edit": "Edit",
+    "preview": "Preview",
+    "open": "Open"
+  },
+  "window": {
+    "from": "From {moment}",
+    "until": "Until {moment}",
+    "range": "{opensAt} – {closesAt}",
+    "unlimited": "No start or end date"
+  },
+  "tabs": {
+    "label": "Parts of the season",
+    "season": "Season",
+    "packages": "Packages"
+  },
+  "packages": {
+    "add": "Add package",
+    "empty": "There are no packages for this season yet.",
+    "loading": "Loading packages",
+    "loadError": "The packages could not be loaded.",
+    "genericError": "Something went wrong. Please try again later.",
+    "noTrip": "No trip linked yet",
+    "inactive": "Inactive",
+    "registrations": "{count, plural, one {1 registration} other {{count} registrations}}",
+    "fields": {
+      "name": "Name",
+      "nusukPackageName": "Nusuk package name",
+      "category": "Category",
+      "roomTypes": "Room types",
+      "trip": "Linked Hajj trip",
+      "noTripOption": "No trip",
+      "tripHelp": "Registrations that are already assigned stay on their trip",
+      "sortOrder": "Order"
+    },
+    "roomTypes": {
+      "1-persoons": "1-person",
+      "2-persoons": "2-person",
+      "3-persoons": "3-person",
+      "4-persoons": "4-person"
+    },
+    "actions": {
+      "edit": "Edit",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "delete": "Delete"
+    },
+    "form": {
+      "titleNew": "New package",
+      "titleEdit": "Edit package",
+      "save": "Save",
+      "cancel": "Cancel",
+      "busy": "Busy…"
+    },
+    "delete": {
+      "title": "Delete package",
+      "message": "Are you sure you want to delete the package {name}?",
+      "confirm": "Yes, delete"
+    },
+    "validation": {
+      "name": "Enter a name of at most 100 characters.",
+      "nusukPackageName": "The Nusuk package name can be at most 200 characters long.",
+      "category": "The category can be at most 100 characters long.",
+      "roomTypes": "Choose at least one room type.",
+      "trip": "Choose a Hajj trip from the list.",
+      "sortOrder": "Enter a whole number from 0 to 9999."
+    },
+    "api": {
+      "checkFields": "Check the marked fields.",
+      "noPermission": "You do not have permission to change packages.",
+      "tripInvalid": "This trip is not a Hajj trip of your organisation. Choose another trip.",
+      "inUse": "This package cannot be deleted because there are registrations for it. Deactivate the package."
+    }
+  },
+  "delete": {
+    "button": "Delete",
+    "title": "Delete season",
+    "message": "Are you sure you want to delete {name}? You cannot undo this. {count, plural, =0 {There are no registrations.} one {The registration is deleted too, with all details and documents. Customers who are already assigned to a trip stay on that trip.} other {All # registrations are deleted too, with all details and documents. Customers who are already assigned to a trip stay on that trip.}}",
+    "confirm": "Yes, delete"
+  }
+}

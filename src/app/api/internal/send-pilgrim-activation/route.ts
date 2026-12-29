@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { verifyAdminSecret } from '@/lib/services/internal/internal-auth';
 import { sendPilgrimActivation } from '@/lib/services/internal/internal-pilgrim-activation-service';
 import {
@@ -35,6 +37,7 @@ function reportIfUnhandled(
 }
 
 function mapServiceError(error: unknown): NextResponse {
+  noteRouteError(error);
   if (error instanceof InternalConfigError) {
     return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
   }
@@ -54,7 +57,7 @@ function mapServiceError(error: unknown): NextResponse {
   return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'send-pilgrim-activation' });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   let bookingId: string | undefined;
   let organizationId: string | undefined;
   try {
@@ -72,9 +75,15 @@ export async function POST(request: NextRequest) {
       success: true,
       activated: result.activated,
       skipped: result.skipped,
+      // Card #819: neither sent nor skipped, so admin can say that these got no mail.
+      accountPagesMissing: result.accountPagesMissing,
+      // Card #826: per pilgrim, so that admin can say why there is no mail.
+      pilgrims: result.pilgrims,
       message: `Activation emails sent: ${result.activated}, skipped: ${result.skipped}`,
     });
   } catch (error: unknown) {
     return reportIfUnhandled(mapServiceError(error), bookingId, organizationId);
   }
 }
+
+export const POST = withFailedRequestLog('/api/internal/send-pilgrim-activation', handlePost);

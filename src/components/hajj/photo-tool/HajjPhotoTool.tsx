@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { downloadFile, withFileName } from '@/lib/hajj-photo/download-file';
 import { fullRect } from '@/lib/hajj-photo/free-rect-geometry';
+import { translateNusukMessage } from '@/lib/hajj-photo/nusuk-messages';
 import { nusukFileName } from '@/lib/hajj-photo/nusuk-photo-rules';
 import {
   CARD,
@@ -17,6 +18,7 @@ import PasfotoCropStep from './PasfotoCropStep';
 import PassportCropStep from './PassportCropStep';
 import PhotoChooseStep from './PhotoChooseStep';
 import PhotoReviewStep from './PhotoReviewStep';
+import { usePhotoCopy } from './PhotoSubject';
 import PhotoToolSteps from './PhotoToolSteps';
 
 import type { PhotoToolStep } from '@/hooks/hajj-photo/useNusukPhotoFlow';
@@ -76,10 +78,11 @@ function useUsePhoto(
 
 // Finding 2026-12-11: a chosen photo can be swapped on the crop screen too, not only after the review.
 function CropActions({ flow }: { flow: ReturnType<typeof useNusukPhotoFlow> }) {
+  const copy = usePhotoCopy();
   return (
     <div className="flex flex-wrap justify-center gap-3">
       <button type="button" className={PRIMARY_BUTTON} disabled={flow.isBusy} onClick={flow.finish}>
-        {flow.isBusy ? 'Bezig…' : 'Naar controle'}
+        {flow.isBusy ? copy('photo.busy') : copy('photo.crop.toReview')}
       </button>
       <button
         type="button"
@@ -87,7 +90,7 @@ function CropActions({ flow }: { flow: ReturnType<typeof useNusukPhotoFlow> }) {
         disabled={flow.isBusy}
         onClick={flow.startOver}
       >
-        Andere foto kiezen
+        {copy('photo.chooseOther')}
       </button>
     </div>
   );
@@ -100,6 +103,7 @@ function CropScreen({
   kind: NusukPhotoKind;
   flow: ReturnType<typeof useNusukPhotoFlow>;
 }) {
+  const translate = usePhotoCopy();
   const { source, pasfotoCrop, passportRect } = flow;
   if (!source || !pasfotoCrop || !passportRect) {
     return null;
@@ -119,7 +123,7 @@ function CropScreen({
       )}
       {flow.error && (
         <p role="alert" className={ERROR_TEXT}>
-          {flow.error}
+          {translateNusukMessage(flow.error, translate)}
         </p>
       )}
       <CropActions flow={flow} />
@@ -143,7 +147,10 @@ export default function HajjPhotoTool({
     onStepChange?.(step);
   }, [step, onStepChange]);
   return (
-    <section className={`${CARD} flex flex-col gap-4`} data-testid={`hajj-photo-tool-${kind}`}>
+    <section
+      className={`${CARD} ph-no-capture flex flex-col gap-4`}
+      data-testid={`hajj-photo-tool-${kind}`}
+    >
       <PhotoToolSteps current={step} />
       {step === 'choose' && (
         <PhotoChooseStep kind={kind} error={flow.error} isBusy={flow.isBusy} onPick={flow.choose} />

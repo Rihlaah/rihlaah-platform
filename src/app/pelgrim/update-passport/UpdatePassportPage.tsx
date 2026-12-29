@@ -1,5 +1,11 @@
+import { cache } from 'react';
+import { cookies } from 'next/headers';
 import Image from 'next/image';
+import { getTranslations } from 'next-intl/server';
 
+import { privateLinkTokenOf } from '@/lib/private-link/link-cookie';
+import { privateLinkMetadata } from '@/lib/private-link/private-link-metadata';
+import { PASSPORT_UPDATE_LINK } from '@/lib/private-link/private-link-pages';
 import {
   classifyPassportUpdateToken,
   findPassportUpdateTokenByToken,
@@ -11,19 +17,22 @@ import PublicPageLayout from '@/components/public/PublicPageLayout';
 import UpdatePassportForm from './UpdatePassportForm';
 
 import type { Settings } from '@/app/booking/complete-profile/ProfileFormFields';
+import type { Translate } from '@/lib/i18n/translate';
 import type {
   PassportUpdateTokenState,
   PassportUpdateTokenWithPilgrim,
 } from '@/lib/repositories/passport/passport-update-token-repository';
+import type { Metadata } from 'next';
 
 /**
  * Public landing page for the passport-update link mailed to a pilgrim whose
- * passport expires too soon for a booked trip (card #250). The 48-hex token in
- * the query string is the only credential — there is no session here.
+ * passport expires too soon for a booked trip (card #250). The 48-hex token of
+ * the link is the only credential — there is no session here. src/proxy.ts
+ * moves it from the address into a cookie before the page renders.
  */
 
 interface PageProps {
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ link?: string | string[] }>;
 }
 
 interface OrgSettingsRecord {
@@ -57,26 +66,18 @@ const ORG_SETTINGS_SELECT =
 
 const DEFAULT_SECONDARY_COLOR = '#ffffff';
 
-const INVALID_LINK: ErrorPageContent = {
-  title: 'Link niet geldig',
-  message: 'Deze link is niet (meer) geldig. Neem contact op met uw reisorganisatie.',
+// The sentences of a link that cannot be used (card #703: in the language of the visitor).
+type DeadLinkKind = 'invalidLink' | Exclude<PassportUpdateTokenState, 'live'>;
+
+const DEAD_LINK_KIND_BY_STATE: Record<Exclude<PassportUpdateTokenState, 'live'>, DeadLinkKind> = {
+  revoked: 'revoked',
+  used: 'used',
+  expired: 'expired',
 };
 
-const DEAD_TOKEN_PAGES: Record<Exclude<PassportUpdateTokenState, 'live'>, ErrorPageContent> = {
-  revoked: {
-    title: 'Link vervangen',
-    message:
-      'Deze link is vervangen door een nieuwere link. Gebruik de link uit de meest recente e-mail.',
-  },
-  used: {
-    title: 'Link al gebruikt',
-    message: 'Uw paspoortgegevens zijn al via deze link bijgewerkt.',
-  },
-  expired: {
-    title: 'Link verlopen',
-    message: 'Deze link is verlopen. Neem contact op met uw reisorganisatie voor een nieuwe link.',
-  },
-};
+function deadLinkContent(translate: Translate, kind: DeadLinkKind): ErrorPageContent {
+  return { title: translate(`${kind}.title`), message: translate(`${kind}.message`) };
+}
 
 // --- Branding ---
 
@@ -160,8 +161,9 @@ function ErrorPage({ title, message }: ErrorPageContent) {
   );
 }
 
-async function renderErrorPage(content: ErrorPageContent, organizationId: string | null = null) {
+async function renderErrorPage(kind: DeadLinkKind, organizationId: string | null = null) {
   const branding = await loadBranding(organizationId);
+  const content = deadLinkContent(await getTranslations('public.passportUpdate'), kind);
 
   return (
     <PublicPageLayout
@@ -169,6 +171,7 @@ async function renderErrorPage(content: ErrorPageContent, organizationId: string
       organization={branding.organization}
       maxWidth="max-w-3xl"
       useWhiteCard={true}
+      showLanguageSwitcher
     >
       <ErrorPage title={content.title} message={content.message} />
     </PublicPageLayout>
@@ -187,6 +190,7 @@ async function renderUpdateForm(record: PassportUpdateTokenWithPilgrim, token: s
       settings={toLayoutSettings(branding.settings)}
       organization={branding.organization}
       maxWidth="max-w-3xl"
+      showLanguageSwitcher
     >
       <UpdatePassportForm
         token={token}
@@ -197,23 +201,39 @@ async function renderUpdateForm(record: PassportUpdateTokenWithPilgrim, token: s
   );
 }
 
+async function tokenOfLink(searchParams: PageProps['searchParams']): Promise<string | null> {
+  const [{ link }, cookieStore] = await Promise.all([searchParams, cookies()]);
+  return privateLinkTokenOf(PASSPORT_UPDATE_LINK, link, (name) => cookieStore.get(name)?.value);
+}
+
+// The title and the page share one lookup per request.
+const findRecord = cache(findPassportUpdateTokenByToken);
+
+export function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  return privateLinkMetadata(async () => {
+    const token = await tokenOfLink(searchParams);
+    const record = token ? await findRecord(token) : null;
+    return record?.pilgrim.organization_id;
+  });
+}
+
 export default async function UpdatePassportPage({ searchParams }: PageProps) {
-  const { token } = await searchParams;
+  const token = await tokenOfLink(searchParams);
 
   if (!token) {
-    return renderErrorPage(INVALID_LINK);
+    return renderErrorPage('invalidLink');
   }
 
-  const record = await findPassportUpdateTokenByToken(token);
+  const record = await findRecord(token);
 
   if (!record) {
-    return renderErrorPage(INVALID_LINK);
+    return renderErrorPage('invalidLink');
   }
 
   const state = classifyPassportUpdateToken(record);
 
   if (state !== 'live') {
-    return renderErrorPage(DEAD_TOKEN_PAGES[state], record.pilgrim.organization_id);
+    return renderErrorPage(DEAD_LINK_KIND_BY_STATE[state], record.pilgrim.organization_id);
   }
 
   return renderUpdateForm(record, token);

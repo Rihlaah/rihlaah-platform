@@ -1,16 +1,20 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
-import { hajjSeasonInputSchema } from '@/lib/validations/hajj-season.schema';
+import { createHajjSeasonInputSchema } from '@/lib/validations/hajj-season.schema';
 
 import HajjSeasonBasicFields from './HajjSeasonBasicFields';
 import HajjSeasonContactFields from './HajjSeasonContactFields';
+import HajjSeasonContentFields from './HajjSeasonContentFields';
+import HajjSeasonFeaturesFields from './HajjSeasonFeaturesFields';
 import HajjSeasonRulesFields from './HajjSeasonRulesFields';
 import HajjSeasonWindowFields from './HajjSeasonWindowFields';
 
 import type { HajjFieldErrors } from './HajjFormField';
 import type { SeasonFieldGroupProps } from './HajjSeasonBasicFields';
+import type { Translate } from '@/lib/i18n/translate';
 import type { HajjSeasonFormValues } from '@/lib/services/hajj-seasons/hajj-season-types';
 
 // Card #683: the one season form, for create and edit. The same schema as the API checks it first,
@@ -35,26 +39,33 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function SeasonSections(group: SeasonFieldGroupProps) {
+  const translate = useTranslations('hajj.seasonForm.sections');
   return (
     <>
-      <Section title="Seizoen">
+      <Section title={translate('season')}>
         <HajjSeasonBasicFields {...group} />
       </Section>
-      <Section title="Aanmelding">
+      <Section title={translate('registration')}>
         <HajjSeasonWindowFields {...group} />
       </Section>
-      <Section title="Contact en partners">
+      <Section title={translate('contact')}>
         <HajjSeasonContactFields {...group} />
       </Section>
-      <Section title="Documenten en groepsgrootte">
+      <Section title={translate('rules')}>
         <HajjSeasonRulesFields {...group} />
+      </Section>
+      <Section title={translate('features')}>
+        <HajjSeasonFeaturesFields {...group} />
+      </Section>
+      <Section title={translate('content')}>
+        <HajjSeasonContentFields {...group} />
       </Section>
     </>
   );
 }
 
-function clientErrorsOf(values: HajjSeasonFormValues): HajjFieldErrors {
-  const result = hajjSeasonInputSchema.safeParse(values);
+function clientErrorsOf(values: HajjSeasonFormValues, translate: Translate): HajjFieldErrors {
+  const result = createHajjSeasonInputSchema(translate).safeParse(values);
   return result.success ? {} : (result.error.flatten().fieldErrors as HajjFieldErrors);
 }
 
@@ -66,6 +77,8 @@ export default function HajjSeasonForm({
   formError,
   onSubmit,
 }: HajjSeasonFormProps) {
+  const translate = useTranslations('hajj.seasonForm');
+  const validation = useTranslations('hajj.seasonForm.validation');
   const [values, setValues] = useState(initialValues);
   const [clientErrors, setClientErrors] = useState<HajjFieldErrors>({});
   const errors = { ...serverErrors, ...clientErrors };
@@ -77,7 +90,7 @@ export default function HajjSeasonForm({
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    const found = clientErrorsOf(values);
+    const found = clientErrorsOf(values, validation);
     setClientErrors(found);
     if (Object.keys(found).length === 0) {
       onSubmit(values);
@@ -97,7 +110,7 @@ export default function HajjSeasonForm({
         disabled={isSaving}
         className="self-start rounded-lg bg-yellow-500 px-6 py-3 font-medium text-white hover:bg-yellow-600 disabled:opacity-50"
       >
-        {isSaving ? 'Bezig…' : submitLabel}
+        {isSaving ? translate('busy') : submitLabel}
       </button>
     </form>
   );

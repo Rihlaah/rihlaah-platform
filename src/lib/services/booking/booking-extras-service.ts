@@ -1,8 +1,11 @@
 import { extractExtrasErrorCode } from '@/lib/booking-extras/extras-assignment';
+import { mergeAssignmentsForPartialToken } from '@/lib/booking-extras/partial-extras';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { BookingRefusalError, BookingRpcError, BookingTokenError } from './booking-errors';
+import { assertPersonsWithinScope, fetchCompletionTokenScope } from './completion-token-scope';
 
+import type { LocalizedMessage } from './booking-errors';
 import type {
   BookedExtraAssignment,
   ExtraAssignmentPayload,
@@ -13,7 +16,7 @@ import type {
 // the RPCs (p_completion_token), and the RPCs run through the service-role
 // client, which never leaves the server.
 
-const INVALID_LINK_MESSAGE = 'Ongeldige of verlopen link';
+const INVALID_LINK_MESSAGE: LocalizedMessage = { key: 'public.completeProfile.api.invalidLink' };
 
 interface TokenRow {
   booking_id: string;
@@ -59,13 +62,42 @@ export async function fetchBookingExtrasAssignment(input: {
   return (data ?? []) as BookedExtraAssignment[];
 }
 
+/**
+ * A partial token (card #647) may only assign its own persons. The RPC sets the
+ * whole distribution of an extra, so the other persons' current rows are sent
+ * along unchanged.
+ */
+async function scopePayloadsToToken(
+  bookingId: string,
+  input: { token: string; extras: ExtraAssignmentPayload[] },
+): Promise<ExtraAssignmentPayload[]> {
+  const scope = await fetchCompletionTokenScope(input.token);
+  if (!scope.isPartial) {
+    return input.extras;
+  }
+  assertPersonsWithinScope({
+    scope,
+    submittedIds: input.extras.flatMap((extra) =>
+      extra.assignments.map((entry) => entry.booking_pilgrim_id),
+    ),
+    requireAll: false,
+  });
+  const current = await fetchBookingExtrasAssignment({ bookingId, token: input.token });
+  return mergeAssignmentsForPartialToken({
+    payloads: input.extras,
+    current,
+    bookingPilgrimIds: scope.bookingPilgrimIds,
+  });
+}
+
 export async function saveBookingExtrasAssignments(input: {
   token: string;
   extras: ExtraAssignmentPayload[];
 }): Promise<void> {
   const bookingId = await resolveBookingIdForOpenToken(input.token);
+  const extras = await scopePayloadsToToken(bookingId, input);
   const supabase = getSupabaseAdmin();
-  for (const extra of input.extras) {
+  for (const extra of extras) {
     const { error } = await supabase.rpc('set_booking_pilgrim_extra_assignment', {
       p_booking_id: bookingId,
       p_extra_code: extra.extra_code,

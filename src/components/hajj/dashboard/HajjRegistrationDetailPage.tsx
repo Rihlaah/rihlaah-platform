@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 import { buildHajjListHref } from '@/lib/utils/hajj-dashboard-paths';
-import PageTitle from '@/components/layout/PageTitle';
+import HajjRegistrationEditor from '@/components/hajj/registration-edit/HajjRegistrationEditor';
+import HajjStatusPanel from '@/components/hajj/registration-status/HajjStatusPanel';
 import { useHajjRegistration } from '@/hooks/queries/useHajjDashboard';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
@@ -26,6 +28,7 @@ export default function HajjRegistrationDetailPage({
   registrationId,
 }: HajjRegistrationDetailPageProps) {
   useDashboardGuard();
+  const translate = useTranslations('hajj');
   const { data, isPending, error } = useHajjRegistration(registrationId);
 
   if (error instanceof HajjDashboardHttpError && error.status === HTTP_NOT_FOUND) {
@@ -36,7 +39,7 @@ export default function HajjRegistrationDetailPage({
       <Shell>
         <div
           role="status"
-          aria-label="Laden"
+          aria-label={translate('loading')}
           className="h-64 animate-pulse rounded-lg bg-gray-100"
         />
       </Shell>
@@ -46,9 +49,7 @@ export default function HajjRegistrationDetailPage({
     return (
       <Shell>
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4">
-          <p className="text-red-800">
-            Er is een fout opgetreden bij het ophalen van de aanmelding.
-          </p>
+          <p className="text-red-800">{translate('dashboard.detail.error')}</p>
         </div>
       </Shell>
     );
@@ -59,15 +60,13 @@ export default function HajjRegistrationDetailPage({
         href={buildHajjListHref({ season: data.season.slug })}
         className="mb-4 inline-block text-sm font-medium text-gray-700 underline"
       >
-        Terug naar aanmeldingen
+        {translate('dashboard.detail.back')}
       </Link>
-      <PageTitle title={data.registrationNumber} subtitle={data.season.name} />
       <div className="flex flex-col gap-6">
+        <HajjStatusPanel registration={data} />
         <HajjRegistrationFacts registration={data} />
-        <HajjDocumentsBlock
-          registrationId={data.id}
-          documents={data.mainBooker?.documents ?? null}
-        />
+        <HajjRegistrationEditor key={data.id} registration={data} />
+        <HajjDocumentsBlock registration={data} />
       </div>
     </Shell>
   );

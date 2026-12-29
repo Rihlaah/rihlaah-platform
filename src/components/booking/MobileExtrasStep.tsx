@@ -2,6 +2,20 @@
 
 import React from 'react';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
+
+import {
+  canAddExtra,
+  canSelectUpgrade,
+  type ExtraPersons,
+  upgradeToggleDelta,
+} from '@/lib/booking-extras/extra-limits';
+import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
+import { formatNumber } from '@/lib/i18n/format';
+import { type EnabledLocale } from '@/lib/i18n/locale-registry';
+import ExtraSelectCheckbox from '@/components/booking/ExtraSelectCheckbox';
+import UpgradeWholeBookingNote from '@/components/booking/UpgradeWholeBookingNote';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { BookingExtra } from '@/components/booking/DesktopBookingView';
 
@@ -9,6 +23,8 @@ interface MobileExtrasStepProps {
   extras: BookingExtra[];
   selectedExtras: Record<string, number>;
   updateExtra: (code: string, delta: number) => void;
+  /** Card #795: the travellers; caps how many of an extra can be chosen. */
+  persons: ExtraPersons;
   isSoldOut: boolean;
   backgroundColor: string;
   buttonColor: string | null;
@@ -17,6 +33,7 @@ interface MobileExtrasStepProps {
 interface ExtraCardProps {
   extra: BookingExtra;
   currentCount: number;
+  persons: ExtraPersons;
   onUpdate: (delta: number) => void;
   isSoldOut: boolean;
   backgroundColor: string;
@@ -32,6 +49,7 @@ interface VerticalCounterProps {
   value: number;
   onIncrement: () => void;
   onDecrement: () => void;
+  isAtMaximum: boolean;
   isSoldOut: boolean;
   backgroundColor: string;
 }
@@ -112,15 +130,8 @@ function SparklesPlaceholderIcon() {
   );
 }
 
-function formatPrice(price: number): string {
-  return new Intl.NumberFormat('nl-NL', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(price);
-}
-
-function formatPriceLabel(priceType: string): string {
-  return priceType === 'per_booking' ? 'per boeking' : 'p.p.';
+function formatPrice(price: number, locale: EnabledLocale): string {
+  return formatNumber(price, locale, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
 function getExtraFeatures(extra: BookingExtra): string[] {
@@ -142,8 +153,9 @@ function getExtraPriceType(extra: BookingExtra): string {
 }
 
 function ExtraImage({ extra }: { extra: BookingExtra }) {
+  const translate = useTranslations('public.booking.extras');
   const imageUrl = extra['image_url'] as string | undefined;
-  const extraName = (extra.name as string) || 'Extra foto';
+  const extraName = (extra.name as string) || translate('photoAlt');
 
   return (
     <div className="relative w-24 shrink-0 bg-gray-50">
@@ -177,14 +189,16 @@ function VerticalCounter({
   value,
   onIncrement,
   onDecrement,
+  isAtMaximum,
   isSoldOut,
   backgroundColor,
 }: VerticalCounterProps) {
+  const translate = useTranslations('public.booking.mobile');
   const soldOutClass = isSoldOut ? 'opacity-50' : '';
-  const incrementClass = isSoldOut ? 'cursor-not-allowed opacity-50' : '';
+  const incrementClass = isSoldOut || isAtMaximum ? 'cursor-not-allowed opacity-50' : '';
 
   return (
-    <div className="flex w-16 shrink-0 items-center justify-center bg-white py-2 pr-2">
+    <div className="flex w-16 shrink-0 items-center justify-center bg-white py-2 pe-2">
       <div
         className={`flex h-full min-h-[90px] w-12 flex-col items-center justify-between overflow-hidden rounded-xl border border-gray-100/50 shadow-sm ${soldOutClass}`}
         style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
@@ -193,8 +207,8 @@ function VerticalCounter({
           onClick={onIncrement}
           className={`flex h-1/3 min-h-[30px] w-full items-center justify-center text-gray-600 transition-colors hover:text-gray-900 active:bg-black/5 ${incrementClass}`}
           type="button"
-          disabled={isSoldOut}
-          aria-label="Meer"
+          disabled={isSoldOut || isAtMaximum}
+          aria-label={translate('more')}
         >
           <ChevronUpIcon />
         </button>
@@ -208,7 +222,7 @@ function VerticalCounter({
           className="flex h-1/3 min-h-[30px] w-full items-center justify-center text-gray-600 transition-colors hover:text-gray-900 active:bg-black/5 disabled:opacity-30"
           type="button"
           disabled={isSoldOut || value <= 0}
-          aria-label="Minder"
+          aria-label={translate('less')}
         >
           <ChevronDownIcon />
         </button>
@@ -217,14 +231,49 @@ function VerticalCounter({
   );
 }
 
-function ExtraCard({
+// Card #811: a hotel upgrade is for the whole booking, so it is a checkbox, not a counter.
+function UpgradeToggle({
   extra,
   currentCount,
+  persons,
   onUpdate,
   isSoldOut,
-  backgroundColor,
   buttonColor,
-}: ExtraCardProps) {
+}: Omit<ExtraCardProps, 'backgroundColor'>) {
+  return (
+    <div className="flex w-20 shrink-0 items-center justify-center bg-white px-1 py-2">
+      <ExtraSelectCheckbox
+        stacked
+        name={String(extra.name ?? '')}
+        checked={currentCount > 0}
+        disabled={isSoldOut || !canSelectUpgrade(persons)}
+        onChange={() => onUpdate(upgradeToggleDelta(currentCount, persons))}
+        accentColor={buttonColor}
+      />
+    </div>
+  );
+}
+
+function ExtraControl(props: ExtraCardProps) {
+  if (isUpgradeExtra(props.extra)) {
+    return <UpgradeToggle {...props} />;
+  }
+  return (
+    <VerticalCounter
+      value={props.currentCount}
+      onIncrement={() => props.onUpdate(1)}
+      onDecrement={() => props.onUpdate(-1)}
+      isAtMaximum={!canAddExtra(props.extra, props.currentCount, props.persons)}
+      isSoldOut={props.isSoldOut}
+      backgroundColor={props.backgroundColor}
+    />
+  );
+}
+
+function ExtraCard(props: ExtraCardProps) {
+  const { extra, buttonColor } = props;
+  const translate = useTranslations('public.booking');
+  const locale = useAppLocale();
   const price = getExtraPrice(extra);
   const priceType = getExtraPriceType(extra);
   const features = getExtraFeatures(extra);
@@ -234,23 +283,20 @@ function ExtraCard({
       <ExtraImage extra={extra} />
 
       <div className="flex min-w-0 flex-1 flex-col justify-center p-3">
-        <div className="mb-1.5 truncate text-sm font-bold">{extra.name}</div>
+        <div className="mb-1.5 text-sm font-bold break-words">
+          <bdi>{extra.name}</bdi>
+        </div>
         <ExtraFeaturesList features={features} buttonColor={buttonColor} />
+        <UpgradeWholeBookingNote extra={extra} className="mb-1 text-[10px] font-medium" />
         <div className="mt-auto pt-1 text-sm font-bold">
-          &euro; {formatPrice(price)}{' '}
+          {translate('extras.price', { price: formatPrice(price, locale) })}{' '}
           <span className="text-[10px] font-normal text-gray-400">
-            {formatPriceLabel(priceType)}
+            {translate(priceType === 'per_booking' ? 'mobile.perBooking' : 'mobile.perPerson')}
           </span>
         </div>
       </div>
 
-      <VerticalCounter
-        value={currentCount}
-        onIncrement={() => onUpdate(1)}
-        onDecrement={() => onUpdate(-1)}
-        isSoldOut={isSoldOut}
-        backgroundColor={backgroundColor}
-      />
+      <ExtraControl {...props} />
     </div>
   );
 }
@@ -277,10 +323,12 @@ export default function MobileExtrasStep({
   extras,
   selectedExtras,
   updateExtra,
+  persons,
   isSoldOut,
   backgroundColor,
   buttonColor,
 }: MobileExtrasStepProps) {
+  const translate = useTranslations('public.booking.extras');
   const uniqueExtras = buildUniqueExtras(extras);
 
   if (uniqueExtras.length === 0) {
@@ -289,7 +337,7 @@ export default function MobileExtrasStep({
 
   return (
     <div className="mb-6">
-      <h2 className="mt-6 mb-3 px-4 text-lg font-bold">3. Extra&apos;s</h2>
+      <h2 className="mt-6 mb-3 px-4 text-lg font-bold">{translate('title')}</h2>
       <div className="space-y-4">
         {uniqueExtras.map(({ extra, originalIndex }) => {
           const extraKey = buildExtraKey(extra, originalIndex);
@@ -300,6 +348,7 @@ export default function MobileExtrasStep({
               key={extraKey}
               extra={extra}
               currentCount={currentCount}
+              persons={persons}
               onUpdate={(delta) => updateExtra(extraKey, delta)}
               isSoldOut={isSoldOut}
               backgroundColor={backgroundColor}

@@ -1,4 +1,5 @@
 import { callAuthActionWithSession, type FlowResult } from './auth-function-call';
+import { proofBody, proofMessages, type ReauthProofInput } from './reauth-proof';
 
 // Card #587: the signed-in user's own password. The backend re-checks the
 // current password in the same request; this module only calls and translates.
@@ -17,6 +18,10 @@ export function changePassword(input: ChangePasswordInput): Promise<FlowResult> 
 }
 
 /** Ends every session, this one too. The caller then signs out locally. */
-export function signOutEverywhere(password: string): Promise<FlowResult> {
-  return callAuthActionWithSession({ name: 'sign-out-everywhere', body: { password } });
+export function signOutEverywhere(proof: ReauthProofInput): Promise<FlowResult> {
+  return callAuthActionWithSession({
+    name: 'sign-out-everywhere',
+    body: proofBody(proof),
+    messages: proofMessages(proof),
+  });
 }

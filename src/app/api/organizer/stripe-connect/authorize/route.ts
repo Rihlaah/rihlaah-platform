@@ -2,13 +2,15 @@ import { NextResponse } from 'next/server';
 
 import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
-import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   OrganizerAuthError,
   OrganizerForbiddenError,
 } from '@/lib/services/organizer/organizer-service-errors';
+import { authenticatePaymentConnect } from '@/lib/services/organizer/payment-connect-auth';
 import {
   authorizeStripeConnect,
   StripeConnectError,
@@ -35,19 +37,19 @@ function reportIfUnhandled(response: NextResponse): NextResponse {
 // resulting Stripe account gets bound to must come from the authenticated
 // caller — never from a client-supplied `state`/org id, which is forgeable and
 // previously let any caller hijack another organization's payouts.
-function mapAuthorizeAuthError(error: unknown): NextResponse | null {
+async function mapAuthorizeAuthError(error: unknown): Promise<NextResponse | null> {
   if (error instanceof OrganizerAuthError) {
-    return apiError(API_ERRORS.UNAUTHORIZED, 401);
+    return apiError(await serverMessage('access.unauthorized'), 401);
   }
   if (error instanceof OrganizerForbiddenError) {
-    return apiError(API_ERRORS.UNAUTHORIZED, 403);
+    return apiError(await serverMessage('access.unauthorized'), 403);
   }
   return null;
 }
 
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   try {
-    const { organizationId } = await authenticateOrganizer(req.headers.get('authorization'));
+    const { organizationId } = await authenticatePaymentConnect(req.headers);
     const body = await req.json();
 
     const result = await authorizeStripeConnect({
@@ -57,11 +59,11 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Stripe account successfully connected',
+      message: await serverMessage('messages.stripeConnected'),
       stripe_account_id: result.stripeAccountId,
     });
   } catch (error) {
-    const mappedAuthError = mapAuthorizeAuthError(error);
+    const mappedAuthError = await mapAuthorizeAuthError(error);
     if (mappedAuthError) {
       return mappedAuthError;
     }
@@ -71,7 +73,7 @@ export async function POST(req: NextRequest) {
       );
     }
     return reportIfUnhandled(
-      apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_SERVER_ERROR, {
+      apiError(await serverMessage('errors.internal'), HTTP_INTERNAL_SERVER_ERROR, {
         error: error,
         context: 'stripe-connect-authorize',
       }),
@@ -112,7 +114,7 @@ async function connectFromCallback(req: NextRequest): Promise<string> {
   return 'stripe_connect=success';
 }
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   try {
     return redirectToDashboard(req, await connectFromCallback(req));
   } catch (error) {
@@ -120,3 +122,6 @@ export async function GET(req: NextRequest) {
     return redirectToDashboard(req, 'stripe_error=oauth_failed');
   }
 }
+
+export const POST = withFailedRequestLog('/api/organizer/stripe-connect/authorize', handlePost);
+export const GET = withFailedRequestLog('/api/organizer/stripe-connect/authorize', handleGet);

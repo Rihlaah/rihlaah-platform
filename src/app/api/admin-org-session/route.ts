@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 
 import { z } from 'zod';
 
+import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { uuidSchema } from '@/lib/validations';
 
@@ -9,10 +11,9 @@ import type { AdminOrgGrant } from '@/lib/admin-org-session/types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { NextRequest } from 'next/server';
 
-const UNAUTHORIZED = { error: 'Unauthorized' };
-const FORBIDDEN = { error: 'Forbidden' };
-const NOT_FOUND = { error: 'Organization not found' };
-const INTERNAL_ERROR = { error: 'Internal server error' };
+async function refuse(messageKey: string, status: number): Promise<NextResponse> {
+  return NextResponse.json({ error: await serverMessage(messageKey) }, { status });
+}
 
 const startAdminOrgSessionSchema = z.object({ organizationId: uuidSchema });
 
@@ -47,16 +48,16 @@ async function requireAuthenticatedClient(): Promise<SupabaseClient | null> {
   return supabase;
 }
 
-export async function GET() {
+async function handleGet() {
   const supabase = await requireAuthenticatedClient();
   if (!supabase) {
-    return NextResponse.json(UNAUTHORIZED, { status: 401 });
+    return await refuse('access.unauthorized', 401);
   }
 
   const { data, error } = await supabase.rpc('current_admin_org_session');
   if (error) {
     console.error('[admin-org-session] current_admin_org_session failed:', error);
-    return NextResponse.json(INTERNAL_ERROR, { status: 500 });
+    return await refuse('errors.internal', 500);
   }
 
   const rows = (data ?? []) as AdminOrgSessionRow[];
@@ -64,26 +65,28 @@ export async function GET() {
   return NextResponse.json({ grant });
 }
 
-function mapStartSessionError(code: string | undefined): { body: object; status: number } | null {
+function mapStartSessionError(
+  code: string | undefined,
+): { messageKey: string; status: number } | null {
   if (code === '42501') {
-    return { body: FORBIDDEN, status: 403 };
+    return { messageKey: 'access.forbidden', status: 403 };
   }
   if (code === 'P0002') {
-    return { body: NOT_FOUND, status: 404 };
+    return { messageKey: 'errors.organizationNotFound', status: 404 };
   }
   return null;
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const supabase = await requireAuthenticatedClient();
   if (!supabase) {
-    return NextResponse.json(UNAUTHORIZED, { status: 401 });
+    return await refuse('access.unauthorized', 401);
   }
 
   const body = await request.json().catch(() => null);
   const validation = startAdminOrgSessionSchema.safeParse(body);
   if (!validation.success) {
-    return NextResponse.json({ error: 'Invalid request data' }, { status: 400 });
+    return await refuse('errors.invalidRequestData', 400);
   }
 
   const ip = request.headers.get('x-real-ip');
@@ -98,32 +101,36 @@ export async function POST(request: NextRequest) {
   if (error) {
     const mapped = mapStartSessionError(error.code);
     if (mapped) {
-      return NextResponse.json(mapped.body, { status: mapped.status });
+      return await refuse(mapped.messageKey, mapped.status);
     }
     console.error('[admin-org-session] start_admin_org_session failed:', error);
-    return NextResponse.json(INTERNAL_ERROR, { status: 500 });
+    return await refuse('errors.internal', 500);
   }
 
   const rows = (data ?? []) as AdminOrgSessionRow[];
   if (rows.length === 0) {
     console.error('[admin-org-session] start_admin_org_session returned no row');
-    return NextResponse.json(INTERNAL_ERROR, { status: 500 });
+    return await refuse('errors.internal', 500);
   }
 
   return NextResponse.json({ grant: toGrant(rows[0]) });
 }
 
-export async function DELETE() {
+async function handleDelete() {
   const supabase = await requireAuthenticatedClient();
   if (!supabase) {
-    return NextResponse.json(UNAUTHORIZED, { status: 401 });
+    return await refuse('access.unauthorized', 401);
   }
 
   const { data, error } = await supabase.rpc('end_admin_org_session');
   if (error) {
     console.error('[admin-org-session] end_admin_org_session failed:', error);
-    return NextResponse.json(INTERNAL_ERROR, { status: 500 });
+    return await refuse('errors.internal', 500);
   }
 
   return NextResponse.json({ ended: (data as number) ?? 0 });
 }
+
+export const GET = withFailedRequestLog('/api/admin-org-session', handleGet);
+export const POST = withFailedRequestLog('/api/admin-org-session', handlePost);
+export const DELETE = withFailedRequestLog('/api/admin-org-session', handleDelete);

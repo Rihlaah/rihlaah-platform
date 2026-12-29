@@ -101,11 +101,29 @@ on the ambient env the workflow injects.
   `rpcError.hint`, `rpcError.details` to the client. See
   `.claude/rules/api-supabase.md`.
 
+## Failed Requests
+
+Every handler under `src/app/api` is exported through
+`withFailedRequestLog` (`src/lib/observability/failed-requests/`), with the
+route pattern of its file:
+
+```ts
+export const POST = withFailedRequestLog('/api/trips/[tripId]', handlePost);
+```
+
+A unit test fails when a route does not. The wrapper reports 400, 422 and 5xx
+answers and thrown errors: every 5xx goes to Sentry once, 400/422 only when
+they repeat, and the redacted request of a 422/5xx goes to the backend's
+`failed-request-store`. A shared helper that turns a caught error into a 500
+calls `noteRouteError(error)` (`failure-slot.ts`); `apiError` with `error`
+already does.
+
 ## Environment Variables
 
 Required: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
 `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SECRET`, `CRON_SECRET`,
 `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`,
+`MAIL_SENDER_DOMAIN` (`mail-test.rihlaah.com` on develop and staging, unset in production),
 `NEXT_PUBLIC_SITE_URL`.
 
 Optional: `NEXT_PUBLIC_ADMIN_URL` — the admin app (rihlaah-admin) host for

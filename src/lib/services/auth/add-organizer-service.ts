@@ -1,8 +1,10 @@
 import 'server-only';
 
 import { provisionAccount } from '@/lib/auth/provision-account';
+import { APP_ORGANIZER_ROLE } from '@/lib/helpers/role-utils';
 import { sendAlert } from '@/lib/monitoring/alert';
 import { sendOrganizerActivationToUser } from '@/lib/services/auth/organizer-activation-service';
+import { companyRolesOfAddress } from '@/lib/services/mobile-organizer/platform-staff';
 import { assertOrganizerLimitNotReached } from '@/lib/services/organization/organizer-manage-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -23,6 +25,9 @@ import type { AddOrganizerInput } from '@/lib/validations/account.schema';
  * provision-account, the users row is written with the service client, and
  * the outcome never tells the caller whether the address had a login.
  */
+
+const MOBILE_ORGANIZER_MESSAGE =
+  'Deze persoon is al mobiele organisator van je organisatie. Verwijder eerst die rol en voeg de persoon daarna toe als organisator.';
 
 const DUPLICATE_ORGANIZER_MESSAGE =
   'Er bestaat al een organisator met dit e-mailadres. Update het profiel van de huidige organisator, of gebruik een nieuw e-mailadres.';
@@ -89,6 +94,7 @@ async function sendActivationQuietly(userId: string, input: AddOrganizerInput): 
     userId,
     email: input.email,
     firstName: input.first_name,
+    organizationId: input.organization_id,
   });
   if (!result.success) {
     void sendAlert({
@@ -100,9 +106,19 @@ async function sendActivationQuietly(userId: string, input: AddOrganizerInput): 
   }
 }
 
+// Card #817: the two roles never go together in one company. The app organizer
+// row may be on another login, so the rows are matched by address.
+async function assertNotMobileOrganizer(input: AddOrganizerInput): Promise<void> {
+  const roles = await companyRolesOfAddress(input.organization_id, input.email);
+  if (roles.includes(APP_ORGANIZER_ROLE)) {
+    throw new AccountRowConflictError(MOBILE_ORGANIZER_MESSAGE);
+  }
+}
+
 /** Adds an organizer to the actor's organization. Throws on refusal or failure. */
 export async function addOrganizer(input: AddOrganizerInput, actor: AuthenticatedUser) {
   await assertOrganizerLimitNotReached(input.organization_id);
+  await assertNotMobileOrganizer(input);
   const account = await provisionAccount({
     email: input.email,
     organizationId: input.organization_id,

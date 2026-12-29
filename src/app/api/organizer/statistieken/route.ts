@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   OrganizerAuthError,
   OrganizerDatabaseError,
@@ -11,7 +13,7 @@ import { getOrganizerStatistics } from '@/lib/services/organizer/organizer-stati
 
 import type { NextRequest } from 'next/server';
 
-function mapServiceError(error: unknown): NextResponse {
+async function mapServiceError(error: unknown): Promise<NextResponse> {
   if (error instanceof OrganizerValidationError) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
@@ -23,13 +25,19 @@ function mapServiceError(error: unknown): NextResponse {
   }
   if (error instanceof OrganizerDatabaseError) {
     console.error('[organizer-statistieken] database error:', error);
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organizer-statistieken' });
+    return apiError(await serverMessage('errors.internal'), 500, {
+      error: error,
+      context: 'organizer-statistieken',
+    });
   }
   console.error('[organizer-statistieken] unexpected error:', error);
-  return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organizer-statistieken' });
+  return apiError(await serverMessage('errors.internal'), 500, {
+    error: error,
+    context: 'organizer-statistieken',
+  });
 }
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   try {
     const searchParams = req.nextUrl.searchParams;
 
@@ -45,3 +53,5 @@ export async function GET(req: NextRequest) {
     return mapServiceError(error);
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/statistieken', handleGet);

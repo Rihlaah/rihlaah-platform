@@ -2,6 +2,7 @@
 
 import { buildPersonTypeLines, type PersonTypeLine } from '@/lib/services/booking/pricing';
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
+import { formatIsoTripDate } from '@/lib/utils/celebrity-hadj-template-content';
 
 import { CHH_COLORS, CHH_PANEL_SHADOW } from './CelebrityHolidaysHadjTheme';
 import { CheckLine, formatEuro, formatRoomTypeName, GoldRadio } from './CelebrityHolidaysHadjUi';
@@ -54,7 +55,7 @@ function SummaryRow({
 }) {
   return (
     <div
-      className={`flex items-center justify-between font-medium ${
+      className={`flex items-center justify-between gap-3 font-medium ${
         dense ? 'text-[18px] leading-[24px]' : 'py-[5px] text-[16px] leading-[18px] md:text-[18px]'
       }`}
       style={{ color: CHH_COLORS.muted }}
@@ -85,8 +86,8 @@ function TripDatesGroup(props: CelebrityHolidaysHadjSummaryProps) {
       </h3>
       <div className="mt-[21px] mb-7">
         <SummaryRow label="Aantal dagen:" value={props.durationDays} dense />
-        <SummaryRow label="Heenreis:" value={props.startDate ?? '-'} dense />
-        <SummaryRow label="Terugreis:" value={props.endDate ?? '-'} dense />
+        <SummaryRow label="Heenreis:" value={formatIsoTripDate(props.startDate) || '-'} dense />
+        <SummaryRow label="Terugreis:" value={formatIsoTripDate(props.endDate) || '-'} dense />
       </div>
     </div>
   );

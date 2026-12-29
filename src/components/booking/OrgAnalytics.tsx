@@ -4,6 +4,7 @@ import {
   type OrgAnalyticsConfig,
   resolveOrgAnalyticsMode,
 } from '@/lib/analytics/org-analytics-mode';
+import { gtagConsentBootstrap } from '@/lib/analytics/tag-consent';
 import OrgMetaPixel from '@/components/booking/OrgMetaPixel';
 
 // nonce: the per-request CSP nonce (readCspNonce). The inline loaders are
@@ -21,6 +22,7 @@ function GtagLoader({ measurementId, nonce }: { measurementId: string; nonce?: s
       <Script id="org-ga-init" strategy="afterInteractive" nonce={nonce}>
         {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
+${gtagConsentBootstrap()}
 gtag('js', new Date());
 gtag('config', '${measurementId}');`}
       </Script>
@@ -36,6 +38,7 @@ function GtmLoader({ containerId, nonce }: { containerId: string; nonce?: string
   return (
     <Script id="org-gtm-init" strategy="afterInteractive" nonce={nonce}>
       {`window.__orgAnalyticsTransport='gtm';
+${gtagConsentBootstrap()}
 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${containerId}');`}
     </Script>
   );
@@ -62,9 +65,10 @@ function GtmLoader({ containerId, nonce }: { containerId: string; nonce?: string
  * The organization's Meta pixel (meta_pixel_id) is loaded alongside, in either
  * mode, by OrgMetaPixel.
  *
- * No Consent Mode in this iteration — parity with the demo site. A consent
- * banner + Consent Mode v2 is a documented follow-up before GA is enabled
- * for a real customer.
+ * Card #670: Consent Mode v2 starts denied on public pages and follows the
+ * consent banner (src/lib/analytics/tag-consent.ts). In GTM mode the container's
+ * non-Google tags must respect consent themselves. A build without PostHog has no
+ * banner and no Consent Mode.
  */
 export default function OrgAnalytics({ nonce, ...config }: OrgAnalyticsProps) {
   return (

@@ -1,7 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { intlRenderers } from '../../../stubs/intl-render';
+
 import HajjSectionLayout from '@/app/dashboard/organisator/hadj/layout';
+
+const { render } = intlRenderers();
 
 // Card #683: the Hajj layout renders the organiser header (Hadj highlighted), then the tabs,
 // then the page.

@@ -1,19 +1,21 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
-import { validateBody } from '@/lib/helpers/api-validation';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { createTrip } from '@/lib/services/trip/trip-create-service';
-import { TRIP_CREATE_FAILED_MESSAGE } from '@/lib/services/trip/trip-refusals';
+import { localizeRefusalText, tripLimitMessage } from '@/lib/services/trip/trip-refusals';
 import { createTripSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
 
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   let organizationId: string | undefined;
   try {
     const body = await req.json();
-    const validation = validateBody(createTripSchema, body);
+    const validation = await validateBodyInRequestLanguage(createTripSchema, body);
     if (!validation.success) {
       return validation.response;
     }
@@ -29,15 +31,15 @@ export async function POST(req: NextRequest) {
     }
 
     if (result.limitError) {
-      return NextResponse.json(
-        { error: result.limitError.message, ...result.limitError },
-        { status: 403 },
-      );
+      const translateList = await getRequestTranslator('trips.list');
+      const message = tripLimitMessage(result.limitError.maxActieveReizen, translateList);
+      return NextResponse.json({ error: message, ...result.limitError, message }, { status: 403 });
     }
 
     if (result.validationError) {
+      const translateRefusals = await getRequestTranslator('trips.refusals');
       return NextResponse.json(
-        { error: result.validationError },
+        { error: localizeRefusalText(result.validationError, translateRefusals) },
         { status: result.validationStatus ?? 400 },
       );
     }
@@ -50,6 +52,9 @@ export async function POST(req: NextRequest) {
       title: 'Unhandled error creating a trip',
       organizationId,
     });
-    return apiError(TRIP_CREATE_FAILED_MESSAGE, 500, { error: error, context: 'trips' });
+    const translateRefusals = await getRequestTranslator('trips.refusals');
+    return apiError(translateRefusals('createFailed'), 500, { error: error, context: 'trips' });
   }
 }
+
+export const POST = withFailedRequestLog('/api/trips', handlePost);

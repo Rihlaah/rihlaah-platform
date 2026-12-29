@@ -1,6 +1,9 @@
 'use client';
 
+import { useState } from 'react';
+
 import { MAIN_BOOKER_PERSON_INDEX } from '@/lib/hajj-photo/nusuk-photo-rules';
+import { unsentPhotosOf } from '@/lib/hajj-photo/unsent-photos';
 import { documentFieldOf } from '@/lib/services/hajj-registration-form/registration-form-state';
 import { CARD_TITLE_SECTION } from '@/lib/utils/hajj-landing-styles';
 import PhotoPair from '@/components/hajj/device-photos/PhotoPair';
@@ -28,32 +31,45 @@ function DocumentsHeading() {
   return (
     <div>
       <h5 id="hajj-documents-title" className={CARD_TITLE_SECTION}>
-        <HajjText formal="Uw foto’s voor Nusuk" informal="Je foto’s voor Nusuk" />
+        <HajjText id="registration.documents.title" />
       </h5>
       <p className="mt-1 text-[15px]">
-        <HajjText
-          formal="Maak hier uw eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt."
-          informal="Maak hier je eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt."
-        />
+        <HajjText id="registration.documents.intro" />
       </p>
     </div>
   );
 }
 
+type PhotoFiles = Partial<Record<NusukPhotoKind, File>>;
+
 /**
- * The pasfoto and the passport copy of the main booker, as far as the season asks for them. A sent
- * file is also kept on this device, so step 2 can show it again.
+ * The copies of the sent files. Those of the first person stay on this device, so step 2 can show
+ * them again; those of somebody else last while this form is open, so they never replace the first.
  */
-export default function MainBookerDocuments({
-  controller,
-  config,
-}: {
+function usePhotoCopies(config: HajjRegistrationFormConfig, isAnother: boolean) {
+  const devicePhotos = useDevicePhotos(config);
+  const [formFiles, setFormFiles] = useState<PhotoFiles>({});
+  if (isAnother) {
+    const keep = async (kind: NusukPhotoKind, file: File) =>
+      setFormFiles((current) => ({ ...current, [kind]: file }));
+    return { files: formFiles, keep };
+  }
+  const keep = (kind: NusukPhotoKind, file: File) =>
+    devicePhotos.save({ personIndex: MAIN_BOOKER_PERSON_INDEX, kind, file });
+  return { files: devicePhotos.photos[MAIN_BOOKER_PERSON_INDEX] ?? {}, keep };
+}
+
+interface MainBookerDocumentsProps {
   controller: HajjRegistrationController;
   config: HajjRegistrationFormConfig;
-}) {
+  isAnother: boolean;
+}
+
+/** The pasfoto and the passport copy of the main booker, as far as the season asks for them. */
+export default function MainBookerDocuments(props: MainBookerDocumentsProps) {
+  const { controller, config, isAnother } = props;
   const { form, errors, uploads } = controller;
-  const devicePhotos = useDevicePhotos(config);
-  const ownPhotos = devicePhotos.photos[MAIN_BOOKER_PERSON_INDEX] ?? {};
+  const copies = usePhotoCopies(config, isAnother);
   const slots = slotsOf(config);
   if (!slots.length) {
     return null;
@@ -61,7 +77,7 @@ export default function MainBookerDocuments({
   const sendAndKeep = async (kind: NusukPhotoKind, file: File) => {
     const isSent = await uploads.upload({ kind, file });
     if (isSent) {
-      await devicePhotos.save({ personIndex: MAIN_BOOKER_PERSON_INDEX, kind, file });
+      await copies.keep(kind, file);
     }
     return isSent;
   };
@@ -71,16 +87,20 @@ export default function MainBookerDocuments({
       <PhotoPair>
         {slots.map(({ kind, requirement }) => {
           const field = documentFieldOf(kind);
+          const isNotSent = unsentPhotosOf(form).includes(field);
+          const failed = uploads.failedFiles[kind];
           return (
             <DocumentSlot
               key={kind}
               path={field}
               kind={kind}
               hasDocument={!!form[field]}
-              deviceFile={ownPhotos[kind] ?? null}
+              deviceFile={copies.files[kind] ?? null}
               requirement={requirement}
               status={uploads.statuses[kind] ?? IDLE}
-              error={form[field] ? undefined : errors[field]}
+              isNotSent={isNotSent}
+              onRetry={failed && (() => void sendAndKeep(kind, failed))}
+              error={form[field] || isNotSent ? undefined : errors[field]}
               organizationName={config.organizationName}
               seasonSlug={config.seasonSlug}
               isPreview={config.isPreview}

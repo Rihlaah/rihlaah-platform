@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_PERSON_TYPES } from '@/lib/types/person-type';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
 
 import type {
   BookingPilgrim,
@@ -9,6 +11,12 @@ import type {
 } from '@/app/booking/complete-profile/CompleteProfilePilgrimCard';
 
 import CompleteProfileForm from '@/app/booking/complete-profile/CompleteProfileForm';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 /**
  * Card #605: every pilgrim needs a passport photo before the profile can be
@@ -62,6 +70,7 @@ function buildPilgrim(overrides: Partial<BookingPilgrim> & { id: string }): Book
     passport_expiry_date: null,
     medical_conditions: null,
     wheelchair: false,
+    spoken_languages: ['nl'],
     ...overrides,
   };
 }
@@ -86,6 +95,7 @@ function renderForm(pilgrims: BookingPilgrim[]) {
       organization={ORGANIZATION}
       personTypes={DEFAULT_PERSON_TYPES}
     />,
+    { wrapper },
   );
 }
 

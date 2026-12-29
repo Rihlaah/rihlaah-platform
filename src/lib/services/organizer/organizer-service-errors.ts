@@ -32,3 +32,11 @@ export class OrganizerDatabaseError extends Error {
     this.name = 'OrganizerDatabaseError';
   }
 }
+
+/** Another organiser changed the row after this client loaded it (HTTP 409, code EDIT_CONFLICT). */
+export class OrganizerConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'OrganizerConflictError';
+  }
+}

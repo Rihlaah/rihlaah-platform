@@ -87,6 +87,8 @@ describe('sendPaymentReminder', () => {
     const emailArgs = sendBrandedPaymentReminderMock.mock.calls[0]![0];
     expect(emailArgs.paymentLink).toBe(RESOLVED_PAYMENT_LINK);
     expect(emailArgs.paymentLink).not.toContain('/dashboard/reiziger');
+    // Card #703: the raw amount lets another language format it itself.
+    expect(emailArgs.outstandingAmount).toBe(OUTSTANDING_BALANCE);
   });
 
   it('resolves the link for the booking and its outstanding balance', async () => {

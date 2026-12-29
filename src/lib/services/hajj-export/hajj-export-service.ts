@@ -1,10 +1,16 @@
 import 'server-only';
 
-import { listHajjRegistrationRows } from '@/lib/repositories/hajj-dashboard-repository';
+import {
+  fetchHajjRegistrationExtras,
+  listHajjRegistrationRows,
+} from '@/lib/repositories/hajj-dashboard-repository';
+import { mergeSeasonContent } from '@/lib/services/hajj/resolve-season-content';
 import { openHajjSeasonReader } from '@/lib/services/hajj-dashboard/hajj-dashboard-service';
+import { DEFAULT_LIST_VIEW, type HajjListFilter } from '@/lib/services/hajj-dashboard/list-filters';
 
-import { buildHajjRegistrationsCsv } from './hajj-registrations-csv';
+import { buildHajjRegistrationsCsv, type CsvCustomAnswers } from './hajj-registrations-csv';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { HajjListRpcRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-rows';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -22,13 +28,15 @@ export class HajjExportTooLargeError extends Error {
   }
 }
 
-export interface HajjExportRequest {
+export interface HajjExportRequest extends Partial<HajjListFilter> {
   authHeader: string | null;
   organizationId?: string | null;
   seasonSlug: string | null;
   search: string;
   /** Injected so the file name is testable. */
   now: Date;
+  /** The `hajj.csv` translator of the request; Dutch without one. */
+  translate?: Translate;
 }
 
 export interface HajjExportResult {
@@ -40,17 +48,20 @@ function totalOf(rows: HajjListRpcRow[]): number {
   return Number(rows[0]?.total_count ?? 0);
 }
 
+interface ExportFilter extends HajjListFilter {
+  seasonId: string;
+  search: string;
+}
+
 async function readAllRows(
   client: SupabaseClient,
-  seasonId: string,
-  search: string,
+  filter: ExportFilter,
 ): Promise<HajjListRpcRow[]> {
   const collected: HajjListRpcRow[] = [];
   let total = 1;
   while (collected.length < total) {
     const page = await listHajjRegistrationRows(client, {
-      seasonId,
-      search,
+      ...filter,
       limit: RPC_PAGE_SIZE,
       offset: collected.length,
     });
@@ -70,13 +81,30 @@ function amsterdamDay(moment: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: DATE_ZONE }).format(moment);
 }
 
+/** The organiser's own questions and the stored answers; undefined when the season has none. */
+async function customAnswersOfSeason(
+  client: SupabaseClient,
+  season: { id: string; content?: unknown },
+): Promise<CsvCustomAnswers | undefined> {
+  const { customQuestions: questions } = mergeSeasonContent(season.content);
+  if (questions.length === 0) {
+    return undefined;
+  }
+  return { questions, extrasById: await fetchHajjRegistrationExtras(client, season.id) };
+}
+
 export async function exportHajjRegistrations(
   request: HajjExportRequest,
 ): Promise<HajjExportResult> {
   const { client, season } = await openHajjSeasonReader(request);
-  const rows = await readAllRows(client, season.id, request.search.trim());
+  const rows = await readAllRows(client, {
+    seasonId: season.id,
+    search: request.search.trim(),
+    view: request.view ?? DEFAULT_LIST_VIEW,
+  });
+  const custom = await customAnswersOfSeason(client, season);
   return {
-    csv: buildHajjRegistrationsCsv(rows),
+    csv: buildHajjRegistrationsCsv(rows, request.translate, custom),
     filename: `hadj-aanmeldingen-${season.slug}-${amsterdamDay(request.now)}.csv`,
   };
 }

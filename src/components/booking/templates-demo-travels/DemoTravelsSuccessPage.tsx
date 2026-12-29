@@ -1,40 +1,32 @@
 // Demo Travels checkout template (demotravel.nl look).
 // Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
-import DemoTravelsShell from './DemoTravelsShell';
-import { DTS_FONT_SIZES } from './DemoTravelsTheme';
 import {
-  BookingOverviewCard,
-  ContactLine,
-  DemoTravelsHeading,
-  formatEuro,
-  GoldCheckIcon,
-  MutedText,
+  BackToTripsLink,
+  BookingOverview,
+  NextSteps,
   type OverviewRow,
-  PrimaryPillLink,
-} from './DemoTravelsUi';
+  ResultPage,
+  ResultStatus,
+} from './DemoTravelsResult';
+import DemoTravelsShell from './DemoTravelsShell';
+import { formatEuro } from './DemoTravelsUi';
 
 import type {
   CustomSuccessTemplateProps,
   CustomTemplateBookingSummary,
 } from '@/components/booking/templates/TemplateRegistry';
 
-const NEXT_STEPS = [
-  'Stap 1: Controleer uw gegevens in de bevestigingsmail.',
-  'Stap 2: U ontvangt een mail om uw gegevens en die van uw mede-reizigers in te vullen.',
-  'Stap 3: Een aantal dagen voor vertrek ontvangt u een mail met een link om een account aan te maken in onze pelgrim-app.',
-];
-
 function buildSuccessRows(booking: CustomTemplateBookingSummary): OverviewRow[] {
   return [
-    { label: 'Boekingsnummer', value: booking.bookingNumber },
-    { label: 'Reis', value: booking.tripName },
-    { label: 'Reisdata', value: booking.dateRange },
-    { label: 'Aantal reizigers', value: String(booking.travelersCount) },
-    { label: 'Totaal bedrag', value: formatEuro(booking.totalAmount) },
-    { label: 'Betaald', value: formatEuro(booking.paidAmount) },
-    { label: 'Openstaand', value: formatEuro(Math.max(0, booking.outstandingAmount)) },
-    { label: 'Betaalmethode', value: booking.paymentMethodLabel },
+    ['Boekingsnummer', booking.bookingNumber],
+    ['Reis', booking.tripName],
+    ['Reisdata', booking.dateRange],
+    ['Aantal reizigers', String(booking.travelersCount)],
+    ['Totaal bedrag', formatEuro(booking.totalAmount)],
+    ['Betaald', formatEuro(booking.paidAmount)],
+    ['Openstaand', formatEuro(Math.max(0, booking.outstandingAmount))],
+    ['Betaalmethode', booking.paymentMethodLabel],
   ];
 }
 
@@ -43,50 +35,24 @@ const PAID_INTRO =
 const CASH_INTRO =
   'Uw boeking is ontvangen. U betaalt contant op kantoor. U ontvangt binnen enkele minuten een boekingsbevestiging per mail.';
 
-function SuccessIntro({ email, isCashBooking }: { email: string | null; isCashBooking: boolean }) {
+function MissingMailHint({ email }: { email: string | null }) {
   return (
     <>
-      <DemoTravelsHeading>
-        {isCashBooking ? 'Bedankt voor uw boeking!' : 'Bedankt! Uw boeking is succesvol afgerond.'}
-      </DemoTravelsHeading>
-      <p className="mt-0 mb-[13.2px]" style={{ fontSize: DTS_FONT_SIZES.body }}>
-        {isCashBooking ? CASH_INTRO : PAID_INTRO}
-      </p>
-      <MutedText>
-        Geen e-mail ontvangen? Controleer uw spamfolder
-        {email ? (
-          <>
-            {' '}
-            of neem contact op met <strong className="font-medium">{email}</strong>
-          </>
-        ) : (
-          '.'
-        )}
-      </MutedText>
+      Geen e-mail ontvangen? Controleer uw spamfolder
+      {email ? (
+        <>
+          {' of neem contact op met '}
+          <a href={`mailto:${email}`}>{email}</a>
+        </>
+      ) : (
+        '.'
+      )}
     </>
   );
 }
 
-function NextSteps() {
-  return (
-    <ul className="m-0 mt-6 flex list-none flex-col gap-2 p-0">
-      {NEXT_STEPS.map((step) => (
-        <li
-          key={step}
-          className="flex items-start gap-2.5"
-          style={{ fontSize: DTS_FONT_SIZES.base }}
-        >
-          <GoldCheckIcon />
-          <span>{step}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-// Thank-you page of the demotravel.nl checkout (reference screenshot
-// 2026-10-16): one 760px column on the page haze. Analytics and the
-// purchase tracker are rendered by BookingSuccessPage, not here.
+// Thank-you page of the demotravel.nl checkout. Analytics and the purchase tracker are rendered by
+// BookingSuccessPage, not here.
 export default function DemoTravelsSuccessPage({
   org,
   returnLink,
@@ -95,13 +61,22 @@ export default function DemoTravelsSuccessPage({
 }: CustomSuccessTemplateProps) {
   return (
     <DemoTravelsShell org={org}>
-      <SuccessIntro email={org.email} isCashBooking={isCashBooking} />
-      <BookingOverviewCard rows={buildSuccessRows(booking)} />
-      <NextSteps />
-      <ContactLine org={org} />
-      <div className="mt-2">
-        <PrimaryPillLink href={returnLink}>Terug naar reisinformatie</PrimaryPillLink>
-      </div>
+      <ResultPage>
+        <ResultStatus
+          icon="check"
+          tone="done"
+          title={
+            isCashBooking
+              ? 'Bedankt voor uw boeking!'
+              : 'Bedankt! Uw boeking is succesvol afgerond.'
+          }
+          text={isCashBooking ? CASH_INTRO : PAID_INTRO}
+          aside={<MissingMailHint email={org.email} />}
+          actions={<BackToTripsLink href={returnLink} />}
+        />
+        <BookingOverview rows={buildSuccessRows(booking)} />
+        <NextSteps org={org} />
+      </ResultPage>
     </DemoTravelsShell>
   );
 }

@@ -1,3 +1,4 @@
+import { localizeUploadMessage } from '@/lib/i18n/server/upload-messages';
 import { uploadDocument } from '@/lib/repositories/secure-document-repository';
 import { extractStoragePath } from '@/lib/services/storage/storage-path-extractor';
 import {
@@ -70,12 +71,20 @@ export const EMPTY_FILE_MESSAGE = 'Het bestand is leeg';
 export const INVALID_CONTENT_MESSAGE =
   'Het bestand is geen geldig PDF-, afbeeldings- of Office-bestand';
 
-/** A rejected upload: the message is Dutch, safe to show, and maps to HTTP 400. */
+/**
+ * A rejected upload: the message is safe to show and maps to HTTP 400. The
+ * constants and configs below are Dutch; assertValidUploadFile throws the
+ * message in the language of the request (Dutch without a language signal).
+ */
 export class UploadValidationError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'UploadValidationError';
   }
+}
+
+async function localizedValidationError(dutchMessage: string): Promise<UploadValidationError> {
+  return new UploadValidationError(await localizeUploadMessage(dutchMessage));
 }
 
 async function readSignatureHeader(file: File): Promise<Uint8Array> {
@@ -93,15 +102,15 @@ export async function assertValidUploadFile(
   config: FileValidationConfig,
 ): Promise<void> {
   if (file.size === 0) {
-    throw new UploadValidationError(EMPTY_FILE_MESSAGE);
+    throw await localizedValidationError(EMPTY_FILE_MESSAGE);
   }
   const claimedTypeError = validateUploadFile(file, config);
   if (claimedTypeError) {
-    throw new UploadValidationError(claimedTypeError);
+    throw await localizedValidationError(claimedTypeError);
   }
   const header = await readSignatureHeader(file);
   if (!headerMatchesAllowedTypes(header, config.allowedTypes)) {
-    throw new UploadValidationError(INVALID_CONTENT_MESSAGE);
+    throw await localizedValidationError(INVALID_CONTENT_MESSAGE);
   }
 }
 

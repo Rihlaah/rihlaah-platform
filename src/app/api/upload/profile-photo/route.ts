@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/helpers/api-error';
+import { notAFormResponse, readFormData } from '@/lib/helpers/form-body';
+import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { uploadGuidePhoto } from '@/lib/services/upload/upload-guide-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -16,23 +19,27 @@ async function resolveGuideOrganizationId(guideId: string): Promise<string | nul
   return data?.organization_id ?? null;
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
+  const texts = await getUploadTexts();
   try {
-    const formData = await request.formData();
+    const formData = await readFormData(request);
+    if (!formData) {
+      return notAFormResponse(texts.uploadFailed);
+    }
     const file = formData.get('file') as File;
     const guideId = formData.get('guideId') as string;
 
     if (!file) {
-      return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 });
+      return NextResponse.json({ error: texts.noFile }, { status: 400 });
     }
 
     if (!guideId) {
-      return NextResponse.json({ error: 'Guide ID is vereist' }, { status: 400 });
+      return NextResponse.json({ error: texts.guideIdRequired }, { status: 400 });
     }
 
     const organizationId = await resolveGuideOrganizationId(guideId);
     if (!organizationId) {
-      return NextResponse.json({ error: 'Gids niet gevonden' }, { status: 404 });
+      return NextResponse.json({ error: texts.guideNotFound }, { status: 404 });
     }
     await assertOrgMembership(organizationId);
 
@@ -43,9 +50,11 @@ export async function POST(request: NextRequest) {
     if (error instanceof OrgAccessError) {
       return NextResponse.json({ error: error.publicMessage }, { status: error.status });
     }
-    return apiError('Er is een fout opgetreden bij het uploaden', 500, {
+    return apiError(texts.uploadFailed, 500, {
       error: error,
       context: 'profile-photo',
     });
   }
 }
+
+export const POST = withFailedRequestLog('/api/upload/profile-photo', handlePost);

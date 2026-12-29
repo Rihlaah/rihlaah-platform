@@ -1,3 +1,4 @@
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 import type { CreateBookingInput } from '@/lib/validations';
 
 export type CreateBookingParams = CreateBookingInput;
@@ -22,6 +23,8 @@ export interface RoomTypeCount {
   is_bookable: boolean;
   count: number;
   price_label: string;
+  /** Card #802: the hotel of the row; an upgrade hotel's rooms cannot be booked. */
+  trip_accommodations?: { upgrade_of_id?: string | null } | null;
 }
 
 export interface EnrichedRoomSelection {
@@ -42,6 +45,10 @@ export interface ExtraConfig {
   max_quantity: number;
   is_default_selected: boolean;
   is_active: boolean;
+  /** Card #795: null = unlimited. */
+  max_per_person: 1 | null;
+  /** Card #802: set on a hotel upgrade, the hotel it books. */
+  upgrade_hotel_id?: string;
 }
 
 export interface EnrichedExtraSelection {
@@ -51,6 +58,8 @@ export interface EnrichedExtraSelection {
   price_type: string;
   quantity: number;
   total_price: number;
+  /** Card #795: snapshot of the maximum at booking time. */
+  max_per_person: 1 | null;
 }
 
 export interface BookingCreateResult {
@@ -97,6 +106,15 @@ export interface CheckoutParams {
   // The booking host the customer is browsing on (from bookingHostFromHeaders),
   // or null when the booking runs on the app host — then baseUrl is used as-is.
   bookingHost: string | null;
+  // Card #807: the booking host of the Host header, for when bookingHost (from Origin) is the
+  // custom domain of another organization.
+  fallbackBookingHost?: string | null;
+  // The language of the request (card #703); the hosted Mollie checkout follows it.
+  language?: EnabledLocale;
+  // Card #756: an already validated return base of a client website (site
+  // API). When set it wins over bookingHost and baseUrl; when absent the
+  // return base is chosen exactly as before.
+  returnBaseUrl?: string;
 }
 
 export interface CheckoutResult {
@@ -125,6 +143,8 @@ export interface PilgrimCompletionData {
 export interface ProcessCompletionParams {
   token: string;
   pilgrims: PilgrimCompletionData[];
+  /** Booking version the form was loaded with; absent = read at submit (old clients). */
+  expectedVersion?: number | null;
 }
 
 export interface ProcessCompletionResult {

@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import { Video } from 'lucide-react';
 
 import { findWebinarPageUrl } from '@/lib/services/hajj/season-webinar-page';
@@ -19,6 +21,7 @@ const BUTTON_ROW =
 // "Aanmelden" (opens guide step 1), the WhatsApp community and the recorded webinars; each hidden
 // without its value.
 export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
+  const translate = useTranslations('hajj.public.landing');
   const canRegister = view.registrationState === 'open';
   const communityUrl = view.season.communityUrl;
   const webinarPageUrl = findWebinarPageUrl(view.organization.slug, view.season.slug);
@@ -34,7 +37,7 @@ export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
           data-hajj-event="hero_click"
           data-hajj-target="register"
         >
-          Aanmelden
+          {translate('register')}
         </a>
       )}
       {communityUrl && (
@@ -48,8 +51,8 @@ export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
         >
           <WhatsAppIcon className="h-5 w-5" />
           {communityUrl.startsWith('https://whatsapp.com/channel/')
-            ? 'Volg ons WhatsApp-kanaal'
-            : 'WhatsApp-community'}
+            ? translate('followChannel')
+            : translate('community')}
         </a>
       )}
       {webinarPageUrl && (
@@ -60,7 +63,7 @@ export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
           data-hajj-target="webinar"
         >
           <Video aria-hidden="true" className="h-5 w-5" />
-          Webinar terugkijken
+          {translate('webinar')}
         </a>
       )}
     </div>

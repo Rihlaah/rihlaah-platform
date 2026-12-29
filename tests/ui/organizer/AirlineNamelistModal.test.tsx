@@ -1,12 +1,20 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ExportError } from '@/lib/exports/export-errors';
 import AirlineNamelistModal from '@/components/organizer/exports/AirlineNamelistModal';
 import { buildAirlineNamelistRow } from '@/components/organizer/exports/TripExportRows';
 
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
 import type { ExportFlight } from '@/lib/exports/export-rows';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const checkMock = vi.hoisted(() => vi.fn());
 const downloadMock = vi.hoisted(() => vi.fn());
@@ -14,6 +22,11 @@ const downloadMock = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/exports/airline-namelist-export', () => ({
   checkAirlineNamelist: checkMock,
   downloadAirlineNamelist: downloadMock,
+}));
+
+vi.mock('@/lib/exports/room-list-export', () => ({
+  checkRoomList: vi.fn(),
+  downloadRoomList: vi.fn(),
 }));
 
 const outbound: ExportFlight = {
@@ -62,7 +75,9 @@ const warningCheck = {
 };
 
 function renderModal(flights: ExportFlight[]) {
-  render(<AirlineNamelistModal tripId="trip-1" flights={flights} isOpen onClose={vi.fn()} />);
+  render(<AirlineNamelistModal tripId="trip-1" flights={flights} isOpen onClose={vi.fn()} />, {
+    wrapper,
+  });
 }
 
 beforeEach(() => {

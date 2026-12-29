@@ -1,14 +1,19 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
-import { formatDutchDate } from '@/lib/utils/passport-validity';
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
+import { APP_LOCALE_HEADER } from '@/lib/i18n/locale-cookie';
+import { DEFAULT_ORGANIZATION_TIME_ZONE, formatDateLong } from '@/lib/utils/date-time';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type {
   PassportField,
   PassportFormValues,
 } from '@/app/booking/complete-profile/PassportSection';
 import type { Settings } from '@/app/booking/complete-profile/ProfileFormFields';
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 import type { FormEvent } from 'react';
 
 import PassportSection from '@/app/booking/complete-profile/PassportSection';
@@ -29,7 +34,8 @@ interface SubmitFailure {
 interface SubmitState {
   isSubmitting: boolean;
   isDone: boolean;
-  errorMessage: string | null;
+  /** Key under `public.passportUpdate`; the text follows the language of the page. */
+  errorKey: string | null;
   failure: SubmitFailure | null;
 }
 
@@ -53,28 +59,20 @@ const EMPTY_VALUES: PassportFormValues = {
 const IDLE_STATE: SubmitState = {
   isSubmitting: false,
   isDone: false,
-  errorMessage: null,
+  errorKey: null,
   failure: null,
 };
 
-const TOKEN_MESSAGES: Record<string, string> = {
-  TOKEN_NOT_FOUND: 'Deze link is niet (meer) geldig. Neem contact op met uw reisorganisatie.',
-  TOKEN_REVOKED:
-    'Deze link is vervangen door een nieuwere link. Gebruik de link uit de meest recente e-mail.',
-  TOKEN_ALREADY_USED: 'Uw paspoortgegevens zijn al via deze link bijgewerkt.',
-  TOKEN_EXPIRED:
-    'Deze link is verlopen. Neem contact op met uw reisorganisatie voor een nieuwe link.',
-};
+const GENERIC_ERROR_KEY = 'genericError';
+const MISSING_FIELDS_ERROR_KEY = 'missingFields';
 
-const GENERIC_ERROR = 'Er is iets misgegaan. Probeer het later opnieuw.';
-const MISSING_FIELDS_ERROR =
-  'Vul het paspoortnummer en de vervaldatum in en upload een kopie van uw paspoort.';
-const INSUFFICIENT_HEADING = 'Dit paspoort is nog niet lang genoeg geldig:';
-const NEW_LINK_SENT_MESSAGE =
-  'We hebben u een e-mail met een nieuwe link gestuurd om het opnieuw te proberen.';
-const NO_NEW_LINK_MESSAGE =
-  'Deze link kan niet opnieuw worden gebruikt. Neem contact op met uw reisorganisatie voor een nieuwe link.';
-const SUCCESS_MESSAGE = 'Bedankt! Uw paspoortgegevens zijn bijgewerkt.';
+// The server answers a code; the page shows the sentence of that code.
+const TOKEN_MESSAGE_KEYS: Record<string, string> = {
+  TOKEN_NOT_FOUND: 'invalidLink.message',
+  TOKEN_REVOKED: 'revoked.message',
+  TOKEN_ALREADY_USED: 'used.message',
+  TOKEN_EXPIRED: 'expired.message',
+};
 
 // --- Submission ---
 
@@ -114,13 +112,19 @@ function toFailureState(failure: SubmitFailure): SubmitState {
   if (failure.code === INSUFFICIENT_CODE) {
     return { ...IDLE_STATE, failure };
   }
-  return { ...IDLE_STATE, errorMessage: TOKEN_MESSAGES[failure.code] ?? GENERIC_ERROR };
+  return { ...IDLE_STATE, errorKey: TOKEN_MESSAGE_KEYS[failure.code] ?? GENERIC_ERROR_KEY };
 }
 
-async function postPassportUpdate(token: string, values: PassportFormValues): Promise<SubmitState> {
+async function postPassportUpdate(
+  token: string,
+  values: PassportFormValues,
+  locale: EnabledLocale,
+): Promise<SubmitState> {
   try {
+    // The answer of the server is in the language of this page.
     const response = await fetch(SUBMIT_ENDPOINT, {
       method: 'POST',
+      headers: { [APP_LOCALE_HEADER]: locale },
       body: buildFormData(token, values),
     });
     if (response.ok) {
@@ -128,11 +132,12 @@ async function postPassportUpdate(token: string, values: PassportFormValues): Pr
     }
     return toFailureState(await readFailure(response));
   } catch {
-    return { ...IDLE_STATE, errorMessage: GENERIC_ERROR };
+    return { ...IDLE_STATE, errorKey: GENERIC_ERROR_KEY };
   }
 }
 
 function usePassportUpdate(token: string) {
+  const locale = useAppLocale();
   const [values, setValues] = useState<PassportFormValues>(EMPTY_VALUES);
   const [state, setState] = useState<SubmitState>(IDLE_STATE);
 
@@ -143,11 +148,11 @@ function usePassportUpdate(token: string) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!isComplete(values)) {
-      setState({ ...IDLE_STATE, errorMessage: MISSING_FIELDS_ERROR });
+      setState({ ...IDLE_STATE, errorKey: MISSING_FIELDS_ERROR_KEY });
       return;
     }
     setState({ ...IDLE_STATE, isSubmitting: true });
-    setState(await postPassportUpdate(token, values));
+    setState(await postPassportUpdate(token, values, locale));
   }
 
   return { values, state, handleChange, handleSubmit };
@@ -156,9 +161,10 @@ function usePassportUpdate(token: string) {
 // --- Presentation ---
 
 function SuccessNotice() {
+  const translate = useTranslations('public.passportUpdate');
   return (
     <p className="rounded-lg border border-green-200 bg-green-50 p-4 text-base text-green-800">
-      {SUCCESS_MESSAGE}
+      {translate('success')}
     </p>
   );
 }
@@ -172,22 +178,34 @@ function ErrorNotice({ message }: { message: string }) {
 }
 
 function InsufficientNotice({ failure }: { failure: SubmitFailure }) {
+  const translate = useTranslations('public.passportUpdate.insufficient');
+  const locale = useAppLocale();
   return (
     <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-      <p className="font-semibold">{INSUFFICIENT_HEADING}</p>
+      <p className="font-semibold">{translate('heading')}</p>
       <ul className="mt-2 space-y-1">
         {failure.failingTrips.map((trip) => (
           <li key={trip.trip_id}>
-            {`${trip.trip_name}: geldig tot minimaal ${formatDutchDate(trip.required_until)}`}
+            {translate('trip', {
+              trip: isolateLeftToRight(trip.trip_name, locale),
+              date: isolateLeftToRight(
+                formatDateLong(trip.required_until, DEFAULT_ORGANIZATION_TIME_ZONE, locale),
+                locale,
+              ),
+            })}
           </li>
         ))}
       </ul>
-      <p className="mt-3">{failure.newLinkSent ? NEW_LINK_SENT_MESSAGE : NO_NEW_LINK_MESSAGE}</p>
+      <p className="mt-3">
+        {failure.newLinkSent ? translate('newLinkSent') : translate('noNewLink')}
+      </p>
     </div>
   );
 }
 
 function SubmitButton({ isSubmitting, isDisabled, buttonColor }: SubmitButtonProps) {
+  const translate = useTranslations('public.passportUpdate');
+  const translateStatus = useTranslations('common.status');
   return (
     <button
       type="submit"
@@ -197,7 +215,7 @@ function SubmitButton({ isSubmitting, isDisabled, buttonColor }: SubmitButtonPro
       }`}
       style={{ backgroundColor: buttonColor }}
     >
-      {isSubmitting ? 'Bezig...' : 'Gegevens opslaan'}
+      {isSubmitting ? translateStatus('busy') : translate('submit')}
     </button>
   );
 }
@@ -219,6 +237,7 @@ interface PassportUpdateFieldsProps {
 
 function PassportUpdateFields(props: PassportUpdateFieldsProps) {
   const { values, state, settings, isLocked, onChange, onSubmit } = props;
+  const translate = useTranslations('public.passportUpdate');
   return (
     <form onSubmit={onSubmit} noValidate>
       <fieldset disabled={isLocked} className="border-0 p-0">
@@ -229,7 +248,7 @@ function PassportUpdateFields(props: PassportUpdateFieldsProps) {
           onChange={onChange}
         />
       </fieldset>
-      {state.errorMessage && <ErrorNotice message={state.errorMessage} />}
+      {state.errorKey && <ErrorNotice message={translate(state.errorKey)} />}
       {state.failure && <InsufficientNotice failure={state.failure} />}
       <SubmitButton
         isSubmitting={state.isSubmitting}
@@ -245,18 +264,19 @@ export default function UpdatePassportForm({
   pilgrimName,
   settings,
 }: UpdatePassportFormProps) {
+  const translate = useTranslations('public.passportUpdate');
+  const locale = useAppLocale();
   const { values, state, handleChange, handleSubmit } = usePassportUpdate(token);
   // Issuing the replacement link revoked this page's token, whether or not
   // the email went out, so a retry here could only answer TOKEN_REVOKED.
   const isLocked = state.failure?.code === 'PASSPORT_STILL_INSUFFICIENT';
 
   return (
-    <div className="px-6 py-8 md:px-8">
-      <h1 className="mb-2 text-2xl font-bold text-gray-900 md:text-3xl">
-        Paspoortgegevens bijwerken
-      </h1>
+    // Card #667: passport data and the uploaded copy stay out of a replay.
+    <div className="ph-no-capture px-6 py-8 md:px-8">
+      <h1 className="mb-2 text-2xl font-bold text-gray-900 md:text-3xl">{translate('title')}</h1>
       <p className="mb-8 text-base text-gray-600">
-        {`Voor ${pilgrimName}. Vul de gegevens van het nieuwe paspoort in en upload een kopie.`}
+        {translate('intro', { name: isolateLeftToRight(pilgrimName, locale) })}
       </p>
       {state.isDone ? (
         <SuccessNotice />

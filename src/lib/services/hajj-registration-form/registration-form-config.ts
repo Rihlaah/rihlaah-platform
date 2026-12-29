@@ -1,4 +1,9 @@
-import type { HajjDocumentRequirement, PublicHajjSeasonView } from '@/lib/types/hajj';
+import type {
+  HajjCustomQuestion,
+  HajjDocumentRequirement,
+  PublicHajjSeasonView,
+} from '@/lib/types/hajj';
+import type { HajjSeasonFeatures } from '@/lib/types/hajj-season-features';
 import type { HajjRegistrationRules } from '@/lib/validations/hajj-registration-rules';
 
 // Card #683: what the registration form in guide step 1 (a client component) gets from the season
@@ -20,6 +25,10 @@ export interface HajjRegistrationFormConfig {
   photoRequirement: HajjDocumentRequirement;
   isOpen: boolean;
   isPreview: boolean;
+  // Card #763: the optional features of the season.
+  features: HajjSeasonFeatures;
+  // The organiser's own questions.
+  customQuestions: HajjCustomQuestion[];
 }
 
 export function toHajjRegistrationFormConfig(
@@ -39,6 +48,8 @@ export function toHajjRegistrationFormConfig(
     photoRequirement: season.photoRequirement,
     isOpen: view.registrationState === 'open',
     isPreview: view.isPreview,
+    features: season.features,
+    customQuestions: view.content.customQuestions,
   };
 }
 
@@ -47,5 +58,7 @@ export function registrationRulesOf(config: HajjRegistrationFormConfig): HajjReg
     maxPersons: config.maxPersons,
     passportCopyRequirement: config.passportCopyRequirement,
     photoRequirement: config.photoRequirement,
+    features: config.features,
+    customQuestions: config.customQuestions,
   };
 }

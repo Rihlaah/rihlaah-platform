@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
-import { validateBody } from '@/lib/helpers/api-validation';
+import { apiError } from '@/lib/helpers/api-error';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { createNote } from '@/lib/services/organizer/organizer-notes-service';
 import {
   OrganizerAuthError,
@@ -10,16 +13,19 @@ import {
   OrganizerNotFoundError,
   OrganizerValidationError,
 } from '@/lib/services/organizer/organizer-service-errors';
-import { bookingNoteSchema } from '@/lib/validations';
+import { createBookingNoteSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
 
-function mapServiceError(error: unknown): NextResponse {
+async function mapServiceError(error: unknown): Promise<NextResponse> {
   if (error instanceof OrganizerValidationError) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
   if (error instanceof OrganizerAuthError) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json(
+      { error: await serverMessage('access.unauthorized') },
+      { status: 401 },
+    );
   }
   if (error instanceof OrganizerForbiddenError) {
     return NextResponse.json({ error: error.message }, { status: 403 });
@@ -28,12 +34,18 @@ function mapServiceError(error: unknown): NextResponse {
     return NextResponse.json({ error: error.message }, { status: 404 });
   }
   if (error instanceof OrganizerDatabaseError) {
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'booking-notes-create' });
+    return apiError(await serverMessage('errors.internal'), 500, {
+      error: error,
+      context: 'booking-notes-create',
+    });
   }
-  return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'booking-notes-create' });
+  return apiError(await serverMessage('errors.internal'), 500, {
+    error: error,
+    context: 'booking-notes-create',
+  });
 }
 
-export async function POST(
+async function handlePost(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
 ) {
@@ -41,7 +53,10 @@ export async function POST(
     const { bookingId } = await params;
     const body = await req.json();
 
-    const validation = validateBody(bookingNoteSchema, body);
+    const noteSchema = createBookingNoteSchema(
+      await getRequestTranslator('bookingNotes.validation'),
+    );
+    const validation = await validateBodyInRequestLanguage(noteSchema, body);
     if (!validation.success) {
       return validation.response;
     }
@@ -59,3 +74,5 @@ export async function POST(
     return mapServiceError(error);
   }
 }
+
+export const POST = withFailedRequestLog('/api/organizer/bookings/[bookingId]/notes', handlePost);

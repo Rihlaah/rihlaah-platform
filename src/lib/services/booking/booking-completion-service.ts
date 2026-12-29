@@ -1,43 +1,51 @@
 import { getOrganizationBranding } from '@/lib/actions/branding';
+import { isAppDisabled, throwIfAppDisabled } from '@/lib/auth/app-disabled';
 import { sendBrandedPassportExpiryAlert } from '@/lib/email/passport-expiry';
+import { rememberBookerLanguage } from '@/lib/i18n/server/booker-language';
 import {
   PASSPORT_PHOTO_DOCUMENT_LABEL,
   PASSPORT_PHOTO_DOCUMENT_TYPE,
 } from '@/lib/passport-photo/passport-photo-rules';
 import { raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
+import { startAppAccess, startAppAccessSafely } from '@/lib/services/app-access/start-app-access';
 import { raisePartialRoomAlertsIfNeeded } from '@/lib/services/booking/partial-room-alert-service';
 import { sendPassportUpdateLink } from '@/lib/services/pilgrim/passport-update-link-service';
 import {
-  checkUserIsActive,
   ensurePublicUser,
-  findPilgrimUserRecord,
   provisionPilgrimLogin,
-  sendActivationEmail,
-  updatePilgrimStatus,
 } from '@/lib/services/pilgrim/pilgrim-account-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { isPassportValidForTrip, requiredPassportExpiryDate } from '@/lib/utils/passport-validity';
 
 import {
-  BookingConflictError,
   BookingNotFoundError,
   BookingRefusalError,
   BookingRpcError,
   BookingTokenError,
   BookingValidationError,
 } from './booking-errors';
+import {
+  assertPersonsWithinScope,
+  bookingPilgrimIdsOf,
+  fetchCompletionTokenScope,
+} from './completion-token-scope';
+import { SPOKEN_LANGUAGE_RPC_ERRORS } from './spoken-language-rpc-errors';
 
+import type { LocalizedMessage } from './booking-errors';
 import type {
   PilgrimCompletionData,
   ProcessCompletionParams,
   ProcessCompletionResult,
 } from './booking-types';
+import type { CompletionTokenScope } from './completion-token-scope';
 import type { EmailBranding } from '@/emails/EmailLayout';
+import type { StartedAppAccess } from '@/lib/services/app-access/start-app-access';
 import type { SendPassportUpdateLinkOutcome } from '@/lib/services/pilgrim/passport-update-link-service';
 
 /** Card #663: shown to the main booker for every unusable completion token. */
-const TOKEN_UNUSABLE_MESSAGE =
-  'Deze link is verlopen of al gebruikt. Neem contact op met uw reisorganisatie.';
+const TOKEN_UNUSABLE_MESSAGE: LocalizedMessage = {
+  key: 'public.completeProfile.api.tokenUnusable',
+};
 
 // --- Main entry point ---
 
@@ -47,26 +55,56 @@ export async function processCompletion(
   validateCompletionInput(params);
 
   const context = await fetchTokenContext(params.token);
+  const scope = await assertSubmissionMatchesToken(params);
 
-  const enrichedPilgrims = await enrichPilgrimsWithAuth({
-    pilgrims: params.pilgrims,
-    organizationId: context.organizationId,
-  });
-
-  const rpcResult = await callCompletionRpc({
-    token: params.token,
-    enrichedPilgrims,
-    expectedVersion: context.bookingVersion,
-  });
+  const { enrichedPilgrims, rpcResult } = await storeSubmission(params, context).catch(
+    async (error: unknown) => {
+      await alertIfAppDisabled(error, context);
+      throw error;
+    },
+  );
 
   await runPostCompletionTasks({
     enrichedPilgrims,
     organizationId: context.organizationId,
     tripId: context.tripId,
     bookingId: rpcResult.booking_id,
+    scopedBookingPilgrimIds: scope.isPartial ? scope.bookingPilgrimIds : null,
   });
 
   return buildCompletionResult(rpcResult);
+}
+
+// The logins of the persons and then the booking, in the database.
+async function storeSubmission(params: ProcessCompletionParams, context: TokenContext) {
+  const enrichedPilgrims = await enrichPilgrimsWithAuth({
+    pilgrims: params.pilgrims,
+    organizationId: context.organizationId,
+  });
+  const rpcResult = await callCompletionRpc({
+    token: params.token,
+    enrichedPilgrims,
+    expectedVersion: params.expectedVersion ?? context.bookingVersion,
+  });
+  return { enrichedPilgrims, rpcResult };
+}
+
+// Card #819: the visitor gets the general refusal; the company's staff learn the reason here.
+async function alertIfAppDisabled(error: unknown, context: TokenContext): Promise<void> {
+  if (!isAppDisabled(error)) {
+    return;
+  }
+  await raiseOrgAlert(getSupabaseAdmin(), {
+    organizationId: context.organizationId,
+    tripId: context.tripId,
+    bookingId: context.bookingId,
+    category: 'operational',
+    urgency: 'medium',
+    title: 'Boekingsgegevens niet opgeslagen',
+    message:
+      'Een boeker kon de gegevens niet opslaan. De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.',
+    actionLink: `/dashboard/organisator/boekingen/${context.bookingId}`,
+  });
 }
 
 // --- Input validation ---
@@ -78,6 +116,20 @@ function validateCompletionInput(params: ProcessCompletionParams): void {
   if (!params.pilgrims?.length) {
     throw new BookingValidationError('Pilgrims array is required and must not be empty');
   }
+}
+
+// A partial token (card #647) completes only its own persons; the backend
+// enforces it too (BOOKING_PILGRIM_NOT_IN_TOKEN, count check on the list).
+async function assertSubmissionMatchesToken(
+  params: ProcessCompletionParams,
+): Promise<CompletionTokenScope> {
+  const scope = await fetchCompletionTokenScope(params.token);
+  assertPersonsWithinScope({
+    scope,
+    submittedIds: bookingPilgrimIdsOf(params.pilgrims as unknown as Array<Record<string, unknown>>),
+    requireAll: true,
+  });
+  return scope;
 }
 
 // --- Token & context ---
@@ -168,6 +220,9 @@ export async function enrichPilgrimsWithAuth(input: {
   // booker's auth_user_id so they resolve to the same login without an
   // account or users row of their own.
   const mainBookerAuthId = resolveMainBookerAuthId(enrichedPilgrims, mainBookerBookingPilgrimId);
+  // Card #703: the booker signed in nowhere, so the language of this request is
+  // the only language known of the new login.
+  await rememberBookerLanguage(mainBookerAuthId);
   return enrichedPilgrims.map((pilgrim) => applyDependentAuthId(pilgrim, mainBookerAuthId));
 }
 
@@ -263,10 +318,10 @@ async function enrichPilgrimWithAuthUser(input: {
   email: string;
   organizationId: string;
 }): Promise<void> {
-  const authUserId = await provisionPilgrimLogin(input.email, input.organizationId);
-  input.enriched.auth_user_id = authUserId;
+  const login = await provisionPilgrimLogin(input.email, input.organizationId);
+  input.enriched.auth_user_id = login.authUserId;
   await ensurePublicUser({
-    authUserId,
+    login,
     email: input.email,
     organizationId: input.organizationId,
     firstName: input.enriched.first_name,
@@ -296,6 +351,7 @@ async function callCompletionRpc(input: {
   });
 
   if (error) {
+    throwIfAppDisabled(error);
     throwCompletionRpcError(error);
   }
   if (!data || data.length === 0) {
@@ -312,23 +368,25 @@ function passportPhotoMissingError(message: string): BookingRefusalError {
   return new BookingRefusalError('PASSPORT_PHOTO_MISSING', { booking_pilgrim_ids: ids });
 }
 
-const PILGRIM_COUNT_MESSAGE =
-  'Het aantal pelgrims komt niet overeen met uw boeking. Ververs de pagina en probeer het opnieuw.';
+const PILGRIM_COUNT_MESSAGE: LocalizedMessage = {
+  key: 'public.completeProfile.api.pilgrimCountMismatch',
+};
 
 /** Card #663: every known RPC error as a Dutch sentence for the main booker. */
 const COMPLETION_RPC_ERRORS: ReadonlyArray<{ marker: string; build: (message: string) => Error }> =
   [
     { marker: 'PASSPORT_PHOTO_MISSING', build: passportPhotoMissingError },
+    ...SPOKEN_LANGUAGE_RPC_ERRORS,
+    { marker: 'Token', build: () => new BookingTokenError(TOKEN_UNUSABLE_MESSAGE) },
+    // Backend ticket 13 sends the stable code; older backends only "Version mismatch".
+    ...['BOOKING_VERSION_CONFLICT', 'Version mismatch'].map((marker) => ({
+      marker,
+      build: () => new BookingRefusalError('BOOKING_VERSION_CONFLICT'),
+    })),
     {
-      marker: 'Token',
-      build: () => new BookingTokenError(TOKEN_UNUSABLE_MESSAGE),
-    },
-    {
-      marker: 'Version mismatch',
+      marker: 'BOOKING_PILGRIM_NOT_IN_TOKEN',
       build: () =>
-        new BookingConflictError(
-          'Uw boeking is intussen gewijzigd. Ververs de pagina en probeer het opnieuw.',
-        ),
+        new BookingValidationError({ key: 'public.completeProfile.api.personsOutOfScope' }),
     },
     {
       marker: 'BOOKING_EXTRAS_UNASSIGNED',
@@ -342,9 +400,7 @@ const COMPLETION_RPC_ERRORS: ReadonlyArray<{ marker: string; build: (message: st
     {
       marker: 'ROOM_TYPE_BOOKED_MISMATCH',
       build: () =>
-        new BookingValidationError(
-          'Het kamertype komt niet overeen met uw boeking. Neem contact op met uw reisorganisatie.',
-        ),
+        new BookingValidationError({ key: 'public.completeProfile.api.roomTypeMismatch' }),
     },
   ];
 
@@ -378,15 +434,21 @@ interface PostCompletionInput {
   organizationId: string;
   tripId: string;
   bookingId: string;
+  /** Partial token (card #647): the only persons the post-completion steps may act on. */
+  scopedBookingPilgrimIds?: string[] | null;
 }
 
 interface PostCompletionContext {
   input: PostCompletionInput;
+  /** The persons the steps act on: everyone, or only the token's persons. */
   bookingPilgrims: BookingPilgrimRecord[];
+  /** Main booker's name, taken from the whole booking (dependents are mailed on their behalf). */
+  mainBookerName: string | null;
   tripName: string;
+  /** The trip as the mails name it; `null` = unknown, the mail writes the stand-in. */
+  mailTripName: string | null;
   tripId: string | null;
   tripStartDate: string | null;
-  tripEndDate: string | null;
   branding: EmailBranding;
 }
 
@@ -396,9 +458,8 @@ async function runPostCompletionTasks(input: PostCompletionInput): Promise<void>
     timeTask('wheelchairAlert', () => createWheelchairAlertIfNeeded(input)),
     timeTask('partialRoomAlert', () => runPartialRoomAlertBestEffort(input.bookingId)),
     timeTask('migrateDraftDocuments', () => migrateDraftDocuments(context)),
-    timeTask('activatePilgrims', async () => {
-      await activatePilgrims(context);
-    }),
+    timeTask('documentAlerts', () => raiseDocumentAlertsOfAll(context)),
+    timeTask('startAppAccess', () => startAccessAfterCompletion(context)),
     timeTask('updateDocVerificationStatus', () => updateDocumentVerificationStatus(context)),
   ]);
 }
@@ -420,18 +481,23 @@ interface BrandingResult {
 
 interface TripInfo {
   name: string;
+  mailName: string | null;
   id: string | null;
   startDate: string | null;
   endDate: string | null;
 }
 
+const textOrNull = (value: unknown): string | null => (value as string) || null;
+
 function extractTripInfo(bookingData: Record<string, unknown> | null): TripInfo {
   const trip = bookingData?.trip as Record<string, unknown> | null | undefined;
+  const tripName = textOrNull(trip?.trip_name);
   return {
-    name: (trip?.trip_name as string) || 'uw reis',
-    id: (trip?.id as string) || null,
-    startDate: (trip?.start_date as string) || null,
-    endDate: (trip?.end_date as string) || null,
+    name: tripName || 'uw reis',
+    mailName: tripName,
+    id: textOrNull(trip?.id),
+    startDate: textOrNull(trip?.start_date),
+    endDate: textOrNull(trip?.end_date),
   };
 }
 
@@ -441,13 +507,18 @@ function assemblePostCompletionContext(args: {
   brandingResult: BrandingResult;
 }): PostCompletionContext {
   const tripInfo = extractTripInfo(args.bookingData);
+  const everyone = (args.bookingData?.booking_pilgrims as BookingPilgrimRecord[]) || [];
+  const scopedIds = args.input.scopedBookingPilgrimIds;
   return {
     input: args.input,
-    bookingPilgrims: (args.bookingData?.booking_pilgrims as BookingPilgrimRecord[]) || [],
+    bookingPilgrims: scopedIds
+      ? everyone.filter((entry) => scopedIds.includes(entry.id))
+      : everyone,
+    mainBookerName: findMainBookerName(everyone),
     tripName: tripInfo.name,
+    mailTripName: tripInfo.mailName,
     tripId: tripInfo.id,
     tripStartDate: tripInfo.startDate,
-    tripEndDate: tripInfo.endDate,
     branding: args.brandingResult.branding,
   };
 }
@@ -667,26 +738,38 @@ async function clearPilgrimDraftUrl(
     .eq('id', draft.id);
 }
 
-// --- Pilgrim activation ---
+// --- App access ---
 
-async function activatePilgrims(
-  context: PostCompletionContext,
-): Promise<Array<'activated' | 'skipped'>> {
-  if (!context.bookingPilgrims.length) {
-    return [];
-  }
+/** The profile stands: a run that did not start is left to the nightly job. */
+async function startAccessAfterCompletion({
+  input: { organizationId, bookingId },
+  bookingPilgrims,
+  tripId,
+}: PostCompletionContext): Promise<void> {
+  const started = await startAppAccessSafely({ organizationId, scope: { bookingId } });
+  // Card #819: the completion is a visitor's, so the company's staff learn of the missing mail here.
+  const unmailed = bookingPilgrims.filter(
+    ({ pilgrim_id }) => pilgrim_id && started?.withoutAccountPages.has(pilgrim_id),
+  );
+  await Promise.all(
+    unmailed.map((pilgrim) => alertNoAccountPages({ pilgrim, organizationId, bookingId, tripId })),
+  );
+}
 
-  const mainBookerName = findMainBookerName(context.bookingPilgrims);
-  return Promise.all(
-    context.bookingPilgrims.map((pilgrim) =>
-      processSinglePilgrimActivation({
+// --- Passport and visa alerts ---
+
+async function raiseDocumentAlertsOfAll(context: PostCompletionContext): Promise<void> {
+  const { input, bookingPilgrims, mainBookerName } = context;
+  await Promise.all(
+    bookingPilgrims.map((pilgrim) =>
+      raiseDocumentAlerts({
         pilgrim,
         dependentOfMainBooker: isDependentPilgrim(pilgrim) ? mainBookerName : null,
-        organizationId: context.input.organizationId,
-        bookingId: context.input.bookingId,
+        organizationId: input.organizationId,
+        bookingId: input.bookingId,
         tripName: context.tripName,
+        mailTripName: context.mailTripName,
         tripStartDate: context.tripStartDate,
-        tripEndDate: context.tripEndDate,
         tripId: context.tripId,
         branding: context.branding,
       }),
@@ -709,20 +792,20 @@ function isDependentPilgrim(pilgrim: BookingPilgrimRecord): boolean {
   return pilgrim.type !== 'main' && !resolvePilgrimEmail(pilgrim);
 }
 
-// Standalone entry point for triggering activation emails for an entire
-// booking outside the self-service completion flow (admin manual-booking
-// wizard, Card #282). Reuses the same context-building and per-pilgrim
-// activation logic as the completion flow above.
-export async function activatePilgrimsForBooking(input: {
+/**
+ * Without the public token flow, for the internal route that rihlaah-admin calls when it completes
+ * a profile (reached by services/internal/internal-pilgrim-activation-service.ts).
+ */
+export async function startAccessForBooking(input: {
   bookingId: string;
   organizationId: string;
-}): Promise<{ activated: number; skipped: number }> {
+}): Promise<StartedAppAccess> {
   const context = await buildPostCompletionContext({ ...input, enrichedPilgrims: [], tripId: '' });
-  const statuses = await activatePilgrims(context);
-  return {
-    activated: statuses.filter((status) => status === 'activated').length,
-    skipped: statuses.filter((status) => status === 'skipped').length,
-  };
+  await raiseDocumentAlertsOfAll(context);
+  return startAppAccess({
+    organizationId: input.organizationId,
+    scope: { bookingId: input.bookingId },
+  });
 }
 
 interface BookingPilgrimRecord {
@@ -762,66 +845,41 @@ async function fetchBookingWithPilgrims(
   return data as Record<string, unknown>;
 }
 
-interface PilgrimActivationInput {
+interface DocumentAlertInput {
   pilgrim: BookingPilgrimRecord;
   /** Main booker's name when the pilgrim is a dependent without an own e-mail. */
   dependentOfMainBooker: string | null;
   organizationId: string;
   bookingId: string;
   tripName: string;
+  mailTripName: string | null;
   tripStartDate: string | null;
-  tripEndDate: string | null;
   tripId: string | null;
   branding: EmailBranding;
 }
 
-async function processSinglePilgrimActivation(
-  input: PilgrimActivationInput,
-): Promise<'activated' | 'skipped'> {
-  if (!input.pilgrim.pilgrim_id) {
-    return 'skipped';
-  }
-
-  const email = resolvePilgrimEmail(input.pilgrim);
-  if (!email) {
-    // No account to activate, but the passport and visa checks still apply.
-    await raiseDocumentAlerts(input);
-    return 'skipped';
-  }
-
-  const userRecord = await findPilgrimUserRecord({
-    pilgrimId: input.pilgrim.pilgrim_id,
+async function alertNoAccountPages(
+  input: Pick<DocumentAlertInput, 'pilgrim' | 'organizationId' | 'bookingId' | 'tripId'>,
+): Promise<void> {
+  const name = buildFullName(input.pilgrim) || 'een pelgrim';
+  await raiseOrgAlert(getSupabaseAdmin(), {
     organizationId: input.organizationId,
+    tripId: input.tripId,
+    bookingId: input.bookingId,
+    pilgrimId: input.pilgrim.pilgrim_id,
+    category: 'operational',
+    urgency: 'medium',
+    title: 'Geen activatiemail verstuurd',
+    message: `Er is geen activatiemail verstuurd aan ${name}: geen accountpagina's ingesteld voor deze app.`,
+    actionLink: `/dashboard/organisator/pelgrims/${input.pilgrim.pilgrim_id}`,
   });
-  if (!userRecord) {
-    return 'skipped';
-  }
-
-  await updatePilgrimStatus(userRecord.id, input.organizationId);
-  const isActive = await checkUserIsActive(userRecord.id);
-
-  const emailTask = isActive
-    ? sendActivationEmail({
-        userId: userRecord.id,
-        email,
-        firstName: input.pilgrim.first_name,
-        tripName: input.tripName,
-        tripStartDate: input.tripStartDate,
-        tripEndDate: input.tripEndDate,
-        organizationId: input.organizationId,
-        branding: input.branding,
-      })
-    : Promise.resolve();
-
-  await Promise.all([emailTask, raiseDocumentAlerts(input)]);
-  return isActive ? 'activated' : 'skipped';
 }
 
-async function raiseDocumentAlerts(input: PilgrimActivationInput): Promise<void> {
+async function raiseDocumentAlerts(input: DocumentAlertInput): Promise<void> {
   await Promise.all([maybeCreatePassportExpiryAlert(input), createVisaAlertForPilgrim(input)]);
 }
 
-async function maybeCreatePassportExpiryAlert(input: PilgrimActivationInput): Promise<void> {
+async function maybeCreatePassportExpiryAlert(input: DocumentAlertInput): Promise<void> {
   if (!input.tripStartDate || !input.pilgrim.pilgrim_id) {
     return;
   }
@@ -856,7 +914,7 @@ async function maybeCreatePassportExpiryAlert(input: PilgrimActivationInput): Pr
 }
 
 async function trySendPassportUpdateLink(
-  input: PilgrimActivationInput,
+  input: DocumentAlertInput,
 ): Promise<SendPassportUpdateLinkOutcome | null> {
   if (!input.pilgrim.pilgrim_id) {
     return null;
@@ -876,7 +934,7 @@ async function trySendPassportUpdateLink(
 // sent (no recipient, no failing trip, unknown pilgrim, or an unexpected
 // failure) the pilgrim still gets the alert email they got before.
 async function deliverPassportExpiryNotice(params: {
-  input: PilgrimActivationInput;
+  input: DocumentAlertInput;
   pilgrimName: string;
   expiryDate: string;
 }): Promise<void> {
@@ -896,7 +954,7 @@ function formatDateNL(iso: string): string {
 }
 
 async function sendPassportExpiryEmail(params: {
-  input: PilgrimActivationInput;
+  input: DocumentAlertInput;
   pilgrimName: string;
   expiryDate: string;
 }): Promise<void> {
@@ -909,16 +967,18 @@ async function sendPassportExpiryEmail(params: {
   await sendBrandedPassportExpiryAlert({
     to: email,
     pilgrimName,
-    tripName: input.tripName,
+    tripName: input.mailTripName,
     passportExpiryDate: formatDateNL(expiryDate),
     requiredExpiryDate: formatDateNL(requiredDate.toISOString()),
+    passportExpiryDateValue: expiryDate,
+    requiredExpiryDateValue: requiredDate.toISOString(),
     branding: input.branding,
     bookingId: input.bookingId,
     organizationId: input.organizationId,
   });
 }
 
-async function createVisaAlertForPilgrim(input: PilgrimActivationInput): Promise<void> {
+async function createVisaAlertForPilgrim(input: DocumentAlertInput): Promise<void> {
   if (!input.pilgrim.pilgrim_id) {
     return;
   }

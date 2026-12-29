@@ -1,10 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import BasicCancelRetryForm from '@/components/booking/BasicCancelRetryForm';
 import { listEnabledMethods } from '@/components/booking/templates/CelebrityHolidaysHadjPayment';
 
+import { intlRenderers } from '../../stubs/intl-render';
+
 import { PaymentMethodsList } from '@/app/(public)/book/[orgSlug]/[tripSlug]/PaymentSection';
+
+const { render } = intlRenderers();
 
 // Stripe orgs get one generic "Online betalen" row: Stripe Checkout shows the
 // methods enabled on the connected account, so no specific method is promised.

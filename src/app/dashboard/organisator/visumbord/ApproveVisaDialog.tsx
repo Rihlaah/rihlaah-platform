@@ -1,12 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { pilgrimFullName } from '@/lib/visa/visa-board-logic';
 import { formatDateNl } from '@/lib/visa/visa-dates';
+import { visaErrorText } from '@/lib/visa/visa-error-text';
 import StandardModal from '@/components/modals/StandardModal';
 import { usePilgrimDocuments } from '@/hooks/queries/usePilgrims';
 import { usePilgrimVisas } from '@/hooks/queries/usePilgrimVisas';
+import { useVisaText } from '@/hooks/useVisaText';
 
 import ExistingVisaOption from './ExistingVisaOption';
 import NewVisaOption from './NewVisaOption';
@@ -55,10 +59,11 @@ function DialogActions(props: {
   onSubmit: () => void;
   onCancel: () => void;
 }) {
+  const { translate } = useVisaText();
   return (
     <div className="flex flex-wrap items-center justify-end gap-3">
       {props.blockedReason && (
-        <p id="approve-blocked-reason" className="mr-auto text-sm text-gray-600">
+        <p id="approve-blocked-reason" className="me-auto text-sm text-gray-600">
           {props.blockedReason}
         </p>
       )}
@@ -67,7 +72,7 @@ function DialogActions(props: {
         onClick={props.onCancel}
         className="rounded-lg border border-gray-300 px-5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
       >
-        Annuleren
+        {translate('approve.cancel')}
       </button>
       <button
         type="button"
@@ -76,13 +81,14 @@ function DialogActions(props: {
         aria-describedby={props.blockedReason ? 'approve-blocked-reason' : undefined}
         className="rounded-lg bg-yellow-400 px-5 py-2 text-sm font-semibold text-gray-900 hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {props.isSubmitting ? 'Bezig…' : 'Goedkeuren'}
+        {props.isSubmitting ? translate('approve.busy') : translate('approve.submit')}
       </button>
     </div>
   );
 }
 
 function useSubmitState(onSubmit: ApproveVisaDialogProps['onSubmit'], form: ApproveVisaForm) {
+  const translateVisas = useTranslations('pilgrims.visas');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const submit = async () => {
@@ -91,7 +97,7 @@ function useSubmitState(onSubmit: ApproveVisaDialogProps['onSubmit'], form: Appr
     try {
       await onSubmit(form.buildInput());
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : String(error));
+      setSubmitError(visaErrorText(error, translateVisas, 'rpcErrors.generic'));
     } finally {
       setIsSubmitting(false);
     }
@@ -102,21 +108,22 @@ function useSubmitState(onSubmit: ApproveVisaDialogProps['onSubmit'], form: Appr
 function ApproveVisaFormBody({ row, onSubmit, onCancel }: ApproveVisaDialogProps) {
   const visasQuery = usePilgrimVisas(row.pilgrim_id);
   const documentsQuery = usePilgrimDocuments(row.pilgrim_id);
+  const { translate } = useVisaText();
   const form = useApproveVisaForm(row, visasQuery.data ?? []);
   const { isSubmitting, submitError, submit } = useSubmitState(onSubmit, form);
   const documents = (documentsQuery.data ?? []) as PilgrimDocumentOption[];
 
   if (visasQuery.isPending) {
-    return <p className="text-sm text-gray-500">Visums laden…</p>;
+    return <p className="text-sm text-gray-500">{translate('approve.loading')}</p>;
   }
   return (
-    <div className="flex flex-col gap-4 text-left">
+    <div className="flex flex-col gap-4 text-start">
       {form.coveringVisas.length > 0 && (
-        <ModeRadio form={form} mode="existing" label="Bestaand visum koppelen">
+        <ModeRadio form={form} mode="existing" label={translate('approve.existing')}>
           <ExistingVisaOption form={form} />
         </ModeRadio>
       )}
-      <ModeRadio form={form} mode="new" label="Nieuw visum vastleggen">
+      <ModeRadio form={form} mode="new" label={translate('approve.new')}>
         <NewVisaOption
           form={form}
           pilgrimId={row.pilgrim_id}
@@ -146,17 +153,22 @@ function ApproveVisaFormBody({ row, onSubmit, onCancel }: ApproveVisaDialogProps
 /** "Visum goedkeuren": link a covering visa or record a new one, then approve. */
 export default function ApproveVisaDialog(props: ApproveVisaDialogProps) {
   const { row, onCancel } = props;
+  const { translate, locale } = useVisaText();
   return (
     <StandardModal
       isOpen
-      title="Visum goedkeuren"
+      title={translate('approve.title')}
       onClose={onCancel}
       showCloseButton={false}
       maxWidth="xl"
       titleAlign="left"
     >
-      <p className="-mt-4 mb-6 text-sm text-gray-600">
-        {pilgrimFullName(row)} · {row.trip_name} · terug op {formatDateNl(row.trip_end_date)}
+      <p className="-mt-4 mb-6 text-sm text-gray-600" data-ph-mask>
+        {translate('approve.subtitle', {
+          name: isolateLeftToRight(pilgrimFullName(row), locale),
+          trip: isolateLeftToRight(row.trip_name, locale),
+          date: formatDateNl(row.trip_end_date, locale),
+        })}
       </p>
       <ApproveVisaFormBody {...props} />
     </StandardModal>

@@ -24,6 +24,9 @@ export interface TextFieldProps {
   inputMode?: HTMLAttributes<HTMLInputElement>['inputMode'];
   autoCapitalize?: HTMLAttributes<HTMLInputElement>['autoCapitalize'];
   maxLength?: number;
+  // Typed text of a name: any script, so the field picks its own direction. A phone number, an
+  // e-mail address or a code is always left to right.
+  direction?: 'ltr' | 'auto';
 }
 
 function describedBy(path: string, parts: { hint: boolean; error: boolean }) {
@@ -57,6 +60,7 @@ export default function TextField(props: TextFieldProps) {
           maxLength={props.maxLength}
           placeholder={props.placeholder}
           required
+          dir={props.direction}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(props.path, { hint: !!hint, error: !!error })}
           className={FIELD_INPUT}

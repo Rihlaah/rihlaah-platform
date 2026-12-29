@@ -31,10 +31,10 @@ vi.mock('@/lib/supabase/admin', () => ({
       table === 'booking_completion_tokens'
         ? chain({ data: TOKEN_ROW, error: null })
         : chain({ data: null, error: null }),
-    rpc: async () => ({
-      data: null,
-      error: { message: 'PASSPORT_PHOTO_MISSING: bp-child,bp-baby' },
-    }),
+    rpc: async (name: string) =>
+      name === 'rpc_booking_completion_view'
+        ? { data: { booking_id: 'b1', is_partial: false, booking_pilgrim_ids: [] }, error: null }
+        : { data: null, error: { message: 'PASSPORT_PHOTO_MISSING: bp-child,bp-baby' } },
   }),
 }));
 

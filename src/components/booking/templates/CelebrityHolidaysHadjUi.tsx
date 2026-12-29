@@ -213,6 +213,8 @@ interface StepperProps {
   onIncrement: () => void;
   onDecrement: () => void;
   disabled?: boolean;
+  /** Only the increment button is off. */
+  atMaximum?: boolean;
 }
 
 function SpinnerButton({
@@ -244,7 +246,13 @@ function SpinnerButton({
 // Reference number spinner (card #214): an 85x66 creamPale field, 20px
 // radius, transparent 1px border (gold on focus), the value 24px / 700 at
 // 12px from the left, and 25px chevron buttons stacked at the right edge.
-export function Stepper({ value, onIncrement, onDecrement, disabled = false }: StepperProps) {
+export function Stepper({
+  value,
+  onIncrement,
+  onDecrement,
+  disabled = false,
+  atMaximum = false,
+}: StepperProps) {
   return (
     <div
       className={`relative h-[66px] w-[85px] shrink-0 rounded-[20px] border border-transparent select-none focus-within:border-[#D2B252] ${disabled ? 'opacity-50' : ''}`}
@@ -256,7 +264,12 @@ export function Stepper({ value, onIncrement, onDecrement, disabled = false }: S
       >
         {value}
       </span>
-      <SpinnerButton top="top-[7px]" onClick={onIncrement} disabled={disabled} label="Verhogen">
+      <SpinnerButton
+        top="top-[7px]"
+        onClick={onIncrement}
+        disabled={disabled || atMaximum}
+        label="Verhogen"
+      >
         <ChevronUp className="h-5 w-5" strokeWidth={2.5} />
       </SpinnerButton>
       <SpinnerButton
@@ -279,15 +292,22 @@ interface GoldChoiceProps {
 
 // 24px rounded square (8px radius): pale gold while idle, solid gold with a
 // white tick once checked -- the reference's custom checkbox (card #220).
-export function GoldCheckbox({ checked, onChange, label }: GoldChoiceProps) {
+// Card #811: a disabled box (hotel upgrade without a person with a bed) is dimmed.
+export function GoldCheckbox({
+  checked,
+  onChange,
+  label,
+  disabled = false,
+}: GoldChoiceProps & { disabled?: boolean }) {
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={checked}
       aria-label={label}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="relative h-6 w-6 shrink-0 rounded-[8px] transition-colors"
+      className="relative h-6 w-6 shrink-0 rounded-[8px] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
       style={{ backgroundColor: checked ? CHH_COLORS.gold : CHH_COLORS.checkIdle }}
     >
       {checked && (

@@ -1,7 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import MobileBookingHeader from '@/components/booking/MobileBookingHeader';
+
+import { intlRenderers } from '../../stubs/intl-render';
+
+const { render } = intlRenderers();
 
 /**
  * An organization that never saved its booking modal texts has

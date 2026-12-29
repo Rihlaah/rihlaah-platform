@@ -1,6 +1,8 @@
 // Public Hajj information page (card #683). Hand-written: the repository has no
 // generated database types. Nothing here carries a database id.
 
+import type { HajjSeasonFeatures } from './hajj-season-features';
+
 export type HajjSeasonStatus = 'draft' | 'published' | 'archived';
 export type HajjDocumentRequirement = 'required' | 'optional' | 'hidden';
 export type HajjRegistrationState = 'not_yet_open' | 'open' | 'closed';
@@ -64,6 +66,43 @@ export interface HajjFaqItem {
   answer: string;
 }
 
+// Card #763: the people who travel along and what pilgrims said (the "team" feature).
+export interface HajjTeamGuide {
+  name: string;
+  role: string;
+  text: string;
+  languages: string;
+  /** Public https address of the photo; null = the page shows a silhouette. */
+  photo: string | null;
+}
+
+export interface HajjTeamReview {
+  quote: string;
+  author: string;
+}
+
+export interface HajjTeam {
+  guides: HajjTeamGuide[];
+  reviews: HajjTeamReview[];
+}
+
+// One day of the Hajj as the organiser wrote it. The date and the Hijri day number follow from the
+// position in the list.
+export interface HajjDayContent {
+  place: string;
+  text: string;
+}
+
+export type HajjCustomQuestionKind = 'text' | 'yes_no';
+
+// A question of the organiser on the registration form; the answer is kept in extras.custom[id].
+export interface HajjCustomQuestion {
+  id: string;
+  label: string;
+  kind: HajjCustomQuestionKind;
+  required: boolean;
+}
+
 export interface HajjSeasonContent {
   heroTitle: string;
   heroIntro: string;
@@ -75,6 +114,18 @@ export interface HajjSeasonContent {
   guideIntro: string;
   faq: HajjFaqItem[];
   ritualGuideUrl: string | null;
+  team: HajjTeam;
+  /** null = the six default days of the Hajj. */
+  days: HajjDayContent[] | null;
+  customQuestions: HajjCustomQuestion[];
+}
+
+export interface PublicHajjBusiness {
+  address: string | null;
+  postalCode: string | null;
+  city: string | null;
+  cocNumber: string | null;
+  vatNumber: string | null;
 }
 
 export interface PublicHajjOrganization {
@@ -91,6 +142,8 @@ export interface PublicHajjOrganization {
   // The cover picture of the booking page; the generic Hajj hero shows it next to its card.
   headerImageUrl: string | null;
   faviconUrl: string | null;
+  // Card #763: what the Demo Travel footer shows, as on its booking page.
+  business: PublicHajjBusiness;
   analytics: {
     gaMeasurementId: string | null;
     gtmContainerId: string | null;
@@ -115,6 +168,8 @@ export interface PublicHajjSeason {
   saudiPartnerNames: string[];
   passportCopyRequirement: HajjDocumentRequirement;
   photoRequirement: HajjDocumentRequirement;
+  // Card #763: the optional features of the season; all off for a season that has none.
+  features: HajjSeasonFeatures;
 }
 
 export interface PublicHajjSeasonView {

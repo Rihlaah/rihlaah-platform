@@ -1,14 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
-import { describeUnusableLink, type LinkKind } from '@/lib/services/auth/flows/auth-flow-messages';
+import { type LinkKind, unusableLinkKey } from '@/lib/services/auth/flows/auth-flow-messages';
 import {
   cancelEmailChange,
   confirmEmailChange,
   type EmailChangeLinkPurpose,
   validateEmailChangeToken,
 } from '@/lib/services/auth/flows/email-change-client';
+import { flowFailureKey, flowFailureText } from '@/lib/services/auth/flows/flow-failure-text';
 import { useLinkToken } from '@/hooks/useLinkToken';
 
 export type EmailChangeLinkMode = 'confirm' | 'cancel';
@@ -16,8 +18,9 @@ export type EmailChangeLinkMode = 'confirm' | 'cancel';
 export type EmailChangeLinkView =
   | { kind: 'loading' }
   | { kind: 'ready' }
-  | { kind: 'unusable'; message: string }
-  | { kind: 'error'; message: string }
+  // `messageKey`: catalog key (namespace `auth`), translated when the view is drawn.
+  | { kind: 'unusable'; messageKey: string }
+  | { kind: 'error'; messageKey: string }
   | { kind: 'done' };
 
 const LOADING: EmailChangeLinkView = { kind: 'loading' };
@@ -49,11 +52,11 @@ function useTokenCheck(token: string | null, mode: ModeSettings) {
         return;
       }
       if (!result.ok) {
-        setChecked({ kind: 'error', message: result.message });
+        setChecked({ kind: 'error', messageKey: flowFailureKey(result) });
       } else if (result.data === 'valid') {
         setChecked({ kind: 'ready' });
       } else {
-        setChecked({ kind: 'unusable', message: describeUnusableLink(mode.linkKind, result.data) });
+        setChecked({ kind: 'unusable', messageKey: unusableLinkKey(mode.linkKind, result.data) });
       }
     });
     return () => {
@@ -78,6 +81,7 @@ export function useEmailChangeLink(modeName: EmailChangeLinkMode): EmailChangeLi
   const [checked, setChecked] = useTokenCheck(token, mode);
   const [pressing, setPressing] = useState(false);
   const [pressError, setPressError] = useState<string | null>(null);
+  const translate = useTranslations('auth');
 
   const press = useCallback(async () => {
     if (!token) {
@@ -90,17 +94,17 @@ export function useEmailChangeLink(modeName: EmailChangeLinkMode): EmailChangeLi
     if (result.ok) {
       setChecked({ kind: 'done' });
     } else if (result.errorCode === 'token_not_usable') {
-      const message = describeUnusableLink(mode.linkKind, result.status ?? 'invalid');
-      setChecked({ kind: 'unusable', message });
+      const messageKey = unusableLinkKey(mode.linkKind, result.status ?? 'invalid');
+      setChecked({ kind: 'unusable', messageKey });
     } else {
-      setPressError(result.message);
+      setPressError(flowFailureText(translate, result));
     }
-  }, [token, mode, setChecked]);
+  }, [token, mode, setChecked, translate]);
 
   const noToken = reading.kind === 'missing' || reading.kind === 'legacy';
   let view = checked;
   if (noToken) {
-    view = { kind: 'unusable', message: describeUnusableLink(mode.linkKind, 'invalid') };
+    view = { kind: 'unusable', messageKey: unusableLinkKey(mode.linkKind, 'invalid') };
   } else if (reading.kind === 'reading') {
     view = LOADING;
   }

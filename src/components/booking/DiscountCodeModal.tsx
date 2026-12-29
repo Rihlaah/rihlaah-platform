@@ -3,13 +3,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { getBookingsByDiscountCode } from '@/lib/actions/organizer/discount-codes';
-import { formatDateNumericDutch } from '@/lib/utils/date-utils';
+import { discountCodeDay, dutchToday } from '@/lib/helpers/discount-code-day';
+import { formatCurrency } from '@/lib/i18n/format';
+import { formatDateNumeric } from '@/lib/utils/date-time';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import type { BookingWithMainBooker } from '@/lib/actions/organizer/discount-code-types';
+import type { Translate } from '@/lib/i18n/translate';
 import type { DiscountCodeFormData, DiscountCodeWithTrips, Trip } from '@/lib/types';
 
 interface DiscountCodeModalProps {
@@ -57,34 +62,39 @@ function formatDateForInput(dateString?: string | null): string {
   if (!dateString) {
     return '';
   }
-  return new Date(dateString).toISOString().split('T')[0];
+  return discountCodeDay(dateString) ?? '';
 }
 
-function validateValueField(formData: DiscountCodeFormData): string | null {
+function validateValueField(formData: DiscountCodeFormData, translate: Translate): string | null {
   if (formData.value <= 0) {
-    return 'Waarde moet groter zijn dan 0';
+    return translate('validation.valuePositive');
   }
   if (formData.discount_type === 'percentage' && formData.value > 100) {
-    return 'Percentage mag niet hoger zijn dan 100%';
+    return translate('validation.percentageMax');
   }
   return null;
 }
 
-function validateDateRange(formData: DiscountCodeFormData): string | null {
-  if (!formData.starts_at || !formData.expires_at) {
+function validateDateRange(formData: DiscountCodeFormData, translate: Translate): string | null {
+  const startsOn = discountCodeDay(formData.starts_at);
+  const expiresOn = discountCodeDay(formData.expires_at);
+  if (!startsOn || !expiresOn) {
     return null;
   }
-  if (new Date(formData.expires_at) < new Date(formData.starts_at)) {
-    return 'Einddatum moet na de startdatum liggen';
+  if (expiresOn < startsOn) {
+    return translate('validation.endBeforeStart');
   }
   return null;
 }
 
 // Only a new code is held to this: an existing code may already have expired.
-function validateEndDateNotInPast(formData: DiscountCodeFormData): string | null {
-  const today = new Date().toLocaleDateString('en-CA');
-  if (formData.expires_at && formData.expires_at < today) {
-    return 'Einddatum mag niet in het verleden liggen';
+function validateEndDateNotInPast(
+  formData: DiscountCodeFormData,
+  translate: Translate,
+): string | null {
+  const expiresOn = discountCodeDay(formData.expires_at);
+  if (expiresOn && expiresOn < dutchToday()) {
+    return translate('validation.endInPast');
   }
   return null;
 }
@@ -92,24 +102,26 @@ function validateEndDateNotInPast(formData: DiscountCodeFormData): string | null
 function validateFormData(
   formData: DiscountCodeFormData,
   isEditing: boolean,
+  translate: Translate,
 ): Record<string, string> {
   const errors: Record<string, string> = {};
 
   if (!formData.code.trim()) {
-    errors.code = 'Code is verplicht';
+    errors.code = translate('validation.codeRequired');
   }
 
-  const valueError = validateValueField(formData);
+  const valueError = validateValueField(formData, translate);
   if (valueError) {
     errors.value = valueError;
   }
 
   if (!formData.applies_to_all_trips && (!formData.trip_ids || formData.trip_ids.length === 0)) {
-    errors.trip_ids = 'Selecteer minimaal één reis';
+    errors.trip_ids = translate('validation.tripsRequired');
   }
 
   const dateError =
-    validateDateRange(formData) ?? (isEditing ? null : validateEndDateNotInPast(formData));
+    validateDateRange(formData, translate) ??
+    (isEditing ? null : validateEndDateNotInPast(formData, translate));
   if (dateError) {
     errors.expires_at = dateError;
   }
@@ -133,6 +145,7 @@ function BookingsLoadingSkeleton() {
 }
 
 function BookingsEmptyState() {
+  const translate = useTranslations('bookings.discounts.bookingsTab');
   return (
     <div className="py-12 text-center">
       <svg
@@ -149,12 +162,43 @@ function BookingsEmptyState() {
           d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
         />
       </svg>
-      <p className="mt-4 text-base text-gray-500">Deze code is nog niet gebruikt</p>
+      <p className="mt-4 text-base text-gray-500">{translate('notUsed')}</p>
     </div>
   );
 }
 
-const currencyFormatter = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' });
+function BookingRow({
+  booking,
+  onBookingClick,
+}: {
+  booking: BookingWithMainBooker;
+  onBookingClick: (bookingId: string) => void;
+}) {
+  const translate = useTranslations('bookings.discounts.bookingsTab');
+  const locale = useAppLocale();
+  return (
+    <tr
+      className="cursor-pointer transition-colors hover:bg-gray-50"
+      onClick={() => onBookingClick(booking.id)}
+    >
+      <td className="px-6 py-4 text-center text-base font-medium whitespace-nowrap text-gray-900">
+        <bdi>{booking.booking_number}</bdi>
+      </td>
+      <td className="px-6 py-4 text-center text-base whitespace-nowrap text-gray-900">
+        <bdi>{formatCurrency(booking.total_amount, locale)}</bdi>
+      </td>
+      <td className="py-4 ps-2 pe-6 text-center text-base whitespace-nowrap text-gray-900">
+        <Image
+          src="/icons/Arrow_icon.png"
+          alt={translate('navigate')}
+          width={40}
+          height={40}
+          className="ms-auto rtl:-scale-x-100"
+        />
+      </td>
+    </tr>
+  );
+}
 
 function BookingsTable({
   bookings,
@@ -163,43 +207,24 @@ function BookingsTable({
   bookings: BookingWithMainBooker[];
   onBookingClick: (bookingId: string) => void;
 }) {
+  const translate = useTranslations('bookings.discounts.bookingsTab');
   return (
     <div className="flex-1 overflow-x-auto">
       <table className="min-w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
           <tr>
             <th className="px-6 py-3 text-center text-base font-medium tracking-wider text-gray-500 uppercase">
-              Boekingsnummer
+              {translate('bookingNumber')}
             </th>
             <th className="px-6 py-3 text-center text-base font-medium tracking-wider text-gray-500 uppercase">
-              Totaalbedrag
+              {translate('totalAmount')}
             </th>
-            <th className="py-3 pr-6 pl-2 text-center text-base font-medium tracking-wider text-gray-500 uppercase"></th>
+            <th className="py-3 ps-2 pe-6 text-center text-base font-medium tracking-wider text-gray-500 uppercase"></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-200 bg-white">
           {bookings.map((booking) => (
-            <tr
-              key={booking.id}
-              className="cursor-pointer transition-colors hover:bg-gray-50"
-              onClick={() => onBookingClick(booking.id)}
-            >
-              <td className="px-6 py-4 text-center text-base font-medium whitespace-nowrap text-gray-900">
-                {booking.booking_number}
-              </td>
-              <td className="px-6 py-4 text-center text-base whitespace-nowrap text-gray-900">
-                {currencyFormatter.format(booking.total_amount)}
-              </td>
-              <td className="py-4 pr-6 pl-2 text-center text-base whitespace-nowrap text-gray-900">
-                <Image
-                  src="/icons/Arrow_icon.png"
-                  alt="Navigeer"
-                  width={40}
-                  height={40}
-                  className="ml-auto"
-                />
-              </td>
-            </tr>
+            <BookingRow key={booking.id} booking={booking} onBookingClick={onBookingClick} />
           ))}
         </tbody>
       </table>
@@ -249,6 +274,7 @@ function CodeField({
   errors,
   onFormDataChange,
 }: Pick<SettingsFormProps, 'formData' | 'errors' | 'onFormDataChange'>) {
+  const translate = useTranslations('bookings.discounts.form');
   const handleCodeChange = (value: string) => {
     const noSpacesValue = value.replace(/\s/g, '');
     onFormDataChange({ ...formData, code: noSpacesValue.toUpperCase() });
@@ -257,7 +283,7 @@ function CodeField({
   return (
     <div>
       <label className="mb-2 block text-base font-medium text-gray-700">
-        Code <span className="text-red-500">*</span>
+        {translate('code')} <span className="text-red-500">*</span>
       </label>
       <input
         type="text"
@@ -266,7 +292,8 @@ function CodeField({
         className={`w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 ${
           errors.code ? 'border-red-500' : 'border-gray-300'
         }`}
-        placeholder="BIJVOORBEELD2026"
+        placeholder={translate('codePlaceholder')}
+        dir="ltr"
         required
       />
       {errors.code && <p className="mt-1 text-sm text-red-600">{errors.code}</p>}
@@ -280,6 +307,8 @@ function TripMultiSelect({
   trips,
   onFormDataChange,
 }: Pick<SettingsFormProps, 'formData' | 'errors' | 'trips' | 'onFormDataChange'>) {
+  const translate = useTranslations('bookings.discounts.form');
+  const locale = useAppLocale();
   return (
     <div className="mt-4">
       <select
@@ -296,14 +325,12 @@ function TripMultiSelect({
       >
         {trips.map((trip) => (
           <option key={trip.id} value={trip.id}>
-            {trip.trip_name} ({formatDateNumericDutch(trip.start_date)})
+            {trip.trip_name} ({formatDateNumeric(trip.start_date, undefined, locale)})
           </option>
         ))}
       </select>
       {errors.trip_ids && <p className="mt-1 text-sm text-red-600">{errors.trip_ids}</p>}
-      <p className="mt-1 text-sm text-gray-500">
-        Houd Ctrl (Cmd op Mac) ingedrukt om meerdere reizen te selecteren
-      </p>
+      <p className="mt-1 text-sm text-gray-500">{translate('multiSelectHint')}</p>
     </div>
   );
 }
@@ -314,10 +341,12 @@ function TripSelectionField({
   trips,
   onFormDataChange,
 }: Pick<SettingsFormProps, 'formData' | 'errors' | 'trips' | 'onFormDataChange'>) {
+  const translate = useTranslations('bookings.discounts.form');
+  const allTripsLabel = useTranslations('bookings.discounts')('allTrips');
   return (
     <div>
       <label className="mb-3 block text-base font-medium text-gray-700">
-        Koppeling Reizen <span className="text-red-500">*</span>
+        {translate('tripLink')} <span className="text-red-500">*</span>
       </label>
       <div className="space-y-3">
         <label className="flex items-center">
@@ -328,9 +357,9 @@ function TripSelectionField({
             onChange={() =>
               onFormDataChange({ ...formData, applies_to_all_trips: true, trip_ids: [] })
             }
-            className="mr-2 h-4 w-4 text-yellow-400 focus:ring-yellow-400"
+            className="me-2 h-4 w-4 text-yellow-400 focus:ring-yellow-400"
           />
-          <span className="text-base text-gray-700">Alle reizen</span>
+          <span className="text-base text-gray-700">{allTripsLabel}</span>
         </label>
         <label className="flex items-center">
           <input
@@ -338,9 +367,9 @@ function TripSelectionField({
             name="applies_to_all_trips"
             checked={!formData.applies_to_all_trips}
             onChange={() => onFormDataChange({ ...formData, applies_to_all_trips: false })}
-            className="mr-2 h-4 w-4 text-yellow-400 focus:ring-yellow-400"
+            className="me-2 h-4 w-4 text-yellow-400 focus:ring-yellow-400"
           />
-          <span className="text-base text-gray-700">Specifieke reizen</span>
+          <span className="text-base text-gray-700">{translate('specificTrips')}</span>
         </label>
       </div>
       {!formData.applies_to_all_trips && (
@@ -360,10 +389,11 @@ function DiscountValueField({
   errors,
   onFormDataChange,
 }: Pick<SettingsFormProps, 'formData' | 'errors' | 'onFormDataChange'>) {
+  const translate = useTranslations('bookings.discounts.form');
   return (
     <div>
       <label className="mb-2 block text-base font-medium text-gray-700">
-        Waarde <span className="text-red-500">*</span>
+        {translate('value')} <span className="text-red-500">*</span>
       </label>
       <input
         type="number"
@@ -376,11 +406,14 @@ function DiscountValueField({
           errors.value ? 'border-red-500' : 'border-gray-300'
         }`}
         placeholder={formData.discount_type === 'percentage' ? '10' : '50'}
+        dir="ltr"
         required
       />
       {errors.value && <p className="mt-1 text-sm text-red-600">{errors.value}</p>}
       <p className="mt-1 text-sm text-gray-500">
-        {formData.discount_type === 'percentage' ? 'Percentage (0-100)' : "Bedrag in euro's"}
+        {formData.discount_type === 'percentage'
+          ? translate('percentageHint')
+          : translate('amountHint')}
       </p>
     </div>
   );
@@ -391,11 +424,12 @@ function DiscountDetailsFields({
   errors,
   onFormDataChange,
 }: Pick<SettingsFormProps, 'formData' | 'errors' | 'onFormDataChange'>) {
+  const translate = useTranslations('bookings.discounts.form');
   return (
     <div className="grid grid-cols-3 gap-4">
       <div>
         <label className="mb-2 block text-base font-medium text-gray-700">
-          Type <span className="text-red-500">*</span>
+          {translate('type')} <span className="text-red-500">*</span>
         </label>
         <select
           value={formData.discount_type}
@@ -407,13 +441,13 @@ function DiscountDetailsFields({
           }
           className="h-[42px] w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
         >
-          <option value="fixed">Vast bedrag (€)</option>
-          <option value="percentage">Percentage (%)</option>
+          <option value="fixed">{translate('typeFixed')}</option>
+          <option value="percentage">{translate('typePercentage')}</option>
         </select>
       </div>
       <div>
         <label className="mb-2 block text-base font-medium text-gray-700">
-          Scope <span className="text-red-500">*</span>
+          {translate('scope')} <span className="text-red-500">*</span>
         </label>
         <select
           value={formData.discount_scope}
@@ -422,8 +456,8 @@ function DiscountDetailsFields({
           }
           className="h-[42px] w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
         >
-          <option value="total">Totaalbedrag boeking</option>
-          <option value="per_pax">Per Persoon</option>
+          <option value="total">{translate('scopeTotal')}</option>
+          <option value="per_pax">{translate('scopePerPax')}</option>
         </select>
       </div>
       <DiscountValueField formData={formData} errors={errors} onFormDataChange={onFormDataChange} />
@@ -435,10 +469,14 @@ function LimitsFields({
   formData,
   onFormDataChange,
 }: Pick<SettingsFormProps, 'formData' | 'onFormDataChange'>) {
+  const translate = useTranslations('bookings.discounts.form');
+  const unlimitedLabel = useTranslations('bookings.discounts')('unlimited');
   return (
     <div className="grid grid-cols-2 gap-4">
       <div>
-        <label className="mb-2 block text-base font-medium text-gray-700">Min. besteding (€)</label>
+        <label className="mb-2 block text-base font-medium text-gray-700">
+          {translate('minSpend')}
+        </label>
         <input
           type="number"
           step="0.01"
@@ -451,12 +489,13 @@ function LimitsFields({
             })
           }
           className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-          placeholder="Geen minimum"
+          placeholder={translate('noMinimum')}
+          dir="ltr"
         />
       </div>
       <div>
         <label className="mb-2 block text-base font-medium text-gray-700">
-          Maximaal aantal keer te gebruiken
+          {translate('maxUses')}
         </label>
         <input
           type="number"
@@ -469,7 +508,8 @@ function LimitsFields({
             })
           }
           className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-          placeholder="Onbeperkt"
+          placeholder={unlimitedLabel}
+          dir="ltr"
         />
       </div>
     </div>
@@ -481,23 +521,28 @@ function ValidityPeriodFields({
   errors,
   onFormDataChange,
 }: Pick<SettingsFormProps, 'formData' | 'errors' | 'onFormDataChange'>) {
+  const translate = useTranslations('bookings.discounts.form');
   return (
     <div className="grid grid-cols-2 gap-4">
       <div>
         <label className="mb-2 block text-base font-medium text-gray-700">
-          Startdatum (leeg = vandaag)
+          {translate('startDate')}
         </label>
         <input
           type="date"
+          dir="ltr"
           value={formatDateForInput(formData.starts_at)}
           onChange={(e) => onFormDataChange({ ...formData, starts_at: e.target.value || null })}
           className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
         />
       </div>
       <div>
-        <label className="mb-2 block text-base font-medium text-gray-700">Einddatum</label>
+        <label className="mb-2 block text-base font-medium text-gray-700">
+          {translate('endDate')}
+        </label>
         <input
           type="date"
+          dir="ltr"
           value={formatDateForInput(formData.expires_at)}
           onChange={(e) => onFormDataChange({ ...formData, expires_at: e.target.value || null })}
           className={`w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 ${
@@ -514,21 +559,19 @@ function ActiveStatusToggle({
   formData,
   onFormDataChange,
 }: Pick<SettingsFormProps, 'formData' | 'onFormDataChange'>) {
+  const translate = useTranslations('bookings.discounts.form');
   return (
     <div>
-      <label className="flex items-center space-x-3">
+      <label className="flex items-center gap-3">
         <input
           type="checkbox"
           checked={formData.is_active ?? true}
           onChange={(e) => onFormDataChange({ ...formData, is_active: e.target.checked })}
           className="h-4 w-4 rounded border-gray-300 text-yellow-400 focus:ring-yellow-400"
         />
-        <span className="text-base font-medium text-gray-700">Code activeren</span>
+        <span className="text-base font-medium text-gray-700">{translate('activate')}</span>
       </label>
-      <p className="mt-1 ml-7 text-base text-gray-500">
-        Als dit uit staat, kan de code niet gebruikt worden, ongeacht de datum. Gedeactiveerde codes
-        kunnen dezelfde naam hebben als andere gedeactiveerde codes.
-      </p>
+      <p className="ms-7 mt-1 text-base text-gray-500">{translate('activateHint')}</p>
     </div>
   );
 }
@@ -559,11 +602,17 @@ function SettingsForm({ formData, errors, trips, onFormDataChange, onSubmit }: S
   );
 }
 
-function getSubmitButtonLabel(saving: boolean, isEditing: boolean): string {
+interface SubmitLabels {
+  saving: string;
+  update: string;
+  create: string;
+}
+
+function getSubmitButtonLabel(saving: boolean, isEditing: boolean, labels: SubmitLabels): string {
   if (saving) {
-    return 'Opslaan...';
+    return labels.saving;
   }
-  return isEditing ? 'Bijwerken' : 'Aanmaken';
+  return isEditing ? labels.update : labels.create;
 }
 
 function ModalTabBar({
@@ -575,6 +624,7 @@ function ModalTabBar({
   usedCount: number;
   onTabChange: (tab: 'instellingen' | 'boekingen') => void;
 }) {
+  const translate = useTranslations('bookings.discounts.modal');
   const tabClass = (tab: string) =>
     `flex-1 px-4 py-2 text-lg font-medium ${
       activeTab === tab
@@ -590,17 +640,45 @@ function ModalTabBar({
           onClick={() => onTabChange('instellingen')}
           className={tabClass('instellingen')}
         >
-          Instellingen
+          {translate('tabSettings')}
         </button>
         <button
           type="button"
           onClick={() => onTabChange('boekingen')}
           className={tabClass('boekingen')}
         >
-          Boekingen ({usedCount})
+          {translate('tabBookings', { count: usedCount })}
         </button>
       </nav>
     </div>
+  );
+}
+
+function SubmitButton({
+  disabled,
+  saving,
+  isEditing,
+}: {
+  disabled: boolean;
+  saving: boolean;
+  isEditing: boolean;
+}) {
+  const translate = useTranslations('bookings.discounts.modal');
+  const common = useTranslations('common');
+  const labels = {
+    saving: common('status.saving'),
+    update: translate('update'),
+    create: translate('create'),
+  };
+  return (
+    <button
+      type="submit"
+      form="discount-code-form"
+      disabled={disabled}
+      className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-white transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      {getSubmitButtonLabel(saving, isEditing, labels)}
+    </button>
   );
 }
 
@@ -619,6 +697,7 @@ function ModalActionButtons({
   deleting: boolean;
   onShowDeleteConfirmation: () => void;
 }) {
+  const common = useTranslations('common');
   return (
     <div className="mt-4 flex items-center justify-between border-t border-gray-200 pt-4">
       <div>
@@ -629,33 +708,27 @@ function ModalActionButtons({
             className="rounded-lg bg-red-600 px-6 py-2 text-white transition-colors hover:bg-red-700"
             disabled={saving || deleting}
           >
-            Verwijderen
+            {common('actions.delete')}
           </button>
         )}
       </div>
-      <div className="flex space-x-4">
+      <div className="flex gap-4">
         <button
           type="button"
           onClick={onClose}
           className="rounded-lg bg-gray-100 px-6 py-2 font-medium text-gray-700 transition-colors hover:bg-gray-200"
           disabled={saving || deleting}
         >
-          Annuleren
+          {common('actions.cancel')}
         </button>
-        <button
-          type="submit"
-          form="discount-code-form"
-          disabled={saving || deleting}
-          className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-white transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {getSubmitButtonLabel(saving, !!editingCode)}
-        </button>
+        <SubmitButton disabled={saving || deleting} saving={saving} isEditing={!!editingCode} />
       </div>
     </div>
   );
 }
 
 function useBookingsTab(editingCode: DiscountCodeWithTrips | null, organizationId?: string) {
+  const translate = useTranslations('bookings.discounts.modal');
   const [bookings, setBookings] = useState<BookingWithMainBooker[]>([]);
   const [loadingBookings, setLoadingBookings] = useState(false);
   const [bookingsError, setBookingsError] = useState<string | null>(null);
@@ -669,17 +742,16 @@ function useBookingsTab(editingCode: DiscountCodeWithTrips | null, organizationI
       setBookingsError(null);
       const result = await getBookingsByDiscountCode(editingCode.id, organizationId);
       if (!result.success) {
-        throw new Error(result.error || 'Fout bij ophalen van boekingen');
+        throw new Error(result.error || translate('loadBookingsFailed'));
       }
       setBookings(result.data || []);
     } catch (fetchError: unknown) {
-      const message =
-        fetchError instanceof Error ? fetchError.message : 'Er is een fout opgetreden';
+      const message = fetchError instanceof Error ? fetchError.message : translate('genericError');
       setBookingsError(message);
     } finally {
       setLoadingBookings(false);
     }
-  }, [editingCode?.id, organizationId]);
+  }, [editingCode?.id, organizationId, translate]);
 
   const reset = useCallback(() => {
     setBookings([]);
@@ -704,9 +776,10 @@ async function submitDiscountCodeForm(params: {
   isEditing: boolean;
   setErrors: (errors: Record<string, string>) => void;
   onSave: (data: DiscountCodeFormData) => Promise<void>;
+  translate: Translate;
 }) {
   params.ev.preventDefault();
-  const newErrors = validateFormData(params.formData, params.isEditing);
+  const newErrors = validateFormData(params.formData, params.isEditing, params.translate);
   if (Object.keys(newErrors).length > 0) {
     params.setErrors(newErrors);
     return;
@@ -721,6 +794,7 @@ async function executeDiscountCodeDeletion(params: {
   setDeleting: (d: boolean) => void;
   setShowDeleteConfirmation: (s: boolean) => void;
   setDeleteError: (message: string | null) => void;
+  deleteFailedMessage: string;
 }) {
   if (!params.editingCode?.id || !params.onDelete) {
     return;
@@ -731,9 +805,7 @@ async function executeDiscountCodeDeletion(params: {
     await params.onDelete(params.editingCode.id);
     params.setShowDeleteConfirmation(false);
   } catch (err: unknown) {
-    params.setDeleteError(
-      err instanceof Error ? err.message : 'Er is een fout opgetreden bij het verwijderen',
-    );
+    params.setDeleteError(err instanceof Error ? err.message : params.deleteFailedMessage);
   } finally {
     params.setDeleting(false);
   }
@@ -790,6 +862,7 @@ function buildDiscountCodeHandlers(params: {
   setDeleting: React.Dispatch<React.SetStateAction<boolean>>;
   setShowDeleteConfirmation: React.Dispatch<React.SetStateAction<boolean>>;
   setDeleteError: React.Dispatch<React.SetStateAction<string | null>>;
+  translate: Translate;
 }) {
   return {
     handleBookingClick: (bookingId: string) => {
@@ -803,6 +876,7 @@ function buildDiscountCodeHandlers(params: {
         isEditing: Boolean(params.editingCode),
         setErrors: params.setErrors,
         onSave: params.onSave,
+        translate: params.translate,
       }),
     handleDelete: () =>
       executeDiscountCodeDeletion({
@@ -811,6 +885,7 @@ function buildDiscountCodeHandlers(params: {
         setDeleting: params.setDeleting,
         setShowDeleteConfirmation: params.setShowDeleteConfirmation,
         setDeleteError: params.setDeleteError,
+        deleteFailedMessage: params.translate('modal.deleteFailed'),
       }),
     handleDeleteCancel: () => {
       params.setShowDeleteConfirmation(false);
@@ -841,23 +916,18 @@ function useDiscountCodeModal({
   onSave,
   onDelete,
 }: UseDiscountCodeModalParams) {
+  const translate = useTranslations('bookings.discounts');
   const deleteState = useDeleteConfirmationState();
   const router = useRouter();
-  const {
-    bookings,
-    loadingBookings,
-    bookingsError,
-    loadBookingsData,
-    reset: resetBookings,
-  } = useBookingsTab(editingCode, organizationId);
+  const bookingsTab = useBookingsTab(editingCode, organizationId);
   const { formData, setFormData, errors, setErrors, activeTab, setActiveTab } =
-    useDiscountCodeFormReset(editingCode, isOpen, resetBookings);
+    useDiscountCodeFormReset(editingCode, isOpen, bookingsTab.reset);
 
   useLoadBookingsOnTabSwitch({
     activeTab,
     editingCodeId: editingCode?.id,
     organizationId,
-    loadBookingsData,
+    loadBookingsData: bookingsTab.loadBookingsData,
   });
 
   const handlers = buildDiscountCodeHandlers({
@@ -871,6 +941,7 @@ function useDiscountCodeModal({
     setDeleting: deleteState.setDeleting,
     setShowDeleteConfirmation: deleteState.setShowDeleteConfirmation,
     setDeleteError: deleteState.setDeleteError,
+    translate,
   });
 
   return {
@@ -879,9 +950,9 @@ function useDiscountCodeModal({
     errors,
     activeTab,
     setActiveTab,
-    bookings,
-    loadingBookings,
-    bookingsError,
+    bookings: bookingsTab.bookings,
+    loadingBookings: bookingsTab.loadingBookings,
+    bookingsError: bookingsTab.bookingsError,
     ...deleteState,
     ...handlers,
   };
@@ -900,13 +971,15 @@ function DeleteConfirmation({
   isLoading: boolean;
   errorMessage: string | null;
 }) {
+  const translate = useTranslations('bookings.discounts.modal');
+  const common = useTranslations('common');
   return (
     <ConfirmationModal
       isOpen={isOpen}
-      title="Weet je het zeker?"
-      message="Je staat op het punt deze kortingscode definitief te verwijderen. Dit kan niet ongedaan worden gemaakt."
-      confirmButtonText="Verwijderen"
-      cancelButtonText="Annuleren"
+      title={translate('confirmTitle')}
+      message={translate('confirmMessage')}
+      confirmButtonText={common('actions.delete')}
+      cancelButtonText={common('actions.cancel')}
       onConfirm={onConfirm}
       onCancel={onCancel}
       isLoading={isLoading}
@@ -974,8 +1047,11 @@ function DiscountCodeModalActions({
   );
 }
 
-function buildDiscountCodeModalTitle(editingCode: DiscountCodeModalProps['editingCode']): string {
-  return editingCode ? 'Kortingscode bewerken' : 'Nieuwe kortingscode toevoegen';
+function buildDiscountCodeModalTitle(
+  editingCode: DiscountCodeModalProps['editingCode'],
+  translate: Translate,
+): string {
+  return editingCode ? translate('modal.titleEdit') : translate('add');
 }
 
 function DiscountCodeModalBody({
@@ -1035,6 +1111,7 @@ export default function DiscountCodeModal({
   saving,
   organizationId,
 }: DiscountCodeModalProps) {
+  const translate = useTranslations('bookings.discounts');
   const modal = useDiscountCodeModal({
     editingCode,
     isOpen,
@@ -1047,7 +1124,7 @@ export default function DiscountCodeModal({
   return (
     <StandardModal
       isOpen={isOpen}
-      title={buildDiscountCodeModalTitle(editingCode)}
+      title={buildDiscountCodeModalTitle(editingCode, translate)}
       onClose={onClose}
       showCloseButton={false}
       maxWidth="custom"

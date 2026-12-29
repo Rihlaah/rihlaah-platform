@@ -1,6 +1,9 @@
+'use client';
+
 import { stepHelpMessage, whatsappLink } from '@/lib/services/hajj/hajj-step-text';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
 import { PHOTO_STEP_ANCHOR } from '@/lib/utils/hajj-landing-styles';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 
 import type { HajjStep, HajjStepCta } from '@/lib/types/hajj';
 
@@ -46,7 +49,7 @@ export function StepCtaLink({ cta, basePath, stepKey }: StepCtaLinkProps) {
           }
         : {})}
     >
-      {cta.label}
+      <span dir="auto">{cta.label}</span>
       {target.isExternal && <span aria-hidden="true">↗</span>}
     </a>
   );
@@ -60,6 +63,7 @@ export function StepHelpLink({
   step: HajjStep;
   whatsappNumber: string | null;
 }) {
+  const copy = useHajjCopy();
   const href = whatsappLink(whatsappNumber, stepHelpMessage(step.number, step.title));
   if (!href) {
     return null;
@@ -74,7 +78,7 @@ export function StepHelpLink({
       data-hajj-target="step"
       data-hajj-step={step.key}
     >
-      Hulp via WhatsApp
+      {copy('guide.card.help')}
     </a>
   );
 }
@@ -93,6 +97,7 @@ export function StepNavigation({
   onPrevious,
   onComplete,
 }: StepNavigationProps) {
+  const copy = useHajjCopy();
   if (isFirst && !nextLabel) {
     return null;
   }
@@ -104,11 +109,11 @@ export function StepNavigation({
         disabled={isFirst}
         className={`${SECONDARY_BUTTON} disabled:opacity-40 max-sm:border-transparent max-sm:bg-transparent max-sm:hover:bg-transparent`}
       >
-        ← Vorige
+        {copy('guide.card.previous')}
       </button>
       {nextLabel && (
         <button type="button" onClick={onComplete} className={`${PRIMARY_BUTTON} max-sm:w-full`}>
-          {nextLabel} →
+          {copy('guide.card.nextArrow', { label: nextLabel })}
         </button>
       )}
     </div>

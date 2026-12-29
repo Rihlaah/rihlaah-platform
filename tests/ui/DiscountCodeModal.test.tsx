@@ -1,10 +1,18 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import DiscountCodeModal from '@/components/booking/DiscountCodeModal';
 
+import { intlWrapper } from '../stubs/intl-wrapper';
+
 import type { DiscountCodeFormData, DiscountCodeWithTrips, Trip } from '@/lib/types';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // The modal only loads bookings when the "Boekingen" tab is opened (out of
 // scope for this fix), but the import is eager, so stub it to keep the test
@@ -73,7 +81,7 @@ function renderModal(overrides: Partial<RenderModalOverrides> = {}) {
     organizationId: 'org-1',
     ...overrides,
   };
-  return { props, ...render(<DiscountCodeModal {...props} />) };
+  return { props, ...render(<DiscountCodeModal {...props} />, { wrapper }) };
 }
 
 function getSpinbuttons() {
@@ -241,5 +249,67 @@ describe('DiscountCodeModal — end date in the past (card #401)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Bijwerken' }));
 
     expect(props.onSave).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Card #681, bug 10: the picked day is a Dutch calendar day, whatever zone the
+// browser is in (fn_apply_discount_code compares Amsterdam days).
+describe('DiscountCodeModal — Dutch days in other browser zones (card #681, bug 10)', () => {
+  const originalTimeZone = process.env.TZ;
+
+  afterEach(() => {
+    vi.useRealTimers();
+    if (originalTimeZone === undefined) {
+      delete process.env.TZ;
+      return;
+    }
+    process.env.TZ = originalTimeZone;
+  });
+
+  async function createCodeEndingOn(container: HTMLElement, endDate: string) {
+    await userEvent.type(screen.getByPlaceholderText('BIJVOORBEELD2026'), 'NIEUW');
+    await userEvent.type(getSpinbuttons()[0], '10');
+    const [, endDateInput] = getDateInputs(container);
+    fireEvent.change(endDateInput, { target: { value: endDate } });
+    await userEvent.click(screen.getByRole('button', { name: /Aanmaken|Opslaan|Toevoegen/ }));
+  }
+
+  it('shows the start of an Amsterdam day on that day in the date input', () => {
+    process.env.TZ = 'America/Los_Angeles';
+    // 5 Jul 00:00 in Amsterdam is still 4 Jul in UTC.
+    const code = buildDiscountCode({
+      starts_at: '2026-07-04T22:00:00+00:00',
+      expires_at: '2026-07-31T21:59:59+00:00',
+    });
+    const { container } = renderModal({ editingCode: code });
+
+    const [startdatum, einddatum] = getDateInputs(container);
+    expect(startdatum).toHaveValue('2026-07-05');
+    expect(einddatum).toHaveValue('2026-07-31');
+  });
+
+  it('accepts an end date of today in Amsterdam for a browser that is already a day ahead', async () => {
+    process.env.TZ = 'Pacific/Auckland';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 5 Dec 21:00 in Amsterdam, 6 Dec 10:00 in Auckland.
+    vi.setSystemTime(new Date('2026-12-05T20:00:00Z'));
+    const { props, container } = renderModal({ editingCode: null });
+
+    await createCodeEndingOn(container, '2026-12-05');
+
+    expect(props.onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses an end date that is over in Amsterdam for a browser that is still a day behind', async () => {
+    process.env.TZ = 'Pacific/Pago_Pago';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 6 Dec 06:00 in Amsterdam, 5 Dec 18:00 in Pago Pago.
+    vi.setSystemTime(new Date('2026-12-06T05:00:00Z'));
+    const { props, container } = renderModal({ editingCode: null });
+
+    await createCodeEndingOn(container, '2026-12-05');
+
+    expect(screen.getByText('Einddatum mag niet in het verleden liggen')).toBeInTheDocument();
+    expect(props.onSave).not.toHaveBeenCalled();
   });
 });

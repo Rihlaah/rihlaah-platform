@@ -139,6 +139,25 @@ describe('viewDocument', () => {
     });
   });
 
+  it('sends the traveller of a Hajj registration document', async () => {
+    const { viewDocument } = await importRepository();
+    const fetchMock = mockFetch(buildFakeResponse({ ok: true, status: HTTP_OK }));
+
+    await viewDocument({
+      source: 'hajj_registrations',
+      documentId: 'registration-1',
+      documentKind: 'passport',
+      personId: 'person-2',
+    });
+
+    expect(JSON.parse(lastRequestInit(fetchMock).body as string)).toEqual({
+      source: 'hajj_registrations',
+      documentId: 'registration-1',
+      documentKind: 'passport',
+      personId: 'person-2',
+    });
+  });
+
   it('throws a reauth_required error when the window does not cover the document', async () => {
     const { viewDocument } = await importRepository();
     mockFetch(buildErrorResponse(HTTP_UNAUTHORIZED, 'reauth_required', 'Password required'));

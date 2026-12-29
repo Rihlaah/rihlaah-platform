@@ -36,6 +36,7 @@ async function rpcFake(name: string, args: unknown) {
 vi.mock('@supabase/ssr', () => ({
   createServerClient: (_url: string, _key: string, options: { cookies: CookieAdapter }) => ({
     auth: {
+      getSession: async () => ({ data: { session: null } }),
       getUser: async () => ({ data: { user: authUser } }),
       signOut: async () => {
         signOut();
@@ -67,7 +68,7 @@ function grantActingOrg(organizationId: string) {
 
 function signInWith(...rows: string[][]) {
   authUser = { id: 'auth-user-1' };
-  roleRows = rows.map((role) => ({ role, status: 'active' }));
+  roleRows = rows.map((role) => ({ role, status: 'active', login_app_id: null }));
 }
 
 beforeEach(() => {

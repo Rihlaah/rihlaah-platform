@@ -86,6 +86,15 @@ function makeTripPilgrimsBuilder() {
   };
 }
 
+// Card #680: no guide is placed in any room, so no room is frozen and the run is unchanged.
+function makeRoomGuideAssignmentsBuilder() {
+  return {
+    select: () => ({
+      eq: () => Promise.resolve({ data: [], error: null }),
+    }),
+  };
+}
+
 const fromMock = vi.fn((table: string) => {
   if (table === 'room_availability') {
     return makeRoomAvailabilityBuilder();
@@ -93,11 +102,18 @@ const fromMock = vi.fn((table: string) => {
   if (table === 'room_assignments') {
     return makeRoomAssignmentsBuilder();
   }
+  if (table === 'room_guide_assignments') {
+    return makeRoomGuideAssignmentsBuilder();
+  }
   if (table === 'trip_pilgrims') {
     return makeTripPilgrimsBuilder();
   }
   if (table === 'room_type_counts') {
     return makeRoomTypeCountsBuilder();
+  }
+  // Card #803: no hotel of the trip is an upgrade hotel, so nothing is filtered.
+  if (table === 'trip_accommodations') {
+    return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
   }
   throw new Error(`Unexpected table in test: ${table}`);
 });

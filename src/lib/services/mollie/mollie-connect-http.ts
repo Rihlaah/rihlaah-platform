@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
-import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 import {
   OrganizerAuthError,
   OrganizerForbiddenError,
 } from '@/lib/services/organizer/organizer-service-errors';
+import { authenticatePaymentConnect } from '@/lib/services/organizer/payment-connect-auth';
 import { MollieTransientError, PaymentConfigError } from '@/lib/services/payments/types';
 
 import { MollieConnectError } from './mollie-connect-errors';
@@ -15,8 +17,7 @@ import type { MollieConnectCaller } from './mollie-connect-service';
 import type { NextRequest } from 'next/server';
 
 // Shared plumbing of the bearer-authenticated Mollie connect routes: resolve
-// the caller (the organization always comes from the session, never from the
-// request), run the service, and map errors to safe responses.
+// the caller (an organizer of the requested organization), run the service, and map errors to safe responses.
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
@@ -26,6 +27,7 @@ const HTTP_SERVICE_UNAVAILABLE = 503;
 const MOLLIE_UNAVAILABLE_MESSAGE = 'Mollie is tijdelijk niet bereikbaar, probeer het later opnieuw';
 
 function alertUnhandled(routeName: string, error: unknown): void {
+  noteRouteError(error);
   console.error(`[mollie-connect/${routeName}]`, error);
   void sendAlert({
     severity: 'P1',
@@ -35,12 +37,15 @@ function alertUnhandled(routeName: string, error: unknown): void {
   });
 }
 
-export function mollieConnectErrorResponse(error: unknown, routeName: string): NextResponse {
+export async function mollieConnectErrorResponse(
+  error: unknown,
+  routeName: string,
+): Promise<NextResponse> {
   if (error instanceof OrganizerAuthError) {
-    return apiError(API_ERRORS.UNAUTHORIZED, HTTP_UNAUTHORIZED);
+    return apiError(await serverMessage('access.unauthorized'), HTTP_UNAUTHORIZED);
   }
   if (error instanceof OrganizerForbiddenError) {
-    return apiError(API_ERRORS.UNAUTHORIZED, HTTP_FORBIDDEN);
+    return apiError(await serverMessage('access.unauthorized'), HTTP_FORBIDDEN);
   }
   if (error instanceof MollieConnectError) {
     return NextResponse.json(
@@ -55,7 +60,10 @@ export function mollieConnectErrorResponse(error: unknown, routeName: string): N
     );
   }
   alertUnhandled(routeName, error);
-  const message = error instanceof PaymentConfigError ? API_ERRORS.CONFIG : API_ERRORS.INTERNAL;
+  const message =
+    error instanceof PaymentConfigError
+      ? await serverMessage('errors.serverConfiguration')
+      : await serverMessage('errors.internal');
   return apiError(message, HTTP_INTERNAL_SERVER_ERROR);
 }
 
@@ -65,7 +73,7 @@ export async function handleMollieConnectRequest<T>(
   run: (caller: MollieConnectCaller) => Promise<T>,
 ): Promise<NextResponse> {
   try {
-    const caller = await authenticateOrganizer(req.headers.get('authorization'));
+    const caller = await authenticatePaymentConnect(req.headers);
     return NextResponse.json(await run(caller));
   } catch (error) {
     return mollieConnectErrorResponse(error, routeName);

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import {
   AdminOrgSessionRequestError,
@@ -10,27 +11,37 @@ import {
   fetchAdminPickerOrganizations,
   startAdminGrant,
 } from '@/lib/admin-org-session/client';
+import {
+  type AdminSecondFactorGap,
+  detectAdminSecondFactorGap,
+} from '@/lib/auth/admin-second-factor';
 import { setCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import AdminOrganizationPicker from '@/components/admin-org-session/AdminOrganizationPicker';
+import AdminSecondFactorNotice from '@/components/admin-org-session/AdminSecondFactorNotice';
 import Logo from '@/components/layout/Logo';
 
 import type { AdminPickerOrganization } from '@/lib/admin-org-session/types';
 
-const GENERIC_ERROR = 'Er is een fout opgetreden. Probeer het opnieuw.';
+// Catalog keys (namespace `auth`), translated where the message is drawn.
+const GENERIC_ERROR_KEY = 'login.genericError';
 const NOT_ADMIN_PATH = '/dashboard';
 const ORGANIZER_DASHBOARD_PATH = '/dashboard/organisator';
 
-function resolveStartErrorMessage(error: unknown): string {
+function isForbidden(error: unknown): boolean {
+  return error instanceof AdminOrgSessionRequestError && error.status === 403;
+}
+
+function resolveStartErrorKey(error: unknown): string {
   if (error instanceof AdminOrgSessionRequestError) {
     if (error.status === 403) {
-      return 'Je hebt geen rechten om deze organisatie te beheren.';
+      return 'selectOrganization.forbidden';
     }
     if (error.status === 404) {
-      return 'Organisatie niet gevonden.';
+      return 'selectOrganization.notFound';
     }
   }
-  return GENERIC_ERROR;
+  return GENERIC_ERROR_KEY;
 }
 
 // The admin came here to switch (or to pick for the first time); any grant
@@ -44,7 +55,7 @@ async function endExistingGrantIfAny(): Promise<void> {
 }
 
 interface LoadErrorHandlers {
-  onNotAdmin: () => void;
+  onNotAdmin: () => void | Promise<void>;
   setLoadError: (value: string | null) => void;
   setLoading: (value: boolean) => void;
 }
@@ -57,11 +68,11 @@ function handleLoadError(error: unknown, active: boolean, handlers: LoadErrorHan
     handlers.onNotAdmin();
     return;
   }
-  handlers.setLoadError(GENERIC_ERROR);
+  handlers.setLoadError(GENERIC_ERROR_KEY);
   handlers.setLoading(false);
 }
 
-function useAdminPickerOrganizations(onNotAdmin: () => void) {
+function useAdminPickerOrganizations(onNotAdmin: () => void | Promise<void>) {
   const [organizations, setOrganizations] = useState<AdminPickerOrganization[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -91,7 +102,7 @@ function useAdminPickerOrganizations(onNotAdmin: () => void) {
   return { organizations, loading, loadError };
 }
 
-function useConfirmOrganization() {
+function useConfirmOrganization(onSecondFactorGap: (gap: AdminSecondFactorGap) => void) {
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
 
@@ -106,7 +117,12 @@ function useConfirmOrganization() {
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(ORGANIZER_DASHBOARD_PATH);
     } catch (error) {
-      setConfirmError(resolveStartErrorMessage(error));
+      const gap = isForbidden(error) ? await detectAdminSecondFactorGap() : null;
+      if (gap) {
+        onSecondFactorGap(gap);
+      } else {
+        setConfirmError(resolveStartErrorKey(error));
+      }
       setConfirming(false);
     }
   };
@@ -114,8 +130,9 @@ function useConfirmOrganization() {
   return { confirm, confirmError, confirming };
 }
 
-function PickerNotice({ message }: { message: string | null }) {
-  if (!message) {
+function PickerNotice({ messageKey }: { messageKey: string | null }) {
+  const translate = useTranslations('auth');
+  if (!messageKey) {
     return null;
   }
   return (
@@ -123,16 +140,26 @@ function PickerNotice({ message }: { message: string | null }) {
       role="alert"
       className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600"
     >
-      {message}
+      {translate(messageKey)}
     </div>
   );
 }
 
 export default function SelectOrganizationPage() {
   const router = useRouter();
-  const handleNotAdmin = useCallback(() => router.replace(NOT_ADMIN_PATH), [router]);
+  const translate = useTranslations('auth.selectOrganization');
+  const translateCommon = useTranslations('common.status');
+  const [secondFactorGap, setSecondFactorGap] = useState<AdminSecondFactorGap | null>(null);
+  const handleNotAdmin = useCallback(async () => {
+    const gap = await detectAdminSecondFactorGap();
+    if (gap) {
+      setSecondFactorGap(gap);
+      return;
+    }
+    router.replace(NOT_ADMIN_PATH);
+  }, [router]);
   const { organizations, loading, loadError } = useAdminPickerOrganizations(handleNotAdmin);
-  const { confirm, confirmError, confirming } = useConfirmOrganization();
+  const { confirm, confirmError, confirming } = useConfirmOrganization(setSecondFactorGap);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
@@ -141,14 +168,13 @@ export default function SelectOrganizationPage() {
           <Logo size="2xl" showTagline={false} />
         </div>
         <div className="rounded-lg bg-white p-8 shadow-sm">
-          <h1 className="text-xl font-bold text-gray-900">Kies een organisatie</h1>
-          <p className="mt-1 text-sm text-gray-600">
-            Je werkt daarna als organisator van deze organisatie.
-          </p>
-          <PickerNotice message={loadError || confirmError} />
+          <h1 className="text-xl font-bold text-gray-900">{translate('title')}</h1>
+          <p className="mt-1 text-sm text-gray-600">{translate('intro')}</p>
+          <PickerNotice messageKey={loadError || confirmError} />
+          {secondFactorGap && <AdminSecondFactorNotice gap={secondFactorGap} />}
           <div className="mt-6">
-            {loading ? (
-              <p className="text-center text-gray-500">Laden...</p>
+            {loading && !secondFactorGap ? (
+              <p className="text-center text-gray-500">{translateCommon('loading')}</p>
             ) : (
               <AdminOrganizationPicker
                 organizations={organizations}

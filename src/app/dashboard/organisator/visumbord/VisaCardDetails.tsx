@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { CircleX, Clock, FileText, History, Info, TriangleAlert } from 'lucide-react';
 
 import {
@@ -8,6 +10,7 @@ import {
   getVisaCardMessage,
 } from '@/lib/visa/visa-board-logic';
 import SecureDocumentViewButton from '@/components/documents/SecureDocumentViewButton';
+import { useVisaText } from '@/hooks/useVisaText';
 
 import type { VisaBoardRow, VisaCardMessageKind } from '@/lib/types/visa-board';
 
@@ -44,7 +47,8 @@ function MessageIcon({ kind, row }: { kind: VisaCardMessageKind; row: VisaBoardR
 }
 
 function MessageChip({ row }: { row: VisaBoardRow }) {
-  const message = getVisaCardMessage(row);
+  const text = useVisaText();
+  const message = getVisaCardMessage(row, undefined, text);
   if (!message) {
     return null;
   }
@@ -55,20 +59,22 @@ function MessageChip({ row }: { row: VisaBoardRow }) {
       className={`flex items-start gap-1.5 rounded-md text-xs ${padding} ${CHIP_CLASSES[message.kind]}`}
     >
       <MessageIcon kind={message.kind} row={row} />
-      <span>{message.text}</span>
+      {/* A rejection reason is free text about the pilgrim. */}
+      <span data-ph-mask={message.kind === 'critical' || undefined}>{message.text}</span>
     </p>
   );
 }
 
 function PreviousRejectionChip({ row }: { row: VisaBoardRow }) {
-  const label = getPreviousRejectionLabel(row);
+  const text = useVisaText();
+  const label = getPreviousRejectionLabel(row, text);
   if (!label) {
     return null;
   }
   return (
     <p className="flex items-start gap-1.5 rounded-md border border-red-300 px-2 py-1 text-xs text-red-700">
       <CircleX aria-hidden className="mt-px h-3.5 w-3.5 shrink-0 text-red-600" />
-      <span>{label}</span>
+      <span data-ph-mask>{label}</span>
     </p>
   );
 }
@@ -80,6 +86,7 @@ function VisaDocumentButton({
   documentId: string;
   interactive: boolean;
 }) {
+  const { translate } = useVisaText();
   const className =
     'flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50';
   if (!interactive) {
@@ -94,26 +101,38 @@ function VisaDocumentButton({
       source="pilgrim_documents"
       documentId={documentId}
       className={className}
-      title="Bekijk visumdocument"
+      title={translate('card.viewDocument')}
     >
       <FileText aria-hidden className="h-4 w-4" />
-      <span className="sr-only">Bekijk visumdocument</span>
+      <span className="sr-only">{translate('card.viewDocument')}</span>
     </SecureDocumentViewButton>
   );
 }
 
 function ApprovedVisaDetails({ row, interactive }: { row: VisaBoardRow; interactive: boolean }) {
+  const translate = useTranslations('bookings.visa');
   const summary = getApprovedVisaSummary(row);
   if (!summary) {
     return null;
   }
   return (
     <div className="flex items-end justify-between gap-2">
-      <div className="text-xs text-gray-700">
+      <div className="text-xs text-gray-700" data-ph-mask>
         <p>
-          Geldig t/m <strong className="font-semibold text-gray-900">{summary.validUntil}</strong>
+          {translate.rich('card.validUntil', {
+            date: summary.validUntil,
+            strong: (chunks) => (
+              <strong className="font-semibold text-gray-900">
+                <bdi>{chunks}</bdi>
+              </strong>
+            ),
+          })}
         </p>
-        {summary.visaNumber && <p className="text-gray-500">Visumnr. {summary.visaNumber}</p>}
+        {summary.visaNumber && (
+          <p className="text-gray-500">
+            {translate('card.visaNumber', { number: summary.visaNumber })}
+          </p>
+        )}
       </div>
       {summary.documentId && (
         <div data-no-drag>

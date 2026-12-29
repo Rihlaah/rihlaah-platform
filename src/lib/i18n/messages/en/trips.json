@@ -1,0 +1,1399 @@
+{
+  "status": {
+    "planned": "Planned",
+    "on_trip": "On trip",
+    "archived": "Archived"
+  },
+  "guides": {
+    "unassigned": "Not assigned yet",
+    "checkbox": {
+      "legend": "Guides",
+      "empty": "There are no guides in this company yet"
+    },
+    "list": {
+      "title": "Guides",
+      "count": "{count, plural, one {{count} guide} other {{count} guides}}",
+      "search": "Search",
+      "add": "Add new guide",
+      "emptySearch": "No guides found that start with \"{searchTerm}\"",
+      "empty": "No guides found",
+      "loadFailed": "An error occurred while loading the guides.",
+      "notLinked": "Not linked to an active trip group",
+      "columns": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "email": "Email address",
+        "mobile": "Mobile",
+        "group": "Group"
+      }
+    },
+    "new": {
+      "title": "New guide",
+      "subtitle": "Add a new guide to your organisation",
+      "errors": {
+        "photoType": "Only JPEG, PNG and WebP files are allowed",
+        "photoSize": "The file is too large. The maximum size is 5MB",
+        "noOrganization": "No organisation found",
+        "createFailed": "An error occurred while creating the guide"
+      },
+      "sections": {
+        "photo": "Profile photo",
+        "personal": "Personal details",
+        "contact": "Contact details",
+        "emergency": "Emergency contact",
+        "documents": "Travel and document information",
+        "medical": "Medical and special needs"
+      },
+      "photo": {
+        "preview": "Profile photo preview",
+        "hint": "JPEG, PNG or WebP. Maximum 5MB."
+      },
+      "fields": {
+        "firstName": "First name *",
+        "lastName": "Last name *",
+        "dateOfBirth": "Date of birth *",
+        "nationality": "Nationality *",
+        "gender": "Gender *",
+        "preferredLanguage": "Preferred language *",
+        "status": "Status",
+        "statusActive": "Active",
+        "statusInactive": "Inactive",
+        "email": "Email address *",
+        "mobile": "Mobile *",
+        "address": "Address *",
+        "postalCode": "Postal code *",
+        "city": "City *",
+        "relationship": "Relationship *",
+        "fullName": "Full name *",
+        "passportNumber": "Passport number *",
+        "passportExpiry": "Passport expiry date *",
+        "visaStatus": "Visa status *",
+        "visaExpiry": "Visa expiry date",
+        "medicalConditions": "Medical conditions"
+      },
+      "actions": {
+        "create": "Create",
+        "toList": "Back to guides",
+        "creating": "Creating..."
+      }
+    },
+    "options": {
+      "languages": {
+        "dutch": "Dutch",
+        "arabicDarija": "Arabic (Darija)",
+        "arabicFusha": "Arabic (Fusha)",
+        "english": "English"
+      },
+      "relations": {
+        "partner": "Partner",
+        "parent": "Parent",
+        "child": "Child",
+        "sibling": "Brother/Sister",
+        "friend": "Friend",
+        "other": "Other"
+      },
+      "visa": {
+        "valid": "Valid",
+        "expired": "Expired",
+        "requested": "Requested",
+        "toRequest": "Still to request"
+      },
+      "gender": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "placeholders": {
+        "gender": "Select gender",
+        "preferredLanguage": "Select preferred language",
+        "relationship": "Select relationship",
+        "visaStatus": "Select status"
+      },
+      "visaStored": {
+        "valid": "Valid",
+        "expired": "Expired",
+        "requested": "Requested",
+        "toRequest": "To request"
+      }
+    },
+    "detail": {
+      "appOrganizerStatusConfirm": "This person is also a mobile organizer. The status applies to that access too. Continue?",
+      "travelStatus": {
+        "planned": "Planned",
+        "on_trip": "On trip",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "archived": "Archived",
+        "unknown": "Unknown"
+      },
+      "sections": {
+        "persoonsgegevens": "Personal details",
+        "contactgegevens": "Contact details",
+        "noodcontact": "Emergency contact",
+        "documentinformatie": "Travel and document information",
+        "medische": "Medical and special needs",
+        "travels": "Trips",
+        "documents": "Documents",
+        "access": "Access and app use",
+        "manage": "Management"
+      },
+      "actions": {
+        "cancelEdit": "Cancel",
+        "upload": "Upload",
+        "uploading": "Uploading..."
+      },
+      "fields": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "gender": "Gender",
+        "dateOfBirth": "Date of birth",
+        "nationality": "Nationality",
+        "preferredLanguage": "Preferred language",
+        "email": "Email address",
+        "mobile": "Mobile",
+        "address": "Address",
+        "postalCode": "Postal code",
+        "city": "City",
+        "relationship": "Relationship",
+        "fullName": "Full name",
+        "passportNumber": "Passport number",
+        "passportExpiry": "Passport expiry date",
+        "visaStatus": "Visa status",
+        "visaExpiry": "Visa expiry date",
+        "medicalConditions": "Medical conditions",
+        "medicalPlaceholder": "Enter any relevant medical information...",
+        "medicalNone": "None"
+      },
+      "travels": {
+        "date": "Trip date",
+        "trip": "Trip",
+        "status": "Trip status",
+        "empty": "No trips found.",
+        "open": "Open trip"
+      },
+      "documents": {
+        "name": "Name",
+        "uploadDate": "Upload date",
+        "empty": "No documents found.",
+        "view": "View document",
+        "download": "Download document",
+        "overwrite": "Replace document",
+        "delete": "Delete document",
+        "confirmDelete": "Are you sure you want to delete this document? This action cannot be undone.",
+        "types": {
+          "paspoort": "Passport",
+          "visum": "Visa",
+          "certificaat": "Certificate",
+          "verzekering": "Insurance",
+          "overig": "Other"
+        }
+      },
+      "access": {
+        "accountStatus": "Account status",
+        "lastLogin": "Last app login",
+        "lastLoginNone": "None",
+        "appVersion": "App version",
+        "appNotOpened": "Not opened yet",
+        "documentVerification": "Document verification status",
+        "statuses": {
+          "active": "Active",
+          "inactive": "Inactive",
+          "pending": "Pending",
+          "complete": "Complete"
+        }
+      },
+      "manage": {
+        "resetPassword": "Reset password",
+        "anonymize": "Anonymise (GDPR)",
+        "delete": "Delete guide",
+        "deactivate": "Deactivate account",
+        "activate": "Activate account"
+      },
+      "deleteModal": {
+        "title": "Delete guide",
+        "message": "Are you sure you want to delete this guide? This cannot be undone. Type 'delete' to confirm.",
+        "confirmationText": "delete"
+      },
+      "errors": {
+        "title": "Error",
+        "notFound": "Guide not found",
+        "noOrganization": "No organisation found for this user",
+        "noAccess": "You do not have access to this guide",
+        "loadFailed": "An error occurred while loading the guide data",
+        "saveFailed": "An error occurred while saving the guide",
+        "deleteFailed": "An error occurred while deleting the guide",
+        "statusFailed": "An error occurred while changing the account status",
+        "photoNotImage": "Only images are allowed",
+        "photoTooLarge": "The file is too large. Maximum 5MB allowed",
+        "photoUploadFallback": "Upload failed",
+        "photoUploadFailed": "An error occurred while uploading the photo",
+        "documentTypes": "Only PDF, image, Word and Excel files are allowed",
+        "documentUploadFailed": "An error occurred while uploading the document",
+        "documentOverwriteFailed": "An error occurred while replacing the document",
+        "documentDeleteFailed": "An error occurred while deleting the document"
+      },
+      "back": "Back to Guides"
+    },
+    "serverMessages": {
+      "accountFailed": "The guide's account could not be created. Try again later.",
+      "notAuthorized": "Not authorized. Sign in again.",
+      "profileNotFound": "Your user profile could not be found.",
+      "onlyOrganizers": "Only organizers can add guides.",
+      "ownOrganization": "You can only add guides for your own organisation.",
+      "unexpected": "An unexpected error occurred.",
+      "added": "Guide added. An email has been sent to the address provided.",
+      "addedWithoutAccountPages": "Guide added, but no activation e-mail was sent: no account pages are set up for this app.",
+      "leadGuideOf": "This guide is the lead guide of {trips}. Assign another lead guide first.",
+      "unnamedTrip": "a trip",
+      "appDisabled": "This company's app is disabled: no people can be added."
+    },
+    "profileErrors": {
+      "checkUser": "Error checking the user: {detail}",
+      "updateRoles": "Error updating the roles: {detail}",
+      "createUser": "Error creating the user: {detail}",
+      "checkGuide": "Error checking the guide: {detail}",
+      "updateGuide": "Error updating the guide: {detail}",
+      "createGuide": "Error creating the guide: {detail}"
+    }
+  },
+  "list": {
+    "title": "Trips",
+    "newTrip": "Create new trip",
+    "columns": {
+      "tripName": "Trip name",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "groups": "Groups",
+      "pilgrims": "Pilgrims",
+      "guides": "Guides",
+      "status": "Status"
+    },
+    "emptySearch": "No trips found with \"{searchTerm}\" in the trip name",
+    "empty": "No trips found",
+    "loadError": "Something went wrong while loading the trips",
+    "limitTitle": "Maximum number of trips reached",
+    "limitReached": "The maximum of {maxTrips} active trips has been reached. New trips cannot be created. Contact your account manager to change your licence.",
+    "noSubscription": "No active subscription found. Contact your account manager."
+  },
+  "settings": {
+    "title": "Default settings for trips",
+    "loadError": "Something went wrong while loading the settings",
+    "saveError": "Something went wrong while saving the settings",
+    "paymentReminderInvalid": "Payment reminder: choose a whole number of days between 1 and 60.",
+    "maxGroupSize": "Maximum group size",
+    "notifyOnScheduleChange": "Push notification when the trip schedule changes",
+    "appAccess": {
+      "title": "App access for pilgrims",
+      "defaultHint": "This applies to new trips. Existing trips do not change.",
+      "mode": {
+        "after_deposit": "Directly after the deposit",
+        "days_before": "From a number of days before departure, after the deposit",
+        "off": "No app access"
+      },
+      "days": "Days before departure",
+      "daysInvalid": "App access: enter a whole number of days from 0 to 365.",
+      "previewFailed": "The effect of this change could not be calculated. Nothing was saved.",
+      "saveFailed": "The app access could not be saved.",
+      "confirmTitle": "Change app access",
+      "mails": "{count, plural, one {# account gets} other {# accounts get}} an e-mail now.",
+      "losing": "{count, plural, one {# pilgrim loses} other {# pilgrims lose}} access to this trip immediately.",
+      "regaining": "{count, plural, one {# pilgrim gets} other {# pilgrims get}} access back immediately, without a new e-mail.",
+      "noEffect": "No e-mails go out now and nobody loses access.",
+      "proceed": "Continue?"
+    },
+    "surveyDays": "Send survey number of days after the trip",
+    "appAccessLabel": "App access ends (days after the trip)",
+    "appAccessHint": "Pilgrims and guides of this trip can no longer sign in to the app this many days after the return, unless they have another current or upcoming trip.",
+    "paymentReminder": "Payment reminder (days before departure)",
+    "paymentReminderShort": "Payment reminder",
+    "decrease": "Decrease {label}",
+    "increase": "Increase {label}"
+  },
+  "detail": {
+    "errors": {
+      "archivedSchedule": "The schedule of archived trips cannot be created or edited",
+      "archivedNoEdit": "This trip is archived and can no longer be edited",
+      "noChanges": "No changes to save",
+      "saveFailed": "Something went wrong while saving",
+      "flightSaveFailed": "Could not save the flight",
+      "deleteTripFailed": "Something went wrong while deleting the trip.",
+      "archivedPilgrimRemove": "Pilgrims cannot be removed from an archived trip",
+      "removePilgrimFailed": "Something went wrong while removing the pilgrim from the trip.",
+      "createGroupFailed": "Something went wrong while creating the group",
+      "archivedPilgrimAdd": "Pilgrims cannot be added to an archived trip",
+      "tripInfoMissing": "Trip or organisation information is missing",
+      "loadAvailablePilgrimsFailed": "Something went wrong while loading the available pilgrims",
+      "selectRoomType": "Select a room type",
+      "addPilgrimFailed": "Something went wrong while adding the pilgrim to the trip",
+      "refreshGroupsFailed": "Something went wrong while refreshing the groups.",
+      "settingUpdateFailed": "Something went wrong while updating the setting",
+      "paymentReminderInvalid": "Payment reminder: choose a whole number of days between 1 and 60."
+    },
+    "bookingSettings": {
+      "errors": {
+        "loadFailed": "Something went wrong while loading the settings",
+        "imageType": "Only JPEG, PNG, WebP and SVG files are allowed",
+        "photoType": "Only JPEG, PNG and WebP files are allowed",
+        "imageTooLarge": "The file is too large. Maximum 5MB allowed",
+        "uploadFailed": "Upload failed",
+        "tripIdMissing": "Trip ID is missing",
+        "organizationIdMissing": "Organisation ID is missing",
+        "roomTypeNotFound": "Room type not found",
+        "extraNotFound": "Extra not found",
+        "uploadHeaderFailed": "Something went wrong while uploading the cover photo",
+        "uploadRoomTypeFailed": "Something went wrong while uploading the room type photo",
+        "uploadExtraFailed": "Something went wrong while uploading the extra photo",
+        "saveFailed": "Something went wrong while saving the settings",
+        "invalidPersons": "Check the people configuration: it still contains invalid rows.",
+        "extraCategoryRequired": "Choose a category for each extra before you save.",
+        "fixInvalidRows": "Fix the invalid rows before you save."
+      },
+      "saved": "Settings saved successfully",
+      "bookingUrl": "Booking URL",
+      "copyUrl": "Copy URL",
+      "sections": {
+        "bookable": "Trip bookable online",
+        "modal": "Trip information dialog",
+        "persons": "People",
+        "roomTypes": "Room types",
+        "extras": "Extras",
+        "deposit": "Deposit",
+        "paymentMethods": "Payment methods",
+        "tripInfo": "Trip information",
+        "faq": "Frequently asked questions",
+        "gallery": "Gallery photos"
+      },
+      "soldOut": "Trip sold out",
+      "departedToggleTooltip": "This trip can no longer be published online because the trip has already started.",
+      "departedUrlNote": "This booking page is no longer online because the trip has already started.",
+      "publicPagesOffNotice": "This organization's website is connected through the API. Rihlaah therefore does not create a booking link: the website shows this trip itself and fetches the details through the API. Contact the administrator if this is not correct.",
+      "slugLabel": "Short name of the trip",
+      "coverPhoto": "Cover photo",
+      "noCoverPhoto": "No cover photo uploaded",
+      "coverPhotos": "Cover photos",
+      "coverPhotosHint": "The first photo is the main cover photo. Up to {max} photos, JPEG, PNG or WebP, 5 MB each.",
+      "addCoverPhotos": "Add cover photos",
+      "galleryPhoto": "Gallery photo",
+      "galleryPhotosHint": "Shown in the photo gallery of the trip page. Up to {max} photos, JPEG, PNG or WebP, 5 MB each.",
+      "addGalleryPhotos": "Add gallery photos",
+      "noGalleryPhotos": "No gallery photos uploaded",
+      "videoPlaceholder": "https://www.youtube.com/watch?v=...",
+      "videoHint": "Shown as the last item of the photo gallery at the top of the booking page.",
+      "videoInvalid": "This is not a valid YouTube link. Use for example https://www.youtube.com/watch?v=... or https://youtu.be/...",
+      "addVideo": "Add video",
+      "videoLinkLabel": "YouTube link",
+      "videoConfirm": "Add",
+      "videoCancel": "Cancel",
+      "videoTileLabel": "Video",
+      "removeVideo": "Remove video",
+      "videoTileAria": "Video: {url}",
+      "photoCount": "{count} of {max} photos",
+      "photoLimitReached": "The maximum of {max} photos has been reached.",
+      "movePhotoEarlier": "Move photo {number} earlier",
+      "movePhotoLater": "Move photo {number} later",
+      "removePhoto": "Remove photo {number}",
+      "mainPhoto": "Main",
+      "tooManyPhotos": "The maximum of {max} photos was reached: {count} of the chosen files were added, the rest were skipped.",
+      "groupPlaceholder": "Optional, e.g. Payments",
+      "promotionLabel": "Promotion label",
+      "promotionPlaceholder": "Mega deal!",
+      "textField": "Text field {number}",
+      "headers": {
+        "order": "Order",
+        "name": "Name",
+        "description": "Description",
+        "category": "Category",
+        "minAge": "Minimum age",
+        "maxAge": "Maximum age",
+        "priceRule": "Price rule",
+        "amount": "Amount (€)",
+        "roomOccupancy": "Room occupancy",
+        "singular": "Singular",
+        "actions": "Actions",
+        "age": "Age",
+        "occupancy": "Occupancy",
+        "photo": "Photo",
+        "pricePerPerson": "Price per person",
+        "visible": "Visible",
+        "question": "Question",
+        "answer": "Answer",
+        "group": "Group"
+      },
+      "noPersons": "No people configured",
+      "addType": "+ Add type",
+      "noRoomTypes": "No room types available",
+      "noRoomTypesAddAccommodations": "No room types available. Add accommodations to this trip first.",
+      "noExtras": "No extras configured",
+      "addExtra": "+ Add extra",
+      "paymentMethods": {
+        "ideal": "iDEAL",
+        "bancontact": "Bancontact",
+        "cards": "Credit/debit cards (EEA)",
+        "cash": "Cash payment"
+      },
+      "resetToTemplate": "Reset to template",
+      "insertVariables": "Insert variables:",
+      "insertVariableHint": "Click a variable to insert it at the cursor position in the editor above.",
+      "noFaq": "No FAQs configured",
+      "addQuestion": "+ Add question",
+      "deposit": {
+        "active": "Active",
+        "percentage": "Percentage"
+      },
+      "spokenLanguages": {
+        "title": "Spoken languages",
+        "help": "Use a different list for this trip than the organisation's. Empty means: the organisation's list.",
+        "allLanguages": "All languages",
+        "orgList": "The organisation's list",
+        "override": "Customised for this trip",
+        "cancel": "Cancel",
+        "save": "Save",
+        "saving": "Saving..."
+      },
+      "textItems": {
+        "heading": "Texts",
+        "hint": "Every text has a label. A website uses the label to choose which text is shown where. At most {max} texts.",
+        "labelPlaceholder": "Label, e.g. Hotel Mekka",
+        "valuePlaceholder": "Text",
+        "labelAria": "Label of text {number}",
+        "valueAria": "Text {number}",
+        "add": "Add text",
+        "remove": "Remove text {number}",
+        "moveEarlier": "Move text {number} up",
+        "moveLater": "Move text {number} down",
+        "empty": "No texts",
+        "fromOrganization": "from the organization settings",
+        "limitReached": "The maximum of {max} texts is reached.",
+        "errors": {
+          "emptyLabel": "Give every text a label.",
+          "duplicateLabel": "Each label can be used only once.",
+          "tooMany": "There are too many texts (at most {max})."
+        }
+      }
+    },
+    "flight": {
+      "loading": "Loading…",
+      "selectAirport": "Select airport",
+      "selectAirline": "Select airline",
+      "outbound": "Outbound flight",
+      "return": "Return flight",
+      "part": "Part {number}",
+      "edit": "Edit flight",
+      "noOutbound": "No outbound flight information available",
+      "noReturn": "No return flight information available",
+      "none": "No flight information available"
+    },
+    "notFound": {
+      "title": "Trip not found",
+      "message": "The requested trip could not be found.",
+      "back": "Back to trips"
+    },
+    "accommodation": {
+      "cityTitle": "City {number}",
+      "city": "City",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "hotel": "Hotel",
+      "selectHotel": "Select hotel",
+      "noHotels": "No hotels have been entered for {city} yet.",
+      "none": "No accommodation information available",
+      "imageAlt": "Accommodation image"
+    },
+    "transport": {
+      "route": "Route",
+      "type": "Transport type",
+      "selectType": "Select transport type",
+      "dateTime": "Date & time",
+      "types": {
+        "bus": "Bus",
+        "train": "Train",
+        "taxi": "Taxi",
+        "privateCar": "Private car"
+      },
+      "none": "No transport information available"
+    },
+    "tabs": {
+      "tripInfo": "Trip information",
+      "statistics": "Statistics & configuration",
+      "bookingSettings": "Booking settings"
+    },
+    "upload": {
+      "uploading": "Uploading...",
+      "replace": "Replace",
+      "upload": "Upload",
+      "photoFor": "Photo for {name}",
+      "extraFallbackName": "extra",
+      "roomTypeFallbackName": "room type",
+      "noPhoto": "No photo"
+    },
+    "fields": {
+      "startDate": "Start date",
+      "endDate": "End date",
+      "cityCount": "Number of cities",
+      "status": "Status"
+    },
+    "cancelShort": "Cancel",
+    "sections": {
+      "flight": "Flight",
+      "stay": "Accommodation",
+      "transport": "Transport",
+      "groups": "Groups",
+      "rooms": "Room allocation",
+      "schedule": "Trip schedule",
+      "bookingsRevenue": "Bookings & revenue",
+      "medical": "Medical and special needs",
+      "occupancy": "Room occupancy",
+      "configuration": "Configuration"
+    },
+    "pilgrims": {
+      "title": "Pilgrims",
+      "titleWithCount": "Pilgrims ({count})",
+      "titleFiltered": "Pilgrims ({shown} of {total})",
+      "columns": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "group": "Group",
+        "extras": "Extras",
+        "booking": "Booking",
+        "appStatus": "App status"
+      },
+      "noMatch": "No pilgrims found that match your search.",
+      "none": "No pilgrims are linked to this trip yet. Import pilgrims so they are added to a group automatically.",
+      "withoutBooking": "without booking",
+      "bookingFallback": "Booking",
+      "bookedTooltip": "You cannot remove this pilgrim from this trip, because the pilgrim is in a confirmed booking. Change the pilgrim's booking instead.",
+      "remove": "Remove",
+      "removing": "Removing..."
+    },
+    "groups": {
+      "creating": "Creating...",
+      "arrange": "Arrange groups",
+      "rearrange": "Rearrange groups",
+      "pilgrimCount": "{count, plural, one {1 pilgrim} other {{count} pilgrims}}",
+      "none": "No groups have been created yet. Click 'Arrange groups' to divide all pilgrims into groups automatically.",
+      "noGuide": "No guide assigned"
+    },
+    "rooms": {
+      "availability": "Room availability",
+      "entered": "Entered",
+      "notEntered": "Not entered"
+    },
+    "schedule": {
+      "creating": "Creating schedule...",
+      "create": "Create schedule",
+      "refresh": "Update the trip schedule with the latest trip details",
+      "none": "No trip schedule available"
+    },
+    "stats": {
+      "bookingCount": "Number of bookings",
+      "pilgrimCount": "Number of pilgrims",
+      "revenue": "Total revenue",
+      "bookingNumber": "Booking no.",
+      "date": "Date",
+      "amount": "Amount",
+      "status": {
+        "confirmed": "Confirmed",
+        "cancelled": "Cancelled",
+        "pending": "Pending"
+      },
+      "noBookings": "No bookings found",
+      "viewAllBookings": "View all bookings"
+    },
+    "medical": {
+      "none": "No medical data available",
+      "conditions": "Medical conditions",
+      "noConditions": "No medical conditions",
+      "wheelchairUsers": "Wheelchair users",
+      "wheelchair": "Wheelchair",
+      "noWheelchair": "No wheelchair",
+      "noWheelchairUsers": "No wheelchair users"
+    },
+    "occupancy": {
+      "noRoomData": "No room data available",
+      "noAccommodation": "No accommodation selected",
+      "occupiedRooms": "Occupied rooms",
+      "roomTitle": "Room {roomNumber}: {occupied}/{places} occupied",
+      "free": "- Free",
+      "occupied": "- Occupied"
+    },
+    "modals": {
+      "deleteTrip": {
+        "title": "Delete trip",
+        "message": "Are you sure you want to delete this trip? This cannot be undone. Type 'delete' to confirm.",
+        "confirmWord": "delete"
+      },
+      "overwriteSchedule": {
+        "title": "Overwrite trip schedule",
+        "message": "A schedule has already been created for this trip. Do you want to overwrite it?",
+        "confirm": "Overwrite"
+      },
+      "zeroPrice": {
+        "title": "Set the room price to €0?",
+        "message": "You have room types with a price of €0.00. These are not shown on the booking page. Do you want to continue?",
+        "confirm": "Confirm"
+      },
+      "addPilgrim": {
+        "title": "Add pilgrim to trip",
+        "roomType": "Room type",
+        "selectRoomType": "Select room type",
+        "back": "Back",
+        "adding": "Adding...",
+        "allLinked": "All pilgrims are already linked to a trip.",
+        "searchByName": "Search by name...",
+        "noAccountPages": "The pilgrim was added to the trip, but no activation e-mail was sent: no account pages are set up for this app."
+      },
+      "refreshGroups": {
+        "message": "Are you sure you want to rearrange all groups? All existing groups will be deleted and pilgrims will be reassigned based on the current maximum group size.",
+        "confirm": "Rearrange"
+      },
+      "removePilgrim": {
+        "title": "Remove pilgrim from trip",
+        "message": "Are you sure you want to remove the pilgrim from this trip?"
+      },
+      "deleteAccommodation": {
+        "title": "Delete accommodation",
+        "instruction": "Select which accommodation(s) you want to delete. You must delete {count} accommodation(s).",
+        "cityLine": "City {number}: {city}",
+        "hotelLine": "Hotel: {hotel}",
+        "notFilled": "Not filled in",
+        "confirm": "Delete ({selected}/{required})",
+        "mustSelect": "You must select exactly {count} accommodation(s) to delete"
+      },
+      "editFlight": {
+        "airline": "Airline",
+        "flightNumber": "Flight number",
+        "date": "Date",
+        "departureTime": "Departure time",
+        "arrivalTime": "Arrival time",
+        "departureAirport": "Departure airport",
+        "arrivalAirport": "Arrival airport"
+      }
+    }
+  },
+  "timeZone": {
+    "choose": "Choose time zone",
+    "places": {
+      "Europe_Amsterdam": "Netherlands",
+      "Asia_Riyadh": "Saudi Arabia",
+      "Europe_Brussels": "Belgium",
+      "Europe_Berlin": "Germany",
+      "Europe_Paris": "France",
+      "Europe_London": "United Kingdom",
+      "Europe_Madrid": "Spain",
+      "Europe_Rome": "Italy",
+      "Europe_Vienna": "Austria",
+      "Europe_Zurich": "Switzerland",
+      "Europe_Stockholm": "Sweden",
+      "Europe_Oslo": "Norway",
+      "Europe_Copenhagen": "Denmark",
+      "Europe_Istanbul": "Turkey",
+      "Africa_Casablanca": "Morocco",
+      "Africa_Algiers": "Algeria",
+      "Africa_Tunis": "Tunisia",
+      "Africa_Cairo": "Egypt",
+      "Asia_Dubai": "United Arab Emirates",
+      "Asia_Qatar": "Qatar",
+      "Asia_Kuwait": "Kuwait",
+      "Asia_Amman": "Jordan",
+      "Asia_Karachi": "Pakistan",
+      "Asia_Kolkata": "India",
+      "Asia_Jakarta": "Indonesia (west)",
+      "Asia_Kuala_Lumpur": "Malaysia",
+      "America_Paramaribo": "Suriname",
+      "America_New_York": "United States (east)"
+    },
+    "label": "Time zone",
+    "searchAria": "Search {label}",
+    "searchPlaceholder": "Search by place or GMT+3",
+    "localSuffix": " · local time",
+    "airportTime": "Local time at the airport ({gmt})",
+    "placeTime": "(local time)",
+    "deadline": "Deadline {time}",
+    "stayMessage": "On {date} the group stays in {place} ({gmt}).",
+    "stayAction": "Use {gmt}",
+    "dayOffset": "{sign}{count} {count, plural, one {day} other {days}}",
+    "flight": {
+      "departureLabel": "Departure time zone",
+      "arrivalLabel": "Arrival time zone",
+      "fromAirport": "{label}: {gmt} (from the airport)",
+      "noZone": "This airport has no time zone yet."
+    }
+  },
+  "createdBy": {
+    "text": "Created by Rihlaah administration on behalf of {organization}",
+    "fallbackOrganization": "the company"
+  },
+  "leadGuide": {
+    "label": "Lead guide",
+    "help": "This guide leads the trip, can see the whole trip in the app and is shown to the pilgrims as lead guide. If you choose nobody, the first guide of the first group is the lead guide.",
+    "optional": "(optional)",
+    "none": "No guide"
+  },
+  "createGroup": {
+    "title": "Add group",
+    "create": "Create",
+    "creating": "Creating..."
+  },
+  "schedule": {
+    "day": "Day {number} - {dayName} {date}",
+    "addActivity": "+ Activity",
+    "editActivity": "Edit activity",
+    "loading": "Loading trip schedule...",
+    "empty": "No trip schedule available",
+    "loadFailed": "An error occurred while loading the trip schedule",
+    "noActivities": "No group activities are planned for this day",
+    "columns": {
+      "time": "Time",
+      "activity": "Activity",
+      "description": "Description"
+    }
+  },
+  "activity": {
+    "titleNew": "New activity",
+    "titleEdit": "Edit activity",
+    "fields": {
+      "category": "Category",
+      "title": "Title",
+      "date": "Date",
+      "startTime": "Start time",
+      "deadline": "Deadline (optional)",
+      "deadlineShort": "Deadline",
+      "sendMethod": "Delivery method",
+      "sendNotification": "Send notification",
+      "responseType": "Response type",
+      "targetGroup": "Target group",
+      "description": "Description"
+    },
+    "deadlineZoneNote": "Same time zone as the start time ({gmt}).",
+    "types": {
+      "Actie": "Action",
+      "Vlucht": "Flight",
+      "Verblijf": "Stay",
+      "Transport": "Transport",
+      "Excursie": "Excursion"
+    },
+    "responseTypes": {
+      "no_response": "No response required",
+      "mark_read": "Mark as read",
+      "mark_done": "Mark as done",
+      "confirm_presence": "Confirm presence",
+      "participation_choice": "Participation choice"
+    },
+    "targets": {
+      "all": "All pilgrims",
+      "men": "Men",
+      "women": "Women",
+      "extra_care": "Extra support",
+      "menGroup": "Men {group}",
+      "womenGroup": "Women {group}"
+    },
+    "delete": "Delete",
+    "deleting": "Deleting...",
+    "cancel": "Cancel"
+  },
+  "notifications": {
+    "overduePayment": {
+      "departsIn": "The trip leaves in {days, plural, one {{days} day} other {{days} days}}."
+    },
+    "partialRoom": {
+      "placesBooked": "{remainder, plural, one {{remainder} of the {places} places is booked} other {{remainder} of the {places} places are booked}}"
+    },
+    "title": "Notifications",
+    "loading": "Loading...",
+    "totalOpen": "Total open",
+    "highUrgency": "High urgency",
+    "tabs": {
+      "current": "Current",
+      "history": "History"
+    },
+    "categories": {
+      "Financieel": "Financial",
+      "Operationeel": "Operational",
+      "Documentatie": "Documentation",
+      "PaymentFailed": "Failed payment"
+    },
+    "clearFilters": "Clear filters",
+    "emptyCurrent": "No open notifications",
+    "emptyHistory": "No notifications in the history",
+    "columns": {
+      "urgency": "Urgency",
+      "notification": "Notification",
+      "date": "Date"
+    },
+    "urgency": {
+      "high": "High",
+      "medium": "Medium",
+      "info": "Info"
+    },
+    "reopen": "Reopen notification",
+    "markResolved": "Mark as resolved"
+  },
+  "create": {
+    "title": "Create new trip",
+    "subtitle": "Step {step} of 5 - {stepName}",
+    "steps": {
+      "1": "Trip details",
+      "2": "Outbound flight",
+      "3": "Return flight",
+      "4": "Stay & route",
+      "5": "Logistics timeline"
+    },
+    "incompleteStep": "Fill in all fields in step {step} ({stepName}) before you continue.",
+    "tripType": {
+      "label": "Trip type",
+      "umrah": "Umrah",
+      "hajj": "Hajj",
+      "help": "This cannot be changed after the trip is created."
+    },
+    "nav": {
+      "previous": "Previous",
+      "cancel": "Cancel",
+      "next": "Next",
+      "create": "Create",
+      "creating": "Creating..."
+    },
+    "step1": {
+      "tripName": "Trip name",
+      "tripNamePlaceholder": "E.g. Umrah December 2025",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "guide": "Lead guide",
+      "guideHelp": "This guide leads the trip, can see the whole trip in the app and is shown to the pilgrims as lead guide. If you choose nobody, the first guide of the first group is the lead guide.",
+      "optional": "(optional)",
+      "selectGuide": "Select guide",
+      "cityCount": "Number of cities"
+    },
+    "flights": {
+      "addFlight": "+ Add flight",
+      "outbound": "Outbound flight",
+      "return": "Return flight",
+      "flightN": "Flight {number}",
+      "loading": "Loading…",
+      "selectAirport": "Select airport",
+      "selectAirline": "Select airline",
+      "remove": "Remove",
+      "flightNumber": "Flight number",
+      "date": "Date",
+      "lookup": "Look up",
+      "flightType": "Flight type",
+      "selectFlightType": "Select flight type",
+      "types": {
+        "Direct": "Direct",
+        "withStopover": "With a stopover"
+      },
+      "departureAirport": "Departure airport",
+      "arrivalAirport": "Arrival airport",
+      "departureTime": "Departure time",
+      "arrivalTime": "Arrival time",
+      "timePlaceholder": "hh:mm",
+      "airline": "Airline",
+      "lookupUnknownError": "Unknown error while fetching the flight details.",
+      "lookupFailed": "An error occurred while fetching the flight details.",
+      "segmentNotFound": "Flight segment not found",
+      "needNumberAndDate": "Fill in the flight number and the date first"
+    },
+    "stays": {
+      "intro": "Set the structure of your trip. Select the hotel and the number of nights for each city.",
+      "stayCity": "Stay in city {number}",
+      "city": "City",
+      "selectCity": "Select city",
+      "hotel": "Hotel",
+      "selectHotel": "Select hotel",
+      "noHotels": "No hotels have been entered for {city} yet.",
+      "nights": "Number of nights"
+    },
+    "timeline": {
+      "notFilledIn": "Not filled in",
+      "notSelected": "Not selected",
+      "nights": "{count, plural, one {{count} night} other {{count} nights}}",
+      "cityHeading": "City {number}",
+      "edit": "Edit",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "checkOutNeedsTransport": "Select the transport below first to calculate the time",
+      "adjustToOverride": "Adjust to override",
+      "outboundHeading": "Outbound flight",
+      "returnHeading": "Return flight",
+      "departureLine": "Departure: {time}",
+      "arrivalLine": "Arrival: {time}",
+      "arrivalAirportLabel": "Arrival airport:",
+      "departureAirportLabel": "Departure airport:",
+      "transportTo": "Transport to {place}",
+      "transportToAirport": "Transport to {airport}{from}",
+      "fromHotel": " (from {hotel})",
+      "airportFallback": "Airport",
+      "hotelFallback": "Hotel city 1",
+      "busTransfer": "Bus transfer",
+      "arrivalDeparture": "Departure time (after customs & baggage)",
+      "beforeFlightDeparture": "Departure time (before flight)",
+      "resetArrival": "Reset to automatic calculation (+1h)",
+      "resetDeparture": "Reset to automatic calculation (-7h)",
+      "manual": "Adjusted manually",
+      "autoArrival": "Calculated automatically (+1h after landing)",
+      "autoDeparture": "Calculated automatically (-7h before the flight departs)"
+    },
+    "transport": {
+      "between": "Transport between {from} and {to}",
+      "cityFallback": "City {number}",
+      "bus": "Bus",
+      "train": "Train",
+      "busDeparture": "Bus departure time",
+      "trainDeparture": "Train departure time",
+      "trainGenerator": "Train generator - 3 steps:",
+      "fillDepartureFirst": "Fill in the departure time first to see the steps",
+      "stepBusToStation": "1. Bus: Hotel → Station ({time})",
+      "stepTrain": "2. Train: Station → Station ({time})",
+      "stepBusToHotel": "3. Bus: Station → Hotel ({time})"
+    }
+  },
+  "rooms": {
+    "stay": {
+      "title": "Room allocation {city}",
+      "subtitle": "Drag a pilgrim or guide to a room. Dragging a pilgrim to the other hotel asks for confirmation.",
+      "subtitleOneHotel": "Drag a pilgrim or guide to a room.",
+      "cities": "Cities",
+      "cityWithHotels": "{city} ({count} hotels)",
+      "standard": "Standard",
+      "upgrade": "Upgrade",
+      "assign": "Assign automatically",
+      "otherHotel": "Pilgrim from another hotel",
+      "otherHotelBooked": "Booked another hotel",
+      "unplaced": "Not placed ({count})",
+      "dragHint": "drag to a room",
+      "allPlaced": "Everyone has a room. Drag someone here to free the room.",
+      "dragInstructions": "Press space to pick someone up, use the arrow keys to go to a room and press space again to place. Escape cancels.",
+      "room": "Room {number}",
+      "freeBeds": "{count, plural, one {{count} place free} other {{count} places free}}",
+      "loading": "Loading",
+      "missingRoomType": "No {roomType} room in {hotel}. Add this room type under Room availability or place {name} by hand.",
+      "confirm": {
+        "title": "Place a pilgrim from another hotel",
+        "question": "{name} booked {booked}. Place in {hotel} anyway?",
+        "leaves": "{name} leaves room {room} in {hotel}.",
+        "unchanged": "The booking and the price do not change.",
+        "place": "Place anyway"
+      },
+      "rerun": {
+        "title": "Run the automatic allocation again?",
+        "intro": "The current allocation of <strong>{hotel}</strong> is cleared.",
+        "kept": "{count, plural, one {This pilgrim was placed on purpose in another hotel than booked and stays; the bed counts as taken:} other {These pilgrims were placed on purpose in another hotel than booked and stay; the beds count as taken:}}",
+        "keptRoom": "{name} · booked {booked} · room {room} in {hotel}",
+        "keptHotel": "{name} · booked {booked} · in {hotel}",
+        "rest": "Other manual placements are cleared. Rooms with a guide stay as they are.",
+        "start": "Assign again"
+      },
+      "picker": {
+        "title": "Pilgrim from another hotel",
+        "pilgrim": "Pilgrim",
+        "room": "Room in {hotel}",
+        "choosePilgrim": "Choose a pilgrim",
+        "chooseRoom": "Choose a room",
+        "roomOption": "Room {number} ({type}, {taken}/{places})",
+        "none": "Nobody from another hotel can be placed here.",
+        "next": "Continue"
+      }
+    },
+    "page": {
+      "back": "Back",
+      "notFilledIn": "Not filled in",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out"
+    },
+    "availability": {
+      "title": "Room availability",
+      "roomType": "Room type",
+      "roomCount": "Number of rooms",
+      "capacity": "Capacity",
+      "remarks": "Remarks",
+      "selectRoomType": "Select room type",
+      "enterQuantity": "Enter a number",
+      "capacityPerRoom": "Capacity per room",
+      "addRoomType": "+ Room type",
+      "roomTypeOption": "{count}-person",
+      "empty": "No room availability has been entered yet.",
+      "copyFromOther": "Copy from another accommodation",
+      "enterManually": "Enter manually"
+    },
+    "allocation": {
+      "title": "Room allocation",
+      "empty": "No room allocation has been done yet. Enter the room availability and then start the room allocation.",
+      "noMatches": "No rooms found that match your search."
+    },
+    "unassigned": {
+      "fallbackReason": "Not assigned"
+    },
+    "copy": {
+      "title": "Copy room data",
+      "intro": "Select the accommodation whose room availability and room allocation you want to copy:",
+      "none": "No other accommodations with room data found.",
+      "roomTypesAvailable": "{count, plural, one {{count} room type available} other {{count} room types available}}"
+    },
+    "modals": {
+      "removeTitle": "Remove rooms?",
+      "startTitle": "Start the room allocation?",
+      "startTitleHotel": "Start the room allocation for {hotel}?",
+      "startMessage": "The travellers have already been added and the room availability has been entered. Rooms with a guide in them stay unchanged. Do you want to start the automatic room allocation now, based on this data?",
+      "startConfirm": "Start",
+      "startLater": "Later",
+      "copyConfirmTitle": "Copy room data?",
+      "copyConfirmMessage": "Are you sure you want to copy the room availability and room allocation? Existing room data for this accommodation will be overwritten.",
+      "copyConfirm": "Copy"
+    },
+    "removal": {
+      "lead": "The following rooms will be removed: {rooms}.",
+      "unknown": "Unknown",
+      "room": "Room {number} ({type})",
+      "pilgrimsRemoved": "{count, plural, one {{count} traveller will be taken out of their room.} other {{count} travellers will be taken out of their room.}}",
+      "oneGuide": "Guide {names} is placed in room {number}. If you remove the room, this placement lapses.",
+      "manyGuides": "Guides {names} are placed in room {number}. If you remove the room, these placements lapse.",
+      "unknownGuide": "Guide"
+    },
+    "occupancy": {
+      "unlabeledSingular": "Person without a bed",
+      "unlabeledPlural": "People without a bed"
+    },
+    "errors": {
+      "loadAllocation": "An error occurred while loading the room allocation",
+      "loadAvailability": "An error occurred while loading the room availability",
+      "accommodationNotFound": "Accommodation not found",
+      "loadData": "An error occurred while loading the data",
+      "archivedAvailability": "The room availability of archived trips cannot be edited",
+      "capacityRequired": "Enter the capacity for every room type (at least 1).",
+      "saveAvailability": "An error occurred while saving the room availability",
+      "userNotFound": "User not found",
+      "archivedAllocation": "The room allocation of archived trips cannot be edited",
+      "autoFailed": "The automatic room allocation failed: {errors}",
+      "autoError": "An error occurred during the automatic room allocation",
+      "removeRooms": "An error occurred while removing the rooms",
+      "loadAccommodations": "Error loading accommodations",
+      "selectSource": "Select an accommodation to copy from",
+      "copyFailed": "Error copying the room data: {detail}",
+      "renameRoom": "Error updating the room name",
+      "removeRoom": "Error removing the room",
+      "removePilgrim": "Error removing the pilgrim",
+      "addPilgrim": "Error adding the pilgrim",
+      "addGuide": "Error adding the guide",
+      "removeGuide": "Error removing the guide"
+    },
+    "edit": {
+      "roomNamePlaceholder": "Room name",
+      "editRoomName": "Edit room name",
+      "deleteRoom": "Delete room",
+      "deleteModal": {
+        "title": "Delete room",
+        "message": "Are you sure you want to delete room {number}?",
+        "occupants": "{names} {count, plural, one {is} other {are}} listed under Not placed afterwards."
+      },
+      "guides": {
+        "badge": "Guide",
+        "removeLabel": "Remove {name} from the room",
+        "unknownName": "Guide"
+      }
+    }
+  },
+  "groupDetail": {
+    "noGuide": "No guide assigned",
+    "notFound": "Group not found",
+    "editTitle": "Edit group",
+    "fields": {
+      "groupName": "Group name",
+      "guides": "Guides"
+    },
+    "actions": {
+      "deleteGroup": "Delete group",
+      "deleting": "Deleting...",
+      "remove": "Remove",
+      "adding": "Adding..."
+    },
+    "pilgrims": {
+      "title": "Pilgrims {countLabel}",
+      "emptySearch": "No pilgrims found starting with \"{searchTerm}\"",
+      "empty": "No pilgrims in this group"
+    },
+    "columns": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "group": "Group"
+    },
+    "addModal": {
+      "title": "Add pilgrim to group",
+      "allAssigned": "All pilgrims are already assigned to a group."
+    },
+    "removeModal": {
+      "title": "Remove pilgrim from group",
+      "message": "Are you sure you want to remove {name} from this group?"
+    },
+    "deleteModal": {
+      "title": "Delete group",
+      "message": "Are you sure you want to delete the group \"{name}\"? All pilgrims are removed from the group but stay in the trip."
+    },
+    "errors": {
+      "loadFailed": "An error occurred while loading the group",
+      "archivedEdit": "Groups of archived trips cannot be edited",
+      "archivedAdd": "Pilgrims cannot be added to groups of archived trips",
+      "saveFailed": "An error occurred while saving the changes",
+      "removeFailed": "An error occurred while removing the pilgrim",
+      "targetNotFound": "Target group not found",
+      "moveFailed": "An error occurred while moving the pilgrim",
+      "addFailed": "An error occurred while adding the pilgrim",
+      "deleteFailed": "An error occurred while deleting the group",
+      "groupFull": "This group is full ({count}/{max}). Remove a pilgrim from this group first.",
+      "targetGroupFull": "Group {name} is full ({count}/{max}). Remove a pilgrim from this group first."
+    }
+  },
+  "categories": {
+    "person": {
+      "adult": "Adult",
+      "child": "Child",
+      "infant": "Infant"
+    },
+    "extra": {
+      "baggage": "Baggage",
+      "dinner": "Dinner",
+      "excursion": "Excursion/Ziyarat",
+      "transport": "Transport/Transfer",
+      "room": "Room",
+      "baby_cot": "Baby cot",
+      "passport": "Passport",
+      "visa": "Visa",
+      "insurance": "Insurance",
+      "assistance": "Assistance",
+      "hotel_upgrade": "Hotel upgrade",
+      "other": "Other"
+    },
+    "messages": {
+      "iataWarning": "Airlines use: infant 0–1, child 2–11, adult from 12 years. Exports for airlines always follow these limits.",
+      "personCategoryRequired": "Choose a category for this person type.",
+      "extraCategoryRequired": "Choose a category for this extra.",
+      "minAgeRequired": "The minimum age is required.",
+      "ageNotWhole": "Ages must be whole numbers from 0.",
+      "maxBelowMin": "The maximum age cannot be lower than the minimum age."
+    },
+    "backend": {
+      "personTypeCategoryInvalid": "Choose a valid category for every person type (adult, child or infant).",
+      "personTypeAgeInvalid": "The ages of a person type are invalid. Check the minimum and maximum age.",
+      "extraCategoryInvalid": "Choose a valid category for every extra.",
+      "validationError": "Check the data you entered, such as the categories and ages, and try again.",
+      "upgradeHotelRequired": "Choose an upgrade hotel for every hotel upgrade.",
+      "upgradeHotelInvalid": "The chosen upgrade hotel does not belong to this trip. Choose it again.",
+      "upgradePriceType": "A hotel upgrade is always priced per person.",
+      "maxPerPersonInvalid": "The maximum per person of an extra is invalid."
+    },
+    "ui": {
+      "category": "Category",
+      "chooseCategory": "Choose category…",
+      "maxPerPerson": "Maximum per person",
+      "unlimited": "Unlimited",
+      "minAge": "Minimum age",
+      "maxAge": "Maximum age",
+      "noMaximum": "no maximum",
+      "priceRule": "Price rule",
+      "remove": "Remove",
+      "ageFrom": "from {min} years",
+      "ageRange": "{min} to {max} years",
+      "maxPerPersonFixed": "Fixed for this category",
+      "maxPerPersonFixedValue": "1 (fixed)"
+    },
+    "priceKind": {
+      "none": "Room price",
+      "fixed": "Fixed price",
+      "discount": "Discount on room price"
+    },
+    "priceRule": {
+      "fixed": "Fixed price {amount}",
+      "discount": "Discount {amount}"
+    }
+  },
+  "personTypeMessages": {
+    "nameRequired": "The name is required.",
+    "amountInvalid": "The amount must be a number ≥ 0.",
+    "placesInvalid": "The number of places must be a whole number ≥ 0.",
+    "fixedNoPlaces": "A fixed price cannot take a room place (places must be 0).",
+    "discountNeedsPlace": "A discount requires at least 1 room place.",
+    "unknownKind": "Unknown price rule type: \"{kind}\"."
+  },
+  "templateVariables": {
+    "reisnaam": {
+      "label": "Trip name",
+      "description": "Inserts the name of the trip"
+    },
+    "startdatum": {
+      "label": "Start date",
+      "description": "Inserts the start date of the trip (e.g. \"13 November 2025\")"
+    },
+    "einddatum": {
+      "label": "End date",
+      "description": "Inserts the end date of the trip (e.g. \"23 November 2025\")"
+    },
+    "dagen": {
+      "label": "Days",
+      "description": "Inserts the number of days of the trip"
+    },
+    "nachten": {
+      "label": "Nights",
+      "description": "Inserts the number of nights of the trip"
+    },
+    "vlucht_heen": {
+      "label": "Outbound flight airline",
+      "description": "Inserts all airlines of the outbound flight (e.g. \"Turkish Airlines & Saudia\")"
+    },
+    "vlucht_heen_route": {
+      "label": "Outbound flight route",
+      "description": "Inserts the full route (e.g. \"Amsterdam → Istanbul → Jeddah\")"
+    },
+    "vlucht_heen_vertrek_luchthaven": {
+      "label": "Departure airport outbound flight",
+      "description": "Inserts the departure airport of the outbound flight"
+    },
+    "vlucht_heen_aankomst_luchthaven": {
+      "label": "Arrival airport outbound flight",
+      "description": "Inserts the arrival airport of the outbound flight (last segment)"
+    },
+    "vlucht_heen_vertrektijd": {
+      "label": "Outbound flight departure time",
+      "description": "Inserts the departure time of the outbound flight (first segment)"
+    },
+    "vlucht_heen_aankomsttijd": {
+      "label": "Outbound flight arrival time",
+      "description": "Inserts the arrival time of the outbound flight (last segment)"
+    },
+    "vlucht_terug": {
+      "label": "Return flight airline",
+      "description": "Inserts all airlines of the return flight (e.g. \"Saudia & Turkish Airlines\")"
+    },
+    "vlucht_terug_route": {
+      "label": "Return flight route",
+      "description": "Inserts the full route (e.g. \"Jeddah → Istanbul → Amsterdam\")"
+    },
+    "vlucht_terug_vertrek_luchthaven": {
+      "label": "Departure airport return flight",
+      "description": "Inserts the departure airport of the return flight"
+    },
+    "vlucht_terug_aankomst_luchthaven": {
+      "label": "Arrival airport return flight",
+      "description": "Inserts the arrival airport of the return flight (last segment)"
+    },
+    "vlucht_terug_vertrektijd": {
+      "label": "Return flight departure time",
+      "description": "Inserts the departure time of the return flight (first segment)"
+    },
+    "vlucht_terug_aankomsttijd": {
+      "label": "Return flight arrival time",
+      "description": "Inserts the arrival time of the return flight (last segment)"
+    },
+    "hotel_mekka": {
+      "label": "Hotel Makkah",
+      "description": "Inserts the name of the hotel in Makkah"
+    },
+    "hotel_medina": {
+      "label": "Hotel Madinah",
+      "description": "Inserts the name of the hotel in Madinah"
+    },
+    "nachten_mekka": {
+      "label": "Nights in Makkah",
+      "description": "Inserts the total number of nights in Makkah"
+    },
+    "nachten_medina": {
+      "label": "Nights in Madinah",
+      "description": "Inserts the total number of nights in Madinah"
+    },
+    "prijs_extra_paspoort": {
+      "label": "Passport price",
+      "description": "Inserts the price of the passport extra (e.g. \"€ 150.00\")"
+    }
+  },
+  "guideListToggle": {
+    "label": "Show in the guide's pilgrim list",
+    "explanation": "When this is on, the guide sees in the app for every pilgrim whether this extra is booked. At trip level you can override the organisation's setting.",
+    "extraFallback": "extra",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "refusals": {
+    "archived": "This trip is archived and can no longer be changed.",
+    "endDateInPast": "The end date is in the past. Choose an end date from today.",
+    "guideNotFound": "The chosen guide does not exist in this organisation. Choose another guide or leave the field empty.",
+    "nameExists": "A trip with this name already exists. Choose another name.",
+    "hajjModuleDisabled": "The Hajj module is off for this organisation, so a Hajj trip cannot be created.",
+    "createFailed": "The trip could not be created. Try again. If it keeps failing, contact support.",
+    "hasBookings": "This trip has {count, plural, one {1 booking} other {{count} bookings}} and therefore cannot be deleted. A trip can only be deleted when no bookings are linked to it. Cancelled bookings count too, because bookings and invoices must be kept.",
+    "pilgrimBooked": "This pilgrim belongs to booking {bookingNumber} — change the booking",
+    "pilgrimBookedNoNumber": "This pilgrim belongs to a booking — change the booking",
+    "roomFull": "This room is full.",
+    "roomMenOnly": "This room is for men.",
+    "roomWomenOnly": "This room is for women.",
+    "otherHotelBooked": "This pilgrim booked another hotel. Confirm the placement first.",
+    "guideNotOnTrip": "This guide does not belong to this trip.",
+    "guideAlreadyInRoom": "This guide is already in a room of this hotel.",
+    "guideGenderUnknown": "This guide's gender is not filled in. Fill it in on the guide or choose a room without a gender.",
+    "forbidden": "No access.",
+    "generic": "An error occurred. Try again later.",
+    "noPilgrimsToAssign": "No pilgrims to assign.",
+    "noRoomAccess": "You do not have access to the room allocation of this accommodation.",
+    "reconcileFailed": "An error occurred while updating the pilgrim status.",
+    "duplicateTripCode": "A trip with this trip_code already exists. Try again.",
+    "databaseError": "Database error: {message}",
+    "editConflict": "This item has been changed by someone else in the meantime. Reload the page to see the latest version.",
+    "pilgrimHajj": "This pilgrim comes from a Hajj registration and can only be removed through the Hajj module. Refresh the page and try again."
+  },
+  "apiMessages": {
+    "activityCreated": "Activity created successfully",
+    "activityUpdated": "Activity updated successfully",
+    "activityDeleted": "Activity deleted successfully",
+    "systemActivitiesUpdated": "System activities updated successfully",
+    "activityFieldsRequired": "Time, name and date are required",
+    "pilgrimIdRequired": "pilgrimId is required",
+    "roomTypeInvalid": "roomTypeBooked must be 1-persoons, 2-persoons, 3-persoons or 4-persoons",
+    "pilgrimAlreadyLinked": "The pilgrim is already linked to this trip",
+    "tripNotFound": "Trip not found",
+    "pilgrimNotFound": "Pilgrim not found"
+  },
+  "card": {
+    "notYetOnTrip": "Not on the trip yet",
+    "unknownLocation": "Unknown",
+    "guideAlt": "Guide",
+    "pilgrimsAlt": "Pilgrims",
+    "locationAlt": "Location",
+    "navigateAlt": "Go to the trip"
+  },
+  "upgradeHotel": {
+    "add": "Add upgrade hotel",
+    "title": "Upgrade hotel",
+    "remove": "Remove",
+    "hotel": "Hotel",
+    "selectHotel": "Select hotel",
+    "price": "+ {price} p.p.",
+    "follows": "Dates and times follow {hotel}: {from} until {until}.",
+    "followsNoDates": "Dates and times follow {hotel}.",
+    "roomType": "{size}-person room",
+    "missingRoomType": "<strong>Note:</strong> {upgrade} has no bookable <strong>{rooms}</strong>, {standard} does. Pilgrims with a {roomsEither} and an upgrade cannot be assigned a room.",
+    "missingHotel": "Choose an upgrade hotel or remove the row.",
+    "archivedBadge": "Archived",
+    "archivedNotice": "This trip is archived. Hotels, the upgrade hotel and extras can only be viewed.",
+    "column": "Upgrade hotel",
+    "choose": "Choose an upgrade hotel",
+    "option": "{hotel} ({city})",
+    "required": "* required",
+    "extraNeedsHotel": "Choose an upgrade hotel for every extra in the category Hotel upgrade.",
+    "bookable": "Bookable",
+    "notBookable": "Not bookable",
+    "templateHint": "Template without a hotel. Choose an upgrade hotel per trip; only then can customers book it.",
+    "wholeBooking": "Applies to the whole booking: everyone with a bed pays this surcharge.",
+    "inUse": {
+      "title": "{hotel} cannot be deleted",
+      "intro": "Data still refers to this hotel:",
+      "extra": "extra <strong>{name}</strong>",
+      "bookings": "{count, plural, one {# booking} other {# bookings}} with this upgrade ({numbers})",
+      "upgradeHotel": "upgrade hotel <strong>{name}</strong>",
+      "other": "other data of this trip",
+      "bookingsAdvice": "First take the upgrade off these bookings, then delete the extra.",
+      "extraAdvice": "Delete the extra first.",
+      "attached": "{standard} cannot be removed while {upgrade} is attached to it.",
+      "close": "Close"
+    },
+    "errors": {
+      "otherTrip": "The upgrade hotel must belong to a hotel of this trip.",
+      "nested": "An upgrade hotel cannot have its own upgrade hotel.",
+      "hasRoomAssignments": "This hotel already has a room allocation, so it cannot be linked as an upgrade hotel. First take the pilgrims out of the rooms of this hotel."
+    }
+  }
+}

@@ -4,12 +4,19 @@ import { defineConfig } from 'vitest/config';
 
 const DOM_TESTS = 'tests/**/*.{test,spec}.tsx';
 const EXCLUDED_TESTS = ['node_modules', '.next', 'tests/e2e', 'tests/perf'];
+// The CI host runs several jobs at once, so a correct but heavy test can take longer than Vitest's 5s.
+const TEST_TIMEOUT_MS = 30_000;
 
 export default defineConfig({
   plugins: [react()],
+  // Stylesheets imported by components (the Demo Travel template) are not needed to assert behaviour:
+  // an empty inline PostCSS config keeps Vite from loading postcss.config.mjs (Tailwind) in tests.
+  css: { postcss: { plugins: [] } },
   test: {
     globals: true,
     setupFiles: ['./tests/setup.ts'],
+    testTimeout: TEST_TIMEOUT_MS,
+    hookTimeout: TEST_TIMEOUT_MS,
     // Booting jsdom costs ~1s per test file and used to dominate the suite
     // (environment time was ~4x the actual test time). Only component tests
     // need a DOM, so they get their own jsdom project; everything else runs

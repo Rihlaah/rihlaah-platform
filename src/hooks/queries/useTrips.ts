@@ -8,6 +8,7 @@ import { fetchBookedPersonTypeLabels } from '@/lib/repositories/booked-person-ty
 import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
 import { TRIP_CREATE_FAILED_MESSAGE } from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
+import { type TripType, UMRAH_TRIP_TYPE } from '@/lib/utils/trip-type';
 
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
@@ -29,6 +30,11 @@ const tripBasicDetailKey = (tripId: string) =>
   [...queryKeys.trips.detail(tripId), 'basic'] as const;
 const tripStatsKey = (organizationId: string) =>
   [...queryKeys.trips.list(organizationId), 'stats'] as const;
+// Card #766: the Hajj trips are a second list under the same prefix.
+const tripSummaryKey = (organizationId: string, type: TripType) =>
+  type === UMRAH_TRIP_TYPE
+    ? queryKeys.trips.list(organizationId)
+    : ([...queryKeys.trips.list(organizationId), type] as const);
 const tripPersonTypesKey = (tripId: string) =>
   [...queryKeys.trips.detail(tripId), 'person-types'] as const;
 
@@ -78,10 +84,10 @@ function invalidateRefreshGroups(queryClient: QueryClientInstance, tripId: strin
 // ============================================================
 
 /** Lightweight trip list for the reizen overview (getSummaryByOrganizationId). */
-export function useTripSummaries(organizationId: string) {
+export function useTripSummaries(organizationId: string, type: TripType = UMRAH_TRIP_TYPE) {
   return useQuery({
-    queryKey: queryKeys.trips.list(organizationId),
-    queryFn: () => tripService.getSummaryByOrganizationId(organizationId),
+    queryKey: tripSummaryKey(organizationId, type),
+    queryFn: () => tripService.getSummaryByOrganizationId(organizationId, type),
     staleTime: staleTimes.standard,
     enabled: !!organizationId,
   });
@@ -375,6 +381,8 @@ interface ScheduleActivityInput {
   name: string;
   description: string;
   is_manual?: boolean;
+  /** IANA zone of the place where the activity happens. */
+  time_zone?: string | null;
 }
 
 async function createScheduleActivity(tripId: string, activity: ScheduleActivityInput) {

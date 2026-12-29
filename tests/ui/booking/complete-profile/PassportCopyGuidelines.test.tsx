@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
 
 import PassportSection, {
   type PassportFormValues,
@@ -26,9 +28,16 @@ const EMPTY: PassportFormValues = {
 const ALT =
   'Voorbeeld paspoortfoto: goed (recht van boven, alles zichtbaar) en fout (schuin, reflectie, duim in beeld)';
 
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeEach(async () => {
+  wrapper = await intlWrapper('nl');
+});
+
 function renderSection(values = EMPTY) {
   render(
     <PassportSection pilgrimId="p1" values={values} settings={SETTINGS} onChange={() => {}} />,
+    { wrapper },
   );
 }
 

@@ -1,14 +1,16 @@
 'use client';
 
 import { MAIN_BOOKER_PERSON_INDEX } from '@/lib/hajj-photo/nusuk-photo-rules';
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
 import { CARD_TITLE_SECTION } from '@/lib/utils/hajj-landing-styles';
 import { FIELD_WARNING } from '@/lib/utils/hajj-registration-ui';
 import { maxCompanionsOf } from '@/lib/validations/hajj-registration-rules';
 import { useGuideRegistration } from '@/components/hajj/guide/GuideRegistrationContext';
-import { HajjText, useHajjCopy } from '@/components/hajj/shell/HajjCopy';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { useCompanionPhotoBlocks } from '@/hooks/hajj-photo/useCompanionPhotoBlocks';
 import { type DevicePhotosController, useDevicePhotos } from '@/hooks/hajj-photo/useDevicePhotos';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import ClearDevicePhotosLine from './ClearDevicePhotosLine';
 import PersonPhotos from './PersonPhotos';
@@ -20,28 +22,17 @@ export interface TravellerPhotosProps {
   maxPersons: number;
 }
 
-const COMPANION_INTRO = 'Niet verplicht: u kunt dit blok overslaan.';
-const NOT_KEPT_NOTICE =
-  'Deze browser kan de foto’s hier niet bewaren: na het herladen van de pagina staan ze hier niet meer. De bestanden die al op uw apparaat zijn opgeslagen, blijven staan.';
-
 function SectionIntro({ isPersistent }: { isPersistent: boolean }) {
+  const copy = useHajjCopy();
   return (
     <div className="flex flex-col gap-3">
       <h4 id="hajj-traveller-photos-title" className={CARD_TITLE_SECTION}>
-        Foto’s per persoon
+        {copy('devicePhotos.title')}
       </h4>
-      <p className="text-[15px]">
-        <HajjText
-          formal="Wat u hier maakt, blijft op dit apparaat; wij ontvangen deze bestanden niet. Met ‘Deze foto gebruiken’ wordt het bestand ook op uw apparaat opgeslagen."
-          informal="Deze foto’s blijven op dit apparaat; we ontvangen ze niet. Met ‘Deze foto gebruiken’ sla je het bestand ook op je apparaat op."
-        />
-      </p>
+      <p className="text-[15px]">{copy('devicePhotos.intro')}</p>
       {!isPersistent && (
         <p role="status" className={FIELD_WARNING}>
-          <HajjText
-            formal={NOT_KEPT_NOTICE}
-            informal="Deze browser kan je foto’s hier niet bewaren na het herladen van de pagina. De bestanden die je al op je apparaat hebt opgeslagen, blijven wel staan."
-          />
+          {copy('devicePhotos.notKept')}
         </p>
       )}
     </div>
@@ -49,9 +40,10 @@ function SectionIntro({ isPersistent }: { isPersistent: boolean }) {
 }
 
 function RemoveCompanionButton({ number, onRemove }: { number: number; onRemove: () => void }) {
+  const copy = useHajjCopy();
   return (
     <button type="button" className={SECONDARY_BUTTON} onClick={onRemove}>
-      Medereiziger {number} verwijderen
+      {copy('devicePhotos.companion.remove', { number })}
     </button>
   );
 }
@@ -79,8 +71,8 @@ function CompanionBlocks({ blocks, devicePhotos }: CompanionBlocksProps) {
         <PersonPhotos
           key={number}
           personIndex={number}
-          title={`Medereiziger ${number}`}
-          intro={copy(COMPANION_INTRO, 'Niet verplicht: je mag dit blok overslaan.')}
+          title={copy('devicePhotos.companion.title', { number })}
+          intro={copy('devicePhotos.companion.intro')}
           files={devicePhotos.photos[number] ?? {}}
           onSave={devicePhotos.save}
           action={
@@ -91,10 +83,7 @@ function CompanionBlocks({ blocks, devicePhotos }: CompanionBlocksProps) {
                   confirmRemoval(
                     devicePhotos,
                     number,
-                    copy(
-                      `Wilt u medereiziger ${number} en de foto’s verwijderen?`,
-                      `Wil je medereiziger ${number} en de foto’s verwijderen?`,
-                    ),
+                    copy('devicePhotos.companion.confirmRemove', { number }),
                   ) && void blocks.removeLast()
                 }
               />
@@ -104,7 +93,7 @@ function CompanionBlocks({ blocks, devicePhotos }: CompanionBlocksProps) {
       ))}
       {blocks.canAdd && (
         <button type="button" className={`${SECONDARY_BUTTON} self-start`} onClick={blocks.add}>
-          + Nog een medereiziger toevoegen
+          {copy('devicePhotos.companion.add')}
         </button>
       )}
     </>
@@ -117,6 +106,7 @@ function CompanionBlocks({ blocks, devicePhotos }: CompanionBlocksProps) {
  */
 export default function TravellerPhotos(props: TravellerPhotosProps) {
   const copy = useHajjCopy();
+  const locale = useAppLocale();
   const { registrationNumber, companionCount } = useGuideRegistration();
   const devicePhotos = useDevicePhotos(props);
   const blocks = useCompanionPhotoBlocks({
@@ -125,16 +115,15 @@ export default function TravellerPhotos(props: TravellerPhotosProps) {
     devicePhotos,
   });
   if (!devicePhotos.isLoaded) {
-    return <p role="status">De foto’s worden geladen…</p>;
+    return <p role="status">{copy('devicePhotos.loading')}</p>;
   }
   const { photos, save } = devicePhotos;
   const hasFiles = Object.keys(photos).length > 0;
   // After registering, a new own photo only replaces the copy on this device.
   const ownNote = registrationNumber
-    ? copy(
-        `Uw aanmelding bij ${props.organizationName} verandert hierdoor niet.`,
-        `Je aanmelding bij ${props.organizationName} verandert hierdoor niet.`,
-      )
+    ? copy('devicePhotos.own.note', {
+        name: isolateLeftToRight(props.organizationName, locale),
+      })
     : null;
   return (
     <section
@@ -145,7 +134,7 @@ export default function TravellerPhotos(props: TravellerPhotosProps) {
       <SectionIntro isPersistent={devicePhotos.isPersistent} />
       <PersonPhotos
         personIndex={MAIN_BOOKER_PERSON_INDEX}
-        title={copy('Uw eigen foto’s', 'Je eigen foto’s')}
+        title={copy('devicePhotos.own.title')}
         files={photos[MAIN_BOOKER_PERSON_INDEX] ?? {}}
         editingNote={ownNote}
         onSave={save}

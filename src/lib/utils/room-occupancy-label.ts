@@ -1,11 +1,13 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
+import { formatList } from '@/lib/i18n/format';
 import { personTypeByName } from '@/lib/services/booking/pricing/person-type-lookup';
 
-import type { RoomAssignment } from '@/lib/types';
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
+import type { RoomAssignment, RoomAvailability } from '@/lib/types';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
-/** Fallback for a bedless occupant whose booking carries no person-type label. */
-const UNLABELED_SINGULAR = 'Persoon zonder bed';
-const UNLABELED_PLURAL = 'Personen zonder bed';
+const dutchOccupancyText = dutchText('trips.rooms.occupancy');
 
 interface OccupantGroup {
   personTypeLabel: string;
@@ -19,6 +21,18 @@ function usesBed(assignment: RoomAssignment): boolean {
 
 export function countBedOccupants(assignments: RoomAssignment[]): number {
   return assignments.filter(usesBed).length;
+}
+
+/** Card #680: guides placed in the room. */
+export function countRoomGuides(room: Pick<RoomAvailability, 'guide_assignments'>): number {
+  return (room.guide_assignments ?? []).length;
+}
+
+/** Beds taken in a room: the bed-taking pilgrims plus the guides (each guide takes a bed). */
+export function countBedsTaken(
+  room: Pick<RoomAvailability, 'assignments' | 'guide_assignments'>,
+): number {
+  return countBedOccupants(room.assignments ?? []) + countRoomGuides(room);
 }
 
 /**
@@ -50,32 +64,29 @@ function groupByPersonTypeLabel(personTypeLabels: string[]): OccupantGroup[] {
 export function personTypeSingularName(
   personTypeLabel: string | null | undefined,
   personTypes: PersonTypeConfig[],
+  translate: Translate = dutchOccupancyText,
 ): string {
   const label = personTypeLabel?.trim() ?? '';
   if (!label) {
-    return UNLABELED_SINGULAR;
+    return translate('unlabeledSingular');
   }
   const personType = personTypeByName(personTypes, label);
   return personType?.label_singular ?? personType?.name ?? label;
 }
 
 /** Singular from `label_singular`, plural from `name`; an unknown label stays verbatim. */
-function nameGroup(group: OccupantGroup, personTypes: PersonTypeConfig[]): string {
+function nameGroup(
+  group: OccupantGroup,
+  personTypes: PersonTypeConfig[],
+  translate: Translate,
+): string {
   if (group.count === 1) {
-    return personTypeSingularName(group.personTypeLabel, personTypes);
+    return personTypeSingularName(group.personTypeLabel, personTypes, translate);
   }
   if (!group.personTypeLabel) {
-    return UNLABELED_PLURAL;
+    return translate('unlabeledPlural');
   }
   return personTypeByName(personTypes, group.personTypeLabel)?.name ?? group.personTypeLabel;
-}
-
-/** Dutch enumeration: "a", "a en b", "a, b en c". */
-function joinWithEn(parts: string[]): string {
-  if (parts.length < 2) {
-    return parts[0] ?? '';
-  }
-  return `${parts.slice(0, -1).join(', ')} en ${parts[parts.length - 1]}`;
 }
 
 /**
@@ -86,12 +97,16 @@ function joinWithEn(parts: string[]): string {
 export function buildBedlessOccupancySuffix(
   personTypeLabels: string[],
   personTypes: PersonTypeConfig[],
+  language: { translate: Translate; locale: EnabledLocale } = {
+    translate: dutchOccupancyText,
+    locale: 'nl',
+  },
 ): string {
   if (personTypeLabels.length === 0) {
     return '';
   }
   const groupNames = groupByPersonTypeLabel(personTypeLabels).map(
-    (group) => `${group.count} ${nameGroup(group, personTypes)}`,
+    (group) => `${group.count} ${nameGroup(group, personTypes, language.translate)}`,
   );
-  return `+ ${joinWithEn(groupNames)}`;
+  return `+ ${formatList(groupNames, language.locale)}`;
 }

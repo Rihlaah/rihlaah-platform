@@ -8,3 +8,7 @@ export const HAJJ_NEW_SEASON_PATH = `${HAJJ_SEASONS_PATH}/nieuw`;
 export function hajjSeasonEditPath(seasonId: string): string {
   return `${HAJJ_SEASONS_PATH}/${encodeURIComponent(seasonId)}`;
 }
+
+export function hajjSeasonPackagesPath(seasonId: string): string {
+  return `${hajjSeasonEditPath(seasonId)}/pakketten`;
+}

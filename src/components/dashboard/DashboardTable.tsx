@@ -2,6 +2,9 @@
 
 import React from 'react';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
+
+import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 
 export interface Column<T> {
   header: string;
@@ -26,14 +29,16 @@ interface DashboardTableProps<T> {
   scrollRegionLabel?: string;
   /** Tighter cells and a plain last (arrow) column instead of a sticky one, for tables that must fit without scrolling. */
   compact?: boolean;
+  /** Masks the body rows in session replays. Set it when the rows show personal data. */
+  maskRows?: boolean;
 }
 
-const COMPACT_ACTION_TH = 'py-3 pr-3 pl-1 text-right align-middle';
-const COMPACT_ACTION_TD = 'py-3 pr-3 pl-1 text-right align-middle whitespace-nowrap';
+const COMPACT_ACTION_TH = 'py-3 pe-3 ps-1 text-end align-middle';
+const COMPACT_ACTION_TD = 'py-3 pe-3 ps-1 text-end align-middle whitespace-nowrap';
 const STICKY_ACTION_TH =
-  'sticky right-0 z-10 bg-gray-50 py-3 pr-6 text-right align-middle text-base font-medium tracking-wider text-gray-500 uppercase shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)]';
+  'sticky end-0 z-10 bg-gray-50 py-3 pe-6 text-end align-middle text-base font-medium tracking-wider text-gray-500 uppercase shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] rtl:shadow-[4px_0px_6px_-2px_rgba(0,0,0,0.05)]';
 const STICKY_ACTION_TD =
-  'sticky right-0 z-10 bg-white py-4 pr-6 text-right align-middle text-base font-medium whitespace-nowrap shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] group-hover:bg-gray-50';
+  'sticky end-0 z-10 bg-white py-4 pe-6 text-end align-middle text-base font-medium whitespace-nowrap shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] group-hover:bg-gray-50 rtl:shadow-[4px_0px_6px_-2px_rgba(0,0,0,0.05)]';
 
 function extractWidthClasses(className?: string) {
   return className?.match(/\b(w-\d+|w-full|w-auto|min-w-\d+|max-w-\S+)\b/g)?.join(' ') || '';
@@ -85,7 +90,7 @@ function SkeletonRows<T>({ columns, showActionColumn }: SkeletonRowsProps<T>) {
           ))}
           {showActionColumn && (
             <td className={STICKY_ACTION_TD}>
-              <div className="ml-auto h-10 w-10 animate-pulse rounded bg-gray-200"></div>
+              <div className="ms-auto h-10 w-10 animate-pulse rounded bg-gray-200"></div>
             </td>
           )}
         </tr>
@@ -209,6 +214,7 @@ function TableBodyRows<T extends Record<string, any>>({
   showActionColumn,
   compact,
 }: TableBodyRowsProps<T>) {
+  const translate = useTranslations('common.table');
   return (
     <>
       {data.map((item) => (
@@ -226,10 +232,10 @@ function TableBodyRows<T extends Record<string, any>>({
                 <button type="button" className="text-yellow-400 hover:text-yellow-500">
                   <Image
                     src="/icons/Arrow_icon.png"
-                    alt="Navigate"
+                    alt={translate('navigate')}
                     width={40}
                     height={40}
-                    className="h-10 w-10 min-w-10 shrink-0 object-contain"
+                    className="h-10 w-10 min-w-10 shrink-0 object-contain rtl:-scale-x-100"
                   />
                 </button>
               </div>
@@ -252,6 +258,7 @@ interface TableContentProps<T extends Record<string, any>> {
   getRowId: (item: T) => string | number;
   showActionColumn: boolean;
   compact?: boolean;
+  maskRows?: boolean;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -265,6 +272,7 @@ function TableContent<T extends Record<string, any>>({
   getRowId,
   showActionColumn,
   compact,
+  maskRows,
 }: TableContentProps<T>) {
   return (
     <table className="min-w-full divide-y divide-gray-200">
@@ -283,7 +291,10 @@ function TableContent<T extends Record<string, any>>({
           {showActionColumn && <th className={compact ? COMPACT_ACTION_TH : STICKY_ACTION_TH}></th>}
         </tr>
       </thead>
-      <tbody className="divide-y divide-gray-200 bg-white">
+      <tbody
+        className="divide-y divide-gray-200 bg-white"
+        {...(maskRows ? { [POSTHOG_MASK_ATTRIBUTE]: '' } : {})}
+      >
         <TableBodyRows
           data={data}
           columns={columns}
@@ -314,6 +325,7 @@ export default function DashboardTable<T extends Record<string, any>>({
   showActionColumn = true,
   scrollRegionLabel,
   compact,
+  maskRows,
 }: DashboardTableProps<T>) {
   if (loading) {
     return (
@@ -338,6 +350,7 @@ export default function DashboardTable<T extends Record<string, any>>({
           getRowId={getRowId}
           showActionColumn={showActionColumn}
           compact={compact}
+          maskRows={maskRows}
         />
       </div>
     </div>

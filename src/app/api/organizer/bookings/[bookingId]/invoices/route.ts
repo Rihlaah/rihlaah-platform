@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { listInvoices } from '@/lib/services/organizer/organizer-invoice-service';
 import {
   OrganizerAuthError,
@@ -12,7 +14,7 @@ import {
 
 import type { NextRequest } from 'next/server';
 
-function mapServiceError(error: unknown): NextResponse {
+async function mapServiceError(error: unknown): Promise<NextResponse> {
   if (error instanceof OrganizerValidationError) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
@@ -27,16 +29,19 @@ function mapServiceError(error: unknown): NextResponse {
   }
   if (error instanceof OrganizerDatabaseError) {
     console.error('[organizer-invoices] database error:', error);
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organizer-invoices' });
+    return apiError(await serverMessage('errors.internal'), 500, {
+      error: error,
+      context: 'organizer-invoices',
+    });
   }
   console.error('[organizer-invoices] unexpected error:', error);
-  return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organizer-invoices' });
+  return apiError(await serverMessage('errors.internal'), 500, {
+    error: error,
+    context: 'organizer-invoices',
+  });
 }
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ bookingId: string }> },
-) {
+async function handleGet(req: NextRequest, { params }: { params: Promise<{ bookingId: string }> }) {
   try {
     const { bookingId } = await params;
 
@@ -51,3 +56,5 @@ export async function GET(
     return mapServiceError(error);
   }
 }
+
+export const GET = withFailedRequestLog('/api/organizer/bookings/[bookingId]/invoices', handleGet);

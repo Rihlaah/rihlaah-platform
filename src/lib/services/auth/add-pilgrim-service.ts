@@ -1,6 +1,12 @@
 import 'server-only';
 
-import { provisionAccount } from '@/lib/auth/provision-account';
+import { throwIfAppDisabled } from '@/lib/auth/app-disabled';
+import {
+  provisionAccount,
+  ProvisionAccountError,
+  type ProvisionAccountInput,
+  type ProvisionedAccount,
+} from '@/lib/auth/provision-account';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
@@ -32,13 +38,15 @@ interface PilgrimRowsCommand {
 }
 
 function failOnInsert(error: { code?: string; message: string }, what: string): never {
+  throwIfAppDisabled(error);
   if (isUniqueViolation(error)) {
     throw new AccountRowConflictError(DUPLICATE_PILGRIM_MESSAGE);
   }
   throw new Error(`Failed to insert the ${what}: ${error.message}`);
 }
 
-async function insertPilgrimUserRow(command: PilgrimRowsCommand): Promise<string> {
+// null: a racing request inserted the users row of this login first; it is used as is.
+async function insertPilgrimUserRow(command: PilgrimRowsCommand): Promise<string | null> {
   const { input, authUserId, createdBy } = command;
   const { data, error } = await getSupabaseAdmin()
     .from('users')
@@ -49,11 +57,16 @@ async function insertPilgrimUserRow(command: PilgrimRowsCommand): Promise<string
       last_name: input.pilgrim.last_name,
       role: ['pilgrim'],
       organization_id: input.organization_id,
-      status: input.status,
+      // Off until the access rule grants a trip (card #826), whatever the caller asked.
+      status: 'inactive',
+      deactivated_reason: 'no_app_access',
       created_by: createdBy,
     })
     .select('id')
     .single();
+  if (error && isUniqueViolation(error)) {
+    return null;
+  }
   if (error) {
     failOnInsert(error, 'users row');
   }
@@ -85,25 +98,80 @@ async function removeUserRow(userId: string | null): Promise<void> {
   }
 }
 
+/** True when a pilgrims row of this login exists in the organization (stored by any request). */
+async function pilgrimRowStored(command: PilgrimRowsCommand): Promise<boolean> {
+  const { data } = await getSupabaseAdmin()
+    .from('pilgrims')
+    .select('id')
+    .eq('auth_user_id', command.authUserId)
+    .eq('organization_id', command.input.organization_id)
+    .maybeSingle();
+  return Boolean(data);
+}
+
+// A failed insert is a lost race when another request already stored the
+// pilgrim of this address: answer the same conflict as a plain duplicate.
+async function asLostRace(command: PilgrimRowsCommand, error: unknown): Promise<unknown> {
+  if (error instanceof AccountRowConflictError || !(await pilgrimRowStored(command))) {
+    return error;
+  }
+  return new AccountRowConflictError(DUPLICATE_PILGRIM_MESSAGE);
+}
+
 async function insertPilgrimWithUser(command: PilgrimRowsCommand): Promise<string> {
   const existing = await findOrganizationUserRow(command.authUserId, command.input.organization_id);
   const createdUserId = existing ? null : await insertPilgrimUserRow(command);
   try {
     return await insertPilgrimRow(command);
   } catch (error) {
-    await removeUserRow(createdUserId);
-    throw error;
+    // The users row stays when a stored pilgrim (the racer's) relies on it.
+    if (!(await pilgrimRowStored(command))) {
+      await removeUserRow(createdUserId);
+    }
+    throw await asLostRace(command, error);
   }
+}
+
+const FIRST_RETRY_DELAY_MS = 150;
+const SECOND_RETRY_DELAY_MS = 400;
+const PROVISION_RETRY_DELAYS_MS = [FIRST_RETRY_DELAY_MS, SECOND_RETRY_DELAY_MS];
+const HTTP_SERVER_ERROR = 500;
+
+function isTransientProvisionFailure(error: unknown): boolean {
+  return (
+    error instanceof ProvisionAccountError &&
+    (error.status >= HTTP_SERVER_ERROR || error.status === 0)
+  );
+}
+
+// Find-or-create is idempotent, so a server error (two parallel creates of one
+// address can make the loser's lookup miss for a moment) is retried briefly.
+async function provisionWithRetry(input: ProvisionAccountInput): Promise<ProvisionedAccount> {
+  for (const delayMs of PROVISION_RETRY_DELAYS_MS) {
+    try {
+      return await provisionAccount(input);
+    } catch (error) {
+      if (!isTransientProvisionFailure(error)) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  return provisionAccount(input);
 }
 
 /** Adds a pilgrim to the actor's organization and returns the new pilgrims.id. */
 export async function addPilgrim(input: AddPilgrimInput, actor: AuthenticatedUser) {
-  const account = await provisionAccount({
+  const account = await provisionWithRetry({
     email: input.pilgrim.email,
     organizationId: input.organization_id,
     role: 'pilgrim',
     actorAuthUserId: actor.authUserId,
   });
   const command = { input, authUserId: account.authUserId, createdBy: actor.actorId };
-  return withLoginRollback(account, () => insertPilgrimWithUser(command));
+  return withLoginRollback(
+    account,
+    () => insertPilgrimWithUser(command),
+    () => pilgrimRowStored(command),
+  );
 }

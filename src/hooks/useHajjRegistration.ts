@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
+import { unsentPhotosOf } from '@/lib/hajj-photo/unsent-photos';
 import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import { hajjApiBasePath } from '@/lib/services/hajj-registration-form/registration-api-client';
 import {
@@ -13,10 +14,12 @@ import {
   clampCompanionCount,
   type EditableField,
   type HajjRegistrationForm,
+  withAnswer,
   withField,
   withOnlyOwnDraftDocuments,
   withoutDocuments,
   withoutRefusedDocuments,
+  withRegisteredForDefault,
 } from '@/lib/services/hajj-registration-form/registration-form-state';
 import {
   type FieldErrors,
@@ -28,18 +31,37 @@ import { useHajjDocumentUpload } from './useHajjDocumentUpload';
 import { type HajjRegistrationFormState } from './useHajjRegistrationForm';
 import { useHajjRegistrationSubmit } from './useHajjRegistrationSubmit';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { DeviceRegistration } from '@/lib/services/hajj/guide-state';
+import type { HajjFormAnswers } from '@/lib/services/hajj-registration-form/registration-form-answers';
 
 // Card #683: the controller of the short registration form in guide step 1: field updates, the
 // check before sending, the photo uploads and the submit.
 
 type SetErrors = (change: (current: FieldErrors) => FieldErrors) => void;
 
-// A photo added after a failed send answers its error: drop it from the fields and the summary
+function useVisibleErrors(errors: FieldErrors, form: HajjRegistrationForm) {
+  return useMemo(() => withoutAnsweredDocumentErrors(errors, form), [errors, form]);
+}
+
+/** Shows the fields the API refused, at the form. */
+function useRefusedFields(
+  update: HajjRegistrationFormState['update'],
+  showErrors: (found: FieldErrors) => void,
+) {
+  return (fields: Record<string, string>) => {
+    update((current) => withoutRefusedDocuments(current, Object.keys(fields)));
+    showErrors(fields);
+  };
+}
+
+// A photo added after a failed send, or one that failed to upload, answers its error: drop it from the fields and the summary
 // (filtered, so the summary keeps the order of the form).
 function withoutAnsweredDocumentErrors(errors: FieldErrors, form: HajjRegistrationForm) {
+  const unsent: string[] = unsentPhotosOf(form);
   const isAnswered = (field: string) =>
-    (field === 'photo_path' || field === 'passport_path') && !!form[field];
+    (field === 'photo_path' || field === 'passport_path') &&
+    (!!form[field] || unsent.includes(field));
   return Object.fromEntries(Object.entries(errors).filter(([field]) => !isAnswered(field)));
 }
 
@@ -57,9 +79,13 @@ function useRegistrationStartEvent(config: HajjRegistrationFormConfig) {
 }
 
 // Card #687: the press of the submit button, and the first field the check refuses (if any).
-function validateAndReport(form: HajjRegistrationForm, config: HajjRegistrationFormConfig) {
+function validateAndReport(
+  form: HajjRegistrationForm,
+  config: HajjRegistrationFormConfig,
+  translate: Translate,
+) {
   trackHajjEvent('submit_attempt');
-  const found = validateRegistrationForm(form, registrationRulesOf(config));
+  const found = validateRegistrationForm(form, registrationRulesOf(config), translate);
   const [firstField] = Object.keys(found);
   if (firstField) {
     trackHajjEvent('submit_error', { target: firstField });
@@ -86,6 +112,42 @@ function useFieldSetter(
   );
 }
 
+function withoutCustomErrors(errors: FieldErrors): FieldErrors {
+  return Object.fromEntries(
+    Object.entries(errors).filter(([path]) => !path.startsWith('custom_answers.')),
+  );
+}
+
+function useAnswerSetter(
+  config: HajjRegistrationFormConfig,
+  update: HajjRegistrationFormState['update'],
+  setErrors: SetErrors,
+) {
+  const reportStart = useRegistrationStartEvent(config);
+  return useCallback(
+    <Key extends keyof HajjFormAnswers>(key: Key, value: HajjFormAnswers[Key]) => {
+      reportStart();
+      update((current) => withAnswer(current, key, value));
+      setErrors((current) => {
+        const { [key]: _removed, ...rest } = current;
+        return key === 'custom' ? withoutCustomErrors(rest) : rest;
+      });
+    },
+    [reportStart, setErrors, update],
+  );
+}
+
+function useCompanionCountSetter(
+  config: HajjRegistrationFormConfig,
+  setField: ReturnType<typeof useFieldSetter>,
+) {
+  return useCallback(
+    (count: number) =>
+      setField('companion_count', clampCompanionCount(count, maxCompanionsOf(config))),
+    [config, setField],
+  );
+}
+
 function useSubmitTarget(
   config: HajjRegistrationFormConfig,
   state: HajjRegistrationFormState,
@@ -96,13 +158,23 @@ function useSubmitTarget(
     () => ({
       apiBase: hajjApiBasePath(config.orgSlug, config.seasonSlug),
       seasonSlug: config.seasonSlug,
+      features: config.features,
+      customQuestions: config.customQuestions,
       onSuccess: (registration: DeviceRegistration) => {
         discard();
         onRegistered(registration);
       },
       onPhotosExpired: () => update(withoutDocuments),
     }),
-    [config.orgSlug, config.seasonSlug, discard, onRegistered, update],
+    [
+      config.orgSlug,
+      config.seasonSlug,
+      config.features,
+      config.customQuestions,
+      discard,
+      onRegistered,
+      update,
+    ],
   );
 }
 
@@ -118,20 +190,35 @@ function useFormErrors() {
   return { errors, failedAttempts, setErrors, showErrors };
 }
 
-export function useHajjRegistration(
-  config: HajjRegistrationFormConfig,
-  state: HajjRegistrationFormState,
-  onRegistered: (registration: DeviceRegistration) => void,
-) {
-  const { form, update } = state;
+interface HajjRegistrationInput {
+  config: HajjRegistrationFormConfig;
+  state: HajjRegistrationFormState;
+  onRegistered: (registration: DeviceRegistration) => void;
+  // The hajj.public.validation translator: the field messages follow the visitor's language.
+  translate: Translate;
+  // "Nog iemand aanmelden": the person is not preselected.
+  isAnother: boolean;
+}
+
+export function useHajjRegistration({
+  config,
+  state,
+  onRegistered,
+  translate,
+  isAnother,
+}: HajjRegistrationInput) {
+  const { update } = state;
+  const form = withRegisteredForDefault(state.form, isAnother);
   const { errors, failedAttempts, setErrors, showErrors } = useFormErrors();
   const setField = useFieldSetter(config, update, setErrors);
+  const setAnswer = useAnswerSetter(config, update, setErrors);
   const uploads = useHajjDocumentUpload({
     apiBase: hajjApiBasePath(config.orgSlug, config.seasonSlug),
     form,
     update,
   });
   const submission = useHajjRegistrationSubmit(useSubmitTarget(config, state, onRegistered));
+  const showRefused = useRefusedFields(update, showErrors);
 
   const submit = useCallback(
     async (honeypot: string) => {
@@ -139,32 +226,26 @@ export function useHajjRegistration(
       if (checked !== form) {
         update(() => checked);
       }
-      const found = validateAndReport(checked, config);
+      const found = validateAndReport(checked, config, translate);
       if (Object.keys(found).length) {
         showErrors(found);
         return;
       }
       const failure = await submission.submit(checked, honeypot);
       if (failure?.kind === 'invalid') {
-        update((current) => withoutRefusedDocuments(current, Object.keys(failure.fields)));
-        showErrors(failure.fields);
+        showRefused(failure.fields);
       }
     },
-    [config, form, showErrors, submission, update],
+    [config, form, showErrors, showRefused, submission, translate, update],
   );
 
-  const setCompanionCount = useCallback(
-    (count: number) =>
-      setField('companion_count', clampCompanionCount(count, maxCompanionsOf(config))),
-    [config, setField],
-  );
-
-  const visibleErrors = useMemo(() => withoutAnsweredDocumentErrors(errors, form), [errors, form]);
+  const setCompanionCount = useCompanionCountSetter(config, setField);
   return {
     form,
-    errors: visibleErrors,
+    errors: useVisibleErrors(errors, form),
     failedAttempts,
     setField,
+    setAnswer,
     setCompanionCount,
     submit,
     submission,

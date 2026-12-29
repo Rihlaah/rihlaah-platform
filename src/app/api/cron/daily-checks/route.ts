@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { validateStrictCronAuth } from '@/lib/services/cron/cron-auth-guard';
 import { checkMissingGuides } from '@/lib/services/cron/missing-guides-checker';
 import { checkOverduePayments } from '@/lib/services/cron/overdue-payments-checker';
@@ -10,7 +11,7 @@ import { checkVisaRequirements } from '@/lib/services/cron/visa-requirements-che
 
 import type { NextRequest } from 'next/server';
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const startTime = Date.now();
 
   const { authorized, reason } = validateStrictCronAuth(req);
@@ -59,3 +60,5 @@ export async function GET(req: NextRequest) {
     return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'cron-daily-checks' });
   }
 }
+
+export const GET = withFailedRequestLog('/api/cron/daily-checks', handleGet);

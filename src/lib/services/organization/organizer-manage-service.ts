@@ -1,5 +1,6 @@
 import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
+import { appMessage, serverMessage } from '@/lib/i18n/server/server-messages';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
 
@@ -182,28 +183,38 @@ async function authenticateUser(accessToken: string): Promise<string> {
   } = await getSupabaseAdmin().auth.getUser(accessToken);
 
   if (error || !user) {
-    throw new UnauthorizedError('No authorization token found');
+    throw new UnauthorizedError(await serverMessage('access.tokenMissing'));
   }
   return user.id;
 }
 
-async function fetchDbUser(accessToken: string, authUserId: string): Promise<AuthenticatedUser> {
-  const userClient = createBearerUserClient(accessToken);
-  const caller = await resolveOrganizerCaller(userClient, authUserId);
+async function fetchDbUser(
+  params: { accessToken: string; requestedOrganizationId: string | null },
+  authUserId: string,
+): Promise<AuthenticatedUser> {
+  const userClient = createBearerUserClient(params.accessToken);
+  const caller = await resolveOrganizerCaller(
+    userClient,
+    authUserId,
+    params.requestedOrganizationId,
+  );
 
   if (!caller) {
-    throw new UnauthorizedError('User not found in database');
+    throw new UnauthorizedError(await serverMessage('access.userNotInDatabase'));
   }
   return { role: caller.roles, organization_id: caller.organizationId };
 }
 
-function validateOrganizerAccess(dbUser: AuthenticatedUser, organizationId: string): void {
+async function validateOrganizerAccess(
+  dbUser: AuthenticatedUser,
+  organizationId: string,
+): Promise<void> {
   if (!canActAsOrganizer(dbUser.role)) {
-    throw new ForbiddenError('Organizer access required');
+    throw new ForbiddenError(await serverMessage('access.organizerAccessRequired'));
   }
 
   if (dbUser.organization_id !== organizationId) {
-    throw new ForbiddenError('Cannot check limits for other organizations');
+    throw new ForbiddenError(await serverMessage('access.checkLimitsOtherOrg'));
   }
 }
 
@@ -222,8 +233,7 @@ async function countActiveOrganizers(organizationId: string): Promise<number> {
 }
 
 async function fetchSubscriptionPlan(organizationId: string): Promise<SubscriptionPlan> {
-  const noSubscriptionReason =
-    'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.';
+  const noSubscriptionReason = await appMessage('trips.list.noSubscription');
 
   const { data, error } = await getSupabaseAdmin()
     .from('organization_subscriptions')
@@ -264,7 +274,7 @@ function extractPlanFromSubscription(
   throw new NoSubscriptionError(noSubscriptionReason);
 }
 
-function checkOrganizerLimit(currentCount: number, maxOrganizers: number): void {
+async function checkOrganizerLimit(currentCount: number, maxOrganizers: number): Promise<void> {
   if (maxOrganizers === -1) {
     return; // Unlimited
   }
@@ -273,7 +283,7 @@ function checkOrganizerLimit(currentCount: number, maxOrganizers: number): void 
     throw new LimitReachedError({
       currentCount,
       maxOrganizers,
-      reason: `Het maximum aantal organisatoren (${maxOrganizers}) voor dit abonnement is bereikt.`,
+      reason: await serverMessage('organizers.limitReached', { max: maxOrganizers }),
     });
   }
 }
@@ -282,7 +292,7 @@ function checkOrganizerLimit(currentCount: number, maxOrganizers: number): void 
 export async function assertOrganizerLimitNotReached(organizationId: string): Promise<void> {
   const currentCount = await countActiveOrganizers(organizationId);
   const plan = await fetchSubscriptionPlan(organizationId);
-  checkOrganizerLimit(currentCount, plan.organizers ?? 0);
+  await checkOrganizerLimit(currentCount, plan.organizers ?? 0);
 }
 
 export async function checkCanAddOrganizer(params: {
@@ -290,20 +300,20 @@ export async function checkCanAddOrganizer(params: {
   requestedOrganizationId: string | null;
 }): Promise<CanAddResult> {
   const authUserId = await authenticateUser(params.accessToken);
-  const dbUser = await fetchDbUser(params.accessToken, authUserId);
+  const dbUser = await fetchDbUser(params, authUserId);
 
   const organizationId = params.requestedOrganizationId ?? dbUser.organization_id;
   if (!organizationId) {
-    throw new ForbiddenError('organization_id is required');
+    throw new ForbiddenError(await serverMessage('access.organizationIdRequired'));
   }
 
-  validateOrganizerAccess(dbUser, organizationId);
+  await validateOrganizerAccess(dbUser, organizationId);
 
   const currentCount = await countActiveOrganizers(organizationId);
   const plan = await fetchSubscriptionPlan(organizationId);
   const maxOrganizers = plan.organizers ?? 0;
 
-  checkOrganizerLimit(currentCount, maxOrganizers);
+  await checkOrganizerLimit(currentCount, maxOrganizers);
 
   return { canAdd: true, currentCount, maxOrganizers };
 }

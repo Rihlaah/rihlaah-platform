@@ -1,8 +1,16 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // Card #683: the Hadj entry shows only in the organiser navigation, and only when the current
 // organisation has the module on. The marketer navigation never gets it.
@@ -42,16 +50,27 @@ vi.mock('@/lib/storage/role-storage', () => ({
   getCurrentRole: () => null,
 }));
 
-const moduleFlag = vi.hoisted(() => ({ enabled: false, calls: [] as boolean[] }));
+const moduleFlag = vi.hoisted(() => ({
+  enabled: false,
+  readOnly: false,
+  calls: [] as boolean[],
+}));
 vi.mock('@/hooks/useHajjModuleEnabled', () => ({
-  useHajjModuleEnabled: (shouldRead: boolean) => {
+  useHajjModuleState: (shouldRead: boolean) => {
     moduleFlag.calls.push(shouldRead);
-    return shouldRead && moduleFlag.enabled;
+    if (!shouldRead) {
+      return 'loading';
+    }
+    if (moduleFlag.readOnly) {
+      return 'read-only';
+    }
+    return moduleFlag.enabled ? 'on' : 'off';
   },
 }));
 
 beforeEach(() => {
   moduleFlag.enabled = false;
+  moduleFlag.readOnly = false;
   moduleFlag.calls = [];
   getUserDataMock.mockReset();
 });
@@ -63,7 +82,7 @@ function navigation() {
 
 async function renderOrganizerNavigation() {
   getUserDataMock.mockResolvedValue({ role: ['organizer'] });
-  render(<OrganizerHeader />);
+  render(<OrganizerHeader />, { wrapper });
   await waitFor(() => expect(navigation().getByRole('link', { name: 'Reizen' })).toBeVisible());
 }
 
@@ -86,6 +105,25 @@ describe('OrganizerHeader Hadj entry', () => {
       'href',
       '/dashboard/organisator/hadj/analytics',
     );
+    expect(navigation().getByRole('link', { name: 'Hadj-reizen' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj/reizen',
+    );
+  });
+
+  // Card #766: with the module off, only the existing Hajj trips stay reachable.
+  it('offers only Hadj-reizen when the Hajj section is read-only', async () => {
+    moduleFlag.readOnly = true;
+
+    await renderOrganizerNavigation();
+    await userEvent.click(navigation().getByRole('button', { name: 'Hadj' }));
+
+    expect(navigation().getByRole('link', { name: 'Hadj-reizen' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj/reizen',
+    );
+    expect(navigation().queryByRole('link', { name: 'Aanmeldingen' })).not.toBeInTheDocument();
+    expect(navigation().queryByRole('link', { name: 'Seizoenen' })).not.toBeInTheDocument();
   });
 
   it('shows no Hadj entry when the module is off', async () => {
@@ -97,7 +135,7 @@ describe('OrganizerHeader Hadj entry', () => {
   it('never reads the flag, nor shows the entry, in the marketer navigation', async () => {
     moduleFlag.enabled = true;
     getUserDataMock.mockResolvedValue({ role: ['marketer'] });
-    render(<OrganizerHeader />);
+    render(<OrganizerHeader />, { wrapper });
 
     await waitFor(() =>
       expect(navigation().getByRole('link', { name: 'Analytics' })).toBeVisible(),

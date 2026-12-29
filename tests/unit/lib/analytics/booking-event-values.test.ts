@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  amountPaidNow,
   buildCommonEventParams,
   buildTripEventValues,
   lowestRoomPrice,
+  tripItemCategories,
   tripItemCategory,
 } from '@/lib/analytics/booking-event-values';
 
 const CHEAPEST = 1999;
-const DEPOSIT = 300;
 const ONLY_PRICED = 700;
 
 describe('tripItemCategory', () => {
@@ -28,6 +27,30 @@ describe('tripItemCategory', () => {
       expect(tripItemCategory(value)).toBeUndefined();
     },
   );
+});
+
+describe('tripItemCategories', () => {
+  it('prefers the GA4 label and picks up the package label', () => {
+    expect(
+      tripItemCategories('2027-01-01', [
+        { label: '  ga4   CATEGORIE ', value: 'Hadj' },
+        { label: 'Maand', value: 'Januari / Ramadan' },
+        { label: 'Pakket', value: 'Budgetpakketten januari' },
+      ]),
+    ).toEqual({ category: 'Hadj', category2: 'Budgetpakketten januari' });
+  });
+
+  it('falls back to Maand, then the Dutch start month', () => {
+    expect(
+      tripItemCategories('2027-01-01', [
+        { label: 'GA4 categorie', value: '  ' },
+        { label: 'MAAND', value: 'Februari / Ramadan' },
+      ]),
+    ).toEqual({ category: 'Februari / Ramadan' });
+    expect(tripItemCategories('2027-01-01', [{ label: 'Pakket', value: ' ' }])).toEqual({
+      category: 'Januari',
+    });
+  });
 });
 
 describe('lowestRoomPrice', () => {
@@ -51,24 +74,6 @@ describe('lowestRoomPrice', () => {
     expect(lowestRoomPrice([])).toBeUndefined();
     expect(lowestRoomPrice(undefined)).toBeUndefined();
     expect(lowestRoomPrice([{ price_per_person: 5, is_bookable: false }])).toBeUndefined();
-  });
-});
-
-describe('amountPaidNow', () => {
-  it('is the deposit for a deposit booking', () => {
-    expect(
-      amountPaidNow({ paymentMethod: 'deposit', depositAmount: DEPOSIT, totalAmount: 1000 }),
-    ).toBe(DEPOSIT);
-  });
-
-  it.each(['full', 'cash', null])('is the total for %s bookings', (paymentMethod) => {
-    expect(amountPaidNow({ paymentMethod, depositAmount: DEPOSIT, totalAmount: 1000 })).toBe(1000);
-  });
-
-  it('falls back to 0 when the amount is unknown', () => {
-    expect(amountPaidNow({ paymentMethod: 'deposit', depositAmount: null, totalAmount: 5 })).toBe(
-      0,
-    );
   });
 });
 

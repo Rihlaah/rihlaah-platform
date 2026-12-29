@@ -2,21 +2,23 @@ import { cache, createElement } from 'react';
 import { Roboto } from 'next/font/google';
 import { headers } from 'next/headers';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import { fetchOrgAnalyticsConfig } from '@/lib/analytics/fetch-org-analytics-config';
+import { isLanguageChoiceOffered } from '@/lib/i18n/server/language-choice';
 import { readCspNonce } from '@/lib/security/csp-nonce';
 import {
   authorizeBookingResult,
   parseBookingResultQuery,
   serializeBookingResultQuery,
 } from '@/lib/services/booking/authorize-booking-result';
+import { fetchBookingBalance } from '@/lib/services/booking/booking-balance-service';
 import {
   buildTripPackageDescription,
   resolveAmountDue,
   resolvePaymentProviders,
   resolveRoomTypeLabel,
 } from '@/lib/services/booking/booking-cancel-view-model';
-import { calculatePaidAmount } from '@/lib/services/booking/booking-paid-amount';
 import { resolveBookingResultState } from '@/lib/services/booking/booking-result-state';
 import { buildResultPageUrl } from '@/lib/services/booking/booking-result-urls';
 import { canRetryBookingPayment } from '@/lib/services/booking/booking-retry-eligibility';
@@ -25,9 +27,15 @@ import { fetchCheckoutTemplate } from '@/lib/services/booking/checkout-template-
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { fetchProcessorMethodSettings } from '@/lib/services/payments/fetch-processor-method-settings';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { type BookingBalance, summarizeBalanceOrUnpaid } from '@/lib/utils/booking-balance-summary';
 import { buildBookingPageTitle } from '@/lib/utils/booking-page-title';
 import { buildDateRange } from '@/lib/utils/date-utils';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
+import {
+  ORGANIZATION_FOOTER_COLUMNS,
+  type OrganizationFooterRow,
+  toOrganizationFooterDetails,
+} from '@/lib/utils/organization-footer-details';
 import { resolveDisplayPaymentMethod } from '@/lib/utils/payment-method-label';
 import { filterMethodsForProcessor } from '@/lib/utils/payment-provider-enablement';
 import { normalizePaymentProviderKey } from '@/lib/utils/payment-provider-key';
@@ -94,7 +102,7 @@ interface TripRecord {
   end_date: string;
 }
 
-export interface OrganizationRecord {
+export interface OrganizationRecord extends OrganizationFooterRow {
   id: string;
   company_name: string;
   email: string | null;
@@ -175,7 +183,7 @@ export async function fetchOrganization(
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('organizations')
-    .select('id, company_name, email, phone, slug')
+    .select(`id, company_name, email, phone, slug, ${ORGANIZATION_FOOTER_COLUMNS}`)
     .eq('id', organizationId)
     .maybeSingle();
   return data ? ({ ...data, website: null } as OrganizationRecord) : null;
@@ -266,8 +274,11 @@ async function loadAuthorizedBookingData(bookingId: string, serializedQuery: str
   if (!data) {
     return null;
   }
-  const travelersCount = await fetchTravelerCount(data.booking.id, data.booking.pilgrims_count);
-  return { ...data, travelersCount };
+  const [travelersCount, balance] = await Promise.all([
+    fetchTravelerCount(data.booking.id, data.booking.pilgrims_count),
+    fetchBookingBalance(data.booking.id),
+  ]);
+  return { ...data, travelersCount, balance };
 }
 
 // Read-only, so generateMetadata and the page body can share one lookup;
@@ -293,26 +304,35 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 export default async function BookingCancelPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const bookingId = params.booking_id;
+  const showLanguageSwitcher = await isLanguageChoiceOffered();
 
-  if (!bookingId) {
-    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
-  }
+  const data = bookingId ? await fetchBookingData(bookingId, resultQueryOf(params)) : null;
 
-  const data = await fetchBookingData(bookingId, resultQueryOf(params));
-
-  if (!data) {
-    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+  if (!bookingId || !data) {
+    return (
+      <BookingNotFound
+        organization={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+        showLanguageSwitcher={showLanguageSwitcher}
+      />
+    );
   }
 
   if (resolveBookingResultState(data.booking) === 'paid') {
-    return <AlreadyPaidCancelContent data={data} bookingUrl={await successUrlFor(data, params)} />;
+    return (
+      <AlreadyPaidCancelContent
+        data={data}
+        bookingUrl={await successUrlFor(data, params)}
+        showLanguageSwitcher={showLanguageSwitcher}
+      />
+    );
   }
 
   const CustomCancelTemplate = resolveCustomCancelTemplate(data.checkoutTemplate);
   const pageContent = CustomCancelTemplate ? (
     <CelebrityHolidaysHadjCancelContent data={data} Component={CustomCancelTemplate} />
   ) : (
-    <BasicCancelContent data={data} />
+    <BasicCancelContent data={data} showLanguageSwitcher={showLanguageSwitcher} />
   );
 
   return (
@@ -370,6 +390,8 @@ export interface LoadedBookingData {
   processorSettings: ProcessorMethodSettings | null;
   // Every traveller incl. bedless children (card #451); pilgrims_count otherwise.
   travelersCount?: number;
+  // public.booking_balance; null when it could not be read.
+  balance?: BookingBalance | null;
 }
 
 interface CelebrityHolidaysHadjCancelContentProps {
@@ -378,10 +400,11 @@ interface CelebrityHolidaysHadjCancelContentProps {
 }
 
 // "Openstaand" is what a retry would charge (resolveAmountDue); "Betaald" is
-// the real payment state, the same calculation the success page uses.
+// the real payment state (net_paid from booking_balance), like the success page.
 function buildCancelBookingSummary(data: LoadedBookingData): CustomTemplateBookingSummary {
   const { booking, trip } = data;
-  const amountDue = resolveAmountDue(booking);
+  const amountDue = resolveAmountDue(booking, data.balance);
+  const summary = summarizeBalanceOrUnpaid(data.balance, booking.total_amount);
 
   return {
     bookingNumber: booking.booking_number,
@@ -389,7 +412,7 @@ function buildCancelBookingSummary(data: LoadedBookingData): CustomTemplateBooki
     dateRange: buildDateRange(trip.start_date, trip.end_date),
     travelersCount: data.travelersCount ?? booking.pilgrims_count,
     totalAmount: booking.total_amount,
-    paidAmount: calculatePaidAmount(booking),
+    paidAmount: summary.paid,
     outstandingAmount: amountDue,
     paymentMethodLabel: resolveDisplayPaymentMethod(booking),
   };
@@ -421,6 +444,7 @@ export function buildCustomCancelTemplateProps(
       email: organization.email || null,
       website: organization.website,
       logoUrl: branding.logoUrl,
+      ...toOrganizationFooterDetails(organization),
     },
     orgSlug: organization.slug || '',
     bookingId: booking.id,
@@ -430,7 +454,7 @@ export function buildCustomCancelTemplateProps(
       endDate: trip.end_date,
       roomTypeLabel: resolveRoomTypeLabel(booking.room_selection),
     }),
-    amountDue: resolveAmountDue(booking),
+    amountDue: resolveAmountDue(booking, data.balance),
     paymentProviders: resolveRetryPaymentProviders(data),
     initialProvider: normalizePaymentProviderKey(booking.payment_provider),
     paymentMethod: booking.payment_method,
@@ -464,7 +488,15 @@ function buildRetryForm(data: LoadedBookingData, buttonColor: string | null): Re
 
 // The branded frame of the basic template, shared by the failed and the
 // already-paid state of this page.
-function BasicCancelFrame({ data, children }: { data: LoadedBookingData; children: ReactNode }) {
+function BasicCancelFrame({
+  data,
+  showLanguageSwitcher,
+  children,
+}: {
+  data: LoadedBookingData;
+  showLanguageSwitcher: boolean;
+  children: ReactNode;
+}) {
   const { organization, orgSettings } = data;
   const branding = extractBranding(orgSettings);
 
@@ -483,6 +515,7 @@ function BasicCancelFrame({ data, children }: { data: LoadedBookingData; childre
           phone: organization.phone || null,
         }}
         maxWidth="max-w-2xl"
+        showLanguageSwitcher={showLanguageSwitcher}
       >
         {children}
       </PublicPageLayout>
@@ -494,13 +527,15 @@ function BasicCancelFrame({ data, children }: { data: LoadedBookingData; childre
 function AlreadyPaidCancelContent({
   data,
   bookingUrl,
+  showLanguageSwitcher,
 }: {
   data: LoadedBookingData;
   bookingUrl: string;
+  showLanguageSwitcher: boolean;
 }) {
   const branding = extractBranding(data.orgSettings);
   return (
-    <BasicCancelFrame data={data}>
+    <BasicCancelFrame data={data} showLanguageSwitcher={showLanguageSwitcher}>
       <AlreadyPaidContent
         bookingUrl={bookingUrl}
         organizationEmail={data.organization.email || null}
@@ -512,12 +547,18 @@ function AlreadyPaidCancelContent({
   );
 }
 
-export function BasicCancelContent({ data }: { data: LoadedBookingData }) {
+export function BasicCancelContent({
+  data,
+  showLanguageSwitcher = false,
+}: {
+  data: LoadedBookingData;
+  showLanguageSwitcher?: boolean;
+}) {
   const { organization, trip, orgSettings } = data;
   const branding = extractBranding(orgSettings);
 
   return (
-    <BasicCancelFrame data={data}>
+    <BasicCancelFrame data={data} showLanguageSwitcher={showLanguageSwitcher}>
       <CancelContent
         organizationEmail={organization.email || null}
         organizationPhone={organization.phone || null}
@@ -547,16 +588,16 @@ function CancelContent({
   backgroundColor,
   retryForm,
 }: CancelContentProps) {
+  const translate = useTranslations('public.result');
   return (
     <div className="p-12 text-center" style={{ backgroundColor: secondaryColor }}>
       <div className="mb-8 rounded-2xl bg-[#FFEEED] p-8">
-        <h1 className="mb-4 text-2xl font-bold text-gray-800">Betaling niet gelukt</h1>
-        <p className="mb-4 text-gray-700">Probeer het opnieuw. Uw boeking is nog niet voltooid.</p>
+        <h1 className="mb-4 text-2xl font-bold text-gray-800">{translate('cancel.title')}</h1>
+        <p className="mb-4 text-gray-700">{translate('cancel.body')}</p>
         <div className="text-gray-700">
-          <p className="mb-2 font-bold">Let op!</p>
+          <p className="mb-2 font-bold">{translate('cancel.noticeTitle')}</p>
           <p>
-            Uw plek is <strong>nog niet gegarandeerd</strong> totdat de betaling succesvol is
-            afgerond.
+            {translate.rich('cancel.notice', { strong: (chunks) => <strong>{chunks}</strong> })}
           </p>
         </div>
       </div>
@@ -566,9 +607,9 @@ function CancelContent({
       {(organizationEmail || organizationPhone) && (
         <div className="mb-8 text-gray-600">
           <p>
-            Hulp nodig? U kunt ons{' '}
-            <ContactMethods email={organizationEmail} phone={organizationPhone} />. Wij helpen u
-            graag verder.
+            {translate.rich('cancel.help', {
+              contact: () => <ContactMethods email={organizationEmail} phone={organizationPhone} />,
+            })}
           </p>
         </div>
       )}
@@ -578,7 +619,7 @@ function CancelContent({
         className="block w-full rounded-xl border-2 border-gray-800 py-4 text-center text-lg font-bold transition hover:brightness-95"
         style={{ backgroundColor, color: '#000000' }}
       >
-        Terug naar reisinformatie
+        {translate('backToTrip')}
       </Link>
     </div>
   );

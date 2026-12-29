@@ -1,14 +1,23 @@
-'use server';
+import 'server-only';
 
-import { BookingCancellationEmail, type RefundDetails } from '@/emails/BookingCancellationEmail';
+import {
+  BookingCancellationEmail,
+  bookingCancellationSubject,
+  type RefundDetails,
+} from '@/emails/BookingCancellationEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
+import { bookerNameFor } from './localized-facts';
+import { resolveEmailLanguage } from './recipient-language';
+import { rihlaahFrom } from './rihlaah-sender';
+import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
 interface SendBrandedBookingCancellationEmailParams {
   to: string;
-  customerName: string;
+  // `null` = unknown: the language of the mail writes the stand-in.
+  customerName: string | null;
   bookingNumber: string;
   refundDetails: RefundDetails;
   branding: EmailBranding;
@@ -24,20 +33,29 @@ export const sendBrandedBookingCancellationEmail = async ({
   organizationId,
 }: SendBrandedBookingCancellationEmailParams) => {
   try {
-    const subject = `Boeking ${bookingNumber} geannuleerd`;
-
-    const data = await resend.emails.send({
-      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: BookingCancellationEmail({
-        customerName,
-        bookingNumber,
-        refundDetails,
-        branding,
-      }),
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
     });
+    const subject = bookingCancellationSubject(bookingNumber, language);
+
+    const data = await sendEmail(
+      organizationId,
+      {
+        from: rihlaahFrom(branding.companyName),
+        to: [to],
+        replyTo: branding.companyEmail,
+        subject,
+        react: BookingCancellationEmail({
+          customerName: bookerNameFor(language, customerName),
+          bookingNumber,
+          refundDetails,
+          branding,
+          language,
+        }),
+      },
+      'cancellation',
+    );
 
     if (data && !data.error) {
       await logEmailToDB({
@@ -46,6 +64,7 @@ export const sendBrandedBookingCancellationEmail = async ({
         subject,
         category: 'cancellation',
         organizationId: organizationId || null,
+        locale: language.locale,
       });
     }
 

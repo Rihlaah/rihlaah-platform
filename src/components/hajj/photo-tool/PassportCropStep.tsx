@@ -1,10 +1,10 @@
 'use client';
 
 import { MUTED, SECONDARY_BUTTON } from '@/lib/hajj-photo/photo-tool-classes';
-import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { usePassportCropHandlers } from '@/hooks/hajj-photo/usePassportCropHandlers';
 
 import PassportCropOverlay from './PassportCropOverlay';
+import { usePhotoCopy } from './PhotoSubject';
 
 import type { PassportPhotoSource } from '@/lib/passport-photo/load-passport-photo-source';
 import type { TargetCropRect } from '@/lib/passport-photo/target-crop-geometry';
@@ -24,7 +24,7 @@ export default function PassportCropStep({
   onRotate,
   onReset,
 }: PassportCropStepProps) {
-  const copy = useHajjCopy();
+  const copy = usePhotoCopy();
   const { width, height } = source.dimensions;
   const { stage, onMove, onCorner } = usePassportCropHandlers({
     image: source.dimensions,
@@ -33,19 +33,16 @@ export default function PassportCropStep({
   });
   return (
     <div className="flex flex-col items-center gap-4">
-      <p className={`text-center text-sm ${MUTED}`}>
-        Sleep de hoeken tot alleen de gegevenspagina overblijft. Beide coderegels onderaan moeten
-        zichtbaar zijn.
-      </p>
+      <p className={`text-center text-sm ${MUTED}`}>{copy('photo.crop.passportHelp')}</p>
       {/* The padding gives the corner handles room, and the clip keeps the dimming inside the box. */}
       <div className="relative w-full max-w-[600px] touch-none overflow-hidden p-5 select-none">
         <div ref={stage} className="relative" data-testid="passport-crop-stage">
           {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
           <img
             src={source.objectUrl}
-            alt={copy('Foto van uw paspoort', 'Foto van je paspoort')}
+            alt={copy('photo.crop.passportAlt')}
             draggable={false}
-            className="block w-full"
+            className="ph-no-capture block w-full"
           />
           <PassportCropOverlay
             rect={rect}
@@ -58,10 +55,10 @@ export default function PassportCropStep({
       </div>
       <div className="flex flex-wrap justify-center gap-2">
         <button type="button" className={SECONDARY_BUTTON} onClick={onRotate}>
-          Draaien
+          {copy('photo.crop.rotate')}
         </button>
         <button type="button" className={SECONDARY_BUTTON} onClick={onReset}>
-          Hele foto
+          {copy('photo.crop.reset')}
         </button>
       </div>
     </div>

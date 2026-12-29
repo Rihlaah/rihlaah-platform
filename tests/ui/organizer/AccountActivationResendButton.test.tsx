@@ -1,9 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
+
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const resendActivationByOrganizerMock = vi.hoisted(() => vi.fn());
 const getSessionMock = vi.hoisted(() => vi.fn());
@@ -29,6 +37,7 @@ function renderButton(props: { disabledReason?: string } = {}) {
     <QueryClientProvider client={client}>
       <AccountActivationResendButton userId="user-1" organizationId="org-1" {...props} />
     </QueryClientProvider>,
+    { wrapper },
   );
 }
 
@@ -83,6 +92,7 @@ describe('AccountActivationResendButton', () => {
     ['send_failed', 'niet worden verstuurd'],
     ['user_not_found', 'niet bij je organisatie'],
     ['already_activated', 'al geactiveerd'],
+    ['account_pages_missing', "geen accountpagina's ingesteld voor deze app"],
   ])('shows Dutch copy for %s', async (errorCode, copy) => {
     statusAnswer(false);
     resendActivationByOrganizerMock.mockResolvedValue({ ok: false, errorCode });

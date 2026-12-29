@@ -1,18 +1,38 @@
+import { cache } from 'react';
+import { cookies } from 'next/headers';
 import Image from 'next/image';
+import { getTranslations } from 'next-intl/server';
 
-import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings-repository';
-import { fetchBookingExtrasAssignment } from '@/lib/services/booking/booking-extras-service';
+import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
+import { privateLinkTokenOf } from '@/lib/private-link/link-cookie';
+import { privateLinkMetadata } from '@/lib/private-link/private-link-metadata';
+import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
+import { fetchUpgradeStays } from '@/lib/repositories/hotel-stay-repository';
+import { BookingTokenError } from '@/lib/services/booking/booking-errors';
+import { scopeBookingToToken } from '@/lib/services/booking/complete-profile-scope';
+import {
+  applySoftReset,
+  fetchTokenWithBooking,
+  isTokenExpired,
+  loadBookedExtras,
+  resolveBookingPersonTypes,
+} from '@/lib/services/booking/completion-booking';
+import { fetchCompletionSpokenLanguages } from '@/lib/services/booking/completion-spoken-languages';
+import { fetchCompletionTokenScope } from '@/lib/services/booking/completion-token-scope';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
-import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 import CompleteProfileForm from './CompleteProfileForm';
+import { SpokenLanguagesOptionsProvider } from './SpokenLanguagesOptions';
 
-import type { BookedExtraAssignment } from '@/lib/booking-extras/extras-assignment';
+import type { Translate } from '@/lib/i18n/translate';
+import type { CompletionBooking, CompletionToken } from '@/lib/services/booking/completion-booking';
+import type { CompletionTokenScope } from '@/lib/services/booking/completion-token-scope';
+import type { Metadata } from 'next';
 
 interface PageProps {
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ link?: string | string[] }>;
 }
 
 interface OrgSettingsRecord {
@@ -34,49 +54,12 @@ interface OrganizationRecord {
   email: string | null;
 }
 
-interface TokenRecord {
-  id: string;
-  booking_id: string;
-  expires_at: string | null;
-  used_at: string | null;
-}
+// Card #703: the sentences of the pages that refuse a link, in the language of the visitor.
+type PageErrorKind =
+  'invalidLink' | 'expired' | 'used' | 'noMainBooker' | 'loadError' | 'organizationError';
 
-interface BookingPilgrim {
-  id: string;
-  first_name: string | null;
-  last_name: string | null;
-  email: string | null;
-  type: string;
-  passport_number: string | null;
-  preferred_roomtype: string | null;
-  [key: string]: unknown;
-}
-
-interface RoomSelectionItem {
-  room_type_count_id?: string;
-  room_type?: string;
-  room_type_label?: string;
-  quantity?: number;
-  [key: string]: unknown;
-}
-
-interface BookingRecord {
-  id: string;
-  booking_number: string;
-  total_amount: number;
-  deposit_amount: number | null;
-  payment_status: string;
-  booking_status: string;
-  organization_id: string;
-  room_selection: RoomSelectionItem[] | null;
-  person_types_snapshot: unknown;
-  trip: {
-    id: string;
-    trip_name: string | null;
-    start_date: string | null;
-    end_date: string | null;
-  } | null;
-  booking_pilgrims: BookingPilgrim[] | null;
+function errorPageContent(translate: Translate, kind: PageErrorKind) {
+  return { title: translate(`${kind}.title`), message: translate(`${kind}.message`) };
 }
 
 function resolveColor(value: string | null | undefined, fallback: string): string {
@@ -180,7 +163,11 @@ function ErrorPage({ title, message }: { title: string; message: string }) {
   );
 }
 
-async function renderErrorPage(title: string, message: string, bookingId: string | null = null) {
+async function renderErrorPage(kind: PageErrorKind, bookingId: string | null = null) {
+  const { title, message } = errorPageContent(
+    await getTranslations('public.completeProfile.page'),
+    kind,
+  );
   let organizationId: string | null = null;
 
   if (bookingId) {
@@ -204,172 +191,65 @@ async function renderErrorPage(title: string, message: string, bookingId: string
       organization={organization}
       maxWidth="max-w-3xl"
       useWhiteCard={true}
+      showLanguageSwitcher
     >
       <ErrorPage title={title} message={message} />
     </PublicPageLayout>
   );
 }
 
-interface TokenWithBooking {
-  token: TokenRecord;
-  booking: BookingRecord;
-}
-
-async function fetchTokenWithBooking(token: string): Promise<TokenWithBooking | null> {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('booking_completion_tokens')
-    .select(
-      `id, booking_id, expires_at, used_at,
-      bookings!inner(
-        id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, room_selection, person_types_snapshot,
-        trip:trips!left(id, trip_name, start_date, end_date),
-        booking_pilgrims(id, pilgrim_id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, passport_photo_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)
-      )`,
-    )
-    .eq('token', token)
-    .single();
-
-  if (error || !data) {
-    return null;
-  }
-
-  const booking = data.bookings as unknown as BookingRecord | null;
-  if (!booking) {
-    return null;
-  }
-
-  await attachPilgrimCountryCodes(booking);
-
-  return {
-    token: {
-      id: data.id,
-      booking_id: data.booking_id,
-      expires_at: data.expires_at,
-      used_at: data.used_at,
-    },
-    booking,
-  };
-}
-
-async function attachPilgrimCountryCodes(booking: BookingRecord): Promise<void> {
-  const pilgrimIds = (booking.booking_pilgrims ?? [])
-    .map((bp) => bp.pilgrim_id as string | null)
-    .filter((id): id is string => !!id);
-
-  if (pilgrimIds.length === 0) {
-    return;
-  }
-
-  const supabase = getSupabaseAdmin();
-  const { data: pilgrimRows } = await supabase
-    .from('pilgrims')
-    .select('id, country_code')
-    .in('id', pilgrimIds);
-
-  const codeById = new Map<string, string | null>();
-  (pilgrimRows ?? []).forEach((row) => {
-    codeById.set(row.id as string, (row.country_code as string | null) ?? null);
-  });
-
-  (booking.booking_pilgrims ?? []).forEach((bp) => {
-    const pid = bp.pilgrim_id as string | null;
-    bp.country_code = pid ? (codeById.get(pid) ?? null) : null;
-  });
-}
-
-function isTokenExpired(tokenData: TokenRecord): boolean {
-  return !!tokenData.expires_at && new Date(tokenData.expires_at) < new Date();
-}
-
-function applySoftReset(booking: BookingRecord): BookingRecord {
-  const mainBooker = booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main');
-
-  if (!mainBooker) {
-    return booking;
-  }
-
-  const isFreshSession = !mainBooker.passport_number || mainBooker.passport_number.trim() === '';
-
-  if (isFreshSession && booking.booking_pilgrims) {
-    return {
-      ...booking,
-      booking_pilgrims: booking.booking_pilgrims.map((pilgrim) => ({
-        ...pilgrim,
-        preferred_roomtype: null,
-      })),
-    };
-  }
-
-  return booking;
-}
-
-function renderMissingTokenPage() {
-  return (
-    <PublicPageLayout
-      settings={DEFAULT_BRANDING}
-      organization={DEFAULT_ORG_INFO}
-      maxWidth="max-w-3xl"
-      useWhiteCard={true}
-    >
-      <ErrorPage
-        title="Link niet meer geldig"
-        message="Deze link is niet meer geldig of bestaat niet."
-      />
-    </PublicPageLayout>
-  );
-}
-
-async function validateTokenGuards(tokenData: TokenRecord) {
+async function validateTokenGuards(tokenData: CompletionToken) {
   if (isTokenExpired(tokenData)) {
-    return renderErrorPage(
-      'Link verlopen',
-      'Deze link is verlopen. Neem contact op met uw reisorganisatie voor een nieuwe link.',
-      tokenData.booking_id,
-    );
+    return renderErrorPage('expired', tokenData.booking_id);
   }
 
   if (tokenData.used_at) {
-    return renderErrorPage(
-      'Link al gebruikt',
-      'Deze link is al gebruikt. Als u uw gegevens wilt aanpassen, neem dan contact op met uw reisorganisatie.',
-      tokenData.booking_id,
-    );
+    return renderErrorPage('used', tokenData.booking_id);
   }
 
   return null;
 }
 
-async function validateBookingMainBooker(booking: BookingRecord) {
+async function validateBookingMainBooker(booking: CompletionBooking) {
   const mainBooker = booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main');
 
   if (!mainBooker) {
     return {
-      error: await renderErrorPage(
-        'Gegevens niet gevonden',
-        'De hoofdboeker gegevens konden niet worden gevonden.',
-        booking.id,
-      ),
+      error: await renderErrorPage('noMainBooker', booking.id),
     };
   }
 
   return { booking };
 }
 
+/** The mailed token: src/proxy.ts moved it from the address into the cookie of this link. */
+async function tokenOfLink(searchParams: PageProps['searchParams']): Promise<string | null> {
+  const [{ link }, cookieStore] = await Promise.all([searchParams, cookies()]);
+  return privateLinkTokenOf(COMPLETE_PROFILE_LINK, link, (name) => cookieStore.get(name)?.value);
+}
+
+// The title and the page share one lookup per request.
+const findBookingOfLink = cache(fetchTokenWithBooking);
+
+export function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  return privateLinkMetadata(async () => {
+    const token = await tokenOfLink(searchParams);
+    const opened = token ? await findBookingOfLink(token) : null;
+    return opened?.booking.organization_id;
+  });
+}
+
 export default async function CompleteProfilePage({ searchParams }: PageProps) {
-  const { token } = await searchParams;
+  const token = await tokenOfLink(searchParams);
 
   if (!token) {
-    return renderMissingTokenPage();
+    return renderErrorPage('invalidLink');
   }
 
-  const tokenWithBooking = await fetchTokenWithBooking(token);
+  const tokenWithBooking = await findBookingOfLink(token);
 
   if (!tokenWithBooking) {
-    return renderErrorPage(
-      'Link niet meer geldig',
-      'Deze link is niet meer geldig of bestaat niet.',
-    );
+    return renderErrorPage('invalidLink');
   }
 
   const tokenError = await validateTokenGuards(tokenWithBooking.token);
@@ -384,23 +264,28 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
     return result.error;
   }
 
-  const resetBooking = applySoftReset(result.booking);
+  const scope = await resolveScope(token);
 
-  return renderProfileForm(resetBooking, token);
+  if ('error' in scope) {
+    return scope.error;
+  }
+
+  // A partial link must not reset room choices of persons who are already complete.
+  const booking = scope.value.isPartial ? result.booking : applySoftReset(result.booking);
+
+  return renderProfileForm({ booking, token, scope: scope.value });
 }
 
-/**
- * Prefers the booking's own `person_types_snapshot` (set at booking time) so
- * a completed booking keeps pricing an organizer later reconfigures for new
- * bookings; falls back to the trip's live config when no snapshot exists
- * (legacy bookings created before this column was backfilled).
- */
-async function resolveBookingPersonTypes(booking: BookingRecord): Promise<PersonTypeConfig[]> {
-  if (booking.person_types_snapshot) {
-    return resolvePersonTypes(booking.person_types_snapshot, null);
+async function resolveScope(token: string) {
+  try {
+    return { value: await fetchCompletionTokenScope(token) };
+  } catch (error) {
+    if (error instanceof BookingTokenError) {
+      return { error: await renderErrorPage('invalidLink') };
+    }
+    console.error('[complete-profile] could not resolve the persons of the link', error);
+    return { error: await renderErrorPage('loadError') };
   }
-  const supabase = getSupabaseAdmin();
-  return fetchPersonTypesForTrip(supabase, booking.organization_id, booking.trip?.id ?? '');
 }
 
 async function fetchOrgAndSettings(organizationId: string) {
@@ -422,34 +307,31 @@ async function fetchOrgAndSettings(organizationId: string) {
   ]);
 }
 
-/**
- * Booked extras the main booker has to assign (card #612). Only the token
- * holder's flow renders this page, so no extra role check is needed. A read
- * failure must not lock the booker out of the form: the final completion RPC
- * still refuses unassigned extras on its own.
- */
-async function loadBookedExtras(booking: BookingRecord, token: string) {
-  try {
-    return await fetchBookingExtrasAssignment({ bookingId: booking.id, token });
-  } catch (error) {
-    console.error('[complete-profile] could not load booked extras', error);
-    return [] as BookedExtraAssignment[];
-  }
+interface RenderFormInput {
+  booking: CompletionBooking;
+  token: string;
+  scope: CompletionTokenScope;
 }
 
-async function renderProfileForm(booking: BookingRecord, token: string) {
-  const [[orgResult, settingsResult], personTypes, extras] = await Promise.all([
-    fetchOrgAndSettings(booking.organization_id),
-    resolveBookingPersonTypes(booking),
-    loadBookedExtras(booking, token),
+/** Card #802: read only when the booking holds a hotel upgrade. */
+async function loadUpgradeStays(tripId: string | undefined, extras: { category?: string }[]) {
+  return tripId && extras.some(isUpgradeExtra) ? fetchUpgradeStays(tripId) : [];
+}
+
+async function renderProfileForm({ booking: fullBooking, token, scope }: RenderFormInput) {
+  const [[orgResult, settingsResult], personTypes, extras, spokenLanguages] = await Promise.all([
+    fetchOrgAndSettings(fullBooking.organization_id),
+    resolveBookingPersonTypes(fullBooking),
+    loadBookedExtras(fullBooking, token, scope),
+    fetchCompletionSpokenLanguages(token),
   ]);
+  const upgradeStays = await loadUpgradeStays(fullBooking.trip?.id, extras);
+  const booking = scope.isPartial
+    ? scopeBookingToToken(fullBooking, scope, personTypes)
+    : fullBooking;
 
   if (!orgResult.data) {
-    return renderErrorPage(
-      'Fout opgetreden',
-      'Organisatiegegevens konden niet worden opgehaald.',
-      booking.id,
-    );
+    return renderErrorPage('organizationError', booking.id);
   }
 
   const organization = orgResult.data as OrganizationRecord;
@@ -470,16 +352,21 @@ async function renderProfileForm(booking: BookingRecord, token: string) {
         phone: organization.phone || null,
       }}
       maxWidth="max-w-3xl"
+      showLanguageSwitcher
     >
       {}
-      <CompleteProfileForm
-        booking={booking as Parameters<typeof CompleteProfileForm>[0]['booking']}
-        token={token}
-        settings={branding}
-        organization={organization}
-        personTypes={personTypes}
-        extras={extras}
-      />
+      <SpokenLanguagesOptionsProvider options={spokenLanguages}>
+        <CompleteProfileForm
+          booking={booking as Parameters<typeof CompleteProfileForm>[0]['booking']}
+          token={token}
+          settings={branding}
+          organization={organization}
+          personTypes={personTypes}
+          extras={extras}
+          upgradeStays={upgradeStays}
+          isPartial={scope.isPartial}
+        />
+      </SpokenLanguagesOptionsProvider>{' '}
     </PublicPageLayout>
   );
 }

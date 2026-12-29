@@ -1,10 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-
-const RESEND_LABEL = 'Activatiemail opnieuw sturen';
-const SENT_MESSAGE = 'Activatiemail verstuurd';
-const FAILED_MESSAGE = 'De activatiemail kon niet worden verstuurd. Probeer het later opnieuw.';
+import { useTranslations } from 'next-intl';
 
 type ResendState =
   { kind: 'idle' | 'sending' } | { kind: 'sent' } | { kind: 'failed'; message: string };
@@ -14,7 +11,10 @@ export interface ResendActivationButtonProps {
   firstName: string;
 }
 
-async function requestActivationMail(props: ResendActivationButtonProps): Promise<ResendState> {
+async function requestActivationMail(
+  props: ResendActivationButtonProps,
+  failedMessage: string,
+): Promise<ResendState> {
   try {
     const response = await fetch('/api/auth/send-organizer-activation', {
       method: 'POST',
@@ -25,19 +25,20 @@ async function requestActivationMail(props: ResendActivationButtonProps): Promis
       return { kind: 'sent' };
     }
     const body = (await response.json().catch(() => ({}))) as { error?: string };
-    return { kind: 'failed', message: body.error ?? FAILED_MESSAGE };
+    return { kind: 'failed', message: body.error ?? failedMessage };
   } catch {
-    return { kind: 'failed', message: FAILED_MESSAGE };
+    return { kind: 'failed', message: failedMessage };
   }
 }
 
 /** "Activatiemail opnieuw sturen" for an organizer who has not signed in yet. */
 export default function ResendActivationButton(props: ResendActivationButtonProps) {
+  const translate = useTranslations('organizerUsers.resendActivation');
   const [state, setState] = useState<ResendState>({ kind: 'idle' });
 
   const resend = async () => {
     setState({ kind: 'sending' });
-    setState(await requestActivationMail(props));
+    setState(await requestActivationMail(props, translate('failed')));
   };
 
   return (
@@ -52,11 +53,11 @@ export default function ResendActivationButton(props: ResendActivationButtonProp
         disabled={state.kind === 'sending'}
         className="rounded-lg border border-gray-300 px-3 py-1 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {state.kind === 'sending' ? 'Bezig...' : RESEND_LABEL}
+        {state.kind === 'sending' ? translate('busy') : translate('label')}
       </button>
       {state.kind === 'sent' && (
         <p className="text-sm text-green-700" role="status">
-          {SENT_MESSAGE}
+          {translate('sent')}
         </p>
       )}
       {state.kind === 'failed' && (

@@ -1,3 +1,5 @@
+import { runWithChaosScope } from '@/lib/chaos/chaos-scope';
+import { type MollieLocale, mollieLocaleOf } from '@/lib/services/payments/provider-locale';
 import {
   resolveProcessorForOrganization,
   validateProcessorReady,
@@ -38,11 +40,23 @@ interface OrganizationRecord {
   mollie_methods: Record<string, string> | null;
 }
 
-type ProcessorCheckoutInput = StripeCheckoutInput & { organization: OrganizationRecord };
+type ProcessorCheckoutInput = StripeCheckoutInput & {
+  organization: OrganizationRecord;
+  paymentLocale?: MollieLocale;
+};
 
 export async function processCheckout(params: CheckoutParams): Promise<CheckoutResult> {
   const booking = await fetchBooking(params.bookingId);
+  // Card #684: the organisation is known once the booking is loaded.
+  return runWithChaosScope({ organizationId: booking.organization_id }, () =>
+    checkoutBooking(params, booking),
+  );
+}
 
+async function checkoutBooking(
+  params: CheckoutParams,
+  booking: BookingRecord,
+): Promise<CheckoutResult> {
   validateBookingStatus(booking);
   validatePaymentStatus(booking);
   await assertTripNotDeparted(booking.trip_id);
@@ -65,14 +79,26 @@ export async function processCheckout(params: CheckoutParams): Promise<CheckoutR
     organization,
     paymentAmount,
     customerEmail,
-    returnBaseUrl: bookingReturnBaseFor(params.bookingHost, organization.slug) ?? params.baseUrl,
+    returnBaseUrl: resolveReturnBaseUrl(params, organization.slug),
     paymentMethod: params.paymentMethod,
     completionToken,
+    paymentLocale: params.language ? mollieLocaleOf(params.language) : undefined,
   };
 
   return processor === 'mollie'
     ? runMollieCheckout(checkoutInput)
     : runStripeBookingCheckout({ ...checkoutInput, bookingCreatedAt: booking.created_at });
+}
+
+function resolveReturnBaseUrl(params: CheckoutParams, organizationSlug: string | null): string {
+  if (params.returnBaseUrl) {
+    return params.returnBaseUrl;
+  }
+  return (
+    bookingReturnBaseFor(params.bookingHost, organizationSlug) ??
+    bookingReturnBaseFor(params.fallbackBookingHost ?? null, organizationSlug) ??
+    params.baseUrl
+  );
 }
 
 function assertProcessorReady(organization: OrganizationRecord, processor: ProcessorName): void {
@@ -102,7 +128,7 @@ function validateBookingStatus(booking: BookingRecord): void {
   }
 }
 
-const COMPLETED_PAYMENT_STATUSES = ['paid', 'deposit_paid'];
+const COMPLETED_PAYMENT_STATUSES = ['paid', 'deposit_paid', 'overpaid'];
 
 function validatePaymentStatus(booking: BookingRecord): void {
   if (COMPLETED_PAYMENT_STATUSES.includes(booking.payment_status)) {

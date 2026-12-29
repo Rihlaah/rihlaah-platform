@@ -1,3 +1,4 @@
+import { ROOM_GUIDE_ASSIGNMENTS_EMBED } from '@/lib/helpers/room-guides';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
@@ -26,7 +27,8 @@ const ROOM_AVAILABILITY_DASHBOARD_QUERY = `
       mobile,
       profile_photo_url
     )
-  )
+  ),
+  ${ROOM_GUIDE_ASSIGNMENTS_EMBED}
 `;
 
 type RoomAvailabilityRow = Omit<RoomAvailability, 'places'>;

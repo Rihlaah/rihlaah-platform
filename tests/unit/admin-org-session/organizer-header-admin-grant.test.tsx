@@ -1,8 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
+
+import { intlWrapper } from '../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // OrganizerHeader renders Logo, which loads a Google font via
 // next/font/google -- that loader has no jsdom equivalent, so it's stubbed
@@ -89,7 +97,7 @@ beforeEach(() => {
 });
 
 async function openUserMenu() {
-  const { container } = render(<OrganizerHeader />);
+  const { container } = render(<OrganizerHeader />, { wrapper });
   await waitFor(() => expect(getUserDataMock).toHaveBeenCalled());
   const toggle = container.querySelector('button.bg-yellow-400') as HTMLElement;
   await userEvent.click(toggle);
@@ -131,7 +139,7 @@ describe('OrganizerHeader admin grant (card #281)', () => {
     getUserDataMock.mockResolvedValue({ role: ['organizer'], admin_grant: ADMIN_GRANT });
     const assign = mockLocationAssign();
 
-    render(<OrganizerHeader />);
+    render(<OrganizerHeader />, { wrapper });
     await waitFor(() => expect(getUserDataMock).toHaveBeenCalled());
     await userEvent.click(await screen.findByRole('button', { name: 'Act-as beëindigen' }));
 

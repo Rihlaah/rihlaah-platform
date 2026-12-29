@@ -29,7 +29,7 @@ function roomImage(room: RoomTypeItem, index: number): string {
 
 function roomDescriptionLines(room: RoomTypeItem): string[] {
   return [room.description_1, room.description_2, room.description_3].filter(
-    (line): line is string => !!line,
+    (line): line is string => !!line?.trim(),
   );
 }
 
@@ -42,15 +42,18 @@ interface RoomCardProps {
   isSoldOut: boolean;
 }
 
-// Star row 18px, room title 25px / 700 (card #216's "1 Persoonskamer"),
+// The Celebrity design prints "5 sterren" on every room, budget trips too.
+const STAR_TEXT = '5 sterren';
+
+// Star row 18px (the star glyph is 20px wide like live's Font Awesome one, card #757), room title 25px / 700 (card #216's "1 Persoonskamer"),
 // then 16px check lines 12px apart.
 function RoomCardInfo({ room }: { room: RoomTypeItem }) {
   return (
     <div className="flex-1 pt-[15px]">
       <div className="flex items-center">
-        <GreenStar className="mr-[10px] h-[18px] w-[18px]" />
+        <GreenStar className="-my-[3px] mr-[7px] -ml-[3px] h-6 w-6" />
         <span className="text-[18px] leading-none font-medium" style={{ color: CHH_COLORS.dark }}>
-          5 sterren
+          {STAR_TEXT}
         </span>
       </div>
       <h3

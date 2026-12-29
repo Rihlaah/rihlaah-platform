@@ -1,10 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { prepareUploadFile } from '@/lib/utils/prepare-upload-file';
 
+import { FilePickerButton, ModalActionButtons, NoteTextArea } from './NoteFormFields';
 import StandardModal from './StandardModal';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 interface BookingNoteCreateModalProps {
   isOpen: boolean;
@@ -12,7 +16,7 @@ interface BookingNoteCreateModalProps {
   onSave: (noteData: { note_text: string; attachments?: string[] }) => Promise<void>;
 }
 
-async function uploadNoteAttachment(file: File): Promise<string> {
+async function uploadNoteAttachment(file: File, translate: Translate): Promise<string> {
   const fd = new FormData();
   fd.append('file', await prepareUploadFile(file));
   fd.append('type', 'note-attachment');
@@ -20,35 +24,25 @@ async function uploadNoteAttachment(file: File): Promise<string> {
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
     const errorMessage =
-      errorData.error || `Upload mislukt: ${response.status} ${response.statusText}`;
-    throw new Error(`${errorMessage}${file.name ? ` (Bestand: ${file.name})` : ''}`);
+      errorData.error ||
+      translate('error.uploadFailedStatus', {
+        status: response.status,
+        statusText: response.statusText,
+      });
+    const fileSuffix = file.name ? ` ${translate('error.fileName', { name: file.name })}` : '';
+    throw new Error(`${errorMessage}${fileSuffix}`);
   }
   const { url } = await response.json();
   return url;
 }
 
-async function uploadAllAttachments(files: File[]): Promise<string[]> {
+async function uploadAllAttachments(files: File[], translate: Translate): Promise<string[]> {
   const urls: string[] = [];
   for (const file of files) {
-    const url = await uploadNoteAttachment(file);
+    const url = await uploadNoteAttachment(file, translate);
     urls.push(url);
   }
   return urls;
-}
-
-function NoteTextarea({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  return (
-    <div>
-      <label className="mb-2 block text-base font-bold text-gray-800">Notitie</label>
-      <textarea
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        rows={5}
-        className="w-full resize-none rounded-lg border-2 border-yellow-400 px-4 py-3 text-gray-800 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-        placeholder="Voer hier uw notitie in..."
-      />
-    </div>
-  );
 }
 
 function FileUploadField({
@@ -60,58 +54,19 @@ function FileUploadField({
   onChange: (files: File[]) => void;
   inputId: string;
 }) {
+  const translate = useTranslations('bookings.notes');
   return (
     <div>
       <label className="mb-2 block text-base font-bold text-gray-800">
-        Bijlage <span className="text-sm font-normal text-gray-500">(optioneel)</span>
+        {translate('field.attachment')}{' '}
+        <span className="text-sm font-normal text-gray-500">{translate('field.optional')}</span>
       </label>
-      <div className="relative">
-        <input
-          type="file"
-          onChange={(e) => onChange(e.target.files ? Array.from(e.target.files) : [])}
-          className="hidden"
-          id={inputId}
-          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif,.heic,.heif"
-          multiple
-        />
-        <label
-          htmlFor={inputId}
-          className="flex w-full cursor-pointer items-center justify-center rounded-lg border-2 border-yellow-400 px-4 py-3 font-bold text-yellow-400 transition-colors hover:bg-yellow-50"
-        >
-          {selectedCount > 0 ? `${selectedCount} bestand(en) geselecteerd` : 'Upload bijlage(n)'}
-        </label>
-      </div>
-    </div>
-  );
-}
-
-function ModalActionButtons({
-  isBusy,
-  onCancel,
-  onSave,
-}: {
-  isBusy: boolean;
-  onCancel: () => void;
-  onSave: () => void;
-}) {
-  return (
-    <div className="flex justify-end space-x-4 pt-4">
-      <button
-        type="button"
-        onClick={onCancel}
-        disabled={isBusy}
-        className="rounded-lg border-2 border-yellow-400 bg-white px-6 py-3 font-bold text-yellow-400 transition-colors hover:bg-yellow-50 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        Annuleren
-      </button>
-      <button
-        type="button"
-        onClick={onSave}
-        disabled={isBusy}
-        className="rounded-lg bg-yellow-400 px-6 py-3 font-bold text-white transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {isBusy ? 'Bezig...' : 'Opslaan'}
-      </button>
+      <FilePickerButton
+        inputId={inputId}
+        selectedCount={selectedCount}
+        emptyLabel={translate('field.upload')}
+        onChange={onChange}
+      />
     </div>
   );
 }
@@ -121,14 +76,15 @@ type SaveAttachmentsParams = {
   selectedFiles: File[];
   onSave: (noteData: { note_text: string; attachments?: string[] }) => Promise<void>;
   setUploading: (value: boolean) => void;
+  translate: Translate;
 };
 
 async function saveNoteWithAttachments(params: SaveAttachmentsParams) {
-  const { noteText, selectedFiles, onSave, setUploading } = params;
+  const { noteText, selectedFiles, onSave, setUploading, translate } = params;
   let attachmentUrls: string[] = [];
   if (selectedFiles.length > 0) {
     setUploading(true);
-    attachmentUrls = await uploadAllAttachments(selectedFiles);
+    attachmentUrls = await uploadAllAttachments(selectedFiles, translate);
     setUploading(false);
   }
   await onSave({
@@ -146,6 +102,7 @@ type SaveNoteParams = {
   setUploading: (v: boolean) => void;
   setNoteText: (v: string) => void;
   setSelectedFiles: (v: File[]) => void;
+  translate: Translate;
 };
 
 async function executeSaveNote(params: SaveNoteParams) {
@@ -158,22 +115,20 @@ async function executeSaveNote(params: SaveNoteParams) {
     setUploading,
     setNoteText,
     setSelectedFiles,
+    translate,
   } = params;
   if (!noteText.trim()) {
-    alert('Vul de notitie in');
+    alert(translate('error.fillNote'));
     return;
   }
   setSaving(true);
   try {
-    await saveNoteWithAttachments({ noteText, selectedFiles, onSave, setUploading });
+    await saveNoteWithAttachments({ noteText, selectedFiles, onSave, setUploading, translate });
     setNoteText('');
     setSelectedFiles([]);
     onClose();
   } catch (error: unknown) {
-    const msg =
-      error instanceof Error
-        ? error.message
-        : 'Er is een fout opgetreden bij het opslaan van de notitie';
+    const msg = error instanceof Error ? error.message : translate('error.saveFailed');
     alert(msg);
   } finally {
     setSaving(false);
@@ -186,6 +141,7 @@ export default function BookingNoteCreateModal({
   onClose,
   onSave,
 }: BookingNoteCreateModalProps) {
+  const translate = useTranslations('bookings.notes');
   const [noteText, setNoteText] = useState('');
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -208,18 +164,19 @@ export default function BookingNoteCreateModal({
       setUploading,
       setNoteText,
       setSelectedFiles,
+      translate,
     });
 
   return (
     <StandardModal
       isOpen={isOpen}
-      title="Notitie aanmaken"
+      title={translate('title.bookingCreate')}
       onClose={handleCancel}
       showCloseButton={false}
       maxWidth="custom"
     >
       <div className="space-y-6">
-        <NoteTextarea value={noteText} onChange={setNoteText} />
+        <NoteTextArea value={noteText} onChange={setNoteText} />
         <FileUploadField
           selectedCount={selectedFiles.length}
           onChange={setSelectedFiles}

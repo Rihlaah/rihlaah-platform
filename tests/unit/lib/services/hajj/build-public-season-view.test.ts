@@ -18,6 +18,11 @@ const ORGANIZATION: HajjOrganizationRow = {
   email: 'info@example.test',
   phone: null,
   hajj_enabled: true,
+  address: null,
+  postal_code: null,
+  city: null,
+  coc_number: null,
+  vat_number: null,
 };
 
 const SEASON: HajjSeasonRow = {
@@ -94,7 +99,7 @@ describe('buildPublicHajjSeasonView', () => {
 
   it('fills the placeholders with the organisation and season values', () => {
     const view = build();
-    expect(view.content.trust.title).toContain('Testreizen');
+    expect(view.content.trust.title).toBe('Zo helpen we je');
     expect(view.content.price.title).toBe('Prijzen Hadj mei 2027');
     expect(JSON.stringify(view)).not.toMatch(/\{[a-zA-Z]+\}/);
   });
@@ -114,7 +119,9 @@ describe('buildPublicHajjSeasonView', () => {
       'Zoek in de lijst naar: Alfa, Beta en Gamma.',
     );
     const without = build();
-    expect(without.steps[8].how.join(' ')).toContain('Wij laten u weten welke aanbieder u kiest.');
+    expect(without.steps[8].how.join(' ')).toContain(
+      'Wij laten je weten welke aanbieder je kiest.',
+    );
   });
 
   it('does not double the full stop after a partner name that ends in one', () => {
@@ -147,8 +154,9 @@ describe('buildPublicHajjSeasonView', () => {
       const view = build({}, template);
       expect(view.content.heroTitle).toBe('Jouw hadj begint in het hart');
       expect(view.content.heroIntro).toContain('spirituele');
-      expect(view.content.trust.title).toBe('Met een gerust hart op weg met Testreizen');
+      expect(view.content.trust.title).toBe('Met een gerust hart met ons op weg');
       expect(JSON.stringify([view.content, view.steps])).not.toMatch(/\b(?:u|uw|uzelf)\b/i);
+      expect(JSON.stringify([view.content, view.steps])).not.toContain('Testreizen');
       expect(JSON.stringify(view.steps)).not.toMatch(/\{[a-zA-Z]+\}/);
       expect(view.steps.map((step) => step.key)).toEqual(build().steps.map((step) => step.key));
       expect(view.steps[3].nusukLabel).toBe('Upload your Documents');
@@ -167,14 +175,23 @@ describe('buildPublicHajjSeasonView', () => {
           }),
         );
       expect(processOf(view.steps)).toEqual(processOf(build().steps));
-      expect(build().content.heroTitle).toBe('Uw hadj, stap voor stap');
+      expect(build().content.heroTitle).toBe('Je hadj, stap voor stap');
     },
   );
 
   it.each(['basic', 'demo-travels', 'unknown-template'])(
     'does not apply Celebrity Hajj copy to %s',
-    (template) => expect(build({}, template).content.heroTitle).toBe('Uw hadj, stap voor stap'),
+    (template) => expect(build({}, template).content.heroTitle).toBe('Je hadj, stap voor stap'),
   );
+
+  it('says only for Celebrity Hajj that the prices are live on Nusuk', () => {
+    const celebrity = JSON.stringify(build({}, 'celebrity-holidays-hajj'));
+    expect(celebrity).toContain('Ze staan nu live op Nusuk.');
+    expect(celebrity).not.toContain('nog niet bekend');
+    const other = JSON.stringify(build());
+    expect(other).toContain('nog niet bekend');
+    expect(other).not.toContain('live op Nusuk');
+  });
 
   it('keeps stored editorial overrides above the Celebrity Hajj defaults', () => {
     const view = build({ content: { hero_title: 'Een eigen titel' } }, 'celebrity-holidays-hajj');

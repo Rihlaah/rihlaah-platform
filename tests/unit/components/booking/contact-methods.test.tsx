@@ -1,7 +1,10 @@
-import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import ContactMethods from '@/components/booking/ContactMethods';
+
+import { intlRenderers } from '../../../stubs/intl-render';
+
+const { render } = intlRenderers();
 
 function textOf(email: string | null, phone: string | null): string {
   const { container } = render(

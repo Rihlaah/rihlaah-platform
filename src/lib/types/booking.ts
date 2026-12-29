@@ -65,7 +65,8 @@ export interface Booking {
   extras_selection?: unknown | null;
   payment_method: 'full' | 'deposit';
   booking_status: 'pending' | 'confirmed' | 'cancelled';
-  payment_status: 'unpaid' | 'awaiting_payment' | 'deposit_paid' | 'paid' | 'failed' | 'refunded';
+  payment_status:
+    'unpaid' | 'awaiting_payment' | 'deposit_paid' | 'paid' | 'overpaid' | 'failed' | 'refunded';
   deposit_amount?: number | null;
   payment_provider?: string | null;
   travelers_selection?: unknown | null;

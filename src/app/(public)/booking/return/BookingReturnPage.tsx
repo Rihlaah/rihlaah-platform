@@ -2,7 +2,9 @@ import { cache } from 'react';
 import { Roboto } from 'next/font/google';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
+import { isLanguageChoiceOffered } from '@/lib/i18n/server/language-choice';
 import { fetchOrgFavicon } from '@/lib/services/booking/fetch-org-favicon';
 import { fetchPaymentStatus } from '@/lib/services/payment/payment-status-client';
 import { resolveReturnDecision, returnPollerTargets } from '@/lib/services/payment/return-decision';
@@ -115,19 +117,26 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   return { ...(title ? { title } : {}), ...orgFaviconMetadata(context?.faviconUrl) };
 }
 
-function NotFoundView() {
-  return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+function NotFoundView({ showLanguageSwitcher }: { showLanguageSwitcher: boolean }) {
+  return (
+    <BookingNotFound
+      organization={DEFAULT_ORG_INFO}
+      branding={DEFAULT_BRANDING}
+      showLanguageSwitcher={showLanguageSwitcher}
+    />
+  );
 }
 
 export default async function BookingReturnPage({ searchParams }: PageProps) {
   const returnParams = parseReturnParams(await searchParams);
+  const showLanguageSwitcher = await isLanguageChoiceOffered();
   if (!returnParams) {
-    return <NotFoundView />;
+    return <NotFoundView showLanguageSwitcher={showLanguageSwitcher} />;
   }
 
   const context = await fetchReturnContext(returnParams.bookingId);
   if (!context) {
-    return <NotFoundView />;
+    return <NotFoundView showLanguageSwitcher={showLanguageSwitcher} />;
   }
 
   const { bookingId, paymentId } = returnParams;
@@ -144,18 +153,27 @@ export default async function BookingReturnPage({ searchParams }: PageProps) {
     redirect(decision.target);
   }
   if (decision.kind === 'not_found') {
-    return <NotFoundView />;
+    return <NotFoundView showLanguageSwitcher={showLanguageSwitcher} />;
   }
-  return <ProcessingView context={context} params={returnParams} targets={decision.targets} />;
+  return (
+    <ProcessingView
+      context={context}
+      params={returnParams}
+      targets={decision.targets}
+      showLanguageSwitcher={showLanguageSwitcher}
+    />
+  );
 }
 
 interface ProcessingViewProps {
   context: ReturnContext;
   params: ReturnParams;
   targets: ReturnTargets;
+  showLanguageSwitcher: boolean;
 }
 
-function ProcessingView({ context, params, targets }: ProcessingViewProps) {
+function ProcessingView({ context, params, targets, showLanguageSwitcher }: ProcessingViewProps) {
+  const translate = useTranslations('public.notices.processing');
   const { organization, orgSettings } = context;
   const branding = extractBranding(orgSettings);
 
@@ -174,12 +192,11 @@ function ProcessingView({ context, params, targets }: ProcessingViewProps) {
           phone: organization.phone || null,
         }}
         maxWidth="max-w-2xl"
+        showLanguageSwitcher={showLanguageSwitcher}
       >
         <div className="p-12 text-center" style={{ backgroundColor: branding.secondaryColor }}>
-          <h1 className="mb-4 text-2xl font-bold text-gray-800">Betaling wordt verwerkt…</h1>
-          <p className="mb-8 text-gray-700">
-            We wachten op de bevestiging van uw betaalprovider. Dit duurt meestal een paar seconden.
-          </p>
+          <h1 className="mb-4 text-2xl font-bold text-gray-800">{translate('title')}</h1>
+          <p className="mb-8 text-gray-700">{translate('body')}</p>
           <ReturnPoller
             paymentId={params.paymentId}
             bookingId={params.bookingId}

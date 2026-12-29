@@ -1,8 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { DEFAULT_PERSON_TYPES, type PersonTypeConfig } from '@/lib/types/person-type';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
 
 import type {
   BookingPilgrim,
@@ -10,6 +12,12 @@ import type {
 } from '@/app/booking/complete-profile/CompleteProfilePilgrimCard';
 
 import CompleteProfileForm from '@/app/booking/complete-profile/CompleteProfileForm';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 /**
  * Card #240 slice P4: the complete-profile form is driven by the booking's
@@ -174,6 +182,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
       />,
+      { wrapper },
     );
 
     expect(headerLabels()).toEqual([
@@ -193,6 +202,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
       />,
+      { wrapper },
     );
 
     const kzbControl = roomRowControl('Sara Klein');
@@ -213,6 +223,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
       />,
+      { wrapper },
     );
 
     const mainControl = roomRowControl('Amina Booker');
@@ -234,6 +245,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
       />,
+      { wrapper },
     );
 
     const mainControl = roomRowControl('Amina Booker') as HTMLElement;
@@ -253,6 +265,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
       />,
+      { wrapper },
     );
 
     const kzbCard = pilgrimCard('Pelgrim 3 (Kind (zonder bed))');
@@ -287,6 +300,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
       />,
+      { wrapper },
     );
 
     const kmbCard = pilgrimCard('Pelgrim 2 (Kind (met bed))');
@@ -328,6 +342,7 @@ describe('CompleteProfileForm with a legacy booking (DEFAULT_PERSON_TYPES)', () 
         organization={ORGANIZATION}
         personTypes={DEFAULT_PERSON_TYPES}
       />,
+      { wrapper },
     );
 
     expect(headerLabels()).toEqual([
@@ -340,5 +355,44 @@ describe('CompleteProfileForm with a legacy booking (DEFAULT_PERSON_TYPES)', () 
     const babyControl = roomRowControl('Nora Baby');
     expect(babyControl?.tagName).not.toBe('SELECT');
     expect(babyControl?.textContent).toBe('Zelfde kamer als Amina Booker');
+  });
+});
+
+describe('CompleteProfileForm with a hotel upgrade (card #802, #811)', () => {
+  const upgrade = {
+    extra_code: 'up',
+    extra_name: 'Upgrade',
+    booked_quantity: 2,
+    assigned_quantity: 2,
+    assignments: [],
+    category: 'hotel_upgrade',
+    trip_accommodation_id: 'address',
+  };
+  const stay = {
+    upgradeHotelId: 'address',
+    upgradeHotelName: 'The Address',
+    standardHotelName: 'VOCO',
+    city: 'Mekka',
+  };
+
+  it('does not ask who gets the upgrade and says where the baby sleeps', () => {
+    render(
+      <CompleteProfileForm
+        booking={buildBooking([mainBooker, kindMetBed, baby])}
+        token="tok"
+        settings={SETTINGS}
+        organization={ORGANIZATION}
+        personTypes={FOUR_TYPE_CONFIG}
+        extras={[upgrade]}
+        upgradeStays={[stay]}
+      />,
+      { wrapper },
+    );
+
+    expect(screen.queryByTestId('extra-section-up')).not.toBeInTheDocument();
+    expect(screen.getByTestId('upgrade-everyone')).toHaveTextContent(
+      'Iedereen met een bed heeft de upgrade',
+    );
+    expect(screen.getByTestId('extras-roomless-note')).toHaveTextContent(/Nora.*Amina/);
   });
 });

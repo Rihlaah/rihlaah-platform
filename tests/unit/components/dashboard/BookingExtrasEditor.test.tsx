@@ -1,10 +1,18 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import BookingExtrasEditor, {
   EXTRAS_LOCKED_NOTICE,
 } from '@/components/dashboard/BookingExtrasEditor';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const mutateAsync = vi.fn();
 const extrasData = [
@@ -39,6 +47,7 @@ function renderEditor(tripStartDate: string, isCancelled = false) {
       isCancelled={isCancelled}
       pilgrims={pilgrims}
     />,
+    { wrapper },
   );
 }
 
@@ -122,5 +131,37 @@ describe('BookingExtrasEditor', () => {
     renderEditor('2999-01-01', true);
 
     expect(screen.queryByRole('button', { name: 'Opslaan' })).toBeNull();
+  });
+
+  it.each([
+    ['en', 'Extras per pilgrim', 'Still to assign'],
+    ['ar', 'الإضافات لكل مسافر', 'المتبقي للتوزيع'],
+  ] as const)('shows the %s summary titles', async (locale, title, unassigned) => {
+    extrasData[0].assignments = [];
+    try {
+      render(
+        <BookingExtrasEditor
+          bookingId="booking-1"
+          tripId="trip-1"
+          tripStartDate="2999-01-01"
+          isCancelled={false}
+          pilgrims={pilgrims}
+        />,
+        { wrapper: await intlWrapper(locale) },
+      );
+      expect(screen.getByText(title)).toBeInTheDocument();
+      expect(screen.getByText(unassigned)).toBeInTheDocument();
+    } finally {
+      extrasData[0].assignments = [{ booking_pilgrim_id: 'a', quantity: 2 }];
+    }
+  });
+
+  it('wraps a long extra name in the summary table', () => {
+    renderEditor('2999-01-01');
+
+    expect(screen.getByRole('cell', { name: 'Diner' })).toHaveClass(
+      'whitespace-normal',
+      'min-w-40',
+    );
   });
 });

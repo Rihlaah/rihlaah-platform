@@ -18,10 +18,17 @@ event's items/value can never leak into the next one.
 | Event | When it fires | Fields |
 |---|---|---|
 | `view_item` | Trip booking page opens (once per page load) | `ecommerce.currency` (`EUR`), `ecommerce.items[]` (`item_id` = trip slug, `item_name` = trip name) |
+| `add_to_cart` | Step 1 completed | `ecommerce.currency`, `ecommerce.value` (booking total), `ecommerce.items[]` |
 | `begin_checkout` | Step 1 completed (persons / rooms / extras chosen) | `ecommerce.currency`, `ecommerce.value` (booking total), `ecommerce.items[]` |
 | `add_payment_info` | Payment method chosen | `ecommerce.currency`, `ecommerce.value`, `ecommerce.payment_type` (`ideal`, `card`, …) |
 | `purchase_attempt` | Customer is sent to the payment provider (custom event, not ecommerce) | top-level `currency`, `value` |
-| `purchase` | Booking success page (once per booking) | `ecommerce.transaction_id` (booking id), `ecommerce.currency`, `ecommerce.value`, `ecommerce.items[]` |
+| `purchase` | Paid/confirmed booking success page (once per booking); attributed to checkout | `ecommerce.transaction_id` (booking number), `ecommerce.currency`, `ecommerce.value` (order total), `ecommerce.items[]`, top-level `page_location`, `page_path`, `page_title`, `event_url` |
+
+Item `item_id` is the trip slug, `item_name` is the trip name and `quantity` is 1. The
+`item_category` is the labelled trip text `GA4 categorie`, otherwise `Maand`, otherwise the
+start-date month in Dutch. `item_category2` is the `Pakket` text and is omitted when empty.
+View items use the from-price; cart and purchase item prices use the booking total. Purchase
+value and Meta Purchase use the **order total**, even when only a deposit was paid.
 
 Example of what the page pushes for a completed booking:
 
@@ -29,11 +36,16 @@ Example of what the page pushes for a completed booking:
 dataLayer.push({ ecommerce: null });
 dataLayer.push({
   event: 'purchase',
+  page_location: 'https://celebrityhajj.nl/product/umrah/',
+  page_path: '/product/umrah/',
+  page_title: 'Umrah - Celebrity Hajj',
+  event_url: 'celebrityhajj.nl/product/umrah/',
   ecommerce: {
-    transaction_id: '0f3c…',
+    event_category: 'ecommerce',
+    transaction_id: 'RH-1001',
     currency: 'EUR',
     value: 1825,
-    items: [{ item_id: 'umrah-september-tm-4-oktober', item_name: 'Umrah september t/m oktober' }],
+    items: [{ item_id: 'umrah', item_name: 'Umrah', quantity: 1, price: 1825, item_category: 'Ramadan', item_category2: 'Budget' }],
   },
 });
 ```
@@ -41,10 +53,15 @@ dataLayer.push({
 ### What the container needs
 
 - The GA4 **Google tag** (your `G-` ID) firing on All Pages.
-- Five triggers of type *Custom Event*, one per event name above.
-- GA4 event tags for `view_item`, `begin_checkout`, `add_payment_info` and `purchase` with
+- Six triggers of type *Custom Event*, one per event name above.
+- GA4 event tags for `view_item`, `add_to_cart`, `begin_checkout`, `add_payment_info` and `purchase` with
   **"Send ecommerce data" enabled, source "Data Layer"**, and a GA4 event tag for
   `purchase_attempt` with event parameters `value` and `currency` (Data Layer Variables, v2).
+- On the purchase tag explicitly map data layer variables `page_location`, `page_path`,
+  `page_title`, and `event_url` to GA4 event parameters of the same name; they are top-level,
+  not inside `ecommerce`. The downloadable container must be configured with these mappings
+  after import. The GA4 event-level `page_location` applies to the purchase hit only; the
+  success page's ordinary page_view remains unchanged.
 - Fastest route: import [`booking-funnel-container.json`](./booking-funnel-container.json)
   (Admin → Import Container → merge into a new workspace), then edit the Constant variable
   `GA4 Measurement ID`. It ships with the placeholder `G-XXXXXXXXXX`, which you must
@@ -105,6 +122,13 @@ GTM `<noscript>` iframe is intentionally not rendered (the booking page needs Ja
 - `src/lib/analytics/ga-event-mapping.ts` — internal event → GA4 event mapping (unchanged).
 - `src/app/(public)/booking/success/BookingSuccessTracker.tsx` — fires `purchase`
   (sessionStorage dedup per booking id).
+
+The checkout stores its browser URL and title in sessionStorage after creating the booking;
+the success page reads the entry for that booking (or the matching last-checkout backup).
+When unavailable it uses the canonical trip booking URL and trip title, never the success URL.
+Storage is origin-scoped: the checkout and success page must share an origin, including behind
+a reverse proxy, for the original proxy URL to be available. If the payment return is on a
+different origin, or a different browser/device is used, only the canonical fallback is available.
 
 `<OrgAnalytics>` must stay rendered *before* the booking tree / `BookingSuccessTracker`: its
 `next/script` effect runs first in React's effect order, so the transport flag (or `gtag`) is in

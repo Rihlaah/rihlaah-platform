@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 const SOURCE_ROOT = join(__dirname, '../../../../src');
 const JOIN_TABLE_HINT =
-  /\b[a-z_]+!(?:group_guides|dua_tag_links|dua_list_items|checklist_checks|discount_code_trips)\b/;
+  /\b[a-z_]+!(?:group_guides|dua_tag_links|dua_list_items|checklist_checks|discount_code_trips|room_guide_assignments)\b/;
 const CONTRACT_PIN =
   /\.schema\(\s*['"`]app_v\d|db:\s*\{\s*schema:\s*['"`]app_v\d|x-app-contract|(?:Accept|Content)-Profile/i;
 const LEGACY_GROUP_GUIDE =
@@ -46,6 +46,11 @@ describe('PostgREST selects of the web app', () => {
   it('recognises the embed that broke the trips page', () => {
     expect('groups(id, guides:guides!group_guides(id))').toMatch(JOIN_TABLE_HINT);
     expect('group_guides(guide:guides(id))').not.toMatch(JOIN_TABLE_HINT);
+    // Card #680: the guides of a room embed through room_guide_assignments, never guides!room_guide_assignments.
+    expect('room_availability(guides:guides!room_guide_assignments(id))').toMatch(JOIN_TABLE_HINT);
+    expect('guide_assignments:room_guide_assignments(id, guide:guides(id))').not.toMatch(
+      JOIN_TABLE_HINT,
+    );
   });
 
   it('never embed many-to-many through a join table', () => {

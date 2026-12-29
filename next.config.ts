@@ -1,8 +1,12 @@
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
+import createNextIntlPlugin from 'next-intl/plugin';
+
 import { adminAreaRedirects } from '@/lib/auth/admin-app-redirect';
 import { resolveBuildInfo } from '@/lib/build-info';
+import { posthogProxyRewrites } from '@/lib/observability/posthog/posthog-proxy';
+import { hostPinnedCorsHeaderRule } from '@/lib/security/host-pinned-cors';
 import { bookingServerActionOrigins } from '@/lib/utils/booking-domain-utils';
 
 import type { NextConfig } from 'next';
@@ -63,16 +67,36 @@ function readLocalGitSha() {
 
 // Card #557: the footer under every page shows these, so a reported problem
 // can be tied to an exact deployment. Resolved once at build time.
-const { version, build } = resolveBuildInfo({
+const { version, versionLabel, build } = resolveBuildInfo({
   version: readPackageVersion(),
   vercelSha: process.env.VERCEL_GIT_COMMIT_SHA,
   gitSha: readLocalGitSha(),
+  gitBranch: process.env.VERCEL_GIT_COMMIT_REF,
 });
 
+// Card #650: the invoice PDF embeds font files it reads from disk at runtime
+// (src/lib/services/invoice/invoice-pdf-fonts.ts). These routes render it: the
+// organizer download, the amendment mail and the invoice page's mail action.
+const INVOICE_PDF_FONT_FILES = ['./public/fonts/invoice/*.ttf'];
+const INVOICE_PDF_ROUTES = [
+  '/api/organizer/bookings/\\[bookingId\\]/invoices/\\[invoiceId\\]/pdf',
+  '/api/internal/send-booking-amendment',
+  '/dashboard/organisator/boekingen/\\[id\\]/invoice',
+];
+
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: Object.fromEntries(
+    INVOICE_PDF_ROUTES.map((route) => [route, INVOICE_PDF_FONT_FILES]),
+  ),
   env: {
     NEXT_PUBLIC_APP_VERSION: version,
+    // Card #755: with the release channel (`1.5.0-dev`), for the footer and Sentry.
+    NEXT_PUBLIC_APP_VERSION_LABEL: versionLabel,
     NEXT_PUBLIC_APP_BUILD: build,
+    // Card #667: the browser derives its Sentry/PostHog environment from
+    // these when its host is not a known app host.
+    NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV ?? '',
+    NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF: process.env.VERCEL_GIT_COMMIT_REF ?? '',
   },
   // Issue #676: ZAP flags `X-Powered-By: Next.js` as information leakage.
   poweredByHeader: false,
@@ -95,6 +119,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     // Card #279: the admin area lives in rihlaah-admin now.
     return adminAreaRedirects(process.env.NEXT_PUBLIC_ADMIN_URL);
+  },
+  async rewrites() {
+    // Card #667: same-origin proxy to PostHog Cloud EU. src/proxy.ts leaves
+    // /ingest/* alone on every host (see isPosthogProxyRequest).
+    return posthogProxyRewrites(process.env.NEXT_PUBLIC_POSTHOG_KEY);
   },
   async headers() {
     return [
@@ -146,17 +175,33 @@ const nextConfig: NextConfig = {
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
       {
-        // ZAP baseline rule 10098: Vercel serves prerendered pages and
-        // /_next/static output with `Access-Control-Allow-Origin: *`. Nothing
-        // reads this app cross-origin (the partner proxies forward /_next on
-        // their own host), and `headers()` can only set a header, not remove
-        // it, so pin it to the requesting host instead of the wildcard.
-        source: '/:path*',
-        has: [{ type: 'host', value: '(?<host>.*)' }],
-        headers: [{ key: 'Access-Control-Allow-Origin', value: 'https://:host' }],
+        // Card #768: the personal Hajj package link, on the shared booking host and (without the
+        // organization) on its own domain. headers() matches the address before the rewrite.
+        source: '/hadj/:season/pakket',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
+      {
+        source: '/hadj/:orgSlug/:season/pakket',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
+      {
+        // The pages of src/lib/private-link/private-link-pages.ts (written out: this file cannot
+        // load a module with imports of its own). src/proxy.ts redirects the mailed token out of
+        // their address, and nothing on the page reports where it was opened. The robots header
+        // is there before the page's own meta tag, which is streamed (card #838).
+        source: '/:privateLink(booking/complete-profile|pelgrim/update-passport)',
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
+      hostPinnedCorsHeaderRule(),
     ];
   },
 };
 
-export default nextConfig;
+// Card #703: translations through next-intl, without locale routing (no
+// /en/... prefixes); the request locale is decided in src/lib/i18n/request.ts.
+const withNextIntl = createNextIntlPlugin('./src/lib/i18n/request.ts');
+
+export default withNextIntl(nextConfig);

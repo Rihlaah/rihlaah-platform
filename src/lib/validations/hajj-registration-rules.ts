@@ -1,6 +1,15 @@
-import { type HajjRegistrationInput, hajjRegistrationSchema } from './hajj-registration.schema';
+import { type HajjPhotoField, unsentPhotosOf } from '@/lib/hajj-photo/unsent-photos';
+import { NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
 
-import type { HajjDocumentRequirement } from '@/lib/types/hajj';
+import {
+  createHajjRegistrationSchema,
+  type HajjRegistrationInput,
+} from './hajj-registration.schema';
+import { featureAnswerIssues, type FeatureAnswers } from './hajj-registration-feature-rules';
+
+import type { Translate } from '@/lib/i18n/translate';
+import type { HajjCustomQuestion, HajjDocumentRequirement } from '@/lib/types/hajj';
+import type { HajjSeasonFeatures } from '@/lib/types/hajj-season-features';
 import type { z } from 'zod';
 
 // Card #683: the rules of a Hajj registration that depend on the season: how many co-travellers
@@ -12,6 +21,10 @@ export interface HajjRegistrationRules {
   maxPersons: number;
   passportCopyRequirement: HajjDocumentRequirement;
   photoRequirement: HajjDocumentRequirement;
+  /** Card #763: the optional features of the season; off when absent. */
+  features?: HajjSeasonFeatures;
+  /** The organiser's own questions of the season; none when absent. */
+  customQuestions?: HajjCustomQuestion[];
 }
 
 export interface HajjFieldIssue {
@@ -21,23 +34,26 @@ export interface HajjFieldIssue {
 
 export type HajjRuleFields = Pick<
   HajjRegistrationInput,
-  'companion_count' | 'passport_path' | 'photo_path'
->;
+  'companion_count' | 'passport_path' | 'photo_path' | 'photos_failed'
+> &
+  FeatureAnswers;
 
 /** The main booker counts too: a season of max_persons leaves max_persons - 1 co-travellers. */
 export function maxCompanionsOf(rules: Pick<HajjRegistrationRules, 'maxPersons'>): number {
   return Math.max(rules.maxPersons - 1, 0);
 }
 
-function companionIssues(count: number, rules: HajjRegistrationRules): HajjFieldIssue[] {
+function companionIssues(
+  count: number,
+  rules: HajjRegistrationRules,
+  translate: Translate,
+): HajjFieldIssue[] {
   const maximum = maxCompanionsOf(rules);
   if (count <= maximum) {
     return [];
   }
   const message =
-    maximum === 0
-      ? 'Voor dit seizoen meldt u alleen uzelf aan.'
-      : `U kunt met maximaal ${maximum} medereizigers aanmelden.`;
+    maximum === 0 ? translate('companionNone') : translate('companionMaximum', { maximum });
   return [{ path: 'companion_count', message }];
 }
 
@@ -46,34 +62,61 @@ function documentIssue(input: {
   path: string | null | undefined;
   field: 'passport_path' | 'photo_path';
   missingMessage: string;
+  hiddenMessage: string;
+  // The upload of this photo failed for a technical reason.
+  isUnsent: boolean;
 }): HajjFieldIssue[] {
-  if (input.requirement === 'required' && !input.path) {
+  if (input.requirement === 'required' && !input.path && !input.isUnsent) {
     return [{ path: input.field, message: input.missingMessage }];
   }
   if (input.requirement === 'hidden' && input.path) {
-    return [{ path: input.field, message: 'Dit document wordt niet gevraagd.' }];
+    return [{ path: input.field, message: input.hiddenMessage }];
   }
   return [];
+}
+
+/** The required photos a registration comes without because their upload failed. */
+export function waivedPhotosOf(
+  input: HajjRuleFields,
+  rules: Pick<HajjRegistrationRules, 'photoRequirement' | 'passportCopyRequirement'>,
+): HajjPhotoField[] {
+  const requirements = {
+    photo_path: rules.photoRequirement,
+    passport_path: rules.passportCopyRequirement,
+  };
+  return unsentPhotosOf(input).filter((field) => requirements[field] === 'required');
 }
 
 /** Every season rule of a registration. */
 export function registrationRuleIssues(
   input: HajjRuleFields,
   rules: HajjRegistrationRules,
+  translate: Translate,
 ): HajjFieldIssue[] {
+  const hiddenMessage = translate('documentNotAsked');
+  const unsent = unsentPhotosOf(input);
   return [
-    ...companionIssues(input.companion_count, rules),
+    ...companionIssues(input.companion_count, rules, translate),
+    ...featureAnswerIssues(
+      input,
+      { features: rules.features ?? NO_HAJJ_FEATURES, customQuestions: rules.customQuestions },
+      translate,
+    ),
     ...documentIssue({
       requirement: rules.photoRequirement,
       path: input.photo_path,
       field: 'photo_path',
-      missingMessage: 'Voeg uw pasfoto toe.',
+      isUnsent: unsent.includes('photo_path'),
+      missingMessage: translate('photoMissing'),
+      hiddenMessage,
     }),
     ...documentIssue({
       requirement: rules.passportCopyRequirement,
       path: input.passport_path,
       field: 'passport_path',
-      missingMessage: 'Voeg de foto van uw paspoort toe.',
+      isUnsent: unsent.includes('passport_path'),
+      missingMessage: translate('passportMissing'),
+      hiddenMessage,
     }),
   ];
 }
@@ -99,11 +142,12 @@ export type HajjRegistrationParseResult =
 export function parseHajjRegistration(
   body: unknown,
   rules: HajjRegistrationRules,
+  translate: Translate,
 ): HajjRegistrationParseResult {
-  const parsed = hajjRegistrationSchema.safeParse(body);
+  const parsed = createHajjRegistrationSchema(translate).safeParse(body);
   if (!parsed.success) {
     return { success: false, issues: zodIssuesToFieldIssues(parsed.error) };
   }
-  const issues = registrationRuleIssues(parsed.data, rules);
+  const issues = registrationRuleIssues(parsed.data, rules, translate);
   return issues.length ? { success: false, issues } : { success: true, data: parsed.data };
 }

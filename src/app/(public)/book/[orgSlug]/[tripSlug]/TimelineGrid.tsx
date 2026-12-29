@@ -1,6 +1,15 @@
 'use client';
 
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
+
+import { formatDayMonthShort } from '@/lib/i18n/format';
+import { formatBookingDateRange } from '@/lib/utils/booking-date-text';
+import UpgradeHotelBadge from '@/components/booking/UpgradeHotelBadge';
+import { useAppLocale } from '@/hooks/useAppLocale';
+import { useLeftToRight } from '@/hooks/useMoney';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 interface FlightItem {
   flight_type?: string;
@@ -13,6 +22,8 @@ interface AccommodationItem {
   check_out_date?: string;
   hotel_name?: string;
   city?: string;
+  /** Card #802: set when an upgrade hotel can be booked for this stay. */
+  upgrade_hotel_name?: string;
 }
 
 interface TransportItem {
@@ -65,15 +76,14 @@ function DateHeaderColumns({
   TimelineGridProps,
   'days' | 'importantDates' | 'backgroundColor' | 'headerBackgroundColor' | 'toYMD'
 >) {
+  const locale = useAppLocale();
   return (
     <>
       {days.map((day, index) => {
         const isLast = index === days.length - 1;
         const dateStr = toYMD(day);
         const isImportant = importantDates.has(dateStr);
-        const dayStr = day
-          .toLocaleDateString('nl-NL', { day: '2-digit', month: 'short' })
-          .toLowerCase();
+        const dayStr = formatDayMonthShort(day, locale);
 
         return (
           <div
@@ -83,7 +93,7 @@ function DateHeaderColumns({
               backgroundColor: backgroundColor || '#f3f4f6',
               gridRow: '1 / span 5',
               gridColumn: index + 1,
-              borderRight: isLast ? 'none' : `1px solid ${headerBackgroundColor || '#000000'}`,
+              borderInlineEnd: isLast ? 'none' : `1px solid ${headerBackgroundColor || '#000000'}`,
             }}
           >
             {isImportant && (
@@ -156,9 +166,10 @@ function FlightCard({
   totalFlights,
   buttonColor,
 }: FlightCardProps) {
+  const translate = useTranslations('public.booking.timeline');
   const isOutbound = direction === 'heen';
   const iconSrc = isOutbound ? '/travel/heenvlucht.png' : '/travel/terugvlucht.png';
-  const label = isOutbound ? 'Heenvlucht' : 'Terugvlucht';
+  const label = isOutbound ? translate('outbound') : translate('return');
   const suffix = totalFlights > 1 ? ` ${flightIndex + 1}` : '';
 
   return (
@@ -169,7 +180,7 @@ function FlightCard({
     >
       <Image
         src={iconSrc}
-        alt="Vlucht"
+        alt={translate('flightAlt')}
         width={16}
         height={16}
         className="h-4 w-4 shrink-0 brightness-0 invert"
@@ -284,6 +295,8 @@ function AccommodationCell({
   buttonColor,
   getGridPosition,
 }: AccommodationCellProps) {
+  const translate = useTranslations('public.booking.timeline');
+  const isolate = useLeftToRight();
   if (!acc.check_in_date) {
     return null;
   }
@@ -308,15 +321,21 @@ function AccommodationCell({
       <div className="mt-0.5 shrink-0">
         <Image
           src="/travel/verblijf.png"
-          alt="Verblijf"
+          alt={translate('stayAlt')}
           width={16}
           height={16}
           className="h-4 w-4 brightness-0 invert"
         />
       </div>
       <div className="flex flex-col">
-        <span className="font-bold">Verblijf in {acc.hotel_name}</span>
-        <span className="font-medium opacity-90">{nights} nachten</span>
+        <span className="font-bold">
+          {translate('stayIn', { hotel: isolate(acc.hotel_name ?? '') })}
+        </span>
+        <span className="font-medium opacity-90">{translate('nights', { count: nights })}</span>
+        <UpgradeHotelBadge
+          hotel={acc.upgrade_hotel_name}
+          className="mt-1.5 self-start px-2 py-0.5 text-xs"
+        />
       </div>
     </div>
   );
@@ -335,10 +354,15 @@ interface TransportCellProps {
   resolveAccCity: TimelineGridProps['resolveAccCity'];
 }
 
+interface RouteText {
+  translate: Translate;
+  isolate: (text: string) => string;
+}
+
 function buildTransportRouteLabel(
   trans: TransportItem,
-  accommodations: AccommodationItem[],
-  resolveAccCity: TimelineGridProps['resolveAccCity'],
+  { accommodations, resolveAccCity }: Pick<TransportCellProps, 'accommodations' | 'resolveAccCity'>,
+  { translate, isolate }: RouteText,
 ): string {
   const transDateStr = String(trans.transport_date).substring(0, 10);
 
@@ -353,7 +377,7 @@ function buildTransportRouteLabel(
   const toCity = resolveAccCity(destAcc);
 
   if (fromCity && toCity) {
-    return `Reis van ${fromCity} naar ${toCity}`;
+    return translate('tripFromTo', { from: isolate(fromCity), to: isolate(toCity) });
   }
 
   const cleanedRoute = (trans.route_name || '')
@@ -361,9 +385,12 @@ function buildTransportRouteLabel(
     .replace(/\s*>\s*/g, ' → ')
     .replace(/Hotel\s+/gi, '');
   const parts = cleanedRoute.split(/→/);
-  const rawFrom = parts[0]?.trim() || 'Start';
-  const rawTo = parts[1]?.trim() || 'Eind';
-  return `Reis van ${fromCity || rawFrom} naar ${toCity || rawTo}`;
+  const rawFrom = parts[0]?.trim() || translate('startFallback');
+  const rawTo = parts[1]?.trim() || translate('endFallback');
+  return translate('tripFromTo', {
+    from: isolate(fromCity || rawFrom),
+    to: isolate(toCity || rawTo),
+  });
 }
 
 function resolveTransportIconSource(transportType?: string): string {
@@ -386,6 +413,7 @@ function TransportCard({
   iconSrc,
   buttonColor,
 }: TransportCardProps) {
+  const translate = useTranslations('public.booking.timeline');
   return (
     <div
       key={`trans-${dayIndex}-${transportIndex}`}
@@ -394,7 +422,7 @@ function TransportCard({
     >
       <Image
         src={iconSrc}
-        alt="Transport"
+        alt={translate('transportAlt')}
         width={16}
         height={16}
         className="h-4 w-4 shrink-0 brightness-0 invert"
@@ -416,6 +444,8 @@ function TransportRowCell({
   isIntercityTransport,
   resolveAccCity,
 }: TransportCellProps) {
+  const translate = useTranslations('public.booking.timeline');
+  const isolate = useLeftToRight();
   const dayStr = toYMD(day);
   const dailyTransports = transport.filter(
     (item) =>
@@ -440,7 +470,11 @@ function TransportRowCell({
             key={`trans-${i}`}
             dayIndex={dayIndex}
             transportIndex={i}
-            routeLabel={buildTransportRouteLabel(trans, accommodations, resolveAccCity)}
+            routeLabel={buildTransportRouteLabel(
+              trans,
+              { accommodations, resolveAccCity },
+              { translate, isolate },
+            )}
             iconSrc={resolveTransportIconSource(trans.transport_type)}
             buttonColor={buttonColor}
           />
@@ -465,6 +499,7 @@ function UmrahActivityCell({
   buttonColor,
   getGridPosition,
 }: ActivityCellProps) {
+  const translate = useTranslations('public.booking.timeline');
   if (!act.date) {
     return null;
   }
@@ -482,21 +517,14 @@ function UmrahActivityCell({
     >
       <Image
         src="/travel/umrah.png"
-        alt="Umrah"
+        alt={translate('umrahAlt')}
         width={16}
         height={16}
         className="h-4 w-4 shrink-0 brightness-0 invert"
       />
-      <span>Verrichten van de Umrah</span>
+      <span>{translate('umrahActivity')}</span>
     </div>
   );
-}
-
-function formatDutchDateRange(startDate: string, endDate: string): string {
-  const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
-  const start = new Date(startDate).toLocaleDateString('nl-NL', options);
-  const end = new Date(endDate).toLocaleDateString('nl-NL', options);
-  return `${start} t/m ${end}`;
 }
 
 interface TimelineHeaderSectionProps {
@@ -506,15 +534,18 @@ interface TimelineHeaderSectionProps {
 }
 
 function TimelineHeaderSection({ startDate, endDate, textColor }: TimelineHeaderSectionProps) {
+  const translate = useTranslations('public.booking.timeline');
+  const rangeText = useTranslations('public.booking.hero');
+  const locale = useAppLocale();
   const hasDateRange = startDate && endDate;
   const subtitle = hasDateRange
-    ? formatDutchDateRange(startDate, endDate)
-    : 'Datum niet beschikbaar';
+    ? formatBookingDateRange(startDate, endDate, { locale, translate: rangeText })
+    : translate('dateUnavailable');
 
   return (
     <div className="mb-8">
       <h2 className="mb-1 text-2xl font-bold" style={{ color: textColor || '#1f2937' }}>
-        Zo ziet uw reis eruit
+        {translate('title')}
       </h2>
       <p className="text-sm font-medium text-gray-500">{subtitle}</p>
     </div>
@@ -522,9 +553,10 @@ function TimelineHeaderSection({ startDate, endDate, textColor }: TimelineHeader
 }
 
 function TimelineEmptyState() {
+  const translate = useTranslations('public.booking.timeline');
   return (
     <div className="flex h-64 w-full items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50">
-      <span className="font-medium text-gray-400">Geen datum beschikbaar</span>
+      <span className="font-medium text-gray-400">{translate('noDate')}</span>
     </div>
   );
 }
@@ -648,10 +680,14 @@ type TimelineGridContentProps = Omit<TimelineGridProps, 'textColor' | 'activitie
 };
 
 function buildGridStyle(props: TimelineGridContentProps): React.CSSProperties {
+  // Card #802: the stay row grows when a stay also names its upgrade hotel.
+  const hasUpgrade = props.accommodations.some((acc) => acc.upgrade_hotel_name);
   return {
     gridTemplateColumns: props.gridTemplateCols,
-    gridTemplateRows: '40px repeat(4, 80px)',
-    borderLeft: `1px solid ${props.headerBackgroundColor || '#000000'}`,
+    gridTemplateRows: hasUpgrade
+      ? '40px 80px minmax(80px, auto) repeat(2, 80px)'
+      : '40px repeat(4, 80px)',
+    borderInlineStart: `1px solid ${props.headerBackgroundColor || '#000000'}`,
   };
 }
 

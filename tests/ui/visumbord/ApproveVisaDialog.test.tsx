@@ -2,15 +2,22 @@ import React from 'react';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { VisaRpcError } from '@/lib/visa/visa-labels';
 
+import { intlWrapper } from '../../stubs/intl-wrapper';
 import { makeRow, withQueryClient } from './visa-board-fixtures';
 
 import type { PilgrimVisa } from '@/lib/types/visa-board';
 
 import ApproveVisaDialog from '@/app/dashboard/organisator/visumbord/ApproveVisaDialog';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const mocks = vi.hoisted(() => ({ visas: [] as unknown[] }));
 
@@ -38,7 +45,9 @@ function makeVisa(id: string, expiryDate: string): PilgrimVisa {
 const row = makeRow({ candidate_visa_id: 'v-cover' });
 
 function renderDialog(onSubmit = vi.fn().mockResolvedValue(undefined)) {
-  render(withQueryClient(<ApproveVisaDialog row={row} onSubmit={onSubmit} onCancel={vi.fn()} />));
+  render(withQueryClient(<ApproveVisaDialog row={row} onSubmit={onSubmit} onCancel={vi.fn()} />), {
+    wrapper,
+  });
   return onSubmit;
 }
 

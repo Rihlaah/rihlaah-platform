@@ -1,9 +1,12 @@
+import { useTranslations } from 'next-intl';
+
 interface BookingErrorAlertProps {
   message: string;
   onRetry: () => void;
   onDismiss: () => void;
   className?: string;
   // Card #297: "Bevestigen en betalen" when the pilgrim must confirm a new total.
+  // Without it the button says "Opnieuw proberen" in the active language.
   retryLabel?: string;
 }
 
@@ -15,8 +18,9 @@ export default function BookingErrorAlert({
   onRetry,
   onDismiss,
   className = '',
-  retryLabel = 'Opnieuw proberen',
+  retryLabel,
 }: BookingErrorAlertProps) {
+  const translate = useTranslations('public.notices.errorAlert');
   return (
     <div
       role="alert"
@@ -29,14 +33,14 @@ export default function BookingErrorAlert({
           onClick={onRetry}
           className="rounded-md bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800"
         >
-          {retryLabel}
+          {retryLabel ?? translate('retry')}
         </button>
         <button
           type="button"
           onClick={onDismiss}
           className="rounded-md px-4 py-2 text-sm font-semibold text-red-800 underline"
         >
-          Sluiten
+          {translate('dismiss')}
         </button>
       </div>
     </div>

@@ -1,21 +1,16 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
-import {
-  DOCUMENT_TYPE_REQUIRED_MESSAGE,
-  isDocumentTypeMissing,
-} from '@/lib/documents/document-type-required';
-import { DOCUMENT_UPLOAD_HINT } from '@/lib/utils/prepare-upload-file';
+import { isDocumentTypeMissing } from '@/lib/documents/document-type-required';
 
-const UPLOAD_FAILED_MESSAGE = 'Er is een fout opgetreden bij het uploaden van het document';
-const FILE_REQUIRED_MESSAGE = 'Kies eerst een bestand';
-const NAME_REQUIRED_MESSAGE = 'Document naam is vereist';
+import type { Translate } from '@/lib/i18n/translate';
 
 const INPUT_CLASS =
   'w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400';
 const FILE_INPUT_CLASS =
-  'w-full text-sm text-gray-500 file:mr-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500';
+  'w-full text-sm text-gray-500 file:me-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500';
 const LABEL_CLASS = 'mb-1 block text-sm font-medium text-gray-700';
 
 export interface DocumentUploadInput {
@@ -28,23 +23,25 @@ export interface DocumentUploadFormProps {
   typeOptions: ReadonlyArray<{ value: string; label: string }>;
   accept: string;
   uploading: boolean;
-  /** Resolves to a Dutch error message, or null when the upload succeeded. */
+  /** Resolves to an error message in the reader's language, or null when the upload succeeded. */
   onUpload: (input: DocumentUploadInput) => Promise<string | null>;
   onCancel: () => void;
 }
 
-function validateUploadFields(
-  file: File | undefined,
-  documentName: string,
-  documentType: string,
-): string | null {
-  if (!file) {
-    return FILE_REQUIRED_MESSAGE;
+interface UploadFields {
+  file: File | undefined;
+  documentName: string;
+  documentType: string;
+}
+
+function validateUploadFields(fields: UploadFields, translate: Translate): string | null {
+  if (!fields.file) {
+    return translate('fileRequired');
   }
-  if (documentName === '') {
-    return NAME_REQUIRED_MESSAGE;
+  if (fields.documentName === '') {
+    return translate('nameRequired');
   }
-  return isDocumentTypeMissing(documentType) ? DOCUMENT_TYPE_REQUIRED_MESSAGE : null;
+  return isDocumentTypeMissing(fields.documentType) ? translate('typeRequired') : null;
 }
 
 function readFields(form: HTMLFormElement) {
@@ -58,6 +55,7 @@ function readFields(form: HTMLFormElement) {
 }
 
 function useDocumentUploadSubmit(onUpload: DocumentUploadFormProps['onUpload']) {
+  const translate = useTranslations('pilgrims.documents');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
@@ -67,7 +65,7 @@ function useDocumentUploadSubmit(onUpload: DocumentUploadFormProps['onUpload']) 
       return;
     }
     const { file, documentName, documentType } = readFields(form);
-    const validationMessage = validateUploadFields(file, documentName, documentType);
+    const validationMessage = validateUploadFields({ file, documentName, documentType }, translate);
     setErrorMessage(validationMessage);
     if (validationMessage || !file) {
       return;
@@ -77,7 +75,7 @@ function useDocumentUploadSubmit(onUpload: DocumentUploadFormProps['onUpload']) 
     try {
       setErrorMessage(await onUpload({ documentName, documentType, file }));
     } catch {
-      setErrorMessage(UPLOAD_FAILED_MESSAGE);
+      setErrorMessage(translate('uploadFailed'));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -88,16 +86,17 @@ function useDocumentUploadSubmit(onUpload: DocumentUploadFormProps['onUpload']) 
 }
 
 function NameField() {
+  const translate = useTranslations('pilgrims.documents');
   return (
     <div>
       <label htmlFor="documentName" className={LABEL_CLASS}>
-        Document naam
+        {translate('nameLabel')}
       </label>
       <input
         type="text"
         id="documentName"
         name="documentName"
-        placeholder="bijv. Paspoort, Visum, Certificaat"
+        placeholder={translate('namePlaceholder')}
         className={INPUT_CLASS}
       />
     </div>
@@ -105,13 +104,14 @@ function NameField() {
 }
 
 function TypeField({ typeOptions }: { typeOptions: DocumentUploadFormProps['typeOptions'] }) {
+  const translate = useTranslations('pilgrims.documents');
   return (
     <div>
       <label htmlFor="documentType" className={LABEL_CLASS}>
-        Document type <span className="text-red-500">*</span>
+        {translate('typeLabel')} <span className="text-red-500">*</span>
       </label>
       <select id="documentType" name="documentType" className={INPUT_CLASS}>
-        <option value="">Selecteer type</option>
+        <option value="">{translate('typePlaceholder')}</option>
         {typeOptions.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -123,10 +123,11 @@ function TypeField({ typeOptions }: { typeOptions: DocumentUploadFormProps['type
 }
 
 function FileField({ accept }: { accept: string }) {
+  const translate = useTranslations('pilgrims.documents');
   return (
     <div>
       <label htmlFor="documentFile" className={LABEL_CLASS}>
-        Bestand
+        {translate('fileLabel')}
       </label>
       <input
         type="file"
@@ -135,7 +136,7 @@ function FileField({ accept }: { accept: string }) {
         accept={accept}
         className={FILE_INPUT_CLASS}
       />
-      <p className="mt-1 text-xs text-gray-500">{DOCUMENT_UPLOAD_HINT}</p>
+      <p className="mt-1 text-xs text-gray-500">{translate('uploadHint')}</p>
     </div>
   );
 }
@@ -147,6 +148,8 @@ export default function DocumentUploadForm({
   onUpload,
   onCancel,
 }: DocumentUploadFormProps) {
+  const translate = useTranslations('pilgrims.documents');
+  const translateCommon = useTranslations('common');
   const { errorMessage, submitting, submit } = useDocumentUploadSubmit(onUpload);
   const busy = uploading || submitting;
 
@@ -159,7 +162,7 @@ export default function DocumentUploadForm({
       }}
       className="mb-6 rounded-lg border bg-gray-50 p-4"
     >
-      <h3 className="text-md mb-4 font-medium text-gray-900">Nieuw document uploaden</h3>
+      <h3 className="text-md mb-4 font-medium text-gray-900">{translate('newTitle')}</h3>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <NameField />
         <TypeField typeOptions={typeOptions} />
@@ -170,20 +173,20 @@ export default function DocumentUploadForm({
           {errorMessage}
         </p>
       )}
-      <div className="mt-4 flex justify-end space-x-2">
+      <div className="mt-4 flex justify-end gap-2">
         <button
           type="button"
           onClick={onCancel}
           className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50"
         >
-          Annuleren
+          {translateCommon('actions.cancel')}
         </button>
         <button
           type="submit"
           disabled={busy}
           className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
         >
-          {busy ? 'Uploaden...' : 'Uploaden'}
+          {busy ? translate('uploading') : translate('upload')}
         </button>
       </div>
     </form>

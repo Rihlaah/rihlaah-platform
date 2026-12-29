@@ -9,6 +9,7 @@ import {
   fetchTripPilgrimExtras,
   saveExtraAssignment,
 } from '@/lib/repositories/booked-extras-repository';
+import { fetchTripStayHotels } from '@/lib/repositories/upgrade-hotel-repository';
 
 import type { ExtraAssignmentPayload } from '@/lib/booking-extras/extras-assignment';
 
@@ -57,4 +58,15 @@ export function useSaveExtraAssignment(bookingId: string, tripId: string | undef
       }
     },
   });
+}
+
+/** Card #804: hotel names of a trip by id. */
+export function useTripHotelNames(tripId: string | undefined): Map<string, string> {
+  const query = useQuery({
+    queryKey: [...queryKeys.trips.extras(tripId ?? ''), 'hotels'] as const,
+    queryFn: () => fetchTripStayHotels(tripId!),
+    enabled: Boolean(tripId),
+    staleTime: staleTimes.standard,
+  });
+  return new Map((query.data ?? []).map((hotel) => [hotel.id, hotel.hotel_name ?? '']));
 }

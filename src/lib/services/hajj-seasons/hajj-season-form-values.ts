@@ -1,4 +1,6 @@
+import { NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
 import { HAJJ_MAX_PERSONS_DEFAULT } from '@/lib/validations/hajj-season.schema';
+import { EMPTY_HAJJ_SEASON_CONTENT } from '@/lib/validations/hajj-season-content.schema';
 
 import type { HajjSeasonFormValues } from './hajj-season-types';
 
@@ -19,10 +21,6 @@ export const EMPTY_SEASON_FORM_VALUES: HajjSeasonFormValues = {
   passportCopyRequirement: 'required',
   photoRequirement: 'required',
   maxPersons: String(HAJJ_MAX_PERSONS_DEFAULT),
+  features: NO_HAJJ_FEATURES,
+  content: EMPTY_HAJJ_SEASON_CONTENT,
 };
-
-export const REQUIREMENT_OPTIONS = [
-  { value: 'required', label: 'Verplicht' },
-  { value: 'optional', label: 'Optioneel' },
-  { value: 'hidden', label: 'Niet vragen' },
-];

@@ -23,6 +23,9 @@ export interface Organization {
 
   subscription_plan?: string | null;
 
+  /** Card #703: language of e-mails and public pages for unknown recipients. */
+  default_locale?: string | null;
+
   logo_url?: string | null;
   stripe_account_id?: string | null;
   /** Kept current by the account.updated webhook and the status check on Mijn organisatie. */
@@ -65,7 +68,6 @@ export interface OrganizationFormData {
   phone: string;
   city: string;
   mobile: string;
-  status: string;
 
   contactFirstName: string;
   contactLastName: string;
@@ -77,7 +79,7 @@ export interface OrganizationFormData {
   billingEmail: string;
   cocNumber: string;
 
-  subscription_plan: string;
+  defaultLocale: string;
 }
 
 export interface OrganizerFormData {

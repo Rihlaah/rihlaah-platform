@@ -1,16 +1,20 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { MoreHorizontal, Paperclip } from 'lucide-react';
 
 import BookingNoteCreateModal from '@/components/modals/BookingNoteCreateModal';
 import BookingNoteEditModal from '@/components/modals/BookingNoteEditModal';
+import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import {
   useCreateBookingNote,
   useDeleteBookingNote,
   useUpdateBookingNote,
 } from '@/hooks/queries/useBookings';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 interface BookingNote {
   id: string;
@@ -27,7 +31,12 @@ interface BookingNotesSectionProps {
   notes: BookingNote[];
 }
 
-type NoteData = { note_text: string; attachments?: string[] | null };
+type NoteData = {
+  note_text: string;
+  attachments?: string[] | null;
+  /** The note's `updated_at` as loaded; the server refuses the edit when it changed since. */
+  expected_updated_at?: string | null;
+};
 type CreateNoteFn = (vars: { bookingId: string; noteData: NoteData }) => Promise<void>;
 type UpdateNoteFn = (vars: {
   bookingId: string;
@@ -36,17 +45,8 @@ type UpdateNoteFn = (vars: {
 }) => Promise<void>;
 type DeleteNoteFn = (vars: { bookingId: string; noteId: string }) => Promise<void>;
 
-function formatDateTime(dateString: string) {
-  const date = new Date(dateString);
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${day}-${month}-${year} ${hours}:${minutes}`;
-}
-
 function NoteAttachments({ attachments }: { attachments: string[] }) {
+  const translate = useTranslations('bookings.notes');
   if (!attachments || attachments.length === 0) {
     return null;
   }
@@ -62,7 +62,7 @@ function NoteAttachments({ attachments }: { attachments: string[] }) {
           className="inline-flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900"
         >
           <Paperclip className="h-4 w-4" />
-          <span>Bijlage {idx + 1}</span>
+          <span>{translate('field.attachmentNumber', { number: idx + 1 })}</span>
         </a>
       ))}
     </div>
@@ -80,31 +80,32 @@ function NoteDropdownMenu({
   onCreateAction: () => void;
   onDelete: () => void;
 }) {
+  const translate = useTranslations('bookings.notes');
   return (
     <div
       ref={menuRef}
-      className="absolute right-0 z-10 mt-2 w-48 rounded-lg border border-gray-200 bg-white shadow-lg"
+      className="absolute end-0 z-10 mt-2 w-48 rounded-lg border border-gray-200 bg-white shadow-lg"
     >
       <button
         type="button"
         onClick={onEdit}
-        className="block w-full rounded-t-lg px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+        className="block w-full rounded-t-lg px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50"
       >
-        Bewerken
+        {translate('action.edit')}
       </button>
       <button
         type="button"
         onClick={onCreateAction}
-        className="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+        className="block w-full px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50"
       >
-        Actie aanmaken
+        {translate('action.createAction')}
       </button>
       <button
         type="button"
         onClick={onDelete}
-        className="block w-full rounded-b-lg px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+        className="block w-full rounded-b-lg px-4 py-2 text-start text-sm text-red-600 hover:bg-red-50"
       >
-        Verwijderen
+        {translate('action.remove')}
       </button>
     </div>
   );
@@ -129,7 +130,7 @@ function NoteCard({
 }) {
   return (
     <div className="relative rounded-lg border border-gray-200 bg-white p-4">
-      <div className="absolute top-4 right-4">
+      <div className="absolute end-4 top-4">
         <button
           type="button"
           onClick={onToggleMenu}
@@ -146,22 +147,36 @@ function NoteCard({
           />
         )}
       </div>
-      <div className="pr-12">
-        <p className="mb-4 whitespace-pre-wrap text-gray-900">{note.note_text}</p>
+      <div className="pe-12">
+        <p dir="auto" className="mb-4 whitespace-pre-wrap text-gray-900" data-ph-mask>
+          {note.note_text}
+        </p>
         <NoteAttachments attachments={note.attachments} />
         <div className="text-sm text-gray-500">
-          {note.author_name} {formatDateTime(note.created_at)}
+          <span data-ph-mask>{note.author_name}</span> <LocalDateTime value={note.created_at} />
         </div>
       </div>
     </div>
   );
 }
 
-async function createNote(createNoteMutation: CreateNoteFn, bookingId: string, noteData: NoteData) {
+type CreateNoteParams = {
+  createNoteMutation: CreateNoteFn;
+  bookingId: string;
+  noteData: NoteData;
+  failureMessage: string;
+};
+
+async function createNote({
+  createNoteMutation,
+  bookingId,
+  noteData,
+  failureMessage,
+}: CreateNoteParams) {
   try {
     await createNoteMutation({ bookingId, noteData });
   } catch (error: unknown) {
-    alert(error instanceof Error ? error.message : 'Fout bij aanmaken notitie');
+    alert(error instanceof Error ? error.message : failureMessage);
     throw error;
   }
 }
@@ -173,13 +188,9 @@ type UpdateNoteParams = {
   noteData: NoteData;
 };
 
+// The edit modal shows a failure (e.g. the EDIT_CONFLICT notice) once, in its own catch.
 async function updateNote({ updateNoteMutation, bookingId, noteId, noteData }: UpdateNoteParams) {
-  try {
-    await updateNoteMutation({ bookingId, noteId, noteData });
-  } catch (error: unknown) {
-    alert(error instanceof Error ? error.message : 'Fout bij bijwerken notitie');
-    throw error;
-  }
+  await updateNoteMutation({ bookingId, noteId, noteData });
 }
 
 type DeleteNoteParams = {
@@ -187,6 +198,7 @@ type DeleteNoteParams = {
   bookingId: string;
   noteId: string;
   onMenuClose: () => void;
+  translate: Translate;
 };
 
 async function deleteNote({
@@ -194,15 +206,16 @@ async function deleteNote({
   bookingId,
   noteId,
   onMenuClose,
+  translate,
 }: DeleteNoteParams) {
-  if (!confirm('Weet je zeker dat je deze notitie wilt verwijderen?')) {
+  if (!confirm(translate('section.confirmDelete'))) {
     return;
   }
   try {
     await deleteNoteMutation({ bookingId, noteId });
     onMenuClose();
   } catch (error: unknown) {
-    alert(error instanceof Error ? error.message : 'Fout bij verwijderen notitie');
+    alert(error instanceof Error ? error.message : translate('error.deleteFailed'));
   }
 }
 
@@ -223,10 +236,11 @@ function NotesList({
   onDelete: (noteId: string) => void;
   onCloseMenu: () => void;
 }) {
+  const translate = useTranslations('bookings.notes');
   if (notes.length === 0) {
     return (
       <div className="py-8 text-center">
-        <p className="text-gray-500">Er zijn nog geen notities. Maak een nieuwe notitie aan.</p>
+        <p className="text-gray-500">{translate('section.empty')}</p>
       </div>
     );
   }
@@ -286,11 +300,33 @@ function useNoteEditHandlers(bookingId: string, updateNoteMutation: UpdateNoteFn
   };
 
   const handleUpdateNote = async (noteId: string, noteData: NoteData) => {
-    await updateNote({ updateNoteMutation, bookingId, noteId, noteData });
+    const expected_updated_at = editingNote?.updated_at ?? null;
+    await updateNote({
+      updateNoteMutation,
+      bookingId,
+      noteId,
+      noteData: { ...noteData, expected_updated_at },
+    });
     closeEditModal();
   };
 
   return { showEditModal, editingNote, openEditModal, closeEditModal, handleUpdateNote };
+}
+
+function NotesPanelHeader({ onOpenCreate }: { onOpenCreate: () => void }) {
+  const translate = useTranslations('bookings.notes');
+  return (
+    <div className="mb-6 flex items-center justify-between">
+      <h2 className="text-xl font-semibold text-gray-800">{translate('section.title')}</h2>
+      <button
+        type="button"
+        onClick={onOpenCreate}
+        className="rounded bg-yellow-400 px-4 py-2 font-medium text-black transition-colors hover:bg-yellow-500"
+      >
+        {translate('action.new')}
+      </button>
+    </div>
+  );
 }
 
 function NotesPanel({
@@ -312,18 +348,10 @@ function NotesPanel({
   onEdit: (note: BookingNote) => void;
   onOpenCreate: () => void;
 }) {
+  const translate = useTranslations('bookings.notes');
   return (
     <div className="rounded-lg bg-white p-6 shadow">
-      <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-gray-800">Notities</h2>
-        <button
-          type="button"
-          onClick={onOpenCreate}
-          className="rounded bg-yellow-400 px-4 py-2 font-medium text-black transition-colors hover:bg-yellow-500"
-        >
-          Nieuw
-        </button>
-      </div>
+      <NotesPanelHeader onOpenCreate={onOpenCreate} />
       <NotesList
         notes={notes}
         openMenuId={openMenuId}
@@ -336,6 +364,7 @@ function NotesPanel({
             bookingId,
             noteId,
             onMenuClose: () => onToggleMenu(''),
+            translate,
           })
         }
         onCloseMenu={() => onToggleMenu('')}
@@ -363,12 +392,20 @@ function NotesModals({
   onCloseEdit: () => void;
   onUpdateNote: (noteId: string, noteData: NoteData) => Promise<void>;
 }) {
+  const translate = useTranslations('bookings.notes');
   return (
     <>
       <BookingNoteCreateModal
         isOpen={showCreateModal}
         onClose={onCloseCreate}
-        onSave={(noteData) => createNote(createNoteMutation, bookingId, noteData)}
+        onSave={(noteData) =>
+          createNote({
+            createNoteMutation,
+            bookingId,
+            noteData,
+            failureMessage: translate('error.createFailed'),
+          })
+        }
       />
       <BookingNoteEditModal
         key={editingNote?.id ?? 'no-note'}

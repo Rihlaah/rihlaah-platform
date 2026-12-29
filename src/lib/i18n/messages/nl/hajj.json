@@ -1,0 +1,1905 @@
+{
+  "loading": "Laden",
+  "nav": {
+    "label": "Hadj",
+    "registrations": "Aanmeldingen",
+    "seasons": "Seizoenen",
+    "analytics": "Analytics",
+    "trips": "Hadj-reizen"
+  },
+  "seasonForm": {
+    "titleSeason": "Seizoen",
+    "titleNew": "Nieuw seizoen",
+    "save": "Opslaan",
+    "create": "Seizoen aanmaken",
+    "saved": "Opgeslagen.",
+    "busy": "Bezig…",
+    "genericError": "Er is iets misgegaan. Probeer het later opnieuw.",
+    "sections": {
+      "season": "Seizoen",
+      "registration": "Aanmelding",
+      "contact": "Contact en partners",
+      "rules": "Documenten en groepsgrootte",
+      "features": "Extra onderdelen",
+      "content": "Dagen, begeleiders, ervaringen en vragen"
+    },
+    "fields": {
+      "label": "Naam",
+      "hijriYear": "Hijri-jaar",
+      "expectedStart": "Verwachte begindatum",
+      "expectedEnd": "Verwachte einddatum",
+      "opens": "Aanmelding opent op",
+      "closes": "Aanmelding sluit op",
+      "whatsapp": "WhatsApp-nummer",
+      "community": "WhatsApp-communitylink",
+      "privacy": "Privacy-URL",
+      "passportCopy": "Paspoortkopie",
+      "photo": "Pasfoto",
+      "maxPersons": "Maximaal aantal personen per aanmelding"
+    },
+    "help": {
+      "publicName": "Zo ziet de bezoeker de naam: <strong>{name}</strong>",
+      "window": "Tijden in Nederlandse tijd. Leeg betekent geen limiet: zonder openingsdatum kan men direct aanmelden, zonder sluitingsdatum blijft de aanmelding open.",
+      "whatsapp": "Met landcode, bijvoorbeeld +31612345678. Leeg laten verbergt de WhatsApp-knop.",
+      "community": "Begint met https://. Leeg laten verbergt dit onderdeel op de pagina.",
+      "privacy": "Begint met https://. Leeg laten gebruikt de privacyverklaring van uw eigen app, of zonder eigen app die van Rihlaah.",
+      "maxPersons": "De hoofdboeker telt mee.",
+      "maxPersonsExample": "De hoofdboeker telt mee. Bij {persons} kan men met maximaal {companions} medereizigers aanmelden."
+    },
+    "requirements": {
+      "required": "Verplicht",
+      "optional": "Optioneel",
+      "hidden": "Niet vragen"
+    },
+    "partners": {
+      "title": "Namen van de Saoedische partner(s)",
+      "partner": "Partner {number}",
+      "remove": "Verwijder partner {number}",
+      "add": "Partner toevoegen"
+    },
+    "addresses": {
+      "title": "Adres van de pagina",
+      "slug": "Korte naam in het adres",
+      "rihlaah": "Rihlaah-adres",
+      "own": "Eigen domein",
+      "publicPagesOffNotice": "De website van deze organisatie is gekoppeld via de API. Rihlaah maakt daarom geen Rihlaah-adres voor de hadj-pagina aan: de website toont dit seizoen zelf en haalt de gegevens op via de API. Neem contact op met de beheerder als dit niet klopt."
+    },
+    "publish": {
+      "title": "Publicatie",
+      "status": "Status: <emphasis>{status}</emphasis>",
+      "publish": {
+        "button": "Publiceren",
+        "title": "Seizoen publiceren",
+        "message": "De pagina wordt zichtbaar voor iedereen en bezoekers kunnen zich aanmelden zodra de aanmelding open is.",
+        "confirm": "Ja, publiceren"
+      },
+      "unpublish": {
+        "button": "Publicatie intrekken",
+        "title": "Publicatie intrekken",
+        "message": "De pagina verdwijnt voor bezoekers. Bestaande aanmeldingen blijven staan. U kunt het seizoen later opnieuw publiceren.",
+        "confirm": "Ja, intrekken"
+      }
+    },
+    "validation": {
+      "label": "Vul de naam van het seizoen in.",
+      "labelMax": "De naam mag maximaal {max} tekens bevatten.",
+      "hijriYear": "Vul een Hijri-jaar tussen {min} en {max} in.",
+      "start": "Vul de verwachte begindatum in.",
+      "end": "Vul de verwachte einddatum in.",
+      "endBeforeStart": "De einddatum kan niet voor de begindatum liggen.",
+      "dateTime": "Vul een geldige datum en tijd in.",
+      "closesBeforeOpens": "De aanmelding moet sluiten na het moment van openen.",
+      "whatsapp": "Vul een telefoonnummer in, bijvoorbeeld +31612345678.",
+      "https": "Vul een link in die begint met https://.",
+      "requirement": "Kies verplicht, optioneel of niet vragen.",
+      "maxPersons": "Vul een aantal personen tussen {min} en {max} in.",
+      "partnerName": "Vul een naam in.",
+      "contentRequired": "Vul dit veld in.",
+      "contentTooLong": "Gebruik hooguit {max} tekens.",
+      "contentCount": "Voeg hooguit {max} onderdelen toe.",
+      "contentInvalid": "Deze gegevens zijn niet goed aangekomen. Probeer het opnieuw."
+    },
+    "api": {
+      "checkFields": "Controleer de gemarkeerde velden.",
+      "noPermission": "U heeft geen rechten om seizoenen te wijzigen.",
+      "state": "Dit seizoen kan in de huidige status niet worden gewijzigd.",
+      "conflictHijriYear": "Deze organisatie heeft al een seizoen voor dit Hijri-jaar.",
+      "conflictLabel": "Er bestaat al een seizoen met deze naam en dit jaar."
+    },
+    "features": {
+      "intro": "Zet onderdelen aan die op de aanmeldpagina van dit seizoen verschijnen. Staat alles uit, dan blijft de pagina zoals hij nu is.",
+      "dates": {
+        "label": "Dagen van de hadj",
+        "help": "Toont de dagen van de hadj met datum en uitleg."
+      },
+      "other": {
+        "label": "Aanmelden voor iemand anders",
+        "help": "Iemand kan een ander aanmelden, met de gegevens van de contactpersoon."
+      },
+      "questions": {
+        "label": "Extra vragen",
+        "help": "Vragen in het formulier. Kies hieronder welke."
+      },
+      "updates": {
+        "label": "Prijsberichten",
+        "help": "Bezoekers laten hun e-mail of WhatsApp achter om bericht te krijgen als de prijzen bekend zijn."
+      },
+      "device": {
+        "label": "Verder op een ander apparaat",
+        "help": "Bezoekers mailen zichzelf een link om verder te gaan."
+      },
+      "team": {
+        "label": "Begeleiders en ervaringen",
+        "help": "Toont de begeleiders en ervaringen van pelgrims."
+      },
+      "questionList": {
+        "nusuk": "Staat u al op Nusuk?",
+        "wheelchair": "Rolstoel nodig?",
+        "nationality": "Nationaliteit",
+        "valid_until": "Paspoort geldig tot",
+        "call_me": "Wilt u gebeld worden over gezondheid?"
+      },
+      "notYet": "Nog niet beschikbaar."
+    },
+    "content": {
+      "intro": "Deze lijsten staan op de openbare pagina als de bijbehorende schakelaar hierboven aan staat. De begeleiders en ervaringen horen bij \"Begeleiders en ervaringen\"; de dagen bij \"Dagen van de hadj\"; uw eigen vragen staan in het aanmeldformulier zodra u ze toevoegt.",
+      "list": {
+        "up": "Omhoog",
+        "down": "Omlaag",
+        "remove": "Verwijderen"
+      },
+      "days": {
+        "title": "Dagen van de hadj",
+        "help": "Zonder eigen dagen toont de pagina de zes standaarddagen (8 tot en met 13 Dhul Hijjah). De eerste dag krijgt de verwachte datum, elke volgende dag volgt.",
+        "defaultNote": "De zes standaarddagen worden getoond.",
+        "customize": "Eigen dagen schrijven",
+        "reset": "Terug naar de zes standaarddagen",
+        "add": "Dag toevoegen",
+        "item": "Dag {number}",
+        "place": "Plaats",
+        "text": "Uitleg"
+      },
+      "guides": {
+        "title": "Begeleiders",
+        "help": "De mensen die meereizen. Zonder foto toont de pagina een silhouet.",
+        "add": "Begeleider toevoegen",
+        "item": "Begeleider {number}",
+        "name": "Naam",
+        "role": "Rol",
+        "text": "Korte tekst",
+        "languages": "Talen",
+        "languagesHelp": "Bijvoorbeeld: Nederlands, Arabisch en Engels",
+        "photo": "Foto",
+        "photoBusy": "Bezig met uploaden…",
+        "photoFailed": "De foto uploaden is niet gelukt. Probeer het opnieuw.",
+        "photoRemove": "Foto verwijderen"
+      },
+      "reviews": {
+        "title": "Ervaringen van pelgrims",
+        "help": "Wat eerdere pelgrims zeiden.",
+        "add": "Ervaring toevoegen",
+        "item": "Ervaring {number}",
+        "quote": "Wat ze zeiden",
+        "author": "Wie",
+        "authorHelp": "Bijvoorbeeld: Fatima, hadj 2025"
+      },
+      "questions": {
+        "title": "Uw eigen vragen",
+        "help": "Extra vragen in het aanmeldformulier. De antwoorden staan bij de aanmelding, in de export en in de bevestigingsmail.",
+        "add": "Vraag toevoegen",
+        "item": "Vraag {number}",
+        "label": "Vraag",
+        "kind": "Soort antwoord",
+        "kindText": "Vrije tekst",
+        "kindYesNo": "Ja of nee",
+        "required": "Moet beantwoord worden"
+      }
+    },
+    "priceMail": {
+      "title": "Bericht over de prijzen",
+      "waiting": "{count, plural, =0 {Er wacht niemand op bericht over de prijzen.} one {1 persoon wacht op bericht over de prijzen.} other {# personen wachten op bericht over de prijzen.}}",
+      "publishFirst": "Publiceer het seizoen eerst: in de mail staat een link naar de pagina.",
+      "button": "Prijzen zijn bekend: stuur mail",
+      "sending": "Mails versturen…",
+      "confirmTitle": "Mail over de prijzen versturen",
+      "confirmMessage": "{count, plural, one {1 persoon krijgt} other {# personen krijgen}} een mail dat de prijzen bekend zijn, met een link naar de pagina van dit seizoen. Iedereen krijgt deze mail één keer.",
+      "confirm": "Ja, verstuur",
+      "sent": "{count, plural, =0 {Er is geen mail verstuurd.} one {1 mail is verstuurd.} other {# mails zijn verstuurd.}}",
+      "left": "{count, plural, one {1 mail is niet verstuurd.} other {# mails zijn niet verstuurd.}} Probeer het later opnieuw.",
+      "failed": "Niet alle mails zijn verstuurd. Probeer het opnieuw: wie de mail al kreeg, krijgt hem niet nog een keer."
+    }
+  },
+  "api": {
+    "notLoggedIn": "Niet ingelogd",
+    "noAccess": "Geen toegang",
+    "notFound": "Niet gevonden",
+    "invalidPeriod": "Ongeldige periode",
+    "exportTooLarge": "Er zijn te veel aanmeldingen om in één bestand te exporteren. Verfijn de zoekopdracht en probeer het opnieuw.",
+    "document": {
+      "invalidRequest": "Kies een pasfoto of paspoortkopie om toe te voegen.",
+      "storageFailed": "Het opslaan van het document is niet gelukt. Probeer het opnieuw."
+    }
+  },
+  "csv": {
+    "headers": {
+      "registrationNumber": "Aanmeldnummer",
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "gender": "Geslacht",
+      "email": "E-mail",
+      "phone": "Telefoon",
+      "passportNumber": "Paspoortnummer",
+      "companionCount": "Aantal medereizigers",
+      "photo": "Pasfoto",
+      "passportCopy": "Paspoortkopie",
+      "createdAt": "Aangemeld op",
+      "status": "Status",
+      "package": "Pakket"
+    },
+    "male": "Man",
+    "female": "Vrouw",
+    "yes": "ja",
+    "no": "nee",
+    "status": {
+      "new": "Nieuw",
+      "package_bought": "Pakket gekocht",
+      "no_package": "Geen pakket",
+      "converted": "Omgezet",
+      "cancelled": "Geannuleerd",
+      "waiting": "Wacht op klant",
+      "ready": "Klaar om om te zetten"
+    }
+  },
+  "dashboard": {
+    "title": "Hadj-aanmeldingen",
+    "loadError": "Er is een fout opgetreden bij het ophalen van de aanmeldingen.",
+    "newSeason": "Nieuw seizoen",
+    "season": "Seizoen",
+    "empty": {
+      "noSeason": "Deze organisatie heeft nog geen Hadj-seizoen.",
+      "noRegistrations": "Er zijn nog geen aanmeldingen voor dit seizoen.",
+      "noResults": "Geen aanmeldingen gevonden voor “{search}”.",
+      "emptyPage": "Er zijn geen aanmeldingen op deze pagina.",
+      "noStatusResults": "Er zijn geen aanmeldingen met deze status."
+    },
+    "search": {
+      "label": "Zoeken",
+      "placeholder": "Zoek op nummer, naam, e-mail, telefoon of paspoort",
+      "outside": "{count, plural, one {# resultaat} other {# resultaten}} buiten {view} – toon alle statussen"
+    },
+    "table": {
+      "label": "Aanmeldingen",
+      "status": "Status",
+      "changedByCustomer": "Gewijzigd door klant",
+      "selectRow": "Selecteer aanmelding {number}",
+      "registration": "Aanmelding",
+      "customer": "Klant",
+      "travellers": "Reizigers",
+      "package": "Pakket",
+      "progress": "Voortgang",
+      "none": "Geen",
+      "selectPage": "Selecteer alle aanmeldingen op deze pagina",
+      "openRow": "Aanmelding {number} openen"
+    },
+    "pagination": {
+      "label": "Paginering",
+      "previous": "Vorige",
+      "next": "Volgende",
+      "pageOf": "Pagina {page} van {pageCount}"
+    },
+    "export": {
+      "idle": "Exporteren (CSV)",
+      "busy": "Exporteren…",
+      "nothing": "Er zijn geen aanmeldingen om te exporteren.",
+      "error": "Er is een fout opgetreden bij het exporteren van de aanmeldingen.",
+      "onlySearch": "Exporteert alleen de aanmeldingen die bij “{search}” passen."
+    },
+    "detail": {
+      "back": "Terug naar aanmeldingen",
+      "error": "Er is een fout opgetreden bij het ophalen van de aanmelding."
+    },
+    "offTrip": "Niet meer op de reis",
+    "facts": {
+      "registration": "Aanmelding",
+      "mainBooker": "Hoofdboeker",
+      "registrationNumber": "Aanmeldnummer",
+      "season": "Seizoen",
+      "createdAt": "Aangemeld op",
+      "companionCount": "Aantal medereizigers",
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "gender": "Geslacht",
+      "email": "E-mail",
+      "phone": "Telefoon",
+      "passportNumber": "Paspoortnummer",
+      "male": "Man",
+      "female": "Vrouw",
+      "customAnswers": "Antwoorden op uw eigen vragen",
+      "yes": "Ja",
+      "no": "Nee",
+      "notAnswered": "Niet beantwoord"
+    },
+    "documents": {
+      "title": "Documenten",
+      "photo": "Pasfoto",
+      "passport": "Paspoortkopie",
+      "view": "Bekijken",
+      "download": "Downloaden",
+      "viewTitle": "{label} bekijken",
+      "downloadTitle": "Downloaden {document}",
+      "missing": "Niet aangeleverd",
+      "add": "Document toevoegen",
+      "added": "De {document} is toegevoegd.",
+      "adding": "Bezig met toevoegen…",
+      "addFailed": "Het toevoegen is niet gelukt. Probeer het opnieuw.",
+      "replace": "Vervangen",
+      "nusukConfirmation": "Nusuk-bevestiging",
+      "confirmationAdded": "De Nusuk-bevestiging is toegevoegd.",
+      "confirmationFile": "Kies de Nusuk-bevestiging (PDF, JPG of PNG, maximaal 4 MB)",
+      "mainApplicant": "{name} (hoofdaanvrager)",
+      "unnamed": "Medereiziger {number}"
+    },
+    "status": {
+      "new": "Nieuw",
+      "package_bought": "Pakket gekocht",
+      "no_package": "Geen pakket",
+      "converted": "Omgezet",
+      "cancelled": "Geannuleerd",
+      "waiting": "Wacht op klant",
+      "ready": "Klaar om om te zetten"
+    },
+    "missing": {
+      "package": "Pakket",
+      "packageTrip": "Reis bij het pakket",
+      "nusukReference": "Nusuk-boekingsnummer",
+      "nusukConfirmation": "Nusuk-bevestiging",
+      "address": "Adres",
+      "passportValidity": "Paspoort niet lang genoeg geldig",
+      "emergencyContact": "Noodcontact",
+      "nusukAccountEmail": "Nusuk-e-mailadres",
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "gender": "Geslacht",
+      "dateOfBirth": "Geboortedatum",
+      "nationality": "Nationaliteit",
+      "passportNumber": "Paspoortnummer",
+      "passportExpiry": "Geldigheid paspoort",
+      "passportCopy": "Paspoortkopie",
+      "photo": "Pasfoto",
+      "roomType": "Kamertype",
+      "other": "Overige gegevens",
+      "duplicatePilgrim": "Dubbele reiziger",
+      "companion": "Alle gegevens",
+      "outsideCount": "Valt buiten het gemelde aantal",
+      "passportValidityUntil": "Paspoort niet lang genoeg geldig (tot {date})"
+    },
+    "api": {
+      "registrationNotFound": "Deze aanmelding is niet gevonden.",
+      "converted": "Deze aanmelding is al ingedeeld op een reis en kan hier niet meer worden gewijzigd.",
+      "closed": "Deze aanmelding is geannuleerd of al ingedeeld; er kan geen link meer worden verstuurd.",
+      "moduleDisabled": "De Hadj-module staat uit voor deze organisatie.",
+      "invalidStatusChange": "Deze actie kan niet bij de huidige status. Vernieuw de pagina.",
+      "duplicatePassport": "Dit paspoortnummer staat al op een andere aanmelding van dit seizoen.",
+      "duplicateNusukEmail": "Dit Nusuk-e-mailadres staat al op een andere aanmelding van dit seizoen.",
+      "invalidPayload": "Niet alle gegevens zijn geldig. Controleer de velden en probeer het opnieuw.",
+      "packageNotFound": "Dit pakket hoort niet bij dit seizoen of bestaat niet meer.",
+      "invalidRoomType": "Dit kamertype hoort niet bij het gekozen pakket.",
+      "invalidPersonType": "Dit soort reiziger is niet geldig.",
+      "tooManyPersons": "Er staan te veel personen op deze aanmelding.",
+      "invalidDocument": "Het document kon niet worden gekoppeld. Voeg het opnieuw toe.",
+      "mailNotSent": "De e-mail kon niet worden verzonden. Probeer het later opnieuw.",
+      "changedByCustomer": "De klant heeft de gegevens zojuist gewijzigd. Laad de registratie opnieuw en voer uw wijziging nogmaals door.",
+      "alreadyConverted": "Deze aanmelding is al omgezet naar een reis.",
+      "incomplete": "Er ontbreken nog gegevens. Vul ze aan en zet de aanmelding daarna om.",
+      "travellerNotFound": "Deze reiziger staat niet meer op deze reis via een hadjaanmelding. Ververs de pagina.",
+      "reasonRequired": "Dit is de laatste reiziger van de aanmelding. Kies eerst een reden.",
+      "removeViaHajj": "Deze reiziger komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw.",
+      "conversionFailed": "Het omzetten is niet gelukt. Open de aanmelding om te zien of zij al is omgezet.",
+      "tripArchived": "Pelgrims kunnen niet worden verwijderd uit een gearchiveerde reis.",
+      "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.",
+      "invalidPersonCount": "Dit aantal personen kan niet. Kies een aantal tot en met het maximum van dit seizoen.",
+      "duplicatePassportOf": "Het paspoortnummer {number} van {name} is al gebruikt voor dit seizoen. Controleer het nummer.",
+      "duplicatePassportTwice": "Het paspoortnummer {number} van {name} is al ingevuld bij {other}. Controleer het nummer."
+    },
+    "edit": {
+      "title": "Gegevens",
+      "contact": "Contactpersoon",
+      "address": "Adres",
+      "emergency": "Noodcontact",
+      "packageSection": "Pakket en kamer",
+      "mainApplicant": "Hoofdaanvrager",
+      "companion": "Medereiziger {number}",
+      "addTraveller": "Medereiziger toevoegen",
+      "removeTraveller": "Medereiziger verwijderen",
+      "save": "Wijzigingen opslaan",
+      "saving": "Bezig met opslaan...",
+      "saved": "De wijzigingen zijn opgeslagen.",
+      "saveFailed": "Opslaan is niet gelukt. Probeer het opnieuw.",
+      "invalidField": "Controleer dit veld.",
+      "package": "Pakket",
+      "noPackage": "Geen pakket gekozen",
+      "roomType": "Kamertype",
+      "noRoomType": "Nog niet gekozen",
+      "nusukReference": "Nusuk-boekingsnummer",
+      "choose": "Kies...",
+      "fields": {
+        "firstName": "Voornaam",
+        "lastName": "Achternaam",
+        "email": "E-mailadres",
+        "phone": "Telefoonnummer",
+        "street": "Straat",
+        "houseNumber": "Huisnummer",
+        "postalCode": "Postcode",
+        "city": "Plaats",
+        "countryCode": "Landcode (2 letters)",
+        "name": "Naam",
+        "relationship": "Relatie",
+        "gender": "Geslacht",
+        "personType": "Leeftijdsgroep",
+        "passportNumber": "Paspoortnummer",
+        "passportExpiryDate": "Paspoort geldig tot",
+        "dateOfBirth": "Geboortedatum",
+        "nationality": "Nationaliteit (2 letters)",
+        "nusukAccountEmail": "E-mailadres van het Nusuk-account"
+      },
+      "gender": {
+        "male": "Man",
+        "female": "Vrouw"
+      },
+      "personType": {
+        "adult": "Volwassene",
+        "child": "Kind"
+      },
+      "relationship": {
+        "partner": "Partner",
+        "child": "Kind",
+        "parent": "Ouder",
+        "sibling": "Broer of zus",
+        "other": "Anders"
+      },
+      "reload": "Registratie opnieuw laden",
+      "emailHint": "Zonder e-mailadres wordt de reiziger aan het account van de hoofdaanvrager gekoppeld.",
+      "reportedPersonCount": "Aantal personen (gemeld)",
+      "notReported": "Niet opgegeven",
+      "personRoomType": "Kamertype (afwijkend)",
+      "sameRoomType": "Zelfde als aanmelding ({type})",
+      "otherRoomType": "Ander kamertype voor deze reiziger",
+      "outsideCount": "Valt buiten het gemelde aantal"
+    },
+    "actions": {
+      "no_package": "Klant heeft geen pakket",
+      "cancel": "Aanmelding annuleren",
+      "reopen": "Aanmelding heropenen",
+      "dialogTitle": {
+        "no_package": "Geen pakket gekocht",
+        "cancel": "Aanmelding annuleren",
+        "reopen": "Aanmelding heropenen"
+      },
+      "reason": "Reden",
+      "reasonOptional": "Reden (niet verplicht)",
+      "confirm": "Bevestigen",
+      "back": "Terug",
+      "failed": "Het is niet gelukt. Probeer het opnieuw.",
+      "toTrip": "Naar de Hadj-reis",
+      "more": "Meer acties",
+      "edit": "Gegevens wijzigen",
+      "convert": "Omzetten naar reis"
+    },
+    "add": {
+      "button": "Registratie toevoegen",
+      "title": "Registratie toevoegen",
+      "intro": "Voor een klant die zich niet via de hadj-pagina heeft aangemeld. Vul de hoofdaanvrager in; de rest vult u of de klant later aan.",
+      "mainApplicant": "Hoofdaanvrager",
+      "askPackage": {
+        "label": "Stuur direct de pakketvraag",
+        "hint": "De klant krijgt een mail met een persoonlijke link om het pakket en het aantal reizigers door te geven."
+      },
+      "problems": {
+        "required": "Vul dit veld in.",
+        "phone": "Vul een geldig telefoonnummer in, zoals 06 1234 5678.",
+        "phoneDigits": "Dit nummer heeft {digits, plural, one {# cijfer} other {# cijfers}}. Een Nederlands mobiel nummer heeft er 10, zoals 06 1234 5678.",
+        "check": "Controleer dit veld."
+      },
+      "cancel": "Annuleren",
+      "submit": "Registratie toevoegen",
+      "close": "Sluiten",
+      "added": "Aanmelding {number} is toegevoegd.",
+      "question": {
+        "sent": "De pakketvraag is gestuurd naar {email}.",
+        "failed": "De aanmelding staat in de lijst, maar de pakketvraag aan {email} is niet verstuurd. Probeer het opnieuw.",
+        "notAsked": "Er is nog geen mail gestuurd naar {email}."
+      },
+      "open": "Aanmelding openen",
+      "failed": "Toevoegen is niet gelukt. Probeer het opnieuw."
+    },
+    "packageRequest": {
+      "steps": {
+        "package_check": {
+          "button": "Vraag of klant een pakket heeft gekocht",
+          "again": "Vraag opnieuw of klant een pakket heeft gekocht",
+          "intro": "Elke klant krijgt een mail met een persoonlijke link om het pakket en het aantal reizigers door te geven."
+        },
+        "details": {
+          "button": "Vraag om gegevens",
+          "again": "Vraag opnieuw om gegevens",
+          "intro": "Elke klant krijgt een mail met een persoonlijke link om de gegevens van alle reizigers in te vullen.",
+          "missing": "Vraag om ontbrekende gegevens"
+        }
+      },
+      "close": "Sluiten",
+      "progress": "Bezig met versturen: {done} van {count}. Sluit deze pagina niet.",
+      "interrupted": "Het versturen is onderbroken. Probeer het opnieuw.",
+      "failed": "Het is niet gelukt. Probeer het opnieuw.",
+      "sent": "De link is verstuurd.",
+      "recipients": "{count, plural, =0 {Geen klant krijgt een mail} one {# klant krijgt een mail} other {# klanten krijgen een mail}}",
+      "skipped": "{count} overgeslagen",
+      "askedOn": "{count} al gevraagd op {date} – {count, plural, one {wordt} other {worden}} overgeslagen",
+      "askedBefore": "{count} al eerder gevraagd – {count, plural, one {wordt} other {worden}} overgeslagen",
+      "askAgain": "Ook opnieuw vragen",
+      "cancel": "Annuleren",
+      "sendCount": "{count, plural, one {Verstuur # mail} other {Verstuur # mails}}",
+      "doneTitle": "{count, plural, =0 {Geen mails verstuurd} one {# mail verstuurd} other {# mails verstuurd}}",
+      "sentTo": "Verstuurd aan",
+      "failedCount": "{count} mislukt – probeer het later opnieuw",
+      "mailFailed": "Mail niet verstuurd",
+      "unknown": "Onbekende aanmelding",
+      "reason": {
+        "package_reported": "Pakket al gemeld",
+        "package_not_reported": "Pakket nog niet gemeld",
+        "no_package": "Klant heeft geen pakket",
+        "converted": "Al omgezet naar reis",
+        "cancelled": "Aanmelding geannuleerd",
+        "details_complete": "Gegevens al compleet",
+        "already_asked": "Al gevraagd op {date}",
+        "no_email": "Geen e-mailadres",
+        "not_found": "Aanmelding niet gevonden"
+      }
+    },
+    "reason": {
+      "customer": "Doorgegeven door de klant",
+      "wrongTrip": "Verkeerde reis",
+      "droppedOut": "Klant valt af",
+      "tripDeleted": "Reis verwijderd",
+      "pilgrimDeleted": "Pelgrim verwijderd"
+    },
+    "conversion": {
+      "title": "Omzetten naar reis",
+      "checking": "Gegevens controleren…",
+      "checkFailed": "De controle is niet gelukt. Probeer het opnieuw.",
+      "newPilgrim": "Nieuwe pelgrim",
+      "existingPilgrim": "Bestaande pelgrim: {name} ({how})",
+      "how": {
+        "previous": "eerder omgezet",
+        "email": "zelfde e-mailadres",
+        "passport": "zelfde naam, geboortedatum en paspoortnummer",
+        "name": "zelfde naam en geboortedatum"
+      },
+      "nameDiffers": "Dit e-mailadres hoort bij een bestaande pelgrim met een andere naam. Klopt dit niet, pas dan eerst het e-mailadres van de reiziger aan.",
+      "alreadyOnTrip": "Staat al op deze reis",
+      "status": "De aanmelding heeft niet de status ‘Pakket gekocht’",
+      "duplicatePilgrim": "Twee reizigers hebben hetzelfde e-mailadres of zijn dezelfde bestaande pelgrim; pas het e-mailadres aan",
+      "converting": "Bezig met omzetten…",
+      "cancel": "Annuleren",
+      "close": "Sluiten",
+      "failed": "Het omzetten is niet gelukt. Probeer het opnieuw.",
+      "account": {
+        "invited": "startmail voor de app wordt verstuurd",
+        "later": "startmail volgt als de app voor de reis opengaat",
+        "ready": "heeft al een account",
+        "no_email": "geen e-mailadres en geen account om aan te koppelen. Controleer de pelgrim.",
+        "failed": "het account of de activatiemail is niet gelukt. Controleer de pelgrim.",
+        "linked": "gekoppeld aan het account van {main}",
+        "no_account_pages": "geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app",
+        "app_disabled": "geen account gemaakt: de app van dit bedrijf is uitgeschakeld",
+        "role": "Eigen account"
+      },
+      "documentsFailed": "Deze documenten zijn niet overgenomen. Voeg ze toe bij de pelgrim.",
+      "documentOf": "{kind} van {name}",
+      "kind": {
+        "passport": "Paspoortkopie",
+        "pasfoto": "Pasfoto",
+        "nusuk_confirmation": "Nusuk-bevestiging"
+      },
+      "mail": {
+        "sent": "De e-mail over de reis is verstuurd naar {email}.",
+        "failed": "De e-mail over de reis naar {email} is niet verstuurd.",
+        "no_address": "Er is geen e-mailadres, dus er is geen e-mail over de reis verstuurd."
+      },
+      "bulkTitle": "Aanmeldingen omzetten",
+      "bulkProgress": "Bezig met omzetten: {done} van {count}.",
+      "bulkConverted": "Omgezet",
+      "bulkIncomplete": "Niet omgezet, er ontbreken gegevens",
+      "bulkRefused": "Niet omgezet: {message}",
+      "bulkUnknown": "Onbekende aanmelding",
+      "bulkInterrupted": "Het omzetten is onderbroken. Niet verwerkt: {count}. Controleer de lijst en probeer het opnieuw.",
+      "subject": "{number} · {name}",
+      "placedOn": "Wordt ingedeeld op",
+      "packageName": "pakket {name}",
+      "travellers": "{count, plural, one {# reiziger} other {# reizigers}}",
+      "room": {
+        "1-persoons": "1-persoonskamer",
+        "2-persoons": "2-persoonskamer",
+        "3-persoons": "3-persoonskamer",
+        "4-persoons": "4-persoonskamer"
+      },
+      "person": {
+        "main": "Hoofdaanvrager",
+        "partner": "Partner",
+        "child": "Kind",
+        "parent": "Ouder",
+        "sibling": "Broer of zus",
+        "other": "Medereiziger",
+        "ownAccount": "eigen account",
+        "linked": "gekoppeld aan {name}"
+      },
+      "existing": "Bestaande pelgrim",
+      "explanation": "Na het omzetten zijn de reizigers pelgrims op de reis en kan de klant de aanmelding niet meer wijzigen. De activatiemail volgt wanneer de app voor de reis opengaat.",
+      "notReady": "Nog niet klaar om om te zetten",
+      "byOrganizer": "Door de organisator op te lossen",
+      "byCustomer": "Ontbreekt bij de klant",
+      "packageTrip": "Pakket {name} heeft nog geen reis",
+      "linkTrip": "Reis koppelen",
+      "registration": "Aanmelding",
+      "companion": "Medereiziger {number}",
+      "askMissing": "Vraag om ontbrekende gegevens",
+      "askedMissing": "De klant heeft een mail gekregen met wat er nog ontbreekt.",
+      "doneTitle": "Ingedeeld op {trip}",
+      "doneSubtitle": "{number} · {count, plural, one {# reiziger is nu pelgrim} other {# reizigers zijn nu pelgrims}} op deze reis.",
+      "toTrip": "Naar de reis",
+      "badge": {
+        "invited": "Uitgenodigd",
+        "later": "Startmail volgt",
+        "ready": "Heeft account",
+        "linked": "Gekoppeld",
+        "attention": "Controleren"
+      },
+      "bulkIntro": "Elke aanmelding wordt ingedeeld op de reis van het pakket. Een aanmelding waar nog iets ontbreekt, wordt niet omgezet.",
+      "bulkRecipients": "{count, plural, =0 {Geen aanmelding wordt omgezet} one {# aanmelding wordt omgezet} other {# aanmeldingen worden omgezet}}",
+      "bulkSkipped": "{count} overgeslagen",
+      "bulkSend": "{count, plural, one {Zet # aanmelding om} other {Zet # aanmeldingen om}}",
+      "bulkDone": "{count, plural, =0 {Geen aanmeldingen omgezet} one {# aanmelding omgezet} other {# aanmeldingen omgezet}}",
+      "bulkNotDone": "{count} niet omgezet"
+    },
+    "removal": {
+      "title": "Pelgrim verwijderen uit reis",
+      "checking": "Gegevens ophalen…",
+      "checkFailed": "De gegevens konden niet worden opgehaald. Probeer het opnieuw.",
+      "message": "{name} komt uit een hadjaanmelding. Weet u zeker dat u deze pelgrim uit de reis wilt verwijderen?",
+      "lastTraveller": "{name} is de laatste reiziger van de hadjaanmelding op deze reis. Waarom verwijdert u deze pelgrim?",
+      "reason": {
+        "wrong_trip": "Verkeerde reis: de aanmelding gaat terug naar ‘Pakket gekocht’",
+        "dropped_out": "Klant valt af: de aanmelding wordt geannuleerd"
+      },
+      "confirm": "Verwijderen",
+      "removing": "Verwijderen…",
+      "cancel": "Annuleren",
+      "failed": "Het verwijderen is niet gelukt. Probeer het opnieuw.",
+      "deleteTrip": "{count, plural, one {Let op: op deze reis staat # omgezette hadjaanmelding. Die gaat terug naar ‘Pakket gekocht’ als de reis wordt verwijderd.} other {Let op: op deze reis staan # omgezette hadjaanmeldingen. Die gaan terug naar ‘Pakket gekocht’ als de reis wordt verwijderd.}}"
+    },
+    "steps": {
+      "title": "Pakket en gegevens",
+      "packageReported": "Pakket gemeld",
+      "details": "Gegevens",
+      "persons": "{count, plural, one {# persoon} other {# personen}}",
+      "reminders": "{count, plural, one {# herinnering} other {# herinneringen}}",
+      "state": {
+        "not_requested": "Niet gevraagd",
+        "requested": "Gevraagd",
+        "submitted": "Ingediend",
+        "complete": "Compleet"
+      },
+      "packageAskedAt": "Pakketvraag verstuurd op",
+      "packageReportedAt": "Pakket gemeld op",
+      "detailsAskedAt": "Gegevens gevraagd op",
+      "detailsSubmittedAt": "Gegevens ingediend op",
+      "reportedPersonCount": "Gemeld aantal personen"
+    },
+    "summary": "{active, plural, one {# actieve aanmelding} other {# actieve aanmeldingen}} ({total} in totaal) · {travellers, plural, one {# reiziger} other {# reizigers}}",
+    "views": {
+      "label": "Aanmeldingen per status",
+      "active": "Actief",
+      "all": "Alle",
+      "new": "Nieuw",
+      "waiting": "Wacht op klant",
+      "package_bought": "Pakket gekocht",
+      "ready": "Klaar om om te zetten",
+      "converted": "Omgezet",
+      "no_package": "Geen pakket",
+      "cancelled": "Geannuleerd"
+    },
+    "progress": {
+      "bar": "Stap {done} van {total}",
+      "packageNotAsked": "Pakketvraag nog niet verstuurd",
+      "packageAsked": "Pakketvraag {when} · {count, plural, one {# herinnering} other {# herinneringen}}",
+      "detailsNotAsked": "Gegevens nog niet gevraagd",
+      "detailsAsked": "Gegevens gevraagd · {filled} van {total} ingevuld",
+      "detailsSubmitted": "Gegevens ingediend · {filled} van {total} ingevuld",
+      "complete": "Gegevens compleet · klaar om om te zetten",
+      "completeWithoutTrip": "Gegevens compleet · pakket heeft nog geen reis",
+      "converted": "Omgezet naar reis",
+      "noPackage": "Klant heeft geen pakket",
+      "cancelled": "Aanmelding geannuleerd"
+    },
+    "selection": {
+      "label": "Acties voor aanmeldingen",
+      "count": "{count} geselecteerd",
+      "all": "Selecteer alle {count}",
+      "clear": "Selectie wissen",
+      "askPackage": "Vraag pakket ({count})",
+      "askDetails": "Vraag gegevens ({count})",
+      "convert": "Omzetten naar reis ({count})",
+      "nonePackage": "Geen van de geselecteerde klanten kan de pakketvraag krijgen.",
+      "noneDetails": "Bij geen van de geselecteerde aanmeldingen kunnen gegevens worden gevraagd: het pakket is niet gemeld of de gegevens zijn compleet.",
+      "noneConvert": "Geen van de geselecteerde aanmeldingen heeft een gekocht pakket.",
+      "openPackage": "<b>{count, plural, one {# aanmelding} other {# aanmeldingen}}</b> {count, plural, one {wacht} other {wachten}} op de pakketvraag",
+      "openDetails": "<b>{count, plural, one {# aanmelding} other {# aanmeldingen}}</b> {count, plural, one {wacht} other {wachten}} op de gegevensvraag",
+      "openDetailsToo": "<b>{count}</b> op de gegevensvraag",
+      "loadFailed": "De aanmeldingen konden niet worden geladen. Probeer het opnieuw."
+    },
+    "csv": {
+      "status": {
+        "converted": "Omgezet"
+      }
+    },
+    "next": {
+      "title": "Volgende stap",
+      "subtitle": "{season} · {name} · {count, plural, one {# reiziger} other {# reizigers}}",
+      "steps": "Voortgang van de aanmelding",
+      "step": {
+        "registered": "Aangemeld",
+        "package": "Pakket gemeld",
+        "details": "Gegevens",
+        "converted": "Omgezet"
+      },
+      "fact": {
+        "package": "Pakket",
+        "reportedCount": "Gemeld aantal",
+        "reportedAt": "Gemeld op",
+        "trip": "Reis",
+        "roomType": "Kamertype",
+        "details": "Gegevens",
+        "noTrip": "Nog geen reis",
+        "travellers": "{count, plural, one {# reiziger} other {# reizigers}}"
+      },
+      "text": {
+        "packageNotAsked": "Vraag de klant of er een pakket op Nusuk is gekocht. De klant krijgt een mail met een persoonlijke link.",
+        "packageAsked": "De klant heeft de vraag naar het pakket gekregen en nog niet geantwoord. U kunt het opnieuw vragen.",
+        "detailsNotAsked": "Het pakket is gemeld. Vraag de klant om de gegevens van alle reizigers: kamertype, Nusuk-bevestiging, paspoorten en pasfoto's.",
+        "detailsAsked": "De klant is om de gegevens gevraagd en heeft ze nog niet ingediend. U kunt het opnieuw vragen.",
+        "detailsSubmitted": "De klant heeft de gegevens ingediend, maar er ontbreekt nog iets. In de mail staat wat er nog nodig is.",
+        "complete": "Alle gegevens zijn compleet. Zet de aanmelding om naar de reis van het pakket; de reizigers worden pelgrims op {trip}.",
+        "completeWithoutTrip": "Alle gegevens zijn compleet, maar het pakket heeft nog geen reis. Koppel eerst een reis aan het pakket.",
+        "converted": "Deze aanmelding is omgezet naar een reis. De gegevens kunnen hier niet meer worden gewijzigd.",
+        "noPackage": "De klant heeft geen pakket gekocht. Is dat veranderd? Vraag het de klant opnieuw.",
+        "cancelled": "Deze aanmelding is geannuleerd. Heropen de aanmelding om ermee verder te gaan."
+      },
+      "missing": "Ontbreekt nog"
+    }
+  },
+  "analytics": {
+    "title": "Hadj-analyse",
+    "visitors": "{count, plural, one {1 bezoeker} other {{formatted} bezoekers}}",
+    "period": {
+      "label": "Periode",
+      "today": "Vandaag",
+      "7days": "Laatste 7 dagen",
+      "30days": "Laatste 30 dagen",
+      "season": "Hele seizoen",
+      "custom": "Aangepast",
+      "from": "Van",
+      "to": "Tot en met"
+    },
+    "states": {
+      "error": "Er is een fout opgetreden bij het ophalen van de analyse.",
+      "retry": "Opnieuw proberen",
+      "noSeason": "Er is nog geen seizoen om te meten.",
+      "createSeason": "Maak een seizoen aan",
+      "empty": "Nog geen bezoekers in deze periode.",
+      "neverMeasured": "Het meten is gestart op het moment dat deze functie live ging; bezoeken van daarvoor zijn niet beschikbaar.",
+      "periodHint": "Kies een begindatum en een einddatum (de einddatum niet vóór de begindatum) om de periode te zien."
+    },
+    "kpi": {
+      "visitors": {
+        "label": "Bezoekers",
+        "hint": "Elke bezoeker telt één keer"
+      },
+      "registrations": {
+        "label": "Aanmeldingen",
+        "hint": "Verstuurde aanmeldingen"
+      },
+      "conversion": {
+        "label": "Conversie",
+        "hint": "Bezoekers die zich aanmeldden"
+      },
+      "travellers": {
+        "label": "Reizigers totaal",
+        "hint": "Aanmelders en medereizigers"
+      }
+    },
+    "funnel": {
+      "title": "Aanmeldfunnel",
+      "explanation": "Elke balk laat zien hoeveel bezoekers dit punt bereikten. Een bezoeker telt één keer, ook als hij later terugkomt. ‘Stappenplan bekeken’ telt bezoekers die tot het stappenplan zijn gescrold.",
+      "biggestDrop": "De meeste bezoekers haken af tussen ‘{from}’ en ‘{to}’.",
+      "steps": {
+        "page": "Pagina bekeken",
+        "first-step": "Stappenplan bekeken (stap 1)",
+        "form": "Formulier begonnen",
+        "photo": "Pasfoto toegevoegd",
+        "passport": "Paspoortkopie toegevoegd",
+        "sent": "Aanmelding verstuurd"
+      }
+    },
+    "progress": {
+      "title": "Voortgang stappenplan",
+      "explanation": "Per stap ziet u hoeveel bezoekers hem openden (gele balk) en hoeveel hem afrondden (donkere balk).",
+      "opened": "Geopend",
+      "completed": "Afgerond",
+      "phase": "Fase {phase} · {title}",
+      "step": "Stap {number} · {title}",
+      "counts": "{opened} geopend · {completed} afgerond",
+      "footnote": "‘Waar bent u nu?’ is {count} keer gebruikt om een stap te kiezen. {visitors} klikten op ‘Ik heb mij al aangemeld’.",
+      "picks": "{visitors} kozen hier bij ‘Waar bent u nu?’."
+    },
+    "daily": {
+      "title": "Bezoekers en aanmeldingen per dag",
+      "explanation": "Per dag het aantal bezoekers (geel) en het aantal aanmeldingen (donker).",
+      "empty": "Nog geen gegevens in deze periode.",
+      "showNumbers": "Toon de cijfers per dag",
+      "caption": "Bezoekers en aanmeldingen per dag",
+      "day": "Dag",
+      "visitors": "Bezoekers",
+      "registrations": "Aanmeldingen"
+    },
+    "sources": {
+      "title": "Herkomst",
+      "explanation": "Waar bezoekers vandaan kwamen. Elke bezoeker telt één keer. ‘Direct’ is zonder verwijzing, zoals een link die in de WhatsApp-app of een andere app is geopend.",
+      "names": {
+        "direct": "Direct",
+        "whatsapp": "WhatsApp",
+        "google": "Google",
+        "social": "Social media",
+        "website": "Eigen website",
+        "other": "Overig"
+      }
+    },
+    "devices": {
+      "title": "Apparaten",
+      "explanation": "Op welk apparaat bezoekers de pagina openden. Elke bezoeker telt één keer.",
+      "names": {
+        "desktop": "Desktop",
+        "mobile": "Mobiel",
+        "tablet": "Tablet"
+      }
+    }
+  },
+  "public": {
+    "api": {
+      "notFound": "Deze hadj-aanmelding bestaat niet (meer).",
+      "closed": "De vooraanmelding is op dit moment niet geopend.",
+      "invalid": "Niet alle gegevens zijn goed ingevuld. Controleer het formulier.",
+      "draftExpired": "Je foto’s zijn niet meer bij ons bekend. Voeg de foto’s opnieuw toe en probeer het nog eens.",
+      "duplicate": "Je hebt je al geregistreerd. Wil je je registratie wijzigen? Neem dan contact met ons op.",
+      "internal": "Er is iets misgegaan. Probeer het later opnieuw.",
+      "uploadFailed": "Het opslaan van de foto is niet gelukt. Probeer het opnieuw.",
+      "eventsInvalid": "Deze gegevens zijn niet goed doorgekomen.",
+      "rateLimited": "Te veel verzoeken. Probeer het over {seconds} seconden opnieuw."
+    },
+    "validation": {
+      "firstNameRequired": "Vul je voornaam in zoals in je paspoort.",
+      "lastNameRequired": "Vul je achternaam in zoals in je paspoort.",
+      "tooLong": "Deze tekst is te lang.",
+      "genderInvalid": "Kies man of vrouw.",
+      "emailRequired": "Vul je e-mailadres in.",
+      "emailInvalid": "Vul een geldig e-mailadres in.",
+      "phoneRequired": "Vul je telefoonnummer in.",
+      "phoneInvalid": "Vul een geldig telefoonnummer in, bijvoorbeeld 0612345678.",
+      "passportInvalid": "Vul je paspoortnummer in (letters en cijfers).",
+      "companionInvalid": "Vul het aantal medereizigers in als heel getal.",
+      "companionMaximum": "Je kunt met maximaal {maximum} medereizigers aanmelden.",
+      "companionNone": "Voor dit seizoen meld je alleen jezelf aan.",
+      "technical": "Deze gegevens zijn niet goed doorgekomen. Probeer het opnieuw.",
+      "consentRequired": "Geef toestemming om je aanmelding te versturen.",
+      "photoMissing": "Voeg je pasfoto toe.",
+      "passportMissing": "Voeg de foto van je paspoort toe.",
+      "documentNotAsked": "Dit document wordt niet gevraagd.",
+      "passportAgain": "Voeg de foto van je paspoort opnieuw toe.",
+      "photoAgain": "Voeg je pasfoto opnieuw toe.",
+      "contactRequired": "Vul de gegevens van de contactpersoon in.",
+      "customRequired": "Beantwoord deze vraag.",
+      "registeredForRequired": "Kies voor wie je deze aanmelding doet.",
+      "passportUsed": "Dit paspoortnummer is al gebruikt voor dit seizoen. Controleer het nummer.",
+      "passportTwice": "Dit paspoortnummer is al ingevuld bij {name}."
+    },
+    "nusuk": {
+      "messages": {
+        "pdf": "Een pdf werkt niet bij Nusuk. Maak een foto van je paspoort.",
+        "backgroundWarning": "Je achtergrond lijkt niet wit of effen; Nusuk kan de foto weigeren.",
+        "unsupportedType": "Dit bestandstype wordt niet ondersteund. Kies een JPG, PNG of HEIC foto.",
+        "unreadable": "Deze foto kon niet worden geopend. Kies een andere foto.",
+        "encodingFailed": "Deze foto kan niet worden omgezet naar een bestand dat Nusuk accepteert. Kies een andere foto.",
+        "pasfotoTooSmall": "Deze foto is te klein. Kies een foto van minimaal {shortSide} x {longSide} pixels.",
+        "passportTooSmall": "Deze foto is te klein. Kies een foto van minimaal {shortSide} x {longSide} pixels.",
+        "pasfotoWrongSize": "De pasfoto moet precies {width} x {height} pixels zijn.",
+        "passportTooLarge": "De paspoortfoto mag aan de langste kant hooguit {maxLongSide} pixels zijn.",
+        "tooHeavy": "Het bestand is groter dan 1 MB.",
+        "wrongFormatPasfoto": "De pasfoto moet een PNG-bestand zijn.",
+        "wrongFormatPassport": "De paspoortfoto moet een JPG-bestand zijn.",
+        "sourceTooLarge": "Deze foto is te groot (maximaal 25 MB). Kies een kleinere foto.",
+        "heicFailed": "Deze HEIC-foto kon niet worden omgezet. Probeer een JPG of PNG."
+      }
+    },
+    "defaults": {
+      "content": {
+        "heroTitle": "Je hadj, stap voor stap",
+        "heroIntro": "Voor de hadj meld je je aan op Nusuk, het officiële platform van Saoedi-Arabië. Wij helpen je daarbij: meld je hier gratis en vrijblijvend aan en volg de stappen hieronder.",
+        "heroBody": "Aanmelden is gratis en verplicht je tot niets. Loop je ergens op vast, dan denken wij met je mee.",
+        "trust": {
+          "title": "Zo helpen we je",
+          "intro": "Je hoeft de inschrijving niet alleen te doen. Wij lopen de stappen samen met je door.",
+          "items": {
+            "1": {
+              "title": "Gratis",
+              "subtitle": "Vooraanmelding",
+              "text": "Aanmelden kost niets en verplicht je tot niets."
+            },
+            "2": {
+              "title": "Stap voor stap",
+              "subtitle": "Je gids voor Nusuk",
+              "text": "Elke stap laat zien wat je doet en wat je nodig hebt."
+            },
+            "3": {
+              "title": "Foto’s",
+              "subtitle": "In het juiste formaat",
+              "text": "Maak je pasfoto en paspoortkopie hier klaar volgens de eisen van Nusuk."
+            },
+            "4": {
+              "title": "Hulp",
+              "subtitle": "Een vraag? Wij helpen",
+              "text": "Loop je vast? Stel je vraag, dan helpen wij je verder."
+            }
+          }
+        },
+        "price": {
+          "title": "Prijzen {seasonLabel}",
+          "text": "De prijzen van de pakketten zijn nog niet bekend. Nusuk maakt ze bekend en je ziet ze op Nusuk. Meld je je nu aan, dan laten wij je weten zodra er meer duidelijk is."
+        },
+        "phases": {
+          "1": "Voorbereiden met ons",
+          "2": "Registreren op Nusuk",
+          "3": "Betalen en boeken"
+        },
+        "guideTitle": "De inschrijving in 11 stappen",
+        "guideIntro": "Elke stap laat zien wat je doet en wat je nodig hebt. Je voortgang wordt op dit apparaat bewaard.",
+        "faq": {
+          "1": {
+            "question": "Wat is Nusuk?",
+            "answer": "Nusuk is het officiële platform van Saoedi-Arabië waar je je voor de hadj aanmeldt en je pakket boekt."
+          },
+          "2": {
+            "question": "Kost de vooraanmelding iets?",
+            "answer": "Nee. De vooraanmelding bij ons is gratis en verplicht je tot niets."
+          },
+          "3": {
+            "question": "Wat heb ik nodig om te beginnen?",
+            "answer": "Een geldig paspoort (na aankomst nog minimaal 6 maanden geldig), een pasfoto en een e-mailadres. Reis je met anderen, dan heb je van elke medereiziger ook een paspoort, een pasfoto en een e-mailadres nodig."
+          },
+          "4": {
+            "question": "Kan ik met mijn gezin of reisgezelschap meedoen?",
+            "answer": "Ja. Bij je aanmelding geef je op met hoeveel personen je meereist; hun gegevens vragen wij later. Alleen jij maakt een Nusuk-account; je medereizigers voeg je later in Nusuk toe als familielid."
+          },
+          "5": {
+            "question": "Wanneer weet ik wat het kost?",
+            "answer": "Zodra Nusuk de pakketten en prijzen bekendmaakt. Wij houden je op de hoogte."
+          },
+          "6": {
+            "question": "Ik loop vast. Wat nu?",
+            "answer": "Neem contact met ons op. Bij elke stap vind je een knop om je vraag direct aan ons te stellen."
+          }
+        }
+      },
+      "specs": {
+        "pasfoto": "{format} van precies {dimensions} pixels, maximaal {maxSize}, op een witte achtergrond",
+        "passport": "{format}, de langste zijde maximaal {longSide} pixels en maximaal {maxSize}",
+        "maxSize": "1 MB"
+      },
+      "names": {
+        "separator": ", ",
+        "joinLast": "{head} en {last}",
+        "partnerLine": "Zoek in de lijst naar: {names}.",
+        "noPartnerLine": "Wij laten je weten welke aanbieder je kiest."
+      },
+      "steps": {
+        "aanmelden": {
+          "title": "Aanmelden bij ons",
+          "intro": "Meld je hieronder bij ons aan. De vooraanmelding is gratis en je zit nergens aan vast.",
+          "duration": "10 min"
+        },
+        "documenten-klaarzetten": {
+          "title": "Documenten klaarzetten",
+          "intro": "Nusuk accepteert alleen heel kleine bestanden in een vaste vorm. Je eigen pasfoto en paspoortkopie maakte je al bij je aanmelding in stap 1; je vindt ze hieronder terug. Maak hier dezelfde twee bestanden voor elke medereiziger, voordat je op Nusuk begint.",
+          "duration": "10 min p.p.",
+          "how": {
+            "1": "Fotografeer per medereiziger de gegevenspagina van het paspoort recht van boven, zonder flits, met beide regels onderaan goed leesbaar.",
+            "2": "Maak per medereiziger een pasfoto: recht van voren, schouders in beeld en een lichte, effen achtergrond.",
+            "3": "Zet beide foto’s hieronder met de fototool in het juiste formaat. Met ‘Deze foto gebruiken’ wordt het bestand op je apparaat opgeslagen.",
+            "4": "Staan je eigen foto’s hieronder niet klaar, bijvoorbeeld op een ander apparaat? Maak ze dan hier opnieuw.",
+            "5": "Alleen jij maakt een Nusuk-account. Je medereizigers voeg je later in Nusuk toe als familielid. Per medereiziger heb je dan een paspoort, een pasfoto en een e-mailadres nodig."
+          },
+          "needs": {
+            "1": {
+              "term": "Paspoort",
+              "text": "Van jezelf en van elke medereiziger, nog minimaal 6 maanden geldig na aankomst in Saoedi-Arabië."
+            },
+            "2": {
+              "term": "Pasfoto",
+              "text": "Van jezelf en van elke medereiziger, recht van voren."
+            },
+            "3": {
+              "term": "Paspoortfoto",
+              "text": "Een foto van de gegevenspagina van elk paspoort."
+            },
+            "4": {
+              "term": "E-mailadres",
+              "text": "Je eigen adres voor je Nusuk-account, en een e-mailadres per medereiziger."
+            },
+            "5": {
+              "term": "Mobiel nummer",
+              "text": "Om sms-codes te ontvangen."
+            }
+          },
+          "requirements": {
+            "1": "Pasfoto: {pasfotoSpec}.",
+            "2": "Paspoort: {passportSpec}. Een pdf wordt niet geaccepteerd."
+          },
+          "notes": {
+            "1": "Elke medereiziger heeft eigen bestanden nodig, ook kinderen."
+          }
+        },
+        "nusuk-account": {
+          "title": "Account aanmaken op Nusuk",
+          "intro": "Nusuk is het officiële platform van Saoedi-Arabië voor de hadj. Als hoofdboeker maak je één account aan. Je medereizigers voeg je later in Nusuk toe als familielid.",
+          "duration": "10 min",
+          "cta": "Naar Nusuk",
+          "how": {
+            "1": "Ga naar hajj.nusuk.sa en kies [[Start Registration]].",
+            "2": "Kies bij het land het land waar je woont, niet je nationaliteit.",
+            "3": "Vul je e-mailadres in. Er komt een code per e-mail; kijk ook in je spam.",
+            "4": "Bedenk een sterk wachtwoord en bewaar je inloggegevens veilig."
+          },
+          "needs": {
+            "1": {
+              "term": "E-mailadres",
+              "text": "Je eigen e-mailadres, voor je Nusuk-account."
+            },
+            "2": {
+              "term": "Wachtwoord",
+              "text": "Een combinatie van letters, cijfers en een speciaal teken."
+            }
+          },
+          "notes": {
+            "1": "Zonder Nusuk-account kun je de hadj niet boeken.",
+            "2": "Je medereizigers maken geen eigen account. Per medereiziger heb je later in Nusuk een paspoort, een pasfoto en een e-mailadres nodig."
+          }
+        },
+        "paspoort-en-pasfoto": {
+          "title": "Paspoort en pasfoto uploaden",
+          "intro": "Upload de twee bestanden uit stap 2. Nusuk leest de paspoortgegevens zelf uit het bestand.",
+          "duration": "10 min",
+          "cta": "Foto’s klaarmaken",
+          "how": {
+            "1": "Kies op Nusuk bij je documenten [[Upload your Documents]].",
+            "2": "Upload het paspoortbestand en daarna de pasfoto.",
+            "3": "Controleer de samenvatting: naam, geboortedatum, paspoortnummer en datums moeten kloppen.",
+            "4": "Bewaar de aanvraag en ga later verder als je dat wilt."
+          },
+          "needs": {
+            "1": {
+              "term": "Paspoortbestand",
+              "text": "{passportFile}"
+            },
+            "2": {
+              "term": "Pasfoto",
+              "text": "{pasfotoFile}"
+            }
+          },
+          "requirements": {
+            "1": "Pasfoto: {pasfotoSpec}.",
+            "2": "Paspoort: {passportSpec}."
+          },
+          "notes": {
+            "1": "Krijg je een melding over de grootte of afmeting? Maak de foto dan opnieuw klaar met de fototool."
+          }
+        },
+        "aanvraag-invullen": {
+          "title": "Aanvraag invullen",
+          "intro": "Nu vul je de overige gegevens in. Neem de tijd en lees elke vraag goed: wat je invult wordt gecontroleerd.",
+          "duration": "15 min",
+          "how": {
+            "1": "Vul je contactgegevens en je beroep in.",
+            "2": "Kies bij aankomst voor reizen per vliegtuig.",
+            "3": "Beantwoord de vragen met ja of nee en vul de gezondheidsgegevens in.",
+            "4": "Zet de vinkjes aan het einde aan, bevestig en verstuur de aanvraag."
+          },
+          "needs": {
+            "1": {
+              "term": "Contactgegevens",
+              "text": "Adres, telefoonnummer en e-mailadres."
+            },
+            "2": {
+              "term": "Gezondheid",
+              "text": "Bloedgroep en medische gegevens, voor zorg onderweg."
+            }
+          },
+          "notes": {
+            "1": "Reis je met medereizigers? Die voeg je later in Nusuk toe als familielid."
+          }
+        },
+        "wachten-op-controle": {
+          "title": "Wachten op controle",
+          "intro": "Nusuk controleert je aanvraag. Je hoeft niets te doen, behalve de e-mail van Nusuk in de gaten houden.",
+          "duration": "enkele dagen",
+          "nextLabel": "Ik ben goedgekeurd, verder",
+          "how": {
+            "1": "Controleer je e-mail, ook de spam.",
+            "2": "Bewaar de goedkeuring van Nusuk zodra je die ontvangt.",
+            "3": "Is je aanvraag afgewezen? Stuur ons een schermafbeelding, dan kijken wij mee."
+          },
+          "notes": {
+            "1": "Hoe lang de controle duurt, bepaalt Nusuk."
+          }
+        },
+        "voorkeur-kiezen": {
+          "title": "Je voorkeur kiezen",
+          "intro": "Na goedkeuring kies je op Nusuk de categorie die het best bij je past. Dit is nog geen boeking.",
+          "duration": "5 min",
+          "how": {
+            "1": "Open je goedgekeurde aanvraag op Nusuk.",
+            "2": "Kies de categorie waar je voor wilt gaan.",
+            "3": "Reis je samen met anderen? Kies dan dezelfde categorie."
+          },
+          "needs": {
+            "1": {
+              "term": "Overleg",
+              "text": "Spreek met je reisgezelschap af welke categorie je kiest."
+            }
+          },
+          "notes": {
+            "1": "De categorieën en de prijzen bepaalt Nusuk; ze zijn nu nog niet bekend."
+          }
+        },
+        "e-wallet": {
+          "title": "E-wallet activeren en opwaarderen",
+          "intro": "Je betaalt het pakket vanuit de e-wallet in je Nusuk-account. Het tegoed moet er staan voordat je boekt.",
+          "duration": "10 min",
+          "how": {
+            "1": "Activeer de e-wallet in je Nusuk-account.",
+            "2": "Maak het bedrag over naar het rekeningnummer dat Nusuk toont.",
+            "3": "Gebruik daarbij exact de omschrijving die Nusuk opgeeft.",
+            "4": "Wacht tot het tegoed zichtbaar is in je e-wallet."
+          },
+          "needs": {
+            "1": {
+              "term": "Bankrekening",
+              "text": "Een rekening waarmee je internationaal kunt overmaken."
+            },
+            "2": {
+              "term": "Tijd",
+              "text": "Een internationale overboeking kan enkele werkdagen duren."
+            }
+          },
+          "notes": {
+            "1": "Zorg dat het tegoed op tijd klaarstaat, zodat je direct kunt boeken wanneer de pakketten opengaan."
+          }
+        },
+        "aanbieder-kiezen": {
+          "title": "Aanbieder kiezen",
+          "intro": "Zodra de pakketten openen, kies je op Nusuk de aanbieder waarmee je wilt reizen.",
+          "duration": "2 min",
+          "how": {
+            "1": "Open de lijst met aanbieders op Nusuk.",
+            "2": "{partnerLine}",
+            "3": "Controleer dat de pakketten voor je land zichtbaar zijn."
+          },
+          "needs": {
+            "1": {
+              "term": "Tegoed",
+              "text": "Het tegoed in je e-wallet staat klaar."
+            }
+          },
+          "notes": {
+            "1": "Kies je een andere aanbieder, dan kunnen wij je onderweg niet begeleiden."
+          }
+        },
+        "pakket-boeken": {
+          "title": "Pakket kiezen en boeken",
+          "intro": "Wanneer de pakketten vrijkomen, boek je je pakket op Nusuk. Wij laten je weten wat je precies moet kiezen.",
+          "duration": "5 min",
+          "how": {
+            "1": "Wacht tot wij je laten weten dat de pakketten open zijn.",
+            "2": "Kies het pakket dat je met ons hebt besproken.",
+            "3": "Controleer de reisdata en de namen van je reisgezelschap.",
+            "4": "Betaal vanuit je e-wallet en wacht op de bevestiging."
+          },
+          "needs": {
+            "1": {
+              "term": "E-wallet",
+              "text": "Voldoende tegoed voor alle reizigers."
+            }
+          },
+          "notes": {
+            "1": "Hoeveel het pakket kost en wanneer het opent, weten wij pas als Nusuk dat bekendmaakt."
+          }
+        },
+        "bevestiging-doorgeven": {
+          "title": "Controleren en aan ons doorgeven",
+          "intro": "Controleer je reisschema op Nusuk en bewaar de bevestiging. Die geef je later aan ons door, dan kunnen wij de rest voor je regelen.",
+          "duration": "5 min",
+          "how": {
+            "1": "Bekijk je boeking op Nusuk en controleer namen en data.",
+            "2": "Download de boekingsbevestiging en bewaar die goed.",
+            "3": "Wij vragen je later per e-mail om de overige gegevens en de bevestiging van Nusuk aan te vullen."
+          },
+          "needs": {
+            "1": {
+              "term": "Bevestiging",
+              "text": "De gedownloade boekingsbevestiging van Nusuk."
+            }
+          },
+          "notes": {
+            "1": "Zie je een fout in een naam of datum? Meld dit meteen, dan zoeken we samen een oplossing."
+          }
+        }
+      }
+    },
+    "guide": {
+      "where": {
+        "title": "Waar sta je in je voorbereiding?",
+        "choices": {
+          "justStarted": "Ik begin net",
+          "hasAccount": "Ik heb al een Nusuk-account",
+          "approved": "Mijn aanvraag is goedgekeurd"
+        },
+        "start": "Start bij stap {number}",
+        "goTo": "Ga naar stap {number}"
+      },
+      "progress": {
+        "label": "Voortgang",
+        "step": "Stap {number} van {count}"
+      },
+      "drawer": {
+        "title": "Alle stappen",
+        "closeBackdrop": "Stappen sluiten",
+        "close": "Sluiten"
+      },
+      "list": {
+        "label": "Stappen van de inschrijving",
+        "done": "(gelukt)"
+      },
+      "badges": {
+        "organization": "Bij ons",
+        "nusuk": "Op Nusuk",
+        "wait": "Even wachten"
+      },
+      "card": {
+        "previous": "← Vorige",
+        "nextArrow": "{label} →",
+        "next": "Gelukt, volgende stap",
+        "last": "Gelukt, ik ben klaar",
+        "readOnlyNext": "Volgende stap bekijken",
+        "video": "Bekijk de uitlegvideo",
+        "howTitle": "Zo ga je verder",
+        "needsTitle": "Dit heb je nodig",
+        "requirementsTitle": "Wat Nusuk eist",
+        "notesTitle": "Let op",
+        "nusukCalls": "Op Nusuk heet dit",
+        "help": "Hulp via WhatsApp",
+        "alreadyRegistered": "Ik heb mij al bij jullie aangemeld"
+      },
+      "reminder": {
+        "text": "Heb je je al bij ons aangemeld? Zo kunnen we je op de hoogte houden.",
+        "link": "Naar stap 1"
+      },
+      "registered": {
+        "title": "Je bent aangemeld.",
+        "number": "Je aanmeldnummer is",
+        "email": "Je ontvangt een bevestiging per e-mail."
+      }
+    },
+    "landing": {
+      "eyebrow": "{label} · {year} AH",
+      "coverAlt": "Omslagfoto",
+      "register": "Aanmelden",
+      "followChannel": "Volg ons WhatsApp-kanaal",
+      "community": "WhatsApp-community",
+      "webinar": "Webinar terugkijken",
+      "faqTitle": "Veelgestelde vragen",
+      "closedTitle": "De vooraanmelding is gesloten",
+      "opensTitle": "De vooraanmelding opent op {date}",
+      "closedHelp": "Heb je een vraag? Neem gerust contact met ons op.",
+      "notOpenHelp": "Je kunt de stappen hieronder alvast bekijken en je voorbereiden.",
+      "team": {
+        "guidesTitle": "Je begeleiders",
+        "guidesIntro": "Deze mensen reizen met je mee.",
+        "photoAlt": "Foto van {name}",
+        "speaks": "Spreekt:",
+        "reviewsTitle": "Ervaringen van pelgrims"
+      },
+      "days": {
+        "title": "De dagen van de hadj",
+        "intro": "De hadj duurt zes dagen, van 8 tot en met 13 Dhul-Hijjah. De precieze data volgen de maanwaarneming en kunnen een dag verschuiven.",
+        "day": "Dag {number}",
+        "ownIntro": "Zo verlopen de dagen van je hadj. De precieze data volgen de maanwaarneming en kunnen een dag verschuiven.",
+        "hijriDay": "{day} Dhul-Hijjah",
+        "note": "Deze uitleg is algemeen. Je begeleider vertelt wat voor je pakket geldt.",
+        "d1": {
+          "when": "8 Dhul-Hijjah",
+          "name": "Naar Mina",
+          "text": "Gebed en overnachting in de tenten van Mina."
+        },
+        "d2": {
+          "when": "9 Dhul-Hijjah",
+          "name": "Arafat",
+          "text": "De belangrijkste dag: verblijf op Arafat vanaf de middag tot zonsondergang, met smeekbeden."
+        },
+        "d3": {
+          "when": "Nacht van 9 op 10",
+          "name": "Muzdalifah",
+          "text": "Overnachting onder de open hemel en kiezels verzamelen."
+        },
+        "d4": {
+          "when": "10 Dhul-Hijjah",
+          "name": "Eid en Jamarat",
+          "text": "Stenigen van de grote jamarah, offer en haren knippen. Daarna de tawaf in Makkah."
+        },
+        "d5": {
+          "when": "11 en 12 Dhul-Hijjah",
+          "name": "Tashreeq in Mina",
+          "text": "Elke dag de drie jamarat stenigen en in Mina blijven."
+        },
+        "d6": {
+          "when": "12 of 13 Dhul-Hijjah",
+          "name": "Afscheid",
+          "text": "De afscheidstawaf, voordat je Makkah verlaat."
+        }
+      }
+    },
+    "photo": {
+      "busy": "Bezig…",
+      "chooseOther": "Andere foto kiezen",
+      "steps": {
+        "label": "Stappen",
+        "choose": "Foto kiezen",
+        "crop": "Bijsnijden",
+        "review": "Controle",
+        "save": "Opslaan",
+        "reviewAndSave": "Controle en opslaan",
+        "compact": "Stap {position} van {count} · {label}",
+        "item": "{number}. {label}"
+      },
+      "choose": {
+        "help": {
+          "pasfoto": "Kies een foto van jezelf. JPG, PNG of HEIC, minimaal {size} pixels.",
+          "passport": "Kies een foto van de gegevenspagina van je paspoort. Een pdf werkt niet."
+        },
+        "guidance": {
+          "pasfoto": {
+            "1": "Kijk recht in de camera, met je schouders in beeld.",
+            "2": "Sta voor een lichte, effen achtergrond, zoals een witte muur.",
+            "3": "Zorg dat je gezicht helemaal zichtbaar is, zonder zonnebril of pet. Een hoofddoek mag, zolang je gezicht vrij blijft."
+          },
+          "passport": {
+            "1": "Leg je paspoort geopend op een vlakke, effen ondergrond.",
+            "2": "Fotografeer de pagina met je foto en de twee coderegels onderaan.",
+            "3": "Zorg voor goed licht, zonder weerspiegeling."
+          }
+        },
+        "pick": "Foto kiezen",
+        "cameraSelfie": "Selfie maken",
+        "cameraPassport": "Foto maken met camera",
+        "inputLabel": {
+          "pasfoto": "Foto kiezen voor pasfoto",
+          "passport": "Foto kiezen van paspoort"
+        }
+      },
+      "crop": {
+        "pasfotoTitle": "Zet je gezicht in het midden",
+        "passportHelp": "Sleep de hoeken tot alleen de gegevenspagina overblijft. Beide coderegels onderaan moeten zichtbaar zijn.",
+        "passportAlt": "Foto van je paspoort",
+        "guideLabel": "Beide coderegels onderaan zichtbaar",
+        "rotate": "Draaien",
+        "reset": "Hele foto",
+        "toReview": "Naar controle",
+        "zoomOut": "Kleiner",
+        "zoomIn": "Groter",
+        "moveGroup": "Foto verplaatsen",
+        "moveUp": "Foto omhoog",
+        "moveLeft": "Foto naar links",
+        "moveRight": "Foto naar rechts",
+        "moveDown": "Foto omlaag",
+        "viewport": "Foto bijsnijden. Sleep de foto of gebruik de pijltjestoetsen.",
+        "cornerHandle": {
+          "nw": "Hoek linksboven verslepen",
+          "ne": "Hoek rechtsboven verslepen",
+          "sw": "Hoek linksonder verslepen",
+          "se": "Hoek rechtsonder verslepen"
+        },
+        "previewLabel": "Voorbeeld van je pasfoto",
+        "previewCaption": "Zo wordt je pasfoto ({size})"
+      },
+      "review": {
+        "altPasfoto": "Je pasfoto",
+        "altPassport": "Je paspoortfoto",
+        "use": "Deze foto gebruiken",
+        "download": "Opslaan op mijn apparaat",
+        "recrop": "Opnieuw bijsnijden",
+        "fileName": "Bestand: {fileName}",
+        "pixels": "{size} px",
+        "kilobytes": "{count} kB",
+        "megabytes": "{count} MB"
+      },
+      "checklist": {
+        "label": "Controle van de Nusuk-eisen",
+        "passed": "Voldoet:",
+        "failed": "Voldoet niet:",
+        "rules": {
+          "pasfotoSize": "Precies {size} pixels",
+          "pngFile": "PNG-bestand",
+          "maxOneMb": "Maximaal 1 MB",
+          "passportLongSide": "Langste zijde maximaal {maxLongSide} pixels",
+          "jpgFile": "JPG-bestand"
+        }
+      },
+      "traveller": {
+        "help": {
+          "pasfoto": "Kies een foto van deze reiziger. JPG, PNG of HEIC, minimaal {size} pixels.",
+          "passport": "Kies een foto van de gegevenspagina van het paspoort van deze reiziger. Een pdf werkt niet."
+        },
+        "guidance": {
+          "pasfoto": {
+            "1": "Deze reiziger kijkt recht in de camera, met de schouders in beeld.",
+            "2": "Maak de foto voor een lichte, effen achtergrond, zoals een witte muur.",
+            "3": "Het gezicht is helemaal zichtbaar: geen zonnebril of pet. Een hoofddoek mag, zolang het gezicht vrij blijft."
+          },
+          "passport": {
+            "1": "Leg het paspoort van deze reiziger geopend op een vlakke, effen ondergrond.",
+            "2": "Fotografeer de pagina met de foto en de twee regels onderaan (de coderegels)."
+          }
+        },
+        "crop": {
+          "pasfotoTitle": "Zet het gezicht in het midden",
+          "passportAlt": "Foto van het paspoort van deze reiziger",
+          "previewLabel": "Voorbeeld van de pasfoto van deze reiziger",
+          "previewCaption": "Zo wordt de pasfoto ({size})"
+        },
+        "review": {
+          "altPasfoto": "Pasfoto van deze reiziger",
+          "altPassport": "Paspoortfoto van deze reiziger"
+        },
+        "messages": {
+          "pdf": "Een pdf werkt niet bij Nusuk. Maak een foto van het paspoort.",
+          "backgroundWarning": "De achtergrond lijkt niet wit of effen; Nusuk kan de foto weigeren."
+        }
+      }
+    },
+    "devicePhotos": {
+      "title": "Foto’s per persoon",
+      "intro": "Deze foto’s blijven op dit apparaat; we ontvangen ze niet. Met ‘Deze foto gebruiken’ sla je het bestand ook op je apparaat op.",
+      "notKept": "Deze browser kan je foto’s hier niet bewaren na het herladen van de pagina. De bestanden die je al op je apparaat hebt opgeslagen, blijven wel staan.",
+      "loading": "De foto’s worden geladen…",
+      "own": {
+        "title": "Je eigen foto’s",
+        "note": "Je aanmelding bij ons verandert hierdoor niet."
+      },
+      "companion": {
+        "title": "Medereiziger {number}",
+        "intro": "Niet verplicht: je mag dit blok overslaan.",
+        "remove": "Medereiziger {number} verwijderen",
+        "confirmRemove": "Wil je medereiziger {number} en de foto’s verwijderen?",
+        "add": "+ Nog een medereiziger toevoegen"
+      },
+      "clear": {
+        "link": "Foto’s van dit apparaat wissen",
+        "confirm": "Wil je de foto’s op deze pagina wissen? Bestanden die al op je apparaat zijn opgeslagen, blijven staan."
+      },
+      "kind": {
+        "pasfoto": {
+          "title": "Pasfoto",
+          "description": "Een recente foto op een witte, effen achtergrond. Wij zetten hem in het formaat van Nusuk."
+        },
+        "passport": {
+          "title": "Paspoortkopie",
+          "description": "De pagina met de foto en de gegevens. Wij maken er een bestand van dat Nusuk accepteert."
+        }
+      },
+      "alt": {
+        "ownPasfoto": "Je pasfoto",
+        "ownPassport": "Je paspoortkopie",
+        "companionPasfoto": "Pasfoto van medereiziger {number}",
+        "companionPassport": "Paspoortkopie van medereiziger {number}"
+      },
+      "added": "Toegevoegd"
+    },
+    "registration": {
+      "loading": "Het formulier wordt geladen…",
+      "intro": "Vul je naam in zoals in je paspoort. Alle vragen zijn verplicht, tenzij er optioneel bij staat.",
+      "photosExpired": "Je ingevulde gegevens staan nog klaar, maar je foto’s zijn verlopen. Voeg ze opnieuw toe.",
+      "fields": {
+        "firstName": {
+          "label": "Voornaam",
+          "placeholder": "Je voornaam"
+        },
+        "lastName": {
+          "label": "Achternaam",
+          "placeholder": "Je achternaam"
+        },
+        "gender": {
+          "label": "Geslacht"
+        },
+        "email": {
+          "label": "E-mailadres",
+          "placeholder": "Je e-mailadres"
+        },
+        "phone": {
+          "label": "Telefoonnummer",
+          "placeholder": "Je telefoonnummer"
+        },
+        "passportNumber": {
+          "label": "Paspoortnummer",
+          "placeholder": "Je paspoortnummer",
+          "hint": "Zoals het in je paspoort staat."
+        }
+      },
+      "companions": {
+        "label": "Aantal medereizigers",
+        "more": "Eén medereiziger meer",
+        "less": "Eén medereiziger minder",
+        "hint": "Wie gaan er met je mee? Vul het aantal medereizigers in, zonder jezelf mee te tellen. Gegevens van je medereizigers lever je later aan. Je ontvangt hierover een mail."
+      },
+      "consent": "Ik geef {name} toestemming om deze gegevens en foto’s te gebruiken voor mijn aanmelding voor de hadj. Lees het <privacy>privacybeleid</privacy>.",
+      "previewNote": "Dit is een voorbeeld: versturen kan pas als het seizoen is gepubliceerd.",
+      "submit": "Aanmelding versturen",
+      "submitting": "Bezig met versturen…",
+      "clearData": {
+        "note": "Tot je de aanmelding verstuurt, bewaren we je ingevulde gegevens alleen op dit apparaat.",
+        "button": "Gegevens wissen",
+        "confirm": "Wil je alle ingevulde gegevens en de foto’s op dit apparaat wissen?"
+      },
+      "errors": {
+        "summary": "{count, plural, one {Controleer de volgende vraag:} other {Controleer de volgende vragen:}}",
+        "network": "Er is geen verbinding. Controleer je internet en probeer het opnieuw.",
+        "generic": "Er is iets misgegaan. Probeer het later opnieuw.",
+        "staleUpload": "De foto is niet goed doorgekomen. Voeg hem opnieuw toe."
+      },
+      "notices": {
+        "photosReset": "Je eerder toegevoegde foto was verlopen. Voeg hem opnieuw toe."
+      },
+      "confirmation": {
+        "title": "Je bent aangemeld",
+        "number": "Je aanmeldnummer",
+        "email": "Je ontvangt een bevestiging per e-mail.",
+        "later": "Je krijgt later een e-mail van ons om je overige gegevens aan te vullen.",
+        "missing": {
+          "pasfoto": "Let op: je pasfoto is nog niet bij ons. Je aanmelding is wel binnen. De foto kun je later aan ons geven.",
+          "passport": "Let op: de foto van je paspoort is nog niet bij ons. Je aanmelding is wel binnen. De foto kun je later aan ons geven.",
+          "both": "Let op: je pasfoto en de foto van je paspoort zijn nog niet bij ons. Je aanmelding is wel binnen. De foto’s kun je later aan ons geven."
+        }
+      },
+      "another": {
+        "button": "Nog iemand aanmelden",
+        "back": "Terug naar mijn aanmelding",
+        "earlier": "Eerder aangemeld:",
+        "confirmClear": "Wil je alle ingevulde gegevens van deze aanmelding wissen?"
+      },
+      "documents": {
+        "title": "Je foto’s voor Nusuk",
+        "intro": "Maak hier je eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt.",
+        "optional": "(optioneel)",
+        "laterHint": "Heb je deze nu niet bij de hand? Dan kun je hem later aan ons geven.",
+        "previewNote": "In de voorbeeldweergave worden geen foto’s verstuurd.",
+        "imageAlt": {
+          "pasfoto": "Je pasfoto",
+          "passport": "Je paspoortkopie"
+        },
+        "notSent": {
+          "pasfoto": "Het versturen van je pasfoto is niet gelukt. Dat ligt niet aan jou. Je kunt je aanmelding nu al versturen, zonder deze foto. De foto kun je later aan ons geven.",
+          "passport": "Het versturen van de foto van je paspoort is niet gelukt. Dat ligt niet aan jou. Je kunt je aanmelding nu al versturen, zonder deze foto. De foto kun je later aan ons geven.",
+          "chooseAgain": "Wil je het nog eens proberen? Kies dan je foto opnieuw.",
+          "retry": "Opnieuw proberen"
+        }
+      },
+      "extras": {
+        "registeredFor": "Voor wie meld je aan?",
+        "self": "Voor mijzelf",
+        "other": "Voor iemand anders",
+        "relation": "Wat is je relatie tot de reiziger?",
+        "relationHint": "Bijvoorbeeld zoon, dochter of vriend.",
+        "contactFirst": "Je voornaam",
+        "contactLast": "Je achternaam",
+        "contactNote": "Je e-mailadres en telefoonnummer hieronder zijn die van jou als contactpersoon. De naam, het paspoort en de foto zijn die van de reiziger.",
+        "nusuk": "Sta je al op Nusuk?",
+        "nusukNo": "Nee",
+        "nusukYes": "Ja",
+        "nusukBusy": "Bezig",
+        "wheelchair": "Heeft de reiziger een rolstoel nodig?",
+        "wheelchairNo": "Nee",
+        "wheelchairFar": "Voor lange afstanden",
+        "wheelchairAlways": "Altijd",
+        "nationality": "Nationaliteit (twee letters, bijvoorbeeld NL)",
+        "validUntil": "Paspoort geldig tot",
+        "callMe": "Bel mij over de gezondheid van de reiziger",
+        "callMeHint": "Wij vragen hier geen medische gegevens. Je wordt gebeld.",
+        "updatesTitle": "Bericht bij bekende prijzen",
+        "newsMail": "Stuur mij een e-mail",
+        "newsWa": "Stuur mij een WhatsApp-bericht",
+        "optional": "optioneel",
+        "yes": "Ja",
+        "no": "Nee"
+      }
+    },
+    "shell": {
+      "previewBanner": "Voorbeeld: dit seizoen is nog niet gepubliceerd. Alleen jij en je collega’s zien deze pagina.",
+      "whatsappLabel": "Stuur ons een bericht via WhatsApp",
+      "contact": "Contact",
+      "logoAlt": "{name} Logo"
+    },
+    "package": {
+      "api": {
+        "notFound": "Deze link werkt niet (meer). Gebruik de link uit onze meest recente e-mail.",
+        "converted": "Je aanmelding is al bij een reis ingedeeld. Wijzigen kan hier niet meer.",
+        "invalid": "Niet alle gegevens zijn goed ingevuld. Controleer het formulier.",
+        "packageGone": "Dit pakket is niet meer beschikbaar. Kies een ander pakket.",
+        "roomType": "Dit kamertype hoort niet bij het gekozen pakket. Kies een ander kamertype.",
+        "personType": "Een medereiziger kan alleen een volwassene of een kind zijn.",
+        "tooManyPersons": "Dit zijn meer personen dan het maximum van dit seizoen.",
+        "documentPath": "Een bestand is niet goed doorgekomen. Voeg het opnieuw toe.",
+        "duplicatePassport": "Dit paspoortnummer is al gebruikt voor dit seizoen. Controleer het nummer.",
+        "duplicateNusukEmail": "Dit Nusuk-e-mailadres is al gebruikt voor dit seizoen.",
+        "fileInvalid": "Dit bestand kan niet worden gebruikt. Kies een ander bestand.",
+        "confirmationType": "Kies voor de Nusuk-bevestiging een pdf, JPG of PNG.",
+        "confirmationSize": "Het bestand is groter dan 4 MB. Kies een kleiner bestand.",
+        "uploadFailed": "Het opslaan van het bestand is niet gelukt. Probeer het opnieuw.",
+        "alreadyReported": "Je hebt al doorgegeven welk pakket je hebt gekocht. Klopt het niet? Neem contact met ons op.",
+        "notReported": "Geef eerst door of je een pakket hebt gekocht.",
+        "personCount": "Dit aantal personen kan niet. Kies een aantal tot en met het maximum van dit seizoen.",
+        "personCountMismatch": "Het aantal reizigers klopt niet met het aantal personen dat je hebt doorgegeven. Laad de pagina opnieuw.",
+        "duplicatePassportOf": "Het paspoortnummer {number} van {name} is al gebruikt voor dit seizoen. Controleer het nummer. Je ingevulde gegevens staan er nog.",
+        "duplicatePassportTwice": "Het paspoortnummer {number} van {name} is ook ingevuld bij {other}. Controleer het nummer. Je ingevulde gegevens staan er nog."
+      },
+      "validation": {
+        "technical": "Deze gegevens zijn niet goed doorgekomen. Probeer het opnieuw.",
+        "tooLong": "Deze tekst is te lang.",
+        "packageRequired": "Kies het pakket dat je hebt gekocht.",
+        "firstNameRequired": "Vul de voornaam in zoals in het paspoort.",
+        "lastNameRequired": "Vul de achternaam in zoals in het paspoort.",
+        "genderInvalid": "Kies man of vrouw.",
+        "passportInvalid": "Vul het paspoortnummer in (letters en cijfers).",
+        "dateInvalid": "Vul een bestaande datum in.",
+        "emailInvalid": "Vul een geldig e-mailadres in.",
+        "phoneInvalid": "Vul een geldig telefoonnummer in, bijvoorbeeld 0612345678.",
+        "countryInvalid": "Kies een land uit de lijst.",
+        "companionMaximum": "Dit zijn te veel medereizigers.",
+        "emailRequired": "Vul een e-mailadres in, of kies ‘geen eigen e-mailadres’.",
+        "emailTaken": "Dit e-mailadres is al gebruikt, door jezelf of door een andere reiziger. Gebruik voor elke reiziger een eigen e-mailadres.",
+        "personCountInvalid": "Vul in met hoeveel personen je reist, jezelf meegerekend.",
+        "passportTwice": "Dit paspoortnummer is al ingevuld bij {name}."
+      },
+      "pageTitle": "Pakketgegevens | {organization}",
+      "title": "Je pakket en reizigers",
+      "intro": "Laat ons weten of je een pakket hebt gekocht. De gegevens van de reizigers komen pas daarna.",
+      "registrationNumber": "Aanmeldnummer {number}",
+      "loading": "Je gegevens worden geladen…",
+      "invalid": {
+        "title": "Deze link werkt niet (meer)",
+        "body": "De link is ongeldig of verlopen. Gebruik de link uit onze meest recente e-mail."
+      },
+      "unreachable": {
+        "title": "Je gegevens zijn niet geladen",
+        "body": "Controleer je internetverbinding en probeer het opnieuw.",
+        "retry": "Opnieuw proberen"
+      },
+      "contact": {
+        "title": "Vragen? Neem contact met ons op"
+      },
+      "converted": {
+        "title": "Je bent ingedeeld op {trip}",
+        "titleWithoutTrip": "Je bent ingedeeld op je reis",
+        "dates": "{start} tot en met {end}",
+        "body": "Je gegevens kun je hier niet meer wijzigen."
+      },
+      "choice": {
+        "legend": "Wat wil je doorgeven?",
+        "bought": "Ik heb een pakket gekocht",
+        "boughtHint": "Kies je pakket en het aantal personen.",
+        "none": "Ik heb geen pakket van jullie gekocht",
+        "noneHint": "Je geeft door dat je geen pakket van ons hebt gekocht."
+      },
+      "confirm": {
+        "title": "Weet je zeker dat je geen pakket van ons hebt gekocht?",
+        "body": "Je geeft door dat je geen pakket van ons hebt gekocht. Via deze link kun je dit later nog wijzigen.",
+        "yes": "Ja, ik heb geen pakket",
+        "cancel": "Annuleren"
+      },
+      "noPackage": {
+        "title": "Je hebt doorgegeven dat je geen pakket van ons hebt gekocht",
+        "body": "Heb je toch een pakket gekocht? Kies dan hierboven ‘Ik heb een pakket gekocht’."
+      },
+      "selection": {
+        "title": "Je pakket",
+        "legend": "Welk pakket heb je gekocht?",
+        "nusukName": "In Nusuk: {name}",
+        "empty": "Er zijn nog geen pakketten om uit te kiezen. Neem contact met ons op.",
+        "persons": "Met hoeveel personen reis je, jezelf meegerekend?",
+        "report": "Doorgeven"
+      },
+      "rooms": {
+        "type": "{count}-persoonskamer",
+        "common": "Kamertype",
+        "perPerson": "Kamertype per persoon",
+        "title": "Kamertype"
+      },
+      "nusuk": {
+        "title": "Je boeking in Nusuk",
+        "reference": "Nusuk-boekingsnummer",
+        "confirmation": "Bevestiging uit Nusuk",
+        "confirmationHint": "PDF, JPG of PNG, maximaal 4 MB.",
+        "received": "Bevestiging ontvangen",
+        "uploading": "Bestand wordt verstuurd…"
+      },
+      "main": {
+        "title": "Je gegevens",
+        "knownHint": "Deze gegevens zijn al bekend. Klopt er iets niet? Neem contact met ons op.",
+        "nusukEmail": "E-mailadres van je Nusuk-account",
+        "email": "E-mailadres",
+        "phone": "Telefoonnummer",
+        "name": "Naam"
+      },
+      "address": {
+        "title": "Je adres",
+        "street": "Straat",
+        "house_number": "Huisnummer",
+        "postal_code": "Postcode",
+        "city": "Woonplaats",
+        "country_code": "Land"
+      },
+      "emergency": {
+        "title": "Noodcontact",
+        "name": "Naam noodcontact",
+        "phone": "Telefoon noodcontact",
+        "relationship": "Wat is deze persoon van je?"
+      },
+      "travellers": {
+        "title": "Medereizigers ({count})",
+        "hint": "Je hebt doorgegeven dat je met {persons} personen reist. Vul hieronder de gegevens van {count, plural, one {je medereiziger} other {je # medereizigers}} in.",
+        "name": "Medereiziger {number}",
+        "noEmail": "Deze reiziger heeft geen eigen e-mailadres",
+        "noEmailHint": "Deze reiziger wordt dan aan je account gekoppeld: je ziet zijn of haar reis in de app.",
+        "childEmailHint": "Zonder e-mailadres wordt het kind aan je account gekoppeld.",
+        "surplus": "Je hebt {persons, plural, one {# persoon} other {# personen}} doorgegeven; {count, plural, one {1 eerdere medereiziger wordt} other {# eerdere medereizigers worden}} niet meegenomen.",
+        "check": "Controleer",
+        "complete": "Compleet"
+      },
+      "fields": {
+        "person_type": "Volwassene of kind",
+        "relationship": "Relatie tot jou",
+        "first_name": "Voornaam (zoals in paspoort)",
+        "last_name": "Achternaam (zoals in paspoort)",
+        "gender": "Geslacht",
+        "date_of_birth": "Geboortedatum",
+        "nationality": "Nationaliteit",
+        "passport_number": "Paspoortnummer",
+        "passport_expiry_date": "Paspoort geldig tot",
+        "email": "E-mailadres (optioneel)",
+        "phone": "Telefoonnummer (optioneel)",
+        "choose": "Maak een keuze",
+        "travellerEmail": "E-mailadres"
+      },
+      "personTypes": {
+        "adult": "Volwassene",
+        "child": "Kind"
+      },
+      "genders": {
+        "male": "Man",
+        "female": "Vrouw"
+      },
+      "relationships": {
+        "partner": "Partner",
+        "child": "Kind",
+        "parent": "Ouder",
+        "sibling": "Broer of zus",
+        "other": "Anders"
+      },
+      "documents": {
+        "title": "Paspoortkopie en pasfoto",
+        "received": "Al ontvangen. Voeg alleen een nieuw bestand toe als je het wilt vervangen.",
+        "passportAlt": "Paspoortkopie",
+        "photoAlt": "Pasfoto"
+      },
+      "passportWarning": "Dit paspoort is niet lang genoeg geldig: het moet nog minstens zes maanden geldig zijn na de verwachte startdatum van de reis. Je kunt je gegevens wel opslaan.",
+      "save": "Opslaan",
+      "saving": "Bezig met opslaan…",
+      "cancel": "Annuleren",
+      "saveHint": "Je kunt opslaan als nog niet alles compleet is.",
+      "saved": "Je gegevens zijn opgeslagen.",
+      "saveFailed": "Opslaan is niet gelukt. Controleer je internetverbinding en probeer het opnieuw.",
+      "uploadFailed": "Het versturen van het bestand is niet gelukt. Probeer het opnieuw.",
+      "summary": {
+        "title": "Je doorgegeven gegevens",
+        "package": "Pakket",
+        "room": "Kamertype",
+        "reference": "Nusuk-boekingsnummer",
+        "confirmation": "Bevestiging uit Nusuk",
+        "received": "Ontvangen",
+        "notYet": "Nog niet",
+        "travellers": "Reizigers",
+        "you": "Jij",
+        "edit": "Aanpassen",
+        "linked": "Gekoppeld aan je account",
+        "continue": "Verder invullen"
+      },
+      "missing": {
+        "title": "Nog nodig",
+        "complete": "Alles is compleet. Je hoeft niets meer te doen.",
+        "updatesOnSave": "Deze lijst wordt bijgewerkt als je opslaat.",
+        "package": "Je pakket",
+        "reference": "Het Nusuk-boekingsnummer",
+        "confirmation": "De bevestiging uit Nusuk",
+        "nusukEmail": "Het e-mailadres van je Nusuk-account",
+        "address": "Adres: {field}",
+        "emergency": "Noodcontact: {field}",
+        "person": "{person}: {field}",
+        "passportNotValid": "{person}: het paspoort is niet lang genoeg geldig",
+        "ownEmail": "{person}: een eigen e-mailadres",
+        "unknown": "Er ontbreekt nog een gegeven. Neem contact met ons op.",
+        "fields": {
+          "first_name": "voornaam",
+          "last_name": "achternaam",
+          "gender": "geslacht",
+          "date_of_birth": "geboortedatum",
+          "nationality": "nationaliteit",
+          "passport_number": "paspoortnummer",
+          "passport_expiry_date": "geldigheid van het paspoort",
+          "passport_copy": "paspoortkopie",
+          "photo": "pasfoto",
+          "room_type": "kamertype",
+          "street": "straat",
+          "house_number": "huisnummer",
+          "postal_code": "postcode",
+          "city": "woonplaats",
+          "name": "naam",
+          "phone": "telefoonnummer",
+          "relationship": "relatie"
+        },
+        "readyToSubmit": "Alles is ingevuld. Je hoeft je gegevens alleen nog in te dienen.",
+        "blankTraveller": "{person}: alle gegevens",
+        "outsideCount": "{person} valt buiten het aantal personen dat je hebt doorgegeven. Klopt dit niet? Neem contact met ons op."
+      },
+      "nowOrLater": {
+        "title": "Bedankt, je pakket is doorgegeven",
+        "question": "Wil je nu doorgaan met het aanleveren van je gegevens, of wil je dat later doen?",
+        "now": "Nu doorgaan",
+        "later": "Later",
+        "laterTitle": "Tot later",
+        "laterBody": "We informeren je zodra we je gegevens nodig hebben.",
+        "laterHint": "Eerder beginnen kan altijd via deze link.",
+        "afterAll": "Toch nu doorgaan"
+      },
+      "reported": {
+        "persons": "{count, plural, one {# persoon} other {# personen}}",
+        "wrong": "Klopt je pakket of het aantal personen niet? Neem contact met ons op."
+      },
+      "submit": "Gegevens indienen",
+      "keep": "Tussentijds opslaan",
+      "submitHint": "Nog niet klaar? Sla tussentijds op en ga later via deze link verder. Je kunt ook indienen als nog niet alles compleet is.",
+      "kept": "Je gegevens zijn bewaard, maar nog niet ingediend."
+    }
+  },
+  "trips": {
+    "title": "Hadj-reizen",
+    "create": "Hadj-reis aanmaken",
+    "loading": "Hadj-reizen laden",
+    "empty": "Er zijn nog geen Hadj-reizen.",
+    "loadError": "De Hadj-reizen konden niet worden geladen.",
+    "readOnly": "De Hadj-module staat uit. Deze reizen zijn alleen-lezen.",
+    "readOnlyTrip": "De Hadj-module staat uit. Deze reis is alleen-lezen."
+  }
+}

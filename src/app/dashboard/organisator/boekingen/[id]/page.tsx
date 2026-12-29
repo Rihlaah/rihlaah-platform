@@ -1,29 +1,40 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { Check, FileText, Link2, Wallet } from 'lucide-react';
+import { toast } from 'sonner';
 
 import {
   formatPaymentDeadline,
   MAX_DEADLINE_AMOUNT,
   validateCustomDeadlineAmount,
 } from '@/lib/email/payment-deadline';
+import { depositIsMet, type DepositPosition } from '@/lib/helpers/deposit-threshold';
+import { translateBookingMessage } from '@/lib/i18n/booking-messages';
+import { formatCurrency as formatCurrencyForLocale } from '@/lib/i18n/format';
 import { type BookingLine, buildBookingLines } from '@/lib/services/booking/booking-line-builder';
+import { roomPlacesFor } from '@/lib/services/booking/pricing/person-type-lookup';
 import { supabase } from '@/lib/supabase/client';
 import { resolvePersonTypes } from '@/lib/types/person-type';
 import { GENERIC_ERROR_MESSAGE } from '@/lib/utils/backend-error-message';
-import { canRegisterPayment, computeOutstandingBalance } from '@/lib/utils/booking-balance';
 import {
-  getBookingPaymentStatusLabel,
-  getPaymentTypeLabel,
-} from '@/lib/utils/booking-payment-labels';
-import { formatDateNumeric, formatDateTimeNumeric } from '@/lib/utils/date-time';
-import { formatPaymentProvider } from '@/lib/utils/payment-provider-display-label';
+  type BookingBalance,
+  canRegisterPayment,
+  resolveBookingBalance,
+  summarizeBalance,
+} from '@/lib/utils/booking-balance-summary';
 import {
-  getPaymentStatusBadge,
+  bookingRowPaymentStatusKey,
+  paymentMethodKey,
+  paymentTypeKey,
+} from '@/lib/utils/booking-label-keys';
+import { formatDateNumeric } from '@/lib/utils/date-time';
+import {
+  getPaymentStatusBadgeKey,
   getTransactionId,
   type PaymentStatusSource,
   type PaymentStatusTone,
@@ -39,7 +50,15 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import CancelBookingModal from '@/components/modals/CancelBookingModal';
 import StandardModal from '@/components/modals/StandardModal';
+import BookingAmendmentButton from '@/components/organizer/booking-amendment/BookingAmendmentButton';
+import BookingAmendmentWizard from '@/components/organizer/booking-amendment/BookingAmendmentWizard';
+import BookingRefundCard from '@/components/organizer/booking-refund/BookingRefundCard';
+import BookingBalanceSummary from '@/components/organizer/BookingBalanceSummary';
+import DepositReceivedField from '@/components/organizer/DepositReceivedField';
+import PilgrimsCard from '@/components/organizer/PilgrimsCard';
+import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
+import { ErrorToast } from '@/components/ui/ErrorToast';
 import {
   BookingNotFoundError,
   useBooking,
@@ -48,9 +67,12 @@ import {
   useResendBookingCompletionEmail,
   useSendManualPaymentReminder,
 } from '@/hooks/queries/useBookings';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { PaymentDeadlineUnit } from '@/lib/email/payment-deadline';
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 import type { PersonTypeConfigInput } from '@/lib/types/person-type';
 
 interface RoomSelectionItem {
@@ -74,6 +96,9 @@ interface BookingDetail {
     created_at: string;
     total_amount: number;
     deposit_amount: number | null;
+    // Card #820: the deposit threshold and when it was met.
+    required_deposit_amount?: number | null;
+    deposit_received_at?: string | null;
     persons_amount?: number;
     persons_discount_amount?: number;
     // Card #242: promo/discount-code line, mirroring the invoice page.
@@ -82,6 +107,12 @@ interface BookingDetail {
     discount_code_name?: string | null;
     payment_status: string;
     booking_status: string;
+    // Card #632: public.booking_balance as returned by organizer-booking-detail.
+    // Optional until that backend deploy lands (see readBookingBalance).
+    balance?: unknown;
+    // Card #646: bookings.version (B15) and the online refund maximum (ticket 11).
+    version?: number | null;
+    refundable_online?: number | null;
     room_selection: RoomSelectionItem[];
     extras_selection: ExtrasSelectionItem[] | null;
     // Card #240 P3: resolved person types from the organizer-booking-detail
@@ -100,6 +131,8 @@ interface BookingDetail {
       start_date: string;
       end_date: string;
       guide_name: string | null;
+      // Card #646: 'archived' disables "Boeking wijzigen".
+      status?: string | null;
     } | null;
     pilgrims: Array<{
       id: string;
@@ -111,6 +144,8 @@ interface BookingDetail {
       type: string;
       person_type_label: string | null;
       preferred_roomtype: string | null;
+      // Card #636: 0 = no room place. Optional until the backend deploy lands.
+      room_places?: number | null;
       pilgrim: {
         id: string;
         email: string | null;
@@ -142,6 +177,8 @@ interface BookingDetail {
       description: string | null;
       payment_link: string | null;
       created_at: string;
+      // Card #648: per original payment, what was already refunded from it.
+      refunded_amount?: number | null;
     }>;
   };
 }
@@ -159,6 +196,10 @@ interface Invoice {
   invoice_number: string;
   type: string;
   created_at: string;
+  invoice_date?: string | null;
+  total_amount?: number | null;
+  credits_invoice_id?: string | null;
+  is_current?: boolean;
   isVirtual?: boolean;
 }
 
@@ -171,30 +212,21 @@ interface ProductLine {
 
 // --- Formatting helpers ---
 
-function formatDate(dateString: string | null | undefined): string {
+function formatDate(dateString: string | null | undefined, locale: EnabledLocale): string {
   if (!dateString) {
     return '-';
   }
-  return formatDateNumeric(dateString) || '-';
+  return formatDateNumeric(dateString, undefined, locale) || '-';
 }
 
-function formatDateTime(dateString: string | null | undefined): string {
-  if (!dateString) {
-    return '-';
-  }
-  return formatDateTimeNumeric(dateString) || '-';
+function formatCurrency(amount: number | null | undefined, locale: EnabledLocale): string {
+  return formatCurrencyForLocale(amount ?? 0, locale);
 }
 
-function formatCurrency(amount: number | null | undefined): string {
-  if (amount === null || amount === undefined) {
-    return '€ 0,00';
-  }
-  return new Intl.NumberFormat('nl-NL', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
+/** An amount that stays left-to-right inside Arabic text. */
+function Money({ amount }: { amount: number | null | undefined }) {
+  const locale = useAppLocale();
+  return <bdi>{formatCurrency(amount, locale)}</bdi>;
 }
 
 function getPaymentStatusColor(status: string): string {
@@ -203,6 +235,8 @@ function getPaymentStatusColor(status: string): string {
       return 'text-green-700';
     case 'deposit_paid':
       return 'text-orange-600';
+    case 'overpaid':
+      return 'text-blue-600';
     case 'unpaid':
     case 'awaiting_payment':
     case 'failed':
@@ -246,14 +280,14 @@ function toProductLine(line: BookingLine): ProductLine {
 // defensively and falls back to DEFAULT_PERSON_TYPES only while that field
 // is missing (pre-deploy, or a stale cached response).
 function buildProductLinesFromPilgrims(
-  pilgrims: BookingDetail['booking']['pilgrims'],
-  roomSelection: RoomSelectionItem[],
-  personTypes: PersonTypeConfigInput[] | null | undefined,
+  booking: BookingDetail['booking'],
+  translateLines: Translate,
 ): ProductLine[] {
   return buildBookingLines({
-    pilgrims,
-    roomSelection,
-    personTypes: resolvePersonTypes(personTypes ?? null, null),
+    pilgrims: booking.pilgrims,
+    roomSelection: booking.room_selection,
+    personTypes: resolvePersonTypes(booking.person_types ?? null, null),
+    translate: translateLines,
   }).map(toProductLine);
 }
 
@@ -274,26 +308,30 @@ function buildProductLinesFromRoomSelection(
 
 // Mirrors the invoice page's DiscountLine wording exactly (see
 // src/app/dashboard/organisator/boekingen/[id]/invoice/page.tsx).
-function buildDiscountCodeLine(booking: BookingDetail['booking']): ProductLine | null {
+function buildDiscountCodeLine(
+  booking: BookingDetail['booking'],
+  translate: Translate,
+): ProductLine | null {
   const discountAmount = booking.discount_amount;
   if (!discountAmount || discountAmount <= 0) {
     return null;
   }
 
-  const label = booking.discount_code_name ? `Korting: ${booking.discount_code_name}` : 'Korting';
+  const label = booking.discount_code_name
+    ? translate('discountWithCode', { code: booking.discount_code_name })
+    : translate('discount');
 
   return { label, quantity: 1, unitPrice: -discountAmount, total: -discountAmount };
 }
 
-function buildProductLines(booking: BookingDetail['booking']): ProductLine[] {
+function buildProductLines(
+  booking: BookingDetail['booking'],
+  translations: { products: Translate; lines: Translate },
+): ProductLine[] {
   const tripName = booking.trip?.trip_name ?? null;
   const lines =
     booking.pilgrims.length > 0
-      ? buildProductLinesFromPilgrims(
-          booking.pilgrims,
-          booking.room_selection,
-          booking.person_types,
-        )
+      ? buildProductLinesFromPilgrims(booking, translations.lines)
       : buildProductLinesFromRoomSelection(booking.room_selection, tripName);
 
   for (const extra of booking.extras_selection ?? []) {
@@ -305,7 +343,7 @@ function buildProductLines(booking: BookingDetail['booking']): ProductLine[] {
     });
   }
 
-  const discountLine = buildDiscountCodeLine(booking);
+  const discountLine = buildDiscountCodeLine(booking, translations.products);
   if (discountLine) {
     lines.push(discountLine);
   }
@@ -315,18 +353,29 @@ function buildProductLines(booking: BookingDetail['booking']): ProductLine[] {
 
 // --- Amount calculations ---
 
-function sumPaidPayments(payments: BookingDetail['booking']['payments']): number {
-  return payments
-    .filter((payment) => payment.stripe_status === 'paid' || payment.stripe_status === 'succeeded')
-    .reduce((sum, payment) => sum + (parseFloat(payment.amount.toString()) || 0), 0);
-}
-
-function computeOutstandingAmount(booking: BookingDetail['booking']): number {
-  return computeOutstandingBalance({
+function readBookingBalance(booking: BookingDetail['booking']): BookingBalance {
+  return resolveBookingBalance(booking.balance, {
     totalAmount: booking.total_amount ?? 0,
-    paidAmount: sumPaidPayments(booking.payments ?? []),
+    payments: booking.payments ?? [],
     isCancelled: booking.booking_status === 'cancelled',
   });
+}
+
+// Open amount for actions (payment, link, reminder): nothing to collect once cancelled.
+function computeOutstandingAmount(booking: BookingDetail['booking']): number {
+  if (booking.booking_status === 'cancelled') {
+    return 0;
+  }
+  return summarizeBalance(readBookingBalance(booking)).outstanding;
+}
+
+/** Null when there is nothing to ask: the deposit was met, or the backend does not know it yet. */
+function openDepositOf(booking: BookingDetail['booking']): DepositPosition | null {
+  const threshold = booking.required_deposit_amount;
+  if (booking.deposit_received_at || typeof threshold !== 'number') {
+    return null;
+  }
+  return { threshold, netPaid: readBookingBalance(booking).net_paid };
 }
 
 // --- Sub-components ---
@@ -336,28 +385,39 @@ interface TripCardProps {
 }
 
 function TripCard({ trip }: TripCardProps) {
+  const translate = useTranslations('bookings.detail.trip');
+  const locale = useAppLocale();
   if (!trip) {
     return null;
   }
   return (
     <div className="mb-6 rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Reis" className="mb-4" />
+      <SectionTitle title={translate('title')} className="mb-4" />
       <div className="space-y-3">
         <div>
           <a href={`/dashboard/organisator/reizen/${trip.id}`} className="text-gray-900 underline">
-            {trip.trip_name}
+            <bdi>{trip.trip_name}</bdi>
           </a>
         </div>
         <div className="flex items-center gap-24 text-gray-900">
           <div className="flex items-center gap-2">
-            <Image src="/icons/Calendar_icon.png" alt="Kalender" width={40} height={40} />
+            <Image
+              src="/icons/Calendar_icon.png"
+              alt={translate('calendarAlt')}
+              width={40}
+              height={40}
+            />
             <span>
-              {formatDate(trip.start_date)} t/m {formatDate(trip.end_date)}
+              {translate.rich('dateRange', {
+                start: formatDate(trip.start_date, locale),
+                end: formatDate(trip.end_date, locale),
+                bdi: (chunks) => <bdi>{chunks}</bdi>,
+              })}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <Image src="/icons/Guide_icon.png" alt="Begeleider" width={40} height={40} />
-            <span>{trip.guide_name || '-'}</span>
+            <Image src="/icons/Guide_icon.png" alt={translate('guideAlt')} width={40} height={40} />
+            <span data-ph-mask>{trip.guide_name || '-'}</span>
           </div>
         </div>
       </div>
@@ -370,63 +430,55 @@ interface ProductsCardProps {
 }
 
 function ProductsCard({ booking }: ProductsCardProps) {
-  const productData = buildProductLines(booking);
+  const translate = useTranslations('bookings.detail.products');
+  const translateLines = useTranslations('bookings.lines');
+  const productData = buildProductLines(booking, { products: translate, lines: translateLines });
 
   const columns: Column<ProductLine>[] = [
-    { header: 'Product', accessor: 'label', className: 'text-left' },
-    { header: 'Aantal', render: (item) => <span>{item.quantity}</span> },
     {
-      header: 'Prijs',
+      header: translate('product'),
+      accessor: 'label',
+      // Wraps: the name of an extra can carry a whole hotel name.
+      className: 'min-w-40 text-left whitespace-normal',
+    },
+    { header: translate('quantity'), render: (item) => <span>{item.quantity}</span> },
+    {
+      header: translate('price'),
       className: 'text-center',
-      render: (item) => <div className="text-center">{formatCurrency(item.unitPrice)}</div>,
+      render: (item) => (
+        <div className="text-center">
+          <Money amount={item.unitPrice} />
+        </div>
+      ),
     },
     {
-      header: 'Subtotaal',
+      header: translate('subtotal'),
       className: 'text-center',
-      render: (item) => <div className="text-center font-medium">{formatCurrency(item.total)}</div>,
+      render: (item) => (
+        <div className="text-center font-medium">
+          <Money amount={item.total} />
+        </div>
+      ),
     },
   ];
 
   return (
     <div className="mb-6 rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Producten" className="mb-4" />
+      <SectionTitle title={translate('title')} className="mb-4" />
       <DashboardTable
         columns={columns}
         data={productData}
         showActionColumn={false}
-        scrollRegionLabel="Producten"
+        scrollRegionLabel={translate('title')}
       />
     </div>
   );
 }
 
-interface PaymentSummaryBlockProps {
-  booking: BookingDetail['booking'];
-}
-
-function PaymentSummaryBlock({ booking }: PaymentSummaryBlockProps) {
-  const totalAmount = booking.total_amount ?? 0;
-  const paidAmount = sumPaidPayments(booking.payments ?? []);
-  const outstandingAmount = computeOutstandingAmount(booking);
-
-  return (
-    <div className="mx-auto mb-8 flex w-full max-w-full flex-wrap items-center justify-center gap-6 rounded-lg bg-[#fcf0d3] p-4 sm:w-fit sm:gap-20 sm:p-8">
-      <div className="min-w-0 text-center">
-        <div className="mb-1 text-base font-bold text-gray-700">Totaal te betalen</div>
-        <div className="text-base text-gray-900">{formatCurrency(totalAmount)}</div>
-      </div>
-      <div className="min-w-0 text-center">
-        <div className="mb-1 text-base font-bold text-gray-700">Betaald</div>
-        <div className="text-base text-gray-900">{formatCurrency(paidAmount)}</div>
-      </div>
-      <div className="min-w-0 text-center">
-        <div className="mb-1 text-base font-bold text-gray-700">Openstaand</div>
-        <div className={`text-base ${outstandingAmount > 0 ? 'text-red-600' : 'text-gray-900'}`}>
-          {formatCurrency(outstandingAmount)}
-        </div>
-      </div>
-    </div>
-  );
+function PaymentSummaryBlock({ booking }: { booking: BookingDetail['booking'] }) {
+  const summary = summarizeBalance(readBookingBalance(booking));
+  const outstanding = computeOutstandingAmount(booking);
+  return <BookingBalanceSummary summary={{ ...summary, outstanding }} />;
 }
 
 interface PaymentLinkCellProps {
@@ -442,6 +494,7 @@ function PaymentLinkCell({
   copiedPaymentId,
   onCopy,
 }: PaymentLinkCellProps) {
+  const translate = useTranslations('bookings.detail.payments');
   if (!paymentLink || paymentLink.trim() === '') {
     return <span className="text-gray-400">-</span>;
   }
@@ -453,16 +506,18 @@ function PaymentLinkCell({
         onCopy(paymentLink, paymentId);
       }}
       className="flex items-center gap-2 text-gray-600 transition-colors hover:text-gray-900"
-      title="Kopieer betaallink"
+      title={translate('copyLink')}
     >
       <Image
         src="/icons/Copy_icon.png"
-        alt="Kopieer"
+        alt={translate('copyAlt')}
         width={20}
         height={20}
         className={copiedPaymentId === paymentId ? 'opacity-50' : ''}
       />
-      {copiedPaymentId === paymentId && <span className="text-sm text-green-600">Gekopieerd!</span>}
+      {copiedPaymentId === paymentId && (
+        <span className="text-sm text-green-600">{translate('copied')}</span>
+      )}
     </button>
   );
 }
@@ -475,12 +530,13 @@ const PAYMENT_STATUS_TONE_CLASSES: Record<PaymentStatusTone, string> = {
 };
 
 function PaymentStatusBadgeView({ payment }: { payment: PaymentStatusSource }) {
-  const { label, tone } = getPaymentStatusBadge(payment);
+  const translate = useTranslations('bookings');
+  const { labelKey, tone } = getPaymentStatusBadgeKey(payment);
   return (
     <span
       className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${PAYMENT_STATUS_TONE_CLASSES[tone]}`}
     >
-      {label}
+      {translate(labelKey)}
     </span>
   );
 }
@@ -493,54 +549,60 @@ interface PaymentsCardProps {
 }
 
 function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: PaymentsCardProps) {
+  const translate = useTranslations('bookings');
   const outstandingAmount = computeOutstandingAmount(booking);
 
   const columns: Column<BookingDetail['booking']['payments'][0]>[] = [
     {
-      header: 'Datum & tijd',
+      header: translate('detail.payments.dateTime'),
       render: (payment) => (
-        <span className="truncate text-left">{formatDateTime(payment.created_at)}</span>
-      ),
-      className: 'text-left',
-    },
-    {
-      header: 'Transactie ID',
-      render: (payment) => (
-        <span className="text-left break-all" title={getTransactionId(payment)}>
-          {getTransactionId(payment)}
+        <span className="truncate text-start">
+          <LocalDateTime value={payment.created_at} fallback="-" />
         </span>
       ),
       className: 'text-left',
     },
     {
-      header: 'Soort betaling',
-      render: (payment) => getPaymentTypeLabel(payment.payment_type),
+      header: translate('detail.payments.transactionId'),
+      render: (payment) => (
+        <bdi className="break-all" title={getTransactionId(payment)} data-ph-mask>
+          {getTransactionId(payment)}
+        </bdi>
+      ),
       className: 'text-left',
     },
     {
-      header: 'Status',
+      header: translate('detail.payments.type'),
+      render: (payment) => translate(paymentTypeKey(payment.payment_type)),
+      className: 'text-left',
+    },
+    {
+      header: translate('detail.payments.status'),
       render: (payment) => <PaymentStatusBadgeView payment={payment} />,
       className: 'text-left',
     },
     {
-      header: 'Bedrag',
+      header: translate('detail.payments.amount'),
       render: (payment) => (
-        <span className="text-right font-medium">{formatCurrency(payment.amount)}</span>
+        <span className="text-end font-medium">
+          <Money amount={payment.amount} />
+        </span>
       ),
-      className: 'text-right',
+      className: 'text-end',
     },
     {
-      header: 'Betaalmethode',
-      render: (payment) => formatPaymentProvider(payment.payment_provider),
+      header: translate('detail.payments.method'),
+      render: (payment) =>
+        payment.payment_provider ? translate(paymentMethodKey(payment.payment_provider)) : '-',
       className: 'text-left',
     },
     {
-      header: 'Omschrijving',
+      header: translate('detail.payments.description'),
       render: (payment) => payment.description ?? '-',
       className: 'text-left',
     },
     {
-      header: 'Betaallink',
+      header: translate('detail.payments.link'),
       className: 'text-center',
       render: (payment) => (
         <div className="flex justify-center">
@@ -558,7 +620,7 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
   return (
     <div className="mb-6 rounded-xl bg-white p-6 shadow-sm">
       <div className="mb-4 flex items-center justify-between">
-        <SectionTitle title="Betalingen" className="mb-0" />
+        <SectionTitle title={translate('detail.payments.title')} className="mb-0" />
         <button
           type="button"
           onClick={onAddPayment}
@@ -569,7 +631,7 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
               : 'bg-yellow-400 text-black hover:bg-yellow-500'
           }`}
         >
-          + Betaling
+          {translate('detail.payments.add')}
         </button>
       </div>
 
@@ -580,57 +642,12 @@ function PaymentsCard({ booking, copiedPaymentId, onCopyLink, onAddPayment }: Pa
           columns={columns}
           data={booking.payments}
           showActionColumn={false}
-          scrollRegionLabel="Betalingen"
+          scrollRegionLabel={translate('detail.payments.title')}
         />
       ) : (
-        <div className="py-4 text-center text-base text-gray-500">Geen betalingen gevonden</div>
-      )}
-    </div>
-  );
-}
-
-interface PilgrimsCardProps {
-  pilgrims: BookingDetail['booking']['pilgrims'];
-  onPilgrimClick: (pilgrimId: string) => void;
-}
-
-function PilgrimsCard({ pilgrims, onPilgrimClick }: PilgrimsCardProps) {
-  type Pilgrim = BookingDetail['booking']['pilgrims'][0];
-
-  const columns: Column<Pilgrim>[] = [
-    {
-      header: 'Voornaam',
-      render: (pilgrim) => pilgrim.first_name ?? '-',
-      className: 'text-left',
-    },
-    {
-      header: 'Achternaam',
-      render: (pilgrim) => pilgrim.last_name ?? '-',
-      className: 'text-left',
-    },
-    {
-      header: 'E-mailadres',
-      render: (pilgrim) => pilgrim.pilgrim?.email ?? pilgrim.email ?? '-',
-      className: 'text-left',
-    },
-  ];
-
-  return (
-    <div className="mb-6 rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Pelgrims" className="mb-4" />
-      {pilgrims && pilgrims.length > 0 ? (
-        <DashboardTable
-          columns={columns}
-          data={pilgrims}
-          scrollRegionLabel="Pelgrims"
-          onRowClick={(pilgrim) => {
-            if (pilgrim.pilgrim_id) {
-              onPilgrimClick(pilgrim.pilgrim_id);
-            }
-          }}
-        />
-      ) : (
-        <div className="py-4 text-gray-900">Geen pelgrims gevonden</div>
+        <div className="py-4 text-center text-base text-gray-500">
+          {translate('detail.payments.empty')}
+        </div>
       )}
     </div>
   );
@@ -667,7 +684,38 @@ function buildDocumentItems(booking: BookingDetail['booking'], invoices: Invoice
   ];
 }
 
+function describeDocument(
+  invoice: Invoice,
+  invoices: Invoice[],
+  translate: Translate,
+): string | null {
+  if (invoice.type === 'credit_note') {
+    const credited = invoices.find((candidate) => candidate.id === invoice.credits_invoice_id);
+    return credited
+      ? translate('creditNoteFor', { number: credited.invoice_number })
+      : translate('creditNote');
+  }
+  if (invoice.is_current) {
+    return translate('current');
+  }
+  const isCredited = invoices.some((candidate) => candidate.credits_invoice_id === invoice.id);
+  return isCredited ? translate('credited') : null;
+}
+
+function DocumentLabel({ text }: { text: string | null }) {
+  if (!text) {
+    return null;
+  }
+  return (
+    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
+      {text}
+    </span>
+  );
+}
+
 function DocumentsCard({ booking, invoices, bookingId, onNavigate }: DocumentsCardProps) {
+  const translate = useTranslations('bookings.detail.documents');
+  const locale = useAppLocale();
   const allItems = buildDocumentItems(booking, invoices);
 
   const handleInvoiceClick = (invoice: Invoice) => {
@@ -680,9 +728,9 @@ function DocumentsCard({ booking, invoices, bookingId, onNavigate }: DocumentsCa
 
   return (
     <div className="mb-6 rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Facturen &amp; Creditnota's" className="mb-4" />
+      <SectionTitle title={translate('title')} className="mb-4" />
       {allItems.length === 0 ? (
-        <div className="py-8 text-center text-gray-500">Geen documenten beschikbaar</div>
+        <div className="py-8 text-center text-gray-500">{translate('empty')}</div>
       ) : (
         <div className="space-y-3">
           {allItems.map((invoice) => (
@@ -702,21 +750,34 @@ function DocumentsCard({ booking, invoices, bookingId, onNavigate }: DocumentsCa
                       invoice.type === 'credit_note' ? 'text-orange-600' : 'text-gray-900'
                     }`}
                   >
-                    {invoice.isVirtual
-                      ? `Factuur #${invoice.invoice_number}`
-                      : invoice.invoice_number}
+                    {invoice.isVirtual ? (
+                      translate('virtualInvoice', { number: invoice.invoice_number })
+                    ) : (
+                      <bdi>{invoice.invoice_number}</bdi>
+                    )}
                   </div>
                   <div className="text-sm text-gray-500">
-                    {invoice.isVirtual ? 'Concept' : formatDate(invoice.created_at)}
+                    {invoice.isVirtual ? (
+                      translate('draft')
+                    ) : (
+                      <bdi>{formatDate(invoice.invoice_date ?? invoice.created_at, locale)}</bdi>
+                    )}
+                    {invoice.total_amount != null && (
+                      <>
+                        {' · '}
+                        <Money amount={invoice.total_amount} />
+                      </>
+                    )}
                   </div>
                 </div>
+                <DocumentLabel text={describeDocument(invoice, allItems, translate)} />
               </div>
               <button
                 type="button"
                 onClick={() => handleInvoiceClick(invoice)}
                 className="rounded-lg bg-yellow-400 px-4 py-2 font-medium text-black transition-colors hover:bg-yellow-500"
               >
-                Bekijk
+                {translate('view')}
               </button>
             </div>
           ))}
@@ -739,6 +800,7 @@ function ResendEmailButton({
   bookingStatus,
   onResend,
 }: ResendEmailButtonProps) {
+  const translate = useTranslations('bookings.detail');
   const isDisabled =
     isResendingEmail || completionToken?.used_at !== null || bookingStatus !== 'confirmed';
 
@@ -750,17 +812,27 @@ function ResendEmailButton({
         disabled={isDisabled}
         className="rounded-lg bg-yellow-400 px-4 py-2 font-medium text-black transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {isResendingEmail ? 'Versturen...' : 'Stuur boekingsbevestiging opnieuw'}
+        {isResendingEmail ? translate('sending') : translate('manage.resend')}
       </button>
       {completionToken?.used_at && (
-        <div className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 transform rounded-lg bg-gray-900 px-3 py-2 text-sm whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100">
-          Pelgrim heeft gegevens al definitief ingevuld
-          <div className="absolute top-full left-1/2 -mt-1 -translate-x-1/2 transform border-4 border-transparent border-t-gray-900"></div>
+        <div className="pointer-events-none absolute start-1/2 bottom-full mb-2 -translate-x-1/2 transform rounded-lg bg-gray-900 px-3 py-2 text-sm whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100 rtl:translate-x-1/2">
+          {translate('manage.formFilledIn')}
+          <div className="absolute start-1/2 top-full -mt-1 -translate-x-1/2 transform border-4 border-transparent border-t-gray-900 rtl:translate-x-1/2"></div>
         </div>
       )}
     </div>
   );
 }
+
+// The term is sent to the e-mail as Dutch text, so these values stay Dutch; only the labels follow the language.
+const OTHER_DEADLINE = 'Anders';
+const DEADLINE_OPTIONS = [
+  { value: '1 week', slug: 'oneWeek' },
+  { value: '72 uur', slug: 'hours72' },
+  { value: '48 uur', slug: 'hours48' },
+  { value: '24 uur', slug: 'hours24' },
+  { value: OTHER_DEADLINE, slug: 'other' },
+] as const;
 
 interface PaymentReminderModalProps {
   isOpen: boolean;
@@ -787,26 +859,24 @@ function PaymentReminderModal({
   onClose,
   onSend,
 }: PaymentReminderModalProps) {
+  const translate = useTranslations('bookings.detail.reminder');
+  const translateCommon = useTranslations('common');
+  const translateDetail = useTranslations('bookings.detail');
   const handleClose = () => {
     onClose();
   };
   const customDeadlineError =
-    selectedDeadline === 'Anders' && customDeadlineValue
-      ? validateCustomDeadlineAmount(customDeadlineValue, customDeadlineUnit)
+    selectedDeadline === OTHER_DEADLINE && customDeadlineValue
+      ? validateCustomDeadlineAmount(customDeadlineValue, customDeadlineUnit, translate)
       : null;
 
   return (
-    <StandardModal
-      isOpen={isOpen}
-      title="Betalingsherinnering versturen"
-      onClose={handleClose}
-      maxWidth="md"
-    >
+    <StandardModal isOpen={isOpen} title={translate('title')} onClose={handleClose} maxWidth="md">
       <div className="space-y-6">
-        <p className="text-gray-700">Binnen welk termijn moet de betaling worden gedaan?</p>
+        <p className="text-gray-700">{translate('question')}</p>
 
         <div className="space-y-3">
-          {['1 week', '72 uur', '48 uur', '24 uur', 'Anders'].map((option) => (
+          {DEADLINE_OPTIONS.map(({ value: option, slug }) => (
             <label
               key={option}
               className={`flex cursor-pointer items-center rounded-lg border-2 p-4 transition-colors ${
@@ -821,24 +891,27 @@ function PaymentReminderModal({
                 value={option}
                 checked={selectedDeadline === option}
                 onChange={(e) => onDeadlineChange(e.target.value)}
-                className="mr-3 h-4 w-4 text-yellow-400 focus:ring-yellow-400"
+                className="me-3 h-4 w-4 text-yellow-400 focus:ring-yellow-400"
               />
-              <span className="font-medium text-gray-800">{option}</span>
+              <span className="font-medium text-gray-800">{translate(`options.${slug}`)}</span>
             </label>
           ))}
         </div>
 
-        {selectedDeadline === 'Anders' && (
+        {selectedDeadline === OTHER_DEADLINE && (
           <div className="flex items-end gap-3">
             <div className="flex-1">
-              <label className="mb-2 block text-sm font-medium text-gray-700">Aantal</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                {translate('amount')}
+              </label>
               <input
                 type="number"
                 min="1"
                 max={MAX_DEADLINE_AMOUNT[customDeadlineUnit]}
                 value={customDeadlineValue}
                 onChange={(e) => onCustomValueChange(e.target.value)}
-                placeholder="Bijv. 5"
+                placeholder={translate('amountPlaceholder')}
+                dir="ltr"
                 aria-invalid={customDeadlineError !== null}
                 className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400"
               />
@@ -853,7 +926,7 @@ function PaymentReminderModal({
                 htmlFor="deadline-unit"
                 className="mb-2 block text-sm font-medium text-gray-700"
               >
-                Eenheid
+                {translate('unit')}
               </label>
               <select
                 id="deadline-unit"
@@ -861,9 +934,9 @@ function PaymentReminderModal({
                 onChange={(e) => onCustomUnitChange(e.target.value as PaymentDeadlineUnit)}
                 className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400"
               >
-                <option value="dagen">Dagen</option>
-                <option value="uur">Uur</option>
-                <option value="weken">Weken</option>
+                <option value="dagen">{translate('units.days')}</option>
+                <option value="uur">{translate('units.hours')}</option>
+                <option value="weken">{translate('units.weeks')}</option>
               </select>
             </div>
           </div>
@@ -875,20 +948,24 @@ function PaymentReminderModal({
             onClick={handleClose}
             className="rounded-lg bg-gray-100 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-200"
           >
-            Annuleren
+            {translateCommon('actions.cancel')}
           </button>
           <button
             type="button"
             onClick={onSend}
             disabled={
               isSendingReminder ||
-              (selectedDeadline === 'Anders' &&
+              (selectedDeadline === OTHER_DEADLINE &&
                 (!customDeadlineValue ||
-                  validateCustomDeadlineAmount(customDeadlineValue, customDeadlineUnit) !== null))
+                  validateCustomDeadlineAmount(
+                    customDeadlineValue,
+                    customDeadlineUnit,
+                    translate,
+                  ) !== null))
             }
             className="rounded-lg bg-yellow-400 px-4 py-2 font-medium text-black transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isSendingReminder ? 'Versturen...' : 'Versturen'}
+            {isSendingReminder ? translateDetail('sending') : translate('send')}
           </button>
         </div>
       </div>
@@ -904,6 +981,10 @@ interface PaymentModalProps {
   paymentDescription: string;
   paymentProvider: 'cash' | 'online';
   isSubmittingPayment: boolean;
+  /** The deposit that is still open, for a cash payment; null: no question about it. */
+  openDeposit: DepositPosition | null;
+  depositTicked: boolean;
+  onDepositTickedChange: (ticked: boolean) => void;
   onAmountChange: (value: string) => void;
   onDescriptionChange: (value: string) => void;
   onProviderChange: (value: 'cash' | 'online') => void;
@@ -912,12 +993,13 @@ interface PaymentModalProps {
 }
 
 function PaymentLinkView() {
+  const translate = useTranslations('bookings.detail.paymentModal');
   return (
     <div className="py-4 text-center">
       <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
         <Check className="h-8 w-8 text-green-600" />
       </div>
-      <p className="font-medium text-gray-700">Betaallink aangemaakt en gestuurd naar de klant.</p>
+      <p className="font-medium text-gray-700">{translate('linkSent')}</p>
     </div>
   );
 }
@@ -928,12 +1010,17 @@ function PaymentForm({
   paymentDescription,
   paymentProvider,
   isSubmittingPayment,
+  openDeposit,
+  depositTicked,
+  onDepositTickedChange,
   onAmountChange,
   onDescriptionChange,
   onProviderChange,
   onSubmit,
   onClose,
 }: Omit<PaymentModalProps, 'isOpen' | 'generatedLink' | 'linkCopied' | 'onCopyLink'>) {
+  const translate = useTranslations('bookings.detail.paymentModal');
+  const translateCommon = useTranslations('common');
   return (
     <div>
       {error && (
@@ -944,9 +1031,11 @@ function PaymentForm({
 
       <div className="mb-6 space-y-4">
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">Bedrag</label>
+          <label className="mb-2 block text-sm font-medium text-gray-700">
+            {translate('amount')}
+          </label>
           <div className="relative">
-            <span className="absolute top-1/2 left-3 -translate-y-1/2 transform text-gray-500">
+            <span className="absolute start-3 top-1/2 -translate-y-1/2 transform text-gray-500">
               &euro;
             </span>
             <input
@@ -955,25 +1044,30 @@ function PaymentForm({
               min="0"
               value={paymentAmount}
               onChange={(e) => onAmountChange(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 py-2 pr-4 pl-8 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+              className="w-full rounded-lg border border-gray-300 py-2 ps-8 pe-4 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
               placeholder="0.00"
+              dir="ltr"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">Omschrijving</label>
+          <label className="mb-2 block text-sm font-medium text-gray-700">
+            {translate('description')}
+          </label>
           <input
             type="text"
             value={paymentDescription}
             onChange={(e) => onDescriptionChange(e.target.value)}
             className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-            placeholder="Restbetaling"
+            placeholder={translate('descriptionPlaceholder')}
           />
         </div>
 
         <div>
-          <label className="mb-3 block text-sm font-medium text-gray-700">Betaalwijze</label>
+          <label className="mb-3 block text-sm font-medium text-gray-700">
+            {translate('method')}
+          </label>
           <div className="grid grid-cols-2 gap-4">
             <button
               type="button"
@@ -994,11 +1088,9 @@ function PaymentForm({
                   paymentProvider === 'online' ? 'text-gray-900' : 'text-gray-600'
                 }`}
               >
-                Online (Betaallink)
+                {translate('online')}
               </p>
-              <p className="mt-1 text-xs text-gray-500">
-                Klant kiest de betaalmethode bij het afrekenen
-              </p>
+              <p className="mt-1 text-xs text-gray-500">{translate('onlineHint')}</p>
             </button>
 
             <button
@@ -1020,12 +1112,19 @@ function PaymentForm({
                   paymentProvider === 'cash' ? 'text-gray-900' : 'text-gray-600'
                 }`}
               >
-                Contant / Overboeking
+                {translate('cash')}
               </p>
-              <p className="mt-1 text-xs text-gray-500">Reeds ontvangen</p>
+              <p className="mt-1 text-xs text-gray-500">{translate('cashHint')}</p>
             </button>
           </div>
         </div>
+
+        <DepositReceivedField
+          deposit={openDeposit}
+          paymentAmount={paymentAmount}
+          checked={depositTicked}
+          onChange={onDepositTickedChange}
+        />
       </div>
 
       <div className="flex gap-3">
@@ -1034,7 +1133,7 @@ function PaymentForm({
           onClick={onClose}
           className="flex-1 rounded-lg border-2 border-gray-300 py-3 font-medium text-gray-700 transition-colors hover:bg-gray-50"
         >
-          Annuleren
+          {translateCommon('actions.cancel')}
         </button>
         <button
           type="button"
@@ -1042,7 +1141,7 @@ function PaymentForm({
           disabled={isSubmittingPayment || !paymentAmount}
           className="flex-1 rounded-lg bg-yellow-400 py-3 font-medium text-black transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isSubmittingPayment ? 'Bezig...' : 'Aanmaken'}
+          {isSubmittingPayment ? translateCommon('status.busy') : translate('create')}
         </button>
       </div>
     </div>
@@ -1051,14 +1150,16 @@ function PaymentForm({
 
 function PaymentModal(props: PaymentModalProps) {
   const { isOpen, generatedLink, onClose } = props;
+  const translate = useTranslations('bookings.detail.paymentModal');
+  const translateCommon = useTranslations('common');
 
   return (
     <StandardModal
       isOpen={isOpen}
-      title={generatedLink ? 'Betaallink aangemaakt' : 'Betaling toevoegen'}
+      title={generatedLink ? translate('linkTitle') : translate('title')}
       onClose={onClose}
       showCloseButton={!!generatedLink}
-      closeButtonText="Sluiten"
+      closeButtonText={translateCommon('actions.close')}
       maxWidth="md"
     >
       {generatedLink ? <PaymentLinkView /> : <PaymentForm {...props} />}
@@ -1103,6 +1204,15 @@ function useCompletionToken(bookingId: string) {
   return { completionToken, loadCompletionToken };
 }
 
+/** The payment is stored; only the tick "Aanbetaling voldaan" was not (#820). */
+function warnWhenDepositNotStored(stored: boolean | undefined, message: string): void {
+  if (stored === false) {
+    toast.custom(() => <ErrorToast message={message} />);
+  }
+}
+
+const DEFAULT_PAYMENT_DESCRIPTION = 'Restbetaling';
+
 interface PaymentModalState {
   isPaymentModalOpen: boolean;
   paymentAmount: string;
@@ -1119,6 +1229,9 @@ interface PaymentModalState {
   setPaymentAmount: (v: string) => void;
   setPaymentDescription: (v: string) => void;
   setPaymentProvider: (v: 'cash' | 'online') => void;
+  openDeposit: DepositPosition | null;
+  depositTicked: boolean;
+  setDepositTicked: (ticked: boolean) => void;
 }
 
 interface UsePaymentModalParams {
@@ -1130,19 +1243,30 @@ function usePaymentModal({
   bookingDetail,
   refetchBookingDetail,
 }: UsePaymentModalParams): PaymentModalState {
+  const translate = useTranslations('bookings');
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState<string>('');
-  const [paymentDescription, setPaymentDescription] = useState('Restbetaling');
+  // The description is stored with the payment and read back for the payment type, so it stays Dutch.
+  const [paymentDescription, setPaymentDescription] = useState(DEFAULT_PAYMENT_DESCRIPTION);
   const [paymentProvider, setPaymentProvider] = useState<'cash' | 'online'>('online');
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [copiedPaymentId, setCopiedPaymentId] = useState<string | null>(null);
+  const [depositTicked, setDepositTicked] = useState(false);
   const createPaymentMutation = useCreateBookingPayment();
+  const openDeposit = useMemo(
+    () =>
+      bookingDetail?.booking && paymentProvider === 'cash'
+        ? openDepositOf(bookingDetail.booking)
+        : null,
+    [bookingDetail, paymentProvider],
+  );
 
   const resetPaymentForm = useCallback(() => {
     setPaymentAmount('');
-    setPaymentDescription('Restbetaling');
+    setPaymentDescription(DEFAULT_PAYMENT_DESCRIPTION);
     setPaymentProvider('online');
+    setDepositTicked(false);
     setGeneratedLink(null);
     setPaymentError(null);
   }, []);
@@ -1153,8 +1277,9 @@ function usePaymentModal({
     }
     const outstanding = computeOutstandingAmount(bookingDetail.booking);
     setPaymentAmount(outstanding > 0 ? outstanding.toFixed(2) : '');
-    setPaymentDescription('Restbetaling');
+    setPaymentDescription(DEFAULT_PAYMENT_DESCRIPTION);
     setPaymentProvider('online');
+    setDepositTicked(false);
     setGeneratedLink(null);
     setPaymentError(null);
     setIsPaymentModalOpen(true);
@@ -1172,7 +1297,7 @@ function usePaymentModal({
     }
     const amount = parseFloat(paymentAmount);
     if (isNaN(amount) || amount <= 0) {
-      setPaymentError('Voer een geldig bedrag in');
+      setPaymentError(translate('detail.paymentModal.invalidAmount'));
       return;
     }
     setPaymentError(null);
@@ -1184,16 +1309,24 @@ function usePaymentModal({
         description: paymentDescription,
         provider: paymentProvider,
         paymentType,
+        depositReceived: depositIsMet(openDeposit, paymentAmount, depositTicked),
       });
       if (paymentProvider === 'cash') {
+        warnWhenDepositNotStored(
+          data.deposit_received,
+          translate('detail.paymentModal.deposit.notStored'),
+        );
         closePaymentModal();
       } else if (data.payment_link) {
         setGeneratedLink(data.payment_link);
       } else {
-        throw new Error('Geen betaallink ontvangen');
+        throw new Error(translate('detail.paymentModal.noLink'));
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : GENERIC_ERROR_MESSAGE;
+      const message = translateBookingMessage(
+        err instanceof Error ? err.message : GENERIC_ERROR_MESSAGE,
+        translate,
+      );
       setPaymentError(message);
     }
   }, [
@@ -1201,8 +1334,11 @@ function usePaymentModal({
     paymentAmount,
     paymentDescription,
     paymentProvider,
+    openDeposit,
+    depositTicked,
     closePaymentModal,
     createPaymentMutation,
+    translate,
   ]);
 
   const copyPaymentLinkToClipboard = useCallback(async (paymentLink: string, paymentId: string) => {
@@ -1231,6 +1367,9 @@ function usePaymentModal({
     setPaymentAmount,
     setPaymentDescription,
     setPaymentProvider,
+    openDeposit,
+    depositTicked,
+    setDepositTicked,
   };
 }
 
@@ -1262,6 +1401,7 @@ function useBookingActions({
   bookingDetail,
   loadCompletionToken,
 }: UseBookingActionsParams): BookingActionsState {
+  const translate = useTranslations('bookings.actions');
   const [resendMessage, setResendMessage] = useState<{
     type: 'success' | 'error';
     text: string;
@@ -1285,10 +1425,10 @@ function useBookingActions({
       }
       setTimeout(() => setResendMessage(null), 5000);
     } catch {
-      setResendMessage({ type: 'error', text: 'Er is een fout opgetreden' });
+      setResendMessage({ type: 'error', text: translate('resendFailed') });
       setTimeout(() => setResendMessage(null), 5000);
     }
-  }, [bookingId, loadCompletionToken, resendEmailMutation]);
+  }, [bookingId, loadCompletionToken, resendEmailMutation, translate]);
 
   const handleSendPaymentReminder = useCallback(async () => {
     if (!bookingDetail?.booking) {
@@ -1297,7 +1437,7 @@ function useBookingActions({
     setResendMessage(null);
     try {
       const deadlineString =
-        selectedDeadline === 'Anders' && customDeadlineValue && customDeadlineUnit
+        selectedDeadline === OTHER_DEADLINE && customDeadlineValue && customDeadlineUnit
           ? formatPaymentDeadline(Number(customDeadlineValue), customDeadlineUnit)
           : selectedDeadline;
       const result = await reminderMutation.mutateAsync({ bookingId, deadline: deadlineString });
@@ -1315,7 +1455,7 @@ function useBookingActions({
     } catch {
       setResendMessage({
         type: 'error',
-        text: 'Er is een fout opgetreden bij het versturen van de betalingsherinnering.',
+        text: translate('reminderFailed'),
       });
       setTimeout(() => setResendMessage(null), 5000);
     }
@@ -1326,6 +1466,7 @@ function useBookingActions({
     customDeadlineValue,
     customDeadlineUnit,
     reminderMutation,
+    translate,
   ]);
 
   const closeReminderModal = useCallback(() => {
@@ -1360,45 +1501,69 @@ interface MainBookerCardProps {
 }
 
 function MainBookerCard({ booking }: MainBookerCardProps) {
+  const translate = useTranslations('bookings');
+  const translateMainBooker = useTranslations('bookings.detail.mainBooker');
   const mainBooker = booking.main_booker;
   return (
     <div className="mb-6 rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Hoofdboeker" className="mb-4" />
+      <SectionTitle title={translateMainBooker('title')} className="mb-4" />
       <div className="grid grid-cols-2 gap-8">
         <div className="space-y-3">
           <DataField
-            label="Volledige naam"
+            label={translateMainBooker('fullName')}
+            isPersonal
             value={
               mainBooker?.first_name && mainBooker?.last_name
                 ? `${mainBooker.first_name} ${mainBooker.last_name}`
-                : 'Niet ingevuld'
+                : translateMainBooker('notFilledIn')
             }
           />
           {mainBooker?.email && (
             <DataField
-              label="E-mailadres"
+              label={translateMainBooker('email')}
+              isPersonal
               value={
                 <a href={`mailto:${mainBooker.email}`} className="text-gray-900 underline">
-                  {mainBooker.email}
+                  <bdi>{mainBooker.email}</bdi>
                 </a>
               }
             />
           )}
-          {mainBooker?.phone && <DataField label="Telefoon" value={mainBooker.phone} />}
+          {mainBooker?.phone && (
+            <DataField
+              isPersonal
+              label={translateMainBooker('phone')}
+              value={<bdi>{mainBooker.phone}</bdi>}
+            />
+          )}
         </div>
 
         <div className="space-y-3">
-          <DataField label="Boekingsnummer" value={booking.booking_number} />
-          <DataField label="Boekingdatum" value={formatDateTime(booking.created_at)} />
           <DataField
-            label="Totale prijs"
-            value={<span className="font-semibold">{formatCurrency(booking.total_amount)}</span>}
+            label={translateMainBooker('bookingNumber')}
+            value={<bdi>{booking.booking_number}</bdi>}
           />
           <DataField
-            label="Betaalstatus"
+            label={translateMainBooker('bookingDate')}
+            value={
+              <bdi>
+                <LocalDateTime value={booking.created_at} fallback="-" />
+              </bdi>
+            }
+          />
+          <DataField
+            label={translateMainBooker('totalPrice')}
+            value={
+              <span className="font-semibold">
+                <Money amount={booking.total_amount} />
+              </span>
+            }
+          />
+          <DataField
+            label={translateMainBooker('paymentStatus')}
             value={
               <span className={`${getPaymentStatusColor(booking.payment_status)} font-semibold`}>
-                {getBookingPaymentStatusLabel(booking.payment_status, booking.payments ?? [])}
+                {translate(bookingRowPaymentStatusKey(booking.payment_status))}
               </span>
             }
           />
@@ -1417,6 +1582,7 @@ interface BeheerCardProps {
   onResendEmail: () => void;
   onOpenReminderModal: () => void;
   onOpenCancelModal: () => void;
+  onOpenAmendModal: () => void;
 }
 
 function BeheerCard({
@@ -1428,10 +1594,12 @@ function BeheerCard({
   onResendEmail,
   onOpenReminderModal,
   onOpenCancelModal,
+  onOpenAmendModal,
 }: BeheerCardProps) {
+  const translate = useTranslations('bookings.detail.manage');
   return (
     <div className="mt-6 rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Beheer" className="mb-4" />
+      <SectionTitle title={translate('title')} className="mb-4" />
       {resendMessage && (
         <div
           className={`mb-4 rounded-lg p-4 ${
@@ -1440,10 +1608,13 @@ function BeheerCard({
               : 'border border-red-200 bg-red-50 text-red-800'
           }`}
         >
-          {resendMessage.text}
+          {/* A success names the address the mail went to; an error stays readable. */}
+          <span data-ph-mask={resendMessage.type === 'success' || undefined}>
+            {resendMessage.text}
+          </span>
         </div>
       )}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <ResendEmailButton
           isResendingEmail={isResendingEmail}
           completionToken={completionToken}
@@ -1456,15 +1627,16 @@ function BeheerCard({
           disabled={booking.booking_status !== 'confirmed' || outstandingForBalance <= 0}
           className="rounded-lg bg-yellow-400 px-4 py-2 font-medium text-black transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Stuur betalingsherinnering
+          {translate('sendReminder')}
         </button>
+        <BookingAmendmentButton booking={booking} onOpen={onOpenAmendModal} />
         <button
           type="button"
           onClick={onOpenCancelModal}
           disabled={booking.booking_status === 'cancelled'}
           className="rounded-lg bg-red-600 px-4 py-2 font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Boeking annuleren
+          {translate('cancelBooking')}
         </button>
       </div>
     </div>
@@ -1474,11 +1646,12 @@ function BeheerCard({
 // --- Loading/Error screens ---
 
 function LoadingScreen() {
+  const translate = useTranslations('common');
   return (
     <div className="min-h-screen bg-gray-50">
       <OrganizerHeader />
       <div className="container mx-auto px-4 py-8">
-        <div className="text-center">Laden...</div>
+        <div className="text-center">{translate('status.loading')}</div>
       </div>
     </div>
   );
@@ -1489,23 +1662,29 @@ interface ErrorScreenProps {
 }
 
 function ErrorScreen({ message }: ErrorScreenProps) {
+  const translate = useTranslations('bookings');
   return (
     <div className="min-h-screen bg-gray-50">
       <OrganizerHeader />
       <div className="container mx-auto px-4 py-8">
-        <div className="text-center text-red-600">{message ?? 'Boeking niet gevonden'}</div>
+        <div className="text-center text-red-600">
+          {message
+            ? translateBookingMessage(message, translate)
+            : translate('detail.notFound.title')}
+        </div>
       </div>
     </div>
   );
 }
 
 function BookingNotFound() {
+  const translate = useTranslations('bookings.detail.notFound');
   return (
     <RecordNotFound
       currentPage="boekingen"
-      title="Boeking niet gevonden"
-      message="De gevraagde boeking kon niet worden gevonden."
-      backLabel="Terug naar boekingen"
+      title={translate('title')}
+      message={translate('message')}
+      backLabel={translate('back')}
       backHref="/dashboard/organisator/boekingen/overzicht"
     />
   );
@@ -1519,9 +1698,16 @@ interface BookingExtrasSectionProps {
 }
 
 function BookingExtrasSection({ booking, bookingId }: BookingExtrasSectionProps) {
+  const translate = useTranslations('bookings.list');
+  const personTypes = resolvePersonTypes(booking.person_types ?? null, null);
   const pilgrims = booking.pilgrims.map((pilgrim) => ({
     id: pilgrim.id,
-    name: [pilgrim.first_name, pilgrim.last_name].filter(Boolean).join(' ') || 'Onbekend',
+    isMain: pilgrim.type === 'main',
+    hasBed:
+      (pilgrim.room_places ?? roomPlacesFor(personTypes, pilgrim.person_type_label ?? '')) > 0,
+    name:
+      [pilgrim.first_name, pilgrim.last_name].filter(Boolean).join(' ') ||
+      translate('unknownMainBooker'),
   }));
   return (
     <BookingExtrasEditor
@@ -1530,14 +1716,17 @@ function BookingExtrasSection({ booking, bookingId }: BookingExtrasSectionProps)
       tripStartDate={booking.trip?.start_date}
       isCancelled={booking.booking_status === 'cancelled'}
       pilgrims={pilgrims}
+      extrasSelection={booking.extras_selection}
     />
   );
 }
 
 function BookingDetailContent() {
+  const translate = useTranslations('bookings.detail');
   const params = useParams();
   const router = useRouter();
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [isAmendModalOpen, setIsAmendModalOpen] = useState(false);
 
   const bookingId = params.id as string;
 
@@ -1580,7 +1769,10 @@ function BookingDetailContent() {
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <PageTitle title={`Boeking #${booking.booking_number}`} className="mb-0" />
+            <PageTitle
+              title={translate('title', { bookingNumber: booking.booking_number })}
+              className="mb-0"
+            />
             <BookingReferenceBadge reference={booking.external_reference} />
           </div>
         </div>
@@ -1600,8 +1792,11 @@ function BookingDetailContent() {
           onAddPayment={paymentModal.openPaymentModal}
         />
 
+        <BookingRefundCard booking={booking} />
+
         <PilgrimsCard
           pilgrims={booking.pilgrims}
+          personTypes={booking.person_types}
           onPilgrimClick={(pilgrimId) =>
             router.push(`/dashboard/organisator/pelgrims/${pilgrimId}`)
           }
@@ -1625,6 +1820,7 @@ function BookingDetailContent() {
           onResendEmail={bookingActions.handleResendCompletionEmail}
           onOpenReminderModal={() => bookingActions.setIsPaymentReminderModalOpen(true)}
           onOpenCancelModal={() => setIsCancelModalOpen(true)}
+          onOpenAmendModal={() => setIsAmendModalOpen(true)}
         />
       </div>
 
@@ -1633,6 +1829,12 @@ function BookingDetailContent() {
         onClose={() => setIsCancelModalOpen(false)}
         bookingId={bookingId}
         bookingNumber={booking.booking_number}
+      />
+
+      <BookingAmendmentWizard
+        isOpen={isAmendModalOpen}
+        onClose={() => setIsAmendModalOpen(false)}
+        booking={booking}
       />
 
       <PaymentReminderModal
@@ -1656,6 +1858,9 @@ function BookingDetailContent() {
         paymentDescription={paymentModal.paymentDescription}
         paymentProvider={paymentModal.paymentProvider}
         isSubmittingPayment={paymentModal.isSubmittingPayment}
+        openDeposit={paymentModal.openDeposit}
+        depositTicked={paymentModal.depositTicked}
+        onDepositTickedChange={paymentModal.setDepositTicked}
         onAmountChange={paymentModal.setPaymentAmount}
         onDescriptionChange={paymentModal.setPaymentDescription}
         onProviderChange={paymentModal.setPaymentProvider}

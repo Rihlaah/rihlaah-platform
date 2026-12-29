@@ -1,9 +1,33 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
+
 import type { ApiErrorCode } from '@/lib/helpers/api-error';
 
+// Card #703: a refusal text the pilgrim reads can name a catalog key (the whole
+// catalog path, "public.apiMessages.chooseRoom") instead of holding a Dutch
+// sentence. `message` stays the Dutch text, so logs and tests are unchanged; the
+// mapper answers the key in the language of the request.
+export interface LocalizedMessage {
+  key: string;
+  values?: Record<string, string | number>;
+}
+
+const dutchCatalog = dutchText();
+
+function messageOf(message: string | LocalizedMessage): string {
+  return typeof message === 'string' ? message : dutchCatalog(message.key, message.values);
+}
+
+function localizedOf(message: string | LocalizedMessage): LocalizedMessage | undefined {
+  return typeof message === 'string' ? undefined : message;
+}
+
 export class BookingValidationError extends Error {
-  constructor(message: string) {
-    super(message);
+  readonly localized?: LocalizedMessage;
+
+  constructor(message: string | LocalizedMessage) {
+    super(messageOf(message));
     this.name = 'BookingValidationError';
+    this.localized = localizedOf(message);
   }
 }
 
@@ -15,16 +39,22 @@ export class BookingNotFoundError extends Error {
 }
 
 export class BookingConflictError extends Error {
-  constructor(message: string) {
-    super(message);
+  readonly localized?: LocalizedMessage;
+
+  constructor(message: string | LocalizedMessage) {
+    super(messageOf(message));
     this.name = 'BookingConflictError';
+    this.localized = localizedOf(message);
   }
 }
 
 export class BookingTokenError extends Error {
-  constructor(message: string) {
-    super(message);
+  readonly localized?: LocalizedMessage;
+
+  constructor(message: string | LocalizedMessage) {
+    super(messageOf(message));
     this.name = 'BookingTokenError';
+    this.localized = localizedOf(message);
   }
 }
 
@@ -50,9 +80,12 @@ export class BookingConfigError extends Error {
 // A payment provider (Mollie) was temporarily unreachable; the pilgrim can
 // retry. Mapped to HTTP 503.
 export class BookingUpstreamError extends Error {
-  constructor(message: string) {
-    super(message);
+  readonly localized?: LocalizedMessage;
+
+  constructor(message: string | LocalizedMessage) {
+    super(messageOf(message));
     this.name = 'BookingUpstreamError';
+    this.localized = localizedOf(message);
   }
 }
 

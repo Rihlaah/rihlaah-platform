@@ -1,82 +1,66 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
-import { formatDateTimeNumeric } from '@/lib/utils/date-time';
-import { hajjRegistrationDashboardPath } from '@/lib/utils/hajj-dashboard-paths';
-import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import { POSTHOG_MASK_ATTRIBUTE } from '@/lib/observability/posthog/posthog-options';
 
+import HajjRegistrationRow, { CENTRED, LESSER_CELL } from './HajjRegistrationRow';
+
+import type { HajjSelection } from '@/hooks/useHajjSelection';
 import type { HajjRegistrationListRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-types';
 
 interface HajjRegistrationsTableProps {
   rows: HajjRegistrationListRow[];
+  selection: HajjSelection;
 }
 
-// Below md only number and name stay (the row arrow needs the room); the rest is on the detail page.
-const LESSER_COLUMN = 'hidden md:table-cell';
-const EMAIL_MAX_WIDTH = 'block max-w-[10rem] truncate';
-const NAME_MAX_WIDTH = 'block max-w-[6rem] truncate md:max-w-[10rem]';
+const COLUMNS = [
+  { key: 'registration', className: 'text-start' },
+  { key: 'customer', className: CENTRED },
+  { key: 'travellers', className: `${LESSER_CELL} ${CENTRED}` },
+  { key: 'package', className: `${LESSER_CELL} ${CENTRED}` },
+  { key: 'status', className: `hidden sm:table-cell ${CENTRED}` },
+  { key: 'progress', className: `${LESSER_CELL} ${CENTRED} w-1/4` },
+] as const;
 
-function yesNo(value: boolean): string {
-  return value ? 'Ja' : 'Nee';
-}
-
-const COLUMNS: Column<HajjRegistrationListRow>[] = [
-  {
-    header: 'Aanmeldnummer',
-    render: (row) => (
-      <Link
-        href={hajjRegistrationDashboardPath(row.id)}
-        onClick={(event) => event.stopPropagation()}
-        className="font-medium text-gray-900 underline decoration-yellow-400 underline-offset-2"
-      >
-        {row.registrationNumber}
-      </Link>
-    ),
-  },
-  {
-    header: 'Naam',
-    render: (row) => (
-      <span className={`mx-auto ${NAME_MAX_WIDTH}`} title={row.name}>
-        {row.name}
-      </span>
-    ),
-  },
-  {
-    header: 'E-mail',
-    render: (row) => (
-      <span className={`mx-auto ${EMAIL_MAX_WIDTH}`} title={row.email}>
-        {row.email}
-      </span>
-    ),
-    className: LESSER_COLUMN,
-  },
-  { header: 'Telefoon', render: (row) => row.phone, className: LESSER_COLUMN },
-  { header: 'Medereizigers', render: (row) => row.companionCount, className: LESSER_COLUMN },
-  { header: 'Pasfoto', render: (row) => yesNo(row.hasPhoto), className: LESSER_COLUMN },
-  {
-    header: 'Paspoortkopie',
-    render: (row) => yesNo(row.hasPassportCopy),
-    className: LESSER_COLUMN,
-  },
-  {
-    header: 'Aangemeld op',
-    render: (row) => formatDateTimeNumeric(row.createdAt),
-    className: LESSER_COLUMN,
-  },
-];
-
-export default function HajjRegistrationsTable({ rows }: HajjRegistrationsTableProps) {
-  const router = useRouter();
+function HeaderRow({ selection }: { selection: HajjSelection }) {
+  const translate = useTranslations('hajj.dashboard.table');
   return (
-    <DashboardTable
-      data={rows}
-      columns={COLUMNS}
-      onRowClick={(row) => router.push(hajjRegistrationDashboardPath(row.id))}
-      getRowId={(row) => row.id}
-      scrollRegionLabel="Aanmeldingen"
-      compact
-    />
+    <tr>
+      <th className="w-12 py-3 ps-4 text-start">
+        <label className="inline-flex p-2">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-yellow-500"
+            aria-label={translate('selectPage')}
+            checked={selection.isPageSelected}
+            onChange={selection.togglePage}
+          />
+        </label>
+      </th>
+      {COLUMNS.map(({ key, className }) => (
+        <th key={key} className={`px-3 py-3 font-medium ${className}`}>
+          {translate(key)}
+        </th>
+      ))}
+      <th className="w-10" aria-hidden="true" />
+    </tr>
+  );
+}
+
+/** Card #764: the registrations, without scrolling sideways. */
+export default function HajjRegistrationsTable({ rows, selection }: HajjRegistrationsTableProps) {
+  const translate = useTranslations('hajj.dashboard.table');
+  return (
+    <table className="w-full text-base" aria-label={translate('label')}>
+      <thead className="border-y border-gray-200 bg-gray-50 text-sm text-gray-600">
+        <HeaderRow selection={selection} />
+      </thead>
+      <tbody className="divide-y divide-gray-200" {...{ [POSTHOG_MASK_ATTRIBUTE]: '' }}>
+        {rows.map((row) => (
+          <HajjRegistrationRow key={row.id} row={row} selection={selection} />
+        ))}
+      </tbody>
+    </table>
   );
 }

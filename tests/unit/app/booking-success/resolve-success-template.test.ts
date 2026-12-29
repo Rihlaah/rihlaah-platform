@@ -61,7 +61,19 @@ const { buildSuccessViewProps, buildCustomSuccessTemplateProps } =
 
 type BookingData = Parameters<typeof buildSuccessViewProps>[0];
 
-function bookingData(overrides: Partial<BookingData['booking']> = {}): BookingData {
+const FULLY_PAID = {
+  total_amount: 5190,
+  received: 5190,
+  refunded: 0,
+  refund_pending: 0,
+  net_paid: 5190,
+  balance: 0,
+};
+
+function bookingData(
+  overrides: Partial<BookingData['booking']> = {},
+  balance: BookingData['balance'] = FULLY_PAID,
+): BookingData {
   return {
     booking: {
       id: 'booking-1',
@@ -96,6 +108,7 @@ function bookingData(overrides: Partial<BookingData['booking']> = {}): BookingDa
     faviconUrl: null,
     cspNonce: 'nonce-1',
     travelersCount: 3,
+    balance,
   };
 }
 
@@ -109,6 +122,11 @@ describe('buildCustomSuccessTemplateProps', () => {
       email: 'info@demotravels.test',
       website: null,
       logoUrl: null,
+      address: null,
+      postalCode: null,
+      city: null,
+      cocNumber: null,
+      vatNumber: null,
     });
     expect(props.returnLink).toBe('/book/demo-travels/umrah-december');
     expect(props.booking).toEqual({
@@ -145,11 +163,43 @@ describe('buildCustomSuccessTemplateProps', () => {
   });
 
   it('reports the outstanding balance after a deposit payment', () => {
-    const viewProps = buildSuccessViewProps(bookingData({ payment_status: 'deposit_paid' }));
+    const depositPaid = { ...FULLY_PAID, received: 1000, net_paid: 1000, balance: 4190 };
+    const viewProps = buildSuccessViewProps(
+      bookingData({ payment_status: 'deposit_paid' }, depositPaid),
+    );
     const { booking } = buildCustomSuccessTemplateProps(viewProps);
 
     expect(booking.paidAmount).toBe(1000);
     expect(booking.outstandingAmount).toBe(4190);
+  });
+
+  it('shows net_paid after a partial refund, not the sum of paid rows', () => {
+    const refunded = { ...FULLY_PAID, refunded: 500, net_paid: 4690, balance: 500 };
+    const { booking } = buildCustomSuccessTemplateProps(
+      buildSuccessViewProps(bookingData({ payment_status: 'deposit_paid' }, refunded)),
+    );
+
+    expect(booking.paidAmount).toBe(4690);
+    expect(booking.outstandingAmount).toBe(500);
+  });
+
+  it('never reports a negative outstanding amount for a credit', () => {
+    const credit = { ...FULLY_PAID, net_paid: 5390, balance: -200 };
+    const { booking } = buildCustomSuccessTemplateProps(
+      buildSuccessViewProps(bookingData({ payment_status: 'overpaid' }, credit)),
+    );
+
+    expect(booking.paidAmount).toBe(5390);
+    expect(booking.outstandingAmount).toBe(0);
+  });
+
+  it('shows nothing paid when the balance could not be read', () => {
+    const { booking } = buildCustomSuccessTemplateProps(
+      buildSuccessViewProps(bookingData({}, null)),
+    );
+
+    expect(booking.paidAmount).toBe(0);
+    expect(booking.outstandingAmount).toBe(5190);
   });
 
   it('labels the cash flow from the ?method=cash query parameter', () => {

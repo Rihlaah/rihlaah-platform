@@ -1,16 +1,30 @@
+import { isAppDisabled } from '@/lib/auth/app-disabled';
 import { resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
-import { provisionAccount, ProvisionAccountError } from '@/lib/auth/provision-account';
+import {
+  provisionAccount,
+  ProvisionAccountError,
+  type ProvisionedAccount,
+} from '@/lib/auth/provision-account';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withLoginRollback } from '@/lib/services/auth/provisioned-login';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import { sendGuideEmail } from './guide-email-handler';
-import { upsertGuideRecord, upsertUserRecord } from './guide-profile-creator';
+import { GUIDE_MESSAGES } from './guide-messages';
+import {
+  createdLoginInUse,
+  upsertGuideRecord,
+  type UpsertUserInput,
+  upsertUserRecord,
+} from './guide-profile-creator';
 
 export interface CreateGuideResult {
   success: boolean;
   message: string;
   guideId?: string;
+  /** Card #819: added, but the app has no account pages, so no activation mail went out. */
+  accountPagesMissing?: true;
 }
 
 interface GuideFormData {
@@ -25,8 +39,7 @@ interface AuthorizedCaller {
   authUserId: string;
 }
 
-const ACCOUNT_FAILED_MESSAGE =
-  'Het account van de begeleider kon niet worden aangemaakt. Probeer het later opnieuw.';
+const ACCOUNT_FAILED_MESSAGE = GUIDE_MESSAGES.accountFailed;
 
 async function verifyCallerAuthorization(
   organizationId: string,
@@ -38,22 +51,22 @@ async function verifyCallerAuthorization(
   } = await supabase.auth.getUser();
 
   if (error || !user) {
-    return { success: false, message: 'Niet geautoriseerd. Log opnieuw in.' };
+    return { success: false, message: GUIDE_MESSAGES.notAuthorized };
   }
 
-  const caller = await resolveOrganizerCaller(supabase, user.id);
+  const caller = await resolveOrganizerCaller(supabase, user.id, organizationId);
   if (!caller) {
-    return { success: false, message: 'Je gebruikersprofiel kon niet worden gevonden.' };
+    return { success: false, message: GUIDE_MESSAGES.profileNotFound };
   }
 
   if (!canActAsOrganizer(caller.roles)) {
-    return { success: false, message: 'Alleen organisatoren kunnen begeleiders toevoegen.' };
+    return { success: false, message: GUIDE_MESSAGES.onlyOrganizers };
   }
 
   if (caller.organizationId !== organizationId) {
     return {
       success: false,
-      message: 'Je kunt alleen begeleiders toevoegen voor je eigen organisatie.',
+      message: GUIDE_MESSAGES.ownOrganization,
     };
   }
 
@@ -62,26 +75,49 @@ async function verifyCallerAuthorization(
 
 // The guide flow mails the owner itself (activation or guide-added mail), so
 // the backend's "added to an organization" notice would be a second mail.
-async function resolveAuthUserId(
+function provisionGuideLogin(
   email: string,
   organizationId: string,
   actorAuthUserId: string,
-): Promise<{ authUserId: string; shouldSendActivation: boolean }> {
-  const account = await provisionAccount({
+): Promise<ProvisionedAccount> {
+  return provisionAccount({
     email,
     organizationId,
     role: 'guide',
     actorAuthUserId,
     notifyExistingOwner: false,
   });
-  return { authUserId: account.authUserId, shouldSendActivation: account.neverSignedIn };
+}
+
+// A begeleider that cannot be stored must not leave a login behind that this very
+// request made. Card #817: in a company with its own app this happens when the
+// address is still a begeleider on the Rihlaah login.
+function storeGuide(account: ProvisionedAccount, input: UpsertUserInput): Promise<string> {
+  let ownUserRowId: string | null = null;
+  return withLoginRollback(
+    account,
+    async () => {
+      const user = await upsertUserRecord(input);
+      ownUserRowId = user.inserted ? user.userId : null;
+      return upsertGuideRecord(input);
+    },
+    () => createdLoginInUse({ authUserId: input.authUserId, ownUserRowId }),
+  );
 }
 
 function describeUnexpectedError(error: unknown): string {
+  if (isAppDisabled(error)) {
+    return GUIDE_MESSAGES.appDisabled;
+  }
   if (error instanceof ProvisionAccountError) {
     return ACCOUNT_FAILED_MESSAGE;
   }
-  return error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
+  return error instanceof Error ? error.message : GUIDE_MESSAGES.unexpected;
+}
+
+function addedGuide(message: string, guideId: string): CreateGuideResult {
+  const noMail = message === GUIDE_MESSAGES.addedWithoutAccountPages;
+  return { success: true, message, guideId, ...(noMail ? { accountPagesMissing: true } : {}) };
 }
 
 export async function createGuide(
@@ -94,21 +130,14 @@ export async function createGuide(
       return authResult;
     }
 
-    const { authUserId, shouldSendActivation } = await resolveAuthUserId(
+    const account = await provisionGuideLogin(
       formData.email,
       organizationId,
       authResult.authUserId,
     );
 
-    await upsertUserRecord({
-      authUserId,
-      organizationId,
-      formData,
-      createdByUserId: authResult.actorId,
-    });
-
-    const guideId = await upsertGuideRecord({
-      authUserId,
+    const guideId = await storeGuide(account, {
+      authUserId: account.authUserId,
       organizationId,
       formData,
       createdByUserId: authResult.actorId,
@@ -116,13 +145,14 @@ export async function createGuide(
 
     const message = await sendGuideEmail({
       organizationId,
-      authUserId,
+      authUserId: account.authUserId,
       email: formData.email,
       firstName: formData.first_name,
-      shouldSendActivation,
+      shouldSendActivation: account.neverSignedIn,
+      appId: account.appId,
     });
 
-    return { success: true, message, guideId };
+    return addedGuide(message, guideId);
   } catch (error: unknown) {
     void sendAlert({
       severity: 'P3',

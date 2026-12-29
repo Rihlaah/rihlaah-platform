@@ -1,14 +1,16 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
 import { tripArchivedResponse } from '@/lib/helpers/trip-refusal-response';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import { refreshGroups } from '@/lib/services/trip/trip-group-refresh-service';
 
 import type { NextRequest } from 'next/server';
 
-export async function POST(
+async function handlePost(
   request: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },
 ) {
@@ -21,23 +23,26 @@ export async function POST(
     const result = await refreshGroups(tripId);
 
     if (!result) {
-      return NextResponse.json({ error: 'Trip not found' }, { status: 404 });
+      return NextResponse.json(
+        { error: await serverMessage('errors.tripNotFound') },
+        { status: 404 },
+      );
     }
 
     if (result.pilgrimsAssigned === 0 && result.groupsCreated === 0) {
-      return NextResponse.json({ message: 'No pilgrims to assign to groups' });
+      return NextResponse.json({ message: await serverMessage('messages.noPilgrimsToAssign') });
     }
 
     return NextResponse.json({
-      message: 'Groups refreshed successfully',
+      message: await serverMessage('messages.groupsRefreshed'),
       ...result,
     });
   } catch (error) {
     if (error instanceof TripNotFoundOrForbidden) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      return NextResponse.json({ error: await serverMessage('errors.notFound') }, { status: 404 });
     }
     if (error instanceof Error && error.message === 'TRIP_ARCHIVED') {
-      return tripArchivedResponse();
+      return await tripArchivedResponse();
     }
     void sendAlert({
       severity: 'P3',
@@ -45,6 +50,11 @@ export async function POST(
       title: 'Unhandled error refreshing trip groups',
       tripId,
     });
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'refresh-groups' });
+    return apiError(await serverMessage('errors.internal'), 500, {
+      error: error,
+      context: 'refresh-groups',
+    });
   }
 }
+
+export const POST = withFailedRequestLog('/api/trips/[tripId]/refresh-groups', handlePost);

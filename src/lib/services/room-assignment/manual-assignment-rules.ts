@@ -1,5 +1,5 @@
 import { isTripArchived } from '@/lib/helpers/trip-archive';
-import { TRIP_ARCHIVED_REFUSAL } from '@/lib/services/trip/trip-refusals';
+import { REFUSAL_DUTCH_TEXT, TRIP_ARCHIVED_REFUSAL } from '@/lib/services/trip/trip-refusals';
 
 import type { Gender, RoomGenderType } from './types';
 import type { ArchivableTrip } from '@/lib/helpers/trip-archive';
@@ -18,16 +18,33 @@ import type { TripRefusal } from '@/lib/services/trip/trip-refusals';
  *   are exempt, as they follow their booking's room.
  */
 
-export const ROOM_FULL_REFUSAL: TripRefusal = { code: 'ROOM_FULL', error: 'Deze kamer is vol.' };
+export const ROOM_FULL_REFUSAL: TripRefusal = {
+  code: 'ROOM_FULL',
+  error: REFUSAL_DUTCH_TEXT.roomFull,
+};
 
 const ROOM_GENDER_LOCKED_CODE = 'ROOM_GENDER_LOCKED';
 const MEN_ONLY_REFUSAL: TripRefusal = {
   code: ROOM_GENDER_LOCKED_CODE,
-  error: 'Deze kamer is voor mannen.',
+  error: REFUSAL_DUTCH_TEXT.roomMenOnly,
 };
 const WOMEN_ONLY_REFUSAL: TripRefusal = {
   code: ROOM_GENDER_LOCKED_CODE,
-  error: 'Deze kamer is voor vrouwen.',
+  error: REFUSAL_DUTCH_TEXT.roomWomenOnly,
+};
+
+/** Card #680: the refusals of `rpc_assign_guide_room` that a pilgrim placement never raises. */
+const GUIDE_NOT_ON_TRIP_REFUSAL: TripRefusal = {
+  code: 'GUIDE_NOT_ON_TRIP',
+  error: REFUSAL_DUTCH_TEXT.guideNotOnTrip,
+};
+const GUIDE_ALREADY_IN_ROOM_REFUSAL: TripRefusal = {
+  code: 'GUIDE_ALREADY_IN_ROOM',
+  error: REFUSAL_DUTCH_TEXT.guideAlreadyInRoom,
+};
+const GUIDE_GENDER_UNKNOWN_REFUSAL: TripRefusal = {
+  code: 'GUIDE_GENDER_UNKNOWN',
+  error: REFUSAL_DUTCH_TEXT.guideGenderUnknown,
 };
 
 export interface ManualAssignmentContext {
@@ -73,10 +90,46 @@ const REFUSAL_BY_RPC_MESSAGE: Record<string, TripRefusal> = {
   ROOM_FULL: ROOM_FULL_REFUSAL,
   'ROOM_GENDER_LOCKED:men': MEN_ONLY_REFUSAL,
   'ROOM_GENDER_LOCKED:women': WOMEN_ONLY_REFUSAL,
-  FORBIDDEN: { code: 'FORBIDDEN', error: 'Geen toegang.' },
+  FORBIDDEN: { code: 'FORBIDDEN', error: REFUSAL_DUTCH_TEXT.forbidden },
+  GUIDE_NOT_ON_TRIP: GUIDE_NOT_ON_TRIP_REFUSAL,
+  GUIDE_ALREADY_IN_ROOM: GUIDE_ALREADY_IN_ROOM_REFUSAL,
+  GUIDE_GENDER_UNKNOWN: GUIDE_GENDER_UNKNOWN_REFUSAL,
 };
 
-/** Maps a RAISE message of `rpc_assign_pilgrim_room` to its refusal, else null. */
+export const OTHER_HOTEL_CODE = 'PILGRIM_BOOKED_OTHER_HOTEL';
+
+/** The hotel names of a refused placement, so the screen can ask for the confirmation. */
+export interface OtherHotelNames {
+  hotelName: string;
+  bookedHotelName: string;
+}
+
+export type RoomRefusal = TripRefusal & { otherHotel?: OtherHotelNames };
+
+/** Only the two names leave the server; anything else in the details stays behind. */
+function otherHotelNames(details: string | null | undefined): OtherHotelNames | undefined {
+  try {
+    const parsed = JSON.parse(details ?? '') as Record<string, unknown> | null;
+    const hotelName = parsed?.hotel_name;
+    const bookedHotelName = parsed?.booked_hotel_name;
+    return typeof hotelName === 'string' && typeof bookedHotelName === 'string'
+      ? { hotelName, bookedHotelName }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The refusal of a placement in another hotel than booked, without a confirmation. */
+export function otherHotelRefusal(details: string | null | undefined): RoomRefusal {
+  return {
+    code: OTHER_HOTEL_CODE,
+    error: REFUSAL_DUTCH_TEXT.otherHotelBooked,
+    otherHotel: otherHotelNames(details),
+  };
+}
+
+/** Maps a RAISE message of `rpc_assign_pilgrim_room` or `rpc_assign_guide_room` to its refusal, else null. */
 export function refusalFromRpcMessage(message: string | undefined): TripRefusal | null {
   if (!message) {
     return null;

@@ -23,6 +23,8 @@ function noRoomForGenderSentence(gender: Gender): string {
 const SENTENCE_BY_CODE: Record<UnassignedReasonCode, (reason: UnassignedReason) => string> = {
   NO_ROOM_OF_TYPE: (reason) => noRoomOfTypeSentence(reason.room_type),
   CAPACITY_EXHAUSTED: (reason) => noRoomOfTypeSentence(reason.room_type),
+  ROOM_TYPE_NOT_IN_HOTEL: () =>
+    'Dit hotel heeft geen kamers van het geboekte kamertype. Voeg zo’n kamer toe of wijs handmatig een kamer toe.',
   NO_ROOM_FOR_GENDER: (reason) => noRoomForGenderSentence(reason.gender),
   BOOKING_EXCLUSIVITY_CONFLICT: () =>
     'De reizigers van deze boeking passen niet samen in één kamer. Pas de kamerindeling handmatig aan.',

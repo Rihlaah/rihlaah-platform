@@ -1,9 +1,12 @@
-import { isCelebrityHajjTemplate } from '@/lib/utils/checkout-templates';
+import { normalizeHajjFeatures } from '@/lib/types/hajj-season-features';
+import { isCelebrityHajjTemplate, rendersCustomHajjTemplate } from '@/lib/utils/checkout-templates';
 
 import { CELEBRITY_SEASON_CONTENT } from './celebrity-season-content';
 import { CELEBRITY_BOOK_COPY } from './celebrity-steps-book';
 import { CELEBRITY_PREPARE_COPY } from './celebrity-steps-prepare';
-import { formatDutchDateRange } from './hajj-season-dates';
+import { defaultSeasonContent } from './default-season-content';
+import { defaultStepTemplates } from './default-season-steps';
+import { formatSeasonDateRange } from './hajj-season-dates';
 import { resolveRegistrationState } from './registration-state';
 import {
   interpolateContent,
@@ -11,6 +14,7 @@ import {
   resolveDefaultSteps,
 } from './resolve-season-content';
 import { seasonDisplayLabel } from './season-display-label';
+import { DUTCH_SEASON_LANGUAGE, type SeasonLanguage } from './season-language';
 import { buildSeasonTextVariables } from './season-text-interpolation';
 
 import type {
@@ -31,6 +35,9 @@ export interface PublicSeasonViewInput {
   basePath: string;
   isPreview: boolean;
   now?: Date;
+  // The language of the default texts; Dutch without it. An organization with its own Hajj
+  // template always gets Dutch, whatever is passed (card #703).
+  language?: SeasonLanguage;
 }
 
 const NO_SETTINGS: HajjOrganizationSettingsRow = {
@@ -65,6 +72,13 @@ function toPublicOrganization(
     textColor: row.branding_text_color,
     headerImageUrl: row.branding_header_image_url,
     faviconUrl: row.favicon_url,
+    business: {
+      address: organization.address,
+      postalCode: organization.postal_code,
+      city: organization.city,
+      cocNumber: organization.coc_number,
+      vatNumber: organization.vat_number,
+    },
     analytics: {
       gaMeasurementId: row.ga_measurement_id,
       gtmContainerId: row.gtm_container_id,
@@ -77,9 +91,9 @@ function emptyToNull(value: string | null | undefined): string | null {
   return value && value.trim() ? value.trim() : null;
 }
 
-function toPublicSeason(season: HajjSeasonRow): PublicHajjSeason {
+function toPublicSeason(season: HajjSeasonRow, language: SeasonLanguage): PublicHajjSeason {
   return {
-    label: seasonDisplayLabel(season.label, season.expected_start_date),
+    label: seasonDisplayLabel(season.label, season.expected_start_date, language.locale),
     slug: season.slug,
     hijriYear: season.hijri_year,
     expectedStartDate: season.expected_start_date,
@@ -95,20 +109,27 @@ function toPublicSeason(season: HajjSeasonRow): PublicHajjSeason {
     saudiPartnerNames: (season.saudi_partner_names ?? []).filter((name) => name.trim()),
     passportCopyRequirement: season.passport_copy_requirement,
     photoRequirement: season.photo_requirement,
+    features: normalizeHajjFeatures(season.features),
   };
+}
+
+function languageOf(input: PublicSeasonViewInput, usesOwnTemplate: boolean): SeasonLanguage {
+  return usesOwnTemplate ? DUTCH_SEASON_LANGUAGE : (input.language ?? DUTCH_SEASON_LANGUAGE);
 }
 
 /** Pure: row data in, the view the pages render out. No database ids. */
 export function buildPublicHajjSeasonView(input: PublicSeasonViewInput): PublicHajjSeasonView {
   const organization = toPublicOrganization(input.organization, input.settings);
-  const season = toPublicSeason(input.season);
   const isCelebrity = isCelebrityHajjTemplate(organization.checkoutTemplate);
+  const language = languageOf(input, rendersCustomHajjTemplate(organization.checkoutTemplate));
+  const season = toPublicSeason(input.season, language);
   const variables = buildSeasonTextVariables({
     organizationName: organization.name,
     seasonLabel: season.label,
     hijriYear: season.hijriYear,
-    dates: formatDutchDateRange(season.expectedStartDate, season.expectedEndDate),
+    dates: formatSeasonDateRange(season.expectedStartDate, season.expectedEndDate, language.locale),
     partnerNames: season.saudiPartnerNames,
+    language,
   });
   if (isCelebrity && season.saudiPartnerNames.length === 0) {
     variables.partnerLine = 'We laten je weten welke aanbieder je kiest.';
@@ -119,12 +140,16 @@ export function buildPublicHajjSeasonView(input: PublicSeasonViewInput): PublicH
     season,
     registrationState: resolveRegistrationState(season, input.now),
     content: interpolateContent(
-      mergeSeasonContent(input.season.content, isCelebrity ? CELEBRITY_SEASON_CONTENT : undefined),
+      mergeSeasonContent(
+        input.season.content,
+        isCelebrity ? CELEBRITY_SEASON_CONTENT : defaultSeasonContent(language.translate),
+      ),
       variables,
     ),
     steps: resolveDefaultSteps(
       variables,
       isCelebrity ? { ...CELEBRITY_PREPARE_COPY, ...CELEBRITY_BOOK_COPY } : undefined,
+      defaultStepTemplates(language.translate),
     ),
     basePath: input.basePath,
     isPreview: input.isPreview,

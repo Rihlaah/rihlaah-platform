@@ -3,10 +3,16 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
   BookingNotFoundError,
+  BookingRefusalError,
   BookingRpcError,
   BookingTokenError,
   BookingValidationError,
 } from './booking-errors';
+import {
+  assertPersonsWithinScope,
+  bookingPilgrimIdsOf,
+  fetchCompletionTokenScope,
+} from './completion-token-scope';
 
 import type {
   SaveDraftParams,
@@ -18,6 +24,12 @@ import type {
 // --- Save Draft ---
 
 export async function saveDraft(params: SaveDraftParams): Promise<SaveDraftResult> {
+  const scope = await fetchCompletionTokenScope(params.token);
+  assertPersonsWithinScope({
+    scope,
+    submittedIds: bookingPilgrimIdsOf(params.pilgrims),
+    requireAll: false,
+  });
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase.rpc('rpc_save_booking_draft', {
     p_token: params.token,
@@ -34,9 +46,28 @@ export async function saveDraft(params: SaveDraftParams): Promise<SaveDraftResul
   return buildSaveDraftResult(data[0]);
 }
 
+const DRAFT_RPC_ERRORS: ReadonlyArray<{ markers: string[]; build: () => Error }> = [
+  {
+    markers: ['TOKEN_NOT_FOUND', 'TOKEN_EXPIRED'],
+    build: () => new BookingTokenError({ key: 'public.completeProfile.api.invalidLink' }),
+  },
+  {
+    markers: ['BOOKING_VERSION_CONFLICT', 'Version mismatch'],
+    build: () => new BookingRefusalError('BOOKING_VERSION_CONFLICT'),
+  },
+  {
+    markers: ['BOOKING_PILGRIM_NOT_IN_TOKEN'],
+    build: () =>
+      new BookingValidationError({ key: 'public.completeProfile.api.personsOutOfScope' }),
+  },
+];
+
 function throwDraftRpcError(message: string | undefined): never {
-  if (message?.includes('TOKEN_NOT_FOUND') || message?.includes('TOKEN_EXPIRED')) {
-    throw new BookingTokenError('Ongeldige of verlopen link');
+  const known = DRAFT_RPC_ERRORS.find((entry) =>
+    entry.markers.some((marker) => message?.includes(marker)),
+  );
+  if (known) {
+    throw known.build();
   }
   throw new BookingRpcError('Er is een fout opgetreden bij het opslaan van de gegevens');
 }
@@ -106,13 +137,13 @@ export function validateUploadInput(params: UploadDraftParams): void {
     throw new BookingValidationError('Booking pilgrim ID is required');
   }
   if (!params.file) {
-    throw new BookingValidationError('Geen bestand geupload');
+    throw new BookingValidationError({ key: 'public.completeProfile.api.noFile' });
   }
 }
 
 function assertTokenNotUsed(usedAt: string | null): void {
   if (usedAt) {
-    throw new BookingTokenError('Ongeldige of verlopen link');
+    throw new BookingTokenError({ key: 'public.completeProfile.api.invalidLink' });
   }
 }
 
@@ -128,11 +159,11 @@ export async function validateTokenAndPilgrimOwnership(input: {
     .single();
 
   if (error || !data) {
-    throw new BookingTokenError('Ongeldige of verlopen link');
+    throw new BookingTokenError({ key: 'public.completeProfile.api.invalidLink' });
   }
   assertTokenNotUsed(data.used_at as string | null);
   if (data.expires_at && new Date(data.expires_at as string) < new Date()) {
-    throw new BookingTokenError('Link is verlopen');
+    throw new BookingTokenError({ key: 'public.completeProfile.api.linkExpired' });
   }
 
   const { data: pilgrim, error: pilgrimError } = await supabase
@@ -145,17 +176,19 @@ export async function validateTokenAndPilgrimOwnership(input: {
   if (pilgrimError || !pilgrim) {
     throw new BookingNotFoundError('Booking pilgrim niet gevonden');
   }
+  const scope = await fetchCompletionTokenScope(input.token);
+  assertPersonsWithinScope({ scope, submittedIds: [input.bookingPilgrimId], requireAll: false });
 }
 
 function validateFileType(file: File): void {
   if (!ALLOWED_FILE_TYPES.includes(file.type)) {
-    throw new BookingValidationError('Alleen PDF en afbeeldingen zijn toegestaan');
+    throw new BookingValidationError({ key: 'public.completeProfile.api.fileTypeNotAllowed' });
   }
 }
 
 function validateFileSize(file: File): void {
   if (file.size > MAX_FILE_SIZE_BYTES) {
-    throw new BookingValidationError('Bestand is te groot. Maximum grootte is 10MB');
+    throw new BookingValidationError({ key: 'pilgrims.messages.documentTooLarge' });
   }
 }
 

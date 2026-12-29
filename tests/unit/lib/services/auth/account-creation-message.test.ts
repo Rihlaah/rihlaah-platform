@@ -16,6 +16,11 @@ describe('describeAccountCreationRefusal', () => {
     );
   });
 
+  it('shows why a disabled app takes no new people (card #819)', () => {
+    const body = { code: 'APP_DISABLED', error: 'De app is uitgeschakeld.' };
+    expect(describeAccountCreationRefusal({ status: 409, body }, FALLBACK)).toBe(body.error);
+  });
+
   it('turns English or database text into the fallback', () => {
     expect(
       describeAccountCreationRefusal(

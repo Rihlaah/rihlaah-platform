@@ -1,29 +1,21 @@
 // Organizer action: turns a dependent pilgrim (booked under the main booker's
 // account) into an independent one with its own auth account, email and
-// mobile number, then activates that account like booking completion does.
+// mobile number, then starts its app access like booking completion does.
 
-import { getOrganizationBranding } from '@/lib/actions/branding';
+import { APP_DISABLED_CODE, isAppDisabled } from '@/lib/auth/app-disabled';
 import { provisionAccount } from '@/lib/auth/provision-account';
 import { sendAlert } from '@/lib/monitoring/alert';
+import { getsStartMail, startAppAccessOfPilgrim } from '@/lib/services/app-access/start-app-access';
 import { fetchPilgrim } from '@/lib/services/pilgrim/passport-update-link-service';
-import {
-  checkUserIsActive,
-  ensurePublicUser,
-  findPilgrimUserRecord,
-  sendActivationEmail,
-  updatePilgrimStatus,
-} from '@/lib/services/pilgrim/pilgrim-account-service';
-import {
-  computeWindowStatus,
-  fetchUpcomingTripName,
-} from '@/lib/services/pilgrim/reinvite-service';
+import { ensurePublicUser } from '@/lib/services/pilgrim/pilgrim-account-service';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { formatDateDutch } from '@/lib/utils/date-utils';
 import { makeIndependentSchema } from '@/lib/validations/pilgrim.schema';
 
 import type { PilgrimRecord } from '@/lib/services/pilgrim/passport-update-link-service';
-import type { ActivationMailOutcome } from '@/lib/services/pilgrim/pilgrim-account-service';
+import type { PilgrimAppStatus } from '@/lib/types/app-access';
 import type { MakeIndependentInput } from '@/lib/validations/pilgrim.schema';
 
 // --- Types ---
@@ -55,13 +47,16 @@ const PILGRIM_NOT_FOUND_MESSAGE = 'Pelgrim niet gevonden.';
 const NOT_DEPENDENT_MESSAGE = 'Deze pelgrim is geen afhankelijke pelgrim.';
 const EMAIL_IN_USE_MESSAGE = 'Dit e-mailadres is al in gebruik binnen de organisatie.';
 const GENERIC_ERROR_MESSAGE = 'Gebruikersaccount aanmaken is mislukt. Probeer het later opnieuw.';
+const APP_DISABLED_MESSAGE =
+  'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.';
 const SUCCESS_PREFIX = 'De pelgrim is onafhankelijk gemaakt.';
-const ACTIVATION_FAILED_MESSAGE = `${SUCCESS_PREFIX} Het versturen van de activatiemail is mislukt; gebruik "Activatielink opnieuw versturen" om het nogmaals te proberen.`;
+const START_MAIL_DELAYED_MESSAGE = `${SUCCESS_PREFIX} De startmail voor de app kon nu niet worden verstuurd; dat wordt vannacht opnieuw geprobeerd.`;
 
 const RPC_ERROR_MESSAGES: Record<string, string> = {
   NOT_DEPENDENT: NOT_DEPENDENT_MESSAGE,
   EMAIL_IN_USE: EMAIL_IN_USE_MESSAGE,
   AUTH_USER_IN_USE: 'Dit account is al gekoppeld aan een andere pelgrim in deze organisatie.',
+  [APP_DISABLED_CODE]: APP_DISABLED_MESSAGE,
   FORBIDDEN: 'Je hebt geen toegang tot deze pelgrim.',
   PILGRIM_NOT_FOUND: PILGRIM_NOT_FOUND_MESSAGE,
 };
@@ -200,14 +195,14 @@ async function provisionOwnAccount({
   email,
   actorAuthUserId,
 }: ProvisionRequest): Promise<ProvisionedAccount> {
-  const { authUserId, created } = await provisionAccount({
+  const { authUserId, appId, created } = await provisionAccount({
     email,
     organizationId: pilgrim.organization_id,
     role: 'pilgrim',
     actorAuthUserId,
   });
   await ensurePublicUser({
-    authUserId,
+    login: { authUserId, appId },
     email,
     organizationId: pilgrim.organization_id,
     firstName: pilgrim.first_name ?? '',
@@ -229,7 +224,10 @@ async function relinkPilgrim(
     p_mobile: request.mobile,
     p_country_code: request.countryCode,
   });
-  return error ? error.message || GENERIC_ERROR_MESSAGE : null;
+  if (!error) {
+    return null;
+  }
+  return isAppDisabled(error) ? APP_DISABLED_CODE : error.message || GENERIC_ERROR_MESSAGE;
 }
 
 function mapRpcErrorMessage(rpcErrorMessage: string): string {
@@ -255,79 +253,53 @@ async function handleRelinkFailure(
   return failure(mapRpcErrorMessage(rpcErrorMessage));
 }
 
-// --- Activation ---
+// --- App access ---
 
-interface ActivationContext {
+interface AccessContext {
   pilgrimId: string;
   organizationId: string;
   email: string;
-  firstName: string;
 }
 
-async function sendInvitation(
-  context: ActivationContext,
-  userId: string,
-): Promise<ActivationMailOutcome> {
-  const [{ branding }, tripName] = await Promise.all([
-    getOrganizationBranding(context.organizationId),
-    fetchUpcomingTripName(context.pilgrimId),
-  ]);
-  return sendActivationEmail({
-    userId,
-    email: context.email,
-    firstName: context.firstName,
-    tripName: tripName ?? '',
-    organizationId: context.organizationId,
-    branding,
-  });
+/** Why the start mail does not go out now, from the first trip that can still give access. */
+function describePendingInvitation(statuses: PilgrimAppStatus[]): string {
+  const { accessFrom } = statuses.find(({ reason }) => reason === 'too_early') ?? {};
+  if (accessFrom) {
+    return `${SUCCESS_PREFIX} De uitnodiging wordt verstuurd vanaf ${formatDateDutch(accessFrom)}.`;
+  }
+  if (statuses.some(({ reason }) => reason === 'deposit_open')) {
+    return `${SUCCESS_PREFIX} De uitnodiging volgt zodra de aanbetaling is voldaan.`;
+  }
+  return `${SUCCESS_PREFIX} De uitnodiging volgt zodra de pelgrim toegang heeft tot een reis.`;
 }
 
-function describeInvitationOutcome(outcome: ActivationMailOutcome, email: string): string {
-  if (outcome === 'already_activated') {
-    return `${SUCCESS_PREFIX} Dit account is al geactiveerd; de pelgrim logt in met het bestaande wachtwoord.`;
+async function startAccess({ pilgrimId, organizationId, email }: AccessContext): Promise<string> {
+  const { statuses, withoutAccountPages } = await startAppAccessOfPilgrim(
+    organizationId,
+    pilgrimId,
+  );
+  if (withoutAccountPages.has(pilgrimId)) {
+    return `${SUCCESS_PREFIX} Er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.`;
   }
-  if (outcome === 'no_link') {
-    return ACTIVATION_FAILED_MESSAGE;
-  }
-  return `${SUCCESS_PREFIX} De activatiemail is verstuurd naar ${email}.`;
+  return statuses.some(getsStartMail)
+    ? `${SUCCESS_PREFIX} De startmail voor de app wordt verstuurd naar ${email}.`
+    : describePendingInvitation(statuses);
 }
 
-async function describePendingInvitation(pilgrimId: string): Promise<string> {
-  const { availableFrom } = await computeWindowStatus(pilgrimId);
-  if (!availableFrom) {
-    return `${SUCCESS_PREFIX} De uitnodiging volgt zodra het reisvenster van een reis opent.`;
-  }
-  return `${SUCCESS_PREFIX} De uitnodiging wordt verstuurd vanaf ${availableFrom}.`;
-}
-
-async function activateAndInvite(context: ActivationContext): Promise<string> {
-  const { pilgrimId, organizationId } = context;
-  const userRecord = await findPilgrimUserRecord({ pilgrimId, organizationId });
-  if (!userRecord) {
-    return 'De pelgrim is onafhankelijk gemaakt, maar het gebruikersaccount kon niet worden geactiveerd.';
-  }
-  await updatePilgrimStatus(userRecord.id, organizationId);
-  if (!(await checkUserIsActive(userRecord.id))) {
-    return describePendingInvitation(pilgrimId);
-  }
-  const outcome = await sendInvitation(context, userRecord.id);
-  return describeInvitationOutcome(outcome, context.email);
-}
-
-// The pilgrim is already relinked at this point, so a failed activation or
-// mail must not read as a failed action: a retry would hit NOT_DEPENDENT.
-async function activateOrExplain(context: ActivationContext): Promise<string> {
+// The pilgrim is already relinked at this point, so a failed start must not
+// read as a failed action: a retry would hit NOT_DEPENDENT.
+async function startAccessOrExplain(context: AccessContext): Promise<string> {
   try {
-    return await activateAndInvite(context);
+    return await startAccess(context);
   } catch (error) {
-    console.error('[make-independent] activation failed after relink:', error);
+    console.error('[make-independent] starting the app access failed after relink:', error);
     void sendAlert({
       severity: 'P3',
       eventKey: 'actions.make-pilgrim-independent.activation-failed',
-      title: 'Pilgrim relinked but activation or activation mail failed',
+      title: 'Pilgrim relinked but the start mail was not started',
       context: { pilgrimId: context.pilgrimId },
     });
-    return ACTIVATION_FAILED_MESSAGE;
+    return START_MAIL_DELAYED_MESSAGE;
   }
 }
 
@@ -360,11 +332,10 @@ async function linkOwnAccount(
   if (rpcErrorMessage !== null) {
     return handleRelinkFailure(rpcErrorMessage, account);
   }
-  const message = await activateOrExplain({
+  const message = await startAccessOrExplain({
     pilgrimId: request.pilgrimId,
     organizationId: pilgrim.organization_id,
     email: request.email,
-    firstName: pilgrim.first_name ?? '',
   });
   return { success: true, message };
 }
@@ -372,6 +343,9 @@ async function linkOwnAccount(
 function handleUnexpectedError(error: unknown, pilgrimId: string): MakeIndependentResult {
   if (error instanceof OrgAccessError) {
     throw error;
+  }
+  if (isAppDisabled(error)) {
+    return failure(APP_DISABLED_MESSAGE);
   }
   console.error('[make-independent] failed:', error);
   void sendAlert({

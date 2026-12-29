@@ -1,15 +1,18 @@
 'use client';
 
-import 'dayjs/locale/nl';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
-import { useEffect, useState } from 'react';
+import { formatDateOnly } from '@/lib/utils/time-zone/date-only';
+import { useActivityFormZone } from '@/hooks/useActivityFormZone';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
-import dayjs from 'dayjs';
-
+import ActivityTimeZoneRow, { ActivityDeadlineZoneNote } from './ActivityTimeZoneRow';
 import StandardModal from './StandardModal';
 
-// Set Dutch locale for dayjs
-dayjs.locale('nl');
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
+import type { StayZone, StayZoneSource } from '@/lib/utils/time-zone/stay-zone';
 
 interface Activity {
   id: string;
@@ -21,6 +24,8 @@ interface Activity {
   is_manual?: boolean;
   activity_type?: string;
   deadline_time?: string | null;
+  /** IANA zone of the place where the activity happens. */
+  time_zone?: string | null;
   send_notification?: boolean;
   show_in_schedule?: boolean;
   response_type?: string | null;
@@ -37,22 +42,20 @@ interface ActivityEditModalProps {
   isCreateMode?: boolean;
   selectedDate?: string;
   tripId?: string;
+  /** The trip's accommodations: the zone of the stay on the activity date feeds the Tijdzone hint. */
+  stays?: StayZoneSource[];
 }
 
-const ACTIVITY_TYPES = [
-  { value: 'Actie', label: 'Actie' },
-  { value: 'Vlucht', label: 'Vlucht' },
-  { value: 'Verblijf', label: 'Verblijf' },
-  { value: 'Transport', label: 'Transport' },
-  { value: 'Excursie', label: 'Excursie' },
-];
+// The values are stored as they are (Dutch type names, response codes); only
+// the label shown follows the language.
+const ACTIVITY_TYPES = ['Actie', 'Vlucht', 'Verblijf', 'Transport', 'Excursie'];
 
 const REACTIE_TYPES = [
-  { value: 'no_response', label: 'Geen reactie vereist' },
-  { value: 'mark_read', label: 'Markeren als gelezen' },
-  { value: 'mark_done', label: 'Markeren als gedaan' },
-  { value: 'confirm_presence', label: 'Aanwezigheid bevestigen' },
-  { value: 'participation_choice', label: 'Deelnamekeuze' },
+  'no_response',
+  'mark_read',
+  'mark_done',
+  'confirm_presence',
+  'participation_choice',
 ];
 
 interface DoelgroepOption {
@@ -60,27 +63,37 @@ interface DoelgroepOption {
   label: string;
 }
 
-const BASE_DOELGROEP_OPTIONS: DoelgroepOption[] = [
-  { value: 'all', label: 'Alle pelgrims' },
-  { value: 'men', label: 'Mannen' },
-  { value: 'women', label: 'Vrouwen' },
-  { value: 'extra_care', label: 'Extra begeleiding' },
-];
+const BASE_DOELGROEP_VALUES = ['all', 'men', 'women', 'extra_care'];
 
-function buildDoelgroepOptions(groups: { id: string; group_name: string }[]): DoelgroepOption[] {
-  const options = [...BASE_DOELGROEP_OPTIONS];
+interface TripGroupName {
+  id: string;
+  group_name: string;
+}
+
+function buildDoelgroepOptions(groups: TripGroupName[], translate: Translate): DoelgroepOption[] {
+  const options = BASE_DOELGROEP_VALUES.map((value) => ({
+    value,
+    label: translate(`targets.${value}`),
+  }));
   for (const group of groups) {
     options.push(
       { value: `group:${group.id}`, label: group.group_name },
-      { value: `men_group:${group.id}`, label: `Mannen ${group.group_name}` },
-      { value: `women_group:${group.id}`, label: `Vrouwen ${group.group_name}` },
+      {
+        value: `men_group:${group.id}`,
+        label: translate('targets.menGroup', { group: group.group_name }),
+      },
+      {
+        value: `women_group:${group.id}`,
+        label: translate('targets.womenGroup', { group: group.group_name }),
+      },
     );
   }
   return options;
 }
 
 function useDoelgroepOptions(tripId?: string): DoelgroepOption[] {
-  const [options, setOptions] = useState<DoelgroepOption[]>(BASE_DOELGROEP_OPTIONS);
+  const translate = useTranslations('trips.activity');
+  const [groups, setGroups] = useState<TripGroupName[]>([]);
 
   useEffect(() => {
     if (!tripId) {
@@ -92,7 +105,7 @@ function useDoelgroepOptions(tripId?: string): DoelgroepOption[] {
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { groups?: { id: string; group_name: string }[] } | null) => {
         if (!cancelled && data) {
-          setOptions(buildDoelgroepOptions(data.groups ?? []));
+          setGroups(data.groups ?? []);
         }
       })
       .catch(() => {});
@@ -102,7 +115,7 @@ function useDoelgroepOptions(tripId?: string): DoelgroepOption[] {
     };
   }, [tripId]);
 
-  return options;
+  return useMemo(() => buildDoelgroepOptions(groups, translate), [groups, translate]);
 }
 
 const DEFAULT_FORM_DATA = {
@@ -113,9 +126,10 @@ const DEFAULT_FORM_DATA = {
   description: '',
   deadline: '',
   verzendNotificatie: false,
-  toonInSchema: true,
   typeReactie: 'no_response',
   target_group: 'all',
+  // '' = the organiser has not picked a zone yet: the default for the form applies.
+  time_zone: '',
 };
 
 type FormData = typeof DEFAULT_FORM_DATA;
@@ -138,15 +152,16 @@ function buildFormDataFromActivity(activity: Activity): FormData {
     description: activity.description,
     deadline: activity.deadline_time || '',
     verzendNotificatie: activity.send_notification || false,
-    toonInSchema: activity.show_in_schedule !== false,
     typeReactie: activity.response_type || 'no_response',
     target_group: activity.target_group || 'all',
+    time_zone: '',
   };
 }
 
 function buildCreateActivityPayload(
   formData: FormData,
   existingActivity: Activity | null,
+  timeZone: string,
 ): Omit<Activity, 'id'> {
   return {
     trip_id: existingActivity?.trip_id || '',
@@ -157,14 +172,19 @@ function buildCreateActivityPayload(
     activity_type: formData.activiteitstype,
     deadline_time: formData.deadline || null,
     send_notification: formData.verzendNotificatie,
-    show_in_schedule: formData.toonInSchema,
+    show_in_schedule: true,
     response_type: formData.typeReactie,
     target_group: formData.target_group,
+    time_zone: timeZone,
     is_manual: true,
   };
 }
 
-function buildUpdatedActivityPayload(formData: FormData, activity: Activity): Activity {
+function buildUpdatedActivityPayload(
+  formData: FormData,
+  activity: Activity,
+  timeZone: string,
+): Activity {
   return {
     ...activity,
     date: formData.datum,
@@ -174,25 +194,68 @@ function buildUpdatedActivityPayload(formData: FormData, activity: Activity): Ac
     activity_type: formData.activiteitstype,
     deadline_time: formData.deadline || null,
     send_notification: formData.verzendNotificatie,
-    show_in_schedule: formData.toonInSchema,
+    show_in_schedule: true,
     response_type: formData.typeReactie,
     target_group: formData.target_group,
+    time_zone: timeZone,
     is_manual: activity.is_manual !== undefined ? activity.is_manual : true,
   };
 }
 
-function useActivityFormState() {
+function useActivityFormState(
+  activity: Activity | null,
+  isCreateMode: boolean,
+  selectedDate: string | undefined,
+) {
   const [formData, setFormData] = useState<FormData>(DEFAULT_FORM_DATA);
+
+  useEffect(() => {
+    if (isCreateMode) {
+      setFormData({ ...DEFAULT_FORM_DATA, datum: selectedDate || '' });
+    } else if (activity) {
+      setFormData(buildFormDataFromActivity(activity));
+    }
+  }, [activity, isCreateMode, selectedDate]);
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  return { formData, setFormData, handleInputChange };
+  return { formData, handleInputChange };
+}
+
+interface ActivityFormModelOptions {
+  activity: Activity | null;
+  isCreateMode: boolean;
+  selectedDate: string | undefined;
+  stays: StayZoneSource[];
+}
+
+// Form values plus the zone to show and save (contract 2.4).
+function useActivityFormModel({
+  activity,
+  isCreateMode,
+  selectedDate,
+  stays,
+}: ActivityFormModelOptions) {
+  const { formData, handleInputChange } = useActivityFormState(
+    activity,
+    isCreateMode,
+    selectedDate,
+  );
+  const { timeZone, stay } = useActivityFormZone({
+    date: formData.datum,
+    chosenZone: formData.time_zone,
+    storedZone: activity?.time_zone,
+    isNewItem: isCreateMode,
+    stays,
+  });
+  return { formData, handleInputChange, timeZone, stay };
 }
 
 interface UseActivitySaveHandlersOptions {
   formData: FormData;
+  timeZone: string;
   activity: Activity | null;
   isCreateMode: boolean;
   onSave: (updated: Activity) => void;
@@ -203,6 +266,7 @@ interface UseActivitySaveHandlersOptions {
 
 function useActivitySaveHandlers({
   formData,
+  timeZone,
   activity,
   isCreateMode,
   onSave,
@@ -216,7 +280,7 @@ function useActivitySaveHandlers({
   const handleSave = async () => {
     setIsLoading(true);
     try {
-      await performSave({ formData, activity, isCreateMode, onSave, onCreate });
+      await performSave({ formData, timeZone, activity, isCreateMode, onSave, onCreate });
       onClose();
     } catch {
       // intentionally ignored
@@ -245,6 +309,7 @@ function useActivitySaveHandlers({
 
 interface PerformSaveOptions {
   formData: FormData;
+  timeZone: string;
   activity: Activity | null;
   isCreateMode: boolean;
   onSave: (updated: Activity) => void;
@@ -253,20 +318,27 @@ interface PerformSaveOptions {
 
 async function performSave({
   formData,
+  timeZone,
   activity,
   isCreateMode,
   onSave,
   onCreate,
 }: PerformSaveOptions) {
   if (isCreateMode && onCreate) {
-    await onCreate(buildCreateActivityPayload(formData, activity));
+    await onCreate(buildCreateActivityPayload(formData, activity, timeZone));
   } else if (activity) {
-    await onSave(buildUpdatedActivityPayload(formData, activity));
+    await onSave(buildUpdatedActivityPayload(formData, activity, timeZone));
   }
 }
 
-function formatDateInDutch(dateString: string) {
-  return dayjs(dateString).format('dddd DD MMMM YYYY');
+function formatActivityDate(dateString: string, locale: EnabledLocale): string {
+  const weekday = formatDateOnly(dateString, { weekday: 'long' }, locale);
+  const date = formatDateOnly(
+    dateString,
+    { day: '2-digit', month: 'long', year: 'numeric' },
+    locale,
+  );
+  return weekday ? `${weekday} ${date}` : '';
 }
 
 function resolveDisplayDate(isCreateMode: boolean, selectedDate?: string, activityDate?: string) {
@@ -285,6 +357,8 @@ interface ActivityModalLayoutProps {
   isLoading: boolean;
   isDeleting: boolean;
   doelgroepOptions: DoelgroepOption[];
+  timeZone: string;
+  stay: StayZone | null;
   onInputChange: FieldChangeHandler;
   onSave: () => void;
   onDelete: () => void;
@@ -299,25 +373,33 @@ function ActivityModalLayout({
   isLoading,
   isDeleting,
   doelgroepOptions,
+  timeZone,
+  stay,
   onInputChange,
   onSave,
   onDelete,
   onClose,
 }: ActivityModalLayoutProps) {
+  const translate = useTranslations('trips.activity');
+  const locale = useAppLocale();
   const isSaveDisabled = computeIsSaveDisabled(isLoading, formData);
   return (
     <StandardModal
       isOpen={isOpen}
-      title={isCreateMode ? 'Nieuwe activiteit' : 'Activiteit bewerken'}
+      title={isCreateMode ? translate('titleNew') : translate('titleEdit')}
       onClose={onClose}
       showCloseButton={false}
       maxWidth="2xl"
       titleAlign="left"
     >
-      <p className="-mt-6 mb-6 text-left text-gray-600">{formatDateInDutch(displayDate)}</p>
+      <p className="-mt-6 mb-6 text-start text-gray-600">
+        {formatActivityDate(displayDate, locale)}
+      </p>
       <ActivityFormFields
         formData={formData}
         doelgroepOptions={doelgroepOptions}
+        timeZone={timeZone}
+        stay={stay}
         onInputChange={onInputChange}
       />
       <ActivityFormActions
@@ -346,31 +428,36 @@ function ActivityCategoryAndTitleRow({
   titel,
   onInputChange,
 }: CategoryAndTitleRowProps) {
+  const translate = useTranslations('trips.activity');
   return (
     <div className="grid grid-cols-2 items-center gap-6">
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Categorie</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          {translate('fields.category')}
+        </label>
         <select
           value={activiteitstype}
           onChange={(e) => onInputChange('activiteitstype', e.target.value)}
           className={INPUT_CLASS}
-          title="Categorie"
+          title={translate('fields.category')}
         >
           {ACTIVITY_TYPES.map((type) => (
-            <option key={type.value} value={type.value}>
-              {type.label}
+            <option key={type} value={type}>
+              {translate(`types.${type}`)}
             </option>
           ))}
         </select>
       </div>
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Titel</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          {translate('fields.title')}
+        </label>
         <input
           type="text"
           value={titel}
           onChange={(e) => onInputChange('titel', e.target.value)}
           className={INPUT_CLASS}
-          title="Titel"
+          title={translate('fields.title')}
         />
       </div>
     </div>
@@ -384,26 +471,31 @@ interface DateAndTimeRowProps {
 }
 
 function ActivityDateAndTimeRow({ datum, starttijd, onInputChange }: DateAndTimeRowProps) {
+  const translate = useTranslations('trips.activity.fields');
   return (
     <div className="grid grid-cols-2 items-center gap-6">
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Datum</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">{translate('date')}</label>
         <input
           type="date"
           value={datum}
           onChange={(e) => onInputChange('datum', e.target.value)}
           className={INPUT_CLASS}
-          title="Datum"
+          title={translate('date')}
+          dir="ltr"
         />
       </div>
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Starttijd</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          {translate('startTime')}
+        </label>
         <input
           type="time"
           value={starttijd}
           onChange={(e) => onInputChange('starttijd', e.target.value)}
           className={INPUT_CLASS}
-          title="Starttijd"
+          title={translate('startTime')}
+          dir="ltr"
         />
       </div>
     </div>
@@ -412,42 +504,51 @@ function ActivityDateAndTimeRow({ datum, starttijd, onInputChange }: DateAndTime
 
 interface DeadlineRowProps {
   deadline: string;
+  timeZone: string;
+  date: string;
   onInputChange: FieldChangeHandler;
 }
 
-function ActivityDeadlineRow({ deadline, onInputChange }: DeadlineRowProps) {
+function ActivityDeadlineRow({ deadline, timeZone, date, onInputChange }: DeadlineRowProps) {
+  const translate = useTranslations('trips.activity.fields');
   return (
-    <div className="grid grid-cols-2 items-center gap-6">
+    <div
+      className="grid grid-cols-1 items-end gap-x-6 gap-y-2 sm:grid-cols-2"
+      data-testid="activity-deadline-row"
+    >
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Deadline (optioneel)</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          {translate('deadline')}
+        </label>
         <input
           type="time"
           value={deadline}
           onChange={(e) => onInputChange('deadline', e.target.value)}
           className={INPUT_CLASS}
-          title="Deadline"
+          title={translate('deadlineShort')}
+          dir="ltr"
         />
       </div>
-      <div></div>
+      <div className="sm:pb-2.5">
+        <ActivityDeadlineZoneNote zone={timeZone} date={date} />
+      </div>
     </div>
   );
 }
 
 interface SendMethodRowProps {
   verzendNotificatie: boolean;
-  toonInSchema: boolean;
   onInputChange: FieldChangeHandler;
 }
 
-function ActivitySendMethodRow({
-  verzendNotificatie,
-  toonInSchema,
-  onInputChange,
-}: SendMethodRowProps) {
+function ActivitySendMethodRow({ verzendNotificatie, onInputChange }: SendMethodRowProps) {
+  const translate = useTranslations('trips.activity.fields');
   return (
     <div className="grid grid-cols-2 items-center gap-6">
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Verzendmethode</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          {translate('sendMethod')}
+        </label>
         <div className="space-y-2">
           <label className="flex items-center">
             <input
@@ -455,19 +556,9 @@ function ActivitySendMethodRow({
               checked={verzendNotificatie}
               onChange={(e) => onInputChange('verzendNotificatie', e.target.checked)}
               className={CHECKBOX_CLASS}
-              title="Stuur notificatie"
+              title={translate('sendNotification')}
             />
-            <span className="ml-2 text-sm text-gray-700">Stuur notificatie</span>
-          </label>
-          <label className="flex items-center">
-            <input
-              type="checkbox"
-              checked={toonInSchema}
-              onChange={(e) => onInputChange('toonInSchema', e.target.checked)}
-              className={CHECKBOX_CLASS}
-              title="Toon in reisschema"
-            />
-            <span className="ml-2 text-sm text-gray-700">Toon in reisschema</span>
+            <span className="ms-2 text-sm text-gray-700">{translate('sendNotification')}</span>
           </label>
         </div>
       </div>
@@ -489,30 +580,35 @@ function ActivityReactieAndDoelgroepRow({
   doelgroepOptions,
   onInputChange,
 }: ReactieAndDoelgroepRowProps) {
+  const translate = useTranslations('trips.activity');
   return (
     <div className="grid grid-cols-2 items-center gap-6">
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Type Reactie</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          {translate('fields.responseType')}
+        </label>
         <select
           value={typeReactie}
           onChange={(e) => onInputChange('typeReactie', e.target.value)}
           className={INPUT_CLASS}
-          title="Type Reactie"
+          title={translate('fields.responseType')}
         >
           {REACTIE_TYPES.map((type) => (
-            <option key={type.value} value={type.value}>
-              {type.label}
+            <option key={type} value={type}>
+              {translate(`responseTypes.${type}`)}
             </option>
           ))}
         </select>
       </div>
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">Doelgroep</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          {translate('fields.targetGroup')}
+        </label>
         <select
           value={target_group}
           onChange={(e) => onInputChange('target_group', e.target.value)}
           className={INPUT_CLASS}
-          title="Doelgroep"
+          title={translate('fields.targetGroup')}
         >
           {doelgroepOptions.map((option) => (
             <option key={option.value} value={option.value}>
@@ -531,15 +627,19 @@ interface DescriptionRowProps {
 }
 
 function ActivityDescriptionRow({ description, onInputChange }: DescriptionRowProps) {
+  const translate = useTranslations('trips.activity.fields');
   return (
     <div>
-      <label className="mb-2 block text-sm font-medium text-gray-700">Omschrijving</label>
+      <label className="mb-2 block text-sm font-medium text-gray-700">
+        {translate('description')}
+      </label>
       <textarea
         value={description}
         onChange={(e) => onInputChange('description', e.target.value)}
         rows={4}
         className={TEXTAREA_CLASS}
-        title="Omschrijving"
+        title={translate('description')}
+        dir="auto"
       />
     </div>
   );
@@ -548,12 +648,16 @@ function ActivityDescriptionRow({ description, onInputChange }: DescriptionRowPr
 interface ActivityFormFieldsProps {
   formData: FormData;
   doelgroepOptions: DoelgroepOption[];
+  timeZone: string;
+  stay: StayZone | null;
   onInputChange: FieldChangeHandler;
 }
 
 function ActivityFormFields({
   formData,
   doelgroepOptions,
+  timeZone,
+  stay,
   onInputChange,
 }: ActivityFormFieldsProps) {
   return (
@@ -568,10 +672,20 @@ function ActivityFormFields({
         starttijd={formData.starttijd}
         onInputChange={onInputChange}
       />
-      <ActivityDeadlineRow deadline={formData.deadline} onInputChange={onInputChange} />
+      <ActivityTimeZoneRow
+        zone={timeZone}
+        date={formData.datum}
+        stay={stay}
+        onChange={(zone) => onInputChange('time_zone', zone)}
+      />
+      <ActivityDeadlineRow
+        deadline={formData.deadline}
+        timeZone={timeZone}
+        date={formData.datum}
+        onInputChange={onInputChange}
+      />
       <ActivitySendMethodRow
         verzendNotificatie={formData.verzendNotificatie}
-        toonInSchema={formData.toonInSchema}
         onInputChange={onInputChange}
       />
       <ActivityReactieAndDoelgroepRow
@@ -604,6 +718,9 @@ function ActivityFormActions({
   onDelete,
   onClose,
 }: ActivityFormActionsProps) {
+  const translate = useTranslations('trips.activity');
+  const translateCommon = useTranslations('common.actions');
+  const translateStatus = useTranslations('common.status');
   return (
     <div className="mt-12 flex items-center justify-between">
       {!isCreateMode && (
@@ -613,17 +730,17 @@ function ActivityFormActions({
           disabled={isDeleting}
           className="rounded-lg bg-red-500 px-6 py-3 text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isDeleting ? 'Verwijderen...' : 'Verwijder'}
+          {isDeleting ? translate('deleting') : translate('delete')}
         </button>
       )}
       {isCreateMode && <div></div>}
-      <div className="flex space-x-4">
+      <div className="flex space-x-4 rtl:space-x-reverse">
         <button
           type="button"
           onClick={onClose}
           className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-gray-700 transition-colors hover:bg-gray-50"
         >
-          Annuleer
+          {translate('cancel')}
         </button>
         <button
           type="button"
@@ -631,7 +748,7 @@ function ActivityFormActions({
           disabled={isSaveDisabled}
           className="rounded-lg bg-yellow-500 px-6 py-3 text-white transition-colors hover:bg-yellow-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isLoading ? 'Opslaan...' : 'Opslaan'}
+          {isLoading ? translateStatus('saving') : translateCommon('save')}
         </button>
       </div>
     </div>
@@ -648,21 +765,19 @@ export default function ActivityEditModal({
   isCreateMode = false,
   selectedDate,
   tripId,
+  stays = [],
 }: ActivityEditModalProps) {
-  const { formData, setFormData, handleInputChange } = useActivityFormState();
-  const resolvedTripId = tripId ?? activity?.trip_id;
-  const doelgroepOptions = useDoelgroepOptions(resolvedTripId);
-
-  useEffect(() => {
-    if (isCreateMode) {
-      setFormData({ ...DEFAULT_FORM_DATA, datum: selectedDate || '' });
-    } else if (activity) {
-      setFormData(buildFormDataFromActivity(activity));
-    }
-  }, [activity, isCreateMode, selectedDate, setFormData]);
+  const { formData, handleInputChange, timeZone, stay } = useActivityFormModel({
+    activity,
+    isCreateMode,
+    selectedDate,
+    stays,
+  });
+  const doelgroepOptions = useDoelgroepOptions(tripId ?? activity?.trip_id);
 
   const { isLoading, isDeleting, handleSave, handleDelete } = useActivitySaveHandlers({
     formData,
+    timeZone,
     activity,
     isCreateMode,
     onSave,
@@ -675,17 +790,17 @@ export default function ActivityEditModal({
     return null;
   }
 
-  const displayDate = resolveDisplayDate(isCreateMode, selectedDate, activity?.date);
-
   return (
     <ActivityModalLayout
       isOpen={isOpen}
       isCreateMode={isCreateMode}
-      displayDate={displayDate}
+      displayDate={resolveDisplayDate(isCreateMode, selectedDate, activity?.date)}
       formData={formData}
       isLoading={isLoading}
       isDeleting={isDeleting}
       doelgroepOptions={doelgroepOptions}
+      timeZone={timeZone}
+      stay={stay}
       onInputChange={handleInputChange}
       onSave={handleSave}
       onDelete={handleDelete}

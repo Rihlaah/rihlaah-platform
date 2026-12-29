@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   deleteGuideDocument,
   DocumentNotFoundError,
@@ -37,7 +39,7 @@ async function assertDocumentOrgAccess(documentId: string): Promise<void> {
   await assertOrgMembership(guide.organization_id);
 }
 
-export async function DELETE(
+async function handleDelete(
   req: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -45,7 +47,10 @@ export async function DELETE(
     const { documentId } = await params;
 
     if (!documentId) {
-      return NextResponse.json({ error: 'Document ID is required' }, { status: 400 });
+      return NextResponse.json(
+        { error: await serverMessage('required.documentId') },
+        { status: 400 },
+      );
     }
 
     await assertDocumentOrgAccess(documentId);
@@ -54,7 +59,7 @@ export async function DELETE(
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof DocumentNotFoundError) {
-      return apiError(API_ERRORS.NOT_FOUND, 404, {
+      return apiError(await serverMessage('errors.resourceNotFound'), 404, {
         error: error,
         context: 'guides-documents-delete',
       });
@@ -62,6 +67,11 @@ export async function DELETE(
     if (error instanceof OrgAccessError) {
       return NextResponse.json({ error: error.publicMessage }, { status: error.status });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'guides-documents-delete' });
+    return apiError(await serverMessage('errors.internal'), 500, {
+      error: error,
+      context: 'guides-documents-delete',
+    });
   }
 }
+
+export const DELETE = withFailedRequestLog('/api/guides/documents/[documentId]', handleDelete);

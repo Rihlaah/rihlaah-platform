@@ -3,11 +3,14 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { useQueryClient } from '@tanstack/react-query';
 
 import { isUnauthorizedFailure, UnauthorizedError } from '@/lib/auth/session-guard';
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
+import { GENDER_OPTIONS, RELATIONSHIP_OPTIONS } from '@/lib/i18n/option-labels';
+import { translatePilgrimMessage } from '@/lib/i18n/pilgrim-messages';
 import { queryKeys } from '@/lib/query-keys';
 import { describeAccountCreationRefusal } from '@/lib/services/auth/account-creation-message';
 import {
@@ -15,6 +18,7 @@ import {
   markPilgrimPhotoFailed,
   markPilgrimPhotoUploading,
 } from '@/lib/services/upload/pilgrim-upload-tracker';
+import { spokenLanguageLabel } from '@/lib/spoken-languages';
 import { readUploadErrorMessage } from '@/lib/utils/backend-error-message';
 import { normalizeEmailAddress } from '@/lib/utils/normalize-email-address';
 import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pilgrim-contact';
@@ -24,9 +28,13 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import OwnAppSignInNotice from '@/components/organizer/OwnAppSignInNotice';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
+import { useOptionLabel } from '@/hooks/useOptionLabel';
+import { useOrganizationSpokenLanguages } from '@/hooks/useOrganizationSpokenLanguages';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
+import { useSpokenLanguageNames } from '@/hooks/useSpokenLanguageNames';
 
 import type { Pilgrim } from '@/lib/types';
 
@@ -52,7 +60,6 @@ interface PilgrimFormData {
   medical_conditions: string;
   wheelchair: boolean;
   preferred_contact_method: string;
-  status: 'active' | 'inactive';
   document_verification_status: 'Complete' | 'Incomplete';
 }
 
@@ -78,11 +85,8 @@ const INITIAL_FORM_DATA: PilgrimFormData = {
   medical_conditions: '',
   wheelchair: false,
   preferred_contact_method: '',
-  status: 'inactive',
   document_verification_status: 'Incomplete',
 };
-
-const CREATE_FAILED_MESSAGE = 'Er is een fout opgetreden bij het aanmaken van de pelgrim';
 
 // Card #587: one server call creates the login, the users row and the
 // pilgrims row (and undoes a login it created when a row fails). The answer
@@ -90,13 +94,13 @@ const CREATE_FAILED_MESSAGE = 'Er is een fout opgetreden bij het aanmaken van de
 async function requestAddPilgrim(input: {
   formData: PilgrimFormData;
   organizationId: string;
+  createFailedMessage: string;
 }): Promise<string> {
   const response = await fetch('/api/pilgrims', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       organization_id: input.organizationId,
-      status: input.formData.status,
       pilgrim: buildPilgrimData(input.formData),
     }),
   });
@@ -110,13 +114,17 @@ async function requestAddPilgrim(input: {
   };
   if (!response.ok || !body.pilgrim_id) {
     throw new Error(
-      describeAccountCreationRefusal({ status: response.status, body }, CREATE_FAILED_MESSAGE),
+      describeAccountCreationRefusal({ status: response.status, body }, input.createFailedMessage),
     );
   }
   return body.pilgrim_id;
 }
 
-async function uploadProfilePhoto(pilgrimId: string, photo: File): Promise<void> {
+async function uploadProfilePhoto(
+  pilgrimId: string,
+  photo: File,
+  failedMessage: string,
+): Promise<void> {
   const photoFormData = new FormData();
   photoFormData.append('file', photo);
   photoFormData.append('pilgrimId', pilgrimId);
@@ -128,14 +136,12 @@ async function uploadProfilePhoto(pilgrimId: string, photo: File): Promise<void>
   });
 
   if (!uploadResponse.ok) {
-    throw new Error(
-      await readUploadErrorMessage(uploadResponse, 'Fout bij het uploaden van de profielfoto'),
-    );
+    throw new Error(await readUploadErrorMessage(uploadResponse, failedMessage));
   }
 }
 
-function describeCreateFailure(err: unknown): string {
-  return err instanceof Error ? err.message : CREATE_FAILED_MESSAGE;
+function describeCreateFailure(err: unknown, createFailedMessage: string): string {
+  return err instanceof Error ? err.message : createFailedMessage;
 }
 
 function buildPilgrimData(
@@ -147,7 +153,10 @@ function buildPilgrimData(
     date_of_birth: formData.date_of_birth,
     nationality: formData.nationality,
     gender: formData.gender as 'male' | 'female',
+    // Card #735: the dropdown holds a spoken-language code. The backend writes its Dutch
+    // name into preferred_language from the first spoken language.
     preferred_language: formData.preferred_language,
+    spoken_languages: formData.preferred_language ? [formData.preferred_language] : [],
     profile_photo_url: formData.profile_photo_url || undefined,
     email: normalizeEmailAddress(formData.email),
     mobile: formData.mobile,
@@ -169,9 +178,16 @@ function buildPilgrimData(
 }
 
 export default function NieuwePelgrimPage() {
+  const translate = useTranslations('pilgrims.new');
+  const translateMessage = useTranslations('pilgrims.messages');
+  const translateCommon = useTranslations('common');
+  const optionLabel = useOptionLabel();
+  const spokenLanguageName = useSpokenLanguageNames();
+  const showMessage = (message: string) => translatePilgrimMessage(message, translateMessage);
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: user, isPending: loading } = useCurrentUser();
+  const offeredLanguages = useOrganizationSpokenLanguages(user?.organization_id);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
@@ -201,13 +217,13 @@ export default function NieuwePelgrimPage() {
 
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
     if (!allowedTypes.includes(file.type)) {
-      setError('Alleen JPEG, PNG en WebP bestanden zijn toegestaan');
+      setError(translate('errors.photoType'));
       return;
     }
 
     const maxSize = 5 * 1024 * 1024;
     if (file.size > maxSize) {
-      setError('Bestand is te groot. Maximum grootte is 5MB');
+      setError(translate('errors.photoSize'));
       return;
     }
 
@@ -226,13 +242,13 @@ export default function NieuwePelgrimPage() {
     setError(null);
 
     if (!user?.organization_id) {
-      setError('Geen organisatie gevonden');
+      setError(translate('errors.noOrganization'));
       return;
     }
 
     const validationMessage = validatePilgrimIdentity(formData);
     if (validationMessage) {
-      setError(validationMessage);
+      setError(showMessage(validationMessage));
       return;
     }
 
@@ -247,7 +263,7 @@ export default function NieuwePelgrimPage() {
     });
     const contactError = firstContactError(contactErrors);
     if (contactError) {
-      setError(contactError);
+      setError(showMessage(contactError));
       return;
     }
     const normalizedFormData = { ...formData, ...contactFields } as PilgrimFormData;
@@ -258,11 +274,12 @@ export default function NieuwePelgrimPage() {
       const pilgrimId = await requestAddPilgrim({
         formData: normalizedFormData,
         organizationId: user.organization_id,
+        createFailedMessage: translate('errors.createFailed'),
       });
 
       if (profilePhoto) {
         markPilgrimPhotoUploading(pilgrimId);
-        uploadProfilePhoto(pilgrimId, profilePhoto)
+        uploadProfilePhoto(pilgrimId, profilePhoto, translate('errors.photoUploadFailed'))
           .then(() => clearPilgrimPhotoUpload(pilgrimId))
           .catch((_uploadErr: unknown) => {
             markPilgrimPhotoFailed(pilgrimId);
@@ -276,7 +293,7 @@ export default function NieuwePelgrimPage() {
         sessionGuard.handleSessionExpired();
         return;
       }
-      setError(describeCreateFailure(err));
+      setError(showMessage(describeCreateFailure(err, translate('errors.createFailed'))));
     } finally {
       setSaving(false);
     }
@@ -288,7 +305,7 @@ export default function NieuwePelgrimPage() {
         <OrganizerHeader currentPage="pelgrims" />
         <PageContainer>
           <div className="flex h-64 items-center justify-center">
-            <div className="text-lg text-gray-600">Laden...</div>
+            <div className="text-lg text-gray-600">{translate('loading')}</div>
           </div>
         </PageContainer>
       </div>
@@ -302,11 +319,10 @@ export default function NieuwePelgrimPage() {
       <PageContainer>
         {/* Page Header */}
         <div className="mb-8">
-          <PageTitle
-            title="Nieuwe pelgrim"
-            subtitle="Voeg een nieuwe pelgrim toe aan jouw organisatie"
-          />
+          <PageTitle title={translate('title')} subtitle={translate('subtitle')} />
         </div>
+
+        <OwnAppSignInNotice organizationId={user?.organization_id} />
 
         {/* Form Card */}
         <div className="rounded-lg bg-white p-8 shadow">
@@ -319,16 +335,16 @@ export default function NieuwePelgrimPage() {
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Profile Photo */}
             <div>
-              <SectionTitle title="Profielfoto" />
-              <div className="flex items-center space-x-4">
+              <SectionTitle title={translate('sections.profilePhoto')} />
+              <div className="flex items-center gap-4">
                 <div className="flex-shrink-0">
                   {profilePhotoPreview ? (
                     <Image
                       src={profilePhotoPreview}
-                      alt="Profielfoto preview"
+                      alt={translate('photoPreviewAlt')}
                       width={80}
                       height={80}
-                      className="rounded-full border-2 border-gray-300 object-cover"
+                      className="ph-no-capture rounded-full border-2 border-gray-300 object-cover"
                       unoptimized
                     />
                   ) : (
@@ -354,19 +370,21 @@ export default function NieuwePelgrimPage() {
                     type="file"
                     accept="image/jpeg,image/jpg,image/png,image/webp"
                     onChange={handleProfilePhotoChange}
-                    className="block w-full text-sm text-gray-500 file:mr-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500"
+                    className="block w-full text-sm text-gray-500 file:me-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500"
                   />
-                  <p className="mt-1 text-xs text-gray-500">JPEG, PNG of WebP. Maximaal 5MB.</p>
+                  <p className="mt-1 text-xs text-gray-500">{translate('photoHint')}</p>
                 </div>
               </div>
             </div>
 
             {/* Personal Information */}
             <div>
-              <SectionTitle title="Persoonsgegevens" />
+              <SectionTitle title={translate('sections.personal')} />
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Voornaam *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.firstName')}
+                  </label>
                   <input
                     type="text"
                     required
@@ -377,7 +395,7 @@ export default function NieuwePelgrimPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Achternaam *
+                    {translate('fields.lastName')}
                   </label>
                   <input
                     type="text"
@@ -389,7 +407,7 @@ export default function NieuwePelgrimPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Geboortedatum *
+                    {translate('fields.dateOfBirth')}
                   </label>
                   <input
                     type="date"
@@ -401,7 +419,7 @@ export default function NieuwePelgrimPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Nationaliteit *
+                    {translate('fields.nationality')}
                   </label>
                   <input
                     type="text"
@@ -412,21 +430,23 @@ export default function NieuwePelgrimPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Geslacht *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.gender')}
+                  </label>
                   <select
                     required
                     value={formData.gender}
                     onChange={(e) => handleInputChange('gender', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="">Selecteer geslacht</option>
-                    <option value="male">Man</option>
-                    <option value="female">Vrouw</option>
+                    <option value="">{translate('placeholders.gender')}</option>
+                    <option value="male">{optionLabel(GENDER_OPTIONS, 'male')}</option>
+                    <option value="female">{optionLabel(GENDER_OPTIONS, 'female')}</option>
                   </select>
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Voorkeurstaal *
+                    {translate('fields.preferredLanguage')}
                   </label>
                   <select
                     required
@@ -434,22 +454,12 @@ export default function NieuwePelgrimPage() {
                     onChange={(e) => handleInputChange('preferred_language', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="">Selecteer voorkeurstaal</option>
-                    <option value="Nederlands">Nederlands</option>
-                    <option value="Arabisch (darija)">Arabisch (darija)</option>
-                    <option value="Arabisch(فصحى)">Arabisch(فصحى)</option>
-                    <option value="Engels">Engels</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Status</label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => handleInputChange('status', e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-                  >
-                    <option value="active">Actief</option>
-                    <option value="inactive">Inactief</option>
+                    <option value="">{translate('placeholders.preferredLanguage')}</option>
+                    {offeredLanguages.map((code) => (
+                      <option key={code} value={code}>
+                        {spokenLanguageLabel(code, spokenLanguageName)}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -457,11 +467,11 @@ export default function NieuwePelgrimPage() {
 
             {/* Contact Information */}
             <div>
-              <SectionTitle title="Contactgegevens" />
+              <SectionTitle title={translate('sections.contact')} />
               <div className="grid grid-cols-2 gap-6">
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    E-mailadres *
+                    {translate('fields.email')}
                   </label>
                   <input
                     type="email"
@@ -472,7 +482,9 @@ export default function NieuwePelgrimPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.mobile')}
+                  </label>
                   <MobileWithCountryField
                     countryCode={formData.country_code}
                     phone={formData.mobile}
@@ -482,7 +494,9 @@ export default function NieuwePelgrimPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Adres *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.address')}
+                  </label>
                   <input
                     type="text"
                     required
@@ -492,7 +506,9 @@ export default function NieuwePelgrimPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Postcode *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.postalCode')}
+                  </label>
                   <input
                     type="text"
                     required
@@ -502,7 +518,9 @@ export default function NieuwePelgrimPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Stad *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.city')}
+                  </label>
                   <input
                     type="text"
                     required
@@ -516,10 +534,12 @@ export default function NieuwePelgrimPage() {
 
             {/* Emergency Contact */}
             <div>
-              <SectionTitle title="Noodcontact" />
+              <SectionTitle title={translate('sections.emergency')} />
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Relatie *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.relationship')}
+                  </label>
                   <select
                     required
                     value={formData.emergency_contact_relationship}
@@ -528,18 +548,17 @@ export default function NieuwePelgrimPage() {
                     }
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="">Selecteer relatie</option>
-                    <option value="Partner">Partner</option>
-                    <option value="Ouder">Ouder</option>
-                    <option value="Kind">Kind</option>
-                    <option value="Broer/Zus">Broer/Zus</option>
-                    <option value="Vriend/Vriendin">Vriend/Vriendin</option>
-                    <option value="Anders">Anders</option>
+                    <option value="">{translate('placeholders.relationship')}</option>
+                    {Object.keys(RELATIONSHIP_OPTIONS.slugs).map((relationship) => (
+                      <option key={relationship} value={relationship}>
+                        {optionLabel(RELATIONSHIP_OPTIONS, relationship)}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Volledige naam *
+                    {translate('fields.emergencyName')}
                   </label>
                   <input
                     type="text"
@@ -550,7 +569,9 @@ export default function NieuwePelgrimPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    {translate('fields.mobile')}
+                  </label>
                   <input
                     type="tel"
                     required
@@ -564,11 +585,11 @@ export default function NieuwePelgrimPage() {
 
             {/* Travel Documents */}
             <div>
-              <SectionTitle title="Reis- en documentinformatie" />
+              <SectionTitle title={translate('sections.documents')} />
               <div className="grid grid-cols-2 gap-6">
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Paspoortnummer *
+                    {translate('fields.passportNumber')}
                   </label>
                   <input
                     type="text"
@@ -580,7 +601,7 @@ export default function NieuwePelgrimPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Vervaldatum paspoort *
+                    {translate('fields.passportExpiry')}
                   </label>
                   <input
                     type="date"
@@ -595,15 +616,16 @@ export default function NieuwePelgrimPage() {
 
             {/* Medical and Special Needs */}
             <div>
-              <SectionTitle title="Medische en bijzondere behoeften" />
+              <SectionTitle title={translate('sections.medical')} />
               <div className="grid grid-cols-1 gap-6">
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Medische aandoeningen
+                    {translate('fields.medicalConditions')}
                   </label>
                   <textarea
                     value={formData.medical_conditions}
                     onChange={(e) => handleInputChange('medical_conditions', e.target.value)}
+                    dir="auto"
                     rows={3}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
@@ -616,27 +638,29 @@ export default function NieuwePelgrimPage() {
                       onChange={(e) => handleInputChange('wheelchair', e.target.checked)}
                       className="h-4 w-4 rounded border-gray-300 text-yellow-400 focus:ring-yellow-400"
                     />
-                    <span className="ml-2 text-sm font-medium text-gray-700">Rolstoelgebruik</span>
+                    <span className="ms-2 text-sm font-medium text-gray-700">
+                      {translate('fields.wheelchair')}
+                    </span>
                   </label>
                 </div>
               </div>
             </div>
 
             {/* Form Actions */}
-            <div className="flex justify-end space-x-4 border-t border-gray-200 pt-6">
+            <div className="flex justify-end gap-4 border-t border-gray-200 pt-6">
               <button
                 type="button"
                 onClick={() => router.push('/dashboard/organisator/pelgrims')}
                 className="rounded-lg border border-gray-300 bg-white px-6 py-2 font-medium text-gray-700 transition-colors hover:bg-gray-50"
               >
-                Annuleren
+                {translateCommon('actions.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={saving}
                 className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
               >
-                {saving ? 'Aanmaken...' : 'Aanmaken'}
+                {saving ? translate('submitting') : translate('submit')}
               </button>
             </div>
           </form>

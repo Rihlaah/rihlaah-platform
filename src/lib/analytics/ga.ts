@@ -47,7 +47,18 @@ function pushGtmEvent(eventName: string, params?: GtagParams): void {
     // Clear the previous ecommerce object so GTM's recursive dataLayer merge
     // can't leak items/value from an earlier event into this one.
     dataLayer.push({ ecommerce: null });
-    dataLayer.push({ event: eventName, ecommerce: params, ...common });
+    const { page_location, page_path, page_title, event_url, ...ecommerce } = params ?? {};
+    const page = Object.fromEntries(
+      Object.entries({ page_location, page_path, page_title, event_url }).filter(
+        ([, value]) => value !== undefined,
+      ),
+    );
+    dataLayer.push({
+      event: eventName,
+      ecommerce: params ? ecommerce : undefined,
+      ...common,
+      ...page,
+    });
     return;
   }
   dataLayer.push({ event: eventName, ...common, ...params });

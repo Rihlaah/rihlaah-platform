@@ -6,9 +6,11 @@ import { useRouter } from 'next/navigation';
 import { Ellipsis } from 'lucide-react';
 
 import { pilgrimFullName } from '@/lib/visa/visa-board-logic';
+import { useVisaText } from '@/hooks/useVisaText';
 
 import type { VisaBoardActions } from './use-visa-board-actions';
 import type { BoardColumn, VisaBoardRow } from '@/lib/types/visa-board';
+import type { VisaText } from '@/lib/visa/visa-text';
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react';
 
 interface MenuItem {
@@ -22,25 +24,21 @@ interface VisaCardMenuProps {
   disabled?: boolean;
 }
 
-const MOVE_LABELS: Record<BoardColumn, string> = {
-  requested: 'Zet op aangevraagd',
-  to_request: 'Zet op aan te vragen',
-  approved: 'Goedkeuren…',
-};
 const MOVE_ORDER: BoardColumn[] = ['requested', 'to_request', 'approved'];
 
 function buildMenuItems(
   row: VisaBoardRow,
   actions: VisaBoardActions,
-  openPilgrim: () => void,
+  menu: { openPilgrim: () => void; text: VisaText },
 ): MenuItem[] {
+  const { translate } = menu.text;
   const items: MenuItem[] = MOVE_ORDER.filter((column) => column !== row.board_column).map(
-    (column) => ({ label: MOVE_LABELS[column], run: () => actions.moveCard(row, column) }),
+    (column) => ({ label: translate(`menu.${column}`), run: () => actions.moveCard(row, column) }),
   );
   if (row.hint_code !== 'rejected') {
-    items.push({ label: 'Markeer als afgewezen', run: () => actions.openReject(row) });
+    items.push({ label: translate('menu.reject'), run: () => actions.openReject(row) });
   }
-  items.push({ label: 'Bekijk pelgrim', run: openPilgrim });
+  items.push({ label: translate('menu.viewPilgrim'), run: menu.openPilgrim });
   return items;
 }
 
@@ -88,7 +86,7 @@ function MenuList({ items, onClose }: { items: MenuItem[]; onClose: (refocus: bo
       ref={menuRef}
       role="menu"
       onKeyDown={handleKeyDown}
-      className="absolute top-8 right-0 z-30 w-52 rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
+      className="absolute end-0 top-8 z-30 w-52 rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
     >
       {items.map((item) => (
         <button
@@ -99,7 +97,7 @@ function MenuList({ items, onClose }: { items: MenuItem[]; onClose: (refocus: bo
             onClose(false);
             item.run();
           }}
-          className="block w-full px-3 py-2 text-left text-sm text-gray-800 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none"
+          className="block w-full px-3 py-2 text-start text-sm text-gray-800 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none"
         >
           {item.label}
         </button>
@@ -110,6 +108,7 @@ function MenuList({ items, onClose }: { items: MenuItem[]; onClose: (refocus: bo
 
 /** The ⋯ menu: every drag action plus reject and "Bekijk pelgrim" (keyboard/mobile path). */
 export default function VisaCardMenu({ row, actions, disabled = false }: VisaCardMenuProps) {
+  const text = useVisaText();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -131,13 +130,15 @@ export default function VisaCardMenu({ row, actions, disabled = false }: VisaCar
         disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        aria-label={`Acties voor ${pilgrimFullName(row)}`}
+        aria-label={text.translate('card.actionsFor', { name: pilgrimFullName(row) })}
         onClick={() => setIsOpen((open) => !open)}
         className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-50"
       >
         <Ellipsis aria-hidden className="h-4 w-4" />
       </button>
-      {isOpen && <MenuList items={buildMenuItems(row, actions, openPilgrim)} onClose={close} />}
+      {isOpen && (
+        <MenuList items={buildMenuItems(row, actions, { openPilgrim, text })} onClose={close} />
+      )}
     </div>
   );
 }

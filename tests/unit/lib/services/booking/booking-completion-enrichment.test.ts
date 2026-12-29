@@ -14,6 +14,7 @@ const insertMock = vi.fn();
 let loginByEmail: Record<string, string> = {};
 const provisionAccountMock = vi.fn(async (input: { email: string }) => ({
   authUserId: loginByEmail[input.email] ?? 'unexpected-auth-id',
+  appId: 'rihlaah',
   created: !(input.email in loginByEmail),
   neverSignedIn: false,
 }));
@@ -60,6 +61,7 @@ function makeQueryBuilder(table: string) {
       filters[col] = val;
       return builder;
     },
+    is: () => builder,
     limit: () => builder,
     order: () => builder,
     maybeSingle: () => Promise.resolve(resolveResponse(table, filters, 'maybeSingle')),
@@ -88,6 +90,11 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }));
 
+const rememberBookerLanguageMock = vi.fn(async (_authUserId: string | null) => {});
+vi.mock('@/lib/i18n/server/booker-language', () => ({
+  rememberBookerLanguage: (authUserId: string | null) => rememberBookerLanguageMock(authUserId),
+}));
+
 vi.mock('@/lib/actions/branding', () => ({ getOrganizationBranding: vi.fn() }));
 vi.mock('@/lib/email', () => ({ sendBrandedActivationEmail: vi.fn() }));
 vi.mock('@/lib/email/passport-expiry', () => ({ sendBrandedPassportExpiryAlert: vi.fn() }));
@@ -110,6 +117,41 @@ afterEach(() => {
 function importService() {
   return import('@/lib/services/booking/booking-completion-service');
 }
+
+describe('enrichPilgrimsWithAuth (language of the booker, card #703)', () => {
+  it('keeps the request language on the login of the main booker', async () => {
+    mainBookingPilgrimId = 'bp-main';
+    loginByEmail = { 'main@example.com': 'auth-main' };
+    existingUserByEmail = { 'main@example.com': { id: 'u-main', auth_user_id: 'auth-main' } };
+
+    const { enrichPilgrimsWithAuth } = await importService();
+    await enrichPilgrimsWithAuth({
+      pilgrims: [
+        {
+          booking_pilgrim_id: 'bp-main',
+          first_name: 'Zahra',
+          last_name: 'A',
+          email: 'main@example.com',
+        },
+      ],
+      organizationId: ORG_ID,
+    });
+
+    expect(rememberBookerLanguageMock).toHaveBeenCalledExactlyOnceWith('auth-main');
+  });
+
+  it('keeps nothing when the main booker has no login', async () => {
+    mainBookingPilgrimId = 'bp-main';
+
+    const { enrichPilgrimsWithAuth } = await importService();
+    await enrichPilgrimsWithAuth({
+      pilgrims: [{ booking_pilgrim_id: 'bp-main', first_name: 'Zahra', last_name: 'A' }],
+      organizationId: ORG_ID,
+    });
+
+    expect(rememberBookerLanguageMock).toHaveBeenCalledExactlyOnceWith(null);
+  });
+});
 
 describe('enrichPilgrimsWithAuth (dependent two-pass)', () => {
   it('gives a dependent the main booker auth id and skips account creation', async () => {

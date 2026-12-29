@@ -5,6 +5,7 @@ import {
   buildBookingLines,
   resolveBookingPersonTypes,
 } from '@/lib/services/booking/booking-line-builder';
+import { completeProfileLink } from '@/lib/services/booking/complete-profile-link';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import {
   calculateOfficeDeposit,
@@ -59,6 +60,7 @@ interface PilgrimRecord {
 interface RoomSelectionItem {
   room_type_label: string;
   unit_price_per_person: number;
+  quantity?: number;
 }
 
 interface ExtraSelectionItem {
@@ -156,11 +158,12 @@ function buildExtrasLines(extras: ExtraSelectionItem[] | undefined): Confirmatio
   }
 
   return extras.map((extra) => {
-    const name = extra.name || extra.extra_name || 'Extra';
+    const typedName = extra.name || extra.extra_name;
     const quantity = extra.quantity || 1;
     const unitPrice = extra.unit_price || extra.price_per_person || 0;
     const total = extra.total_price || quantity * unitPrice;
-    return { description: name, quantity, unitPrice, total };
+    const unnamed = typedName ? {} : { kind: 'unnamedExtra' as const };
+    return { description: typedName || 'Extra', quantity, unitPrice, total, ...unnamed };
   });
 }
 
@@ -195,13 +198,16 @@ function buildDiscountLine(params: {
   if (params.discountAmount <= 0) {
     return null;
   }
-  const label = params.discountCode?.code ? `Korting: ${params.discountCode.code}` : 'Korting';
+  const code = params.discountCode?.code;
+  const label = code ? `Korting: ${code}` : 'Korting';
 
   return {
     description: label,
     quantity: 1,
     unitPrice: -params.discountAmount,
     total: -params.discountAmount,
+    kind: 'discount',
+    reference: code || undefined,
   };
 }
 
@@ -358,16 +364,23 @@ function formatDutchDate(date: string | null | undefined): string {
   }).format(new Date(date));
 }
 
-function buildCustomerName(booker: PilgrimRecord): string {
+// null = no name known: the mail writes "Geachte klant" in the recipient's language.
+// The Dutch texts the mail always had, and the raw dates behind them for the
+// other languages (card #703).
+function tripDatesOf(trip: TripRecord | null) {
+  return {
+    startDate: formatDutchDate(trip?.start_date),
+    endDate: formatDutchDate(trip?.end_date),
+    startDateValue: trip?.start_date ?? null,
+    endDateValue: trip?.end_date ?? null,
+  };
+}
+
+function buildCustomerName(booker: PilgrimRecord): string | null {
   if (booker.first_name && booker.last_name) {
     return `${booker.first_name} ${booker.last_name}`;
   }
-  return booker.first_name || 'Geachte klant';
-}
-
-function buildPortalLink(token: string): string {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://app.rihlaah.com';
-  return `${siteUrl}/booking/complete-profile?token=${token}`;
+  return booker.first_name || null;
 }
 
 // -----------------------------------------------------------
@@ -377,7 +390,7 @@ function buildPortalLink(token: string): string {
 function assembleBookingLines(params: {
   booking: Record<string, unknown>;
   pilgrims: PilgrimRecord[];
-  tripName: string;
+  tripName: string | null;
   personTypes: PersonTypeConfig[];
 }): ConfirmationLine[] {
   const lines = generateBookingLines({
@@ -389,8 +402,10 @@ function assembleBookingLines(params: {
 
   if (lines.length === 0) {
     lines.push({
-      description: `${params.tripName} - Reizigers`,
+      description: `${params.tripName || 'Reis'} - Reizigers`,
       quantity: params.pilgrims.length || 1,
+      kind: 'travellers',
+      reference: params.tripName || undefined,
     });
   }
 
@@ -492,7 +507,7 @@ export async function sendBookingConfirmation(
   const { booking, trip, pilgrims, mainBooker, branding, personTypes } =
     await prepareConfirmationData(input);
 
-  const tripName = trip?.trip_name || 'Reis';
+  const tripName = trip?.trip_name || null;
   const lines = assembleBookingLines({
     booking: booking as unknown as Record<string, unknown>,
     pilgrims,
@@ -519,8 +534,7 @@ export async function sendBookingConfirmation(
     customerName: buildCustomerName(mainBooker),
     bookingNumber: booking.booking_number,
     tripName,
-    startDate: formatDutchDate(trip?.start_date),
-    endDate: formatDutchDate(trip?.end_date),
+    ...tripDatesOf(trip),
     lines,
     totalAmount: paymentInfo.totalAmount,
     totalPaid: paymentAmounts.totalPaid,
@@ -529,7 +543,7 @@ export async function sendBookingConfirmation(
     outstandingAmount: paymentAmounts.outstandingAmount,
     isCashPayment: paymentInfo.isCashPayment,
     officeDeposit,
-    portalLink: buildPortalLink(input.token),
+    portalLink: await completeProfileLink(input),
     branding,
     ccOrganization: true,
     organizationId: input.organizationId,

@@ -11,6 +11,7 @@ const PROGRESS: GuideProgress = {
   done: {},
   checks: {},
   registrationNumber: null,
+  earlierRegistrationNumbers: [],
   companionCount: null,
   returnStepKey: null,
 };
@@ -23,7 +24,7 @@ describe('guideActionEventOf', () => {
     });
   });
 
-  it('records the step chosen in "Waar bent u nu?"', () => {
+  it('records the step chosen in "Waar sta je in je voorbereiding?"', () => {
     expect(guideActionEventOf({ type: 'whereAmI', stepKey: 'e-wallet' }, PROGRESS)).toEqual({
       type: 'where_am_i',
       stepKey: 'e-wallet',

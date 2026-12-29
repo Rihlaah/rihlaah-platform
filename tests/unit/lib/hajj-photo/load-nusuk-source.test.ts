@@ -10,7 +10,7 @@ describe('loadNusukSource', () => {
     expect(isPdfFile(file)).toBe(true);
     await expect(loadNusukSource(file, 'passport')).resolves.toEqual({
       source: null,
-      error: 'Een pdf werkt niet bij Nusuk. Maak een foto van uw paspoort.',
+      error: 'Een pdf werkt niet bij Nusuk. Maak een foto van je paspoort.',
     });
   });
 

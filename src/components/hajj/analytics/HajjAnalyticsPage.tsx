@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import { notFound, useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 import { resolvePeriodRange } from '@/lib/services/hajj-analytics-dashboard/analytics-period';
@@ -36,6 +37,7 @@ function useAnalyticsFilters(state: AnalyticsUrlState) {
 // Card #687: the organiser's Hajj analytics: season and period in the URL, then the blocks.
 export default function HajjAnalyticsPage() {
   useDashboardGuard();
+  const translate = useTranslations('hajj.analytics');
   const router = useRouter();
   const state = parseAnalyticsParams(useSearchParams());
   const { filters, invalid } = useAnalyticsFilters(state);
@@ -53,7 +55,7 @@ export default function HajjAnalyticsPage() {
   }
   return (
     <div className={ANALYTICS_PAGE_CLASS}>
-      <PageTitle title="Hadj-analyse" />
+      <PageTitle title={translate('title')} />
       <AnalyticsContent
         data={data}
         isPending={isPending}

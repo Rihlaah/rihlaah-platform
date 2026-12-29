@@ -1,12 +1,15 @@
+'use client';
+
 import { MUTED } from '@/lib/hajj-photo/photo-tool-classes';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 
 import type { PhotoToolStep } from '@/hooks/hajj-photo/useNusukPhotoFlow';
 
-const STEPS: Array<{ key: PhotoToolStep | 'save'; label: string }> = [
-  { key: 'choose', label: 'Foto kiezen' },
-  { key: 'crop', label: 'Bijsnijden' },
-  { key: 'review', label: 'Controle' },
-  { key: 'save', label: 'Opslaan' },
+const STEPS: Array<{ key: PhotoToolStep | 'save'; labelKey: string }> = [
+  { key: 'choose', labelKey: 'photo.steps.choose' },
+  { key: 'crop', labelKey: 'photo.steps.crop' },
+  { key: 'review', labelKey: 'photo.steps.review' },
+  { key: 'save', labelKey: 'photo.steps.save' },
 ];
 
 /** "Controle" and "Opslaan" share one screen, so both light up on the review step. */
@@ -22,16 +25,19 @@ function currentPosition(current: PhotoToolStep): number {
 
 /** One compact line below 640 px; the full list stays in the page (visible from 640 px, for screen readers always). */
 export default function PhotoToolSteps({ current }: { current: PhotoToolStep }) {
+  const copy = useHajjCopy();
   const position = currentPosition(current);
-  const currentLabel = current === 'review' ? 'Controle en opslaan' : STEPS[position - 1].label;
+  const currentLabel = copy(
+    current === 'review' ? 'photo.steps.reviewAndSave' : STEPS[position - 1].labelKey,
+  );
   return (
     <div className={MUTED}>
       <p aria-hidden="true" className="text-sm font-semibold sm:hidden">
-        Stap {position} van {STEPS.length} · {currentLabel}
+        {copy('photo.steps.compact', { position, count: STEPS.length, label: currentLabel })}
       </p>
       <ol
         className="sr-only gap-x-4 gap-y-1 text-sm sm:not-sr-only sm:flex sm:flex-wrap"
-        aria-label="Stappen"
+        aria-label={copy('photo.steps.label')}
       >
         {STEPS.map((step, index) => (
           <li
@@ -43,7 +49,7 @@ export default function PhotoToolSteps({ current }: { current: PhotoToolStep }) 
                 : ''
             }
           >
-            {index + 1}. {step.label}
+            {copy('photo.steps.item', { number: index + 1, label: copy(step.labelKey) })}
           </li>
         ))}
       </ol>

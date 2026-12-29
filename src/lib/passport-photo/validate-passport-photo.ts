@@ -47,9 +47,16 @@ export function passportPhotoRejection(
   return isExactSize ? null : 'wrong_dimensions';
 }
 
+/** Why an uploaded file is not a valid passport photo, or null when it is one. */
+export async function passportPhotoRejectionOfFile(
+  file: File,
+): Promise<PassportPhotoRejection | null> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return passportPhotoRejection(bytes, file.type);
+}
+
 /** Dutch refusal for an uploaded file, or null when it is a valid passport photo. */
 export async function validatePassportPhotoFile(file: File): Promise<string | null> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const rejection = passportPhotoRejection(bytes, file.type);
+  const rejection = await passportPhotoRejectionOfFile(file);
   return rejection ? PASSPORT_PHOTO_REJECTION_MESSAGES[rejection] : null;
 }

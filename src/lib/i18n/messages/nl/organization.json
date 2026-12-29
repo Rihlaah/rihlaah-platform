@@ -1,0 +1,212 @@
+{
+  "defaultLanguage": {
+    "title": "Taal",
+    "description": "De taal van e-mails en openbare pagina's voor mensen van wie we de taal nog niet kennen.",
+    "label": "Standaardtaal",
+    "save": "Opslaan",
+    "saving": "Opslaan...",
+    "saved": "Standaardtaal opgeslagen",
+    "saveFailed": "De standaardtaal kon niet worden opgeslagen. Probeer het opnieuw."
+  },
+  "detailsSaved": "Organisatiegegevens opgeslagen",
+  "payments": {
+    "banner": {
+      "goToOrganization": "Naar Mijn organisatie",
+      "stripeNotReady": "Je kunt nog geen online betalingen ontvangen. Rond je Stripe-koppeling af.",
+      "mollieNotReady": "Je kunt nog geen online betalingen ontvangen. Rond je Mollie-koppeling af."
+    },
+    "stripe": {
+      "authorizing": "Stripe account wordt gekoppeld...",
+      "checking": "Stripe-status wordt gecontroleerd...",
+      "ready": "Stripe Gekoppeld (Klaar voor boeking)",
+      "incompleteTitle": "Stripe-koppeling niet afgerond",
+      "continue": "Verder met Stripe",
+      "connectPrompt": "Koppel uw Stripe account om betalingen te kunnen ontvangen.",
+      "connect": "Koppel met Stripe",
+      "connecting": "Verbinden...",
+      "errors": {
+        "failed": "Koppelen met Stripe is mislukt. Probeer het opnieuw.",
+        "session": "Log in en probeer het koppelen met Stripe opnieuw."
+      }
+    },
+    "mollie": {
+      "genericError": "Er is een fout opgetreden bij Mollie",
+      "notSignedIn": "Niet ingelogd",
+      "status": {
+        "notConnected": "Niet gekoppeld",
+        "disconnected": "Koppeling verbroken, opnieuw koppelen",
+        "needsData": "Mollie heeft nog gegevens nodig",
+        "inReview": "Mollie controleert je gegevens",
+        "connected": "Mollie is gekoppeld en actief ✔"
+      },
+      "dashboardLink": "Ga naar het Mollie-dashboard",
+      "reconnect": "Opnieuw koppelen",
+      "linkedWith": "Gekoppeld met: {name}",
+      "accountFallback": "Mollie-account",
+      "profileId": "Profiel-ID: {id}",
+      "methodsLabel": "Betaalmethodes bij Mollie",
+      "methods": {
+        "ideal": "iDEAL | Wero",
+        "bancontact": "Bancontact",
+        "creditcard": "Creditcard"
+      },
+      "methodStatus": "{method}: {status}",
+      "badge": {
+        "active": "Actief",
+        "pending": "In behandeling",
+        "rejected": "Afgewezen",
+        "inactive": "Niet actief"
+      },
+      "actions": {
+        "connect": "Koppel bestaand Mollie-account",
+        "connecting": "Verbinden...",
+        "activate": "Activeer betaalmethodes",
+        "refresh": "Ververs status",
+        "busy": "Bezig...",
+        "disconnect": "Ontkoppelen",
+        "confirmDisconnect": "Weet je het zeker? Ontkoppelen bevestigen"
+      },
+      "reasons": {
+        "denied": "Je hebt de koppeling in Mollie geweigerd.",
+        "state": "De koppeling is verlopen of ongeldig. Probeer het opnieuw.",
+        "exchange": "Mollie gaf geen toegang. Probeer het opnieuw.",
+        "no_profile": "Je Mollie-account heeft nog geen website-profiel. Dat heb je nodig om betalingen te ontvangen. Open het Mollie-dashboard en ga naar Instellingen > Website-profielen. Maak daar een profiel aan (een geldige website-URL is genoeg). Klik daarna opnieuw op \"Koppel bestaand Mollie-account\".",
+        "user": "Log in met hetzelfde account waarmee je de koppeling startte.",
+        "fallback": "Koppelen met Mollie is mislukt. Probeer het opnieuw."
+      }
+    }
+  },
+  "page": {
+    "edit": "Bewerken",
+    "cancel": "Annuleer",
+    "save": "Opslaan",
+    "sections": {
+      "details": "Organisatiegegevens",
+      "contact": "Contactpersoon",
+      "billing": "Facturatiegegevens",
+      "subscription": "Abonnementsplan",
+      "planDetails": "Plan details",
+      "organizers": "Organisatoren"
+    },
+    "fields": {
+      "companyName": "Bedrijfsnaam",
+      "email": "E-mailadres",
+      "phone": "Telefoon",
+      "mobile": "Mobiel",
+      "address": "Adres",
+      "postalCode": "Postcode",
+      "city": "Stad",
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "iban": "IBAN",
+      "vatNumber": "BTW-nummer",
+      "cocNumber": "KVK-nummer"
+    },
+    "plan": {
+      "current": "Huidig plan",
+      "loading": "Plan wordt geladen...",
+      "none": "Geen plan gevonden",
+      "startDate": "Startdatum",
+      "endDate": "Einddatum",
+      "notAvailable": "Niet beschikbaar",
+      "unlimited": "Onbeperkt",
+      "yes": "Ja",
+      "no": "Nee",
+      "maxOrganizers": "Maximum organisatoren",
+      "maxTrips": "Maximum actieve reizen",
+      "emailSupport": "E-mail support",
+      "support247": "24/7 support",
+      "change": "Wil je het huidige plan wijzigen? Neem contact op met jouw accountmanager."
+    },
+    "supportLevels": {
+      "none": "Geen",
+      "email": "E-mail",
+      "priority": "Prioriteit",
+      "phone": "Telefonisch"
+    },
+    "entityStatus": {
+      "active": "Actief",
+      "inactive": "Inactief",
+      "pending": "In afwachting",
+      "invited": "Uitgenodigd",
+      "expired": "Verlopen",
+      "cancelled": "Geannuleerd",
+      "trial": "Proefperiode",
+      "unknown": "Onbekend"
+    },
+    "organizers": {
+      "addTitle": "Nieuwe organisator toevoegen",
+      "emailPlaceholder": "E-mail",
+      "statusLabel": "Status organisator",
+      "statusActive": "Actief",
+      "statusInactive": "Inactief",
+      "statusPending": "In behandeling",
+      "cancel": "Annuleren",
+      "add": "Toevoegen",
+      "adding": "Toevoegen...",
+      "status": "Status",
+      "activation": "Activatie",
+      "activeCountUnlimited": "Actieve organisatoren: {current} (onbeperkt)",
+      "activeCount": "Actieve organisatoren: {current}/{max}",
+      "limitReached": "Het maximum aantal organisatoren ({max}) voor dit abonnement is bereikt.",
+      "empty": "Geen organisatoren gevonden"
+    },
+    "noOrganization": "Geen organisatie gekoppeld aan uw account.",
+    "errors": {
+      "notSignedIn": "Niet ingelogd",
+      "stripeLinkFailed": "Fout bij koppelen van Stripe account",
+      "stripeLinkError": "Er is een fout opgetreden bij het koppelen van Stripe",
+      "stripeStatusError": "Er is een fout opgetreden bij het ophalen van de Stripe status",
+      "noOrganization": "Geen organisatie gevonden",
+      "noStripeUrl": "Geen Stripe URL ontvangen",
+      "stripeConnectError": "Er is een fout opgetreden bij het verbinden met Stripe",
+      "stripeOnboardUrl": "Fout bij ophalen van Stripe onboarding URL",
+      "saveFailed": "Er is een fout opgetreden bij het opslaan van de wijzigingen",
+      "limitCheck": "Fout bij controleren van limiet",
+      "limitReached": "Het maximum aantal organisatoren voor dit abonnement is bereikt.",
+      "addFailed": "Er is een fout opgetreden bij het toevoegen van de organisator. Probeer het later opnieuw.",
+      "addUnknown": "Er is een onbekende fout opgetreden bij het toevoegen van de organisator",
+      "rateLimited": "Te veel pogingen. Probeer het over 15 minuten opnieuw."
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "weather": {
+      "row": "{temperature}°C {city}",
+      "loadingRow": "Laden... {city}",
+      "mekka": "Mekka",
+      "medina": "Medina"
+    },
+    "alerts": {
+      "title": "Meldingen ({count})",
+      "all": "Alle meldingen",
+      "financial": "Financieel",
+      "operational": "Operationeel",
+      "documentation": "Documentatie",
+      "paymentFailed": "Mislukte betaling"
+    },
+    "trips": {
+      "activeTitle": "Actieve reizen",
+      "activeEmpty": "Geen actieve reizen gevonden",
+      "upcomingTitle": "Komende reizen",
+      "upcomingEmpty": "Geen komende reizen gevonden"
+    },
+    "hijri": {
+      "date": "{day} {month} {year} AH",
+      "months": {
+        "1": "Muharram",
+        "2": "Safar",
+        "3": "Rabi al-Awwal",
+        "4": "Rabi al-Thani",
+        "5": "Jumada al-Awwal",
+        "6": "Jumada al-Thani",
+        "7": "Rajab",
+        "8": "Shaban",
+        "9": "Ramadan",
+        "10": "Shawwal",
+        "11": "Dhu al-Qadah",
+        "12": "Dhu al-Hijjah"
+      }
+    }
+  }
+}

@@ -1,12 +1,15 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { buildAnalyticsView } from '@/lib/services/hajj-analytics-dashboard/build-analytics-view';
 import AnalyticsBlocks from '@/components/hajj/analytics/AnalyticsBlocks';
 
 import { emptySummary, fixtureSummary, seasonContent } from '../../../stubs/hajj-analytics-summary';
+import { intlRenderers } from '../../../stubs/intl-render';
 
 import type { HajjAnalyticsSummary } from '@/lib/services/hajj-analytics-dashboard/analytics-types';
+
+const { render } = intlRenderers();
 
 // Card #687: the blocks of the analytics page, built from the fixture summary: numbers are text,
 // every block explains itself, a missing part is left out.
@@ -75,7 +78,7 @@ describe('AnalyticsBlocks with data', () => {
     renderBlocks();
 
     const progress = block('Voortgang stappenplan');
-    expect(progress.getByText('Fase 1 · Voorbereiden met {orgName}')).toBeInTheDocument();
+    expect(progress.getByText('Fase 1 · Voorbereiden met ons')).toBeInTheDocument();
     const stepTwo = progress
       .getAllByRole('listitem')
       .find((item) => item.textContent?.includes('Stap 2 · Documenten klaarzetten'));

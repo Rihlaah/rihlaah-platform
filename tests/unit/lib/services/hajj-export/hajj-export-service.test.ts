@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { listRpcRow } from '../../../../stubs/hajj-list-rpc-row';
+
 import type { HajjListRpcRow } from '@/lib/services/hajj-dashboard/hajj-dashboard-rows';
 
 // Card #683: the export reads the registrations of one season page by page (the RPC gives at most
@@ -30,25 +32,9 @@ const CALLER = { authHeader: 'Bearer token', organizationId: 'org-1', seasonSlug
 const NOW = new Date('2026-12-10T22:30:00Z');
 
 function rows(count: number, total: number): HajjListRpcRow[] {
-  return Array.from({ length: count }, (_, index) => ({
-    registration_id: `id-${index}`,
-    registration_number: `HAJ-${index}`,
-    status: 'new',
-    created_at: '2026-12-01T10:30:00Z',
-    contact_first_name: 'A',
-    contact_last_name: 'B',
-    contact_email: 'a@example.com',
-    contact_phone: '06',
-    companion_count: 0,
-    main_person_id: null,
-    main_first_name: null,
-    main_last_name: null,
-    main_gender: null,
-    main_passport_number: null,
-    has_passport_copy: false,
-    has_photo: false,
-    total_count: total,
-  }));
+  return Array.from({ length: count }, (_, index) =>
+    listRpcRow({ registration_id: `id-${index}`, total_count: total }),
+  );
 }
 
 function dataLines(csv: string): number {
@@ -64,6 +50,17 @@ beforeEach(() => {
 });
 
 describe('exportHajjRegistrations', () => {
+  it('exports the chosen tab only', async () => {
+    mocks.listHajjRegistrationRows.mockResolvedValueOnce(rows(1, 1));
+
+    await exportHajjRegistrations({ ...CALLER, search: '', view: 'no_package', now: NOW });
+
+    expect(mocks.listHajjRegistrationRows).toHaveBeenCalledWith(
+      CLIENT,
+      expect.objectContaining({ view: 'no_package' }),
+    );
+  });
+
   it('reads one page for a small season and names the file after season and Amsterdam date', async () => {
     mocks.listHajjRegistrationRows.mockResolvedValueOnce(rows(SMALL_SEASON, SMALL_SEASON));
 
@@ -75,6 +72,7 @@ describe('exportHajjRegistrations', () => {
       search: '',
       limit: PAGE_SIZE,
       offset: 0,
+      view: 'active',
     });
     expect(dataLines(result.csv)).toBe(SMALL_SEASON);
     expect(result.filename).toBe('hadj-aanmeldingen-hadj-mei-2027-2026-12-10.csv');

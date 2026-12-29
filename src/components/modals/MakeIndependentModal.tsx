@@ -1,11 +1,17 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { DEFAULT_COUNTRY_CODE } from '@/lib/constants/country-codes';
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
+import { useAppLocale } from '@/hooks/useAppLocale';
 
 import StandardModal from './StandardModal';
+
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 
 interface MakeIndependentModalProps {
   isOpen: boolean;
@@ -27,33 +33,49 @@ const EMPTY_FORM = {
 
 type IndependentFormData = typeof EMPTY_FORM;
 
-function buildExplanation(pilgrimName: string, mainBookerName: string | null): string {
-  const bookerPhrase = mainBookerName ? `van ${mainBookerName}` : 'van de hoofdboeker';
-  return `${pilgrimName} krijgt een eigen account en ontvangt een activatiemail. De pelgrim is daarna niet meer zichtbaar in de app ${bookerPhrase}.`;
+interface ExplanationNames {
+  pilgrimName: string;
+  mainBookerName: string | null;
 }
 
-function validateForm(formData: IndependentFormData): string | null {
+// Names are data: they keep their own direction inside an Arabic sentence.
+function buildExplanation(
+  names: ExplanationNames,
+  translate: Translate,
+  locale: EnabledLocale,
+): string {
+  const pilgrimName = isolateLeftToRight(names.pilgrimName, locale);
+  if (!names.mainBookerName) {
+    return translate('explanationWithoutBooker', { pilgrimName });
+  }
+  const mainBookerName = isolateLeftToRight(names.mainBookerName, locale);
+  return translate('explanationWithBooker', { pilgrimName, mainBookerName });
+}
+
+function validateForm(formData: IndependentFormData, translate: Translate): string | null {
   if (!formData.email || !formData.email.includes('@')) {
-    return 'Vul een e-mailadres in.';
+    return translate('emailRequired');
   }
   if (!formData.mobile) {
-    return 'Vul een mobiel nummer in.';
+    return translate('mobileRequired');
   }
   return null;
 }
 
 function EmailField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const translate = useTranslations('pilgrims.makeIndependentModal');
   return (
     <div>
       <label
         htmlFor="make-independent-email"
         className="mb-2 block text-base font-bold text-gray-800"
       >
-        E-mailadres
+        {translate('email')}
       </label>
       <input
         id="make-independent-email"
         type="email"
+        dir="ltr"
         required
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -74,13 +96,14 @@ function MobileField({
   onPhoneChange: (value: string) => void;
   onCountryChange: (value: string) => void;
 }) {
+  const translate = useTranslations('pilgrims.makeIndependentModal');
   return (
     <div>
       <label
         htmlFor="make-independent-mobile"
         className="mb-2 block text-base font-bold text-gray-800"
       >
-        Mobiel
+        {translate('mobile')}
       </label>
       <MobileWithCountryField
         inputId="make-independent-mobile"
@@ -89,7 +112,7 @@ function MobileField({
         onCountryChange={onCountryChange}
         onPhoneChange={onPhoneChange}
         required
-        ariaLabel="Mobiel"
+        ariaLabel={translate('mobile')}
       />
     </div>
   );
@@ -115,15 +138,16 @@ function ModalActionButtons({
   onCancel: () => void;
   onSave: () => void;
 }) {
+  const translateCommon = useTranslations('common');
   return (
-    <div className="flex justify-end space-x-4 pt-4">
+    <div className="flex justify-end gap-4 pt-4">
       <button
         type="button"
         onClick={onCancel}
         disabled={isBusy}
         className="rounded-lg border-2 border-yellow-400 bg-white px-6 py-3 font-bold text-yellow-400 transition-colors hover:bg-yellow-50 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Annuleren
+        {translateCommon('actions.cancel')}
       </button>
       <button
         type="button"
@@ -131,7 +155,7 @@ function ModalActionButtons({
         disabled={isBusy}
         className="rounded-lg bg-yellow-400 px-6 py-3 font-bold text-white transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {isBusy ? 'Bezig...' : 'Opslaan'}
+        {isBusy ? translateCommon('status.busy') : translateCommon('actions.save')}
       </button>
     </div>
   );
@@ -140,6 +164,7 @@ function ModalActionButtons({
 type SaveIndependentCallback = MakeIndependentModalProps['onSave'];
 
 function useMakeIndependentForm(onSave: SaveIndependentCallback, onClose: () => void) {
+  const translate = useTranslations('pilgrims.makeIndependentModal');
   const [formData, setFormData] = useState<IndependentFormData>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -155,7 +180,7 @@ function useMakeIndependentForm(onSave: SaveIndependentCallback, onClose: () => 
   };
 
   const handleSave = async () => {
-    const validationError = validateForm(formData);
+    const validationError = validateForm(formData, translate);
     if (validationError) {
       setError(validationError);
       return;
@@ -189,6 +214,8 @@ export default function MakeIndependentModal({
   mainBookerName,
   onSave,
 }: MakeIndependentModalProps) {
+  const translate = useTranslations('pilgrims.makeIndependentModal');
+  const locale = useAppLocale();
   const { formData, setFormData, saving, error, handleCancel, handleSave } = useMakeIndependentForm(
     onSave,
     onClose,
@@ -197,13 +224,15 @@ export default function MakeIndependentModal({
   return (
     <StandardModal
       isOpen={isOpen}
-      title="Gebruikersaccount aanmaken"
+      title={translate('title')}
       onClose={handleCancel}
       showCloseButton={false}
       maxWidth="custom"
     >
       <div className="space-y-6">
-        <p className="text-gray-700">{buildExplanation(pilgrimName, mainBookerName)}</p>
+        <p className="text-gray-700" data-ph-mask>
+          {buildExplanation({ pilgrimName, mainBookerName }, translate, locale)}
+        </p>
         <EmailField
           value={formData.email}
           onChange={(value) => setFormData({ ...formData, email: value })}

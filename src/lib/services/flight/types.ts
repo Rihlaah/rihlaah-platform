@@ -5,6 +5,10 @@ export interface FlightData {
   departure_time: string;
   arrival_airport: string;
   arrival_time: string;
+  /** IANA zone of the departure airport, when the provider reports it (FlightAware). */
+  departure_time_zone?: string;
+  /** IANA zone of the arrival airport, when the provider reports it (FlightAware). */
+  arrival_time_zone?: string;
   flight_type: string;
   direction: string;
 }

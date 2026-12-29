@@ -1,60 +1,95 @@
-'use server';
+import 'server-only';
 
-import { AccountActivationReminderEmail } from '@/emails/AccountActivationReminderEmail';
+import {
+  AccountActivationReminderEmail,
+  activationReminderSubject,
+} from '@/emails/AccountActivationReminderEmail';
 
-import { logEmailToDB, resend } from './client';
+import { logEmailToDB } from './client';
+import { pilgrimNameFor, tripNameFor } from './localized-facts';
+import { accountMailStyle } from './mail-style';
+import { resolveEmailLanguage } from './recipient-language';
+import { sendEmail } from './send-email';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { AppOfLogin } from '@/lib/types/app-of-login';
 
 interface SendBrandedActivationReminderParams {
   to: string;
-  firstName: string;
-  tripName: string;
+  // `null` = unknown: the language of the mail writes the stand-in.
+  firstName: string | null;
+  tripName: string | null;
   loginLink: string;
   daysUntilTrip: number;
   branding: EmailBranding;
   bookingId?: string | null;
   organizationId?: string | null;
+  /** Card #819: only for a login of another app than Rihlaah. */
+  app?: AppOfLogin;
+  /** Card #819: an organizer or marketer: Rihlaah's sender and style. */
+  platformLogin?: boolean;
 }
 
-export const sendBrandedActivationReminder = async ({
-  to,
-  firstName,
-  tripName,
-  loginLink,
-  daysUntilTrip,
-  branding,
+function logReminder({
   bookingId,
   organizationId,
-}: SendBrandedActivationReminderParams) => {
-  try {
-    const subject =
-      daysUntilTrip <= 1
-        ? `Log in voor je ${tripName} reis — je vertrekt ${daysUntilTrip === 0 ? 'vandaag' : 'morgen'}!`
-        : `Log in voor je ${tripName} reis — nog ${daysUntilTrip} dagen`;
+  ...mail
+}: {
+  bookingId?: string | null;
+  organizationId?: string | null;
+  email: string;
+  subject: string;
+  locale: EnabledLocale;
+}) {
+  return logEmailToDB({
+    ...mail,
+    bookingId: bookingId || null,
+    organizationId: organizationId || null,
+    category: 'activation_reminder',
+  });
+}
 
-    const data = await resend.emails.send({
-      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
-      to: [to],
-      replyTo: branding.companyEmail,
-      subject,
-      react: AccountActivationReminderEmail({
-        firstName,
-        tripName,
-        loginLink,
-        daysUntilTrip,
-        branding,
-      }),
+export const sendBrandedActivationReminder = async (
+  params: SendBrandedActivationReminderParams,
+) => {
+  const { to, firstName, tripName, loginLink, daysUntilTrip, bookingId, organizationId, app } =
+    params;
+  const { branding, senderOrganizationId, from } = accountMailStyle(params);
+  try {
+    const language = await resolveEmailLanguage({
+      organizationId: organizationId ?? null,
+      email: to,
+    });
+    const resolvedTripName = tripNameFor(language, tripName);
+    const subject = activationReminderSubject({
+      tripName: resolvedTripName,
+      daysUntilTrip,
+      language,
     });
 
-    if (data && !data.error) {
-      await logEmailToDB({
-        bookingId: bookingId || null,
-        email: to,
+    const data = await sendEmail(
+      senderOrganizationId,
+      {
+        from,
+        to: [to],
+        replyTo: branding.companyEmail,
         subject,
-        category: 'activation_reminder',
-        organizationId: organizationId || null,
-      });
+        react: AccountActivationReminderEmail({
+          firstName: pilgrimNameFor(language, firstName),
+          tripName: resolvedTripName,
+          loginLink,
+          daysUntilTrip,
+          branding,
+          language,
+          app,
+        }),
+      },
+      'activation_reminder',
+    );
+
+    if (data && !data.error) {
+      await logReminder({ bookingId, organizationId, email: to, subject, locale: language.locale });
     }
 
     return { success: true, data };

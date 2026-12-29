@@ -1,4 +1,8 @@
+import { isUpgradeExtra } from '@/lib/booking-settings/booking-categories';
+import { dutchText } from '@/lib/i18n/dutch-text';
+
 import type { ApiErrorCode } from '@/lib/helpers/api-error';
+import type { Translate } from '@/lib/i18n/translate';
 
 /**
  * Pure logic for card #612: the main booker assigns booked extras to the
@@ -18,6 +22,11 @@ export interface BookedExtraAssignment {
   booked_quantity: number;
   assigned_quantity: number;
   assignments: ExtraAssignmentEntry[];
+  /** Card #795: recorded at booking time; 1, or null / absent = no limit. */
+  max_per_person?: number | null;
+  /** Card #802: recorded at booking time, on a hotel upgrade only. */
+  category?: string;
+  trip_accommodation_id?: string | null;
 }
 
 /** Entered amounts: extra code -> booking pilgrim id -> quantity. */
@@ -42,29 +51,38 @@ export function isAutoAssignmentRule(bookedQuantity: number, pilgrimCount: numbe
  * An extra needs a question unless the backend already auto-assigned it.
  * If the rule applies but the rows are missing (legacy booking), the booker
  * is asked after all so completion cannot fail on it.
+ * Card #811: a hotel upgrade is for everyone with a bed in the whole booking, so nobody is ever
+ * asked who gets it, whatever part of the booking the link is for.
  */
 export function needsManualAssignment(extra: BookedExtraAssignment, pilgrimCount: number): boolean {
+  if (isUpgradeExtra(extra)) {
+    return false;
+  }
   const autoAssigned =
     isAutoAssignmentRule(extra.booked_quantity, pilgrimCount) &&
     extra.assigned_quantity === extra.booked_quantity;
   return !autoAssigned;
 }
 
-export function splitExtras(extras: BookedExtraAssignment[], pilgrimCount: number) {
-  return {
-    manual: extras.filter((extra) => needsManualAssignment(extra, pilgrimCount)),
-    automatic: extras.filter((extra) => !needsManualAssignment(extra, pilgrimCount)),
-  };
+export function splitExtras(
+  extras: BookedExtraAssignment[],
+  pilgrimCount: number,
+  bedCount: number = pilgrimCount,
+) {
+  // A partial link without a person with a bed has no one to give an upgrade to.
+  const shown = extras.filter((extra) => bedCount > 0 || !isUpgradeExtra(extra));
+  const isManual = (extra: BookedExtraAssignment) => needsManualAssignment(extra, pilgrimCount);
+  return { manual: shown.filter(isManual), automatic: shown.filter((extra) => !isManual(extra)) };
 }
 
+// Card #703: the sentence is in the language of the page; without a translator it is Dutch.
 export function describeAutoAssignedExtra(
   extra: BookedExtraAssignment,
   pilgrimCount: number,
+  translate: Translate = dutchText('public.completeProfile.extras'),
 ): AutoAssignedExtraSummary {
-  const text =
-    pilgrimCount === 1
-      ? `${extra.extra_name} (${extra.booked_quantity}×) is aan u toegewezen.`
-      : `${extra.extra_name} (${extra.booked_quantity}×) is automatisch toegewezen: één per persoon.`;
+  const key = pilgrimCount === 1 ? 'autoAssignedSingle' : 'autoAssignedEach';
+  const text = translate(key, { name: extra.extra_name, quantity: extra.booked_quantity });
   return { extraCode: extra.extra_code, text };
 }
 
@@ -90,15 +108,81 @@ export function remainingToAssign(
   return bookedQuantity - assignedTotal(pilgrimQuantities);
 }
 
+/** Card #795: whether a pilgrim holding `quantity` of the extra may get one more. */
+export function canAssignMore(
+  extra: Pick<BookedExtraAssignment, 'max_per_person'>,
+  quantity: number,
+): boolean {
+  return extra.max_per_person !== 1 || quantity < 1;
+}
+
+interface SelectionLine {
+  extra_code?: string;
+  code?: string;
+  name?: string;
+  max_per_person?: number | null;
+  category?: string;
+  trip_accommodation_id?: string | null;
+}
+
+function isLineOf(line: SelectionLine, extra: BookedExtraAssignment): boolean {
+  const code = line.extra_code || line.code;
+  return code === extra.extra_code || line.name === extra.extra_name;
+}
+
+/**
+ * Card #795: adds the maximum the booking recorded in `extras_selection` to the
+ * booked extras. A booking without a recorded maximum stays unchanged.
+ */
+export function withRecordedMaximum<T extends BookedExtraAssignment>(
+  extras: T[],
+  selection: unknown,
+): T[] {
+  const lines = (Array.isArray(selection) ? selection : []) as SelectionLine[];
+  return extras.map((extra) => {
+    const recorded = lines.find(
+      (line) => line.max_per_person !== undefined && isLineOf(line, extra),
+    );
+    return recorded ? { ...extra, max_per_person: recorded.max_per_person } : extra;
+  });
+}
+
+/**
+ * Card #802: marks the booked hotel upgrades, as `extras_selection` recorded them, with their
+ * hotel and a maximum of one per person.
+ */
+export function withRecordedUpgrade<T extends BookedExtraAssignment>(
+  extras: T[],
+  selection: unknown,
+): T[] {
+  const lines = (Array.isArray(selection) ? selection : []) as SelectionLine[];
+  return extras.map((extra) => {
+    const line = lines.find((candidate) => isUpgradeExtra(candidate) && isLineOf(candidate, extra));
+    if (!line) {
+      return extra;
+    }
+    const { category, trip_accommodation_id } = line;
+    return { ...extra, category, trip_accommodation_id, max_per_person: 1 };
+  });
+}
+
 export function changeQuantity(
   quantities: ExtraQuantities,
-  change: { extraCode: string; pilgrimId: string; delta: 1 | -1; bookedQuantity: number },
+  change: {
+    extraCode: string;
+    pilgrimId: string;
+    delta: 1 | -1;
+    bookedQuantity: number;
+    maxPerPerson?: number | null;
+  },
 ): ExtraQuantities {
   const current = quantities[change.extraCode] ?? {};
   const previous = current[change.pilgrimId] ?? 0;
   const remaining = remainingToAssign(change.bookedQuantity, current);
   const next = previous + change.delta;
-  if (next < 0 || (change.delta > 0 && remaining <= 0)) {
+  const isFull =
+    remaining <= 0 || !canAssignMore({ max_per_person: change.maxPerPerson }, previous);
+  if (next < 0 || (change.delta > 0 && isFull)) {
     return quantities;
   }
   return { ...quantities, [change.extraCode]: { ...current, [change.pilgrimId]: next } };
@@ -129,13 +213,16 @@ export function buildAssignmentPayloads(
   }));
 }
 
-const EXTRAS_ERROR_CODES = [
+export const EXTRAS_ERROR_CODES = [
   'BOOKING_NOT_FOUND',
   'BOOKING_CANCELLED',
   'COMPLETION_TOKEN_INVALID',
   'EXTRAS_ASSIGNMENT_FORBIDDEN',
   'EXTRAS_ASSIGNMENT_LOCKED',
   'EXTRA_NOT_IN_BOOKING',
+  'EXTRA_MAX_PER_PERSON',
+  'HOTEL_UPGRADE_NEEDS_BED',
+  'EXTRA_QUANTITY_EXCEEDED',
   'INVALID_ASSIGNMENTS',
   'INVALID_QUANTITY',
   'DUPLICATE_PILGRIM',

@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
-import { validateBody } from '@/lib/helpers/api-validation';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
-import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { updateBookingPaymentProvider } from '@/lib/services/booking/booking-payment-method-service';
+import { getRequestBookingErrors } from '@/lib/services/booking/request-booking-errors';
 import { updatePaymentMethodSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
@@ -13,20 +13,21 @@ import type { NextRequest } from 'next/server';
 // payment method before re-invoking POST /checkout, which reads the stored
 // payment_provider column. Same rate-limit budget as /checkout — this sits
 // on the same public, unauthenticated, bookingId-is-the-only-key flow.
-export async function PATCH(
+async function handlePatch(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
 ): Promise<NextResponse> {
+  const errors = await getRequestBookingErrors();
   try {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
     const { success } = rateLimit(`payment-method:${ip}`, 10, 15 * 60 * 1000);
     if (!success) {
-      return apiError(API_ERRORS.RATE_LIMITED, 429);
+      return errors.codeResponse('RATE_LIMITED');
     }
 
     const { bookingId } = await params;
     const body = await req.json();
-    const validation = validateBody(updatePaymentMethodSchema, body);
+    const validation = await validateBodyInRequestLanguage(updatePaymentMethodSchema, body);
     if (!validation.success) {
       return validation.response;
     }
@@ -34,6 +35,8 @@ export async function PATCH(
     await updateBookingPaymentProvider(bookingId, validation.data.payment_provider);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return mapBookingErrorToResponse(error, 'booking/payment-method');
+    return errors.mapError(error, 'booking/payment-method');
   }
 }
+
+export const PATCH = withFailedRequestLog('/api/booking/[bookingId]/payment-method', handlePatch);

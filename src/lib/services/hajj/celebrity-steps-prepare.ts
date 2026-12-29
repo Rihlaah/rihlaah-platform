@@ -4,7 +4,7 @@ import type { HajjStepCopy } from '@/lib/types/hajj';
 export const CELEBRITY_PREPARE_COPY: Record<string, HajjStepCopy> = {
   aanmelden: {
     intro:
-      'Elke bijzondere reis begint met een eerste stap. Laat hieronder weten dat je interesse hebt in de hadj met {orgName}. Je vooraanmelding is gratis en vrijblijvend; je boekt hiermee nog geen reis.',
+      'Elke bijzondere reis begint met een eerste stap. Laat hieronder weten dat je interesse hebt in de hadj met ons. Je vooraanmelding is gratis en vrijblijvend; je boekt hiermee nog geen reis.',
   },
   'documenten-klaarzetten': {
     intro:

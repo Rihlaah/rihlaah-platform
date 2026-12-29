@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { DUTCH_VALIDATION } from '@/lib/validations/hajj-registration-dutch';
 import {
   type HajjRegistrationRules,
   parseHajjRegistration,
@@ -11,7 +12,7 @@ import { HAJJ_REQUIRED_RULES, hajjShortPayload } from '../../../../stubs/hajj-re
 // Card #683 (round 2): the zod schema plus the season rules of the short public pre-registration.
 
 function errorsOf(body: unknown, rules: HajjRegistrationRules = HAJJ_REQUIRED_RULES) {
-  const result = parseHajjRegistration(body, rules);
+  const result = parseHajjRegistration(body, rules, DUTCH_VALIDATION);
   return result.success ? {} : toFieldErrors(result.issues);
 }
 
@@ -19,13 +20,16 @@ const DUTCH_OR_EMPTY = /^(|.*\b(Vul|Kies|Geef|Deze|U kunt|Voeg|Dit)\b.*)$/;
 
 describe('parseHajjRegistration', () => {
   it('accepts the main booker with two co-travellers', () => {
-    expect(parseHajjRegistration(hajjShortPayload(), HAJJ_REQUIRED_RULES).success).toBe(true);
+    expect(
+      parseHajjRegistration(hajjShortPayload(), HAJJ_REQUIRED_RULES, DUTCH_VALIDATION).success,
+    ).toBe(true);
   });
 
   it('normalises the passport number and lower-cases the e-mail', () => {
     const result = parseHajjRegistration(
       hajjShortPayload({ passport_number: 'nx 001 1234', email: 'Hoofd@Example.COM' }),
       HAJJ_REQUIRED_RULES,
+      DUTCH_VALIDATION,
     );
     expect(result.success && result.data.passport_number).toBe('NX0011234');
     expect(result.success && result.data.email).toBe('hoofd@example.com');
@@ -35,6 +39,7 @@ describe('parseHajjRegistration', () => {
     const result = parseHajjRegistration(
       hajjShortPayload({ date_of_birth: '1980-01-01', address: { city: 'Utrecht' }, persons: [] }),
       HAJJ_REQUIRED_RULES,
+      DUTCH_VALIDATION,
     );
     expect(result.success && Object.keys(result.data)).not.toContain('date_of_birth');
     expect(result.success && Object.keys(result.data)).not.toContain('address');
@@ -86,19 +91,19 @@ describe('parseHajjRegistration', () => {
     const rules = { ...HAJJ_REQUIRED_RULES, maxPersons: 3 };
     expect(errorsOf(hajjShortPayload({ companion_count: 2 }), rules)).toEqual({});
     expect(errorsOf(hajjShortPayload({ companion_count: 3 }), rules)).toEqual({
-      companion_count: 'U kunt met maximaal 2 medereizigers aanmelden.',
+      companion_count: 'Je kunt met maximaal 2 medereizigers aanmelden.',
     });
     expect(
       errorsOf(hajjShortPayload({ companion_count: 1 }), { ...rules, maxPersons: 1 })
         .companion_count,
-    ).toBe('Voor dit seizoen meldt u alleen uzelf aan.');
+    ).toBe('Voor dit seizoen meld je alleen jezelf aan.');
   });
 
   it('requires both documents when the season says required', () => {
     const errors = errorsOf(hajjShortPayload({ passport_path: null, photo_path: null }));
     expect(errors).toEqual({
-      photo_path: 'Voeg uw pasfoto toe.',
-      passport_path: 'Voeg de foto van uw paspoort toe.',
+      photo_path: 'Voeg je pasfoto toe.',
+      passport_path: 'Voeg de foto van je paspoort toe.',
     });
   });
 

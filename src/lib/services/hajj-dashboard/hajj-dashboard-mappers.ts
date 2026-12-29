@@ -1,17 +1,20 @@
 import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
 
+import { parseDetailsState, parseListView } from './list-filters';
+import { statusesOf } from './registration-status';
+import { stepProgressOf } from './step-progress';
+
 import type {
+  HajjCountRpcRow,
   HajjListRpcRow,
-  HajjRegistrationPersonRow,
-  HajjRegistrationRow,
+  HajjMissingRow,
   HajjSeasonRow,
 } from './hajj-dashboard-rows';
 import type {
   HajjDashboardSeason,
-  HajjDocumentState,
-  HajjMainBooker,
-  HajjRegistrationDetail,
+  HajjMissingItem,
   HajjRegistrationListRow,
+  HajjViewCounts,
 } from './hajj-dashboard-types';
 
 // Card #683: database row -> what the browser may see. The storage paths stay on the server; only
@@ -33,6 +36,23 @@ export function toDashboardSeason(row: HajjSeasonRow): HajjDashboardSeason {
   };
 }
 
+export function toMissingItems(rows: HajjMissingRow[] | null): HajjMissingItem[] | null {
+  return rows?.map((row) => ({ code: row.code, field: row.field ?? null })) ?? null;
+}
+
+function progressOf(row: HajjListRpcRow) {
+  return {
+    ...statusesOf(row.status, row.display_status),
+    packageName: row.package_name,
+    missing: toMissingItems(row.missing),
+    changedByCustomer: row.changed_by_customer,
+    detailsState: parseDetailsState(row.details_state),
+    detailsFilled: row.details_filled,
+    detailsTotal: row.details_total,
+    ...stepProgressOf(row),
+  };
+}
+
 export function toRegistrationListRow(row: HajjListRpcRow): HajjRegistrationListRow {
   const mainName = fullName(row.main_first_name, row.main_last_name);
   return {
@@ -41,60 +61,22 @@ export function toRegistrationListRow(row: HajjListRpcRow): HajjRegistrationList
     name: mainName || fullName(row.contact_first_name, row.contact_last_name),
     email: row.contact_email,
     phone: row.contact_phone,
-    companionCount: row.companion_count,
-    hasPhoto: row.has_photo,
-    hasPassportCopy: row.has_passport_copy,
+    travellerCount: row.reported_person_count ?? row.companion_count + 1,
     createdAt: row.created_at,
+    ...progressOf(row),
   };
 }
 
-type SeasonEmbed = HajjRegistrationRow['season'];
-type RequirementValue = NonNullable<SeasonEmbed>['photo_requirement'];
-
-// A stored file stays visible even when the season stopped asking for it; an unknown requirement
-// offers nothing to add.
-function documentState(path: string | null, requirement: RequirementValue): HajjDocumentState {
-  if (path) {
-    return 'present';
+export function toViewCounts(rows: HajjCountRpcRow[]): HajjViewCounts {
+  const counts: HajjViewCounts = {};
+  for (const row of rows) {
+    const view = parseListView(row.view);
+    if (view) {
+      counts[view] = {
+        registrations: Number(row.registrations),
+        travellers: Number(row.travellers),
+      };
+    }
   }
-  return requirement === 'required' || requirement === 'optional' ? 'addable' : 'not_requested';
-}
-
-function toMainBooker(person: HajjRegistrationPersonRow, season: SeasonEmbed): HajjMainBooker {
-  return {
-    firstName: person.first_name,
-    lastName: person.last_name,
-    gender: person.gender,
-    email: person.email,
-    phone: person.phone,
-    passportNumber: person.passport_number,
-    hasPassportCopy: Boolean(person.passport_path),
-    hasPhoto: Boolean(person.photo_path),
-    documents: {
-      photo: documentState(person.photo_path, season?.photo_requirement),
-      passport: documentState(person.passport_path, season?.passport_copy_requirement),
-    },
-  };
-}
-
-export function toRegistrationDetail(
-  row: HajjRegistrationRow,
-  seasonName: string,
-): HajjRegistrationDetail {
-  const mainPerson = (row.persons ?? []).find((person) => person.is_main_applicant);
-  return {
-    id: row.id,
-    registrationNumber: row.registration_number,
-    season: { id: row.season?.id ?? '', slug: row.season?.slug ?? '', name: seasonName },
-    createdAt: row.created_at,
-    consentAt: row.consent_at,
-    companionCount: row.companion_count,
-    contact: {
-      firstName: row.contact_first_name,
-      lastName: row.contact_last_name,
-      email: row.contact_email,
-      phone: row.contact_phone,
-    },
-    mainBooker: mainPerson ? toMainBooker(mainPerson, row.season) : null,
-  };
+  return counts;
 }

@@ -1,6 +1,7 @@
 /* eslint-disable no-magic-numbers -- literal dates and counts are the test fixtures */
 import { describe, expect, it } from 'vitest';
 
+import { translatorFor } from '@/lib/i18n/server/translator';
 import {
   applyPendingMoves,
   compareVisaCards,
@@ -90,6 +91,14 @@ const expiresDuringTripRow = makeRow({
 const previousExpiredRow = makeRow({
   hint_code: 'previous_visa_expired',
   latest_visa_expiry_date: '2025-12-31',
+});
+
+describe('getVisaCardMessage in Arabic (card #703)', () => {
+  it('keeps the date of a hint one left-to-right run', async () => {
+    const text = { translate: await translatorFor('ar', 'bookings.visa'), locale: 'ar' as const };
+
+    expect(getVisaCardMessage(rejectedRow, TODAY, text)?.text).toContain('\u206602-03-2026\u2069');
+  });
 });
 
 describe('getVisaCardMessage', () => {

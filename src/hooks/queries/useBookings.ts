@@ -3,8 +3,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
+import { appLocaleHeaders } from '@/lib/i18n/browser-locale';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
-import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
+import {
+  getCurrentOrganizationId,
+  withSelectedOrganization,
+} from '@/lib/storage/organization-storage';
 import { supabase } from '@/lib/supabase/client';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 import { readBackendErrorMessage } from '@/lib/utils/backend-error-message';
@@ -61,8 +65,12 @@ interface OrganizerBookingDetailResponse {
     // Optional until the organizer-booking-detail backend deploy lands.
     discount_amount?: number | null;
     discount_code_name?: string | null;
+    // Card #632: money position from public.booking_balance. Absent on a
+    // backend that predates it; the page then falls back to its own sums.
+    balance?: unknown;
     [key: string]: unknown;
   };
+  balance?: unknown;
 }
 
 interface BookingInvoice {
@@ -85,18 +93,19 @@ interface BookingsListOptions {
 interface BookingNotePayload {
   note_text: string;
   attachments?: string[] | null;
+  expected_updated_at?: string | null;
 }
 
 // --- Shared helpers ---
 
-function invalidateRoots(
+export function invalidateRoots(
   queryClient: QueryClient,
   keys: readonly (readonly unknown[])[],
 ): Promise<unknown> {
   return Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 }
 
-async function fetchAccessToken(): Promise<string> {
+export async function fetchAccessToken(): Promise<string> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -106,7 +115,7 @@ async function fetchAccessToken(): Promise<string> {
   return session.access_token;
 }
 
-function buildSupabaseBaseUrl(): string {
+export function buildSupabaseBaseUrl(): string {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!supabaseUrl) {
     throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured');
@@ -114,7 +123,7 @@ function buildSupabaseBaseUrl(): string {
   return supabaseUrl.replace(/\/$/, '');
 }
 
-function authHeaders(accessToken: string): Record<string, string> {
+export function authHeaders(accessToken: string): Record<string, string> {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
@@ -179,26 +188,40 @@ export class BookingNotFoundError extends Error {
 
 const NOT_FOUND_STATUSES = new Set([400, 404]);
 
+function buildBookingDetailUrl(bookingId: string): string {
+  return withFunctionRegion(
+    withSelectedOrganization(
+      `${buildSupabaseBaseUrl()}/functions/v1/organizer-booking-detail/${bookingId}`,
+    ),
+  );
+}
+
 async function fetchBookingDetail(bookingId: string): Promise<OrganizerBookingDetailResponse> {
   if (!isUuid(bookingId)) {
     throw new BookingNotFoundError();
   }
   const accessToken = await fetchAccessToken();
-  const baseUrl = buildSupabaseBaseUrl();
-  const response = await fetch(
-    withFunctionRegion(`${baseUrl}/functions/v1/organizer-booking-detail/${bookingId}`),
-    {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-    },
-  );
+  const response = await fetch(buildBookingDetailUrl(bookingId), {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+  });
   if (NOT_FOUND_STATUSES.has(response.status)) {
     throw new BookingNotFoundError();
   }
   if (!response.ok) {
     throw new Error('Boekingsgegevens laden mislukt');
   }
-  return (await response.json()) as OrganizerBookingDetailResponse;
+  return withBalanceOnBooking((await response.json()) as OrganizerBookingDetailResponse);
+}
+
+// The backend may put `balance` beside or inside `booking`; readers only look inside.
+function withBalanceOnBooking(
+  detail: OrganizerBookingDetailResponse,
+): OrganizerBookingDetailResponse {
+  if (detail.booking && detail.booking.balance === undefined && detail.balance !== undefined) {
+    return { ...detail, booking: { ...detail.booking, balance: detail.balance } };
+  }
+  return detail;
 }
 
 async function fetchBookingInvoices(bookingId: string): Promise<BookingInvoice[]> {
@@ -265,6 +288,8 @@ interface CreatePaymentVars {
   description: string;
   provider: 'cash' | 'online';
   paymentType: string;
+  /** Cash only: the organizer says that the deposit is met (#820). */
+  depositReceived: boolean;
 }
 
 interface CancelBookingVars {
@@ -273,41 +298,61 @@ interface CancelBookingVars {
   reason: string;
 }
 
-async function createBookingPayment(vars: CreatePaymentVars): Promise<{ payment_link?: string }> {
+interface CreatedPayment {
+  payment_link?: string;
+  /** False: the payment is stored, the deposit was not marked as met. */
+  deposit_received?: boolean;
+}
+
+async function createBookingPayment(vars: CreatePaymentVars): Promise<CreatedPayment> {
   const accessToken = await fetchAccessToken();
   const baseUrl = buildSupabaseBaseUrl();
   const response = await fetch(
-    withFunctionRegion(`${baseUrl}/functions/v1/organizer-payment-create`),
+    withFunctionRegion(
+      withSelectedOrganization(`${baseUrl}/functions/v1/organizer-payment-create`),
+    ),
     {
       method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+        ...appLocaleHeaders(),
+      },
       body: JSON.stringify({
         booking_id: vars.bookingId,
         amount: vars.amount,
         description: vars.description,
         provider: vars.provider,
         payment_type: vars.paymentType,
+        ...(vars.depositReceived ? { deposit_received: true } : {}),
       }),
     },
   );
   if (!response.ok) {
     throw new Error(await readBackendErrorMessage(response));
   }
-  return (await response.json()) as { payment_link?: string };
+  return (await response.json()) as CreatedPayment;
 }
 
 async function cancelBookingRequest(vars: CancelBookingVars): Promise<unknown> {
   const accessToken = await fetchAccessToken();
   const baseUrl = buildSupabaseBaseUrl();
-  const response = await fetch(withFunctionRegion(`${baseUrl}/functions/v1/cancel-booking`), {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      booking_id: vars.bookingId,
-      refund_amount: vars.refundAmount,
-      reason: vars.reason || undefined,
-    }),
-  });
+  const response = await fetch(
+    withFunctionRegion(withSelectedOrganization(`${baseUrl}/functions/v1/cancel-booking`)),
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+        ...appLocaleHeaders(),
+      },
+      body: JSON.stringify({
+        booking_id: vars.bookingId,
+        refund_amount: vars.refundAmount,
+        reason: vars.reason || undefined,
+      }),
+    },
+  );
   if (!response.ok) {
     throw new Error(await readBackendErrorMessage(response));
   }
@@ -341,7 +386,7 @@ async function importBookingsCsv(vars: { file: File; dryRun: boolean }): Promise
   return json;
 }
 
-const BOOKING_WRITE_CASCADE = [
+export const BOOKING_WRITE_CASCADE = [
   queryKeys.bookings.root,
   queryKeys.rooms.root,
   queryKeys.trips.root,

@@ -99,6 +99,14 @@ describe('tripService archived rule', () => {
     expect(tripUpdateMock).toHaveBeenCalled();
   });
 
+  // Card #766: the type is fixed at creation, so an update never carries it.
+  it('never sends the trip type in an update', async () => {
+    await tripService.update(TRIP_ID, { trip_name: 'Umrah', type: 'hajj' });
+
+    expect(tripUpdateMock).toHaveBeenCalledTimes(1);
+    expect(tripUpdateMock.mock.calls[0]?.[0]).not.toHaveProperty('type');
+  });
+
   // Card #562 round 2: no flights are added to an archived trip.
   it('refuses a new flight on an archived trip', async () => {
     storedTrip = { ...storedTrip, end_date: PAST_END_DATE };

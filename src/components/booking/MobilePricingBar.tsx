@@ -1,5 +1,11 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
+import { formatNumber } from '@/lib/i18n/format';
+import { toEnabledLocale } from '@/lib/i18n/locale-registry';
+import { useLeftToRight } from '@/hooks/useMoney';
+
 import type { BookingExtra, BookingRoomType } from '@/components/booking/DesktopBookingView';
 
 interface MobilePricingBarProps {
@@ -10,14 +16,13 @@ interface MobilePricingBarProps {
   buttonColor: string | null;
 }
 
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('nl-NL', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
+// Whole euros: "€ 3.000" (nl), "€3,000" (en), "3,000 €" (ar).
+const WHOLE_EUROS: Intl.NumberFormatOptions = {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+};
 
 function calculateRoomsAmount(
   selectedRooms: Record<string, number>,
@@ -66,16 +71,19 @@ export default function MobilePricingBar({
   extras,
   buttonColor,
 }: MobilePricingBarProps) {
+  const translate = useTranslations('public.booking');
+  const locale = toEnabledLocale(useLocale());
+  const isolate = useLeftToRight();
   const total =
     calculateRoomsAmount(selectedRooms, roomtypes) + calculateExtrasAmount(selectedExtras, extras);
 
   return (
-    <div className="fixed right-0 bottom-0 left-0 z-50 border-t border-gray-200 bg-white px-4 py-3 shadow-lg">
+    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-gray-200 bg-white px-4 py-3 shadow-lg">
       <div className="flex items-center justify-between">
         <div>
-          <span className="text-xs text-gray-500">Totaal</span>
+          <span className="text-xs text-gray-500">{translate('summary.total')}</span>
           <div className="text-lg font-bold" style={{ color: buttonColor || '#b8860b' }}>
-            {formatCurrency(total)}
+            {isolate(formatNumber(total, locale, WHOLE_EUROS))}
           </div>
         </div>
       </div>

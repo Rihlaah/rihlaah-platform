@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as ManualGuideRoomServiceModule from '@/lib/services/room-assignment/manual-guide-room-service';
 import type * as ManualRoomAssignmentServiceModule from '@/lib/services/room-assignment/manual-room-assignment-service';
 import type * as RoomAssignmentServiceModule from '@/lib/services/room-assignment/room-assignment-service';
 import type * as TripAuthGuardModule from '@/lib/services/trip/trip-auth-guard';
@@ -31,6 +32,12 @@ const SUCCESS_OUTCOME = {
 
 const assertAccommodationOwnership = vi.fn();
 const performAutomaticRoomAssignment = vi.fn();
+
+// Card #703: the answer follows the language of the request; these cases run in Dutch.
+const requestLocaleMock = vi.hoisted(() => vi.fn(async () => 'nl'));
+vi.mock('@/lib/i18n/server/request-app-locale', () => ({
+  resolveRequestAppLocale: requestLocaleMock,
+}));
 
 vi.mock('@/lib/services/trip/trip-auth-guard', async (importOriginal) => ({
   ...(await importOriginal<typeof TripAuthGuardModule>()),
@@ -64,12 +71,21 @@ vi.mock(
   }),
 );
 
+const loadGuideRoomContext = vi.fn();
+const assignGuideToRoom = vi.fn();
+
+vi.mock('@/lib/services/room-assignment/manual-guide-room-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof ManualGuideRoomServiceModule>()),
+  loadGuideRoomContext: (...args: unknown[]) => loadGuideRoomContext(...args),
+  assignGuideToRoom: (...args: unknown[]) => assignGuideToRoom(...args),
+}));
+
 vi.mock('@/lib/supabase/server', () => ({
   createSupabaseServerClient: () => Promise.resolve(USER_CLIENT),
 }));
 
 const { OrgAccessError } = await import('@/lib/services/trip/trip-auth-guard');
-const { assignPilgrimToRoomAction, runAutomaticRoomAssignment } =
+const { assignGuideToRoomAction, assignPilgrimToRoomAction, runAutomaticRoomAssignment } =
   await import('@/lib/actions/room-assignment');
 
 const RUNNING_TRIP = { status: 'planned', end_date: '2099-12-31' };
@@ -78,6 +94,8 @@ beforeEach(() => {
   fetchTripArchiveFields.mockReset().mockResolvedValue(RUNNING_TRIP);
   loadContextSources.mockReset();
   assignPilgrimToRoom.mockReset();
+  loadGuideRoomContext.mockReset();
+  assignGuideToRoom.mockReset();
   assertAccommodationOwnership.mockReset();
   performAutomaticRoomAssignment.mockReset();
   performAutomaticRoomAssignment.mockResolvedValue(SUCCESS_OUTCOME);
@@ -105,7 +123,7 @@ describe('runAutomaticRoomAssignment', () => {
       TRIP_ID,
       'user-1',
     );
-    expect(outcome).toBe(SUCCESS_OUTCOME);
+    expect(outcome).toEqual(SUCCESS_OUTCOME);
   });
 
   it('stores no assigned_by for an admin acting through an org grant', async () => {
@@ -176,6 +194,15 @@ describe('assignPilgrimToRoomAction', () => {
     expect(assignPilgrimToRoom).not.toHaveBeenCalled();
   });
 
+  it('answers a refusal in the language of the request', async () => {
+    loadContextSources.mockResolvedValue(null);
+    requestLocaleMock.mockResolvedValueOnce('en');
+
+    const result = await assignPilgrimToRoomAction('room-1', 'p1');
+
+    expect(result).toEqual({ ok: false, code: 'FORBIDDEN', error: 'No access.' });
+  });
+
   it('refuses with FORBIDDEN when the caller does not own the accommodation', async () => {
     loadContextSources.mockResolvedValue(SOURCES);
     assertAccommodationOwnership.mockRejectedValue(new OrgAccessError('Forbidden', HTTP_FORBIDDEN));
@@ -204,5 +231,83 @@ describe('assignPilgrimToRoomAction', () => {
       SOURCES,
     );
     expect(result).toEqual({ ok: true, assignment: null });
+  });
+
+  it('passes the confirmation of another hotel on', async () => {
+    loadContextSources.mockResolvedValue(SOURCES);
+    assertAccommodationOwnership.mockResolvedValue(ORGANIZER);
+    assignPilgrimToRoom.mockResolvedValue({ ok: true, assignment: null });
+
+    await assignPilgrimToRoomAction('room-1', 'p1', true);
+
+    expect(assignPilgrimToRoom).toHaveBeenCalledWith(
+      expect.objectContaining({ otherHotelConfirmed: true }),
+      SOURCES,
+    );
+  });
+});
+
+describe('assignGuideToRoomAction', () => {
+  const GUIDE_CONTEXT = {
+    trip: RUNNING_TRIP,
+    tripId: TRIP_ID,
+    room: {
+      id: 'room-1',
+      room_type: '2-persoons',
+      gender_type: null,
+      accommodation_id: ACCOMMODATION_ID,
+    },
+  };
+
+  it('refuses with FORBIDDEN when the room is not part of a trip', async () => {
+    loadGuideRoomContext.mockResolvedValue(null);
+
+    const result = await assignGuideToRoomAction('room-1', 'guide-1', false);
+
+    expect(result).toEqual({ ok: false, code: 'FORBIDDEN', error: 'Geen toegang.' });
+    expect(assignGuideToRoom).not.toHaveBeenCalled();
+  });
+
+  it('refuses with FORBIDDEN when the caller does not own the accommodation', async () => {
+    loadGuideRoomContext.mockResolvedValue(GUIDE_CONTEXT);
+    assertAccommodationOwnership.mockRejectedValue(new OrgAccessError('Forbidden', HTTP_FORBIDDEN));
+
+    const result = await assignGuideToRoomAction('room-1', 'guide-1', false);
+
+    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(assignGuideToRoom).not.toHaveBeenCalled();
+  });
+
+  it('rethrows unexpected guard failures instead of masking them as FORBIDDEN', async () => {
+    loadGuideRoomContext.mockResolvedValue(GUIDE_CONTEXT);
+    assertAccommodationOwnership.mockRejectedValue(new Error('db down'));
+
+    await expect(assignGuideToRoomAction('room-1', 'guide-1', false)).rejects.toThrow('db down');
+  });
+
+  it('places the guide through the server path with the session client', async () => {
+    loadGuideRoomContext.mockResolvedValue(GUIDE_CONTEXT);
+    assertAccommodationOwnership.mockResolvedValue(ORGANIZER);
+    const placed = { ok: true, assignmentId: 'rga-1', previousRoomAvailabilityId: null };
+    assignGuideToRoom.mockResolvedValue(placed);
+
+    const result = await assignGuideToRoomAction('room-1', 'guide-1', true);
+
+    expect(assertAccommodationOwnership).toHaveBeenCalledWith(ACCOMMODATION_ID, TRIP_ID);
+    expect(assignGuideToRoom).toHaveBeenCalledWith(
+      { roomAvailabilityId: 'room-1', guideId: 'guide-1', move: true, userClient: USER_CLIENT },
+      GUIDE_CONTEXT,
+    );
+    expect(result).toBe(placed);
+  });
+
+  it('adds without moving unless the caller asks for a move', async () => {
+    loadGuideRoomContext.mockResolvedValue(GUIDE_CONTEXT);
+    assertAccommodationOwnership.mockResolvedValue(ORGANIZER);
+    assignGuideToRoom.mockResolvedValue({ ok: true });
+
+    await assignGuideToRoomAction('room-1', 'guide-1');
+
+    expect(assignGuideToRoom.mock.calls[0][0]).toMatchObject({ move: false });
   });
 });

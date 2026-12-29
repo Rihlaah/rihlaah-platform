@@ -1,16 +1,20 @@
 import 'server-only';
 
+import { noteRouteError } from '@/lib/observability/failed-requests/failure-slot';
 import {
   createHajjRegistration,
   listHajjDraftFiles,
   removeHajjDraftFiles,
 } from '@/lib/repositories/hajj-registration-repository';
 import { HAJJ_MAIN_BOOKER_PERSON_KEY } from '@/lib/validations/hajj-registration.schema';
+import { DUTCH_VALIDATION } from '@/lib/validations/hajj-registration-dutch';
+import { extrasOf } from '@/lib/validations/hajj-registration-feature-rules';
 
 import { hajjDraftFolder, isOwnDraftDocumentPath } from './draft-paths';
 import { isUsableHajjDraft } from './draft-service';
 import { mapCreateRegistrationError } from './rpc-error-mapping';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { HajjSeasonRow } from '@/lib/repositories/hajj-season-repository';
 import type { HajjRegistrationInput } from '@/lib/validations/hajj-registration.schema';
 
@@ -18,11 +22,17 @@ import type { HajjRegistrationInput } from '@/lib/validations/hajj-registration.
 // the main booker as the contact and as the only person, plus the number of co-travellers. The
 // draft (the uploads) is checked here because the RPC does not check its token or its expiry.
 
+/** Whose number is used already: the traveller as typed (card #764). */
+interface DuplicatePassport {
+  number: string;
+  name: string;
+}
+
 export type SubmitHajjRegistrationOutcome =
   | { kind: 'created'; registrationId: string; registrationNumber: string }
   | { kind: 'invalid'; fields?: Record<string, string> }
   | { kind: 'draft_expired' }
-  | { kind: 'duplicate' }
+  | { kind: 'duplicate'; passport?: DuplicatePassport }
   | { kind: 'not_found' }
   | { kind: 'failed' };
 
@@ -35,11 +45,25 @@ function toMainBooker(input: HajjRegistrationInput): Record<string, unknown> {
     first_name: input.first_name,
     last_name: input.last_name,
     gender: input.gender,
-    email: input.email,
-    phone: input.phone,
+    email: input.registered_for === 'other' ? null : input.email,
+    phone: input.registered_for === 'other' ? null : input.phone,
     passport_number: input.passport_number,
+    ...(input.nationality ? { nationality: input.nationality } : {}),
+    ...(input.passport_expiry_date ? { passport_expiry_date: input.passport_expiry_date } : {}),
     passport_path: input.passport_path ?? null,
     photo_path: input.photo_path ?? null,
+  };
+}
+
+// Registering for someone else: the form's e-mail and phone are the contact person's, with their
+// own name; the traveller is the person (card #763).
+function contactOf(input: HajjRegistrationInput): Record<string, unknown> {
+  const forOther = input.registered_for === 'other';
+  return {
+    first_name: forOther ? input.contact_first_name : input.first_name,
+    last_name: forOther ? input.contact_last_name : input.last_name,
+    email: input.email,
+    phone: input.phone,
   };
 }
 
@@ -50,26 +74,17 @@ export function toCreateRegistrationPayload(
 ): Record<string, unknown> {
   return {
     source: 'public',
-    contact: {
-      first_name: input.first_name,
-      last_name: input.last_name,
-      email: input.email,
-      phone: input.phone,
-    },
+    contact: contactOf(input),
     persons: [toMainBooker(input)],
     companion_count: input.companion_count,
     consent_at: now.toISOString(),
+    ...(Object.keys(extrasOf(input)).length ? { extras: extrasOf(input) } : {}),
   };
 }
 
 function documentPathsOf(input: HajjRegistrationInput): string[] {
   return [input.passport_path, input.photo_path].filter((path): path is string => !!path);
 }
-
-const FOREIGN_PATH_MESSAGES = {
-  passport_path: 'Voeg de foto van uw paspoort opnieuw toe.',
-  photo_path: 'Voeg uw pasfoto opnieuw toe.',
-} as const;
 
 /**
  * The photos whose path is not one this flow handed out for this draft, of the right kind, with
@@ -78,23 +93,29 @@ const FOREIGN_PATH_MESSAGES = {
 export function foreignDraftPathFields(
   input: HajjRegistrationInput,
   draftId: string,
+  translate: Translate = DUTCH_VALIDATION,
 ): Record<string, string> {
   const fields: Record<string, string> = {};
   if (input.passport_path && !isOwnDraftDocumentPath(input.passport_path, draftId, 'passport')) {
-    fields.passport_path = FOREIGN_PATH_MESSAGES.passport_path;
+    fields.passport_path = translate('passportAgain');
   }
   if (input.photo_path && !isOwnDraftDocumentPath(input.photo_path, draftId, 'pasfoto')) {
-    fields.photo_path = FOREIGN_PATH_MESSAGES.photo_path;
+    fields.photo_path = translate('photoAgain');
   }
   return fields;
 }
 
 type DraftCheck = { draftId: string | null } | { failure: SubmitHajjRegistrationOutcome };
 
+interface DraftCheckContext {
+  seasonId: string;
+  now: Date;
+  translate: Translate;
+}
+
 async function checkDraft(
   input: HajjRegistrationInput,
-  seasonId: string,
-  now: Date,
+  { seasonId, now, translate }: DraftCheckContext,
 ): Promise<DraftCheck> {
   if (!documentPathsOf(input).length) {
     return { draftId: null };
@@ -102,7 +123,7 @@ async function checkDraft(
   if (!input.draft_id || !input.draft_token) {
     return { failure: { kind: 'draft_expired' } };
   }
-  const foreignFields = foreignDraftPathFields(input, input.draft_id);
+  const foreignFields = foreignDraftPathFields(input, input.draft_id, translate);
   if (Object.keys(foreignFields).length) {
     return { failure: { kind: 'invalid', fields: foreignFields } };
   }
@@ -129,13 +150,30 @@ async function removeReplacedUploads(draftId: string, keptPaths: string[]): Prom
   }
 }
 
+function refusalOf(
+  errorMessage: string,
+  registration: HajjRegistrationInput,
+): SubmitHajjRegistrationOutcome {
+  if (errorMessage.trim() !== 'DUPLICATE_PASSPORT') {
+    return { kind: mapCreateRegistrationError(errorMessage) };
+  }
+  const { passport_number: number, first_name, last_name } = registration;
+  return { kind: 'duplicate', passport: { number, name: `${first_name} ${last_name}` } };
+}
+
 export async function submitHajjRegistration(input: {
   season: HajjSeasonRow;
   registration: HajjRegistrationInput;
   now?: Date;
+  /** Translator for `hajj.public.validation`; Dutch without one. */
+  translate?: Translate;
 }): Promise<SubmitHajjRegistrationOutcome> {
   const now = input.now ?? new Date();
-  const draft = await checkDraft(input.registration, input.season.id, now);
+  const draft = await checkDraft(input.registration, {
+    seasonId: input.season.id,
+    now,
+    translate: input.translate ?? DUTCH_VALIDATION,
+  });
   if ('failure' in draft) {
     return draft.failure;
   }
@@ -146,7 +184,8 @@ export async function submitHajjRegistration(input: {
   });
   if (!result.ok) {
     console.error('[hajj-registration] rpc_create_hajj_registration refused', result.errorMessage);
-    return { kind: mapCreateRegistrationError(result.errorMessage) };
+    noteRouteError(new Error(result.errorMessage));
+    return refusalOf(result.errorMessage, input.registration);
   }
   if (draft.draftId) {
     await removeReplacedUploads(draft.draftId, documentPathsOf(input.registration));

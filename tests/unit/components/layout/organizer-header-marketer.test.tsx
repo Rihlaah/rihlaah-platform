@@ -1,8 +1,16 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 // OrganizerHeader renders Logo, which loads a Google font via
 // next/font/google -- that loader has no jsdom equivalent, so it's stubbed
@@ -71,7 +79,7 @@ beforeEach(() => {
 });
 
 async function renderHeader() {
-  const view = render(<OrganizerHeader currentPage="boekingen-analytics" />);
+  const view = render(<OrganizerHeader currentPage="boekingen-analytics" />, { wrapper });
   await waitFor(() => expect(getUserDataMock).toHaveBeenCalled());
   return view;
 }
@@ -121,7 +129,7 @@ describe('OrganizerHeader for a marketer', () => {
     storedRole = 'marketer';
     getUserDataMock.mockReturnValue(new Promise(() => {}));
 
-    render(<OrganizerHeader currentPage="boekingen-analytics" />);
+    render(<OrganizerHeader currentPage="boekingen-analytics" />, { wrapper });
 
     await waitFor(() =>
       expect(screen.getByRole('link', { name: 'Analytics' })).toBeInTheDocument(),
@@ -152,5 +160,20 @@ describe('OrganizerHeader for an organizer', () => {
     ORGANIZER_LINKS.forEach((name) => {
       expect(navigation().getByRole('link', { name })).toBeInTheDocument();
     });
+  });
+});
+
+// Card #817: a row of the app organizer role never yields organizer navigation.
+describe('OrganizerHeader on an app organizer row', () => {
+  it('shows no organizer links and offers no role switch', async () => {
+    getUserDataMock.mockResolvedValue({ role: ['app_organizer'] });
+
+    await renderHeader();
+    await openUserMenu();
+
+    ORGANIZER_LINKS.forEach((name) => {
+      expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: 'Rol wisselen' })).not.toBeInTheDocument();
   });
 });

@@ -38,7 +38,8 @@ describe('UC-PLAT-668: meldingen tabs and category filters', () => {
 
 describe('UC-PLAT-331: pilgrim list buttons and trip page remove buttons', () => {
   const pilgrimList = source('src/app/dashboard/organisator/pelgrims/page.tsx');
-  const tripPage = source('src/app/dashboard/organisator/reizen/[id]/page.tsx');
+  // Card #636: the remove button moved into its own component.
+  const tripPage = source('src/components/dashboard/TripPilgrimBooking.tsx');
 
   it('renders the yellow pilgrim list buttons with dark text', () => {
     expect(hasClassList(pilgrimList, ['bg-yellow-400', 'text-white'])).toBe(false);
@@ -64,7 +65,9 @@ describe('UC-PLAT-246: booking detail page and cancel modal', () => {
   });
 
   it('labels every booking detail table as a scroll region', () => {
-    expect(bookingPage.match(/scrollRegionLabel="/g)).toHaveLength(3);
+    // Card #636: PilgrimsCard moved out of the page into its own component.
+    const pilgrimsCard = source('src/components/organizer/PilgrimsCard.tsx');
+    expect((bookingPage + pilgrimsCard).match(/scrollRegionLabel=/g)).toHaveLength(3);
   });
 });
 

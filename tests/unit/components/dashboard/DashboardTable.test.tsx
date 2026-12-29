@@ -1,7 +1,15 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import DashboardTable from '@/components/dashboard/DashboardTable';
+
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
 
 const rows = [{ id: 'p-1', name: 'Betaling 1' }];
 const columns = [{ header: 'Naam', accessor: 'name' as const }];
@@ -16,6 +24,7 @@ describe('DashboardTable scroll region', () => {
         showActionColumn={false}
         scrollRegionLabel="Betalingen"
       />,
+      { wrapper },
     );
 
     const region = screen.getByRole('region', { name: 'Betalingen' });
@@ -24,8 +33,27 @@ describe('DashboardTable scroll region', () => {
   });
 
   it('adds no region without a label', () => {
-    render(<DashboardTable data={rows} columns={columns} showActionColumn={false} />);
+    render(<DashboardTable data={rows} columns={columns} showActionColumn={false} />, { wrapper });
 
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
+  });
+});
+
+describe('DashboardTable replay masking', () => {
+  it('does not mask the rows by default', () => {
+    const { container } = render(<DashboardTable data={rows} columns={columns} />, { wrapper });
+
+    expect(container.querySelector('[data-ph-mask]')).toBeNull();
+  });
+
+  it('masks only the body rows when maskRows is set', () => {
+    const { container } = render(<DashboardTable data={rows} columns={columns} maskRows />, {
+      wrapper,
+    });
+
+    const masked = container.querySelectorAll('[data-ph-mask]');
+    expect(masked).toHaveLength(1);
+    expect(masked[0].tagName).toBe('TBODY');
+    expect(masked[0]).toHaveTextContent('Betaling 1');
   });
 });

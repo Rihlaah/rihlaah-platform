@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { fetchOrganizationHajjEnabled } from '@/lib/repositories/hajj-dashboard-repository';
+import { countWaitingForHajjPrices } from '@/lib/repositories/hajj-price-subscription-repository';
 import {
   findOrganizationSlug,
   findSeasonRow,
@@ -8,10 +9,14 @@ import {
   listSeasonRows,
   updateSeasonRow,
 } from '@/lib/repositories/hajj-season-admin-repository';
+import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import { OrganizerNotFoundError } from '@/lib/services/organizer/organizer-service-errors';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
-import { hajjSeasonInputSchema } from '@/lib/validations/hajj-season.schema';
+import {
+  createHajjSeasonInputSchema,
+  hajjSeasonInputSchema,
+} from '@/lib/validations/hajj-season.schema';
 
 import { buildSeasonAddresses } from './hajj-season-addresses';
 import {
@@ -24,6 +29,7 @@ import { toSeasonDetail, toSeasonListItem, toSeasonPayload } from './hajj-season
 
 import type { HajjSeasonRow } from './hajj-season-rows';
 import type { HajjSeasonDetail, HajjSeasonListItem } from './hajj-season-types';
+import type { Translate } from '@/lib/i18n/translate';
 import type { HajjSeasonPatch } from '@/lib/repositories/hajj-season-admin-repository';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -42,8 +48,22 @@ interface SeasonCaller {
   organizationId?: string | null;
 }
 
-interface SeasonRequest extends SeasonCaller {
+export interface SeasonRequest extends SeasonCaller {
   seasonId: string;
+}
+
+/**
+ * The input of a write. `translate` (the `hajj.seasonForm.validation` translator) gives the messages
+ * of a wrong input in the language of the request; without one they are Dutch.
+ */
+interface SeasonWriteInput {
+  input: unknown;
+  translate?: Translate;
+}
+
+function parseSeasonInput({ input, translate }: SeasonWriteInput, storedContent: unknown = null) {
+  const schema = translate ? createHajjSeasonInputSchema(translate) : hajjSeasonInputSchema;
+  return toSeasonPayload(schema.parse(input), storedContent);
 }
 
 interface OpenedSeasons {
@@ -78,9 +98,23 @@ function addressesOf(orgSlug: string | null, row: HajjSeasonRow) {
   });
 }
 
+/** The season stays editable when only this number cannot be read. */
+async function waitingForPricesOf({ client }: OpenedSeasons, row: HajjSeasonRow): Promise<number> {
+  try {
+    return await countWaitingForHajjPrices(client, row.id);
+  } catch (error: unknown) {
+    console.error('[hajj-season-service] the price subscriptions are unreadable', error);
+    return 0;
+  }
+}
+
 async function detailOf(opened: OpenedSeasons, row: HajjSeasonRow): Promise<HajjSeasonDetail> {
   const orgSlug = await findOrganizationSlug(opened.client, opened.organizationId);
-  return toSeasonDetail(row, addressesOf(orgSlug, row));
+  await ensureBookingDomainsLoaded();
+  return toSeasonDetail(row, {
+    addresses: addressesOf(orgSlug, row),
+    waitingForPrices: await waitingForPricesOf(opened, row),
+  });
 }
 
 function writeFailure(error: unknown): unknown {
@@ -114,10 +148,23 @@ async function writeSeason(
   return row;
 }
 
+/**
+ * A season this person may change, for work the service role does. An admin may read it only, so the
+ * status is written as it is: RLS answers without a row when it refuses (card #764).
+ */
+export async function openWritableSeason(
+  request: SeasonRequest,
+): Promise<{ opened: OpenedSeasons; row: HajjSeasonRow }> {
+  const opened = await openSeasons(request);
+  const { status } = await requireSeasonRow(opened, request.seasonId);
+  return { opened, row: await writeSeason(opened, request.seasonId, { status }) };
+}
+
 export async function listHajjSeasons(caller: SeasonCaller): Promise<HajjSeasonListItem[]> {
   const opened = await openSeasons(caller);
   const rows = await listSeasonRows(opened.client, opened.organizationId);
   const orgSlug = await findOrganizationSlug(opened.client, opened.organizationId);
+  await ensureBookingDomainsLoaded();
   return rows.map((row) => toSeasonListItem(row, addressesOf(orgSlug, row)));
 }
 
@@ -127,10 +174,10 @@ export async function getHajjSeason(request: SeasonRequest): Promise<HajjSeasonD
 }
 
 export async function createHajjSeason(
-  request: SeasonCaller & { input: unknown },
+  request: SeasonCaller & SeasonWriteInput,
 ): Promise<HajjSeasonDetail> {
   const opened = await openSeasons(request);
-  const payload = toSeasonPayload(hajjSeasonInputSchema.parse(request.input));
+  const payload = parseSeasonInput(request);
   try {
     const row = await insertSeasonRow(opened.client, opened.organizationId, payload);
     return detailOf(opened, row);
@@ -140,11 +187,11 @@ export async function createHajjSeason(
 }
 
 export async function updateHajjSeason(
-  request: SeasonRequest & { input: unknown },
+  request: SeasonRequest & SeasonWriteInput,
 ): Promise<HajjSeasonDetail> {
   const opened = await openSeasons(request);
-  const payload = toSeasonPayload(hajjSeasonInputSchema.parse(request.input));
-  await requireSeasonRow(opened, request.seasonId);
+  const current = await requireSeasonRow(opened, request.seasonId);
+  const payload = parseSeasonInput(request, current.content);
   return detailOf(opened, await writeSeason(opened, request.seasonId, payload));
 }
 

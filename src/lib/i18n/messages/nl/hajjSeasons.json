@@ -1,0 +1,96 @@
+{
+  "list": {
+    "title": "Seizoenen",
+    "newSeason": "Nieuw seizoen",
+    "empty": "Er is nog geen seizoen.",
+    "loading": "Laden",
+    "loadError": "Er is een fout opgetreden bij het ophalen van de seizoenen."
+  },
+  "status": {
+    "draft": "Concept",
+    "published": "Gepubliceerd",
+    "archived": "Gearchiveerd"
+  },
+  "row": {
+    "hijriYear": "Hijri-jaar {year}",
+    "registrations": "{count, plural, one {1 aanmelding} other {{count} aanmeldingen}}",
+    "edit": "Bewerken",
+    "preview": "Voorbeeld",
+    "open": "Openen"
+  },
+  "window": {
+    "from": "Vanaf {moment}",
+    "until": "Tot {moment}",
+    "range": "{opensAt} – {closesAt}",
+    "unlimited": "Geen begin- of einddatum"
+  },
+  "tabs": {
+    "label": "Onderdelen van het seizoen",
+    "season": "Seizoen",
+    "packages": "Pakketten"
+  },
+  "packages": {
+    "add": "Pakket toevoegen",
+    "empty": "Er zijn nog geen pakketten voor dit seizoen.",
+    "loading": "Pakketten laden",
+    "loadError": "De pakketten konden niet worden geladen.",
+    "genericError": "Er is iets misgegaan. Probeer het later opnieuw.",
+    "noTrip": "Nog geen reis gekoppeld",
+    "inactive": "Inactief",
+    "registrations": "{count, plural, one {1 aanmelding} other {{count} aanmeldingen}}",
+    "fields": {
+      "name": "Naam",
+      "nusukPackageName": "Nusuk-pakketnaam",
+      "category": "Categorie",
+      "roomTypes": "Kamertypes",
+      "trip": "Gekoppelde hadj-reis",
+      "noTripOption": "Geen reis",
+      "tripHelp": "Reeds ingedeelde aanmeldingen blijven op hun reis",
+      "sortOrder": "Volgorde"
+    },
+    "roomTypes": {
+      "1-persoons": "1-persoons",
+      "2-persoons": "2-persoons",
+      "3-persoons": "3-persoons",
+      "4-persoons": "4-persoons"
+    },
+    "actions": {
+      "edit": "Bewerken",
+      "deactivate": "Deactiveren",
+      "activate": "Activeren",
+      "delete": "Verwijderen"
+    },
+    "form": {
+      "titleNew": "Nieuw pakket",
+      "titleEdit": "Pakket bewerken",
+      "save": "Opslaan",
+      "cancel": "Annuleren",
+      "busy": "Bezig…"
+    },
+    "delete": {
+      "title": "Pakket verwijderen",
+      "message": "Weet u zeker dat u het pakket {name} wilt verwijderen?",
+      "confirm": "Ja, verwijderen"
+    },
+    "validation": {
+      "name": "Vul een naam in van maximaal 100 tekens.",
+      "nusukPackageName": "De Nusuk-pakketnaam mag maximaal 200 tekens lang zijn.",
+      "category": "De categorie mag maximaal 100 tekens lang zijn.",
+      "roomTypes": "Kies minimaal één kamertype.",
+      "trip": "Kies een hadj-reis uit de lijst.",
+      "sortOrder": "Vul een heel getal van 0 tot en met 9999 in."
+    },
+    "api": {
+      "checkFields": "Controleer de gemarkeerde velden.",
+      "noPermission": "U heeft geen rechten om pakketten te wijzigen.",
+      "tripInvalid": "Deze reis is geen hadj-reis van uw organisatie. Kies een andere reis.",
+      "inUse": "Dit pakket kan niet worden verwijderd, omdat er aanmeldingen voor zijn. Deactiveer het pakket."
+    }
+  },
+  "delete": {
+    "button": "Verwijderen",
+    "title": "Seizoen verwijderen",
+    "message": "Weet u zeker dat u {name} wilt verwijderen? U kunt dit niet herstellen. {count, plural, =0 {Er zijn geen aanmeldingen.} one {Ook de aanmelding wordt verwijderd, met alle gegevens en documenten. Klanten die al bij een reis zijn ingedeeld, blijven op die reis.} other {Ook alle # aanmeldingen worden verwijderd, met alle gegevens en documenten. Klanten die al bij een reis zijn ingedeeld, blijven op die reis.}}",
+    "confirm": "Ja, verwijderen"
+  }
+}

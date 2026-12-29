@@ -1,11 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { EMPTY_SEASON_FORM_VALUES } from '@/lib/services/hajj-seasons/hajj-season-form-values';
 import HajjSeasonForm from '@/components/hajj/seasons/HajjSeasonForm';
 
+import { intlRenderers } from '../../../stubs/intl-render';
+
 import type { HajjSeasonFormValues } from '@/lib/services/hajj-seasons/hajj-season-types';
+
+const { render } = intlRenderers();
 
 // Card #683: the one season form, for create and edit: exactly the fields of the brief, the
 // public name with its month, Dutch errors next to the fields.

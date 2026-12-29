@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { toast } from 'sonner';
 
@@ -8,8 +9,8 @@ import {
   buildDiscountStatusBadge,
   type DiscountStatusBadge,
   formatDiscountCodeDate,
-  normalizeToStartOfDay,
 } from '@/lib/helpers/discount-code-display';
+import { formatCurrency } from '@/lib/i18n/format';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DiscountCodeModal from '@/components/DiscountCodeModal';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -22,87 +23,83 @@ import {
   useUpsertDiscountCode,
 } from '@/hooks/queries/useDiscountCodes';
 import { useTripSummaries } from '@/hooks/queries/useTrips';
+import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
+import type { EnabledLocale } from '@/lib/i18n/locale-registry';
+import type { Translate } from '@/lib/i18n/translate';
 import type { DiscountCodeFormData, DiscountCodeWithTrips, Trip } from '@/lib/types';
 
-function formatDiscount(code: DiscountCodeWithTrips): string {
+interface DiscountText {
+  translate: Translate;
+  locale: EnabledLocale;
+}
+
+function formatDiscount(code: DiscountCodeWithTrips, { translate, locale }: DiscountText): string {
   if (code.discount_type === 'fixed') {
-    const amount = new Intl.NumberFormat('nl-NL', {
-      style: 'currency',
-      currency: 'EUR',
-    }).format(code.value);
-    const scope = code.discount_scope === 'per_pax' ? ' p.p.' : ' totaal';
-    return `${amount}${scope}`;
+    const amount = formatCurrency(code.value, locale);
+    return translate(code.discount_scope === 'per_pax' ? 'perPerson' : 'inTotal', { amount });
   }
   return `${code.value}%`;
 }
 
-function calculateTotalSaved(code: DiscountCodeWithTrips): number | null {
-  if (code.discount_type === 'fixed') {
-    return code.used_count * code.value;
+function TripsCell({ code, text }: { code: DiscountCodeWithTrips; text: DiscountText }) {
+  if (code.applies_to_all_trips) {
+    return <span className="truncate text-gray-600">{text.translate('allTrips')}</span>;
   }
-  if (code.discount_type === 'percentage') {
-    return code.total_discount_amount ?? null;
+  if (code.trips && code.trips.length > 0) {
+    return (
+      <span className="truncate text-gray-600">
+        {text.translate('tripCount', { count: code.trips.length })}
+      </span>
+    );
   }
-  return null;
+  return <span className="truncate text-gray-400">-</span>;
+}
+
+function usageText(code: DiscountCodeWithTrips, translate: Translate): string {
+  return code.max_uses === null
+    ? translate('used', { count: code.used_count })
+    : translate('usedMax', { count: code.used_count, max: code.max_uses });
 }
 
 function buildColumns(
   getStatusBadge: (code: DiscountCodeWithTrips) => DiscountStatusBadge,
+  text: DiscountText,
 ): Column<DiscountCodeWithTrips>[] {
+  const { translate, locale } = text;
   return [
     {
-      header: 'Code',
+      header: translate('column.code'),
       render: (code) => <span className="font-medium">{code.code}</span>,
     },
     {
-      header: 'Reizen',
-      render: (code) => {
-        if (code.applies_to_all_trips) {
-          return <span className="truncate text-gray-600">Alle reizen</span>;
-        }
-        if (code.trips && code.trips.length > 0) {
-          return (
-            <span className="truncate text-gray-600">
-              {code.trips.length} {code.trips.length === 1 ? 'reis' : 'reizen'}
-            </span>
-          );
-        }
-        return <span className="truncate text-gray-400">-</span>;
-      },
+      header: translate('column.trips'),
+      render: (code) => <TripsCell code={code} text={text} />,
       className: 'max-w-[200px]',
     },
     {
-      header: 'Korting',
-      render: (code) => formatDiscount(code),
+      header: translate('column.discount'),
+      render: (code) => formatDiscount(code, text),
     },
     {
-      header: 'Gebruik',
-      render: (code) => (
-        <>
-          {code.used_count} keer gebruikt
-          {code.max_uses !== null && ` / ${code.max_uses} max`}
-        </>
-      ),
+      header: translate('column.usage'),
+      render: (code) => usageText(code, translate),
       className: 'whitespace-normal min-w-[140px]',
     },
     {
-      header: 'Bespaard',
+      header: translate('column.saved'),
       render: (code) => {
-        const totalSaved = calculateTotalSaved(code);
-        return totalSaved !== null ? (
-          new Intl.NumberFormat('nl-NL', {
-            style: 'currency',
-            currency: 'EUR',
-          }).format(totalSaved)
+        const totalSaved = code.total_discount_amount;
+        return typeof totalSaved === 'number' ? (
+          <bdi>{formatCurrency(totalSaved, locale)}</bdi>
         ) : (
           <span className="text-gray-400">-</span>
         );
       },
     },
     {
-      header: 'Status',
+      header: translate('column.status'),
       render: (code) => {
         const status = getStatusBadge(code);
         return (
@@ -115,16 +112,17 @@ function buildColumns(
       },
     },
     {
-      header: 'Geldigheid',
+      header: translate('column.validity'),
       render: (code) => {
         if (code.starts_at || code.expires_at) {
           return (
-            <span>
-              {formatDiscountCodeDate(code.starts_at)} - {formatDiscountCodeDate(code.expires_at)}
-            </span>
+            <bdi>
+              {formatDiscountCodeDate(code.starts_at, locale)} -{' '}
+              {formatDiscountCodeDate(code.expires_at, locale)}
+            </bdi>
           );
         }
-        return <span className="text-gray-400">Onbeperkt</span>;
+        return <span className="text-gray-400">{translate('unlimited')}</span>;
       },
     },
   ];
@@ -143,22 +141,21 @@ function EmptyCodesMessage({
   isLoading,
   searchTerm,
 }: EmptyCodesMessageProps) {
+  const translate = useTranslations('bookings.discounts');
   if (filteredCount > 0 || isLoading) {
     return null;
   }
   if (searchTerm.trim()) {
     return (
       <div className="py-12 text-center">
-        <p className="text-base text-gray-500">
-          Geen kortingscodes gevonden die beginnen met &quot;{searchTerm}&quot;
-        </p>
+        <p className="text-base text-gray-500">{translate('emptySearch', { term: searchTerm })}</p>
       </div>
     );
   }
   if (totalCount === 0) {
     return (
       <div className="py-12 text-center">
-        <p className="text-base text-gray-500">Geen kortingscodes gevonden</p>
+        <p className="text-base text-gray-500">{translate('empty')}</p>
       </div>
     );
   }
@@ -225,6 +222,7 @@ interface SubmitDiscountCodeSaveParams {
   upsertMutation: ReturnType<typeof useUpsertDiscountCode>;
   onSuccess: () => void;
   onError: (message: string) => void;
+  fallbackError: string;
 }
 
 async function submitDiscountCodeSave({
@@ -234,6 +232,7 @@ async function submitDiscountCodeSave({
   upsertMutation,
   onSuccess,
   onError,
+  fallbackError,
 }: SubmitDiscountCodeSaveParams): Promise<void> {
   if (!organizationId) {
     return;
@@ -242,7 +241,7 @@ async function submitDiscountCodeSave({
     await upsertMutation.mutateAsync({ data: formData, organizationId, codeId });
     onSuccess();
   } catch (err: unknown) {
-    onError(err instanceof Error ? err.message : 'Er is een fout opgetreden bij het opslaan');
+    onError(err instanceof Error ? err.message : fallbackError);
   }
 }
 
@@ -251,6 +250,7 @@ interface SubmitDiscountCodeDeleteParams {
   organizationId: string | undefined;
   deleteMutation: ReturnType<typeof useDeleteDiscountCode>;
   onSuccess: () => void;
+  successMessage: string;
 }
 
 async function submitDiscountCodeDelete({
@@ -258,13 +258,14 @@ async function submitDiscountCodeDelete({
   organizationId,
   deleteMutation,
   onSuccess,
+  successMessage,
 }: SubmitDiscountCodeDeleteParams): Promise<void> {
   if (!organizationId) {
     return;
   }
   // Errors propagate to the delete confirmation dialog, which shows them inline.
   await deleteMutation.mutateAsync({ codeId, organizationId });
-  toast.success('Kortingscode succesvol verwijderd');
+  toast.success(successMessage);
   onSuccess();
 }
 
@@ -339,6 +340,8 @@ function DiscountCodeModalContainer({
 }
 
 export default function KortingscodesPage() {
+  const translate = useTranslations('bookings.discounts');
+  const locale = useAppLocale();
   const { data: user, isPending: userPending } = useCurrentUser();
   const organizationId = resolveOrganizationId(user);
   const discountCodesQuery = useDiscountCodes(organizationId);
@@ -392,6 +395,7 @@ export default function KortingscodesPage() {
         handleModalClose();
       },
       onError: setSaveError,
+      fallbackError: translate('saveFailed'),
     });
 
   const handleDelete = (codeId: string) =>
@@ -400,16 +404,16 @@ export default function KortingscodesPage() {
       organizationId,
       deleteMutation,
       onSuccess: handleModalClose,
+      successMessage: translate('deleted'),
     });
 
   const getStatusBadge = (code: DiscountCodeWithTrips): DiscountStatusBadge => {
-    const now = normalizeToStartOfDay(new Date());
-    return buildDiscountStatusBadge(code, now);
+    return buildDiscountStatusBadge(code, new Date(), translate);
   };
 
   const filteredCodes = filterCodesBySearch(discountCodes, searchTerm);
 
-  const columns = buildColumns(getStatusBadge);
+  const columns = buildColumns(getStatusBadge, { translate, locale });
 
   if (loading) {
     return (
@@ -452,15 +456,15 @@ export default function KortingscodesPage() {
         {/* Page Header */}
         <div className="mb-8 flex items-center justify-between">
           <PageTitle
-            title="Kortingscodes"
-            subtitle={`${discountCodes.length} kortingscodes`}
+            title={translate('title')}
+            subtitle={translate('subtitle', { count: discountCodes.length })}
             className="mb-0"
           />
 
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-4 rtl:space-x-reverse">
             {/* Search */}
             <div className="relative">
-              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+              <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3">
                 <svg
                   className="h-5 w-5 text-gray-400"
                   fill="none"
@@ -477,10 +481,10 @@ export default function KortingscodesPage() {
               </div>
               <input
                 type="text"
-                placeholder="Zoeken"
+                placeholder={translate('search')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="block w-64 rounded-lg border border-gray-300 py-2 pr-3 pl-10 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                className="block w-64 rounded-lg border border-gray-300 py-2 ps-10 pe-3 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
               />
             </div>
 
@@ -489,7 +493,7 @@ export default function KortingscodesPage() {
               onClick={handleNewCode}
               className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-white transition-colors hover:bg-yellow-500"
             >
-              Nieuwe kortingscode toevoegen
+              {translate('add')}
             </button>
           </div>
         </div>

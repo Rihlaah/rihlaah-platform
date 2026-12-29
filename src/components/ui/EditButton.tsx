@@ -1,5 +1,6 @@
 import React from 'react';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/helpers/utils';
 
@@ -16,15 +17,16 @@ const sizeClasses = {
 };
 
 export default function EditButton({ onClick, className, size = 'md' }: EditButtonProps) {
+  const translate = useTranslations('common.actions');
   return (
     <button
       onClick={onClick}
       className={cn('transition-opacity hover:opacity-80', className)}
-      aria-label="Bewerken"
+      aria-label={translate('edit')}
     >
       <Image
         src="/icons/Edit_icon.png"
-        alt="Bewerken"
+        alt={translate('edit')}
         width={32}
         height={32}
         className={sizeClasses[size]}

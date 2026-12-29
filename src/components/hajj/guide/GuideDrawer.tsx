@@ -4,6 +4,7 @@ import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 
 import { FOCUS_RING } from '@/lib/utils/hajj-guide-styles';
 import { HEADING_WEIGHT } from '@/lib/utils/hajj-landing-styles';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 
 interface GuideDrawerProps {
   isOpen: boolean;
@@ -42,6 +43,7 @@ function useDrawerBehavior(isOpen: boolean, onClose: () => void) {
 
 // Mobile "Alle stappen" drawer with a shade.
 export default function GuideDrawer({ isOpen, onClose, children }: GuideDrawerProps) {
+  const copy = useHajjCopy();
   const closeButton = useDrawerBehavior(isOpen, onClose);
   if (!isOpen) {
     return null;
@@ -50,7 +52,7 @@ export default function GuideDrawer({ isOpen, onClose, children }: GuideDrawerPr
     <div className="fixed inset-0 z-50 lg:hidden">
       <button
         type="button"
-        aria-label="Stappen sluiten"
+        aria-label={copy('guide.drawer.closeBackdrop')}
         tabIndex={-1}
         onClick={onClose}
         className="absolute inset-0 bg-black/50"
@@ -58,8 +60,8 @@ export default function GuideDrawer({ isOpen, onClose, children }: GuideDrawerPr
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Alle stappen"
-        className="absolute inset-y-0 left-0 flex w-[88%] max-w-[360px] flex-col overflow-y-auto bg-white p-4 shadow-2xl"
+        aria-label={copy('guide.drawer.title')}
+        className="absolute inset-y-0 start-0 flex w-[88%] max-w-[360px] flex-col overflow-y-auto bg-white p-4 shadow-2xl"
       >
         <DrawerHeader closeButton={closeButton} onClose={onClose} />
         {children}
@@ -75,14 +77,17 @@ function DrawerHeader({
   closeButton: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
 }) {
+  const copy = useHajjCopy();
   return (
     <div className="mb-3 flex items-center justify-between">
-      <p className={`text-lg ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>Alle stappen</p>
+      <p className={`text-lg ${HEADING_WEIGHT} text-[var(--hajj-ink)]`}>
+        {copy('guide.drawer.title')}
+      </p>
       <button
         ref={closeButton}
         type="button"
         onClick={onClose}
-        aria-label="Sluiten"
+        aria-label={copy('guide.drawer.close')}
         className={`${FOCUS_RING} flex h-11 w-11 items-center justify-center rounded-full text-2xl text-[var(--hajj-ink)] hover:bg-[var(--hajj-surface-deep)]`}
       >
         <span aria-hidden="true">×</span>

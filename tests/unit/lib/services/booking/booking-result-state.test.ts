@@ -20,10 +20,13 @@ describe('resolveBookingResultState (card #445)', () => {
     expect(resolveBookingResultState(booking())).toBe('processing');
   });
 
-  it.each(['paid', 'deposit_paid'])('shows the thank-you for payment_status %s', (status) => {
-    const result = resolveBookingResultState(booking({ payment_status: status }));
-    expect(result).toBe('paid');
-  });
+  it.each(['paid', 'deposit_paid', 'overpaid'])(
+    'shows the thank-you for payment_status %s',
+    (status) => {
+      const result = resolveBookingResultState(booking({ payment_status: status }));
+      expect(result).toBe('paid');
+    },
+  );
 
   it('shows the cash notice for an unpaid cash booking', () => {
     expect(resolveBookingResultState(booking({ payment_provider: 'cash' }))).toBe('cash_received');

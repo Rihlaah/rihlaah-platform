@@ -1,4 +1,6 @@
+import { dutchText } from '@/lib/i18n/dutch-text';
 import { checkerOutcomeFor, raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
+import { fetchBookingBalance } from '@/lib/services/booking/booking-balance-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { buildDateWindow, calculateDaysBetween } from './cron-date-utils';
@@ -15,13 +17,6 @@ export interface CheckerResult {
   error?: string;
 }
 
-interface BookingPayment {
-  id: string;
-  amount: number | null;
-  stripe_status: string | null;
-  payment_provider: string | null;
-}
-
 interface TripRef {
   id: string;
   start_date: string;
@@ -34,31 +29,6 @@ interface OverdueBooking {
   organization_id: string;
   trip_id: string;
   trip: TripRef | null;
-  booking_payments: BookingPayment[];
-}
-
-function isPaymentSuccessful(payment: BookingPayment): boolean {
-  if (payment.stripe_status) {
-    return payment.stripe_status === 'paid' || payment.stripe_status === 'succeeded';
-  }
-  if (
-    payment.payment_provider === 'cash' ||
-    payment.payment_provider === 'contant' ||
-    payment.payment_provider === 'imported'
-  ) {
-    return true;
-  }
-  return true;
-}
-
-function calculateOutstandingBalance(booking: OverdueBooking): number {
-  const successfulPayments = (booking.booking_payments ?? []).filter(isPaymentSuccessful);
-  const totalPaid = successfulPayments.reduce(
-    (sum, payment) => sum + (Number(payment.amount) || 0),
-    0,
-  );
-  const totalAmount = Number(booking.total_amount) || 0;
-  return Math.max(0, totalAmount - totalPaid);
 }
 
 function isTripWithinWindow(
@@ -89,6 +59,9 @@ async function createOverduePaymentAlert(
   booking: OverdueBooking,
   daysRemaining: number,
 ): Promise<'created' | 'skipped' | 'ignored'> {
+  const departsIn = dutchText('trips.notifications.overduePayment')('departsIn', {
+    days: daysRemaining,
+  });
   const outcome = await raiseOrgAlert(getSupabaseAdmin(), {
     organizationId: booking.organization_id,
     tripId: booking.trip_id,
@@ -96,7 +69,7 @@ async function createOverduePaymentAlert(
     category: 'financial',
     urgency: 'high',
     title: 'Betalingstermijn verstreken',
-    message: `Betaling voor boeking ${booking.booking_number} nog niet volledig. Reis vertrekt over ${daysRemaining} dagen. Neem contact op met hoofdboeker.`,
+    message: `Betaling voor boeking ${booking.booking_number} nog niet volledig. ${departsIn} Neem contact op met hoofdboeker.`,
     actionLink: `/dashboard/organisator/boekingen/${booking.id}`,
   });
   return checkerOutcomeFor(outcome);
@@ -106,8 +79,9 @@ async function processOverdueBooking(
   booking: OverdueBooking,
   todayString: string,
 ): Promise<'created' | 'skipped' | 'ignored'> {
-  const outstandingBalance = calculateOutstandingBalance(booking);
-  if (outstandingBalance <= 0) {
+  const bookingBalance = await fetchBookingBalance(booking.id);
+  // overpaid / settled (balance <= 0) is never overdue; unreadable balance is skipped.
+  if (!bookingBalance || bookingBalance.balance <= 0) {
     return 'ignored';
   }
 
@@ -129,11 +103,10 @@ async function fetchUnpaidConfirmedBookings(): Promise<OverdueBooking[] | null> 
     .from('bookings')
     .select(
       `id, booking_number, total_amount, organization_id, trip_id,
-       trip:trips!inner(id, start_date),
-       booking_payments(id, amount, stripe_status, payment_provider)`,
+       trip:trips!inner(id, start_date)`,
     )
     .eq('booking_status', 'confirmed')
-    .neq('payment_status', 'paid');
+    .not('payment_status', 'in', '(paid,overpaid)');
 
   if (error) {
     return null;

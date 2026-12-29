@@ -21,7 +21,8 @@ describe('getBookingPaymentStatusLabel', () => {
   it.each([
     ['unpaid', 'Niet betaald'],
     ['awaiting_payment', 'Niet betaald'],
-    ['deposit_paid', 'Aanbetaald'],
+    ['deposit_paid', 'Deels betaald'],
+    ['overpaid', 'Tegoed'],
     ['paid', 'Betaald'],
     ['failed', 'Mislukt'],
     ['partially_refunded', 'Deels terugbetaald'],

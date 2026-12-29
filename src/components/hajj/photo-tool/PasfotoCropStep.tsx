@@ -6,12 +6,12 @@ import {
   panCropForTarget,
   zoomCropForTarget,
 } from '@/lib/passport-photo/target-crop-geometry';
-import { HajjText } from '@/components/hajj/shell/HajjCopy';
 import { PASFOTO_TARGET } from '@/hooks/hajj-photo/useFinishPhoto';
 
 import CropNudgeButtons from './CropNudgeButtons';
 import PasfotoLivePreview from './PasfotoLivePreview';
 import PasfotoViewport, { VIEWPORT_WIDTH_PX } from './PasfotoViewport';
+import { usePhotoCopy } from './PhotoSubject';
 
 import type { CropState } from '@/lib/passport-photo/crop-geometry';
 import type { PassportPhotoSource } from '@/lib/passport-photo/load-passport-photo-source';
@@ -41,6 +41,7 @@ interface PasfotoCropStepProps {
 }
 
 export default function PasfotoCropStep({ source, crop, onCropChange }: PasfotoCropStepProps) {
+  const copy = usePhotoCopy();
   const frame = { image: source.dimensions, target: PASFOTO_TARGET };
   const move = (direction: NudgeDirection) =>
     onCropChange(
@@ -58,7 +59,7 @@ export default function PasfotoCropStep({ source, crop, onCropChange }: PasfotoC
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-center font-medium text-[color:var(--hajj-ink,#1f2937)]">
-        <HajjText formal="Zet uw gezicht in het midden" informal="Zet je gezicht in het midden" />
+        {copy('photo.crop.pasfotoTitle')}
       </p>
       <div className="flex flex-wrap items-start justify-center gap-5">
         <PasfotoViewport

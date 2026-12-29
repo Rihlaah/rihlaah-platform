@@ -13,6 +13,7 @@ export const CELEBRITY_BOOK_COPY: Record<string, HajjStepCopy> = {
     needs: [
       { term: 'Overleg', text: 'Bespreek met je reisgezelschap welke categorie jullie kiezen.' },
     ],
+    notes: ['Nusuk bepaalt de categorieën en de prijzen. Ze staan nu live op Nusuk.'],
   },
   'e-wallet': {
     intro:
@@ -33,7 +34,7 @@ export const CELEBRITY_BOOK_COPY: Record<string, HajjStepCopy> = {
   },
   'aanbieder-kiezen': {
     intro:
-      'Zodra de pakketten beschikbaar zijn, kies je op Nusuk de aanbieder voor jouw reis. We laten je weten welke aanbieder bij de begeleiding van {orgName} hoort.',
+      'Zodra de pakketten beschikbaar zijn, kies je op Nusuk de aanbieder voor jouw reis. We laten je weten welke aanbieder bij onze begeleiding hoort.',
     how: [
       'Bekijk de aanbieders op Nusuk.',
       '{partnerLine}',
@@ -41,12 +42,12 @@ export const CELEBRITY_BOOK_COPY: Record<string, HajjStepCopy> = {
     ],
     needs: [{ term: 'Tegoed', text: 'Het benodigde tegoed staat in je e-wallet.' }],
     notes: [
-      'Overweeg je een andere aanbieder? Bespreek dit eerst met ons: de begeleiding van {orgName} is niet bij iedere aanbieder mogelijk.',
+      'Overweeg je een andere aanbieder? Bespreek dit eerst met ons: onze begeleiding is niet bij iedere aanbieder mogelijk.',
     ],
   },
   'pakket-boeken': {
     intro:
-      'Het moment om te boeken komt dichterbij. Zodra Nusuk de pakketten opent, laat {orgName} je weten welk pakket je kunt kiezen om met ons mee te reizen.',
+      'Het moment om te boeken komt dichterbij. Zodra Nusuk de pakketten opent, laten we je weten welk pakket je kunt kiezen om met ons mee te reizen.',
     how: [
       'Wacht op ons bericht dat de pakketten beschikbaar zijn.',
       'Selecteer op Nusuk het pakket dat je met ons hebt besproken.',
@@ -60,7 +61,7 @@ export const CELEBRITY_BOOK_COPY: Record<string, HajjStepCopy> = {
     how: [
       'Open je boeking op Nusuk en controleer alle namen en reisdata.',
       'Download je boekingsbevestiging en bewaar deze goed.',
-      'Je krijgt later een e-mail van {orgName} om je overige gegevens en je Nusuk-bevestiging aan te vullen.',
+      'Je krijgt later een e-mail van ons om je overige gegevens en je Nusuk-bevestiging aan te vullen.',
     ],
     notes: [
       'Klopt een naam of datum niet? Neem meteen contact met ons op, dan kijken we samen naar een oplossing.',

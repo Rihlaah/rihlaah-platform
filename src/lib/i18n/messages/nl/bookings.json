@@ -1,0 +1,1252 @@
+{
+  "apiErrors": {
+    "INVALID_CURRENCY": "Ongeldige valuta.",
+    "PILGRIMS_REQUIRED": "Vul minimaal één reiziger in.",
+    "VALIDATION_FAILED": "De ingevulde gegevens zijn niet geldig. Controleer het formulier.",
+    "TRIP_NOT_BOOKABLE": "Deze reis is op dit moment niet boekbaar.",
+    "TRIP_SOLD_OUT": "Deze reis is uitverkocht.",
+    "ROOM_NOT_BOOKABLE": "Dit kamertype is niet meer beschikbaar.",
+    "PAYMENT_METHOD_UNAVAILABLE": "Deze betaalmethode is niet beschikbaar voor deze reis.",
+    "PAYMENT_PROVIDER_NOT_CONNECTED": "Online betalen is op dit moment niet mogelijk. Neem contact op met de reisorganisatie.",
+    "DISCOUNT_INVALID": "Deze kortingscode is niet geldig.",
+    "DISCOUNT_EXPIRED": "Deze kortingscode is verlopen.",
+    "DISCOUNT_EXHAUSTED": "Deze kortingscode is niet meer beschikbaar.",
+    "PRICE_CHANGED": "De prijs van deze reis is gewijzigd. Controleer uw boeking en bevestig opnieuw.",
+    "RATE_LIMITED": "Te veel verzoeken. Probeer het later opnieuw.",
+    "BOOKING_NOT_FOUND": "Boeking niet gevonden. Probeer het opnieuw of neem contact op met de reisorganisatie.",
+    "BOOKING_VERSION_CONFLICT": "De boeking is gewijzigd. Laad de pagina opnieuw om verder te gaan.",
+    "BOOKING_NOT_PENDING": "Deze boeking kan niet meer betaald worden.",
+    "BOOKING_CANCELLED": "Deze boeking is geannuleerd.",
+    "PAYMENT_ALREADY_COMPLETED": "Deze betaling is al voldaan.",
+    "AMOUNT_EXCEEDS_OPEN": "Bedrag is hoger dan het openstaande saldo.",
+    "NOTHING_OPEN": "Er staat geen bedrag open voor deze boeking.",
+    "BOOKING_ALREADY_CANCELLED": "Boeking is al geannuleerd.",
+    "CANCELLATION_IN_PROGRESS": "Deze boeking wordt al geannuleerd.",
+    "REFUND_EXCEEDS_PAID": "Het terug te betalen bedrag is hoger dan het betaalde bedrag.",
+    "TRIP_ARCHIVED": "Deze reis is gearchiveerd en kan niet meer worden gewijzigd.",
+    "FORBIDDEN": "Geen toegang.",
+    "SESSION_EXPIRED": "Je sessie is verlopen. Log opnieuw in om verder te gaan.",
+    "ROOM_FULL": "Deze kamer is vol.",
+    "PROVIDER_UNAVAILABLE": "Betaalprovider tijdelijk niet bereikbaar, probeer het opnieuw.",
+    "QUANTITY_SUM_MISMATCH": "Het aantal toegewezen stuks komt niet overeen met het aantal geboekte stuks.",
+    "BOOKING_EXTRAS_UNASSIGNED": "Wijs eerst alle geboekte extra’s toe aan reizigers voordat u de gegevens opslaat.",
+    "PASSPORT_PHOTO_MISSING": "Upload een pasfoto voor iedere pelgrim voordat u de gegevens opslaat.",
+    "COMPLETION_TOKEN_INVALID": "Deze link is niet meer geldig. Neem contact op met uw reisorganisatie.",
+    "EXTRAS_ASSIGNMENT_FORBIDDEN": "U mag de extra’s van deze boeking niet toewijzen.",
+    "EXTRAS_ASSIGNMENT_LOCKED": "De extra’s van deze boeking kunnen niet meer worden gewijzigd.",
+    "EXTRA_NOT_IN_BOOKING": "Een van de extra’s hoort niet bij deze boeking. Ververs de pagina en probeer het opnieuw.",
+    "EXTRA_MAX_PER_PERSON": "Van deze extra kan elke persoon er maximaal 1 krijgen. Pas de verdeling aan.",
+    "EXTRA_QUANTITY_EXCEEDED": "U heeft meer van een extra gekozen dan voor dit aantal personen kan. Verlaag het aantal.",
+    "INVALID_ASSIGNMENTS": "De toewijzing van de extra’s is ongeldig. Controleer de aantallen.",
+    "INVALID_QUANTITY": "Een aantal bij de extra’s is ongeldig. Gebruik hele aantallen van 0 of meer.",
+    "DUPLICATE_PILGRIM": "Een reiziger komt dubbel voor in de toewijzing. Ververs de pagina en probeer het opnieuw.",
+    "PILGRIM_NOT_IN_BOOKING": "Een reiziger hoort niet bij deze boeking. Ververs de pagina en probeer het opnieuw.",
+    "INTERNAL": "Er is een fout opgetreden. Probeer het later opnieuw.",
+    "SPOKEN_LANGUAGE_REQUIRED": "Kies minstens één taal voor iedere reiziger.",
+    "SPOKEN_LANGUAGE_INVALID": "De gekozen talen zijn ongeldig. Kies de talen opnieuw.",
+    "SPOKEN_LANGUAGE_NOT_OFFERED": "Een gekozen taal wordt niet aangeboden voor deze reis. Kies een andere taal.",
+    "EXTRA_NOT_AVAILABLE": "Een gekozen extra is niet meer beschikbaar. Vernieuw de pagina en kies uw extra's opnieuw.",
+    "EXTRA_LINE_MISMATCH": "Een gekozen extra klopt niet. Vernieuw de pagina en kies uw extra's opnieuw.",
+    "HOTEL_UPGRADE_NEEDS_BED": "Deze upgrade is alleen voor reizigers met een bed. Pas de verdeling aan.",
+    "EXTRA_UPGRADE_HOTEL_REQUIRED": "Deze hotelupgrade is niet beschikbaar op deze reis.",
+    "HOTEL_UPGRADE_WHOLE_BOOKING": "Een hotelupgrade geldt voor de hele boeking: iedereen met een bed krijgt de upgrade."
+  },
+  "labels": {
+    "status": {
+      "paid": "Betaald",
+      "depositPaid": "Deels betaald",
+      "overpaid": "Tegoed",
+      "unpaid": "Niet betaald",
+      "pending": "In behandeling",
+      "initiated": "Gestart",
+      "queued": "Wacht op saldo bij Mollie",
+      "failed": "Mislukt",
+      "expired": "Verlopen",
+      "refundPending": "Terugbetaling aangevraagd",
+      "refunded": "Terugbetaald",
+      "partiallyRefunded": "Deels terugbetaald",
+      "cancelled": "Geannuleerd",
+      "confirmed": "Bevestigd",
+      "unknown": "Onbekend"
+    },
+    "paymentMethod": {
+      "cash": "Contant",
+      "bankTransfer": "Overschrijving",
+      "ideal": "iDEAL",
+      "card": "Creditcard",
+      "bancontact": "Bancontact",
+      "paymentLink": "Betaallink",
+      "online": "Online",
+      "stripe": "Stripe",
+      "mollie": "Mollie",
+      "imported": "Geïmporteerd",
+      "other": "Overig",
+      "unknown": "Onbekend"
+    },
+    "paymentType": {
+      "deposit": "Aanbetaling",
+      "remainder": "Restbetaling",
+      "full": "Volledig",
+      "refund": "Terugbetaling",
+      "unknown": "Onbekend"
+    }
+  },
+  "filters": {
+    "allBookingStatuses": "Alle statussen",
+    "allPaymentStatuses": "Alle betaalstatussen"
+  },
+  "list": {
+    "title": "Boekingen",
+    "allTrips": "Alle reizen",
+    "empty": "Geen boekingen gevonden",
+    "unknownMainBooker": "Onbekend",
+    "pageOf": "Pagina {page} van {total}",
+    "columns": {
+      "bookingNumber": "Boekingsnummer",
+      "mainBooker": "Hoofdboeker",
+      "bookingDate": "Boekingsdatum",
+      "paymentStatus": "Betaalstatus",
+      "bookingStatus": "Boekingsstatus"
+    },
+    "import": {
+      "button": "CSV import",
+      "title": "Boekingen importeren (dev/staging)",
+      "instructionsTitle": "Instructies (alleen dev/staging)",
+      "step1": "Download het CSV template",
+      "step2": "Vul één rij per pelgrim in; gebruik dezelfde booking_reference voor pelgrims in dezelfde boeking",
+      "step3": "Schakel preview in om eerst te valideren zonder op te slaan",
+      "step4": "Upload het bestand",
+      "downloadTemplate": "Download CSV template",
+      "uploadFile": "Upload CSV bestand",
+      "selectedFile": "Geselecteerd: <bidi>{name}</bidi>",
+      "previewToggle": "Preview (geen wijzigingen opslaan)",
+      "summaryStatus": "Status: <strong>{status}</strong>",
+      "summaryCounts": "Rijen: {rows} · Boekingen: {bookings}",
+      "summaryResult": "Succes: {success} · Fouten: {errors}",
+      "summaryImported": "Geïmporteerd: {bookings, plural, one {# boeking} other {# boekingen}} en {travellers, plural, one {# pelgrim} other {# pelgrims}}",
+      "rowErrorsTitle": "Rij-fouten ({count})",
+      "rowError": "Rij {row}: {message}",
+      "issuesTitle": "Boekings-issues ({count})",
+      "resultsTitle": "Boekingen ({count})",
+      "pilgrimsAttached": " · {attached} pelgrims gekoppeld",
+      "pilgrimsAttachedWithErrors": " · {attached} pelgrims gekoppeld, {errors} fout(en)",
+      "submitBusy": "Bezig...",
+      "submitPreview": "Preview tonen",
+      "submitImport": "Importeren",
+      "templateFailed": "Template download mislukt",
+      "importDone": "Import voltooid: {status}",
+      "importFailed": "Import mislukt",
+      "selectFileFirst": "Selecteer eerst een bestand",
+      "unknownError": "Onbekende fout",
+      "status": {
+        "dry_run": "Proefimport",
+        "succeeded": "Geslaagd",
+        "partial": "Gedeeltelijk geslaagd",
+        "failed": "Mislukt"
+      }
+    }
+  },
+  "errors": {
+    "loadBookingDetail": "Boekingsgegevens laden mislukt"
+  },
+  "detail": {
+    "title": "Boeking #{bookingNumber}",
+    "sending": "Versturen...",
+    "notFound": {
+      "title": "Boeking niet gevonden",
+      "message": "De gevraagde boeking kon niet worden gevonden.",
+      "back": "Terug naar boekingen"
+    },
+    "mainBooker": {
+      "title": "Hoofdboeker",
+      "fullName": "Volledige naam",
+      "notFilledIn": "Niet ingevuld",
+      "email": "E-mailadres",
+      "phone": "Telefoon",
+      "bookingNumber": "Boekingsnummer",
+      "bookingDate": "Boekingdatum",
+      "totalPrice": "Totale prijs",
+      "paymentStatus": "Betaalstatus"
+    },
+    "trip": {
+      "title": "Reis",
+      "calendarAlt": "Kalender",
+      "guideAlt": "Begeleider",
+      "dateRange": "<bdi>{start}</bdi> t/m <bdi>{end}</bdi>"
+    },
+    "products": {
+      "title": "Producten",
+      "product": "Product",
+      "quantity": "Aantal",
+      "price": "Prijs",
+      "subtotal": "Subtotaal",
+      "discountWithCode": "Korting: {code}",
+      "discount": "Korting"
+    },
+    "payments": {
+      "title": "Betalingen",
+      "add": "+ Betaling",
+      "empty": "Geen betalingen gevonden",
+      "dateTime": "Datum & tijd",
+      "transactionId": "Transactie ID",
+      "type": "Soort betaling",
+      "status": "Status",
+      "amount": "Bedrag",
+      "method": "Betaalmethode",
+      "description": "Omschrijving",
+      "link": "Betaallink",
+      "copyLink": "Kopieer betaallink",
+      "copyAlt": "Kopieer",
+      "copied": "Gekopieerd!"
+    },
+    "documents": {
+      "title": "Facturen & Creditnota's",
+      "empty": "Geen documenten beschikbaar",
+      "virtualInvoice": "Factuur #{number}",
+      "draft": "Concept",
+      "view": "Bekijk",
+      "creditNoteFor": "Creditnota bij {number}",
+      "creditNote": "Creditnota",
+      "current": "Geldend",
+      "credited": "Gecrediteerd"
+    },
+    "manage": {
+      "title": "Beheer",
+      "resend": "Stuur boekingsbevestiging opnieuw",
+      "formFilledIn": "Pelgrim heeft gegevens al definitief ingevuld",
+      "sendReminder": "Stuur betalingsherinnering",
+      "cancelBooking": "Boeking annuleren"
+    },
+    "reminder": {
+      "title": "Betalingsherinnering versturen",
+      "question": "Binnen welk termijn moet de betaling worden gedaan?",
+      "options": {
+        "oneWeek": "1 week",
+        "hours72": "72 uur",
+        "hours48": "48 uur",
+        "hours24": "24 uur",
+        "other": "Anders"
+      },
+      "amount": "Aantal",
+      "amountPlaceholder": "Bijv. 5",
+      "unit": "Eenheid",
+      "units": {
+        "days": "Dagen",
+        "hours": "Uur",
+        "weeks": "Weken"
+      },
+      "unitNames": {
+        "dagen": "dagen",
+        "uur": "uur",
+        "weken": "weken"
+      },
+      "amountInteger": "Vul een geheel getal van minimaal 1 in.",
+      "amountMaximum": "Kies maximaal {maximum} {unit}.",
+      "send": "Versturen"
+    },
+    "paymentModal": {
+      "title": "Betaling toevoegen",
+      "linkTitle": "Betaallink aangemaakt",
+      "linkSent": "Betaallink aangemaakt en gestuurd naar de klant.",
+      "amount": "Bedrag",
+      "description": "Omschrijving",
+      "descriptionPlaceholder": "Restbetaling",
+      "method": "Betaalwijze",
+      "online": "Online (Betaallink)",
+      "onlineHint": "Klant kiest de betaalmethode bij het afrekenen",
+      "cash": "Contant / Overboeking",
+      "cashHint": "Reeds ontvangen",
+      "create": "Aanmaken",
+      "invalidAmount": "Voer een geldig bedrag in",
+      "noLink": "Geen betaallink ontvangen",
+      "deposit": {
+        "threshold": "Aanbetaling:",
+        "received": "Aanbetaling voldaan",
+        "reachedHint": "Met deze betaling is de aanbetaling bereikt.",
+        "belowHint": "Dit bedrag is lager dan de aanbetaling. Vink dit aan als je de aanbetaling toch als voldaan ziet. Pelgrims met een ingevuld profiel kunnen dan toegang tot de app krijgen.",
+        "notStored": "De betaling is opgeslagen, maar de aanbetaling kon niet als voldaan worden gemarkeerd."
+      }
+    },
+    "badges": {
+      "paid": "Betaald",
+      "inProgress": "In behandeling",
+      "failed": "Mislukt",
+      "expired": "Verlopen",
+      "closed": "Gesloten",
+      "canceled": "Geannuleerd",
+      "refunded": "Terugbetaald",
+      "refundInProgress": "Terugbetaling",
+      "refundQueued": "Wacht op saldo bij Mollie",
+      "unknown": "-"
+    }
+  },
+  "actions": {
+    "bookingNotFound": "Boeking niet gevonden",
+    "formAlreadyFilledIn": "De pelgrim heeft het formulier al ingevuld. Een nieuwe email is niet nodig.",
+    "noMainBookerEmail": "Geen e-mailadres gevonden voor de hoofdboeker",
+    "tokenFailed": "Kon geen nieuwe token aanmaken",
+    "emailFailed": "Kon de email niet versturen",
+    "confirmationSent": "Boekingsbevestiging gestuurd naar {email}",
+    "unexpected": "Er is een onverwachte fout opgetreden",
+    "reminderNoAccess": "Je hebt geen toegang tot deze boeking.",
+    "reminderConfirmedOnly": "Alleen bevestigde boekingen kunnen een betalingsherinnering krijgen.",
+    "reminderOutstandingUnknown": "Het openstaande bedrag kon niet worden bepaald.",
+    "reminderNothingOutstanding": "Deze boeking heeft geen openstaand bedrag.",
+    "reminderSent": "Betalingsherinnering gestuurd naar {email}",
+    "reminderNotAuthorized": "Niet geautoriseerd. Log opnieuw in.",
+    "resendFailed": "Er is een fout opgetreden",
+    "reminderFailed": "Er is een fout opgetreden bij het versturen van de betalingsherinnering."
+  },
+  "lines": {
+    "discount": "Korting {label}",
+    "sharesParentsRoom": "{label} (op kamer bij ouders)"
+  },
+  "balance": {
+    "total": "Totaal te betalen",
+    "paid": "Betaald",
+    "refunded": "Teruggestort",
+    "outstanding": "Openstaand",
+    "credit": "Tegoed"
+  },
+  "cancel": {
+    "loading": "Gegevens ophalen...",
+    "refundRequested": "<strong>⏳ Terugbetaling van <bdi>{amount}</bdi></strong> is aangevraagd bij de betaalprovider en wordt verwerkt.",
+    "refundAutomatic": "<strong>✓ <bdi>{amount}</bdi></strong> wordt automatisch teruggestort op de rekening van de klant.",
+    "cashTitle": "Let op: Contante terugbetaling",
+    "cashRegistered": "<strong><bdi>{amount}</bdi></strong> is als contante terugbetaling geregistreerd. U dient dit bedrag zelf aan de klant terug te geven.",
+    "successTitle": "Boeking succesvol geannuleerd",
+    "fullRefund": "Volledige terugbetaling",
+    "paidOnline": "(online betaald)",
+    "partialRefund": "Gedeeltelijke terugbetaling",
+    "maximum": "Maximaal: {amount}",
+    "noRefund": "Geen terugbetaling",
+    "onlyCancel": "Alleen boeking annuleren",
+    "refundOption": "Terugbetalingsoptie",
+    "currentlyPaid": "Huidig betaald",
+    "cashWarning": "<strong>Let op:</strong> Deze betaling is contant gedaan. Regel de terugbetaling handmatig met de klant.",
+    "reasonLabel": "Reden (optioneel)",
+    "reasonPlaceholder": "Reden annulering",
+    "submit": "Boeking Annuleren",
+    "doneTitle": "Annulering Voltooid",
+    "failed": "Er is een fout opgetreden bij het annuleren van de boeking",
+    "invalidPartialAmount": "Voer een geldig bedrag in voor gedeeltelijke terugbetaling",
+    "partialTooHigh": "Het terugbetalingsbedrag mag niet hoger zijn dan het betaalde bedrag ({amount})"
+  },
+  "amend": {
+    "title": "Boeking wijzigen",
+    "stepsLabel": "Stappen",
+    "steps": {
+      "trip": "Reis",
+      "persons": "Personen",
+      "rooms": "Kamers",
+      "extras": "Extra's",
+      "discount": "Korting",
+      "overview": "Overzicht"
+    },
+    "loading": "Gegevens laden…",
+    "cancel": "Annuleren",
+    "previous": "Vorige",
+    "next": "Volgende",
+    "confirm": "Bevestigen",
+    "confirming": "Bezig…",
+    "discardChanges": "Wijzigingen verwerpen? Wat je in deze wizard hebt ingevuld gaat verloren.",
+    "messages": {
+      "bookingCancelled": "Deze boeking is geannuleerd en kan niet meer gewijzigd worden",
+      "bookingCancelledServer": "Deze boeking is geannuleerd.",
+      "bookingNotFound": "Boeking niet gevonden.",
+      "tripOtherOrganization": "De gekozen reis hoort niet bij deze organisatie.",
+      "versionMismatchServer": "De boeking is intussen gewijzigd. Laad de pagina opnieuw.",
+      "inProgress": "Er wordt op dit moment al een wijziging van deze boeking verwerkt. Probeer het over een paar minuten opnieuw.",
+      "versionConflict": "De boeking is intussen gewijzigd. De gegevens zijn opnieuw geladen; controleer de wijziging en bevestig opnieuw.",
+      "priceChanged": "De prijs van deze wijziging is veranderd. Het overzicht is bijgewerkt; controleer het nieuwe totaal en bevestig opnieuw.",
+      "generic": "Er is een fout opgetreden. Probeer het later opnieuw.",
+      "onlineExceedsRefundable": "Het meerdere kan alleen contant of per overboeking terugbetaald worden",
+      "upgradeWholeBooking": "Een hotelupgrade geldt voor de hele boeking: iedereen met een bed krijgt de upgrade."
+    },
+    "warnings": {
+      "roomAssignmentLost": "De kamerindeling vervalt voor {persons}. Deel {count, plural, one {deze persoon} other {deze personen}} na de wijziging opnieuw in.",
+      "extrasOfRemovedPerson": "Deze extra's horen bij een verwijderde persoon ({person}): {extras}.",
+      "extrasExceedPersons": "Er zijn meer extra's per persoon geboekt dan er personen in de boeking zitten.",
+      "discountRemovedPayMore": "De korting vervalt: de pelgrim moet bijbetalen.",
+      "extrasNotInNewTrip": "Deze extra's bestaan niet bij de nieuwe reis en vervallen: {extras}.",
+      "discountRemovedNewTrip": "De kortingscode geldt niet voor de nieuwe reis; de korting vervalt.",
+      "fallback": "Let op ({code}).",
+      "roomReleased": "De kamer van {person} in {city} wordt vrijgemaakt. Kamers in andere steden blijven staan."
+    },
+    "errors": {
+      "roomTypeRequired": "Kies een kamertype voor {persons}.",
+      "roomTypeNotInTrip": "Het gekozen kamertype is niet te boeken op deze reis ({persons}).",
+      "roomPlacesMismatch": "Het aantal kamerplaatsen klopt niet.",
+      "roomPlacesMismatchFor": "Het aantal kamerplaatsen klopt niet ({persons}).",
+      "mainBookerRequired": "Kies een nieuwe hoofdboeker.",
+      "mainBookerEmailRequired": "De hoofdboeker moet een e-mailadres hebben.",
+      "noChanges": "Er is nog niets gewijzigd.",
+      "discountInvalid": "Deze kortingscode is niet geldig.",
+      "discountExpired": "Deze kortingscode is verlopen.",
+      "discountExhausted": "Deze kortingscode is op: hij is al het maximale aantal keer gebruikt.",
+      "personNotInBooking": "Een gekozen persoon hoort niet (meer) bij deze boeking.",
+      "duplicatePersonChange": "Een persoon is twee keer gewijzigd.",
+      "personTypeUnknown": "Het persoonstype bestaat niet bij deze reis ({persons}).",
+      "extraNotAvailable": "Deze extra is niet beschikbaar bij deze reis: {extras}.",
+      "extraMaxPerPerson": "Maximaal 1 per persoon van: {extras}.",
+      "extraQuantityExceeded": "Meer gekozen dan voor dit aantal personen kan: {extras}.",
+      "fallback": "Deze wijziging kan niet worden toegepast ({code}).",
+      "upgradeNeedsBed": "Geen bed, dus geen hotelupgrade: {persons}."
+    },
+    "priceSource": {
+      "booking": "prijs van toen",
+      "current": "huidige prijs"
+    },
+    "problems": {
+      "invalidAmounts": "Vul geldige bedragen in.",
+      "totalMustBe": "Het totaal moet precies {amount} zijn",
+      "refundTooHigh": "Het terug te betalen bedrag mag niet hoger zijn dan het tegoed van {amount}",
+      "personFieldsMissing": "Vul voornaam, achternaam, geslacht en geboortedatum in.",
+      "choosePersonType": "Kies een persoonstype.",
+      "invalidEmail": "Vul een geldig e-mailadres in.",
+      "newMainBookerNeedsEmail": "De nieuwe hoofdboeker ({name}) heeft een e-mailadres nodig.",
+      "atLeastOnePerson": "Een boeking moet minstens één persoon hebben.",
+      "chooseExtrasOwner": "Kies aan wie de extra's gekoppeld worden.",
+      "discountCodeRequired": "Vul een kortingscode in."
+    },
+    "unknownName": "Onbekend",
+    "tripStep": {
+      "current": "Huidige reis:",
+      "moveTo": "Verplaatsen naar reis",
+      "noChange": "Geen wijziging",
+      "departed": "Vertrokken",
+      "archived": "Gearchiveerd",
+      "onePersonHint": "Wil je één persoon naar een andere reis verplaatsen? Verwijder die persoon uit deze boeking en maak een nieuwe boeking voor de andere reis."
+    },
+    "personsStep": {
+      "toBeRemoved": "Wordt verwijderd",
+      "toBeReplaced": "Wordt vervangen door {name}",
+      "toBeAdded": "Wordt toegevoegd",
+      "mainBooker": "Hoofdboeker",
+      "undo": "Ongedaan maken",
+      "undoFor": "Ongedaan maken {name}",
+      "replace": "Vervangen",
+      "replaceFor": "Vervangen {name}",
+      "remove": "Verwijderen",
+      "removeFor": "Verwijderen {name}",
+      "newMainBooker": "Nieuwe hoofdboeker",
+      "mainBookerNeedsEmail": "De hoofdboeker heeft een e-mailadres nodig.",
+      "noEmail": "(geen e-mailadres)",
+      "addPerson": "Persoon toevoegen",
+      "replacePerson": "Persoon vervangen"
+    },
+    "personForm": {
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "gender": "Geslacht",
+      "choose": "Kies…",
+      "male": "Man",
+      "female": "Vrouw",
+      "personType": "Persoonstype",
+      "dateOfBirth": "Geboortedatum",
+      "email": "E-mailadres (optioneel, verplicht voor de hoofdboeker)",
+      "save": "Opslaan"
+    },
+    "roomsStep": {
+      "suggestion": "De kamertypes van de nieuwe reis met dezelfde naam zijn alvast gekozen.",
+      "chooseRoomType": "Kies een kamertype",
+      "roomTypePrice": "{roomType} — {price} p.p.",
+      "noRoomPlace": "{name}: geen kamerplaats",
+      "noRoomTypes": "Deze reis heeft geen boekbare kamertypes met een prijs. Vul eerst de kamerprijzen van de reis in."
+    },
+    "extrasStep": {
+      "perBookingPrice": "{name} ({price} per boeking)",
+      "removedLegend": "Extra's van {name} (verwijderd): {summary}",
+      "drop": "Vervallen",
+      "linkTo": "Koppelen aan {name}",
+      "quantityFor": "{extra} — {person}",
+      "matrixTitle": "Extra's per pelgrim",
+      "matrixHint": "Pas de aantallen per pelgrim aan.",
+      "pilgrimCount": "{count, plural, one {{count} pelgrim} other {{count} pelgrims}}",
+      "extraColumn": "Extra",
+      "totalRow": "Totaal extra's",
+      "bookingTotal": "Totaal boeking: {count, plural, one {{count} extra} other {{count} extra's}}",
+      "increase": "{extra} voor {person} verhogen",
+      "decrease": "{extra} voor {person} verlagen",
+      "notAssigned": "{extra} — nog niet toegewezen",
+      "perBooking": "Per boeking",
+      "none": "Deze reis heeft geen extra's.",
+      "upgradeTitle": "Hotelupgrade",
+      "upgradePrice": "{price} per persoon × {count, plural, one {{count} persoon} other {{count} personen}} met een bed = {total}"
+    },
+    "discountStep": {
+      "currentCode": "Huidige kortingscode:",
+      "none": "geen",
+      "keep": "Geen wijziging",
+      "apply": "Code toepassen",
+      "replace": "Code vervangen",
+      "remove": "Code verwijderen",
+      "code": "Kortingscode"
+    },
+    "overview": {
+      "tripChange": "Reis: {from} → {to}",
+      "sendPaymentLink": "Stuur betaallink voor het openstaande bedrag",
+      "paymentLinkUnpayable": "De reis is vertrokken; een betaallink kan niet meer betaald worden. Registreer een betaling handmatig.",
+      "calculating": "Overzicht berekenen…",
+      "description": "Omschrijving",
+      "old": "Oud",
+      "new": "Nieuw",
+      "price": "Prijs",
+      "discount": "Korting",
+      "oldTotal": "Oud totaal",
+      "newTotal": "Nieuw totaal",
+      "paid": "Betaald",
+      "credit": "Tegoed",
+      "outstanding": "Openstaand"
+    },
+    "credit": {
+      "heading": "Tegoed: {amount}",
+      "full": "Volledig terugbetalen",
+      "partial": "Deels terugbetalen",
+      "none": "Niet terugbetalen",
+      "keep": "Tegoed laten staan",
+      "retained": "Wijzigingskosten (ingehouden): {amount}",
+      "stillToSplit": "Nog te verdelen: {amount}",
+      "hintNone": "{amount} wordt wijzigingskosten",
+      "hintKeep": "de boeking houdt een tegoed (later terug te betalen)",
+      "online": "Online terugbetalen (€)",
+      "cash": "Contant / per overboeking terugbetaald (€)",
+      "maxOnline": "Waarvan maximaal {amount} online terug te betalen"
+    },
+    "result": {
+      "confirmed": "De wijziging is bevestigd.",
+      "paymentStatus": "Betaalstatus",
+      "refundOnline": "Online terugbetaald: {amount}",
+      "refundOnlinePending": "Online terugbetaald: {amount} (in behandeling)",
+      "refundCash": "Contant / per overboeking terugbetaald: {amount}",
+      "refundRetained": "Ingehouden als wijzigingskosten: {amount}",
+      "creditStays": "Het tegoed van {amount} blijft staan.",
+      "toPay": "Nog te betalen {amount}",
+      "creditOf": "Tegoed {amount}",
+      "paymentLinkSent": "Betaallink verstuurd",
+      "paymentLinkSentAmount": "Betaallink verstuurd ({amount})",
+      "completionLinkSent": "Invullink verstuurd",
+      "mailSent": "Mail verstuurd",
+      "noMail": "Er is geen mail verstuurd",
+      "close": "Sluiten"
+    },
+    "upgrade": {
+      "roomless": "{name} heeft geen bed en kan geen hotelupgrade krijgen. {name} slaapt in het hotel van de hoofdboeker, {main}{hotel, select, none {} other { ({hotel})}}.",
+      "droppedTitle": "Deze reis heeft geen upgrade",
+      "dropped": "{trip} heeft geen upgradehotel in {city}. De {extra} vervalt voor de hele boeking en de prijs daalt met {amount}.",
+      "otherTrip": "Andere reis kiezen",
+      "continue": "Doorgaan zonder upgrade"
+    }
+  },
+  "refund": {
+    "title": "Terugbetalingen",
+    "button": "Terugbetalen",
+    "modalTitle": "Tegoed terugbetalen",
+    "credit": "Tegoed: {amount}",
+    "retainedLabel": "Inhouden als wijzigingskosten (€)",
+    "left": "Nog te verdelen: {amount}",
+    "cancel": "Annuleren",
+    "confirm": "Bevestigen",
+    "busy": "Bezig…",
+    "retry": "Opnieuw proberen",
+    "payments": "Betalingen",
+    "paymentLine": "{provider}: {amount}",
+    "alreadyRefunded": "al terugbetaald: {amount}",
+    "status": {
+      "done": "Terugbetaald",
+      "inProgress": "In behandeling",
+      "waiting": "Wacht op saldo bij Mollie",
+      "failed": "Mislukt"
+    },
+    "method": {
+      "cash": "Contant",
+      "stripe": "Online (Stripe)",
+      "mollie": "Online (Mollie)",
+      "online": "Online"
+    },
+    "result": {
+      "processed": "De terugbetaling is verwerkt.",
+      "partial": "{message} De terugbetaling is maar gedeeltelijk gelukt; de rest van het tegoed staat nog open.",
+      "succeeded": "Dit is wel gelukt:",
+      "online": "Online terugbetaald: {amount}",
+      "onlinePending": "Online terugbetaald: {amount} (in behandeling)",
+      "cash": "Contant / per overboeking geregistreerd: {amount}",
+      "retained": "Ingehouden als wijzigingskosten: {amount}",
+      "close": "Sluiten"
+    },
+    "messages": {
+      "generic": "Er is een fout opgetreden. Probeer het later opnieuw.",
+      "unreachable": "Er is een fout opgetreden. Probeer het later opnieuw. Bevestig opnieuw: er wordt niet dubbel terugbetaald.",
+      "noOrganization": "Er is geen organisatie geselecteerd.",
+      "onlineExceeds": "Het meerdere kan alleen contant of per overboeking terugbetaald worden"
+    },
+    "problems": {
+      "invalidAmount": "Vul geldige bedragen in (maximaal 2 decimalen).",
+      "totalMustBe": "Het totaal moet precies {amount} zijn"
+    }
+  },
+  "visa": {
+    "title": "Visumbord",
+    "intro": "Overzicht van de visumstatus van alle pelgrims op geplande reizen. Sleep een pelgrim naar de juiste kolom om de status te wijzigen.",
+    "searchLabel": "Zoek pelgrim",
+    "searchPlaceholder": "Zoek pelgrim…",
+    "attentionOnly": "Alleen aandachtspunten",
+    "loading": "Visumbord laden",
+    "loadError": "Het visumbord kon niet worden geladen. Probeer het later opnieuw.",
+    "noTrips": "Er zijn geen geplande reizen",
+    "toTrips": "Naar reizen",
+    "noPilgrims": "Geen pelgrims gevonden",
+    "columns": {
+      "to_request": "Aan te vragen",
+      "requested": "Aangevraagd",
+      "approved": "Goedgekeurd"
+    },
+    "column": {
+      "requestAll": "Alles aanvragen",
+      "dropHere": "Sleep pelgrims hierheen",
+      "ariaLabel": "{column} ({count})"
+    },
+    "pilgrimCount": "{count, plural, one {{count} pelgrim} other {{count} pelgrims}}",
+    "trip": {
+      "collapse": "Inklappen",
+      "expand": "Uitklappen",
+      "toggleLabel": "{action}: {trip}",
+      "dates": "{start} – {end}",
+      "urgent": "Vertrekt binnen {days} dagen — {pilgrims} nog niet goedgekeurd",
+      "summary": "<count>{toRequest}</count> aan te vragen · <count>{requested}</count> aangevraagd · <count>{approved}</count> goedgekeurd",
+      "shareLabel": "Aandeel goedgekeurd",
+      "shareText": "{percent}% goedgekeurd"
+    },
+    "days": "{count, plural, one {{count} dag} other {{count} dagen}}",
+    "departsToday": "vertrekt vandaag",
+    "departsIn": "vertrekt over {days}",
+    "requestedSince": "Aangevraagd sinds {days}",
+    "card": {
+      "select": "Selecteer {name}",
+      "move": "Verplaats {name}",
+      "actionsFor": "Acties voor {name}",
+      "noDocument": "Geen visumdocument",
+      "validUntil": "Geldig t/m <strong>{date}</strong>",
+      "visaNumber": "Visumnr. {number}",
+      "viewDocument": "Bekijk visumdocument",
+      "previousRejection": "Eerder afgewezen — reis {trip}, {month}"
+    },
+    "hints": {
+      "visa_no_longer_covers": "Visum dekt de reis niet meer (verloopt {date})",
+      "rejected": "Afgewezen op {date}",
+      "candidate_visa": "Mogelijk geldig visum t/m {date} — valideer de datum en controleer het document",
+      "previous_visa_expires_during_trip": "Vorig visum verloopt tijdens de reis ({date})",
+      "previous_visa_expired": "Laatste visum verlopen op {date}"
+    },
+    "menu": {
+      "to_request": "Zet op aan te vragen",
+      "requested": "Zet op aangevraagd",
+      "approved": "Goedkeuren…",
+      "reject": "Markeer als afgewezen",
+      "viewPilgrim": "Bekijk pelgrim"
+    },
+    "bulk": {
+      "label": "Bulkacties",
+      "selected": "{count} geselecteerd",
+      "request": "Zet op aangevraagd",
+      "cancel": "Annuleren"
+    },
+    "reject": {
+      "title": "Visum afwijzen",
+      "message": "Weet je zeker dat je het visum van {name} als afgewezen wilt markeren?",
+      "confirm": "Afwijzen"
+    },
+    "approve": {
+      "title": "Visum goedkeuren",
+      "subtitle": "{name} · {trip} · terug op {date}",
+      "loading": "Visums laden…",
+      "existing": "Bestaand visum koppelen",
+      "new": "Nieuw visum vastleggen",
+      "chooseVisa": "Kies een visum",
+      "withDocument": "Met document",
+      "withoutDocument": "Geen document",
+      "checked": "Ik heb de vervaldatum en het visumdocument gecontroleerd",
+      "expiry": "Vervaldatum visum (optioneel)",
+      "number": "Visumnummer (optioneel)",
+      "submit": "Goedkeuren",
+      "busy": "Bezig…",
+      "cancel": "Annuleren",
+      "dateError": "Het visum moet geldig zijn tot na de terugreis op {date}",
+      "blockedChoose": "Kies eerst een bestaand visum om te koppelen.",
+      "blockedCheck": "Bevestig eerst dat je het visum hebt gecontroleerd.",
+      "blockedUpload": "Wacht tot het visumdocument is geüpload.",
+      "blockedDate": "Kies een vervaldatum na de terugreis."
+    },
+    "document": {
+      "label": "Document",
+      "none": "Geen document",
+      "upload": "Nieuw document uploaden",
+      "choose": "Visumdocument kiezen",
+      "uploading": "Document uploaden…",
+      "name": "Visum {name}"
+    },
+    "toast": {
+      "moved": "{name} verplaatst naar {column}",
+      "undo": "Ongedaan maken",
+      "bulkDone": "{done} van {total} op aangevraagd gezet",
+      "bulkFailed": "Niet gelukt voor: {names}",
+      "approved": "Visum goedgekeurd"
+    },
+    "drag": {
+      "instructions": "Druk op spatie of enter om een pelgrim op te pakken. Gebruik de pijltjestoetsen om naar een andere kolom te gaan en druk opnieuw op spatie om neer te zetten. Druk op escape om te annuleren.",
+      "pilgrim": "Pelgrim",
+      "start": "{name} opgepakt",
+      "over": "{name} staat boven kolom {column}",
+      "end": "{name} neergezet in {column}",
+      "released": "{name} losgelaten, niet verplaatst",
+      "cancel": "Verplaatsen geannuleerd"
+    }
+  },
+  "exports": {
+    "card": {
+      "title": "Exports"
+    },
+    "rows": {
+      "airlineNamelist": {
+        "title": "Namelist luchtvaartmaatschappij",
+        "description": "Passagierslijst per vlucht voor de luchtvaartmaatschappij.",
+        "button": "Namelist exporteren"
+      },
+      "roomList": {
+        "title": "Kamerindeling",
+        "description": "Kamerlijst per accommodatie voor het hotel.",
+        "button": "Kamerindeling exporteren"
+      }
+    },
+    "reasons": {
+      "noFlights": "Voeg eerst een vlucht toe aan deze reis.",
+      "noPilgrims": "Nog geen pelgrims op deze reis.",
+      "noAccommodations": "Voeg eerst een accommodatie toe aan deze reis.",
+      "noRoomAssignment": "Maak eerst een kamerindeling.",
+      "noRoomListYet": "Nog geen kamerindeling"
+    },
+    "errors": {
+      "unauthorized": "Je sessie is verlopen. Log opnieuw in en probeer het nog eens.",
+      "forbidden": "Je hebt geen toegang om deze export te maken. Alleen organisatoren van deze reis kunnen exporteren.",
+      "not_found": "De reis, vlucht of accommodatie is niet gevonden. Vernieuw de pagina en probeer het opnieuw.",
+      "no_rooms": "Nog geen kamerindeling voor deze accommodatie.",
+      "network": "Geen verbinding met de server. Controleer je internet en probeer het opnieuw.",
+      "unknown": "De export is mislukt. Probeer het opnieuw."
+    },
+    "footer": {
+      "acknowledge": "Ik heb de waarschuwingen gezien",
+      "back": "Terug",
+      "export": "Exporteren",
+      "exportAnyway": "Toch exporteren",
+      "exporting": "Bezig met exporteren..."
+    },
+    "common": {
+      "check": "Controleren",
+      "checking": "Gegevens controleren...",
+      "pilgrimCount": "Aantal pelgrims",
+      "downloaded": "{file} is gedownload.",
+      "noWarnings": "Geen waarschuwingen."
+    },
+    "namelist": {
+      "title": "Namelist luchtvaartmaatschappij",
+      "chooseFlight": "Kies de vlucht waarvoor je de namelist wilt maken.",
+      "outbound": "Heenvlucht",
+      "inbound": "Terugvlucht",
+      "route": "{airline} - {from} naar {to}",
+      "extraBaggage": "Met extra bagage (geel)",
+      "fileName": "Bestandsnaam",
+      "ready": "Geen waarschuwingen. De namelist is klaar."
+    },
+    "roomList": {
+      "title": "Kamerindeling",
+      "chooseAccommodations": "Kies de accommodaties waarvoor je de kamerindeling wilt maken.",
+      "guides": "Begeleiders",
+      "dinner": "Met diner",
+      "bedless": "Zonder bed",
+      "formatFailed": "{format}: {message}",
+      "format": {
+        "pdf": "Kamerindeling (PDF)",
+        "hotel_xml": "Roominglist hotel (Excel)"
+      }
+    }
+  },
+  "notes": {
+    "title": {
+      "create": "Notitie / contactmoment aanmaken",
+      "edit": "Notitie / contactmoment bewerken",
+      "bookingCreate": "Notitie aanmaken",
+      "bookingEdit": "Notitie bewerken"
+    },
+    "method": {
+      "label": "Contactmethode",
+      "phone": "Telefoon",
+      "email": "E-mail",
+      "whatsapp": "Whatsapp",
+      "inPerson": "In persoon"
+    },
+    "reason": {
+      "label": "Reden",
+      "aria": "Reden van contact",
+      "packages": "Informatie over pakketten",
+      "bookingPayment": "Boeking of betaling",
+      "visaDocuments": "Visum of documenten",
+      "preparation": "Voorbereiding en vertrek",
+      "rooms": "Kamer of groepsindeling",
+      "helpOnTrip": "Hulp tijdens de reis",
+      "complaint": "Klacht of probleem melden",
+      "other": "Overig"
+    },
+    "field": {
+      "note": "Notitie",
+      "placeholder": "Voer hier uw notitie in...",
+      "attachment": "Bijlage",
+      "optional": "(optioneel)",
+      "attachments": "Bijlagen",
+      "upload": "Upload bijlage(n)",
+      "uploadNew": "Upload nieuwe bijlage(n)",
+      "filesSelected": "{count} bestand(en) geselecteerd",
+      "viewCurrent": "Huidige bijlage bekijken",
+      "attachmentNumber": "Bijlage {number}"
+    },
+    "action": {
+      "cancel": "Annuleren",
+      "save": "Opslaan",
+      "busy": "Bezig...",
+      "remove": "Verwijderen",
+      "edit": "Bewerken",
+      "createAction": "Actie aanmaken",
+      "new": "Nieuw"
+    },
+    "error": {
+      "fillAll": "Vul alle verplichte velden in",
+      "fillNote": "Vul de notitie in",
+      "saveFailed": "Er is een fout opgetreden bij het opslaan van de notitie",
+      "updateFailed": "Er is een fout opgetreden bij het bijwerken van de notitie",
+      "createFailed": "Fout bij aanmaken notitie",
+      "deleteFailed": "Fout bij verwijderen notitie",
+      "uploadFailed": "Upload mislukt",
+      "uploadFailedStatus": "Upload mislukt: {status} {statusText}",
+      "fileName": "(Bestand: {name})"
+    },
+    "section": {
+      "title": "Notities",
+      "empty": "Er zijn nog geen notities. Maak een nieuwe notitie aan.",
+      "confirmDelete": "Weet je zeker dat je deze notitie wilt verwijderen?"
+    }
+  },
+  "discounts": {
+    "title": "Kortingscodes",
+    "subtitle": "{count} kortingscodes",
+    "search": "Zoeken",
+    "add": "Nieuwe kortingscode toevoegen",
+    "empty": "Geen kortingscodes gevonden",
+    "emptySearch": "Geen kortingscodes gevonden die beginnen met \"{term}\"",
+    "deleted": "Kortingscode succesvol verwijderd",
+    "saveFailed": "Er is een fout opgetreden bij het opslaan",
+    "column": {
+      "code": "Code",
+      "trips": "Reizen",
+      "discount": "Korting",
+      "usage": "Gebruik",
+      "saved": "Bespaard",
+      "status": "Status",
+      "validity": "Geldigheid"
+    },
+    "allTrips": "Alle reizen",
+    "tripCount": "{count} {count, plural, one {reis} other {reizen}}",
+    "perPerson": "{amount} p.p.",
+    "inTotal": "{amount} totaal",
+    "used": "{count} keer gebruikt",
+    "usedMax": "{count} keer gebruikt / {max} max",
+    "unlimited": "Onbeperkt",
+    "status": {
+      "deactivated": "Gedeactiveerd",
+      "expired": "Verlopen",
+      "limitReached": "Limiet bereikt",
+      "scheduled": "Ingepland",
+      "active": "Actief"
+    },
+    "modal": {
+      "titleEdit": "Kortingscode bewerken",
+      "tabSettings": "Instellingen",
+      "tabBookings": "Boekingen ({count})",
+      "update": "Bijwerken",
+      "create": "Aanmaken",
+      "confirmTitle": "Weet je het zeker?",
+      "confirmMessage": "Je staat op het punt deze kortingscode definitief te verwijderen. Dit kan niet ongedaan worden gemaakt.",
+      "genericError": "Er is een fout opgetreden",
+      "deleteFailed": "Er is een fout opgetreden bij het verwijderen",
+      "loadBookingsFailed": "Fout bij ophalen van boekingen"
+    },
+    "form": {
+      "code": "Code",
+      "codePlaceholder": "BIJVOORBEELD2026",
+      "tripLink": "Koppeling Reizen",
+      "specificTrips": "Specifieke reizen",
+      "multiSelectHint": "Houd Ctrl (Cmd op Mac) ingedrukt om meerdere reizen te selecteren",
+      "value": "Waarde",
+      "percentageHint": "Percentage (0-100)",
+      "amountHint": "Bedrag in euro's",
+      "type": "Type",
+      "typeFixed": "Vast bedrag (€)",
+      "typePercentage": "Percentage (%)",
+      "scope": "Scope",
+      "scopeTotal": "Totaalbedrag boeking",
+      "scopePerPax": "Per Persoon",
+      "minSpend": "Min. besteding (€)",
+      "noMinimum": "Geen minimum",
+      "maxUses": "Maximaal aantal keer te gebruiken",
+      "startDate": "Startdatum (leeg = vandaag)",
+      "endDate": "Einddatum",
+      "activate": "Code activeren",
+      "activateHint": "Als dit uit staat, kan de code niet gebruikt worden, ongeacht de datum. Gedeactiveerde codes kunnen dezelfde naam hebben als andere gedeactiveerde codes."
+    },
+    "validation": {
+      "codeRequired": "Code is verplicht",
+      "valuePositive": "Waarde moet groter zijn dan 0",
+      "percentageMax": "Percentage mag niet hoger zijn dan 100%",
+      "tripsRequired": "Selecteer minimaal één reis",
+      "endBeforeStart": "Einddatum moet na de startdatum liggen",
+      "endInPast": "Einddatum mag niet in het verleden liggen"
+    },
+    "bookingsTab": {
+      "bookingNumber": "Boekingsnummer",
+      "totalAmount": "Totaalbedrag",
+      "navigate": "Navigeer",
+      "notUsed": "Deze code is nog niet gebruikt"
+    }
+  },
+  "invoice": {
+    "actions": "Acties",
+    "download": "Download PDF",
+    "print": "Print",
+    "sending": "Versturen...",
+    "sendToCustomer": "Verstuur naar klant",
+    "noCustomerEmail": "Klant heeft geen e-mailadres",
+    "backToBooking": "Terug naar boeking",
+    "loading": "Laden...",
+    "notFound": "Factuur niet gevonden",
+    "loadFailed": "Er is een fout opgetreden bij het laden van de factuur",
+    "printFailed": "Kon afdrukvoorbeeld niet laden.",
+    "pdfFailed": "Het is niet gelukt de PDF te genereren. Probeer het opnieuw.",
+    "mainBookerNoEmail": "Hoofdboeker heeft geen e-mailadres.",
+    "sendFailed": "Er is een fout opgetreden bij het versturen.",
+    "invoiceNotFound": "Factuur niet gevonden.",
+    "bookingNotFound": "Boeking niet gevonden.",
+    "organizationNotFound": "Organisatie niet gevonden.",
+    "unexpected": "Er is een onverwachte fout opgetreden.",
+    "noInvoiceAccess": "Je hebt geen toegang tot deze factuur.",
+    "mailFailed": "Fout bij het versturen van de e-mail.",
+    "sentInvoice": "Factuur verstuurd naar {email}",
+    "sentCreditNote": "Creditnota verstuurd naar {email}"
+  },
+  "statistics": {
+    "title": "Statistieken",
+    "loading": "Laden...",
+    "period": {
+      "aria": "Periode selecteren",
+      "today": "Vandaag",
+      "days7": "7 dagen",
+      "days30": "30 dagen",
+      "year": "Dit jaar",
+      "custom": "Aangepast",
+      "startDate": "Startdatum",
+      "endDate": "Einddatum",
+      "to": "t/m"
+    },
+    "kpi": {
+      "bookings": "Boekingen",
+      "pilgrims": "Pelgrims",
+      "revenue": "Omzet",
+      "cancellations": "Annuleringen",
+      "averageRevenue": "Gemiddelde omzet per boeking",
+      "averagePilgrims": "Gem. pelgrims/boeking",
+      "leadTime": "Boeking voor vertrek",
+      "leadTimeDays": "{count} dagen",
+      "leadTimeHint": "Gemiddelde tijd tussen boeking en reis"
+    },
+    "paymentStatus": {
+      "title": "Betaalstatus",
+      "paid": "Betaald:",
+      "partlyPaid": "Deels betaald:",
+      "credit": "Tegoed:",
+      "unpaid": "Niet betaald:",
+      "overdue": "Achterstallig:"
+    },
+    "chart": {
+      "title": "Overzicht",
+      "revenue": "Omzet",
+      "bookings": "Boekingen",
+      "pilgrims": "Pelgrims"
+    },
+    "trips": {
+      "title": "Reizen",
+      "total": "Totaal aantal reizen",
+      "top": "Top 3 reizen",
+      "bookingCount": "{count} boekingen"
+    },
+    "pilgrimsBlock": {
+      "title": "Pelgrims in boekingen",
+      "total": "Totaal aantal",
+      "gender": "Geslacht",
+      "male": "Man",
+      "female": "Vrouw",
+      "averageAge": "Gemiddelde leeftijd",
+      "years": "{age} jaar",
+      "medical": "Medisch",
+      "mobility": "Mobiliteit"
+    }
+  },
+  "analytics": {
+    "title": "Boekinganalyse",
+    "loading": "Laden...",
+    "allTrips": "Alle reizen",
+    "tripsPlural": "reizen",
+    "loadFailed": "Fout bij het laden van analytics",
+    "unknownError": "Onbekende fout",
+    "loadFailedPage": "Er is een fout opgetreden bij het laden van de analytics",
+    "period": {
+      "today": "Vandaag",
+      "days7": "7 dagen",
+      "days30": "30 dagen",
+      "year": "Dit jaar",
+      "custom": "Aangepast",
+      "to": "t/m"
+    },
+    "kpi": {
+      "viewed": "Totaal bekeken",
+      "interaction": "Interactie gestart",
+      "completed": "Boeking afgerond",
+      "conversion": "Conversie"
+    },
+    "funnel": {
+      "title": "Boekingsfunnel",
+      "sessions": "{count} sessies",
+      "views": "Pagina bekeken",
+      "persons": "Personen geselecteerd",
+      "rooms": "Kamer geselecteerd",
+      "step1": "Verder gegaan naar gegevens",
+      "details": "Gegevens ingevuld",
+      "payment": "Betaalmethode geselecteerd",
+      "clickBook": "Geklikt op \"Boeken\"",
+      "completed": "Boeking voltooid"
+    },
+    "heatmap": {
+      "title": "Boekingsmomenten (Heatmap)",
+      "less": "Minder",
+      "more": "Meer",
+      "tooltip": "{day} {from}:00 - {to}:00: {count, plural, one {# boeking} other {# boekingen}}",
+      "short": {
+        "mon": "Ma",
+        "tue": "Di",
+        "wed": "Wo",
+        "thu": "Do",
+        "fri": "Vr",
+        "sat": "Za",
+        "sun": "Zo"
+      },
+      "long": {
+        "mon": "Maandag",
+        "tue": "Dinsdag",
+        "wed": "Woensdag",
+        "thu": "Donderdag",
+        "fri": "Vrijdag",
+        "sat": "Zaterdag",
+        "sun": "Zondag"
+      }
+    },
+    "section": {
+      "devices": "Apparaten",
+      "extras": "Geboekte extra's",
+      "payment": "Aanbetaling vs. volledige betaling",
+      "providers": "Betaalmethoden",
+      "rooms": "Kamer populariteit vs. conversie",
+      "decisionTime": "Beslissingstijd"
+    },
+    "device": {
+      "desktop": "Desktop",
+      "mobile": "Mobiel",
+      "tablet": "Tablet"
+    },
+    "payment": {
+      "full": "Volledig betaald",
+      "deposit": "Aanbetaald",
+      "interest": "Interesse in aanbetaling"
+    },
+    "provider": {
+      "creditcard": "Creditcard",
+      "cash": "Contant",
+      "online": "Online betalen"
+    },
+    "unit": {
+      "bookings": "boekingen",
+      "sessions": "sessies",
+      "bookingsOfInterested": "boekingen (van {count} geïnteresseerden)"
+    },
+    "empty": "Geen data beschikbaar.",
+    "emptyProviders": "Geen betaalmethoden geconfigureerd.",
+    "noDataYet": "Nog geen data beschikbaar",
+    "time": {
+      "duration": "{minutes}m {seconds}s",
+      "zero": "0m",
+      "average": "gemiddeld per boeking",
+      "basedOn": "Gebaseerd op {count} metingen",
+      "fast": {
+        "label": "Snelle beslissers",
+        "desc": "Bezoekers beslissen in een impuls"
+      },
+      "medium": {
+        "label": "Gemiddeld",
+        "desc": "Normale lees- en boektijd"
+      },
+      "slow": {
+        "label": "Uitgebreide oriëntatie",
+        "desc": "Bezoekers twijfelen of lezen veel"
+      }
+    }
+  },
+  "settings": {
+    "cancel": "Annuleer",
+    "save": "Opslaan",
+    "saving": "Opslaan...",
+    "edit": "Bewerken",
+    "fixInvalidRows": "Los eerst de ongeldige regels op voordat je opslaat.",
+    "uploading": "Uploaden...",
+    "replace": "Vervangen",
+    "upload": "Uploaden",
+    "delete": "Verwijderen",
+    "errorImageType": "Alleen JPEG, PNG, WebP en SVG bestanden zijn toegestaan",
+    "errorImageSize": "Bestand is te groot. Maximum 5MB toegestaan",
+    "persons": {
+      "title": "Personen",
+      "empty": "Geen personen geconfigureerd"
+    },
+    "col": {
+      "order": "Volgorde",
+      "name": "Naam",
+      "description": "Omschrijving",
+      "category": "Categorie",
+      "minAge": "Minimumleeftijd",
+      "maxAge": "Maximumleeftijd",
+      "priceRule": "Prijsregel",
+      "amount": "Bedrag (€)",
+      "roomOccupancy": "Bezetting in kamer",
+      "singular": "Enkelvoud",
+      "active": "Actief",
+      "actions": "Acties",
+      "age": "Leeftijd",
+      "occupancy": "Bezetting",
+      "photo": "Foto"
+    },
+    "rooms": {
+      "title": "Standaard kamerteksten",
+      "colName": "Kamertype Naam",
+      "text1": "Tekst 1",
+      "text2": "Tekst 2",
+      "text3": "Tekst 3",
+      "namePlaceholder": "Bijv. 2-persoonskamer",
+      "empty": "Geen kamerteksten geconfigureerd",
+      "sectionTitle": "Standaard Kamerteksten",
+      "descriptionPlaceholder1": "Description 1",
+      "descriptionPlaceholder2": "Description 2",
+      "descriptionPlaceholder3": "Description 3"
+    },
+    "noPhoto": "Geen foto",
+    "extras": {
+      "title": "Extra's",
+      "field1": "Tekstveld 1",
+      "field2": "Tekstveld 2",
+      "field3": "Tekstveld 3",
+      "pricePerPerson": "Prijs per persoon",
+      "empty": "Geen extra&apos;s geconfigureerd"
+    },
+    "faq": {
+      "title": "Veelgestelde vragen",
+      "question": "Vraag",
+      "answer": "Antwoord",
+      "empty": "Geen FAQ&apos;s geconfigureerd"
+    },
+    "welcome": {
+      "title": "Welkomsttekst",
+      "placeholder": "Welkomsttekst voor de boekingspagina..."
+    },
+    "branding": {
+      "title": "Branding",
+      "headerFooter": "Header en footer",
+      "pageBackground": "Pagina-achtergrondkleur",
+      "modalBackground": "Modal-achtergrondkleur",
+      "buttonColor": "Knopkleur",
+      "textColor": "Algemene Tekstkleur",
+      "logo": "Bedrijfslogo",
+      "currentLogo": "Huidig logo",
+      "uploadLogo": "Bedrijfslogo uploaden",
+      "removeLogo": "Logo verwijderen",
+      "noLogo": "Geen logo ge&uuml;pload",
+      "replaceLogo": "Logo vervangen",
+      "uploadLogoLabel": "Logo uploaden",
+      "icon": "Bedrijfsicoon",
+      "currentIcon": "Huidig icoon",
+      "uploadIcon": "Bedrijfsicoon uploaden",
+      "removeIcon": "Icoon verwijderen",
+      "noIcon": "Geen icoon geüpload",
+      "replaceIcon": "Icoon vervangen",
+      "uploadIconLabel": "Icoon uploaden",
+      "iconHint": "Vierkante afbeelding (bijvoorbeeld 512 × 512). Wordt rond getoond als afzender van berichten in de app. Zonder icoon wordt het logo gebruikt."
+    },
+    "modal": {
+      "title": "Reisinformatie-modal",
+      "promoLabel": "Promotielabel",
+      "promoPlaceholder": "Mega deal!",
+      "coverPhoto": "Omslagfoto",
+      "currentCoverPhoto": "Huidige omslagfoto",
+      "uploadCoverPhotoLabel": "Omslagfoto uploaden",
+      "noCoverPhoto": "Geen omslagfoto ge&uuml;pload",
+      "replaceCoverPhoto": "Omslagfoto vervangen"
+    },
+    "deposit": {
+      "title": "Aanbetaling",
+      "percentage": "Percentage"
+    },
+    "payment": {
+      "cash": "Contante betaling",
+      "title": "Betaalmethoden",
+      "cards": "Credit-/Debetkaarten (EER)"
+    },
+    "tripInfo": {
+      "title": "Reisinformatie",
+      "insertVariables": "Variabelen invoegen:",
+      "insertHint": "Klik op een variabele om deze in te voegen op de cursor positie in de editor hierboven."
+    },
+    "errorLoad": "Er is een fout opgetreden bij het laden van de instellingen",
+    "savedSuccess": "Instellingen succesvol opgeslagen",
+    "errorSave": "Er is een fout opgetreden bij het opslaan van de instellingen",
+    "errorUploadLogo": "Er is een fout opgetreden bij het uploaden van het logo",
+    "errorUploadIcon": "Er is een fout opgetreden bij het uploaden van het icoon",
+    "errorIconNotSquare": "Het icoon moet vierkant zijn (even breed als hoog)",
+    "errorUploadCover": "Er is een fout opgetreden bij het uploaden van de omslagfoto",
+    "errorOrganizationId": "Organisatie ID ontbreekt",
+    "errorRoomTypeNotFound": "Kamertype niet gevonden",
+    "errorUploadRoomPhoto": "Er is een fout opgetreden bij het uploaden van de kamertype foto",
+    "errorExtraNotFound": "Extra niet gevonden",
+    "errorUploadExtraPhoto": "Er is een fout opgetreden bij het uploaden van de extra foto",
+    "page": {
+      "title": "Boeking-instellingen"
+    },
+    "photoFor": "Foto voor {name}",
+    "uploadPhotoFor": "Foto uploaden voor {name}",
+    "roomTypeFallback": "kamertype",
+    "extraFallback": "extra",
+    "addType": "+ Type toevoegen",
+    "addRoomText": "+ Kamertekst toevoegen",
+    "addExtra": "+ Extra toevoegen",
+    "addQuestion": "+ Vraag toevoegen",
+    "spokenLanguages": {
+      "title": "Gesproken talen",
+      "help": "De talen waaruit de hoofdboeker kiest bij het invullen van de gegevens. Leeg betekent alle talen.",
+      "allLanguages": "Alle talen",
+      "cancel": "Annuleer",
+      "save": "Opslaan",
+      "saving": "Opslaan..."
+    }
+  }
+}

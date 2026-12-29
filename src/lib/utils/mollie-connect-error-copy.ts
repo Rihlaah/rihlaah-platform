@@ -20,5 +20,11 @@ export function describeMollieConnectReason(reason: string | null): string {
   return MOLLIE_CONNECT_FALLBACK_MESSAGE;
 }
 
+/** Catalog key (namespace `organization`, under `payments.mollie.reasons`) for a reason code. */
+export function mollieConnectReasonKey(reason: string | null): string {
+  const known = reason && Object.hasOwn(MOLLIE_REASON_MESSAGES, reason);
+  return `payments.mollie.reasons.${known ? reason : 'fallback'}`;
+}
+
 export const MOLLIE_NOT_READY_BANNER =
   'Je kunt nog geen online betalingen ontvangen. Rond je Mollie-koppeling af.';

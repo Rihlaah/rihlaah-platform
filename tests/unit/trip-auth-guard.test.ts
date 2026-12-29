@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface UserRow {
+  login_app_id: string | null;
+  status: string;
   id: string;
   role: string[];
   organization_id: string;
@@ -149,8 +151,22 @@ describe('assertTripOwnership', () => {
   it('returns user for a multi-org organisator when the trip belongs to one of their orgs', async () => {
     const { assertTripOwnership } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'user-row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
-      { id: 'user-row-b', role: ['organizer'], organization_id: ORG_B, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'user-row-a',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
+      {
+        id: 'user-row-b',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_B,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
     tripOrganizationId = ORG_A;
 
@@ -164,8 +180,22 @@ describe('assertTripOwnership', () => {
     const { assertTripOwnership, TripNotFoundOrForbidden } =
       await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'user-row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
-      { id: 'user-row-b', role: ['organizer'], organization_id: ORG_B, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'user-row-a',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
+      {
+        id: 'user-row-b',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_B,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
     const UNRELATED_ORG = '00000000-0000-0000-0000-0000000000cc';
     tripOrganizationId = UNRELATED_ORG;
@@ -176,7 +206,14 @@ describe('assertTripOwnership', () => {
   it('returns user for a single-org organisator on a trip in their org', async () => {
     const { assertTripOwnership } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'user-row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'user-row-a',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
     tripOrganizationId = ORG_A;
 
@@ -200,7 +237,14 @@ describe('assertTripOwnership', () => {
     const { assertTripOwnership, TripNotFoundOrForbidden } =
       await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'admin-row', role: ['admin'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'admin-row',
+        role: ['admin'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
     tripOrganizationId = '00000000-0000-0000-0000-0000000000cc';
 
@@ -214,6 +258,8 @@ describe('assertTripOwnership', () => {
       {
         id: 'dual-row',
         role: ['admin', 'organizer'],
+        login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -228,7 +274,14 @@ describe('assertOrgMembership', () => {
   it('returns the caller when they are an organisator in the target org', async () => {
     const { assertOrgMembership } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'user-row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'user-row-a',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
 
     const result = await assertOrgMembership(ORG_A);
@@ -241,7 +294,14 @@ describe('assertOrgMembership', () => {
   it('throws 403 for an admin, even in their own org', async () => {
     const { assertOrgMembership } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'admin-row', role: ['admin'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'admin-row',
+        role: ['admin'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
 
     await expect(assertOrgMembership(ORG_A)).rejects.toMatchObject({ status: 403 });
@@ -251,8 +311,22 @@ describe('assertOrgMembership', () => {
   it('throws 403 for an organizer whose account holds admin on another org row', async () => {
     const { assertOrgMembership } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'org-row', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
-      { id: 'admin-row', role: ['admin'], organization_id: ORG_B, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'org-row',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
+      {
+        id: 'admin-row',
+        role: ['admin'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_B,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
 
     await expect(assertOrgMembership(ORG_A)).rejects.toMatchObject({ status: 403 });
@@ -262,7 +336,14 @@ describe('assertOrgMembership', () => {
     const { assertOrgMembership, OrgAccessError } =
       await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'user-row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'user-row-a',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
 
     await expect(assertOrgMembership(ORG_B)).rejects.toBeInstanceOf(OrgAccessError);
@@ -281,7 +362,14 @@ describe('assertOrgMembership', () => {
   it('throws 403 when the caller is only a pilgrim in the target org', async () => {
     const { assertOrgMembership } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'pilgrim-row', role: ['pilgrim'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'pilgrim-row',
+        role: ['pilgrim'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
 
     await expect(assertOrgMembership(ORG_A)).rejects.toMatchObject({ status: 403 });
@@ -292,8 +380,22 @@ describe('assertOrganizerSession', () => {
   it('returns an organizer row when the caller is staff in some org', async () => {
     const { assertOrganizerSession } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'pilgrim-row', role: ['pilgrim'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
-      { id: 'org-row', role: ['organizer'], organization_id: ORG_B, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'pilgrim-row',
+        role: ['pilgrim'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
+      {
+        id: 'org-row',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_B,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
 
     const result = await assertOrganizerSession();
@@ -308,6 +410,8 @@ describe('assertOrganizerSession', () => {
       {
         id: 'dual-row',
         role: ['admin', 'organizer'],
+        login_app_id: null,
+        status: 'active',
         organization_id: ORG_A,
         auth_user_id: AUTH_USER_ID,
       },
@@ -319,7 +423,14 @@ describe('assertOrganizerSession', () => {
   it('throws 403 for an admin-only session', async () => {
     const { assertOrganizerSession } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'admin-row', role: ['admin'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'admin-row',
+        role: ['admin'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
 
     await expect(assertOrganizerSession()).rejects.toMatchObject({ status: 403 });
@@ -328,7 +439,14 @@ describe('assertOrganizerSession', () => {
   it('throws 403 for a pilgrim-only session', async () => {
     const { assertOrganizerSession } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'pilgrim-row', role: ['pilgrim'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'pilgrim-row',
+        role: ['pilgrim'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
 
     await expect(assertOrganizerSession()).rejects.toMatchObject({ status: 403 });
@@ -348,7 +466,14 @@ describe('assertAccommodationOwnership', () => {
   it('returns the caller when they own the accommodation via its trip org', async () => {
     const { assertAccommodationOwnership } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'user-row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'user-row-a',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
     accommodationTripId = TRIP_ID;
     tripOrganizationId = ORG_A;
@@ -361,7 +486,14 @@ describe('assertAccommodationOwnership', () => {
   it('throws 403 for an accommodation in another org', async () => {
     const { assertAccommodationOwnership } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'user-row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'user-row-a',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
     accommodationTripId = TRIP_ID;
     tripOrganizationId = ORG_B;
@@ -374,7 +506,14 @@ describe('assertAccommodationOwnership', () => {
   it('throws 403 when the accommodation does not exist', async () => {
     const { assertAccommodationOwnership } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'user-row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'user-row-a',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
     accommodationTripId = null;
 
@@ -386,7 +525,14 @@ describe('assertAccommodationOwnership', () => {
   it('returns the caller when the accommodation belongs to the expected trip', async () => {
     const { assertAccommodationOwnership } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'user-row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'user-row-a',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
     accommodationTripId = TRIP_ID;
     tripOrganizationId = ORG_A;
@@ -399,7 +545,14 @@ describe('assertAccommodationOwnership', () => {
   it('throws 403 when the accommodation belongs to another trip than expected', async () => {
     const { assertAccommodationOwnership } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'user-row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'user-row-a',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
     accommodationTripId = TRIP_ID;
     tripOrganizationId = ORG_A;
@@ -416,7 +569,14 @@ describe('guardOrganizer (bearer token)', () => {
   it('returns the organizer for an organizer token', async () => {
     const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
     userRows = [
-      { id: 'org-row', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'org-row',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
 
     const result = await guardOrganizer(BEARER);
@@ -428,7 +588,16 @@ describe('guardOrganizer (bearer token)', () => {
 
   it.each([[['admin']], [['admin', 'organizer']]])('answers 403 for %j', async (role) => {
     const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
-    userRows = [{ id: 'row', role, organization_id: ORG_A, auth_user_id: AUTH_USER_ID }];
+    userRows = [
+      {
+        id: 'row',
+        role,
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
+    ];
 
     const result = await guardOrganizer(BEARER);
 
@@ -460,8 +629,22 @@ describe('guardOrganizer for an organizer in two organisations', () => {
 
   beforeEach(() => {
     userRows = [
-      { id: 'row-a', role: ['organizer'], organization_id: ORG_A, auth_user_id: AUTH_USER_ID },
-      { id: 'row-b', role: ['organizer'], organization_id: ORG_B, auth_user_id: AUTH_USER_ID },
+      {
+        id: 'row-a',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_A,
+        auth_user_id: AUTH_USER_ID,
+      },
+      {
+        id: 'row-b',
+        role: ['organizer'],
+        login_app_id: null,
+        status: 'active',
+        organization_id: ORG_B,
+        auth_user_id: AUTH_USER_ID,
+      },
     ];
   });
 
@@ -490,7 +673,7 @@ describe('guardOrganizer for an organizer in two organisations', () => {
 
   it('skips a non-organizer row in the chosen organisation', async () => {
     const { guardOrganizer } = await import('@/lib/services/trip/trip-auth-guard');
-    userRows[1] = { ...userRows[1], role: ['pilgrim'] };
+    userRows[1] = { ...userRows[1], role: ['pilgrim'], login_app_id: null, status: 'active' };
 
     const result = await guardOrganizer(BEARER, ORG_B);
 
@@ -503,6 +686,8 @@ describe('admin acting as organizer through an org grant', () => {
   const ADMIN_ROW: UserRow = {
     id: 'admin-row',
     role: ['admin'],
+    login_app_id: null,
+    status: 'active',
     organization_id: null as unknown as string,
     auth_user_id: AUTH_USER_ID,
   };

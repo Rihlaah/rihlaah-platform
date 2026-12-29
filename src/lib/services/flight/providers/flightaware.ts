@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { isStorableTimeZone } from '@/lib/utils/time-zone/storable-time-zone';
+
 import { resolveAirlineName, resolveAirportName } from '../normalize';
 
 import type { FlightData, ProviderLookup } from '../types';
@@ -129,6 +131,22 @@ function resolveAirportLabel(airport: FlightAwareAirport | undefined): string {
   return airport?.friendlyName ?? resolved;
 }
 
+// The zones are only sent along when the provider reported a name the server
+// would store, so a lookup never hands the form a zone the save would refuse.
+function zoneFields(zones: {
+  departure_time_zone: string | undefined;
+  arrival_time_zone: string | undefined;
+}): Pick<FlightData, 'departure_time_zone' | 'arrival_time_zone'> {
+  return {
+    ...(isStorableTimeZone(zones.departure_time_zone)
+      ? { departure_time_zone: zones.departure_time_zone }
+      : {}),
+    ...(isStorableTimeZone(zones.arrival_time_zone)
+      ? { arrival_time_zone: zones.arrival_time_zone }
+      : {}),
+  };
+}
+
 interface MapInput {
   flight: FlightAwareFlight;
   carrierCode: string;
@@ -146,6 +164,7 @@ function mapFlight({ flight, carrierCode, flightNum, direction }: MapInput): Fli
     departure_time: formatTimeInZone(pickScheduled(flight.gateDepartureTimes), departureTz),
     arrival_airport: resolveAirportLabel(flight.destination),
     arrival_time: formatTimeInZone(pickScheduled(flight.gateArrivalTimes), arrivalTz),
+    ...zoneFields({ departure_time_zone: departureTz, arrival_time_zone: arrivalTz }),
     flight_type: 'direct',
     direction,
   };

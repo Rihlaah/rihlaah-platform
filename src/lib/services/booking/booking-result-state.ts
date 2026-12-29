@@ -12,7 +12,7 @@ export interface BookingResultSource {
   payment_provider: string | null;
 }
 
-const SETTLED_PAYMENT_STATUSES = ['paid', 'deposit_paid', 'partially_paid'];
+const SETTLED_PAYMENT_STATUSES = ['paid', 'deposit_paid', 'partially_paid', 'overpaid'];
 
 export function isBookingPaymentSettled(booking: BookingResultSource): boolean {
   return SETTLED_PAYMENT_STATUSES.includes(booking.payment_status ?? '');

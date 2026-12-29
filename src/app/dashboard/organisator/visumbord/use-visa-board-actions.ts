@@ -1,17 +1,24 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { useQueryClient } from '@tanstack/react-query';
 
+import { isolateLeftToRight } from '@/lib/i18n/bidi';
+import { joinNames } from '@/lib/i18n/format';
 import { queryKeys } from '@/lib/query-keys';
 import { formatPilgrimCount } from '@/lib/visa/visa-board-copy';
 import { pilgrimFullName } from '@/lib/visa/visa-board-logic';
-import { toVisaRpcError, VISA_COLUMN_LABELS } from '@/lib/visa/visa-labels';
+import { visaErrorText } from '@/lib/visa/visa-error-text';
+import { toVisaRpcError } from '@/lib/visa/visa-labels';
+import { type VisaText } from '@/lib/visa/visa-text';
 import { useSetTripPilgrimVisaStatus } from '@/hooks/queries/useVisaBoard';
+import { useVisaText } from '@/hooks/useVisaText';
 
 import { showUndoToast, showVisaErrorToast, showVisaSuccessToast } from './UndoToast';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type {
   BoardColumn,
   SetTripPilgrimVisaStatusInput,
@@ -115,7 +122,18 @@ function buildUndoInput(row: VisaBoardRow, movedTo: BoardColumn): SetTripPilgrim
   };
 }
 
+/** The user-facing text of a failed change, in the language of the board. */
+function useErrorText(): (error: VisaRpcError) => string {
+  const translate = useTranslations('pilgrims.visas');
+  return useCallback(
+    (error) => visaErrorText(error, translate as Translate, 'rpcErrors.generic'),
+    [translate],
+  );
+}
+
 function useMoveWithUndo(execute: ExecuteChange) {
+  const text = useVisaText();
+  const errorText = useErrorText();
   return useCallback(
     async (row: VisaBoardRow, target: BoardColumn) => {
       const input = {
@@ -125,29 +143,35 @@ function useMoveWithUndo(execute: ExecuteChange) {
       };
       const error = await execute(input, target);
       if (error) {
-        showVisaErrorToast(error.message);
+        showVisaErrorToast(errorText(error));
         return;
       }
-      const message = `${pilgrimFullName(row)} verplaatst naar ${VISA_COLUMN_LABELS[target]}`;
+      const message = text.translate('toast.moved', {
+        name: isolateLeftToRight(pilgrimFullName(row), text.locale),
+        column: text.translate(`columns.${target}`),
+      });
       showUndoToast(message, () => {
         void execute(buildUndoInput(row, target), row.board_column).then((undoError) => {
           if (undoError) {
-            showVisaErrorToast(undoError.message);
+            showVisaErrorToast(errorText(undoError));
           }
         });
       });
     },
-    [execute],
+    [execute, text, errorText],
   );
 }
 
-function showBulkResult(total: number, failedNames: string[]): void {
+function showBulkResult(total: number, failedNames: string[], text: VisaText): void {
   const succeeded = total - failedNames.length;
   if (succeeded > 0) {
-    showVisaSuccessToast(`${succeeded} van ${formatPilgrimCount(total)} op aangevraagd gezet`);
+    showVisaSuccessToast(
+      text.translate('toast.bulkDone', { done: succeeded, total: formatPilgrimCount(total, text) }),
+    );
   }
   if (failedNames.length > 0) {
-    showVisaErrorToast(`Niet gelukt voor: ${failedNames.join(', ')}`);
+    const names = joinNames(failedNames, text.locale);
+    showVisaErrorToast(text.translate('toast.bulkFailed', { names }), true);
   }
 }
 
@@ -156,6 +180,7 @@ function useRequestRows(
   markPending: (ids: string[], target: BoardColumn) => void,
   clearSelected: (ids: string[]) => void,
 ) {
+  const text = useVisaText();
   return useCallback(
     async (rows: VisaBoardRow[]) => {
       const ids = rows.map((row) => row.trip_pilgrim_id);
@@ -169,13 +194,14 @@ function useRequestRows(
         }
       }
       clearSelected(ids);
-      showBulkResult(rows.length, failedNames);
+      showBulkResult(rows.length, failedNames, text);
     },
-    [execute, markPending, clearSelected],
+    [execute, markPending, clearSelected, text],
   );
 }
 
 function useApproval(execute: ExecuteChange) {
+  const { translate } = useVisaText();
   const [approveTarget, setApproveTarget] = useState<VisaBoardRow | null>(null);
   const submitApproval = useCallback(
     async (input: SetTripPilgrimVisaStatusInput) => {
@@ -184,15 +210,16 @@ function useApproval(execute: ExecuteChange) {
         throw error;
       }
       setApproveTarget(null);
-      showVisaSuccessToast('Visum goedgekeurd');
+      showVisaSuccessToast(translate('toast.approved'));
     },
-    [execute],
+    [execute, translate],
   );
   const closeApprove = useCallback(() => setApproveTarget(null), []);
   return { approveTarget, setApproveTarget, submitApproval, closeApprove };
 }
 
 function useRejection(execute: ExecuteChange) {
+  const errorText = useErrorText();
   const [rejectTarget, setRejectTarget] = useState<VisaBoardRow | null>(null);
   const confirmReject = useCallback(async () => {
     if (!rejectTarget) {
@@ -206,9 +233,9 @@ function useRejection(execute: ExecuteChange) {
     };
     const error = await execute(input, 'to_request');
     if (error) {
-      showVisaErrorToast(error.message);
+      showVisaErrorToast(errorText(error));
     }
-  }, [execute, rejectTarget]);
+  }, [execute, rejectTarget, errorText]);
   const openReject = useCallback((row: VisaBoardRow) => setRejectTarget(row), []);
   const cancelReject = useCallback(() => setRejectTarget(null), []);
   return { rejectTarget, openReject, cancelReject, confirmReject };

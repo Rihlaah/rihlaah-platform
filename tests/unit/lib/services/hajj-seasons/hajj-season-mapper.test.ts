@@ -9,6 +9,7 @@ import {
   toSeasonListItem,
   toSeasonPayload,
 } from '@/lib/services/hajj-seasons/hajj-season-mapper';
+import { NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
 import { hajjSeasonInputSchema } from '@/lib/validations/hajj-season.schema';
 
 import type { HajjSeasonRow } from '@/lib/services/hajj-seasons/hajj-season-rows';
@@ -36,6 +37,8 @@ function payloadOf(overrides: Record<string, unknown> = {}) {
   return toSeasonPayload(hajjSeasonInputSchema.parse({ ...FORM, ...overrides }));
 }
 
+const ADDRESSES = { rihlaahPath: '/hadj/umrah/hadj-mei-2027', rihlaahUrl: null, ownUrl: null };
+
 const ROW: HajjSeasonRow = {
   id: 'season-1',
   slug: 'hadj-mei-2027',
@@ -61,6 +64,29 @@ describe('amsterdam time', () => {
     expect(amsterdamLocalToInstant('2027-01-10T09:00')).toBe('2027-01-10T08:00:00.000Z');
     expect(instantToAmsterdamLocal('2027-04-10T16:00:00+00:00')).toBe('2027-04-10T18:00');
     expect(instantToAmsterdamLocal('2027-01-10T08:00:00Z')).toBe('2027-01-10T09:00');
+  });
+});
+
+describe('season features', () => {
+  it('a form without features stores an empty object (everything off)', () => {
+    expect(payloadOf().features).toEqual({});
+  });
+
+  it('stores only the features that are on and reads them back', () => {
+    const features = { ...NO_HAJJ_FEATURES, other: true, questions: ['nusuk', 'call_me'] };
+    const payload = payloadOf({ features });
+    expect(payload.features).toEqual({ other: true, questions: ['nusuk', 'call_me'] });
+    expect(
+      toSeasonDetail(
+        { ...ROW, features: payload.features },
+        { addresses: ADDRESSES, waitingForPrices: 0 },
+      ).values.features,
+    ).toEqual(features);
+  });
+
+  it('refuses an unknown question', () => {
+    const features = { ...NO_HAJJ_FEATURES, questions: ['blood_type'] };
+    expect(() => payloadOf({ features })).toThrow();
   });
 });
 
@@ -110,10 +136,12 @@ describe('toSeasonDetail and toSeasonListItem', () => {
   const addresses = { rihlaahPath: '/hadj/umrah/hadj-mei-2027', rihlaahUrl: null, ownUrl: null };
 
   it('turns a row into form values with empty strings for what is not set', () => {
-    const detail = toSeasonDetail(ROW, addresses);
+    const detail = toSeasonDetail(ROW, { addresses, waitingForPrices: 0 });
 
     expect(detail.values).toEqual({
       ...FORM,
+      features: NO_HAJJ_FEATURES,
+      content: { guides: [], reviews: [], days: [], questions: [] },
       registrationOpensAt: '2027-04-10T18:00',
       whatsappNumber: '+31612345678',
       saudiPartnerNames: ['Al Safwa'],
@@ -125,7 +153,7 @@ describe('toSeasonDetail and toSeasonListItem', () => {
   });
 
   it('tolerates a contact without keys and a null partner list', () => {
-    const detail = toSeasonDetail({ ...ROW, contact: null }, addresses);
+    const detail = toSeasonDetail({ ...ROW, contact: null }, { addresses, waitingForPrices: 0 });
 
     expect(detail.values.whatsappNumber).toBe('');
     expect(detail.values.communityUrl).toBe('');

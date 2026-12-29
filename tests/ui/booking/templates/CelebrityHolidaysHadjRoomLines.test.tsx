@@ -41,9 +41,39 @@ describe('CelebrityHolidaysHadjRooms description lines', () => {
     ]);
 
     expect(screen.getByText('Medina: 100m | Mekka: 200m')).toBeTruthy();
-    expect(screen.getByText('Incl. ontbijt, diner optioneel')).toBeTruthy();
     expect(screen.getByText('Hotel A: 5 sterren')).toBeTruthy();
-    expect(screen.getByText('Hotel B: halfpension')).toBeTruthy();
+  });
+
+  it('shows field 3 as the third line, after fields 1 and 2', () => {
+    const { container } = renderRooms([
+      {
+        id: 'r1',
+        room_type: '1-persoons',
+        price_per_person: 2675,
+        description_1: 'Regel een',
+        description_2: 'Regel twee',
+        description_3: 'Regel drie',
+      },
+    ]);
+
+    const lines = [...container.querySelectorAll('h3 + div > *')].map((line) => line.textContent);
+    expect(lines).toEqual(['Regel een', 'Regel twee', 'Regel drie']);
+  });
+
+  it('always shows "5 sterren" in the header, whatever field 3 holds', () => {
+    renderRooms([
+      {
+        id: 'r1',
+        room_type: '1-persoons',
+        price_per_person: 2675,
+        description_1: 'Regel een',
+        description_3: '4 sterren',
+      },
+      { id: 'r2', room_type: '2-persoons', price_per_person: 1999, description_3: '  ' },
+    ]);
+
+    expect(screen.getAllByText('5 sterren')).toHaveLength(2);
+    expect(screen.getByText('4 sterren')).toBeTruthy();
   });
 
   it('skips empty lines instead of rendering an empty bullet', () => {

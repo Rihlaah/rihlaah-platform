@@ -1,15 +1,11 @@
 'use client';
 
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { usePointerDrag } from '@/hooks/hajj-photo/usePointerDrag';
 
 import type { RectCorner } from '@/lib/hajj-photo/free-rect-geometry';
 
-const LABELS: Record<RectCorner, string> = {
-  nw: 'Hoek linksboven',
-  ne: 'Hoek rechtsboven',
-  sw: 'Hoek linksonder',
-  se: 'Hoek rechtsonder',
-};
+// The handles sit on the corners of a photo, and a photo is never mirrored: they stay physical.
 const POSITION: Record<RectCorner, string> = {
   nw: '-left-5 -top-5',
   ne: '-right-5 -top-5',
@@ -31,11 +27,12 @@ interface PassportCropHandleProps {
 
 /** A 44 px touch target on a corner of the passport crop; drag it or use the arrow keys. */
 export default function PassportCropHandle({ corner, onDrag }: PassportCropHandleProps) {
+  const copy = useHajjCopy();
   const drag = usePointerDrag((delta) => onDrag(corner, delta, false));
   return (
     <button
       type="button"
-      aria-label={`${LABELS[corner]} verslepen`}
+      aria-label={copy(`photo.crop.cornerHandle.${corner}`)}
       data-testid={`passport-handle-${corner}`}
       className={`absolute ${POSITION[corner]} flex h-11 w-11 cursor-pointer touch-none items-center justify-center`}
       onKeyDown={(event) => {

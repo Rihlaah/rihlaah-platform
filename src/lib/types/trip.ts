@@ -1,11 +1,17 @@
+import type { AppAccessMode, DefaultAppAccessMode } from './app-access';
 import type { Guide } from './guide';
 import type { Pilgrim, PilgrimWithGroup } from './pilgrim';
+import type { TripType } from '@/lib/utils/trip-type';
 
 export interface Trip {
   id: string;
   organization_id: string;
   trip_name: string;
   trip_code: string;
+  /** Card #766: fixed at creation. */
+  type?: TripType;
+  /** Card #766: set on read for a Hajj trip while the module is off; not a column. */
+  hajj_read_only?: boolean;
   day_count: number;
   city_count?: number;
   status: 'planned' | 'on_trip' | 'archived';
@@ -22,6 +28,8 @@ export interface Trip {
   max_group_size?: number;
   publish_trip_on_site?: boolean;
   notify_on_schedule_change?: boolean;
+  /** Card #821: when pilgrims get into the app; the days below only count for `days_before`. */
+  app_access_mode?: AppAccessMode;
   show_schedule_days_before_departure?: number;
   send_survey_days_after_trip?: number;
   auto_deactivate_pilgrims_days_after_trip?: number;
@@ -37,6 +45,8 @@ export interface Trip {
 export interface TripFormData {
   trip_name: string;
   trip_code: string;
+  /** Card #766: Umrah when absent. Only read when the trip is created. */
+  type?: TripType;
   day_count: number;
   status: 'planned' | 'on_trip' | 'archived';
   start_date: string;
@@ -66,6 +76,10 @@ export interface TripFlight {
   arrival_time: string;
   /** Calendar date (YYYY-MM-DD) this segment departs; set per segment. */
   departure_date: string;
+  /** IANA zone of the departure airport (card #681); null for old rows. */
+  departure_time_zone?: string | null;
+  /** IANA zone of the arrival airport (card #681); null for old rows. */
+  arrival_time_zone?: string | null;
   created_at: string;
   updated_at: string;
   /**
@@ -98,6 +112,9 @@ export interface TripFlightWritePayload {
   departure_airport_id?: string;
   arrival_airport_id?: string;
   airline_id?: string;
+  /** Sent only when the organiser picked a zone; otherwise the server takes the airport's. */
+  departure_time_zone?: string;
+  arrival_time_zone?: string;
 }
 
 /** Form state of one flight segment in the trip-creation wizard. */
@@ -119,6 +136,10 @@ export interface FlightSegmentData {
   arrival_time: string;
   /** Departure date (YYYY-MM-DD); empty means the trip start/end date. */
   flight_date?: string;
+  /** IANA zone of the departure airport; empty/null = unknown, the server fills it. */
+  departure_time_zone?: string | null;
+  /** IANA zone of the arrival airport; empty/null = unknown, the server fills it. */
+  arrival_time_zone?: string | null;
 }
 
 export interface TripAccommodation {
@@ -130,6 +151,12 @@ export interface TripAccommodation {
   check_out_date: string;
   check_in_time?: string;
   check_out_time?: string;
+  /** IANA zone of the stay's place, derived from the city (card #681); null when unknown. */
+  time_zone?: string | null;
+  /** Card #787: the hotel of the master data this stay is linked to; null = free text. */
+  accommodation_id?: string | null;
+  /** Card #801: set on an upgrade hotel, to the standard hotel of the same trip. */
+  upgrade_of_id?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -141,6 +168,8 @@ export interface TripTransport {
   transport_type: string;
   transport_date: string;
   transport_time: string;
+  /** IANA zone of the place where the transfer happens (card #681); null for old rows. */
+  time_zone?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -173,6 +202,17 @@ export interface RoomAvailability {
   created_at: string;
   updated_at: string;
   assignments?: RoomAssignment[];
+  /** Card #680: guides placed in this room; each one takes a bed. */
+  guide_assignments?: RoomGuideAssignment[];
+}
+
+/** A guide of the trip placed in a hotel room (card #680). */
+export interface RoomGuideAssignment {
+  id: string;
+  guide_id: string;
+  assigned_at: string;
+  guide?:
+    (Pick<Guide, 'id' | 'first_name' | 'last_name'> & { gender?: Guide['gender'] | null }) | null;
 }
 
 export interface RoomAssignment {
@@ -221,6 +261,8 @@ export interface TripSettings {
   organization_id: string;
   max_group_size: number;
   notify_on_schedule_change: boolean;
+  /** Card #821: the default for new trips; a trip can also have `off`. */
+  app_access_mode?: DefaultAppAccessMode;
   show_schedule_days_before_departure: number;
   send_survey_days_after_trip: number;
   auto_deactivate_pilgrims_days_after_trip: number;

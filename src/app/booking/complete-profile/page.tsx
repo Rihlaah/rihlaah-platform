@@ -1,1 +1,1 @@
-export { default } from '@/app/booking/complete-profile/CompleteProfilePage';
+export { default, generateMetadata } from '@/app/booking/complete-profile/CompleteProfilePage';

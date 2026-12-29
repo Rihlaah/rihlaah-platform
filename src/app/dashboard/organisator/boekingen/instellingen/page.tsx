@@ -2,17 +2,31 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
 import DOMPurify from 'dompurify';
 
 import {
+  applyExtraCategory,
   bookingSettingsErrorMessage,
   extraCategoryLabel,
   extrasHaveValidCategories,
+  isUpgradeExtra,
   personTypesHaveValidCategories,
+  resolveMaxPerPerson,
   withCompleteAgeBounds,
+  withExplicitMaxPerPerson,
 } from '@/lib/booking-settings/booking-categories';
+import {
+  editableTextItems,
+  findTextItemsProblem,
+  MAX_TEXT_ITEMS,
+  readTextItems,
+  type TripTextItem,
+  withLegacyTextFields,
+} from '@/lib/booking-settings/trip-text-items';
 import { resolveCurrentLogoUrl } from '@/lib/helpers/branding-logo';
+import { isSquareImage, readImageSize } from '@/lib/helpers/image-squareness';
 import {
   normalizePersonType,
   parsePersonsConfig,
@@ -21,7 +35,6 @@ import {
 import { validateDepositPercentage } from '@/lib/validations/booking-settings';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import {
-  GUIDE_LIST_TOGGLE_LABEL,
   GuideListExplanation,
   GuideListReadValue,
   GuideListToggle,
@@ -33,8 +46,17 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
+import ExtraMaxPerPersonSelect from '@/components/organizer/booking-settings/ExtraMaxPerPersonSelect';
+import ExtraMaxPerPersonValue from '@/components/organizer/booking-settings/ExtraMaxPerPersonValue';
+import { OrgSpokenLanguagesSection } from '@/components/organizer/booking-settings/SpokenLanguagesSettingsSections';
+import TripTextsField from '@/components/organizer/booking-settings/TripTextsField';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
+import {
+  ExtraTemplateBadge,
+  ExtraTemplateHint,
+  UpgradeWholeBookingHint,
+} from '@/components/organizer/upgrade-hotel/ExtraTemplateStatus';
 import RichTextEditor from '@/components/ui/RichTextEditor';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
@@ -45,7 +67,8 @@ import {
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
-import type { ExtraCategory } from '@/lib/booking-settings/booking-categories';
+import type { ExtraCategory, ExtraMaxPerPerson } from '@/lib/booking-settings/booking-categories';
+import type { Translate } from '@/lib/i18n/translate';
 import type { PersonTypeConfig, PersonTypeConfigInput } from '@/lib/types/person-type';
 
 // ─── Domain interfaces ────────────────────────────────────────────────────────
@@ -63,6 +86,9 @@ interface ExtraConfigItem {
   id?: string;
   code?: string;
   category?: ExtraCategory | null;
+  max_per_person?: ExtraMaxPerPerson;
+  /** Card #801: only set on a trip; an organisation template has no hotel. */
+  trip_accommodation_id?: string | null;
   name: string;
   text_field_1?: string;
   text_field_2?: string;
@@ -82,7 +108,8 @@ interface FaqItem {
 
 interface ModalConfig {
   promotion_label?: string;
-  [key: string]: string | undefined;
+  text_items?: TripTextItem[];
+  [key: string]: string | TripTextItem[] | undefined;
 }
 
 interface PaymentProvidersConfig {
@@ -93,6 +120,7 @@ interface OrganizationBookingSettings {
   id?: string;
   organization_id?: string;
   branding_logo_url?: string | null;
+  branding_icon_url?: string | null;
   branding_header_image_url?: string | null;
   branding_primary_color?: string | null;
   branding_secondary_color?: string | null;
@@ -111,6 +139,7 @@ interface OrganizationBookingSettings {
   longinfo_default?: string | null;
   faq_default?: FaqItem[] | null;
   default_room_config?: DefaultRoomConfigItem[] | null;
+  spoken_languages?: string[] | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -145,6 +174,27 @@ const ARRAY_KEYS_NEEDING_ID_STRIP: (keyof OrganizationBookingSettings)[] = [
 // them with the rest of the row, so an organizer save drops them explicitly.
 const ADMIN_ONLY_SETTING_KEYS = new Set(['checkout_template', 'favicon_url']);
 
+// Card #757: the organisation's texts as rows to edit (legacy fields become "Text field n" rows).
+function withEditableTexts(settings: OrganizationBookingSettings): OrganizationBookingSettings {
+  if (!settings.modal_config) {
+    return { ...settings };
+  }
+  return {
+    ...settings,
+    modal_config: { ...settings.modal_config, text_items: readTextItems(settings.modal_config) },
+  };
+}
+
+// Card #757: the labelled texts are cleaned and the legacy text fields derived from them.
+function withSavedModalTexts(
+  payload: Partial<OrganizationBookingSettings>,
+): Partial<OrganizationBookingSettings> {
+  if (!payload.modal_config) {
+    return payload;
+  }
+  return { ...payload, modal_config: withLegacyTextFields(payload.modal_config) as ModalConfig };
+}
+
 export function buildPayload(
   editFormData: OrganizationBookingSettings,
 ): Partial<OrganizationBookingSettings> {
@@ -160,12 +210,15 @@ export function buildPayload(
       const stripped = stripIdFromArrayField(value);
       (payload as Record<string, unknown>)[key] =
         key === 'persons_config' && stripped ? stripped.map(withCompleteAgeBounds) : stripped;
+      if (key === 'extras_config' && stripped) {
+        (payload as Record<string, unknown>)[key] = stripped.map(withExplicitMaxPerPerson);
+      }
     } else {
       (payload as Record<string, unknown>)[key] = value;
     }
   }
 
-  return payload;
+  return withSavedModalTexts(payload);
 }
 
 function resolvePersonOrder(person: PersonTypeConfigInput, fallbackIndex: number): number {
@@ -204,6 +257,7 @@ export function normalizeExtras(extras: ExtraConfigItem[]): ExtraConfigItem[] {
     ...extra,
     id: extra.id ?? generateId('extra'),
     category: extra.category ?? null,
+    max_per_person: resolveMaxPerPerson(extra),
     name: extra.name ?? '',
     text_field_1: extra.text_field_1 ?? '',
     text_field_2: extra.text_field_2 ?? '',
@@ -238,12 +292,21 @@ function normalizeFaqs(faqs: FaqItem[]): FaqItem[] {
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml'];
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
-function validateImageFile(file: File): string | null {
+async function validateIconFile(file: File, translate: Translate): Promise<string | null> {
+  const fileError = validateImageFile(file, translate);
+  if (fileError) {
+    return fileError;
+  }
+  const size = await readImageSize(file);
+  return size && isSquareImage(size) ? null : translate('errorIconNotSquare');
+}
+
+function validateImageFile(file: File, translate: Translate): string | null {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-    return 'Alleen JPEG, PNG, WebP en SVG bestanden zijn toegestaan';
+    return translate('errorImageType');
   }
   if (file.size > MAX_FILE_SIZE_BYTES) {
-    return 'Bestand is te groot. Maximum 5MB toegestaan';
+    return translate('errorImageSize');
   }
   return null;
 }
@@ -331,12 +394,12 @@ function UploadButton({
     >
       {uploading ? (
         <>
-          <SpinnerIcon className="mr-2 -ml-1 h-4 w-4" />
+          <SpinnerIcon className="-ms-1 me-2 h-4 w-4" />
           {uploadingLabel}
         </>
       ) : (
         <>
-          <UploadIcon className="mr-2 h-4 w-4" />
+          <UploadIcon className="me-2 h-4 w-4" />
           {hasExisting ? replaceLabel : uploadLabel}
         </>
       )}
@@ -351,6 +414,7 @@ interface SmallUploadButtonProps {
 }
 
 function SmallUploadButton({ uploading, hasExisting, labelFor }: SmallUploadButtonProps) {
+  const translate = useTranslations('bookings.settings');
   const activeClass = 'bg-yellow-400 text-gray-800 hover:bg-yellow-500';
   const disabledClass = 'cursor-not-allowed bg-gray-300 text-gray-500';
 
@@ -361,13 +425,13 @@ function SmallUploadButton({ uploading, hasExisting, labelFor }: SmallUploadButt
     >
       {uploading ? (
         <>
-          <SpinnerIcon className="mr-1 -ml-1 h-3 w-3" />
-          Uploaden...
+          <SpinnerIcon className="-ms-1 me-1 h-3 w-3" />
+          {translate('uploading')}
         </>
       ) : (
         <>
-          <UploadIcon className="mr-1 h-3 w-3" />
-          {hasExisting ? 'Vervangen' : 'Uploaden'}
+          <UploadIcon className="me-1 h-3 w-3" />
+          {hasExisting ? translate('replace') : translate('upload')}
         </>
       )}
     </label>
@@ -398,11 +462,12 @@ function SectionHeader({
   onSave,
   saveDisabled = false,
 }: SectionHeaderProps) {
+  const translate = useTranslations('bookings.settings');
   const isEditing = editingSection === sectionKey;
 
   return (
     <div className="mb-4 flex items-center justify-between">
-      <div className="flex items-center space-x-3">
+      <div className="flex items-center space-x-3 rtl:space-x-reverse">
         <SectionTitle title={title} />
         {!isEditing && (
           <button
@@ -412,7 +477,7 @@ function SectionHeader({
           >
             <Image
               src="/icons/Edit_icon.png"
-              alt="Bewerken"
+              alt={translate('edit')}
               width={25}
               height={30}
               className="h-[30px] w-[25px]"
@@ -421,24 +486,22 @@ function SectionHeader({
         )}
       </div>
       {isEditing && (
-        <div className="flex space-x-2">
+        <div className="flex space-x-2 rtl:space-x-reverse">
           <button
             type="button"
             onClick={onCancel}
             className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-700 transition-colors hover:bg-yellow-50"
           >
-            Annuleer
+            {translate('cancel')}
           </button>
           <button
             type="button"
             onClick={onSave}
             disabled={saving || saveDisabled}
-            title={
-              saveDisabled ? 'Los eerst de ongeldige regels op voordat je opslaat.' : undefined
-            }
+            title={saveDisabled ? translate('fixInvalidRows') : undefined}
             className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
           >
-            {saving ? 'Opslaan...' : 'Opslaan'}
+            {saving ? translate('saving') : translate('save')}
           </button>
         </div>
       )}
@@ -452,7 +515,7 @@ function ToggleDisplay({ active }: { active: boolean }) {
   return (
     <div className={`h-6 w-11 rounded-full ${active ? 'bg-yellow-400' : 'bg-gray-200'}`}>
       <div
-        className={`mt-0.5 ml-0.5 h-5 w-5 rounded-full bg-white transition-transform ${active ? 'translate-x-5' : ''}`}
+        className={`ms-0.5 mt-0.5 h-5 w-5 rounded-full bg-white transition-transform ${active ? 'translate-x-5 rtl:-translate-x-5' : ''}`}
       />
     </div>
   );
@@ -480,6 +543,7 @@ export function personsAreValid(persons: PersonTypeConfigInput[]): boolean {
 }
 
 function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
+  const translate = useTranslations('bookings.settings');
   function updatePerson(index: number, patch: Partial<PersonTypeConfigInput>) {
     const updated = [...persons];
     updated[index] = { ...updated[index], ...patch };
@@ -494,22 +558,46 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
 
   return (
     <div className="space-y-4">
-      <ScrollRegion label="Personen">
+      <ScrollRegion label={translate('persons.title')}>
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Volgorde</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Omschrijving</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Categorie</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Minimumleeftijd</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Maximumleeftijd</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Prijsregel</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Bedrag (€)</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Bezetting in kamer</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Enkelvoud</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Actief</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Acties</th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.order')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.name')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.description')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.category')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.minAge')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.maxAge')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.priceRule')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.amount')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.roomOccupancy')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.singular')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.active')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.actions')}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -527,7 +615,7 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
             ) : (
               <tr>
                 <td colSpan={12} className="px-4 py-4 text-center text-gray-500">
-                  Geen personen geconfigureerd
+                  {translate('persons.empty')}
                 </td>
               </tr>
             )}
@@ -538,10 +626,10 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
       <button
         type="button"
         onClick={onAdd}
-        className="mt-4 flex items-center space-x-2 rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
+        className="mt-4 flex items-center space-x-2 rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 rtl:space-x-reverse"
       >
         <AddIcon />
-        <span>+ Type toevoegen</span>
+        <span>{translate('addType')}</span>
       </button>
     </div>
   );
@@ -552,6 +640,7 @@ interface PersonsReadTableProps {
 }
 
 function PersonsReadTable({ persons }: PersonsReadTableProps) {
+  const translate = useTranslations('bookings.settings');
   const sorted = [...persons]
     .filter((person) => person.active !== false)
     .sort((personA, personB) => {
@@ -561,18 +650,32 @@ function PersonsReadTable({ persons }: PersonsReadTableProps) {
     });
 
   return (
-    <ScrollRegion label="Personen">
+    <ScrollRegion label={translate('persons.title')}>
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Volgorde</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Omschrijving</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Categorie</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Leeftijd</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Prijsregel</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Bezetting</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Actief</th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('col.order')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('col.name')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('col.description')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('col.category')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">{translate('col.age')}</th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('col.priceRule')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('col.occupancy')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('col.active')}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -588,7 +691,7 @@ function PersonsReadTable({ persons }: PersonsReadTableProps) {
           ) : (
             <tr>
               <td colSpan={8} className="px-4 py-4 text-center text-gray-500">
-                Geen personen geconfigureerd
+                {translate('persons.empty')}
               </td>
             </tr>
           )}
@@ -615,6 +718,7 @@ function RoomsEditTable({
   onAdd,
   onImageUpload,
 }: RoomsEditTableProps) {
+  const translate = useTranslations('bookings.settings');
   function updateRoom(index: number, patch: Partial<DefaultRoomConfigItem>) {
     const updated = [...rooms];
     updated[index] = { ...updated[index], ...patch };
@@ -629,16 +733,28 @@ function RoomsEditTable({
 
   return (
     <div className="space-y-4">
-      <ScrollRegion label="Standaard kamerteksten">
+      <ScrollRegion label={translate('rooms.title')}>
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Kamertype Naam</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Foto</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Tekst 1</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Tekst 2</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Tekst 3</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Acties</th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('rooms.colName')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.photo')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('rooms.text1')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('rooms.text2')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('rooms.text3')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.actions')}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -654,7 +770,7 @@ function RoomsEditTable({
                         type="text"
                         value={room.name ?? ''}
                         onChange={(value: string) => updateRoom(index, { name: value })}
-                        placeholder="Bijv. 2-persoonskamer"
+                        placeholder={translate('rooms.namePlaceholder')}
                       />
                     </td>
                     <td className="px-4 py-2">
@@ -662,7 +778,9 @@ function RoomsEditTable({
                         {room.image_url ? (
                           <Image
                             src={room.image_url}
-                            alt={`Foto voor ${room.name || 'kamertype'}`}
+                            alt={translate('photoFor', {
+                              name: room.name || translate('roomTypeFallback'),
+                            })}
                             width={100}
                             height={100}
                             className="mb-2 max-h-[100px] max-w-[100px] rounded border border-gray-200 bg-white object-cover p-1"
@@ -674,7 +792,9 @@ function RoomsEditTable({
                             accept="image/jpeg,image/jpg,image/png,image/webp,image/svg+xml"
                             onChange={(evt) => onImageUpload(evt, index)}
                             disabled={isUploading}
-                            aria-label={`Foto uploaden voor ${room.name || 'kamertype'}`}
+                            aria-label={translate('uploadPhotoFor', {
+                              name: room.name || translate('roomTypeFallback'),
+                            })}
                             className="hidden"
                             id={`room-type-image-upload-${roomKey}`}
                           />
@@ -691,7 +811,7 @@ function RoomsEditTable({
                         type="text"
                         value={room.description_1 ?? ''}
                         onChange={(value: string) => updateRoom(index, { description_1: value })}
-                        placeholder="Description 1"
+                        placeholder={translate('rooms.descriptionPlaceholder1')}
                       />
                     </td>
                     <td className="px-4 py-2">
@@ -699,7 +819,7 @@ function RoomsEditTable({
                         type="text"
                         value={room.description_2 ?? ''}
                         onChange={(value: string) => updateRoom(index, { description_2: value })}
-                        placeholder="Description 2"
+                        placeholder={translate('rooms.descriptionPlaceholder2')}
                       />
                     </td>
                     <td className="px-4 py-2">
@@ -707,7 +827,7 @@ function RoomsEditTable({
                         type="text"
                         value={room.description_3 ?? ''}
                         onChange={(value: string) => updateRoom(index, { description_3: value })}
-                        placeholder="Description 3"
+                        placeholder={translate('rooms.descriptionPlaceholder3')}
                       />
                     </td>
                     <td className="px-4 py-2">
@@ -715,7 +835,7 @@ function RoomsEditTable({
                         type="button"
                         onClick={() => removeRoom(index)}
                         className="text-red-500 transition-colors hover:text-red-700"
-                        title="Verwijderen"
+                        title={translate('delete')}
                       >
                         <DeleteIcon />
                       </button>
@@ -726,7 +846,7 @@ function RoomsEditTable({
             ) : (
               <tr>
                 <td colSpan={6} className="px-4 py-4 text-center text-gray-500">
-                  Geen kamerteksten geconfigureerd
+                  {translate('rooms.empty')}
                 </td>
               </tr>
             )}
@@ -736,10 +856,10 @@ function RoomsEditTable({
       <button
         type="button"
         onClick={onAdd}
-        className="mt-4 flex items-center space-x-2 rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
+        className="mt-4 flex items-center space-x-2 rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 rtl:space-x-reverse"
       >
         <AddIcon />
-        <span>+ Kamertekst toevoegen</span>
+        <span>{translate('addRoomText')}</span>
       </button>
     </div>
   );
@@ -750,16 +870,27 @@ interface RoomsReadTableProps {
 }
 
 function RoomsReadTable({ rooms }: RoomsReadTableProps) {
+  const translate = useTranslations('bookings.settings');
   return (
-    <ScrollRegion label="Standaard kamerteksten">
+    <ScrollRegion label={translate('rooms.title')}>
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Kamertype Naam</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Foto</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Tekst 1</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Tekst 2</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Tekst 3</th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('rooms.colName')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('col.photo')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('rooms.text1')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('rooms.text2')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('rooms.text3')}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -771,13 +902,15 @@ function RoomsReadTable({ rooms }: RoomsReadTableProps) {
                   {room.image_url ? (
                     <Image
                       src={room.image_url}
-                      alt={`Foto voor ${room.name || 'kamertype'}`}
+                      alt={translate('photoFor', {
+                        name: room.name || translate('roomTypeFallback'),
+                      })}
                       width={100}
                       height={100}
                       className="max-h-[100px] max-w-[100px] rounded border border-gray-200 bg-white object-cover p-1"
                     />
                   ) : (
-                    <span className="text-sm text-gray-400">Geen foto</span>
+                    <span className="text-sm text-gray-400">{translate('noPhoto')}</span>
                   )}
                 </td>
                 <td className="px-4 py-2 text-gray-600">{room.description_1 || '-'}</td>
@@ -788,7 +921,7 @@ function RoomsReadTable({ rooms }: RoomsReadTableProps) {
           ) : (
             <tr>
               <td colSpan={5} className="px-4 py-4 text-center text-gray-500">
-                Geen kamerteksten geconfigureerd
+                {translate('rooms.empty')}
               </td>
             </tr>
           )}
@@ -819,6 +952,7 @@ function ExtraEditRow({
   onRemove,
   onImageUpload,
 }: ExtraEditRowProps) {
+  const translate = useTranslations('bookings.settings');
   return (
     <tr className="border-b border-gray-100">
       <td className="px-4 py-2">
@@ -838,7 +972,14 @@ function ExtraEditRow({
       <td className="px-4 py-2">
         <ExtraCategorySelect
           value={extra.category}
-          onChange={(category) => onUpdate(index, { category })}
+          onChange={(category) => onUpdate(index, applyExtraCategory({}, category))}
+        />
+        <UpgradeWholeBookingHint extra={extra} />
+      </td>
+      <td className="px-4 py-2">
+        <ExtraMaxPerPersonSelect
+          extra={extra}
+          onChange={(maximum) => onUpdate(index, { max_per_person: maximum })}
         />
       </td>
       <td className="px-4 py-2">
@@ -846,7 +987,7 @@ function ExtraEditRow({
           {extra.image_url ? (
             <Image
               src={extra.image_url}
-              alt={`Foto voor ${extra.name || 'extra'}`}
+              alt={translate('photoFor', { name: extra.name || translate('extraFallback') })}
               width={100}
               height={100}
               className="mb-2 max-h-[100px] max-w-[100px] rounded border border-gray-200 bg-white object-cover p-1"
@@ -858,7 +999,9 @@ function ExtraEditRow({
               accept="image/jpeg,image/jpg,image/png,image/webp,image/svg+xml"
               onChange={(evt) => onImageUpload(evt, index)}
               disabled={isUploading}
-              aria-label={`Foto uploaden voor ${extra.name || 'extra'}`}
+              aria-label={translate('uploadPhotoFor', {
+                name: extra.name || translate('extraFallback'),
+              })}
               className="hidden"
               id={`extra-image-upload-${extraKey}`}
             />
@@ -912,7 +1055,7 @@ function ExtraEditRow({
           type="button"
           onClick={() => onRemove(index)}
           className="text-red-500 transition-colors hover:text-red-700"
-          title="Verwijderen"
+          title={translate('delete')}
         >
           <DeleteIcon />
         </button>
@@ -936,6 +1079,9 @@ function ExtrasEditTable({
   onAdd,
   onImageUpload,
 }: ExtrasEditTableProps) {
+  const guideListTranslate = useTranslations('trips.guideListToggle');
+  const maxPerPersonTranslate = useTranslations('trips.categories.ui');
+  const translate = useTranslations('bookings.settings');
   function updateExtra(index: number, patch: Partial<ExtraConfigItem>) {
     const updated = [...extras];
     updated[index] = { ...updated[index], ...patch };
@@ -950,22 +1096,43 @@ function ExtrasEditTable({
 
   return (
     <div className="space-y-4">
-      <ScrollRegion label="Extra's">
+      <ScrollRegion label={translate('extras.title')}>
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Volgorde</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Categorie</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Foto</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 1</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 2</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 3</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Prijs per persoon</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">
-                {GUIDE_LIST_TOGGLE_LABEL}
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.order')}
               </th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Acties</th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.name')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.category')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {maxPerPersonTranslate('maxPerPerson')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.photo')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('extras.field1')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('extras.field2')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('extras.field3')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('extras.pricePerPerson')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {guideListTranslate('label')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.actions')}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -987,21 +1154,22 @@ function ExtrasEditTable({
               })
             ) : (
               <tr>
-                <td colSpan={10} className="px-4 py-4 text-center text-gray-500">
-                  Geen extra&apos;s geconfigureerd
+                <td colSpan={11} className="px-4 py-4 text-center text-gray-500">
+                  {translate('extras.empty')}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </ScrollRegion>
+      <ExtraTemplateHint extras={extras} />
       <button
         type="button"
         onClick={onAdd}
-        className="mt-4 flex items-center space-x-2 rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
+        className="mt-4 flex items-center space-x-2 rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 rtl:space-x-reverse"
       >
         <AddIcon />
-        <span>+ Extra toevoegen</span>
+        <span>{translate('addExtra')}</span>
       </button>
     </div>
   );
@@ -1012,21 +1180,45 @@ interface ExtrasReadTableProps {
 }
 
 function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
+  const guideListTranslate = useTranslations('trips.guideListToggle');
+  const categoryTranslate = useTranslations('trips.categories');
+  const maxPerPersonTranslate = useTranslations('trips.categories.ui');
+  const translate = useTranslations('bookings.settings');
+  const showBookable = extras.some(isUpgradeExtra);
   return (
-    <ScrollRegion label="Extra's">
+    <ScrollRegion label={translate('extras.title')}>
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Volgorde</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Naam</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Categorie</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Foto</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 1</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 2</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Tekstveld 3</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Prijs per persoon</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">
-              {GUIDE_LIST_TOGGLE_LABEL}
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('col.order')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('col.name')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('col.category')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {maxPerPersonTranslate('maxPerPerson')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('col.photo')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('extras.field1')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('extras.field2')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('extras.field3')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('extras.pricePerPerson')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {guideListTranslate('label')}
             </th>
           </tr>
         </thead>
@@ -1035,19 +1227,30 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
             extras.map((extra, index) => (
               <tr key={extra.id ?? index} className="border-b border-gray-100">
                 <td className="px-4 py-2 text-gray-600">{extra.order ?? index + 1}</td>
-                <td className="px-4 py-2 text-gray-600">{extra.name || '-'}</td>
-                <td className="px-4 py-2 text-gray-600">{extraCategoryLabel(extra.category)}</td>
+                <td className="px-4 py-2 text-gray-600">
+                  {extra.name || '-'}
+                  <ExtraTemplateBadge extra={extra} show={showBookable} />
+                </td>
+                <td className="px-4 py-2 text-gray-600">
+                  {extraCategoryLabel(extra.category, categoryTranslate)}
+                  <UpgradeWholeBookingHint extra={extra} />
+                </td>
+                <td className="px-4 py-2 text-gray-600">
+                  <ExtraMaxPerPersonValue extra={extra} />
+                </td>
                 <td className="px-4 py-2">
                   {extra.image_url ? (
                     <Image
                       src={extra.image_url}
-                      alt={`Foto voor ${extra.name || 'extra'}`}
+                      alt={translate('photoFor', {
+                        name: extra.name || translate('extraFallback'),
+                      })}
                       width={100}
                       height={100}
                       className="max-h-[100px] max-w-[100px] rounded border border-gray-200 bg-white object-cover p-1"
                     />
                   ) : (
-                    <span className="text-sm text-gray-400">Geen foto</span>
+                    <span className="text-sm text-gray-400">{translate('noPhoto')}</span>
                   )}
                 </td>
                 <td className="px-4 py-2 text-gray-600">{extra.text_field_1 || '-'}</td>
@@ -1062,12 +1265,13 @@ function ExtrasReadTable({ extras }: ExtrasReadTableProps) {
           ) : (
             <tr>
               <td colSpan={9} className="px-4 py-4 text-center text-gray-500">
-                Geen extra&apos;s geconfigureerd
+                {translate('extras.empty')}
               </td>
             </tr>
           )}
         </tbody>
       </table>
+      <ExtraTemplateHint extras={extras} />
     </ScrollRegion>
   );
 }
@@ -1081,6 +1285,7 @@ interface FaqEditTableProps {
 }
 
 function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
+  const translate = useTranslations('bookings.settings');
   function updateFaq(index: number, patch: Partial<FaqItem>) {
     const updated = [...faqs];
     updated[index] = { ...updated[index], ...patch };
@@ -1095,14 +1300,22 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
 
   return (
     <div className="space-y-4">
-      <ScrollRegion label="Veelgestelde vragen">
+      <ScrollRegion label={translate('faq.title')}>
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200">
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Volgorde</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Vraag</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Antwoord</th>
-              <th className="px-4 py-2 text-left font-bold text-gray-800">Acties</th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.order')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('faq.question')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('faq.answer')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {translate('col.actions')}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -1137,7 +1350,7 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
                       type="button"
                       onClick={() => removeFaq(index)}
                       className="text-red-500 transition-colors hover:text-red-700"
-                      title="Verwijderen"
+                      title={translate('delete')}
                     >
                       <DeleteIcon />
                     </button>
@@ -1147,7 +1360,7 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
             ) : (
               <tr>
                 <td colSpan={4} className="px-4 py-4 text-center text-gray-500">
-                  Geen FAQ&apos;s geconfigureerd
+                  {translate('faq.empty')}
                 </td>
               </tr>
             )}
@@ -1157,10 +1370,10 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
       <button
         type="button"
         onClick={onAdd}
-        className="mt-4 flex items-center space-x-2 rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
+        className="mt-4 flex items-center space-x-2 rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 rtl:space-x-reverse"
       >
         <AddIcon />
-        <span>+ Vraag toevoegen</span>
+        <span>{translate('addQuestion')}</span>
       </button>
     </div>
   );
@@ -1171,14 +1384,21 @@ interface FaqReadTableProps {
 }
 
 function FaqReadTable({ faqs }: FaqReadTableProps) {
+  const translate = useTranslations('bookings.settings');
   return (
-    <ScrollRegion label="Veelgestelde vragen">
+    <ScrollRegion label={translate('faq.title')}>
       <table className="min-w-full">
         <thead>
           <tr className="border-b border-gray-200">
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Volgorde</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Vraag</th>
-            <th className="px-4 py-2 text-left font-bold text-gray-800">Antwoord</th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('col.order')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('faq.question')}
+            </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {translate('faq.answer')}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -1193,7 +1413,7 @@ function FaqReadTable({ faqs }: FaqReadTableProps) {
           ) : (
             <tr>
               <td colSpan={3} className="px-4 py-4 text-center text-gray-500">
-                Geen FAQ&apos;s geconfigureerd
+                {translate('faq.empty')}
               </td>
             </tr>
           )}
@@ -1250,10 +1470,11 @@ function WelcomeSection({
   onSave,
   onInputChange,
 }: SectionProps) {
+  const translate = useTranslations('bookings.settings');
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
       <SectionHeader
-        title="Welkomsttekst"
+        title={translate('welcome.title')}
         sectionKey="welcome"
         editingSection={editingSection}
         saving={saving}
@@ -1265,11 +1486,15 @@ function WelcomeSection({
         <textarea
           value={editFormData.welcome_text ?? ''}
           onChange={(evt) => onInputChange('welcome_text', evt.target.value)}
+          dir="auto"
           className="min-h-[100px] w-full rounded-lg border border-yellow-400 p-3 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400"
-          placeholder="Welkomsttekst voor de boekingspagina..."
+          placeholder={translate('welcome.placeholder')}
         />
       ) : (
-        <div className="border-b border-dashed border-yellow-400 pb-1 whitespace-pre-line text-gray-600">
+        <div
+          dir="auto"
+          className="border-b border-dashed border-yellow-400 pb-1 whitespace-pre-line text-gray-600"
+        >
           {settings?.welcome_text || '-'}
         </div>
       )}
@@ -1283,6 +1508,10 @@ interface BrandingSectionProps extends SectionProps {
   currentLogoUrl: string | null | undefined;
   onLogoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onLogoRemove: () => void;
+  uploadingIcon: boolean;
+  currentIconUrl: string | null | undefined;
+  onIconUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onIconRemove: () => void;
 }
 
 function BrandingSection({
@@ -1298,11 +1527,16 @@ function BrandingSection({
   currentLogoUrl,
   onLogoUpload,
   onLogoRemove,
+  uploadingIcon,
+  currentIconUrl,
+  onIconUpload,
+  onIconRemove,
 }: BrandingSectionProps) {
+  const translate = useTranslations('bookings.settings');
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
       <SectionHeader
-        title="Branding"
+        title={translate('branding.title')}
         sectionKey="branding"
         editingSection={editingSection}
         saving={saving}
@@ -1319,8 +1553,16 @@ function BrandingSection({
           onLogoUpload={onLogoUpload}
           onLogoRemove={onLogoRemove}
         />
+        <BrandingIconField
+          editingSection={editingSection}
+          settings={settings}
+          currentIconUrl={currentIconUrl}
+          uploadingIcon={uploadingIcon}
+          onIconUpload={onIconUpload}
+          onIconRemove={onIconRemove}
+        />
         <BrandingColorField
-          label="Header en footer"
+          label={translate('branding.headerFooter')}
           field="branding_header_background_color"
           placeholder="#f2eadf"
           editingSection={editingSection}
@@ -1329,7 +1571,7 @@ function BrandingSection({
           onInputChange={onInputChange}
         />
         <BrandingColorField
-          label="Pagina-achtergrondkleur"
+          label={translate('branding.pageBackground')}
           field="branding_background_color"
           placeholder="#f0f7f3"
           editingSection={editingSection}
@@ -1338,7 +1580,7 @@ function BrandingSection({
           onInputChange={onInputChange}
         />
         <BrandingColorField
-          label="Modal-achtergrondkleur"
+          label={translate('branding.modalBackground')}
           field="branding_secondary_color"
           placeholder="#f5efe7"
           editingSection={editingSection}
@@ -1347,7 +1589,7 @@ function BrandingSection({
           onInputChange={onInputChange}
         />
         <BrandingColorField
-          label="Knopkleur"
+          label={translate('branding.buttonColor')}
           field="branding_button_color"
           placeholder="#b38944"
           editingSection={editingSection}
@@ -1356,7 +1598,7 @@ function BrandingSection({
           onInputChange={onInputChange}
         />
         <BrandingColorField
-          label="Algemene Tekstkleur"
+          label={translate('branding.textColor')}
           field="branding_text_color"
           placeholder="#000000"
           editingSection={editingSection}
@@ -1433,15 +1675,16 @@ function BrandingLogoField({
   onLogoUpload,
   onLogoRemove,
 }: BrandingLogoFieldProps) {
+  const translate = useTranslations('bookings.settings');
   return (
     <div>
-      <p className="mb-1 font-bold text-gray-800">Bedrijfslogo</p>
+      <p className="mb-1 font-bold text-gray-800">{translate('branding.logo')}</p>
       {editingSection === 'branding' ? (
         <div className="space-y-3">
           {currentLogoUrl ? (
             <Image
               src={currentLogoUrl}
-              alt="Huidig logo"
+              alt={translate('branding.currentLogo')}
               width={200}
               height={100}
               className="mb-3 max-h-[100px] max-w-[200px] rounded border border-gray-200 bg-white object-contain p-2"
@@ -1453,7 +1696,7 @@ function BrandingLogoField({
               accept="image/jpeg,image/jpg,image/png,image/webp,image/svg+xml"
               onChange={onLogoUpload}
               disabled={uploadingLogo}
-              aria-label="Bedrijfslogo uploaden"
+              aria-label={translate('branding.uploadLogo')}
               className="hidden"
               id="logo-upload-input"
             />
@@ -1461,18 +1704,18 @@ function BrandingLogoField({
               uploading={uploadingLogo}
               hasExisting={!!currentLogoUrl}
               labelFor="logo-upload-input"
-              uploadingLabel="Uploaden..."
-              replaceLabel="Logo vervangen"
-              uploadLabel="Logo uploaden"
+              uploadingLabel={translate('uploading')}
+              replaceLabel={translate('branding.replaceLogo')}
+              uploadLabel={translate('branding.uploadLogoLabel')}
             />
           </div>
           {currentLogoUrl ? (
             <button
               type="button"
               onClick={onLogoRemove}
-              className="ml-2 rounded border border-red-300 bg-white px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-50"
+              className="ms-2 rounded border border-red-300 bg-white px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-50"
             >
-              Logo verwijderen
+              {translate('branding.removeLogo')}
             </button>
           ) : null}
           {currentLogoUrl ? (
@@ -1486,17 +1729,104 @@ function BrandingLogoField({
           {settings?.branding_logo_url ? (
             <Image
               src={settings.branding_logo_url}
-              alt="Bedrijfslogo"
+              alt={translate('branding.logo')}
               width={200}
               height={100}
               className="mb-2 max-h-[100px] max-w-[200px] rounded border border-gray-200 bg-white object-contain p-2"
             />
           ) : (
             <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-              Geen logo ge&uuml;pload
+              {translate('branding.noLogo')}
             </p>
           )}
         </div>
+      )}
+    </div>
+  );
+}
+
+interface BrandingIconFieldProps {
+  editingSection: string | null;
+  settings: OrganizationBookingSettings | null;
+  currentIconUrl: string | null | undefined;
+  uploadingIcon: boolean;
+  onIconUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onIconRemove: () => void;
+}
+
+function BrandingIconPreview({ url, alt }: { url: string; alt: string }) {
+  return (
+    <Image
+      src={url}
+      alt={alt}
+      width={96}
+      height={96}
+      className="mb-2 h-24 w-24 rounded border border-gray-200 bg-white object-cover"
+    />
+  );
+}
+
+function BrandingIconReadOnly({ iconUrl }: { iconUrl: string | null | undefined }) {
+  const translate = useTranslations('bookings.settings');
+  if (iconUrl) {
+    return <BrandingIconPreview url={iconUrl} alt={translate('branding.icon')} />;
+  }
+  return (
+    <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
+      {translate('branding.noIcon')}
+    </p>
+  );
+}
+
+function BrandingIconField({
+  editingSection,
+  settings,
+  currentIconUrl,
+  uploadingIcon,
+  onIconUpload,
+  onIconRemove,
+}: BrandingIconFieldProps) {
+  const translate = useTranslations('bookings.settings');
+  return (
+    <div>
+      <p className="mb-1 font-bold text-gray-800">{translate('branding.icon')}</p>
+      {editingSection === 'branding' ? (
+        <div className="space-y-3">
+          {currentIconUrl ? (
+            <BrandingIconPreview url={currentIconUrl} alt={translate('branding.currentIcon')} />
+          ) : null}
+          <div className="relative">
+            <input
+              type="file"
+              accept="image/jpeg,image/jpg,image/png,image/webp"
+              onChange={onIconUpload}
+              disabled={uploadingIcon}
+              aria-label={translate('branding.uploadIcon')}
+              className="hidden"
+              id="icon-upload-input"
+            />
+            <UploadButton
+              uploading={uploadingIcon}
+              hasExisting={!!currentIconUrl}
+              labelFor="icon-upload-input"
+              uploadingLabel={translate('uploading')}
+              replaceLabel={translate('branding.replaceIcon')}
+              uploadLabel={translate('branding.uploadIconLabel')}
+            />
+          </div>
+          {currentIconUrl ? (
+            <button
+              type="button"
+              onClick={onIconRemove}
+              className="rounded border border-red-300 bg-white px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-50"
+            >
+              {translate('branding.removeIcon')}
+            </button>
+          ) : null}
+          <p className="text-xs text-gray-500">{translate('branding.iconHint')}</p>
+        </div>
+      ) : (
+        <BrandingIconReadOnly iconUrl={settings?.branding_icon_url} />
       )}
     </div>
   );
@@ -1521,10 +1851,11 @@ function ModalSection({
   currentHeaderImageUrl,
   onHeaderImageUpload,
 }: ModalSectionProps) {
+  const translate = useTranslations('bookings.settings');
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
       <SectionHeader
-        title="Reisinformatie-modal"
+        title={translate('modal.title')}
         sectionKey="modal"
         editingSection={editingSection}
         saving={saving}
@@ -1541,7 +1872,7 @@ function ModalSection({
           onHeaderImageUpload={onHeaderImageUpload}
         />
         <div>
-          <p className="mb-1 font-bold text-gray-800">Promotielabel</p>
+          <p className="mb-1 font-bold text-gray-800">{translate('modal.promoLabel')}</p>
           {editingSection === 'modal' ? (
             <InputField
               type="text"
@@ -1552,7 +1883,7 @@ function ModalSection({
                   promotion_label: value,
                 })
               }
-              placeholder="Mega deal!"
+              placeholder={translate('modal.promoPlaceholder')}
             />
           ) : (
             <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
@@ -1560,28 +1891,17 @@ function ModalSection({
             </p>
           )}
         </div>
-        {[1, 2, 3, 4, 5].map((num) => (
-          <div key={num}>
-            <p className="mb-1 font-bold text-gray-800">Tekstveld {num}</p>
-            {editingSection === 'modal' ? (
-              <InputField
-                type="text"
-                value={editFormData.modal_config?.[`text_field_${num}`] ?? ''}
-                onChange={(value: string) =>
-                  onInputChange('modal_config', {
-                    ...(editFormData.modal_config ?? {}),
-                    [`text_field_${num}`]: value,
-                  })
-                }
-                placeholder={`Tekstveld ${num}`}
-              />
-            ) : (
-              <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                {settings?.modal_config?.[`text_field_${num}`] || '-'}
-              </p>
-            )}
-          </div>
-        ))}
+        <TripTextsField
+          isEditing={editingSection === 'modal'}
+          editConfig={editFormData.modal_config}
+          savedConfig={settings?.modal_config}
+          onItemsChange={(items) =>
+            onInputChange('modal_config', {
+              ...(editFormData.modal_config ?? {}),
+              text_items: items,
+            })
+          }
+        />
       </div>
     </div>
   );
@@ -1602,15 +1922,16 @@ function ModalHeaderImageField({
   uploadingHeaderImage,
   onHeaderImageUpload,
 }: ModalHeaderImageFieldProps) {
+  const translate = useTranslations('bookings.settings');
   return (
     <div>
-      <p className="mb-1 font-bold text-gray-800">Omslagfoto</p>
+      <p className="mb-1 font-bold text-gray-800">{translate('modal.coverPhoto')}</p>
       {editingSection === 'modal' ? (
         <div className="space-y-3">
           {currentHeaderImageUrl ? (
             <Image
               src={currentHeaderImageUrl}
-              alt="Huidige omslagfoto"
+              alt={translate('modal.currentCoverPhoto')}
               width={300}
               height={150}
               className="mb-3 max-h-[150px] max-w-[300px] rounded border border-gray-200 bg-white object-cover p-2"
@@ -1622,7 +1943,7 @@ function ModalHeaderImageField({
               accept="image/jpeg,image/jpg,image/png,image/webp,image/svg+xml"
               onChange={onHeaderImageUpload}
               disabled={uploadingHeaderImage}
-              aria-label="Omslagfoto uploaden"
+              aria-label={translate('modal.uploadCoverPhotoLabel')}
               className="hidden"
               id="header-image-upload-input"
             />
@@ -1630,9 +1951,9 @@ function ModalHeaderImageField({
               uploading={uploadingHeaderImage}
               hasExisting={!!currentHeaderImageUrl}
               labelFor="header-image-upload-input"
-              uploadingLabel="Uploaden..."
-              replaceLabel="Omslagfoto vervangen"
-              uploadLabel="Omslagfoto uploaden"
+              uploadingLabel={translate('uploading')}
+              replaceLabel={translate('modal.replaceCoverPhoto')}
+              uploadLabel={translate('modal.uploadCoverPhotoLabel')}
             />
           </div>
           {currentHeaderImageUrl ? (
@@ -1646,14 +1967,14 @@ function ModalHeaderImageField({
           {settings?.branding_header_image_url ? (
             <Image
               src={settings.branding_header_image_url}
-              alt="Omslagfoto"
+              alt={translate('modal.coverPhoto')}
               width={300}
               height={150}
               className="mb-2 max-h-[150px] max-w-[300px] rounded border border-gray-200 bg-white object-cover p-2"
             />
           ) : (
             <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-              Geen omslagfoto ge&uuml;pload
+              {translate('modal.noCoverPhoto')}
             </p>
           )}
         </div>
@@ -1672,10 +1993,11 @@ function AanbetalingSection({
   onSave,
   onInputChange,
 }: SectionProps) {
+  const translate = useTranslations('bookings.settings');
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
       <SectionHeader
-        title="Aanbetaling"
+        title={translate('deposit.title')}
         sectionKey="aanbetaling"
         editingSection={editingSection}
         saving={saving}
@@ -1684,8 +2006,8 @@ function AanbetalingSection({
         onSave={onSave}
       />
       <div className="space-y-4">
-        <div className="flex items-center space-x-4">
-          <p className="font-bold text-gray-800">Actief</p>
+        <div className="flex items-center space-x-4 rtl:space-x-reverse">
+          <p className="font-bold text-gray-800">{translate('col.active')}</p>
           {editingSection === 'aanbetaling' ? (
             <label className="relative inline-flex cursor-pointer items-center">
               <input
@@ -1694,14 +2016,14 @@ function AanbetalingSection({
                 onChange={(evt) => onInputChange('deposit_enabled_default', evt.target.checked)}
                 className="peer sr-only"
               />
-              <div className="peer h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-yellow-400 peer-focus:ring-4 peer-focus:ring-yellow-300 peer-focus:outline-none after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white" />
+              <div className="peer h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-yellow-400 peer-focus:ring-4 peer-focus:ring-yellow-300 peer-focus:outline-none after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white rtl:peer-checked:after:-translate-x-full" />
             </label>
           ) : (
             <ToggleDisplay active={settings?.deposit_enabled_default ?? false} />
           )}
         </div>
         <div>
-          <p className="mb-1 font-bold text-gray-800">Percentage</p>
+          <p className="mb-1 font-bold text-gray-800">{translate('deposit.percentage')}</p>
           {editingSection === 'aanbetaling' ? (
             <InputField
               type="number"
@@ -1731,6 +2053,12 @@ const PAYMENT_METHODS = [
   'Contante betaling',
 ] as const;
 
+/** The stored key derives from the Dutch name; only the label shown translates. */
+const PAYMENT_METHOD_LABEL_KEYS: Record<string, string> = {
+  'Credit-/Debetkaarten (EER)': 'payment.cards',
+  'Contante betaling': 'payment.cash',
+};
+
 function BetaalmethodenSection({
   settings,
   editFormData,
@@ -1741,10 +2069,11 @@ function BetaalmethodenSection({
   onSave,
   onInputChange,
 }: SectionProps) {
+  const translate = useTranslations('bookings.settings');
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
       <SectionHeader
-        title="Betaalmethoden"
+        title={translate('payment.title')}
         sectionKey="betaalmethoden"
         editingSection={editingSection}
         saving={saving}
@@ -1760,7 +2089,11 @@ function BetaalmethodenSection({
 
           return (
             <div key={method} className="flex items-center justify-between">
-              <p className="font-bold text-gray-800">{method}</p>
+              <p className="font-bold text-gray-800">
+                {PAYMENT_METHOD_LABEL_KEYS[method]
+                  ? translate(PAYMENT_METHOD_LABEL_KEYS[method])
+                  : method}
+              </p>
               {editingSection === 'betaalmethoden' ? (
                 <label className="relative inline-flex cursor-pointer items-center">
                   <input
@@ -1775,7 +2108,7 @@ function BetaalmethodenSection({
                     }}
                     className="peer sr-only"
                   />
-                  <div className="peer h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-yellow-400 peer-focus:ring-4 peer-focus:ring-yellow-300 peer-focus:outline-none after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white" />
+                  <div className="peer h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-yellow-400 peer-focus:ring-4 peer-focus:ring-yellow-300 peer-focus:outline-none after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white rtl:peer-checked:after:-translate-x-full" />
                 </label>
               ) : (
                 <ToggleDisplay active={isEnabled} />
@@ -1805,10 +2138,11 @@ function ReisinformatieSection({
   reisinformatieEditorRef,
   onInsertTemplateVariable,
 }: ReisinformatieSectionProps) {
+  const translate = useTranslations('bookings.settings');
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
       <SectionHeader
-        title="Reisinformatie"
+        title={translate('tripInfo.title')}
         sectionKey="reisinformatie"
         editingSection={editingSection}
         saving={saving}
@@ -1824,13 +2158,10 @@ function ReisinformatieSection({
         >
           <div className="mb-2">
             <label className="mb-2 block text-sm font-medium text-gray-700">
-              Variabelen invoegen:
+              {translate('tripInfo.insertVariables')}
             </label>
             <TemplateVariableToolbar onInsert={onInsertTemplateVariable} />
-            <p className="mt-2 text-xs text-gray-500">
-              Klik op een variabele om deze in te voegen op de cursor positie in de editor
-              hierboven.
-            </p>
+            <p className="mt-2 text-xs text-gray-500">{translate('tripInfo.insertHint')}</p>
           </div>
         </RichTextEditor>
       ) : (
@@ -1868,6 +2199,9 @@ function useInstellingenSettings() {
 }
 
 export default function BoekingenInstellingenPage() {
+  const translate = useTranslations('bookings.settings');
+  const backendErrorTranslate = useTranslations('trips.categories.backend');
+  const textItemsTranslate = useTranslations('trips.detail.bookingSettings.textItems');
   const {
     user,
     organizationId,
@@ -1883,6 +2217,7 @@ export default function BoekingenInstellingenPage() {
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [editFormData, setEditFormData] = useState<OrganizationBookingSettings>({});
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingIcon, setUploadingIcon] = useState(false);
   const [uploadingHeaderImage, setUploadingHeaderImage] = useState(false);
   const [uploadingRoomTypeImages, setUploadingRoomTypeImages] = useState<Record<string, boolean>>(
     {},
@@ -1892,13 +2227,9 @@ export default function BoekingenInstellingenPage() {
 
   useEffect(() => {
     if (settingsError) {
-      setPageError(
-        settingsError instanceof Error
-          ? settingsError.message
-          : 'Er is een fout opgetreden bij het laden van de instellingen',
-      );
+      setPageError(settingsError instanceof Error ? settingsError.message : translate('errorLoad'));
     }
-  }, [settingsError]);
+  }, [settingsError, translate]);
 
   const handleSaveSettings = async () => {
     if (!organizationId) {
@@ -1910,6 +2241,11 @@ export default function BoekingenInstellingenPage() {
       setPageError(depositError);
       return;
     }
+    const textsProblem = findTextItemsProblem(editableTextItems(editFormData.modal_config));
+    if (textsProblem) {
+      setPageError(textItemsTranslate(`errors.${textsProblem}`, { max: MAX_TEXT_ITEMS }));
+      return;
+    }
     try {
       setSaving(true);
       setPageError(null);
@@ -1917,14 +2253,13 @@ export default function BoekingenInstellingenPage() {
       await updateSettingsMutation.mutateAsync(payload);
       setEditingSection(null);
       setEditFormData({});
-      setSuccess('Instellingen succesvol opgeslagen');
+      setSuccess(translate('savedSuccess'));
       setTimeout(() => setSuccess(null), 3000);
     } catch (err: unknown) {
       setPageError(
-        (err instanceof Error ? bookingSettingsErrorMessage(err.message) : null) ??
-          (err instanceof Error
-            ? err.message
-            : 'Er is een fout opgetreden bij het opslaan van de instellingen'),
+        (err instanceof Error
+          ? bookingSettingsErrorMessage(err.message, backendErrorTranslate)
+          : null) ?? (err instanceof Error ? err.message : translate('errorSave')),
       );
     } finally {
       setSaving(false);
@@ -1951,7 +2286,7 @@ export default function BoekingenInstellingenPage() {
     } else if (section === 'faq' && Array.isArray(settings.faq_default)) {
       setEditFormData({ ...settings, faq_default: normalizeFaqs(settings.faq_default) });
     } else {
-      setEditFormData({ ...settings });
+      setEditFormData(withEditableTexts(settings));
     }
   };
 
@@ -1978,7 +2313,7 @@ export default function BoekingenInstellingenPage() {
     if (!file || !user?.organization_id) {
       return;
     }
-    const validationError = validateImageFile(file);
+    const validationError = validateImageFile(file, translate);
     if (validationError) {
       setPageError(validationError);
       return;
@@ -1995,11 +2330,7 @@ export default function BoekingenInstellingenPage() {
       });
       setEditFormData((prev) => ({ ...prev, branding_logo_url: logoUrl }));
     } catch (err: unknown) {
-      setPageError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het uploaden van het logo',
-      );
+      setPageError(err instanceof Error ? err.message : translate('errorUploadLogo'));
     } finally {
       setUploadingLogo(false);
     }
@@ -2009,12 +2340,47 @@ export default function BoekingenInstellingenPage() {
     setEditFormData((prev) => ({ ...prev, branding_logo_url: null }));
   };
 
+  const handleIconUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const file = input.files?.[0];
+    if (!file || !user?.organization_id) {
+      return;
+    }
+    const validationError = await validateIconFile(file, translate);
+    if (validationError) {
+      setPageError(validationError);
+      input.value = '';
+      return;
+    }
+    try {
+      setUploadingIcon(true);
+      setPageError(null);
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('organizationId', user.organization_id as string);
+      const iconUrl = await uploadBrandingMutation.mutateAsync({
+        apiPath: '/api/upload/organization-icon',
+        formData,
+      });
+      setEditFormData((prev) => ({ ...prev, branding_icon_url: iconUrl }));
+    } catch (err: unknown) {
+      setPageError(err instanceof Error ? err.message : translate('errorUploadIcon'));
+    } finally {
+      setUploadingIcon(false);
+      input.value = '';
+    }
+  };
+
+  const handleIconRemove = () => {
+    setEditFormData((prev) => ({ ...prev, branding_icon_url: null }));
+  };
+
   const handleHeaderImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file || !user?.organization_id) {
       return;
     }
-    const validationError = validateImageFile(file);
+    const validationError = validateImageFile(file, translate);
     if (validationError) {
       setPageError(validationError);
       return;
@@ -2031,11 +2397,7 @@ export default function BoekingenInstellingenPage() {
       });
       setEditFormData((prev) => ({ ...prev, branding_header_image_url: headerUrl }));
     } catch (err: unknown) {
-      setPageError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het uploaden van de omslagfoto',
-      );
+      setPageError(err instanceof Error ? err.message : translate('errorUploadCover'));
     } finally {
       setUploadingHeaderImage(false);
     }
@@ -2043,13 +2405,13 @@ export default function BoekingenInstellingenPage() {
 
   const reportGuardError = (file: File | undefined): boolean => {
     if (!user?.organization_id) {
-      setPageError('Organisatie ID ontbreekt');
+      setPageError(translate('errorOrganizationId'));
       return true;
     }
     if (!file) {
       return true;
     }
-    const fileError = validateImageFile(file);
+    const fileError = validateImageFile(file, translate);
     if (fileError) {
       setPageError(fileError);
       return true;
@@ -2068,7 +2430,7 @@ export default function BoekingenInstellingenPage() {
     const rooms = editFormData.default_room_config ?? [];
     const room = rooms[index];
     if (!room) {
-      setPageError('Kamertype niet gevonden');
+      setPageError(translate('errorRoomTypeNotFound'));
       return;
     }
     await doRoomImageUpload({ file: file as File, room, index, rooms });
@@ -2103,11 +2465,7 @@ export default function BoekingenInstellingenPage() {
       updated[index] = { ...updated[index], image_url: imageUrl };
       handleInputChange('default_room_config', updated);
     } catch (err: unknown) {
-      setPageError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het uploaden van de kamertype foto',
-      );
+      setPageError(err instanceof Error ? err.message : translate('errorUploadRoomPhoto'));
     } finally {
       setUploadingRoomTypeImages((prev) => ({ ...prev, [roomKey]: false }));
     }
@@ -2124,7 +2482,7 @@ export default function BoekingenInstellingenPage() {
     const extras = editFormData.extras_config ?? [];
     const extra = extras[index];
     if (!extra) {
-      setPageError('Extra niet gevonden');
+      setPageError(translate('errorExtraNotFound'));
       return;
     }
     await doExtraImageUpload({ file: file as File, extra, index, extras });
@@ -2159,11 +2517,7 @@ export default function BoekingenInstellingenPage() {
       updated[index] = { ...updated[index], image_url: imageUrl };
       handleInputChange('extras_config', updated);
     } catch (err: unknown) {
-      setPageError(
-        err instanceof Error
-          ? err.message
-          : 'Er is een fout opgetreden bij het uploaden van de extra foto',
-      );
+      setPageError(err instanceof Error ? err.message : translate('errorUploadExtraPhoto'));
     } finally {
       setUploadingExtraImages((prev) => ({ ...prev, [extraKey]: false }));
     }
@@ -2174,6 +2528,10 @@ export default function BoekingenInstellingenPage() {
   }
 
   const currentLogoUrl = resolveCurrentLogoUrl(editFormData, settings);
+  const currentIconUrl =
+    'branding_icon_url' in editFormData
+      ? editFormData.branding_icon_url
+      : settings?.branding_icon_url;
   const currentHeaderImageUrl =
     editFormData.branding_header_image_url ?? settings?.branding_header_image_url;
 
@@ -2193,7 +2551,7 @@ export default function BoekingenInstellingenPage() {
       <OrganizerHeader currentPage="boekingen-instellingen" />
       <PageContainer className="py-6">
         <div className="px-4 py-6 sm:px-0">
-          <PageTitle title="Boeking-instellingen" className="mb-8" />
+          <PageTitle title={translate('page.title')} className="mb-8" />
           {success && (
             <div className="mb-6 rounded-md border border-green-200 bg-green-50 p-4">
               <div className="text-green-700">{success}</div>
@@ -2213,6 +2571,10 @@ export default function BoekingenInstellingenPage() {
               currentLogoUrl={currentLogoUrl}
               onLogoUpload={handleLogoUpload}
               onLogoRemove={handleLogoRemove}
+              uploadingIcon={uploadingIcon}
+              currentIconUrl={currentIconUrl}
+              onIconUpload={handleIconUpload}
+              onIconRemove={handleIconRemove}
             />
             <ModalSection
               {...sharedSectionProps}
@@ -2221,6 +2583,7 @@ export default function BoekingenInstellingenPage() {
               onHeaderImageUpload={handleHeaderImageUpload}
             />
             <PersonenSection {...sharedSectionProps} />
+            <OrgSpokenLanguagesSection {...sharedSectionProps} />
             <KamertekstenSection
               {...sharedSectionProps}
               uploadingRoomTypeImages={uploadingRoomTypeImages}
@@ -2258,11 +2621,12 @@ function PersonenSection({
   onSave,
   onInputChange,
 }: SectionProps) {
+  const translate = useTranslations('bookings.settings');
   const currentPersons = editFormData.persons_config ?? [];
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
       <SectionHeader
-        title="Personen"
+        title={translate('persons.title')}
         sectionKey="personen"
         editingSection={editingSection}
         saving={saving}
@@ -2316,10 +2680,11 @@ function KamertekstenSection({
   uploadingRoomTypeImages,
   onRoomImageUpload,
 }: KamertekstenSectionProps) {
+  const translate = useTranslations('bookings.settings');
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
       <SectionHeader
-        title="Standaard Kamerteksten"
+        title={translate('rooms.sectionTitle')}
         sectionKey="standaard-kamerteksten"
         editingSection={editingSection}
         saving={saving}
@@ -2372,10 +2737,11 @@ function ExtrasSection({
   uploadingExtraImages,
   onExtraImageUpload,
 }: ExtrasSectionProps) {
+  const translate = useTranslations('bookings.settings');
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
       <SectionHeader
-        title="Extra's"
+        title={translate('extras.title')}
         sectionKey="extras"
         editingSection={editingSection}
         saving={saving}
@@ -2426,10 +2792,11 @@ function FaqSection({
   onSave,
   onInputChange,
 }: SectionProps) {
+  const translate = useTranslations('bookings.settings');
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
       <SectionHeader
-        title="Veelgestelde vragen"
+        title={translate('faq.title')}
         sectionKey="faq"
         editingSection={editingSection}
         saving={saving}

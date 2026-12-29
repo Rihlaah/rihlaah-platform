@@ -8,6 +8,7 @@ import {
   onlineProcessorOf,
   type PaymentRecord,
   resolveRefundAction,
+  resolveTotalPaid,
   validatePartialRefund,
 } from '@/lib/services/booking/cancel-refund-helpers';
 
@@ -130,5 +131,30 @@ describe('resolveRefundAction', () => {
 
   it('keeps the chosen action when something was paid', () => {
     expect(resolveRefundAction('partial_refund', 100)).toBe('partial_refund');
+  });
+});
+
+describe('resolveTotalPaid (booking_balance)', () => {
+  const NET_PAID = 350;
+  const ROW_AMOUNT = 120;
+  const balance = {
+    total_amount: 500,
+    received: 500,
+    refunded: 100,
+    refund_pending: 50,
+    net_paid: NET_PAID,
+    balance: 150,
+  };
+
+  it('uses net_paid, so earlier refunds are not refunded twice', () => {
+    expect(resolveTotalPaid(balance, [paymentRow({ amount: 500 })])).toBe(NET_PAID);
+  });
+
+  it('never offers a negative amount for a booking in credit', () => {
+    expect(resolveTotalPaid({ ...balance, net_paid: -5 }, [])).toBe(0);
+  });
+
+  it('falls back to the paid rows when the backend sends no balance', () => {
+    expect(resolveTotalPaid(undefined, [paymentRow({ amount: ROW_AMOUNT })])).toBe(ROW_AMOUNT);
   });
 });

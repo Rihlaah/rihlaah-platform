@@ -22,7 +22,8 @@ export interface CreatedHajjRegistration {
 }
 
 export type CreateHajjRegistrationResult =
-  { ok: true; registration: CreatedHajjRegistration } | { ok: false; errorMessage: string };
+  | { ok: true; registration: CreatedHajjRegistration }
+  | { ok: false; errorMessage: string; details: string | null };
 
 export async function insertHajjDraft(input: {
   seasonId: string;
@@ -71,7 +72,7 @@ export async function createHajjRegistration(input: {
     p_payload: input.payload,
   });
   if (error) {
-    return { ok: false, errorMessage: error.message ?? '' };
+    return { ok: false, errorMessage: error.message ?? '', details: error.details ?? null };
   }
   return { ok: true, registration: data as CreatedHajjRegistration };
 }

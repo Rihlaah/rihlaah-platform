@@ -1,4 +1,5 @@
 import { sendBrandedProfileReminder } from '@/lib/email';
+import { completeProfileLink } from '@/lib/services/booking/complete-profile-link';
 import { getOrganizationBranding } from '@/lib/services/branding/branding-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -17,7 +18,6 @@ interface ProfileReminderInput {
   customerEmail: string;
   customerName: string;
   bookingNumber: string;
-  completionLink: string;
   expiresInHours: number;
   organizationId: string;
 }
@@ -37,13 +37,12 @@ function validateProfileReminderInput(input: ProfileReminderInput): void {
     !input.customerEmail ||
     !input.customerName ||
     !input.bookingNumber ||
-    !input.completionLink ||
     typeof input.expiresInHours !== 'number' ||
     !input.organizationId;
 
   if (missingFields) {
     throw new InternalValidationError(
-      'tokenId, customerEmail, customerName, bookingNumber, completionLink, expiresInHours, organizationId are required',
+      'tokenId, customerEmail, customerName, bookingNumber, expiresInHours, organizationId are required',
     );
   }
 }
@@ -52,10 +51,15 @@ function validateProfileReminderInput(input: ProfileReminderInput): void {
 // Tenant verification
 // -----------------------------------------------------------
 
-async function resolveTokenBookingId(tokenId: string): Promise<string> {
+interface CompletionToken {
+  bookingId: string;
+  token: string;
+}
+
+async function resolveToken(tokenId: string): Promise<CompletionToken> {
   const { data, error } = await getSupabaseAdmin()
     .from('booking_completion_tokens')
-    .select('booking_id')
+    .select('booking_id, token')
     .eq('id', tokenId)
     .single();
 
@@ -63,7 +67,7 @@ async function resolveTokenBookingId(tokenId: string): Promise<string> {
     console.error('[internal-profile-reminder-service] token lookup failed:', error);
     throw new InternalNotFoundError('Token not found');
   }
-  return data.booking_id as string;
+  return { bookingId: data.booking_id as string, token: data.token as string };
 }
 
 async function verifyBookingBelongsToOrganization(params: {
@@ -91,19 +95,23 @@ export async function sendProfileReminder(
   input: ProfileReminderInput,
 ): Promise<ProfileReminderResult> {
   validateProfileReminderInput(input);
-  const bookingId = await resolveTokenBookingId(input.tokenId);
-  await verifyBookingBelongsToOrganization({ bookingId, organizationId: input.organizationId });
+  const { organizationId } = input;
+  const { bookingId, token } = await resolveToken(input.tokenId);
+  await verifyBookingBelongsToOrganization({ bookingId, organizationId });
 
-  const { branding } = await getOrganizationBranding(input.organizationId);
+  const [{ branding }, completionLink] = await Promise.all([
+    getOrganizationBranding(organizationId),
+    completeProfileLink({ organizationId, token }),
+  ]);
 
   const emailResult = await sendBrandedProfileReminder({
     to: input.customerEmail,
     customerName: input.customerName,
     bookingNumber: input.bookingNumber,
-    completionLink: input.completionLink,
+    completionLink,
     expiresInHours: input.expiresInHours,
     branding,
-    organizationId: input.organizationId,
+    organizationId,
   });
 
   if (!emailResult.success) {

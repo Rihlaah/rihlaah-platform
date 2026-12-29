@@ -3,10 +3,13 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
-import { validateBody } from '@/lib/helpers/api-validation';
+import { validateBodyInRequestLanguage } from '@/lib/helpers/api-validation';
+import { getRequestTranslator } from '@/lib/i18n/server/translator';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { submitPassportUpdate } from '@/lib/services/pilgrim/passport-update-submit-service';
-import { dateStringSchema } from '@/lib/validations/common.schema';
+import { hasPassportCopySize, hasPassportCopyType } from '@/lib/validations/passport-copy-file';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { PassportUpdateErrorCode } from '@/lib/repositories/passport/passport-update-token-repository';
 import type { SubmitPassportUpdateResult } from '@/lib/services/pilgrim/passport-update-submit-service';
 import type { NextRequest } from 'next/server';
@@ -18,15 +21,8 @@ import type { NextRequest } from 'next/server';
  */
 
 const TOKEN_PATTERN = /^[0-9a-f]{48}$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_PASSPORT_NUMBER_LENGTH = 50;
-const ALLOWED_FILE_TYPES = [
-  'application/pdf',
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'image/webp',
-];
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_INTERNAL = 500;
@@ -42,27 +38,29 @@ const STATUS_BY_CODE: Record<PassportUpdateErrorCode, number> = {
   UNKNOWN: HTTP_INTERNAL,
 };
 
-const passportFileSchema = z
-  .instanceof(File, { message: 'Kopie paspoort is verplicht' })
-  .refine(
-    (file) => file.size > 0 && file.size <= MAX_FILE_SIZE_BYTES,
-    'Bestand is te groot. Maximum grootte is 10MB',
-  )
-  .refine(
-    (file) => ALLOWED_FILE_TYPES.includes(file.type),
-    'Alleen PDF en afbeeldingen zijn toegestaan',
-  );
+// Card #703: the refusal sentences come from the catalog, so the schema is built
+// per request with the request translator (Dutch = the sentences of before).
+function createPassportFileSchema(translate: Translate) {
+  return z
+    .instanceof(File, { message: translate('public.passportUpdate.api.fileRequired') })
+    .refine(hasPassportCopySize, translate('pilgrims.messages.documentTooLarge'))
+    .refine(hasPassportCopyType, translate('public.completeProfile.api.fileTypeNotAllowed'));
+}
 
-const passportUpdateSchema = z.object({
-  token: z.string().regex(TOKEN_PATTERN, 'Ongeldige link'),
-  passport_number: z
-    .string()
-    .trim()
-    .min(1, 'Paspoortnummer is verplicht')
-    .max(MAX_PASSPORT_NUMBER_LENGTH, 'Paspoortnummer is te lang'),
-  passport_expiry_date: dateStringSchema,
-  file: passportFileSchema,
-});
+function createPassportUpdateSchema(translate: Translate) {
+  return z.object({
+    token: z.string().regex(TOKEN_PATTERN, translate('public.passportUpdate.api.invalidLink')),
+    passport_number: z
+      .string()
+      .trim()
+      .min(1, translate('public.passportUpdate.api.numberRequired'))
+      .max(MAX_PASSPORT_NUMBER_LENGTH, translate('public.passportUpdate.api.numberTooLong')),
+    passport_expiry_date: z
+      .string()
+      .regex(DATE_PATTERN, translate('public.passportUpdate.api.invalidDate')),
+    file: createPassportFileSchema(translate),
+  });
+}
 
 type SubmitFailure = Extract<SubmitPassportUpdateResult, { ok: false }>;
 
@@ -107,13 +105,17 @@ function toFailureResponse(result: SubmitFailure): NextResponse {
   return NextResponse.json({ error: result.code }, { status });
 }
 
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   const formData = await readFormData(req);
   if (!formData) {
     return apiError(API_ERRORS.VALIDATION, HTTP_BAD_REQUEST);
   }
 
-  const validation = validateBody(passportUpdateSchema, toPayload(formData));
+  // Card #703: the refusal of a body is in the language of the request.
+  const validation = await validateBodyInRequestLanguage(
+    createPassportUpdateSchema(await getRequestTranslator()),
+    toPayload(formData),
+  );
   if (!validation.success) {
     return validation.response;
   }
@@ -131,3 +133,5 @@ export async function POST(req: NextRequest) {
     return apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL, { error, context: 'passport-update' });
   }
 }
+
+export const POST = withFailedRequestLog('/api/public/passport-update', handlePost);

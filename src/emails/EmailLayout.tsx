@@ -15,6 +15,15 @@ import {
   Text,
 } from '@react-email/components';
 
+import { directedStyles } from '@/lib/email/directed-styles';
+import {
+  DUTCH_EMAIL_LANGUAGE,
+  type EmailLanguage,
+  isRightToLeft,
+} from '@/lib/email/email-language';
+
+import { directionAttributes, ltr } from './EmailBidi';
+
 // ============================================
 // Types
 // ============================================
@@ -41,6 +50,8 @@ interface EmailLayoutProps {
   branding: EmailBranding;
   // Optioneel: overschrijf buttonColor (bijv. om headerBackgroundColor te gebruiken)
   ctaButtonColor?: string;
+  // Card #703: the recipient's language; without one the e-mail stays Dutch.
+  language?: EmailLanguage;
 }
 
 // ============================================
@@ -88,37 +99,49 @@ const getContrastColor = (hexColor: string): string => {
 const TopBarSection = ({
   branding,
   accentColor,
+  language,
 }: {
   branding: EmailBranding;
   accentColor: string;
-}) => (
-  <Section style={styles.topBar}>
-    <Row>
-      <Column style={styles.logoColumn}>
-        {branding.logoUrl ? (
-          <Img src={branding.logoUrl} alt={branding.companyName} height="50" style={styles.logo} />
-        ) : (
-          <Text style={styles.logoFallbackText}>{branding.companyName.charAt(0)}</Text>
-        )}
-      </Column>
-      <Column style={styles.companyNameColumn}>
-        <Text style={{ ...styles.companyName, color: accentColor }}>{branding.companyName}</Text>
-      </Column>
-    </Row>
-  </Section>
-);
+  language: EmailLanguage;
+}) => {
+  const styles = directedStyles(layoutStyles, language);
+  return (
+    <Section style={styles.topBar} {...directionAttributes(language)}>
+      <Row {...directionAttributes(language)}>
+        <Column style={styles.logoColumn}>
+          {branding.logoUrl ? (
+            <Img
+              src={branding.logoUrl}
+              alt={branding.companyName}
+              height="50"
+              style={styles.logo}
+            />
+          ) : (
+            <Text style={styles.logoFallbackText}>{branding.companyName.charAt(0)}</Text>
+          )}
+        </Column>
+        <Column style={styles.companyNameColumn}>
+          <Text style={{ ...styles.companyName, color: accentColor }}>{branding.companyName}</Text>
+        </Column>
+      </Row>
+    </Section>
+  );
+};
 
 const ColoredHeaderSection = ({
   title,
   backgroundColor,
   textColor,
+  language,
 }: {
   title: string;
   backgroundColor: string;
   textColor: string;
+  language: EmailLanguage;
 }) => (
-  <Section style={{ ...styles.header, backgroundColor }}>
-    <Text style={{ ...styles.headerTitle, color: textColor }}>{title}</Text>
+  <Section style={{ ...layoutStyles.header, backgroundColor }} {...directionAttributes(language)}>
+    <Text style={{ ...layoutStyles.headerTitle, color: textColor }}>{title}</Text>
   </Section>
 );
 
@@ -126,13 +149,18 @@ const CtaSection = ({
   cta,
   backgroundColor,
   textColor,
+  language,
 }: {
   cta: { text: string; link: string };
   backgroundColor: string;
   textColor: string;
+  language: EmailLanguage;
 }) => (
-  <Section style={styles.ctaSection}>
-    <Button href={cta.link} style={{ ...styles.ctaButton, backgroundColor, color: textColor }}>
+  <Section style={layoutStyles.ctaSection} {...directionAttributes(language)}>
+    <Button
+      href={cta.link}
+      style={{ ...layoutStyles.ctaButton, backgroundColor, color: textColor }}
+    >
       {cta.text}
     </Button>
   </Section>
@@ -142,29 +170,44 @@ const FooterSection = ({
   branding,
   backgroundColor,
   textColor,
+  language,
 }: {
   branding: EmailBranding;
   backgroundColor: string;
   textColor: string;
+  language: EmailLanguage;
 }) => (
-  <Section style={{ ...styles.footer, backgroundColor }}>
-    <Text style={{ ...styles.footerTitle, color: textColor }}>
-      Hulp nodig? We staan altijd voor u klaar!
+  <Section style={{ ...layoutStyles.footer, backgroundColor }} {...directionAttributes(language)}>
+    <Text style={{ ...layoutStyles.footerTitle, color: textColor }}>
+      {language.translate('layout.help')}
     </Text>
-    <Text style={{ ...styles.footerContact, color: textColor }}>
+    <Text style={{ ...layoutStyles.footerContact, color: textColor }}>
       <Link
         href={`mailto:${branding.companyEmail}`}
         style={{ color: textColor, textDecoration: 'underline' }}
       >
-        {branding.companyEmail}
+        {ltr(language, branding.companyEmail)}
       </Link>
     </Text>
     {branding.companyPhone && (
-      <Text style={{ ...styles.footerContact, color: textColor }}>
-        Tel: {branding.companyPhone}
+      <Text style={{ ...layoutStyles.footerContact, color: textColor }}>
+        {language.translate.rich('layout.phone', {
+          phone: branding.companyPhone,
+          ltr: (chunks) => ltr(language, chunks),
+        })}
       </Text>
     )}
+    <Text style={{ ...layoutStyles.footerNotSpam, color: textColor }}>
+      {language.translate('layout.notSpam')}
+    </Text>
   </Section>
+);
+
+const ColorSchemeHead = () => (
+  <Head>
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+  </Head>
 );
 
 // ============================================
@@ -178,33 +221,43 @@ export const EmailLayout = ({
   cta,
   branding,
   ctaButtonColor: _ctaButtonColor,
+  language = DUTCH_EMAIL_LANGUAGE,
 }: EmailLayoutProps) => {
   const headerBgColor = getColor(branding.headerBackgroundColor, FALLBACK_HEADER_COLOR);
   const headerTextColor = getContrastColor(headerBgColor);
+  const rightToLeft = isRightToLeft(language);
+  const styles = directedStyles(layoutStyles, language);
+  const direction = directionAttributes(language);
 
   return (
-    <Html>
-      <Head>
-        <meta name="color-scheme" content="light" />
-        <meta name="supported-color-schemes" content="light" />
-      </Head>
+    <Html lang={language.locale} dir={rightToLeft ? 'rtl' : 'ltr'}>
+      <ColorSchemeHead />
       <Preview>{previewText}</Preview>
-      <Body style={styles.body}>
-        <Container style={styles.container}>
-          <TopBarSection branding={branding} accentColor={headerBgColor} />
+      <Body style={rightToLeft ? styles.bodyRtl : styles.body} {...direction}>
+        <Container style={styles.container} {...direction}>
+          <TopBarSection branding={branding} accentColor={headerBgColor} language={language} />
           <ColoredHeaderSection
             title={headerTitle}
             backgroundColor={headerBgColor}
             textColor={headerTextColor}
+            language={language}
           />
-          <Section style={styles.content}>{children}</Section>
+          <Section style={rightToLeft ? styles.contentRtl : styles.content} {...direction}>
+            {children}
+          </Section>
           {cta && (
-            <CtaSection cta={cta} backgroundColor={headerBgColor} textColor={headerTextColor} />
+            <CtaSection
+              cta={cta}
+              backgroundColor={headerBgColor}
+              textColor={headerTextColor}
+              language={language}
+            />
           )}
           <FooterSection
             branding={branding}
             backgroundColor={headerBgColor}
             textColor={headerTextColor}
+            language={language}
           />
         </Container>
       </Body>
@@ -216,13 +269,31 @@ export const EmailLayout = ({
 // Styles (Inline for email compatibility)
 // ============================================
 
-const styles = {
-  body: {
-    backgroundColor: '#F3F4F6',
-    fontFamily:
-      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, sans-serif',
-    margin: '0',
-    padding: '0',
+const bodyStyle = {
+  backgroundColor: '#F3F4F6',
+  fontFamily:
+    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, sans-serif',
+  margin: '0',
+  padding: '0',
+};
+
+// Card #703: system fonts that carry Arabic script; nothing is downloaded.
+const ARABIC_FONT_STACK =
+  '-apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, "Geeza Pro", "Noto Sans Arabic", Arial, sans-serif';
+
+const contentStyle = {
+  backgroundColor: '#FFFFFF',
+  padding: '32px 24px',
+};
+
+const layoutStyles = {
+  body: bodyStyle,
+
+  // Card #703: Arabic reads right-to-left in an Arabic-script font.
+  bodyRtl: {
+    ...bodyStyle,
+    direction: 'rtl' as const,
+    fontFamily: ARABIC_FONT_STACK,
   },
 
   container: {
@@ -291,9 +362,11 @@ const styles = {
   },
 
   // Body Content
-  content: {
-    backgroundColor: '#FFFFFF',
-    padding: '32px 24px',
+  content: contentStyle,
+
+  contentRtl: {
+    ...contentStyle,
+    direction: 'rtl' as const,
   },
 
   // CTA Section
@@ -328,6 +401,13 @@ const styles = {
   footerContact: {
     fontSize: '14px',
     margin: '0 0 8px 0',
+    opacity: 0.9,
+  },
+
+  footerNotSpam: {
+    fontSize: '12px',
+    lineHeight: '18px',
+    margin: '16px 0 0 0',
     opacity: 0.9,
   },
 };

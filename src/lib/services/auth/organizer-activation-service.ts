@@ -18,7 +18,7 @@ export async function sendOrganizerActivation(
     return { success: false, error: 'Failed to generate activation link' };
   }
 
-  return sendActivationEmail(email, firstName, activationLink);
+  return sendActivationEmail({ email, firstName, activationLink, organizationId });
 }
 
 /** Same mail for a users row the caller just created or linked (card #587). */
@@ -26,12 +26,13 @@ export async function sendOrganizerActivationToUser(input: {
   userId: string;
   email: string;
   firstName: string | undefined;
+  organizationId: string;
 }): Promise<ActivationResult> {
   const activationLink = await issueLinkForUser(input.userId);
   if (!activationLink) {
     return { success: false, error: 'Failed to generate activation link' };
   }
-  return sendActivationEmail(input.email, input.firstName, activationLink);
+  return sendActivationEmail({ ...input, activationLink });
 }
 
 // Card #587 (F5): `_` and `%` in an address are wildcards for ilike, so the
@@ -40,6 +41,9 @@ function exactEmailPattern(email: string): string {
   return email.trim().replace(/[\\%_]/g, (character) => `\\${character}`);
 }
 
+// Card #817: with an own app the same address can also have a row on the app
+// login (a begeleider or pilgrim). Only the row of the Rihlaah login is the organizer's.
+// Card #819: and only a row that holds the organizer role; other roles have their own re-invite.
 async function findOrganizationUserId(
   email: string,
   organizationId: string,
@@ -49,6 +53,8 @@ async function findOrganizationUserId(
     .select('id')
     .eq('organization_id', organizationId)
     .ilike('email', exactEmailPattern(email))
+    .is('login_app_id', null)
+    .contains('role', ['organizer'])
     .limit(1);
   if (error) {
     return null;
@@ -76,18 +82,23 @@ async function issueLinkForUser(userId: string): Promise<string | null> {
   }
 }
 
-async function sendActivationEmail(
-  email: string,
-  firstName: string | undefined,
-  activationLink: string,
-): Promise<ActivationResult> {
+async function sendActivationEmail(input: {
+  email: string;
+  firstName: string | undefined;
+  activationLink: string;
+  organizationId: string;
+}): Promise<ActivationResult> {
   const result = await sendBrandedActivationEmail({
-    to: email,
-    firstName: firstName || 'Beste gebruiker',
+    to: input.email,
+    firstName: input.firstName || null,
     tripName: undefined,
-    activationLink,
+    activationLink: input.activationLink,
     branding: DEFAULT_BRANDING,
-    organizationId: null,
+    // Card #819: an organizer is mailed by Rihlaah, not from the company's own sender.
+    platformLogin: true,
+    // Card #703: the organisation the organizer is activated in decides the language
+    // of a recipient who has not chosen one.
+    organizationId: input.organizationId,
   });
 
   if (!result.success) {
@@ -141,6 +152,8 @@ export async function isOrganizerOfOrganization(
     .select('id')
     .eq('organization_id', organizationId)
     .ilike('email', exactEmailPattern(email))
+    .is('login_app_id', null)
+    .contains('role', ['organizer'])
     .limit(1);
   return !error && (data?.length ?? 0) > 0;
 }

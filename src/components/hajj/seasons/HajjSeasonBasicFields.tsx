@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
 
 import { HajjTextField } from './HajjFormField';
@@ -11,25 +13,27 @@ export interface SeasonFieldGroupProps {
   onChange: (patch: Partial<HajjSeasonFormValues>) => void;
 }
 
+// The name as the public page shows it (Dutch month name): a preview, not translated.
 function PublicName({ values }: { values: HajjSeasonFormValues }) {
+  const translate = useTranslations('hajj.seasonForm.help');
   if (values.label.trim() === '') {
     return null;
   }
   const name = seasonDisplayLabel(values.label.trim(), values.expectedStartDate || null);
-  return (
-    <>
-      Zo ziet de bezoeker de naam: <strong>{name}</strong>
-    </>
-  );
+  return translate.rich('publicName', {
+    name,
+    strong: (chunks) => <strong>{chunks}</strong>,
+  });
 }
 
 export default function HajjSeasonBasicFields({ values, errors, onChange }: SeasonFieldGroupProps) {
+  const translate = useTranslations('hajj.seasonForm.fields');
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="sm:col-span-2">
         <HajjTextField
           id="season-label"
-          label="Naam"
+          label={translate('label')}
           value={values.label}
           onChange={(label) => onChange({ label })}
           errors={errors.label}
@@ -38,7 +42,7 @@ export default function HajjSeasonBasicFields({ values, errors, onChange }: Seas
       </div>
       <HajjTextField
         id="season-hijri-year"
-        label="Hijri-jaar"
+        label={translate('hijriYear')}
         type="number"
         value={values.hijriYear}
         onChange={(hijriYear) => onChange({ hijriYear })}
@@ -47,7 +51,7 @@ export default function HajjSeasonBasicFields({ values, errors, onChange }: Seas
       <div />
       <HajjTextField
         id="season-start"
-        label="Verwachte begindatum"
+        label={translate('expectedStart')}
         type="date"
         value={values.expectedStartDate}
         onChange={(expectedStartDate) => onChange({ expectedStartDate })}
@@ -55,7 +59,7 @@ export default function HajjSeasonBasicFields({ values, errors, onChange }: Seas
       />
       <HajjTextField
         id="season-end"
-        label="Verwachte einddatum"
+        label={translate('expectedEnd')}
         type="date"
         value={values.expectedEndDate}
         onChange={(expectedEndDate) => onChange({ expectedEndDate })}

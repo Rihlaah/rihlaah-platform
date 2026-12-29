@@ -1,20 +1,11 @@
+'use client';
+
 import { CARD_TITLE_SLOT } from '@/lib/utils/hajj-landing-styles';
 import { FIELD_HINT } from '@/lib/utils/hajj-registration-ui';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 import type { ReactNode } from 'react';
-
-const TITLES: Record<NusukPhotoKind, string> = {
-  passport: 'Paspoortkopie',
-  pasfoto: 'Pasfoto',
-};
-
-const DESCRIPTIONS: Record<NusukPhotoKind, string> = {
-  passport:
-    'De pagina met de foto en de gegevens. Wij maken er een bestand van dat Nusuk accepteert.',
-  pasfoto:
-    'Een recente foto op een witte, effen achtergrond. Wij zetten hem in het formaat van Nusuk.',
-};
 
 interface PhotoSlotHeadingProps {
   kind: NusukPhotoKind;
@@ -25,13 +16,14 @@ interface PhotoSlotHeadingProps {
 
 /** Title and one line of explanation of a pasfoto or passport copy slot. */
 export default function PhotoSlotHeading({ kind, level: Heading, suffix }: PhotoSlotHeadingProps) {
+  const copy = useHajjCopy();
   return (
     <div>
       <Heading className={CARD_TITLE_SLOT}>
-        {TITLES[kind]}
+        {copy(`devicePhotos.kind.${kind}.title`)}
         {suffix}
       </Heading>
-      <p className={FIELD_HINT}>{DESCRIPTIONS[kind]}</p>
+      <p className={FIELD_HINT}>{copy(`devicePhotos.kind.${kind}.description`)}</p>
     </div>
   );
 }

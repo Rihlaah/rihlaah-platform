@@ -1,0 +1,593 @@
+{
+  "layout": {
+    "logoAlt": "{name} Logo",
+    "terms": "Algemene Voorwaarden",
+    "privacy": "Privacybeleid",
+    "contact": "Contact"
+  },
+  "notFound": {
+    "title": "Pagina niet gevonden.",
+    "body": "Er is iets misgegaan. De pagina die je probeert te bezoeken bestaat niet (meer). Ga terug naar de pagina waar je vandaan kwam, of neem contact op met je reisorganisatie.",
+    "goToWebsite": "Ga naar website",
+    "imageAlt": "Pagina niet gevonden"
+  },
+  "contact": {
+    "byEmail": "mailen op",
+    "byPhone": "bellen op",
+    "or": "of"
+  },
+  "returnPoller": {
+    "checking": "Status wordt gecontroleerd",
+    "noConfirmation": "Nog geen bevestiging ontvangen",
+    "viewBookingStatus": "Bekijk de status van uw boeking",
+    "questionsEmailAndPhone": "Vragen? Neem contact op met uw reisorganisatie via <emailLink>{email}</emailLink> of <phoneLink>{phone}</phoneLink>.",
+    "questionsEmail": "Vragen? Neem contact op met uw reisorganisatie via <emailLink>{email}</emailLink>.",
+    "questionsPhone": "Vragen? Neem contact op met uw reisorganisatie via <phoneLink>{phone}</phoneLink>."
+  },
+  "paymentMethods": {
+    "full": "Volledig betaald",
+    "deposit": "Aanbetaling",
+    "cash": "Contant betalen op kantoor",
+    "online": "Online betalen",
+    "ideal": "iDEAL",
+    "bancontact": "Bancontact",
+    "creditCard": "Creditcard",
+    "cards": "Credit-/Debetkaarten",
+    "sofort": "Sofort",
+    "giropay": "Giropay",
+    "eps": "EPS",
+    "p24": "Przelewy24",
+    "sepaDebit": "SEPA Direct Debit",
+    "unknown": "Onbekend"
+  },
+  "clientErrors": {
+    "unknown": "Onbekende fout",
+    "updatePaymentMethod": "Fout bij bijwerken van betaalmethode",
+    "startPayment": "Fout bij starten van de betaling",
+    "noCheckoutUrl": "Geen checkout URL ontvangen",
+    "generic": "Er is een fout opgetreden"
+  },
+  "notices": {
+    "pendingBooking": {
+      "text": "U heeft nog een openstaande boeking voor deze reis.",
+      "finish": "Boeking afronden",
+      "startNew": "Nieuwe boeking starten",
+      "error": "Er is een fout opgetreden. Probeer het later opnieuw."
+    },
+    "errorAlert": {
+      "retry": "Opnieuw proberen",
+      "dismiss": "Sluiten"
+    },
+    "termsHint": "Ga akkoord met de algemene voorwaarden om te boeken",
+    "processing": {
+      "title": "Betaling wordt verwerkt…",
+      "body": "We wachten op de bevestiging van uw betaalprovider. Dit duurt meestal een paar seconden."
+    },
+    "alreadyPaid": {
+      "title": "Uw boeking is al betaald.",
+      "nothingToDo": "U hoeft niets meer te doen.",
+      "questions": "Vragen? U kunt ons <contact></contact>.",
+      "toBooking": "Naar uw boeking"
+    },
+    "cancelled": {
+      "title": "Deze boeking is geannuleerd",
+      "refund": "Heeft u voor deze boeking betaald? Dan neemt de reisorganisatie contact met u op over de terugbetaling.",
+      "questions": "Voor vragen kunt u ons <contact></contact>"
+    }
+  },
+  "retry": {
+    "title": "Betaalmethode",
+    "amountDue": "Te betalen: {amount}",
+    "submitting": "Verwerken...",
+    "payAgain": "Opnieuw betalen"
+  },
+  "booking": {
+    "hero": {
+      "coverAlt": "Omslagfoto",
+      "noImage": "Geen afbeelding",
+      "soldOut": "Uitverkocht",
+      "defaultPromotion": "Unieke reis",
+      "priceFrom": "vanaf p.p.",
+      "dateRange": "{start} t/m {end}",
+      "duration": "({count} dagen)",
+      "priceValue": "€ {price}"
+    },
+    "tabs": {
+      "label": "Tabs",
+      "booking": "Prijzen en boeken",
+      "info": "Reisinformatie",
+      "faq": "Veelgestelde vragen"
+    },
+    "backToOverview": "Terug naar overzicht",
+    "faq": {
+      "title": "Veelgestelde vragen",
+      "questionFallback": "Vraag {number}",
+      "noAnswer": "Geen antwoord beschikbaar.",
+      "empty": "Geen veelgestelde vragen beschikbaar."
+    },
+    "info": {
+      "title": "Reisinformatie",
+      "empty": "Geen extra informatie beschikbaar."
+    },
+    "timeline": {
+      "title": "Zo ziet uw reis eruit",
+      "dateUnavailable": "Datum niet beschikbaar",
+      "noDate": "Geen datum beschikbaar",
+      "outbound": "Heenvlucht",
+      "return": "Terugvlucht",
+      "flightAlt": "Vlucht",
+      "stayAlt": "Verblijf",
+      "stayIn": "Verblijf in {hotel}",
+      "nights": "{count, plural, one {{count} nacht} other {{count} nachten}}",
+      "transportAlt": "Transport",
+      "tripFromTo": "Reis van {from} naar {to}",
+      "startFallback": "Start",
+      "endFallback": "Eind",
+      "umrahAlt": "Umrah",
+      "umrahActivity": "Verrichten van de Umrah",
+      "unknownCity": "Stad onbekend",
+      "regionLabel": "Reisschema",
+      "upgradePossible": "Upgrade mogelijk: {hotel}"
+    },
+    "priceRule": {
+      "fixed": "Vaste prijs € {amount}",
+      "discount": "€ {amount} korting"
+    },
+    "persons": {
+      "title": "1. Aantal personen"
+    },
+    "counter": {
+      "increase": "Aantal {name} verhogen",
+      "decrease": "Aantal {name} verlagen"
+    },
+    "rooms": {
+      "title": "2. Kamerkeuze",
+      "photoAlt": "Kamerfoto",
+      "roomFallback": "kamer",
+      "price": "€ {price}",
+      "perPerson": "Per persoon"
+    },
+    "extras": {
+      "title": "3. Extra's",
+      "photoAlt": "Extra foto",
+      "perBooking": "Per boeking",
+      "perPerson": "Per persoon",
+      "price": "€ {price}",
+      "select": "Selecteer",
+      "selected": "Geselecteerd",
+      "selectExtra": "Selecteer {name}",
+      "upgradeWholeBooking": "Geldt voor alle personen met een bed in deze boeking."
+    },
+    "form": {
+      "title": "Gegevens hoofdboeker",
+      "passportNoticeTitle": "Let op!",
+      "passportNotice": "De gegevens moeten overeenkomen met de gegevens op uw paspoort!",
+      "salutationMr": "De heer",
+      "salutationMrs": "Mevrouw",
+      "fields": {
+        "salutation": "Aanhef",
+        "firstName": "Voornaam",
+        "lastName": "Achternaam",
+        "address": "Adres",
+        "postalCode": "Postcode",
+        "city": "Stad",
+        "country": "Land",
+        "dateOfBirth": "Geboortedatum",
+        "phone": "Telefoon",
+        "email": "E-mailadres"
+      },
+      "placeholders": {
+        "firstName": "Voer uw voornaam in",
+        "lastName": "Voer uw achternaam in",
+        "address": "Voer uw adres in",
+        "postalCode": "Voer uw postcode in",
+        "city": "Voer uw stad in",
+        "country": "Selecteer uw land",
+        "phone": "Voer uw telefoonnummer in",
+        "email": "Voer uw e-mailadres in"
+      }
+    },
+    "validation": {
+      "required": "{field} is verplicht",
+      "invalidEmail": "Ongeldig e-mailadres formaat",
+      "termsRequired": "U moet akkoord gaan met de algemene voorwaarden",
+      "postalCodeNl": "Postcode moet het formaat 1234 AB hebben (Nederland)",
+      "postalCodeBe": "Postcode moet het formaat 1234 hebben (België)",
+      "invalidPhone": "Vul een geldig telefoonnummer in (bijvoorbeeld +31 6 12345678)."
+    },
+    "payment": {
+      "methodsTitle": "Betaalmethode",
+      "privacy": "Je persoonlijke gegevens zullen worden gebruikt om je bestelling te verwerken, om je beleving op deze site te optimaliseren en voor andere doeleinden zoals beschreven in onze <privacy>privacybeleid</privacy>.",
+      "terms": "Ik ga akkoord met de <terms>algemene voorwaarden</terms>.",
+      "book": "Boeken",
+      "processing": "Verwerken...",
+      "confirmAndPay": "Bevestigen en betalen",
+      "cashLogoAlt": "Contant betalen"
+    },
+    "priceConfirmation": {
+      "priceChanged": "De prijs van deze reis is gewijzigd. Het nieuwe totaal is € {total}. Controleer uw boeking en bevestig opnieuw.",
+      "discountRemoved": "Kortingscode {code} is niet meer geldig. Het nieuwe totaal is € {total}.",
+      "discountRemovedWithoutCode": "De kortingscode is niet meer geldig. Het nieuwe totaal is € {total}.",
+      "createFailed": "Fout bij aanmaken van boeking"
+    },
+    "flow": {
+      "selectPersonsFirst": "Selecteer eerst het aantal personen waarvoor u wilt boeken.",
+      "personsMismatch": "Aantal personen komt niet overeen met uw keuze. Pas eerst het aantal personen aan.",
+      "selectPaymentMethod": "Selecteer een betaalwijze",
+      "dataMissing": "Boeking mislukt: Data ontbreekt",
+      "checkoutFailed": "Het starten van de betaling is mislukt. Probeer het opnieuw.",
+      "bookingFailed": "Er is een fout opgetreden bij het boeken. Probeer het opnieuw.",
+      "checkoutInitFailed": "Fout bij initiëren van checkout",
+      "noCheckoutUrl": "Geen checkout URL ontvangen"
+    },
+    "summary": {
+      "title": "Boekingssamenvatting",
+      "tripDates": "Reisdata",
+      "daysLabel": "Aantal dagen:",
+      "outbound": "Heenreis:",
+      "inbound": "Terugreis:",
+      "persons": "Personen",
+      "rooms": "Kamers",
+      "extras": "Extra's",
+      "subtotal": "Subtotaal",
+      "discount": "Korting",
+      "total": "Totaal",
+      "deposit": "Aanbetaling ({percentage}%)",
+      "payInFull": "Volledig betalen",
+      "apply": "Pas toe",
+      "codePlaceholder": "Kortingscode",
+      "haveCode": "Heb je een kortingscode?",
+      "continue": "Verder naar gegevens",
+      "finalize": "Definitief boeken",
+      "dateUnavailable": "Datum niet beschikbaar",
+      "title2": "Uw boeking",
+      "overview": "Boekingsoverzicht",
+      "travelerCount": "Aantal reizigers",
+      "roomChoice": "Kamerkeuze",
+      "paymentOverview": "Betaaloverzicht",
+      "columnProduct": "Product",
+      "columnQuantity": "Aantal",
+      "payNow": "Nu te betalen:",
+      "extraLine": "Extra - {name}",
+      "roomlessLine": "{name} (op kamer bij ouders)",
+      "discountLine": "{label}: {quantity} × {amount}",
+      "roomFallback": "Kamer"
+    },
+    "discount": {
+      "applied": "Korting toegepast: {amount}",
+      "appliedShort": "Korting toegepast",
+      "enterCode": "Voer een kortingscode in",
+      "stillInvalid": "Code niet meer geldig voor dit bedrag",
+      "notValid": "Code niet geldig",
+      "revalidateFailed": "Korting kon niet opnieuw worden gevalideerd. Controleer de code opnieuw.",
+      "validationFailed": "Er is een fout opgetreden bij het valideren van de code."
+    },
+    "mobile": {
+      "more": "Meer",
+      "less": "Minder",
+      "perPerson": "p.p.",
+      "perBooking": "per boeking",
+      "defaultPromotion": "Dikste deal!",
+      "formTitle": "Voer uw gegevens in",
+      "processing": "Bezig met verwerken...",
+      "termsAndPrivacy": "Ik ga akkoord met de <terms>algemene voorwaarden</terms> en het <privacy>privacybeleid</privacy>.",
+      "birthdatePlaceholder": "dd-mm-jjjj",
+      "cash": "Contant betalen",
+      "mobileField": "Mobiel",
+      "invalidBirthdate": "Voer een geldige geboortedatum in (dd-mm-jjjj)",
+      "invalidPostalCode": "Voer een geldige Nederlandse postcode in (1234AB)",
+      "termsRequired": "Je moet akkoord gaan met de voorwaarden",
+      "choosePayment": "Kies een betaalmethode",
+      "checkFields": "Controleer de gemarkeerde velden",
+      "minOneRoomPerson": "Er moet minimaal 1 reiziger met een eigen kamerplek zijn.",
+      "maxPlaces": "Je kunt maximaal {places, plural, one {{places} plek} other {{places} plekken}} selecteren voor {persons, plural, one {{persons} persoon} other {{persons} personen}}.",
+      "unexpectedError": "Er is een onverwachte fout opgetreden. Probeer het opnieuw.",
+      "checkoutInitFailed": "Fout bij initiëren van betaling",
+      "noPaymentUrl": "Geen betaal-URL ontvangen",
+      "noTripInfo": "Geen reisinformatie beschikbaar."
+    },
+    "personTypes": {
+      "adult": {
+        "name": "Volwassenen",
+        "description": "Vanaf 12 jaar",
+        "singular": "Volwassene"
+      },
+      "child": {
+        "name": "Kinderen",
+        "description": "2 t/m 11 jaar",
+        "singular": "Kind"
+      },
+      "infant": {
+        "name": "Baby's",
+        "description": "0 t/m 1 jaar",
+        "singular": "Baby"
+      }
+    }
+  },
+  "result": {
+    "success": {
+      "cashTitle": "Bedankt voor uw boeking!",
+      "cashBody": "Uw boeking is ontvangen. U betaalt contant op kantoor. U ontvangt binnen enkele minuten een boekingsbevestiging per mail.",
+      "paidTitle": "Bedankt! Uw boeking is succesvol afgerond.",
+      "paidBody": "We hebben uw betaling ontvangen en uw boeking is bevestigd. U ontvangt binnen enkele minuten een boekingsbevestiging per mail.",
+      "noEmail": "Geen e-mail ontvangen? Controleer uw spamfolder.",
+      "noEmailContact": "Geen e-mail ontvangen? Controleer uw spamfolder of neem contact op met <mail>{email}</mail>",
+      "overviewTitle": "Boekingsoverzicht",
+      "bookingNumber": "Boekingsnummer:",
+      "trip": "Reis:",
+      "dates": "Reisdata:",
+      "travelers": "Aantal reizigers:",
+      "total": "Totaal bedrag:",
+      "paid": "Betaald:",
+      "outstanding": "Openstaand:",
+      "paymentMethod": "Betaalmethode:",
+      "stepOne": "Stap 1: Controleer uw gegevens in de bevestigingsmail.",
+      "stepTwo": "Stap 2: U ontvangt een mail om uw gegevens en die van uw mede-reizigers in te vullen.",
+      "stepThree": "Stap 3: Een aantal dagen voor vertrek ontvangt u een mail met een link om een account aan te maken in onze pelgrim-app.",
+      "questions": "Voor vragen kunt u ons <contact></contact>"
+    },
+    "backToTrip": "Terug naar reisinformatie",
+    "cancel": {
+      "title": "Betaling niet gelukt",
+      "body": "Probeer het opnieuw. Uw boeking is nog niet voltooid.",
+      "noticeTitle": "Let op!",
+      "notice": "Uw plek is <strong>nog niet gegarandeerd</strong> totdat de betaling succesvol is afgerond.",
+      "help": "Hulp nodig? U kunt ons <contact></contact>. Wij helpen u graag verder."
+    }
+  },
+  "pay": {
+    "closeButton": "Sluiten",
+    "pay": "Betalen",
+    "payAgain": "Opnieuw betalen",
+    "processing": "Bezig...",
+    "notConfigured": "Supabase URL niet geconfigureerd",
+    "errors": {
+      "fallback": "De betaling kon niet worden gestart. Probeer het opnieuw.",
+      "linkExpired": "Deze betaallink is niet meer geldig. Neem contact op met de organisatie.",
+      "amendmentInProgress": "Deze boeking wordt op dit moment gewijzigd. Probeer het over een paar minuten opnieuw.",
+      "amountExceedsOpen": "Dit bedrag is hoger dan wat er nog openstaat. Neem contact op met de organisatie."
+    },
+    "blocked": {
+      "cancelledTitle": "Betaling niet mogelijk",
+      "cancelledMessage": "Deze boeking is geannuleerd. U kunt hier geen betaling meer voor verrichten.",
+      "expiredTitle": "Betaallink niet meer geldig",
+      "alreadyPaidTitle": "Betaling reeds voldaan",
+      "alreadyPaidMessage": "Deze boeking is reeds volledig betaald. Er is geen openstaand saldo meer.",
+      "overpaidTitle": "Openstaand saldo gewijzigd",
+      "overpaidMessage": "Het bedrag van deze betaallink ({linkAmount}) is hoger dan het huidige openstaande saldo ({openAmount}).",
+      "overpaidExtra": "Vraag een nieuwe betaallink aan voor het correcte restbedrag."
+    },
+    "success": {
+      "title": "Bedankt voor uw betaling!",
+      "received": "We hebben uw betaling in goede orde ontvangen.",
+      "closing": "Nu is het aan ons om er een onvergetelijke reis van te maken. Tot snel!",
+      "paidAmount": "Betaald bedrag"
+    },
+    "bookingNumber": "Boekingsnummer",
+    "form": {
+      "title": "Betaalverzoek van {organization}",
+      "description": "Omschrijving",
+      "trip": "Reis",
+      "amountDue": "Te betalen"
+    },
+    "failedNotice": "Betaling niet gelukt. Probeer het opnieuw.",
+    "refreshPage": "Pagina vernieuwen",
+    "contact": {
+      "needHelp": "Hulp nodig?",
+      "contactOrganisation": "Neem contact op met uw reisorganisatie.",
+      "email": "E-mail: {email}",
+      "phone": "Telefoon: {phone}"
+    }
+  },
+  "apiMessages": {
+    "mainBookerRequired": "Vul voornaam, achternaam, e-mailadres en aanhef van de hoofdboeker in.",
+    "placesMismatch": "Het aantal gekozen kamerplekken ({selected}) komt niet overeen met het aantal benodigde plekken voor de opgegeven reizigers ({needed}). Pas uw kamerkeuze aan.",
+    "chooseRoom": "Kies minimaal één kamer.",
+    "extraUnavailable": "Een gekozen extra is niet meer beschikbaar. Pas uw keuze aan.",
+    "openBooking": "Er staat al een boeking open voor dit e-mailadres en deze reis.",
+    "stripeUnavailable": "Het starten van de betaling is niet gelukt. Probeer het over een moment opnieuw.",
+    "paymentNotCreated": "De betaling kon niet worden aangemaakt. Probeer het opnieuw.",
+    "saveFailedReference": "De gegevens konden niet worden opgeslagen. Probeer het later opnieuw of neem contact op met uw reisorganisatie en vermeld foutcode {reference}.",
+    "rateLimitedRetry": "Te veel verzoeken. Probeer het over {seconds} seconden opnieuw.",
+    "paymentInProgress": "Voor deze boeking loopt al een betaling. Neem contact op met de reisorganisatie.",
+    "checkoutInProgress": "De betaling wordt al gestart. Probeer het over enkele seconden opnieuw."
+  },
+  "passportUpdate": {
+    "title": "Paspoortgegevens bijwerken",
+    "intro": "Voor {name}. Vul de gegevens van het nieuwe paspoort in en upload een kopie.",
+    "invalidLink": {
+      "title": "Link niet geldig",
+      "message": "Deze link is niet (meer) geldig. Neem contact op met uw reisorganisatie."
+    },
+    "revoked": {
+      "title": "Link vervangen",
+      "message": "Deze link is vervangen door een nieuwere link. Gebruik de link uit de meest recente e-mail."
+    },
+    "used": {
+      "title": "Link al gebruikt",
+      "message": "Uw paspoortgegevens zijn al via deze link bijgewerkt."
+    },
+    "expired": {
+      "title": "Link verlopen",
+      "message": "Deze link is verlopen. Neem contact op met uw reisorganisatie voor een nieuwe link."
+    },
+    "submit": "Gegevens opslaan",
+    "success": "Bedankt! Uw paspoortgegevens zijn bijgewerkt.",
+    "missingFields": "Vul het paspoortnummer en de vervaldatum in en upload een kopie van uw paspoort.",
+    "genericError": "Er is iets misgegaan. Probeer het later opnieuw.",
+    "insufficient": {
+      "heading": "Dit paspoort is nog niet lang genoeg geldig:",
+      "trip": "{trip}: geldig tot minimaal {date}",
+      "newLinkSent": "We hebben u een e-mail met een nieuwe link gestuurd om het opnieuw te proberen.",
+      "noNewLink": "Deze link kan niet opnieuw worden gebruikt. Neem contact op met uw reisorganisatie voor een nieuwe link."
+    },
+    "api": {
+      "fileRequired": "Kopie paspoort is verplicht",
+      "invalidLink": "Ongeldige link",
+      "numberRequired": "Paspoortnummer is verplicht",
+      "numberTooLong": "Paspoortnummer is te lang",
+      "invalidDate": "Ongeldig datumformaat (YYYY-MM-DD)"
+    }
+  },
+  "completeProfile": {
+    "api": {
+      "fileTypeNotAllowed": "Alleen PDF en afbeeldingen zijn toegestaan",
+      "invalidLink": "Ongeldige of verlopen link",
+      "linkExpired": "Link is verlopen",
+      "noFile": "Geen bestand geupload",
+      "personsOutOfScope": "Deze link geldt niet voor alle ingevulde reizigers.",
+      "personsCountMismatch": "Het aantal ingevulde reizigers komt niet overeen met deze link. Laad de pagina opnieuw.",
+      "tokenUnusable": "Deze link is verlopen of al gebruikt. Neem contact op met uw reisorganisatie.",
+      "pilgrimCountMismatch": "Het aantal pelgrims komt niet overeen met uw boeking. Ververs de pagina en probeer het opnieuw.",
+      "roomTypeMismatch": "Het kamertype komt niet overeen met uw boeking. Neem contact op met uw reisorganisatie."
+    },
+    "fields": {
+      "emergencyName": "Naam *",
+      "medicalConditions": "Medische aandoeningen *",
+      "wheelchair": "Rolstoelgebruik *",
+      "yes": "Ja",
+      "no": "Nee",
+      "searchNationality": "Zoek nationaliteit...",
+      "searchCondition": "Zoek aandoening..."
+    },
+    "passport": {
+      "heading": "Paspoort",
+      "expiry": "Vervaldatum *",
+      "copy": "Kopie paspoort *",
+      "uploading": "Uploaden… {name}",
+      "uploaded": "✓ Document geüpload",
+      "chosen": "✓ {name}",
+      "chooseFile": "Bestand kiezen"
+    },
+    "guidelines": {
+      "exampleAlt": "Voorbeeld paspoortfoto: goed (recht van boven, alles zichtbaar) en fout (schuin, reflectie, duim in beeld)",
+      "title": "Zo maak je een goede paspoortfoto",
+      "intro": "Deze foto wordt gebruikt voor je visumaanvraag en moet automatisch gelezen kunnen worden. Let op:",
+      "enlarge": "Vergroot voorbeeldafbeelding",
+      "enlargedLabel": "Voorbeeld paspoortfoto",
+      "tapToEnlarge": "Tik op de afbeelding om te vergroten.",
+      "items": {
+        "openPassport": "Fotografeer je <strong>opengeslagen paspoort</strong>, zodat de <strong>pagina met je foto en gegevens helemaal zichtbaar</strong> is (alle hoeken). De pagina erboven mag er ook op.",
+        "machineLines": "De <strong>twee regels met {chevrons} onderaan</strong> moeten volledig en scherp te zien zijn.",
+        "flat": "Leg het paspoort plat en fotografeer <strong>recht van boven</strong>, niet schuin. Houd de camera dichtbij, zodat het paspoort het beeld zoveel mogelijk vult.",
+        "noGlare": "<strong>Geen flits en geen lichtvlek of reflectie</strong>; gebruik daglicht.",
+        "sharp": "Alle tekst en je pasfoto moeten <strong>scherp en leesbaar</strong> zijn.",
+        "nothingOver": "Geen vingers, hoesje of andere voorwerpen over de pagina.",
+        "original": "Stuur een <strong>originele foto in kleur</strong>: geen screenshot of foto die via WhatsApp is doorgestuurd."
+      }
+    },
+    "page": {
+      "invalidLink": {
+        "title": "Link niet meer geldig",
+        "message": "Deze link is niet meer geldig of bestaat niet."
+      },
+      "expired": {
+        "title": "Link verlopen",
+        "message": "Deze link is verlopen. Neem contact op met uw reisorganisatie voor een nieuwe link."
+      },
+      "used": {
+        "title": "Link al gebruikt",
+        "message": "Deze link is al gebruikt. Als u uw gegevens wilt aanpassen, neem dan contact op met uw reisorganisatie."
+      },
+      "noMainBooker": {
+        "title": "Gegevens niet gevonden",
+        "message": "De hoofdboeker gegevens konden niet worden gevonden."
+      },
+      "loadError": {
+        "title": "Fout opgetreden",
+        "message": "De gegevens konden niet worden opgehaald."
+      },
+      "organizationError": {
+        "title": "Fout opgetreden",
+        "message": "Organisatiegegevens konden niet worden opgehaald."
+      }
+    },
+    "partialHeading": "Vul de gegevens in van: {names}",
+    "versionConflict": {
+      "reload": "Pagina opnieuw laden"
+    },
+    "card": {
+      "title": "Pelgrim {number} ({type})",
+      "thisPilgrim": "deze pelgrim",
+      "moreInfo": "Meer informatie",
+      "useMainBookerData": "Gebruik gegevens van hoofdboeker",
+      "appLoginTooltip": "Iedere pelgrim krijgt een eigen app-login om tijdens de reis de juiste begeleiding te kunnen krijgen. In het geval van een kind of oudere zonder smartphone, vink dan deze optie aan, zodat de pelgrim aan het app-account van de hoofdboeker wordt gekoppeld.",
+      "useMainBookerAddress": "Gebruik dezelfde adresgegevens als de hoofdboeker",
+      "addressFromMainBooker": "Adres wordt overgenomen van hoofdboeker",
+      "useMainBookerEmergency": "Gebruik dezelfde gegevens van hoofdboeker",
+      "emergencyFromMainBooker": "Noodcontact wordt overgenomen van hoofdboeker"
+    },
+    "sections": {
+      "address": "Adresgegevens"
+    },
+    "photo": {
+      "heading": "Pasfoto *",
+      "uploading": "Pasfoto wordt geüpload…",
+      "saved": "✓ Pasfoto opgeslagen",
+      "choose": "Foto kiezen",
+      "chosenAlt": "Gekozen pasfoto",
+      "missing": "Pasfoto ontbreekt voor {name}. Upload een pasfoto om verder te gaan."
+    },
+    "success": {
+      "title": "Djazaka Allahu khayran!",
+      "thanks": "Bedankt voor het invullen van uw gegevens. We hebben alle informatie ontvangen en zullen deze verwerken.",
+      "questionsNoContact": "Heeft u nog vragen omtrent uw reis, aarzel dan niet om contact met ons op te nemen.",
+      "questionsWithContact": "Heeft u nog vragen omtrent uw reis, aarzel dan niet om contact met ons op te nemen {contact}.",
+      "viaBoth": "via {email} of {phone}",
+      "viaEmail": "via {email}",
+      "viaPhone": "via {phone}"
+    },
+    "welcome": {
+      "title": "Welkom, {name}",
+      "intro": "Vul hieronder de gegevens in voor jouw reis naar <trip>{tripName}</trip>.",
+      "customerFallback": "Geachte klant",
+      "tripFallback": "Reis"
+    },
+    "rooms": {
+      "title": "Wie slaapt in welke kamer?",
+      "sameRoom": "Zelfde kamer als {name}",
+      "select": "Selecteer kamer..."
+    },
+    "form": {
+      "pilgrimFallback": "Pelgrim {number}",
+      "extrasBlocked": "Wijs eerst alle geboekte stuks toe voordat u de gegevens opslaat: {names}.",
+      "saveDraft": "Tussentijds opslaan",
+      "submit": "Gegevens opslaan",
+      "saveError": "Er is een fout opgetreden bij het opslaan van de gegevens",
+      "uploadFailedRetry": "Upload mislukt. Probeer het opnieuw.",
+      "assignExtrasFirst": "Wijs eerst alle geboekte extra’s toe aan reizigers.",
+      "passportCopyRequired": "Upload een kopie van het paspoort voor iedere pelgrim voordat u opslaat.",
+      "photoMissing": "Pasfoto ontbreekt voor: {names}. Upload een pasfoto voor iedere pelgrim voordat u opslaat.",
+      "draftSaved": "Gegevens tijdelijk opgeslagen. Je kunt later terugkomen via de link in je e-mail."
+    },
+    "extras": {
+      "title": "Wie krijgt welke extra?",
+      "intro": "Geef per extra aan welke reizigers deze krijgen. Alle geboekte stuks moeten zijn toegewezen.",
+      "remaining": "Nog toe te wijzen: {remaining}",
+      "ofBooked": "(van {booked} geboekt)",
+      "autoAssignedSingle": "{name} ({quantity}×) is aan u toegewezen.",
+      "autoAssignedEach": "{name} ({quantity}×) is automatisch toegewezen: één per persoon.",
+      "roomlessNote": "{count, plural, one {{names} heeft geen bed en staat niet in deze lijst. {names} gaat mee met de hoofdboeker, {booker}.} other {{names} hebben geen bed en staan niet in deze lijst. {names} gaan mee met de hoofdboeker, {booker}.}}",
+      "roomlessSleeps": "{count, plural, one {{names} slaapt bij de hoofdboeker.} other {{names} slapen bij de hoofdboeker.}}",
+      "family": "Familie {name}",
+      "everyoneHasUpgrade": "Iedereen met een bed heeft de upgrade",
+      "sleepIn": "{count, plural, one {{names} slaapt in {city} in <strong>{hotel}</strong>.} other {{names} slapen in {city} in <strong>{hotel}</strong>.}}"
+    },
+    "spokenLanguages": {
+      "title": "Gesproken talen",
+      "label": "Welke talen spreekt u?",
+      "empty": "Selecteer talen",
+      "required": "Kies minstens één taal.",
+      "missingToast": "Kies voor iedere reiziger minstens één gesproken taal voordat u opslaat.",
+      "mainHint": "De eerste taal die u kiest, wordt de hoofdtaal."
+    }
+  },
+  "consent": {
+    "title": "Cookies en bezoekopname",
+    "body": "Als je accepteert, gebruiken wij en de reisorganisatie cookies om te meten hoe deze pagina wordt gebruikt (onder andere met Google Analytics en Meta) en nemen we je bezoek op om fouten op te lossen. Als je weigert, plaatsen we deze cookies niet en nemen we niets op.",
+    "privacy": "Privacybeleid",
+    "accept": "Accepteren",
+    "reject": "Weigeren",
+    "settings": "Cookie-instellingen"
+  }
+}

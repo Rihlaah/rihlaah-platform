@@ -3,9 +3,11 @@
 import { useCallback, useState } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
+import { unsentPhotosOf } from '@/lib/hajj-photo/unsent-photos';
 import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import {
   type HajjApiFailure,
+  type HajjFailureFallback,
   submitHajjRegistrationRequest,
 } from '@/lib/services/hajj-registration-form/registration-api-client';
 import {
@@ -14,27 +16,45 @@ import {
 } from '@/lib/services/hajj-registration-form/registration-form-state';
 
 import type { DeviceRegistration } from '@/lib/services/hajj/guide-state';
+import type { HajjCustomQuestion } from '@/lib/types/hajj';
+import type { HajjSeasonFeatures } from '@/lib/types/hajj-season-features';
 
 // Card #683: sends the registration and turns every answer into what the form shows next.
 
+// `message` is the sentence of the server (in the language of the request); without one, `fallback`
+// names the sentence the page writes itself.
+interface SubmitErrorText {
+  message: string;
+  fallback?: HajjFailureFallback;
+}
+
 export type SubmitError =
-  | { kind: 'duplicate'; message: string }
-  | { kind: 'photos_expired'; message: string }
-  | { kind: 'invalid'; message: string; fields: Record<string, string> }
-  | { kind: 'other'; message: string };
+  | ({ kind: 'duplicate' } & SubmitErrorText)
+  | ({ kind: 'photos_expired' } & SubmitErrorText)
+  | ({ kind: 'invalid'; fields: Record<string, string> } & SubmitErrorText)
+  | ({ kind: 'other' } & SubmitErrorText);
 
 export interface SubmitTarget {
   apiBase: string;
   seasonSlug: string;
+  features: HajjSeasonFeatures;
+  customQuestions: HajjCustomQuestion[];
   onSuccess: (registration: DeviceRegistration) => void;
   onPhotosExpired: () => void;
 }
 
+// Only said when a photo is missing: an ordinary registration hands over what it always did.
+function missingPhotosOf(form: HajjRegistrationForm): Pick<DeviceRegistration, 'missingPhotos'> {
+  const missingPhotos = unsentPhotosOf(form);
+  return missingPhotos.length ? { missingPhotos } : {};
+}
+
 // Card #687: why a send was refused: the first refused field, or duplicate / draft_expired / server.
-function submitErrorTargetOf(error: SubmitError): string {
+function submitErrorTargetOf(error: SubmitError, code: string | null): string {
+  if (code === 'DUPLICATE') {
+    return 'duplicate';
+  }
   switch (error.kind) {
-    case 'duplicate':
-      return 'duplicate';
     case 'photos_expired':
       return 'draft_expired';
     case 'invalid':
@@ -45,16 +65,18 @@ function submitErrorTargetOf(error: SubmitError): string {
 }
 
 function toSubmitError(failure: HajjApiFailure): SubmitError {
-  if (failure.code === 'DUPLICATE') {
-    return { kind: 'duplicate', message: failure.message };
-  }
+  const text = { message: failure.message, fallback: failure.fallback };
   if (failure.code === 'DRAFT_EXPIRED') {
-    return { kind: 'photos_expired', message: failure.message };
+    return { kind: 'photos_expired', ...text };
   }
-  if (failure.code === 'INVALID' && failure.fields) {
-    return { kind: 'invalid', message: failure.message, fields: failure.fields };
+  // A passport number that is used already comes with its field (card #764).
+  if (failure.fields && (failure.code === 'INVALID' || failure.code === 'DUPLICATE')) {
+    return { kind: 'invalid', fields: failure.fields, ...text };
   }
-  return { kind: 'other', message: failure.message };
+  if (failure.code === 'DUPLICATE') {
+    return { kind: 'duplicate', ...text };
+  }
+  return { kind: 'other', ...text };
 }
 
 export function useHajjRegistrationSubmit(target: SubmitTarget) {
@@ -67,7 +89,7 @@ export function useHajjRegistrationSubmit(target: SubmitTarget) {
       setError(null);
       const result = await submitHajjRegistrationRequest(
         target.apiBase,
-        toRegistrationPayload(form, honeypot),
+        toRegistrationPayload(form, honeypot, target),
       );
       if (result.ok) {
         trackGaEvent('hajj_registration_submit', {
@@ -77,11 +99,12 @@ export function useHajjRegistrationSubmit(target: SubmitTarget) {
         target.onSuccess({
           registrationNumber: result.registration_number,
           companionCount: form.companion_count,
+          ...missingPhotosOf(form),
         });
         return null;
       }
       const submitError = toSubmitError(result);
-      trackHajjEvent('submit_error', { target: submitErrorTargetOf(submitError) });
+      trackHajjEvent('submit_error', { target: submitErrorTargetOf(submitError, result.code) });
       if (submitError.kind === 'photos_expired') {
         target.onPhotosExpired();
       }

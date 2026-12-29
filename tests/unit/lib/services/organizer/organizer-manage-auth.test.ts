@@ -4,7 +4,13 @@ import type * as ActingContextModule from '@/lib/auth/acting-context';
 import type { ActingContext } from '@/lib/auth/acting-context';
 
 let actingContext: ActingContext = { kind: 'organizer', roles: ['organizer'] };
-let ownRow: { id: string; role: string[]; organization_id: string } | null = null;
+let ownRow: {
+  id: string;
+  role: string[];
+  organization_id: string;
+  login_app_id: string | null;
+  status: string;
+} | null = null;
 const createBearerUserClientMock = vi.fn((_token: string) => ({ bearer: true }));
 
 vi.mock('@/lib/auth/acting-context', async (importOriginal) => ({
@@ -26,10 +32,9 @@ vi.mock('@/lib/supabase/admin', () => ({
       contains: () => chain,
       order: () => chain,
       limit: async () => ({ data: [], error: null }),
-      single: async () =>
-        ownRow ? { data: ownRow, error: null } : { data: null, error: { code: 'PGRST116' } },
-      then: (resolve: (value: { count: number; error: null }) => unknown) =>
-        resolve({ count: 0, error: null }),
+      // The caller's rows and the organizer count both await the chain itself.
+      then: (resolve: (value: unknown) => unknown) =>
+        resolve({ data: ownRow ? [ownRow] : [], count: 0, error: null }),
     };
     return {
       auth: { getUser: async () => ({ data: { user: { id: 'auth-1' } }, error: null }) },
@@ -53,7 +58,13 @@ beforeEach(() => {
 
 describe('checkCanAddOrganizer authorization', () => {
   it('lets an organizer of the requested org through', async () => {
-    ownRow = { id: 'u-1', role: ['organizer'], organization_id: 'org-a' };
+    ownRow = {
+      id: 'u-1',
+      role: ['organizer'],
+      login_app_id: null,
+      status: 'active',
+      organization_id: 'org-a',
+    };
 
     await expect(checkFor('org-a')).rejects.toBeInstanceOf(NoSubscriptionError);
   });

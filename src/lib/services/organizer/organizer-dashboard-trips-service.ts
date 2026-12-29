@@ -6,6 +6,7 @@ import {
   toGroupsWithGuides,
 } from '@/lib/helpers/group-guides';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { UMRAH_TRIP_TYPE } from '@/lib/utils/trip-type';
 
 import { authenticateOrganizer } from './organizer-auth';
 import { OrganizerDatabaseError } from './organizer-service-errors';
@@ -58,7 +59,12 @@ export async function getOrganizerDashboardTrips(input: DashboardTripsInput): Pr
     .from('trips')
     .select(DASHBOARD_TRIPS_SELECT)
     .eq('organization_id', organizationId)
-    .order('start_date', { ascending: false });
+    // Card #766: Hajj trips are listed in the Hadj section only.
+    .eq('type', UMRAH_TRIP_TYPE)
+    .order('start_date', { ascending: false })
+    // Unique final key: the dashboard keeps the first two upcoming trips of this order, and
+    // trips share start dates.
+    .order('id', { ascending: true });
 
   if (error) {
     throw new OrganizerDatabaseError(`Dashboard trips query failed: ${error.message}`);

@@ -1,6 +1,10 @@
 import * as Sentry from '@sentry/nextjs';
 
 import {
+  currentReleaseName,
+  resolveDeployEnvironment,
+} from '@/lib/observability/deploy-environment';
+import {
   scrubSentryBreadcrumb,
   scrubSentryEvent,
 } from '@/lib/observability/scrub-activation-token';
@@ -21,6 +25,12 @@ export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === 'nodejs' || process.env.NEXT_RUNTIME === 'edge') {
     Sentry.init({
       dsn,
+      // Card #667: the same environment and release names as the browser.
+      environment: resolveDeployEnvironment({
+        vercelEnv: process.env.VERCEL_ENV,
+        gitBranch: process.env.VERCEL_GIT_COMMIT_REF,
+      }),
+      release: currentReleaseName(),
       tracesSampleRate: TRACES_SAMPLE_RATE,
       beforeSend: scrubSentryEvent,
       beforeBreadcrumb: scrubSentryBreadcrumb,

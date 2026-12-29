@@ -4,6 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const addPilgrimToTripMock = vi.fn();
 
+// Card #703: the answer follows the language of the request; these cases run in Dutch.
+const requestLocaleMock = vi.hoisted(() => vi.fn(async () => 'nl'));
+vi.mock('@/lib/i18n/server/request-app-locale', () => ({
+  resolveRequestAppLocale: requestLocaleMock,
+}));
+
 vi.mock('@/lib/services/trip/trip-pilgrim-link-service', () => ({
   addPilgrimToTrip: (...args: unknown[]) => addPilgrimToTripMock(...args),
 }));
@@ -132,6 +138,21 @@ describe('POST /api/trips/[tripId]/pilgrims', () => {
     expect(await res.json()).toEqual({ error: 'Pelgrim is al gekoppeld aan deze reis' });
   });
 
+  it('answers the conflict in the language of the request', async () => {
+    addPilgrimToTripMock.mockResolvedValue({
+      conflictError: 'Pelgrim is al gekoppeld aan deze reis',
+    });
+    requestLocaleMock.mockResolvedValueOnce('en');
+    const { POST } = await import('@/app/api/trips/[tripId]/pilgrims/route');
+
+    const res = await POST(
+      makeRequest({ pilgrimId: PILGRIM_ID, roomTypeBooked: '1-persoons' }),
+      makeParams(),
+    );
+
+    expect(await res.json()).toEqual({ error: 'The pilgrim is already linked to this trip' });
+  });
+
   it('maps the service authError to its status', async () => {
     addPilgrimToTripMock.mockResolvedValue({ authError: 'Forbidden', authStatus: 403 });
 
@@ -143,5 +164,45 @@ describe('POST /api/trips/[tripId]/pilgrims', () => {
     );
 
     expect(res.status).toBe(403);
+  });
+});
+
+describe('POST /api/trips/[tripId]/pilgrims without account pages (card #819)', () => {
+  it('passes on that no activation mail went out', async () => {
+    addPilgrimToTripMock.mockResolvedValue({
+      linkData: { id: 'link-1' },
+      accountPagesMissing: true,
+    });
+    const { POST } = await import('@/app/api/trips/[tripId]/pilgrims/route');
+
+    const res = await POST(
+      makeRequest({ pilgrimId: PILGRIM_ID, roomTypeBooked: '1-persoons' }),
+      makeParams(),
+    );
+
+    expect(await res.json()).toEqual({
+      success: true,
+      data: { id: 'link-1' },
+      accountPagesMissing: true,
+    });
+  });
+});
+
+describe('POST /api/trips/[tripId]/pilgrims with a disabled app (card #819)', () => {
+  it('answers APP_DISABLED with the reason', async () => {
+    const { AppDisabledError } = await import('@/lib/auth/app-disabled');
+    addPilgrimToTripMock.mockRejectedValue(new AppDisabledError());
+    const { POST } = await import('@/app/api/trips/[tripId]/pilgrims/route');
+
+    const res = await POST(
+      makeRequest({ pilgrimId: PILGRIM_ID, roomTypeBooked: '1-persoons' }),
+      makeParams(),
+    );
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      code: 'APP_DISABLED',
+      error: 'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.',
+    });
   });
 });

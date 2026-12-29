@@ -1,37 +1,38 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { TriangleAlert } from 'lucide-react';
 
 import StandardModal from './StandardModal';
 
-const DOCUMENT_WINDOW_NOTICE = 'Je blijft daarna 60 minuten ingelogd voor paspoorten en visa.';
-
 export type ReauthAction = 'view' | 'download' | 'change-email';
 
-interface ReauthCopy {
+// Catalog keys (namespace `auth.reauthDialog`) of the copy of each action.
+interface ReauthCopyKeys {
   instruction: string;
   submitLabel: string;
-  notice?: string;
+  notice: string;
 }
 
-const ACTION_COPY: Record<ReauthAction, ReauthCopy> = {
+const DOCUMENT_WINDOW_NOTICE_KEY = 'documentWindow';
+
+const ACTION_COPY: Record<ReauthAction, ReauthCopyKeys> = {
   view: {
-    instruction: 'Voer je wachtwoord in om dit document te bekijken.',
-    submitLabel: 'Bekijken',
-    notice: DOCUMENT_WINDOW_NOTICE,
+    instruction: 'view.instruction',
+    submitLabel: 'view.submit',
+    notice: DOCUMENT_WINDOW_NOTICE_KEY,
   },
   download: {
-    instruction: 'Voer je wachtwoord in om dit document te downloaden.',
-    submitLabel: 'Downloaden',
-    notice: DOCUMENT_WINDOW_NOTICE,
+    instruction: 'download.instruction',
+    submitLabel: 'download.submit',
+    notice: DOCUMENT_WINDOW_NOTICE_KEY,
   },
   'change-email': {
-    instruction: 'Voer je eigen wachtwoord in om het inlog-e-mailadres te wijzigen.',
-    submitLabel: 'E-mailadres wijzigen',
-    notice:
-      'Na de wijziging wordt deze persoon overal uitgelogd en krijgen beide adressen een melding.',
+    instruction: 'changeEmail.instruction',
+    submitLabel: 'changeEmail.submit',
+    notice: 'changeEmail.notice',
   },
 };
 
@@ -46,7 +47,7 @@ interface ReauthDialogProps {
 
 function ReauthErrorNotice({ message }: { message: string }) {
   return (
-    <div className="mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-left">
+    <div className="mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-start">
       <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
       <p className="text-red-800">{message}</p>
     </div>
@@ -64,17 +65,19 @@ function ReauthPasswordField({
   isVerifying,
   onPasswordChange,
 }: ReauthPasswordFieldProps) {
+  const translate = useTranslations('auth.reauthDialog');
   return (
     <>
       <label htmlFor="reauth-password" className="mb-2 block font-medium text-gray-700">
-        Wachtwoord
+        {translate('password')}
       </label>
       <input
         id="reauth-password"
         type="password"
         value={password}
         onChange={(event) => onPasswordChange(event.target.value)}
-        placeholder="Wachtwoord"
+        placeholder={translate('password')}
+        dir="ltr"
         autoComplete="current-password"
         autoFocus
         required
@@ -98,22 +101,23 @@ function ReauthActions({
   isSubmitDisabled,
   onCancel,
 }: ReauthActionsProps) {
+  const translate = useTranslations('common');
   return (
-    <div className="flex justify-center space-x-4">
+    <div className="flex justify-center gap-4">
       <button
         type="button"
         onClick={onCancel}
         disabled={isVerifying}
         className="min-w-[140px] rounded-lg border-2 border-yellow-500 bg-white px-8 py-3 font-medium text-yellow-500 transition-colors hover:bg-yellow-50 disabled:opacity-50"
       >
-        Annuleren
+        {translate('actions.cancel')}
       </button>
       <button
         type="submit"
         disabled={isSubmitDisabled}
         className="min-w-[140px] rounded-lg bg-yellow-500 px-8 py-3 font-medium text-white transition-colors hover:bg-yellow-600 disabled:opacity-50"
       >
-        {isVerifying ? 'Bezig...' : submitLabel}
+        {isVerifying ? translate('status.busy') : submitLabel}
       </button>
     </div>
   );
@@ -138,6 +142,7 @@ function ReauthPasswordForm({
   onSubmit,
   onCancel,
 }: ReauthPasswordFormProps) {
+  const translate = useTranslations('auth.reauthDialog');
   const [password, setPassword] = useState('');
 
   return (
@@ -147,8 +152,10 @@ function ReauthPasswordForm({
         onSubmit(password);
       }}
     >
-      <p className="mb-2 text-center text-gray-700">{ACTION_COPY[action].instruction}</p>
-      <p className="mb-6 text-center text-sm text-gray-600">{ACTION_COPY[action].notice}</p>
+      <p className="mb-2 text-center text-gray-700">{translate(ACTION_COPY[action].instruction)}</p>
+      <p className="mb-6 text-center text-sm text-gray-600">
+        {translate(ACTION_COPY[action].notice)}
+      </p>
 
       {errorMessage && <ReauthErrorNotice message={errorMessage} />}
 
@@ -159,7 +166,7 @@ function ReauthPasswordForm({
       />
 
       <ReauthActions
-        submitLabel={ACTION_COPY[action].submitLabel}
+        submitLabel={translate(ACTION_COPY[action].submitLabel)}
         isVerifying={isVerifying}
         isSubmitDisabled={isVerifying || password.length === 0}
         onCancel={onCancel}
@@ -183,10 +190,11 @@ export default function ReauthDialog({
   onSubmit,
   onClose,
 }: ReauthDialogProps) {
+  const translate = useTranslations('auth.reauthDialog');
   return (
     <StandardModal
       isOpen={isOpen}
-      title="Bevestig je identiteit"
+      title={translate('title')}
       onClose={onClose}
       showCloseButton={false}
       maxWidth="md"

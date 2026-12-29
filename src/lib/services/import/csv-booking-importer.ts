@@ -1,3 +1,5 @@
+import { isAppDisabled, throwIfAppDisabled } from '@/lib/auth/app-disabled';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { createBooking } from '@/lib/services/booking/creation/booking-creation-orchestrator';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -125,6 +127,7 @@ async function finalizeBooking(
     p_amount: total,
   });
   if (error) {
+    throwIfAppDisabled(error);
     throw new Error(error.message);
   }
 }
@@ -190,6 +193,13 @@ async function attachPilgrimsForGroup(
   return { pilgrimsAttached: outcome.pilgrimsAttached, pilgrimErrors: outcome.errors };
 }
 
+async function describeImportError(error: unknown): Promise<string> {
+  if (isAppDisabled(error)) {
+    return serverMessage('errors.appDisabled');
+  }
+  return error instanceof Error ? error.message : 'Unknown import error';
+}
+
 export async function importBookingGroup(
   group: BookingGroup,
   scope: ImportScope,
@@ -216,7 +226,7 @@ export async function importBookingGroup(
     return {
       reference: group.reference,
       status: 'error',
-      error: err instanceof Error ? err.message : 'Unknown import error',
+      error: await describeImportError(err),
     };
   }
 }

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { DUTCH_EMAIL_LANGUAGE } from '@/lib/email/email-language';
+import { linkExpiryText } from '@/lib/email/link-expiry';
 import {
   classifyPassportUpdateToken,
   findPassportUpdateTokenById,
@@ -28,29 +30,8 @@ import type { PilgrimRecord } from '@/lib/services/pilgrim/passport-update-link-
 // Time-to-expiry copy
 // -----------------------------------------------------------
 
-const SECONDS_PER_MINUTE = 60;
-const MINUTES_PER_HOUR = 60;
-const MILLISECONDS_PER_SECOND = 1000;
-const MILLISECONDS_PER_HOUR = MILLISECONDS_PER_SECOND * SECONDS_PER_MINUTE * MINUTES_PER_HOUR;
-const HOURS_PER_DAY = 24;
-const DAYS_THRESHOLD_HOURS = 48;
-const HOURS_THRESHOLD = 2;
-const MINIMUM_DAYS_LABEL = 2;
-
 export function describeLinkExpiry(expiresAt: string, now: Date = new Date()): string {
-  const diffHours = (new Date(expiresAt).getTime() - now.getTime()) / MILLISECONDS_PER_HOUR;
-
-  if (diffHours >= DAYS_THRESHOLD_HOURS) {
-    const days = Math.max(MINIMUM_DAYS_LABEL, Math.floor(diffHours / HOURS_PER_DAY));
-    return `over ${days} dagen`;
-  }
-
-  const roundedHours = Math.ceil(diffHours);
-  if (roundedHours >= HOURS_THRESHOLD) {
-    return `over ${roundedHours} uur`;
-  }
-
-  return 'binnen een uur';
+  return linkExpiryText(DUTCH_EMAIL_LANGUAGE, expiresAt, now);
 }
 
 // -----------------------------------------------------------
@@ -65,7 +46,9 @@ const PassportUpdateReminderBodySchema = z.object({
   reminderType: z.enum(['7d', '48h', '24h']),
   expiresAt: z.string().min(1),
   organizationId: z.string().uuid(),
-  updateLink: z.string().url(),
+  // Ignored: the link of every mail comes from passportUpdateLink (card #838). The backend sends it
+  // until this version is in production.
+  updateLink: z.string().optional(),
 });
 
 type PassportUpdateReminderInput = z.infer<typeof PassportUpdateReminderBodySchema>;
@@ -142,6 +125,7 @@ async function sendReminderEmail(params: {
   mainBookerName: string | null;
   token: string;
   linkExpiresText: string;
+  linkExpiresAt: string;
 }): Promise<void> {
   try {
     await sendPassportUpdateEmail({ ...params, variant: 'reminder' });
@@ -168,6 +152,7 @@ async function sendReminderToRecipient(params: {
     mainBookerName: contact.mainBookerName,
     token: record.token,
     linkExpiresText: describeLinkExpiry(record.expires_at),
+    linkExpiresAt: record.expires_at,
   });
   return { status: 'sent' };
 }

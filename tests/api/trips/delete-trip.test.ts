@@ -9,6 +9,12 @@ import type * as TripAuthGuard from '@/lib/services/trip/trip-auth-guard';
 const TRIP_ID = 'trip-uuid-1';
 
 const assertTripOwnershipMock = vi.fn();
+// Card #703: the answer follows the language of the request; these cases run in Dutch.
+const requestLocaleMock = vi.hoisted(() => vi.fn(async () => 'nl'));
+vi.mock('@/lib/i18n/server/request-app-locale', () => ({
+  resolveRequestAppLocale: requestLocaleMock,
+}));
+
 vi.mock('@/lib/services/trip/trip-auth-guard', async () => ({
   ...(await vi.importActual<typeof TripAuthGuard>('@/lib/services/trip/trip-auth-guard')),
   assertTripOwnership: assertTripOwnershipMock,
@@ -89,6 +95,16 @@ describe('DELETE /api/trips/[tripId]', () => {
 
     expect(body.error).toBe(`Deze reis heeft 1 boeking${REFUSAL_SUFFIX}`);
     expect(body.booking_count).toBe(1);
+  });
+
+  it('answers in the language of the request', async () => {
+    activeBookingCount = 2;
+    requestLocaleMock.mockResolvedValueOnce('en');
+
+    const body = await (await callDelete()).json();
+
+    expect(body.code).toBe('TRIP_HAS_BOOKINGS');
+    expect(body.error).toMatch(/^This trip has 2 bookings and therefore cannot be deleted\./);
   });
 
   it('counts all bookings of the trip, cancelled included', async () => {

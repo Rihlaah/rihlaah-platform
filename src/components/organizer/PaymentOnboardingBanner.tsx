@@ -1,10 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import { isMollieOnboardingIncomplete } from '@/lib/services/payment/online-payment-availability';
-import { MOLLIE_NOT_READY_BANNER } from '@/lib/utils/mollie-connect-error-copy';
-import { STRIPE_NOT_READY_BANNER } from '@/lib/utils/stripe-connect-copy';
 import { useOrganization } from '@/hooks/queries/useOrganizations';
 import { useStripeConnectStatus } from '@/hooks/queries/useStripeConnectStatus';
 
@@ -13,6 +12,7 @@ import type { Organization } from '@/lib/types';
 const ORGANIZATION_PAGE = '/dashboard/organisator/mijn-organisatie';
 
 function OnboardingAlert({ message, testId }: { message: string; testId: string }) {
+  const translate = useTranslations('organization.payments.banner');
   return (
     <div
       role="alert"
@@ -21,25 +21,31 @@ function OnboardingAlert({ message, testId }: { message: string; testId: string 
     >
       <p className="font-medium">{message}</p>
       <Link href={ORGANIZATION_PAGE} className="font-medium underline">
-        Naar Mijn organisatie
+        {translate('goToOrganization')}
       </Link>
     </div>
   );
 }
 
 function StripeOnboardingBanner({ organization }: { organization: Organization }) {
+  const translate = useTranslations('organization.payments.banner');
   const state = useStripeConnectStatus(organization);
   if (state !== 'incomplete') {
     return null;
   }
-  return <OnboardingAlert message={STRIPE_NOT_READY_BANNER} testId="stripe-onboarding-banner" />;
+  return (
+    <OnboardingAlert message={translate('stripeNotReady')} testId="stripe-onboarding-banner" />
+  );
 }
 
 function MollieOnboardingBanner({ organization }: { organization: Organization }) {
+  const translate = useTranslations('organization.payments.banner');
   if (!isMollieOnboardingIncomplete(organization)) {
     return null;
   }
-  return <OnboardingAlert message={MOLLIE_NOT_READY_BANNER} testId="mollie-onboarding-banner" />;
+  return (
+    <OnboardingAlert message={translate('mollieNotReady')} testId="mollie-onboarding-banner" />
+  );
 }
 
 /** Dashboard banner while the organization's payment processor cannot take payments yet. */

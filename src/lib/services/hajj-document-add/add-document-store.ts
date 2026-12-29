@@ -2,23 +2,18 @@ import 'server-only';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import type { MainBookerDocumentColumn } from './add-document-kinds';
+import type { PersonDocumentColumn } from './add-document-kinds';
 
-// Card #683, "Document toevoegen": the only writes of the organiser dashboard. They run with the
-// service role (an organiser may never set these columns, finding F7), and only after the service
-// checked as the signed-in organiser that the registration is theirs. Errors never carry a path.
+// Card #683/#770: the writes of the organiser's documents. They run with the service role (an
+// organiser may never set these columns, finding F7), and only after the service checked as the
+// signed-in organiser that the registration is theirs. Errors never carry a path.
 
 const ENSURE_DRAFT_RPC = 'rpc_ensure_hajj_registration_draft';
 const REGISTRATION_NOT_FOUND = 'REGISTRATION_NOT_FOUND';
-const PERSONS_TABLE = 'hajj_registration_persons';
 
 export interface AddDocumentTarget {
   registrationId: string;
   organizationId: string;
-}
-
-interface ColumnTarget extends AddDocumentTarget {
-  column: MainBookerDocumentColumn;
 }
 
 function failed(action: string, error: { code?: string }): Error {
@@ -46,39 +41,43 @@ export async function ensureRegistrationDraft(
   return typeof data === 'string' ? data : null;
 }
 
-/**
- * Sets the main booker's column in ONE statement that only matches while it is still empty, so of
- * two organisers at once exactly one wins. True when this call won.
- */
-export async function claimMainBookerDocument(
-  target: ColumnTarget & { path: string },
-): Promise<boolean> {
+export interface PersonDocumentTarget extends AddDocumentTarget {
+  personId: string;
+  column: PersonDocumentColumn;
+  path: string;
+}
+
+/** False when the person is no longer one of this registration. */
+export async function setPersonDocument(target: PersonDocumentTarget): Promise<boolean> {
   const { data, error } = await getSupabaseAdmin()
-    .from(PERSONS_TABLE)
+    .from('hajj_registration_persons')
     .update({ [target.column]: target.path })
     .eq('registration_id', target.registrationId)
     .eq('organization_id', target.organizationId)
-    .eq('is_main_applicant', true)
-    .is(target.column, null)
+    .eq('id', target.personId)
     .select('id');
   if (error) {
-    throw failed('claiming the document column', error);
+    throw failed('setting the document column', error);
   }
   return (data?.length ?? 0) > 0;
 }
 
-/** The main booker's current value of the column (a path; never sent to the browser). */
-export async function readMainBookerDocumentPath(target: ColumnTarget): Promise<string | null> {
+/** False when the registration was converted meanwhile: a converted one is never changed. */
+export async function setNusukConfirmation(
+  target: AddDocumentTarget & { path: string },
+): Promise<boolean> {
   const { data, error } = await getSupabaseAdmin()
-    .from(PERSONS_TABLE)
-    .select(target.column)
-    .eq('registration_id', target.registrationId)
+    .from('hajj_registrations')
+    .update({
+      nusuk_confirmation_path: target.path,
+      nusuk_confirmation_uploaded_at: new Date().toISOString(),
+    })
+    .eq('id', target.registrationId)
     .eq('organization_id', target.organizationId)
-    .eq('is_main_applicant', true)
-    .maybeSingle();
+    .neq('status', 'converted')
+    .select('id');
   if (error) {
-    throw failed('reading the document column', error);
+    throw failed('setting the confirmation', error);
   }
-  const row = data as Record<string, string | null> | null;
-  return row?.[target.column] ?? null;
+  return (data?.length ?? 0) > 0;
 }

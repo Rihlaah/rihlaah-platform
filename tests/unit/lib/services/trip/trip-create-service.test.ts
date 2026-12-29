@@ -116,6 +116,7 @@ function baseFormData() {
     trip_name: 'Umrah Regres Test',
     trip_code: 'UMR_INITIAL',
     day_count: 21,
+    type: 'umrah' as const,
     status: 'planned' as const,
     start_date: '2099-09-01',
     end_date: '2099-09-21',
@@ -657,5 +658,79 @@ describe('card #662: trip name (slug) conflicts', () => {
 
     expect(result.trip?.id).toBe('trip-1');
     expect(calls.filter((c) => c.table === 'trips' && c.op === 'insert')).toHaveLength(2);
+  });
+});
+
+// Card #766: a Hajj trip is only for an organisation with the Hajj module on.
+describe('trip type (card #766)', () => {
+  const ORGANIZATION_SELECT = 'organizations:select:single:false';
+  const MODULE_OFF_MESSAGE =
+    'De Hadj-module staat uit voor deze organisatie. Een Hadj-reis aanmaken kan daarom niet.';
+
+  function moduleFlag(enabled: boolean): void {
+    responses[ORGANIZATION_SELECT] = () => ({ data: { hajj_enabled: enabled }, error: null });
+  }
+
+  async function create(type: 'umrah' | 'hajj') {
+    const { createTrip } = await importService();
+    return createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: { ...baseFormData(), type },
+    });
+  }
+
+  function tripInserts() {
+    return calls.filter((c) => c.table === 'trips' && c.op === 'insert');
+  }
+
+  beforeEach(() => {
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+  });
+
+  it('writes the type of a Hajj trip when the module is on', async () => {
+    moduleFlag(true);
+
+    const result = await create('hajj');
+
+    expect(result.trip).toBeDefined();
+    expect(tripInserts()[0]?.payload?.type).toBe('hajj');
+    const read = calls.find((c) => c.table === 'organizations');
+    expect(read?.filters).toEqual({ id: ORG_ID });
+  });
+
+  it('writes an Umrah trip without reading the module flag', async () => {
+    await create('umrah');
+
+    expect(tripInserts()[0]?.payload?.type).toBe('umrah');
+    expect(calls.some((c) => c.table === 'organizations')).toBe(false);
+  });
+
+  it('refuses a Hajj trip when the module is off, without writing', async () => {
+    moduleFlag(false);
+
+    const result = await create('hajj');
+
+    expect(result).toEqual({ validationError: MODULE_OFF_MESSAGE, validationStatus: 403 });
+    expect(tripInserts()).toHaveLength(0);
+  });
+
+  it('fails when the module flag cannot be read', async () => {
+    responses[ORGANIZATION_SELECT] = () => ({ data: null, error: { message: 'timeout' } });
+
+    await expect(create('hajj')).rejects.toThrow('timeout');
+    expect(tripInserts()).toHaveLength(0);
+  });
+
+  it('answers the same refusal when the database refuses the module', async () => {
+    moduleFlag(true);
+    responses[TRIPS_INSERT] = () => ({
+      data: null,
+      error: { code: 'P0001', message: 'HAJJ_MODULE_DISABLED' },
+    });
+
+    const result = await create('hajj');
+
+    expect(result).toEqual({ validationError: MODULE_OFF_MESSAGE, validationStatus: 403 });
   });
 });

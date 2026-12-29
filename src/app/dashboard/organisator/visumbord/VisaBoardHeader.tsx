@@ -2,6 +2,8 @@
 
 import { Search } from 'lucide-react';
 
+import { useVisaText } from '@/hooks/useVisaText';
+
 interface VisaBoardHeaderProps {
   search: string;
   onSearchChange: (value: string) => void;
@@ -16,6 +18,7 @@ function AttentionToggle({
   checked: boolean;
   onChange: (value: boolean) => void;
 }) {
+  const { translate } = useVisaText();
   return (
     <button
       type="button"
@@ -31,11 +34,11 @@ function AttentionToggle({
       >
         <span
           className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
-            checked ? 'translate-x-4' : 'translate-x-0.5'
+            checked ? 'translate-x-4 rtl:-translate-x-4' : 'translate-x-0.5 rtl:-translate-x-0.5'
           }`}
         />
       </span>
-      Alleen aandachtspunten
+      {translate('attentionOnly')}
     </button>
   );
 }
@@ -46,25 +49,23 @@ export default function VisaBoardHeader({
   attentionOnly,
   onAttentionOnlyChange,
 }: VisaBoardHeaderProps) {
+  const { translate } = useVisaText();
   return (
     <div className="mb-6 flex flex-col gap-4 rounded-xl bg-white p-6 shadow-sm lg:flex-row lg:items-center lg:justify-between">
       <div className="max-w-2xl">
-        <h1 className="text-3xl font-bold text-gray-900">Visumbord</h1>
-        <p className="mt-2 text-sm text-gray-600">
-          Overzicht van de visumstatus van alle pelgrims op geplande reizen. Sleep een pelgrim naar
-          de juiste kolom om de status te wijzigen.
-        </p>
+        <h1 className="text-3xl font-bold text-gray-900">{translate('title')}</h1>
+        <p className="mt-2 text-sm text-gray-600">{translate('intro')}</p>
       </div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <label className="relative block">
-          <span className="sr-only">Zoek pelgrim</span>
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <span className="sr-only">{translate('searchLabel')}</span>
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
             type="search"
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Zoek pelgrim…"
-            className="w-full rounded-lg border border-gray-300 py-2 pr-3 pl-9 text-sm focus:ring-2 focus:ring-yellow-400 focus:outline-none sm:w-64"
+            placeholder={translate('searchPlaceholder')}
+            className="w-full rounded-lg border border-gray-300 py-2 ps-9 pe-3 text-sm focus:ring-2 focus:ring-yellow-400 focus:outline-none sm:w-64"
           />
         </label>
         <AttentionToggle checked={attentionOnly} onChange={onAttentionOnlyChange} />

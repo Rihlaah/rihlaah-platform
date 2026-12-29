@@ -37,7 +37,7 @@ describe('checkPasfotoBackground', () => {
   it('warns for a dark background', () => {
     const result = checkPasfotoBackground(syntheticPhoto(() => 90));
     expect(result.warning).toBe(
-      'Uw achtergrond lijkt niet wit of effen; Nusuk kan de foto weigeren.',
+      'Je achtergrond lijkt niet wit of effen; Nusuk kan de foto weigeren.',
     );
   });
 

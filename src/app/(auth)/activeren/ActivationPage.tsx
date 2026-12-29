@@ -24,6 +24,7 @@ function renderState(flow: ActivationFlow) {
     case 'valid':
       return (
         <ActivationValidView
+          token={flow.token}
           displayName={state.displayName}
           appOnly={state.appOnly}
           error={error}
@@ -40,6 +41,7 @@ function renderState(flow: ActivationFlow) {
           reason={state.reason}
           error={error}
           busy={busy}
+          captcha={flow.captcha}
           onResend={() => void flow.requestNewLink()}
         />
       );
@@ -48,7 +50,7 @@ function renderState(flow: ActivationFlow) {
     case 'used':
       return <UsedView appOnly={state.appOnly} />;
     case 'unavailable':
-      return <UnavailableView message={state.message} />;
+      return <UnavailableView messageKey={state.messageKey} onRetry={flow.retry} />;
     default:
       return <InvalidView />;
   }

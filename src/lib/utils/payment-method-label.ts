@@ -1,57 +1,73 @@
-// Dutch display label for a booking's payment method/provider, shown in the
+// Display label for a booking's payment method/provider, shown in the
 // booking overview of the success and cancel pages. Moved verbatim out of
 // BookingSuccessPage.tsx so both pages label payments the same way.
+// Card #703: the label comes from the `public.paymentMethods` catalog; without
+// a translator it is the Dutch one (organizer statistics, custom templates).
+
+import { dutchText } from '@/lib/i18n/dutch-text';
+
+import type { Translate } from '@/lib/i18n/translate';
 
 export interface PaymentMethodSource {
   payment_method: string | null;
   payment_provider: string | null;
 }
 
-const PAYMENT_METHOD_MAP: Record<string, string> = {
-  full: 'Volledig betaald',
-  deposit: 'Aanbetaling',
-  cash: 'Contant betalen op kantoor',
+const dutchLabels = dutchText('public.paymentMethods');
+
+// Stored value -> catalog key.
+const PAYMENT_METHOD_KEYS: Record<string, string> = {
+  full: 'full',
+  deposit: 'deposit',
+  cash: 'cash',
   // Stripe orgs: Checkout shows the methods enabled on the connected account.
-  online: 'Online betalen',
-  ideal: 'iDEAL',
-  bancontact: 'Bancontact',
-  credit_card: 'Creditcard',
+  online: 'online',
+  ideal: 'ideal',
+  bancontact: 'bancontact',
+  credit_card: 'creditCard',
   // Mollie's method key (card #309).
-  creditcard: 'Creditcard',
-  credit_debit: 'Creditcard',
-  card: 'Creditcard',
-  sofort: 'Sofort',
-  giropay: 'Giropay',
-  eps: 'EPS',
-  p24: 'Przelewy24',
-  sepa_debit: 'SEPA Direct Debit',
+  creditcard: 'creditCard',
+  credit_debit: 'creditCard',
+  card: 'creditCard',
+  sofort: 'sofort',
+  giropay: 'giropay',
+  eps: 'eps',
+  p24: 'p24',
+  sepa_debit: 'sepaDebit',
 };
 
-export function formatPaymentMethod(paymentMethod: string | null): string {
+export function formatPaymentMethod(
+  paymentMethod: string | null,
+  labels: Translate = dutchLabels,
+): string {
   if (!paymentMethod) {
-    return 'Onbekend';
+    return labels('unknown');
   }
 
   const method = paymentMethod.toLowerCase();
-  if (PAYMENT_METHOD_MAP[method]) {
-    return PAYMENT_METHOD_MAP[method];
+  if (PAYMENT_METHOD_KEYS[method]) {
+    return labels(PAYMENT_METHOD_KEYS[method]);
   }
 
-  for (const [key, value] of Object.entries(PAYMENT_METHOD_MAP)) {
+  for (const [key, labelKey] of Object.entries(PAYMENT_METHOD_KEYS)) {
     if (method.includes(key)) {
-      return value;
+      return labels(labelKey);
     }
   }
 
   return paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1);
 }
 
-export function resolveDisplayPaymentMethod(booking: PaymentMethodSource, method?: string): string {
+export function resolveDisplayPaymentMethod(
+  booking: PaymentMethodSource,
+  method?: string,
+  labels: Translate = dutchLabels,
+): string {
   if (method === 'cash') {
-    return 'Contant betalen op kantoor';
+    return labels('cash');
   }
 
   return booking.payment_provider
-    ? formatPaymentMethod(booking.payment_provider)
-    : formatPaymentMethod(booking.payment_method);
+    ? formatPaymentMethod(booking.payment_provider, labels)
+    : formatPaymentMethod(booking.payment_method, labels);
 }

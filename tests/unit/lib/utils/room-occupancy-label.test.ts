@@ -4,10 +4,12 @@ import {
   bedlessPersonTypeLabels,
   buildBedlessOccupancySuffix,
   countBedOccupants,
+  countBedsTaken,
+  countRoomGuides,
   personTypeSingularName,
 } from '@/lib/utils/room-occupancy-label';
 
-import type { RoomAssignment } from '@/lib/types';
+import type { RoomAssignment, RoomGuideAssignment } from '@/lib/types';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 /**
@@ -62,6 +64,64 @@ describe('countBedOccupants', () => {
 
   it('counts nothing for an empty room', () => {
     expect(countBedOccupants([])).toBe(0);
+  });
+});
+
+const TWO_PILGRIMS_AND_A_GUIDE = 3;
+
+function guideAssignment(guideId: string): RoomGuideAssignment {
+  return {
+    id: `guide-assignment-${guideId}`,
+    guide_id: guideId,
+    assigned_at: '2026-12-13T00:00:00Z',
+  };
+}
+
+// Card #680: a guide placed in a room takes a bed, like a bed-taking pilgrim.
+describe('countRoomGuides', () => {
+  it('counts the guides placed in the room', () => {
+    const room = { guide_assignments: [guideAssignment('g1'), guideAssignment('g2')] };
+
+    expect(countRoomGuides(room)).toBe(2);
+  });
+
+  it('is zero for a room without guide assignments, also when the key is missing', () => {
+    expect(countRoomGuides({ guide_assignments: [] })).toBe(0);
+    expect(countRoomGuides({})).toBe(0);
+  });
+});
+
+describe('countBedsTaken', () => {
+  it('is the bed-taking pilgrims plus the guides', () => {
+    const room = {
+      assignments: [assignment('p1', '3-persoons'), assignment('p2', '3-persoons')],
+      guide_assignments: [guideAssignment('g1')],
+    };
+
+    expect(countBedsTaken(room)).toBe(TWO_PILGRIMS_AND_A_GUIDE);
+  });
+
+  it('does not count a bedless pilgrim, but still counts the guide', () => {
+    const room = {
+      assignments: [assignment('baby', null)],
+      guide_assignments: [guideAssignment('g1')],
+    };
+
+    expect(countBedsTaken(room)).toBe(1);
+  });
+
+  it('equals the bed-taking pilgrims when no guide is placed', () => {
+    const room = { assignments: [assignment('p1', '2-persoons'), assignment('p2', null)] };
+
+    expect(countBedsTaken(room)).toBe(countBedOccupants(room.assignments));
+  });
+
+  it('counts a room that holds only guides', () => {
+    expect(countBedsTaken({ guide_assignments: [guideAssignment('g1')] })).toBe(1);
+  });
+
+  it('is zero for an empty room', () => {
+    expect(countBedsTaken({})).toBe(0);
   });
 });
 

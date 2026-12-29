@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 
 import { createCookieUserClientFor, resolveOrganizerCaller } from '@/lib/auth/organizer-caller';
 import { canActAsOrganizer } from '@/lib/auth/platform-access';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 const HTTP_BAD_REQUEST = 400;
@@ -53,7 +54,10 @@ async function verifyOrganizationExists(organizationId: string): Promise<void> {
     .single();
 
   if (error) {
-    throw new StripeConnectError('Organization not found', HTTP_NOT_FOUND);
+    throw new StripeConnectError(
+      await serverMessage('errors.organizationNotFound'),
+      HTTP_NOT_FOUND,
+    );
   }
 }
 
@@ -124,23 +128,30 @@ interface OnboardUrlResult {
   expiresAt: number;
 }
 
-async function fetchUserOrganization(authUserId: string): Promise<{
+async function fetchUserOrganization(
+  authUserId: string,
+  requestedOrganizationId?: string | null,
+): Promise<{
   organizationId: string;
   actorId: string | null;
 }> {
   const userClient = await createCookieUserClientFor(authUserId);
-  const caller = await resolveOrganizerCaller(userClient, authUserId);
+  const caller = await resolveOrganizerCaller(userClient, authUserId, requestedOrganizationId);
 
   if (!caller) {
-    throw new StripeConnectError('Unauthorized - User not found in database', HTTP_UNAUTHORIZED);
+    throw new StripeConnectError(await serverMessage('access.userNotFound'), HTTP_UNAUTHORIZED);
   }
 
   if (!canActAsOrganizer(caller.roles)) {
-    throw new StripeConnectError('Unauthorized - Organizer access required', HTTP_FORBIDDEN);
+    throw new StripeConnectError(await serverMessage('access.organizerRequired'), HTTP_FORBIDDEN);
   }
 
   if (!caller.organizationId) {
-    throw new StripeConnectError('No organization found for this user', HTTP_BAD_REQUEST);
+    throw new StripeConnectError(await serverMessage('access.noOrganization'), HTTP_BAD_REQUEST);
+  }
+
+  if (requestedOrganizationId && requestedOrganizationId !== caller.organizationId) {
+    throw new StripeConnectError(await serverMessage('access.organizerRequired'), HTTP_FORBIDDEN);
   }
 
   return { organizationId: caller.organizationId, actorId: caller.actorId };
@@ -205,11 +216,16 @@ function buildOnboardingUrls(params: { baseUrl: string; organizationId: string }
 
 export async function generateOnboardUrl(params: {
   userContext: OnboardUserContext;
+  /** The company on screen; an organizer of several companies needs it (card #818). */
+  requestedOrganizationId?: string | null;
   baseUrl: string;
 }): Promise<OnboardUrlResult> {
   const stripe = createStripeClient();
 
-  const { organizationId, actorId } = await fetchUserOrganization(params.userContext.authUserId);
+  const { organizationId, actorId } = await fetchUserOrganization(
+    params.userContext.authUserId,
+    params.requestedOrganizationId,
+  );
 
   const connectedAccountId = await getOrCreateStripeAccount({
     organizationId,

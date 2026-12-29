@@ -20,7 +20,10 @@ type LoadedBookingData = Parameters<typeof buildCustomCancelTemplateProps>[0];
 // departure rule (card #563) does not make these tests depend on the clock.
 const BEFORE_DEPARTURE = new Date('2026-10-30T12:00:00Z');
 
-function loadedData(overrides: Partial<LoadedBookingData['booking']> = {}): LoadedBookingData {
+function loadedData(
+  overrides: Partial<LoadedBookingData['booking']> = {},
+  balance: LoadedBookingData['balance'] = null,
+): LoadedBookingData {
   return {
     booking: {
       id: 'booking-1',
@@ -56,6 +59,7 @@ function loadedData(overrides: Partial<LoadedBookingData['booking']> = {}): Load
     orgSettings: null,
     tripSettings: null,
     processorSettings: null,
+    balance,
   };
 }
 
@@ -105,11 +109,20 @@ describe('buildCustomCancelTemplateProps', () => {
   });
 
   it('reports the deposit as paid once the deposit has been paid', () => {
-    const { booking } = buildCustomCancelTemplateProps(
-      loadedData({ payment_method: 'full', payment_status: 'deposit_paid' }),
+    const depositPaid = {
+      total_amount: 5190,
+      received: 1000,
+      refunded: 0,
+      refund_pending: 0,
+      net_paid: 1000,
+      balance: 4190,
+    };
+    const props = buildCustomCancelTemplateProps(
+      loadedData({ payment_method: 'full', payment_status: 'deposit_paid' }, depositPaid),
     );
 
-    expect(booking.paidAmount).toBe(1000);
+    expect(props.booking.paidAmount).toBe(1000);
+    expect(props.amountDue).toBe(4190);
   });
 
   it('hides the methods a Mollie organization has not activated', () => {

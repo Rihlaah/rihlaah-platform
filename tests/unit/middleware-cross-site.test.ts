@@ -15,6 +15,7 @@ const getUser = vi.fn();
 vi.mock('@supabase/ssr', () => ({
   createServerClient: () => ({
     auth: {
+      getSession: async () => ({ data: { session: null } }),
       getUser: async () => {
         getUser();
         return { data: { user: { id: 'auth-user-1' } }, error: null };
@@ -24,7 +25,10 @@ vi.mock('@supabase/ssr', () => ({
     rpc: async (name: string) => ({ data: name === 'is_user_active' ? true : null, error: null }),
     from: () => ({
       select: () => ({
-        eq: async () => ({ data: [{ role: ['organizer'], status: 'active' }], error: null }),
+        eq: async () => ({
+          data: [{ role: ['organizer'], login_app_id: null, status: 'active' }],
+          error: null,
+        }),
       }),
     }),
   }),

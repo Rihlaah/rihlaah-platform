@@ -24,6 +24,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/services/hajj-registration/public-season-gate', () => ({
   loadPublishedHajjSeason: mocks.loadPublishedHajjSeason,
 }));
+vi.mock('@/lib/i18n/server/public-page-locale', () => ({
+  // Card #703: no organisation lookup here; a request without a language signal is Dutch.
+  readPublicPageLocaleFacts: async () => ({ forceDutch: false, organizationDefault: null }),
+}));
 vi.mock('@/lib/helpers/shared-rate-limit', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   consumeSharedRateLimit: mocks.consumeSharedRateLimit,
@@ -106,11 +110,50 @@ describe('POST registrations', () => {
     expect((await register()).status).toBe(201);
   });
 
+  it('accepts a named failed photo and logs it without personal data', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const body = hajjShortPayload({ photo_path: null, photos_failed: ['photo_path'] });
+    expect((await register(body)).status).toBe(201);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('without a required photo'), {
+      organization: 'umrah-travel',
+      season: 'hadj-mei-2027',
+      fields: ['photo_path'],
+      host: null,
+    });
+    warn.mockRestore();
+  });
+
+  it('refuses a missing photo that is not named', async () => {
+    const { status, body } = await register(
+      hajjShortPayload({ photo_path: null, photos_failed: ['passport_path'] }),
+    );
+    expect(status).toBe(422);
+    expect(body).toMatchObject({ fields: { photo_path: expect.any(String) } });
+    expect(mocks.submitHajjRegistration).not.toHaveBeenCalled();
+  });
+
   it('answers 409 DUPLICATE with the decision #28 text', async () => {
     mocks.submitHajjRegistration.mockResolvedValue({ kind: 'duplicate' });
     const { status, body } = await register();
     expect(status).toBe(409);
     expect(body).toMatchObject({ code: 'DUPLICATE', error: expect.stringMatching(/al geregistreerd/) });
+  });
+
+  it('puts a used passport number at its field, without saying who holds it', async () => {
+    mocks.submitHajjRegistration.mockResolvedValue({
+      kind: 'duplicate',
+      passport: { number: 'NX1234567', name: 'Aisha Jansen' },
+    });
+    const { status, body } = await register();
+    expect(status).toBe(409);
+    expect(body).toEqual({
+      code: 'DUPLICATE',
+      error:
+        'Het paspoortnummer NX1234567 van Aisha Jansen is al gebruikt voor dit seizoen. Controleer het nummer. Je ingevulde gegevens staan er nog.',
+      fields: {
+        passport_number: 'Dit paspoortnummer is al gebruikt voor dit seizoen. Controleer het nummer.',
+      },
+    });
   });
 
   it('answers 422 DRAFT_EXPIRED for an expired or foreign draft', async () => {
@@ -179,14 +222,21 @@ describe('POST drafts/[draftId]/upload', () => {
     params: Promise.resolve({ org: 'umrah-travel', season: '2027', draftId: HAJJ_DRAFT_ID }),
   };
 
-  function uploadRequest(fields: { kind?: string; personKey?: string; token?: string } = {}) {
+  // `token: null` leaves the header out; `field` sends the token in the form as well.
+  function uploadRequest(
+    fields: { kind?: string; personKey?: string; token?: string | null; field?: string } = {},
+  ) {
     const form = new FormData();
     form.append('kind', fields.kind ?? 'pasfoto');
     form.append('person_key', fields.personKey ?? '0');
     form.append('file', new File([new Uint8Array([1, 2, 3])], 'pasfoto.png', { type: 'image/png' }));
+    if (fields.field !== undefined) {
+      form.append('draft_token', fields.field);
+    }
+    const token = fields.token === undefined ? HAJJ_DRAFT_TOKEN : fields.token;
     return new NextRequest(`${BASE}/drafts/${HAJJ_DRAFT_ID}/upload`, {
       method: 'POST',
-      headers: { 'x-draft-token': fields.token ?? HAJJ_DRAFT_TOKEN },
+      headers: { host: 'site.test', ...(token === null ? {} : { 'x-draft-token': token }) },
       body: form,
     });
   }
@@ -227,4 +277,60 @@ describe('POST drafts/[draftId]/upload', () => {
     const response = await upload.POST(uploadRequest(), uploadParams);
     expect(((await response.json()) as { error: string }).error).toBe('Dit is geen PNG.');
   });
+
+  const usedToken = () => mocks.isUsableHajjDraft.mock.calls[0][0].token as string;
+
+  it('reads the token from the form field without a header', async () => {
+    const request = uploadRequest({ token: null, field: HAJJ_DRAFT_TOKEN });
+    expect((await upload.POST(request, uploadParams)).status).toBe(200);
+    expect(usedToken()).toBe(HAJJ_DRAFT_TOKEN);
+  });
+
+  it('prefers the form field over the header', async () => {
+    const request = uploadRequest({ token: 'b'.repeat(48), field: HAJJ_DRAFT_TOKEN });
+    expect((await upload.POST(request, uploadParams)).status).toBe(200);
+    expect(usedToken()).toBe(HAJJ_DRAFT_TOKEN);
+  });
+
+  it('refuses and logs, without the token, an upload that has none', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const response = await upload.POST(uploadRequest({ token: null }), uploadParams);
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(response.status).toBe(422);
+    expect(body.code).toBe('INVALID');
+    expect(body).not.toHaveProperty('reason');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('no draft token'), {
+      organization: 'umrah-travel',
+      season: 'hadj-mei-2027',
+      host: 'site.test',
+    });
+    warn.mockRestore();
+  });
+
+  it('answers an expired draft when only the field carries the token', async () => {
+    mocks.isUsableHajjDraft.mockResolvedValue(false);
+    const request = uploadRequest({ token: null, field: HAJJ_DRAFT_TOKEN });
+    const response = await upload.POST(request, uploadParams);
+    expect(((await response.json()) as { code: string }).code).toBe('DRAFT_EXPIRED');
+  });
+
+  it('refuses a malformed token in the field', async () => {
+    const request = uploadRequest({ token: null, field: 'nope' });
+    expect((await upload.POST(request, uploadParams)).status).toBe(422);
+    expect(mocks.uploadHajjDraftDocument).not.toHaveBeenCalled();
+  });
+
+  it('marks a refused picture as such, and nothing else', async () => {
+    mocks.uploadHajjDraftDocument.mockResolvedValueOnce({
+      ok: false,
+      reason: 'invalid_file',
+      message: 'Dit is geen PNG.',
+    });
+    const refused = await upload.POST(uploadRequest(), uploadParams);
+    expect(await refused.json()).toMatchObject({ code: 'INVALID', reason: 'invalid_file' });
+    mocks.uploadHajjDraftDocument.mockResolvedValueOnce({ ok: false, reason: 'storage' });
+    const failed = await upload.POST(uploadRequest(), uploadParams);
+    expect(await failed.json()).not.toHaveProperty('reason');
+  });
+
 });

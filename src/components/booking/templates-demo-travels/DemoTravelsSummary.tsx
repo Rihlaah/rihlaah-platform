@@ -1,30 +1,17 @@
 'use client';
 
-// Demo Travels checkout template (demotravel.nl look).
+// Demo Travel checkout template: the navy "Uw selectie" panel of the demotravel.nl checkout.
 // Not related to the Celebrity Holidays Hadj `CelebrityHolidaysHadj*` files under templates/.
 
 import { activePersonTypes, type PersonTypeConfig } from '@/lib/types/person-type';
 import { buildExtraSelectionKey } from '@/lib/utils/booking-extra-key';
 import { formatDateDutch } from '@/lib/utils/date-utils';
+import { roomQuantityLabel } from '@/lib/utils/demo-travel-checkout-display';
 // Exported, non-JSX room-name helper; see DemoTravelsSelectionSections.tsx.
 import { formatRoomTypeName } from '@/components/booking/templates/CelebrityHolidaysHadjUi';
 
-import {
-  DTS_BUTTON_STYLE,
-  DTS_COLORS,
-  DTS_FONT_SIZES,
-  DTS_GHOST_BUTTON_CLASS,
-  DTS_INPUT_CLASS,
-  DTS_SECONDARY_PILL_CLASS,
-  DTS_UPPERCASE_LABEL_STYLE,
-} from './DemoTravelsTheme';
-import {
-  DemoTravelsCard,
-  DemoTravelsCardTitle,
-  FieldError,
-  formatEuro,
-  PrimaryBlockButton,
-} from './DemoTravelsUi';
+import { Icon } from './DemoTravelsIcons';
+import { formatEuro } from './DemoTravelsUi';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
 import type { DiscountValidationState } from '@/hooks/useDiscountValidation';
@@ -36,8 +23,10 @@ import {
 } from '@/app/(public)/book/[orgSlug]/[tripSlug]/bookingPriceUtils';
 
 type PaymentRegulation = 'full' | 'deposit';
+export type SummaryVariant = 'page' | 'sheet';
 
 export interface DemoTravelsSummaryProps {
+  variant: SummaryVariant;
   trip: { tripName: string; startDate: string; endDate: string; durationDays: number };
   selection: {
     personTypes: PersonTypeConfig[];
@@ -47,8 +36,9 @@ export interface DemoTravelsSummaryProps {
     extras: ExtraItem[];
     selectedExtras: Record<string, number>;
   };
-  // discountTotal = person-type discounts + the applied promo code.
-  pricing: { subTotal: number; discountTotal: number; total: number };
+  // discountTotal = person-type discounts + the applied promo code. `isPriced` is false until the
+  // persons and rooms add up; then the panel asks for a selection instead of showing zeros.
+  pricing: { subTotal: number; discountTotal: number; total: number; isPriced: boolean };
   payment: {
     depositEnabled: boolean;
     depositPercentage: number | null;
@@ -59,33 +49,41 @@ export interface DemoTravelsSummaryProps {
   // null hides the discount-code field.
   discount: DiscountValidationState | null;
   continuation: { canContinue: boolean; hint: string | null; onContinue: () => void };
+  onEdit: () => void;
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
 }
 
 type SummaryRow = [label: string, value: string];
 
-function SummaryGroup({ title, rows }: { title: string; rows: SummaryRow[] }) {
-  if (rows.length === 0) {
+function SummaryGroup(props: { title: string; rows: SummaryRow[]; onEdit?: () => void }) {
+  if (props.rows.length === 0) {
     return null;
   }
   return (
-    <div className="pt-3" style={{ borderTop: `1px solid ${DTS_COLORS.divider}` }}>
-      <div className="mb-1.5" style={{ ...DTS_UPPERCASE_LABEL_STYLE, color: DTS_COLORS.muted }}>
-        {title}
-      </div>
-      <div className="flex flex-col gap-1">
-        {rows.map(([label, value]) => (
-          <div
-            key={label + value}
-            className="flex justify-between gap-3"
-            style={{ fontSize: DTS_FONT_SIZES.small }}
+    <section className="summary-group">
+      {props.onEdit ? (
+        <div className="summary-group__head">
+          <h3 className="summary-group__title">{props.title}</h3>
+          <button
+            className="btn-text btn-text--sm summary__edit"
+            type="button"
+            onClick={props.onEdit}
           >
-            <span>{label}</span>
-            <span className="text-right">{value}</span>
+            Wijzig
+          </button>
+        </div>
+      ) : (
+        <h3 className="summary-group__title">{props.title}</h3>
+      )}
+      <dl className="summary-list">
+        {props.rows.map(([label, value]) => (
+          <div key={label + value} className="summary-row">
+            <dt>{label}</dt>
+            <dd>{value}</dd>
           </div>
         ))}
-      </div>
-    </div>
+      </dl>
+    </section>
   );
 }
 
@@ -106,7 +104,10 @@ function personRows({ selection }: DemoTravelsSummaryProps): SummaryRow[] {
 function roomRows({ selection }: DemoTravelsSummaryProps): SummaryRow[] {
   return selection.roomtypes
     .filter((room) => (selection.selectedRooms[room.id] || 0) > 0)
-    .map((room) => [formatRoomTypeName(room.room_type), `${selection.selectedRooms[room.id]}×`]);
+    .map((room) => [
+      formatRoomTypeName(room.room_type),
+      roomQuantityLabel(selection.selectedRooms[room.id]),
+    ]);
 }
 
 function extraRows({ selection }: DemoTravelsSummaryProps): SummaryRow[] {
@@ -122,19 +123,26 @@ function extraRows({ selection }: DemoTravelsSummaryProps): SummaryRow[] {
     ]);
 }
 
-function PriceRow(props: { label: string; value: string; emphasis?: 'total' | 'discount' }) {
-  const isTotal = props.emphasis === 'total';
+type PriceRowEmphasis = 'total' | 'discount' | 'strong';
+
+function PriceRow(props: { label: string; value: string; emphasis?: PriceRowEmphasis }) {
+  if (props.emphasis === 'total') {
+    return (
+      <div className="summary-total">
+        <dt>{props.label}</dt>
+        <dd>{props.value}</dd>
+      </div>
+    );
+  }
+  const className = {
+    discount: 'summary-row summary-row--discount',
+    strong: 'summary-row summary-row--strong step2-only',
+    none: 'summary-row',
+  }[props.emphasis ?? 'none'];
   return (
-    <div
-      className="flex justify-between gap-3"
-      style={{
-        fontSize: isTotal ? DTS_FONT_SIZES.total : DTS_FONT_SIZES.small,
-        fontWeight: isTotal ? 600 : 400,
-        color: props.emphasis === 'discount' ? DTS_COLORS.goldDark : 'inherit',
-      }}
-    >
-      <span>{props.label}</span>
-      <span>{props.value}</span>
+    <div className={className}>
+      <dt>{props.label}</dt>
+      <dd>{props.value}</dd>
     </div>
   );
 }
@@ -151,13 +159,10 @@ export function resolveDepositAmount(
   return (total * percentage) / 100;
 }
 
-function PricingRows({ pricing, payment, bookingStep }: DemoTravelsSummaryProps) {
+function PricedRows({ pricing, payment, bookingStep }: DemoTravelsSummaryProps) {
   const depositAmount = resolveDepositAmount(payment, pricing.total);
   return (
-    <div
-      className="flex flex-col gap-1.5 pt-3"
-      style={{ borderTop: `1px solid ${DTS_COLORS.divider}` }}
-    >
+    <dl className="summary-price__rows">
       <PriceRow label="Subtotaal" value={formatEuro(pricing.subTotal)} />
       {pricing.discountTotal > 0 && (
         <PriceRow
@@ -174,29 +179,52 @@ function PricingRows({ pricing, payment, bookingStep }: DemoTravelsSummaryProps)
         />
       )}
       {bookingStep === 2 && depositAmount !== null && (
-        <PriceRow label="Nu te betalen:" value={formatEuro(depositAmount)} emphasis="total" />
+        <PriceRow label="Nu te betalen:" value={formatEuro(depositAmount)} emphasis="strong" />
+      )}
+    </dl>
+  );
+}
+
+function PriceBlock(props: DemoTravelsSummaryProps) {
+  return (
+    <div
+      className="summary-price"
+      data-quote={props.pricing.isPriced ? 'ready' : 'idle'}
+      aria-live="polite"
+    >
+      {props.pricing.isPriced ? (
+        <PricedRows {...props} />
+      ) : (
+        <p className="summary-price__hint">Kies personen en kamers om de prijs te zien.</p>
       )}
     </div>
   );
 }
 
-function RegulationOption(
+function DepositOption(
   props: DemoTravelsSummaryProps & { value: PaymentRegulation; label: string },
 ) {
-  const { payment } = props;
+  const { payment, variant } = props;
+  const name = variant === 'page' ? 'paymentRegulation' : 'paymentRegulation-sheet';
   return (
-    <label className="flex cursor-pointer items-center gap-2">
+    <label className="choice choice--compact">
       <input
+        className="choice__input"
         type="radio"
-        name="dts-payment-regulation"
+        name={name}
+        value={props.value}
         checked={payment.paymentRegulation === props.value}
         onChange={() => {
           payment.setPaymentRegulation(props.value);
           props.trackEvent('interaction_payment_schedule', { method: props.value }).catch(() => {});
         }}
-        style={{ accentColor: DTS_COLORS.gold }}
       />
-      {props.label}
+      <span className="choice__body">
+        <span className="choice__title">{props.label}</span>
+      </span>
+      <span className="choice__check">
+        <Icon name="check" />
+      </span>
     </label>
   );
 }
@@ -206,95 +234,133 @@ function DepositChoice(props: DemoTravelsSummaryProps) {
     return null;
   }
   return (
-    <div className="flex flex-col gap-2" style={{ fontSize: DTS_FONT_SIZES.small }}>
-      <RegulationOption
+    <fieldset className="deposit step1-only">
+      <legend className="visually-hidden">Aanbetaling</legend>
+      <DepositOption
         {...props}
         value="deposit"
         label={`Aanbetaling (${props.payment.depositPercentage}%)`}
       />
-      <RegulationOption {...props} value="full" label="Volledig betalen" />
-    </div>
+      <DepositOption {...props} value="full" label="Volledig betalen" />
+    </fieldset>
   );
 }
 
-function DiscountField({ discount }: { discount: DiscountValidationState }) {
-  if (!discount.showDiscountInput) {
-    return (
-      <button
-        type="button"
-        className={DTS_GHOST_BUTTON_CLASS}
-        style={DTS_BUTTON_STYLE}
-        onClick={() => discount.setShowDiscountInput(true)}
-      >
-        Heb je een kortingscode?
-      </button>
-    );
+function DiscountFeedback({ id, discount }: { id: string; discount: DiscountValidationState }) {
+  const feedback = discount.discountError || discount.discountMessage;
+  if (!feedback) {
+    return null;
   }
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex gap-2">
-        <input
-          aria-label="Kortingscode"
-          className={`${DTS_INPUT_CLASS} min-w-0 flex-1`}
-          placeholder="Kortingscode"
-          value={discount.discountCode}
-          onChange={(event) => discount.setDiscountCode(event.target.value.toUpperCase())}
-        />
+    <p className="field__message discount__message" id={id}>
+      <Icon name={discount.discountError ? 'alert' : 'check'} />
+      <span>{feedback}</span>
+    </p>
+  );
+}
+
+function DiscountField({
+  variant,
+  discount,
+}: {
+  variant: SummaryVariant;
+  discount: DiscountValidationState;
+}) {
+  const errorId = `discount-error-${variant}`;
+  const hasFeedback = !!(discount.discountError || discount.discountMessage);
+  return (
+    <div
+      className={discount.showDiscountInput ? 'discount step1-only is-open' : 'discount step1-only'}
+    >
+      <button
+        className="btn-text discount__toggle"
+        type="button"
+        aria-expanded={discount.showDiscountInput}
+        onClick={() => discount.setShowDiscountInput(true)}
+      >
+        <Icon name="plus" />
+        <span>Heb je een kortingscode?</span>
+      </button>
+      <div className="discount__form">
+        <div className="field-group">
+          <label className={discount.discountError ? 'field field--error' : 'field'}>
+            <span className="field__label">Kortingscode</span>
+            <input
+              className="field__input"
+              type="text"
+              autoComplete="off"
+              value={discount.discountCode}
+              aria-invalid={discount.discountError ? true : undefined}
+              aria-describedby={hasFeedback ? errorId : undefined}
+              onChange={(event) => discount.setDiscountCode(event.target.value.toUpperCase())}
+            />
+          </label>
+        </div>
         <button
+          className="btn btn--secondary"
           type="button"
-          className={`${DTS_SECONDARY_PILL_CLASS} shrink-0 cursor-pointer rounded-2xl bg-transparent disabled:opacity-45`}
-          style={DTS_BUTTON_STYLE}
           disabled={discount.isValidating || !discount.discountCode.trim()}
           onClick={() => discount.handleApplyDiscount()}
         >
           {discount.isValidating ? 'Bezig...' : 'Pas toe'}
         </button>
+        <DiscountFeedback id={errorId} discount={discount} />
       </div>
-      <FieldError message={discount.discountError} />
-      {discount.discountMessage && (
-        <span style={{ fontSize: DTS_FONT_SIZES.helper, color: DTS_COLORS.goldDark }}>
-          {discount.discountMessage}
-        </span>
-      )}
     </div>
   );
 }
 
-function ContinueButton({ continuation }: DemoTravelsSummaryProps) {
+function ContinueAction({ continuation }: DemoTravelsSummaryProps) {
   return (
-    <div className="flex flex-col gap-2">
-      <PrimaryBlockButton disabled={!continuation.canContinue} onClick={continuation.onContinue}>
+    <div className="summary__actions step1-only">
+      <button
+        className="btn btn--primary btn--lg btn--block"
+        type="button"
+        disabled={!continuation.canContinue}
+        onClick={continuation.onContinue}
+      >
         Verder naar gegevens
-      </PrimaryBlockButton>
-      {continuation.hint && (
-        <p
-          className="m-0 text-center"
-          style={{ fontSize: DTS_FONT_SIZES.helper, color: DTS_COLORS.muted }}
-        >
-          {continuation.hint}
-        </p>
-      )}
+      </button>
+      {continuation.hint && <p className="summary__hint">{continuation.hint}</p>}
     </div>
   );
 }
 
-// "Uw selectie" sidebar: trip dates, the chosen persons/rooms/extras and the
-// price breakdown; on step 1 also the deposit choice, discount code and the
-// continue button.
-export default function DemoTravelsSummary(props: DemoTravelsSummaryProps) {
-  const isSelectionStep = props.bookingStep === 1;
+function SummaryContent(props: DemoTravelsSummaryProps) {
   return (
-    <DemoTravelsCard labelledBy="dts-summary" spacing="gap-4" elevation="medium">
-      <DemoTravelsCardTitle id="dts-summary">Uw selectie</DemoTravelsCardTitle>
-      <div style={{ fontSize: DTS_FONT_SIZES.body, fontWeight: 500 }}>{props.trip.tripName}</div>
-      <SummaryGroup title="Reisdata" rows={tripRows(props)} />
-      <SummaryGroup title="Personen" rows={personRows(props)} />
-      <SummaryGroup title="Kamers" rows={roomRows(props)} />
-      <SummaryGroup title="Extra's" rows={extraRows(props)} />
-      <PricingRows {...props} />
-      {isSelectionStep && <DepositChoice {...props} />}
-      {isSelectionStep && props.discount && <DiscountField discount={props.discount} />}
-      {isSelectionStep && <ContinueButton {...props} />}
-    </DemoTravelsCard>
+    <>
+      <div className="summary__head">
+        <h2 className="summary__title h3">Uw selectie</h2>
+        <p className="summary__trip">{props.trip.tripName}</p>
+      </div>
+      <div className="summary__body">
+        <SummaryGroup title="Reisdata" rows={tripRows(props)} />
+        <SummaryGroup title="Personen" rows={personRows(props)} onEdit={props.onEdit} />
+        <SummaryGroup title="Kamers" rows={roomRows(props)} onEdit={props.onEdit} />
+        <SummaryGroup title="Extra's" rows={extraRows(props)} onEdit={props.onEdit} />
+        <PriceBlock {...props} />
+        <DepositChoice {...props} />
+        {props.discount && <DiscountField variant={props.variant} discount={props.discount} />}
+      </div>
+      {props.bookingStep === 1 && <ContinueAction {...props} />}
+    </>
+  );
+}
+
+// "Uw selectie": what the visitor picked and what it costs. A navy panel in both themes.
+export default function DemoTravelsSummary(props: DemoTravelsSummaryProps) {
+  if (props.variant === 'sheet') {
+    return (
+      <div className="summary panel summary--sheet">
+        <SummaryContent {...props} />
+      </div>
+    );
+  }
+  return (
+    <div className="checkout__summary">
+      <aside className="summary panel" aria-label="Uw selectie">
+        <SummaryContent {...props} />
+      </aside>
+    </div>
   );
 }

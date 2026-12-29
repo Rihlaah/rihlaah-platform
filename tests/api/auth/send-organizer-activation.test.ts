@@ -2,6 +2,12 @@ import { NextRequest } from 'next/server';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// Card #703: the error text follows the language of the request.
+const requestLocaleMock = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/i18n/server/request-app-locale', () => ({
+  resolveRequestAppLocale: requestLocaleMock,
+}));
+
 const sendOrganizerActivationMock = vi.fn();
 const isOrganizerOfOrganizationMock = vi.fn();
 vi.mock('@/lib/services/auth/organizer-activation-service', () => ({
@@ -29,6 +35,7 @@ function makeRequest(body: unknown): NextRequest {
 }
 
 beforeEach(() => {
+  requestLocaleMock.mockResolvedValue('nl');
   sendOrganizerActivationMock.mockReset();
   isOrganizerOfOrganizationMock.mockReset();
   isOrganizerOfOrganizationMock.mockResolvedValue(true);
@@ -108,6 +115,19 @@ describe('TC-ONBOARD-003: POST /api/auth/send-organizer-activation', () => {
     expect(await response.json()).toEqual({ code: 'FORBIDDEN', error: 'Geen toegang.' });
     expect(sendOrganizerActivationMock).not.toHaveBeenCalled();
     expect(isOrganizerOfOrganizationMock).toHaveBeenCalledWith('someone@other-org.nl', 'org-1');
+  });
+
+  it.each([
+    ['en', 'No access.'],
+    ['ar', 'لا يوجد وصول.'],
+  ])('answers the refusal in the language of the request (%s)', async (locale, text) => {
+    requestLocaleMock.mockResolvedValue(locale);
+    isOrganizerOfOrganizationMock.mockResolvedValue(false);
+
+    const { POST } = await import('@/app/api/auth/send-organizer-activation/route');
+    const response = await POST(makeRequest({ email: 'someone@other-org.nl' }));
+
+    expect(await response.json()).toEqual({ code: 'FORBIDDEN', error: text });
   });
 
   it('returns 502 with a Dutch message when link generation fails', async () => {

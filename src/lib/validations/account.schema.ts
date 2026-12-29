@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { spokenLanguageListSchema } from '@/lib/spoken-languages/schema';
+
 import { emailSchema, uuidSchema } from './common.schema';
 
 // Card #587: bodies of the two server calls that add a person with a login
@@ -48,14 +50,39 @@ export const newPilgrimSchema = z.object({
   preferred_contact_method: optionalText,
   document_verification_status: z.enum(['Complete', 'Incomplete']),
   app_version: optionalText,
+  /** Card #735: spoken languages, first = main; the backend mirrors it into preferred_language. */
+  spoken_languages: spokenLanguageListSchema.optional(),
 });
 
 export type NewPilgrimInput = z.infer<typeof newPilgrimSchema>;
 
 export const addPilgrimSchema = z.object({
   organization_id: uuidSchema,
-  status: z.enum(['active', 'inactive']).default('inactive'),
   pilgrim: newPilgrimSchema,
 });
 
 export type AddPilgrimInput = z.infer<typeof addPilgrimSchema>;
+
+// Card #817: the mobile organizer section. No role field on purpose: the routes
+// fix it, and a new row is always active.
+const requiredText = text.trim().min(1);
+
+export const addMobileOrganizerSchema = z.object({
+  organization_id: uuidSchema,
+  first_name: requiredText,
+  last_name: requiredText,
+  email: emailSchema,
+  /** The organizer saw that the person's account in the company is not active. */
+  confirm_shared_access: z.boolean().default(false),
+});
+
+export type AddMobileOrganizerInput = z.infer<typeof addMobileOrganizerSchema>;
+
+export const mobileOrganizerStatusSchema = z.object({
+  organization_id: uuidSchema,
+  status: z.enum(['active', 'inactive']),
+  /** The organizer saw that the status also counts for the person's other roles. */
+  confirm_shared_access: z.boolean().default(false),
+});
+
+export type MobileOrganizerStatusInput = z.infer<typeof mobileOrganizerStatusSchema>;

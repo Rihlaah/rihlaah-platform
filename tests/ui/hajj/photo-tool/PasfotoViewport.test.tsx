@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import PasfotoViewport from '@/components/hajj/photo-tool/PasfotoViewport';
 
+import { intlWrapper } from '../../../stubs/intl-wrapper';
+
 import type { PassportPhotoSource } from '@/lib/passport-photo/load-passport-photo-source';
 
 // Card #683 finding 2026-12-11: no drawing of how the pasfoto should look over the crop; it
@@ -14,7 +16,7 @@ const SOURCE = {
 } as unknown as PassportPhotoSource;
 
 describe('PasfotoViewport', () => {
-  it('shows the photo without a face drawing on top', () => {
+  it('shows the photo without a face drawing on top', async () => {
     render(
       <PasfotoViewport
         source={SOURCE}
@@ -22,6 +24,7 @@ describe('PasfotoViewport', () => {
         onPan={vi.fn()}
         onKeyDown={vi.fn()}
       />,
+      { wrapper: await intlWrapper('nl') },
     );
 
     const frame = screen.getByTestId('pasfoto-crop-frame');

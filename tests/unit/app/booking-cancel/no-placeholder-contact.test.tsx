@@ -18,6 +18,10 @@ const { BasicCancelContent } = await import('@/app/(public)/booking/cancel/Booki
 const { default: CancelledBookingContent } =
   await import('@/components/booking/CancelledBookingContent');
 
+const { intlWrapper } = await import('../../../stubs/intl-wrapper');
+
+const wrapper = await intlWrapper('nl');
+
 type CancelData = Parameters<typeof BasicCancelContent>[0]['data'];
 
 function cancelData(contact: { email: string | null; phone: string | null }): CancelData {
@@ -55,6 +59,7 @@ describe('contact sentence without placeholders', () => {
   it('cancel page without phone keeps the e-mail and drops the phone', () => {
     const { container } = render(
       <BasicCancelContent data={cancelData({ email: 'info@demo.nl', phone: null })} />,
+      { wrapper },
     );
     expect(container.textContent).toContain('mailen op info@demo.nl');
     expect(container.textContent).not.toContain('bellen op');
@@ -64,6 +69,7 @@ describe('contact sentence without placeholders', () => {
   it('cancel page without any contact data drops the whole sentence', () => {
     const { container } = render(
       <BasicCancelContent data={cancelData({ email: null, phone: null })} />,
+      { wrapper },
     );
     expect(container.textContent).not.toContain('Hulp nodig?');
     expect(container.textContent).not.toMatch(/\[organization\./);
@@ -76,6 +82,7 @@ describe('contact sentence without placeholders', () => {
         organizationPhone={null}
         secondaryColor="#ffffff"
       />,
+      { wrapper },
     );
     expect(container.textContent).toContain('mailen op info@demo.nl');
     expect(container.textContent).not.toContain('bellen op');

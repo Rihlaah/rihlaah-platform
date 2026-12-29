@@ -73,6 +73,11 @@ const anonClient = {
   },
 };
 
+// Card #703: the answer follows the language of the request; these cases run in Dutch.
+vi.mock('@/lib/i18n/server/request-app-locale', () => ({
+  resolveRequestAppLocale: vi.fn(async () => 'nl'),
+}));
+
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => adminClient,
 }));
@@ -151,7 +156,15 @@ describe('POST /api/trips — 403 responses always carry an `error` field', () =
   it('returns 403 with `error` when the authenticated user lacks the organizer role', async () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
-      data: [{ id: DB_USER_ID, role: ['guide'], organization_id: ORG_ALPHA }],
+      data: [
+        {
+          id: DB_USER_ID,
+          role: ['guide'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
+      ],
       error: null,
     };
 
@@ -165,7 +178,15 @@ describe('POST /api/trips — 403 responses always carry an `error` field', () =
   it('returns 403 with `error` when an organizer posts a different organization id', async () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
-      data: [{ id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA }],
+      data: [
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
+      ],
       error: null,
     };
 
@@ -179,7 +200,15 @@ describe('POST /api/trips — 403 responses always carry an `error` field', () =
   it('returns 403 with `error` when the organization has no active subscription', async () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
-      data: [{ id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA }],
+      data: [
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
+      ],
       error: null,
     };
     adminResponses.trips = { count: 0, data: null, error: null };
@@ -205,7 +234,15 @@ describe('POST /api/trips — 403 responses always carry an `error` field', () =
   it('returns 403 with `error` when the active-trips limit is reached', async () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
-      data: [{ id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA }],
+      data: [
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
+      ],
       error: null,
     };
     adminResponses.trips = { data: Array(5).fill(ACTIVE_TRIP), error: null };
@@ -239,7 +276,15 @@ describe('POST /api/trips — happy path', () => {
   it('returns 201 with the created trip when role, org, and subscription all pass', async () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
-      data: [{ id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA }],
+      data: [
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
+      ],
       error: null,
     };
     adminResponses.trips = {
@@ -281,7 +326,15 @@ describe('POST /api/trips — happy path', () => {
   it('returns 201 when only archived trips push the total past the active-trips limit', async () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
-      data: [{ id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA }],
+      data: [
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
+      ],
       error: null,
     };
     adminResponses.trips = {
@@ -323,7 +376,15 @@ describe('POST /api/trips — happy path', () => {
   it('reads the subscription via the admin (service-role) client, not the browser client', async () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
-      data: [{ id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA }],
+      data: [
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
+      ],
       error: null,
     };
     adminResponses.trips = {
@@ -370,7 +431,15 @@ describe('POST /api/trips — past end date', () => {
   it('returns 400 with the Dutch reason when the end date lies before today', async () => {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
-      data: [{ id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA }],
+      data: [
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
+      ],
       error: null,
     };
     const pastBody = buildValidBody(ORG_ALPHA);
@@ -390,7 +459,15 @@ describe('POST /api/trips — insert failures', () => {
   function arrangeInsertFailure(error: unknown) {
     anonGetUserResponse = { data: { user: { id: AUTH_USER_ID } }, error: null };
     adminResponses.users = {
-      data: [{ id: DB_USER_ID, role: ['organizer'], organization_id: ORG_ALPHA }],
+      data: [
+        {
+          id: DB_USER_ID,
+          role: ['organizer'],
+          login_app_id: null,
+          status: 'active',
+          organization_id: ORG_ALPHA,
+        },
+      ],
       error: null,
     };
     adminResponses.trips = { data: [], single: { data: null, error }, error: null };

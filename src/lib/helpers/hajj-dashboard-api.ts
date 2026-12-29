@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { dutchText } from '@/lib/i18n/dutch-text';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
 import {
   OrganizerAuthError,
   OrganizerForbiddenError,
   OrganizerNotFoundError,
 } from '@/lib/services/organizer/organizer-service-errors';
 
+import type { Translate } from '@/lib/i18n/translate';
 import type { NextRequest } from 'next/server';
 
 // Card #683: shared response handling of the organiser Hajj dashboard API. Everything here carries
@@ -17,6 +20,7 @@ const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_INTERNAL_ERROR = 500;
+const DUTCH = dutchText('hajj.api');
 
 export function hajjCallerOf(request: NextRequest) {
   return {
@@ -33,17 +37,25 @@ function failure(message: string, status: number): NextResponse {
   return NextResponse.json({ error: message }, { status, headers: NO_STORE });
 }
 
-export function hajjErrorResponse(error: unknown): NextResponse {
+/**
+ * `translate` reads the root of the `hajj` namespace (a route passes `getRequestTranslator('hajj')`);
+ * without one the answers are Dutch.
+ */
+export async function hajjErrorResponse(
+  error: unknown,
+  translate?: Translate,
+): Promise<NextResponse> {
+  const say = (key: string): string => (translate ? translate(`api.${key}`) : DUTCH(key));
   if (error instanceof OrganizerAuthError) {
-    return failure('Niet ingelogd', HTTP_UNAUTHORIZED);
+    return failure(say('notLoggedIn'), HTTP_UNAUTHORIZED);
   }
   if (error instanceof OrganizerForbiddenError) {
-    return failure('Geen toegang', HTTP_FORBIDDEN);
+    return failure(say('noAccess'), HTTP_FORBIDDEN);
   }
   if (error instanceof OrganizerNotFoundError) {
-    return failure('Niet gevonden', HTTP_NOT_FOUND);
+    return failure(say('notFound'), HTTP_NOT_FOUND);
   }
-  const response = apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_ERROR, {
+  const response = apiError(await serverMessage('errors.internal'), HTTP_INTERNAL_ERROR, {
     error,
     context: 'organizer-hajj-dashboard',
   });

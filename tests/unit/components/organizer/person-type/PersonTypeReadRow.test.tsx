@@ -1,9 +1,21 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import PersonTypeReadRow, {
   formatPriceRule,
 } from '@/components/organizer/person-type/PersonTypeReadRow';
+
+import { intlWrapper } from '../../../../stubs/intl-wrapper';
+
+let wrapper: Awaited<ReturnType<typeof intlWrapper>>;
+
+beforeAll(async () => {
+  wrapper = await intlWrapper('nl');
+});
+
+function renderInDutch(ui: React.ReactElement) {
+  return render(ui, { wrapper });
+}
 
 // Card #240 slice P6: shared read-only person-type row (Personen table).
 
@@ -42,7 +54,7 @@ describe('formatPriceRule', () => {
 
 describe('PersonTypeReadRow', () => {
   it('renders Volgorde, Naam, Omschrijving, Prijsregel and Plaatsen', () => {
-    render(
+    renderInDutch(
       <table>
         <tbody>
           <PersonTypeReadRow
@@ -67,7 +79,7 @@ describe('PersonTypeReadRow', () => {
   });
 
   it('defaults room_places to 1 when absent', () => {
-    const { container } = render(
+    const { container } = renderInDutch(
       <table>
         <tbody>
           <PersonTypeReadRow person={{ name: 'Volwassenen' }} index={0} />
@@ -80,7 +92,7 @@ describe('PersonTypeReadRow', () => {
   });
 
   it('renders the Actief toggle only when showActiveColumn is true', () => {
-    const { container } = render(
+    const { container } = renderInDutch(
       <table>
         <tbody>
           <PersonTypeReadRow

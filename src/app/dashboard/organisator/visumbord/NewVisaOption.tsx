@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import VisaDocumentPicker from './VisaDocumentPicker';
 
 import type { ApproveVisaForm } from './use-approve-visa-form';
@@ -22,11 +24,12 @@ export default function NewVisaOption({
   pilgrimName,
   documents,
 }: NewVisaOptionProps) {
+  const translate = useTranslations('bookings.visa');
   const fields = form.newVisa;
   return (
-    <div className="mt-3 flex flex-col gap-3 pl-6">
+    <div className="mt-3 flex flex-col gap-3 ps-6">
       <label className="text-sm font-medium text-gray-700">
-        Vervaldatum visum (optioneel)
+        {translate('approve.expiry')}
         <input
           type="date"
           value={fields.expiryDate}
@@ -41,9 +44,10 @@ export default function NewVisaOption({
         </p>
       )}
       <label className="text-sm font-medium text-gray-700">
-        Visumnummer (optioneel)
+        {translate('approve.number')}
         <input
           type="text"
+          dir="ltr"
           value={fields.visaNumber}
           onChange={(event) => fields.setVisaNumber(event.target.value)}
           className={INPUT_CLASS}

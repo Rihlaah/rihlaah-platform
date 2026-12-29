@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { apiError } from '@/lib/helpers/api-error';
+import { serverMessage } from '@/lib/i18n/server/server-messages';
+import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import {
   getSubscriptionLimits,
   SubscriptionPlanError,
@@ -21,15 +23,12 @@ async function verifyUserFromToken(accessToken: string) {
   return supabase.auth.getUser(accessToken);
 }
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   try {
     const accessToken = extractAccessToken(request.headers.get('authorization'));
 
     if (!accessToken) {
-      return NextResponse.json(
-        { error: 'Unauthorized - No authorization token found' },
-        { status: 401 },
-      );
+      return NextResponse.json({ error: await serverMessage('access.noToken') }, { status: 401 });
     }
 
     const {
@@ -38,7 +37,7 @@ export async function GET(request: NextRequest) {
     } = await verifyUserFromToken(accessToken);
 
     if (authError || !user) {
-      return apiError(API_ERRORS.UNAUTHORIZED, 401, {
+      return apiError(await serverMessage('access.unauthorized'), 401, {
         error: authError,
         context: 'subscription-plans/limits',
       });
@@ -56,9 +55,11 @@ export async function GET(request: NextRequest) {
     if (error instanceof SubscriptionPlanError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, {
+    return apiError(await serverMessage('errors.internal'), 500, {
       error: error,
       context: 'subscription-plans/limits',
     });
   }
 }
+
+export const GET = withFailedRequestLog('/api/subscription-plans/limits', handleGet);

@@ -1,7 +1,11 @@
-import { activatePilgrimsForBooking } from '@/lib/services/booking/booking-completion-service';
+import { getsStartMail } from '@/lib/services/app-access/start-app-access';
+import { startAccessForBooking } from '@/lib/services/booking/booking-completion-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { InternalNotFoundError, InternalValidationError } from './internal-service-errors';
+
+import type { StartedAppAccess } from '@/lib/services/app-access/start-app-access';
+import type { AppStatus, NoAccessReason } from '@/lib/types/app-access';
 
 // -----------------------------------------------------------
 // Types
@@ -12,10 +16,43 @@ interface PilgrimActivationInput {
   organizationId: string;
 }
 
+export interface PilgrimAccessLine {
+  pilgrimId: string;
+  status: AppStatus;
+  /** Why there is no access; `mail_pending`: the start mail goes out now. */
+  reason: NoAccessReason | null;
+  accessFrom: string | null;
+}
+
 interface PilgrimActivationResult {
   success: boolean;
+  /** Accounts that get a start mail now. */
   activated: number;
+  /** Pilgrims that get none; `pilgrims` says why. */
   skipped: number;
+  accountPagesMissing: number;
+  pilgrims: PilgrimAccessLine[];
+}
+
+const distinctAccounts = (statuses: StartedAppAccess['statuses']) =>
+  new Set(statuses.map(({ userId }) => userId)).size;
+
+function toResult({ statuses, withoutAccountPages }: StartedAppAccess): PilgrimActivationResult {
+  const waiting = statuses.filter(getsStartMail);
+  const unmailed = waiting.filter(({ pilgrimId }) => withoutAccountPages.has(pilgrimId));
+  const mailed = waiting.filter(({ pilgrimId }) => !withoutAccountPages.has(pilgrimId));
+  return {
+    success: true,
+    activated: distinctAccounts(mailed),
+    skipped: statuses.length - waiting.length,
+    accountPagesMissing: distinctAccounts(unmailed),
+    pilgrims: statuses.map(({ pilgrimId, status, reason, accessFrom }) => ({
+      pilgrimId,
+      status,
+      reason,
+      accessFrom,
+    })),
+  };
 }
 
 // -----------------------------------------------------------
@@ -62,7 +99,5 @@ export async function sendPilgrimActivation(
   validatePilgrimActivationInput(input);
   await verifyBookingBelongsToOrganization(input);
 
-  const { activated, skipped } = await activatePilgrimsForBooking(input);
-
-  return { success: true, activated, skipped };
+  return toResult(await startAccessForBooking(input));
 }
