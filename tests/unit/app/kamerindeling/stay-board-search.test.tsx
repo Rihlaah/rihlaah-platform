@@ -46,6 +46,7 @@ vi.mock(
     const handlers = new Proxy({}, { get: () => vi.fn() });
     const stateOf = (hotelId: string) => ({
       loading: false,
+      roomTypeCountsLoaded: true,
       error: null,
       accommodationId: hotelId,
       trip: { status: 'active', accommodations: fixtures.accommodations, pilgrims: [] },

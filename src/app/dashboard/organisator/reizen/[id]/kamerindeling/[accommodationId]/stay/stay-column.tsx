@@ -287,7 +287,7 @@ export default function StayColumn(props: StayColumnProps) {
       className={`grid min-w-0 content-start gap-5 rounded-lg bg-white p-6 shadow ${COLUMN_ROWS}`}
     >
       <ColumnTop column={column} props={props} />
-      {state.accommodation ? (
+      {state.accommodation && state.roomTypeCountsLoaded ? (
         <ColumnBody column={column} props={props} />
       ) : (
         !column.error && <p className="text-gray-500">{translate('loading')}</p>

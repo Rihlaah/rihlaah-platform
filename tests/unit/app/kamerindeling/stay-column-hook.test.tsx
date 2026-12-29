@@ -11,6 +11,8 @@ import { useRoomManagement } from '@/app/dashboard/organisator/reizen/[id]/kamer
 
 const mocks = vi.hoisted(() => ({
   run: vi.fn(),
+  getCounts: vi.fn(async (): Promise<unknown[]> => []),
+  upsert: vi.fn(),
   stays: [
     { pilgrimId: 'adam', bookedAccommodationId: 'voco' },
     { pilgrimId: 'yusuf', bookedAccommodationId: 'addr' },
@@ -41,12 +43,12 @@ vi.mock('@/hooks/queries/useRooms', () => ({
   useAutomaticRoomAssignment: () => ({ mutateAsync: mocks.run }),
   useConfirmRoomChanges: () => ({}),
   useCopyRoomData: () => ({}),
-  useUpsertRoomTypeCounts: () => ({}),
+  useUpsertRoomTypeCounts: () => ({ mutateAsync: mocks.upsert }),
 }));
 vi.mock('@/lib/database', () => ({
   tripService: { getWithDetails: async () => mocks.trip },
   roomAvailabilityService: { getByAccommodationId: async () => [] },
-  roomTypeCountsService: { getByAccommodationId: async () => [] },
+  roomTypeCountsService: { getByAccommodationId: mocks.getCounts },
   roomCopyService: { getAccommodationsWithRoomData: async () => [] },
   unassignedPilgrimReasonsService: { getByAccommodationId: async () => [] },
 }));
@@ -86,5 +88,36 @@ describe('useRoomManagement for one hotel of a stay', () => {
     await waitFor(() => expect(result.current.state.loading).toBe(false));
 
     expect(result.current.state.error).toContain('Kapot.');
+  });
+});
+
+/** An empty form saved before the stored room types are read would delete all of them. */
+describe('editing the room availability before the room types are read', () => {
+  async function editAndSave(result: Awaited<ReturnType<typeof renderHotel>>) {
+    await act(async () => result.current.handlers.handleEditAvailability());
+    await act(() => result.current.handlers.handleSaveAvailability());
+  }
+
+  it('does nothing while they load', async () => {
+    mocks.getCounts.mockReturnValueOnce(new Promise(() => {}));
+    const { result } = renderHook(() => useRoomManagement('addr'), { wrapper });
+    await waitFor(() => expect(result.current.state.accommodation).not.toBeNull());
+
+    await editAndSave(result);
+
+    expect(result.current.state.roomTypeCountsLoaded).toBe(false);
+    expect(result.current.state.editingAvailability).toBe(false);
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when reading them failed', async () => {
+    mocks.getCounts.mockRejectedValueOnce(new Error('HTTP 500'));
+    const result = await renderHotel('addr');
+
+    await editAndSave(result);
+
+    expect(result.current.state.roomTypeCountsLoaded).toBe(false);
+    expect(result.current.state.editingAvailability).toBe(false);
+    expect(mocks.upsert).not.toHaveBeenCalled();
   });
 });
