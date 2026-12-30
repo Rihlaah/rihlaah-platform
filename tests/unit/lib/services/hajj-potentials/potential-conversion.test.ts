@@ -3,16 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { parsePotentialRegistration } from '@/lib/services/hajj-potentials/potential-conversion';
 import { NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
 
+import type { HajjRegistrationRules } from '@/lib/validations/hajj-registration-rules';
+
 // Card #860: what a potential turns into when the organiser moves it to the registrations.
 
 const DRAFT = '11111111-1111-4111-8111-111111111111';
 const PASSPORT = `drafts/hajj/${DRAFT}/0/passport_1.jpg`;
 const PHOTO = `drafts/hajj/${DRAFT}/0/pasfoto_1.png`;
 
-const RULES = {
+const RULES: HajjRegistrationRules & { features: typeof NO_HAJJ_FEATURES } = {
   maxPersons: 4,
-  passportCopyRequirement: 'required' as const,
-  photoRequirement: 'required' as const,
+  passportCopyRequirement: 'required',
+  photoRequirement: 'required',
   features: NO_HAJJ_FEATURES,
   customQuestions: [],
 };
