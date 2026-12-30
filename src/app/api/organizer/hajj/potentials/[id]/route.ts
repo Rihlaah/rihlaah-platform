@@ -50,7 +50,6 @@ async function handleDelete(request: NextRequest, context: RouteContext) {
   }
 }
 
-const ROUTE = '/api/organizer/hajj/potentials/[id]';
-export const GET = withFailedRequestLog(ROUTE, handleGet);
-export const PATCH = withFailedRequestLog(ROUTE, handlePatch);
-export const DELETE = withFailedRequestLog(ROUTE, handleDelete);
+export const GET = withFailedRequestLog('/api/organizer/hajj/potentials/[id]', handleGet);
+export const PATCH = withFailedRequestLog('/api/organizer/hajj/potentials/[id]', handlePatch);
+export const DELETE = withFailedRequestLog('/api/organizer/hajj/potentials/[id]', handleDelete);

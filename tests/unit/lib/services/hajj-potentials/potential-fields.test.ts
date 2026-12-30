@@ -44,11 +44,9 @@ describe('completenessOf', () => {
   it('also needs the contact person when registering for someone else', () => {
     const rules = { ...RULES, features: { ...NO_HAJJ_FEATURES, other: true } };
 
-    const sixAlwaysAndThreeOfTheContact = 6 + 3;
+    const neededForSomeoneElse = 9;
 
-    expect(completenessOf({ registered_for: 'other' }, rules).needed).toBe(
-      sixAlwaysAndThreeOfTheContact,
-    );
+    expect(completenessOf({ registered_for: 'other' }, rules).needed).toBe(neededForSomeoneElse);
   });
 
   it('needs the required questions of the organiser', () => {

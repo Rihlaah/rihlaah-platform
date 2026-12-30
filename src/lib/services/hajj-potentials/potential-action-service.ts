@@ -70,8 +70,9 @@ function parsed<T>(schema: z.ZodType<T>, body: unknown): T {
 export async function updateHajjPotential(
   request: PotentialActionRequest & { body: unknown },
 ): Promise<void> {
-  const change = parsed(potentialChangeSchema, request.body);
+  // Who is asking comes before what is sent.
   const { client, organizationId, potential } = await openHajjPotential(request);
+  const change = parsed(potentialChangeSchema, request.body);
   const corrections = change.corrections && {
     ...potential.corrections,
     ...change.corrections,
@@ -99,8 +100,8 @@ export async function deleteHajjPotential(request: PotentialActionRequest): Prom
 export async function addHajjPotentialComment(
   request: PotentialActionRequest & { body: unknown },
 ): Promise<HajjPotentialComment> {
-  const { body } = parsed(potentialCommentSchema, request.body);
   const { client, organizationId, userId, potential } = await openHajjPotential(request);
+  const { body } = parsed(potentialCommentSchema, request.body);
   const authorName = await fetchCommentAuthorName(client, userId);
   const row = await insertPotentialComment(client, {
     potentialId: potential.id,
