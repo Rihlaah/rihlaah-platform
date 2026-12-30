@@ -1560,7 +1560,6 @@
       "submit": "Aanmelding versturen",
       "submitting": "Bezig met versturen…",
       "clearData": {
-        "note": "Tot je de aanmelding verstuurt, bewaren we je ingevulde gegevens alleen op dit apparaat.",
         "button": "Gegevens wissen",
         "confirm": "Wil je alle ingevulde gegevens en de foto’s op dit apparaat wissen?"
       },

@@ -1560,7 +1560,6 @@
       "submit": "Send registration",
       "submitting": "Sending…",
       "clearData": {
-        "note": "What you enter is only stored on this device until you send it.",
         "button": "Clear data",
         "confirm": "Do you want to delete all entered data and the photos on this device?"
       },
