@@ -104,8 +104,9 @@ export async function getHajjPotential(
     season,
     typed: row.typed ?? {},
     corrections: row.corrections ?? {},
-    hasPhoto: !!row.photo_path,
-    hasPassportCopy: !!row.passport_path,
+    // A path whose draft was purged names no file any more, as in the list.
+    hasPhoto: !!(row.draft_id && row.photo_path),
+    hasPassportCopy: !!(row.draft_id && row.passport_path),
     createdAt: row.created_at,
     lastActivityAt: row.last_activity_at,
     customerUpdatedAt: row.customer_updated_at,
