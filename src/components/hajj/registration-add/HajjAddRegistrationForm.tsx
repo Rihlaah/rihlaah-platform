@@ -31,7 +31,10 @@ function useFocusOnRefusal(refusal: HajjAddRefusal | null) {
   return form;
 }
 
-function PackageQuestion(props: { checked: boolean; onChange: (checked: boolean) => void }) {
+export function HajjPackageQuestion(props: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
   const translate = useTranslations('hajj.dashboard.add.askPackage');
   return (
     <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-gray-50 p-4">
@@ -106,7 +109,7 @@ export default function HajjAddRegistrationForm({
         {translate('mainApplicant')}
       </h3>
       <ApplicantFields fieldOf={fieldOf} />
-      <PackageQuestion checked={askPackage} onChange={setAskPackage} />
+      <HajjPackageQuestion checked={askPackage} onChange={setAskPackage} />
       {refusal?.message && (
         <p
           role="alert"
