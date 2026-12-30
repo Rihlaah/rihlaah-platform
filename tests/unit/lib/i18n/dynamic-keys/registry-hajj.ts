@@ -9,6 +9,7 @@ import {
   valuesOf,
 } from './domains';
 import { exempt, type Exemption, type Lookup, lookup, under } from './registry';
+import { HAJJ_POTENTIAL_LOOKUPS } from './registry-hajj-potentials';
 import { HAJJ_MAIL_LOOKUPS, HAJJ_REGISTRATION_LOOKUPS } from './registry-hajj-registrations';
 
 // Card #703: the dynamic lookups of the Hajj dashboard, seasons, analytics and public page.
@@ -43,6 +44,7 @@ export const HAJJ_LOOKUPS: Lookup[] = [
   ),
   ...HAJJ_MAIL_LOOKUPS,
   ...HAJJ_REGISTRATION_LOOKUPS,
+  ...HAJJ_POTENTIAL_LOOKUPS,
   lookup('src/components/hajj/registration-edit/HajjContactSections.tsx', 'translate(section)', [
     'contact',
     'address',

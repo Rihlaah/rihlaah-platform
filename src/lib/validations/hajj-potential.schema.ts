@@ -2,13 +2,14 @@ import { z } from 'zod';
 
 import { HAJJ_POTENTIAL_STATUSES } from '@/lib/services/hajj-potentials/potential-types';
 
+import { MAX_COMMENT_LENGTH } from './hajj-potential-limits';
+
 // Card #860: what the organiser may save on a potential. Saving is partial, so only the types and
 // lengths are checked here; the registration rules run when it is moved to the registrations.
 
 const MAX_TEXT = 300;
 const MAX_ANSWER = 500;
 const MAX_COMPANIONS = 49;
-export const MAX_COMMENT_LENGTH = 2000;
 
 const text = z.string().max(MAX_TEXT).nullable().optional();
 const tick = z.boolean().nullable().optional();
