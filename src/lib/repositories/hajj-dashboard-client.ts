@@ -130,7 +130,7 @@ async function refusalBody(response: Response) {
 /** A write of the organiser API (card #770). A refusal is a result, not an error. */
 export async function sendHajjRequest<T>(
   path: string,
-  method: 'POST' | 'PATCH',
+  method: 'POST' | 'PATCH' | 'DELETE',
   body?: unknown,
 ): Promise<HajjWriteResult<T>> {
   const response = await fetch(path, {

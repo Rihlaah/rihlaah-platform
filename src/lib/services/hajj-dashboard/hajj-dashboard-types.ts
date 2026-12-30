@@ -1,6 +1,7 @@
 import type { HajjDetailsState, HajjListView } from './list-filters';
 import type { HajjDisplayStatus, HajjRegistrationStatus } from './registration-status';
 import type { CustomAnswerLine } from '@/lib/services/hajj/custom-answers';
+import type { HajjPotentialComment } from '@/lib/services/hajj-potentials/potential-types';
 // Card #683: shapes of the organiser Hajj dashboard. These are what the browser receives, so they
 // never hold a storage path, a draft id or any other internal column: the documents are booleans.
 
@@ -153,4 +154,6 @@ export interface HajjRegistrationDetail extends HajjStepProgress, HajjDetailsPro
   persons: HajjDetailPerson[];
   /** The organiser's own questions of the season with this registration's answers. */
   customAnswers: CustomAnswerLine[];
+  /** Card #860: comments of the potential this registration came from, oldest first. */
+  potentialComments?: HajjPotentialComment[];
 }
