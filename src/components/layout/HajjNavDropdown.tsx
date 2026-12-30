@@ -4,24 +4,26 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
-import { BarChart3, CalendarDays, ClipboardList, Plane } from 'lucide-react';
+import { BarChart3, CalendarDays, ClipboardList, Plane, UserSearch } from 'lucide-react';
 
 import { HAJJ_SEASONS_PATH } from '@/lib/services/hajj-seasons/hajj-season-paths';
 import {
   HAJJ_ANALYTICS_PATH,
   HAJJ_DASHBOARD_LIST_PATH,
+  HAJJ_POTENTIALS_PATH,
   HAJJ_TRIPS_PATH,
 } from '@/lib/utils/hajj-dashboard-paths';
 import { isHajjTabActive } from '@/components/hajj/seasons/HajjSectionNav';
 
-// Card #687: the Hadj entry of the organiser navigation as a dropdown (Aanmeldingen, Seizoenen,
-// Hadj-reizen, Analytics), built like the Boekingen dropdown. The item to highlight follows the
+// Card #687: the Hadj entry of the organiser navigation as a dropdown (Aanmeldingen, Potentials,
+// Seizoenen, Hadj-reizen, Analytics), built like the Boekingen dropdown. The item to highlight follows the
 // pathname.
 
 const ITEM_BASE = 'flex items-center gap-3 p-3 transition-colors mx-2 rounded-lg';
 
 const ITEMS = [
   { labelKey: 'hajj.applications', href: HAJJ_DASHBOARD_LIST_PATH, Icon: ClipboardList },
+  { labelKey: 'hajj.potentials', href: HAJJ_POTENTIALS_PATH, Icon: UserSearch },
   { labelKey: 'hajj.seasons', href: HAJJ_SEASONS_PATH, Icon: CalendarDays },
   { labelKey: 'hajj.trips', href: HAJJ_TRIPS_PATH, Icon: Plane },
   { labelKey: 'hajj.analytics', href: HAJJ_ANALYTICS_PATH, Icon: BarChart3 },
