@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   createHajjDraft: vi.fn(),
   isUsableHajjDraft: vi.fn(),
   uploadHajjDraftDocument: vi.fn(),
+  linkHajjPotential: vi.fn(),
 }));
 
 vi.mock('@/lib/services/hajj-registration/public-season-gate', () => ({
@@ -34,6 +35,9 @@ vi.mock('@/lib/helpers/shared-rate-limit', async (importOriginal) => ({
 }));
 vi.mock('@/lib/services/hajj-registration/registration-submit-service', () => ({
   submitHajjRegistration: mocks.submitHajjRegistration,
+}));
+vi.mock('@/lib/repositories/hajj-potential-capture-repository', () => ({
+  linkHajjPotential: mocks.linkHajjPotential,
 }));
 vi.mock('@/lib/services/hajj-registration/registration-notifications', () => ({
   notifyHajjRegistration: mocks.notifyHajjRegistration,
@@ -95,6 +99,24 @@ beforeEach(() => {
 });
 
 describe('POST registrations', () => {
+  it('links the potential it came from, also when the first try fails (card #860)', async () => {
+    const potential_token = 'a1'.repeat(24);
+    mocks.linkHajjPotential.mockRejectedValueOnce(new Error('down')).mockResolvedValue(undefined);
+    expect((await register(hajjShortPayload({ potential_token }))).status).toBe(201);
+    expect(mocks.linkHajjPotential).toHaveBeenCalledTimes(2);
+    expect(mocks.linkHajjPotential).toHaveBeenLastCalledWith(
+      { seasonId: 'season-1', tokenHash: expect.stringMatching(/^[0-9a-f]{64}$/) },
+      'reg-1',
+    );
+  });
+
+  it('registers whatever the potential token is, and links only a sent registration', async () => {
+    expect((await register(hajjShortPayload({ potential_token: 12 }))).status).toBe(201);
+    mocks.submitHajjRegistration.mockResolvedValueOnce({ kind: 'duplicate' });
+    await register(hajjShortPayload({ potential_token: 'a1'.repeat(24) }));
+    expect(mocks.linkHajjPotential).not.toHaveBeenCalled();
+  });
+
   it('creates the registration, notifies and answers 201', async () => {
     const { status, body } = await register();
     expect(status).toBe(201);

@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   submitHajjRegistration: vi.fn(),
   notifyHajjRegistration: vi.fn(),
   recordHajjAnalyticsBatch: vi.fn(),
+  linkHajjPotential: vi.fn(),
 }));
 
 vi.mock('@/lib/supabase/admin', () => ({
@@ -48,6 +49,9 @@ vi.mock('@/lib/services/hajj-registration/registration-submit-service', () => ({
 }));
 vi.mock('@/lib/services/hajj-registration/registration-notifications', () => ({
   notifyHajjRegistration: mocks.notifyHajjRegistration,
+}));
+vi.mock('@/lib/repositories/hajj-potential-capture-repository', () => ({
+  linkHajjPotential: mocks.linkHajjPotential,
 }));
 vi.mock('@/lib/services/hajj-analytics/hajj-event-ingest', () => ({
   recordHajjAnalyticsBatch: mocks.recordHajjAnalyticsBatch,
@@ -301,6 +305,17 @@ describe('POST /hajj/seasons/{seasonSlug}/registrations', () => {
     );
     expect(mocks.consumeSharedRateLimit).toHaveBeenCalledWith(
       expect.objectContaining({ bucket: `sites:${SITE_ID}:hajj-registrations`, limit: 5 }),
+    );
+  });
+
+  it('links the potential it came from (card #860)', async () => {
+    mocks.linkHajjPotential.mockResolvedValue(undefined);
+    const response = await register(hajjShortPayload({ potential_token: 'a1'.repeat(24) }));
+
+    expect(response.status).toBe(201);
+    expect(mocks.linkHajjPotential).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ seasonId: SEASON_ID }),
+      'reg-1',
     );
   });
 
