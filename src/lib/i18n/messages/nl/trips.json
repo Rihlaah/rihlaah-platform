@@ -1080,6 +1080,12 @@
         "unknownName": "Begeleider"
       }
     },
+    "mirror": {
+      "label": "Ook in de andere hotels",
+      "done": "Deze wijziging geldt nu ook in de andere hotels.",
+      "incomplete": "{name} is niet in elk ander hotel verplaatst:",
+      "failed": "De wijziging is in dit hotel opgeslagen, maar niet in de andere hotels."
+    },
     "tripRun": {
       "title": "Hoe wil je indelen?",
       "hotels": "Deze hotels worden ingedeeld:",

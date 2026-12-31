@@ -1080,6 +1080,12 @@
         "unknownName": "Guide"
       }
     },
+    "mirror": {
+      "label": "Also in the other hotels",
+      "done": "This change now also applies in the other hotels.",
+      "incomplete": "{name} was not moved in every other hotel:",
+      "failed": "The change was saved in this hotel, but not in the other hotels."
+    },
     "tripRun": {
       "title": "How do you want to assign the rooms?",
       "hotels": "These hotels will be assigned:",
