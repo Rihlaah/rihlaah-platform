@@ -973,7 +973,8 @@ describe('linked bookings (card #867)', () => {
   const TOGETHER =
     'Gekoppeld met boeking B-1024 en B-1031. Deze kamers komen dicht bij elkaar, de boekingen delen geen kamer.';
 
-  const badgesIn = (element: HTMLElement) => within(element).queryAllByRole('img');
+  const linkBadge = { name: /^Gekoppeld \d/ };
+  const badgesIn = (element: HTMLElement) => within(element).queryAllByRole('img', linkBadge);
   const roomGroup = (hotel: string, name: string) => column(hotel).getByRole('group', { name });
 
   beforeEach(() => {
@@ -1008,7 +1009,7 @@ describe('linked bookings (card #867)', () => {
     }
     renderPage();
 
-    expect(await column('VOCO').findAllByRole('img')).toHaveLength(2);
+    expect(await column('VOCO').findAllByRole('img', linkBadge)).toHaveLength(2);
   });
 
   it.each([
@@ -1020,6 +1021,6 @@ describe('linked bookings (card #867)', () => {
 
     await waitFor(() => expect(mocks.links).toHaveBeenCalled());
     expect(roomGroup('VOCO', '412')).toHaveTextContent('Adam el Amrani');
-    expect(screen.queryAllByRole('img')).toEqual([]);
+    expect(screen.queryAllByRole('img', linkBadge)).toEqual([]);
   });
 });

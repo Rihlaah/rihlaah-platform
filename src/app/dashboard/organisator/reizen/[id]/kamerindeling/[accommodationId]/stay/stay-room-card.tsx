@@ -13,6 +13,7 @@ import {
 import GuideBadge from '@/components/organizer/room-guides/GuideBadge';
 
 import { useOccupancyPersonTypes } from '../use-occupancy-person-types';
+import BookingLinkBadge from './booking-links';
 import DeleteRoomDialog from './delete-room-dialog';
 import DragPerson from './drag-person';
 import RoomHeading from './room-heading';
@@ -82,6 +83,7 @@ function PilgrimRow({ assignment, card }: { assignment: RoomAssignment; card: St
           {translate('otherHotelBooked')}
         </span>
       )}
+      <BookingLinkBadge pilgrimId={pilgrimId} />
     </DragPerson>
   );
 }

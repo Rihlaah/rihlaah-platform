@@ -23,6 +23,7 @@ import TripRoomRunDialogs from '@/components/organizer/trip-room-run/TripRoomRun
 import { useTripRoomRun } from '@/hooks/useTripRoomRun';
 
 import RoomSearchField from '../room-search';
+import { BookingLinksProvider } from './booking-links';
 import { MirrorMovesCheckbox, MirrorMovesOutcome } from './mirror-moves';
 import MoveConfirmDialog from './move-confirm-dialog';
 import OtherHotelPicker from './other-hotel-picker';
@@ -284,7 +285,9 @@ export default function StayBoard(props: StayBoardProps) {
           </p>
         )}
         <MirrorMovesOutcome mirror={board.mirror} pilgrims={props.trip.pilgrims ?? []} />
-        <StayColumns board={board} props={props} searchQuery={searchQuery} />
+        <BookingLinksProvider tripId={props.tripId}>
+          <StayColumns board={board} props={props} searchQuery={searchQuery} />
+        </BookingLinksProvider>
         <BoardDialogs board={board} props={props} />
       </PageContainer>
     </div>
