@@ -23,6 +23,12 @@ const OTHER_TOKEN = '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 const rpc = vi.fn();
 const formProps = vi.fn();
 const fetchExtras = vi.fn();
+const inventory = vi.fn();
+
+const ROOMS = [
+  { room_type: 'Dubbel', room_number: 1, places: 2, display_number: 1 },
+  { room_type: 'Dubbel', room_number: 2, places: 2, display_number: 2 },
+];
 
 const PILGRIMS = [
   {
@@ -92,7 +98,8 @@ function chain(result: { data: unknown; error: unknown }) {
 
 vi.mock('@/lib/supabase/admin', () => ({
   getSupabaseAdmin: () => ({
-    rpc,
+    rpc: (name: string, args: unknown) =>
+      name === 'booking_room_inventory' ? inventory(args) : rpc(name, args),
     from: (table: string) => {
       if (table === 'booking_completion_tokens') {
         return chain({ data: structuredClone(TOKEN_ROW), error: null });
@@ -142,6 +149,7 @@ function lastFormProps() {
     token: string;
     isPartial: boolean;
     extras: Array<{ extra_code: string; booked_quantity: number }>;
+    roomOffer: { typePlaces: Record<string, number> };
   };
 }
 
@@ -164,6 +172,8 @@ describe('CompleteProfilePage', () => {
     formProps.mockReset();
     fetchExtras.mockReset();
     fetchExtras.mockResolvedValue(EXTRAS);
+    inventory.mockReset();
+    inventory.mockResolvedValue({ data: ROOMS, error: null });
     cookieJar.clear();
     for (const token of [TOKEN, OTHER_TOKEN]) {
       cookieJar.set(privateLinkCookieName(COMPLETE_PROFILE_LINK, privateLinkHandle(token)), token);
@@ -263,5 +273,41 @@ describe('CompleteProfilePage', () => {
     await renderPage();
 
     expect(lastFormProps()).toHaveProperty('upgradeStays', []);
+  });
+
+  it('gives the form every booked room of the booking (card #865)', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'no view' } });
+
+    await renderPage();
+
+    expect(inventory).toHaveBeenCalledWith({ p_booking_id: 'booking-1' });
+    expect(lastFormProps().roomOffer).toEqual({
+      rooms: ROOMS,
+      typePlaces: { Dubbel: 3 },
+      takenElsewhere: [],
+    });
+  });
+
+  it('partial token: counts the persons outside the link against the rooms (card #865)', async () => {
+    rpc.mockResolvedValue({
+      data: { booking_id: 'booking-1', is_partial: true, booking_pilgrim_ids: ['bp-new'] },
+      error: null,
+    });
+
+    await renderPage();
+
+    expect(lastFormProps().roomOffer.typePlaces).toEqual({ Dubbel: 1 });
+  });
+
+  it('shows the load error instead of room types when the rooms cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'no view' } });
+    inventory.mockResolvedValue({ data: null, error: { message: 'internal detail' } });
+
+    await renderPage();
+
+    expect(formProps).not.toHaveBeenCalled();
+    expect(document.body.textContent).not.toContain('internal detail');
+    expect(document.querySelector('h1')).toBeInTheDocument();
   });
 });
