@@ -14,6 +14,7 @@ const DOUBLE = '2-persoons';
 const QUAD = '4-persoons';
 const QUAD_PLACES = 4;
 const GONE_NUMBER = 7;
+const QUAD_DISPLAY_NUMBER = 3;
 
 const ROOMS = [
   { room_type: DOUBLE, room_number: 1, places: 2, display_number: 1 },
@@ -95,7 +96,7 @@ describe('the persons of a room', () => {
 describe('roomOptionsFor', () => {
   it('offers the rooms of the own type with a free place', () => {
     expect(numbersFor('c')).toEqual([2]);
-    expect(numbersFor('d')).toEqual([3]);
+    expect(numbersFor('d')).toEqual([QUAD_DISPLAY_NUMBER]);
   });
 
   it('keeps the room a person is in, also when it is full', () => {
