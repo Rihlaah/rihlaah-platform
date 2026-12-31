@@ -1086,6 +1086,11 @@
       "incomplete": "{name} is niet in elk ander hotel verplaatst:",
       "failed": "De wijziging is in dit hotel opgeslagen, maar niet in de andere hotels."
     },
+    "links": {
+      "badge": "Gekoppeld {number}",
+      "description": "Gekoppeld met boeking {bookings}. Deze kamers komen dicht bij elkaar, de boekingen delen geen kamer.",
+      "label": "{badge}. {description}"
+    },
     "tripRun": {
       "title": "Hoe wil je indelen?",
       "hotels": "Deze hotels worden ingedeeld:",

@@ -1086,6 +1086,11 @@
       "incomplete": "{name} was not moved in every other hotel:",
       "failed": "The change was saved in this hotel, but not in the other hotels."
     },
+    "links": {
+      "badge": "Linked {number}",
+      "description": "Linked with booking {bookings}. These rooms will be close together; the bookings do not share a room.",
+      "label": "{badge}. {description}"
+    },
     "tripRun": {
       "title": "How do you want to assign the rooms?",
       "hotels": "These hotels will be assigned:",
