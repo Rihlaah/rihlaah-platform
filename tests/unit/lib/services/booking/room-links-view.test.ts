@@ -101,7 +101,8 @@ describe('the rooms part', () => {
     ['one room and no links', 1, 0, false],
     ['one room and a linked booking', 1, 1, true],
     ['several rooms', 2, 0, true],
-    ['no rooms', 0, 1, false],
+    ['no booked rooms but a linked booking', 0, 1, true],
+    ['no booked rooms and no links', 0, 0, false],
   ])('%s', (_name, roomCount, linkedCount, shown) => {
     expect(showsRoomsPart(roomCount, linkedCount)).toBe(shown);
   });

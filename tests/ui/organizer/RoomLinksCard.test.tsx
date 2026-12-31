@@ -200,6 +200,13 @@ describe('the rooms of the booking', () => {
     expect(screen.getByLabelText(SEARCH_LABEL)).toBeInTheDocument();
   });
 
+  it('lists the persons of a linked booking without booked rooms', () => {
+    renderCard({ ...BOOKING, room_inventory: [], room_links: LINKED });
+
+    expect(button('Loskoppelen: Omar Test')).toBeInTheDocument();
+    expect(button('Weer koppelen: Khadija Test')).toBeInTheDocument();
+  });
+
   it('is shown for one room with a linked booking', () => {
     renderCard({ ...BOOKING, ...ONE_ROOM, room_links: LINKED });
 
