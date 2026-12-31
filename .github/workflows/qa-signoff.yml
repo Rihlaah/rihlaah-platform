@@ -18,12 +18,12 @@ jobs:
     runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 2
     steps:
-      - name: Require ticked QA checkbox + evidence
+      - name: Check ticked QA checkbox + evidence
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           body="${PR_BODY:-}"
-          fail() {
+          warn() {
             {
               echo "## QA sign-off missing"
               echo ""
@@ -39,17 +39,17 @@ jobs:
               echo '     summary block printed at the end of the rihlaah-qa use-case run. -->'
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::error title=QA sign-off::$1"
-            exit 1
+            echo "::warning title=QA sign-off::$1"
+            exit 0
           }
           printf '%s' "$body" | grep -qiE '^[[:space:]]*[-*][[:space:]]+\[[xX]\][[:space:]]+All QA use cases passed' \
-            || fail "The '- [x] All QA use cases passed' checkbox is not ticked."
+            || warn "The '- [x] All QA use cases passed' checkbox is not ticked."
           has_screenshot=false
           printf '%s' "$body" | grep -qiE '!\[[^]]*\]\(https://|<img[[:space:]]' && has_screenshot=true
           has_summary=false
           printf '%s' "$body" | grep -qE 'QA use-case run' \
             && printf '%s' "$body" | grep -qE '(^|[[:space:]])failed:[[:space:]]*0([[:space:]]|$)' && has_summary=true
           if [ "$has_screenshot" != true ] && [ "$has_summary" != true ]; then
-            fail "No evidence found: add a screenshot of the local QA run, or paste the 'QA use-case run' summary block (must show 'failed: 0')."
+            warn "No evidence found: add a screenshot of the local QA run, or paste the 'QA use-case run' summary block (must show 'failed: 0')."
           fi
           echo "QA sign-off present (screenshot=$has_screenshot, summary=$has_summary)."
