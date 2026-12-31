@@ -3,7 +3,7 @@
 // The state of the registration form in the hero card: typed answers (kept on this device until they
 // are sent), errors, the open part and the photos that were uploaded.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { clearDevicePhotos, saveDevicePhoto } from '@/lib/hajj-photo/device-photo-store';
@@ -27,8 +27,10 @@ import {
   toPayload,
   withWhoDefault,
 } from '@/lib/services/hajj-demo-travel/hajj-form-values';
+import { hajjPotentialStorageKey } from '@/lib/services/hajj-potential-capture/potential-token-store';
 
 import { scrollToElement } from './useHajjGuide';
+import { useHajjPotentialSender } from './useHajjPotentialSender';
 
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 import type { DeviceRegistration } from '@/lib/services/hajj/guide-state';
@@ -88,7 +90,7 @@ function useStoredValues(data: HajjPageData) {
     }
   }, [isRestored, storageKey, values]);
 
-  return [values, setValues] as const;
+  return { stored: values, setValues, isRestored };
 }
 
 function sentRegistrationOf(values: HajjFormValues, data: HajjPageData): SentRegistration {
@@ -102,7 +104,7 @@ function sentRegistrationOf(values: HajjFormValues, data: HajjPageData): SentReg
 
 /** The answers with their errors. */
 function useAnswers(data: HajjPageData, isAnother: boolean) {
-  const [stored, setValues] = useStoredValues(data);
+  const { stored, setValues, isRestored } = useStoredValues(data);
   const values = withWhoDefault(stored, isAnother);
   const [errors, setErrors] = useState<HajjFormErrors>({});
 
@@ -124,7 +126,7 @@ function useAnswers(data: HajjPageData, isAnother: boolean) {
       validate([field]);
     }
   };
-  return { values, setValues, errors, setErrors, validate, change, leave };
+  return { values, setValues, isRestored, errors, setErrors, validate, change, leave };
 }
 
 type Answers = ReturnType<typeof useAnswers>;
@@ -231,8 +233,51 @@ interface HajjFormOptions {
   onRegistered: (registration: DeviceRegistration) => void;
 }
 
+/** Card #860: what the visitor typed so far, on the server. */
+function usePotential({ data, transport }: HajjFormOptions, answers: Answers) {
+  const [website, setWebsite] = useState('');
+  const { savePotential, beaconPotential } = transport;
+  const isSaved = data.state === 'open' && !data.isPreview;
+  const potentialTransport = useMemo(
+    () => (savePotential && isSaved ? { save: savePotential, beacon: beaconPotential } : null),
+    [savePotential, beaconPotential, isSaved],
+  );
+  const potential = useHajjPotentialSender({
+    storageKey: hajjPotentialStorageKey(data.orgSlug, data.seasonSlug),
+    transport: potentialTransport,
+    registration: toPayload(answers.values, data, website),
+    isRestored: answers.isRestored,
+  });
+  return { potential, setWebsite };
+}
+
+type Potential = ReturnType<typeof usePotential>['potential'];
+
+/** Sends the registration; saves of the potential wait for the answer. */
+async function sendRegistration(
+  transport: HajjTransport,
+  potential: Potential,
+  payload: Record<string, unknown>,
+) {
+  potential?.pause();
+  const token = potential?.token;
+  const result = await transport.submit({ ...payload, ...(token && { potential_token: token }) });
+  if (result.ok) {
+    potential?.finish();
+  } else {
+    potential?.resume();
+  }
+  return result;
+}
+
+interface SubmitParts {
+  answers: Answers;
+  parts: ReturnType<typeof useParts>;
+  potential: Potential;
+}
+
 /** Sends the registration and puts every refusal where the visitor can fix it. */
-function useSubmit(options: HajjFormOptions, answers: Answers, parts: ReturnType<typeof useParts>) {
+function useSubmit(options: HajjFormOptions, { answers, parts, potential }: SubmitParts) {
   const { data, transport, onRegistered } = options;
   const { values, setValues, setErrors, validate } = answers;
   const [notice, setNotice] = useState<string | null>(null);
@@ -266,7 +311,8 @@ function useSubmit(options: HajjFormOptions, answers: Answers, parts: ReturnType
     }
     setIsSending(true);
     transport.track?.('submit_attempt');
-    const result = await transport.submit(toPayload(values, data, website));
+    const payload = toPayload(values, data, website);
+    const result = await sendRegistration(transport, potential, payload);
     setIsSending(false);
     if (!result.ok) {
       return refuse(result);
@@ -275,9 +321,8 @@ function useSubmit(options: HajjFormOptions, answers: Answers, parts: ReturnType
     const missingPhotos = unsentPhotosOf(values);
     setValues(EMPTY_FORM);
     parts.setPartState(0);
-    const { registrationNumber } = result;
     return onRegistered({
-      registrationNumber,
+      registrationNumber: result.registrationNumber,
       companionCount: values.mates,
       ...(missingPhotos.length ? { missingPhotos } : {}),
     });
@@ -295,10 +340,15 @@ export function useHajjForm(options: HajjFormOptions) {
     copies.forget();
     onRegistered(registration);
   };
-  const { setNotice, ...sending } = useSubmit({ ...options, onRegistered: finish }, answers, parts);
+  const { potential, setWebsite } = usePotential(options, answers);
+  const { setNotice, ...sending } = useSubmit(
+    { ...options, onRegistered: finish },
+    { answers, parts, potential },
+  );
 
   const wipe = async () => {
     answers.setValues(EMPTY_FORM);
+    potential?.erase();
     answers.setErrors({});
     setNotice(null);
     parts.setPartState(0);
@@ -308,7 +358,20 @@ export function useHajjForm(options: HajjFormOptions) {
   const { part, setPart, nextPart } = parts;
   const { visitFiles } = copies;
   const photos = { isAnother, visitFiles, takePhoto, wipe };
-  return { values, errors, change, leave, part, setPart, nextPart, ...photos, ...sending };
+  const leaveField = () => potential?.flush();
+  const saving = { setWebsite, leaveField };
+  return {
+    values,
+    errors,
+    change,
+    leave,
+    part,
+    setPart,
+    nextPart,
+    ...photos,
+    ...sending,
+    ...saving,
+  };
 }
 
 export type HajjFormController = ReturnType<typeof useHajjForm>;

@@ -87,7 +87,7 @@ async function renderOrganizerNavigation() {
 }
 
 describe('OrganizerHeader Hadj entry', () => {
-  it('opens a Hadj menu with Aanmeldingen, Seizoenen and Analytics when the module is on', async () => {
+  it('opens a Hadj menu with Aanmeldingen, Potentials, Seizoenen and Analytics when the module is on', async () => {
     moduleFlag.enabled = true;
 
     await renderOrganizerNavigation();
@@ -96,6 +96,10 @@ describe('OrganizerHeader Hadj entry', () => {
     expect(navigation().getByRole('link', { name: 'Aanmeldingen' })).toHaveAttribute(
       'href',
       '/dashboard/organisator/hadj',
+    );
+    expect(navigation().getByRole('link', { name: 'Potentials' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/hadj/potentials',
     );
     expect(navigation().getByRole('link', { name: 'Seizoenen' })).toHaveAttribute(
       'href',
@@ -123,6 +127,7 @@ describe('OrganizerHeader Hadj entry', () => {
       '/dashboard/organisator/hadj/reizen',
     );
     expect(navigation().queryByRole('link', { name: 'Aanmeldingen' })).not.toBeInTheDocument();
+    expect(navigation().queryByRole('link', { name: 'Potentials' })).not.toBeInTheDocument();
     expect(navigation().queryByRole('link', { name: 'Seizoenen' })).not.toBeInTheDocument();
   });
 

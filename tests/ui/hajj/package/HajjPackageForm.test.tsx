@@ -104,8 +104,40 @@ describe('what is known', () => {
 
     expect(ownDetails().getByText('Yusuf El Amrani')).toBeInTheDocument();
     expect(ownDetails().getByText('yusuf@example.test')).toBeInTheDocument();
-    expect(ownDetails().getByText('NX123456')).toBeInTheDocument();
-    expect(ownDetails().queryByRole('textbox', { name: 'Paspoortnummer' })).not.toBeInTheDocument();
+  });
+
+  it('shows the known passport number in a field that can be corrected', async () => {
+    await openForm();
+
+    expect(ownDetails().getByRole('textbox', { name: 'Paspoortnummer' })).toHaveValue('NX123456');
+  });
+});
+
+describe('a registration without a passport number', () => {
+  const withoutNumber = () => detailsView({ persons: [packagePerson({ passport_number: null })] });
+
+  it('asks for the number before the details are handed in', async () => {
+    await openForm(withoutNumber());
+
+    await save();
+
+    const field = ownDetails().getByRole('textbox', { name: 'Paspoortnummer' });
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription('Vul het paspoortnummer in (letters en cijfers).');
+    expect(api.callsOf('save')).toHaveLength(0);
+  });
+
+  it('sends the number the customer fills in', async () => {
+    api.answers.save = { body: detailsView() };
+    await openForm(withoutNumber());
+
+    write(ownDetails().getByRole('textbox', { name: 'Paspoortnummer' }), 'nx 765 4321');
+    await save();
+
+    await waitFor(() => expect(api.callsOf('save')).toHaveLength(1));
+    expect(api.bodyOf('save')).toMatchObject({
+      main_applicant: { passport_number: 'nx 765 4321' },
+    });
   });
 });
 

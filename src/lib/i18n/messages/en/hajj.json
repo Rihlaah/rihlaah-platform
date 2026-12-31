@@ -5,7 +5,8 @@
     "registrations": "Registrations",
     "seasons": "Seasons",
     "analytics": "Analytics",
-    "trips": "Hajj trips"
+    "trips": "Hajj trips",
+    "potentials": "Potentials"
   },
   "seasonForm": {
     "titleSeason": "Season",
@@ -774,6 +775,149 @@
         "cancelled": "This registration was cancelled. Reopen it to continue."
       },
       "missing": "Still missing"
+    },
+    "potentials": {
+      "title": "Potentials",
+      "description": "What visitors filled in on the registration form without sending it.",
+      "loadError": "Something went wrong while loading the potentials.",
+      "summary": "{season} · {total, plural, one {# potential} other {# potentials}}",
+      "table": {
+        "label": "Potentials",
+        "name": "Name",
+        "contact": "Contact",
+        "filled": "Filled in",
+        "photos": "Photos",
+        "comments": "Comments",
+        "status": "Status",
+        "firstSeen": "First seen",
+        "lastActivity": "Last activity",
+        "noName": "No name yet",
+        "noContact": "No contact details yet",
+        "filledOf": "{filled} of {needed} fields"
+      },
+      "photos": {
+        "title": "Photos",
+        "none": "None",
+        "photo": "Passport photo",
+        "passport": "Passport copy",
+        "both": "Passport photo and passport copy",
+        "missing": "Not provided",
+        "view": "View",
+        "download": "Download",
+        "viewTitle": "View {label}",
+        "downloadTitle": "Download {document}"
+      },
+      "empty": {
+        "noSeason": "This organization has no Hajj season yet.",
+        "noPotentials": "There are no potentials for this season yet. As soon as a visitor fills in something on the registration form, it shows up here.",
+        "noResults": "No potentials found for “{search}”.",
+        "noStatusResults": "There are no potentials with this status.",
+        "emptyPage": "There are no potentials on this page."
+      },
+      "search": {
+        "label": "Search potentials",
+        "placeholder": "Search by name, e-mail, phone or passport number"
+      },
+      "detail": {
+        "back": "Back to potentials",
+        "error": "Something went wrong while loading this potential.",
+        "status": "Status",
+        "statusFailed": "The status was not saved. Please try again.",
+        "firstSeen": "First seen",
+        "lastActivity": "Last activity",
+        "details": "Details",
+        "save": "Save changes",
+        "saving": "Saving...",
+        "saved": "The changes are saved.",
+        "saveFailed": "Saving failed. Please try again.",
+        "typed": "The customer typed: {value}",
+        "choose": "Choose...",
+        "required": "Fill in this field.",
+        "check": "Check this field."
+      },
+      "comments": {
+        "title": "Comments",
+        "label": "New comment",
+        "add": "Post comment",
+        "delete": "Delete",
+        "deleteOf": "Delete the comment of {author}",
+        "empty": "There are no comments yet.",
+        "failed": "That did not work. Please try again.",
+        "unknownAuthor": "Unknown",
+        "earlier": "Comments from before the registration"
+      },
+      "remove": {
+        "button": "Delete potential",
+        "title": "Delete potential?",
+        "text": "The filled-in details and the comments are deleted permanently.",
+        "cancel": "Cancel",
+        "confirm": "Delete",
+        "failed": "Deleting failed. Please try again."
+      },
+      "move": {
+        "button": "Move to registrations",
+        "title": "Move to registrations",
+        "intro": "Unsaved changes are saved first. Missing photos and the passport number can be added later, by you or by the customer.",
+        "cancel": "Cancel",
+        "confirm": "Move",
+        "failed": "Moving failed. Please try again."
+      },
+      "views": {
+        "label": "Filter by status",
+        "all": "All",
+        "new": "New",
+        "incomplete": "Incomplete",
+        "handled": "Handled"
+      },
+      "status": {
+        "new": "New",
+        "incomplete": "Incomplete",
+        "handled": "Handled"
+      },
+      "fields": {
+        "first_name": "First name",
+        "last_name": "Last name",
+        "gender": "Gender",
+        "email": "E-mail address",
+        "phone": "Phone number",
+        "passport_number": "Passport number (optional)",
+        "companion_count": "Number of co-travellers",
+        "registered_for": "Registering for",
+        "contact_relation": "Relation of the contact person",
+        "contact_first_name": "First name of the contact person",
+        "contact_last_name": "Last name of the contact person",
+        "nusuk_status": "Nusuk account",
+        "wheelchair": "Wheelchair",
+        "nationality": "Nationality (2 letters)",
+        "passport_expiry_date": "Passport valid until",
+        "call_me": "Wants a call",
+        "news_mail": "News by e-mail",
+        "news_wa": "News by WhatsApp"
+      },
+      "options": {
+        "gender": {
+          "male": "Male",
+          "female": "Female"
+        },
+        "registered_for": {
+          "self": "Themselves",
+          "other": "Someone else"
+        },
+        "nusuk_status": {
+          "no": "No",
+          "yes": "Yes",
+          "busy": "Busy with it"
+        },
+        "wheelchair": {
+          "no": "No",
+          "far": "For long distances",
+          "always": "Always"
+        },
+        "custom": {
+          "yes": "Yes",
+          "no": "No"
+        }
+      }
     }
   },
   "analytics": {
@@ -1560,7 +1704,6 @@
       "submit": "Send registration",
       "submitting": "Sending…",
       "clearData": {
-        "note": "What you enter is only stored on this device until you send it.",
         "button": "Clear data",
         "confirm": "Do you want to delete all entered data and the photos on this device?"
       },

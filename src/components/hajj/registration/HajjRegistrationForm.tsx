@@ -9,7 +9,7 @@ import { hajjRegistrationStorageKey } from '@/lib/services/hajj-registration-for
 import { PANEL_CARD, PRIMARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
 import { FIELD_WARNING, LINK_BUTTON } from '@/lib/utils/hajj-registration-ui';
 import { maxCompanionsOf } from '@/lib/validations/hajj-registration-rules';
-import { HajjText, useHajjCopy } from '@/components/hajj/shell/HajjCopy';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { type HajjRegistrationController, useHajjRegistration } from '@/hooks/useHajjRegistration';
 import { useHajjRegistrationForm } from '@/hooks/useHajjRegistrationForm';
 
@@ -205,7 +205,6 @@ function ClearDataLine({ isAnother, onClear }: ClearDataLineProps) {
   };
   return (
     <p className="text-sm text-[var(--hajj-muted)]">
-      <HajjText id="registration.clearData.note" />{' '}
       <button type="button" className={LINK_BUTTON} onClick={confirmAndClear}>
         {copy('registration.clearData.button')}
       </button>
@@ -242,13 +241,14 @@ export default function HajjRegistrationForm({
   const state = useHajjRegistrationForm(
     hajjRegistrationStorageKey(config.orgSlug, config.seasonSlug),
   );
-  const controller = useFormController({ config, state, onRegistered, isAnother });
   const [honeypot, setHoneypot] = useState('');
+  const controller = useFormController({ config, state, onRegistered, isAnother, honeypot });
   if (!state.isRestored) {
     return <p role="status">{copy('registration.loading')}</p>;
   }
   const clearData = () => {
     state.clear();
+    controller.potential?.erase();
     if (!isAnother) {
       void clearDevicePhotos(config);
     }
@@ -260,8 +260,9 @@ export default function HajjRegistrationForm({
       aria-labelledby={labelledBy}
       onSubmit={(event) => {
         event.preventDefault();
-        void controller.submit(honeypot);
+        void controller.submit();
       }}
+      onBlur={() => controller.potential?.flush()}
       className="relative flex flex-col gap-8"
     >
       <FormIntro />

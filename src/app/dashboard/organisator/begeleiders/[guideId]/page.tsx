@@ -1363,12 +1363,12 @@ function ToegangSection({ guide, guideUser }: ToegangSectionProps) {
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
-                {translate('access.lastLogin')}
+                {translate('access.lastActivity')}
               </label>
               <p className="text-gray-900">
                 <LocalDateTime
-                  value={guideUser?.last_login}
-                  fallback={translate('access.lastLoginNone')}
+                  value={guideUser?.last_activity}
+                  fallback={translate('access.lastActivityNone')}
                 />
               </p>
             </div>

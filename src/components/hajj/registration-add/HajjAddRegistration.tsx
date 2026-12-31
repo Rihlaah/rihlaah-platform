@@ -14,7 +14,7 @@ import { type HajjAdded, useHajjAddRegistration } from '@/hooks/useHajjAddRegist
 
 import HajjAddRegistrationForm from './HajjAddRegistrationForm';
 
-function AddedDialog({ added, onClose }: { added: HajjAdded; onClose: () => void }) {
+export function HajjAddedDialog({ added, onClose }: { added: HajjAdded; onClose: () => void }) {
   const translate = useTranslations('hajj.dashboard.add');
   const { id, registrationNumber, email, question } = added;
   return (
@@ -52,7 +52,7 @@ function AddDialog({ seasonSlug, onClose }: { seasonSlug: string; onClose: () =>
   const formId = useId();
   const { add, sending, refusal, added } = useHajjAddRegistration(seasonSlug);
   if (added) {
-    return <AddedDialog added={added} onClose={onClose} />;
+    return <HajjAddedDialog added={added} onClose={onClose} />;
   }
   return (
     <HajjDialog

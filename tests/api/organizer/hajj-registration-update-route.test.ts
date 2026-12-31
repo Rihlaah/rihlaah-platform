@@ -183,11 +183,6 @@ describe('PATCH registration', () => {
       'contact.email',
     ],
     [
-      'a main applicant without passport number',
-      { persons: [{ ...MAIN, passportNumber: '' }, COMPANION] },
-      'persons.0.passportNumber',
-    ],
-    [
       'a main applicant without gender',
       { persons: [{ ...MAIN, gender: '' }, COMPANION] },
       'persons.0.gender',
@@ -208,6 +203,25 @@ describe('PATCH registration', () => {
     expect(body.code).toBe('INVALID_PAYLOAD');
     expect(body.fields).toContain(field);
     expect(mocks.updateHajjRegistration).not.toHaveBeenCalled();
+  });
+
+  // Card #860: a potential that was moved may not have a passport number yet.
+  it('saves a main applicant without passport number', async () => {
+    const persons = [{ ...MAIN, passportNumber: '' }, COMPANION];
+
+    expect((await PATCH(request(values({ persons })), CONTEXT)).status).toBe(200);
+    const [{ payload }] = mocks.updateHajjRegistration.mock.calls[0];
+    expect(payload.main_applicant.passport_number).toBeNull();
+  });
+
+  it('names the passport number when a stored one is emptied', async () => {
+    mocks.updateHajjRegistration.mockResolvedValue({ ok: false, code: 'INVALID_PAYLOAD' });
+    const persons = [{ ...MAIN, passportNumber: '' }, COMPANION];
+
+    const response = await PATCH(request(values({ persons })), CONTEXT);
+
+    expect(response.status).toBe(422);
+    expect((await response.json()).fields).toEqual(['persons.0.passportNumber']);
   });
 
   // Card #764: the number of travellers is known before their details are.

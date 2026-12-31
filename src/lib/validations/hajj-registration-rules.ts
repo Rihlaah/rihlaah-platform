@@ -2,7 +2,9 @@ import { type HajjPhotoField, unsentPhotosOf } from '@/lib/hajj-photo/unsent-pho
 import { NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
 
 import {
+  createHajjOrganizerRegistrationSchema,
   createHajjRegistrationSchema,
+  type HajjOrganizerRegistrationInput,
   type HajjRegistrationInput,
 } from './hajj-registration.schema';
 import { featureAnswerIssues, type FeatureAnswers } from './hajj-registration-feature-rules';
@@ -135,19 +137,40 @@ export function toFieldErrors(issues: readonly HajjFieldIssue[]): Record<string,
   return errors;
 }
 
-export type HajjRegistrationParseResult =
-  { success: true; data: HajjRegistrationInput } | { success: false; issues: HajjFieldIssue[] };
+export type HajjRegistrationParseResult<Input = HajjRegistrationInput> =
+  { success: true; data: Input } | { success: false; issues: HajjFieldIssue[] };
 
 /** The whole payload: field shapes first, then the season rules. */
-export function parseHajjRegistration(
-  body: unknown,
+function withSeasonRules<Input extends HajjRuleFields>(
+  parsed: z.ZodSafeParseResult<Input>,
   rules: HajjRegistrationRules,
   translate: Translate,
-): HajjRegistrationParseResult {
-  const parsed = createHajjRegistrationSchema(translate).safeParse(body);
+): HajjRegistrationParseResult<Input> {
   if (!parsed.success) {
     return { success: false, issues: zodIssuesToFieldIssues(parsed.error) };
   }
   const issues = registrationRuleIssues(parsed.data, rules, translate);
   return issues.length ? { success: false, issues } : { success: true, data: parsed.data };
+}
+
+/** What a visitor sends. */
+export function parseHajjRegistration(
+  body: unknown,
+  rules: HajjRegistrationRules,
+  translate: Translate,
+): HajjRegistrationParseResult {
+  return withSeasonRules(createHajjRegistrationSchema(translate).safeParse(body), rules, translate);
+}
+
+/** Card #860: what the organiser moves to the registrations; the passport number may be null. */
+export function parseHajjOrganizerRegistration(
+  body: unknown,
+  rules: HajjRegistrationRules,
+  translate: Translate,
+): HajjRegistrationParseResult<HajjOrganizerRegistrationInput> {
+  return withSeasonRules(
+    createHajjOrganizerRegistrationSchema(translate).safeParse(body),
+    rules,
+    translate,
+  );
 }

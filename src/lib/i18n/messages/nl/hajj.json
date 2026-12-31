@@ -5,7 +5,8 @@
     "registrations": "Aanmeldingen",
     "seasons": "Seizoenen",
     "analytics": "Analytics",
-    "trips": "Hadj-reizen"
+    "trips": "Hadj-reizen",
+    "potentials": "Potentials"
   },
   "seasonForm": {
     "titleSeason": "Seizoen",
@@ -774,6 +775,149 @@
         "cancelled": "Deze aanmelding is geannuleerd. Heropen de aanmelding om ermee verder te gaan."
       },
       "missing": "Ontbreekt nog"
+    },
+    "potentials": {
+      "title": "Potentials",
+      "description": "Wat bezoekers hebben ingevuld in het aanmeldformulier zonder het te versturen.",
+      "loadError": "Er is een fout opgetreden bij het ophalen van de potentials.",
+      "summary": "{season} · {total, plural, one {# potential} other {# potentials}}",
+      "table": {
+        "label": "Potentials",
+        "name": "Naam",
+        "contact": "Contact",
+        "filled": "Ingevuld",
+        "photos": "Foto's",
+        "comments": "Reacties",
+        "status": "Status",
+        "firstSeen": "Eerst gezien",
+        "lastActivity": "Laatste activiteit",
+        "noName": "Nog geen naam",
+        "noContact": "Nog geen contactgegevens",
+        "filledOf": "{filled} van {needed} velden"
+      },
+      "photos": {
+        "title": "Foto's",
+        "none": "Geen",
+        "photo": "Pasfoto",
+        "passport": "Paspoortkopie",
+        "both": "Pasfoto en paspoortkopie",
+        "missing": "Niet aangeleverd",
+        "view": "Bekijken",
+        "download": "Downloaden",
+        "viewTitle": "{label} bekijken",
+        "downloadTitle": "Downloaden {document}"
+      },
+      "empty": {
+        "noSeason": "Deze organisatie heeft nog geen Hadj-seizoen.",
+        "noPotentials": "Er zijn nog geen potentials voor dit seizoen. Zodra een bezoeker iets invult in het aanmeldformulier, verschijnt het hier.",
+        "noResults": "Geen potentials gevonden voor “{search}”.",
+        "noStatusResults": "Er zijn geen potentials met deze status.",
+        "emptyPage": "Er zijn geen potentials op deze pagina."
+      },
+      "search": {
+        "label": "Zoek in potentials",
+        "placeholder": "Zoek op naam, e-mail, telefoon of paspoortnummer"
+      },
+      "detail": {
+        "back": "Terug naar potentials",
+        "error": "Er is een fout opgetreden bij het ophalen van deze potential.",
+        "status": "Status",
+        "statusFailed": "De status is niet opgeslagen. Probeer het opnieuw.",
+        "firstSeen": "Eerst gezien",
+        "lastActivity": "Laatste activiteit",
+        "details": "Gegevens",
+        "save": "Wijzigingen opslaan",
+        "saving": "Bezig met opslaan...",
+        "saved": "De wijzigingen zijn opgeslagen.",
+        "saveFailed": "Opslaan is niet gelukt. Probeer het opnieuw.",
+        "typed": "De klant typte: {value}",
+        "choose": "Kies...",
+        "required": "Vul dit veld in.",
+        "check": "Controleer dit veld."
+      },
+      "comments": {
+        "title": "Reacties",
+        "label": "Nieuwe reactie",
+        "add": "Reactie plaatsen",
+        "delete": "Verwijderen",
+        "deleteOf": "Reactie van {author} verwijderen",
+        "empty": "Er zijn nog geen reacties.",
+        "failed": "Dat is niet gelukt. Probeer het opnieuw.",
+        "unknownAuthor": "Onbekend",
+        "earlier": "Reacties van voor de aanmelding"
+      },
+      "remove": {
+        "button": "Potential verwijderen",
+        "title": "Potential verwijderen?",
+        "text": "De ingevulde gegevens en de reacties worden definitief verwijderd.",
+        "cancel": "Annuleren",
+        "confirm": "Verwijderen",
+        "failed": "Verwijderen is niet gelukt. Probeer het opnieuw."
+      },
+      "move": {
+        "button": "Verplaatsen naar aanmeldingen",
+        "title": "Verplaatsen naar aanmeldingen",
+        "intro": "Niet-opgeslagen wijzigingen worden eerst opgeslagen. Ontbrekende foto's en het paspoortnummer kunnen later worden aangevuld, door u of door de klant.",
+        "cancel": "Annuleren",
+        "confirm": "Verplaatsen",
+        "failed": "Verplaatsen is niet gelukt. Probeer het opnieuw."
+      },
+      "views": {
+        "label": "Filter op status",
+        "all": "Alle",
+        "new": "Nieuw",
+        "incomplete": "Onvolledig",
+        "handled": "Afgehandeld"
+      },
+      "status": {
+        "new": "Nieuw",
+        "incomplete": "Onvolledig",
+        "handled": "Afgehandeld"
+      },
+      "fields": {
+        "first_name": "Voornaam",
+        "last_name": "Achternaam",
+        "gender": "Geslacht",
+        "email": "E-mailadres",
+        "phone": "Telefoonnummer",
+        "passport_number": "Paspoortnummer (optioneel)",
+        "companion_count": "Aantal medereizigers",
+        "registered_for": "Aanmelding voor",
+        "contact_relation": "Relatie van de contactpersoon",
+        "contact_first_name": "Voornaam contactpersoon",
+        "contact_last_name": "Achternaam contactpersoon",
+        "nusuk_status": "Nusuk-account",
+        "wheelchair": "Rolstoel",
+        "nationality": "Nationaliteit (2 letters)",
+        "passport_expiry_date": "Paspoort geldig tot",
+        "call_me": "Wil gebeld worden",
+        "news_mail": "Nieuws per e-mail",
+        "news_wa": "Nieuws per WhatsApp"
+      },
+      "options": {
+        "gender": {
+          "male": "Man",
+          "female": "Vrouw"
+        },
+        "registered_for": {
+          "self": "Zichzelf",
+          "other": "Iemand anders"
+        },
+        "nusuk_status": {
+          "no": "Nee",
+          "yes": "Ja",
+          "busy": "Mee bezig"
+        },
+        "wheelchair": {
+          "no": "Nee",
+          "far": "Voor lange afstanden",
+          "always": "Altijd"
+        },
+        "custom": {
+          "yes": "Ja",
+          "no": "Nee"
+        }
+      }
     }
   },
   "analytics": {
@@ -1560,7 +1704,6 @@
       "submit": "Aanmelding versturen",
       "submitting": "Bezig met versturen…",
       "clearData": {
-        "note": "Tot je de aanmelding verstuurt, bewaren we je ingevulde gegevens alleen op dit apparaat.",
         "button": "Gegevens wissen",
         "confirm": "Wil je alle ingevulde gegevens en de foto’s op dit apparaat wissen?"
       },

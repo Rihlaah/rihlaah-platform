@@ -189,8 +189,8 @@
       },
       "access": {
         "accountStatus": "Accountstatus",
-        "lastLogin": "Laatste app login",
-        "lastLoginNone": "Geen",
+        "lastActivity": "Laatste activiteit",
+        "lastActivityNone": "Geen",
         "appVersion": "Appversie",
         "appNotOpened": "Nog niet geopend",
         "documentVerification": "Verificatiestatus documenten",

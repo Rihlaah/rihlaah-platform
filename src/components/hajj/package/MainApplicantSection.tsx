@@ -32,7 +32,6 @@ function KnownDetails({ main }: { main?: HajjPackagePerson }) {
     [copy('main.name'), main ? personName(main, '') : ''],
     [copy('main.email'), contact.email],
     [copy('main.phone'), contact.phone],
-    [copy('fields.passport_number'), main?.passport_number],
     [copy('fields.gender'), main?.gender ? copy(`genders.${main.gender}`) : ''],
   ].filter(([, value]) => value);
   return (
@@ -110,6 +109,12 @@ export default function MainApplicantSection() {
         {copy('main.title')}
       </h2>
       <KnownDetails main={main} />
+      <PackageInput
+        path="main_applicant.passport_number"
+        label={copy('fields.passport_number')}
+        autoComplete="off"
+        dir="ltr"
+      />
       <PersonFields prefix="main_applicant" stored={main} />
       <PackageInput
         path="main_applicant.nusuk_account_email"

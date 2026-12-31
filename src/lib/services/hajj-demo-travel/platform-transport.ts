@@ -4,6 +4,7 @@ import {
   type HajjEventType,
 } from '@/lib/services/hajj-analytics/hajj-event-types';
 import { trackHajjEvent, trackHajjStepView } from '@/lib/services/hajj-analytics/hajj-tracker';
+import { createPotentialTransport } from '@/lib/services/hajj-potential-capture/potential-transport';
 import {
   createHajjDraftRequest,
   hajjApiBasePath,
@@ -22,6 +23,7 @@ import { createHajjGaTracker, type HajjGaTracker } from './ga-events';
 
 import type { HajjFailure, HajjTransport } from './hajj-page-types';
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
+import type { PotentialRequest } from '@/lib/services/hajj-potential-capture/potential-sender';
 
 // Card #763: how the Demo Travel Hajj page talks to the platform it is served from (the
 // reverse-proxied page). demotravel.nl has its own transport, over the site API.
@@ -119,6 +121,20 @@ const trackWith = (ga: HajjGaTracker) => (type: string, detail?: TrackDetail) =>
   ga.track(type, detail);
 };
 
+/** Card #860: the potential, with the draft its photos are in (the form knows only their paths). */
+function potentialRequestsOf(apiBase: string, storedDraft: StoredDraft) {
+  const { save, beacon } = createPotentialTransport(`${apiBase}/potentials`);
+  const withDraft = (request: PotentialRequest): PotentialRequest => {
+    const hasPhotos = 'fields' in request && !!(request.photo_path ?? request.passport_path);
+    const draft = hasPhotos ? (storedDraft.current ?? storedDraft.read()) : null;
+    return draft ? { ...request, draft_id: draft.id, draft_token: draft.token } : request;
+  };
+  return {
+    savePotential: (request: PotentialRequest) => save(withDraft(request)),
+    beaconPotential: (request: PotentialRequest) => beacon(withDraft(request)),
+  };
+}
+
 export function createPlatformTransport(orgSlug: string, seasonSlug: string): HajjTransport {
   const apiBase = hajjApiBasePath(orgSlug, seasonSlug);
   const storedDraft = new StoredDraft(apiBase, `rihlaah-hajj-concept-${orgSlug}-${seasonSlug}`);
@@ -170,5 +186,6 @@ export function createPlatformTransport(orgSlug: string, seasonSlug: string): Ha
     sendDeviceLink: (email, progress) => mail('progress-link', { email, progress }),
     followPrices: (email) => mail('price-updates', { email }),
     track: trackWith(ga),
+    ...potentialRequestsOf(apiBase, storedDraft),
   };
 }

@@ -217,6 +217,7 @@ describe('POST /api/booking/create', () => {
   it('never returns 429 across rapid calls from one IP when the load-test bypass header is set', async () => {
     vi.stubEnv('LOADTEST_BYPASS_KEY', LOADTEST_BYPASS_KEY);
     vi.stubEnv('VERCEL_ENV', 'preview');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://localhost:54321');
     createBookingMock.mockResolvedValue({
       success: true,
       booking: {

@@ -196,6 +196,14 @@ export const queryKeys = {
     analytics: (organizationId: string, filters?: Filters) =>
       ['hajjDashboard', organizationId, 'analytics', filters ?? {}] as const,
 
+    // Card #860, the potentials of the organisation and one of them.
+    potentials: (organizationId: string) =>
+      ['hajjDashboard', organizationId, 'potentials'] as const,
+    potentialList: (organizationId: string, filters?: Filters) =>
+      ['hajjDashboard', organizationId, 'potentials', filters ?? {}] as const,
+    potentialDetail: (organizationId: string, potentialId: string) =>
+      ['hajjDashboard', organizationId, 'potential', potentialId] as const,
+
     // Card #683, season management of the organisation.
     seasonList: (organizationId: string) =>
       ['hajjDashboard', organizationId, 'seasons', 'list'] as const,
