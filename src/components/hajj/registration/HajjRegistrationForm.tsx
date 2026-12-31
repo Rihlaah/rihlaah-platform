@@ -55,6 +55,21 @@ function Notices({ controller, photosExpired }: NoticesProps) {
   ));
 }
 
+// What the visitor has to read first: the photo notices and the errors of the last send.
+function Messages(props: NoticesProps & { onFollow: (path: string) => void }) {
+  const { controller } = props;
+  return (
+    <>
+      <Notices controller={controller} photosExpired={props.photosExpired} />
+      <ErrorSummary
+        errors={controller.errors}
+        attempt={controller.failedAttempts}
+        onFollow={props.onFollow}
+      />
+    </>
+  );
+}
+
 type Bind = (field: Parameters<typeof bindField>[1]) => ReturnType<typeof bindField>;
 
 function NameFields({ bind }: { bind: Bind }) {
@@ -295,12 +310,7 @@ export default function HajjRegistrationForm({
       className="relative flex flex-col gap-8"
     >
       <FormIntro />
-      <Notices controller={controller} photosExpired={state.photosExpired} />
-      <ErrorSummary
-        errors={controller.errors}
-        attempt={controller.failedAttempts}
-        onFollow={openFor}
-      />
+      <Messages controller={controller} photosExpired={state.photosExpired} onFollow={openFor} />
       <AnswerFields controller={controller} config={config} />
       <MainBookerDocuments
         controller={controller}
