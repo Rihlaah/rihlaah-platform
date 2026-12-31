@@ -33,12 +33,16 @@
       "rolePlaceholder": "Select a role",
       "roles": {
         "guide": "Guide",
-        "pilgrim": "Pilgrim"
+        "pilgrim": "Travel companion",
+        "organizer": "Organizer",
+        "mobile_organizer": "Mobile organizer"
       },
       "roleHints": {
         "none": "Choose a role first. Then fill in the details.",
         "guide": "Guides a group and uses the app as a guide.",
-        "pilgrim": "Travels as a pilgrim on behalf of your organisation. You pay no pilgrim fee when you add this person to a trip yourself."
+        "pilgrim": "Travels along on behalf of your organisation. You pay no pilgrim fee when you add this person to a trip yourself.",
+        "organizer": "Manages your organisation in this portal.",
+        "mobile_organizer": "Sees all trips of your organisation in the app. Has no access to this portal."
       }
     },
     "new": {

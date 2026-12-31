@@ -17,6 +17,8 @@ vi.mock('@tanstack/react-query', () => ({
 vi.mock('@/lib/actions/guides', () => ({ createGuide: mocks.createGuide }));
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
 vi.mock('@/components/organizer/staff/NewPilgrimForm', () => ({ default: () => null }));
+vi.mock('@/components/organizer/staff/NewOrganizerPanel', () => ({ default: () => null }));
+vi.mock('@/components/organizer/staff/NewMobileOrganizerPanel', () => ({ default: () => null }));
 vi.mock('@/components/organizer/OwnAppSignInNotice', () => ({ default: () => null }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/queries/useCurrentUser', () => ({

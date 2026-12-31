@@ -33,12 +33,16 @@
       "rolePlaceholder": "Selecteer een rol",
       "roles": {
         "guide": "Begeleider",
-        "pilgrim": "Pelgrim"
+        "pilgrim": "Medereiziger",
+        "organizer": "Organisator",
+        "mobile_organizer": "Mobiele organisator"
       },
       "roleHints": {
         "none": "Kies eerst een rol. Daarna vul je de gegevens in.",
         "guide": "Begeleidt een groep en gebruikt de app als begeleider.",
-        "pilgrim": "Reist mee als pelgrim namens jouw organisatie. Je betaalt geen pelgrimkosten als je deze persoon zelf aan een reis toevoegt."
+        "pilgrim": "Reist mee als medereiziger namens jouw organisatie. Je betaalt geen pelgrimkosten als je deze persoon zelf aan een reis toevoegt.",
+        "organizer": "Beheert jouw organisatie in dit portaal.",
+        "mobile_organizer": "Ziet in de app alle reizen van jouw organisatie. Heeft geen toegang tot dit portaal."
       }
     },
     "new": {

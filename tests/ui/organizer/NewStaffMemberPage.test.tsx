@@ -16,6 +16,12 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock('@/lib/actions/guides', () => ({ createGuide: mocks.createGuide }));
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
 vi.mock('@/components/organizer/OwnAppSignInNotice', () => ({ default: () => null }));
+vi.mock('@/lib/supabase/client', () => ({
+  supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 't' } } }) } },
+}));
+vi.mock('@/hooks/queries/useOrganizations', () => ({
+  useCanAddOrganizer: () => ({ data: { canAdd: true } }),
+}));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/useOrganizationSpokenLanguages', () => ({
   useOrganizationSpokenLanguages: () => ['nl', 'ar'],
@@ -74,7 +80,7 @@ describe('new staff member', () => {
 
   it('creates a staff pilgrim and returns to the staff list', async () => {
     const { container } = await renderPage(<NieuweMedewerkerPage />);
-    await userEvent.selectOptions(screen.getByLabelText('Rol *'), 'Pelgrim');
+    await userEvent.selectOptions(screen.getByLabelText('Rol *'), 'Medereiziger');
     submitForm(container);
 
     await waitFor(() =>
@@ -98,7 +104,7 @@ describe('new staff member', () => {
   it('stays on the form when the address is already a pilgrim', async () => {
     answer(409, { error: 'Er bestaat al een pelgrim met dit e-mailadres.' });
     const { container } = await renderPage(<NieuweMedewerkerPage />);
-    await userEvent.selectOptions(screen.getByLabelText('Rol *'), 'Pelgrim');
+    await userEvent.selectOptions(screen.getByLabelText('Rol *'), 'Medereiziger');
     submitForm(container);
 
     await waitFor(() => expect(container.querySelector('.text-red-800')).not.toBeNull());
@@ -115,5 +121,55 @@ describe('new pilgrim', () => {
       expect(mocks.push).toHaveBeenCalledWith('/dashboard/organisator/pelgrims/pilgrim-1'),
     );
     expect(sentBody()).toMatchObject({ is_staff: false });
+  });
+});
+
+describe('organizer roles on "Nieuwe medewerker" (#870)', () => {
+  async function fill(role: string) {
+    await renderPage(<NieuweMedewerkerPage />);
+    await userEvent.selectOptions(screen.getByLabelText('Rol *'), role);
+  }
+
+  function posted(path: string): Record<string, unknown> {
+    const call = mocks.fetch.mock.calls.find(([url]) => url === path) as [string, RequestInit];
+    return JSON.parse(call[1].body as string) as Record<string, unknown>;
+  }
+
+  it('adds an organizer with the data of "Mijn organisatie"', async () => {
+    answer(200, { canAdd: true });
+    await fill('Organisator');
+    await userEvent.type(screen.getByPlaceholderText('Voornaam'), 'Idris');
+    await userEvent.type(screen.getByPlaceholderText('Achternaam'), 'Bakr');
+    await userEvent.type(screen.getByPlaceholderText('E-mail'), 'idris@example.com');
+    await userEvent.type(screen.getByPlaceholderText('Mobiel'), '0612345678');
+    await userEvent.click(screen.getByRole('button', { name: 'Toevoegen' }));
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith('/dashboard/organisator/begeleiders'),
+    );
+    expect(posted('/api/organisatoren')).toEqual({
+      organization_id: 'org-1',
+      first_name: 'Idris',
+      last_name: 'Bakr',
+      email: 'idris@example.com',
+      mobile: '0612345678',
+      status: 'active',
+    });
+  });
+
+  it('adds a mobile organizer with the data of "Mijn organisatie"', async () => {
+    answer(201, {});
+    await fill('Mobiele organisator');
+    await userEvent.type(screen.getByLabelText('Voornaam'), 'Salma');
+    await userEvent.type(screen.getByLabelText('Achternaam'), 'Nur');
+    await userEvent.type(screen.getByLabelText('E-mailadres'), 'salma@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Toevoegen' }));
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith('/dashboard/organisator/begeleiders'),
+    );
+    expect(posted('/api/organizer/mobile-organizers')).toMatchObject({
+      organization_id: 'org-1',
+      first_name: 'Salma',
+      email: 'salma@example.com',
+    });
   });
 });
