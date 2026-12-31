@@ -70,12 +70,12 @@ export async function runAutomaticRoomAssignment(
     if (await isTripArchivedById(tripId)) {
       return await localizeOutcome(buildArchivedOutcome());
     }
-    const outcome = await performAutomaticRoomAssignment(
+    const outcome = await performAutomaticRoomAssignment({
       accommodationId,
       tripId,
-      caller.actorId,
+      assignedBy: caller.actorId,
       mode,
-    );
+    });
     return await localizeOutcome(outcome);
   } catch (error) {
     if (error instanceof OrgAccessError) {

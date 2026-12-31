@@ -174,6 +174,13 @@ vi.mock('@/lib/supabase/admin', () => ({
 const { performAutomaticRoomAssignment } =
   await import('@/lib/services/room-assignment/room-assignment-service');
 
+const run = () =>
+  performAutomaticRoomAssignment({
+    accommodationId: ACCOMMODATION_ID,
+    tripId: TRIP_ID,
+    assignedBy: 'user-1',
+  });
+
 function pilgrim(
   id: string,
   booking: string,
@@ -236,7 +243,7 @@ describe('automatic assignment with a guide in a room', () => {
   beforeEach(guideRoomWorld);
 
   it('looks up the guide rooms of the accommodation before it wipes anything', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(guideRoomsEqMock).toHaveBeenCalledWith(
       'room_availability.accommodation_id',
@@ -248,7 +255,7 @@ describe('automatic assignment with a guide in a room', () => {
   });
 
   it('wipes the pilgrim assignments of every room except the frozen one', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(deleteInMock).toHaveBeenCalledTimes(1);
     expect(deleteInMock).toHaveBeenCalledWith(['r2', 'r3']);
@@ -257,26 +264,26 @@ describe('automatic assignment with a guide in a room', () => {
   it('never wipes anything when every room holds a guide', async () => {
     world.guideRooms = world.rooms.map((room) => ({ roomId: room.id, guideGender: 'male' }));
 
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(deleteInMock).not.toHaveBeenCalled();
   });
 
   it('keeps the pilgrim of the frozen room: it is not placed again', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(insertedRows().map((row) => row.pilgrim_id)).not.toContain('p1');
   });
 
   it('does not offer the frozen room to the matcher: it is not refilled', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     const placedInFrozenRoom = insertedRows().filter((row) => row.room_availability_id === 'r1');
     expect(placedInFrozenRoom).toEqual([]);
   });
 
   it('places the other pilgrims in the free rooms as before', async () => {
-    const outcome = await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    const outcome = await run();
 
     const roomByPilgrim = new Map(
       insertedRows().map((row) => [row.pilgrim_id, row.room_availability_id]),
@@ -288,13 +295,13 @@ describe('automatic assignment with a guide in a room', () => {
   });
 
   it('derives the gender_type of the frozen room from the guide and its pilgrims', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(genderTypeWrittenTo('r1')).toEqual(['Male']);
   });
 
   it('writes the gender_type of the free rooms from the matcher, as before', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(genderTypeWrittenTo('r2').concat(genderTypeWrittenTo('r3')).sort()).toEqual([
       'Female',
@@ -306,7 +313,7 @@ describe('automatic assignment with a guide in a room', () => {
     world.rooms = [{ id: 'r1', room_number: '101', room_type: TRIPLE }];
     world.pilgrims = [pilgrim('p1', 'BK-A', 'male', TRIPLE), pilgrim('p9', 'BK-Z', 'male')];
 
-    const outcome = await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    const outcome = await run();
 
     expect(reasonedPilgrimIds()).toEqual(['p9']);
     expect(outcome.unassignedPilgrims).toEqual(['p9']);
@@ -316,13 +323,13 @@ describe('automatic assignment with a guide in a room', () => {
     world.pilgrims.push(pilgrim('baby', 'BK-A', 'female', null));
     world.placed.baby = 'r1';
 
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(insertedRows().map((row) => row.pilgrim_id)).not.toContain('baby');
   });
 
   it('reads the occupants of the frozen rooms only', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(occupantsInMock).toHaveBeenCalledTimes(1);
     expect(occupantsInMock).toHaveBeenCalledWith(['r1']);
@@ -340,7 +347,7 @@ describe('gender_type of a frozen room', () => {
   ])('is derived for %s', async (_label, guideGender, expected) => {
     world.guideRooms = [{ roomId: 'r1', guideGender }];
 
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(genderTypeWrittenTo('r1')).toEqual([expected]);
   });
@@ -349,7 +356,7 @@ describe('gender_type of a frozen room', () => {
     world.guideRooms = [{ roomId: 'r1', guideGender: 'other' }];
     delete world.placed.p1;
 
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(genderTypeWrittenTo('r1')).toEqual([]);
   });
@@ -358,7 +365,7 @@ describe('gender_type of a frozen room', () => {
     world.pilgrims.push(pilgrim('baby', 'BK-A', 'female', null));
     world.placed.baby = 'r1';
 
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(genderTypeWrittenTo('r1')).toEqual(['Male']);
   });
@@ -372,26 +379,26 @@ describe('automatic assignment without any guide in a room', () => {
   });
 
   it('wipes every room of the accommodation, as before', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(deleteInMock).toHaveBeenCalledWith(['r1', 'r2', 'r3']);
   });
 
   it('reads no room assignments: nothing is frozen', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(occupantsInMock).not.toHaveBeenCalled();
   });
 
   it('offers every room to the matcher and writes a gender_type for each, as before', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     const writtenRoomIds = updateGenderTypeMock.mock.calls.map(([, roomId]) => roomId).sort();
     expect(writtenRoomIds).toEqual(['r1', 'r2', 'r3']);
   });
 
   it('places every pilgrim, exactly like the matcher alone would', async () => {
-    const outcome = await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    const outcome = await run();
 
     expect(
       insertedRows()

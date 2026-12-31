@@ -167,7 +167,12 @@ const { performAutomaticRoomAssignment } =
   await import('@/lib/services/room-assignment/room-assignment-service');
 
 const run = (mode?: RoomAssignmentRunMode, hotel = HOTEL) =>
-  performAutomaticRoomAssignment(hotel, TRIP_ID, 'user-1', mode);
+  performAutomaticRoomAssignment({
+    accommodationId: hotel,
+    tripId: TRIP_ID,
+    assignedBy: 'user-1',
+    mode,
+  });
 
 const AHMED: PilgrimFixture = { id: 'ahmed', booking: 'B1', chosenRoom: 1, isMainBooker: true };
 const FATIMA: PilgrimFixture = { id: 'fatima', booking: 'B1', chosenRoom: 1, gender: 'female' };

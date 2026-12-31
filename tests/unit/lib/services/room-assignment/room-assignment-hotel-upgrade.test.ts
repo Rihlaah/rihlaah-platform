@@ -243,7 +243,8 @@ function setup(overrides: Partial<World>): void {
   });
 }
 
-const run = (hotel: string) => performAutomaticRoomAssignment(hotel, TRIP_ID, 'user-1');
+const run = (hotel: string) =>
+  performAutomaticRoomAssignment({ accommodationId: hotel, tripId: TRIP_ID, assignedBy: 'user-1' });
 
 async function runBoth(): Promise<void> {
   await run(VOCO);

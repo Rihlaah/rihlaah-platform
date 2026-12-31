@@ -94,18 +94,21 @@ export async function fetchKeptPilgrims(
   }));
 }
 
-type AutomaticRunArguments = [
-  accommodationId: string,
-  tripId: string,
+export interface AutomaticRoomAssignmentRequest {
+  accommodationId: string;
+  tripId: string;
   /** Stored as `assigned_by`; null when an admin acts through an org grant. */
-  assignedBy: string | null,
-  mode?: RoomAssignmentRunMode,
-];
+  assignedBy: string | null;
+  mode?: RoomAssignmentRunMode;
+}
 
 /** One automatic run of one hotel: load, plan, apply. Nothing is cleared before the plan is there. */
-export async function performAutomaticRoomAssignment(
-  ...[accommodationId, tripId, assignedBy, mode = 'rebuild']: AutomaticRunArguments
-): Promise<RoomAssignmentOutcome> {
+export async function performAutomaticRoomAssignment({
+  accommodationId,
+  tripId,
+  assignedBy,
+  mode = 'rebuild',
+}: AutomaticRoomAssignmentRequest): Promise<RoomAssignmentOutcome> {
   try {
     const plan = planHotelAssignment(await loadHotelRunInputs(accommodationId, tripId, mode));
     await applyHotelRunPlan(plan, assignedBy);
