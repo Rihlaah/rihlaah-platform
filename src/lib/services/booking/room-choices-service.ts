@@ -4,6 +4,8 @@ import { reportRepositoryError } from '@/lib/observability/report-error';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isUuid } from '@/lib/utils/uuid';
 
+import { roomAccessRefusal } from './room-access-guard';
+
 import type { RoomChoiceChange } from './room-choices-view';
 import type { Translate } from '@/lib/i18n/translate';
 
@@ -50,6 +52,12 @@ function refusal(code: RoomChoicesRefusalCode, translate: Translate): SaveRoomCh
   return { ok: false, code, error: translate(code) };
 }
 
+/** This card has no sentence for an unknown booking: like the RPC's answer, it is a general one. */
+async function accessRefusal(bookingId: string): Promise<RoomChoicesRefusalCode | null> {
+  const code = await roomAccessRefusal(bookingId);
+  return code === 'BOOKING_NOT_FOUND' ? 'INTERNAL' : code;
+}
+
 async function writeChoices(
   bookingId: string,
   choices: RoomChoiceChange[],
@@ -75,6 +83,8 @@ export async function saveRoomChoices({
   if (!input.success) {
     return refusal('ROOM_CHOICE_INVALID', translate);
   }
-  const code = await writeChoices(input.data.bookingId, input.data.choices);
+  const code =
+    (await accessRefusal(input.data.bookingId)) ??
+    (await writeChoices(input.data.bookingId, input.data.choices));
   return code ? refusal(code, translate) : { ok: true };
 }

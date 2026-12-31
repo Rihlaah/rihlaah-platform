@@ -4,6 +4,8 @@ import { reportRepositoryError } from '@/lib/observability/report-error';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isUuid } from '@/lib/utils/uuid';
 
+import { roomAccessRefusal } from './room-access-guard';
+
 import type { Translate } from '@/lib/i18n/translate';
 import type { LinkableBooking } from '@/lib/types/room-links';
 
@@ -71,12 +73,21 @@ async function callRpc(name: string, args: Record<string, unknown>): Promise<Rpc
   return { data: null, code };
 }
 
+/** Calls the RPC only for a caller the platform lets act on the booking in `p_booking_id`. */
+async function callGuardedRpc(
+  name: string,
+  args: { p_booking_id: string } & Record<string, unknown>,
+): Promise<RpcAnswer> {
+  const code = await roomAccessRefusal(args.p_booking_id);
+  return code ? { data: null, code } : callRpc(name, args);
+}
+
 async function write(
   name: string,
-  args: Record<string, unknown>,
+  args: { p_booking_id: string } & Record<string, unknown>,
   translate: Translate,
 ): Promise<RoomLinkResult> {
-  const { code } = await callRpc(name, args);
+  const { code } = await callGuardedRpc(name, args);
   return code ? refusal(code, translate) : { ok: true };
 }
 
@@ -133,7 +144,7 @@ export async function searchLinkableBookings({
     return { ok: true, bookings: [] };
   }
   const args = { p_booking_id: bookingId, p_query: term.data };
-  const { data, code } = await callRpc('rpc_search_linkable_bookings', args);
+  const { data, code } = await callGuardedRpc('rpc_search_linkable_bookings', args);
   return code
     ? refusal(code, translate)
     : { ok: true, bookings: (data ?? []) as LinkableBooking[] };
