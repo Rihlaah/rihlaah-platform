@@ -85,6 +85,14 @@ function makeRoomAssignmentsTable() {
       return ok(null);
     },
     select: (columns: string) => ({
+      // Who has a room in the hotel now: this world has one hotel.
+      eq: () =>
+        ok(
+          Object.entries(world.placed).map(([pilgrim_id, room_availability_id]) => ({
+            pilgrim_id,
+            room_availability_id,
+          })),
+        ),
       in: (_column: string, roomIds: string[]) => {
         // Card #866: `*` is the copy a rebuild takes of the rows it is about to delete.
         if (columns !== '*') {

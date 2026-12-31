@@ -58,6 +58,12 @@ function deletePlaced(roomIds: string[], keep: string[]): void {
 
 const roomAssignments = {
   select: () => ({
+    eq: (_column: string, hotel: string) =>
+      ok(
+        Object.entries(world.placed)
+          .filter(([, roomId]) => hotelOf(roomId) === hotel)
+          .map(([pilgrim_id, room_availability_id]) => ({ pilgrim_id, room_availability_id })),
+      ),
     in: (_column: string, roomIds: string[]) =>
       ok(
         Object.entries(world.placed)

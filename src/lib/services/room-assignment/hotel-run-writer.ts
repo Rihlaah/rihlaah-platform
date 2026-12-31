@@ -7,6 +7,7 @@ import {
   undoWrites,
 } from './hotel-run-restore';
 import { planHotelRun } from './hotel-stays';
+import { readPilgrimIdsInHotel } from './placed-pilgrims';
 import { replaceUnplacedReasons } from './unplaced-reasons-store';
 import { fetchUpgradeStay } from './upgrade-stay-fetch-service';
 
@@ -81,6 +82,33 @@ async function stillBookedHere({
   return assignments.filter((assignment) => bookedHere.has(assignment.pilgrim_id));
 }
 
+/** Nobody gets a second room in the hotel. */
+async function withoutPlacedMeanwhile(
+  accommodationId: string,
+  assignments: AssignmentResult[],
+): Promise<AssignmentResult[]> {
+  if (assignments.length === 0) {
+    return assignments;
+  }
+  const placed = await readPilgrimIdsInHotel(accommodationId);
+  return assignments.filter((assignment) => !placed.has(assignment.pilgrim_id));
+}
+
+/**
+ * A partial run changes only the rooms that gain somebody, so after a drop the gender of a room
+ * that receives nobody any more is left alone.
+ */
+function genderWritesFor(plan: HotelRunPlan, inserted: AssignmentResult[]): HotelRunPlan {
+  if (plan.clearance) {
+    return plan;
+  }
+  const joinedRoomIds = new Set(inserted.map((assignment) => assignment.room_availability_id));
+  const roomGenderUpdates = plan.roomGenderUpdates.filter((update) =>
+    joinedRoomIds.has(update.room_availability_id),
+  );
+  return { ...plan, roomGenderUpdates };
+}
+
 async function persistRoomGenderTypes(updates: RoomGenderUpdate[]): Promise<void> {
   const supabase = getSupabaseAdmin();
   for (const update of updates) {
@@ -99,23 +127,32 @@ function previousGendersOf({ roomGenderUpdates, currentRoomGenders }: HotelRunPl
   return currentRoomGenders.filter((room) => updatedIds.has(room.room_availability_id));
 }
 
+/** Inserts who still needs a room, writes the room genders and returns how many were inserted. */
+async function placePilgrims(
+  plan: HotelRunPlan,
+  assignedBy: string | null,
+  undo: UndoStep[],
+): Promise<number> {
+  const planned = plan.hasUpgradeStay ? await stillBookedHere(plan) : plan.assignments;
+  const assignments = await withoutPlacedMeanwhile(plan.accommodationId, planned);
+  await persistAssignments({ assignments, assignedBy }, undo);
+  const writes = assignments.length < planned.length ? genderWritesFor(plan, assignments) : plan;
+  undo.push(() => persistRoomGenderTypes(previousGendersOf(writes)));
+  await persistRoomGenderTypes(writes.roomGenderUpdates);
+  return assignments.length;
+}
+
 async function writePlan(
   plan: HotelRunPlan,
   assignedBy: string | null,
   undo: UndoStep[],
 ): Promise<number> {
-  let assignments: AssignmentResult[] = [];
   if (plan.clearance) {
     await clearRooms(plan.clearance, undo);
   }
-  if (plan.hasPilgrims) {
-    assignments = plan.hasUpgradeStay ? await stillBookedHere(plan) : plan.assignments;
-    await persistAssignments({ assignments, assignedBy }, undo);
-    undo.push(() => persistRoomGenderTypes(previousGendersOf(plan)));
-    await persistRoomGenderTypes(plan.roomGenderUpdates);
-  }
+  const placed = plan.hasPilgrims ? await placePilgrims(plan, assignedBy, undo) : 0;
   await replaceUnplacedReasons(plan.accommodationId, plan.unassigned);
-  return assignments.length;
+  return placed;
 }
 
 /**

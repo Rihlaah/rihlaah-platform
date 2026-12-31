@@ -52,7 +52,10 @@ function makeRoomAvailabilityBuilder() {
 
 function makeRoomAssignmentsBuilder() {
   return {
-    select: () => ({ in: () => Promise.resolve({ data: [], error: null }) }),
+    select: () => ({
+      eq: () => Promise.resolve({ data: [], error: null }),
+      in: () => Promise.resolve({ data: [], error: null }),
+    }),
     delete: () => ({
       in: (column: string, ids: string[]) => {
         deleteInMock(ids);

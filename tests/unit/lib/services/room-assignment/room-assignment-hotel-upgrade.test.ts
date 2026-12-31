@@ -147,6 +147,8 @@ function makeRoomAssignmentsTable() {
       return ok(null);
     },
     select: () => ({
+      eq: (_column: string, hotel: string) =>
+        ok(assignmentRows((entry) => hotelOfRoom(entry.room) === hotel)),
       in: (_column: string, roomIds: string[]) =>
         ok(assignmentRows((entry) => roomIds.includes(entry.room))),
     }),
