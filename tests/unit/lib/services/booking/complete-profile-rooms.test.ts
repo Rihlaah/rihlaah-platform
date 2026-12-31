@@ -16,6 +16,11 @@ import type { BookedRoom, RoomChoice } from '@/lib/types/booked-room';
 
 const DOUBLE = '2-persoons';
 const QUAD = '4-persoons';
+const QUAD_PLACES = 4;
+const BOTH_DOUBLES_FULL = 4;
+const ONE_DOUBLE_NOT_FULL = 3;
+const GONE_NUMBER = 9;
+const STALE_NUMBER = 7;
 
 function room(displayNumber: number, type: string, number: number, places = 2): BookedRoom {
   return { display_number: displayNumber, room_type: type, room_number: number, places };
@@ -55,7 +60,7 @@ describe('bookedPlacesByType', () => {
       { room_type: QUAD },
     ];
 
-    expect(bookedPlacesByType(lines)).toEqual({ [DOUBLE]: 3, [QUAD]: 1 });
+    expect(bookedPlacesByType(lines)).toEqual({ [DOUBLE]: ONE_DOUBLE_NOT_FULL, [QUAD]: 1 });
   });
 
   it('has no places without a room selection', () => {
@@ -64,7 +69,7 @@ describe('bookedPlacesByType', () => {
 });
 
 describe('roomsForPerson', () => {
-  const offer = offerOf(TWO_DOUBLES, [[DOUBLE, 4]]);
+  const offer = offerOf(TWO_DOUBLES, [[DOUBLE, BOTH_DOUBLES_FULL]]);
 
   it('offers every booked room to a person without a choice', () => {
     expect(offeredTo('a', offer, [choice('a')])).toEqual([1, 2]);
@@ -79,7 +84,7 @@ describe('roomsForPerson', () => {
   });
 
   it('offers two rooms when the booking does not fill them', () => {
-    const threePlaces = offerOf(TWO_DOUBLES, [[DOUBLE, 3]]);
+    const threePlaces = offerOf(TWO_DOUBLES, [[DOUBLE, ONE_DOUBLE_NOT_FULL]]);
     const choices = [choice('a', DOUBLE, 1), choice('b', DOUBLE, 1), choice('c')];
 
     expect(offeredTo('a', threePlaces, [choice('a')])).toEqual([1, 2]);
@@ -88,9 +93,9 @@ describe('roomsForPerson', () => {
 
   it('offers a 4-person and a 2-person room with their own display numbers', () => {
     const mixed = offerOf(
-      [room(1, QUAD, 1, 4), room(2, DOUBLE, 1)],
+      [room(1, QUAD, 1, QUAD_PLACES), room(2, DOUBLE, 1)],
       [
-        [QUAD, 4],
+        [QUAD, QUAD_PLACES],
         [DOUBLE, 2],
       ],
     );
@@ -113,13 +118,17 @@ describe('roomsForPerson', () => {
       { roomType: DOUBLE, roomNumber: 1 },
       { roomType: DOUBLE, roomNumber: 1 },
     ];
-    const partial = offerOf(TWO_DOUBLES, [[DOUBLE, 4]], outsiders);
+    const partial = offerOf(TWO_DOUBLES, [[DOUBLE, BOTH_DOUBLES_FULL]], outsiders);
 
     expect(offeredTo('c', partial, [choice('c')])).toEqual([2]);
   });
 
   it('partial link: offers a room that persons outside the link half filled', () => {
-    const partial = offerOf(TWO_DOUBLES, [[DOUBLE, 4]], [{ roomType: DOUBLE, roomNumber: 1 }]);
+    const partial = offerOf(
+      TWO_DOUBLES,
+      [[DOUBLE, BOTH_DOUBLES_FULL]],
+      [{ roomType: DOUBLE, roomNumber: 1 }],
+    );
 
     expect(offeredTo('b', partial, [choice('b')])).toEqual([1, 2]);
   });
@@ -153,14 +162,18 @@ describe('personsWithUnfitRoom', () => {
   });
 
   it('keeps the first person and drops the second when outsiders took a place', () => {
-    const offer = offerOf(TWO_DOUBLES, [[DOUBLE, 4]], [{ roomType: DOUBLE, roomNumber: 1 }]);
+    const offer = offerOf(
+      TWO_DOUBLES,
+      [[DOUBLE, BOTH_DOUBLES_FULL]],
+      [{ roomType: DOUBLE, roomNumber: 1 }],
+    );
     const choices = [choice('a', DOUBLE, 1), choice('b', DOUBLE, 1), choice('c', DOUBLE, 2)];
 
     expect(personsWithUnfitRoom(offer, choices)).toEqual(['b']);
   });
 
   it('leaves persons without a choice alone', () => {
-    const offer = offerOf(TWO_DOUBLES, [[DOUBLE, 4]]);
+    const offer = offerOf(TWO_DOUBLES, [[DOUBLE, BOTH_DOUBLES_FULL]]);
 
     expect(personsWithUnfitRoom(offer, [choice('a'), choice('b', DOUBLE, null)])).toEqual([]);
   });
@@ -168,8 +181,12 @@ describe('personsWithUnfitRoom', () => {
 
 describe('personsWithoutRoom', () => {
   it('names the persons who have not chosen a booked room', () => {
-    const offer = offerOf(TWO_DOUBLES, [[DOUBLE, 4]]);
-    const choices = [choice('a', DOUBLE, 1), choice('b', DOUBLE, null), choice('c', DOUBLE, 9)];
+    const offer = offerOf(TWO_DOUBLES, [[DOUBLE, BOTH_DOUBLES_FULL]]);
+    const choices = [
+      choice('a', DOUBLE, 1),
+      choice('b', DOUBLE, null),
+      choice('c', DOUBLE, GONE_NUMBER),
+    ];
 
     expect(personsWithoutRoom(offer, choices)).toEqual(['b', 'c']);
   });
@@ -180,7 +197,7 @@ describe('personsWithoutRoom', () => {
 });
 
 describe('roomFields', () => {
-  const offer = offerOf(TWO_DOUBLES, [[DOUBLE, 4]]);
+  const offer = offerOf(TWO_DOUBLES, [[DOUBLE, BOTH_DOUBLES_FULL]]);
 
   it('sends the room type and number of the chosen room', () => {
     expect(roomFields(offer, choice('a', DOUBLE, 2))).toEqual({
@@ -197,7 +214,7 @@ describe('roomFields', () => {
   });
 
   it('keeps the room type of older data and sends no number for a room that is gone', () => {
-    expect(roomFields(offer, choice('a', DOUBLE, 7))).toEqual({
+    expect(roomFields(offer, choice('a', DOUBLE, STALE_NUMBER))).toEqual({
       preferred_roomtype: DOUBLE,
       preferred_room_number: null,
     });
@@ -206,7 +223,7 @@ describe('roomFields', () => {
 
 describe('buildRoomOffer', () => {
   it('orders the rooms by display number', () => {
-    const offer = offerOf([room(2, DOUBLE, 2), room(1, DOUBLE, 1)], [[DOUBLE, 4]]);
+    const offer = offerOf([room(2, DOUBLE, 2), room(1, DOUBLE, 1)], [[DOUBLE, BOTH_DOUBLES_FULL]]);
 
     expect(offer.rooms.map((booked) => booked.display_number)).toEqual([1, 2]);
   });
