@@ -13,8 +13,10 @@ interface Row {
 }
 
 const stored = { rows: [] as Row[], genders: {} as Record<string, unknown> };
-/** The write that fails: 'delete', 'insert', 'gender', 'reasons' or 'upsert'. */
+/** The step that fails: 'delete', 'insert', 'gender', 'reasons', 'placed' or 'upsert'. */
 const failing = new Set<string>();
+/** The rooms of the hotel that is run; every other room id is in another hotel. */
+const HOTEL_ROOMS = ['r1', 'r2'];
 
 const answer = (step: string, data: unknown = null) =>
   Promise.resolve(
@@ -40,6 +42,12 @@ function deletion(matches: Array<(row: Row) => boolean>): unknown {
 
 const roomAssignments = {
   select: () => ({
+    // Who has a room in this hotel now.
+    eq: () =>
+      answer(
+        'placed',
+        stored.rows.filter((row) => HOTEL_ROOMS.includes(row.room_availability_id)),
+      ),
     in: (_column: string, ids: string[]) =>
       answer(
         'read',
@@ -182,5 +190,78 @@ describe('applyHotelRunPlan', () => {
     await expect(applyHotelRunPlan(PLAN, 'user-1')).rejects.toBeInstanceOf(HotelNotRestoredError);
 
     expect(byId(stored.rows).map((row) => row.id)).toEqual(['a2', 'a3']);
+  });
+});
+
+/** Another organizer gives this pilgrim a room after the run was planned. */
+function placedMeanwhile(pilgrimId: string, roomId: string): Row {
+  const row = {
+    id: `other-${pilgrimId}`,
+    pilgrim_id: pilgrimId,
+    room_availability_id: roomId,
+    assigned_by: 'user-2',
+    assigned_at: '2026-02-02T00:00:00+00:00',
+  };
+  stored.rows.push(row);
+  return row;
+}
+
+const rowsOf = (pilgrimId: string) =>
+  stored.rows.filter((row) => row.pilgrim_id === pilgrimId).map((row) => row.room_availability_id);
+
+const TWO_NEW: HotelRunPlan = {
+  ...PARTIAL_PLAN,
+  assignments: [
+    { pilgrim_id: 'new', room_availability_id: 'r2' },
+    { pilgrim_id: 'other', room_availability_id: 'r1' },
+  ],
+};
+
+describe('a pilgrim who has a room by now', () => {
+  it('gets no second room in this hotel and is not counted', async () => {
+    placedMeanwhile('new', 'r1');
+
+    expect(await applyHotelRunPlan(TWO_NEW, 'user-1')).toBe(1);
+
+    expect(rowsOf('new')).toEqual(['r1']);
+    expect(rowsOf('other')).toEqual(['r1']);
+  });
+
+  it('is still placed when that room is in another hotel', async () => {
+    placedMeanwhile('new', 'elsewhere');
+
+    expect(await applyHotelRunPlan(TWO_NEW, 'user-1')).toBe(2);
+
+    expect(rowsOf('new')).toEqual(['elsewhere', 'r2']);
+  });
+
+  it('leaves the gender of a room that gains nobody in a partial run', async () => {
+    placedMeanwhile('new', 'r1');
+
+    await applyHotelRunPlan(TWO_NEW, 'user-1');
+
+    expect(stored.genders).toEqual({ r1: 'Male', r2: null });
+  });
+
+  it('writes every planned gender when nobody is dropped', async () => {
+    await applyHotelRunPlan(PARTIAL_PLAN, 'user-1');
+
+    expect(stored.genders).toEqual({ r1: 'Male', r2: 'Female' });
+  });
+
+  it('writes every planned gender in a rebuild, also when somebody is dropped', async () => {
+    const plan = { ...PLAN, clearance: { roomIds: ['r2'], keptPilgrimIds: [] } };
+
+    expect(await applyHotelRunPlan(plan, 'user-1')).toBe(1);
+
+    expect(stored.genders).toEqual({ r1: 'Male', r2: 'Female' });
+  });
+
+  it('keeps the old assignment when that read fails', async () => {
+    failing.add('placed');
+
+    await expect(applyHotelRunPlan(PLAN, 'user-1')).rejects.toThrow('placed');
+
+    expect(byId(stored.rows)).toEqual(OLD_ROWS);
   });
 });
