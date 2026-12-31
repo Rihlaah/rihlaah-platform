@@ -79,6 +79,7 @@ async function insertPilgrimRow(command: PilgrimRowsCommand): Promise<string> {
     .from('pilgrims')
     .insert({
       ...command.input.pilgrim,
+      is_staff: command.input.is_staff,
       organization_id: command.input.organization_id,
       auth_user_id: command.authUserId,
       created_at: now,

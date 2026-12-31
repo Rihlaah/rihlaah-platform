@@ -22,6 +22,7 @@ const SWITCH_TEXT: Record<HajjFeatureSwitch, { label: TextOf; help: TextOf }> = 
   updates: { label: (text) => text('updates.label'), help: (text) => text('updates.help') },
   device: { label: (text) => text('device.label'), help: (text) => text('device.help') },
   team: { label: (text) => text('team.label'), help: (text) => text('team.help') },
+  packages: { label: (text) => text('packages.label'), help: (text) => text('packages.help') },
 };
 
 // Stored and returned by the API, but the public page does not show them yet.

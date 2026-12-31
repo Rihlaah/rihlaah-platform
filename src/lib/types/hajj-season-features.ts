@@ -10,7 +10,14 @@ export const HAJJ_FEATURE_QUESTIONS = [
 ] as const;
 export type HajjFeatureQuestion = (typeof HAJJ_FEATURE_QUESTIONS)[number];
 
-export const HAJJ_FEATURE_SWITCHES = ['dates', 'other', 'updates', 'device', 'team'] as const;
+export const HAJJ_FEATURE_SWITCHES = [
+  'dates',
+  'other',
+  'updates',
+  'device',
+  'team',
+  'packages',
+] as const;
 export type HajjFeatureSwitch = (typeof HAJJ_FEATURE_SWITCHES)[number];
 
 export interface HajjSeasonFeatures {
@@ -19,6 +26,8 @@ export interface HajjSeasonFeatures {
   updates: boolean;
   device: boolean;
   team: boolean;
+  /** The packages overview (hotels, flights, prices) on the public page. */
+  packages: boolean;
   /** The extra questions that are asked; empty = the "extra questions" feature is off. */
   questions: HajjFeatureQuestion[];
 }
@@ -29,6 +38,7 @@ export const NO_HAJJ_FEATURES: HajjSeasonFeatures = {
   updates: false,
   device: false,
   team: false,
+  packages: false,
   questions: [],
 };
 
@@ -46,6 +56,7 @@ export function normalizeHajjFeatures(raw: unknown): HajjSeasonFeatures {
     updates: source.updates === true,
     device: source.device === true,
     team: source.team === true,
+    packages: source.packages === true,
     questions: HAJJ_FEATURE_QUESTIONS.filter((question) => questions.includes(question)),
   };
 }

@@ -1196,12 +1196,7 @@
     "modal": {
       "title": "نافذة معلومات الرحلة",
       "promoLabel": "ملصق العرض",
-      "promoPlaceholder": "عرض ضخم!",
-      "coverPhoto": "صورة الغلاف",
-      "currentCoverPhoto": "صورة الغلاف الحالية",
-      "uploadCoverPhotoLabel": "رفع صورة الغلاف",
-      "noCoverPhoto": "لم يتم رفع صورة غلاف",
-      "replaceCoverPhoto": "استبدال صورة الغلاف"
+      "promoPlaceholder": "عرض ضخم!"
     },
     "deposit": {
       "title": "الدفعة المقدمة",
@@ -1223,7 +1218,6 @@
     "errorUploadLogo": "حدث خطأ أثناء رفع الشعار",
     "errorUploadIcon": "حدث خطأ أثناء رفع الأيقونة",
     "errorIconNotSquare": "يجب أن تكون الأيقونة مربعة (العرض يساوي الارتفاع)",
-    "errorUploadCover": "حدث خطأ أثناء رفع صورة الغلاف",
     "errorOrganizationId": "معرف المنظمة مفقود",
     "errorRoomTypeNotFound": "لم يتم العثور على نوع الغرفة",
     "errorUploadRoomPhoto": "حدث خطأ أثناء رفع صورة نوع الغرفة",

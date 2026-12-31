@@ -43,7 +43,7 @@ async function renderCover(props: Partial<React.ComponentProps<typeof TripCoverP
   const onError = vi.fn();
   render(
     <TripCoverPhotosField
-      tripId={TRIP_ID}
+      owner={{ tripId: TRIP_ID }}
       isEditing
       savedConfig={{}}
       editConfig={{ header_image_urls: [A, B], header_image_url: A, promotion_label: 'Deal' }}
@@ -220,7 +220,7 @@ describe('TripCoverPhotosField, editing', () => {
 
     expect(onError).toHaveBeenCalledWith(null);
     expect(uploadMock).toHaveBeenCalledWith({
-      tripId: TRIP_ID,
+      owner: { tripId: TRIP_ID },
       kind: 'cover',
       files: [expect.any(File)],
       slots: 14,
@@ -326,7 +326,7 @@ describe('TripCoverPhotosField, editing', () => {
   });
 
   it('uploads nothing without a trip', async () => {
-    await renderCover({ tripId: undefined });
+    await renderCover({ owner: undefined });
 
     await chooseFiles('Add cover photos', [png()]);
 
@@ -346,7 +346,7 @@ async function renderGallery(
   };
   render(
     <TripGalleryPhotosCard
-      tripId={TRIP_ID}
+      owner={{ tripId: TRIP_ID }}
       isEditing={false}
       canEdit
       isSaving={false}
@@ -446,7 +446,7 @@ describe('TripGalleryPhotosCard', () => {
     await chooseFiles('Add gallery photos', [png()]);
 
     expect(uploadMock).toHaveBeenCalledWith({
-      tripId: TRIP_ID,
+      owner: { tripId: TRIP_ID },
       kind: 'gallery',
       files: [expect.any(File)],
       slots: 23,

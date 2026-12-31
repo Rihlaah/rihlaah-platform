@@ -90,6 +90,38 @@ describe('airlineLogoOf', () => {
   });
 });
 
+// The logo uploaded for the airline in admin goes before the built-in files.
+describe('airlineLogoOf with an uploaded logo', () => {
+  const url = 'https://cdn.test/airlines/sv.png';
+
+  it('shows the uploaded logo, also for an airline with a built-in one', () => {
+    expect(
+      airlineLogoOf({ airline_ref: { iata_code: 'SV', image_url: url }, airline: 'Saudia' }),
+    ).toEqual({ kind: 'uploaded', src: url, alt: 'Saudia' });
+  });
+
+  it('uses the IATA code as alt text without an airline name', () => {
+    expect(airlineLogoOf({ airline_ref: { iata_code: 'tk', image_url: url } })).toEqual({
+      kind: 'uploaded',
+      src: url,
+      alt: 'TK',
+    });
+  });
+
+  it.each([null, '', 'http://cdn.test/sv.png', 'javascript:alert(1)', '/sv.png'])(
+    'ignores a logo link that is not https: %s',
+    (image_url) => {
+      expect(airlineLogoOf({ airline_ref: { iata_code: 'SV', image_url } })).toMatchObject({
+        kind: 'logo',
+        alt: 'Saudi Arabian Airlines',
+      });
+      expect(
+        airlineLogoOf({ airline_ref: { iata_code: 'TK', image_url }, airline: 'Turkish Airlines' }),
+      ).toEqual({ kind: 'name', name: 'Turkish Airlines' });
+    },
+  );
+});
+
 // Card #757 (f06): the live Celebrity page writes trip dates as 2027-01-07.
 describe('formatIsoTripDate', () => {
   it('writes a trip date year first', () => {

@@ -22,7 +22,7 @@ import type {
 export const NEW_PACKAGE = 'new';
 
 // A message the server wrote follows the request language already; a missing one is the reader's.
-function useFailureMessage() {
+export function useFailureMessage() {
   const translate = useTranslations('hajjSeasons.packages');
   return (failure: unknown): string =>
     failure instanceof HajjSeasonApiError && !failure.usesGenericMessage
@@ -30,7 +30,7 @@ function useFailureMessage() {
       : translate('genericError');
 }
 
-function fieldErrorsOf(failure: unknown): HajjFieldErrors {
+export function fieldErrorsOf(failure: unknown): HajjFieldErrors {
   return failure instanceof HajjSeasonApiError ? failure.fields : {};
 }
 

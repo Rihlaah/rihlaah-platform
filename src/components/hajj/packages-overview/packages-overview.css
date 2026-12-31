@@ -1,0 +1,502 @@
+/* "Hadjpakketten" of the public Hajj page, a comparison table. The same rules are in the Celebrity
+   Hajj site (hajj-packages.css). Phone first: rows are stacked with their labels below 1024 px.
+   Without JavaScript (`scripting: none`) every package is open and the controls are left out. */
+.hajj-packages {
+  --hajj-gold: var(--hajj-accent-dark);
+  --hajj-rule: var(--hajj-line);
+  --hajj-open: color-mix(in srgb, var(--hajj-ink) 4%, #fff);
+  /* The title, the intro and the control labels sit straight on the page. */
+  --hajj-packages-label: var(--hajj-ink-page);
+  --hajj-packages-intro: var(--hajj-ink-page);
+  --hajj-packages-year: var(--hajj-ink-page);
+  scroll-margin-top: 24px;
+  font-size: 16px;
+  line-height: 24px;
+}
+[data-hajj-skin='celebrity'] .hajj-packages {
+  --hajj-gold: #a9862a;
+  --hajj-rule: #e6dcb9;
+  --hajj-open: var(--hajj-surface);
+  --hajj-packages-label: var(--hajj-accent-dark);
+  --hajj-packages-intro: var(--hajj-muted);
+  --hajj-packages-year: #a9862a;
+  letter-spacing: -0.02em;
+}
+.hajj-packages .hajj-packages__title {
+  color: var(--hajj-ink-page);
+}
+.hajj-packages__year {
+  color: var(--hajj-packages-year);
+}
+.hajj-packages .hajj-packages__intro {
+  max-width: 760px;
+  margin-top: 20px;
+  color: var(--hajj-packages-intro);
+}
+.hajj-packages__na {
+  color: #a8a294;
+  font-weight: 400;
+}
+.hajj-packages button {
+  cursor: pointer;
+}
+.hajj-packages button:focus-visible {
+  outline: 2px solid var(--hajj-ink);
+  outline-offset: -2px;
+}
+
+.hajj-packages__controls {
+  display: none;
+  flex-wrap: wrap;
+  gap: 14px 36px;
+  margin: 28px 0 22px;
+}
+.hajj-packages__control {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hajj-packages__control > span {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--hajj-packages-label);
+}
+.hajj-packages__segments {
+  align-self: flex-start;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 15px;
+  background: var(--hajj-surface-deep);
+}
+.hajj-packages__segment {
+  border-radius: 11px;
+  color: var(--hajj-ink);
+  padding: 10px 11px;
+  font-weight: 500;
+}
+.hajj-packages__segment[aria-pressed='true'] {
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.hajj-packages__panel {
+  margin-top: 28px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 4px 4px 93px 10px rgba(0, 0, 0, 0.05);
+}
+.hajj-packages__item + .hajj-packages__item {
+  border-top: 3px solid var(--hajj-rule);
+}
+.hajj-packages__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  align-items: center;
+  width: 100%;
+  padding: 18px 20px;
+  text-align: start;
+  color: var(--hajj-ink);
+}
+.hajj-packages button.hajj-packages__row:disabled {
+  cursor: default;
+}
+.hajj-packages__row--head {
+  display: none;
+}
+.hajj-packages__name {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.hajj-packages__name strong {
+  font-size: 26px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+}
+.hajj-packages__pill {
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.hajj-packages__pill--luxe {
+  background: #231f20;
+  color: #d2b252;
+}
+.hajj-packages__pill--premium {
+  background: #a9862a;
+  color: #fff;
+}
+.hajj-packages__pill--standaard {
+  background: var(--hajj-surface-deep);
+  color: var(--hajj-ink);
+}
+.hajj-packages__price {
+  grid-area: 1 / 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: end;
+  white-space: nowrap;
+}
+.hajj-packages__price b {
+  font-size: 18px;
+  font-weight: 700;
+}
+.hajj-packages__from {
+  font-size: 13px;
+  color: var(--hajj-muted);
+}
+.hajj-packages__period {
+  grid-area: 2 / 1;
+  color: var(--hajj-muted);
+}
+.hajj-packages__chevron {
+  display: none;
+  grid-area: 2 / 2;
+  justify-self: end;
+  color: var(--hajj-accent-dark);
+  transition: transform 0.2s;
+}
+.hajj-packages__cell {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.hajj-packages__period + .hajj-packages__cell {
+  margin-top: 6px;
+}
+.hajj-packages__label {
+  flex: none;
+  min-width: 66px;
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hajj-muted);
+}
+.hajj-packages__names > span + span::before {
+  content: ' · ';
+}
+
+.hajj-packages__detail {
+  overflow-x: auto;
+  padding: 0 20px 22px;
+}
+.hajj-packages__facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 13px 0;
+  border-bottom: 1px solid var(--hajj-rule);
+  align-items: baseline;
+}
+.hajj-packages__facts > div:first-child {
+  border-top: 1px solid var(--hajj-rule);
+}
+.hajj-packages__facts dt {
+  font-size: 12px;
+  line-height: 20px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hajj-muted);
+}
+.hajj-packages__facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  color: var(--hajj-ink);
+  font-size: 16px;
+  line-height: 22px;
+}
+.hajj-packages__facts dd b {
+  font-weight: 700;
+}
+.hajj-packages__facts dd > span {
+  color: var(--hajj-muted);
+  white-space: nowrap;
+}
+.hajj-packages__facts dd.hajj-packages__times {
+  flex-direction: column;
+  gap: 6px;
+  font-size: 15px;
+}
+.hajj-packages__flight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+}
+.hajj-packages__flight :is(strong, small) {
+  flex: 0 0 100%;
+  font-size: 14px;
+}
+.hajj-packages__flight strong {
+  font-weight: 700;
+}
+.hajj-packages__flight small {
+  color: var(--hajj-muted);
+}
+.hajj-packages__leg {
+  white-space: nowrap;
+}
+.hajj-packages__leg i {
+  margin-inline-end: 4px;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--hajj-muted);
+}
+.hajj-packages__leg sup {
+  margin-left: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--hajj-accent-dark);
+}
+.hajj-packages__arrow {
+  color: var(--hajj-accent-dark);
+}
+
+.hajj-packages__prices {
+  width: 100%;
+  margin: 16px 0 0;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hajj-ink);
+}
+.hajj-packages__prices :is(th, td) {
+  border-bottom: 1px solid var(--hajj-rule);
+  padding: 11px 8px;
+  vertical-align: middle;
+  line-height: 22px;
+}
+.hajj-packages__prices thead th {
+  border-bottom: 0;
+  background: var(--hajj-surface-deep);
+  color: var(--hajj-gold);
+  padding: 10px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: end;
+}
+.hajj-packages__prices thead th small {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hajj-muted);
+}
+.hajj-packages__prices thead th:first-child,
+.hajj-packages__prices tbody th {
+  text-align: start;
+}
+.hajj-packages__prices tbody th {
+  font-weight: 400;
+  white-space: nowrap;
+}
+.hajj-packages__prices td {
+  text-align: end;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hajj-packages__prices--wide {
+  font-size: 14px;
+}
+.hajj-packages__prices--wide :is(th, td) {
+  padding-left: 5px;
+  padding-right: 5px;
+}
+.hajj-packages__prices--wide thead th {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+}
+
+@media (scripting: enabled) {
+  .hajj-packages__controls {
+    display: flex;
+  }
+  .hajj-packages__panel {
+    margin-top: 0;
+  }
+  .hajj-packages__chevron {
+    display: flex;
+  }
+  .hajj-packages__detail {
+    display: none;
+  }
+  .hajj-packages__item[data-open='true'] {
+    background: var(--hajj-open);
+  }
+  .hajj-packages__item[data-open='true'] .hajj-packages__detail {
+    display: block;
+  }
+  .hajj-packages__item[data-open='true'] .hajj-packages__chevron {
+    transform: rotate(180deg);
+  }
+}
+@media (scripting: none) {
+  .hajj-packages__row--head .hajj-packages__price {
+    visibility: hidden;
+  }
+  .hajj-packages__item .hajj-packages__price {
+    display: none;
+  }
+}
+@media (min-width: 768px) {
+  .hajj-packages {
+    font-size: 18px;
+    line-height: 27px;
+  }
+  .hajj-packages__controls {
+    margin-top: 36px;
+  }
+}
+@media (min-width: 480px) {
+  .hajj-packages__prices thead th small {
+    white-space: nowrap;
+  }
+  .hajj-packages__facts > div {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .hajj-packages__segment {
+    padding: 10px 16px;
+  }
+  .hajj-packages__prices,
+  .hajj-packages__prices--wide {
+    font-size: 16px;
+  }
+  .hajj-packages__prices :is(th, td),
+  .hajj-packages__prices--wide :is(th, td) {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .hajj-packages__prices--wide thead th {
+    font-size: 11.5px;
+    letter-spacing: 0.12em;
+  }
+}
+@media (max-width: 1023px) {
+  .hajj-packages__item[data-open='true'] .hajj-packages__cell {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  .hajj-packages__name {
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+  .hajj-packages__row {
+    grid-template-columns: 150px 110px var(--hajj-package-cities,) minmax(0, 0.8fr) 132px 24px;
+    gap: 18px;
+    padding: 20px 30px;
+  }
+  .hajj-packages__row > * {
+    grid-area: auto;
+    margin-top: 0;
+    text-align: center;
+  }
+  .hajj-packages__period + .hajj-packages__cell {
+    margin-top: 0;
+  }
+  .hajj-packages__row--head {
+    display: grid;
+    padding-top: 16px;
+    padding-bottom: 16px;
+    background: var(--hajj-surface-deep);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .hajj-packages__row .hajj-packages__price {
+    align-items: center;
+  }
+  .hajj-packages button.hajj-packages__row:enabled:hover {
+    background: var(--hajj-open);
+  }
+  .hajj-packages__period {
+    color: var(--hajj-ink);
+  }
+  .hajj-packages__cell {
+    display: block;
+  }
+  .hajj-packages__label {
+    position: absolute;
+    width: 1px;
+    min-width: 0;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .hajj-packages__airlines .hajj-packages__names {
+    display: flex;
+    flex-direction: column;
+  }
+  .hajj-packages__names > span + span::before {
+    content: none;
+  }
+  .hajj-packages__detail {
+    padding: 4px 30px 30px;
+  }
+  .hajj-packages__prices {
+    margin: 0;
+  }
+}
+@media (min-width: 1024px) and (scripting: enabled) {
+  .hajj-packages__item[data-open='true'] .hajj-packages__detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+  }
+}
+@media (min-width: 1024px) and (scripting: none) {
+  .hajj-packages__detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+  }
+}
+
+/* The airline logo, in place of its name. Without a logo there is no element and the name shows. */
+.hajj-packages__airline {
+  display: inline-flex;
+  vertical-align: middle;
+}
+.hajj-packages__airline img {
+  flex: none;
+  width: auto;
+  max-width: 100px;
+  height: 28px;
+  object-fit: contain;
+}
+/* Stacked rows: with logos every airline has a line of its own. */
+@media (max-width: 1023px) {
+  .hajj-packages__names:has(img) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .hajj-packages__names:has(img) > span + span::before {
+    content: none;
+  }
+}

@@ -147,7 +147,8 @@ export interface CustomHajjTemplate {
   // runs behind the hero instead). The guide sits on the plain page, as the booking page does.
   heroBandStyle: CSSProperties | null;
   theme: HajjTheme;
-  Header: ComponentType<{ org: CustomTemplateOrgInfo }>;
+  // `isHajjSeasonPage`: the header is on the season page itself, not on a page around it.
+  Header: ComponentType<{ org: CustomTemplateOrgInfo; isHajjSeasonPage?: boolean }>;
   Footer: ComponentType<{ org: CustomTemplateOrgInfo }>;
 }
 

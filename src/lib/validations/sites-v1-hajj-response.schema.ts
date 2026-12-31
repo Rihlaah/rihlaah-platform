@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { HAJJ_FEATURE_QUESTIONS } from '@/lib/types/hajj-season-features';
+import { siteHajjPackagesSchema } from '@/lib/validations/sites-v1-hajj-packages-response.schema';
 
 // Card #756: the Hajj answers of the site API. Like sites-v1-response.schema.ts: every answer
 // is mapped field by field and parsed here before it is sent; unknown keys are stripped, no
@@ -86,6 +87,7 @@ const siteHajjFeaturesSchema = z.object({
   updates: z.boolean(),
   device: z.boolean(),
   team: z.boolean(),
+  packages: z.boolean(),
   questions: z.array(z.enum(HAJJ_FEATURE_QUESTIONS)),
 });
 
@@ -111,6 +113,8 @@ export const siteHajjSeasonResponseSchema = z.object({
   steps: z.array(stepSchema),
   base_path: text,
   season_url: nullableText,
+  // Null while the section is not shown on the page.
+  packages: siteHajjPackagesSchema,
 });
 
 export const siteHajjDraftResponseSchema = z.object({ draft_id: text, draft_token: text });

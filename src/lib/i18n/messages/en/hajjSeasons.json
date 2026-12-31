@@ -58,7 +58,8 @@
       "edit": "Edit",
       "deactivate": "Deactivate",
       "activate": "Activate",
-      "delete": "Delete"
+      "delete": "Delete",
+      "overview": "Hotels, flights and prices"
     },
     "form": {
       "titleNew": "New package",
@@ -85,6 +86,75 @@
       "noPermission": "You do not have permission to change packages.",
       "tripInvalid": "This trip is not a Hajj trip of your organisation. Choose another trip.",
       "inUse": "This package cannot be deleted because there are registrations for it. Deactivate the package."
+    },
+    "overview": {
+      "title": "Hotels, flights and prices: {name}",
+      "intro": "This is shown on the Hajj page under the Hajj packages. All prices are in Saudi riyal (SAR).",
+      "visibility": "The package is on the page when it is active, has a hotel or a flight and ‘Package overview on the page’ is on for the season.",
+      "loading": "Loading…",
+      "loadError": "The hotels and flights of this package could not be loaded.",
+      "retry": "Try again",
+      "close": "Close",
+      "period": {
+        "title": "Period",
+        "start": "Start date",
+        "end": "End date"
+      },
+      "stays": {
+        "title": "Hotels",
+        "help": "In the order of the journey.",
+        "add": "Add hotel",
+        "item": "Stay {number}",
+        "city": "City",
+        "chooseCity": "Choose a city",
+        "hotel": "Hotel",
+        "chooseHotel": "Choose a hotel",
+        "checkIn": "Check-in",
+        "checkOut": "Check-out"
+      },
+      "flights": {
+        "title": "Flights and prices",
+        "help": "Every flight option has its own room prices.",
+        "add": "Add flight option",
+        "item": "Flight option {number}",
+        "airline": "Airline",
+        "chooseAirline": "Choose an airline",
+        "flightPrice": "Flight price in SAR (optional)",
+        "flightPriceHelp": "Only shown on the page when the package has more than one flight option.",
+        "note": "Note (optional)",
+        "noteHelp": "Shown on the page below the flight times.",
+        "prices": "Price per room type (SAR)",
+        "outbound": "Outbound flight",
+        "return": "Return flight",
+        "from": "Departure from",
+        "to": "Arrival at",
+        "departureTime": "Departure time",
+        "arrivalTime": "Arrival time",
+        "noAirport": "Not filled in",
+        "dayOffset": "Arrival day",
+        "sameDay": "Same day",
+        "nextDay": "1 day later",
+        "twoDays": "2 days later"
+      },
+      "validation": {
+        "hotel": "Choose a hotel.",
+        "airline": "Choose an airline.",
+        "airport": "Choose an airport from the list.",
+        "date": "Enter a valid date.",
+        "dateOrder": "The end date cannot be before the start date.",
+        "time": "Enter a time as hh:mm.",
+        "dayOffset": "Choose how many days later you arrive: 0, 1 or 2.",
+        "amount": "Enter an amount, for example 36,503.74.",
+        "note": "The note cannot be longer than 200 characters.",
+        "tooManyStays": "A package has at most 6 hotel stays.",
+        "tooManyFlights": "A package has at most 4 flight options."
+      },
+      "api": {
+        "hotelGone": "A chosen hotel no longer exists. Choose another hotel.",
+        "airlineGone": "A chosen airline no longer exists. Choose another one.",
+        "airportGone": "A chosen airport no longer exists. Choose another one.",
+        "invalid": "Saving failed: the data is not valid. Reload the page and try again."
+      }
     }
   },
   "delete": {

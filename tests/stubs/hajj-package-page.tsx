@@ -100,6 +100,7 @@ export function fakePackageApi(initial: unknown = openView()) {
 interface RenderOptions {
   locale?: EnabledLocale;
   isDemoTravel?: boolean;
+  isCelebrity?: boolean;
   address?: string;
 }
 
@@ -115,6 +116,7 @@ export async function renderPackagePage(options: RenderOptions = {}) {
       seasonSlug="hadj-2027"
       organization={CONTEXT.organization}
       isDemoTravel={options.isDemoTravel ?? false}
+      isCelebrity={options.isCelebrity ?? false}
     />,
     { wrapper: await intlWrapper(options.locale ?? 'nl') },
   );

@@ -36,6 +36,8 @@ export interface Pilgrim {
 
   document_verification_status: 'Complete' | 'Incomplete';
   app_version?: string | null;
+  /** Card #869: works for the organization; the server sets it when the person is created. */
+  is_staff?: boolean;
 
   room_type_booked?: '1-persoons' | '2-persoons' | '3-persoons' | '4-persoons' | null;
 

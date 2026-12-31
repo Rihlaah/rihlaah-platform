@@ -22,7 +22,7 @@ export function roomTypeOption(roomType: string, label: (count: number) => strin
   return { value: roomType, label: label(Number.parseInt(roomType, 10)) };
 }
 
-function PassportWarning({ prefix, stored }: PersonFieldsProps) {
+export function PassportWarning({ prefix, stored }: PersonFieldsProps) {
   const { form } = usePackageForm();
   const copy = useHajjPackageCopy();
   // The server judges the date it knows; a changed date is judged again after saving.

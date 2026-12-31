@@ -10,12 +10,13 @@ import { LANDING_PADDING, PAGE_CONTAINER } from '@/lib/utils/hajj-landing-styles
 import { type HajjTheme, themeToStyle } from '@/lib/utils/hajj-theme';
 import { useHajjPackage } from '@/hooks/useHajjPackage';
 import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
+import { usePackageRefusal } from '@/hooks/usePackageRefusal';
 
+import CelebrityPackagePage from '../package-celebrity/CelebrityPackagePage';
 import PackageOpen from './PackageOpen';
 import { Converted, InvalidLink, Unreachable } from './PackageStatusMessage';
 
 import type { HajjPackageOrganizationView } from '@/lib/services/hajj-package/package-types';
-import type { PackageFailure } from '@/lib/services/hajj-package/page/package-api-client';
 import type { ReactNode } from 'react';
 
 export interface HajjPackagePageProps {
@@ -23,6 +24,8 @@ export interface HajjPackagePageProps {
   seasonSlug: string;
   organization: HajjPackageOrganizationView;
   isDemoTravel: boolean;
+  /** The Celebrity Hajj template: the design and texts of celebrityhajj.nl. */
+  isCelebrity: boolean;
 }
 
 // The Demo Travel shell has no --hajj-* colours; its own are mapped here. The cards of the shared
@@ -69,29 +72,10 @@ function Frame({ isDemoTravel, children }: { isDemoTravel: boolean; children: Re
   );
 }
 
-/** The page shows another step than the registration is at: it is read again. */
-const MOVED_ON = [
-  'REGISTRATION_CONVERTED',
-  'PACKAGE_ALREADY_REPORTED',
-  'PACKAGE_NOT_REPORTED',
-  'PERSON_COUNT_MISMATCH',
-];
-
 function PackageContent({ orgSlug, seasonSlug, organization }: HajjPackagePageProps) {
   const copy = useHajjPackageCopy();
   const { load, reload, close, setView } = useHajjPackage(orgSlug, seasonSlug);
-  // A link that stopped working or a registration that moved on in the meantime ends the form.
-  const onRefused = (failure: PackageFailure) => {
-    if (failure.status === 404) {
-      close();
-      return true;
-    }
-    const hasMovedOn = MOVED_ON.includes(failure.code);
-    if (hasMovedOn) {
-      void reload();
-    }
-    return hasMovedOn;
-  };
+  const onRefused = usePackageRefusal({ close, reload });
   switch (load.kind) {
     case 'loading':
       return <p role="status">{copy('loading')}</p>;
@@ -117,6 +101,9 @@ function PackageContent({ orgSlug, seasonSlug, organization }: HajjPackagePagePr
 /** Card #768: the customer's own page behind the link in the mail. */
 export default function HajjPackagePage(props: HajjPackagePageProps) {
   useNoSessionRecording();
+  if (props.isCelebrity) {
+    return <CelebrityPackagePage {...props} />;
+  }
   return (
     <Frame isDemoTravel={props.isDemoTravel}>
       <PackageContent {...props} />

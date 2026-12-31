@@ -132,6 +132,10 @@
         "label": "Guides and reviews",
         "help": "Shows the guides and pilgrim reviews."
       },
+      "packages": {
+        "label": "Package overview on the page",
+        "help": "Shows the hotels, flights and room prices of each package on the Hajj page. Fill them in on the Packages tab."
+      },
       "questionList": {
         "nusuk": "Are you already on Nusuk?",
         "wheelchair": "Wheelchair needed?",
@@ -1450,6 +1454,7 @@
       "eyebrow": "{label} · {year} AH",
       "coverAlt": "Cover photo",
       "register": "Register",
+      "packages": "View packages",
       "followChannel": "Follow our WhatsApp channel",
       "community": "WhatsApp community",
       "webinar": "Watch the webinar",
@@ -2038,7 +2043,211 @@
       "submit": "Submit details",
       "keep": "Save for later",
       "submitHint": "Not finished yet? Save for later and continue through this link. You can also submit while not everything is complete yet.",
-      "kept": "Your details have been saved, but not submitted yet."
+      "kept": "Your details have been saved, but not submitted yet.",
+      "celebrity": {
+        "title": "Your Hajj package",
+        "intro": "Tell us whether you bought a package on Nusuk. After that you complete the details of all travellers.",
+        "introDetails": "Complete the details of all travellers.",
+        "passportWarning": "Note: this passport is not valid long enough. It must be valid for at least 6 months after the expected start of the Hajj. You can still save.",
+        "choice": {
+          "legend": "Did you buy a package?",
+          "boughtHint": "Tell us your package and the number of persons",
+          "noneHint": "Let us know"
+        },
+        "confirm": {
+          "title": "Are you sure?",
+          "body": "You are telling us that you did not buy a package from us.",
+          "yes": "Yes, I did not buy a package",
+          "cancel": "Back"
+        },
+        "noPackage": {
+          "title": "Thank you, we have noted it",
+          "body": "Did you buy a package after all? Open this link again and tell us your package.",
+          "again": "Report a package after all"
+        },
+        "selection": {
+          "title": "Your package",
+          "intro": "Choose the package you bought on Nusuk.",
+          "legend": "Package",
+          "nusukName": "Nusuk package: {name}",
+          "persons": "Number of persons, yourself included",
+          "choose": "Choose a number",
+          "roomsOne": "{last}-person room",
+          "roomsMany": "{others} or {last}-person room"
+        },
+        "nowOrLater": {
+          "title": "Thank you, your package has been reported"
+        },
+        "rooms": {
+          "type": "{count}-person",
+          "hint": "The same for all travellers.",
+          "choose": "Choose a room type"
+        },
+        "nusuk": {
+          "title": "Your Nusuk booking",
+          "referencePlaceholder": "Your booking number",
+          "referenceHint": "You find it in your Nusuk confirmation.",
+          "confirmation": "Nusuk confirmation",
+          "confirmationHint": "Upload the confirmation you received from Nusuk. PDF, JPG, PNG or HEIC, at most 4 MB.",
+          "pick": "Choose file",
+          "pickOther": "Choose another file",
+          "added": "Added",
+          "busy": "Working…",
+          "uploading": "Sending the file…"
+        },
+        "main": {
+          "title": "Your details",
+          "known": "Already known from your pre-registration",
+          "account": "Nusuk account"
+        },
+        "dates": {
+          "placeholder": "dd-mm-yyyy"
+        },
+        "prompts": {
+          "nationality": "Choose a nationality",
+          "relationship": "Choose a relationship"
+        },
+        "placeholders": {
+          "passportNumber": "Passport number",
+          "nusukEmail": "Your email address at Nusuk",
+          "street": "Your street",
+          "house_number": "Your house number",
+          "postal_code": "Your postal code",
+          "city": "Your city",
+          "name": "First and last name",
+          "phone": "Phone number",
+          "relationship": "For example: sister",
+          "passportName": "As in the passport",
+          "email": "Email address"
+        },
+        "fields": {
+          "first_name": "First name",
+          "last_name": "Last name",
+          "person_type": "Type of traveller"
+        },
+        "emergency": {
+          "name": "Name",
+          "phone": "Phone number",
+          "relationship": "Relationship"
+        },
+        "travellers": {
+          "named": "Traveller {number} · {name}"
+        },
+        "saving": "Working…",
+        "saveHint": "You can also save when you do not have everything yet: ‘Still needed’ shows what is missing.",
+        "submitHint": "Not ready yet? Save and continue later through the same link. You can also submit when you do not have everything yet: ‘Still needed’ shows what is missing.",
+        "formIntro": "Fill in the names as they are in the passport.",
+        "formOutro": "Until we place you on a trip, you can change everything through this link.",
+        "missing": {
+          "complete": "Everything is filled in.",
+          "readyToSubmit": "Everything is filled in."
+        },
+        "items": {
+          "package": "package",
+          "reference": "Nusuk booking number",
+          "confirmation": "Nusuk confirmation",
+          "nusukEmail": "Nusuk account email address",
+          "passport_expiry_date": "passport expiry date",
+          "emergencyName": "emergency contact name",
+          "emergencyPhone": "emergency contact phone",
+          "emergencyRelationship": "emergency contact relationship",
+          "email": "email address",
+          "everything": "all details",
+          "unknown": "one more detail"
+        },
+        "groups": {
+          "package": "Package and Nusuk",
+          "applicant": "Your details",
+          "other": "Other"
+        },
+        "converted": {
+          "title": "You have been placed on {trip}"
+        },
+        "invalid": {
+          "contact": "Still not working? Contact us",
+          "help": "We are happy to help."
+        },
+        "summary": {
+          "submitted": "Your details have been submitted",
+          "kept": "Your details are saved, but not submitted yet",
+          "allComplete": "The details of all travellers are complete.",
+          "selfComplete": "Your details are complete.",
+          "selfIncomplete": "Your details are not complete yet. Add the rest as soon as you have it.",
+          "someComplete": "{complete, plural, one {# of {total} travellers is complete.} other {# of {total} travellers are complete.}} Add the rest as soon as you have it.",
+          "changeHint": "You can change everything through this link until we place you on a trip.",
+          "change": "Change",
+          "finish": "Complete and submit",
+          "package": "Package and Nusuk",
+          "travellers": "Travellers",
+          "stillNeeded": "Still needed: {items}",
+          "complete": "Complete",
+          "incomplete": "Not complete yet",
+          "self": "{name} (you)",
+          "chosenPackage": "Package",
+          "nusukPackage": "Nusuk package",
+          "personCount": "Number of persons",
+          "room": "Room type",
+          "perPerson": "Per person (see below)",
+          "reference": "Booking number",
+          "confirmation": "Confirmation",
+          "added": "Added",
+          "personType": "Type of traveller",
+          "relationship": "Relationship",
+          "gender": "Gender",
+          "email": "Email address",
+          "linked": "Linked to your account",
+          "phone": "Phone number",
+          "birth": "Date of birth",
+          "nationality": "Nationality",
+          "passport": "Passport number",
+          "expiry": "Valid until",
+          "address": "Address",
+          "emergency": "Emergency contact",
+          "account": "Nusuk account",
+          "photos": "Photos",
+          "pasfoto": "passport photo",
+          "passportCopy": "passport copy"
+        }
+      }
+    },
+    "packagesOverview": {
+      "title": "Hajj packages",
+      "intro": "Hotels, flights and room prices per Nusuk package. All prices are in Saudi riyal (SAR).",
+      "roomType": "Room type",
+      "sortBy": "Sort by",
+      "sortPackage": "Package",
+      "sortPrice": "Price",
+      "package": "Package",
+      "period": "Period",
+      "flight": "Flight",
+      "price": "Price (SAR)",
+      "priceFor": "Price {room} in SAR:",
+      "from": "from",
+      "unavailable": "Not available",
+      "times": "Flight times",
+      "outbound": "Out",
+      "return": "Back",
+      "to": "to",
+      "airlinePrice": "Price {airline}",
+      "flightPrice": "flight {amount} SAR",
+      "rooms": {
+        "single": {
+          "short": "1-person",
+          "long": "1-person room"
+        },
+        "double": {
+          "short": "2-person",
+          "long": "2-person room"
+        },
+        "triple": {
+          "short": "3-person",
+          "long": "3-person room"
+        },
+        "quad": {
+          "short": "4-person",
+          "long": "4-person room"
+        }
+      }
     }
   },
   "trips": {

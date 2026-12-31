@@ -65,3 +65,38 @@ describe('Hajj webinar action', () => {
     expect(screen.queryByRole('link', { name: 'Webinar terugkijken' })).not.toBeInTheDocument();
   });
 });
+
+describe('Hajj packages action', () => {
+  const withPackages = (view: PublicHajjSeasonView) => ({
+    ...view,
+    packages: { currency: 'SAR' as const, roomTypes: [], items: [] },
+  });
+
+  it('jumps to the packages overview, right after "Aanmelden"', async () => {
+    const view = withPackages(viewWith('https://chat.whatsapp.com/example'));
+    render(<HeroActions view={view} />, { wrapper: await intlWrapper('nl') });
+
+    expect(screen.getByRole('link', { name: 'Pakketten bekijken' })).toHaveAttribute(
+      'href',
+      '#pakketten',
+    );
+    expect(screen.getAllByRole('link').map((action) => action.textContent)).toEqual([
+      'Aanmelden',
+      'Pakketten bekijken',
+      'WhatsApp-community',
+    ]);
+  });
+
+  it('stays when registration is closed and there is nothing else', async () => {
+    const view = withPackages({ ...viewWith(null), registrationState: 'closed' as const });
+    render(<HeroActions view={view} />, { wrapper: await intlWrapper('nl') });
+
+    expect(screen.getByRole('link', { name: 'Pakketten bekijken' })).toBeInTheDocument();
+  });
+
+  it('is left out without an overview', async () => {
+    render(<HeroActions view={viewWith(null)} />, { wrapper: await intlWrapper('nl') });
+
+    expect(screen.queryByRole('link', { name: 'Pakketten bekijken' })).not.toBeInTheDocument();
+  });
+});

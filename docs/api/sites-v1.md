@@ -195,7 +195,8 @@ Response `200`:
           "connection_type": "met_overstap",
           "stopover_cities": ["Istanbul"],
           "airline": "Turkish Airlines",
-          "airline_iata": "TK"
+          "airline_iata": "TK",
+          "airline_image_url": "https://example.com/logos/tk.png"
         },
         "return": null
       }
@@ -217,22 +218,23 @@ Response `200`:
   there are none. They are meant for the "photos" tab of the trip page and for the photo slider of a trip card. This
   list needs no extra request.
   Treat the cover and gallery fields as optional: older platform builds lack them.
-- `video_url`: the trip's YouTube link as the organiser set it on the trip (the "Video (YouTube link)" field of the
-  gallery photos card), always in the normalised form `https://www.youtube.com/watch?v=<id>`, or `null` when the trip
-  has none. It is per trip: the organisation's settings have no default. Show it as the last entry of the photo
-  gallery, with the fourth cover photo as its thumbnail. A value that does not parse is answered as `null`. Treat the
-  field as optional: older platform builds lack it.
+- `video_url`: the YouTube link of the trip's cover photos block (the trip's own dialog settings, else the
+  organisation's, like the photos), always in the normalised form `https://www.youtube.com/watch?v=<id>`, or `null`
+  when there is none. Show it as the last entry of the photo gallery, with the fourth cover photo as its thumbnail.
+  A value that does not parse is answered as `null`. Treat the field as optional: older platform builds lack it.
 - `from_price_cents`: lowest per-person price of a bookable room of the trip, or `null` when there is none.
 - `promotion_label`: the trip's promotion label (the same value as `promotion.label` of `GET /trips/{tripSlug}`), or
   `null` when it is blank or not set.
 - `texts`: the labelled texts of the trip, `[{ "label": string, "value": string }]` (see "Labelled texts" below),
   `[]` when there are none. The same list is `trip.texts` of `GET /trips/{tripSlug}`; it needs no extra request.
 - `flights.outbound` and `flights.return`: a summary of that direction, or `null` when the trip has none. Departure
-  (`departure_date`, `departure_city`, `departure_iata`), `airline` and `airline_iata` come from the first leg
-  (lowest `leg_order`); `arrival_city` and `arrival_iata` from the last leg. `stopover_cities` is the arrival city of
+  (`departure_date`, `departure_city`, `departure_iata`), `airline`, `airline_iata` and `airline_image_url` come from
+  the first leg (lowest `leg_order`); `arrival_city` and `arrival_iata` from the last leg. `stopover_cities` is the arrival city of
   every leg but the last, in leg order (`[]` when there is none). `connection_type` is `"met_overstap"` when the
   direction has more than one leg or a leg says so, `"direct"` for one direct leg, and `null` when unknown. Every
   other field of the summary is nullable. Treat the new fields as optional: older platform builds lack them.
+  `airline_image_url` is the airline's logo (a public URL of an image of any aspect ratio), `null` when there is
+  none, then show the name alone. It is also optional for the same reason.
 - A sold-out trip is listed with `is_sold_out: true`; booking it answers `409 TRIP_SOLD_OUT`.
 - `booking_open`, `has_departed`: see the query parameters above. Treat them as optional: older platform builds lack them.
 
@@ -339,6 +341,7 @@ Response `200`:
         "connection_type": "direct",
         "airline": "Saudia",
         "airline_iata": "SV",
+        "airline_image_url": null,
         "flight_number": "SV 1",
         "departure_date": "2027-03-01",
         "departure_time": "10:00:00",
@@ -391,7 +394,9 @@ Response `200`:
   `Praktisch`), `null` when it has none. Build a group menu from the distinct values, in order of first use.
 - `itinerary.flights[].direction`: `outbound` or `return`; flights of another kind are left out. Only activities the
   organiser shows in the schedule are listed. `airline_iata` is the IATA code of the flight's airline (for picking
-  a logo), `null` when the flight has no airline selected. Every other field of flights, transport, activities and
+  a logo), `null` when the flight has no airline selected. `airline_image_url` is the airline's logo (a public URL
+  of an image of any aspect ratio) to show for `airline`; `null` when there is none, then show the name alone. Treat
+  it as optional: older platform builds lack it. Every other field of flights, transport, activities and
   accommodations is nullable.
 
 ## 5. `POST /trips/{tripSlug}/quote`
@@ -771,7 +776,16 @@ Response `200`:
     "community_url": null,
     "saudi_partner_names": ["Partner A"],
     "passport_copy_requirement": "required",
-    "photo_requirement": "required"
+    "photo_requirement": "required",
+    "features": {
+      "dates": true,
+      "other": false,
+      "updates": false,
+      "device": false,
+      "team": true,
+      "packages": true,
+      "questions": []
+    }
   },
   "content": {
     "hero_title": "Hadj 1448 met Demo Travel",
@@ -809,7 +823,51 @@ Response `200`:
     }
   ],
   "base_path": "/hadj/2027",
-  "season_url": "https://www.demotravel.nl/hadj/2027"
+  "season_url": "https://www.demotravel.nl/hadj/2027",
+  "packages": {
+    "currency": "SAR",
+    "room_types": ["4-persoons", "3-persoons", "2-persoons"],
+    "items": [
+      {
+        "id": "4a1f0f8e-0000-4000-8000-000000000201",
+        "name": "Pakket 201",
+        "category": "Premium",
+        "start_date": "2027-05-05",
+        "end_date": "2027-05-23",
+        "stays": [
+          {
+            "city": "Medina",
+            "hotel_name": "Novotel Madinah",
+            "stars": 5,
+            "image_url": null,
+            "distance_to_mosque_meters": 300,
+            "check_in_date": "2027-05-05",
+            "check_out_date": "2027-05-09"
+          }
+        ],
+        "flights": [
+          {
+            "airline": "Emirates",
+            "airline_iata": "EK",
+            "airline_image_url": null,
+            "flight_price": 6208,
+            "note": null,
+            "outbound": {
+              "departure_city": "Amsterdam",
+              "departure_iata": "AMS",
+              "departure_time": "15:25",
+              "arrival_city": "Medina",
+              "arrival_iata": "MED",
+              "arrival_time": "03:00",
+              "arrival_day_offset": 1
+            },
+            "return": null,
+            "prices": { "4-persoons": 37903.18, "3-persoons": 42917.64, "2-persoons": 52936.62 }
+          }
+        ]
+      }
+    ]
+  }
 }
 ```
 
@@ -820,6 +878,22 @@ Response `200`:
   `companion_count` ≤ `max_persons - 1`. Every `season` field shown as `null` above is nullable.
 - Texts are plain text, not HTML. They may contain `[[Chip label]]` markers, which the platform page renders as a
   Nusuk button label.
+- `season.features`: the optional parts of the season page, `true` when switched on; `questions` lists the
+  optional registration questions that are asked.
+- `packages`: the Nusuk packages with their hotels, flights and prices. `null` unless
+  `season.features.packages` is on and at least one active package has a hotel or a flight; also `null` when the
+  overview cannot be read, so a site treats `null` as "show no section". All prices are in Saudi riyal.
+  - `room_types`: every room type with a price in any listed package, largest first.
+  - `items`: in the organizer's order, then by name. `id` is the only database id in this API; use it for anchors,
+    do not store it.
+  - `items[].stays`: in visiting order; hotel fields come from the platform's hotel catalogue. Dates are
+    `YYYY-MM-DD`.
+  - `items[].flights`: one per airline option. `outbound` / `return` are `null` when nothing is known. Times are
+    `HH:MM`, the clock time at the airport; `arrival_day_offset` is the number of days after departure (0 to 2).
+    `prices` has only the room types with a price. `airline_image_url` is the airline's logo (a public URL of a
+    small square image) to show left of `airline`; `null` when there is none, then show the name alone.
+  - Every field that can be unknown (`category`, the dates, `stars`, `image_url`, `distance_to_mosque_meters`,
+    `airline_iata`, `airline_image_url`, `flight_price`, `note` and the members of a flight way) is nullable.
 - `content.team`: shown while `season.features.team` is on; both lists are empty when nothing is filled in.
 - `steps[].place`: `organization` | `nusuk` | `wait`. `steps[].cta.target`: `photo_tool` (link to
   `{base_path}#<photo step anchor>` on the site), `status` or `url` (then `url` is set). `cta` and every field

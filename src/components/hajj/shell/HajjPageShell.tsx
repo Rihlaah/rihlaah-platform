@@ -78,7 +78,8 @@ function SkinnedHajjShell({ view, isPrivate, children }: HajjPageShellProps) {
       }}
     >
       {!isPrivate && <HajjPageTrackers view={view} />}
-      <skin.Header org={org} />
+      {/* The private package page is the only one in this frame that is not the season page. */}
+      <skin.Header org={org} isHajjSeasonPage={!isPrivate} />
       <div className={`flex-1 ${BODY_TEXT} ${skin.contentClassName}`}>{children}</div>
       <skin.Footer org={org} />
       <FloatingWhatsApp whatsappHref={whatsappLink(view.season.whatsappNumber)} />

@@ -18,7 +18,7 @@ import { usePackageForm } from '@/hooks/useHajjPackageForm';
 
 import type { HajjPackagePerson } from '@/lib/services/hajj-package/package-types';
 
-interface PackageDocumentsProps {
+export interface PackageDocumentsProps {
   /** "main_applicant" or "companions.N". */
   prefix: string;
   /** The folder of this person's files: the person id, or the key of a new traveller. */
@@ -54,7 +54,7 @@ function useDocument(props: PackageDocumentsProps, kind: NusukPhotoKind) {
   };
 }
 
-function DocumentPhoto(props: PackageDocumentsProps & { kind: NusukPhotoKind }) {
+export function DocumentPhoto(props: PackageDocumentsProps & { kind: NusukPhotoKind }) {
   const { kind, travellerNumber } = props;
   const copy = useHajjPackageCopy();
   const { path, file, onUse, hasStored, isAdded, status } = useDocument(props, kind);

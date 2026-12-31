@@ -61,7 +61,7 @@ function dialogFieldsOf(row: OpenTripRow, orgSettings: OrgSettings | null) {
   return {
     ...toSiteCovers(modalConfig, orgSettings),
     gallery_image_urls: toSiteGalleryImageUrls(modalConfig),
-    video_url: toSiteVideoUrl(row.trip_booking_settings.modal_config_override),
+    video_url: toSiteVideoUrl(modalConfig),
     promotion_label: toSitePromotion(modalConfig).label,
     texts: toSiteTexts(orgSettings?.modal_config, row.trip_booking_settings.modal_config_override),
   };

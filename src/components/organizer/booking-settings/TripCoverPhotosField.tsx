@@ -13,12 +13,15 @@ import { useTripPhotoList } from '@/hooks/useTripPhotoList';
 import { CoverVideoAdd, CoverVideoTile, hasCoverVideo } from './CoverVideoParts';
 import TripPhotoListEditor from './TripPhotoListEditor';
 
+import type { TripPhotoOwner } from '@/lib/booking-settings/trip-photo-upload';
+
 // Card #757: the "Cover photos" of the trip information dialog. The photos live
 // in the dialog's config as `header_image_urls`; the first one is also kept in
 // the old single `header_image_url`, so everything that reads it keeps working.
 
 interface TripCoverPhotosFieldProps {
-  tripId: string | undefined;
+  /** The trip, or the organisation when its defaults are edited. */
+  owner: TripPhotoOwner | undefined;
   isEditing: boolean;
   /** The dialog config as saved (the trip's own, else the organisation's). */
   savedConfig: unknown;
@@ -47,12 +50,12 @@ function FallbackCover({ url }: { url: string }) {
 }
 
 export default function TripCoverPhotosField(props: TripCoverPhotosFieldProps) {
-  const { tripId, isEditing, savedConfig, editConfig, fallbackUrl, onConfigChange } = props;
+  const { owner, isEditing, savedConfig, editConfig, fallbackUrl, onConfigChange } = props;
   const { onError, onPhotoRemoved } = props;
   const translate = useTranslations('trips.detail.bookingSettings');
   const urls = readCoverImageUrls(isEditing ? editConfig : savedConfig);
   const photos = useTripPhotoList({
-    tripId,
+    owner,
     kind: 'cover',
     urls,
     max: MAX_COVER_PHOTOS,

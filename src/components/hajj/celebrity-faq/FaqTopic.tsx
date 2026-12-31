@@ -1,5 +1,6 @@
 import Image from 'next/image';
 
+import { faqTopicAnchor } from '@/lib/services/hajj/celebrity-faq';
 import { CHH_FAQ_PHOTO } from '@/components/booking/templates/CelebrityHolidaysHadjTheme';
 
 import {
@@ -50,7 +51,7 @@ interface FaqTopicProps {
 export default function FaqTopic({ topic, firstNumber }: FaqTopicProps) {
   const titleId = `${topic.id}-titel`;
   return (
-    <section id={topic.id} aria-labelledby={titleId} className="pt-12">
+    <section id={faqTopicAnchor(topic.id)} aria-labelledby={titleId} className="pt-12">
       <TopicBanner topic={topic} titleId={titleId} />
       <div className="pt-3.5">
         {topic.questions.map((item, index) => (
