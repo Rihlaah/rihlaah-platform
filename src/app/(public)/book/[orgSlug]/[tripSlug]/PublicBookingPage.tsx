@@ -356,10 +356,10 @@ async function fetchTripItinerary(tripId: string) {
     supabase
       .from('trip_flights')
       // The embedded airport row gives stopover labels the bare city (card #601); the airline
-      // row gives its IATA code for the logo of the flight strip, and the departure airport row
+      // row gives its logo and IATA code for the flight strip, and the departure airport row
       // its three-letter code (card #757).
       .select(
-        '*, departure_airport_ref:airports!departure_airport_id(city, iata_code), arrival_airport_ref:airports!arrival_airport_id(city, iata_code), airline_ref:airlines!airline_id(iata_code)',
+        '*, departure_airport_ref:airports!departure_airport_id(city, iata_code), arrival_airport_ref:airports!arrival_airport_id(city, iata_code), airline_ref:airlines!airline_id(iata_code, image_url)',
       )
       .eq('trip_id', tripId)
       .order('flight_type', { ascending: true })

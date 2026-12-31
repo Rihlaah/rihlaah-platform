@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode } from 'react';
+import Image from 'next/image';
 
 import {
   type AirlineLogo,
@@ -38,8 +39,8 @@ export interface TemplateFlightItem {
   /** The departure airport row (card #757), for its three-letter code. */
   departure_airport_ref?: { city?: string | null; iata_code?: string | null } | null;
   arrival_airport_ref?: { city?: string | null; iata_code?: string | null } | null;
-  /** The airline's IATA code (card #757), for picking its logo. */
-  airline_ref?: { iata_code?: string | null } | null;
+  /** The airline row: its uploaded logo, and its IATA code (card #757) for a built-in one. */
+  airline_ref?: { iata_code?: string | null; image_url?: string | null } | null;
   airline?: string;
   leg_order?: number;
   [key: string]: unknown;
@@ -148,6 +149,21 @@ function DateRow({
   );
 }
 
+// An uploaded logo has any shape: it is shown whole, shrunk to fit the box and never enlarged.
+// `unoptimized`: served as it is stored.
+function UploadedAirlineLogo({ src, alt }: { src: string; alt: string }) {
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      width={110}
+      height={40}
+      unoptimized
+      className="h-auto max-h-10 w-auto max-w-[110px] object-contain"
+    />
+  );
+}
+
 // Airline mark in the middle column.
 function AirlineMark({ logo }: { logo: AirlineLogo }) {
   if (logo.kind === 'name') {
@@ -156,6 +172,9 @@ function AirlineMark({ logo }: { logo: AirlineLogo }) {
         {logo.name}
       </span>
     );
+  }
+  if (logo.kind === 'uploaded') {
+    return <UploadedAirlineLogo src={logo.src} alt={logo.alt} />;
   }
   // Plain <img>, not next/image: the SVG logo is a static file and next/image's
   // optimizer rejects SVG sources unless dangerouslyAllowSVG is set in
