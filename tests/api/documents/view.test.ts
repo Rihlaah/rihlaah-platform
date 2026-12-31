@@ -255,6 +255,35 @@ describe('POST /api/documents/view', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it.each(['passport', 'photo'])('forwards the %s of a potential (card #860)', async (kind) => {
+      const fetchMock = mockUpstream(new Response('bytes', { status: 200 }));
+
+      await POST(
+        viewRequest({ source: 'hajj_potentials', documentId: 'potential-1', documentKind: kind }),
+      );
+
+      expect(forwardedCall(fetchMock).body).toEqual({
+        source: 'hajj_potentials',
+        document_id: 'potential-1',
+        document_kind: kind,
+      });
+    });
+
+    it('rejects a potential without a kind, with another one or with a person', async () => {
+      const fetchMock = mockUpstream(new Response('bytes', { status: 200 }));
+      const personId = '22222222-2222-4222-8222-222222222222';
+
+      for (const extra of [
+        {},
+        { documentKind: 'nusuk_confirmation' },
+        { documentKind: 'photo', personId },
+      ]) {
+        const body = { source: 'hajj_potentials', documentId: 'p', ...extra };
+        expect((await POST(viewRequest(body))).status).toBe(400);
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('rejects a document kind on the existing sources', async () => {
       const fetchMock = mockUpstream(new Response('bytes', { status: 200 }));
 

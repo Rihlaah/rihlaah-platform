@@ -323,7 +323,10 @@ describe('sending the registration', () => {
 
       const [, init] =
         fetchMock.mock.calls.find(([url]) => String(url).endsWith('/registrations')) ?? [];
-      expect(JSON.parse(String((init as RequestInit).body))).toEqual(EXPECTED_BODY);
+      expect(JSON.parse(String((init as RequestInit).body))).toEqual({
+        ...EXPECTED_BODY,
+        potential_token: expect.stringMatching(/^[0-9a-f]{48}$/),
+      });
       expect([onRegistered.mock.calls, mocks.trackGaEvent.mock.calls]).toEqual(EXPECTED_HAND_OVER);
     },
   );

@@ -8,6 +8,7 @@ import { HAJJ_SEASONS_PATH } from '@/lib/services/hajj-seasons/hajj-season-paths
 import {
   HAJJ_ANALYTICS_PATH,
   HAJJ_DASHBOARD_LIST_PATH,
+  HAJJ_POTENTIALS_PATH,
   HAJJ_TRIPS_PATH,
 } from '@/lib/utils/hajj-dashboard-paths';
 
@@ -16,13 +17,19 @@ import {
 
 const TABS = [
   { labelKey: 'registrations', href: HAJJ_DASHBOARD_LIST_PATH },
+  { labelKey: 'potentials', href: HAJJ_POTENTIALS_PATH },
   { labelKey: 'seasons', href: HAJJ_SEASONS_PATH },
   { labelKey: 'trips', href: HAJJ_TRIPS_PATH },
   { labelKey: 'analytics', href: HAJJ_ANALYTICS_PATH },
 ] as const;
 
 // Every tab but "Aanmeldingen" owns its own path.
-const OWN_PATHS: readonly string[] = [HAJJ_SEASONS_PATH, HAJJ_TRIPS_PATH, HAJJ_ANALYTICS_PATH];
+const OWN_PATHS: readonly string[] = [
+  HAJJ_POTENTIALS_PATH,
+  HAJJ_SEASONS_PATH,
+  HAJJ_TRIPS_PATH,
+  HAJJ_ANALYTICS_PATH,
+];
 
 function isUnder(basePath: string, pathname: string): boolean {
   return pathname === basePath || pathname.startsWith(`${basePath}/`);

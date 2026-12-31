@@ -81,7 +81,6 @@ function ClearLine() {
   if (!asks) {
     return (
       <p className="h-hint h-clear">
-        Wat je invult, bewaren wij tot het versturen alleen op dit apparaat.{' '}
         <button type="button" className="btn-text btn-text--sm" onClick={() => setAsks(true)}>
           Gegevens wissen
         </button>
@@ -131,9 +130,11 @@ export function RegistrationForm(props: RegistrationFormProps) {
   const isOther = data.features.other && form.values.who === 'other';
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
+    form.setWebsite(website.current?.value ?? '');
     void form.submit(website.current?.value ?? '');
   };
-  const onFocus = () => {
+  const onInput = () => {
+    form.setWebsite(website.current?.value ?? '');
     if (!hasStarted.current) {
       hasStarted.current = true;
       transport.track?.('form_start');
@@ -147,7 +148,8 @@ export function RegistrationForm(props: RegistrationFormProps) {
         noValidate
         data-at={form.part}
         onSubmit={onSubmit}
-        onInput={onFocus}
+        onInput={onInput}
+        onBlur={form.leaveField}
       >
         <PartSteps />
         {form.notice && <Notice text={form.notice} />}

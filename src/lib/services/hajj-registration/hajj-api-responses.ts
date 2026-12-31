@@ -70,6 +70,15 @@ export async function hajjInvalidBatchError(language: HajjApiLanguage): Promise<
   );
 }
 
+/** 400 for a request the page itself builds (no field of a form to correct). */
+export async function hajjInvalidRequestError(language: HajjApiLanguage): Promise<NextResponse> {
+  const translate = await language.translator();
+  return NextResponse.json(
+    { code: 'INVALID', error: translate('api.invalid') },
+    { status: HTTP_BAD_REQUEST },
+  );
+}
+
 /** Logs the cause server-side and answers the generic 500. */
 export function hajjInternalError(
   context: string,

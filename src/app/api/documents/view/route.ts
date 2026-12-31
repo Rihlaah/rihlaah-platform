@@ -25,19 +25,30 @@ const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_INTERNAL_ERROR = 500;
 const GENERIC_MESSAGE = 'Het document kon niet worden geopend.';
+const HAJJ_SOURCES: readonly string[] = ['hajj_registrations', 'hajj_potentials'];
 
 // A Hajj registration holds several files (cards #683, #770), so it needs a `documentKind`, and
-// `personId` for a traveller; the other sources hold one file per document and carry neither.
+// `personId` for a traveller; a Hajj potential (card #860) has a passport and a photo, so it needs
+// a `documentKind` too. The other sources hold one file per document and carry neither.
 const viewRequestSchema = z
   .object({
-    source: z.enum(['pilgrim_documents', 'guide_documents', 'hajj_registrations']),
+    source: z.enum([
+      'pilgrim_documents',
+      'guide_documents',
+      'hajj_registrations',
+      'hajj_potentials',
+    ]),
     documentId: z.string().min(1).max(MAX_DOCUMENT_ID_LENGTH),
     documentKind: z.enum(['passport', 'photo', 'nusuk_confirmation']).optional(),
     personId: z.uuid().optional(),
     password: z.string().min(1).max(MAX_PASSWORD_LENGTH).optional(),
   })
-  .refine((request) => (request.source === 'hajj_registrations') === !!request.documentKind)
-  .refine((request) => request.source === 'hajj_registrations' || !request.personId);
+  .refine((request) => HAJJ_SOURCES.includes(request.source) === !!request.documentKind)
+  .refine((request) => request.source === 'hajj_registrations' || !request.personId)
+  .refine(
+    (request) =>
+      request.source !== 'hajj_potentials' || request.documentKind !== 'nusuk_confirmation',
+  );
 
 const PASSED_THROUGH_HEADERS = ['Content-Type', 'Content-Disposition'];
 

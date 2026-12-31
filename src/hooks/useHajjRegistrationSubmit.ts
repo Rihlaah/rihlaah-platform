@@ -84,13 +84,17 @@ export function useHajjRegistrationSubmit(target: SubmitTarget) {
   const [error, setError] = useState<SubmitError | null>(null);
 
   const submit = useCallback(
-    async (form: HajjRegistrationForm, honeypot: string): Promise<SubmitError | null> => {
+    async (
+      form: HajjRegistrationForm,
+      honeypot: string,
+      potentialToken: string | null,
+    ): Promise<SubmitError | null> => {
       setIsSubmitting(true);
       setError(null);
-      const result = await submitHajjRegistrationRequest(
-        target.apiBase,
-        toRegistrationPayload(form, honeypot, target),
-      );
+      const result = await submitHajjRegistrationRequest(target.apiBase, {
+        ...toRegistrationPayload(form, honeypot, target),
+        ...(potentialToken ? { potential_token: potentialToken } : {}),
+      });
       if (result.ok) {
         trackGaEvent('hajj_registration_submit', {
           season: target.seasonSlug,

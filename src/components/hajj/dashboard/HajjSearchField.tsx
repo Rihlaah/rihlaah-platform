@@ -11,10 +11,14 @@ interface HajjSearchFieldProps {
   /** The term as it is in the URL now. */
   value: string;
   onSearch: (term: string) => void;
+  /** Another list (card #860) names what it searches; else the registrations. */
+  label?: string;
+  placeholder?: string;
 }
 
 /** One search box; typing is debounced before the term goes to the URL. */
-export default function HajjSearchField({ value, onSearch }: HajjSearchFieldProps) {
+export default function HajjSearchField(props: HajjSearchFieldProps) {
+  const { value, onSearch } = props;
   const translate = useTranslations('hajj.dashboard.search');
   const [typed, setTyped] = useState(value);
 
@@ -38,8 +42,8 @@ export default function HajjSearchField({ value, onSearch }: HajjSearchFieldProp
       />
       <input
         type="search"
-        aria-label={translate('label')}
-        placeholder={translate('placeholder')}
+        aria-label={props.label ?? translate('label')}
+        placeholder={props.placeholder ?? translate('placeholder')}
         value={typed}
         onChange={(event) => setTyped(event.target.value)}
         className="block w-full rounded-lg border border-gray-300 py-3 ps-12 pe-4 focus:border-transparent focus:ring-2 focus:ring-yellow-400"

@@ -3,6 +3,7 @@ import 'server-only';
 import { NextResponse } from 'next/server';
 
 import { mergeSeasonContent } from '@/lib/services/hajj/resolve-season-content';
+import { linkPotentialQuietly } from '@/lib/services/hajj-potential-capture/link-potential';
 import { normalizeHajjFeatures } from '@/lib/types/hajj-season-features';
 import {
   parseHajjRegistration,
@@ -141,7 +142,14 @@ async function register(request: HajjRegistrationRequest): Promise<NextResponse>
     return failureResponse(outcome, language);
   }
   warnAboutWaivedPhotos(request, parsed.data);
-  await notifyQuietly(request, parsed.data, outcome);
+  await Promise.all([
+    linkPotentialQuietly({
+      seasonId: gate.season.id,
+      body: request.body,
+      registrationId: outcome.registrationId,
+    }),
+    notifyQuietly(request, parsed.data, outcome),
+  ]);
   return NextResponse.json(
     { registration_number: outcome.registrationNumber },
     { status: HTTP_CREATED },
