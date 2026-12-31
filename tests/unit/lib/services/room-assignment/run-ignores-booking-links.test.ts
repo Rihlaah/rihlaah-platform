@@ -14,6 +14,8 @@ const RUN_FILES =
   /^(room-matcher|hotel-run-.+|trip-run-.+|trip-roommates|room-choices|room-assignment-service)\.ts$/;
 const IMPORTS = /(?:from|import\()\s*'((?:\.|@\/)[^']+)'/g;
 const LINK_TRACES = /booking-links|booking_room_links|room_unlinked/;
+/** The run is spread over more files than this; fewer means the file pattern stopped matching. */
+const FEWEST_RUN_FILES = 9;
 
 function fileOf(specifier: string, importer: string): string | null {
   const base = specifier.startsWith('@/')
@@ -43,7 +45,7 @@ describe('the modules of the automatic run', () => {
   const graph = moduleGraph(entries).map((file) => relative(SOURCE, file));
 
   it('are really walked, beyond the files the walk starts with', () => {
-    expect(entries.length).toBeGreaterThan(8);
+    expect(entries.length).toBeGreaterThanOrEqual(FEWEST_RUN_FILES);
     expect(graph).toContain('lib/services/room-assignment/upgrade-stay-fetch-service.ts');
   });
 
