@@ -38,7 +38,7 @@ const UMRAH_DROPDOWN_LINKS: NavLinkItem[] = [
 const HADJ_PAGE_LINK = 'https://celebrityhajj.nl/hadj/hadj-2027';
 // The parts of the Hajj season page under "Hadj", which like "Umrah" is a dropdown.
 const HADJ_PAGE_SECTIONS: NavLinkItem[] = [
-  { label: 'Inschrijven', href: REGISTER_ANCHOR },
+  { label: 'Aanmelden', href: REGISTER_ANCHOR },
   { label: 'Pakketten', href: '#pakketten' },
   { label: 'FAQ', href: '#faq' },
 ];
