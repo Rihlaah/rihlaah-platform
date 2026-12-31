@@ -857,7 +857,7 @@
       "move": {
         "button": "Move to registrations",
         "title": "Move to registrations",
-        "intro": "Unsaved changes are saved first. Missing photos can be added later.",
+        "intro": "Unsaved changes are saved first. Missing photos and the passport number can be added later, by you or by the customer.",
         "cancel": "Cancel",
         "confirm": "Move",
         "failed": "Moving failed. Please try again."
@@ -880,7 +880,7 @@
         "gender": "Gender",
         "email": "E-mail address",
         "phone": "Phone number",
-        "passport_number": "Passport number",
+        "passport_number": "Passport number (optional)",
         "companion_count": "Number of co-travellers",
         "registered_for": "Registering for",
         "contact_relation": "Relation of the contact person",

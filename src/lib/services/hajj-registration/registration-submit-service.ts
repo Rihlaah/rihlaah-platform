@@ -16,7 +16,10 @@ import { mapCreateRegistrationError } from './rpc-error-mapping';
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { HajjSeasonRow } from '@/lib/repositories/hajj-season-repository';
-import type { HajjRegistrationInput } from '@/lib/validations/hajj-registration.schema';
+import type {
+  HajjOrganizerRegistrationInput,
+  HajjRegistrationInput,
+} from '@/lib/validations/hajj-registration.schema';
 
 // Card #683 (round 2): stores one short public registration through rpc_create_hajj_registration:
 // the main booker as the contact and as the only person, plus the number of co-travellers. The
@@ -36,7 +39,7 @@ export type SubmitHajjRegistrationOutcome =
   | { kind: 'not_found' }
   | { kind: 'failed' };
 
-function toMainBooker(input: HajjRegistrationInput): Record<string, unknown> {
+function toMainBooker(input: HajjOrganizerRegistrationInput): Record<string, unknown> {
   return {
     sort_order: HAJJ_MAIN_BOOKER_PERSON_KEY,
     person_type: 'adult',
@@ -57,7 +60,7 @@ function toMainBooker(input: HajjRegistrationInput): Record<string, unknown> {
 
 // Registering for someone else: the form's e-mail and phone are the contact person's, with their
 // own name; the traveller is the person (card #763).
-function contactOf(input: HajjRegistrationInput): Record<string, unknown> {
+function contactOf(input: HajjOrganizerRegistrationInput): Record<string, unknown> {
   const forOther = input.registered_for === 'other';
   return {
     first_name: forOther ? input.contact_first_name : input.first_name,
@@ -69,7 +72,7 @@ function contactOf(input: HajjRegistrationInput): Record<string, unknown> {
 
 /** The RPC payload (schema-final.md, short registration): no address, emergency or remarks. */
 export function toCreateRegistrationPayload(
-  input: HajjRegistrationInput,
+  input: HajjOrganizerRegistrationInput,
   now: Date,
 ): Record<string, unknown> {
   return {

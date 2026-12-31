@@ -141,3 +141,17 @@ export function createHajjRegistrationSchema(translate: Translate) {
 
 export type HajjGender = (typeof HAJJ_GENDERS)[number];
 export type HajjRegistrationInput = z.infer<ReturnType<typeof createHajjRegistrationSchema>>;
+
+/**
+ * Card #860: a registration the organiser makes from a potential. The passport number may be null;
+ * the customer fills it in later.
+ */
+export function createHajjOrganizerRegistrationSchema(translate: Translate) {
+  return createHajjRegistrationSchema(translate).extend({
+    passport_number: passportNumberSchema(translate).nullable(),
+  });
+}
+
+export type HajjOrganizerRegistrationInput = z.infer<
+  ReturnType<typeof createHajjOrganizerRegistrationSchema>
+>;

@@ -141,7 +141,7 @@ describe('GET potentials', () => {
     expect(body.rows[0]).toMatchObject({
       name: 'anass',
       filled: 1,
-      needed: 6,
+      needed: 5,
       commentCount: 2,
       hasPassportCopy: true,
     });
@@ -296,6 +296,15 @@ describe('POST registration', () => {
     ]);
   });
 
+  it('moves a potential without a passport number', async () => {
+    const { passport_number: _number, ...typed } = ROW.typed;
+    mocks.repository.fetchPotentialRow.mockResolvedValue({ ...ROW, typed });
+
+    expect((await conversion.POST(request('POST'), context)).status).toBe(200);
+    const [{ payload }] = mocks.repository.convertPotentialRow.mock.calls[0];
+    expect(payload.persons[0].passport_number).toBeNull();
+  });
+
   it('names what is missing and moves nothing', async () => {
     mocks.repository.fetchPotentialRow.mockResolvedValue({
       ...ROW,
@@ -306,9 +315,9 @@ describe('POST registration', () => {
     const response = await conversion.POST(request('POST'), context);
 
     expect(response.status).toBe(422);
-    expect((await response.json()).fields).toEqual(
-      expect.arrayContaining(['last_name', 'email', 'passport_number']),
-    );
+    const { fields } = await response.json();
+    expect(fields).toEqual(expect.arrayContaining(['last_name', 'email']));
+    expect(fields).not.toContain('passport_number');
     expect(mocks.repository.convertPotentialRow).not.toHaveBeenCalled();
   });
 

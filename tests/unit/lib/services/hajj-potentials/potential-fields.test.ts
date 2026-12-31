@@ -37,14 +37,14 @@ describe('completenessOf', () => {
   it('counts the needed fields that are filled in', () => {
     expect(completenessOf({ first_name: 'anass', last_name: ' ', email: '' }, RULES)).toEqual({
       filled: 1,
-      needed: 6,
+      needed: 5,
     });
   });
 
   it('also needs the contact person when registering for someone else', () => {
     const rules = { ...RULES, features: { ...NO_HAJJ_FEATURES, other: true } };
 
-    const neededForSomeoneElse = 9;
+    const neededForSomeoneElse = 8;
 
     expect(completenessOf({ registered_for: 'other' }, rules).needed).toBe(neededForSomeoneElse);
   });
@@ -60,7 +60,7 @@ describe('completenessOf', () => {
 
     expect(completenessOf({ custom_answers: { q1: 'no' } }, rules)).toEqual({
       filled: 1,
-      needed: 7,
+      needed: 6,
     });
   });
 });
