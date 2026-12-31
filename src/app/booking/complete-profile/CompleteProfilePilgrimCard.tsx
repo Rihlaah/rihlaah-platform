@@ -94,6 +94,8 @@ export interface PilgrimFormData {
   useMainBookerData: boolean;
   useMainBookerAddress: boolean;
   assignedRoom: string;
+  /** Card #865: the booked room of that type; no number = not chosen. */
+  assignedRoomNumber?: number | null;
   emergencyContactName: string;
   emergencyContactPhone: string;
   emergencyContactRelation: string;

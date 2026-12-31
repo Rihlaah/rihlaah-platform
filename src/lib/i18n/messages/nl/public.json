@@ -546,7 +546,9 @@
     "rooms": {
       "title": "Wie slaapt in welke kamer?",
       "sameRoom": "Zelfde kamer als {name}",
-      "select": "Selecteer kamer..."
+      "select": "Selecteer kamer...",
+      "option": "Kamer {number} ({type})",
+      "required": "Kies een kamer voor: {names}."
     },
     "form": {
       "pilgrimFallback": "Pelgrim {number}",

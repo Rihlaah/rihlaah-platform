@@ -546,7 +546,9 @@
     "rooms": {
       "title": "Who sleeps in which room?",
       "sameRoom": "Same room as {name}",
-      "select": "Select room..."
+      "select": "Select room...",
+      "option": "Room {number} ({type})",
+      "required": "Choose a room for: {names}."
     },
     "form": {
       "pilgrimFallback": "Pilgrim {number}",

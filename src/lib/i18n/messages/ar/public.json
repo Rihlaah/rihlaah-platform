@@ -546,7 +546,9 @@
     "rooms": {
       "title": "من سينام في أي غرفة؟",
       "sameRoom": "نفس غرفة {name}",
-      "select": "اختر الغرفة..."
+      "select": "اختر الغرفة...",
+      "option": "الغرفة {number} ({type})",
+      "required": "اختر غرفة لكل من: {names}."
     },
     "form": {
       "pilgrimFallback": "المسافر {number}",
