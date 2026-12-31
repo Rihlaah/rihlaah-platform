@@ -1,3 +1,4 @@
+/* eslint-disable no-magic-numbers -- the tests use literal numbers */
 import { describe, expect, it } from 'vitest';
 
 import {
