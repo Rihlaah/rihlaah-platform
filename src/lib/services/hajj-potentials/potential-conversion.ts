@@ -3,17 +3,18 @@ import { toE164OrOriginal } from '@/lib/utils/phone';
 import { DUTCH_VALIDATION } from '@/lib/validations/hajj-registration-dutch';
 import {
   type HajjRegistrationRules,
-  parseHajjRegistration,
+  parseHajjOrganizerRegistration,
 } from '@/lib/validations/hajj-registration-rules';
 
 import { isFilled } from './potential-fields';
 
 import type { HajjPotentialFields } from './potential-types';
 import type { HajjSeasonFeatures } from '@/lib/types/hajj-season-features';
-import type { HajjRegistrationInput } from '@/lib/validations/hajj-registration.schema';
+import type { HajjOrganizerRegistrationInput } from '@/lib/validations/hajj-registration.schema';
 
 // Card #860: a potential turned into the body of a registration. It is checked with the rules of
-// the public form, except that both photos are optional (the organiser can add them later).
+// the public form, except that both photos and the passport number are optional (the organiser can
+// add them later, and so can the customer on the personal link).
 
 export interface PotentialToConvert {
   fields: HajjPotentialFields;
@@ -23,7 +24,7 @@ export interface PotentialToConvert {
 }
 
 export type PotentialParseResult =
-  { success: true; data: HajjRegistrationInput } | { success: false; fields: string[] };
+  { success: true; data: HajjOrganizerRegistrationInput } | { success: false; fields: string[] };
 
 const OTHER_FIELDS = ['contact_relation', 'contact_first_name', 'contact_last_name'] as const;
 
@@ -83,6 +84,7 @@ function bodyOf(potential: PotentialToConvert, rules: HajjRegistrationRules) {
   const phone = typeof fields.phone === 'string' ? toE164OrOriginal(fields.phone) : undefined;
   return {
     companion_count: 0,
+    passport_number: null,
     ...answersOf(fields, rules),
     ...(phone ? { phone } : {}),
     // The organiser asks for it together with the customer, as when adding by hand.
@@ -106,7 +108,11 @@ export function parsePotentialRegistration(
   rules: HajjRegistrationRules & { features: HajjSeasonFeatures },
 ): PotentialParseResult {
   const relaxed = optionalPhotos(rules);
-  const parsed = parseHajjRegistration(bodyOf(potential, relaxed), relaxed, DUTCH_VALIDATION);
+  const parsed = parseHajjOrganizerRegistration(
+    bodyOf(potential, relaxed),
+    relaxed,
+    DUTCH_VALIDATION,
+  );
   if (parsed.success) {
     return parsed;
   }

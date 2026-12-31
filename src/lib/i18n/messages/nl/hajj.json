@@ -857,7 +857,7 @@
       "move": {
         "button": "Verplaatsen naar aanmeldingen",
         "title": "Verplaatsen naar aanmeldingen",
-        "intro": "Niet-opgeslagen wijzigingen worden eerst opgeslagen. Ontbrekende foto's kunt u later toevoegen.",
+        "intro": "Niet-opgeslagen wijzigingen worden eerst opgeslagen. Ontbrekende foto's en het paspoortnummer kunnen later worden aangevuld, door u of door de klant.",
         "cancel": "Annuleren",
         "confirm": "Verplaatsen",
         "failed": "Verplaatsen is niet gelukt. Probeer het opnieuw."
@@ -880,7 +880,7 @@
         "gender": "Geslacht",
         "email": "E-mailadres",
         "phone": "Telefoonnummer",
-        "passport_number": "Paspoortnummer",
+        "passport_number": "Paspoortnummer (optioneel)",
         "companion_count": "Aantal medereizigers",
         "registered_for": "Aanmelding voor",
         "contact_relation": "Relatie van de contactpersoon",

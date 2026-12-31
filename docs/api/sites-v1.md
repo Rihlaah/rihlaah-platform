@@ -1380,8 +1380,8 @@ removed; use `report` first and leave `package_id` out.
   "room_type": "4-persoons",
   "nusuk_reference": "NSK-55012",
   "nusuk_confirmation_path": "0c8b1f62-3f43-4e0e-8d0e-2a4a4f9e7a11/nusuk_confirmation_1799000000000.pdf",
-  "main_applicant": { "date_of_birth": "1980-03-02", "nationality": "NL", "passport_expiry_date": "2031-08-02",
-                      "nusuk_account_email": "yusuf@example.com", "room_type": null },
+  "main_applicant": { "passport_number": "NX0000001", "date_of_birth": "1980-03-02", "nationality": "NL",
+                      "passport_expiry_date": "2031-08-02", "nusuk_account_email": "yusuf@example.com", "room_type": null },
   "address": { "street": "Voorbeeldstraat", "house_number": "8", "postal_code": "1012 AB", "city": "Amsterdam",
                "country_code": "NL" },
   "emergency": { "name": "Karim El Amrani", "phone": "0698765432", "relationship": "Broer" },
@@ -1407,7 +1407,8 @@ removed; use `report` first and leave `package_id` out.
 | `companions[].first_name`, `last_name`, `gender`, `passport_number` | required when handing in, empty or left out with `"submit": false`. Passport number: 5–20 letters and digits (spaces are removed) |
 | `companions[].email` | leave it out or empty for a child or an elderly person without own e-mail. **Never copy the main applicant's** |
 | `companions[].phone` | may be empty |
-| `main_applicant` | only `date_of_birth`, `nationality`, `passport_expiry_date`, `nusuk_account_email`, `room_type`, `passport_path`, `photo_path`. Name, gender, passport number, e-mail and phone of the main applicant cannot be changed here |
+| `main_applicant` | only `passport_number`, `date_of_birth`, `nationality`, `passport_expiry_date`, `nusuk_account_email`, `room_type`, `passport_path`, `photo_path`. Name, gender, e-mail and phone of the main applicant cannot be changed here |
+| `main_applicant.passport_number` | can be `null` in the answer: the organisation may register someone before the number is known. Show it as a field, filled with what is known. Sent when handing in, it must be a passport number; with `"submit": false` it may be empty |
 | dates | `YYYY-MM-DD` |
 | `room_type` | one for everybody: `room_type`, and `room_type: null` on the persons. Per person: `room_type: null` and one on `main_applicant` and each companion. Every value must be offered by the package |
 | `…_path` | a reference answered by `upload` |
@@ -1418,7 +1419,8 @@ address for an adult traveller, or an explicit "no own e-mail address" choice, a
 without one.
 
 **Keep or clear:** a field that is left out keeps its stored value; `null` or `""` clears it. A file is never cleared:
-leaving its reference out (or sending `""`) keeps the stored file.
+leaving its reference out (or sending `""`) keeps the stored file. A stored passport number of the main applicant is
+never cleared either.
 
 `400 VALIDATION_FAILED` `details[].path`: a body path (`companions.0.first_name`, `main_applicant.date_of_birth`), or
 for checks against the stored data `package_id` (no longer offered), `room_type` (not part of the package),

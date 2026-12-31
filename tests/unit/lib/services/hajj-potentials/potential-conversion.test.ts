@@ -52,6 +52,18 @@ describe('parsePotentialRegistration', () => {
     });
   });
 
+  it.each([undefined, null, '', '  '])('needs no passport number (%j)', (passport_number) => {
+    const result = parse({ passport_number });
+
+    expect(result.success && result.data.passport_number).toBeNull();
+  });
+
+  it('refuses a passport number that is not one', () => {
+    const result = parse({ passport_number: '12' });
+
+    expect(!result.success && result.fields).toEqual(['passport_number']);
+  });
+
   it("keeps the photos of the potential's own draft only", () => {
     const own = parsePotentialRegistration(
       { fields: FIELDS, draftId: DRAFT, photoPath: PHOTO, passportPath: PASSPORT },

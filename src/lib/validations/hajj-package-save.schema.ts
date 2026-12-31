@@ -136,6 +136,17 @@ function requiredIdentity(messages: Messages) {
   };
 }
 
+/** Kept for later: blank, or a passport number. */
+function openPassportNumber(messages: Messages) {
+  const blank = z.literal('').transform(() => null);
+  return z
+    .union([blank, passportNumber(messages)], {
+      message: messages.translate('passportInvalid'),
+    })
+    .nullable()
+    .optional();
+}
+
 /** Kept for later: the same fields, each of them may still be open. */
 function openIdentity(messages: Messages) {
   const blank = z.literal('').transform(() => null);
@@ -146,12 +157,7 @@ function openIdentity(messages: Messages) {
       .union([z.enum(HAJJ_GENDERS), blank], { message: messages.translate('genderInvalid') })
       .nullable()
       .optional(),
-    passport_number: z
-      .union([blank, passportNumber(messages)], {
-        message: messages.translate('passportInvalid'),
-      })
-      .nullable()
-      .optional(),
+    passport_number: openPassportNumber(messages),
   };
 }
 
@@ -198,13 +204,20 @@ function companionList<Companion extends z.ZodType>(messages: Messages, companio
     .max(HAJJ_MAX_COMPANIONS, messages.translate('companionMaximum'));
 }
 
-function detailsShape(messages: Messages) {
+/**
+ * Card #860: `passport` is the rule for the main applicant's number. It may be absent: a client site
+ * that does not send it yet leaves the stored one as it is.
+ */
+function detailsShape<Passport extends z.ZodType>(messages: Messages, passport: Passport) {
   return {
     token: hajjPackageTokenSchema,
     room_type: z.enum(HAJJ_ROOM_TYPES, { message: messages.technical }).nullable().optional(),
     nusuk_reference: text(messages, NAME_MAX),
     nusuk_confirmation_path: text(messages, PATH_MAX),
-    main_applicant: z.object(personShape(messages)).strict().optional(),
+    main_applicant: z
+      .object({ ...personShape(messages), passport_number: passport })
+      .strict()
+      .optional(),
     address: addressSchema(messages).optional(),
     emergency: emergencySchema(messages).optional(),
   };
@@ -225,7 +238,7 @@ export function createHajjPackageSaveSchema(translate: Translate) {
     [
       z
         .object({
-          ...detailsShape(messages),
+          ...detailsShape(messages, passportNumber(messages).optional()),
           submit: z.literal(true).optional(),
           package_id: z.string({ message: packageRequired }).uuid(packageRequired).optional(),
           companions: companionList(messages, complete),
@@ -233,7 +246,7 @@ export function createHajjPackageSaveSchema(translate: Translate) {
         .strict(),
       z
         .object({
-          ...detailsShape(messages),
+          ...detailsShape(messages, openPassportNumber(messages)),
           submit: z.literal(false),
           companions: companionList(messages, open),
         })

@@ -34,6 +34,10 @@ export async function saveHajjRegistration(request: HajjUpdateRequest): Promise<
     payload: toUpdatePayload(parsed.data),
   });
   if (!result.ok) {
+    // Card #860: the form let a blank number of the main applicant pass; one that is stored stays.
+    if (result.code === 'INVALID_PAYLOAD' && !parsed.data.persons[0].passportNumber) {
+      throw new HajjRegistrationActionError('INVALID_PAYLOAD', ['persons.0.passportNumber']);
+    }
     const names = parsed.data.persons.map(({ firstName, lastName }) =>
       personName(firstName, lastName),
     );

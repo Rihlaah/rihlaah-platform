@@ -2,14 +2,7 @@ import type { HajjPotentialFields, HajjPotentialQuestionRules } from './potentia
 
 // Card #860: the pure rules about the fields of a potential, shared by the pages and the server.
 
-const ALWAYS_NEEDED = [
-  'first_name',
-  'last_name',
-  'gender',
-  'email',
-  'phone',
-  'passport_number',
-] as const;
+const ALWAYS_NEEDED = ['first_name', 'last_name', 'gender', 'email', 'phone'] as const;
 
 const CONTACT_PERSON_NEEDED = [
   'contact_relation',

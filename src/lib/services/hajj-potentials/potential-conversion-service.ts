@@ -23,7 +23,7 @@ import { openHajjPotential, type PotentialActionRequest } from './potential-acti
 import { parsePotentialRegistration } from './potential-conversion';
 import { mergeFields } from './potential-fields';
 
-import type { HajjRegistrationInput } from '@/lib/validations/hajj-registration.schema';
+import type { HajjOrganizerRegistrationInput } from '@/lib/validations/hajj-registration.schema';
 
 // Card #860: "Verplaatsen naar aanmeldingen". The season's rules check the merged fields, then
 // rpc_convert_hajj_potential creates the registration and links the potential in one transaction.
@@ -58,7 +58,7 @@ function registrationOf(potential: HajjPotentialRow, season: HajjPotentialSeason
 
 function refusalOf(
   { errorMessage, details }: { errorMessage: string; details: string | null },
-  input: HajjRegistrationInput,
+  input: HajjOrganizerRegistrationInput,
 ): Error {
   const message = errorMessage.trim();
   if (message === 'POTENTIAL_NOT_FOUND') {
