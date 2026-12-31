@@ -132,11 +132,33 @@ describe('POST registrations', () => {
     expect((await register()).status).toBe(201);
   });
 
+  it.each([
+    ['no photo', { photo_path: null, passport_path: null }],
+    ['only the passport photo', { passport_path: null }],
+    ['only the passport copy', { photo_path: null }],
+    ['both photos', {}],
+  ])('accepts %s although the season still says required', async (_case, photos) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    expect((await register(hajjShortPayload(photos))).status).toBe(201);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('still refuses a registration without consent', async () => {
+    const { status } = await register(
+      hajjShortPayload({ photo_path: null, passport_path: null, consent: false }),
+    );
+
+    expect(status).toBe(422);
+    expect(mocks.submitHajjRegistration).not.toHaveBeenCalled();
+  });
+
   it('accepts a named failed photo and logs it without personal data', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const body = hajjShortPayload({ photo_path: null, photos_failed: ['photo_path'] });
     expect((await register(body)).status).toBe(201);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('without a required photo'), {
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('photo that failed to upload'), {
       organization: 'umrah-travel',
       season: 'hadj-mei-2027',
       fields: ['photo_path'],
@@ -145,10 +167,13 @@ describe('POST registrations', () => {
     warn.mockRestore();
   });
 
-  it('refuses a missing photo that is not named', async () => {
-    const { status, body } = await register(
-      hajjShortPayload({ photo_path: null, photos_failed: ['passport_path'] }),
+  it('refuses a photo for a slot the season hides', async () => {
+    mocks.loadPublishedHajjSeason.mockResolvedValue(
+      gate({ season: { ...gate().season, photo_requirement: 'hidden' } }),
     );
+
+    const { status, body } = await register(hajjShortPayload());
+
     expect(status).toBe(422);
     expect(body).toMatchObject({ fields: { photo_path: expect.any(String) } });
     expect(mocks.submitHajjRegistration).not.toHaveBeenCalled();
