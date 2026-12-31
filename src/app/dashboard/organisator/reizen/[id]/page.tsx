@@ -7256,6 +7256,11 @@ function TripDetailContent() {
                       <div data-ph-mask>
                         <p className="font-medium text-gray-800">
                           {pilgrim.first_name} {pilgrim.last_name}
+                          {pilgrim.is_staff && (
+                            <span className="ms-2 rounded-full bg-yellow-100 px-2 py-0.5 text-sm font-medium text-gray-800">
+                              {translate('modals.addPilgrim.staff')}
+                            </span>
+                          )}
                         </p>
                         <p className="text-lg text-gray-500">{pilgrim.email}</p>
                       </div>
