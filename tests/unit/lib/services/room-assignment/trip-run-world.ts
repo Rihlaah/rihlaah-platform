@@ -34,6 +34,8 @@ export interface RoomFixture {
   id: string;
   hotel: string;
   type?: string;
+  /** The gender lock of the room. */
+  gender?: 'Male' | 'Female';
 }
 
 interface AssignmentRow {
@@ -129,7 +131,7 @@ const TABLES: Record<string, () => Row[]> = {
       accommodation_id: room.hotel,
       room_number: room.id,
       room_type: room.type ?? DOUBLE,
-      gender_type: null,
+      gender_type: room.gender ?? null,
     })),
   room_guide_assignments: () =>
     world.guideRooms.map((roomId) => ({
@@ -147,6 +149,7 @@ const TABLES: Record<string, () => Row[]> = {
     })),
   trip_pilgrims: () =>
     world.pilgrims.map((pilgrim) => ({
+      id: `tp-${pilgrim.id}`,
       trip_id: TRIP_ID,
       pilgrim_id: pilgrim.id,
       booking_number: pilgrim.booking,
