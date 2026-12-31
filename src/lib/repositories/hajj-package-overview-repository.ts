@@ -35,7 +35,7 @@ const PUBLIC_COLUMNS = `id, name, category, room_types, start_date, end_date,
 
 const EDITOR_COLUMNS = `start_date, end_date,
   hajj_package_stays(accommodation_id, check_in_date, check_out_date, sort_order,
-    accommodations(name, city_id)),
+    accommodations(name, city_id, cities(name))),
   hajj_package_flights(airline_id, flight_price, note, sort_order, ${PRICE_COLUMNS},
     outbound_departure_airport_id, outbound_arrival_airport_id,
     return_departure_airport_id, return_arrival_airport_id, ${TIME_COLUMNS},

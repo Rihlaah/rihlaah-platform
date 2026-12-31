@@ -6,6 +6,7 @@ import {
   hajjPackageErrorResponse,
   type HajjPackageTranslators,
 } from '@/lib/services/hajj-packages/hajj-package-http';
+import { fieldsByPath } from '@/lib/utils/field-errors';
 
 import { HajjOverviewRejectedError, type HajjOverviewRejection } from './overview-editor-errors';
 
@@ -34,15 +35,6 @@ export function overviewValidationTranslator({ packages }: HajjPackageTranslator
 
 function unprocessable(error: string, fields: Record<string, string[]>): NextResponse {
   return NextResponse.json({ error, fields }, { status: HTTP_UNPROCESSABLE, headers: NO_STORE });
-}
-
-function fieldsByPath(error: ZodError): Record<string, string[]> {
-  const fields: Record<string, string[]> = {};
-  for (const issue of error.issues) {
-    const path = issue.path.join('.');
-    fields[path] = [...(fields[path] ?? []), issue.message];
-  }
-  return fields;
 }
 
 export async function hajjOverviewErrorResponse(

@@ -72,6 +72,27 @@ export function hotelOptions(params: HotelOptionsParams): SelectOption[] {
   return sortOptionsAlphabetically(withCurrentValue(options, currentHotelName));
 }
 
+interface HotelIdOptionsParams {
+  accommodations: Accommodation[];
+  cityId: string;
+  /** The hotel the stay holds now, listed even when it is no longer active. */
+  current?: { id: string; label: string };
+}
+
+/** Hotel select options of one city, keyed on the id, for screens that store the hotel itself. */
+export function hotelIdOptions(params: HotelIdOptionsParams): SelectOption[] {
+  const { accommodations, cityId, current } = params;
+  const options = sortOptionsAlphabetically(
+    accommodations
+      .filter((accommodation) => accommodation.city_id === cityId)
+      .map((accommodation) => ({ value: accommodation.id, label: accommodation.name })),
+  );
+  const isListed = options.some((option) => option.value === current?.id);
+  return !current?.id || isListed
+    ? options
+    : [...options, { value: current.id, label: current.label }];
+}
+
 interface StayPlace {
   city: string | null | undefined;
   hotel_name: string | null | undefined;

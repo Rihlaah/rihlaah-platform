@@ -36,6 +36,7 @@ function toStay(row: EditorStayRow): HajjOverviewEditorStay {
     accommodationId: row.accommodation_id,
     hotelName: row.accommodations?.name ?? '',
     cityId: row.accommodations?.city_id ?? '',
+    cityName: row.accommodations?.cities?.name ?? '',
     checkInDate: row.check_in_date,
     checkOutDate: row.check_out_date,
   };

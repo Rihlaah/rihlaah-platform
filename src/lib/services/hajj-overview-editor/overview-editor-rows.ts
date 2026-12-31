@@ -11,7 +11,7 @@ export interface EditorStayRow {
   check_in_date: string | null;
   check_out_date: string | null;
   sort_order: number;
-  accommodations: { name: string; city_id: string } | null;
+  accommodations: { name: string; city_id: string; cities: { name: string } | null } | null;
 }
 
 export interface EditorFlightRow {

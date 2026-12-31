@@ -18,6 +18,7 @@ export interface HajjOverviewEditorStay {
   accommodationId: string;
   hotelName: string;
   cityId: string;
+  cityName: string;
   checkInDate: string | null;
   checkOutDate: string | null;
 }
