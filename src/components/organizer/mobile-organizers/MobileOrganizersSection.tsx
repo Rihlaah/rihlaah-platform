@@ -6,25 +6,15 @@ import { useTranslations } from 'next-intl';
 import SectionTitle from '@/components/layout/SectionTitle';
 import {
   type MobileOrganizerChange,
-  MobileOrganizerRequestError,
-  useChangeMobileOrganizer,
   useMobileOrganizers,
 } from '@/hooks/queries/useMobileOrganizers';
+import { fullName, useMobileOrganizerAdd } from '@/hooks/useMobileOrganizerAdd';
 
-import AddMobileOrganizerForm, { type NewMobileOrganizer } from './AddMobileOrganizerForm';
+import AddMobileOrganizerForm from './AddMobileOrganizerForm';
 import MobileOrganizerTable from './MobileOrganizerTable';
 
 import type { Translate } from '@/lib/i18n/translate';
 import type { MobileOrganizer } from '@/lib/types/mobile-organizer';
-
-function describeFailure(error: unknown, translate: Translate): string {
-  if (error instanceof MobileOrganizerRequestError && error.rateLimited) {
-    return translate('errors.rateLimited');
-  }
-  return (
-    (error instanceof MobileOrganizerRequestError && error.message) || translate('errors.failed')
-  );
-}
 
 // The status belongs to the person's row, so with another role on it the
 // organizer is asked first.
@@ -41,40 +31,14 @@ function toStatusChange(
   return { kind: 'status', userId: person.id, status, confirmShared };
 }
 
-const fullName = (person: NewMobileOrganizer) => `${person.firstName} ${person.lastName}`;
-
-const needsConfirmation = (error: unknown) =>
-  error instanceof MobileOrganizerRequestError && error.needsConfirmation;
-
-// The person has a row that is not active: the server refuses the add until the
-// organizer has confirmed it.
-function useAddMobileOrganizer(
-  change: ReturnType<typeof useChangeMobileOrganizer>,
-  onAdded: () => void,
-) {
-  const translate = useTranslations('organizerUsers.mobileOrganizers');
-  return (person: NewMobileOrganizer) => {
-    const add = { kind: 'add', ...person } as const;
-    const onError = (error: unknown) => {
-      const question = () => translate('confirmInactiveAdd', { name: fullName(person) });
-      if (needsConfirmation(error) && confirm(question())) {
-        change.mutate({ ...add, confirmShared: true }, { onSuccess: onAdded });
-      }
-    };
-    change.mutate(add, { onSuccess: onAdded, onError });
-  };
-}
-
 function useSectionActions(organizationId: string, onAdded: () => void) {
   const translate = useTranslations('organizerUsers.mobileOrganizers');
-  const change = useChangeMobileOrganizer(organizationId);
-  // A refused add that only needs a confirmation is a question, not a failure.
-  const asked = change.variables?.kind === 'add' && needsConfirmation(change.error);
+  const { change, notice, failure, onAdd } = useMobileOrganizerAdd(organizationId, onAdded);
   return {
     busy: change.isPending,
-    notice: change.data?.accountPagesMissing ? translate('noAccountPages') : null,
-    failure: change.error && !asked ? describeFailure(change.error, translate) : null,
-    onAdd: useAddMobileOrganizer(change, onAdded),
+    notice,
+    failure,
+    onAdd,
     onToggleStatus: (person: MobileOrganizer) => {
       const next = toStatusChange(person, translate);
       if (next) {

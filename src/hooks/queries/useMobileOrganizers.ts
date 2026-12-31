@@ -91,10 +91,11 @@ async function fetchMobileOrganizers(organizationId: string): Promise<MobileOrga
 
 const queryKeyOf = (organizationId: string) => ['mobile-organizers', organizationId] as const;
 
-export function useMobileOrganizers(organizationId: string) {
+export function useMobileOrganizers(organizationId: string | undefined) {
   return useQuery({
-    queryKey: queryKeyOf(organizationId),
-    queryFn: () => fetchMobileOrganizers(organizationId),
+    queryKey: queryKeyOf(organizationId ?? ''),
+    queryFn: () => fetchMobileOrganizers(organizationId!),
+    enabled: Boolean(organizationId),
   });
 }
 
