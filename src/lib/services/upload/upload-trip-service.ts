@@ -103,7 +103,7 @@ export const TRIP_PHOTO_FOLDERS: Record<TripPhotoKind, string> = {
 };
 
 // The extension follows the validated type, never the client's file name.
-const IMAGE_EXTENSIONS: Record<string, string> = {
+export const IMAGE_EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/jpg': 'jpg',
   'image/png': 'png',
