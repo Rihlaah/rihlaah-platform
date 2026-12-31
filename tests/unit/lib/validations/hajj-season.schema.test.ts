@@ -39,6 +39,16 @@ describe('hajjSeasonInputSchema', () => {
     });
   });
 
+  // Card #861: an older client may still send `required`.
+  it('stores a required photo or passport copy as optional', () => {
+    const result = hajjSeasonInputSchema.safeParse(VALID);
+
+    expect(result.data).toMatchObject({
+      photoRequirement: 'optional',
+      passportCopyRequirement: 'optional',
+    });
+  });
+
   it('requires a name that is not blank', () => {
     expect(issuesOf({ label: '   ' }).label).toEqual(['Vul de naam van het seizoen in.']);
   });

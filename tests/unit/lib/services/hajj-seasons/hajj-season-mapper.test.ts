@@ -133,6 +133,13 @@ describe('toSeasonPayload', () => {
 });
 
 describe('toSeasonDetail and toSeasonListItem', () => {
+  it('shows a stored required as optional in the form', () => {
+    const addresses = { rihlaahPath: '/hadj/umrah/hadj-mei-2027', rihlaahUrl: null, ownUrl: null };
+    const { values } = toSeasonDetail(ROW, { addresses, waitingForPrices: 0 });
+
+    expect(values.passportCopyRequirement).toBe('optional');
+  });
+
   const addresses = { rihlaahPath: '/hadj/umrah/hadj-mei-2027', rihlaahUrl: null, ownUrl: null };
 
   it('turns a row into form values with empty strings for what is not set', () => {
