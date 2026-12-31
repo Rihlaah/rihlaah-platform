@@ -47,7 +47,8 @@ vi.mock('@/lib/i18n/server/translator', async (importOriginal) => {
 });
 
 const ORG = 'org-a';
-const refusedAccess = () => new OrgAccessError('refused', 403);
+const FORBIDDEN_STATUS = 403;
+const refusedAccess = () => new OrgAccessError('refused', FORBIDDEN_STATUS);
 const BOOKING_ID = '33333333-3333-4333-8333-333333333333';
 const OTHER_BOOKING_ID = '66666666-6666-4666-8666-666666666666';
 const PERSON_ID = '44444444-4444-4444-8444-444444444444';
