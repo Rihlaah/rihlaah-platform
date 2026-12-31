@@ -57,6 +57,7 @@ import BookingBalanceSummary from '@/components/organizer/BookingBalanceSummary'
 import DepositReceivedField from '@/components/organizer/DepositReceivedField';
 import PilgrimsCard from '@/components/organizer/PilgrimsCard';
 import RoomChoicesCard from '@/components/organizer/room-choices/RoomChoicesCard';
+import RoomLinksCard from '@/components/organizer/room-links/RoomLinksCard';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
 import { ErrorToast } from '@/components/ui/ErrorToast';
@@ -76,6 +77,7 @@ import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 import type { Translate } from '@/lib/i18n/translate';
 import type { BookedRoom } from '@/lib/types/booked-room';
 import type { PersonTypeConfigInput } from '@/lib/types/person-type';
+import type { RoomLinks } from '@/lib/types/room-links';
 
 interface RoomSelectionItem {
   room_type_label: string;
@@ -123,6 +125,8 @@ interface BookingDetail {
     person_types?: PersonTypeConfigInput[] | null;
     // Card #865: every booked room. Optional until that backend change deploys.
     room_inventory?: BookedRoom[] | null;
+    // Card #867: the other bookings of the link group. Absent until that backend deploys.
+    room_links?: RoomLinks | null;
     main_booker: {
       first_name: string | null;
       last_name: string | null;
@@ -150,6 +154,8 @@ interface BookingDetail {
       preferred_roomtype: string | null;
       // Card #865: the booked room of that type; optional like room_inventory.
       preferred_room_number?: number | null;
+      // Card #867: this person's room gets no letter; optional like room_links.
+      room_unlinked?: boolean;
       // Card #636: 0 = no room place. Optional until the backend deploy lands.
       room_places?: number | null;
       pilgrim: {
@@ -1809,6 +1815,7 @@ function BookingDetailContent() {
         />
 
         <RoomChoicesCard booking={booking} />
+        <RoomLinksCard booking={booking} />
 
         <DocumentsCard
           booking={booking}
