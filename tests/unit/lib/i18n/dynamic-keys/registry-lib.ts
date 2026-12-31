@@ -45,6 +45,7 @@ function optionListKeys(): string[] {
 
 const APP_STATUS = 'src/lib/helpers/app-status.ts';
 const ROOM_CHOICES = 'src/lib/services/booking/room-choices-service.ts';
+const ROOM_LINKS = 'src/lib/services/booking/room-links-service.ts';
 
 export const LIB_LOOKUPS: Lookup[] = [
   lookup(
@@ -157,6 +158,12 @@ export const LIB_LOOKUPS: Lookup[] = [
     'translate(code)',
     [...valuesOf(ROOM_CHOICES, 'REFUSAL_CODES'), 'INTERNAL'],
     'bookings.detail.rooms.errors',
+  ),
+  lookup(
+    ROOM_LINKS,
+    'translate(code)',
+    [...valuesOf(ROOM_LINKS, 'REFUSAL_CODES'), 'INTERNAL'],
+    'bookings.detail.roomLinks.errors',
   ),
   lookup(
     'src/lib/helpers/room-removal-message.ts',

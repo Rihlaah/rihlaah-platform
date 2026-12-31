@@ -300,6 +300,18 @@
         "ROOM_CHOICE_INVALID": "This room choice is no longer correct. Choose a room again.",
         "INTERNAL": "Saving the room allocation failed. Try again."
       }
+    },
+    "roomLinks": {
+      "errors": {
+        "FORBIDDEN": "You do not have access to change this link.",
+        "TRIP_ARCHIVED": "This trip is archived. Links can no longer be changed.",
+        "BOOKING_NOT_FOUND": "This booking was not found.",
+        "LINK_SAME_BOOKING": "You cannot link a booking to itself.",
+        "LINK_DIFFERENT_TRIP": "This booking does not belong to the same trip.",
+        "LINK_BOOKING_CANCELLED": "A cancelled booking cannot be linked.",
+        "PERSON_NOT_IN_BOOKING": "This person is no longer part of the booking. Refresh the page.",
+        "INTERNAL": "Saving failed. Try again."
+      }
     }
   },
   "actions": {

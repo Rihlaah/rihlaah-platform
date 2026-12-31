@@ -300,6 +300,18 @@
         "ROOM_CHOICE_INVALID": "Deze kamerkeuze klopt niet meer. Kies opnieuw een kamer.",
         "INTERNAL": "Opslaan van de kamerverdeling is mislukt. Probeer het opnieuw."
       }
+    },
+    "roomLinks": {
+      "errors": {
+        "FORBIDDEN": "Je hebt geen toegang om deze koppeling te wijzigen.",
+        "TRIP_ARCHIVED": "Deze reis is gearchiveerd. Koppelingen kunnen niet meer worden gewijzigd.",
+        "BOOKING_NOT_FOUND": "Deze boeking is niet gevonden.",
+        "LINK_SAME_BOOKING": "Je kunt een boeking niet aan zichzelf koppelen.",
+        "LINK_DIFFERENT_TRIP": "Deze boeking hoort niet bij dezelfde reis.",
+        "LINK_BOOKING_CANCELLED": "Een geannuleerde boeking kan niet worden gekoppeld.",
+        "PERSON_NOT_IN_BOOKING": "Deze persoon hoort niet meer bij de boeking. Vernieuw de pagina.",
+        "INTERNAL": "Opslaan is mislukt. Probeer het opnieuw."
+      }
     }
   },
   "actions": {
