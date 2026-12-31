@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   overview: vi.fn(),
   runTrip: vi.fn(),
   mirror: vi.fn(),
+  links: vi.fn(),
   cancelStartQuestion: vi.fn(),
   states: {} as Record<string, unknown>,
   /** The hotel in the address of the page. */
@@ -54,6 +55,7 @@ vi.mock('@/lib/actions/trip-room-assignment', () => ({
   getTripRunOverviewAction: mocks.overview,
   runTripRoomAssignment: mocks.runTrip,
 }));
+vi.mock('@/lib/actions/room-booking-links', () => ({ getRoomBookingLinksAction: mocks.links }));
 vi.mock('@/lib/actions/mirror-pilgrim-move', () => ({ mirrorPilgrimMoveAction: mocks.mirror }));
 vi.mock('@dnd-kit/core', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -216,6 +218,8 @@ beforeEach(() => {
   mocks.runTrip.mockReset().mockResolvedValue({ success: true, hotels: [], errors: [] });
   mocks.mirror.mockReset().mockResolvedValue({ hotels: [] });
   mocks.cancelStartQuestion.mockReset();
+  mocks.links.mockReset().mockResolvedValue({});
+  queryClient.clear();
   mocks.pageHotelId = 'voco';
   mocks.states.voco = hotelState('voco', [room('v412', '412', [ADAM], [YUSUF])], [BILAL]);
   mocks.states.med = hotelState('med', [room('m101', '101', [ADAM])], [BILAL]);
@@ -960,5 +964,62 @@ describe('a city with one hotel', () => {
     expect(anwar.queryByText('Standaard')).not.toBeInTheDocument();
     expect(anwar.getByText('Niet geplaatst (3)')).toBeInTheDocument();
     expect(screen.getByText('Sleep een pelgrim of begeleider naar een kamer.')).toBeInTheDocument();
+  });
+});
+
+describe('linked bookings (card #867)', () => {
+  const FAMILIES = { groupNumber: 1, bookingNumbers: ['B-1024', 'B-1031'] };
+  const FRIENDS = { groupNumber: 2, bookingNumbers: ['B-1040', 'B-1041', 'B-1042'] };
+  const TOGETHER =
+    'Gekoppeld met boeking B-1024 en B-1031. Deze kamers komen dicht bij elkaar, de boekingen delen geen kamer.';
+
+  const badgesIn = (element: HTMLElement) => within(element).queryAllByRole('img');
+  const roomGroup = (hotel: string, name: string) => column(hotel).getByRole('group', { name });
+
+  beforeEach(() => {
+    mocks.links.mockResolvedValue({ adam: FAMILIES, fatima: FAMILIES, bilal: FRIENDS });
+  });
+
+  it('marks the linked pilgrims in the rooms of both hotels', async () => {
+    renderPage();
+
+    const adam = await column('VOCO').findByRole('img', { name: `Gekoppeld 1. ${TOGETHER}` });
+    expect(adam).toHaveTextContent('Gekoppeld 1');
+    expect(adam).toHaveAttribute('title', TOGETHER);
+    expect(badgesIn(roomGroup('VOCO', '412'))).toHaveLength(1);
+    expect(badgesIn(roomGroup('The Address', '901'))).toHaveLength(1);
+    expect(mocks.links).toHaveBeenCalledTimes(1);
+    expect(mocks.links).toHaveBeenCalledWith('trip-1');
+  });
+
+  it('marks a linked pilgrim under "Niet geplaatst" and nobody else', async () => {
+    renderPage();
+
+    const badge = await column('VOCO').findByRole('img', { name: /^Gekoppeld 2\. / });
+    expect(badge).toHaveAttribute('title', expect.stringContaining('B-1040, B-1041 en B-1042'));
+    // Rachid is not linked: the other hotel has only Fatima's badge.
+    expect(badgesIn(screen.getByRole('region', { name: 'The Address' }))).toHaveLength(1);
+  });
+
+  it('still shows the links of an archived trip', async () => {
+    for (const hotelId of ['voco', 'addr']) {
+      const state = mocks.states[hotelId] as { trip: { status: string } };
+      state.trip = { ...state.trip, status: 'archived' };
+    }
+    renderPage();
+
+    expect(await column('VOCO').findAllByRole('img')).toHaveLength(2);
+  });
+
+  it.each([
+    ['there are no links', () => mocks.links.mockResolvedValue({})],
+    ['the links cannot be read', () => mocks.links.mockRejectedValue(new Error('down'))],
+  ])('shows the rooms without badges when %s', async (_case, arrange) => {
+    arrange();
+    renderPage();
+
+    await waitFor(() => expect(mocks.links).toHaveBeenCalled());
+    expect(roomGroup('VOCO', '412')).toHaveTextContent('Adam el Amrani');
+    expect(screen.queryAllByRole('img')).toEqual([]);
   });
 });
