@@ -12,7 +12,7 @@ import { listKeptPilgrims } from './hotel-stays';
 import { fetchUpgradeStay } from './upgrade-stay-fetch-service';
 
 import type { HotelRunPlan } from './hotel-run-planner';
-import type { RoomAssignmentOutcome } from './types';
+import type { RoomAssignmentOutcome, RoomAssignmentRunMode } from './types';
 
 function buildEmptyOutcome(): RoomAssignmentOutcome {
   return {
@@ -89,15 +89,20 @@ export async function fetchKeptPilgrims(
   }));
 }
 
-/** One automatic run of one hotel: load, plan, apply. Nothing is cleared before the plan is there. */
-export async function performAutomaticRoomAssignment(
+type AutomaticRunArguments = [
   accommodationId: string,
   tripId: string,
   /** Stored as `assigned_by`; null when an admin acts through an org grant. */
   assignedBy: string | null,
+  mode?: RoomAssignmentRunMode,
+];
+
+/** One automatic run of one hotel: load, plan, apply. Nothing is cleared before the plan is there. */
+export async function performAutomaticRoomAssignment(
+  ...[accommodationId, tripId, assignedBy, mode = 'rebuild']: AutomaticRunArguments
 ): Promise<RoomAssignmentOutcome> {
   try {
-    const plan = planHotelAssignment(await loadHotelRunInputs(accommodationId, tripId));
+    const plan = planHotelAssignment(await loadHotelRunInputs(accommodationId, tripId, mode));
     await applyHotelRunPlan(plan, assignedBy);
     return plan.hasPilgrims ? buildSuccessOutcome(plan) : buildEmptyOutcome();
   } catch (error) {

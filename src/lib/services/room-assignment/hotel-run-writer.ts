@@ -78,7 +78,9 @@ export async function applyHotelRunPlan(
   /** Stored as `assigned_by`; null when an admin acts through an org grant. */
   assignedBy: string | null,
 ): Promise<void> {
-  await clearRooms(plan.clearance);
+  if (plan.clearance) {
+    await clearRooms(plan.clearance);
+  }
   if (plan.hasPilgrims) {
     const toInsert = plan.hasUpgradeStay ? await stillBookedHere(plan) : plan.assignments;
     await persistAssignments(toInsert, assignedBy);

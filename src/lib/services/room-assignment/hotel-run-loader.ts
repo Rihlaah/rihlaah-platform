@@ -8,7 +8,12 @@ import { fetchUpgradeStay } from './upgrade-stay-fetch-service';
 
 import type { FrozenGuideRoom, FrozenRoomOccupant } from './frozen-guide-rooms';
 import type { UpgradeStay } from './hotel-stays';
-import type { PilgrimForAssignment, RoomGenderType, RoomTypePlaces } from './types';
+import type {
+  PilgrimForAssignment,
+  RoomAssignmentRunMode,
+  RoomGenderType,
+  RoomTypePlaces,
+} from './types';
 
 /** Step 1 of an automatic run (card #865): read everything one hotel needs, write nothing. */
 
@@ -31,6 +36,7 @@ interface TripPilgrimRow {
 export interface HotelRunInputs {
   accommodationId: string;
   tripId: string;
+  mode: RoomAssignmentRunMode;
   upgradeStay: UpgradeStay | null;
   roomRows: RoomRow[];
   /** Every pilgrim of the trip, with the room they chose. */
@@ -108,6 +114,7 @@ function openRoomIds(roomRows: RoomRow[], frozenRooms: FrozenGuideRoom[]): strin
 export async function loadHotelRunInputs(
   accommodationId: string,
   tripId: string,
+  mode: RoomAssignmentRunMode,
 ): Promise<HotelRunInputs> {
   const [upgradeStay, frozenRooms, roomRows, pilgrims, roomTypePlaces] = await Promise.all([
     fetchUpgradeStay(accommodationId, tripId),
@@ -116,7 +123,8 @@ export async function loadHotelRunInputs(
     fetchPilgrimsWithChoices(tripId),
     getRoomTypePlacesForAccommodation(accommodationId),
   ]);
-  const keepsSomebody = keptPilgrimIds(upgradeStay, accommodationId).length > 0;
+  const keepsSomebody =
+    mode === 'unplaced_only' || keptPilgrimIds(upgradeStay, accommodationId).length > 0;
   const [frozenOccupants, openRoomOccupants] = await Promise.all([
     fetchFrozenRoomOccupants(frozenRooms.map((room) => room.roomId)),
     fetchFrozenRoomOccupants(keepsSomebody ? openRoomIds(roomRows, frozenRooms) : []),
@@ -124,6 +132,7 @@ export async function loadHotelRunInputs(
   return {
     accommodationId,
     tripId,
+    mode,
     upgradeStay,
     roomRows,
     pilgrims,

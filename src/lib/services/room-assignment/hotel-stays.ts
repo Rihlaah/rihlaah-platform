@@ -66,6 +66,20 @@ export function keptPilgrimIds(upgradeStay: UpgradeStay | null, accommodationId:
     .map((stay) => stay.pilgrimId);
 }
 
+/**
+ * The pilgrims of the stay who belong in another hotel than this one: they have a room there,
+ * confirmed or not, or booked it and have no room yet.
+ */
+export function pilgrimIdsInOtherHotel(
+  upgradeStay: UpgradeStay | null,
+  accommodationId: string,
+): string[] {
+  const stays = upgradeStay?.stays ?? [];
+  return stays
+    .filter((stay) => stay.actualAccommodationId !== accommodationId)
+    .map((stay) => stay.pilgrimId);
+}
+
 /** The pilgrims a run of this hotel has to place. */
 export function planHotelRun<Pilgrim extends { id: string }>({
   pilgrims,

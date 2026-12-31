@@ -1,5 +1,11 @@
 import { planFrozenRooms } from './frozen-guide-rooms';
-import { explainMissingRoomTypes, keptPilgrimIds, planHotelRun } from './hotel-stays';
+import {
+  explainMissingRoomTypes,
+  keptPilgrimIds,
+  listUnplacedPilgrims,
+  pilgrimIdsInOtherHotel,
+  planHotelRun,
+} from './hotel-stays';
 import { attachBabiesBesideKept, seatKeptPilgrims } from './kept-room-occupants';
 import { allocate, normalizeRoomType } from './room-matcher';
 
@@ -32,7 +38,8 @@ export interface HotelRunPlan {
   hasPilgrims: boolean;
   /** The stay has an upgrade hotel, so the booked hotels are read again before the insert. */
   hasUpgradeStay: boolean;
-  clearance: HotelClearance;
+  /** Null when the run deletes nothing. */
+  clearance: HotelClearance | null;
   assignments: AssignmentResult[];
   roomGenderUpdates: RoomGenderUpdate[];
   unassigned: UnassignedReason[];
@@ -73,12 +80,40 @@ interface HotelPopulation {
   seated: FrozenRoomOccupant[];
 }
 
-function populationOf(inputs: HotelRunInputs): HotelPopulation {
+/** `rebuild`: everybody of this hotel, beside the pilgrims that are kept. */
+function rebuildPopulation(inputs: HotelRunInputs): HotelPopulation {
   const { pilgrims, upgradeStay, accommodationId } = inputs;
   const keptIds = new Set(keptPilgrimIds(upgradeStay, accommodationId));
   return {
     pool: planHotelRun({ pilgrims, upgradeStay, accommodationId }).pool,
     seated: inputs.openRoomOccupants.filter((occupant) => keptIds.has(occupant.pilgrim_id)),
+  };
+}
+
+/** `unplaced_only`: who has no room in the stay yet, beside everybody who has one here. */
+function unplacedPopulation(inputs: HotelRunInputs): HotelPopulation {
+  const { pilgrims, upgradeStay, accommodationId, openRoomOccupants } = inputs;
+  const placedPilgrimIds = [
+    ...openRoomOccupants.map((occupant) => occupant.pilgrim_id),
+    ...pilgrimIdsInOtherHotel(upgradeStay, accommodationId),
+  ];
+  return {
+    pool: listUnplacedPilgrims({ pilgrims, upgradeStay, accommodationId, placedPilgrimIds }),
+    seated: openRoomOccupants,
+  };
+}
+
+function populationOf(inputs: HotelRunInputs): HotelPopulation {
+  return inputs.mode === 'unplaced_only' ? unplacedPopulation(inputs) : rebuildPopulation(inputs);
+}
+
+function clearanceOf(inputs: HotelRunInputs, openRoomIds: string[]): HotelClearance | null {
+  if (inputs.mode === 'unplaced_only') {
+    return null;
+  }
+  return {
+    roomIds: openRoomIds,
+    keptPilgrimIds: keptPilgrimIds(inputs.upgradeStay, inputs.accommodationId),
   };
 }
 
@@ -125,10 +160,7 @@ export function planHotelAssignment(inputs: HotelRunInputs): HotelRunPlan {
     tripId,
     hasPilgrims: pilgrims.length > 0,
     hasUpgradeStay: upgradeStay !== null,
-    clearance: {
-      roomIds: offeredRoomIds,
-      keptPilgrimIds: keptPilgrimIds(upgradeStay, accommodationId),
-    },
+    clearance: clearanceOf(inputs, offeredRoomIds),
     assignments: allocation.assignments,
     roomGenderUpdates: [...allocation.roomGenderUpdates, ...frozen.genderUpdates],
     unassigned: allocation.unassigned,
