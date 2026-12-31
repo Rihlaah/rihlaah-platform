@@ -17,7 +17,8 @@ vi.mock('next/font/google', () => ({
   Lexend_Deca: () => ({ className: 'lexend-mock', variable: '--font-lexend' }),
 }));
 
-const { buildPayload } = await import('@/app/dashboard/organisator/boekingen/instellingen/page');
+const { buildPayload, normalizeFaqs } =
+  await import('@/app/dashboard/organisator/boekingen/instellingen/page');
 
 // Card #576: the checkout template and favicon are admin-only (admin portal).
 describe('buildPayload', () => {
@@ -55,6 +56,18 @@ describe('buildPayload', () => {
       text_field_2: '700+',
       text_field_3: '',
     });
+  });
+
+  it('keeps the group of a FAQ question, and drops an empty one', () => {
+    const rows = normalizeFaqs([
+      { question: 'Q1', answer: 'A1', category: ' Betalen ' },
+      { question: 'Q2', answer: 'A2' },
+    ]);
+
+    expect(buildPayload({ faq_default: rows }).faq_default).toEqual([
+      { order: 1, question: 'Q1', answer: 'A1', category: 'Betalen' },
+      { order: 2, question: 'Q2', answer: 'A2' },
+    ]);
   });
 
   it('sends no modal config when there is none', () => {
