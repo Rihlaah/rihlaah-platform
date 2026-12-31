@@ -18,6 +18,7 @@ vi.mock('@/hooks/hajj-photo/useDevicePhotos', () => ({
 vi.mock('@/lib/hajj-photo/device-photo-store', () => ({ clearDevicePhotos: vi.fn() }));
 vi.mock('@/components/hajj/device-photos/PhotoSlot', () => ({
   PHOTO_SLOT_BOX: '',
+  EMBEDDED_SLOT_BOX: '',
   default: (props: PhotoSlotProps) => (
     <button type="button" onClick={() => void props.onUse(new File(['x'], 'p.png'))}>
       use {props.kind}
@@ -165,6 +166,7 @@ describe('the potential of the registration form', () => {
 
   it('saves a photo with its draft', async () => {
     await renderForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Foto’s nu klaarmaken' }));
     fireEvent.click(screen.getByRole('button', { name: 'use pasfoto' }));
     await pass();
     expect(potentials()).toEqual([expect.objectContaining({ ...DRAFT, photo_path: PHOTO })]);

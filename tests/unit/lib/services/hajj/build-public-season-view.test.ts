@@ -104,6 +104,14 @@ describe('buildPublicHajjSeasonView', () => {
     expect(JSON.stringify(view)).not.toMatch(/\{[a-zA-Z]+\}/);
   });
 
+  it('never asks a photo as required, whatever the season says', () => {
+    const { season } = build();
+
+    expect(season.photoRequirement).toBe('optional');
+    expect(season.passportCopyRequirement).toBe('optional');
+    expect(build({ photo_requirement: 'hidden' }).season.photoRequirement).toBe('hidden');
+  });
+
   it('resolves 11 numbered steps in contract order', () => {
     const { steps } = build();
     expect(steps).toHaveLength(11);

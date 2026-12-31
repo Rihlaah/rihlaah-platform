@@ -59,25 +59,20 @@ function companionIssues(
   return [{ path: 'companion_count', message }];
 }
 
+/** Card #861: a photo is never missing; only one the season does not ask is refused. */
 function documentIssue(input: {
   requirement: HajjDocumentRequirement;
   path: string | null | undefined;
   field: 'passport_path' | 'photo_path';
-  missingMessage: string;
   hiddenMessage: string;
-  // The upload of this photo failed for a technical reason.
-  isUnsent: boolean;
 }): HajjFieldIssue[] {
-  if (input.requirement === 'required' && !input.path && !input.isUnsent) {
-    return [{ path: input.field, message: input.missingMessage }];
-  }
   if (input.requirement === 'hidden' && input.path) {
     return [{ path: input.field, message: input.hiddenMessage }];
   }
   return [];
 }
 
-/** The required photos a registration comes without because their upload failed. */
+/** The asked photos a registration comes without because their upload failed. */
 export function waivedPhotosOf(
   input: HajjRuleFields,
   rules: Pick<HajjRegistrationRules, 'photoRequirement' | 'passportCopyRequirement'>,
@@ -86,7 +81,7 @@ export function waivedPhotosOf(
     photo_path: rules.photoRequirement,
     passport_path: rules.passportCopyRequirement,
   };
-  return unsentPhotosOf(input).filter((field) => requirements[field] === 'required');
+  return unsentPhotosOf(input).filter((field) => requirements[field] !== 'hidden');
 }
 
 /** Every season rule of a registration. */
@@ -96,7 +91,6 @@ export function registrationRuleIssues(
   translate: Translate,
 ): HajjFieldIssue[] {
   const hiddenMessage = translate('documentNotAsked');
-  const unsent = unsentPhotosOf(input);
   return [
     ...companionIssues(input.companion_count, rules, translate),
     ...featureAnswerIssues(
@@ -108,16 +102,12 @@ export function registrationRuleIssues(
       requirement: rules.photoRequirement,
       path: input.photo_path,
       field: 'photo_path',
-      isUnsent: unsent.includes('photo_path'),
-      missingMessage: translate('photoMissing'),
       hiddenMessage,
     }),
     ...documentIssue({
       requirement: rules.passportCopyRequirement,
       path: input.passport_path,
       field: 'passport_path',
-      isUnsent: unsent.includes('passport_path'),
-      missingMessage: translate('passportMissing'),
       hiddenMessage,
     }),
   ];

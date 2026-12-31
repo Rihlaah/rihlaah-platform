@@ -4,8 +4,8 @@ import { EMPTY_HAJJ_SEASON_CONTENT } from '@/lib/validations/hajj-season-content
 
 import type { HajjSeasonFormValues } from './hajj-season-types';
 
-// Card #683: a new season starts empty, except for the two document requirements and the number
-// of persons, which have the defaults of the database.
+// Card #683: a new season starts empty, except for the number of persons, which has the default of
+// the database, and the two documents, which are optional (card #861).
 
 export const EMPTY_SEASON_FORM_VALUES: HajjSeasonFormValues = {
   label: '',
@@ -18,8 +18,8 @@ export const EMPTY_SEASON_FORM_VALUES: HajjSeasonFormValues = {
   communityUrl: '',
   saudiPartnerNames: [],
   privacyUrl: '',
-  passportCopyRequirement: 'required',
-  photoRequirement: 'required',
+  passportCopyRequirement: 'optional',
+  photoRequirement: 'optional',
   maxPersons: String(HAJJ_MAX_PERSONS_DEFAULT),
   features: NO_HAJJ_FEATURES,
   content: EMPTY_HAJJ_SEASON_CONTENT,

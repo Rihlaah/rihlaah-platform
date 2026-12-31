@@ -1,3 +1,4 @@
+import { documentRequirementOf } from '@/lib/services/hajj/document-requirement';
 import { seasonDisplayLabel } from '@/lib/services/hajj/season-display-label';
 import { hajjFeaturesToJson, normalizeHajjFeatures } from '@/lib/types/hajj-season-features';
 
@@ -70,8 +71,8 @@ function toFormValues(row: HajjSeasonRow): HajjSeasonFormValues {
     communityUrl: row.contact?.community_url ?? '',
     saudiPartnerNames: row.saudi_partner_names ?? [],
     privacyUrl: row.privacy_url ?? '',
-    passportCopyRequirement: row.passport_copy_requirement,
-    photoRequirement: row.photo_requirement,
+    passportCopyRequirement: documentRequirementOf(row.passport_copy_requirement),
+    photoRequirement: documentRequirementOf(row.photo_requirement),
     maxPersons: String(row.max_persons),
     features: normalizeHajjFeatures(row.features),
     content: contentListsOf(row.content),

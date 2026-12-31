@@ -4,7 +4,10 @@
 import type { HajjSeasonFeatures } from './hajj-season-features';
 
 export type HajjSeasonStatus = 'draft' | 'published' | 'archived';
-export type HajjDocumentRequirement = 'required' | 'optional' | 'hidden';
+/** What a public page asks: a photo is never required (card #861). */
+export type HajjDocumentRequirement = 'optional' | 'hidden';
+/** What a season row may hold; `required` is from before card #861. */
+export type StoredHajjDocumentRequirement = 'required' | HajjDocumentRequirement;
 export type HajjRegistrationState = 'not_yet_open' | 'open' | 'closed';
 export type HajjStepPlace = 'organization' | 'nusuk' | 'wait';
 export type HajjStepCtaTarget = 'photo_tool' | 'status' | 'url';

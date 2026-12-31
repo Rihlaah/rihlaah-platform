@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { dutchText } from '@/lib/i18n/dutch-text';
+import { documentRequirementOf } from '@/lib/services/hajj/document-requirement';
 import { HAJJ_FEATURE_QUESTIONS, NO_HAJJ_FEATURES } from '@/lib/types/hajj-season-features';
 
 import {
@@ -17,8 +18,16 @@ import type { Translate } from '@/lib/i18n/translate';
 // ("2027-04-10T18:00"); turning it into an instant is the job of the season mapper. Not in here on
 // purpose: organisation, slug, status, min_age and content.
 
-export const HAJJ_SEASON_REQUIREMENTS = ['required', 'optional', 'hidden'] as const;
+/** What an organizer can choose for a photo: it is never required (card #861). */
+export const HAJJ_SEASON_REQUIREMENTS = ['optional', 'hidden'] as const;
 export type HajjSeasonRequirement = (typeof HAJJ_SEASON_REQUIREMENTS)[number];
+
+// `required` is still accepted from an older client and stored as optional.
+function documentRequirement(message: string) {
+  return z
+    .enum(['required', ...HAJJ_SEASON_REQUIREMENTS], { message })
+    .transform(documentRequirementOf);
+}
 
 export const HAJJ_HIJRI_YEAR_MIN = 1440;
 export const HAJJ_HIJRI_YEAR_MAX = 1600;
@@ -137,7 +146,7 @@ const RANGE_LIMITS = {
  */
 export function createHajjSeasonInputSchema(translate: Translate) {
   const label = translate('label');
-  const requirement = z.enum(HAJJ_SEASON_REQUIREMENTS, { message: translate('requirement') });
+  const requirement = documentRequirement(translate('requirement'));
   const httpsMessage = translate('https');
   const dateTimeMessage = translate('dateTime');
   return z

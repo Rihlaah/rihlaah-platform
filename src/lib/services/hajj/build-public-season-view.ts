@@ -1,3 +1,4 @@
+import { documentRequirementOf } from '@/lib/services/hajj/document-requirement';
 import { normalizeHajjFeatures } from '@/lib/types/hajj-season-features';
 import { isCelebrityHajjTemplate, rendersCustomHajjTemplate } from '@/lib/utils/checkout-templates';
 
@@ -107,8 +108,8 @@ function toPublicSeason(season: HajjSeasonRow, language: SeasonLanguage): Public
     whatsappNumber: emptyToNull(season.contact?.whatsapp_number),
     communityUrl: emptyToNull(season.contact?.community_url),
     saudiPartnerNames: (season.saudi_partner_names ?? []).filter((name) => name.trim()),
-    passportCopyRequirement: season.passport_copy_requirement,
-    photoRequirement: season.photo_requirement,
+    passportCopyRequirement: documentRequirementOf(season.passport_copy_requirement),
+    photoRequirement: documentRequirementOf(season.photo_requirement),
     features: normalizeHajjFeatures(season.features),
   };
 }

@@ -29,6 +29,7 @@ vi.mock('@/hooks/hajj-photo/useDevicePhotos', () => ({
 // The photo tool needs a canvas; here one button hands over a finished file.
 vi.mock('@/components/hajj/device-photos/PhotoSlot', () => ({
   PHOTO_SLOT_BOX: '',
+  EMBEDDED_SLOT_BOX: '',
   default: (props: PhotoSlotProps) => (
     <section>
       {props.header}
@@ -50,7 +51,7 @@ const CONFIG: HajjRegistrationFormConfig = {
   maxPersons: 4,
   privacyUrl: 'https://example.test/privacy',
   passportCopyRequirement: 'hidden',
-  photoRequirement: 'required',
+  photoRequirement: 'optional',
   isOpen: true,
   isPreview: false,
   customQuestions: [],
@@ -66,6 +67,11 @@ async function renderForm() {
   });
   await screen.findByRole('button', { name: /aanmelding/i });
   return view;
+}
+
+async function usePasfoto() {
+  await userEvent.click(screen.getByRole('button', { name: 'Foto’s nu klaarmaken' }));
+  await userEvent.click(screen.getByRole('button', { name: 'use pasfoto' }));
 }
 
 async function fillAndSend() {
@@ -100,7 +106,7 @@ describe('a photo that fails to upload', () => {
   it('says so, survives a reload and lets the registration go out', async () => {
     uploadFails({ status: 500, code: 'INTERNAL' });
     const first = await renderForm();
-    await userEvent.click(screen.getByRole('button', { name: 'use pasfoto' }));
+    await usePasfoto();
     expect(await screen.findByText(NOT_SENT)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Opnieuw proberen' })).toBeInTheDocument();
 
@@ -122,7 +128,7 @@ describe('a photo that fails to upload', () => {
   it('clears after a successful retry', async () => {
     uploadFails({ status: 0, code: 'NETWORK' });
     await renderForm();
-    await userEvent.click(screen.getByRole('button', { name: 'use pasfoto' }));
+    await usePasfoto();
     api.uploadHajjDocumentRequest.mockResolvedValue({
       ok: true,
       path: 'drafts/hajj/draft-1/0/pasfoto_1.png',
@@ -132,16 +138,15 @@ describe('a photo that fails to upload', () => {
     expect(screen.queryByText(NOT_SENT)).not.toBeInTheDocument();
   });
 
-  it('keeps asking for a photo after a refused picture', async () => {
+  it('reports nothing as failed after a refused picture', async () => {
     uploadFails({ status: 422, code: 'INVALID', reason: 'invalid_file', message: 'Geen PNG.' });
     await renderForm();
-    await userEvent.click(screen.getByRole('button', { name: 'use pasfoto' }));
+    await usePasfoto();
     expect(await screen.findByText('Geen PNG.')).toBeInTheDocument();
 
     await fillAndSend();
     expect(screen.queryByText(NOT_SENT)).not.toBeInTheDocument();
-    expect(screen.getAllByText('Voeg je pasfoto toe.').length).toBeGreaterThan(0);
-    expect(api.submitHajjRegistrationRequest).not.toHaveBeenCalled();
+    expect(api.submitHajjRegistrationRequest.mock.calls[0]![1]).not.toHaveProperty('photos_failed');
   });
 });
 

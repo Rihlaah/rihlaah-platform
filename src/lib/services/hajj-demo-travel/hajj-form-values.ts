@@ -128,11 +128,6 @@ function isAnswered(answer: string | boolean | undefined): boolean {
   return typeof answer === 'boolean' || (typeof answer === 'string' && answer.trim() !== '');
 }
 
-/** An empty slot that is not the result of a failed upload. */
-function isLeftOut(values: HajjFormValues, field: HajjPhotoField): boolean {
-  return !values[field] && !unsentPhotosOf(values).includes(field);
-}
-
 const CHECKS: Partial<Record<HajjFieldKey, Check>> = {
   who: (values, data) =>
     needs(data.features.other && !values.who, 'Kies voor wie je deze aanmelding doet.'),
@@ -154,16 +149,6 @@ const CHECKS: Partial<Record<HajjFieldKey, Check>> = {
     needs(
       !PASSPORT_NUMBER.test(values.passport.replace(/\s/g, '')),
       'Vul je paspoortnummer in (letters en cijfers).',
-    ),
-  photo_path: (values, data) =>
-    needs(
-      data.requirements.pasfoto === 'required' && isLeftOut(values, 'photo_path'),
-      'Voeg je pasfoto toe.',
-    ),
-  passport_path: (values, data) =>
-    needs(
-      data.requirements.passport === 'required' && isLeftOut(values, 'passport_path'),
-      'Voeg de foto van je paspoort toe.',
     ),
   custom: (values, data) => {
     const missing = data.customQuestions.find(

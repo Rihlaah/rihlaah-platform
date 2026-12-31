@@ -70,7 +70,7 @@ async function uploadThenSend(transport: HajjTransport) {
     storageKeyFor(DEMO_ORG_SLUG, DEMO_SEASON_SLUG),
     JSON.stringify({ current: 'e-wallet', registrationNumber: 'HAJJ-2027-00000' }),
   );
-  const data = demoTravelPageData({ requirements: { pasfoto: 'required', passport: 'optional' } });
+  const data = demoTravelPageData({ requirements: { pasfoto: 'optional', passport: 'optional' } });
   render(<DemoTravelHajjPage data={data} transport={transport} />);
   // The form for a further person opens with one press, the same form as the first.
   await user.click(heroCard().getByRole('button', { name: 'Nog iemand aanmelden' }));
@@ -81,6 +81,7 @@ async function uploadThenSend(transport: HajjTransport) {
   await user.type(screen.getByLabelText('Telefoonnummer'), '0612345678');
   await user.type(screen.getByLabelText('Paspoortnummer'), 'NX0011235');
   await user.click(screen.getByRole('button', { name: 'Naar je foto’s' }));
+  await user.click(heroCard().getByRole('button', { name: 'Foto’s nu klaarmaken' }));
   await user.click(heroCard().getByRole('button', { name: 'Gebruik pasfoto' }));
   await user.click(screen.getByRole('button', { name: 'Naar controle' }));
 }
@@ -110,7 +111,7 @@ describe('Demo Travel: a photo that fails to upload', () => {
     );
   });
 
-  it('keeps asking for the photo after a refused picture', async () => {
+  it('notes nothing as not sent after a refused picture', async () => {
     await uploadThenSend(transportFailing(false));
 
     expect(screen.queryByText('pasfoto niet gelukt')).not.toBeInTheDocument();

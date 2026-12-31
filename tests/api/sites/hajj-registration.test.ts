@@ -330,11 +330,11 @@ describe('POST /hajj/seasons/{seasonSlug}/registrations', () => {
     expect(registration.photos_failed).toEqual(['photo_path']);
   });
 
-  it('refuses a missing photo that is not named', async () => {
-    const response = await register(hajjShortPayload({ photo_path: null }));
+  it('takes a registration without photos although the season says required', async () => {
+    const response = await register(hajjShortPayload({ photo_path: null, passport_path: null }));
 
-    expect(response.status).toBe(422);
-    expect(mocks.submitHajjRegistration).not.toHaveBeenCalled();
+    expect(response.status).toBe(201);
+    expect(mocks.submitHajjRegistration).toHaveBeenCalledTimes(1);
   });
 
   it('mails links to the platform season page without base_url', async () => {

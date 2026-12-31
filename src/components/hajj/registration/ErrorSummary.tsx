@@ -7,7 +7,13 @@ import { hajjFieldId } from '@/lib/utils/hajj-registration-ui';
 
 import type { FieldErrors } from '@/lib/services/hajj-registration-form/registration-form-validation';
 
-function SummaryBox({ entries }: { entries: Array<[string, string]> }) {
+interface SummaryBoxProps {
+  entries: Array<[string, string]>;
+  // Before the jump to the field, so a closed part of the form can open first.
+  onFollow?: (path: string) => void;
+}
+
+function SummaryBox({ entries, onFollow }: SummaryBoxProps) {
   const translate = useTranslations('hajj.public.registration.errors');
   const boxRef = useRef<HTMLDivElement>(null);
   // Mounted on every failed send (keyed on the attempt): move the keyboard focus here so the links
@@ -26,7 +32,11 @@ function SummaryBox({ entries }: { entries: Array<[string, string]> }) {
       <ul className="mt-2 list-disc space-y-1 ps-5 text-[15px]">
         {entries.map(([path, message]) => (
           <li key={path}>
-            <a href={`#${hajjFieldId(path)}`} className="underline">
+            <a
+              href={`#${hajjFieldId(path)}`}
+              className="underline"
+              onClick={() => onFollow?.(path)}
+            >
               {message}
             </a>
           </li>
@@ -40,10 +50,12 @@ function SummaryBox({ entries }: { entries: Array<[string, string]> }) {
 export default function ErrorSummary({
   errors,
   attempt,
+  onFollow,
 }: {
   errors: FieldErrors;
   attempt: number;
+  onFollow?: (path: string) => void;
 }) {
   const entries = Object.entries(errors);
-  return entries.length ? <SummaryBox key={attempt} entries={entries} /> : null;
+  return entries.length ? <SummaryBox key={attempt} entries={entries} onFollow={onFollow} /> : null;
 }

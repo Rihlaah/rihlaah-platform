@@ -17,6 +17,7 @@ import {
   useFormController,
 } from './FormFields';
 import { HajjIcon } from './HajjIcon';
+import { PhotoBlock } from './PhotoBlock';
 import { PhotoSlot } from './PhotoSlot';
 
 import type { DevicePhotosController } from '@/hooks/hajj-photo/useDevicePhotos';
@@ -202,7 +203,7 @@ function FormPhoto(props: {
   transport: HajjTransport;
 }) {
   const { kind, field, data, devicePhotos, transport } = props;
-  const { values, errors, takePhoto, isAnother, visitFiles } = useFormController();
+  const { values, errors, takePhoto, isAnother, visitFiles, photoSteps } = useFormController();
   const copies = isAnother ? visitFiles : devicePhotos.photos[0];
   if (data.requirements[kind] === 'hidden') {
     return null;
@@ -211,12 +212,14 @@ function FormPhoto(props: {
     <PhotoSlot
       field={field}
       kind={kind}
-      isOptional={data.requirements[kind] === 'optional'}
+      // Card #861: the block around the slots says they are optional.
+      isOptional={false}
       isReady={!!values[field]}
       file={copies?.[kind] ?? null}
       error={errors[field]}
       isNotSent={unsentPhotosOf(values).includes(field)}
       onUse={(file) => takePhoto(kind, file)}
+      onStepChange={photoSteps[kind]}
       onOpen={() => transport.track?.('photo_tool_open', { target: kind })}
     />
   );
@@ -304,31 +307,37 @@ function ExtraQuestions(props: { data: HajjPageData; validUntilMinimum: string |
   );
 }
 
-export function PhotosPart(
-  props: PartProps & {
-    devicePhotos: DevicePhotosController;
-    transport: HajjTransport;
-    validUntilMinimum: string | null;
-  },
-) {
-  const { data, isOther, devicePhotos, transport, validUntilMinimum } = props;
-  const { part } = useFormController();
+type PhotosProps = PartProps & {
+  devicePhotos: DevicePhotosController;
+  transport: HajjTransport;
+};
+
+/** The optional pasfoto and passport copy, as far as the season asks them. */
+function Photos({ data, isOther, devicePhotos, transport }: PhotosProps) {
   const shared = { data, devicePhotos, transport };
+  const asked = Object.values(data.requirements).filter((requirement) => requirement !== 'hidden');
+  if (!asked.length) {
+    return null;
+  }
+  return (
+    <PhotoBlock isOther={isOther}>
+      <div className="h-photos">
+        <FormPhoto kind="pasfoto" field="photo_path" {...shared} />
+        <FormPhoto kind="passport" field="passport_path" {...shared} />
+      </div>
+      {asked.length > 1 && <p className="h-hint">Je mag ook één van de twee doen.</p>}
+    </PhotoBlock>
+  );
+}
+
+export function PhotosPart(props: PhotosProps & { validUntilMinimum: string | null }) {
+  const { validUntilMinimum, ...photos } = props;
+  const { data } = photos;
+  const { part } = useFormController();
   return (
     <>
       <section className="h-sec" data-part="1" hidden={part !== 1}>
-        <h4 className="h-sec__title">
-          {isOther ? 'Foto’s van de reiziger' : 'Je foto’s voor Nusuk'}
-        </h4>
-        <p className="h-hint h-hint--top">
-          {isOther
-            ? 'Maak hier de pasfoto en paspoortkopie van de reiziger klaar in het formaat dat Nusuk vraagt.'
-            : 'Maak hier je eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt.'}
-        </p>
-        <div className="h-photos">
-          <FormPhoto kind="pasfoto" field="photo_path" {...shared} />
-          <FormPhoto kind="passport" field="passport_path" {...shared} />
-        </div>
+        <Photos {...photos} />
       </section>
       {data.features.questions.length > 0 && (
         <ExtraQuestions data={data} validUntilMinimum={validUntilMinimum} />
@@ -449,6 +458,9 @@ export function CheckPart({ data, isOther }: PartProps) {
         >
           {isSending ? 'Bezig met versturen…' : 'Aanmelding versturen'}
         </button>
+        {Object.values(data.requirements).some((requirement) => requirement !== 'hidden') && (
+          <p className="h-hint">Je kunt je ook zonder foto’s aanmelden.</p>
+        )}
         {data.isPreview && (
           <p className="h-hint">
             Dit is een voorbeeld: versturen kan pas als het seizoen is gepubliceerd.

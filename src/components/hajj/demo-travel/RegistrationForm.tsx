@@ -2,13 +2,14 @@
 
 // The registration form in the hero card, in three parts.
 
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, type RefObject, useRef, useState } from 'react';
 
 import { classNames } from '@/lib/services/hajj-demo-travel/class-names';
 
 import { HajjFormProvider, useFormController } from './FormFields';
 import { CheckPart, DetailsPart, PhotosPart } from './FormParts';
 import { HajjIcon } from './HajjIcon';
+import { UnsavedPhotoDialog } from './UnsavedPhotoDialog';
 
 import type { DevicePhotosController } from '@/hooks/hajj-photo/useDevicePhotos';
 import type { HajjFormController } from '@/hooks/useHajjForm';
@@ -115,6 +116,19 @@ function Notice({ text }: { text: string }) {
   );
 }
 
+/** The question about a chosen photo that was not saved (card #861). */
+function Question(props: {
+  form: HajjFormController;
+  website: RefObject<HTMLInputElement | null>;
+}) {
+  const { question } = props.form;
+  if (!question) {
+    return null;
+  }
+  const send = () => question.send(props.website.current?.value ?? '');
+  return <UnsavedPhotoDialog onBack={question.back} onSend={send} />;
+}
+
 interface RegistrationFormProps {
   data: HajjPageData;
   form: HajjFormController;
@@ -167,6 +181,7 @@ export function RegistrationForm(props: RegistrationFormProps) {
         <CheckPart data={data} isOther={isOther} />
         <PartButtons />
         <ClearLine />
+        <Question form={form} website={website} />
       </form>
     </HajjFormProvider>
   );
