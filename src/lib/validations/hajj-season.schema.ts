@@ -141,6 +141,17 @@ const RANGE_LIMITS = {
   persons: { min: HAJJ_MAX_PERSONS_MIN, max: HAJJ_MAX_PERSONS_MAX },
 };
 
+const seasonFeaturesSchema = z.strictObject({
+  dates: z.boolean(),
+  other: z.boolean(),
+  updates: z.boolean(),
+  device: z.boolean(),
+  team: z.boolean(),
+  // Absent = off: a page that was loaded before this switch still saves.
+  packages: z.boolean().default(false),
+  questions: z.array(z.enum(HAJJ_FEATURE_QUESTIONS)),
+});
+
 /**
  * The season schema with its messages from `translate` (the `hajj.seasonForm.validation` translator).
  */
@@ -177,18 +188,7 @@ export function createHajjSeasonInputSchema(translate: Translate) {
         translate('maxPersons', RANGE_LIMITS.persons),
       ),
       // Card #763: absent = all off, so an older client keeps working.
-      features: z
-        .strictObject({
-          dates: z.boolean(),
-          other: z.boolean(),
-          updates: z.boolean(),
-          device: z.boolean(),
-          team: z.boolean(),
-          // Absent = off: a page that was loaded before this switch still saves.
-          packages: z.boolean().default(false),
-          questions: z.array(z.enum(HAJJ_FEATURE_QUESTIONS)),
-        })
-        .default(NO_HAJJ_FEATURES),
+      features: seasonFeaturesSchema.default(NO_HAJJ_FEATURES),
       // The organiser's own guides, reviews, days and questions; absent = none.
       content: createHajjSeasonContentSchema(translate).default(EMPTY_HAJJ_SEASON_CONTENT),
     })
