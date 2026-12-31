@@ -109,6 +109,19 @@ describe('createHajjPackageSaveSchema', () => {
     ]);
   });
 
+  it('takes a passport number of the main applicant, blank only when kept for later', () => {
+    const main = (passport_number: unknown, submit?: boolean) =>
+      body({ main_applicant: { passport_number }, ...(submit === undefined ? {} : { submit }) });
+    const refused = ['main_applicant.passport_number:passportInvalid'];
+
+    expect(schema.parse(main('nx 123456')).main_applicant).toEqual({ passport_number: 'NX123456' });
+    expect(issuesOf(main(''))).toEqual(refused);
+    expect(issuesOf(main('!!'))).toEqual(refused);
+    expect(issuesOf(body({ main_applicant: {} }))).toEqual([]);
+    const { package_id: _package, ...later } = main('', false) as Record<string, unknown>;
+    expect(schema.parse(later).main_applicant).toEqual({ passport_number: null });
+  });
+
   it.each([
     ['the body', body({ draft_id: PERSON_ID })],
     ['the main applicant', body({ main_applicant: { first_name: 'Yusuf' } })],
