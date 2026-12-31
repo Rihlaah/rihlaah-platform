@@ -404,6 +404,76 @@
   gap: var(--space-3);
   justify-items: start;
 }
+.dts-root .h-photoblock {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.dts-root .h-photoblock__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+}
+.dts-root .h-photoblock__title .icon {
+  color: var(--gold-text);
+}
+.dts-root .h-photoblock__badge {
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: var(--surface);
+  font-family: var(--font-text);
+  font-size: 0.8125rem;
+}
+.dts-root .h-photoblock__toggle {
+  display: flex;
+  gap: var(--space-2);
+  justify-self: start;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.dts-root .h-photoblock__toggle .icon {
+  width: 1rem;
+  height: 1rem;
+  transform: rotate(90deg);
+}
+.dts-root .h-photoblock__toggle.is-open .icon {
+  transform: rotate(-90deg);
+}
+.dts-root .h-photoblock .h-photos + .h-hint {
+  margin-top: var(--space-3);
+}
+.dts-root .h-ask {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgb(0 0 0 / 55%);
+}
+.dts-root .h-ask__box {
+  display: grid;
+  gap: var(--space-5);
+  width: min(100%, 26rem);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+  color: var(--ink);
+}
+.dts-root .h-ask__question {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+.dts-root .h-ask__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: flex-end;
+}
 .dts-root .h-lock {
   display: flex;
   gap: var(--space-2);

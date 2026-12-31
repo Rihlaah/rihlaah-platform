@@ -97,6 +97,7 @@ async function sendRest(photo?: 'pasfoto') {
   const user = userEvent.setup({ delay: null });
   await user.click(screen.getByRole('button', { name: 'Naar je foto’s' }));
   if (photo) {
+    await user.click(heroCard().getByRole('button', { name: 'Foto’s nu klaarmaken' }));
     await user.click(heroCard().getByRole('button', { name: `Gebruik ${photo}` }));
   }
   await user.click(screen.getByRole('button', { name: 'Naar controle' }));
@@ -195,6 +196,7 @@ describe('Demo Travel: register somebody else', () => {
     await openAnother();
     await fillDetails('Maryam', 'maryam@example.test');
     await userEvent.click(screen.getByRole('button', { name: 'Naar je foto’s' }));
+    await userEvent.click(heroCard().getByRole('button', { name: 'Foto’s nu klaarmaken' }));
     await userEvent.click(heroCard().getByRole('button', { name: 'Gebruik pasfoto' }));
     await waitFor(() =>
       expect(heroCard().getByTestId('slot-pasfoto')).toHaveTextContent('tweede-pasfoto'),

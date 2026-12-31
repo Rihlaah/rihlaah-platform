@@ -62,6 +62,8 @@ export interface PhotoSlotProps {
   /** Takes the finished file; the text of what went wrong, or null. */
   onUse: (file: File) => Promise<string | null>;
   onOpen?: () => void;
+  /** The screen the slot is on; "choose" too while it shows an added photo (card #861). */
+  onStepChange?: (step: Flow['step']) => void;
 }
 
 function useObjectUrl(file: File | null): string | null {
@@ -333,10 +335,19 @@ function notSentText({ kind, isNotSent }: PhotoSlotProps, { stage, isSaving }: S
   return `${PHOTO_NOT_SENT[kind]}${again}`;
 }
 
+// Tells the form which screen the slot shows: a chosen photo that is not saved is asked about.
+function useReportedStep({ flow, stage }: Slot, onStepChange: PhotoSlotProps['onStepChange']) {
+  const step = stage === 'done' ? 'choose' : flow.step;
+  useEffect(() => {
+    onStepChange?.(step);
+  }, [step, onStepChange]);
+}
+
 export function PhotoSlot(props: PhotoSlotProps) {
   const { field, kind, isOptional, file, error, onOpen } = props;
   const slot = useSlot(props);
   const { flow, stage, saveError } = slot;
+  useReportedStep(slot, props.onStepChange);
   const readyUrl = useObjectUrl(file);
   const isTraveller = useIsTravellerPhoto();
   const refusal = isTraveller ? travellerPhotoMessage(flow.error, READER_MESSAGES) : flow.error;

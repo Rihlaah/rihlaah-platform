@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -73,6 +73,10 @@ function renderPage(data: Partial<HajjPageData> = {}) {
 
 async function toPhotos() {
   const user = userEvent.setup({ delay: null });
+  const start = screen.queryByRole('button', { name: /Ik begin net/ });
+  if (start) {
+    await user.click(start);
+  }
   await user.type(screen.getByLabelText('Voornaam'), 'Sara');
   await user.type(screen.getByLabelText('Achternaam'), 'Bakker');
   await user.click(screen.getByRole('radio', { name: 'Vrouw' }));
@@ -145,6 +149,10 @@ describe('Demo Travel: the optional photos', () => {
       JSON.stringify({ photo_path: pathOf('pasfoto') }),
     );
     renderPage();
+    const start = screen.queryByRole('button', { name: /Ik begin net/ });
+    if (start) {
+      fireEvent.click(start);
+    }
 
     expect(screen.getByRole('button', { name: CLOSE, hidden: true })).toBeInTheDocument();
   });
