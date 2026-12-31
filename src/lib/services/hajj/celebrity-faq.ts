@@ -11,8 +11,12 @@ export interface CelebrityFaqQuestion extends HajjFaqItem {
   strongText?: string;
 }
 
+/** The anchor of a topic on the page; "#pakketten" is the packages overview above the FAQ. */
+export const faqTopicAnchor = (id: CelebrityFaqTopicId): string =>
+  id === 'pakketten' ? 'faq-pakketten' : id;
+
 export interface CelebrityFaqTopic {
-  /** Also the anchor of the topic: /hadj/hadj-2027#betaling. */
+  /** Also names the anchor of the topic: /hadj/hadj-2027#betaling. */
   id: CelebrityFaqTopicId;
   title: string;
   /** The two lines of the title on the banner. */

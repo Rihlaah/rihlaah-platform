@@ -68,6 +68,7 @@ const flightSummarySchema = z.object({
   stopover_cities: z.array(text),
   airline: nullableText,
   airline_iata: nullableText,
+  airline_image_url: nullableText,
 });
 
 const siteTextSchema = z.object({ label: text, value: text });
@@ -133,6 +134,7 @@ const flightSchema = z.object({
   connection_type: nullableText,
   airline: nullableText,
   airline_iata: nullableText,
+  airline_image_url: nullableText,
   flight_number: nullableText,
   departure_date: date,
   departure_time: nullableText,

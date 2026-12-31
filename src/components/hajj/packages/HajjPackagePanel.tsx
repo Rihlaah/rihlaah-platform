@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { packageFormValues } from '@/lib/services/hajj-packages/hajj-package-form-values';
+import PackageOverviewEditor from '@/components/hajj/package-overview-editor/PackageOverviewEditor';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import { NEW_PACKAGE, useHajjPackageActions } from '@/hooks/useHajjPackageActions';
 
@@ -55,16 +57,32 @@ function PackageEditor({ actions, list, edited }: EditorProps) {
   );
 }
 
-function PackageItems({ actions, list }: { actions: HajjPackageActions; list: HajjPackageList }) {
+interface ItemProps {
+  seasonId: string;
+  actions: HajjPackageActions;
+  list: HajjPackageList;
+}
+
+// A row, its form, or its hotels and flights.
+function PackageItem({ item, ...props }: ItemProps & { item: HajjPackage }) {
+  const { seasonId, actions, list } = props;
+  const [isOverviewOpen, setOverviewOpen] = useState(false);
+  if (actions.editing === item.id) {
+    return <PackageEditor actions={actions} list={list} edited={item} />;
+  }
+  if (isOverviewOpen) {
+    const close = () => setOverviewOpen(false);
+    return <PackageOverviewEditor seasonId={seasonId} item={item} onClose={close} />;
+  }
+  return <HajjPackageRow item={item} actions={actions} onOverview={() => setOverviewOpen(true)} />;
+}
+
+function PackageItems(props: ItemProps) {
   return (
     <ul className="flex flex-col gap-4">
-      {list.packages.map((item) => (
+      {props.list.packages.map((item) => (
         <li key={item.id}>
-          {actions.editing === item.id ? (
-            <PackageEditor actions={actions} list={list} edited={item} />
-          ) : (
-            <HajjPackageRow item={item} actions={actions} />
-          )}
+          <PackageItem {...props} item={item} />
         </li>
       ))}
     </ul>
@@ -112,7 +130,7 @@ export default function HajjPackagePanel({ seasonId, list }: PanelProps) {
           <AddButton onClick={() => actions.open(NEW_PACKAGE)} />
         </div>
       )}
-      <PackageItems actions={actions} list={list} />
+      <PackageItems seasonId={seasonId} actions={actions} list={list} />
       <DeleteQuestion actions={actions} />
     </div>
   );

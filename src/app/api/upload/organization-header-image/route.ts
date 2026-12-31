@@ -5,9 +5,28 @@ import { notAFormResponse, readFormData } from '@/lib/helpers/form-body';
 import { getUploadTexts } from '@/lib/i18n/server/upload-messages';
 import { withFailedRequestLog } from '@/lib/observability/failed-requests/with-failed-request-log';
 import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
-import { uploadOrganizationHeaderImage } from '@/lib/services/upload/upload-organization-service';
+import {
+  uploadOrganizationHeaderImage,
+  uploadOrganizationTripPhoto,
+} from '@/lib/services/upload/upload-organization-service';
+import { isTripPhotoKind } from '@/lib/services/upload/upload-trip-service';
 
 import type { NextRequest } from 'next/server';
+
+// `kind` = `cover` or `gallery` stores one more default photo for the organisation's
+// trips. Without `kind` the route keeps its old behaviour: one header image that
+// replaces (and deletes) the previous one.
+async function storePhoto(formData: FormData, organizationId: string, file: File) {
+  const kind = formData.get('kind');
+  return isTripPhotoKind(kind)
+    ? uploadOrganizationTripPhoto({ organizationId, kind, file })
+    : uploadOrganizationHeaderImage({ organizationId, file });
+}
+
+function hasUnknownKind(formData: FormData): boolean {
+  const kind = formData.get('kind');
+  return kind !== null && !isTripPhotoKind(kind);
+}
 
 async function handlePost(request: NextRequest) {
   const texts = await getUploadTexts();
@@ -27,9 +46,13 @@ async function handlePost(request: NextRequest) {
       return NextResponse.json({ error: texts.organizationIdRequired }, { status: 400 });
     }
 
+    if (hasUnknownKind(formData)) {
+      return NextResponse.json({ error: texts.uploadFailed }, { status: 400 });
+    }
+
     await assertOrgMembership(organizationId);
 
-    const result = await uploadOrganizationHeaderImage({ organizationId, file });
+    const result = await storePhoto(formData, organizationId, file);
 
     return NextResponse.json({ success: true, url: result.publicUrl, fileName: result.fileName });
   } catch (error) {

@@ -114,6 +114,15 @@ describe('addPilgrim race safety', () => {
     db.failPilgrimInsert = false;
   });
 
+  it.each([true, false])(
+    'stores the staff mark of the request: %s (card #869)',
+    async (isStaff) => {
+      db.provision.mockResolvedValue({ authUserId: 'login-1', created: true, neverSignedIn: true });
+      await addPilgrim({ ...(input as object), is_staff: isStaff } as never, actor);
+      expect(db.pilgrims).toEqual([expect.objectContaining({ is_staff: isStaff })]);
+    },
+  );
+
   it('stores one pilgrim and keeps the login when a racer already stored the pilgrim', async () => {
     db.provision.mockResolvedValue({ authUserId: 'login-1', created: true, neverSignedIn: true });
     db.pilgrims.push({ id: 'racer', auth_user_id: 'login-1', organization_id: 'org-1' });

@@ -1,5 +1,6 @@
 // Card #757: a trip can carry one YouTube link, stored as `video_url` in its modal config
-// (trip_booking_settings.modal_config_override, trip level only). It is always saved as the
+// (trip_booking_settings.modal_config_override), or the organisation's default in
+// organization_booking_settings.modal_config. It is always saved as the
 // normalised watch url; a stored value that does not parse counts as no video, so an
 // unparsed value never reaches an iframe `src`.
 

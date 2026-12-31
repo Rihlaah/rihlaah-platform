@@ -1196,12 +1196,7 @@
     "modal": {
       "title": "Reisinformatie-modal",
       "promoLabel": "Promotielabel",
-      "promoPlaceholder": "Mega deal!",
-      "coverPhoto": "Omslagfoto",
-      "currentCoverPhoto": "Huidige omslagfoto",
-      "uploadCoverPhotoLabel": "Omslagfoto uploaden",
-      "noCoverPhoto": "Geen omslagfoto ge&uuml;pload",
-      "replaceCoverPhoto": "Omslagfoto vervangen"
+      "promoPlaceholder": "Mega deal!"
     },
     "deposit": {
       "title": "Aanbetaling",
@@ -1223,7 +1218,6 @@
     "errorUploadLogo": "Er is een fout opgetreden bij het uploaden van het logo",
     "errorUploadIcon": "Er is een fout opgetreden bij het uploaden van het icoon",
     "errorIconNotSquare": "Het icoon moet vierkant zijn (even breed als hoog)",
-    "errorUploadCover": "Er is een fout opgetreden bij het uploaden van de omslagfoto",
     "errorOrganizationId": "Organisatie ID ontbreekt",
     "errorRoomTypeNotFound": "Kamertype niet gevonden",
     "errorUploadRoomPhoto": "Er is een fout opgetreden bij het uploaden van de kamertype foto",

@@ -6,7 +6,7 @@ import {
   getHajjPackagePage,
   movedHajjPackagePath,
 } from '@/lib/services/hajj-package/page/package-page';
-import { isDemoTravelTemplate } from '@/lib/utils/checkout-templates';
+import { isCelebrityHajjTemplate, isDemoTravelTemplate } from '@/lib/utils/checkout-templates';
 import { orgFaviconMetadata } from '@/lib/utils/org-favicon';
 import HajjPackagePage from '@/components/hajj/package/HajjPackagePage';
 import HajjPageShell from '@/components/hajj/shell/HajjPageShell';
@@ -78,6 +78,7 @@ export default async function HajjPackageRoute({ params, searchParams }: Package
         seasonSlug={view.season.slug}
         organization={{ name, email, phone }}
         isDemoTravel={isDemoTravelTemplate(checkoutTemplate)}
+        isCelebrity={isCelebrityHajjTemplate(checkoutTemplate)}
       />
     </HajjPageShell>
   );

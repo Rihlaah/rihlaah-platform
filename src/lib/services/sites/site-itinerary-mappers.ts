@@ -56,6 +56,7 @@ function toSiteFlight(flight: SiteFlightRow) {
     connection_type: orNull(flight.connection_type),
     airline: orNull(flight.airline),
     airline_iata: orNull(flight.airline_ref?.iata_code),
+    airline_image_url: orNull(flight.airline_ref?.image_url),
     flight_number: orNull(flight.flight_number),
     ...departureOf(flight),
     ...arrivalOf(flight),

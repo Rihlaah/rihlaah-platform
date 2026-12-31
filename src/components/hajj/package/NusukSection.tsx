@@ -20,7 +20,7 @@ const FIELD = 'nusuk_confirmation_path';
 const ACCEPTED = 'application/pdf,image/jpeg,image/png,image/heic';
 const REFERENCE_MAX = 100;
 
-function useConfirmationUpload() {
+export function useConfirmationUpload() {
   const { view, uploads, set } = usePackageForm();
   const copy = useHajjPackageCopy();
   const main = view.persons.find((person) => person.is_main_applicant);

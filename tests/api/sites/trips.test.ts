@@ -143,7 +143,7 @@ beforeEach(() => {
         arrival_airport: 'JED',
         departure_airport_ref: { city: 'Amsterdam', iata_code: 'AMS' },
         arrival_airport_ref: { city: 'Jeddah', iata_code: 'JED' },
-        airline_ref: { iata_code: 'SV' },
+        airline_ref: { iata_code: 'SV', image_url: 'https://cdn.test/sv.png' },
       },
     ],
     transport: [],
@@ -192,7 +192,7 @@ function outboundLeg() {
     departure_date: FUTURE,
     departure_airport_ref: { city: 'Amsterdam', iata_code: 'AMS' },
     arrival_airport_ref: { city: 'Jeddah', iata_code: 'JED' },
-    airline_ref: { iata_code: 'SV' },
+    airline_ref: { iata_code: 'SV', image_url: 'https://cdn.test/sv.png' },
   };
 }
 
@@ -392,6 +392,7 @@ describe('GET /api/sites/v1/trips', () => {
     expect(body.trips[0].flights.outbound).toMatchObject({
       departure_city: 'Amsterdam',
       airline_iata: 'SV',
+      airline_image_url: 'https://cdn.test/sv.png',
       connection_type: 'direct',
     });
     expect(body.trips[0].flights.return).not.toBeNull();
@@ -452,7 +453,7 @@ describe('GET /api/sites/v1/trips', () => {
     ]);
   });
 
-  it('gives each trip its video link from its own override only, normalised', async () => {
+  it('gives each trip its own video link, else the one of the organisation, normalised', async () => {
     mocks.findOpenTripRows.mockResolvedValue([
       openTrip({ id: 'own', slug: 'own' }, { video_url: 'https://youtu.be/dQw4w9WgXcQ?si=x' }),
       openTrip({ id: 'inherits', slug: 'inherits' }, null),
@@ -469,7 +470,7 @@ describe('GET /api/sites/v1/trips', () => {
       trips.map((trip: { slug: string; video_url: string | null }) => [trip.slug, trip.video_url]),
     ).toEqual([
       ['own', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
-      ['inherits', null],
+      ['inherits', 'https://www.youtube.com/watch?v=AAAAAAAAAAA'],
       ['broken', null],
       ['empty', null],
     ]);
@@ -664,6 +665,7 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
       direction: 'outbound',
       arrival_city: 'Jeddah',
       airline_iata: 'SV',
+      airline_image_url: 'https://cdn.test/sv.png',
     });
     expect(JSON.stringify(body)).not.toMatch(/INTERNAL-CODE|accommodation_id|secret|acc-1/);
   });
@@ -809,13 +811,13 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
     ]);
   });
 
-  it('gives a flight without an airline row airline_iata null', async () => {
+  it('gives a flight without an airline row airline_iata and airline_image_url null', async () => {
     const itinerary = await mocks.findItinerary('trip-1');
     mocks.findItinerary.mockResolvedValue({
       ...itinerary,
       flights: [
         { ...itinerary.flights[0], airline_ref: null },
-        { ...itinerary.flights[0], airline_ref: { iata_code: null } },
+        { ...itinerary.flights[0], airline_ref: { iata_code: null, image_url: null } },
       ],
     });
 
@@ -823,6 +825,9 @@ describe('GET /api/sites/v1/trips/{tripSlug}', () => {
 
     expect(
       body.itinerary.flights.map((flight: { airline_iata: null }) => flight.airline_iata),
+    ).toEqual([null, null]);
+    expect(
+      body.itinerary.flights.map((flight: { airline_image_url: null }) => flight.airline_image_url),
     ).toEqual([null, null]);
   });
 });

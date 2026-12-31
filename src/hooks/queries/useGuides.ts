@@ -12,13 +12,13 @@ interface GuideTripRecord {
   status: string;
 }
 
-interface GuideGroupRecord {
+export interface GuideGroupRecord {
   group_name: string;
   trip_id: string;
   trip: GuideTripRecord | GuideTripRecord[] | null;
 }
 
-interface GuideListRow {
+export interface GuideListRow {
   id: string;
   first_name: string;
   last_name: string;
@@ -45,7 +45,7 @@ function isActiveTrip(trip: GuideTripRecord | null): boolean {
   return trip !== null && (trip.status === 'on_trip' || trip.status === 'planned');
 }
 
-function extractActiveGroupInfo(
+export function extractActiveGroupInfo(
   groups: GuideGroupRecord[] | null,
 ): { trip_name: string; group_name: string } | null {
   if (!groups || groups.length === 0) {

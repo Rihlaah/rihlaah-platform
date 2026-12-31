@@ -72,7 +72,11 @@ function Messages(props: NoticesProps & { onFollow: (path: string) => void }) {
 
 type Bind = (field: Parameters<typeof bindField>[1]) => ReturnType<typeof bindField>;
 
-function NameFields({ bind }: { bind: Bind }) {
+// The lengths the text fields of celebrityhajj.nl stop at; the other forms have none.
+const CELEBRITY_MAX_LENGTHS = { name: 100, email: 254, phone: 20 };
+type TextLimits = Partial<typeof CELEBRITY_MAX_LENGTHS>;
+
+function NameFields({ bind, limits }: { bind: Bind; limits: TextLimits }) {
   const copy = useHajjCopy();
   return (
     <>
@@ -81,6 +85,7 @@ function NameFields({ bind }: { bind: Bind }) {
         label={copy('registration.fields.firstName.label')}
         placeholder={copy('registration.fields.firstName.placeholder')}
         autoComplete="given-name"
+        maxLength={limits.name}
         direction="auto"
       />
       <TextField
@@ -88,13 +93,14 @@ function NameFields({ bind }: { bind: Bind }) {
         label={copy('registration.fields.lastName.label')}
         placeholder={copy('registration.fields.lastName.placeholder')}
         autoComplete="family-name"
+        maxLength={limits.name}
         direction="auto"
       />
     </>
   );
 }
 
-function ContactFields({ bind }: { bind: Bind }) {
+function ContactFields({ bind, limits }: { bind: Bind; limits: TextLimits }) {
   const copy = useHajjCopy();
   return (
     <>
@@ -105,6 +111,7 @@ function ContactFields({ bind }: { bind: Bind }) {
         type="email"
         autoComplete="email"
         inputMode="email"
+        maxLength={limits.email}
         direction="ltr"
       />
       <TextField
@@ -114,6 +121,7 @@ function ContactFields({ bind }: { bind: Bind }) {
         type="tel"
         autoComplete="tel"
         inputMode="tel"
+        maxLength={limits.phone}
         direction="ltr"
       />
       <TextField
@@ -136,9 +144,10 @@ function PersonalFields({ controller, config }: FormPartProps) {
   const genders = useTranslations('options.gender');
   const bind: Bind = (field) => bindField(controller, field);
   const { form, errors, setField } = controller;
+  const limits: TextLimits = config.isCelebrityStyle ? CELEBRITY_MAX_LENGTHS : {};
   return (
     <div className={`${PANEL_CARD} flex flex-col gap-6`}>
-      <NameFields bind={bind} />
+      <NameFields bind={bind} limits={limits} />
       <ChoiceField
         path="gender"
         legend={copy('registration.fields.gender.label')}
@@ -150,7 +159,7 @@ function PersonalFields({ controller, config }: FormPartProps) {
         error={errors.gender}
         onChange={(value) => setField('gender', value === 'female' ? 'female' : 'male')}
       />
-      <ContactFields bind={bind} />
+      <ContactFields bind={bind} limits={limits} />
       <CompanionField controller={controller} maximum={maxCompanionsOf(config)} />
     </div>
   );

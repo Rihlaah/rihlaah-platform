@@ -41,11 +41,13 @@ export function checkLinesOf(
 
 interface AirlineOfFlight {
   airline?: unknown;
-  airline_ref?: { iata_code?: string | null } | null;
+  airline_ref?: { iata_code?: string | null; image_url?: string | null } | null;
 }
 
 export type AirlineLogo =
-  { kind: 'logo'; src: string; alt: string } | { kind: 'name'; name: string };
+  | { kind: 'uploaded'; src: string; alt: string }
+  | { kind: 'logo'; src: string; alt: string }
+  | { kind: 'name'; name: string };
 
 const SAUDIA_LOGO: AirlineLogo = {
   kind: 'logo',
@@ -62,15 +64,31 @@ const LOGO_BY_IATA: Record<string, AirlineLogo> = {
   },
 };
 
+const HTTPS_URL = /^https:\/\//i;
+
 /**
- * The logo of the airline of the leg shown in the flight strip, by IATA code. An unknown code
- * with "saudi" in the name gets the Saudia logo; another name is shown as text. A flight that
+ * The logo of the airline of the leg shown in the flight strip: the one uploaded for the airline,
+ * else the built-in file of its IATA code. An unknown code with "saudi" in the name gets the
+ * Saudia logo; another name is shown as text. A flight that
  * carries no airline information at all keeps the Saudia logo, as the template always did.
  */
 export function airlineLogoOf(flight: AirlineOfFlight | undefined): AirlineLogo {
   const code = flight?.airline_ref?.iata_code?.trim().toUpperCase() ?? '';
-  const name = typeof flight?.airline === 'string' ? flight.airline.trim() : '';
+  const name = nameOf(flight);
+  const uploaded = uploadedLogoOf(flight?.airline_ref?.image_url, name || code);
+  return uploaded ?? builtInLogoOf(code, name);
+}
+
+function nameOf(flight: AirlineOfFlight | undefined): string {
+  return typeof flight?.airline === 'string' ? flight.airline.trim() : '';
+}
+
+function builtInLogoOf(code: string, name: string): AirlineLogo {
   return LOGO_BY_IATA[code] ?? logoOfUnknownCode(code, name);
+}
+
+function uploadedLogoOf(url: string | null | undefined, alt: string): AirlineLogo | null {
+  return url && HTTPS_URL.test(url) ? { kind: 'uploaded', src: url, alt } : null;
 }
 
 function logoOfUnknownCode(code: string, name: string): AirlineLogo {

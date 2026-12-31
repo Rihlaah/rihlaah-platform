@@ -59,20 +59,49 @@ export const CHH_ASSETS = '/checkout-templates/celebrity-holidays-hadj';
 
 // Photos of the Hajj page (card #683): Celebrity Hajj's own photos of its guides and
 // pilgrims (delivered 2026-12-10), cropped to the hero and help-block slots.
+function heroPhoto(file: string, alt: string, [tall, wide, square]: [string, string, string]) {
+  return { src: `${CHH_ASSETS}/${file}.jpg`, alt, position: { tall, wide, square } };
+}
+
 export const CHH_HAJJ_PHOTOS = {
+  // The first three start on the tiles; the Kaaba and Medina photos take turns with them. The
+  // positions keep each subject in view on every tile.
   hero: [
-    {
-      src: `${CHH_ASSETS}/hajj-hero-1.jpg`,
-      alt: 'Reisbegeleider van Celebrity Hajj geeft uitleg aan een groep pelgrims',
-    },
-    {
-      src: `${CHH_ASSETS}/hajj-hero-2.jpg`,
-      alt: 'Pelgrim in ihram-kleding in de Masjid al-Haram, met de Kaaba op de achtergrond',
-    },
-    {
-      src: `${CHH_ASSETS}/hajj-hero-3.jpg`,
-      alt: 'Lachende pelgrim in ihram-kleding op een avond in Mekka',
-    },
+    heroPhoto('hajj-hero-1', 'Onze reisbegeleider geeft uitleg aan een groep pelgrims', [
+      '55% 20%',
+      '55% 0%',
+      '55% 0%',
+    ]),
+    heroPhoto(
+      'hajj-hero-2',
+      'Pelgrim in ihram-kleding in de Masjid al-Haram, met de Kaaba op de achtergrond',
+      ['49% 50%', '49% 50%', '49% 50%'],
+    ),
+    heroPhoto('hajj-hero-3', 'Lachende pelgrim in ihram-kleding op een avond in Mekka', [
+      '100% 20%',
+      '64% 8%',
+      '64% 20%',
+    ]),
+    heroPhoto('hajj-hero-kaaba-sky', 'De Kaaba in Mekka tegen een blauwe lucht met wolken', [
+      '50% 50%',
+      '50% 68%',
+      '50% 60%',
+    ]),
+    heroPhoto('hajj-hero-madinah-dome', 'De groene koepel van de Profetenmoskee in Medina', [
+      '40% 50%',
+      '45% 50%',
+      '36% 50%',
+    ]),
+    heroPhoto(
+      'hajj-hero-kaaba-corner',
+      'De Kaaba van onderaf gezien, met de gouden kalligrafie op de kiswa',
+      ['62% 50%', '50% 45%', '58% 50%'],
+    ),
+    heroPhoto(
+      'hajj-hero-madinah-minaret',
+      'Een minaret van de Profetenmoskee in Medina tussen de grote parasols',
+      ['50% 40%', '50% 25%', '50% 25%'],
+    ),
   ],
   help: {
     src: `${CHH_ASSETS}/hajj-help.jpg`,

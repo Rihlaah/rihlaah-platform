@@ -33,7 +33,7 @@ interface FieldFrameProps {
   }) => ReactNode;
 }
 
-function FieldFrame({ path, label, hint, below, children }: FieldFrameProps) {
+export function FieldFrame({ path, label, hint, below, children }: FieldFrameProps) {
   const error = usePackageForm().errors[path];
   const id = hajjFieldId(path);
   const described = [hint && `${id}-hint`, error && hajjErrorId(path)].filter(Boolean).join(' ');
@@ -68,7 +68,7 @@ function FieldFrame({ path, label, hint, below, children }: FieldFrameProps) {
 
 type PackageInputProps = Pick<
   InputHTMLAttributes<HTMLInputElement>,
-  'type' | 'autoComplete' | 'inputMode' | 'maxLength' | 'dir' | 'disabled'
+  'type' | 'autoComplete' | 'inputMode' | 'maxLength' | 'dir' | 'disabled' | 'placeholder'
 > &
   Pick<FieldFrameProps, 'path' | 'label' | 'hint' | 'below'>;
 
