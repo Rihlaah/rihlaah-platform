@@ -973,13 +973,15 @@
         "place": "Place anyway"
       },
       "rerun": {
-        "title": "Run the automatic allocation again?",
-        "intro": "The current allocation of <strong>{hotel}</strong> is cleared.",
+        "title": "How do you want to assign the rooms?",
+        "unplacedOnly": "Only pilgrims without a room",
+        "unplacedOnlyHelp": "Everyone who already has a room stays where they are. This includes anyone you moved by hand.",
+        "rebuild": "Everything again",
+        "rebuildHelp": "The room allocation of this hotel is cleared and built again. Anything you moved by hand is cleared too. Rooms of guides stay as they are.",
         "kept": "{count, plural, one {This pilgrim was placed on purpose in another hotel than booked and stays; the bed counts as taken:} other {These pilgrims were placed on purpose in another hotel than booked and stay; the beds count as taken:}}",
         "keptRoom": "{name} · booked {booked} · room {room} in {hotel}",
         "keptHotel": "{name} · booked {booked} · in {hotel}",
-        "rest": "Other manual placements are cleared. Rooms with a guide stay as they are.",
-        "start": "Assign again"
+        "start": "Assign"
       },
       "picker": {
         "title": "Pilgrim from another hotel",

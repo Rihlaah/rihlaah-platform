@@ -973,13 +973,15 @@
         "place": "Toch plaatsen"
       },
       "rerun": {
-        "title": "Automatische indeling opnieuw uitvoeren?",
-        "intro": "De huidige indeling van <strong>{hotel}</strong> wordt gewist.",
+        "title": "Hoe wil je indelen?",
+        "unplacedOnly": "Alleen pelgrims zonder kamer",
+        "unplacedOnlyHelp": "Iedereen die al een kamer heeft, blijft waar die is. Ook wat je met de hand hebt verplaatst.",
+        "rebuild": "Alles opnieuw",
+        "rebuildHelp": "De kamerindeling van dit hotel wordt gewist en opnieuw opgebouwd. Ook wat je met de hand hebt verplaatst, verdwijnt. Kamers van begeleiders blijven staan.",
         "kept": "{count, plural, one {Deze pelgrim is bewust in een ander hotel geplaatst dan geboekt en blijft staan; het bed telt als bezet:} other {Deze pelgrims zijn bewust in een ander hotel geplaatst dan geboekt en blijven staan; de bedden tellen als bezet:}}",
         "keptRoom": "{name} · geboekt {booked} · kamer {room} in {hotel}",
         "keptHotel": "{name} · geboekt {booked} · in {hotel}",
-        "rest": "Andere handmatige plaatsingen vervallen. Kamers met een begeleider blijven staan.",
-        "start": "Opnieuw indelen"
+        "start": "Indelen"
       },
       "picker": {
         "title": "Pelgrim uit ander hotel",

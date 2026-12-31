@@ -403,27 +403,69 @@ describe('the automatic run of one hotel', () => {
     await userEvent.click(column(hotel).getByRole('button', { name: 'Automatisch indelen' }));
   }
 
-  it('names who stays before a new run', async () => {
+  const KEPT_LINE = 'Fatima el Amrani · geboekt VOCO · kamer 901 in The Address';
+  const option = (name: string) => screen.getByRole('radio', { name });
+
+  it('asks how to assign and places only pilgrims without a room by default', async () => {
+    renderPage();
+
+    await assign('VOCO');
+
+    const group = within(screen.getByRole('group', { name: 'Hoe wil je indelen?' }));
+    expect(group.getAllByRole('radio')).toHaveLength(2);
+    expect(option('Alleen pelgrims zonder kamer')).toBeChecked();
+    expect(option('Alles opnieuw')).not.toBeChecked();
+    expect(mocks.runs.voco).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Indelen' }));
+    await waitFor(() => expect(mocks.runs.voco).toHaveBeenCalledWith('unplaced_only'));
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
+  it('says that "Alles opnieuw" also removes what was moved by hand', async () => {
+    renderPage();
+
+    await assign('VOCO');
+
+    expect(option('Alles opnieuw')).toHaveAccessibleDescription(
+      'De kamerindeling van dit hotel wordt gewist en opnieuw opgebouwd. Ook wat je met de hand hebt verplaatst, verdwijnt. Kamers van begeleiders blijven staan.',
+    );
+  });
+
+  it('changes the choice with the keyboard and starts from "Alleen pelgrims" again', async () => {
+    renderPage();
+    await assign('VOCO');
+
+    option('Alleen pelgrims zonder kamer').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(option('Alles opnieuw')).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Annuleren' }));
+    expect(mocks.runs.voco).not.toHaveBeenCalled();
+    await assign('VOCO');
+
+    expect(option('Alleen pelgrims zonder kamer')).toBeChecked();
+  });
+
+  it('names who stays when everything is assigned again', async () => {
     mocks.getKept.mockResolvedValue([KEPT]);
     renderPage();
 
     await assign('The Address');
 
-    expect(
-      screen.getByText('Fatima el Amrani · geboekt VOCO · kamer 901 in The Address'),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(KEPT_LINE)).not.toBeInTheDocument();
+    await userEvent.click(option('Alles opnieuw'));
+    expect(screen.getByText(KEPT_LINE)).toBeInTheDocument();
     expect(mocks.runs.addr).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Opnieuw indelen' }));
-    await waitFor(() => expect(mocks.runs.addr).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole('button', { name: 'Indelen' }));
+    await waitFor(() => expect(mocks.runs.addr).toHaveBeenCalledWith('rebuild'));
   });
 
-  it('asks only what a new run clears, never about upgrades without a pilgrim', async () => {
+  it('asks only how to assign, never about upgrades without a pilgrim', async () => {
     mocks.getKept.mockResolvedValue([KEPT]);
     renderPage();
 
     await assign('VOCO');
 
-    expect(screen.getByRole('button', { name: 'Opnieuw indelen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Indelen' })).toBeInTheDocument();
     expect(screen.queryByText('Nog niet alle upgrades zijn toegewezen')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Eerst toewijzen' })).not.toBeInTheDocument();
   });
@@ -434,7 +476,8 @@ describe('the automatic run of one hotel', () => {
 
     await assign('VOCO');
 
-    await waitFor(() => expect(mocks.runs.voco).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.runs.voco).toHaveBeenCalledWith(undefined));
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   });
 });
 

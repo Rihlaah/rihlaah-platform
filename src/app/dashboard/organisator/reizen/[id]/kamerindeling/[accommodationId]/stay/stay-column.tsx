@@ -49,10 +49,12 @@ function bookedElsewhere(upgradeStay: UpgradeStay | null, hotelId: string) {
 
 /** Writes of this column also change the other hotel, so every column reloads afterwards. */
 function withReload(handlers: RoomManagementHandlers): RoomManagementHandlers {
-  const thenReload = (write: () => Promise<void>) => async () => {
-    await write();
-    announceRoomChange();
-  };
+  const thenReload =
+    <Args extends unknown[]>(write: (...args: Args) => Promise<void>) =>
+    async (...args: Args) => {
+      await write(...args);
+      announceRoomChange();
+    };
   return {
     ...handlers,
     handleStartRoomAssignment: thenReload(handlers.handleStartRoomAssignment),
