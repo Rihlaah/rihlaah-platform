@@ -1,43 +1,32 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { MAIN_BOOKER_PERSON_INDEX } from '@/lib/hajj-photo/nusuk-photo-rules';
 import { unsentPhotosOf } from '@/lib/hajj-photo/unsent-photos';
 import { documentFieldOf } from '@/lib/services/hajj-registration-form/registration-form-state';
-import { CARD_TITLE_SECTION } from '@/lib/utils/hajj-landing-styles';
 import PhotoPair from '@/components/hajj/device-photos/PhotoPair';
-import { HajjText } from '@/components/hajj/shell/HajjCopy';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { useDevicePhotos } from '@/hooks/hajj-photo/useDevicePhotos';
 
 import DocumentSlot from './DocumentSlot';
+import PhotoBlock from './PhotoBlock';
 
+import type { PhotoToolStep } from '@/hooks/hajj-photo/useNusukPhotoFlow';
+import type { PhotoBlockController } from '@/hooks/hajj-photo/usePhotoBlock';
 import type { HajjRegistrationController } from '@/hooks/useHajjRegistration';
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 import type { HajjRegistrationFormConfig } from '@/lib/services/hajj-registration-form/registration-form-config';
-import type { HajjDocumentRequirement } from '@/lib/types/hajj';
 
 const IDLE = { state: 'idle' } as const;
 
-function slotsOf(config: HajjRegistrationFormConfig) {
-  const slots: Array<{ kind: NusukPhotoKind; requirement: HajjDocumentRequirement }> = [
-    { kind: 'pasfoto', requirement: config.photoRequirement },
-    { kind: 'passport', requirement: config.passportCopyRequirement },
-  ];
-  return slots.filter((slot) => slot.requirement !== 'hidden');
-}
-
-function DocumentsHeading() {
-  return (
-    <div>
-      <h5 id="hajj-documents-title" className={CARD_TITLE_SECTION}>
-        <HajjText id="registration.documents.title" />
-      </h5>
-      <p className="mt-1 text-[15px]">
-        <HajjText id="registration.documents.intro" />
-      </p>
-    </div>
-  );
+/** The photo slots the season asks for; none when it hides both. */
+export function photoKindsOf(config: HajjRegistrationFormConfig): NusukPhotoKind[] {
+  const asked: Record<NusukPhotoKind, boolean> = {
+    pasfoto: config.photoRequirement !== 'hidden',
+    passport: config.passportCopyRequirement !== 'hidden',
+  };
+  return (['pasfoto', 'passport'] as const).filter((kind) => asked[kind]);
 }
 
 type PhotoFiles = Partial<Record<NusukPhotoKind, File>>;
@@ -63,29 +52,51 @@ interface MainBookerDocumentsProps {
   controller: HajjRegistrationController;
   config: HajjRegistrationFormConfig;
   isAnother: boolean;
+  block: PhotoBlockController;
+  onStepChange: (kind: NusukPhotoKind, step: PhotoToolStep) => void;
 }
 
-/** The pasfoto and the passport copy of the main booker, as far as the season asks for them. */
-export default function MainBookerDocuments(props: MainBookerDocumentsProps) {
-  const { controller, config, isAnother } = props;
-  const { form, errors, uploads } = controller;
-  const copies = usePhotoCopies(config, isAnother);
-  const slots = slotsOf(config);
-  if (!slots.length) {
-    return null;
-  }
-  const sendAndKeep = async (kind: NusukPhotoKind, file: File) => {
+/** One stable report per slot, so a slot only reports when its screen changes. */
+function useSlotReports(onStepChange: MainBookerDocumentsProps['onStepChange']) {
+  return useMemo(
+    () => ({
+      pasfoto: (step: PhotoToolStep) => onStepChange('pasfoto', step),
+      passport: (step: PhotoToolStep) => onStepChange('passport', step),
+    }),
+    [onStepChange],
+  );
+}
+
+// Sends a finished photo to the draft and keeps a copy of what arrived.
+function sendAndKeepWith(
+  uploads: HajjRegistrationController['uploads'],
+  keep: ReturnType<typeof usePhotoCopies>['keep'],
+) {
+  return async (kind: NusukPhotoKind, file: File) => {
     const isSent = await uploads.upload({ kind, file });
     if (isSent) {
-      await copies.keep(kind, file);
+      await keep(kind, file);
     }
     return isSent;
   };
+}
+
+/** The optional pasfoto and passport copy of the main booker, as far as the season asks them. */
+export default function MainBookerDocuments(props: MainBookerDocumentsProps) {
+  const { controller, config, isAnother, block } = props;
+  const { form, errors, uploads } = controller;
+  const copy = useHajjCopy();
+  const copies = usePhotoCopies(config, isAnother);
+  const reports = useSlotReports(props.onStepChange);
+  const kinds = photoKindsOf(config);
+  if (!kinds.length) {
+    return null;
+  }
+  const sendAndKeep = sendAndKeepWith(uploads, copies.keep);
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="hajj-documents-title">
-      <DocumentsHeading />
+    <PhotoBlock isOpen={block.isOpen} onToggle={block.toggle}>
       <PhotoPair>
-        {slots.map(({ kind, requirement }) => {
+        {kinds.map((kind) => {
           const field = documentFieldOf(kind);
           const isNotSent = unsentPhotosOf(form).includes(field);
           const failed = uploads.failedFiles[kind];
@@ -96,19 +107,23 @@ export default function MainBookerDocuments(props: MainBookerDocumentsProps) {
               kind={kind}
               hasDocument={!!form[field]}
               deviceFile={copies.files[kind] ?? null}
-              requirement={requirement}
               status={uploads.statuses[kind] ?? IDLE}
               isNotSent={isNotSent}
               onRetry={failed && (() => void sendAndKeep(kind, failed))}
               error={form[field] || isNotSent ? undefined : errors[field]}
-              organizationName={config.organizationName}
               seasonSlug={config.seasonSlug}
               isPreview={config.isPreview}
               onFile={(file) => sendAndKeep(kind, file)}
+              onStepChange={reports[kind]}
             />
           );
         })}
       </PhotoPair>
-    </section>
+      {kinds.length > 1 && (
+        <p className="text-[15px] text-[var(--hajj-muted)]">
+          {copy('registration.documents.oneOfTwo')}
+        </p>
+      )}
+    </PhotoBlock>
   );
 }

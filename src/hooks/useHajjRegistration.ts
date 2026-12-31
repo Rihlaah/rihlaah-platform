@@ -30,6 +30,7 @@ import {
 } from '@/lib/services/hajj-registration-form/registration-form-validation';
 import { maxCompanionsOf } from '@/lib/validations/hajj-registration-rules';
 
+import { useUnsavedPhotos } from './hajj-photo/useUnsavedPhotos';
 import { useHajjDocumentUpload } from './useHajjDocumentUpload';
 import { useHajjPotentialSender } from './useHajjPotentialSender';
 import { type HajjRegistrationFormState } from './useHajjRegistrationForm';
@@ -258,6 +259,44 @@ interface HajjRegistrationInput {
   honeypot: string;
 }
 
+interface CheckedSubmitInput {
+  config: HajjRegistrationFormConfig;
+  form: HajjRegistrationForm;
+  translate: Translate;
+  update: HajjRegistrationFormState['update'];
+  showErrors: (found: FieldErrors) => void;
+  showRefused: (fields: Record<string, string>) => void;
+  send: ReturnType<typeof useSend>['send'];
+  askAboutUnsaved: (form: HajjRegistrationForm) => boolean;
+}
+
+/** Checks the form and sends it. */
+function useCheckedSubmit(input: CheckedSubmitInput) {
+  const { config, form, translate, update, showErrors, showRefused, send, askAboutUnsaved } = input;
+  // `isConfirmed`: the visitor chose to send without the photo they have not saved (card #861).
+  return useCallback(
+    async (isConfirmed = false) => {
+      const checked = withOnlyOwnDraftDocuments(form);
+      if (checked !== form) {
+        update(() => checked);
+      }
+      const found = validateAndReport(checked, config, translate);
+      if (Object.keys(found).length) {
+        showErrors(found);
+        return;
+      }
+      if (!isConfirmed && askAboutUnsaved(checked)) {
+        return;
+      }
+      const failure = await send(checked);
+      if (failure?.kind === 'invalid') {
+        showRefused(failure.fields);
+      }
+    },
+    [askAboutUnsaved, config, form, showErrors, showRefused, send, translate, update],
+  );
+}
+
 export function useHajjRegistration(input: HajjRegistrationInput) {
   const { config, state, translate, isAnother, honeypot } = input;
   const { update, isRestored } = state;
@@ -273,22 +312,18 @@ export function useHajjRegistration(input: HajjRegistrationInput) {
   const potential = usePotential(config, form, { honeypot, isRestored });
   const { submission, send } = useSend(input, potential);
   const showRefused = useRefusedFields(update, showErrors);
+  const unsaved = useUnsavedPhotos();
 
-  const submit = useCallback(async () => {
-    const checked = withOnlyOwnDraftDocuments(form);
-    if (checked !== form) {
-      update(() => checked);
-    }
-    const found = validateAndReport(checked, config, translate);
-    if (Object.keys(found).length) {
-      showErrors(found);
-      return;
-    }
-    const failure = await send(checked);
-    if (failure?.kind === 'invalid') {
-      showRefused(failure.fields);
-    }
-  }, [config, form, showErrors, showRefused, send, translate, update]);
+  const submit = useCheckedSubmit({
+    config,
+    form,
+    translate,
+    update,
+    showErrors,
+    showRefused,
+    send,
+    askAboutUnsaved: unsaved.ask,
+  });
 
   const setCompanionCount = useCompanionCountSetter(config, setField);
   return {
@@ -301,6 +336,7 @@ export function useHajjRegistration(input: HajjRegistrationInput) {
     submit,
     submission,
     uploads,
+    unsaved,
     potential,
   };
 }

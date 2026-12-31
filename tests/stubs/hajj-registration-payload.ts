@@ -22,8 +22,8 @@ export function hajjShortPayload(overrides: Record<string, unknown> = {}) {
   };
 }
 
-export const HAJJ_REQUIRED_RULES = {
+export const HAJJ_PHOTO_RULES = {
   maxPersons: 10,
-  passportCopyRequirement: 'required',
-  photoRequirement: 'required',
+  passportCopyRequirement: 'optional',
+  photoRequirement: 'optional',
 } as const;

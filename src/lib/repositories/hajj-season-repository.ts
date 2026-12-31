@@ -2,7 +2,7 @@ import 'server-only';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import type { HajjDocumentRequirement, HajjSeasonStatus } from '@/lib/types/hajj';
+import type { HajjSeasonStatus, StoredHajjDocumentRequirement } from '@/lib/types/hajj';
 
 // Public Hajj page reads (card #683). Service-role client, explicit columns.
 // Table and column names follow rihlaah-backend's hajj migration.
@@ -51,8 +51,8 @@ export interface HajjSeasonRow {
   privacy_url: string | null;
   contact: { whatsapp_number?: string | null; community_url?: string | null } | null;
   saudi_partner_names: string[] | null;
-  passport_copy_requirement: HajjDocumentRequirement;
-  photo_requirement: HajjDocumentRequirement;
+  passport_copy_requirement: StoredHajjDocumentRequirement;
+  photo_requirement: StoredHajjDocumentRequirement;
   content: unknown;
   features?: unknown;
 }

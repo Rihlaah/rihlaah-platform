@@ -13,8 +13,8 @@ import type { HajjSeasonFeatures } from '@/lib/types/hajj-season-features';
 import type { HajjOrganizerRegistrationInput } from '@/lib/validations/hajj-registration.schema';
 
 // Card #860: a potential turned into the body of a registration. It is checked with the rules of
-// the public form, except that both photos and the passport number are optional (the organiser can
-// add them later, and so can the customer on the personal link).
+// the public form, except that the passport number is optional (the organiser can add it later,
+// and so can the customer on the personal link).
 
 export interface PotentialToConvert {
   fields: HajjPotentialFields;
@@ -93,26 +93,11 @@ function bodyOf(potential: PotentialToConvert, rules: HajjRegistrationRules) {
   };
 }
 
-function optionalPhotos(rules: HajjRegistrationRules): HajjRegistrationRules {
-  const optional = (requirement: HajjRegistrationRules['photoRequirement']) =>
-    requirement === 'hidden' ? 'hidden' : 'optional';
-  return {
-    ...rules,
-    photoRequirement: optional(rules.photoRequirement),
-    passportCopyRequirement: optional(rules.passportCopyRequirement),
-  };
-}
-
 export function parsePotentialRegistration(
   potential: PotentialToConvert,
   rules: HajjRegistrationRules & { features: HajjSeasonFeatures },
 ): PotentialParseResult {
-  const relaxed = optionalPhotos(rules);
-  const parsed = parseHajjOrganizerRegistration(
-    bodyOf(potential, relaxed),
-    relaxed,
-    DUTCH_VALIDATION,
-  );
+  const parsed = parseHajjOrganizerRegistration(bodyOf(potential, rules), rules, DUTCH_VALIDATION);
   if (parsed.success) {
     return parsed;
   }

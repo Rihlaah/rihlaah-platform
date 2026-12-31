@@ -148,6 +148,7 @@ describe('the potential of the Demo Travel form', () => {
     fillDetails();
     press('Naar je foto’s');
     await pass();
+    press('Foto’s nu klaarmaken');
     press('Gebruik pasfoto');
     await pass();
     expect(saves().at(-1)).toMatchObject({ photo_path: 'draft/pasfoto' });

@@ -44,6 +44,11 @@ export interface HajjPhotoToolProps {
   fileName?: string;
   /** Tells the caller which screen is open (a crop needs more room than the choice). */
   onStepChange?: (step: PhotoToolStep) => void;
+  /**
+   * Card #861: inside the photo block of the registration form. No card of its own, and an outlined
+   * "Foto kiezen": the only filled button there is the one that sends the form.
+   */
+  isEmbedded?: boolean;
 }
 
 // "Deze foto gebruiken": one press is one hand-over and one download; a second press waits until the
@@ -131,6 +136,10 @@ function CropScreen({
   );
 }
 
+function toolClassName(isEmbedded: boolean): string {
+  return `${isEmbedded ? 'flex-1' : CARD} ph-no-capture flex flex-col gap-4`;
+}
+
 /** One Nusuk photo: Foto kiezen, Bijsnijden, Controle, Opslaan. Everything stays in the browser. */
 export default function HajjPhotoTool({
   kind,
@@ -139,6 +148,7 @@ export default function HajjPhotoTool({
   showDownload,
   fileName = nusukFileName(kind),
   onStepChange,
+  isEmbedded = false,
 }: HajjPhotoToolProps) {
   const flow = useNusukPhotoFlow(kind);
   const { result, step } = flow;
@@ -147,13 +157,16 @@ export default function HajjPhotoTool({
     onStepChange?.(step);
   }, [step, onStepChange]);
   return (
-    <section
-      className={`${CARD} ph-no-capture flex flex-col gap-4`}
-      data-testid={`hajj-photo-tool-${kind}`}
-    >
+    <section className={toolClassName(isEmbedded)} data-testid={`hajj-photo-tool-${kind}`}>
       <PhotoToolSteps current={step} />
       {step === 'choose' && (
-        <PhotoChooseStep kind={kind} error={flow.error} isBusy={flow.isBusy} onPick={flow.choose} />
+        <PhotoChooseStep
+          kind={kind}
+          error={flow.error}
+          isBusy={flow.isBusy}
+          onPick={flow.choose}
+          isEmbedded={isEmbedded}
+        />
       )}
       {step === 'crop' && <CropScreen kind={kind} flow={flow} />}
       {step === 'review' && result && (

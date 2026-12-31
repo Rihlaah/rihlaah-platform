@@ -19,7 +19,7 @@ import { DUTCH_VALIDATION } from '@/lib/validations/hajj-registration-dutch';
 import {
   HAJJ_DRAFT_ID,
   HAJJ_DRAFT_TOKEN,
-  HAJJ_REQUIRED_RULES,
+  HAJJ_PHOTO_RULES,
 } from '../../../../stubs/hajj-registration-payload';
 
 // Card #683 (round 2): the state of the short registration form and how it becomes the payload.
@@ -95,11 +95,7 @@ describe('registration form state', () => {
   });
 
   it('checks the whole form in the order of the fields', () => {
-    const errors = validateRegistrationForm(
-      createEmptyForm(),
-      HAJJ_REQUIRED_RULES,
-      DUTCH_VALIDATION,
-    );
+    const errors = validateRegistrationForm(createEmptyForm(), HAJJ_PHOTO_RULES, DUTCH_VALIDATION);
     expect(Object.keys(errors)).toEqual([
       'first_name',
       'last_name',
@@ -107,8 +103,6 @@ describe('registration form state', () => {
       'email',
       'phone',
       'passport_number',
-      'photo_path',
-      'passport_path',
       'consent',
     ]);
     const complete = withDocumentPath(
@@ -116,7 +110,7 @@ describe('registration form state', () => {
       'passport',
       'q.jpg',
     );
-    expect(validateRegistrationForm(complete, HAJJ_REQUIRED_RULES, DUTCH_VALIDATION)).toEqual({});
+    expect(validateRegistrationForm(complete, HAJJ_PHOTO_RULES, DUTCH_VALIDATION)).toEqual({});
   });
   it('drops a photo path that sits in another draft and keeps the own one', () => {
     const ownPhoto = `drafts/hajj/${HAJJ_DRAFT_ID}/0/pasfoto_1.png`;

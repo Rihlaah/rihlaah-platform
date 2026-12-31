@@ -48,7 +48,6 @@
       "maxPersonsExample": "De hoofdboeker telt mee. Bij {persons} kan men met maximaal {companions} medereizigers aanmelden."
     },
     "requirements": {
-      "required": "Verplicht",
       "optional": "Optioneel",
       "hidden": "Niet vragen"
     },
@@ -1043,8 +1042,6 @@
       "companionNone": "Voor dit seizoen meld je alleen jezelf aan.",
       "technical": "Deze gegevens zijn niet goed doorgekomen. Probeer het opnieuw.",
       "consentRequired": "Geef toestemming om je aanmelding te versturen.",
-      "photoMissing": "Voeg je pasfoto toe.",
-      "passportMissing": "Voeg de foto van je paspoort toe.",
       "documentNotAsked": "Dit document wordt niet gevraagd.",
       "passportAgain": "Voeg de foto van je paspoort opnieuw toe.",
       "photoAgain": "Voeg je pasfoto opnieuw toe.",
@@ -1734,10 +1731,18 @@
         "confirmClear": "Wil je alle ingevulde gegevens van deze aanmelding wissen?"
       },
       "documents": {
-        "title": "Je foto’s voor Nusuk",
-        "intro": "Maak hier je eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt.",
-        "optional": "(optioneel)",
-        "laterHint": "Heb je deze nu niet bij de hand? Dan kun je hem later aan ons geven.",
+        "title": "Maak je foto’s alvast klaar voor Nusuk",
+        "badge": "Optioneel",
+        "intro": "Nusuk vraagt je pasfoto en paspoortkopie in een vast formaat. Wij zetten ze gratis voor je om, zodat je ze straks direct kunt uploaden.",
+        "expand": "Foto’s nu klaarmaken",
+        "collapse": "Inklappen",
+        "oneOfTwo": "Je mag ook één van de twee doen.",
+        "withoutPhotos": "Je kunt je ook zonder foto’s aanmelden.",
+        "unsaved": {
+          "question": "Je foto is nog niet opgeslagen. Toch versturen zonder foto?",
+          "back": "Terug",
+          "send": "Versturen zonder foto"
+        },
         "previewNote": "In de voorbeeldweergave worden geen foto’s verstuurd.",
         "imageAlt": {
           "pasfoto": "Je pasfoto",

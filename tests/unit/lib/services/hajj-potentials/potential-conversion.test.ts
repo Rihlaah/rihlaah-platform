@@ -13,8 +13,8 @@ const PHOTO = `drafts/hajj/${DRAFT}/0/pasfoto_1.png`;
 
 const RULES: HajjRegistrationRules & { features: typeof NO_HAJJ_FEATURES } = {
   maxPersons: 4,
-  passportCopyRequirement: 'required',
-  photoRequirement: 'required',
+  passportCopyRequirement: 'optional',
+  photoRequirement: 'optional',
   features: NO_HAJJ_FEATURES,
   customQuestions: [],
 };
@@ -40,7 +40,7 @@ const parse = (overrides: Record<string, unknown> = {}, rules = RULES) =>
   );
 
 describe('parsePotentialRegistration', () => {
-  it('needs no photo, even when the season requires one', () => {
+  it('needs no photo', () => {
     const result = parse();
 
     expect(result.success && result.data).toMatchObject({
