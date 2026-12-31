@@ -54,11 +54,11 @@ export function toSiteGalleryImageUrls(modalConfig: unknown): string[] {
 }
 
 /**
- * Card #757: the trip's YouTube link as the normalised watch url, or null. It is set per trip
- * (the trip's own override), never inherited from the organisation.
+ * Card #757: the trip's YouTube link as the normalised watch url, or null. Like the photos it
+ * comes from the trip's own dialog settings, else the organisation's.
  */
-export function toSiteVideoUrl(tripModalConfigOverride: unknown): string | null {
-  return readVideoUrl(tripModalConfigOverride);
+export function toSiteVideoUrl(modalConfig: unknown): string | null {
+  return readVideoUrl(modalConfig);
 }
 
 /**
