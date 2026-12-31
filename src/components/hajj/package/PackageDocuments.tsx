@@ -54,7 +54,7 @@ function useDocument(props: PackageDocumentsProps, kind: NusukPhotoKind) {
   };
 }
 
-function DocumentPhoto(props: PackageDocumentsProps & { kind: NusukPhotoKind }) {
+export function DocumentPhoto(props: PackageDocumentsProps & { kind: NusukPhotoKind }) {
   const { kind, travellerNumber } = props;
   const copy = useHajjPackageCopy();
   const { path, file, onUse, hasStored, isAdded, status } = useDocument(props, kind);

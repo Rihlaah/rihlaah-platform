@@ -33,7 +33,8 @@ const PACKAGE_BODY = 'src/lib/services/hajj-package/package-body.ts';
 const PACKAGE_SAVE_SCHEMA = 'src/lib/validations/hajj-package-save.schema.ts';
 const HAJJ_PUBLIC_UI = ['src/components/hajj', 'src/app/(public)/hajj'];
 // Card #768: the `copy` of the package page reads below hajj.public.package.
-const PACKAGE_PAGE_UI = 'src/components/hajj/package/';
+const PACKAGE_PAGE_UI = 'src/components/hajj/package';
+const CELEBRITY_PACKAGE_UI = 'src/components/hajj/package-celebrity';
 
 export const HAJJ_LOOKUPS: Lookup[] = [
   lookup(
@@ -361,6 +362,7 @@ export const HAJJ_LOOKUPS: Lookup[] = [
     propertyValuesOf('src/components/hajj/packages/HajjSeasonTabs.tsx', 'TABS', 'key'),
   ),
   lookup('src/components/hajj/shell/HajjCopy.tsx', 'translate(key)', hajjCopyKeys(), 'hajj.public'),
+  lookup('src/hooks/useHajjPackageCopy.ts', 'translate(path)', packageCopyKeys(), 'hajj.public'),
   lookup(
     'src/components/layout/HajjNavDropdown.tsx',
     'translate(labelKey)',
@@ -380,11 +382,17 @@ function actionKeys(part: string): string[] {
   );
 }
 
+function packageCopyKeys(): string[] {
+  const ui = [PACKAGE_PAGE_UI, CELEBRITY_PACKAGE_UI];
+  return under('package.', matchesIn(ui, /\bcopy\(\s*'([\w.]+)'/g));
+}
+
 function hajjCopyKeys(): string[] {
   const copyCall = /\bcopy\(\s*'([\w.]+)'/g;
   return [
+    // Both package page folders start with the same path; their keys are below `package.`.
     ...matchesIn(HAJJ_PUBLIC_UI, copyCall, PACKAGE_PAGE_UI),
-    ...under('package.', matchesIn([PACKAGE_PAGE_UI], copyCall)),
+    ...packageCopyKeys(),
     ...matchesIn(HAJJ_PUBLIC_UI, /<HajjText\s+id="([\w.]+)"/g),
   ];
 }
