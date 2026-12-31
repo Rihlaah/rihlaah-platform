@@ -15,6 +15,8 @@ interface Row {
 const stored = { rows: [] as Row[], genders: {} as Record<string, unknown> };
 /** The step that fails: 'delete', 'insert', 'gender', 'reasons', 'placed' or 'upsert'. */
 const failing = new Set<string>();
+/** What another organizer saves while this run inserts its rows. */
+const meanwhile: Row[] = [];
 /** The rooms of the hotel that is run; every other room id is in another hotel. */
 const HOTEL_ROOMS = ['r1', 'r2'];
 
@@ -56,6 +58,7 @@ const roomAssignments = {
   }),
   delete: () => deletion([]),
   insert: (rows: Row[]) => {
+    stored.rows.push(...meanwhile.splice(0));
     if (!failing.has('insert')) {
       stored.rows.push(...rows.map((row) => ({ ...row, id: `new-${row.pilgrim_id}` })));
     }
@@ -142,6 +145,7 @@ beforeEach(() => {
   stored.rows = OLD_ROWS.map((row) => ({ ...row }));
   stored.genders = { ...OLD_GENDERS };
   failing.clear();
+  meanwhile.length = 0;
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
@@ -263,5 +267,24 @@ describe('a pilgrim who has a room by now', () => {
     await expect(applyHotelRunPlan(PLAN, 'user-1')).rejects.toThrow('placed');
 
     expect(byId(stored.rows)).toEqual(OLD_ROWS);
+  });
+});
+
+describe('the undo of a rebuild', () => {
+  const otherRunsRow: Row = {
+    id: 'other-ahmed',
+    pilgrim_id: 'ahmed',
+    room_availability_id: 'r1',
+    assigned_by: 'user-2',
+    assigned_at: '2026-02-02T00:00:00+00:00',
+  };
+
+  it('puts no old row back for a pilgrim who has a room here by now', async () => {
+    meanwhile.push(otherRunsRow);
+    failing.add('insert');
+
+    await expect(applyHotelRunPlan(PLAN, 'user-1')).rejects.toThrow('insert');
+
+    expect(byId(stored.rows).map((row) => row.id)).toEqual(['a2', 'a3', 'other-ahmed']);
   });
 });
