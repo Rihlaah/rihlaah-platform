@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { flightRow, packageRow } from '../../stubs/hajj-overview';
+import { AIRLINE_ID, flightRow, packageRow } from '../../stubs/hajj-overview';
 import { createFakeDb, type FakeDb, fakeSupabaseClient } from './fake-site-db';
 import { hajjSeason, hajjTables, SEASON_ID, SEASON_SLUG } from './hajj-fixtures';
 import { ORG_ID, segment, siteRequest } from './site-fixtures';
@@ -18,11 +18,16 @@ vi.mock('@/lib/supabase/admin', () => ({
 const { GET } = await import('@/app/api/sites/v1/hajj/seasons/[seasonSlug]/route');
 
 const PACKAGE_ID = packageRow().id;
+const LOGO = 'https://img.test/ek.png';
 const STORED = { organization_id: ORG_ID, season_id: SEASON_ID, is_active: true };
 
 function useSeason(packagesOn: boolean, rows: object[] = [{ ...packageRow(), ...STORED }]) {
   const season = hajjSeason({ features: { packages: packagesOn } });
-  mocks.db = createFakeDb({ ...hajjTables({ seasons: [season] }), hajj_packages: rows as never });
+  mocks.db = createFakeDb({
+    ...hajjTables({ seasons: [season] }),
+    hajj_packages: rows as never,
+    airlines: [{ id: AIRLINE_ID, image_url: LOGO }],
+  });
 }
 
 async function detail() {
@@ -75,6 +80,7 @@ describe('site API: packages overview of a Hajj season', () => {
             {
               airline: 'Emirates',
               airline_iata: 'EK',
+              airline_image_url: LOGO,
               flight_price: 6208,
               note: null,
               outbound: {
@@ -148,6 +154,20 @@ describe('site API: packages overview of a Hajj season', () => {
     expect(body.packages).toBeNull();
     expect(body.steps.length).toBeGreaterThan(0);
     expect(logged).toHaveBeenCalledWith('[hajj] packages overview read failed', expect.any(Error));
+    logged.mockRestore();
+  });
+
+  // The platform can be live before the backend has `airlines.image_url`.
+  it('answers the packages without logos when the logos cannot be read', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mocks.db!.failing.add('airlines');
+
+    const [flight] = (await detail()).packages.items[0].flights;
+
+    expect(flight.airline).toBe('Emirates');
+    expect(flight.airline_image_url).toBeNull();
+    const packages = mocks.db!.selects.find((select) => select.table === 'hajj_packages');
+    expect(packages?.columns).toContain('airlines(id, name, iata_code)');
     logged.mockRestore();
   });
 });

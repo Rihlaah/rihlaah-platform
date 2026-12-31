@@ -31,7 +31,7 @@ const PUBLIC_COLUMNS = `id, name, category, room_types, start_date, end_date,
   hajj_package_stays(check_in_date, check_out_date, sort_order,
     accommodations(name, stars, image_url, distance_to_mosque_meters, cities(name))),
   hajj_package_flights(flight_price, note, sort_order, ${PRICE_COLUMNS}, ${TIME_COLUMNS},
-    airlines(name, iata_code), ${airportEmbeds('city, iata_code')})`;
+    airlines(id, name, iata_code), ${airportEmbeds('city, iata_code')})`;
 
 const EDITOR_COLUMNS = `start_date, end_date,
   hajj_package_stays(accommodation_id, check_in_date, check_out_date, sort_order,
@@ -62,6 +62,28 @@ export async function listPublicOverviewRows(
     throw failed(error);
   }
   return (data ?? []) as unknown as OverviewPackageRow[];
+}
+
+/**
+ * The logo per airline id. Its own read, never part of the columns above: a backend without
+ * `airlines.image_url` must still answer the packages.
+ */
+export async function listAirlineImages(
+  client: SupabaseClient,
+  airlineIds: string[],
+): Promise<Map<string, string>> {
+  if (airlineIds.length === 0) {
+    return new Map();
+  }
+  const { data, error } = await client
+    .from('airlines')
+    .select('id, image_url')
+    .in('id', airlineIds);
+  if (error) {
+    throw failed(error);
+  }
+  const rows = (data ?? []) as { id: string; image_url: string | null }[];
+  return new Map(rows.flatMap((row) => (row.image_url ? [[row.id, row.image_url]] : [])));
 }
 
 /** One package as its editor shows it, with the signed-in organiser's client. */

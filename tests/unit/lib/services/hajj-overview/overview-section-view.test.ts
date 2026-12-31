@@ -82,7 +82,12 @@ describe('overviewSectionView', () => {
       { label: 'outbound', from: 'AMS 15:40', to: 'MED 04:20', plus: '+1' },
       { label: 'return', from: 'Jeddah 07:20', to: 'AMS', plus: null },
     ]);
-    expect(second.times[0]).toEqual({ airline: 'Emirates', note: 'Onder voorbehoud', legs: [] });
+    expect(second.times[0]).toEqual({
+      airline: 'Emirates',
+      note: 'Onder voorbehoud',
+      legs: [],
+      logo: null,
+    });
   });
 
   it('shows a dash for what a package does not have', () => {

@@ -475,3 +475,30 @@
     align-items: start;
   }
 }
+
+/* The airline logo left of its name. Without a logo there is no element and nothing changes. */
+.hajj-packages__airline {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  vertical-align: middle;
+}
+.hajj-packages__airline img {
+  flex: none;
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+/* Stacked rows: with logos every airline has a line of its own. */
+@media (max-width: 1023px) {
+  .hajj-packages__names:has(img) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .hajj-packages__names:has(img) > span + span::before {
+    content: none;
+  }
+}

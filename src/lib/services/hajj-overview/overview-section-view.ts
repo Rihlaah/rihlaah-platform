@@ -64,6 +64,11 @@ export interface OverviewPriceView {
   from: boolean;
 }
 
+export interface OverviewAirlineView {
+  name: string;
+  logo: string | null;
+}
+
 export interface OverviewItemView {
   id: string;
   prefix: string;
@@ -71,10 +76,10 @@ export interface OverviewItemView {
   pill: { tone: PillTone; text: string } | null;
   period: string;
   hotels: string[];
-  airlines: string[];
+  airlines: OverviewAirlineView[];
   prices: OverviewPriceView[];
   stays: { city: string; hotel: string; dates: string }[];
-  times: { airline: string; note: string | null; legs: OverviewLegView[] }[];
+  times: { airline: string; logo: string | null; note: string | null; legs: OverviewLegView[] }[];
   columns: { heading: string; flightPrice: string | null }[];
   rows: { room: HajjRoomType; label: string; cells: (string | null)[] }[];
 }
@@ -158,6 +163,7 @@ function legsOf(flight: HajjOverviewFlight, translate: Translate): OverviewLegVi
 function timesOf(flights: HajjOverviewFlight[], translate: Translate): OverviewItemView['times'] {
   const times = flights.map((flight) => ({
     airline: flight.airline,
+    logo: flight.airlineImageUrl,
     note: flight.note,
     legs: legsOf(flight, translate),
   }));
@@ -212,7 +218,10 @@ function itemView(item: HajjOverviewPackage, context: BuildContext): OverviewIte
     pill: pillOf(item.category),
     period: formatCalendarSpan(period, context.locale, context.year) || MISSING,
     hotels: context.cities.map((city) => hotelsIn(item, city)),
-    airlines: item.flights.map((flight) => flight.airline),
+    airlines: item.flights.map((flight) => ({
+      name: flight.airline,
+      logo: flight.airlineImageUrl,
+    })),
     prices: context.roomTypes.map((room) => priceOf(item.flights, room, context)),
     stays: staysOf(item, context),
     times: timesOf(item.flights, context.translate),

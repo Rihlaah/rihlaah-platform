@@ -843,6 +843,7 @@ Response `200`:
           {
             "airline": "Emirates",
             "airline_iata": "EK",
+            "airline_image_url": null,
             "flight_price": 6208,
             "note": null,
             "outbound": {
@@ -883,9 +884,10 @@ Response `200`:
     `YYYY-MM-DD`.
   - `items[].flights`: one per airline option. `outbound` / `return` are `null` when nothing is known. Times are
     `HH:MM`, the clock time at the airport; `arrival_day_offset` is the number of days after departure (0 to 2).
-    `prices` has only the room types with a price.
+    `prices` has only the room types with a price. `airline_image_url` is the airline's logo (a public URL of a
+    small square image) to show left of `airline`; `null` when there is none, then show the name alone.
   - Every field that can be unknown (`category`, the dates, `stars`, `image_url`, `distance_to_mosque_meters`,
-    `airline_iata`, `flight_price`, `note` and the members of a flight way) is nullable.
+    `airline_iata`, `airline_image_url`, `flight_price`, `note` and the members of a flight way) is nullable.
 - `content.team`: shown while `season.features.team` is on; both lists are empty when nothing is filled in.
 - `steps[].place`: `organization` | `nusuk` | `wait`. `steps[].cta.target`: `photo_tool` (link to
   `{base_path}#<photo step anchor>` on the site), `status` or `url` (then `url` is set). `cta` and every field

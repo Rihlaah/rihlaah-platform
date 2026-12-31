@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { ChevronDown } from 'lucide-react';
 
+import AirlineName from './AirlineName';
 import PackageDetail from './PackageDetail';
 import PackageRowPrice from './PackageRowPrice';
 
@@ -51,7 +52,11 @@ function RowCells({ item, cities }: { item: OverviewItemView; cities: string[] }
         <span className="hajj-packages__label">{translate('flight')} </span>
         <span className="hajj-packages__names">
           {item.airlines.length > 0
-            ? item.airlines.map((airline, index) => <span key={index}>{airline}</span>)
+            ? item.airlines.map((airline, index) => (
+                <span key={index}>
+                  <AirlineName airline={airline} />
+                </span>
+              ))
             : '–'}
         </span>
       </span>

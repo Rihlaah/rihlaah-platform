@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import PackagesOverviewSection from '@/components/hajj/packages-overview/PackagesOverviewSection';
 
-import { OVERVIEW } from '../../../stubs/hajj-overview-view';
+import { OVERVIEW, PACKAGE_201 } from '../../../stubs/hajj-overview-view';
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
 // "Hadjpakketten" on the public Hajj page: a comparison table with a room type switch, sorting and
@@ -106,5 +106,33 @@ describe('PackagesOverviewSection', () => {
     expect(within(table).getByRole('columnheader', { name: /Prijs Emirates/ })).toBeInTheDocument();
     expect(within(table).getByRole('rowheader', { name: '2-persoonskamer' })).toBeInTheDocument();
     expect(within(table).getAllByText('Niet beschikbaar').length).toBeGreaterThan(0);
+  });
+
+  it('shows the logo left of the name of an airline that has one', () => {
+    const [emirates, egyptair] = PACKAGE_201.flights;
+    const flights = [{ ...emirates, airlineImageUrl: 'https://img.test/ek.png' }, { ...egyptair }];
+    const overview = { ...OVERVIEW, items: [{ ...PACKAGE_201, flights }] };
+    render(<PackagesOverviewSection overview={overview} year="2027" />, { wrapper });
+
+    const logos = [...document.querySelectorAll('.hajj-packages__airline img')];
+
+    // The row, the "Vlucht" detail and the flight times heading (that one needs a note or times).
+    expect(logos).toHaveLength(3);
+    for (const logo of logos) {
+      expect(logo).toHaveAttribute('src', 'https://img.test/ek.png');
+      expect(logo).toHaveAttribute('alt', '');
+      expect(logo).toHaveAttribute('loading', 'lazy');
+      expect(logo).toHaveAttribute('width', '22');
+      expect(logo).toHaveAttribute('height', '22');
+      expect(logo.parentElement).toHaveTextContent('Emirates');
+    }
+  });
+
+  it('shows the name alone, without any image, for an airline without a logo', () => {
+    render(section, { wrapper });
+
+    expect(document.querySelector('img')).toBeNull();
+    expect(document.querySelector('.hajj-packages__airline')).toBeNull();
+    expect(screen.getByText('Emirates · EgyptAir')).toBeInTheDocument();
   });
 });

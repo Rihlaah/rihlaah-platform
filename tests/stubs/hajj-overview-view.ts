@@ -23,6 +23,7 @@ function flight(airline: string, overrides: Partial<HajjOverviewFlight>): HajjOv
   return {
     airline,
     airlineIata: null,
+    airlineImageUrl: null,
     flightPrice: null,
     note: null,
     outbound: null,

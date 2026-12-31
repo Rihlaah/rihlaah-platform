@@ -7,6 +7,8 @@ import type {
 // Rows of the packages overview as PostgREST returns them (the data of package 201 of the
 // Celebrity Hajj price list: two airlines).
 
+export const AIRLINE_ID = 'bbbbbbbb-1111-4111-8111-000000000001';
+
 export function stayRow(
   city: string,
   hotel: string,
@@ -42,7 +44,7 @@ export function flightRow(overrides: Partial<OverviewFlightRow> = {}): OverviewF
     return_departure_time: '07:50:00',
     return_arrival_time: '20:00:00',
     return_arrival_day_offset: 0,
-    airlines: { name: 'Emirates', iata_code: 'EK' },
+    airlines: { id: AIRLINE_ID, name: 'Emirates', iata_code: 'EK' },
     outbound_departure_airport: { city: 'Amsterdam', iata_code: 'AMS' },
     outbound_arrival_airport: { city: 'Medina', iata_code: 'MED' },
     return_departure_airport: { city: 'Jeddah', iata_code: 'JED' },

@@ -1,6 +1,9 @@
 'use client';
 
+import { Fragment } from 'react';
 import { useTranslations } from 'next-intl';
+
+import AirlineName from './AirlineName';
 
 import type {
   OverviewItemView,
@@ -33,7 +36,11 @@ function FlightTimes({ times }: { times: OverviewItemView['times'] }) {
       <dd className="hajj-packages__times">
         {times.map((flight, index) => (
           <div key={index} className="hajj-packages__flight">
-            {times.length > 1 && <strong>{flight.airline}</strong>}
+            {times.length > 1 && (
+              <strong>
+                <AirlineName airline={{ name: flight.airline, logo: flight.logo }} />
+              </strong>
+            )}
             {flight.legs.map((leg) => (
               <Leg key={leg.label} leg={leg} />
             ))}
@@ -62,7 +69,14 @@ export default function PackageFacts({ item }: { item: OverviewItemView }) {
         <div>
           <dt>{translate('flight')}</dt>
           <dd>
-            <b>{item.airlines.join(' · ')}</b>
+            <b>
+              {item.airlines.map((airline, index) => (
+                <Fragment key={index}>
+                  {index > 0 && ' · '}
+                  <AirlineName airline={airline} />
+                </Fragment>
+              ))}
+            </b>
           </dd>
         </div>
       )}
