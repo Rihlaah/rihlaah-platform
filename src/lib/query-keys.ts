@@ -93,6 +93,8 @@ export const queryKeys = {
     invoices: (bookingId: string) => ['bookings', 'detail', bookingId, 'invoices'] as const,
     payments: (bookingId: string) => ['bookings', 'detail', bookingId, 'payments'] as const,
     extras: (bookingId: string) => ['bookings', 'detail', bookingId, 'extras'] as const,
+    linkable: (bookingId: string, query: string) =>
+      ['bookings', 'detail', bookingId, 'linkable', query] as const,
   },
 
   organizations: {
