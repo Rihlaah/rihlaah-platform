@@ -278,6 +278,15 @@
       "refundInProgress": "Refund",
       "refundQueued": "Waiting for balance at Mollie",
       "unknown": "-"
+    },
+    "rooms": {
+      "errors": {
+        "TRIP_ARCHIVED": "This trip is archived. The room allocation can no longer be changed.",
+        "FORBIDDEN": "You do not have access to change this room allocation.",
+        "ROOM_CHOICE_FULL": "This room is already full. Choose another room.",
+        "ROOM_CHOICE_INVALID": "This room choice is no longer correct. Choose a room again.",
+        "INTERNAL": "Saving the room allocation failed. Try again."
+      }
     }
   },
   "actions": {

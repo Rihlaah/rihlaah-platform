@@ -278,6 +278,15 @@
       "refundInProgress": "Terugbetaling",
       "refundQueued": "Wacht op saldo bij Mollie",
       "unknown": "-"
+    },
+    "rooms": {
+      "errors": {
+        "TRIP_ARCHIVED": "Deze reis is gearchiveerd. De kamerverdeling kan niet meer worden gewijzigd.",
+        "FORBIDDEN": "Je hebt geen toegang om deze kamerverdeling te wijzigen.",
+        "ROOM_CHOICE_FULL": "Deze kamer is al vol. Kies een andere kamer.",
+        "ROOM_CHOICE_INVALID": "Deze kamerkeuze klopt niet meer. Kies opnieuw een kamer.",
+        "INTERNAL": "Opslaan van de kamerverdeling is mislukt. Probeer het opnieuw."
+      }
     }
   },
   "actions": {
