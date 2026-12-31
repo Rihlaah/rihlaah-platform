@@ -5,7 +5,7 @@ import {
   type HeroRotation,
   nextRotation,
   startRotation,
-} from '@/components/hajj/landing/hero-rotation';
+} from '@/lib/utils/hajj-hero-rotation';
 
 const POOL = 7;
 
