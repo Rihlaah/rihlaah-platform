@@ -2,6 +2,7 @@ import { isTripArchived } from '@/lib/helpers/trip-archive';
 import { TripArchivedError } from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 
+import type { RoomAssignmentRunMode } from '@/lib/services/room-assignment/types';
 import type { RoomAssignment, RoomAvailability, RoomTypeCount } from '@/lib/types';
 
 // ============================================
@@ -1050,7 +1051,11 @@ export const roomAssignmentService = {
     );
   },
 
-  async performAutomaticAssignment(accommodationId: string, tripId: string) {
+  async performAutomaticAssignment(
+    accommodationId: string,
+    tripId: string,
+    mode?: RoomAssignmentRunMode,
+  ) {
     try {
       // Call the server action so the underlying admin-client logic
       // executes on the server. A dynamic import from this client-bound
@@ -1058,7 +1063,7 @@ export const roomAssignmentService = {
       // where SUPABASE_SERVICE_ROLE_KEY is undefined. The action resolves
       // the caller (and `assigned_by`) from the session itself (card #283).
       const { runAutomaticRoomAssignment } = await import('@/lib/actions/room-assignment');
-      return await runAutomaticRoomAssignment(accommodationId, tripId);
+      return await runAutomaticRoomAssignment(accommodationId, tripId, mode);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
       throw new Error(`Automatic room assignment failed: ${message}`, { cause: error });

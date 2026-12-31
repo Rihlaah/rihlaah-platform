@@ -77,6 +77,15 @@ describe('useRoomManagement for one hotel of a stay', () => {
     expect(result.current.state.upgradeStay?.stayId).toBe('voco');
   });
 
+  it.each(['unplaced_only', 'rebuild'] as const)('runs the hotel in the mode %s', async (mode) => {
+    mocks.run.mockResolvedValue({ success: true, errors: [] });
+    const result = await renderHotel('addr');
+
+    await act(() => result.current.handlers.handleStartRoomAssignment(mode));
+
+    expect(mocks.run).toHaveBeenLastCalledWith(['addr', 'trip-1', mode]);
+  });
+
   it('keeps the error of a failed run when the rooms reload', async () => {
     mocks.run.mockResolvedValue({ success: false, errors: ['Kapot.'] });
     const result = await renderHotel('addr');

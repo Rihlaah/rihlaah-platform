@@ -26,6 +26,7 @@ import { loadStayScope, unplacedPilgrims } from './stay-scope';
 
 import type { RoomRemovalRoom } from '@/lib/helpers/room-removal-message';
 import type { UpgradeStay } from '@/lib/services/room-assignment/hotel-stays';
+import type { RoomAssignmentRunMode } from '@/lib/services/room-assignment/types';
 import type {
   Pilgrim,
   RoomAvailability,
@@ -376,7 +377,7 @@ export interface RoomManagementHandlers {
   handleCancelAvailability: () => void;
   handleAddRoomType: () => void;
   handleRoomTypeChange: (index: number, field: RoomTypeField, value: string) => void;
-  handleStartRoomAssignment: () => Promise<void>;
+  handleStartRoomAssignment: (mode?: RoomAssignmentRunMode) => Promise<void>;
   handleCancelRoomAssignment: () => void;
   handleConfirmRoomRemoval: () => Promise<void>;
   handleCancelRoomRemoval: () => Promise<void>;
@@ -617,7 +618,7 @@ export function useRoomManagement(
     setRoomTypes(updated);
   };
 
-  const handleStartRoomAssignment = async () => {
+  const handleStartRoomAssignment = async (mode?: RoomAssignmentRunMode) => {
     if (!user?.id) {
       setError(translate('userNotFound'));
       return;
@@ -629,7 +630,7 @@ export function useRoomManagement(
     setIsAssigningRooms(true);
     setError('');
     try {
-      const result = await automaticRoomAssignment.mutateAsync([accommodationId, tripId]);
+      const result = await automaticRoomAssignment.mutateAsync([accommodationId, tripId, mode]);
       if (result.success) {
         if (typeof window !== 'undefined') {
           sessionStorage.removeItem('roomRemovalLog');
