@@ -1,3 +1,5 @@
+import { toSitePackagesOverview } from '@/lib/services/hajj-overview/site-packages-view';
+
 import type { HajjSeasonContent, HajjStep, PublicHajjSeasonView } from '@/lib/types/hajj';
 
 // Card #756: the public season view (buildPublicHajjSeasonView) in the site API's snake_case,
@@ -97,5 +99,6 @@ export function toSiteHajjSeasonView(view: PublicHajjSeasonView, seasonUrl: stri
     steps: view.steps.map(toSiteStep),
     base_path: view.basePath,
     season_url: seasonUrl,
+    packages: toSitePackagesOverview(view.packages),
   };
 }

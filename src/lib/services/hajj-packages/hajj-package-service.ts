@@ -79,7 +79,8 @@ async function openSeason(request: SeasonPackagesRequest): Promise<OpenedSeason>
   return { client, scope: { organizationId, seasonId } };
 }
 
-async function openPackage(request: PackageRequest) {
+/** The signed-in client and the package of the caller's own season, or not found. */
+export async function openPackage(request: PackageRequest) {
   const { client, scope } = await openSeason(request);
   const target: PackageTarget = { ...scope, packageId: request.packageId };
   if (!UUID_PATTERN.test(target.packageId) || !(await findPackageRow(client, target))) {

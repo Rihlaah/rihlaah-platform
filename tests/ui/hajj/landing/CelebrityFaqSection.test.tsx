@@ -76,10 +76,17 @@ describe('Celebrity Hajj FAQ section', () => {
 
     CELEBRITY_FAQ_TOPICS.forEach(({ id, title, questions }) => {
       const link = topicList.getByRole('link', { name: `${title} ${questions.length} vragen` });
-      expect(link).toHaveAttribute('href', `#${id}`);
-      const topic = document.getElementById(id);
+      const anchor = id === 'pakketten' ? 'faq-pakketten' : id;
+      expect(link).toHaveAttribute('href', `#${anchor}`);
+      const topic = document.getElementById(anchor);
       questions.forEach((item) => expect(topic).toHaveTextContent(item.question));
     });
+  });
+
+  it('leaves #pakketten to the packages overview', async () => {
+    await renderLanding('celebrity-holidays-hajj');
+
+    expect(document.getElementById('pakketten')).toBeNull();
   });
 
   it('starts with only the first answer open and toggles by keyboard', async () => {

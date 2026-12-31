@@ -73,7 +73,8 @@ function render(checkoutTemplate: string | null, isPrivate: boolean) {
   );
   const names = elements.map((element) => (element.type as { name?: string }).name ?? element.type);
   const frame = elements.find((element) => element.props['data-hajj-skin']);
-  return { names, frame };
+  const header = elements.find((element) => element.props.org);
+  return { names, frame, header };
 }
 
 describe.each([
@@ -92,6 +93,15 @@ describe.each([
   it('loads no analytics or tracker, which the season page does', () => {
     expect(render(template, false).names).toContain('HajjPageTrackers');
     expect(render(template, true).names).not.toContain('HajjPageTrackers');
+  });
+});
+
+describe('the header of the Celebrity skin', () => {
+  it('knows the season page from the private package page', () => {
+    const template = 'celebrity-holidays-hajj';
+
+    expect(render(template, false).header?.props.isHajjSeasonPage).toBe(true);
+    expect(render(template, true).header?.props.isHajjSeasonPage).toBe(false);
   });
 });
 

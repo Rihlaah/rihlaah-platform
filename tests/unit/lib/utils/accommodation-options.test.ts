@@ -4,6 +4,7 @@ import {
   accommodationLinkPayload,
   cityOptions,
   findCityIdByName,
+  hotelIdOptions,
   hotelOptions,
   stayHotelImageUrl,
 } from '@/lib/utils/accommodation-options';
@@ -254,5 +255,27 @@ describe('stayHotelImageUrl', () => {
     const free = { city: 'Mekka', hotel_name: 'Eigen hotel' };
     expect(stayHotelImageUrl({ accommodations: [noImage], cities, stay: linked })).toBeNull();
     expect(stayHotelImageUrl({ accommodations: [hotel], cities, stay: free })).toBeNull();
+  });
+});
+
+describe('hotelIdOptions', () => {
+  const hotel = (id: string, name: string, cityId: string) =>
+    ({ id, name, city_id: cityId }) as Accommodation;
+  const accommodations = [hotel('2', 'Voco', 'mekka'), hotel('1', 'Anjum', 'mekka')];
+
+  it('lists the hotels of one city by name, keyed on their id', () => {
+    expect(hotelIdOptions({ accommodations, cityId: 'mekka' })).toEqual([
+      { value: '1', label: 'Anjum' },
+      { value: '2', label: 'Voco' },
+    ]);
+    expect(hotelIdOptions({ accommodations, cityId: '' })).toEqual([]);
+  });
+
+  it('keeps the chosen hotel when it is no longer in the list', () => {
+    const current = { id: '9', label: 'Oud Hotel' };
+
+    expect(hotelIdOptions({ accommodations, cityId: 'medina', current })).toEqual([
+      { value: '9', label: 'Oud Hotel' },
+    ]);
   });
 });

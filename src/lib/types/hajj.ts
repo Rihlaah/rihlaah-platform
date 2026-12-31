@@ -1,6 +1,8 @@
 // Public Hajj information page (card #683). Hand-written: the repository has no
-// generated database types. Nothing here carries a database id.
+// generated database types. Nothing here carries a database id, apart from the ids of the listed
+// packages (anchors on the page).
 
+import type { HajjPackagesOverview } from './hajj-packages-overview';
 import type { HajjSeasonFeatures } from './hajj-season-features';
 
 export type HajjSeasonStatus = 'draft' | 'published' | 'archived';
@@ -185,4 +187,7 @@ export interface PublicHajjSeasonView {
   // on a custom domain or behind a proxy, /hadj/<org>/<season> elsewhere.
   basePath: string;
   isPreview: boolean;
+  // The packages overview ("Hadjpakketten"); null when the season does not show it, or has nothing
+  // to show.
+  packages: HajjPackagesOverview | null;
 }

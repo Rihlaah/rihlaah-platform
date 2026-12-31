@@ -67,13 +67,23 @@ function PackageDetails({ item }: { item: HajjPackage }) {
   );
 }
 
+interface RowProps {
+  item: HajjPackage;
+  actions: HajjPackageActions;
+  /** Opens the hotels, flights and prices of this package. */
+  onOverview: () => void;
+}
+
 // A package that registrations chose can only be deactivated, never deleted.
-function PackageButtons({ item, actions }: { item: HajjPackage; actions: HajjPackageActions }) {
+function PackageButtons({ item, actions, onOverview }: RowProps) {
   const translate = useTranslations('hajjSeasons.packages.actions');
   return (
     <div className="flex flex-wrap gap-2">
       <button type="button" className={ACTION_CLASS} onClick={() => actions.open(item.id)}>
         {translate('edit')}
+      </button>
+      <button type="button" className={ACTION_CLASS} onClick={onOverview}>
+        {translate('overview')}
       </button>
       <button
         type="button"
@@ -96,13 +106,8 @@ function PackageButtons({ item, actions }: { item: HajjPackage; actions: HajjPac
   );
 }
 
-export default function HajjPackageRow({
-  item,
-  actions,
-}: {
-  item: HajjPackage;
-  actions: HajjPackageActions;
-}) {
+export default function HajjPackageRow(props: RowProps) {
+  const { item } = props;
   const translate = useTranslations('hajjSeasons.packages');
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-gray-200 bg-white p-5">
@@ -120,7 +125,7 @@ export default function HajjPackageRow({
         </span>
       </div>
       <PackageDetails item={item} />
-      <PackageButtons item={item} actions={actions} />
+      <PackageButtons {...props} />
     </div>
   );
 }
