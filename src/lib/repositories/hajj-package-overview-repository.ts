@@ -1,5 +1,11 @@
-import type { PackageScope } from './hajj-package-repository';
+import { HajjPackageRepositoryError } from '@/lib/services/hajj-packages/hajj-package-errors';
+
+import type { PackageScope, PackageTarget } from './hajj-package-repository';
 import type { OverviewPackageRow } from '@/lib/services/hajj-overview/overview-rows';
+import type {
+  EditorOverviewRow,
+  OverviewSaveArgs,
+} from '@/lib/services/hajj-overview-editor/overview-editor-rows';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // The hotels, flights and prices of the packages of a Hajj season. These are queries of their own
@@ -27,8 +33,16 @@ const PUBLIC_COLUMNS = `id, name, category, room_types, start_date, end_date,
   hajj_package_flights(flight_price, note, sort_order, ${PRICE_COLUMNS}, ${TIME_COLUMNS},
     airlines(name, iata_code), ${airportEmbeds('city, iata_code')})`;
 
-function failed(error: { message: string }): Error {
-  return new Error(`packages overview read failed: ${error.message}`);
+const EDITOR_COLUMNS = `start_date, end_date,
+  hajj_package_stays(accommodation_id, check_in_date, check_out_date, sort_order,
+    accommodations(name, city_id)),
+  hajj_package_flights(airline_id, flight_price, note, sort_order, ${PRICE_COLUMNS},
+    outbound_departure_airport_id, outbound_arrival_airport_id,
+    return_departure_airport_id, return_arrival_airport_id, ${TIME_COLUMNS},
+    airlines(name), ${airportEmbeds('city, name')})`;
+
+function failed(error: { code?: string; message: string }): HajjPackageRepositoryError {
+  return new HajjPackageRepositoryError(error.code ?? '', error.message);
 }
 
 /** The active packages of a season with their stays and flights, in the order of the page. */
@@ -48,4 +62,37 @@ export async function listPublicOverviewRows(
     throw failed(error);
   }
   return (data ?? []) as unknown as OverviewPackageRow[];
+}
+
+/** One package as its editor shows it, with the signed-in organiser's client. */
+export async function findEditorOverviewRow(
+  client: SupabaseClient,
+  target: PackageTarget,
+): Promise<EditorOverviewRow | null> {
+  const { data, error } = await client
+    .from('hajj_packages')
+    .select(EDITOR_COLUMNS)
+    .eq('organization_id', target.organizationId)
+    .eq('season_id', target.seasonId)
+    .eq('id', target.packageId)
+    .maybeSingle();
+  if (error) {
+    throw failed(error);
+  }
+  return data as unknown as EditorOverviewRow | null;
+}
+
+/** Replaces period, stays and flights in one transaction. */
+export async function saveOverview(
+  client: SupabaseClient,
+  packageId: string,
+  args: OverviewSaveArgs,
+): Promise<void> {
+  const { error } = await client.rpc('rpc_save_hajj_package_overview', {
+    p_package_id: packageId,
+    ...args,
+  });
+  if (error) {
+    throw failed(error);
+  }
 }

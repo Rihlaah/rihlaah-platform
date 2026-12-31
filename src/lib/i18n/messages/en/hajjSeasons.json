@@ -85,6 +85,27 @@
       "noPermission": "You do not have permission to change packages.",
       "tripInvalid": "This trip is not a Hajj trip of your organisation. Choose another trip.",
       "inUse": "This package cannot be deleted because there are registrations for it. Deactivate the package."
+    },
+    "overview": {
+      "validation": {
+        "hotel": "Choose a hotel.",
+        "airline": "Choose an airline.",
+        "airport": "Choose an airport from the list.",
+        "date": "Enter a valid date.",
+        "dateOrder": "The end date cannot be before the start date.",
+        "time": "Enter a time as hh:mm.",
+        "dayOffset": "Choose how many days later you arrive: 0, 1 or 2.",
+        "amount": "Enter an amount, for example 36,503.74.",
+        "note": "The note cannot be longer than 200 characters.",
+        "tooManyStays": "A package has at most 6 hotel stays.",
+        "tooManyFlights": "A package has at most 4 flight options."
+      },
+      "api": {
+        "hotelGone": "A chosen hotel no longer exists. Choose another hotel.",
+        "airlineGone": "A chosen airline no longer exists. Choose another one.",
+        "airportGone": "A chosen airport no longer exists. Choose another one.",
+        "invalid": "Saving failed: the data is not valid. Reload the page and try again."
+      }
     }
   },
   "delete": {
