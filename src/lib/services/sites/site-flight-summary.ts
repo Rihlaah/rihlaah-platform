@@ -19,6 +19,7 @@ export interface SiteFlightSummary {
   stopover_cities: string[];
   airline: string | null;
   airline_iata: string | null;
+  airline_image_url: string | null;
 }
 
 export interface SiteFlightsSummary {
@@ -73,6 +74,7 @@ function toDirectionSummary(unorderedLegs: SiteFlightRow[]): SiteFlightSummary {
     stopover_cities: stopoverCitiesOf(legs),
     airline: first.airline ?? null,
     airline_iata: first.airline_ref?.iata_code ?? null,
+    airline_image_url: first.airline_ref?.image_url ?? null,
   };
 }
 
