@@ -159,13 +159,3 @@ export function useCopyRoomData(context: RoomWriteContext) {
     onSuccess: () => invalidateRoomWrite(queryClient, context),
   });
 }
-
-/** Run automatic room assignment (delegates to runAutomaticRoomAssignment). */
-export function useAutomaticRoomAssignment(context: RoomWriteContext) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (args: Parameters<typeof roomAssignmentService.performAutomaticAssignment>) =>
-      roomAssignmentService.performAutomaticAssignment(...args),
-    onSuccess: () => invalidateRoomWrite(queryClient, context),
-  });
-}
