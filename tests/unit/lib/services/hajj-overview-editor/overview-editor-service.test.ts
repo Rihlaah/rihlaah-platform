@@ -70,14 +70,14 @@ const ROW = {
       check_in_date: '2027-05-09',
       check_out_date: null,
       sort_order: 1,
-      accommodations: { name: 'Voco', city_id: 'mekka' },
+      accommodations: { name: 'Voco', city_id: 'mekka', cities: { name: 'Mekka' } },
     },
     {
       accommodation_id: HOTEL,
       check_in_date: null,
       check_out_date: null,
       sort_order: 0,
-      accommodations: { name: 'Novotel', city_id: 'medina' },
+      accommodations: { name: 'Novotel', city_id: 'medina', cities: { name: 'Medina' } },
     },
   ],
   hajj_package_flights: [
@@ -148,9 +148,9 @@ describe('getHajjPackageOverview', () => {
 
     expect(mocks.findEditorOverviewRow).toHaveBeenCalledWith(USER_CLIENT, TARGET);
     expect(overview.startDate).toBe('2027-05-05');
-    expect(overview.stays.map((stay) => [stay.hotelName, stay.cityId])).toEqual([
-      ['Novotel', 'medina'],
-      ['Voco', 'mekka'],
+    expect(overview.stays.map((stay) => [stay.hotelName, stay.cityId, stay.cityName])).toEqual([
+      ['Novotel', 'medina', 'Medina'],
+      ['Voco', 'mekka', 'Mekka'],
     ]);
     expect(overview.flights[0]).toMatchObject({
       airlineId: AIRLINE,
