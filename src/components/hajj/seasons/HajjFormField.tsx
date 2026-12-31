@@ -40,17 +40,22 @@ function inputClass(errors?: string[]): string {
 interface TextFieldProps extends Omit<FieldFrameProps, 'children'> {
   value: string;
   onChange: (value: string) => void;
-  type?: 'text' | 'number' | 'date' | 'datetime-local' | 'url' | 'tel';
+  type?: 'text' | 'number' | 'date' | 'datetime-local' | 'time' | 'url' | 'tel';
+  /** A text input for an amount: a numeric keyboard, left to right. */
+  inputMode?: 'decimal';
 }
 
 // Numbers, dates, links and phone numbers read left to right in every language.
-export function HajjTextField({ value, onChange, type = 'text', ...frame }: TextFieldProps) {
+export function HajjTextField(props: TextFieldProps) {
+  const { value, onChange, type = 'text', inputMode, ...frame } = props;
+  const isWords = type === 'text' && !inputMode;
   return (
     <FieldFrame {...frame}>
       <input
         id={frame.id}
         type={type}
-        dir={type === 'text' ? undefined : 'ltr'}
+        inputMode={inputMode}
+        dir={isWords ? undefined : 'ltr'}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={frame.errors?.length ? true : undefined}
