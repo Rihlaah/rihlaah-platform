@@ -53,5 +53,5 @@ export function unchosenWithLinkState(
 
 /** One booked room without a linked booking has nothing to stay close to. */
 export function showsRoomsPart(roomCount: number, linkedBookingCount: number): boolean {
-  return roomCount > 1 || (roomCount === 1 && linkedBookingCount > 0);
+  return roomCount > 1 || linkedBookingCount > 0;
 }
