@@ -439,7 +439,9 @@
       "personsCountMismatch": "Het aantal ingevulde reizigers komt niet overeen met deze link. Laad de pagina opnieuw.",
       "tokenUnusable": "Deze link is verlopen of al gebruikt. Neem contact op met uw reisorganisatie.",
       "pilgrimCountMismatch": "Het aantal pelgrims komt niet overeen met uw boeking. Ververs de pagina en probeer het opnieuw.",
-      "roomTypeMismatch": "Het kamertype komt niet overeen met uw boeking. Neem contact op met uw reisorganisatie."
+      "roomTypeMismatch": "Het kamertype komt niet overeen met uw boeking. Neem contact op met uw reisorganisatie.",
+      "roomChoiceFull": "Deze kamer is al vol. Kies een andere kamer.",
+      "roomChoiceInvalid": "Deze kamerkeuze klopt niet meer. Kies opnieuw een kamer."
     },
     "fields": {
       "emergencyName": "Naam *",
@@ -546,7 +548,9 @@
     "rooms": {
       "title": "Wie slaapt in welke kamer?",
       "sameRoom": "Zelfde kamer als {name}",
-      "select": "Selecteer kamer..."
+      "select": "Selecteer kamer...",
+      "option": "Kamer {number} ({type})",
+      "required": "Kies een kamer voor: {names}."
     },
     "form": {
       "pilgrimFallback": "Pelgrim {number}",

@@ -278,6 +278,67 @@
       "refundInProgress": "Refund",
       "refundQueued": "Waiting for balance at Mollie",
       "unknown": "-"
+    },
+    "rooms": {
+      "title": "Room allocation",
+      "movesNobody": "A changed choice does not move anyone who already has a room. That only happens when you choose 'Redo everything' in the room assignment.",
+      "room": "Room {number} ({type})",
+      "places": "Places taken: {used} of {places}",
+      "unchosen": "No room chosen yet",
+      "noChoice": "No choice",
+      "noRoomType": "No room type known yet, so you cannot choose a room here.",
+      "sameRoom": "Same room as {name}",
+      "mainBooker": "the main booker",
+      "unnamed": "Pilgrim {number}",
+      "save": "Save room allocation",
+      "saving": "Saving...",
+      "saved": "Room allocation saved.",
+      "errors": {
+        "TRIP_ARCHIVED": "This trip is archived. The room allocation can no longer be changed.",
+        "FORBIDDEN": "You do not have access to change this room allocation.",
+        "ROOM_CHOICE_FULL": "This room is already full. Choose another room.",
+        "ROOM_CHOICE_INVALID": "This room choice is no longer correct. Choose a room again.",
+        "INTERNAL": "Saving the room allocation failed. Try again."
+      }
+    },
+    "roomLinks": {
+      "title": "Rooms together",
+      "explanation": "These rooms will be close to each other. Linked bookings do not share a room.",
+      "roomsTitle": "Rooms of this booking",
+      "unchosen": "No room chosen yet",
+      "emptyRoom": "Nobody has chosen this room yet.",
+      "unlinkedBadge": "Unlinked",
+      "unlinkRoom": "Unlink",
+      "unlinkRoomNamed": "Unlink: {name}",
+      "linkRoomAgain": "Link again",
+      "linkRoomAgainNamed": "Link again: {name}",
+      "linkedTitle": "Linked bookings",
+      "noLinked": "No linked bookings yet.",
+      "bookingLine": "{number} - {name}",
+      "noName": "name unknown",
+      "unlinkBooking": "Remove link",
+      "unlinkBookingNamed": "Remove link: booking {number} ({name})",
+      "unlinkSelf": "Remove this booking from the group",
+      "searchTitle": "Link a booking",
+      "searchLabel": "Search a booking by name or booking number",
+      "searching": "Searching bookings...",
+      "searchFailed": "Searching failed. Try again.",
+      "results": "{count, plural, =0 {No bookings found.} one {# booking found.} other {# bookings found.}}",
+      "inOtherGroup": "Already linked to other bookings. Linking merges the groups.",
+      "link": "Link",
+      "linkNamed": "Link: booking {number} ({name})",
+      "saving": "Saving...",
+      "saved": "Saved.",
+      "errors": {
+        "FORBIDDEN": "You do not have access to change this link.",
+        "TRIP_ARCHIVED": "This trip is archived. Links can no longer be changed.",
+        "BOOKING_NOT_FOUND": "This booking was not found.",
+        "LINK_SAME_BOOKING": "You cannot link a booking to itself.",
+        "LINK_DIFFERENT_TRIP": "This booking does not belong to the same trip.",
+        "LINK_BOOKING_CANCELLED": "A cancelled booking cannot be linked.",
+        "PERSON_NOT_IN_BOOKING": "This person is no longer part of the booking. Refresh the page.",
+        "INTERNAL": "Saving failed. Try again."
+      }
     }
   },
   "actions": {
@@ -767,6 +828,19 @@
       "format": {
         "pdf": "Room list (PDF)",
         "hotel_xml": "Hotel rooming list (Excel)"
+      },
+      "together": {
+        "title": "Rooms together",
+        "letter": "Letter {letter}",
+        "unlinkedTitle": "Unlinked rooms",
+        "unlink": "Unlink",
+        "unlinkNamed": "Unlink: {names}",
+        "linkAgain": "Link again",
+        "linkAgainNamed": "Link again: {names}",
+        "saving": "Saving...",
+        "saved": "Saved. The letters are updated.",
+        "saveFailed": "Saving failed. Try again.",
+        "recheckFailed": "The change is saved, but the check was not refreshed."
       }
     }
   },

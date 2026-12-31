@@ -12,11 +12,13 @@ import { BookingTokenError } from '@/lib/services/booking/booking-errors';
 import { scopeBookingToToken } from '@/lib/services/booking/complete-profile-scope';
 import {
   applySoftReset,
+  fetchBookingRoomInventory,
   fetchTokenWithBooking,
   isTokenExpired,
   loadBookedExtras,
   resolveBookingPersonTypes,
 } from '@/lib/services/booking/completion-booking';
+import { roomOfferOf } from '@/lib/services/booking/completion-room-offer';
 import { fetchCompletionSpokenLanguages } from '@/lib/services/booking/completion-spoken-languages';
 import { fetchCompletionTokenScope } from '@/lib/services/booking/completion-token-scope';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -24,6 +26,7 @@ import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defa
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 import CompleteProfileForm from './CompleteProfileForm';
+import { reloadRoomOfferAction } from './room-offer-action';
 import { SpokenLanguagesOptionsProvider } from './SpokenLanguagesOptions';
 
 import type { Translate } from '@/lib/i18n/translate';
@@ -318,14 +321,46 @@ async function loadUpgradeStays(tripId: string | undefined, extras: { category?:
   return tripId && extras.some(isUpgradeExtra) ? fetchUpgradeStays(tripId) : [];
 }
 
-async function renderProfileForm({ booking: fullBooking, token, scope }: RenderFormInput) {
-  const [[orgResult, settingsResult], personTypes, extras, spokenLanguages] = await Promise.all([
-    fetchOrgAndSettings(fullBooking.organization_id),
-    resolveBookingPersonTypes(fullBooking),
-    loadBookedExtras(fullBooking, token, scope),
-    fetchCompletionSpokenLanguages(token),
-  ]);
-  const upgradeStays = await loadUpgradeStays(fullBooking.trip?.id, extras);
+/** Card #865: null when the rooms cannot be read; the form never falls back to room types. */
+async function loadBookedRooms(bookingId: string) {
+  try {
+    return await fetchBookingRoomInventory(bookingId);
+  } catch (error) {
+    console.error('[complete-profile] could not load the booked rooms', error);
+    return null;
+  }
+}
+
+/** Everything the form needs next to the booking; `rooms` is null when unreadable. */
+async function loadFormData({ booking, token, scope }: RenderFormInput) {
+  const [[orgResult, settingsResult], personTypes, extras, spokenLanguages, rooms] =
+    await Promise.all([
+      fetchOrgAndSettings(booking.organization_id),
+      resolveBookingPersonTypes(booking),
+      loadBookedExtras(booking, token, scope),
+      fetchCompletionSpokenLanguages(token),
+      loadBookedRooms(booking.id),
+    ]);
+  const upgradeStays = await loadUpgradeStays(booking.trip?.id, extras);
+  return {
+    orgResult,
+    settingsResult,
+    personTypes,
+    extras,
+    spokenLanguages,
+    rooms,
+    upgradeStays,
+  };
+}
+
+async function renderProfileForm(input: RenderFormInput) {
+  const { booking: fullBooking, token, scope } = input;
+  const data = await loadFormData(input);
+  const { orgResult, settingsResult, personTypes, extras, spokenLanguages, upgradeStays } = data;
+  if (!data.rooms) {
+    return renderErrorPage('loadError', fullBooking.id);
+  }
+  const roomOffer = roomOfferOf({ booking: fullBooking, scope, personTypes, rooms: data.rooms });
   const booking = scope.isPartial
     ? scopeBookingToToken(fullBooking, scope, personTypes)
     : fullBooking;
@@ -335,8 +370,7 @@ async function renderProfileForm({ booking: fullBooking, token, scope }: RenderF
   }
 
   const organization = orgResult.data as OrganizationRecord;
-  const orgSettings = settingsResult.data as OrgSettingsRecord | null;
-  const branding = extractBranding(orgSettings);
+  const branding = extractBranding(settingsResult.data as OrgSettingsRecord | null);
 
   return (
     <PublicPageLayout
@@ -365,6 +399,8 @@ async function renderProfileForm({ booking: fullBooking, token, scope }: RenderF
           extras={extras}
           upgradeStays={upgradeStays}
           isPartial={scope.isPartial}
+          roomOffer={roomOffer}
+          reloadRoomOffer={reloadRoomOfferAction}
         />
       </SpokenLanguagesOptionsProvider>{' '}
     </PublicPageLayout>

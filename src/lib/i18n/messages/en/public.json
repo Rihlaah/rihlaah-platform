@@ -439,7 +439,9 @@
       "personsCountMismatch": "The number of travellers entered does not match this link. Reload the page.",
       "tokenUnusable": "This link has expired or has already been used. Please contact your travel organisation.",
       "pilgrimCountMismatch": "The number of travellers does not match your booking. Refresh the page and try again.",
-      "roomTypeMismatch": "The room type does not match your booking. Please contact your travel organisation."
+      "roomTypeMismatch": "The room type does not match your booking. Please contact your travel organisation.",
+      "roomChoiceFull": "This room is already full. Choose another room.",
+      "roomChoiceInvalid": "This room choice is no longer correct. Choose a room again."
     },
     "fields": {
       "emergencyName": "Name *",
@@ -546,7 +548,9 @@
     "rooms": {
       "title": "Who sleeps in which room?",
       "sameRoom": "Same room as {name}",
-      "select": "Select room..."
+      "select": "Select room...",
+      "option": "Room {number} ({type})",
+      "required": "Choose a room for: {names}."
     },
     "form": {
       "pilgrimFallback": "Pilgrim {number}",

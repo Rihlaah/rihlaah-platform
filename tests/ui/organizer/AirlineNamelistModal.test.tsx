@@ -28,6 +28,8 @@ vi.mock('@/lib/exports/room-list-export', () => ({
   checkRoomList: vi.fn(),
   downloadRoomList: vi.fn(),
 }));
+// The room list modal reads the trip; the real hook needs a Supabase project.
+vi.mock('@/hooks/queries/useTrips', () => ({ useTrip: vi.fn() }));
 
 const outbound: ExportFlight = {
   id: 'flight-heen',

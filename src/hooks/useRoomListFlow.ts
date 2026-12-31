@@ -32,6 +32,8 @@ export interface RoomListEntry {
   errorMessage: string | null;
   selectedFormats: RoomListFormat[];
   files: Partial<Record<RoomListFormat, RoomListFileOutcome>>;
+  /** A change is being stored and checked again; the export waits for it. */
+  isUpdating?: boolean;
 }
 
 type EntryPatch = Partial<Omit<RoomListEntry, 'accommodationId'>>;
@@ -120,27 +122,43 @@ function useEntries() {
   return { entries, setEntries, patchEntry, toggleEntryFormat };
 }
 
-/** State machine of the modal: choose accommodations -> check each -> export one by one. */
-export function useRoomListFlow({
-  tripId,
-  accommodations,
-}: {
+/** Card #867: what a change of the stored choices returns, and whether the report is new. */
+export interface Rechecked<Outcome> {
+  outcome: Outcome;
+  rechecked: boolean;
+}
+
+function useRecheckEntry(
+  tripId: string,
+  patchEntry: (accommodationId: string, patch: EntryPatch) => void,
+) {
+  return useCallback(
+    async <Outcome>(
+      accommodationId: string,
+      change: () => Promise<Outcome>,
+    ): Promise<Rechecked<Outcome>> => {
+      patchEntry(accommodationId, { isUpdating: true });
+      const outcome = await change();
+      const { status, check } = await checkEntry(tripId, accommodationId);
+      const rechecked = status === 'ready';
+      // The chosen formats stay; a file downloaded before the change is out of date.
+      patchEntry(accommodationId, { isUpdating: false, ...(rechecked && { check, files: {} }) });
+      return { outcome, rechecked };
+    },
+    [tripId, patchEntry],
+  );
+}
+
+interface RunExportInput {
   tripId: string;
-  accommodations: ExportAccommodation[];
-}) {
-  const { selectedIds, toggle } = useSelection(accommodations);
-  const { entries, setEntries, patchEntry, toggleEntryFormat } = useEntries();
-  const [phase, setPhase] = useState<RoomListPhase>('choose');
-  const [acknowledged, setAcknowledged] = useState(false);
+  entries: RoomListEntry[];
+  patchEntry: (accommodationId: string, patch: EntryPatch) => void;
+  setPhase: (phase: RoomListPhase) => void;
+}
 
-  const runCheck = useCallback(async () => {
-    setEntries(selectedIds.map(newEntry));
-    setAcknowledged(false);
-    setPhase('review');
-    await Promise.all(selectedIds.map(async (id) => patchEntry(id, await checkEntry(tripId, id))));
-  }, [tripId, selectedIds, setEntries, patchEntry]);
-
-  const runExport = useCallback(async () => {
+/** Exports the ready accommodations one by one. */
+function useRunExport({ tripId, entries, patchEntry, setPhase }: RunExportInput) {
+  return useCallback(async () => {
     setPhase('exporting');
     const toExport = entries.filter((entry) => entry.status === 'ready');
     let anyFailed = false;
@@ -151,7 +169,31 @@ export function useRoomListFlow({
       patchEntry(entry.accommodationId, outcome);
     }
     setPhase(anyFailed ? 'review' : 'done');
-  }, [tripId, entries, patchEntry]);
+  }, [tripId, entries, patchEntry, setPhase]);
+}
+
+/** State machine of the modal: choose accommodations -> check each -> export one by one. */
+export function useRoomListFlow({
+  tripId,
+  accommodations,
+}: {
+  tripId: string;
+  accommodations: ExportAccommodation[];
+}) {
+  const { selectedIds, toggle } = useSelection(accommodations);
+  const { entries, setEntries, patchEntry, toggleEntryFormat } = useEntries();
+  const recheckEntry = useRecheckEntry(tripId, patchEntry);
+  const [phase, setPhase] = useState<RoomListPhase>('choose');
+  const [acknowledged, setAcknowledged] = useState(false);
+
+  const runCheck = useCallback(async () => {
+    setEntries(selectedIds.map(newEntry));
+    setAcknowledged(false);
+    setPhase('review');
+    await Promise.all(selectedIds.map(async (id) => patchEntry(id, await checkEntry(tripId, id))));
+  }, [tripId, selectedIds, setEntries, patchEntry]);
+
+  const runExport = useRunExport({ tripId, entries, patchEntry, setPhase });
 
   const backToChoose = useCallback(() => {
     setEntries([]);
@@ -160,14 +202,16 @@ export function useRoomListFlow({
 
   const hasWarnings = entries.some((entry) => entry.check && hasExportWarnings(entry.check));
   return {
+    tripId,
     phase,
+    recheckEntry,
     selectedIds,
     toggleAccommodation: toggle,
     entries,
     hasWarnings,
     acknowledged,
     setAcknowledged,
-    isChecking: entries.some((entry) => entry.status === 'checking'),
+    isChecking: entries.some((entry) => entry.status === 'checking' || entry.isUpdating),
     readyCount: entries.filter((entry) => entry.status === 'ready').length,
     runCheck,
     runExport,

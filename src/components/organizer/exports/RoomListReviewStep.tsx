@@ -1,5 +1,6 @@
 import ExportConfirmFooter from './ExportConfirmFooter';
 import RoomListEntryCard from './RoomListEntryCard';
+import RoomListTogether from './RoomListTogether';
 
 import type { RoomListFlow } from '@/hooks/useRoomListFlow';
 import type { ExportAccommodation } from '@/lib/exports/export-rows';
@@ -23,7 +24,16 @@ export default function RoomListReviewStep({ flow, accommodations }: RoomListRev
               entry={entry}
               accommodation={accommodation}
               onToggleFormat={(format) => flow.toggleEntryFormat(entry.accommodationId, format)}
-            />
+            >
+              {entry.check && (
+                <RoomListTogether
+                  tripId={flow.tripId}
+                  check={entry.check}
+                  disabled={entry.isUpdating || flow.phase === 'exporting'}
+                  recheck={(change) => flow.recheckEntry(entry.accommodationId, change)}
+                />
+              )}
+            </RoomListEntryCard>
           ) : null;
         })}
       </div>

@@ -278,6 +278,67 @@
       "refundInProgress": "Terugbetaling",
       "refundQueued": "Wacht op saldo bij Mollie",
       "unknown": "-"
+    },
+    "rooms": {
+      "title": "Kamerverdeling",
+      "movesNobody": "Een gewijzigde keuze verplaatst niemand die al een kamer heeft. Dat gebeurt pas als je in de kamerindeling 'Alles opnieuw' kiest.",
+      "room": "Kamer {number} ({type})",
+      "places": "Plaatsen bezet: {used} van {places}",
+      "unchosen": "Nog geen kamer gekozen",
+      "noChoice": "Geen keuze",
+      "noRoomType": "Nog geen kamertype bekend, daarom kun je hier nog geen kamer kiezen.",
+      "sameRoom": "Zelfde kamer als {name}",
+      "mainBooker": "de hoofdboeker",
+      "unnamed": "Pelgrim {number}",
+      "save": "Kamerverdeling opslaan",
+      "saving": "Opslaan...",
+      "saved": "Kamerverdeling opgeslagen.",
+      "errors": {
+        "TRIP_ARCHIVED": "Deze reis is gearchiveerd. De kamerverdeling kan niet meer worden gewijzigd.",
+        "FORBIDDEN": "Je hebt geen toegang om deze kamerverdeling te wijzigen.",
+        "ROOM_CHOICE_FULL": "Deze kamer is al vol. Kies een andere kamer.",
+        "ROOM_CHOICE_INVALID": "Deze kamerkeuze klopt niet meer. Kies opnieuw een kamer.",
+        "INTERNAL": "Opslaan van de kamerverdeling is mislukt. Probeer het opnieuw."
+      }
+    },
+    "roomLinks": {
+      "title": "Kamers bij elkaar",
+      "explanation": "Deze kamers komen dicht bij elkaar. Gekoppelde boekingen delen geen kamer.",
+      "roomsTitle": "Kamers van deze boeking",
+      "unchosen": "Nog geen kamer gekozen",
+      "emptyRoom": "Nog niemand heeft deze kamer gekozen.",
+      "unlinkedBadge": "Losgekoppeld",
+      "unlinkRoom": "Loskoppelen",
+      "unlinkRoomNamed": "Loskoppelen: {name}",
+      "linkRoomAgain": "Weer koppelen",
+      "linkRoomAgainNamed": "Weer koppelen: {name}",
+      "linkedTitle": "Gekoppelde boekingen",
+      "noLinked": "Nog geen gekoppelde boekingen.",
+      "bookingLine": "{number} - {name}",
+      "noName": "naam onbekend",
+      "unlinkBooking": "Ontkoppelen",
+      "unlinkBookingNamed": "Ontkoppelen: boeking {number} ({name})",
+      "unlinkSelf": "Deze boeking ontkoppelen",
+      "searchTitle": "Boeking koppelen",
+      "searchLabel": "Zoek een boeking op naam of boekingsnummer",
+      "searching": "Boekingen zoeken...",
+      "searchFailed": "Zoeken is mislukt. Probeer het opnieuw.",
+      "results": "{count, plural, =0 {Geen boekingen gevonden.} one {# boeking gevonden.} other {# boekingen gevonden.}}",
+      "inOtherGroup": "Al aan andere boekingen gekoppeld. Koppelen voegt de groepen samen.",
+      "link": "Koppelen",
+      "linkNamed": "Koppelen: boeking {number} ({name})",
+      "saving": "Opslaan...",
+      "saved": "Opgeslagen.",
+      "errors": {
+        "FORBIDDEN": "Je hebt geen toegang om deze koppeling te wijzigen.",
+        "TRIP_ARCHIVED": "Deze reis is gearchiveerd. Koppelingen kunnen niet meer worden gewijzigd.",
+        "BOOKING_NOT_FOUND": "Deze boeking is niet gevonden.",
+        "LINK_SAME_BOOKING": "Je kunt een boeking niet aan zichzelf koppelen.",
+        "LINK_DIFFERENT_TRIP": "Deze boeking hoort niet bij dezelfde reis.",
+        "LINK_BOOKING_CANCELLED": "Een geannuleerde boeking kan niet worden gekoppeld.",
+        "PERSON_NOT_IN_BOOKING": "Deze persoon hoort niet meer bij de boeking. Vernieuw de pagina.",
+        "INTERNAL": "Opslaan is mislukt. Probeer het opnieuw."
+      }
     }
   },
   "actions": {
@@ -767,6 +828,19 @@
       "format": {
         "pdf": "Kamerindeling (PDF)",
         "hotel_xml": "Roominglist hotel (Excel)"
+      },
+      "together": {
+        "title": "Kamers bij elkaar",
+        "letter": "Letter {letter}",
+        "unlinkedTitle": "Losgekoppelde kamers",
+        "unlink": "Loskoppelen",
+        "unlinkNamed": "Loskoppelen: {names}",
+        "linkAgain": "Weer koppelen",
+        "linkAgainNamed": "Weer koppelen: {names}",
+        "saving": "Opslaan...",
+        "saved": "Opgeslagen. De letters zijn bijgewerkt.",
+        "saveFailed": "Opslaan is mislukt. Probeer het opnieuw.",
+        "recheckFailed": "De wijziging is opgeslagen, maar de controle is niet vernieuwd."
       }
     }
   },

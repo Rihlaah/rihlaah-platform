@@ -13,6 +13,7 @@ import {
   bookingPilgrimIdsOf,
   fetchCompletionTokenScope,
 } from './completion-token-scope';
+import { ROOM_CHOICE_RPC_ERRORS } from './room-choice-rpc-errors';
 
 import type {
   SaveDraftParams,
@@ -60,6 +61,7 @@ const DRAFT_RPC_ERRORS: ReadonlyArray<{ markers: string[]; build: () => Error }>
     build: () =>
       new BookingValidationError({ key: 'public.completeProfile.api.personsOutOfScope' }),
   },
+  ...ROOM_CHOICE_RPC_ERRORS.map(({ marker, build }) => ({ markers: [marker], build })),
 ];
 
 function throwDraftRpcError(message: string | undefined): never {

@@ -87,6 +87,72 @@ describe('checkRoomList', () => {
     expect((await checkRoomList(request)).guide_count).toBe(0);
   });
 
+  it('passes the room cards with their linking fields through', async () => {
+    const occupant = {
+      pilgrim_id: 'p1',
+      name: 'JANSEN FATIMA',
+      letter: null,
+      yellow: false,
+      bedless_label: null,
+      booking_id: 'b1',
+      booking_number: 'BK-1',
+      booking_pilgrim_id: 'bp1',
+      link_group: 'g1',
+      unlinked: true,
+    };
+    const card = {
+      room_id: 'r1',
+      letter: 'A',
+      yellow: false,
+      unlinked: true,
+      occupants: [occupant],
+    };
+    stubFetch(
+      Response.json({
+        sections: [{ label: '2PK', places: 2, room_count: 1, pilgrim_count: 1, cards: [card] }],
+      }),
+    );
+
+    expect((await checkRoomList(request)).sections[0]?.cards).toEqual([card]);
+  });
+
+  it('fills the linking fields an older backend does not send', async () => {
+    const card = {
+      room_id: 'r1',
+      letter: 'A',
+      yellow: false,
+      occupants: [
+        {
+          pilgrim_id: 'p1',
+          name: 'JANSEN FATIMA',
+          letter: null,
+          yellow: false,
+          bedless_label: null,
+        },
+      ],
+    };
+    stubFetch(
+      Response.json({
+        sections: [
+          { label: '2PK', places: 2, room_count: 1, pilgrim_count: 1, cards: [card] },
+          { label: '1PK', places: 1, room_count: 1, pilgrim_count: 1 },
+        ],
+      }),
+    );
+    const { sections } = await checkRoomList(request);
+
+    expect(sections[0]?.cards?.[0]).toMatchObject({ letter: 'A', unlinked: false });
+    expect(sections[0]?.cards?.[0]?.occupants[0]).toMatchObject({
+      name: 'JANSEN FATIMA',
+      booking_id: null,
+      booking_number: null,
+      booking_pilgrim_id: null,
+      link_group: null,
+      unlinked: false,
+    });
+    expect(sections[1]?.cards).toEqual([]);
+  });
+
   it('maps a 403 to the access error', async () => {
     stubFetch(Response.json({ error: { message: 'Forbidden' } }, { status: 403 }));
     await expect(checkRoomList(request)).rejects.toMatchObject({ kind: 'forbidden' });
