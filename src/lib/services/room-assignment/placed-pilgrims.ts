@@ -14,5 +14,21 @@ export async function readPilgrimIdsInHotel(accommodationId: string): Promise<Se
   if (error) {
     throw new Error(`Read Placed Pilgrims Error: ${error.message}`);
   }
-  return new Set((data ?? []).map((row) => row.pilgrim_id as string));
+  return pilgrimIdsOf(data);
+}
+
+/** The pilgrims with a row in one of these rooms. */
+export async function readPilgrimIdsInRooms(roomIds: string[]): Promise<Set<string>> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('room_assignments')
+    .select('pilgrim_id')
+    .in('room_availability_id', roomIds);
+  if (error) {
+    throw new Error(`Read Placed Pilgrims Error: ${error.message}`);
+  }
+  return pilgrimIdsOf(data);
+}
+
+function pilgrimIdsOf(rows: Array<{ pilgrim_id: unknown }> | null): Set<string> {
+  return new Set((rows ?? []).map((row) => row.pilgrim_id as string));
 }

@@ -35,7 +35,7 @@ async function clearRooms(clearance: HotelClearance, undo: UndoStep[]): Promise<
     return;
   }
   const cleared = await readClearedAssignments(clearance);
-  undo.push(() => putBackAssignments(cleared));
+  undo.push(() => putBackAssignments(cleared, clearance.roomIds));
   await deleteAssignments(clearance);
 }
 

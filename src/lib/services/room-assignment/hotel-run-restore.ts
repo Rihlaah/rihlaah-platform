@@ -1,5 +1,7 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+import { readPilgrimIdsInRooms } from './placed-pilgrims';
+
 import type { HotelClearance } from './hotel-run-planner';
 
 /**
@@ -45,11 +47,30 @@ async function tryPutBack(rows: StoredAssignment[]): Promise<boolean> {
 }
 
 /**
+ * The old rows of pilgrims who have a room here by now are dropped: another run put it there.
+ * This run's own rows are gone already, because the undo steps run last-first.
+ */
+async function withoutPlacedMeanwhile(
+  rows: StoredAssignment[],
+  roomIds: string[],
+): Promise<StoredAssignment[]> {
+  if (rows.length === 0) {
+    return rows;
+  }
+  const placed = await readPilgrimIdsInRooms(roomIds);
+  return rows.filter((row) => !placed.has(row.pilgrim_id as string));
+}
+
+/**
  * Puts the rows back; a row that was not deleted after all is left alone. The database refuses the
  * room of somebody whose booked hotel has changed since, and with it the whole batch: then the
  * other rows go back one by one.
  */
-export async function putBackAssignments(rows: StoredAssignment[]): Promise<void> {
+export async function putBackAssignments(
+  cleared: StoredAssignment[],
+  roomIds: string[],
+): Promise<void> {
+  const rows = await withoutPlacedMeanwhile(cleared, roomIds);
   if (rows.length === 0 || (await tryPutBack(rows))) {
     return;
   }
