@@ -44,6 +44,7 @@ function optionListKeys(): string[] {
 }
 
 const APP_STATUS = 'src/lib/helpers/app-status.ts';
+const ROOM_CHOICES = 'src/lib/services/booking/room-choices-service.ts';
 
 export const LIB_LOOKUPS: Lookup[] = [
   lookup(
@@ -151,6 +152,12 @@ export const LIB_LOOKUPS: Lookup[] = [
     'hajj.public',
   ),
   lookup(API_ERROR, 'translate(code)', API_ERROR_CODES, 'bookings.apiErrors'),
+  lookup(
+    ROOM_CHOICES,
+    'translate(code)',
+    [...valuesOf(ROOM_CHOICES, 'REFUSAL_CODES'), 'INTERNAL'],
+    'bookings.detail.rooms.errors',
+  ),
   lookup(
     'src/lib/helpers/room-removal-message.ts',
     'translate(key)',
