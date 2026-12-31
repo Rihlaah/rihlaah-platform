@@ -20,6 +20,8 @@ export interface PilgrimFixture {
   together?: boolean;
   /** The upgrade hotel this person booked. */
   upgrade?: string;
+  /** Card #867: this person's room gets no letter on the room list. */
+  unlinked?: boolean;
 }
 
 export interface HotelFixture {
@@ -57,6 +59,8 @@ export const world = {
   reasons: {} as Record<string, string[]>,
   /** Hotels where an insert of assignments fails. */
   refusedHotels: [] as string[],
+  /** Card #867: booking number -> the link group of that booking. */
+  links: {} as Record<string, string>,
   /** Every read and write, in order: `read:<table>` or `delete` / `insert`. */
   log: [] as string[],
 };
@@ -168,7 +172,15 @@ const TABLES: Record<string, () => Row[]> = {
       preferred_roomtype: roomTypeOf(pilgrim),
       preferred_room_number: pilgrim.chosenRoom ?? null,
       type: pilgrim.isMainBooker ? 'main' : 'additional',
+      room_unlinked: pilgrim.unlinked ?? false,
       bookings: { trip_id: TRIP_ID, booking_number: pilgrim.booking },
+    })),
+  booking_room_links: () =>
+    Object.entries(world.links).map(([booking, group_id]) => ({
+      booking_id: booking,
+      group_id,
+      trip_id: TRIP_ID,
+      bookings: { booking_number: booking },
     })),
 };
 
@@ -303,6 +315,7 @@ export function resetWorld(pilgrims: PilgrimFixture[], rooms = { medina: 4, mekk
     assignments: [],
     reasons: {},
     refusedHotels: [],
+    links: {},
     log: [],
   });
   sendAlert.mockClear();
