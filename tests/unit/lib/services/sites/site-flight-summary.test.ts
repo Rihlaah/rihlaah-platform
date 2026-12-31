@@ -22,7 +22,7 @@ function leg(overrides: Partial<SiteFlightRow> = {}): SiteFlightRow {
     arrival_airport: 'JED',
     departure_airport_ref: { city: 'Amsterdam', iata_code: 'AMS' },
     arrival_airport_ref: { city: 'Jeddah', iata_code: 'JED' },
-    airline_ref: { iata_code: 'SV' },
+    airline_ref: { iata_code: 'SV', image_url: 'https://cdn.test/sv.png' },
     ...overrides,
   };
 }
@@ -39,6 +39,7 @@ describe('toFlightsSummary', () => {
       stopover_cities: [],
       airline: 'Saudia',
       airline_iata: 'SV',
+      airline_image_url: 'https://cdn.test/sv.png',
     });
   });
 
@@ -50,13 +51,13 @@ describe('toFlightsSummary', () => {
         departure_airport_ref: { city: 'Istanbul', iata_code: 'IST' },
         arrival_airport_ref: { city: 'Jeddah', iata_code: 'JED' },
         airline: 'Turkish',
-        airline_ref: { iata_code: 'TK' },
+        airline_ref: { iata_code: 'TK', image_url: 'https://cdn.test/tk.png' },
       }),
       leg({
         leg_order: 1,
         arrival_airport_ref: { city: 'Istanbul', iata_code: 'IST' },
         airline: 'Pegasus',
-        airline_ref: { iata_code: 'PC' },
+        airline_ref: { iata_code: 'PC', image_url: null },
       }),
     ];
 
@@ -69,6 +70,7 @@ describe('toFlightsSummary', () => {
       stopover_cities: ['Istanbul'],
       airline: 'Pegasus',
       airline_iata: 'PC',
+      airline_image_url: null,
     });
   });
 
@@ -120,6 +122,7 @@ describe('toFlightsSummary', () => {
       departure_iata: null,
       airline: null,
       airline_iata: null,
+      airline_image_url: null,
     });
   });
 });

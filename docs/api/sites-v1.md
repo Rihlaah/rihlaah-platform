@@ -195,7 +195,8 @@ Response `200`:
           "connection_type": "met_overstap",
           "stopover_cities": ["Istanbul"],
           "airline": "Turkish Airlines",
-          "airline_iata": "TK"
+          "airline_iata": "TK",
+          "airline_image_url": "https://example.com/logos/tk.png"
         },
         "return": null
       }
@@ -227,11 +228,13 @@ Response `200`:
 - `texts`: the labelled texts of the trip, `[{ "label": string, "value": string }]` (see "Labelled texts" below),
   `[]` when there are none. The same list is `trip.texts` of `GET /trips/{tripSlug}`; it needs no extra request.
 - `flights.outbound` and `flights.return`: a summary of that direction, or `null` when the trip has none. Departure
-  (`departure_date`, `departure_city`, `departure_iata`), `airline` and `airline_iata` come from the first leg
-  (lowest `leg_order`); `arrival_city` and `arrival_iata` from the last leg. `stopover_cities` is the arrival city of
+  (`departure_date`, `departure_city`, `departure_iata`), `airline`, `airline_iata` and `airline_image_url` come from
+  the first leg (lowest `leg_order`); `arrival_city` and `arrival_iata` from the last leg. `stopover_cities` is the arrival city of
   every leg but the last, in leg order (`[]` when there is none). `connection_type` is `"met_overstap"` when the
   direction has more than one leg or a leg says so, `"direct"` for one direct leg, and `null` when unknown. Every
   other field of the summary is nullable. Treat the new fields as optional: older platform builds lack them.
+  `airline_image_url` is the airline's logo (a public URL of an image of any aspect ratio), `null` when there is
+  none, then show the name alone. It is also optional for the same reason.
 - A sold-out trip is listed with `is_sold_out: true`; booking it answers `409 TRIP_SOLD_OUT`.
 - `booking_open`, `has_departed`: see the query parameters above. Treat them as optional: older platform builds lack them.
 
@@ -338,6 +341,7 @@ Response `200`:
         "connection_type": "direct",
         "airline": "Saudia",
         "airline_iata": "SV",
+        "airline_image_url": null,
         "flight_number": "SV 1",
         "departure_date": "2027-03-01",
         "departure_time": "10:00:00",
@@ -390,7 +394,9 @@ Response `200`:
   `Praktisch`), `null` when it has none. Build a group menu from the distinct values, in order of first use.
 - `itinerary.flights[].direction`: `outbound` or `return`; flights of another kind are left out. Only activities the
   organiser shows in the schedule are listed. `airline_iata` is the IATA code of the flight's airline (for picking
-  a logo), `null` when the flight has no airline selected. Every other field of flights, transport, activities and
+  a logo), `null` when the flight has no airline selected. `airline_image_url` is the airline's logo (a public URL
+  of an image of any aspect ratio) to show for `airline`; `null` when there is none, then show the name alone. Treat
+  it as optional: older platform builds lack it. Every other field of flights, transport, activities and
   accommodations is nullable.
 
 ## 5. `POST /trips/{tripSlug}/quote`

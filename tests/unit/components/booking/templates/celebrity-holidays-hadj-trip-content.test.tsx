@@ -190,6 +190,18 @@ describe('the flight strip', () => {
     expect(screen.getAllByAltText('Saudi Arabian Airlines')).toHaveLength(1);
   });
 
+  it('shows the uploaded logo of the airline whole in its box', async () => {
+    const image_url = 'https://cdn.test/airlines/tk.png';
+    await renderDeparture([
+      { ...OUTBOUND, airline: 'Turkish Airlines', airline_ref: { iata_code: 'TK', image_url } },
+    ]);
+
+    const logo = screen.getByAltText('Turkish Airlines');
+    expect(logo).toHaveAttribute('src', image_url);
+    expect(logo).toHaveClass('h-auto', 'w-auto', 'max-h-10', 'max-w-[110px]', 'object-contain');
+    expect(screen.queryByText('Turkish Airlines')).toBeNull();
+  });
+
   it('shows the name of an airline without a known logo', async () => {
     await renderDeparture([
       { ...OUTBOUND, airline: 'Turkish Airlines', airline_ref: { iata_code: 'TK' } },
