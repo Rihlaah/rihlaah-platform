@@ -31,7 +31,7 @@ interface PeriodProps {
 function PeriodFields({ values, errors, onChange }: PeriodProps) {
   const translate = useTranslations('hajjSeasons.packages.overview.period');
   return (
-    <fieldset className="grid gap-4 sm:grid-cols-2">
+    <fieldset className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
       <legend className="mb-2 font-semibold text-gray-900">{translate('title')}</legend>
       <HajjTextField
         id="overview-start"

@@ -21,7 +21,7 @@ export default function FlightPriceFields(props: PriceProps) {
   const translate = useTranslations('hajjSeasons.packages.overview.flights');
   const roomType = useTranslations('hajjSeasons.packages.roomTypes');
   return (
-    <fieldset className="grid gap-4 sm:grid-cols-3">
+    <fieldset className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
       <legend className="mb-2 text-sm font-semibold text-gray-900">{translate('prices')}</legend>
       {props.roomTypes.map((type) => (
         <HajjTextField

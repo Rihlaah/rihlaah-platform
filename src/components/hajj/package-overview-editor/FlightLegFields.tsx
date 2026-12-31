@@ -61,7 +61,7 @@ export default function FlightLegFields(props: LegProps) {
     { value: '2', label: translate('twoDays') },
   ];
   return (
-    <fieldset className="grid gap-4 sm:grid-cols-2">
+    <fieldset className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
       <legend className="mb-2 text-sm font-semibold text-gray-900">{props.legend}</legend>
       <EndFields {...props} end="departure" />
       <EndFields {...props} end="arrival" />

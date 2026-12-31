@@ -56,7 +56,7 @@ export default function StayFields(props: StayFieldsProps) {
   const translate = useTranslations('hajjSeasons.packages.overview.stays');
   const { id, stay, errors, onChange } = props;
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <HotelFields {...props} />
       <HajjTextField
         id={`${id}-check-in`}
