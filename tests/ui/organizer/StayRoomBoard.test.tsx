@@ -473,6 +473,38 @@ describe('a move that also applies to the other hotels', () => {
     expect(status.queryByText(DONE)).not.toBeInTheDocument();
   });
 
+  it('says nothing when the other hotels are not assigned yet', async () => {
+    mocks.mirror.mockResolvedValue({
+      hotels: [{ ...MEDINA_RESULT, status: 'skipped_not_assigned' }],
+    });
+    renderPage();
+
+    await drag('bilal', 'voco', 'v412');
+
+    expect(mocks.mirror).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('leaves a hotel that is not assigned yet out of the message', async () => {
+    const skipped = { ...MEDINA_RESULT, status: 'skipped_not_assigned' };
+    const corniche = { accommodationId: 'jed', hotelName: 'Corniche' };
+    mocks.mirror
+      .mockResolvedValueOnce({
+        hotels: [skipped, { ...corniche, status: 'not_possible', reason: 'Vol.' }],
+      })
+      .mockResolvedValueOnce({ hotels: [skipped, { ...corniche, status: 'moved' }] });
+    renderPage();
+
+    await drag('bilal', 'voco', 'v412');
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toContain(
+      'Corniche: Vol.',
+    );
+    expect(screen.getByRole('status')).not.toHaveTextContent('Anwar');
+
+    await drag('bilal', 'voco', 'v412');
+    expect(screen.getByRole('status')).toHaveTextContent(DONE);
+  });
+
   it('keeps the message of every pilgrim while moves are still being copied', async () => {
     let finishFirst!: (outcome: unknown) => void;
     mocks.mirror

@@ -28,6 +28,11 @@ function hotelsLeftBehind({ outcome }: MirroredMove): MirrorMoveResult[] {
   return outcome?.hotels.filter((hotel) => hotel.status === 'not_possible') ?? [];
 }
 
+/** A hotel that is not assigned yet is not mentioned, so it cannot confirm the move either. */
+function appliesElsewhere({ outcome }: MirroredMove): boolean {
+  return outcome?.hotels.some((hotel) => hotel.status !== 'skipped_not_assigned') ?? false;
+}
+
 function isEverywhere(move: MirroredMove): boolean {
   return move.outcome !== null && !move.outcome.error && hotelsLeftBehind(move).length === 0;
 }
@@ -68,7 +73,7 @@ function MoveMessages({ moves, pilgrims }: { moves: MirroredMove[]; pilgrims: Pi
       </div>
     );
   }
-  return moves.some((move) => move.outcome?.hotels.length) ? (
+  return moves.some(appliesElsewhere) ? (
     <p className="mb-4 rounded-lg bg-green-50 p-4 text-green-800">{translate('done')}</p>
   ) : null;
 }
