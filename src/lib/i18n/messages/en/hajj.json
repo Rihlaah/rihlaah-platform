@@ -1731,10 +1731,18 @@
         "confirmClear": "Do you want to delete all entered data of this registration?"
       },
       "documents": {
-        "title": "Your photos for Nusuk",
-        "intro": "Prepare your own passport photo and passport copy here in the format Nusuk asks for.",
-        "optional": "(optional)",
-        "laterHint": "Do you not have this at hand right now? Then you can give it to us later.",
+        "title": "Get your photos ready for Nusuk",
+        "badge": "Optional",
+        "intro": "Nusuk asks for your passport photo and passport copy in a fixed format. We convert them for you free of charge, so you can upload them straight away later.",
+        "expand": "Prepare photos now",
+        "collapse": "Collapse",
+        "oneOfTwo": "You can also do just one of the two.",
+        "withoutPhotos": "You can also register without photos.",
+        "unsaved": {
+          "question": "Your photo has not been saved yet. Send without the photo anyway?",
+          "back": "Back",
+          "send": "Send without photo"
+        },
         "previewNote": "In the preview, no photos are sent.",
         "imageAlt": {
           "pasfoto": "Your passport photo",

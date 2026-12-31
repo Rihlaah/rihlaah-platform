@@ -4,7 +4,6 @@ import { useCallback, useRef } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
 import { nusukFileName, type NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
-import { isolateLeftToRight } from '@/lib/i18n/bidi';
 import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import { SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
 import {
@@ -14,14 +13,13 @@ import {
   hajjErrorId,
   hajjFieldId,
 } from '@/lib/utils/hajj-registration-ui';
-import PhotoSlot, { PHOTO_SLOT_BOX } from '@/components/hajj/device-photos/PhotoSlot';
+import PhotoSlot, { EMBEDDED_SLOT_BOX } from '@/components/hajj/device-photos/PhotoSlot';
 import PhotoSlotHeading from '@/components/hajj/device-photos/PhotoSlotHeading';
-import { HajjText, useHajjCopy } from '@/components/hajj/shell/HajjCopy';
-import { useAppLocale } from '@/hooks/useAppLocale';
+import { useHajjCopy } from '@/components/hajj/shell/HajjCopy';
 import { useHajjFailureText } from '@/hooks/useHajjFailureText';
 
+import type { PhotoToolStep } from '@/hooks/hajj-photo/useNusukPhotoFlow';
 import type { DocumentUploadStatus } from '@/hooks/useHajjDocumentUpload';
-import type { HajjDocumentRequirement } from '@/lib/types/hajj';
 
 export interface DocumentSlotProps {
   path: string;
@@ -29,17 +27,17 @@ export interface DocumentSlotProps {
   hasDocument: boolean;
   // The same file kept on this device (thumbnail and download), null when this device lacks it.
   deviceFile: File | null;
-  requirement: HajjDocumentRequirement;
   status: DocumentUploadStatus;
   // The upload failed for a technical reason and the slot is still empty.
   isNotSent?: boolean;
   // Sends the same file again; absent after a reload, when the file is gone.
   onRetry?: () => void;
   error?: string;
-  organizationName: string;
   seasonSlug: string;
   isPreview: boolean;
   onFile: (file: File) => Promise<boolean>;
+  /** The screen of the slot (PhotoSlot). */
+  onStepChange?: (step: PhotoToolStep) => void;
 }
 
 /** Not the visitor's fault: the form goes out without this photo, or the upload is tried again. */
@@ -84,26 +82,9 @@ function UploadFeedback(props: DocumentSlotProps) {
 }
 
 function SlotIntro(props: DocumentSlotProps) {
-  const copy = useHajjCopy();
-  const locale = useAppLocale();
-  const isOptional = props.requirement === 'optional';
-  const suffix = isOptional ? (
-    <span className="font-normal text-[var(--hajj-muted)]">
-      {' '}
-      {copy('registration.documents.optional')}
-    </span>
-  ) : null;
   return (
     <>
-      <PhotoSlotHeading kind={props.kind} level="h5" suffix={suffix} />
-      {isOptional && !props.hasDocument && !props.isNotSent && (
-        <p className={FIELD_HINT}>
-          <HajjText
-            id="registration.documents.laterHint"
-            values={{ name: isolateLeftToRight(props.organizationName, locale) }}
-          />
-        </p>
-      )}
+      <PhotoSlotHeading kind={props.kind} level="h5" />
       {props.error && (
         <p id={hajjErrorId(props.path)} className={FIELD_ERROR}>
           {props.error}
@@ -150,7 +131,7 @@ export default function DocumentSlot(props: DocumentSlotProps) {
   const describedBy = props.error ? hajjErrorId(props.path) : undefined;
   if (props.isPreview) {
     return (
-      <section id={sectionId} tabIndex={-1} className={PHOTO_SLOT_BOX}>
+      <section id={sectionId} tabIndex={-1} className={EMBEDDED_SLOT_BOX}>
         {header}
         <p className={FIELD_HINT}>{copy('registration.documents.previewNote')}</p>
       </section>
@@ -166,6 +147,8 @@ export default function DocumentSlot(props: DocumentSlotProps) {
       header={header}
       onUse={handleUse}
       onToolOpen={onToolOpen}
+      onStepChange={props.onStepChange}
+      isEmbedded
       sectionId={sectionId}
       describedBy={describedBy}
     >

@@ -1731,10 +1731,18 @@
         "confirmClear": "Wil je alle ingevulde gegevens van deze aanmelding wissen?"
       },
       "documents": {
-        "title": "Je foto’s voor Nusuk",
-        "intro": "Maak hier je eigen pasfoto en paspoortkopie klaar in het formaat dat Nusuk vraagt.",
-        "optional": "(optioneel)",
-        "laterHint": "Heb je deze nu niet bij de hand? Dan kun je hem later aan ons geven.",
+        "title": "Maak je foto’s alvast klaar voor Nusuk",
+        "badge": "Optioneel",
+        "intro": "Nusuk vraagt je pasfoto en paspoortkopie in een vast formaat. Wij zetten ze gratis voor je om, zodat je ze straks direct kunt uploaden.",
+        "expand": "Foto’s nu klaarmaken",
+        "collapse": "Inklappen",
+        "oneOfTwo": "Je mag ook één van de twee doen.",
+        "withoutPhotos": "Je kunt je ook zonder foto’s aanmelden.",
+        "unsaved": {
+          "question": "Je foto is nog niet opgeslagen. Toch versturen zonder foto?",
+          "back": "Terug",
+          "send": "Versturen zonder foto"
+        },
         "previewNote": "In de voorbeeldweergave worden geen foto’s verstuurd.",
         "imageAlt": {
           "pasfoto": "Je pasfoto",

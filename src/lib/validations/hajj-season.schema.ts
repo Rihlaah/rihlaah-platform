@@ -22,6 +22,13 @@ import type { Translate } from '@/lib/i18n/translate';
 export const HAJJ_SEASON_REQUIREMENTS = ['optional', 'hidden'] as const;
 export type HajjSeasonRequirement = (typeof HAJJ_SEASON_REQUIREMENTS)[number];
 
+// `required` is still accepted from an older client and stored as optional.
+function documentRequirement(message: string) {
+  return z
+    .enum(['required', ...HAJJ_SEASON_REQUIREMENTS], { message })
+    .transform(documentRequirementOf);
+}
+
 export const HAJJ_HIJRI_YEAR_MIN = 1440;
 export const HAJJ_HIJRI_YEAR_MAX = 1600;
 export const HAJJ_MAX_PERSONS_MIN = 1;
@@ -139,10 +146,7 @@ const RANGE_LIMITS = {
  */
 export function createHajjSeasonInputSchema(translate: Translate) {
   const label = translate('label');
-  // `required` is still accepted from an older client and stored as optional.
-  const requirement = z
-    .enum(['required', ...HAJJ_SEASON_REQUIREMENTS], { message: translate('requirement') })
-    .transform(documentRequirementOf);
+  const requirement = documentRequirement(translate('requirement'));
   const httpsMessage = translate('https');
   const dateTimeMessage = translate('dateTime');
   return z

@@ -21,7 +21,8 @@ import ErrorSummary from './ErrorSummary';
 import FeatureAnswersFields from './FeatureAnswersFields';
 import FormIntro from './FormIntro';
 import Honeypot from './Honeypot';
-import MainBookerDocuments from './MainBookerDocuments';
+import MainBookerDocuments, { photoKindsOf } from './MainBookerDocuments';
+import { UnsavedQuestion, usePhotoSection } from './PhotoSection';
 import SubmitFeedback from './SubmitFeedback';
 import TextField from './TextField';
 
@@ -160,6 +161,17 @@ function CompanionField({
   );
 }
 
+// The typed answers: the personal card, the season's extra questions and the organiser's own.
+function AnswerFields({ controller, config }: FormPartProps) {
+  return (
+    <>
+      <PersonalFields controller={controller} config={config} />
+      <FeatureAnswersFields controller={controller} features={config.features} />
+      <CustomAnswersFields controller={controller} questions={config.customQuestions} />
+    </>
+  );
+}
+
 function SendPart({ controller, config }: FormPartProps) {
   const copy = useHajjCopy();
   const { form, errors, setField, submission } = controller;
@@ -176,14 +188,21 @@ function SendPart({ controller, config }: FormPartProps) {
       {config.isPreview && (
         <p className="text-[15px] font-medium">{copy('registration.previewNote')}</p>
       )}
-      <button
-        type="submit"
-        className={`${PRIMARY_BUTTON} self-start disabled:cursor-not-allowed disabled:opacity-60`}
-        disabled={submission.isSubmitting || config.isPreview}
-        aria-busy={submission.isSubmitting || undefined}
-      >
-        {copy(submission.isSubmitting ? 'registration.submitting' : 'registration.submit')}
-      </button>
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-6">
+        <button
+          type="submit"
+          className={`${PRIMARY_BUTTON} shrink-0 disabled:cursor-not-allowed disabled:opacity-60`}
+          disabled={submission.isSubmitting || config.isPreview}
+          aria-busy={submission.isSubmitting || undefined}
+        >
+          {copy(submission.isSubmitting ? 'registration.submitting' : 'registration.submit')}
+        </button>
+        {photoKindsOf(config).length > 0 && (
+          <p className="text-[15px] text-[var(--hajj-muted)]">
+            {copy('registration.documents.withoutPhotos')}
+          </p>
+        )}
+      </div>
     </>
   );
 }
@@ -230,6 +249,22 @@ interface HajjRegistrationFormProps {
   labelledBy?: string;
 }
 
+interface ClearAllInput {
+  config: HajjRegistrationFormConfig;
+  state: ReturnType<typeof useHajjRegistrationForm>;
+  controller: HajjRegistrationController;
+  isAnother: boolean;
+}
+
+/** "Gegevens wissen": the typed data, its potential and, for the first person, the photos here. */
+function clearAll({ config, state, controller, isAnother }: ClearAllInput) {
+  state.clear();
+  controller.potential?.erase();
+  if (!isAnother) {
+    void clearDevicePhotos(config);
+  }
+}
+
 /** The short Hajj pre-registration of the main booker. Typed data survives a reload. */
 export default function HajjRegistrationForm({
   config,
@@ -243,16 +278,10 @@ export default function HajjRegistrationForm({
   );
   const [honeypot, setHoneypot] = useState('');
   const controller = useFormController({ config, state, onRegistered, isAnother, honeypot });
+  const { block, openFor } = usePhotoSection(controller, state);
   if (!state.isRestored) {
     return <p role="status">{copy('registration.loading')}</p>;
   }
-  const clearData = () => {
-    state.clear();
-    controller.potential?.erase();
-    if (!isAnother) {
-      void clearDevicePhotos(config);
-    }
-  };
   // The step title ("Aanmelden bij <org>") names the form; it comes right under the step intro.
   return (
     <form
@@ -267,14 +296,26 @@ export default function HajjRegistrationForm({
     >
       <FormIntro />
       <Notices controller={controller} photosExpired={state.photosExpired} />
-      <ErrorSummary errors={controller.errors} attempt={controller.failedAttempts} />
-      <PersonalFields controller={controller} config={config} />
-      <FeatureAnswersFields controller={controller} features={config.features} />
-      <CustomAnswersFields controller={controller} questions={config.customQuestions} />
-      <MainBookerDocuments controller={controller} config={config} isAnother={isAnother} />
+      <ErrorSummary
+        errors={controller.errors}
+        attempt={controller.failedAttempts}
+        onFollow={openFor}
+      />
+      <AnswerFields controller={controller} config={config} />
+      <MainBookerDocuments
+        controller={controller}
+        config={config}
+        isAnother={isAnother}
+        block={block}
+        onStepChange={controller.unsaved.noteStep}
+      />
       <Honeypot value={honeypot} onChange={setHoneypot} />
       <SendPart controller={controller} config={config} />
-      <ClearDataLine isAnother={isAnother} onClear={clearData} />
+      <ClearDataLine
+        isAnother={isAnother}
+        onClear={() => clearAll({ config, state, controller, isAnother })}
+      />
+      <UnsavedQuestion controller={controller} block={block} />
     </form>
   );
 }

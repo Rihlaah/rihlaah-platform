@@ -65,8 +65,10 @@ const WITHOUT = 'Je kunt je ook zonder foto’s aanmelden.';
 const ONE_OF_TWO = 'Je mag ook één van de twee doen.';
 const OPEN = 'Foto’s nu klaarmaken';
 const CLOSE = 'Inklappen';
-const DRAFT = { id: 'draft-1', token: 'a'.repeat(48), createdAt: Date.now() };
-const pathOf = (kind: string) => `drafts/hajj/draft-1/0/${kind}_1.png`;
+const DRAFT_ID = '7d0f3c1e-1b2a-4c3d-8e9f-0a1b2c3d4e5f';
+const DRAFT = { id: DRAFT_ID, token: 'a'.repeat(48), createdAt: Date.now() };
+const pathOf = (kind: string) =>
+  `drafts/hajj/${DRAFT_ID}/0/${kind}_1.${kind === 'pasfoto' ? 'png' : 'jpg'}`;
 
 async function renderForm(config: Partial<HajjRegistrationFormConfig> = {}) {
   const view = render(

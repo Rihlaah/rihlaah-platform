@@ -267,6 +267,7 @@ describe('register somebody else', () => {
     await renderGuide();
     await userEvent.click(button('Nog iemand aanmelden'));
     await fillForm();
+    await userEvent.click(button('Foto’s nu klaarmaken'));
     await userEvent.click(button('Gebruik pasfoto'));
     await waitFor(() =>
       expect(screen.getByTestId('slot-pasfoto')).toHaveTextContent('tweede-pasfoto'),
