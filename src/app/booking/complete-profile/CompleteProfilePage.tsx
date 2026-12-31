@@ -26,6 +26,7 @@ import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defa
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 import CompleteProfileForm from './CompleteProfileForm';
+import { reloadRoomOfferAction } from './room-offer-action';
 import { SpokenLanguagesOptionsProvider } from './SpokenLanguagesOptions';
 
 import type { Translate } from '@/lib/i18n/translate';
@@ -369,8 +370,7 @@ async function renderProfileForm(input: RenderFormInput) {
   }
 
   const organization = orgResult.data as OrganizationRecord;
-  const orgSettings = settingsResult.data as OrgSettingsRecord | null;
-  const branding = extractBranding(orgSettings);
+  const branding = extractBranding(settingsResult.data as OrgSettingsRecord | null);
 
   return (
     <PublicPageLayout
@@ -400,6 +400,7 @@ async function renderProfileForm(input: RenderFormInput) {
           upgradeStays={upgradeStays}
           isPartial={scope.isPartial}
           roomOffer={roomOffer}
+          reloadRoomOffer={reloadRoomOfferAction}
         />
       </SpokenLanguagesOptionsProvider>{' '}
     </PublicPageLayout>

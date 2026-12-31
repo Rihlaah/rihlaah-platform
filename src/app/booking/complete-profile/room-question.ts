@@ -1,4 +1,4 @@
-import { roomFields } from '@/lib/services/booking/complete-profile-rooms';
+import { personsWithUnfitRoom, roomFields } from '@/lib/services/booking/complete-profile-rooms';
 import { roomPlacesFor } from '@/lib/services/booking/pricing/person-type-lookup';
 
 import type { BookingPilgrim, PilgrimFormData } from './CompleteProfilePilgrimCard';
@@ -38,4 +38,17 @@ export function roomPayload(question: RoomQuestion, personId: string, data: Pilg
     return {};
   }
   return roomFields(question.offer, roomChoiceOf(data));
+}
+
+/** Clears the choice of a room that is gone or full by now, so another one is asked. */
+export function withoutUnfitRooms(
+  question: RoomQuestion,
+  formData: Record<string, PilgrimFormData>,
+): Record<string, PilgrimFormData> {
+  const next = { ...formData };
+  const choices = roomChoicesOf(formData, question.bedPilgrimIds);
+  for (const personId of personsWithUnfitRoom(question.offer, choices)) {
+    next[personId] = { ...next[personId], assignedRoom: '', assignedRoomNumber: null };
+  }
+  return next;
 }

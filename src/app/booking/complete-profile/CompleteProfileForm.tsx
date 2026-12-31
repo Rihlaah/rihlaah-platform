@@ -37,11 +37,13 @@ import {
   spokenLanguagesPayload,
 } from './spoken-languages-form';
 import { useExtrasAssignment } from './useExtrasAssignment';
+import { useRoomQuestion } from './useRoomQuestion';
 import VersionConflictNotice from './VersionConflictNotice';
 
 import type { BookingPilgrim, PilgrimFormData, Settings } from './CompleteProfilePilgrimCard';
 import type { RoomQuestion } from './room-question';
 import type { ExtrasAssignmentState } from './useExtrasAssignment';
+import type { ReloadRoomOffer } from './useRoomQuestion';
 import type {
   BookedExtraAssignment,
   ExtraAssignmentPayload,
@@ -105,6 +107,8 @@ interface CompleteProfileFormProps {
   isPartial?: boolean;
   /** Card #865: the booked rooms the persons of the link choose from. */
   roomOffer?: RoomOffer;
+  /** Card #865: reads the rooms again after a refused save. */
+  reloadRoomOffer?: ReloadRoomOffer;
 }
 
 // Card #703: the texts the plain helpers of this form need, in the language of the page.
@@ -739,6 +743,7 @@ interface SubmitHandlerInput {
   booking: Booking;
   request: FormRequest;
   question: RoomQuestion;
+  refreshRooms: () => Promise<void>;
   formData: Record<string, PilgrimFormData>;
   setIsSubmitting: (value: boolean) => void;
   setIsSubmitted: (value: boolean) => void;
@@ -813,16 +818,18 @@ async function keepEnteredDataOnConflict(
   if (responseData.code !== VERSION_CONFLICT_CODE) {
     return;
   }
-  try {
-    await postToApi({
+  const saveWith = (question: RoomQuestion) =>
+    postToApi({
       url: '/api/booking/save-draft',
       request: deps.request,
-      pilgrims: buildCleanedPilgrimsForDraft(
-        entered.pilgrims,
-        entered.submissionData,
-        deps.question,
-      ),
+      pilgrims: buildCleanedPilgrimsForDraft(entered.pilgrims, entered.submissionData, question),
     });
+  try {
+    const { response } = await saveWith(deps.question);
+    // Card #865: a room that filled up meanwhile must not cost the rest of the entered data.
+    if (!response.ok) {
+      await saveWith({ ...deps.question, offer: NO_ROOM_OFFER });
+    }
   } catch (error) {
     console.error('[complete-profile] draft save after version conflict failed', error);
   }
@@ -865,6 +872,7 @@ async function executeSubmit(deps: SubmitHandlerInput): Promise<void> {
   if (!response.ok) {
     await keepEnteredDataOnConflict(deps, { pilgrims, submissionData }, responseData);
     reportCompletionRefusal(deps, responseData);
+    await deps.refreshRooms();
     setIsSubmitting(false);
     return;
   }
@@ -879,6 +887,7 @@ interface DraftHandlerInput {
   booking: Booking;
   request: FormRequest;
   question: RoomQuestion;
+  refreshRooms: () => Promise<void>;
   formData: Record<string, PilgrimFormData>;
   setIsSavingDraft: (value: boolean) => void;
   setFormData: (
@@ -903,6 +912,7 @@ async function executeSaveDraft({
   booking,
   request,
   question,
+  refreshRooms,
   formData,
   setIsSavingDraft,
   setFormData,
@@ -929,6 +939,7 @@ async function executeSaveDraft({
   });
   if (!response.ok) {
     reportDraftFailure(responseData, onVersionConflict, texts.translate('form.saveError'));
+    await refreshRooms();
     setIsSavingDraft(false);
     return;
   }
@@ -1130,6 +1141,7 @@ interface CompleteProfileFormInputs {
   personTypes: PersonTypeConfig[];
   extrasState: ExtrasAssignmentState;
   roomOffer: RoomOffer;
+  reloadRoomOffer: ReloadRoomOffer | undefined;
 }
 
 type SubmitBaseDeps = Omit<SubmitHandlerInput, 'extrasPayloads' | 'hasIncompleteExtras'>;
@@ -1148,6 +1160,7 @@ function useSubmitCallback(base: SubmitBaseDeps, extrasState: ExtrasAssignmentSt
       base.booking,
       base.request,
       base.question,
+      base.refreshRooms,
       base.formData,
       base.sortedPilgrims,
       extrasPayloads,
@@ -1186,13 +1199,15 @@ interface DraftSavingInput {
   booking: Booking;
   request: FormRequest;
   question: RoomQuestion;
+  refreshRooms: () => Promise<void>;
   formData: Record<string, PilgrimFormData>;
-  setFormData: SetPilgrimFormData;
+  setFormData: DraftHandlerInput['setFormData'];
   onVersionConflict: () => void;
 }
 
 function useDraftSaving(input: DraftSavingInput) {
-  const { booking, request, question, formData, setFormData, onVersionConflict } = input;
+  const { booking, request, question, refreshRooms, formData, setFormData } = input;
+  const { onVersionConflict } = input;
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const handleSaveDraft = useCallback(
     () =>
@@ -1200,12 +1215,13 @@ function useDraftSaving(input: DraftSavingInput) {
         booking,
         request,
         question,
+        refreshRooms,
         formData,
         setIsSavingDraft,
         setFormData,
         onVersionConflict,
       }),
-    [booking, request, question, formData, setFormData, onVersionConflict],
+    [booking, request, question, refreshRooms, formData, setFormData, onVersionConflict],
   );
   return { isSavingDraft, handleSaveDraft };
 }
@@ -1219,20 +1235,10 @@ function useSubmissionState() {
   return { ...submitted, isVersionConflict, onVersionConflict };
 }
 
-function useRoomQuestion(
-  offer: RoomOffer,
-  sortedPilgrims: BookingPilgrim[],
-  personTypes: PersonTypeConfig[],
-): RoomQuestion {
-  return useMemo(
-    () => ({
-      offer,
-      bedPilgrimIds: sortedPilgrims
-        .filter((pilgrim) => !isRoomlessPilgrim(pilgrim, personTypes))
-        .map((pilgrim) => pilgrim.id),
-    }),
-    [offer, sortedPilgrims, personTypes],
-  );
+/** Submit and "Tussentijds opslaan" share what they send and how they report. */
+function useSaveHandlers(base: SubmitBaseDeps, extrasState: ExtrasAssignmentState) {
+  const handleSubmit = useSubmitCallback(base, extrasState);
+  return { handleSubmit, ...useDraftSaving(base) };
 }
 
 function useCompleteProfileForm({
@@ -1241,6 +1247,7 @@ function useCompleteProfileForm({
   personTypes,
   extrasState,
   roomOffer,
+  reloadRoomOffer,
 }: CompleteProfileFormInputs): UseCompleteProfileFormResult {
   const { setIsSubmitting, setIsSubmitted, onVersionConflict, ...status } = useSubmissionState();
   const expansion = usePilgrimExpansion(booking, personTypes);
@@ -1249,24 +1256,23 @@ function useCompleteProfileForm({
   );
   const [showTooltip, setShowTooltip] = useState<string | null>(null);
   const sortedPilgrims = useSortedPilgrims(booking, personTypes);
-  const question = useRoomQuestion(roomOffer, sortedPilgrims, personTypes);
+  const { question, refreshRooms } = useRoomQuestion({
+    token,
+    initialOffer: roomOffer,
+    reload: reloadRoomOffer,
+    pilgrims: sortedPilgrims,
+    personTypes,
+    setFormData,
+  });
   const isAnyUploading = useIsAnyUploading(formData);
   const request = useFormRequest(token);
   const updatePilgrimData = useMemo(() => makeUpdatePilgrimData(setFormData, request), [request]);
   const formSetters = { setIsSubmitting, setIsSubmitted, setFormData };
-  const submitDeps = { booking, request, question, formData, ...formSetters };
-  const handleSubmit = useSubmitCallback(
+  const submitDeps = { booking, request, question, refreshRooms, formData, ...formSetters };
+  const { handleSubmit, isSavingDraft, handleSaveDraft } = useSaveHandlers(
     { ...submitDeps, sortedPilgrims, expandPilgrims: expansion.expandPilgrims, onVersionConflict },
     extrasState,
   );
-  const { isSavingDraft, handleSaveDraft } = useDraftSaving({
-    booking,
-    request,
-    question,
-    formData,
-    setFormData,
-    onVersionConflict,
-  });
   return {
     isSubmitted: status.isSubmitted,
     isSubmitting: status.isSubmitting,
@@ -1664,9 +1670,10 @@ export default function CompleteProfileForm({
   upgradeStays = NO_STAYS,
   isPartial = false,
   roomOffer = NO_ROOM_OFFER,
+  reloadRoomOffer,
 }: CompleteProfileFormProps) {
   const extrasState = useExtrasOfBooking(booking, personTypes, extras);
-  const inputs = { booking, token, personTypes, extrasState, roomOffer };
+  const inputs = { booking, token, personTypes, extrasState, roomOffer, reloadRoomOffer };
   const formState = useCompleteProfileForm(inputs);
   if (formState.isSubmitted) {
     return <SuccessView email={organization.email} phone={organization.phone} />;
