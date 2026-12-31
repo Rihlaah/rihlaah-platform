@@ -13,15 +13,16 @@ import type { RoomListCard, RoomListCardOccupant } from '@/lib/exports/room-list
 // Card #867: before the export the organizer sees which rooms share a letter and
 // can unlink one. The choice is the one the booking page stores.
 
-const { checkMock, unlinkMock, tripMock } = vi.hoisted(() => ({
+const { checkMock, downloadMock, unlinkMock, tripMock } = vi.hoisted(() => ({
   checkMock: vi.fn(),
+  downloadMock: vi.fn(),
   unlinkMock: vi.fn(),
   tripMock: vi.fn(),
 }));
 
 vi.mock('@/lib/exports/room-list-export', () => ({
   checkRoomList: checkMock,
-  downloadRoomList: vi.fn(),
+  downloadRoomList: downloadMock,
 }));
 vi.mock('@/lib/actions/booking', () => ({ setRoomUnlinkedAction: unlinkMock }));
 vi.mock('@/hooks/queries/useTrips', () => ({ useTrip: tripMock }));
@@ -41,6 +42,13 @@ const medina: ExportAccommodation = {
   hasRoomAssignment: true,
 };
 const mekka: ExportAccommodation = { ...medina, id: 'acc-mekka', hotel_name: 'Hilton' };
+// No room assignment, so it is not selected and therefore never checked.
+const jeddah: ExportAccommodation = {
+  ...medina,
+  id: 'acc-jeddah',
+  hotel_name: 'Ritz',
+  hasRoomAssignment: false,
+};
 
 function person(
   name: string,
@@ -108,6 +116,7 @@ function answerInTurn(reports: Record<string, ReturnType<typeof check>[]>) {
 
 beforeEach(() => {
   checkMock.mockReset();
+  downloadMock.mockReset();
   unlinkMock.mockReset().mockResolvedValue({ ok: true });
   tripMock.mockReset().mockReturnValue({ data: { status: 'active', end_date: '2999-01-01' } });
 });
@@ -122,6 +131,24 @@ async function review(accommodations: ExportAccommodation[] = [medina]) {
 }
 
 const checkedIds = () => checkMock.mock.calls.map(([request]) => request.accommodationId);
+const entryOf = (accommodationId: string) =>
+  within(screen.getByTestId(`room-list-entry-${accommodationId}`));
+const exportButton = () => screen.getByRole('button', { name: 'Exporteren' });
+
+/** Both hotels are checked; the second check of one of them fails. */
+function failSecondCheckOf(failingId: string) {
+  const calls: Record<string, number> = {};
+  checkMock.mockImplementation(async ({ accommodationId }: { accommodationId: string }) => {
+    calls[accommodationId] = (calls[accommodationId] ?? 0) + 1;
+    if (calls[accommodationId] === 1) {
+      return check(LINKED);
+    }
+    if (accommodationId === failingId) {
+      throw new ExportError('network');
+    }
+    return check(AFTER_UNLINK);
+  });
+}
 
 describe('Kamers bij elkaar in the export check', () => {
   it('shows the rooms of each letter with the names per room', async () => {
@@ -137,13 +164,13 @@ describe('Kamers bij elkaar in the export check', () => {
     expect(hotel.getByRole('button', { name: 'Loskoppelen: AMINA, YOUSSEF' })).toBeEnabled();
   });
 
-  it('unlinks a room, checks that hotel again and shows the new letters', async () => {
+  it('unlinks a room, checks every checked hotel again and shows the new letters', async () => {
     answerInTurn({
       'acc-medina': [check(LINKED), check(AFTER_UNLINK)],
-      'acc-mekka': [check(LINKED)],
+      'acc-mekka': [check(LINKED), check(AFTER_UNLINK)],
     });
-    const hotel = await review([medina, mekka]);
-    const other = within(screen.getByTestId('room-list-entry-acc-mekka'));
+    const hotel = await review([medina, mekka, jeddah]);
+    const other = entryOf('acc-mekka');
 
     await userEvent.click(await hotel.findByRole('button', { name: 'Loskoppelen: OMAR' }));
 
@@ -152,8 +179,85 @@ describe('Kamers bij elkaar in the export check', () => {
     expect(hotel.queryByRole('heading', { name: 'Letter A' })).not.toBeInTheDocument();
     expect(hotel.getByRole('button', { name: 'Weer koppelen: OMAR' })).toBeEnabled();
     expect(hotel.getByRole('status')).toHaveTextContent('Opgeslagen. De letters zijn bijgewerkt.');
-    expect(checkedIds()).toEqual(['acc-medina', 'acc-mekka', 'acc-medina']);
-    expect(other.getByRole('heading', { name: 'Letter A' })).toBeInTheDocument();
+    expect(other.getByRole('heading', { name: 'Losgekoppelde kamers' })).toBeVisible();
+    expect(other.queryByRole('heading', { name: 'Letter A' })).not.toBeInTheDocument();
+    expect(checkedIds()).toEqual(['acc-medina', 'acc-mekka', 'acc-medina', 'acc-mekka']);
+  });
+
+  it('waits for the checks of the other hotels before the export', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    const slow = new Promise((resolve) => (finish = resolve));
+    answerInTurn({
+      'acc-medina': [check(LINKED), check(AFTER_UNLINK)],
+      'acc-mekka': [check(LINKED), slow as never],
+    });
+    const hotel = await review([medina, mekka]);
+
+    await userEvent.click(await hotel.findByRole('button', { name: 'Loskoppelen: OMAR' }));
+
+    expect(await hotel.findByRole('heading', { name: 'Losgekoppelde kamers' })).toBeVisible();
+    expect(exportButton()).toBeDisabled();
+    expect(hotel.getByRole('button', { name: 'Weer koppelen: OMAR' })).toBeDisabled();
+    expect(entryOf('acc-mekka').getByRole('button', { name: 'Loskoppelen: OMAR' })).toBeDisabled();
+    finish(check(AFTER_UNLINK));
+    await entryOf('acc-mekka').findByRole('heading', { name: 'Losgekoppelde kamers' });
+    expect(exportButton()).toBeEnabled();
+  });
+
+  it('allows no change while another hotel is still being checked', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    const slow = new Promise((resolve) => (finish = resolve));
+    answerInTurn({ 'acc-medina': [check(LINKED)], 'acc-mekka': [slow as never] });
+    const hotel = await review([medina, mekka]);
+
+    const unlink = await hotel.findByRole('button', { name: 'Loskoppelen: OMAR' });
+
+    expect(unlink).toBeDisabled();
+    finish(check(LINKED));
+    await entryOf('acc-mekka').findByRole('heading', { name: 'Letter A' });
+    expect(unlink).toBeEnabled();
+  });
+
+  it('offers a downloaded hotel again with its chosen formats', async () => {
+    const excel = { ...check(LINKED), hotel_format: 'hotel_xml' as const };
+    const after = { ...check(AFTER_UNLINK), hotel_format: 'hotel_xml' as const };
+    answerInTurn({
+      'acc-medina': [check(LINKED), check(AFTER_UNLINK)],
+      'acc-mekka': [excel as never, after as never],
+    });
+    downloadMock.mockImplementation(async ({ accommodationId }) => {
+      if (accommodationId === 'acc-medina') {
+        throw new ExportError('network');
+      }
+      return 'Hilton.pdf';
+    });
+    const hotel = await review([medina, mekka]);
+    const other = entryOf('acc-mekka');
+    await userEvent.click(await other.findByRole('checkbox', { name: 'Kamerindeling (PDF)' }));
+    await userEvent.click(exportButton());
+    expect(await other.findByText('Hilton.pdf is gedownload.')).toBeInTheDocument();
+
+    await userEvent.click(hotel.getByRole('button', { name: 'Loskoppelen: OMAR' }));
+
+    expect(await other.findByRole('heading', { name: 'Losgekoppelde kamers' })).toBeVisible();
+    expect(other.queryByText('Hilton.pdf is gedownload.')).not.toBeInTheDocument();
+    expect(other.getByRole('checkbox', { name: 'Kamerindeling (PDF)' })).not.toBeChecked();
+  });
+
+  it.each([
+    ['the clicked hotel', 'acc-medina', 'acc-mekka'],
+    ['another hotel', 'acc-mekka', 'acc-medina'],
+  ])('updates the rest when the new check of %s fails', async (_name, failingId, updatedId) => {
+    failSecondCheckOf(failingId);
+    const hotel = await review([medina, mekka]);
+
+    await userEvent.click(await hotel.findByRole('button', { name: 'Loskoppelen: OMAR' }));
+
+    const failed = entryOf(failingId);
+    expect(await failed.findByRole('alert')).toHaveTextContent('Geen verbinding met de server.');
+    expect(failed.queryByRole('heading', { name: 'Kamers bij elkaar' })).not.toBeInTheDocument();
+    expect(entryOf(updatedId).getByRole('heading', { name: 'Losgekoppelde kamers' })).toBeVisible();
+    expect(exportButton()).toBeEnabled();
   });
 
   it('sends one call per booking of a shared card', async () => {
@@ -240,25 +344,6 @@ describe('Kamers bij elkaar in the export check', () => {
       'Opslaan is mislukt. Probeer het opnieuw.',
     );
     expect(screen.queryByText('internal detail')).not.toBeInTheDocument();
-  });
-
-  it('keeps the report and says so when the new check fails', async () => {
-    let calls = 0;
-    checkMock.mockImplementation(async () => {
-      calls += 1;
-      if (calls > 1) {
-        throw new ExportError('network');
-      }
-      return check(LINKED);
-    });
-    const hotel = await review();
-
-    await userEvent.click(await hotel.findByRole('button', { name: 'Loskoppelen: OMAR' }));
-
-    expect(await hotel.findByRole('alert')).toHaveTextContent(
-      'De wijziging is opgeslagen, maar de controle is niet vernieuwd.',
-    );
-    expect(hotel.getByRole('heading', { name: 'Letter A' })).toBeInTheDocument();
   });
 
   it.each([
