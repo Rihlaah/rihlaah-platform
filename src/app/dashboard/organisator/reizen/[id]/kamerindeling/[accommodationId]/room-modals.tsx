@@ -6,7 +6,6 @@ import { buildRoomRemovalMessage } from '@/lib/helpers/room-removal-message';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
 import { useAppLocale } from '@/hooks/useAppLocale';
-import { useLeftToRight } from '@/hooks/useMoney';
 
 import {
   type AccommodationOption,
@@ -124,10 +123,8 @@ function CopyAccommodationModalContent({
 interface PageModalsProps {
   state: RoomManagementState;
   handlers: RoomManagementHandlers;
-  /** Card #803: the page of a stay asks its own questions before the run. */
-  onStartAssignment?: () => void;
-  /** Set on the page of a stay, where the start question must say which hotel it is about. */
-  hotelName?: string;
+  /** Card #866: starts the automatic run of all hotels of the trip. */
+  onStartAssignment: () => void;
 }
 
 function CopyModals({ state, handlers }: Pick<PageModalsProps, 'state' | 'handlers'>) {
@@ -168,24 +165,13 @@ function CopyModals({ state, handlers }: Pick<PageModalsProps, 'state' | 'handle
   );
 }
 
-export default function PageModals({
-  state,
-  handlers,
-  onStartAssignment = handlers.handleStartRoomAssignment,
-  hotelName,
-}: PageModalsProps) {
+export default function PageModals({ state, handlers, onStartAssignment }: PageModalsProps) {
   const translate = useTranslations('trips.rooms.modals');
   const translateRemoval = useTranslations('trips.rooms.removal');
   const translateCommon = useTranslations('common');
   const locale = useAppLocale();
-  const isolate = useLeftToRight();
-  const {
-    showRoomRemovalModal,
-    pendingRoomChanges,
-    isConfirmingRemoval,
-    showConfirmationModal,
-    isAssigningRooms,
-  } = state;
+  const { showRoomRemovalModal, pendingRoomChanges, isConfirmingRemoval, showConfirmationModal } =
+    state;
 
   return (
     <>
@@ -203,15 +189,10 @@ export default function PageModals({
         isOpen={showConfirmationModal}
         onCancel={handlers.handleCancelRoomAssignment}
         onConfirm={onStartAssignment}
-        title={
-          hotelName
-            ? translate('startTitleHotel', { hotel: isolate(hotelName) })
-            : translate('startTitle')
-        }
+        title={translate('startTitle')}
         message={translate('startMessage')}
         confirmButtonText={translate('startConfirm')}
         cancelButtonText={translate('startLater')}
-        isLoading={isAssigningRooms}
       />
       <CopyModals state={state} handlers={handlers} />
     </>

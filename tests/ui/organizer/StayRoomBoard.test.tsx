@@ -22,8 +22,9 @@ const mocks = vi.hoisted(() => ({
   updateRoom: vi.fn(),
   deleteRoom: vi.fn(),
   syncCounts: vi.fn(),
-  getKept: vi.fn(),
-  runs: { voco: vi.fn(), addr: vi.fn() } as Record<string, ReturnType<typeof vi.fn>>,
+  overview: vi.fn(),
+  runTrip: vi.fn(),
+  cancelStartQuestion: vi.fn(),
   states: {} as Record<string, unknown>,
   /** The hotel in the address of the page. */
   pageHotelId: 'voco',
@@ -48,8 +49,9 @@ vi.mock('@/lib/database', () => ({
     syncCountsFromRooms: mocks.syncCounts,
   },
 }));
-vi.mock('@/lib/actions/upgrade-stay', () => ({
-  getKeptPilgrimsAction: mocks.getKept,
+vi.mock('@/lib/actions/trip-room-assignment', () => ({
+  getTripRunOverviewAction: mocks.overview,
+  runTripRoomAssignment: mocks.runTrip,
 }));
 vi.mock('@dnd-kit/core', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -74,7 +76,7 @@ vi.mock(
     useRoomManagement: (hotelId = mocks.pageHotelId) => ({
       state: mocks.states[hotelId],
       handlers: new Proxy(
-        { handleStartRoomAssignment: mocks.runs[hotelId] } as Record<string, unknown>,
+        { handleCancelRoomAssignment: mocks.cancelStartQuestion } as Record<string, unknown>,
         { get: (target, key: string) => (target[key] ??= vi.fn()) },
       ),
     }),
@@ -175,10 +177,22 @@ function hotelState(hotelId: string, rooms: unknown[], unplaced: unknown[]) {
     showConfirmationModal: false,
     showCopyModal: false,
     showCopyConfirmationModal: false,
-    isAssigningRooms: false,
     pendingRoomChanges: null,
   };
 }
+
+const MEDINA_RUN = {
+  accommodationId: 'med',
+  hotelName: 'Anwar',
+  hasAvailability: true,
+  hasAssignments: true,
+};
+const VOCO_RUN = {
+  ...MEDINA_RUN,
+  accommodationId: 'voco',
+  hotelName: 'VOCO',
+  hasAssignments: false,
+};
 
 let intl: Awaited<ReturnType<typeof intlWrapper>>;
 
@@ -196,9 +210,9 @@ beforeEach(() => {
     mocks.deleteRoom,
     mocks.syncCounts,
   ].forEach((write) => write.mockReset().mockResolvedValue(undefined));
-  mocks.getKept.mockReset().mockResolvedValue([]);
-  mocks.runs.voco.mockReset();
-  mocks.runs.addr.mockReset();
+  mocks.overview.mockReset().mockResolvedValue({ hotels: [MEDINA_RUN, VOCO_RUN], kept: [] });
+  mocks.runTrip.mockReset().mockResolvedValue({ success: true, hotels: [], errors: [] });
+  mocks.cancelStartQuestion.mockReset();
   mocks.pageHotelId = 'voco';
   mocks.states.voco = hotelState('voco', [room('v412', '412', [ADAM], [YUSUF])], [BILAL]);
   mocks.states.med = hotelState('med', [room('m101', '101', [ADAM])], [BILAL]);
@@ -238,16 +252,6 @@ const dragGuide = (guideId: string, from: unknown, hotelId: string, roomId: stri
   drop({ kind: 'guide', guideId, from }, hotelId, roomId);
 
 describe('both hotels of a stay', () => {
-  it('names the hotel in the question after saving its room availability', () => {
-    mocks.states.addr = {
-      ...(mocks.states.addr as object),
-      showConfirmationModal: true,
-    };
-    renderPage();
-
-    expect(screen.getByText('Kamerindeling voor The Address starten?')).toBeInTheDocument();
-  });
-
   it('shows each hotel with its own badge, actions and unplaced pilgrims', () => {
     renderPage();
 
@@ -390,94 +394,66 @@ describe('moving a pilgrim', () => {
   });
 });
 
-describe('the automatic run of one hotel', () => {
-  const KEPT = {
-    pilgrimId: 'fatima',
-    firstName: 'Fatima',
-    lastName: 'el Amrani',
-    bookedAccommodationId: 'voco',
-    actualAccommodationId: 'addr',
+/** Card #866: the dialogs themselves are tested in TripRoomRunButton.test.tsx. */
+describe('the automatic run of all hotels', () => {
+  const EMPTY_TRIP = {
+    hotels: [{ ...MEDINA_RUN, hasAssignments: false }, VOCO_RUN],
+    kept: [],
   };
 
-  async function assign(hotel: string) {
-    await userEvent.click(column(hotel).getByRole('button', { name: 'Automatisch indelen' }));
-  }
-
-  const KEPT_LINE = 'Fatima el Amrani · geboekt VOCO · kamer 901 in The Address';
-  const option = (name: string) => screen.getByRole('radio', { name });
-
-  it('asks how to assign and places only pilgrims without a room by default', async () => {
+  it('is started by the button of a hotel, for every hotel of the trip', async () => {
+    const reloaded = vi.fn();
+    window.addEventListener('roomDataChanged', reloaded);
     renderPage();
 
-    await assign('VOCO');
+    await userEvent.click(column('VOCO').getByRole('button', { name: 'Automatisch indelen' }));
 
-    const group = within(screen.getByRole('group', { name: 'Hoe wil je indelen?' }));
-    expect(group.getAllByRole('radio')).toHaveLength(2);
-    expect(option('Alleen pelgrims zonder kamer')).toBeChecked();
-    expect(option('Alles opnieuw')).not.toBeChecked();
-    expect(mocks.runs.voco).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Indelen' }));
-    await waitFor(() => expect(mocks.runs.voco).toHaveBeenCalledWith('unplaced_only'));
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    const dialog = within(await screen.findByRole('dialog', { name: 'Hoe wil je indelen?' }));
+    expect(dialog.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Anwar',
+      'VOCO',
+    ]);
+    await userEvent.click(dialog.getByRole('button', { name: 'Indelen' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Resultaat van de kamerindeling' }),
+    ).toBeVisible();
+    expect(mocks.runTrip).toHaveBeenCalledWith('trip-1', 'unplaced_only');
+    expect(reloaded).toHaveBeenCalledTimes(1);
+    window.removeEventListener('roomDataChanged', reloaded);
   });
 
-  it('says that "Alles opnieuw" also removes what was moved by hand', async () => {
+  it('cannot be started from a hotel without room availability', () => {
+    mocks.states.voco = { ...(mocks.states.voco as object), roomTypeCounts: [] };
     renderPage();
 
-    await assign('VOCO');
-
-    expect(option('Alles opnieuw')).toHaveAccessibleDescription(
-      'De kamerindeling van dit hotel wordt gewist en opnieuw opgebouwd. Ook wat je met de hand hebt verplaatst, verdwijnt. Kamers van begeleiders blijven staan.',
-    );
+    expect(column('VOCO').getByRole('button', { name: 'Automatisch indelen' })).toBeDisabled();
   });
 
-  it('changes the choice with the keyboard and starts from "Alleen pelgrims" again', async () => {
-    renderPage();
-    await assign('VOCO');
+  describe('after saving the room availability', () => {
+    beforeEach(() => {
+      mocks.states.addr = { ...(mocks.states.addr as object), showConfirmationModal: true };
+    });
 
-    option('Alleen pelgrims zonder kamer').focus();
-    await userEvent.keyboard('{ArrowDown}');
-    expect(option('Alles opnieuw')).toBeChecked();
-    await userEvent.click(screen.getByRole('button', { name: 'Annuleren' }));
-    expect(mocks.runs.voco).not.toHaveBeenCalled();
-    await assign('VOCO');
+    it('starts at once when nobody has a room yet', async () => {
+      mocks.overview.mockResolvedValue(EMPTY_TRIP);
+      renderPage();
 
-    expect(option('Alleen pelgrims zonder kamer')).toBeChecked();
-  });
+      expect(screen.getByText('Kamerindeling starten?')).toBeInTheDocument();
+      expect(screen.getByText(/voor alle hotels van deze reis/)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Start' }));
 
-  it('names who stays when everything is assigned again', async () => {
-    mocks.getKept.mockResolvedValue([KEPT]);
-    renderPage();
+      await waitFor(() => expect(mocks.runTrip).toHaveBeenCalledWith('trip-1', 'rebuild'));
+      expect(mocks.cancelStartQuestion).toHaveBeenCalled();
+    });
 
-    await assign('The Address');
+    it('still asks how to assign when somebody has a room', async () => {
+      renderPage();
 
-    expect(screen.queryByText(KEPT_LINE)).not.toBeInTheDocument();
-    await userEvent.click(option('Alles opnieuw'));
-    expect(screen.getByText(KEPT_LINE)).toBeInTheDocument();
-    expect(mocks.runs.addr).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Indelen' }));
-    await waitFor(() => expect(mocks.runs.addr).toHaveBeenCalledWith('rebuild'));
-  });
+      await userEvent.click(screen.getByRole('button', { name: 'Start' }));
 
-  it('asks only how to assign, never about upgrades without a pilgrim', async () => {
-    mocks.getKept.mockResolvedValue([KEPT]);
-    renderPage();
-
-    await assign('VOCO');
-
-    expect(screen.getByRole('button', { name: 'Indelen' })).toBeInTheDocument();
-    expect(screen.queryByText('Nog niet alle upgrades zijn toegewezen')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Eerst toewijzen' })).not.toBeInTheDocument();
-  });
-
-  it('runs at once on an empty hotel without open questions', async () => {
-    mocks.states.voco = hotelState('voco', [room('v412', '412')], [ADAM]);
-    renderPage();
-
-    await assign('VOCO');
-
-    await waitFor(() => expect(mocks.runs.voco).toHaveBeenCalledWith(undefined));
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      expect(await screen.findByRole('dialog', { name: 'Hoe wil je indelen?' })).toBeVisible();
+      expect(mocks.runTrip).not.toHaveBeenCalled();
+    });
   });
 });
 

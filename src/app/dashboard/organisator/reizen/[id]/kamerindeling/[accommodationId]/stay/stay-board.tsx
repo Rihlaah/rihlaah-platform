@@ -19,13 +19,21 @@ import { standardHotels, upgradeHotelsOf } from '@/lib/utils/upgrade-hotels';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
+import TripRoomRunDialogs from '@/components/organizer/trip-room-run/TripRoomRunDialogs';
+import { useTripRoomRun } from '@/hooks/useTripRoomRun';
 
 import RoomSearchField from '../room-search';
 import MoveConfirmDialog from './move-confirm-dialog';
 import OtherHotelPicker from './other-hotel-picker';
 import StayColumn from './stay-column';
 import { useRoomEdits } from './use-room-edits';
-import { type ColumnData, type Columns, placementOf, useStayMoves } from './use-stay-moves';
+import {
+  announceRoomChange,
+  type ColumnData,
+  type Columns,
+  placementOf,
+  useStayMoves,
+} from './use-stay-moves';
 
 import type { DraggedPerson, DropTarget } from './drag-person';
 import type { GroupGuide, Pilgrim, TripAccommodation, TripWithDetails, User } from '@/lib/types';
@@ -111,6 +119,7 @@ function useBoard({ tripId, user, trip, hotels }: StayBoardProps) {
     fallbackError: translateErrors('addPilgrim'),
   });
   const edits = useRoomEdits(tripId, user);
+  const run = useTripRoomRun({ tripId, onRoomsChanged: announceRoomChange });
   const unplacedGuides = guidesWithoutRoom(trip, hotels, columns);
   const [pickerHotelId, setPickerHotelId] = useState<string | null>(null);
   return {
@@ -119,6 +128,7 @@ function useBoard({ tripId, user, trip, hotels }: StayBoardProps) {
     upgradeStay,
     moves,
     edits,
+    run,
     unplacedGuides,
     pickerHotelId,
     setPickerHotelId,
@@ -185,13 +195,12 @@ function StayColumns({ board, props, searchQuery }: StayColumnsProps) {
         {props.hotels.map((hotel) => (
           <StayColumn
             key={hotel.id}
-            tripId={props.tripId}
             hotel={hotel}
             hotels={props.hotels}
             upgradeStay={board.upgradeStay}
             unplacedGuides={hotel.isUpgrade ? [] : board.unplacedGuides}
             edits={board.edits}
-            placementOf={(pilgrimId) => placementOf(board.columns, pilgrimId)}
+            run={board.run}
             searchQuery={searchQuery}
             onReport={board.report}
             onOtherHotel={board.setPickerHotelId}
@@ -233,6 +242,7 @@ function BoardDialogs({ board, props }: { board: Board; props: StayBoardProps })
           onCancel={moves.cancelMove}
         />
       )}
+      <TripRoomRunDialogs run={board.run} />
     </>
   );
 }

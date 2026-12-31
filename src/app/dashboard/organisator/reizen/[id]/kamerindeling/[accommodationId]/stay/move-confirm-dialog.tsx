@@ -1,10 +1,10 @@
 import { useTranslations } from 'next-intl';
 
-import { bookedHotelName } from './run-dialogs';
+import { bookedHotelResolver, type UpgradeStay } from '@/lib/services/room-assignment/hotel-stays';
+
 import StayDialog from './stay-dialog';
 import { type Columns, type PendingMove, placementOf } from './use-stay-moves';
 
-import type { UpgradeStay } from '@/lib/services/room-assignment/hotel-stays';
 import type { StayHotel } from '@/lib/services/room-assignment/stay-board';
 import type { Pilgrim } from '@/lib/types';
 
@@ -27,7 +27,8 @@ export default function MoveConfirmDialog(props: MoveConfirmDialogProps) {
   const name = pilgrims.find((pilgrim) => pilgrim.id === pending.pilgrimId)?.first_name ?? '';
   const nameOf = (hotelId: string) => hotels.find((hotel) => hotel.id === hotelId)?.name ?? '';
   const booked =
-    pending.names?.bookedHotelName ?? bookedHotelName(hotels, upgradeStay, pending.pilgrimId);
+    pending.names?.bookedHotelName ??
+    (upgradeStay ? nameOf(bookedHotelResolver(upgradeStay)(pending.pilgrimId)) : '');
   const hotel = pending.names?.hotelName ?? nameOf(pending.hotelId);
   const current = placementOf(columns, pending.pilgrimId);
   return (

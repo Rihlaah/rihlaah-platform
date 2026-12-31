@@ -15,7 +15,6 @@ import { dutchText } from '@/lib/i18n/dutch-text';
 import { supabase } from '@/lib/supabase/client';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
-  useAutomaticRoomAssignment,
   useConfirmRoomChanges,
   useCopyRoomData,
   useUpsertRoomTypeCounts,
@@ -26,7 +25,6 @@ import { loadStayScope, unplacedPilgrims } from './stay-scope';
 
 import type { RoomRemovalRoom } from '@/lib/helpers/room-removal-message';
 import type { UpgradeStay } from '@/lib/services/room-assignment/hotel-stays';
-import type { RoomAssignmentRunMode } from '@/lib/services/room-assignment/types';
 import type {
   Pilgrim,
   RoomAvailability,
@@ -354,7 +352,6 @@ export interface RoomManagementState {
   showRoomRemovalModal: boolean;
   pendingRoomChanges: PendingRoomChanges | null;
   isSavingAvailability: boolean;
-  isAssigningRooms: boolean;
   isConfirmingRemoval: boolean;
   showCopyModal: boolean;
   showCopyConfirmationModal: boolean;
@@ -377,7 +374,6 @@ export interface RoomManagementHandlers {
   handleCancelAvailability: () => void;
   handleAddRoomType: () => void;
   handleRoomTypeChange: (index: number, field: RoomTypeField, value: string) => void;
-  handleStartRoomAssignment: (mode?: RoomAssignmentRunMode) => Promise<void>;
   handleCancelRoomAssignment: () => void;
   handleConfirmRoomRemoval: () => Promise<void>;
   handleCancelRoomRemoval: () => Promise<void>;
@@ -408,7 +404,6 @@ export function useRoomManagement(
   const upsertRoomTypeCounts = useUpsertRoomTypeCounts({ accommodationId, tripId });
   const confirmRoomChanges = useConfirmRoomChanges({ accommodationId, tripId });
   const copyRoomData = useCopyRoomData({ accommodationId, tripId });
-  const automaticRoomAssignment = useAutomaticRoomAssignment({ accommodationId, tripId });
 
   const [trip, setTrip] = useState<TripWithDetails | null>(null);
   const [accommodation, setAccommodation] = useState<TripAccommodation | null>(null);
@@ -428,7 +423,6 @@ export function useRoomManagement(
   const [showRoomRemovalModal, setShowRoomRemovalModal] = useState(false);
   const [pendingRoomChanges, setPendingRoomChanges] = useState<PendingRoomChanges | null>(null);
   const [isSavingAvailability, setIsSavingAvailability] = useState(false);
-  const [isAssigningRooms, setIsAssigningRooms] = useState(false);
   const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
   const [showCopyModal, setShowCopyModal] = useState(false);
   const [showCopyConfirmationModal, setShowCopyConfirmationModal] = useState(false);
@@ -618,37 +612,6 @@ export function useRoomManagement(
     setRoomTypes(updated);
   };
 
-  const handleStartRoomAssignment = async (mode?: RoomAssignmentRunMode) => {
-    if (!user?.id) {
-      setError(translate('userNotFound'));
-      return;
-    }
-    if (trip?.status === 'archived') {
-      setError(translate('archivedAllocation'));
-      return;
-    }
-    setIsAssigningRooms(true);
-    setError('');
-    try {
-      const result = await automaticRoomAssignment.mutateAsync([accommodationId, tripId, mode]);
-      if (result.success) {
-        if (typeof window !== 'undefined') {
-          sessionStorage.removeItem('roomRemovalLog');
-          sessionStorage.removeItem(`manualRemovalLog_${accommodationId}`);
-        }
-        setShowConfirmationModal(false);
-        // Reload everything: the run stored fresh Dutch reasons per unplaced pilgrim.
-        await loadData();
-      } else {
-        setError(translate('autoFailed', { errors: result.errors.join(', ') }));
-      }
-    } catch (err: unknown) {
-      setError(resolveErrorMessage(err, translate('autoError')));
-    } finally {
-      setIsAssigningRooms(false);
-    }
-  };
-
   const handleCancelRoomAssignment = () => {
     setShowConfirmationModal(false);
     setShowRoomAssignmentButton(true);
@@ -749,7 +712,6 @@ export function useRoomManagement(
     showRoomRemovalModal,
     pendingRoomChanges,
     isSavingAvailability,
-    isAssigningRooms,
     isConfirmingRemoval,
     showCopyModal,
     showCopyConfirmationModal,
@@ -771,7 +733,6 @@ export function useRoomManagement(
     handleCancelAvailability,
     handleAddRoomType,
     handleRoomTypeChange,
-    handleStartRoomAssignment,
     handleCancelRoomAssignment,
     handleConfirmRoomRemoval,
     handleCancelRoomRemoval,

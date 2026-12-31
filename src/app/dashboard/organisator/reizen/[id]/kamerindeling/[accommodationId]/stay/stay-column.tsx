@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { formatCalendarDate } from '@/lib/i18n/format';
@@ -11,27 +11,26 @@ import RoomAvailabilitySection from '../room-availability-section';
 import PageModals from '../room-modals';
 import { filterRoomsBySearch } from '../room-search';
 import { useRoomManagement } from '../use-room-management';
-import RunDialogs, { type StayNames } from './run-dialogs';
 import StayRoomCard from './stay-room-card';
 import StayUnplaced from './stay-unplaced';
-import { useRunGate } from './use-run-gate';
-import { announceRoomChange, type ColumnData, type RoomPlacement } from './use-stay-moves';
+import { announceRoomChange, type ColumnData } from './use-stay-moves';
 
 import type { RoomManagementHandlers } from '../use-room-management';
 import type { RoomEdits } from './use-room-edits';
+import type { TripRoomRun } from '@/hooks/useTripRoomRun';
 import type { UpgradeStay } from '@/lib/services/room-assignment/hotel-stays';
 import type { StayHotel } from '@/lib/services/room-assignment/stay-board';
 import type { GroupGuide, TripAccommodation } from '@/lib/types';
 
 export interface StayColumnProps {
-  tripId: string;
   hotel: StayHotel;
   hotels: StayHotel[];
   upgradeStay: UpgradeStay | null;
   /** The guides without a room in the stay: listed under its standard hotel. */
   unplacedGuides: GroupGuide[];
   edits: RoomEdits;
-  placementOf: (pilgrimId: string) => RoomPlacement | null;
+  /** Card #866: the automatic run of all hotels of the trip. */
+  run: TripRoomRun;
   searchQuery: string;
   onReport: (hotelId: string, data: ColumnData) => void;
   onOtherHotel: (hotelId: string) => void;
@@ -57,16 +56,14 @@ function withReload(handlers: RoomManagementHandlers): RoomManagementHandlers {
     };
   return {
     ...handlers,
-    handleStartRoomAssignment: thenReload(handlers.handleStartRoomAssignment),
     handleCopyRoomData: thenReload(handlers.handleCopyRoomData),
     handleConfirmRoomRemoval: thenReload(handlers.handleConfirmRoomRemoval),
   };
 }
 
-function useColumn({ tripId, hotel, onReport }: StayColumnProps) {
+function useColumn({ hotel, run, onReport }: StayColumnProps) {
   const { state, handlers: plainHandlers } = useRoomManagement(hotel.id);
   const handlers = withReload(plainHandlers);
-  const translateErrors = useTranslations('trips.rooms.errors');
   const { roomAvailability, upgradeStay } = state;
   const loaded = !state.loading && state.accommodation !== null;
   useEffect(() => {
@@ -74,21 +71,12 @@ function useColumn({ tripId, hotel, onReport }: StayColumnProps) {
       onReport(hotel.id, { rooms: roomAvailability, upgradeStay });
     }
   }, [hotel.id, roomAvailability, upgradeStay, loaded, onReport]);
-  const [gateFailed, setGateFailed] = useState(false);
-  const gate = useRunGate({
-    tripId,
-    hotelId: hotel.id,
-    hasAssignments: roomAvailability.some((room) => (room.assignments?.length ?? 0) > 0),
-    run: handlers.handleStartRoomAssignment,
-    onError: () => setGateFailed(true),
-  });
-  const startRun = () => {
-    setGateFailed(false);
+  /** From the question after saving the availability: that dialog already asked to start. */
+  const startConfirmedRun = () => {
     plainHandlers.handleCancelRoomAssignment();
-    void gate.start();
+    void run.start({ confirmed: true });
   };
-  const error = gateFailed ? translateErrors('autoError') : state.error;
-  return { state, handlers, gate, startRun, error };
+  return { state, handlers, startConfirmedRun, error: state.error };
 }
 
 type Column = ReturnType<typeof useColumn>;
@@ -146,21 +134,22 @@ function ColumnHeader({ hotel, accommodation, showKind }: ColumnHeaderProps) {
 
 interface ColumnActionsProps {
   column: Column;
+  run: TripRoomRun;
   /** Absent for a city with one hotel: there is no other hotel to take somebody from. */
   onOtherHotel?: () => void;
 }
 
-function ColumnActions({ column, onOtherHotel }: ColumnActionsProps) {
+function ColumnActions({ column, run, onOtherHotel }: ColumnActionsProps) {
   const translate = useTranslations('trips.rooms.stay');
   const commonStatus = useTranslations('common.status');
-  const { state, startRun } = column;
-  const busy = state.isAssigningRooms;
+  const busy = run.step.kind === 'loading';
   return (
     <div className="flex flex-wrap items-center gap-3">
       <button
         type="button"
-        onClick={startRun}
-        disabled={busy || state.roomTypeCounts.length === 0}
+        onClick={() => !busy && void run.start({ confirmed: false })}
+        disabled={column.state.roomTypeCounts.length === 0}
+        aria-busy={busy}
         className="rounded-lg bg-yellow-400 px-4 py-2 font-medium text-gray-800 hover:bg-yellow-500 disabled:opacity-50"
       >
         {busy ? commonStatus('busy') : translate('assign')}
@@ -192,6 +181,7 @@ function ColumnToolbar({ column, props }: ColumnPartProps) {
       {column.state.trip?.status !== 'archived' && (
         <ColumnActions
           column={column}
+          run={props.run}
           onOtherHotel={hasOtherHotel ? () => props.onOtherHotel(props.hotel.id) : undefined}
         />
       )}
@@ -277,12 +267,7 @@ const COLUMN_ROWS = 'lg:row-span-5 lg:grid-rows-subgrid';
 export default function StayColumn(props: StayColumnProps) {
   const column = useColumn(props);
   const translate = useTranslations('trips.rooms.stay');
-  const { state, handlers, gate, startRun } = column;
-  const names: StayNames = {
-    hotel: props.hotel,
-    hotels: props.hotels,
-    placementOf: props.placementOf,
-  };
+  const { state, handlers, startConfirmedRun } = column;
   return (
     <section
       aria-label={props.hotel.name}
@@ -294,13 +279,7 @@ export default function StayColumn(props: StayColumnProps) {
       ) : (
         !column.error && <p className="text-gray-500">{translate('loading')}</p>
       )}
-      <PageModals
-        state={state}
-        handlers={handlers}
-        onStartAssignment={startRun}
-        hotelName={props.hotels.length > 1 ? props.hotel.name : undefined}
-      />
-      <RunDialogs gate={gate} names={names} />
+      <PageModals state={state} handlers={handlers} onStartAssignment={startConfirmedRun} />
     </section>
   );
 }
