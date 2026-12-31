@@ -4,6 +4,7 @@ import { dutchText } from '@/lib/i18n/dutch-text';
 import {
   formatCalendarDate,
   formatCalendarDateRange,
+  formatCalendarSpan,
   formatCurrency,
   formatDateRangeText,
   formatDateTime,
@@ -49,6 +50,25 @@ describe('formatCalendarDateRange', () => {
     expect(formatCalendarDateRange('2026-12-30', '2027-01-05', 'en')).toBe(
       '30 December 2026 – 5 January 2027',
     );
+  });
+});
+
+describe('formatCalendarSpan', () => {
+  const span = (start: string | null, end: string | null, impliedYear?: string) =>
+    formatCalendarSpan({ start, end }, 'nl', impliedYear).replace(/\s/g, ' ');
+
+  it('writes one phrase for a span, leaving out the year the reader already has', () => {
+    expect(span('2027-05-07', '2027-05-21', '2027')).toBe('7–21 mei');
+    expect(span('2027-05-07', '2027-05-21')).toBe('7–21 mei 2027');
+    expect(span('2027-05-30', '2027-06-09', '2027')).toBe('30 mei – 9 juni');
+    expect(span('2026-12-28', '2027-01-03', '2027')).toBe('28 december 2026 – 3 januari 2027');
+  });
+
+  it('writes one date when only one is known, and nothing without any', () => {
+    expect(span('2027-05-07', null)).toBe('7 mei 2027');
+    expect(span(null, '2027-05-21', '2027')).toBe('21 mei');
+    expect(span('2027-05-07', '2027-05-07')).toBe('7 mei 2027');
+    expect(span(null, null)).toBe('');
   });
 });
 
