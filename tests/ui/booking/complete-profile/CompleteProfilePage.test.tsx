@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { translatorFor } from '@/lib/i18n/server/translator';
 import { privateLinkCookieName, privateLinkHandle } from '@/lib/private-link/link-cookie';
 import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
 
@@ -11,6 +12,11 @@ import type { ReactElement } from 'react';
 
 const cookieJar = vi.hoisted(() => new Map<string, string>());
 
+// The error pages are written by the server translator.
+vi.mock('next-intl/server', async () => {
+  const { translatorFor } = await import('@/lib/i18n/server/translator');
+  return { getTranslations: (namespace?: string) => translatorFor('nl', namespace) };
+});
 vi.mock('next/headers', () => ({
   cookies: async () => ({
     get: (name: string) => (cookieJar.has(name) ? { name, value: cookieJar.get(name) } : undefined),
@@ -308,6 +314,8 @@ describe('CompleteProfilePage', () => {
 
     expect(formProps).not.toHaveBeenCalled();
     expect(document.body.textContent).not.toContain('internal detail');
-    expect(document.querySelector('h1')).toBeInTheDocument();
+    expect(document.querySelector('h1')?.textContent).toBe(
+      (await translatorFor('nl'))('public.completeProfile.page.loadError.title'),
+    );
   });
 });

@@ -4,10 +4,13 @@ import { fetchPersonTypesForTrip } from '@/lib/repositories/person-type-settings
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { type PersonTypeConfig, resolvePersonTypes } from '@/lib/types/person-type';
 
+import { byDisplayNumber } from './booked-rooms';
+import { BookingRpcError } from './booking-errors';
 import { fetchBookingExtrasAssignment } from './booking-extras-service';
 
 import type { CompletionTokenScope } from './completion-token-scope';
 import type { BookedExtraAssignment } from '@/lib/booking-extras/extras-assignment';
+import type { BookedRoom } from '@/lib/types/booked-room';
 
 // What a completion token opens: the booking with its persons, rooms and extras. Read by the
 // complete-profile page and by the site API (a client website with its own page).
@@ -28,6 +31,8 @@ export interface CompletionPilgrim {
   person_type_category?: string | null;
   passport_number: string | null;
   preferred_roomtype: string | null;
+  /** Card #865: the booked room of this type the person sleeps in. */
+  preferred_room_number?: number | null;
   [key: string]: unknown;
 }
 
@@ -76,7 +81,7 @@ export async function fetchTokenWithBooking(token: string): Promise<TokenWithBoo
       bookings!inner(
         id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, version, room_selection, extras_selection, person_types_snapshot,
         trip:trips!left(id, trip_name, start_date, end_date),
-        booking_pilgrims(id, pilgrim_id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, person_type_category, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, passport_photo_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair, spoken_languages)
+        booking_pilgrims(id, pilgrim_id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, person_type_category, preferred_roomtype, preferred_room_number, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, passport_photo_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair, spoken_languages)
       )`,
     )
     .eq('token', token)
@@ -134,6 +139,17 @@ export function isTokenExpired(tokenData: CompletionToken): boolean {
   return !!tokenData.expires_at && new Date(tokenData.expires_at) < new Date();
 }
 
+/** Card #865: every room the booking pays for. Failing loudly: no fallback to room types. */
+export async function fetchBookingRoomInventory(bookingId: string): Promise<BookedRoom[]> {
+  const { data, error } = await getSupabaseAdmin().rpc('booking_room_inventory', {
+    p_booking_id: bookingId,
+  });
+  if (error) {
+    throw new BookingRpcError(`Room inventory failed: ${error.message}`);
+  }
+  return byDisplayNumber((data ?? []) as BookedRoom[]);
+}
+
 export function applySoftReset(booking: CompletionBooking): CompletionBooking {
   const mainBooker = booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main');
 
@@ -146,10 +162,10 @@ export function applySoftReset(booking: CompletionBooking): CompletionBooking {
   if (isFreshSession && booking.booking_pilgrims) {
     return {
       ...booking,
-      booking_pilgrims: booking.booking_pilgrims.map((pilgrim) => ({
-        ...pilgrim,
-        preferred_roomtype: null,
-      })),
+      // Card #865: a numbered room is an explicit choice and stays.
+      booking_pilgrims: booking.booking_pilgrims.map((pilgrim) =>
+        pilgrim.preferred_room_number ? pilgrim : { ...pilgrim, preferred_roomtype: null },
+      ),
     };
   }
 

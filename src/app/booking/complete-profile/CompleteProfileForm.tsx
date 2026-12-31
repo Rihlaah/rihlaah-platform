@@ -44,6 +44,7 @@ import type {
 import type { UpgradeStay } from '@/lib/booking-extras/upgrade-stay';
 import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 import type { Translate } from '@/lib/i18n/translate';
+import type { RoomOffer } from '@/lib/services/booking/complete-profile-rooms';
 import type { PersonTypeConfig } from '@/lib/types/person-type';
 
 interface RoomSelection {
@@ -97,6 +98,8 @@ interface CompleteProfileFormProps {
   upgradeStays?: UpgradeStay[];
   /** Card #647: the link covers only the persons in `booking.booking_pilgrims`. */
   isPartial?: boolean;
+  /** Card #865: the booked rooms the persons of the link choose from. */
+  roomOffer?: RoomOffer;
 }
 
 // Card #703: the texts the plain helpers of this form need, in the language of the page.

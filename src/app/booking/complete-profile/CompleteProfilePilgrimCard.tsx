@@ -50,6 +50,8 @@ export interface BookingPilgrim {
   /** Card #752: the category frozen at booking; a baby is not asked for languages. */
   person_type_category?: string | null;
   preferred_roomtype: string | null;
+  /** Card #865: the booked room of this type the person sleeps in. */
+  preferred_room_number?: number | null;
   emergency_contact_name: string | null;
   emergency_contact_mobile: string | null;
   emergency_contact_relationship: string | null;
