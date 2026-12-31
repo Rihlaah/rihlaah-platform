@@ -43,6 +43,8 @@ export interface HotelRunPlan {
   clearance: HotelClearance | null;
   assignments: AssignmentResult[];
   roomGenderUpdates: RoomGenderUpdate[];
+  /** The stored gender of every room, to put back when a write fails. */
+  currentRoomGenders: RoomGenderUpdate[];
   unassigned: UnassignedReason[];
   /** The rooms that were offered to the matcher. */
   offeredRoomIds: string[];
@@ -179,6 +181,10 @@ export function planHotelAssignment(inputs: HotelRunInputs): HotelRunPlan {
     clearance: clearanceOf(inputs, offeredRoomIds),
     assignments: allocation.assignments,
     roomGenderUpdates: genderUpdatesOf(inputs.mode, allocation, frozen.genderUpdates),
+    currentRoomGenders: inputs.roomRows.map(({ id, gender_type }) => ({
+      room_availability_id: id,
+      gender_type,
+    })),
     unassigned: allocation.unassigned,
     offeredRoomIds,
   };

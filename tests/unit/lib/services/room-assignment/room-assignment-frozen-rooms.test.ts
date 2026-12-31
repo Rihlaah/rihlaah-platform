@@ -84,9 +84,12 @@ function makeRoomAssignmentsTable() {
       insertAssignmentsMock(inserted);
       return ok(null);
     },
-    select: () => ({
+    select: (columns: string) => ({
       in: (_column: string, roomIds: string[]) => {
-        occupantsInMock(roomIds);
+        // Card #866: `*` is the copy a rebuild takes of the rows it is about to delete.
+        if (columns !== '*') {
+          occupantsInMock(roomIds);
+        }
         const rows = Object.entries(world.placed)
           .filter(([, roomId]) => roomIds.includes(roomId))
           .map(([pilgrim_id, room_availability_id]) => ({ pilgrim_id, room_availability_id }));
@@ -384,7 +387,7 @@ describe('automatic assignment without any guide in a room', () => {
     expect(deleteInMock).toHaveBeenCalledWith(['r1', 'r2', 'r3']);
   });
 
-  it('reads no room assignments: nothing is frozen', async () => {
+  it('reads no occupants: nothing is frozen', async () => {
     await run();
 
     expect(occupantsInMock).not.toHaveBeenCalled();
