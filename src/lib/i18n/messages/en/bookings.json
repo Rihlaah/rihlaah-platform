@@ -1196,12 +1196,7 @@
     "modal": {
       "title": "Trip information modal",
       "promoLabel": "Promotion label",
-      "promoPlaceholder": "Mega deal!",
-      "coverPhoto": "Cover photo",
-      "currentCoverPhoto": "Current cover photo",
-      "uploadCoverPhotoLabel": "Upload cover photo",
-      "noCoverPhoto": "No cover photo uploaded",
-      "replaceCoverPhoto": "Replace cover photo"
+      "promoPlaceholder": "Mega deal!"
     },
     "deposit": {
       "title": "Deposit",
@@ -1223,7 +1218,6 @@
     "errorUploadLogo": "An error occurred while uploading the logo",
     "errorUploadIcon": "An error occurred while uploading the icon",
     "errorIconNotSquare": "The icon must be square (as wide as it is tall)",
-    "errorUploadCover": "An error occurred while uploading the cover photo",
     "errorOrganizationId": "Organisation ID is missing",
     "errorRoomTypeNotFound": "Room type not found",
     "errorUploadRoomPhoto": "An error occurred while uploading the room type photo",

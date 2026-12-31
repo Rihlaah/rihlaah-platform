@@ -13,12 +13,15 @@ import { useTripPhotoList } from '@/hooks/useTripPhotoList';
 
 import TripPhotoListEditor from './TripPhotoListEditor';
 
+import type { TripPhotoOwner } from '@/lib/booking-settings/trip-photo-upload';
+
 // Card #757: the "Gallery photos" card below the FAQ card of the trip booking
 // settings. The photos live in the trip information dialog's config as
 // `gallery_image_urls`; client sites show them in the trip page's photo gallery.
 
 interface TripGalleryPhotosCardProps {
-  tripId: string | undefined;
+  /** The trip, or the organisation when its defaults are edited. */
+  owner: TripPhotoOwner | undefined;
   isEditing: boolean;
   canEdit: boolean;
   isSaving: boolean;
@@ -44,7 +47,7 @@ function EditActions(props: { isSaving: boolean; onCancel: () => void; onSave: (
       <button
         type="button"
         onClick={props.onCancel}
-        className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
+        className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-700 transition-colors hover:bg-yellow-50"
       >
         {translate('cancelShort')}
       </button>
@@ -77,12 +80,12 @@ function CardHeader(props: TripGalleryPhotosCardProps) {
 }
 
 export default function TripGalleryPhotosCard(props: TripGalleryPhotosCardProps) {
-  const { tripId, isEditing, savedConfig, editConfig, onConfigChange } = props;
+  const { owner, isEditing, savedConfig, editConfig, onConfigChange } = props;
   const { onError, onPhotoRemoved } = props;
   const translate = useTranslations('trips.detail.bookingSettings');
   const urls = readGalleryImageUrls(isEditing ? editConfig : savedConfig);
   const photos = useTripPhotoList({
-    tripId,
+    owner,
     kind: 'gallery',
     urls,
     max: MAX_GALLERY_PHOTOS,

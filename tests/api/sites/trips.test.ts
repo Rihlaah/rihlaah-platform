@@ -452,7 +452,7 @@ describe('GET /api/sites/v1/trips', () => {
     ]);
   });
 
-  it('gives each trip its video link from its own override only, normalised', async () => {
+  it('gives each trip its own video link, else the one of the organisation, normalised', async () => {
     mocks.findOpenTripRows.mockResolvedValue([
       openTrip({ id: 'own', slug: 'own' }, { video_url: 'https://youtu.be/dQw4w9WgXcQ?si=x' }),
       openTrip({ id: 'inherits', slug: 'inherits' }, null),
@@ -469,7 +469,7 @@ describe('GET /api/sites/v1/trips', () => {
       trips.map((trip: { slug: string; video_url: string | null }) => [trip.slug, trip.video_url]),
     ).toEqual([
       ['own', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
-      ['inherits', null],
+      ['inherits', 'https://www.youtube.com/watch?v=AAAAAAAAAAA'],
       ['broken', null],
       ['empty', null],
     ]);

@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   assertValidUploadFile,
   buildFileName,
@@ -6,9 +8,11 @@ import {
   IMAGE_TYPES,
   uploadFileToStorage,
 } from '@/lib/services/upload/file-upload-service';
+import { IMAGE_EXTENSIONS } from '@/lib/services/upload/upload-trip-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { UploadResult } from '@/lib/services/upload/file-upload-service';
+import type { TripPhotoKind } from '@/lib/services/upload/upload-trip-service';
 
 // SVG is intentionally excluded: this bucket ('organization-logos') is public,
 // and inline SVG can carry <script>/onload markup (stored XSS).
@@ -165,4 +169,35 @@ export async function uploadOrganizationHeaderImage(
   }
 
   return result;
+}
+
+const ORGANIZATION_PHOTO_FOLDERS: Record<TripPhotoKind, string> = {
+  cover: 'header-images',
+  gallery: 'gallery-images',
+};
+
+interface OrgTripPhotoUploadParams {
+  organizationId: string;
+  kind: TripPhotoKind;
+  file: File;
+}
+
+/**
+ * One more default cover or gallery photo, under its own name. Nothing is saved or
+ * deleted here: the list is saved with the settings, and a trip that copied the
+ * defaults into its own settings may still show an older photo.
+ */
+export async function uploadOrganizationTripPhoto(
+  params: OrgTripPhotoUploadParams,
+): Promise<UploadResult> {
+  const { organizationId, kind, file } = params;
+
+  await assertValidUploadFile(file, ORG_IMAGE_VALIDATION);
+
+  const fileName = `${organizationId}_${kind}_${randomUUID()}.${IMAGE_EXTENSIONS[file.type]}`;
+
+  return uploadFileToStorage(file, {
+    bucketName: ORG_BUCKET,
+    filePath: `${ORGANIZATION_PHOTO_FOLDERS[kind]}/${fileName}`,
+  });
 }
