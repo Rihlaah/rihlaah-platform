@@ -2,7 +2,7 @@
 
 import { type ChangeEvent, useRef, useState } from 'react';
 
-import { CH_HEADING } from '@/lib/utils/celebrity-package-styles';
+import { CH_SECTION_TITLE } from '@/lib/utils/celebrity-package-styles';
 import { PANEL_CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
 import {
   FIELD_CONTROL,
@@ -108,7 +108,7 @@ export default function CelebrityNusuk() {
   const copy = useHajjPackageCopy();
   return (
     <section className="flex flex-col gap-4" aria-labelledby="hajj-package-nusuk">
-      <h2 id="hajj-package-nusuk" className={CH_HEADING}>
+      <h2 id="hajj-package-nusuk" className={CH_SECTION_TITLE}>
         {copy('nusuk.title')}
       </h2>
       <div className={`${PANEL_CARD} flex flex-col gap-6`}>

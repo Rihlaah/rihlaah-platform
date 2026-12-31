@@ -3,7 +3,7 @@
 import { packageFormOf } from '@/lib/services/hajj-package/page/package-form';
 import { missingGroups } from '@/lib/services/hajj-package/page/package-missing-groups';
 import { packageFacts } from '@/lib/services/hajj-package/page/package-summary-facts';
-import { CH_HEADING } from '@/lib/utils/celebrity-package-styles';
+import { CH_SECTION_TITLE } from '@/lib/utils/celebrity-package-styles';
 import { PANEL_CARD, SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
@@ -49,7 +49,7 @@ function PackagePanel({ view, missing }: { view: HajjPackageOpenView; missing: s
   const locale = useAppLocale();
   return (
     <section className={`${PANEL_CARD} flex flex-col gap-4`} aria-labelledby="hajj-summary-package">
-      <h2 id="hajj-summary-package" className={CH_HEADING}>
+      <h2 id="hajj-summary-package" className={CH_SECTION_TITLE}>
         {copy('celebrity.summary.package')}
       </h2>
       {missing.length > 0 && (
@@ -79,7 +79,7 @@ export default function CelebritySummary(props: SummaryProps) {
         onEdit={onEdit}
       />
       <PackagePanel view={view} missing={packageMissing} />
-      <h2 className={CH_HEADING}>{copy('celebrity.summary.travellers')}</h2>
+      <h2 className={CH_SECTION_TITLE}>{copy('celebrity.summary.travellers')}</h2>
       <ul className="flex flex-col gap-4">
         {places.map(({ key, ...place }) => (
           <CelebritySummaryRow

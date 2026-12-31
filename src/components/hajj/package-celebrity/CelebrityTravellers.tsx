@@ -1,6 +1,6 @@
 'use client';
 
-import { CH_HEADING } from '@/lib/utils/celebrity-package-styles';
+import { CH_SECTION_TITLE } from '@/lib/utils/celebrity-package-styles';
 import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
 import { usePackageForm } from '@/hooks/useHajjPackageForm';
 
@@ -18,7 +18,7 @@ export default function CelebrityTravellers() {
   return (
     <section className="flex flex-col gap-6" aria-labelledby="hajj-package-travellers">
       <div>
-        <h2 id="hajj-package-travellers" className={CH_HEADING}>
+        <h2 id="hajj-package-travellers" className={CH_SECTION_TITLE}>
           {copy('travellers.title', { count })}
         </h2>
         <p className="mt-2">{copy('travellers.hint', { persons: count + 1, count })}</p>

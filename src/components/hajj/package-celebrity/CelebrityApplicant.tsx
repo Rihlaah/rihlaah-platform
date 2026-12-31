@@ -2,7 +2,7 @@
 
 import { countryOptions } from '@/lib/services/hajj-package/page/package-countries';
 import { personName } from '@/lib/services/hajj-package/page/package-missing';
-import { CH_HEADING, CH_MUTED_BOX } from '@/lib/utils/celebrity-package-styles';
+import { CH_MUTED_BOX, CH_SECTION_TITLE } from '@/lib/utils/celebrity-package-styles';
 import { BLOCK_HEADING, PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
@@ -110,7 +110,7 @@ export default function CelebrityApplicant() {
   const prefix = 'main_applicant';
   return (
     <section className="flex flex-col gap-4" aria-labelledby="hajj-package-main">
-      <h2 id="hajj-package-main" className={CH_HEADING}>
+      <h2 id="hajj-package-main" className={CH_SECTION_TITLE}>
         {copy('main.title')}
       </h2>
       <KnownDetails main={main} />

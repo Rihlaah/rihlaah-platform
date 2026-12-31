@@ -2,7 +2,11 @@
 
 import { type FormEvent } from 'react';
 
-import { CH_HEADING } from '@/lib/utils/celebrity-package-styles';
+import {
+  CH_INLINE_TITLE,
+  CH_SECTION_TITLE,
+  CH_SIDE_TITLE,
+} from '@/lib/utils/celebrity-package-styles';
 import { INFO_BOX, PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
 import HajjInfoIcon from '@/components/hajj/shell/HajjInfoIcon';
 import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
@@ -34,7 +38,7 @@ function Introduction({ view }: { view: HajjPackageOpenView }) {
         </p>
       </div>
       <section className="flex flex-col gap-4" aria-labelledby="hajj-package-reported">
-        <h2 id="hajj-package-reported" className={CH_HEADING}>
+        <h2 id="hajj-package-reported" className={CH_SECTION_TITLE}>
           {copy('selection.title')}
         </h2>
         <div className={PANEL_CARD}>
@@ -51,7 +55,7 @@ function Needed({ isAside }: { isAside: boolean }) {
   const placement = isAside ? 'sticky top-6 hidden self-start lg:block' : 'lg:hidden';
   return (
     <aside className={`${PANEL_CARD} ${placement}`} aria-label={copy('missing.title')}>
-      <h2 className={`${CH_HEADING} mb-3`}>{copy('missing.title')}</h2>
+      <h2 className={isAside ? CH_SIDE_TITLE : CH_INLINE_TITLE}>{copy('missing.title')}</h2>
       <CelebrityNeeded />
     </aside>
   );

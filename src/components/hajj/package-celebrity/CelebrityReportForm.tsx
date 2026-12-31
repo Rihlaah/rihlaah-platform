@@ -2,7 +2,7 @@
 
 import { type FormEvent } from 'react';
 
-import { CH_ACTIONS, CH_HEADING } from '@/lib/utils/celebrity-package-styles';
+import { CH_ACTIONS, CH_SECTION_TITLE } from '@/lib/utils/celebrity-package-styles';
 import { PANEL_CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
 import { FAILURE_BOX } from '@/lib/utils/hajj-package-styles';
 import {
@@ -157,7 +157,7 @@ export default function CelebrityReportForm(props: PackageReportFormProps) {
       aria-labelledby="hajj-package-pick"
     >
       <div>
-        <h2 id="hajj-package-pick" className={CH_HEADING}>
+        <h2 id="hajj-package-pick" className={CH_SECTION_TITLE}>
           {copy('selection.title')}
         </h2>
         <p className="mt-2">{copy('celebrity.selection.intro')}</p>
