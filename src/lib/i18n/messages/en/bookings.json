@@ -828,6 +828,19 @@
       "format": {
         "pdf": "Room list (PDF)",
         "hotel_xml": "Hotel rooming list (Excel)"
+      },
+      "together": {
+        "title": "Rooms together",
+        "letter": "Letter {letter}",
+        "unlinkedTitle": "Unlinked rooms",
+        "unlink": "Unlink",
+        "unlinkNamed": "Unlink: {names}",
+        "linkAgain": "Link again",
+        "linkAgainNamed": "Link again: {names}",
+        "saving": "Saving...",
+        "saved": "Saved. The letters are updated.",
+        "saveFailed": "Saving failed. Try again.",
+        "recheckFailed": "The change is saved, but the check was not refreshed."
       }
     }
   },

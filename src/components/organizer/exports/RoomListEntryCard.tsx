@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+
 import { hasExportWarnings } from '@/lib/exports/export-warnings';
 import { availableFormats } from '@/lib/exports/room-list-formats';
 import { useExportText } from '@/hooks/useExportText';
@@ -108,9 +110,11 @@ function FileOutcomes({ entry }: { entry: RoomListEntry }) {
 function EntryBody({
   entry,
   onToggleFormat,
+  children,
 }: {
   entry: RoomListEntry;
   onToggleFormat: (format: RoomListFormat) => void;
+  children?: ReactNode;
 }) {
   const { translate } = useExportText();
   const { check } = entry;
@@ -136,6 +140,7 @@ function EntryBody({
       ) : (
         <p className="text-sm text-green-700">{translate('common.noWarnings')}</p>
       )}
+      {children}
       <FormatChoice entry={entry} onToggleFormat={onToggleFormat} />
       <FileOutcomes entry={entry} />
       {entry.status === 'exporting' && (
@@ -152,10 +157,13 @@ export default function RoomListEntryCard({
   entry,
   accommodation,
   onToggleFormat,
+  children,
 }: {
   entry: RoomListEntry;
   accommodation: ExportAccommodation;
   onToggleFormat: (format: RoomListFormat) => void;
+  /** Card #867: the rooms that stay together, shown between the warnings and the files. */
+  children?: ReactNode;
 }) {
   const { localize } = useExportText();
   return (
@@ -174,7 +182,9 @@ export default function RoomListEntryCard({
           {localize(entry.errorMessage)}
         </div>
       )}
-      <EntryBody entry={entry} onToggleFormat={onToggleFormat} />
+      <EntryBody entry={entry} onToggleFormat={onToggleFormat}>
+        {children}
+      </EntryBody>
     </section>
   );
 }

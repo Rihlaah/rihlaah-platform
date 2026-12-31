@@ -828,6 +828,19 @@
       "format": {
         "pdf": "Kamerindeling (PDF)",
         "hotel_xml": "Roominglist hotel (Excel)"
+      },
+      "together": {
+        "title": "Kamers bij elkaar",
+        "letter": "Letter {letter}",
+        "unlinkedTitle": "Losgekoppelde kamers",
+        "unlink": "Loskoppelen",
+        "unlinkNamed": "Loskoppelen: {names}",
+        "linkAgain": "Weer koppelen",
+        "linkAgainNamed": "Weer koppelen: {names}",
+        "saving": "Opslaan...",
+        "saved": "Opgeslagen. De letters zijn bijgewerkt.",
+        "saveFailed": "Opslaan is mislukt. Probeer het opnieuw.",
+        "recheckFailed": "De wijziging is opgeslagen, maar de controle is niet vernieuwd."
       }
     }
   },

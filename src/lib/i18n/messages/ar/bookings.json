@@ -828,6 +828,19 @@
       "format": {
         "pdf": "توزيع الغرف (PDF)",
         "hotel_xml": "قائمة الغرف للفندق (Excel)"
+      },
+      "together": {
+        "title": "غرف متقاربة",
+        "letter": "الحرف {letter}",
+        "unlinkedTitle": "غرف غير مرتبطة",
+        "unlink": "فك الربط",
+        "unlinkNamed": "فك الربط: {names}",
+        "linkAgain": "ربط من جديد",
+        "linkAgainNamed": "ربط من جديد: {names}",
+        "saving": "جار الحفظ...",
+        "saved": "تم الحفظ. تم تحديث الحروف.",
+        "saveFailed": "تعذر الحفظ. حاول مرة أخرى.",
+        "recheckFailed": "تم حفظ التغيير، لكن لم يتم تحديث الفحص."
       }
     }
   },

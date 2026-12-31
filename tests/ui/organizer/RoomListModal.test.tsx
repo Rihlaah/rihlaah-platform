@@ -24,6 +24,9 @@ vi.mock('@/lib/exports/room-list-export', () => ({
   downloadRoomList: downloadMock,
 }));
 
+// The rooms block reads the trip; the real hook needs a Supabase project.
+vi.mock('@/hooks/queries/useTrips', () => ({ useTrip: vi.fn() }));
+
 vi.mock('@/lib/exports/airline-namelist-export', () => ({
   checkAirlineNamelist: vi.fn(),
   downloadAirlineNamelist: vi.fn(),
