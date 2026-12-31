@@ -2052,7 +2052,8 @@
         "confirm": {
           "title": "Are you sure?",
           "body": "You are telling us that you did not buy a package from us.",
-          "yes": "Yes, I did not buy a package"
+          "yes": "Yes, I did not buy a package",
+          "cancel": "Back"
         },
         "noPackage": {
           "title": "Thank you, we have noted it",
@@ -2155,8 +2156,7 @@
           "other": "Other"
         },
         "converted": {
-          "title": "You have been placed on {trip}",
-          "dates": "{start} – {end}"
+          "title": "You have been placed on {trip}"
         },
         "invalid": {
           "contact": "Still not working? Contact us",

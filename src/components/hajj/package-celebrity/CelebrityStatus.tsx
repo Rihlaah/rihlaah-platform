@@ -1,6 +1,6 @@
 'use client';
 
-import { formatCalendarDate } from '@/lib/i18n/format';
+import { formatCalendarDateRange } from '@/lib/i18n/format';
 import { CH_ACTIONS } from '@/lib/utils/celebrity-package-styles';
 import { INFO_BOX, PRIMARY_BUTTON } from '@/lib/utils/hajj-guide-styles';
 import { useAppLocale } from '@/hooks/useAppLocale';
@@ -83,12 +83,7 @@ export function CelebrityConverted({ view }: { view: HajjPackageConvertedView })
     <CelebrityColumn>
       <CelebrityCard level="h1" title={title} isDone>
         {trip?.start_date && trip.end_date && (
-          <p>
-            {copy('converted.dates', {
-              start: formatCalendarDate(trip.start_date, locale),
-              end: formatCalendarDate(trip.end_date, locale),
-            })}
-          </p>
+          <p>{formatCalendarDateRange(trip.start_date, trip.end_date, locale)}</p>
         )}
         <CelebrityNumber number={view.registration_number} />
       </CelebrityCard>

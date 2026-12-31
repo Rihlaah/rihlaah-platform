@@ -50,12 +50,14 @@ describe('step 1', () => {
     expect(screen.getByRole('button', { name: /Laat het ons weten/ })).toBeInTheDocument();
   });
 
-  it('asks to confirm that no package was bought, and keeps "Annuleren"', async () => {
+  it('asks to confirm that no package was bought, with "Terug" as on the site', async () => {
     await open();
     await press(/Ik heb geen pakket/);
 
     expect(screen.getByRole('heading', { name: 'Weet je het zeker?' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Annuleren' })).toBeInTheDocument();
+    await press('Terug');
+    expect(screen.queryByRole('heading', { name: 'Weet je het zeker?' })).not.toBeInTheDocument();
+    await press(/Ik heb geen pakket/);
     await press('Ja, ik heb geen pakket gekocht');
 
     expect(api.callsOf('no-package')).toHaveLength(1);
@@ -219,6 +221,7 @@ describe('the saved details', () => {
 describe('the other screens', () => {
   it('says which trip the registration became', async () => {
     const view = convertedView();
+    Object.assign(view.trip!, { start_date: '2027-05-10', end_date: '2027-05-30' });
     api.answers.open = { body: view };
     await renderPackagePage({ isCelebrity: true });
 
@@ -226,6 +229,7 @@ describe('the other screens', () => {
       view.trip!.name,
     );
     expect(screen.getByText(new RegExp(view.registration_number))).toBeInTheDocument();
+    expect(screen.getByText('10 mei – 30 mei 2027')).toBeInTheDocument();
   });
 
   it('explains a dead link and how to reach the organization', async () => {

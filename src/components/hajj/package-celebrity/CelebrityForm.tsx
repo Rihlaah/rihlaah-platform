@@ -4,6 +4,7 @@ import { type FormEvent } from 'react';
 
 import { CH_HEADING } from '@/lib/utils/celebrity-package-styles';
 import { INFO_BOX, PANEL_CARD } from '@/lib/utils/hajj-guide-styles';
+import HajjInfoIcon from '@/components/hajj/shell/HajjInfoIcon';
 import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
 import {
   PackageFormContext,
@@ -26,12 +27,12 @@ function Introduction({ view }: { view: HajjPackageOpenView }) {
   const hint = view.registration.details_submitted_at ? 'saveHint' : 'submitHint';
   return (
     <>
-      <p className={INFO_BOX}>
-        <span aria-hidden="true">ⓘ</span>
-        <span>
+      <div className={`${INFO_BOX} items-center`}>
+        <HajjInfoIcon />
+        <p>
           {copy('celebrity.formIntro')} {copy(hint)}
-        </span>
-      </p>
+        </p>
+      </div>
       <section className="flex flex-col gap-4" aria-labelledby="hajj-package-reported">
         <h2 id="hajj-package-reported" className={CH_HEADING}>
           {copy('selection.title')}

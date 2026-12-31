@@ -2052,7 +2052,8 @@
         "confirm": {
           "title": "Weet je het zeker?",
           "body": "Je geeft door dat je geen pakket van ons hebt gekocht.",
-          "yes": "Ja, ik heb geen pakket gekocht"
+          "yes": "Ja, ik heb geen pakket gekocht",
+          "cancel": "Terug"
         },
         "noPackage": {
           "title": "Bedankt, we hebben het genoteerd",
@@ -2155,8 +2156,7 @@
           "other": "Overig"
         },
         "converted": {
-          "title": "Je bent ingedeeld op {trip}",
-          "dates": "{start} – {end}"
+          "title": "Je bent ingedeeld op {trip}"
         },
         "invalid": {
           "contact": "Lukt het dan nog niet? Neem contact met ons op",
