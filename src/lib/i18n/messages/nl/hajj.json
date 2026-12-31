@@ -132,6 +132,10 @@
         "label": "Begeleiders en ervaringen",
         "help": "Toont de begeleiders en ervaringen van pelgrims."
       },
+      "packages": {
+        "label": "Pakkettenoverzicht op de pagina",
+        "help": "Toont op de Hadj-pagina per pakket de hotels, vluchten en kamerprijzen. Vul die in op het tabblad Pakketten."
+      },
       "questionList": {
         "nusuk": "Staat u al op Nusuk?",
         "wheelchair": "Rolstoel nodig?",

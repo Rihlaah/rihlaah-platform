@@ -132,6 +132,10 @@
         "label": "Guides and reviews",
         "help": "Shows the guides and pilgrim reviews."
       },
+      "packages": {
+        "label": "Package overview on the page",
+        "help": "Shows the hotels, flights and room prices of each package on the Hajj page. Fill them in on the Packages tab."
+      },
       "questionList": {
         "nusuk": "Are you already on Nusuk?",
         "wheelchair": "Wheelchair needed?",

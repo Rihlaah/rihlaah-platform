@@ -184,6 +184,8 @@ export function createHajjSeasonInputSchema(translate: Translate) {
           updates: z.boolean(),
           device: z.boolean(),
           team: z.boolean(),
+          // Absent = off: a page that was loaded before this switch still saves.
+          packages: z.boolean().default(false),
           questions: z.array(z.enum(HAJJ_FEATURE_QUESTIONS)),
         })
         .default(NO_HAJJ_FEATURES),
