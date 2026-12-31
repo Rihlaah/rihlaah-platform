@@ -94,6 +94,8 @@ function mapTripPilgrimsToAssignmentInput(
     room_type_booked: row.room_type_booked ?? '',
     trip_id: tripId,
     co_bookers_together: row.co_bookers_together ?? true,
+    roommate_group: null,
+    is_main_booker: false,
   }));
 }
 

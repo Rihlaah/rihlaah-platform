@@ -36,6 +36,8 @@ export function makePilgrim(overrides: Partial<PilgrimForAssignment> = {}): Pilg
     room_type_booked: '2-persoons',
     trip_id: 'trip-test',
     co_bookers_together: true,
+    roommate_group: null,
+    is_main_booker: false,
     ...overrides,
   };
 }
