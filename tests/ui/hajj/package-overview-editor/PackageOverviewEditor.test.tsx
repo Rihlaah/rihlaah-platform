@@ -167,6 +167,18 @@ describe('the package overview editor', () => {
     expect(prices.queryByLabelText('3-persoons')).not.toBeInTheDocument();
   });
 
+  it('writes an amount with cents in two decimals', async () => {
+    const [flight] = RECORD.flights;
+    const priced = { ...flight, flightPrice: 4803.5, prices: { '4-persoons': 41513.2 } };
+    answer({ overview: async () => ({ overview: { ...RECORD, flights: [priced] } }) });
+
+    await openEditor();
+
+    const price = await screen.findByLabelText('Vluchtprijs in SAR (optioneel)');
+    expect(price).toHaveValue('4803,50');
+    expect(screen.getByLabelText('4-persoons')).toHaveValue('41513,20');
+  });
+
   it('saves the whole overview in one call and closes', async () => {
     await openEditor();
     const price = await screen.findByLabelText('4-persoons');
