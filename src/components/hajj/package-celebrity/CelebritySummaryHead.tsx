@@ -13,6 +13,8 @@ interface SummaryHeadProps {
   view: HajjPackageOpenView;
   complete: number;
   total: number;
+  /** The visitor just saved: the message takes the focus. */
+  isNew: boolean;
   onEdit: () => void;
 }
 
@@ -37,7 +39,7 @@ export default function CelebritySummaryHead(props: SummaryHeadProps) {
       level="h1"
       title={copy(isSubmitted ? 'celebrity.summary.submitted' : 'celebrity.summary.kept')}
       isDone
-      isNew
+      isNew={props.isNew}
     >
       <CelebrityNumber number={view.registration.registration_number} />
       <p>{completeLine}</p>

@@ -196,6 +196,16 @@ describe('the saved details', () => {
     expect(screen.getAllByText('Geboortedatum').length).toBeGreaterThan(0);
   });
 
+  it('takes the focus after saving, not when the page opens', async () => {
+    await open(saved('2026-12-26T10:00:00+00:00'));
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveFocus();
+    api.answers.save = { body: saved('2026-12-26T10:00:00+00:00') };
+    await userEvent.click(screen.getAllByRole('button', { name: 'Wijzigen' })[0]!);
+    await press('Opslaan');
+
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveFocus();
+  });
+
   it('says when nothing was handed in yet, and opens the form again', async () => {
     await open(saved(null));
 

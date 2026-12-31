@@ -19,7 +19,9 @@ export default function CelebrityDetails({
   const { view, token } = props;
   const isSavedBefore = hasSavedDetails(view.registration);
   const [isEditing, setIsEditing] = useState(!isSavedBefore);
+  const [isJustSaved, setIsJustSaved] = useState(false);
   const onSaved = (next: HajjPackageView) => {
+    setIsJustSaved(true);
     setIsEditing(false);
     props.onView(next);
   };
@@ -34,5 +36,12 @@ export default function CelebrityDetails({
       </div>
     );
   }
-  return <CelebritySummary view={view} token={token} onEdit={() => setIsEditing(true)} />;
+  return (
+    <CelebritySummary
+      view={view}
+      token={token}
+      isNew={isJustSaved}
+      onEdit={() => setIsEditing(true)}
+    />
+  );
 }

@@ -18,6 +18,7 @@ import type { HajjPackageOpenView } from '@/lib/services/hajj-package/package-ty
 interface SummaryProps {
   view: HajjPackageOpenView;
   token: string;
+  isNew: boolean;
   onEdit: () => void;
 }
 
@@ -70,7 +71,13 @@ export default function CelebritySummary(props: SummaryProps) {
   const complete = places.filter((place) => !place.missing.length).length;
   return (
     <div className="flex max-w-[793px] flex-col gap-6">
-      <CelebritySummaryHead view={view} complete={complete} total={places.length} onEdit={onEdit} />
+      <CelebritySummaryHead
+        view={view}
+        complete={complete}
+        total={places.length}
+        isNew={props.isNew}
+        onEdit={onEdit}
+      />
       <PackagePanel view={view} missing={packageMissing} />
       <h2 className={CH_HEADING}>{copy('celebrity.summary.travellers')}</h2>
       <ul className="flex flex-col gap-4">
