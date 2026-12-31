@@ -34,6 +34,34 @@ export function seatKeptPilgrims(
   }
 }
 
+interface BabyPlacement {
+  kept: AssignmentResult[];
+  pilgrims: PilgrimForAssignment[];
+}
+
+/**
+ * Card #866: a person without a bed who already sleeps beside somebody in another hotel of the trip
+ * stays with them. Returns who has no such roommate here; those follow the main booker.
+ */
+export function attachBabiesBesideRoommates(
+  babies: PilgrimForAssignment[],
+  allocation: AllocationOutcome,
+  { kept, pilgrims }: BabyPlacement,
+): PilgrimForAssignment[] {
+  const groups = new Map(pilgrims.map((pilgrim) => [pilgrim.id, pilgrim.roommate_group]));
+  const placed = [...kept, ...allocation.assignments];
+  return babies.filter((baby) => {
+    const roommate = placed.find(
+      (entry) => baby.roommate_group && groups.get(entry.pilgrim_id) === baby.roommate_group,
+    );
+    if (roommate) {
+      const { room_availability_id } = roommate;
+      allocation.assignments.push({ pilgrim_id: baby.id, room_availability_id });
+    }
+    return !roommate;
+  });
+}
+
 /**
  * A person without a bed follows the main booker, also when the main booker is kept in this hotel:
  * the kept rooms count as rooms of their booking, ahead of the rooms of this run.
@@ -41,7 +69,7 @@ export function seatKeptPilgrims(
 export function attachBabiesBesideKept(
   babies: PilgrimForAssignment[],
   allocation: AllocationOutcome,
-  { kept, pilgrims }: { kept: AssignmentResult[]; pilgrims: PilgrimForAssignment[] },
+  { kept, pilgrims }: BabyPlacement,
 ): void {
   const seated = { ...allocation, assignments: [...kept, ...allocation.assignments] };
   const before = seated.assignments.length;

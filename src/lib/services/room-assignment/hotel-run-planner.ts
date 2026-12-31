@@ -6,7 +6,11 @@ import {
   pilgrimIdsInOtherHotel,
   planHotelRun,
 } from './hotel-stays';
-import { attachBabiesBesideKept, seatKeptPilgrims } from './kept-room-occupants';
+import {
+  attachBabiesBesideKept,
+  attachBabiesBesideRoommates,
+  seatKeptPilgrims,
+} from './kept-room-occupants';
 import { allocate, normalizeRoomType } from './room-matcher';
 
 import type { FrozenRoomOccupant } from './frozen-guide-rooms';
@@ -78,7 +82,7 @@ function partitionPilgrims(pilgrims: PilgrimForAssignment[]): {
 }
 
 /** Who the run places, and who already has a room in the rooms it offers. */
-interface HotelPopulation {
+export interface HotelPopulation {
   pool: PilgrimForAssignment[];
   seated: FrozenRoomOccupant[];
 }
@@ -106,8 +110,17 @@ function unplacedPopulation(inputs: HotelRunInputs): HotelPopulation {
   };
 }
 
-function populationOf(inputs: HotelRunInputs): HotelPopulation {
-  return inputs.mode === 'unplaced_only' ? unplacedPopulation(inputs) : rebuildPopulation(inputs);
+/** Pilgrims that already sit in a guide room are not in the pool and get no unplaced reason. */
+export function hotelPopulation(inputs: HotelRunInputs): HotelPopulation {
+  const { pool, seated } =
+    inputs.mode === 'unplaced_only' ? unplacedPopulation(inputs) : rebuildPopulation(inputs);
+  const frozenIds = new Set(inputs.frozenOccupants.map((occupant) => occupant.pilgrim_id));
+  return { pool: pool.filter((pilgrim) => !frozenIds.has(pilgrim.id)), seated };
+}
+
+/** Who has a room in this hotel whatever the run does: in a guide room, or seated (card #866). */
+export function survivingPlacements(inputs: HotelRunInputs): FrozenRoomOccupant[] {
+  return [...inputs.frozenOccupants, ...hotelPopulation(inputs).seated];
 }
 
 function clearanceOf(inputs: HotelRunInputs, openRoomIds: string[]): HotelClearance | null {
@@ -154,7 +167,9 @@ function allocateOpenRooms(
   seatOccupants(rooms, seated, pilgrims);
   const { adults, babies } = partitionPilgrims(pool);
   const allocation = allocate({ pilgrims: adults, rooms, roomTypePlaces });
-  attachBabiesBesideKept(babies, allocation, { kept: seated, pilgrims });
+  const placement = { kept: seated, pilgrims };
+  const waitingBabies = attachBabiesBesideRoommates(babies, allocation, placement);
+  attachBabiesBesideKept(waitingBabies, allocation, placement);
   if (inputs.upgradeStay) {
     const hotelRoomTypes = roomRows.map((row) => row.room_type);
     allocation.unassigned = explainMissingRoomTypes(allocation.unassigned, hotelRoomTypes);
@@ -167,11 +182,7 @@ export function planHotelAssignment(inputs: HotelRunInputs): HotelRunPlan {
   const frozen = planFrozenRooms({ frozenRooms, occupants: inputs.frozenOccupants, pilgrims });
   const openRows = inputs.roomRows.filter((row) => !frozen.roomIds.has(row.id));
   const rooms = buildRoomDefinitions(openRows, inputs.roomTypePlaces);
-  const { pool, seated } = populationOf(inputs);
-  const allocation = allocateOpenRooms(inputs, rooms, {
-    pool: pool.filter((pilgrim) => !frozen.occupantIds.has(pilgrim.id)),
-    seated,
-  });
+  const allocation = allocateOpenRooms(inputs, rooms, hotelPopulation(inputs));
   const offeredRoomIds = rooms.map((room) => room.id);
   return {
     accommodationId,
