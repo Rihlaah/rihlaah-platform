@@ -524,6 +524,41 @@ function placeRoommates(
   };
 }
 
+/**
+ * A chosen room of the own booking with a free place of the booked type. The sharing rule already
+ * limits who travels together to rooms of their own booking; the gender of the room only counts
+ * when somebody in it does not travel together.
+ */
+function canJoinChosenRoom(room: RoomDefinition, pilgrim: PilgrimForAssignment): boolean {
+  if (!room.occupants.some((occupant) => occupant.roommate_group !== null)) {
+    return false;
+  }
+  const travelsTogether = room.occupants.every((occupant) => occupant.co_bookers_together);
+  const candidate = travelsTogether ? { ...room, gender_type: null } : room;
+  return isRoomCompatibleForUnit(candidate, pilgrimToSingletonUnit(pilgrim));
+}
+
+/** Seats who made no choice in a chosen room of their booking; returns who is still waiting. */
+function joinChosenRooms(
+  pilgrims: PilgrimForAssignment[],
+  { rooms, results }: RoommatePlacement,
+): PilgrimForAssignment[] {
+  const joined = new Set(
+    pilgrims
+      .filter((pilgrim) => pilgrim.co_bookers_together)
+      .sort(comparePilgrimsByName)
+      .filter((pilgrim) =>
+        placePilgrimWithPredicate({
+          pilgrim,
+          rooms,
+          results,
+          predicate: (room) => canJoinChosenRoom(room, pilgrim),
+        }),
+      ),
+  );
+  return pilgrims.filter((pilgrim) => !joined.has(pilgrim));
+}
+
 function classifyUnassignedReason(
   pilgrim: PilgrimForAssignment,
   rooms: RoomDefinition[],
@@ -590,7 +625,8 @@ export function allocate(input: AllocationInput): AllocationOutcome {
   const placement = { rooms, results: assignments, roomTypePlaces };
   const roommates = pilgrims.filter((pilgrim) => pilgrim.roommate_group !== null);
   const { refusedGroups, unplacedChunks } = placeRoommates(roommates, placement);
-  const units = buildCohesionUnits(pilgrims.filter((pilgrim) => pilgrim.roommate_group === null));
+  const withoutChoice = pilgrims.filter((pilgrim) => pilgrim.roommate_group === null);
+  const units = buildCohesionUnits(joinChosenRooms(withoutChoice, placement));
   const unplacedUnits = placeUnits({ ...placement, units });
   const phase1Remainders = flattenUnitsToPilgrims([...unplacedChunks, ...unplacedUnits]);
   const afterPhase1 = fillWithinBooking(phase1Remainders, rooms, assignments);

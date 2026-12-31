@@ -183,6 +183,95 @@ describe('a free place in a chosen room', () => {
   });
 });
 
+describe('a person without a choice in a booking that travels together', () => {
+  const husband = (overrides: Partial<PilgrimForAssignment> = {}) =>
+    makePilgrim({ id: 'husband', booking_number: 'B1', roommate_group: '1', ...overrides });
+  const wife = (overrides: Partial<PilgrimForAssignment> = {}) =>
+    makePilgrim({ id: 'wife', booking_number: 'B1', gender: 'female', ...overrides });
+
+  it('shares the room that only the husband chose', () => {
+    const result = run([wife(), husband()], makeRooms([{ count: 2, capacity: 2 }]));
+
+    expectPilgrimsInSameRoom(result, ['husband', 'wife']);
+    expectAllInvariants(result);
+  });
+
+  it('joins a family in the 4-person room it chose', () => {
+    const family = makeBooking('B1', [{}, { gender: 'female' }, {}], {
+      room_type_booked: QUAD,
+      roommate_group: '1',
+    });
+    const child = wife({ id: 'child', room_type_booked: QUAD });
+    const result = run([child, ...family], makeRooms([{ count: 2, capacity: 4 }]));
+
+    expectPilgrimsInSameRoom(result, ['child', ...family.map((pilgrim) => pilgrim.id)]);
+  });
+
+  it('takes the chosen room with the fewest free places', () => {
+    const three = makeBooking('B1', [{}, {}, {}], {
+      room_type_booked: QUAD,
+      roommate_group: '1',
+    });
+    const two = makeBooking('B1', [{}, {}], { room_type_booked: QUAD, roommate_group: '2' });
+    const child = wife({ room_type_booked: QUAD });
+    const result = run([child, ...two, ...three], makeRooms([{ count: 2, capacity: 4 }]));
+
+    expectPilgrimsInSameRoom(result, ['wife', ...three.map((pilgrim) => pilgrim.id)]);
+  });
+
+  it('does not join the chosen room of another booking', () => {
+    const stranger = wife({ booking_number: 'B2' });
+    const result = run([husband(), stranger], makeRooms([{ count: 2, capacity: 2 }]));
+
+    expectNoneUnassigned(result);
+    expect(pilgrimRoom(result, 'wife')).not.toBe(pilgrimRoom(result, 'husband'));
+  });
+
+  it('does not join a chosen room of another type than booked', () => {
+    const chosen = husband({ room_type_booked: TRIPLE });
+    const result = run([chosen, wife()], [makeRoom({ capacity: 3 }), makeRoom({ capacity: 2 })]);
+
+    expect(pilgrimRoom(result, 'wife')?.room_type).toBe(DOUBLE);
+  });
+
+  it('does not join a full chosen room', () => {
+    const couple = [husband(), husband({ id: 'brother' })];
+    const result = run([...couple, wife()], makeRooms([{ count: 2, capacity: 2 }]));
+
+    expectPilgrimsInSameRoom(result, ['husband', 'brother']);
+    expect(pilgrimRoom(result, 'wife')).not.toBe(pilgrimRoom(result, 'husband'));
+  });
+
+  it('is not attracted by a seated person of the booking without a choice', () => {
+    const room = seat(makeRoom({ capacity: 2 }), husband({ roommate_group: null }));
+    const free = makeRoom({ capacity: 2 });
+    const result = run([wife()], [room, free]);
+
+    expect(pilgrimRoom(result, 'wife')).toBe(free);
+  });
+
+  it('is attracted by a seated person who chose the room', () => {
+    const room = seat(makeRoom({ capacity: 2 }), husband());
+    const result = run([wife()], [makeRoom({ capacity: 2 }), room]);
+
+    expect(pilgrimRoom(result, 'wife')).toBe(room);
+  });
+
+  it.each([
+    ['both', false, false],
+    ['the newcomer', true, false],
+    ['the chooser', false, true],
+  ])('keeps men and women apart when %s does not travel together', (_who, chooser, newcomer) => {
+    const result = run(
+      [husband({ co_bookers_together: chooser }), wife({ co_bookers_together: newcomer })],
+      makeRooms([{ count: 2, capacity: 2 }]),
+    );
+
+    expectNoneUnassigned(result);
+    expect(pilgrimRoom(result, 'wife')).not.toBe(pilgrimRoom(result, 'husband'));
+  });
+});
+
 describe('a group that does not fit', () => {
   it('is not split to fill another room', () => {
     const rooms = [
