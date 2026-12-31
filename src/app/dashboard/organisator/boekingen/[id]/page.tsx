@@ -56,6 +56,7 @@ import BookingRefundCard from '@/components/organizer/booking-refund/BookingRefu
 import BookingBalanceSummary from '@/components/organizer/BookingBalanceSummary';
 import DepositReceivedField from '@/components/organizer/DepositReceivedField';
 import PilgrimsCard from '@/components/organizer/PilgrimsCard';
+import RoomChoicesCard from '@/components/organizer/room-choices/RoomChoicesCard';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
 import { ErrorToast } from '@/components/ui/ErrorToast';
@@ -73,6 +74,7 @@ import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import type { PaymentDeadlineUnit } from '@/lib/email/payment-deadline';
 import type { EnabledLocale } from '@/lib/i18n/locale-registry';
 import type { Translate } from '@/lib/i18n/translate';
+import type { BookedRoom } from '@/lib/types/booked-room';
 import type { PersonTypeConfigInput } from '@/lib/types/person-type';
 
 interface RoomSelectionItem {
@@ -119,6 +121,8 @@ interface BookingDetail {
     // edge function (snapshot, or fetched trip config for a legacy
     // booking). Optional until that backend change deploys.
     person_types?: PersonTypeConfigInput[] | null;
+    // Card #865: every booked room. Optional until that backend change deploys.
+    room_inventory?: BookedRoom[] | null;
     main_booker: {
       first_name: string | null;
       last_name: string | null;
@@ -144,6 +148,8 @@ interface BookingDetail {
       type: string;
       person_type_label: string | null;
       preferred_roomtype: string | null;
+      // Card #865: the booked room of that type; optional like room_inventory.
+      preferred_room_number?: number | null;
       // Card #636: 0 = no room place. Optional until the backend deploy lands.
       room_places?: number | null;
       pilgrim: {
@@ -1801,6 +1807,8 @@ function BookingDetailContent() {
             router.push(`/dashboard/organisator/pelgrims/${pilgrimId}`)
           }
         />
+
+        <RoomChoicesCard booking={booking} />
 
         <DocumentsCard
           booking={booking}

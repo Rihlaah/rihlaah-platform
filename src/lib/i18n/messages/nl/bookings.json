@@ -280,6 +280,19 @@
       "unknown": "-"
     },
     "rooms": {
+      "title": "Kamerverdeling",
+      "movesNobody": "Een gewijzigde keuze verplaatst niemand die al een kamer heeft. Dat gebeurt pas als je in de kamerindeling 'Alles opnieuw' kiest.",
+      "room": "Kamer {number} ({type})",
+      "places": "Plaatsen bezet: {used} van {places}",
+      "unchosen": "Nog geen kamer gekozen",
+      "noChoice": "Geen keuze",
+      "noRoomType": "Nog geen kamertype bekend, daarom kun je hier nog geen kamer kiezen.",
+      "sameRoom": "Zelfde kamer als {name}",
+      "mainBooker": "de hoofdboeker",
+      "unnamed": "Pelgrim {number}",
+      "save": "Kamerverdeling opslaan",
+      "saving": "Opslaan...",
+      "saved": "Kamerverdeling opgeslagen.",
       "errors": {
         "TRIP_ARCHIVED": "Deze reis is gearchiveerd. De kamerverdeling kan niet meer worden gewijzigd.",
         "FORBIDDEN": "Je hebt geen toegang om deze kamerverdeling te wijzigen.",

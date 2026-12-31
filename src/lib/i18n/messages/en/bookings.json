@@ -280,6 +280,19 @@
       "unknown": "-"
     },
     "rooms": {
+      "title": "Room allocation",
+      "movesNobody": "A changed choice does not move anyone who already has a room. That only happens when you choose 'Redo everything' in the room assignment.",
+      "room": "Room {number} ({type})",
+      "places": "Places taken: {used} of {places}",
+      "unchosen": "No room chosen yet",
+      "noChoice": "No choice",
+      "noRoomType": "No room type known yet, so you cannot choose a room here.",
+      "sameRoom": "Same room as {name}",
+      "mainBooker": "the main booker",
+      "unnamed": "Pilgrim {number}",
+      "save": "Save room allocation",
+      "saving": "Saving...",
+      "saved": "Room allocation saved.",
       "errors": {
         "TRIP_ARCHIVED": "This trip is archived. The room allocation can no longer be changed.",
         "FORBIDDEN": "You do not have access to change this room allocation.",
