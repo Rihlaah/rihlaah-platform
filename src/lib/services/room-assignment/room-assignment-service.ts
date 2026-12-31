@@ -45,6 +45,11 @@ export function buildDeniedOutcome(reason: string): RoomAssignmentOutcome {
   };
 }
 
+/** The outcome for a run mode that does not exist (card #865): nothing was read or written. */
+export function buildInvalidModeOutcome(): RoomAssignmentOutcome {
+  return { ...buildDeniedOutcome('INVALID_RUN_MODE'), errors: [REFUSAL_DUTCH_TEXT.generic] };
+}
+
 /** The outcome on an archived trip (card #467): nothing was wiped or written. */
 export function buildArchivedOutcome(): RoomAssignmentOutcome {
   return { ...buildDeniedOutcome(TRIP_ARCHIVED_CODE), errors: [TRIP_ARCHIVED_MESSAGE] };

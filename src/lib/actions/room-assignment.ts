@@ -14,8 +14,10 @@ import {
 import {
   buildArchivedOutcome,
   buildDeniedOutcome,
+  buildInvalidModeOutcome,
   performAutomaticRoomAssignment,
 } from '@/lib/services/room-assignment/room-assignment-service';
+import { isRoomAssignmentRunMode } from '@/lib/services/room-assignment/run-mode';
 import { isTripArchivedById } from '@/lib/services/trip/trip-archive-guard';
 import { assertAccommodationOwnership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 import { localizeRefusal, localizeRefusalText } from '@/lib/services/trip/trip-refusals';
@@ -23,7 +25,10 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import type { GuideRoomResult } from '@/lib/services/room-assignment/manual-guide-room-service';
 import type { ManualAssignmentResult } from '@/lib/services/room-assignment/manual-room-assignment-service';
-import type { RoomAssignmentOutcome } from '@/lib/services/room-assignment/types';
+import type {
+  RoomAssignmentOutcome,
+  RoomAssignmentRunMode,
+} from '@/lib/services/room-assignment/types';
 
 // Card #703: a refusal or outcome is answered in the language of the request.
 async function localizeOutcome(outcome: RoomAssignmentOutcome): Promise<RoomAssignmentOutcome> {
@@ -44,7 +49,8 @@ async function localizeResult<Result extends { ok: boolean }>(result: Result): P
 }
 
 /**
- * Wipes and rewrites the accommodation's room assignments (card #283). The
+ * Runs the automatic assignment of one accommodation (card #283): `rebuild` wipes and rewrites its
+ * room assignments, `unplaced_only` only adds (card #865); any other mode is refused. The
  * cookie session decides who the caller is: they must be an organizer of the
  * accommodation's trip (an admin only through an org grant for that org), and
  * the accommodation must belong to `tripId`. Anyone else gets a denied outcome
@@ -54,13 +60,22 @@ async function localizeResult<Result extends { ok: boolean }>(result: Result): P
 export async function runAutomaticRoomAssignment(
   accommodationId: string,
   tripId: string,
+  mode: RoomAssignmentRunMode = 'rebuild',
 ): Promise<RoomAssignmentOutcome> {
+  if (!isRoomAssignmentRunMode(mode)) {
+    return await localizeOutcome(buildInvalidModeOutcome());
+  }
   try {
     const caller = await assertAccommodationOwnership(accommodationId, tripId);
     if (await isTripArchivedById(tripId)) {
       return await localizeOutcome(buildArchivedOutcome());
     }
-    const outcome = await performAutomaticRoomAssignment(accommodationId, tripId, caller.actorId);
+    const outcome = await performAutomaticRoomAssignment(
+      accommodationId,
+      tripId,
+      caller.actorId,
+      mode,
+    );
     return await localizeOutcome(outcome);
   } catch (error) {
     if (error instanceof OrgAccessError) {
