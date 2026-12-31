@@ -37,6 +37,7 @@ function FooterBrand({ org }: { org: CelebrityHolidaysHadjOrgInfo }) {
         {org.logoUrl ? (
           <Image
             src={org.logoUrl}
+            unoptimized
             alt={org.companyName}
             width={220}
             height={51}
