@@ -108,7 +108,7 @@ describe('PackagesOverviewSection', () => {
     expect(within(table).getAllByText('Niet beschikbaar').length).toBeGreaterThan(0);
   });
 
-  it('shows the logo left of the name of an airline that has one', () => {
+  it('shows the logo in place of the name of an airline that has one', () => {
     const [emirates, egyptair] = PACKAGE_201.flights;
     const flights = [{ ...emirates, airlineImageUrl: 'https://img.test/ek.png' }, { ...egyptair }];
     const overview = { ...OVERVIEW, items: [{ ...PACKAGE_201, flights }] };
@@ -120,11 +120,12 @@ describe('PackagesOverviewSection', () => {
     expect(logos).toHaveLength(3);
     for (const logo of logos) {
       expect(logo).toHaveAttribute('src', 'https://img.test/ek.png');
-      expect(logo).toHaveAttribute('alt', '');
+      expect(logo).toHaveAttribute('alt', 'Emirates');
+      expect(logo).toHaveAttribute('title', 'Emirates');
       expect(logo).toHaveAttribute('loading', 'lazy');
-      expect(logo).toHaveAttribute('width', '22');
-      expect(logo).toHaveAttribute('height', '22');
-      expect(logo.parentElement).toHaveTextContent('Emirates');
+      expect(logo).toHaveAttribute('width', '28');
+      expect(logo).toHaveAttribute('height', '28');
+      expect(logo.parentElement).toHaveTextContent(/^$/);
     }
   });
 
