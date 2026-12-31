@@ -15,6 +15,7 @@ import type {
   AllocationOutcome,
   AssignmentResult,
   PilgrimForAssignment,
+  RoomAssignmentRunMode,
   RoomDefinition,
   RoomGenderUpdate,
   RoomTypePlaces,
@@ -117,6 +118,21 @@ function clearanceOf(inputs: HotelRunInputs, openRoomIds: string[]): HotelCleara
   };
 }
 
+/** `unplaced_only` changes only the rooms that gain somebody; a rebuild changes every room. */
+function genderUpdatesOf(
+  mode: RoomAssignmentRunMode,
+  allocation: AllocationOutcome,
+  frozenUpdates: RoomGenderUpdate[],
+): RoomGenderUpdate[] {
+  if (mode === 'rebuild') {
+    return [...allocation.roomGenderUpdates, ...frozenUpdates];
+  }
+  const joinedRoomIds = new Set(allocation.assignments.map((entry) => entry.room_availability_id));
+  return allocation.roomGenderUpdates.filter((update) =>
+    joinedRoomIds.has(update.room_availability_id),
+  );
+}
+
 function seatOccupants(
   rooms: RoomDefinition[],
   seated: FrozenRoomOccupant[],
@@ -162,7 +178,7 @@ export function planHotelAssignment(inputs: HotelRunInputs): HotelRunPlan {
     hasUpgradeStay: upgradeStay !== null,
     clearance: clearanceOf(inputs, offeredRoomIds),
     assignments: allocation.assignments,
-    roomGenderUpdates: [...allocation.roomGenderUpdates, ...frozen.genderUpdates],
+    roomGenderUpdates: genderUpdatesOf(inputs.mode, allocation, frozen.genderUpdates),
     unassigned: allocation.unassigned,
     offeredRoomIds,
   };

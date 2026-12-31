@@ -229,6 +229,12 @@ describe('"Alles opnieuw"', () => {
     expect(roommates()).toEqual(COUPLES);
   });
 
+  it('writes the gender of every room it offers', async () => {
+    await run('rebuild');
+
+    expect(genderMock.mock.calls.map(([roomId]) => roomId)).toEqual(['r1', 'r2', 'r3', 'r4']);
+  });
+
   it('clears nothing when the plan fails', async () => {
     world.placed = { ahmed: 'r1' };
     // Sorting on a missing last name throws inside the plan.
@@ -267,8 +273,17 @@ describe('"Alleen pelgrims zonder kamer"', () => {
 
     expect(world.placed.fatima).toBe(world.placed.ahmed);
     expect(world.placed.youssef).not.toBe(world.placed.ahmed);
-    expect(genderMock).toHaveBeenLastCalledWith('r4', null);
-    expect(genderMock).toHaveBeenCalledWith(world.placed.ahmed, 'Mixed');
+    expect(genderMock).toHaveBeenLastCalledWith(world.placed.ahmed, 'Mixed');
+  });
+
+  it('writes the gender only of a room that gained a pilgrim', async () => {
+    world.guideRooms = ['r4'];
+    world.placed = { ahmed: 'r1', youssef: 'r2', khadija: 'r2' };
+
+    await run('unplaced_only');
+
+    // r2 has occupants, r3 is empty and r4 holds a guide: none of them is touched.
+    expect(genderMock.mock.calls).toEqual([['r1', 'Mixed']]);
   });
 
   it('[13] gives an added person a free room when the chosen room is full', async () => {
