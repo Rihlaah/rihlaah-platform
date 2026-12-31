@@ -1,6 +1,6 @@
 import { ArrowDown } from 'lucide-react';
 
-import { CELEBRITY_FAQ_TOPICS } from '@/lib/services/hajj/celebrity-faq';
+import { CELEBRITY_FAQ_TOPICS, faqTopicAnchor } from '@/lib/services/hajj/celebrity-faq';
 import { FOCUS_RING } from '@/lib/utils/hajj-guide-styles';
 
 const OVERVIEW_TITLE =
@@ -63,7 +63,7 @@ function TopicList() {
         {CELEBRITY_FAQ_TOPICS.map(({ id, title, questions }) => (
           <li key={id} className="border-b border-[#E6DCB9]">
             <a
-              href={`#${id}`}
+              href={`#${faqTopicAnchor(id)}`}
               className={`${FOCUS_RING} flex items-center gap-5 py-4 text-[var(--hajj-ink)] hover:text-[#6A5514] md:py-[22px]`}
             >
               <span className="flex-1 text-[clamp(18px,1.6vw,22px)] leading-[1.3] font-bold tracking-[-0.02em]">

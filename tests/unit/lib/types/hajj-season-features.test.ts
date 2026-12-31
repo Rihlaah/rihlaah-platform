@@ -25,4 +25,11 @@ describe('hajj season features', () => {
       questions: ['nusuk'],
     });
   });
+
+  it('knows the packages overview switch, off unless the database says true', () => {
+    expect(normalizeHajjFeatures({}).packages).toBe(false);
+    expect(normalizeHajjFeatures({ packages: 'yes' }).packages).toBe(false);
+    expect(normalizeHajjFeatures({ packages: true }).packages).toBe(true);
+    expect(hajjFeaturesToJson({ ...NO_HAJJ_FEATURES, packages: true })).toEqual({ packages: true });
+  });
 });

@@ -132,6 +132,10 @@
         "label": "Guides and reviews",
         "help": "Shows the guides and pilgrim reviews."
       },
+      "packages": {
+        "label": "Package overview on the page",
+        "help": "Shows the hotels, flights and room prices of each package on the Hajj page. Fill them in on the Packages tab."
+      },
       "questionList": {
         "nusuk": "Are you already on Nusuk?",
         "wheelchair": "Wheelchair needed?",
@@ -1450,6 +1454,7 @@
       "eyebrow": "{label} · {year} AH",
       "coverAlt": "Cover photo",
       "register": "Register",
+      "packages": "View packages",
       "followChannel": "Follow our WhatsApp channel",
       "community": "WhatsApp community",
       "webinar": "Watch the webinar",
@@ -2202,6 +2207,45 @@
           "photos": "Photos",
           "pasfoto": "passport photo",
           "passportCopy": "passport copy"
+        }
+      }
+    },
+    "packagesOverview": {
+      "title": "Hajj packages",
+      "intro": "Hotels, flights and room prices per Nusuk package. All prices are in Saudi riyal (SAR).",
+      "roomType": "Room type",
+      "sortBy": "Sort by",
+      "sortPackage": "Package",
+      "sortPrice": "Price",
+      "package": "Package",
+      "period": "Period",
+      "flight": "Flight",
+      "price": "Price (SAR)",
+      "priceFor": "Price {room} in SAR:",
+      "from": "from",
+      "unavailable": "Not available",
+      "times": "Flight times",
+      "outbound": "Out",
+      "return": "Back",
+      "to": "to",
+      "airlinePrice": "Price {airline}",
+      "flightPrice": "flight {amount} SAR",
+      "rooms": {
+        "single": {
+          "short": "1-person",
+          "long": "1-person room"
+        },
+        "double": {
+          "short": "2-person",
+          "long": "2-person room"
+        },
+        "triple": {
+          "short": "3-person",
+          "long": "3-person room"
+        },
+        "quad": {
+          "short": "4-person",
+          "long": "4-person room"
         }
       }
     }

@@ -2,6 +2,7 @@ import 'server-only';
 
 import { findHajjOrganizationSettings } from '@/lib/repositories/hajj-season-repository';
 import { buildPublicHajjSeasonView } from '@/lib/services/hajj/build-public-season-view';
+import { loadPublicPackagesOverview } from '@/lib/services/hajj-overview/public-overview';
 import { loadPublishedHajjSeasonOfOrganization } from '@/lib/services/hajj-registration/public-season-gate';
 
 import { siteSeasonLanguage } from './site-hajj-language';
@@ -27,9 +28,10 @@ export async function loadSiteHajjSeasonView(input: {
   if (!gate) {
     return null;
   }
-  const [settings, language] = await Promise.all([
+  const [settings, language, packages] = await Promise.all([
     findHajjOrganizationSettings(gate.organization.id),
     siteSeasonLanguage(input.locale),
+    loadPublicPackagesOverview(gate.season),
   ]);
   const view = buildPublicHajjSeasonView({
     organization: gate.organization,
@@ -38,6 +40,7 @@ export async function loadSiteHajjSeasonView(input: {
     basePath: input.page.basePath,
     isPreview: false,
     language,
+    packages,
   });
   return toSiteHajjSeasonView(view, input.page.seasonUrl);
 }

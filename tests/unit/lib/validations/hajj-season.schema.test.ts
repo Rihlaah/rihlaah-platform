@@ -133,4 +133,19 @@ describe('hajjSeasonInputSchema', () => {
       expect(hajjSeasonInputSchema.safeParse({ ...VALID, [key]: 'x' }).success).toBe(false);
     }
   });
+
+  it('keeps the packages switch, off when an older client does not send it', () => {
+    const older = { dates: true, other: false, updates: false, device: false, team: false };
+    const without = hajjSeasonInputSchema.safeParse({
+      ...VALID,
+      features: { ...older, questions: [] },
+    });
+    const withSwitch = hajjSeasonInputSchema.safeParse({
+      ...VALID,
+      features: { ...older, packages: true, questions: [] },
+    });
+
+    expect(without.data?.features.packages).toBe(false);
+    expect(withSwitch.data?.features.packages).toBe(true);
+  });
 });

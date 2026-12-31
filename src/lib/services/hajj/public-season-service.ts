@@ -13,6 +13,7 @@ import {
   findHajjSeasonBySlug,
 } from '@/lib/repositories/hajj-season-repository';
 import { ensureBookingDomainsLoaded } from '@/lib/services/booking/booking-domain-loader';
+import { loadPublicPackagesOverview } from '@/lib/services/hajj-overview/public-overview';
 import { arePublicPagesOff } from '@/lib/services/sites/public-pages-rule';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { hajjPublicBasePath } from '@/lib/utils/booking-domain-utils';
@@ -94,6 +95,7 @@ async function loadPublicHajjSeason(
     basePath: await readBasePath(orgSlug, seasonSlug),
     isPreview,
     language: await readSeasonLanguage(),
+    packages: await loadPublicPackagesOverview(season),
   });
 }
 

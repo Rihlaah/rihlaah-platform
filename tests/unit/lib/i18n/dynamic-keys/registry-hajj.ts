@@ -357,6 +357,11 @@ export const HAJJ_LOOKUPS: Lookup[] = [
     valuesOf(PACKAGE_SCHEMA, 'HAJJ_ROOM_TYPES'),
   ),
   lookup(
+    'src/components/hajj/package-overview-editor/FlightPriceFields.tsx',
+    'roomType(type)',
+    valuesOf(PACKAGE_SCHEMA, 'HAJJ_ROOM_TYPES'),
+  ),
+  lookup(
     'src/components/hajj/packages/HajjSeasonTabs.tsx',
     'translate(tab.key)',
     propertyValuesOf('src/components/hajj/packages/HajjSeasonTabs.tsx', 'TABS', 'key'),
