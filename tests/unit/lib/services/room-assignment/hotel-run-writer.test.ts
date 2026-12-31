@@ -54,6 +54,9 @@ const roomAssignments = {
     return answer('insert');
   },
   upsert: (rows: Row[]) => {
+    if (rows.some((row) => failing.has(`upsert:${row.id}`))) {
+      return Promise.resolve({ data: null, error: { message: 'refused' } });
+    }
     if (!failing.has('upsert')) {
       const known = new Set(stored.rows.map((row) => row.id));
       stored.rows.push(...rows.filter((row) => !known.has(row.id)));
@@ -171,5 +174,13 @@ describe('applyHotelRunPlan', () => {
     failing.add('insert').add('upsert');
 
     await expect(applyHotelRunPlan(PLAN, 'user-1')).rejects.toBeInstanceOf(HotelNotRestoredError);
+  });
+
+  it('puts everybody else back when the database refuses one old row', async () => {
+    failing.add('insert').add('upsert:a1');
+
+    await expect(applyHotelRunPlan(PLAN, 'user-1')).rejects.toBeInstanceOf(HotelNotRestoredError);
+
+    expect(byId(stored.rows).map((row) => row.id)).toEqual(['a2', 'a3']);
   });
 });

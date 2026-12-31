@@ -37,16 +37,28 @@ export async function readClearedAssignments({
   return rows.filter((row) => !kept.has(row.pilgrim_id));
 }
 
-/** Puts the rows back; a row that was not deleted after all is left alone. */
-export async function putBackAssignments(rows: StoredAssignment[]): Promise<void> {
-  if (rows.length === 0) {
-    return;
-  }
+async function tryPutBack(rows: StoredAssignment[]): Promise<boolean> {
   const { error } = await getSupabaseAdmin()
     .from('room_assignments')
     .upsert(rows, { onConflict: 'id', ignoreDuplicates: true });
-  if (error) {
-    throw new Error(`Put Back Assignments Error: ${error.message}`);
+  return !error;
+}
+
+/**
+ * Puts the rows back; a row that was not deleted after all is left alone. The database refuses the
+ * room of somebody whose booked hotel has changed since, and with it the whole batch: then the
+ * other rows go back one by one.
+ */
+export async function putBackAssignments(rows: StoredAssignment[]): Promise<void> {
+  if (rows.length === 0 || (await tryPutBack(rows))) {
+    return;
+  }
+  let refused = 0;
+  for (const row of rows) {
+    refused += (await tryPutBack([row])) ? 0 : 1;
+  }
+  if (refused > 0) {
+    throw new Error(`Put Back Assignments Error: ${refused} rows refused`);
   }
 }
 
