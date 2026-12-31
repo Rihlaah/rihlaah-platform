@@ -10,7 +10,10 @@ const { load } = vi.hoisted(() => ({ load: vi.fn() }));
 
 vi.mock('@/lib/services/booking/completion-room-offer', () => ({ loadRoomOfferOfToken: load }));
 
-beforeEach(() => load.mockReset());
+// A block body: a returned mock would run as the teardown of each test.
+beforeEach(() => {
+  load.mockReset();
+});
 
 describe('reloadRoomOfferAction', () => {
   it('answers the rooms of the link', async () => {

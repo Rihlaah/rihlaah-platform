@@ -324,7 +324,7 @@ describe('the room question of the profile form', () => {
 const FULL = 'Deze kamer is al vol. Kies een andere kamer.';
 
 /** Room 1 has been filled by others while the form was open. */
-const ROOM_1_FILLED = offerOf(TWO_DOUBLES, 2, [
+const ROOM_1_FILLED = offerOf(TWO_DOUBLES, 3, [
   { roomType: DOUBLE, roomNumber: 1 },
   { roomType: DOUBLE, roomNumber: 1 },
 ]);
@@ -350,7 +350,7 @@ describe('a refused room choice', () => {
   ])('on %s shows the message and stops offering the full room', async (_name, path, save) => {
     refuse(path, 400, { code: 'VALIDATION_FAILED', error: FULL });
     const reload = vi.fn().mockResolvedValue(ROOM_1_FILLED);
-    renderForm([SECOND], offerOf(TWO_DOUBLES, 2), reload);
+    renderForm([SECOND], offerOf(TWO_DOUBLES, 3), reload);
     await choose('Youssef Tahiri', ROOM_1);
 
     await save();
@@ -361,20 +361,19 @@ describe('a refused room choice', () => {
     expect(reload).toHaveBeenCalledWith('tok');
   });
 
-  it('keeps the choices that still fit', async () => {
+  it('keeps the choices that still fit and clears the one that does not', async () => {
     refuse('process-completion', 400, { code: 'VALIDATION_FAILED', error: FULL });
-    const fresh = offerOf(TWO_DOUBLES, 3, [{ roomType: DOUBLE, roomNumber: 2 }]);
-    renderForm([MAIN, SECOND, THIRD], offerOf(TWO_DOUBLES, 3), async () => fresh);
+    const fresh = offerOf(TWO_DOUBLES, 4, [{ roomType: DOUBLE, roomNumber: 1 }]);
+    renderForm([MAIN, SECOND, THIRD], offerOf(TWO_DOUBLES, 4), async () => fresh);
     await choose('Amina Booker', ROOM_1);
     await choose('Youssef Tahiri', ROOM_2);
     await choose('Khadija Bennani', ROOM_1);
 
     await submitForm();
 
-    // One place of room 2 is left, and Youssef has it: nothing has to be cleared.
+    await waitFor(() => expect(roomSelect('Khadija Bennani')).toHaveDisplayValue(SELECT_PROMPT));
     expect(roomSelect('Amina Booker')).toHaveDisplayValue(ROOM_1);
     expect(roomSelect('Youssef Tahiri')).toHaveDisplayValue(ROOM_2);
-    expect(roomSelect('Khadija Bennani')).toHaveDisplayValue(ROOM_1);
   });
 
   it('keeps the form as it is when the rooms cannot be read again', async () => {
