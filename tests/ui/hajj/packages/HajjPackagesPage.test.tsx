@@ -30,6 +30,13 @@ vi.mock('@/lib/repositories/hajj-season-admin-client', () => ({
 vi.mock('@/lib/storage/organization-storage', () => ({
   getCurrentOrganizationId: () => 'org-1',
 }));
+// The overview editor of a package reads the catalogue; its own tests cover it.
+vi.mock('@/hooks/queries/useReferenceData', () => ({
+  useActiveCities: () => ({ data: [] }),
+  useActiveAccommodations: () => ({ data: [] }),
+  useActiveAirports: () => ({ data: [] }),
+  useActiveAirlines: () => ({ data: [] }),
+}));
 
 const URL = '/api/organizer/hajj/seasons/s1/packages';
 const TRIP_A = {

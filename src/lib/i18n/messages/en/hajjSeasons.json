@@ -58,7 +58,8 @@
       "edit": "Edit",
       "deactivate": "Deactivate",
       "activate": "Activate",
-      "delete": "Delete"
+      "delete": "Delete",
+      "overview": "Hotels, flights and prices"
     },
     "form": {
       "titleNew": "New package",
@@ -87,6 +88,54 @@
       "inUse": "This package cannot be deleted because there are registrations for it. Deactivate the package."
     },
     "overview": {
+      "title": "Hotels, flights and prices: {name}",
+      "intro": "This is shown on the Hajj page under the Hajj packages. All prices are in Saudi riyal (SAR).",
+      "visibility": "The package is on the page when it is active, has a hotel or a flight and ‘Package overview on the page’ is on for the season.",
+      "loading": "Loading…",
+      "loadError": "The hotels and flights of this package could not be loaded.",
+      "retry": "Try again",
+      "close": "Close",
+      "period": {
+        "title": "Period",
+        "start": "Start date",
+        "end": "End date"
+      },
+      "stays": {
+        "title": "Hotels",
+        "help": "In the order of the journey.",
+        "add": "Add hotel",
+        "item": "Stay {number}",
+        "city": "City",
+        "chooseCity": "Choose a city",
+        "hotel": "Hotel",
+        "chooseHotel": "Choose a hotel",
+        "checkIn": "Check-in",
+        "checkOut": "Check-out"
+      },
+      "flights": {
+        "title": "Flights and prices",
+        "help": "Every flight option has its own room prices.",
+        "add": "Add flight option",
+        "item": "Flight option {number}",
+        "airline": "Airline",
+        "chooseAirline": "Choose an airline",
+        "flightPrice": "Flight price in SAR (optional)",
+        "flightPriceHelp": "Only shown on the page when the package has more than one flight option.",
+        "note": "Note (optional)",
+        "noteHelp": "Shown on the page below the flight times.",
+        "prices": "Price per room type (SAR)",
+        "outbound": "Outbound flight",
+        "return": "Return flight",
+        "from": "Departure from",
+        "to": "Arrival at",
+        "departureTime": "Departure time",
+        "arrivalTime": "Arrival time",
+        "noAirport": "Not filled in",
+        "dayOffset": "Arrival day",
+        "sameDay": "Same day",
+        "nextDay": "1 day later",
+        "twoDays": "2 days later"
+      },
       "validation": {
         "hotel": "Choose a hotel.",
         "airline": "Choose an airline.",
