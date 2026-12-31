@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { translatorFor } from '@/lib/i18n/server/translator';
+import { buildRoomOffer } from '@/lib/services/booking/complete-profile-rooms';
 import { DEFAULT_PERSON_TYPES } from '@/lib/types/person-type';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
@@ -83,6 +84,15 @@ interface FormInput {
   roomSelection?: Array<{ room_type_label: string; quantity: number }> | null;
 }
 
+/** Card #865: the room question needs the booked rooms. */
+function offerFor(roomSelection: FormInput['roomSelection']) {
+  if (!roomSelection) {
+    return undefined;
+  }
+  const rooms = [{ room_type: 'Dubbel', room_number: 1, places: 2, display_number: 1 }];
+  return buildRoomOffer({ rooms, roomSelection, outsiders: [] });
+}
+
 async function renderForm({ locale, pilgrims, tripName = 'Umrah 2026', roomSelection }: FormInput) {
   const element: ReactElement = (
     <CompleteProfileForm
@@ -103,6 +113,7 @@ async function renderForm({ locale, pilgrims, tripName = 'Umrah 2026', roomSelec
       settings={SETTINGS}
       organization={ORGANIZATION}
       personTypes={DEFAULT_PERSON_TYPES}
+      roomOffer={offerFor(roomSelection)}
     />
   );
   return render(element, { wrapper: await intlWrapper(locale) });
