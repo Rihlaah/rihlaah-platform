@@ -116,7 +116,11 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-function renderForm(pilgrims: BookingPilgrim[], roomOffer: RoomOffer) {
+function renderForm(
+  pilgrims: BookingPilgrim[],
+  roomOffer: RoomOffer,
+  reloadRoomOffer?: (token: string) => Promise<RoomOffer | null>,
+) {
   return render(
     <CompleteProfileForm
       booking={{
@@ -137,6 +141,7 @@ function renderForm(pilgrims: BookingPilgrim[], roomOffer: RoomOffer) {
       organization={ORGANIZATION}
       personTypes={DEFAULT_PERSON_TYPES}
       roomOffer={roomOffer}
+      reloadRoomOffer={reloadRoomOffer}
     />,
     { wrapper },
   );
@@ -313,5 +318,95 @@ describe('the room question of the profile form', () => {
     await submitForm();
 
     expect(sentPilgrims('process-completion')[0]).not.toHaveProperty('preferred_room_number');
+  });
+});
+
+const FULL = 'Deze kamer is al vol. Kies een andere kamer.';
+
+/** Room 1 has been filled by others while the form was open. */
+const ROOM_1_FILLED = offerOf(TWO_DOUBLES, 2, [
+  { roomType: DOUBLE, roomNumber: 1 },
+  { roomType: DOUBLE, roomNumber: 1 },
+]);
+
+function answerWith(status: number, body: Record<string, unknown>) {
+  return { ok: status < 400, status, json: async () => body };
+}
+
+function refuse(path: string, status: number, body: Record<string, unknown>) {
+  fetchMock.mockImplementation(async (url: string) =>
+    String(url).includes(path) ? answerWith(status, body) : answerWith(200, { ok: true }),
+  );
+}
+
+describe('a refused room choice', () => {
+  it.each([
+    ['submit', 'process-completion', submitForm],
+    [
+      'draft save',
+      'save-draft',
+      () => userEvent.click(screen.getByRole('button', { name: 'Tussentijds opslaan' })),
+    ],
+  ])('on %s shows the message and stops offering the full room', async (_name, path, save) => {
+    refuse(path, 400, { code: 'VALIDATION_FAILED', error: FULL });
+    const reload = vi.fn().mockResolvedValue(ROOM_1_FILLED);
+    renderForm([SECOND], offerOf(TWO_DOUBLES, 2), reload);
+    await choose('Youssef Tahiri', ROOM_1);
+
+    await save();
+
+    expect(toast.error).toHaveBeenCalledWith(FULL, { duration: 5000 });
+    await waitFor(() => expect(optionsOf('Youssef Tahiri')).toEqual([SELECT_PROMPT, ROOM_2]));
+    expect(roomSelect('Youssef Tahiri')).toHaveDisplayValue(SELECT_PROMPT);
+    expect(reload).toHaveBeenCalledWith('tok');
+  });
+
+  it('keeps the choices that still fit', async () => {
+    refuse('process-completion', 400, { code: 'VALIDATION_FAILED', error: FULL });
+    const fresh = offerOf(TWO_DOUBLES, 3, [{ roomType: DOUBLE, roomNumber: 2 }]);
+    renderForm([MAIN, SECOND, THIRD], offerOf(TWO_DOUBLES, 3), async () => fresh);
+    await choose('Amina Booker', ROOM_1);
+    await choose('Youssef Tahiri', ROOM_2);
+    await choose('Khadija Bennani', ROOM_1);
+
+    await submitForm();
+
+    // One place of room 2 is left, and Youssef has it: nothing has to be cleared.
+    expect(roomSelect('Amina Booker')).toHaveDisplayValue(ROOM_1);
+    expect(roomSelect('Youssef Tahiri')).toHaveDisplayValue(ROOM_2);
+    expect(roomSelect('Khadija Bennani')).toHaveDisplayValue(ROOM_1);
+  });
+
+  it('keeps the form as it is when the rooms cannot be read again', async () => {
+    refuse('process-completion', 400, { code: 'VALIDATION_FAILED', error: FULL });
+    const reload = vi.fn().mockRejectedValue(new Error('offline'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    renderForm([SECOND], offerOf(TWO_DOUBLES, 2), reload);
+    await choose('Youssef Tahiri', ROOM_1);
+
+    await submitForm();
+
+    expect(toast.error).toHaveBeenCalledWith(FULL, { duration: 5000 });
+    expect(roomSelect('Youssef Tahiri')).toHaveDisplayValue(ROOM_1);
+  });
+
+  it('still keeps the entered data when a version conflict hides a full room', async () => {
+    const drafts: unknown[] = [];
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+      if (String(url).includes('process-completion')) {
+        return answerWith(409, { code: 'BOOKING_VERSION_CONFLICT' });
+      }
+      drafts.push(JSON.parse(init.body as string).pilgrims[0]);
+      return drafts.length === 1 ? answerWith(400, { error: FULL }) : answerWith(200, { ok: true });
+    });
+    renderForm([SECOND], offerOf(TWO_DOUBLES, 2));
+    await choose('Youssef Tahiri', ROOM_1);
+
+    await submitForm();
+
+    await waitFor(() => expect(drafts).toHaveLength(2));
+    expect(drafts[0]).toMatchObject({ preferred_room_number: 1 });
+    expect(drafts[1]).not.toHaveProperty('preferred_room_number');
+    expect(drafts[1]).toMatchObject({ first_name: 'Youssef' });
   });
 });

@@ -7,6 +7,8 @@ import { COMPLETE_PROFILE_LINK } from '@/lib/private-link/private-link-pages';
 
 import type { ReactElement } from 'react';
 
+import { reloadRoomOfferAction } from '@/app/booking/complete-profile/room-offer-action';
+
 // Card #647: the page resolves the persons of the link through
 // rpc_booking_completion_view; a partial link shows only those persons.
 
@@ -156,6 +158,7 @@ function lastFormProps() {
     isPartial: boolean;
     extras: Array<{ extra_code: string; booked_quantity: number }>;
     roomOffer: { typePlaces: Record<string, number> };
+    reloadRoomOffer: unknown;
   };
 }
 
@@ -292,6 +295,7 @@ describe('CompleteProfilePage', () => {
       typePlaces: { Dubbel: 3 },
       takenElsewhere: [],
     });
+    expect(lastFormProps().reloadRoomOffer).toBe(reloadRoomOfferAction);
   });
 
   it('partial token: counts the persons outside the link against the rooms (card #865)', async () => {
