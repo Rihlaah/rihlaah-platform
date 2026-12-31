@@ -411,9 +411,18 @@
   border: 1.5px solid var(--line);
   border-radius: var(--radius-md);
 }
+/* Form A hides its section titles; this one is the title of the block, so it shows. */
+.dts-root .h-form--a .h-sec__title.h-photoblock__title {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  font-size: var(--text-lg);
+}
 .dts-root .h-photoblock__title {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-2);
   align-items: center;
   margin: 0;
@@ -422,6 +431,8 @@
   color: var(--gold-text);
 }
 .dts-root .h-photoblock__badge {
+  grid-column: 2;
+  justify-self: start;
   padding: 0.125rem 0.625rem;
   border-radius: 999px;
   background: var(--surface);
