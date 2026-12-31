@@ -61,8 +61,8 @@ type-check and folder checks, unit tests with coverage, the room-matcher MC/DC
 suite, gitleaks, Semgrep, a dependency audit (osv-scanner) and a test of
 `scripts/ci/next-version.sh`. Pushes to a mapped branch run that branch's
 pipeline (`ci-develop.yml`, `ci-staging.yml`, `ci-main.yml`): security and SAST
-scans, a smoke test and DAST. A PR to `main` also needs the `qa-signoff.yml`
-check (ticked QA checkbox plus evidence in the PR description), and PR titles
+scans, a smoke test and DAST. A PR to `main` also runs the `qa-signoff.yml`
+check (ticked QA checkbox plus evidence in the PR description; it warns, it does not block), and PR titles
 are checked by `pr-title.yml`. PRs that target any other branch — stacked PRs,
 for instance — run no quality workflow, so gate those locally.
 
