@@ -55,7 +55,7 @@ describe('uploadTripPhotos', () => {
     );
 
     const outcome = await uploadTripPhotos({
-      tripId: 'trip-1',
+      owner: { tripId: 'trip-1' },
       kind: 'gallery',
       files: [photo('1.png'), photo('2.png')],
       slots: 5,
@@ -72,11 +72,29 @@ describe('uploadTripPhotos', () => {
     expect((form.get('file') as File).name).toBe('1.png');
   });
 
+  it('uploads a default photo of the organisation to its own route', async () => {
+    const fetchMock = answerWith({ ok: true, body: { url: 'https://cdn/1.png' } });
+
+    await uploadTripPhotos({
+      owner: { organizationId: 'org-1' },
+      kind: 'cover',
+      files: [photo('1.png')],
+      slots: 5,
+    });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/upload/organization-header-image');
+    const form = init.body as FormData;
+    expect(form.get('organizationId')).toBe('org-1');
+    expect(form.get('tripId')).toBeNull();
+    expect(form.get('kind')).toBe('cover');
+  });
+
   it('uploads nothing when one of the files is not allowed', async () => {
     const fetchMock = answerWith();
 
     const outcome = await uploadTripPhotos({
-      tripId: 'trip-1',
+      owner: { tripId: 'trip-1' },
       kind: 'cover',
       files: [photo('1.png'), photo('2.svg', 'image/svg+xml')],
       slots: 5,
@@ -90,7 +108,7 @@ describe('uploadTripPhotos', () => {
     const fetchMock = answerWith();
 
     const outcome = await uploadTripPhotos({
-      tripId: 'trip-1',
+      owner: { tripId: 'trip-1' },
       kind: 'cover',
       files: [photo('1.png'), photo('big.png', 'image/png', TRIP_PHOTO_MAX_BYTES + 1)],
       slots: 5,
@@ -107,7 +125,7 @@ describe('uploadTripPhotos', () => {
     );
 
     const outcome = await uploadTripPhotos({
-      tripId: 'trip-1',
+      owner: { tripId: 'trip-1' },
       kind: 'cover',
       files: [photo('1.png'), photo('2.png'), photo('3.png')],
       slots: 2,
@@ -122,7 +140,7 @@ describe('uploadTripPhotos', () => {
     const fetchMock = answerWith();
 
     const outcome = await uploadTripPhotos({
-      tripId: 'trip-1',
+      owner: { tripId: 'trip-1' },
       kind: 'cover',
       files: [photo('1.png')],
       slots: 0,
@@ -140,7 +158,7 @@ describe('uploadTripPhotos', () => {
     );
 
     const outcome = await uploadTripPhotos({
-      tripId: 'trip-1',
+      owner: { tripId: 'trip-1' },
       kind: 'cover',
       files: [photo('1.png'), photo('2.png'), photo('3.png')],
       slots: 5,
@@ -157,7 +175,7 @@ describe('uploadTripPhotos', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
 
     const outcome = await uploadTripPhotos({
-      tripId: 'trip-1',
+      owner: { tripId: 'trip-1' },
       kind: 'cover',
       files: [photo('1.png')],
       slots: 5,
@@ -170,7 +188,7 @@ describe('uploadTripPhotos', () => {
     answerWith({ ok: true, body: { success: true } });
 
     const outcome = await uploadTripPhotos({
-      tripId: 'trip-1',
+      owner: { tripId: 'trip-1' },
       kind: 'cover',
       files: [photo('1.png')],
       slots: 5,
