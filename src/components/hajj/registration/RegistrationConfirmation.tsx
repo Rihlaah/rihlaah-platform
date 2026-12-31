@@ -19,7 +19,7 @@ interface RegistrationConfirmationProps {
   // "Nog iemand aanmelden"; without it (registration closed) the button is left out.
   onRegisterAnother?: () => void;
   takesFocus?: boolean;
-  // The photos that could not be uploaded with this registration.
+  // The photos we did not get with this registration.
   missingPhotos?: HajjPhotoField[];
 }
 
@@ -37,7 +37,7 @@ function EarlierNumbers({ numbers }: { numbers: string[] }) {
   );
 }
 
-/** Says which photo is still needed, when it failed to upload. */
+/** Says which photo is still needed. */
 export function MissingPhotosNote({ fields }: { fields?: HajjPhotoField[] }) {
   const key = missingPhotosKey(fields);
   return key ? (

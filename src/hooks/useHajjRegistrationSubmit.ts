@@ -3,7 +3,11 @@
 import { useCallback, useState } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
-import { unsentPhotosOf } from '@/lib/hajj-photo/unsent-photos';
+import {
+  absentPhotosOf,
+  type HajjPhotoField,
+  unsentPhotosOf,
+} from '@/lib/hajj-photo/unsent-photos';
 import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import {
   type HajjApiFailure,
@@ -41,11 +45,16 @@ export interface SubmitTarget {
   customQuestions: HajjCustomQuestion[];
   onSuccess: (registration: DeviceRegistration) => void;
   onPhotosExpired: () => void;
+  // Set when the confirmation names every one of these photos that is absent, not only a failed one.
+  askedPhotos?: HajjPhotoField[];
 }
 
 // Only said when a photo is missing: an ordinary registration hands over what it always did.
-function missingPhotosOf(form: HajjRegistrationForm): Pick<DeviceRegistration, 'missingPhotos'> {
-  const missingPhotos = unsentPhotosOf(form);
+function missingPhotosOf(
+  form: HajjRegistrationForm,
+  { askedPhotos }: SubmitTarget,
+): Pick<DeviceRegistration, 'missingPhotos'> {
+  const missingPhotos = askedPhotos ? absentPhotosOf(form, askedPhotos) : unsentPhotosOf(form);
   return missingPhotos.length ? { missingPhotos } : {};
 }
 
@@ -103,7 +112,7 @@ export function useHajjRegistrationSubmit(target: SubmitTarget) {
         target.onSuccess({
           registrationNumber: result.registration_number,
           companionCount: form.companion_count,
-          ...missingPhotosOf(form),
+          ...missingPhotosOf(form, target),
         });
         return null;
       }
