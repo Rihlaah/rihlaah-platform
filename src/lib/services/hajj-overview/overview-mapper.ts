@@ -18,6 +18,9 @@ import type {
 
 // Rows of the active packages of a season to what the public page and the site API show.
 
+/** The logo per airline id; an airline without one is not in the map. */
+export type AirlineImages = ReadonlyMap<string, string>;
+
 const PRICE_COLUMNS = {
   '1-persoons': 'price_1_person',
   '2-persoons': 'price_2_person',
@@ -87,7 +90,11 @@ function toPrices(row: OverviewFlightRow, offered: HajjRoomType[]): HajjOverview
   );
 }
 
-function toFlight(row: OverviewFlightRow, offered: HajjRoomType[]): HajjOverviewFlight[] {
+function toFlight(
+  row: OverviewFlightRow,
+  offered: HajjRoomType[],
+  images: AirlineImages,
+): HajjOverviewFlight[] {
   if (!row.airlines) {
     return [];
   }
@@ -95,6 +102,7 @@ function toFlight(row: OverviewFlightRow, offered: HajjRoomType[]): HajjOverview
     {
       airline: row.airlines.name,
       airlineIata: row.airlines.iata_code,
+      airlineImageUrl: images.get(row.airlines.id) ?? null,
       flightPrice: row.flight_price,
       note: row.note,
       outbound: toLeg(row, 'outbound'),
@@ -104,7 +112,7 @@ function toFlight(row: OverviewFlightRow, offered: HajjRoomType[]): HajjOverview
   ];
 }
 
-function toOverviewPackage(row: OverviewPackageRow): HajjOverviewPackage {
+function toOverviewPackage(row: OverviewPackageRow, images: AirlineImages): HajjOverviewPackage {
   return {
     id: row.id,
     name: row.name,
@@ -113,7 +121,7 @@ function toOverviewPackage(row: OverviewPackageRow): HajjOverviewPackage {
     endDate: row.end_date,
     stays: inOrder(row.hajj_package_stays).flatMap(toStay),
     flights: inOrder(row.hajj_package_flights).flatMap((flight) =>
-      toFlight(flight, row.room_types),
+      toFlight(flight, row.room_types, images),
     ),
   };
 }
@@ -129,8 +137,11 @@ function roomTypesOf(items: HajjOverviewPackage[]): HajjRoomType[] {
 }
 
 /** Null when no package has a stay or a flight: the page shows no overview then. */
-export function toPackagesOverview(rows: OverviewPackageRow[]): HajjPackagesOverview | null {
-  const items = rows.map(toOverviewPackage).filter(isListed);
+export function toPackagesOverview(
+  rows: OverviewPackageRow[],
+  images: AirlineImages = new Map(),
+): HajjPackagesOverview | null {
+  const items = rows.map((row) => toOverviewPackage(row, images)).filter(isListed);
   if (items.length === 0) {
     return null;
   }

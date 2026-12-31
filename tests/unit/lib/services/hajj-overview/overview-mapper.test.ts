@@ -10,7 +10,7 @@ describe('toPackagesOverview', () => {
   it('orders stays and flights and keeps the clock times as HH:MM', () => {
     const egypt = flightRow({
       sort_order: 1,
-      airlines: { name: 'EgyptAir', iata_code: 'MS' },
+      airlines: { id: 'airline-ms', name: 'EgyptAir', iata_code: 'MS' },
       flight_price: 4803,
     });
     const overview = toPackagesOverview([
