@@ -116,10 +116,16 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
+interface FormExtras {
+  reload?: (token: string) => Promise<RoomOffer | null>;
+  /** Partial link: the main booker, who is not one of the persons of the link. */
+  mainBooker?: BookingPilgrim;
+}
+
 function renderForm(
   pilgrims: BookingPilgrim[],
   roomOffer: RoomOffer,
-  reloadRoomOffer?: (token: string) => Promise<RoomOffer | null>,
+  { reload, mainBooker }: FormExtras = {},
 ) {
   return render(
     <CompleteProfileForm
@@ -134,6 +140,7 @@ function renderForm(
         room_selection: null,
         trip: { id: 't', trip_name: 'Umrah', start_date: null, end_date: null },
         booking_pilgrims: pilgrims,
+        main_booker_context: mainBooker ?? null,
         version: 3,
       }}
       token="tok"
@@ -141,7 +148,7 @@ function renderForm(
       organization={ORGANIZATION}
       personTypes={DEFAULT_PERSON_TYPES}
       roomOffer={roomOffer}
-      reloadRoomOffer={reloadRoomOffer}
+      reloadRoomOffer={reload}
     />,
     { wrapper },
   );
@@ -255,6 +262,12 @@ describe('the room question of the profile form', () => {
     expect(baby).not.toHaveProperty('preferred_room_number');
   });
 
+  it('partial link: names the main booker who is not on the link', () => {
+    renderForm([BABY], offerOf(TWO_DOUBLES, 2), { mainBooker: MAIN });
+
+    expect(screen.getByText('Zelfde kamer als Amina Booker')).toBeInTheDocument();
+  });
+
   it('sends type and number with the draft, and null while nothing is chosen', async () => {
     renderForm([MAIN, SECOND, BABY], offerOf(TWO_DOUBLES, 4));
 
@@ -350,7 +363,7 @@ describe('a refused room choice', () => {
   ])('on %s shows the message and stops offering the full room', async (_name, path, save) => {
     refuse(path, 400, { code: 'VALIDATION_FAILED', error: FULL });
     const reload = vi.fn().mockResolvedValue(ROOM_1_FILLED);
-    renderForm([SECOND], offerOf(TWO_DOUBLES, 3), reload);
+    renderForm([SECOND], offerOf(TWO_DOUBLES, 3), { reload });
     await choose('Youssef Tahiri', ROOM_1);
 
     await save();
@@ -364,7 +377,7 @@ describe('a refused room choice', () => {
   it('keeps the choices that still fit and clears the one that does not', async () => {
     refuse('process-completion', 400, { code: 'VALIDATION_FAILED', error: FULL });
     const fresh = offerOf(TWO_DOUBLES, 4, [{ roomType: DOUBLE, roomNumber: 1 }]);
-    renderForm([MAIN, SECOND, THIRD], offerOf(TWO_DOUBLES, 4), async () => fresh);
+    renderForm([MAIN, SECOND, THIRD], offerOf(TWO_DOUBLES, 4), { reload: async () => fresh });
     await choose('Amina Booker', ROOM_1);
     await choose('Youssef Tahiri', ROOM_2);
     await choose('Khadija Bennani', ROOM_1);
@@ -380,7 +393,7 @@ describe('a refused room choice', () => {
     refuse('process-completion', 400, { code: 'VALIDATION_FAILED', error: FULL });
     const reload = vi.fn().mockRejectedValue(new Error('offline'));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    renderForm([SECOND], offerOf(TWO_DOUBLES, 2), reload);
+    renderForm([SECOND], offerOf(TWO_DOUBLES, 2), { reload });
     await choose('Youssef Tahiri', ROOM_1);
 
     await submitForm();

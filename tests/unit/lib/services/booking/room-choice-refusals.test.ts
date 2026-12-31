@@ -106,3 +106,23 @@ describe.each(Object.entries(SAVES))('a room refusal on %s', (_name, save) => {
     expect(`${full.error}${invalid.error}`).not.toContain('internal detail');
   });
 });
+
+describe('the room number of a submit', () => {
+  it('reaches the completion RPC through the enrichment', async () => {
+    rpc.mockImplementation(async (name: string) =>
+      name === 'rpc_booking_completion_view'
+        ? { data: { is_partial: false, booking_pilgrim_ids: [] }, error: null }
+        : { data: null, error: { message: 'ROOM_CHOICE_FULL' } },
+    );
+    const chosen = { ...PILGRIMS[0], preferred_roomtype: '2-persoons', preferred_room_number: 2 };
+
+    await processCompletion({ token: 'tok', pilgrims: [chosen] }).catch(() => undefined);
+
+    expect(rpc).toHaveBeenCalledWith(
+      'rpc_complete_booking_with_pilgrims',
+      expect.objectContaining({
+        p_pilgrims_data: [expect.objectContaining({ preferred_room_number: 2 })],
+      }),
+    );
+  });
+});
