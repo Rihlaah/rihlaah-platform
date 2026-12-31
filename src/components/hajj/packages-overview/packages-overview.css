@@ -483,7 +483,8 @@
 }
 .hajj-packages__airline img {
   flex: none;
-  width: 28px;
+  width: auto;
+  max-width: 100px;
   height: 28px;
   object-fit: contain;
 }
