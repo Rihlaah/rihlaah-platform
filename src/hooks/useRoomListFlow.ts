@@ -122,30 +122,31 @@ function useEntries() {
   return { entries, setEntries, patchEntry, toggleEntryFormat };
 }
 
-/** Card #867: what a change of the stored choices returns, and whether the report is new. */
-export interface Rechecked<Outcome> {
-  outcome: Outcome;
-  rechecked: boolean;
+/** The patch of a check that follows a stored change. The chosen formats stay. */
+async function recheckEntry(tripId: string, accommodationId: string): Promise<EntryPatch> {
+  const { status, check = null, errorMessage = null } = await checkEntry(tripId, accommodationId);
+  // A file downloaded before the change is out of date.
+  return { status, check, errorMessage, files: {}, isUpdating: false };
 }
 
-function useRecheckEntry(
+/** Card #867: a stored choice counts for the whole trip, so every checked hotel is checked again. */
+function useRecheckAfterChange(
   tripId: string,
+  entries: RoomListEntry[],
   patchEntry: (accommodationId: string, patch: EntryPatch) => void,
 ) {
   return useCallback(
-    async <Outcome>(
-      accommodationId: string,
-      change: () => Promise<Outcome>,
-    ): Promise<Rechecked<Outcome>> => {
-      patchEntry(accommodationId, { isUpdating: true });
+    async <Outcome>(change: () => Promise<Outcome>): Promise<Outcome> => {
+      const checked = entries.filter((entry) => entry.check);
+      const checkedIds = checked.map((entry) => entry.accommodationId);
+      checkedIds.forEach((id) => patchEntry(id, { isUpdating: true }));
       const outcome = await change();
-      const { status, check } = await checkEntry(tripId, accommodationId);
-      const rechecked = status === 'ready';
-      // The chosen formats stay; a file downloaded before the change is out of date.
-      patchEntry(accommodationId, { isUpdating: false, ...(rechecked && { check, files: {} }) });
-      return { outcome, rechecked };
+      await Promise.all(
+        checkedIds.map(async (id) => patchEntry(id, await recheckEntry(tripId, id))),
+      );
+      return outcome;
     },
-    [tripId, patchEntry],
+    [tripId, entries, patchEntry],
   );
 }
 
@@ -182,7 +183,7 @@ export function useRoomListFlow({
 }) {
   const { selectedIds, toggle } = useSelection(accommodations);
   const { entries, setEntries, patchEntry, toggleEntryFormat } = useEntries();
-  const recheckEntry = useRecheckEntry(tripId, patchEntry);
+  const recheckAfterChange = useRecheckAfterChange(tripId, entries, patchEntry);
   const [phase, setPhase] = useState<RoomListPhase>('choose');
   const [acknowledged, setAcknowledged] = useState(false);
 
@@ -204,7 +205,7 @@ export function useRoomListFlow({
   return {
     tripId,
     phase,
-    recheckEntry,
+    recheckAfterChange,
     selectedIds,
     toggleAccommodation: toggle,
     entries,

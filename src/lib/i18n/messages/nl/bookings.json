@@ -839,8 +839,7 @@
         "linkAgainNamed": "Weer koppelen: {names}",
         "saving": "Opslaan...",
         "saved": "Opgeslagen. De letters zijn bijgewerkt.",
-        "saveFailed": "Opslaan is mislukt. Probeer het opnieuw.",
-        "recheckFailed": "De wijziging is opgeslagen, maar de controle is niet vernieuwd."
+        "saveFailed": "Opslaan is mislukt. Probeer het opnieuw."
       }
     }
   },

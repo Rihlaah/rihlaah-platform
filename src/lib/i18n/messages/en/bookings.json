@@ -839,8 +839,7 @@
         "linkAgainNamed": "Link again: {names}",
         "saving": "Saving...",
         "saved": "Saved. The letters are updated.",
-        "saveFailed": "Saving failed. Try again.",
-        "recheckFailed": "The change is saved, but the check was not refreshed."
+        "saveFailed": "Saving failed. Try again."
       }
     }
   },

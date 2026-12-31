@@ -5,13 +5,10 @@ import { useTranslations } from 'next-intl';
 
 import { setRoomUnlinkedAction } from '@/lib/actions/booking';
 
-import type { Rechecked } from '@/hooks/useRoomListFlow';
 import type { LinkTarget } from '@/lib/exports/room-list-linking';
 
-/** Runs a change and then checks the accommodation again. */
-export type RecheckAfter = (
-  change: () => Promise<string | null>,
-) => Promise<Rechecked<string | null>>;
+/** Runs a change and then checks the accommodations again. */
+export type RecheckAfter = (change: () => Promise<string | null>) => Promise<string | null>;
 
 interface StoreInput {
   targets: LinkTarget[];
@@ -43,10 +40,7 @@ export function useRoomListUnlink(recheck: RecheckAfter) {
     setStatus('saving');
     setError(null);
     const failedMessage = translate('saveFailed');
-    const { outcome, rechecked } = await recheck(() =>
-      storeUnlinked({ targets, unlinked, failedMessage }),
-    );
-    const problem = outcome ?? (rechecked ? null : translate('recheckFailed'));
+    const problem = await recheck(() => storeUnlinked({ targets, unlinked, failedMessage }));
     setError(problem);
     setStatus(problem ? 'idle' : 'saved');
   };

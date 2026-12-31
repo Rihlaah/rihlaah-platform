@@ -29,8 +29,8 @@ export default function RoomListReviewStep({ flow, accommodations }: RoomListRev
                 <RoomListTogether
                   tripId={flow.tripId}
                   check={entry.check}
-                  disabled={entry.isUpdating || flow.phase === 'exporting'}
-                  recheck={(change) => flow.recheckEntry(entry.accommodationId, change)}
+                  disabled={flow.isChecking || flow.phase === 'exporting'}
+                  recheck={flow.recheckAfterChange}
                 />
               )}
             </RoomListEntryCard>
