@@ -172,8 +172,9 @@ only the Analytics link and Uitloggen. The page reads its data through the
 - `ci-develop.yml`, `ci-main.yml`, `ci-staging.yml` run on branch pushes: a
   full-repo Semgrep scan, E2E, smoke, DAST. The cross-org security suite moved
   to `rihlaah-qa` as use cases; run it from there, not from this repo.
-- `qa-signoff.yml` (check `QA sign-off`) runs on PRs to `main`: it needs the
-  ticked `All QA use cases passed` box plus a screenshot or the rihlaah-qa
+- `qa-signoff.yml` (check `QA sign-off`) runs on PRs to `main`: it only warns
+  (does not block) when the ticked `All QA use cases passed` box or the evidence
+  is missing. Evidence is a screenshot or the rihlaah-qa
   `QA use-case run` summary showing `failed: 0`. Use the
   `?template=promotion.md` PR template for staging → main promotions.
 - Cron workflows: `cron-check-abandoned-bookings.yml`, `daily-system-checks.yml`,

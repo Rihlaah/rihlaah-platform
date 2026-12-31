@@ -29,8 +29,8 @@ interface HajjLandingProps {
   photoToolSlot?: ReactNode;
 }
 
-// The public information page of a season: hero, the days, "Zo helpt ... u", the packages
-// overview, the guides and reviews, the step guide and the FAQ. It renders inside HajjPageShell.
+// The public information page of a season: hero, the days, "Zo helpt ... u", the guides and
+// reviews, the step guide, the packages overview and the FAQ. It renders inside HajjPageShell.
 export default function HajjLanding({ view, registrationSlot, photoToolSlot }: HajjLandingProps) {
   const { season, organization, content } = view;
   const skin = resolveHajjSkin(organization);
@@ -49,9 +49,6 @@ export default function HajjLanding({ view, registrationSlot, photoToolSlot }: H
         priceText={content.price.text}
         photo={photos?.help ?? null}
       />
-      {view.packages && (
-        <PackagesOverviewSection overview={view.packages} year={seasonYear(season)} />
-      )}
       {season.features.team && <HajjGuidesSection guides={content.team.guides} />}
       {season.features.team && <HajjReviewsSection reviews={content.team.reviews} />}
       <div className={`${SECTION_SPACING} ${GUIDE_SECTION_PADDING}`}>
@@ -73,6 +70,9 @@ export default function HajjLanding({ view, registrationSlot, photoToolSlot }: H
           />
         </div>
       </div>
+      {view.packages && (
+        <PackagesOverviewSection overview={view.packages} year={seasonYear(season)} />
+      )}
       {isCelebrityHajjTemplate(organization.checkoutTemplate) ? (
         <CelebrityFaqSection />
       ) : (
