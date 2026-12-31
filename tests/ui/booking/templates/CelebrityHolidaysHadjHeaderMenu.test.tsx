@@ -42,7 +42,7 @@ function linkLabels(container: HTMLElement) {
 }
 
 const HADJ_ITEMS = [
-  { label: 'Inschrijven', hash: '#stap-1-aanmelden' },
+  { label: 'Aanmelden', hash: '#stap-1-aanmelden' },
   { label: 'Pakketten', hash: '#pakketten' },
   { label: 'FAQ', hash: '#faq' },
 ];
@@ -89,10 +89,10 @@ describe('CelebrityHolidaysHadjHeader Hadj menu', () => {
     render(<CelebrityHolidaysHadjHeader org={org} />);
 
     const menu = within(await openMobileMenu(user));
-    expect(menu.queryByText('Inschrijven')).toBeNull();
+    expect(menu.queryByText('Aanmelden')).toBeNull();
     await user.click(menu.getByRole('button', { name: 'Hadj' }));
     expect(menu.getByRole('button', { name: 'Hadj' })).toHaveAttribute('aria-expanded', 'true');
-    expect(menu.getByText('Inschrijven')).toBeInTheDocument();
+    expect(menu.getByText('Aanmelden')).toBeInTheDocument();
   });
 
   it('reaches the desktop items with the keyboard', async () => {
@@ -101,7 +101,7 @@ describe('CelebrityHolidaysHadjHeader Hadj menu', () => {
 
     desktopNav().getByRole('button', { name: 'Hadj' }).focus();
     await user.tab();
-    expect(desktopNav().getByRole('link', { name: 'Inschrijven' })).toHaveFocus();
+    expect(desktopNav().getByRole('link', { name: 'Aanmelden' })).toHaveFocus();
   });
 
   describe.each(HADJ_ITEMS)('$label away from the Hajj season page', ({ label, hash }) => {
