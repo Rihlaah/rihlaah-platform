@@ -3,7 +3,7 @@ import 'server-only';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import type { HajjPotentialFields } from '@/lib/services/hajj-potentials/potential-types';
-import type { HajjDocumentRequirement } from '@/lib/types/hajj';
+import type { StoredHajjDocumentRequirement } from '@/lib/types/hajj';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Card #860: potentials of the Hajj dashboard. Every read and write takes the SIGNED-IN user's
@@ -49,8 +49,8 @@ export interface HajjPotentialSeasonRow {
   label: string;
   expected_start_date: string;
   max_persons: number;
-  passport_copy_requirement: HajjDocumentRequirement;
-  photo_requirement: HajjDocumentRequirement;
+  passport_copy_requirement: StoredHajjDocumentRequirement;
+  photo_requirement: StoredHajjDocumentRequirement;
   features: unknown;
   content: unknown;
 }

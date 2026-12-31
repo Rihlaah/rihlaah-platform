@@ -10,6 +10,7 @@ import {
   listHajjDraftFiles,
   removeHajjDraftFiles,
 } from '@/lib/repositories/hajj-registration-repository';
+import { documentRequirementOf } from '@/lib/services/hajj/document-requirement';
 import { mergeSeasonContent } from '@/lib/services/hajj/resolve-season-content';
 import { hajjDraftFolder } from '@/lib/services/hajj-registration/draft-paths';
 import { toCreateRegistrationPayload } from '@/lib/services/hajj-registration/registration-submit-service';
@@ -33,8 +34,8 @@ const DRAFT_GONE_CODES = ['DRAFT_NOT_FOUND', 'DRAFT_ALREADY_USED'];
 function rulesOf(season: HajjPotentialSeasonRow) {
   return {
     maxPersons: season.max_persons,
-    passportCopyRequirement: season.passport_copy_requirement,
-    photoRequirement: season.photo_requirement,
+    passportCopyRequirement: documentRequirementOf(season.passport_copy_requirement),
+    photoRequirement: documentRequirementOf(season.photo_requirement),
     features: normalizeHajjFeatures(season.features),
     customQuestions: mergeSeasonContent(season.content).customQuestions,
   };

@@ -50,7 +50,7 @@ const CONFIG: HajjRegistrationFormConfig = {
   maxPersons: 4,
   privacyUrl: 'https://example.test/privacy',
   passportCopyRequirement: 'hidden',
-  photoRequirement: 'required',
+  photoRequirement: 'optional',
   isOpen: true,
   isPreview: false,
   customQuestions: [],
@@ -132,7 +132,7 @@ describe('a photo that fails to upload', () => {
     expect(screen.queryByText(NOT_SENT)).not.toBeInTheDocument();
   });
 
-  it('keeps asking for a photo after a refused picture', async () => {
+  it('reports nothing as failed after a refused picture', async () => {
     uploadFails({ status: 422, code: 'INVALID', reason: 'invalid_file', message: 'Geen PNG.' });
     await renderForm();
     await userEvent.click(screen.getByRole('button', { name: 'use pasfoto' }));
@@ -140,8 +140,7 @@ describe('a photo that fails to upload', () => {
 
     await fillAndSend();
     expect(screen.queryByText(NOT_SENT)).not.toBeInTheDocument();
-    expect(screen.getAllByText('Voeg je pasfoto toe.').length).toBeGreaterThan(0);
-    expect(api.submitHajjRegistrationRequest).not.toHaveBeenCalled();
+    expect(api.submitHajjRegistrationRequest.mock.calls[0]![1]).not.toHaveProperty('photos_failed');
   });
 });
 
