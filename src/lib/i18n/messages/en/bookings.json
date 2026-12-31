@@ -281,7 +281,7 @@
     },
     "rooms": {
       "title": "Room allocation",
-      "movesNobody": "A changed choice does not move anyone who already has a room. That only happens when you choose 'Redo everything' in the room assignment.",
+      "movesNobody": "A changed choice does not move anyone who already has a room. That only happens when you choose 'Everything again' in the room assignment.",
       "room": "Room {number} ({type})",
       "places": "Places taken: {used} of {places}",
       "unchosen": "No room chosen yet",
