@@ -1,3 +1,4 @@
+import { STAFF_ROLES } from '@/lib/types/staff';
 import { ORGANIZATION_LABEL_NAMESPACE } from '@/lib/utils/organization-labels';
 
 import { matchesIn, positions, unionOf, valuesOf } from './domains';
@@ -8,6 +9,8 @@ import { type Exemption, type Lookup, lookup, under } from './registry';
 
 const D = 'src/app/dashboard/organisator';
 const GUIDE_PAGE = `${D}/begeleiders/[guideId]/page.tsx`;
+const STAFF_PAGE = `${D}/begeleiders/page.tsx`;
+const STAFF_ROLE_FIELD = 'src/components/organizer/staff/StaffRoleField.tsx';
 const BOOKING_PAGE = `${D}/boekingen/[id]/page.tsx`;
 const ANALYTICS = `${D}/boekingen/analytics/page.tsx`;
 const SETTINGS = `${D}/boekingen/instellingen/page.tsx`;
@@ -51,6 +54,24 @@ export const DASHBOARD_LOOKUPS: Lookup[] = [
     TRIP_PAGE,
     'translate(`bookingSettings.textItems.errors.${textsProblem}`)',
     under('bookingSettings.textItems.errors.', TEXT_ITEMS_PROBLEMS),
+  ),
+  lookup(
+    STAFF_PAGE,
+    'translateStaff(`roles.${role}`)',
+    under('roles.', [...STAFF_ROLES]),
+    'trips.guides.staff',
+  ),
+  lookup(
+    STAFF_ROLE_FIELD,
+    'translate(`roles.${role}`)',
+    under('roles.', [...STAFF_ROLES]),
+    'trips.guides.staff',
+  ),
+  lookup(
+    STAFF_ROLE_FIELD,
+    "translate(value ? `roleHints.${value}` : 'roleHints.none')",
+    ['roleHints.none', ...under('roleHints.', [...STAFF_ROLES])],
+    'trips.guides.staff',
   ),
   lookup(
     GUIDE_PAGE,

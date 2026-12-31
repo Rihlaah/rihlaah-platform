@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { intlWrapper } from '../../stubs/intl-wrapper';
 
-import NieuweBegeleiderPage from '@/app/dashboard/organisator/begeleiders/nieuw/page';
+import NieuweMedewerkerPage from '@/app/dashboard/organisator/begeleiders/nieuw/page';
 
 // Card #819: adding a begeleider must say that no mail went out, and keep saying it.
 
@@ -16,6 +16,7 @@ vi.mock('@tanstack/react-query', () => ({
 }));
 vi.mock('@/lib/actions/guides', () => ({ createGuide: mocks.createGuide }));
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
+vi.mock('@/components/organizer/staff/NewPilgrimForm', () => ({ default: () => null }));
 vi.mock('@/components/organizer/OwnAppSignInNotice', () => ({ default: () => null }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/queries/useCurrentUser', () => ({
@@ -29,7 +30,8 @@ const DISABLED =
 const LIST = '/dashboard/organisator/begeleiders';
 
 async function submitForm() {
-  const view = render(<NieuweBegeleiderPage />, { wrapper: await intlWrapper('nl') });
+  const view = render(<NieuweMedewerkerPage />, { wrapper: await intlWrapper('nl') });
+  await userEvent.selectOptions(screen.getByLabelText('Rol *'), 'guide');
   fireEvent.submit(view.container.querySelector('form') as HTMLFormElement);
 }
 
@@ -53,7 +55,7 @@ describe('new guide, app notices', () => {
     expect(screen.queryByRole('button', { name: 'Aanmaken' })).not.toBeInTheDocument();
     expect(mocks.push).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Naar begeleiders' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Naar medewerkers' }));
     expect(mocks.push).toHaveBeenCalledWith(LIST);
   });
 
