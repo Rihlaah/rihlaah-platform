@@ -117,6 +117,14 @@ describe('HajjPotentialDetailPage', () => {
     expect(screen.getByText('Niet aangeleverd')).toBeInTheDocument();
   });
 
+  it('says "Niet aangeleverd" for each of the two missing photos', () => {
+    loaded(potentialDetail({ hasPhoto: false, hasPassportCopy: false }));
+
+    renderPage();
+
+    expect(screen.getAllByText('Niet aangeleverd')).toHaveLength(2);
+  });
+
   it('adds and deletes comments', async () => {
     const user = userEvent.setup();
     renderPage();
