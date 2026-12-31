@@ -4,9 +4,9 @@ import { useState } from 'react';
 
 import { hasSavedDetails } from '@/lib/services/hajj-package/page/package-form';
 
-import MissingList from '../package/MissingList';
-import PackageSummary from '../package/PackageSummary';
 import CelebrityForm from './CelebrityForm';
+import CelebrityHead from './CelebrityHead';
+import CelebritySummary from './CelebritySummary';
 
 import type { PackageStepProps } from '../package/PackageOpen';
 import type { HajjPackageView } from '@/lib/services/hajj-package/package-types';
@@ -27,12 +27,12 @@ export default function CelebrityDetails({
     const onCancel = isSavedBefore ? () => setIsEditing(false) : onBack;
     // Another number of persons means other places: the form starts again.
     const persons = view.registration.reported_person_count;
-    return <CelebrityForm key={persons} {...props} onSaved={onSaved} onCancel={onCancel} />;
+    return (
+      <div className="flex flex-col gap-8">
+        <CelebrityHead view={view} />
+        <CelebrityForm key={persons} {...props} onSaved={onSaved} onCancel={onCancel} />
+      </div>
+    );
   }
-  return (
-    <>
-      <PackageSummary view={view} onEdit={() => setIsEditing(true)} />
-      <MissingList view={view} token={token} />
-    </>
-  );
+  return <CelebritySummary view={view} token={token} onEdit={() => setIsEditing(true)} />;
 }

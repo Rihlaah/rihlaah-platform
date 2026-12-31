@@ -2,32 +2,13 @@
 
 import { useState } from 'react';
 
-import { CH_BADGE, CH_TITLE } from '@/lib/utils/celebrity-package-styles';
-import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
-
 import CelebrityCheckStep from './CelebrityCheckStep';
 import CelebrityDetails from './CelebrityDetails';
+import CelebrityHead from './CelebrityHead';
 import CelebrityNowOrLater from './CelebrityNowOrLater';
-import CelebrityNumber from './CelebrityNumber';
 
 import type { PackageStepProps } from '../package/PackageOpen';
-import type {
-  HajjPackageOpenView,
-  HajjPackageView,
-} from '@/lib/services/hajj-package/package-types';
-
-export function CelebrityHead({ view }: { view: HajjPackageOpenView }) {
-  const copy = useHajjPackageCopy();
-  const isCheck = view.registration.step === 'package_check';
-  return (
-    <header className="max-w-[760px]">
-      <span className={CH_BADGE}>{view.season.label}</span>
-      <h1 className={CH_TITLE}>{copy('title')}</h1>
-      <CelebrityNumber number={view.registration.registration_number} />
-      <p className="mt-5">{copy(isCheck ? 'intro' : 'celebrity.introDetails')}</p>
-    </header>
-  );
-}
+import type { HajjPackageView } from '@/lib/services/hajj-package/package-types';
 
 /** An open registration, at the step it is at. */
 export default function CelebrityOpen(props: PackageStepProps) {
@@ -59,10 +40,5 @@ export default function CelebrityOpen(props: PackageStepProps) {
     );
   }
   const onBack = step === 'choice' ? () => setIsStarted(false) : undefined;
-  return (
-    <div className="flex flex-col gap-8">
-      <CelebrityHead view={props.view} />
-      <CelebrityDetails {...props} onBack={onBack} />
-    </div>
-  );
+  return <CelebrityDetails {...props} onBack={onBack} />;
 }

@@ -173,6 +173,39 @@ describe('the details form', () => {
   });
 });
 
+describe('the saved details', () => {
+  const saved = (submittedAt: string | null) =>
+    detailsView({
+      missing: [{ code: 'NUSUK_REFERENCE_MISSING' }],
+      registration: {
+        details_submitted_at: submittedAt,
+        customer_updated_at: '2026-12-26T10:00:00+00:00',
+      },
+    });
+
+  it('shows the summary of the site, without the head of the form', async () => {
+    await open(saved('2026-12-26T10:00:00+00:00'));
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Je gegevens zijn ingediend',
+    );
+    expect(screen.queryByText('Hadj 2027')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Pakket en Nusuk' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Reizigers' })).toBeInTheDocument();
+    expect(screen.getByText('Nog nodig: Nusuk-boekingsnummer')).toBeInTheDocument();
+    expect(screen.getAllByText('Geboortedatum').length).toBeGreaterThan(0);
+  });
+
+  it('says when nothing was handed in yet, and opens the form again', async () => {
+    await open(saved(null));
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('nog niet ingediend');
+    await press('Aanvullen en indienen');
+    expect(screen.getByRole('button', { name: 'Gegevens indienen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Annuleren' })).toBeInTheDocument();
+  });
+});
+
 describe('the other screens', () => {
   it('says which trip the registration became', async () => {
     const view = convertedView();

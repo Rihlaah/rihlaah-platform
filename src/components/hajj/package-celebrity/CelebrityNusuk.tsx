@@ -38,26 +38,37 @@ function useConfirmation() {
   };
 }
 
-function Confirmation() {
+function pickLabel(isAdded: boolean, isBusy: boolean): string {
+  if (isBusy) {
+    return 'celebrity.nusuk.busy';
+  }
+  return isAdded ? 'celebrity.nusuk.pickOther' : 'celebrity.nusuk.pick';
+}
+
+function PickButton({ isAdded, isBusy, onPick }: PickButtonProps) {
   const copy = useHajjPackageCopy();
-  const file = useRef<HTMLInputElement>(null);
-  const { upload, fileName, isBusy, isAdded, error } = useConfirmation();
-  const pick = (
+  return (
     <button
       type="button"
       className={`${isAdded ? SECONDARY_BUTTON : PRIMARY_BUTTON} self-start`}
       disabled={isBusy}
-      onClick={() => file.current?.click()}
+      onClick={onPick}
     >
-      {copy(
-        isBusy
-          ? 'celebrity.nusuk.busy'
-          : isAdded
-            ? 'celebrity.nusuk.pickOther'
-            : 'celebrity.nusuk.pick',
-      )}
+      {copy(pickLabel(isAdded, isBusy))}
     </button>
   );
+}
+
+interface PickButtonProps {
+  isAdded: boolean;
+  isBusy: boolean;
+  onPick: () => void;
+}
+
+function Confirmation() {
+  const copy = useHajjPackageCopy();
+  const file = useRef<HTMLInputElement>(null);
+  const { upload, fileName, isBusy, isAdded, error } = useConfirmation();
   return (
     <div className={`${FIELD_ROW} ph-no-capture`}>
       <span className={FIELD_LABEL}>{copy('nusuk.confirmation')}</span>
@@ -72,7 +83,7 @@ function Confirmation() {
         ) : (
           <p>{copy('nusuk.confirmationHint')}</p>
         )}
-        {pick}
+        <PickButton isAdded={isAdded} isBusy={isBusy} onPick={() => file.current?.click()} />
         <input
           ref={file}
           type="file"
