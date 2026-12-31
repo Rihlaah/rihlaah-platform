@@ -23,9 +23,11 @@ import TripRoomRunDialogs from '@/components/organizer/trip-room-run/TripRoomRun
 import { useTripRoomRun } from '@/hooks/useTripRoomRun';
 
 import RoomSearchField from '../room-search';
+import { MirrorMovesCheckbox, MirrorMovesOutcome } from './mirror-moves';
 import MoveConfirmDialog from './move-confirm-dialog';
 import OtherHotelPicker from './other-hotel-picker';
 import StayColumn from './stay-column';
+import { useMirrorMoves } from './use-mirror-moves';
 import { useRoomEdits } from './use-room-edits';
 import {
   announceRoomChange,
@@ -112,13 +114,15 @@ function useBoard({ tripId, user, trip, hotels }: StayBoardProps) {
   const { columns, report } = useColumns();
   const upgradeStay =
     hotels.map((hotel) => columns[hotel.id]?.upgradeStay).find((stay) => stay) ?? null;
+  const mirror = useMirrorMoves(tripId, trip);
   const moves = useStayMoves({
     tripId,
     columns,
     upgradeStay,
+    mirror,
     fallbackError: translateErrors('addPilgrim'),
   });
-  const edits = useRoomEdits(tripId, user);
+  const edits = useRoomEdits(tripId, user, mirror);
   const run = useTripRoomRun({ tripId, onRoomsChanged: announceRoomChange });
   const unplacedGuides = guidesWithoutRoom(trip, hotels, columns);
   const [pickerHotelId, setPickerHotelId] = useState<string | null>(null);
@@ -126,6 +130,7 @@ function useBoard({ tripId, user, trip, hotels }: StayBoardProps) {
     columns,
     report,
     upgradeStay,
+    mirror,
     moves,
     edits,
     run,
@@ -144,7 +149,7 @@ function dropPilgrim(board: Board, pilgrimId: string, { hotelId, roomId }: DropT
   }
   const placement = placementOf(board.columns, pilgrimId);
   if (placement) {
-    void board.edits.removePilgrim(placement.hotelId, placement.assignmentId);
+    void board.edits.removePilgrim({ ...placement, pilgrimId });
   }
 }
 
@@ -266,8 +271,11 @@ export default function StayBoard(props: StayBoardProps) {
             accommodations={props.trip.accommodations}
             currentStayId={stayId}
           />
-          <div className="relative ms-auto mb-6">
-            <RoomSearchField value={searchQuery} onChange={setSearchQuery} />
+          <div className="ms-auto flex flex-wrap items-start gap-x-6">
+            <MirrorMovesCheckbox mirror={board.mirror} />
+            <div className="relative mb-6">
+              <RoomSearchField value={searchQuery} onChange={setSearchQuery} />
+            </div>
           </div>
         </div>
         {error && (
@@ -275,6 +283,7 @@ export default function StayBoard(props: StayBoardProps) {
             {error}
           </p>
         )}
+        <MirrorMovesOutcome mirror={board.mirror} pilgrims={props.trip.pilgrims ?? []} />
         <StayColumns board={board} props={props} searchQuery={searchQuery} />
         <BoardDialogs board={board} props={props} />
       </PageContainer>
