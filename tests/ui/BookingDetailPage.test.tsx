@@ -475,3 +475,35 @@ describe('Card #865: the room overview on the booking page', () => {
     expect(heading()).not.toBeInTheDocument();
   });
 });
+
+describe('Card #867: the rooms that stay together on the booking page', () => {
+  const heading = () => screen.queryByRole('heading', { level: 2, name: 'Kamers bij elkaar' });
+  const roomLinks = {
+    group_id: 'group-1',
+    bookings: [
+      { booking_id: 'booking-2', booking_number: 'BK-0002', main_booker_name: 'Fatima Jansen' },
+    ],
+  };
+
+  it('shows the linked bookings when the backend sends room_links', async () => {
+    useBookingMock.mockReturnValue({
+      data: { booking: { ...bookingFixture, room_links: roomLinks } },
+      isPending: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('Boeking #BK-0001')).toBeInTheDocument();
+    expect(heading()).toBeInTheDocument();
+    expect(screen.getByText('BK-0002 - Fatima Jansen')).toBeInTheDocument();
+  });
+
+  it('leaves the block out for a backend without room_links', async () => {
+    renderPage();
+
+    expect(await screen.findByText('Boeking #BK-0001')).toBeInTheDocument();
+    expect(heading()).not.toBeInTheDocument();
+  });
+});
