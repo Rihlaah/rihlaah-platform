@@ -90,7 +90,7 @@
   box-shadow: 4px 4px 93px 10px rgba(0, 0, 0, 0.05);
 }
 .hajj-packages__item + .hajj-packages__item {
-  border-top: 1px solid var(--hajj-rule);
+  border-top: 3px solid var(--hajj-rule);
 }
 .hajj-packages__row {
   display: grid;
@@ -398,6 +398,7 @@
 @media (min-width: 1024px) {
   .hajj-packages__name {
     flex-wrap: nowrap;
+    justify-content: center;
   }
   .hajj-packages__row {
     grid-template-columns: 150px 110px var(--hajj-package-cities,) minmax(0, 0.8fr) 132px 24px;
@@ -407,6 +408,7 @@
   .hajj-packages__row > * {
     grid-area: auto;
     margin-top: 0;
+    text-align: center;
   }
   .hajj-packages__period + .hajj-packages__cell {
     margin-top: 0;
@@ -421,8 +423,8 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
   }
-  .hajj-packages__row--head .hajj-packages__price {
-    align-items: flex-end;
+  .hajj-packages__row .hajj-packages__price {
+    align-items: center;
   }
   .hajj-packages button.hajj-packages__row:enabled:hover {
     background: var(--hajj-open);
