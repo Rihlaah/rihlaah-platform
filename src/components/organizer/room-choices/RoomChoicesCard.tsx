@@ -14,7 +14,7 @@ import SectionTitle from '@/components/layout/SectionTitle';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useBookingRoomChoices } from '@/hooks/useBookingRoomChoices';
 
-import RoomChoiceRow, { useRoomTitle } from './RoomChoiceRow';
+import RoomChoiceRow, { usePersonName, useRoomTitle } from './RoomChoiceRow';
 
 import type { BookingRoomChoices } from '@/hooks/useBookingRoomChoices';
 import type { RoomChoicePerson, RoomChoicePilgrim } from '@/lib/services/booking/room-choices-view';
@@ -105,12 +105,6 @@ function RoomGroups({ rooms, persons, choices, readOnly }: RoomGroupsProps) {
       <WithoutBed persons={persons} nameOf={nameOf} />
     </>
   );
-}
-
-function usePersonName(persons: RoomChoicePerson[]) {
-  const translate = useTranslations('bookings.detail.rooms');
-  return (person: RoomChoicePerson) =>
-    person.name || translate('unnamed', { number: persons.indexOf(person) + 1 });
 }
 
 interface RoomGroupProps {

@@ -29,6 +29,13 @@ export function useRoomTitle() {
     });
 }
 
+/** The name of a person, or "Pelgrim {number}" while none is filled in. */
+export function usePersonName(persons: RoomChoicePerson[]) {
+  const translate = useTranslations('bookings.detail.rooms');
+  return (person: RoomChoicePerson) =>
+    person.name || translate('unnamed', { number: persons.indexOf(person) + 1 });
+}
+
 /** One person with a bed: the name, and the select that moves them. */
 export default function RoomChoiceRow(props: RoomChoiceRowProps) {
   const translate = useTranslations('bookings.detail.rooms');
