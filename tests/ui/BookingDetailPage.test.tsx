@@ -444,3 +444,34 @@ describe('Card #634: documents card lists every invoice and credit note', () => 
     );
   });
 });
+
+describe('Card #865: the room overview on the booking page', () => {
+  const heading = () => screen.queryByRole('heading', { level: 2, name: 'Kamerverdeling' });
+
+  it('shows the booked rooms when the backend sends them', async () => {
+    const roomInventory = [
+      { room_type: 'Standaard', room_number: 1, places: 1, display_number: 1 },
+    ];
+    useBookingMock.mockReturnValue({
+      data: { booking: { ...bookingFixture, room_inventory: roomInventory } },
+      isPending: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('Boeking #BK-0001')).toBeInTheDocument();
+    expect(heading()).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Kamer 1 (Standaard)' }),
+    ).toBeInTheDocument();
+  });
+
+  it('leaves the block out for a backend without room_inventory', async () => {
+    renderPage();
+
+    expect(await screen.findByText('Boeking #BK-0001')).toBeInTheDocument();
+    expect(heading()).not.toBeInTheDocument();
+  });
+});
