@@ -35,6 +35,8 @@ function issuesOf(input: unknown): Record<string, string> {
     : Object.fromEntries(result.error.issues.map((issue) => [issue.path.join('.'), issue.message]));
 }
 
+const LONGEST_NOTE = 200;
+
 describe('createHajjPackageOverviewSchema', () => {
   it('reads the typed texts as dates, times, numbers and nothing', () => {
     const data = schema.parse(INPUT);
@@ -69,7 +71,7 @@ describe('createHajjPackageOverviewSchema', () => {
           ...FLIGHT,
           airlineId: '',
           flightPrice: '-1',
-          note: 'x'.repeat(201),
+          note: 'x'.repeat(LONGEST_NOTE + 1),
           outbound: { ...LEG, departureTime: '25:00', arrivalDayOffset: '3' },
           prices: { '4-persoons': 'veel' },
         },
