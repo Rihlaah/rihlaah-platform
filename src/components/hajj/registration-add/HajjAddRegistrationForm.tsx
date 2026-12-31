@@ -86,7 +86,7 @@ export default function HajjAddRegistrationForm({
   const translate = useTranslations('hajj.dashboard.add');
   const labels = useTranslations('hajj.dashboard.edit.fields');
   const [values, setValues] = useState(EMPTY_HAJJ_ADD_VALUES);
-  const [askPackage, setAskPackage] = useState(true);
+  const [askPackage, setAskPackage] = useState(false);
   const form = useFocusOnRefusal(refusal);
   const fieldOf = (name: HajjAddField) => ({
     label: labels(name),

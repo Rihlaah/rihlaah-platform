@@ -153,12 +153,15 @@ describe('HajjPotentialDetailPage', () => {
     );
   });
 
+  async function openDialog() {
+    await userEvent.click(screen.getByRole('button', { name: 'Verplaatsen naar aanmeldingen' }));
+    return within(screen.getByRole('dialog'));
+  }
+
   async function moveWithoutQuestion() {
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Verplaatsen naar aanmeldingen' }));
-    const dialog = within(screen.getByRole('dialog'));
-    await user.click(dialog.getByRole('checkbox'));
-    await user.click(dialog.getByRole('button', { name: 'Verplaatsen' }));
+    const dialog = await openDialog();
+    expect(dialog.getByRole('checkbox')).not.toBeChecked();
+    await userEvent.click(dialog.getByRole('button', { name: 'Verplaatsen' }));
   }
 
   it('saves first, moves, and links the new registration', async () => {
@@ -179,6 +182,28 @@ describe('HajjPotentialDetailPage', () => {
       'href',
       '/dashboard/organisator/hadj/registraties/reg-9',
     );
+  });
+
+  it('sends the package question only when it is ticked', async () => {
+    mocks.send.mockResolvedValue({ ok: true, data: { id: 'reg-9', registrationNumber: 'HAJ-9' } });
+    renderPage();
+
+    const dialog = await openDialog();
+    await userEvent.click(dialog.getByRole('checkbox', { name: /Stuur direct de pakketvraag/ }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Verplaatsen' }));
+
+    await screen.findByRole('link', { name: 'Aanmelding openen' });
+    expect(mocks.send).toHaveBeenLastCalledWith(
+      expect.stringMatching(/reg-9\/package-link$/),
+      'POST',
+      { step: 'package_check' },
+    );
+  });
+
+  it('says that the passport number is optional', () => {
+    renderPage();
+
+    expect(screen.getByRole('textbox', { name: 'Paspoortnummer (optioneel)' })).toBeInTheDocument();
   });
 
   it('marks what the registration misses', async () => {

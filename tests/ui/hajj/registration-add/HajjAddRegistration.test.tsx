@@ -11,6 +11,7 @@ const wrapper = await intlWrapper('nl');
 
 // Card #770: "Registratie toevoegen" asks only the main applicant's contact details and passport.
 // Card #764: it can ask for the package right away, and says at the field what is wrong.
+// Card #860: only when the organiser ticks that; the sale may not have started yet.
 
 const mocks = vi.hoisted(() => ({ send: vi.fn() }));
 
@@ -30,6 +31,7 @@ function renderAdd() {
 }
 
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+const askPackage = () => screen.getByRole('checkbox', { name: /Stuur direct de pakketvraag/ });
 const submit = () => userEvent.click(screen.getAllByRole('button', { name: SUBMIT })[1]);
 
 async function fill(label: string, value: string) {
@@ -56,6 +58,7 @@ describe('HajjAddRegistration', () => {
   it('adds the registration for the shown season and asks for the package', async () => {
     renderAdd();
     await fillForm();
+    await userEvent.click(askPackage());
 
     await submit();
 
@@ -87,10 +90,10 @@ describe('HajjAddRegistration', () => {
     );
   });
 
-  it('sends no mail when that is unchecked', async () => {
+  it('sends no mail unless that is ticked', async () => {
     renderAdd();
     await fillForm();
-    await userEvent.click(screen.getByRole('checkbox', { name: /Stuur direct de pakketvraag/ }));
+    expect(askPackage()).not.toBeChecked();
 
     await submit();
 
@@ -102,6 +105,7 @@ describe('HajjAddRegistration', () => {
     mocks.send.mockResolvedValueOnce(ADDED).mockRejectedValueOnce(new Error('offline'));
     renderAdd();
     await fillForm();
+    await userEvent.click(askPackage());
 
     await submit();
 

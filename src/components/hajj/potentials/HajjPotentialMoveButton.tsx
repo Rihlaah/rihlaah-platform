@@ -13,7 +13,7 @@ import type { HajjPotentialMove } from '@/hooks/useHajjPotentialMove';
 
 function MoveDialog({ move, onClose }: { move: HajjPotentialMove; onClose: () => void }) {
   const translate = useTranslations('hajj.dashboard.potentials.move');
-  const [askPackage, setAskPackage] = useState(true);
+  const [askPackage, setAskPackage] = useState(false);
   const confirm = async () => {
     await move.move(askPackage);
     onClose();
