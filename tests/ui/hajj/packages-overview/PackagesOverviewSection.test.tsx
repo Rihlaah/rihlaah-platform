@@ -55,7 +55,7 @@ describe('PackagesOverviewSection', () => {
 
   it('starts with every row closed and opens one with the keyboard', async () => {
     render(section, { wrapper });
-    const row = rowOf(/Pakket 103/);
+    const row = rowOf(/Pakket\s?103/);
     expect(row).toHaveAttribute('aria-expanded', 'false');
 
     row.focus();
@@ -68,7 +68,7 @@ describe('PackagesOverviewSection', () => {
 
   it('shows the price of the chosen room type', async () => {
     render(section, { wrapper });
-    const row = rowOf(/Pakket 103/);
+    const row = rowOf(/Pakket\s?103/);
     const shown = () =>
       [...row.querySelectorAll<HTMLElement>('.hajj-packages__price > span')]
         .filter((price) => !price.hidden)

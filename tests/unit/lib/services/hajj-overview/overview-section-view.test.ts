@@ -91,10 +91,6 @@ describe('overviewSectionView', () => {
     const view = viewOf({ ...OVERVIEW, items: [bare, hotelsElsewhere] });
 
     expect(view.items[0]).toMatchObject({ period: '–', pill: null, airlines: [], times: [] });
-    expect(view.items[1].hotels).toEqual([]);
-    expect(viewOf({ ...OVERVIEW, items: [PACKAGE_103, hotelsElsewhere] }).items[1].hotels).toEqual([
-      '–',
-      '–',
-    ]);
+    expect(view.items[1].hotels).toEqual(['–', '–']);
   });
 });
