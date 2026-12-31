@@ -1,4 +1,5 @@
 // Card #683: the shape of a `hajj_seasons` row as the organisation's season screens read it.
+import type { StoredHajjDocumentRequirement } from '@/lib/types/hajj';
 
 export interface HajjSeasonRow {
   id: string;
@@ -13,8 +14,8 @@ export interface HajjSeasonRow {
   contact: { whatsapp_number?: string | null; community_url?: string | null } | null;
   saudi_partner_names: string[] | null;
   privacy_url: string | null;
-  passport_copy_requirement: string;
-  photo_requirement: string;
+  passport_copy_requirement: StoredHajjDocumentRequirement;
+  photo_requirement: StoredHajjDocumentRequirement;
   max_persons: number;
   features?: unknown;
   content?: unknown;
@@ -32,8 +33,8 @@ export interface HajjSeasonPayload {
   contact: { whatsapp_number?: string; community_url?: string };
   saudi_partner_names: string[];
   privacy_url: string | null;
-  passport_copy_requirement: string;
-  photo_requirement: string;
+  passport_copy_requirement: StoredHajjDocumentRequirement;
+  photo_requirement: StoredHajjDocumentRequirement;
   max_persons: number;
   features: Record<string, unknown>;
   /** The whole content to store: the stored keys plus the organiser's lists. */

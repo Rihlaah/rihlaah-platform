@@ -48,7 +48,6 @@
       "maxPersonsExample": "The main booker counts too. With {persons}, people can register with up to {companions, plural, one {1 co-traveller} other {{companions} co-travellers}}."
     },
     "requirements": {
-      "required": "Required",
       "optional": "Optional",
       "hidden": "Do not ask"
     },

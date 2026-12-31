@@ -48,7 +48,6 @@
       "maxPersonsExample": "De hoofdboeker telt mee. Bij {persons} kan men met maximaal {companions} medereizigers aanmelden."
     },
     "requirements": {
-      "required": "Verplicht",
       "optional": "Optioneel",
       "hidden": "Niet vragen"
     },
