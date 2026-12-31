@@ -9,7 +9,7 @@ import { intlWrapper } from '../../../stubs/intl-wrapper';
 
 import type { PublicHajjSeasonView } from '@/lib/types/hajj';
 
-// The packages overview sits between "Zo helpt ... u" and the step guide.
+// The packages overview sits below the step guide and above the FAQ.
 
 vi.mock('@/components/hajj/landing/HajjHero', () => ({ default: () => null }));
 vi.mock('@/components/hajj/guide/HajjGuide', () => ({
@@ -33,7 +33,7 @@ function viewOf(packages: PublicHajjSeasonView['packages']): PublicHajjSeasonVie
     content: {
       trust: { title: 'Zo helpt Testreizen u', intro: 'Intro', items: [] },
       price: { title: 'Prijs', text: 'Prijzen volgen' },
-      faq: [],
+      faq: [{ question: 'Vraag', answer: 'Antwoord' }],
       phases: [],
       team: { guides: [], reviews: [] },
       days: null,
@@ -53,13 +53,13 @@ const follows = (first: Element, second: Element) =>
   Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 describe('HajjLanding packages overview', () => {
-  it('shows it after the help block and before the step guide, with the season year', async () => {
+  it('shows it after the step guide and before the FAQ, with the season year', async () => {
     await renderLanding(viewOf(OVERVIEW));
 
     const section = screen.getByRole('region', { name: 'Hadjpakketten 2027' });
-    const help = screen.getByRole('heading', { name: 'Zo helpt Testreizen u' });
-    expect(follows(help, section)).toBe(true);
-    expect(follows(section, screen.getByTestId('guide'))).toBe(true);
+    const faq = screen.getByRole('region', { name: 'Veelgestelde vragen' });
+    expect(follows(screen.getByTestId('guide'), section)).toBe(true);
+    expect(follows(section, faq)).toBe(true);
   });
 
   it('shows nothing without an overview', async () => {
