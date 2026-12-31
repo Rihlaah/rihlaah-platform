@@ -49,7 +49,7 @@ export interface HotelRunInputs {
   openRoomOccupants: FrozenRoomOccupant[];
 }
 
-async function fetchRooms(accommodationId: string): Promise<RoomRow[]> {
+export async function fetchRooms(accommodationId: string): Promise<RoomRow[]> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('room_availability')
