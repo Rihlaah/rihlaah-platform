@@ -188,8 +188,10 @@ describe('moved to an empty room', () => {
     world.rooms = [
       { id: 'medina-1', hotel: MEDINA },
       { id: 'mekka-1', hotel: MAKKAH, gender: 'Female' },
+      { id: 'mekka-2', hotel: MAKKAH },
     ];
     place({ ahmed: 'medina-1' });
+    moveByHand('bilal', 'mekka-2');
 
     expect(await mirror('ahmed')).toEqual(makkah('not_possible', 'Deze kamer is voor vrouwen.'));
     expect(assignRpc).not.toHaveBeenCalled();
@@ -236,7 +238,42 @@ describe('moved to "Niet geplaatst"', () => {
   });
 
   it('changes nothing for somebody without a room there', async () => {
+    moveByHand('youssef', 'mekka-1');
+
     expect(await mirror('ahmed')).toEqual(makkah('unchanged'));
+  });
+});
+
+describe('a hotel where no pilgrim has a room yet', () => {
+  beforeEach(() => {
+    world.guideRooms = ['mekka-1'];
+  });
+
+  it('is skipped for a move to roommates, also when a guide has a room there', async () => {
+    place({ youssef: 'medina-1', ahmed: 'medina-1' });
+
+    expect(await mirror('ahmed')).toEqual(makkah('skipped_not_assigned'));
+
+    expect(assignRpc).not.toHaveBeenCalled();
+    expect(roomsIn(MAKKAH)).toEqual({});
+  });
+
+  it('is skipped for a move to an empty room', async () => {
+    place({ ahmed: 'medina-1' });
+
+    expect(await mirror('ahmed')).toEqual(makkah('skipped_not_assigned'));
+
+    expect(assignRpc).not.toHaveBeenCalled();
+    expect(roomsIn(MAKKAH)).toEqual({});
+  });
+
+  it('follows again once somebody has a room there', async () => {
+    place({ ahmed: 'medina-1' });
+    moveByHand('youssef', 'mekka-2');
+
+    expect(await mirror('ahmed')).toEqual(makkah('moved'));
+
+    expect(roomsIn(MAKKAH)).toEqual({ youssef: 'mekka-2', ahmed: 'mekka-3' });
   });
 });
 

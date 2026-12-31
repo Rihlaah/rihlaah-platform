@@ -20,6 +20,9 @@ const room = (id: string, pilgrimIds: string[] = [], over: Partial<MirrorRoom> =
   ...over,
 });
 
+/** Somebody else has a room: the hotel is assigned. */
+const TAKEN = room('99', ['bilal']);
+
 const ALONE = { kind: 'alone', roomType: '2-persoons' } as const;
 const withRoommates = (...roommateIds: string[]) =>
   ({ kind: 'with_roommates', roommateIds }) as const;
@@ -75,7 +78,7 @@ describe('planMirrorMove with roommates', () => {
   });
 
   it('is not possible when no roommate has a room', () => {
-    expect(planMirrorMove(withRoommates('youssef'), AHMED, [room('1')])).toEqual({
+    expect(planMirrorMove(withRoommates('youssef'), AHMED, [room('1'), TAKEN])).toEqual({
       kind: 'not_possible',
       reason: 'De kamergenoten hebben hier geen kamer.',
     });
@@ -102,7 +105,7 @@ describe('planMirrorMove for somebody alone', () => {
   });
 
   it('skips an empty room that is locked for women', () => {
-    const rooms = [room('1', [], { genderType: 'Female' }), room('2')];
+    const rooms = [room('1', [], { genderType: 'Female' }), room('2'), TAKEN];
 
     expect(planMirrorMove(ALONE, AHMED, rooms)).toEqual({ kind: 'move', roomId: '2' });
     expect(planMirrorMove(ALONE, { ...AHMED, needsBed: false }, rooms)).toEqual({
@@ -112,7 +115,7 @@ describe('planMirrorMove for somebody alone', () => {
   });
 
   it('tries a locked room when there is no other, so its refusal is the reason', () => {
-    const rooms = [room('1', [], { genderType: 'Female' })];
+    const rooms = [room('1', [], { genderType: 'Female' }), TAKEN];
 
     expect(planMirrorMove(ALONE, AHMED, rooms)).toEqual({ kind: 'move', roomId: '1' });
   });
@@ -138,8 +141,21 @@ describe('planMirrorMove for somebody without a room', () => {
   });
 
   it('changes nothing without a room', () => {
-    expect(planMirrorMove({ kind: 'unplaced' }, AHMED, [room('1')])).toEqual({
+    expect(planMirrorMove({ kind: 'unplaced' }, AHMED, [room('1'), TAKEN])).toEqual({
       kind: 'unchanged',
     });
+  });
+});
+
+describe('planMirrorMove for a hotel where no pilgrim has a room yet', () => {
+  it.each([
+    ['with roommates', withRoommates('youssef')],
+    ['alone', ALONE],
+    ['without a room', { kind: 'unplaced' } as const],
+  ])('leaves the hotel alone for somebody %s', (_situation, situation) => {
+    const rooms = [room('1'), room('2', [], { hasGuide: true })];
+
+    expect(planMirrorMove(situation, AHMED, rooms)).toEqual({ kind: 'skipped_not_assigned' });
+    expect(planMirrorMove(situation, AHMED, [])).toEqual({ kind: 'skipped_not_assigned' });
   });
 });

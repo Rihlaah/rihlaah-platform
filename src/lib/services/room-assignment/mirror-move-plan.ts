@@ -34,6 +34,7 @@ export type MoveSituation =
 
 export type MirrorPlan =
   | { kind: 'unchanged' }
+  | { kind: 'skipped_not_assigned' }
   | { kind: 'move'; roomId: string }
   | { kind: 'take_out'; roomIds: string[] }
   | { kind: 'not_possible'; reason: string };
@@ -107,12 +108,23 @@ function planEmptyRoom(roomType: string, pilgrim: MirrorPilgrim, rooms: MirrorRo
     : notPossible(REFUSAL_DUTCH_TEXT.noEmptyRoomOfType);
 }
 
-/** What has to happen in another hotel, given its rooms. */
+/** A room with only a guide does not make a hotel assigned. */
+function isNotAssigned(rooms: MirrorRoom[]): boolean {
+  return rooms.every((room) => room.pilgrimIds.length === 0);
+}
+
+/**
+ * What has to happen in another hotel, given its rooms. A hotel that is not assigned yet is left
+ * alone: the automatic run follows the roommates of the assigned hotels later.
+ */
 export function planMirrorMove(
   situation: MoveSituation,
   pilgrim: MirrorPilgrim,
   rooms: MirrorRoom[],
 ): MirrorPlan {
+  if (isNotAssigned(rooms)) {
+    return { kind: 'skipped_not_assigned' };
+  }
   switch (situation.kind) {
     case 'unplaced':
       return planTakeOut(pilgrim, rooms);

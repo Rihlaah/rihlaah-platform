@@ -106,8 +106,8 @@ async function applyPlan(
   hotel: PilgrimHotel,
   request: MirrorMoveRequest,
 ): Promise<HotelOutcome> {
-  if (plan.kind === 'unchanged') {
-    return { status: 'unchanged' };
+  if (plan.kind === 'unchanged' || plan.kind === 'skipped_not_assigned') {
+    return { status: plan.kind };
   }
   if (plan.kind === 'not_possible') {
     return notPossible(plan.reason);

@@ -1,7 +1,10 @@
 /** Card #866: a move by hand that also applies to the other hotels. Shared by server and page. */
 
-/** `unchanged`: the hotel already had the situation of the move. */
-export type MirrorMoveStatus = 'moved' | 'unchanged' | 'not_possible';
+/**
+ * `unchanged`: the hotel already had the situation of the move. `skipped_not_assigned`: no pilgrim
+ * has a room in the hotel yet, so the move is not copied there and the page does not mention it.
+ */
+export type MirrorMoveStatus = 'moved' | 'unchanged' | 'not_possible' | 'skipped_not_assigned';
 
 export interface MirrorMoveResult {
   accommodationId: string;
