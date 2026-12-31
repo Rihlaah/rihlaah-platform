@@ -32,7 +32,13 @@ function NoEmailChoice({ index }: { index: number }) {
 }
 
 /** Card #772: required for an adult unless they have none; a child may leave it out. */
-export default function TravellerEmailField({ index }: { index: number }) {
+export default function TravellerEmailField({
+  index,
+  placeholder,
+}: {
+  index: number;
+  placeholder?: string;
+}) {
   const { form } = usePackageForm();
   const copy = useHajjPackageCopy();
   const traveller = form.companions[index]!;
@@ -42,6 +48,7 @@ export default function TravellerEmailField({ index }: { index: number }) {
       path={`companions.${index}.email`}
       label={copy(isAdult ? 'fields.travellerEmail' : 'fields.email')}
       type="email"
+      placeholder={placeholder}
       autoComplete="off"
       dir="ltr"
       disabled={isAdult && traveller.no_email}

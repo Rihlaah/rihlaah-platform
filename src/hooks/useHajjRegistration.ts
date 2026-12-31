@@ -3,7 +3,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { trackGaEvent } from '@/lib/analytics/ga';
-import { unsentPhotosOf } from '@/lib/hajj-photo/unsent-photos';
+import {
+  HAJJ_PHOTO_FIELDS,
+  type HajjPhotoField,
+  unsentPhotosOf,
+} from '@/lib/hajj-photo/unsent-photos';
 import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
 import { hajjPotentialStorageKey } from '@/lib/services/hajj-potential-capture/potential-token-store';
 import { createPotentialTransport } from '@/lib/services/hajj-potential-capture/potential-transport';
@@ -153,6 +157,15 @@ function useCompanionCountSetter(
   );
 }
 
+/** The photo fields the season takes. */
+function askedPhotoFieldsOf(config: HajjRegistrationFormConfig): HajjPhotoField[] {
+  return HAJJ_PHOTO_FIELDS.filter(
+    (field) =>
+      (field === 'photo_path' ? config.photoRequirement : config.passportCopyRequirement) !==
+      'hidden',
+  );
+}
+
 function useSubmitTarget(
   config: HajjRegistrationFormConfig,
   state: HajjRegistrationFormState,
@@ -170,16 +183,9 @@ function useSubmitTarget(
         onRegistered(registration);
       },
       onPhotosExpired: () => update(withoutDocuments),
+      askedPhotos: config.isCelebrityStyle ? askedPhotoFieldsOf(config) : undefined,
     }),
-    [
-      config.orgSlug,
-      config.seasonSlug,
-      config.features,
-      config.customQuestions,
-      discard,
-      onRegistered,
-      update,
-    ],
+    [config, discard, onRegistered, update],
   );
 }
 

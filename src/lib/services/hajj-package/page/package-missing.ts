@@ -192,9 +192,8 @@ const keyOf = (item: HajjPackageMissingItem) =>
  * what "save" would refuse now, each once. The form judges an empty place itself, and says in its
  * own words which companions are not taken along.
  */
-export function neededLines(check: PackageCheck): MissingLine[] {
-  const { view, form, copy } = check;
-  const persons = personsInForm(view, form);
+export function neededItems(check: PackageCheck) {
+  const { view, form } = check;
   const reported = view.missing.filter(
     ({ code }) => code !== COMPANION_MISSING && code !== COMPANION_OUTSIDE_COUNT,
   );
@@ -202,11 +201,12 @@ export function neededLines(check: PackageCheck): MissingLine[] {
   const refused = Object.keys(packageFormErrors(check))
     .map((path) => refusedItem(path, check))
     .filter((item) => !known.has(keyOf(item)) && known.add(keyOf(item)));
-  return missingLines({
-    missing: [...reported, ...refused],
-    persons,
-    copy,
-  });
+  return { items: [...reported, ...refused], persons: personsInForm(view, form) };
+}
+
+export function neededLines(check: PackageCheck): MissingLine[] {
+  const { items, persons } = neededItems(check);
+  return missingLines({ missing: items, persons, copy: check.copy });
 }
 
 /** Card #764: the saved companions that are not taken along, one line each. */

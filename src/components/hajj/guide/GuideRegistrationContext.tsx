@@ -15,7 +15,7 @@ export interface GuideRegistration {
   // The numbers sent from this device before that one.
   earlierRegistrationNumbers: string[];
   companionCount: number | null;
-  // The photos that could not be uploaded with the latest registration.
+  // The photos we did not get with the latest registration.
   missingPhotos?: HajjPhotoField[];
   isRegisteringAnother: boolean;
   setIsRegisteringAnother: (isRegisteringAnother: boolean) => void;

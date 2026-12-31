@@ -55,9 +55,13 @@ export interface HajjTrustItem {
   text: string;
 }
 
+export type HajjHeroTileShape = 'tall' | 'wide' | 'square';
+
 export interface HajjLandingPhoto {
   src: string;
   alt: string;
+  // Object-position per hero tile, for a photo that moves from tile to tile.
+  position?: Record<HajjHeroTileShape, string>;
 }
 
 // Photos of the information page (only a skin with its own photos has them).

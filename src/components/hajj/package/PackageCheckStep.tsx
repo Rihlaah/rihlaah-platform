@@ -13,7 +13,7 @@ import type { PackageStepProps } from './PackageOpen';
 
 type Answering = 'rest' | 'form' | 'confirm';
 
-function useNoPackage(props: PackageStepProps, onDone: () => void) {
+export function useNoPackage(props: PackageStepProps, onDone: () => void) {
   const copy = useHajjPackageCopy();
   const [isBusy, setIsBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);

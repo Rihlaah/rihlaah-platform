@@ -32,6 +32,14 @@ export function unsentPhotosOf(answers: PhotoAnswers): HajjPhotoField[] {
   );
 }
 
+/** The asked photos that did not come along, whether they failed or were skipped. */
+export function absentPhotosOf(
+  answers: PhotoAnswers,
+  asked: readonly HajjPhotoField[],
+): HajjPhotoField[] {
+  return HAJJ_PHOTO_FIELDS.filter((field) => asked.includes(field) && !answers[field]);
+}
+
 /** Remembers that the upload for this slot failed; a slot that still holds a photo needs no note. */
 export function withPhotoFailed<Form extends PhotoAnswers>(
   form: Form,

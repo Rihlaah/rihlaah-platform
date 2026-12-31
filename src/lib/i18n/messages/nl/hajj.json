@@ -2043,7 +2043,172 @@
       "submit": "Gegevens indienen",
       "keep": "Tussentijds opslaan",
       "submitHint": "Nog niet klaar? Sla tussentijds op en ga later via deze link verder. Je kunt ook indienen als nog niet alles compleet is.",
-      "kept": "Je gegevens zijn bewaard, maar nog niet ingediend."
+      "kept": "Je gegevens zijn bewaard, maar nog niet ingediend.",
+      "celebrity": {
+        "title": "Jouw hadj-pakket",
+        "intro": "Laat ons weten of je een pakket op Nusuk hebt gekocht. Daarna vul je de gegevens van alle reizigers aan.",
+        "introDetails": "Vul de gegevens van alle reizigers aan.",
+        "passportWarning": "Let op: dit paspoort is niet lang genoeg geldig. Het moet nog minstens 6 maanden geldig zijn na de verwachte start van de hadj. Je kunt wel opslaan.",
+        "choice": {
+          "legend": "Heb je een pakket gekocht?",
+          "boughtHint": "Geef je pakket en het aantal personen door",
+          "noneHint": "Laat het ons weten"
+        },
+        "confirm": {
+          "title": "Weet je het zeker?",
+          "body": "Je geeft door dat je geen pakket van ons hebt gekocht.",
+          "yes": "Ja, ik heb geen pakket gekocht",
+          "cancel": "Terug"
+        },
+        "noPackage": {
+          "title": "Bedankt, we hebben het genoteerd",
+          "body": "Heb je later toch een pakket gekocht? Open dan deze link opnieuw en geef je pakket door.",
+          "again": "Toch een pakket doorgeven"
+        },
+        "selection": {
+          "title": "Jouw pakket",
+          "intro": "Kies het pakket dat je op Nusuk hebt gekocht.",
+          "legend": "Pakket",
+          "nusukName": "Nusuk-pakket: {name}",
+          "persons": "Aantal personen, jijzelf meegerekend",
+          "choose": "Kies aantal",
+          "roomsOne": "{last}-persoonskamer",
+          "roomsMany": "{others} of {last}-persoonskamer"
+        },
+        "nowOrLater": {
+          "title": "Bedankt, je pakket is doorgegeven"
+        },
+        "rooms": {
+          "type": "{count}-persoons",
+          "hint": "Voor alle reizigers hetzelfde.",
+          "choose": "Kies kamertype"
+        },
+        "nusuk": {
+          "title": "Je Nusuk-boeking",
+          "referencePlaceholder": "Je boekingsnummer",
+          "referenceHint": "Het staat in je bevestiging van Nusuk.",
+          "confirmation": "Nusuk-bevestiging",
+          "confirmationHint": "Upload de bevestiging die je van Nusuk hebt gekregen. PDF, JPG, PNG of HEIC, maximaal 4 MB.",
+          "pick": "Bestand kiezen",
+          "pickOther": "Ander bestand kiezen",
+          "added": "Toegevoegd",
+          "busy": "Bezig…",
+          "uploading": "Bestand wordt verstuurd…"
+        },
+        "main": {
+          "title": "Jouw gegevens",
+          "known": "Al bekend uit je vooraanmelding",
+          "account": "Nusuk-account"
+        },
+        "dates": {
+          "placeholder": "dd-mm-jjjj"
+        },
+        "prompts": {
+          "nationality": "Kies nationaliteit",
+          "relationship": "Kies relatie"
+        },
+        "placeholders": {
+          "passportNumber": "Paspoortnummer",
+          "nusukEmail": "Je e-mailadres bij Nusuk",
+          "street": "Je straat",
+          "house_number": "Je huisnummer",
+          "postal_code": "Je postcode",
+          "city": "Je woonplaats",
+          "name": "Voor- en achternaam",
+          "phone": "Telefoonnummer",
+          "relationship": "Bijvoorbeeld: zus",
+          "passportName": "Zoals in het paspoort",
+          "email": "E-mailadres"
+        },
+        "fields": {
+          "first_name": "Voornaam",
+          "last_name": "Achternaam",
+          "person_type": "Soort reiziger"
+        },
+        "emergency": {
+          "name": "Naam",
+          "phone": "Telefoonnummer",
+          "relationship": "Relatie"
+        },
+        "travellers": {
+          "named": "Medereiziger {number} · {name}"
+        },
+        "saving": "Bezig…",
+        "saveHint": "Je kunt ook opslaan als je nog niet alles hebt: bij ‘Nog nodig’ zie je wat er ontbreekt.",
+        "submitHint": "Nog niet klaar? Sla tussentijds op en ga later via dezelfde link verder. Indienen kan ook als je nog niet alles hebt: bij ‘Nog nodig’ zie je wat er ontbreekt.",
+        "formIntro": "Vul de namen in zoals in het paspoort.",
+        "formOutro": "Tot wij je op een reis indelen, kun je alles via deze link aanpassen.",
+        "missing": {
+          "complete": "Alles is ingevuld.",
+          "readyToSubmit": "Alles is ingevuld."
+        },
+        "items": {
+          "package": "pakket",
+          "reference": "Nusuk-boekingsnummer",
+          "confirmation": "Nusuk-bevestiging",
+          "nusukEmail": "e-mailadres Nusuk-account",
+          "passport_expiry_date": "vervaldatum paspoort",
+          "emergencyName": "naam noodcontact",
+          "emergencyPhone": "telefoon noodcontact",
+          "emergencyRelationship": "relatie noodcontact",
+          "email": "e-mailadres",
+          "everything": "alle gegevens",
+          "unknown": "nog een gegeven"
+        },
+        "groups": {
+          "package": "Pakket en Nusuk",
+          "applicant": "Jouw gegevens",
+          "other": "Overig"
+        },
+        "converted": {
+          "title": "Je bent ingedeeld op {trip}"
+        },
+        "invalid": {
+          "contact": "Lukt het dan nog niet? Neem contact met ons op",
+          "help": "We helpen je graag verder."
+        },
+        "summary": {
+          "submitted": "Je gegevens zijn ingediend",
+          "kept": "Je gegevens zijn bewaard, maar nog niet ingediend",
+          "allComplete": "De gegevens van alle reizigers zijn compleet.",
+          "selfComplete": "Je gegevens zijn compleet.",
+          "selfIncomplete": "Je gegevens zijn nog niet compleet. Vul de rest aan zodra je het hebt.",
+          "someComplete": "{complete, plural, one {# van {total} reizigers is compleet.} other {# van {total} reizigers zijn compleet.}} Vul de rest aan zodra je het hebt.",
+          "changeHint": "Je kunt alles via deze link aanpassen tot wij je op een reis indelen.",
+          "change": "Wijzigen",
+          "finish": "Aanvullen en indienen",
+          "package": "Pakket en Nusuk",
+          "travellers": "Reizigers",
+          "stillNeeded": "Nog nodig: {items}",
+          "complete": "Compleet",
+          "incomplete": "Nog niet compleet",
+          "self": "{name} (jij)",
+          "chosenPackage": "Pakket",
+          "nusukPackage": "Nusuk-pakket",
+          "personCount": "Aantal personen",
+          "room": "Kamertype",
+          "perPerson": "Per persoon (zie hieronder)",
+          "reference": "Boekingsnummer",
+          "confirmation": "Bevestiging",
+          "added": "Toegevoegd",
+          "personType": "Soort reiziger",
+          "relationship": "Relatie",
+          "gender": "Geslacht",
+          "email": "E-mailadres",
+          "linked": "Gekoppeld aan je account",
+          "phone": "Telefoonnummer",
+          "birth": "Geboortedatum",
+          "nationality": "Nationaliteit",
+          "passport": "Paspoortnummer",
+          "expiry": "Geldig tot",
+          "address": "Adres",
+          "emergency": "Noodcontact",
+          "account": "Nusuk-account",
+          "photos": "Foto’s",
+          "pasfoto": "pasfoto",
+          "passportCopy": "paspoortkopie"
+        }
+      }
     },
     "packagesOverview": {
       "title": "Hadjpakketten",
