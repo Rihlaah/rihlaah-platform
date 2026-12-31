@@ -9,39 +9,29 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import OwnAppSignInNotice from '@/components/organizer/OwnAppSignInNotice';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
-import { useGuides } from '@/hooks/queries/useGuides';
+import { type StaffListRow, useStaff } from '@/hooks/queries/useStaff';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { Translate } from '@/lib/i18n/translate';
-
-interface Guide {
-  id: string;
-  first_name: string;
-  last_name: string;
-  email: string;
-  mobile: string;
-  profile_photo_url: string | null;
-  group_id: string | null;
-  activeGroupInfo?: {
-    trip_name: string;
-    group_name: string;
-  } | null;
-}
+import type { StaffRole } from '@/lib/types/staff';
 
 interface SortOptions {
   field: string;
   direction: 'asc' | 'desc';
 }
 
-function getGuideSortValue(guide: Guide, field: string): string | null {
+function getStaffSortValue(member: StaffListRow, field: string): string | null {
   if (field === 'first_name') {
-    return guide.first_name || null;
+    return member.first_name || null;
   }
   if (field === 'last_name') {
-    return guide.last_name || null;
+    return member.last_name || null;
   }
   if (field === 'email') {
-    return guide.email || null;
+    return member.email || null;
+  }
+  if (field === 'staff_role') {
+    return member.staff_role;
   }
   return null;
 }
@@ -73,24 +63,28 @@ function compareNullableStrings(
   return 0;
 }
 
-function compareGuides(guideLeft: Guide, guideRight: Guide, options: SortOptions): number {
-  const leftValue = getGuideSortValue(guideLeft, options.field);
-  const rightValue = getGuideSortValue(guideRight, options.field);
+function compareStaff(
+  memberLeft: StaffListRow,
+  memberRight: StaffListRow,
+  options: SortOptions,
+): number {
+  const leftValue = getStaffSortValue(memberLeft, options.field);
+  const rightValue = getStaffSortValue(memberRight, options.field);
   return compareNullableStrings(leftValue, rightValue, options.direction);
 }
 
-function filterGuidesBySearch(guides: Guide[], searchTerm: string): Guide[] {
+function filterStaffBySearch(staff: StaffListRow[], searchTerm: string): StaffListRow[] {
   if (!searchTerm.trim()) {
-    return guides;
+    return staff;
   }
 
   const search = searchTerm.toLowerCase().trim();
 
-  return guides.filter((guide) => {
-    const first_name = (guide.first_name || '').toLowerCase().trim();
-    const last_name = (guide.last_name || '').toLowerCase().trim();
-    const email = (guide.email || '').toLowerCase().trim();
-    const mobile = (guide.mobile || '').toLowerCase().trim();
+  return staff.filter((member) => {
+    const first_name = (member.first_name || '').toLowerCase().trim();
+    const last_name = (member.last_name || '').toLowerCase().trim();
+    const email = (member.email || '').toLowerCase().trim();
+    const mobile = (member.mobile || '').toLowerCase().trim();
 
     return (
       first_name.startsWith(search) ||
@@ -101,14 +95,14 @@ function filterGuidesBySearch(guides: Guide[], searchTerm: string): Guide[] {
   });
 }
 
-function renderAvatarFallback(guide: Guide): React.ReactNode {
+function renderAvatarFallback(member: StaffListRow): React.ReactNode {
   return (
     <div
-      className={`flex h-full w-full items-center justify-center bg-gray-300 ${guide.profile_photo_url ? 'hidden' : ''}`}
-      style={{ display: guide.profile_photo_url ? 'none' : 'flex' }}
+      className={`flex h-full w-full items-center justify-center bg-gray-300 ${member.profile_photo_url ? 'hidden' : ''}`}
+      style={{ display: member.profile_photo_url ? 'none' : 'flex' }}
     >
       <span className="text-xs font-medium text-gray-600">
-        {guide.first_name.charAt(0).toUpperCase()}
+        {member.first_name.charAt(0).toUpperCase()}
       </span>
     </div>
   );
@@ -122,42 +116,45 @@ function handleImageError(event: React.SyntheticEvent<HTMLImageElement>): void {
   }
 }
 
-function renderAvatarCell(guide: Guide): React.ReactNode {
+function renderAvatarCell(member: StaffListRow): React.ReactNode {
   return (
     <div className="mx-auto flex h-8 w-8 items-center justify-center overflow-hidden rounded-full">
-      {guide.profile_photo_url ? (
+      {member.profile_photo_url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={guide.profile_photo_url}
-          alt={`${guide.first_name} ${guide.last_name}`}
+          src={member.profile_photo_url}
+          alt={`${member.first_name} ${member.last_name}`}
           className="ph-no-capture h-full w-full object-cover"
           onError={handleImageError}
         />
       ) : null}
-      {renderAvatarFallback(guide)}
+      {renderAvatarFallback(member)}
     </div>
   );
 }
 
-function renderGroepCell(guide: Guide, translate: Translate): React.ReactNode {
-  if (guide.activeGroupInfo) {
+function renderGroepCell(member: StaffListRow, translate: Translate): React.ReactNode {
+  if (member.activeGroupInfo) {
     return (
       <span className="text-gray-900">
-        {`${guide.activeGroupInfo.trip_name} - ${guide.activeGroupInfo.group_name}`}
+        {`${member.activeGroupInfo.trip_name} - ${member.activeGroupInfo.group_name}`}
       </span>
     );
   }
   return <span style={{ color: '#94a3b8' }}>{translate('notLinked')}</span>;
 }
 
-function buildGuideColumns(translate: Translate): Column<Guide>[] {
+function buildStaffColumns(
+  translate: Translate,
+  roleLabel: (role: StaffRole) => string,
+): Column<StaffListRow>[] {
   return [
     { header: '', render: renderAvatarCell },
     {
       header: translate('columns.firstName'),
-      render: (guide) => (
+      render: (member) => (
         <span className="font-medium">
-          <bdi>{guide.first_name}</bdi>
+          <bdi>{member.first_name}</bdi>
         </span>
       ),
       sortable: true,
@@ -165,21 +162,27 @@ function buildGuideColumns(translate: Translate): Column<Guide>[] {
     },
     {
       header: translate('columns.lastName'),
-      render: (guide) => guide.last_name,
+      render: (member) => member.last_name,
       sortable: true,
       field: 'last_name',
     },
     {
+      header: translate('columns.role'),
+      render: (member) => roleLabel(member.staff_role),
+      sortable: true,
+      field: 'staff_role',
+    },
+    {
       header: translate('columns.email'),
-      render: (guide) => <span dir="ltr">{guide.email}</span>,
+      render: (member) => <span dir="ltr">{member.email}</span>,
       sortable: true,
       field: 'email',
     },
     {
       header: translate('columns.mobile'),
-      render: (guide) => <span dir="ltr">{guide.mobile || '-'}</span>,
+      render: (member) => <span dir="ltr">{member.mobile || '-'}</span>,
     },
-    { header: translate('columns.group'), render: (guide) => renderGroepCell(guide, translate) },
+    { header: translate('columns.group'), render: (member) => renderGroepCell(member, translate) },
   ];
 }
 
@@ -216,30 +219,30 @@ function ErrorView({ message }: { message: string }): React.ReactNode {
   );
 }
 
-interface BegeleidersEmptyStateProps {
-  sortedGuides: Guide[];
+interface StaffEmptyStateProps {
+  sortedStaff: StaffListRow[];
   loading: boolean;
   searchTerm: string;
-  guides: Guide[];
+  staff: StaffListRow[];
 }
 
 // Mirrors ReizenPage's TripsEmptyState: isolating the branching here keeps it
-// out of BegeleidersPage's own complexity count.
-function BegeleidersEmptyState({
-  sortedGuides,
+// out of MedewerkersPage's own complexity count.
+function StaffEmptyState({
+  sortedStaff,
   loading,
   searchTerm,
-  guides,
-}: BegeleidersEmptyStateProps): React.ReactNode {
+  staff,
+}: StaffEmptyStateProps): React.ReactNode {
   const translate = useTranslations('trips.guides.list');
   return (
     <>
-      {sortedGuides.length === 0 && !loading && (
+      {sortedStaff.length === 0 && !loading && (
         <div className="py-12 text-center">
           {searchTerm.trim() && (
             <p className="text-base text-gray-500">{translate('emptySearch', { searchTerm })}</p>
           )}
-          {!searchTerm.trim() && guides.length === 0 && (
+          {!searchTerm.trim() && staff.length === 0 && (
             <p className="text-base text-gray-500">{translate('empty')}</p>
           )}
         </div>
@@ -248,8 +251,14 @@ function BegeleidersEmptyState({
   );
 }
 
-export default function BegeleidersPage() {
+const DETAIL_PATHS: Record<StaffRole, string> = {
+  guide: '/dashboard/organisator/begeleiders',
+  pilgrim: '/dashboard/organisator/pelgrims',
+};
+
+export default function MedewerkersPage() {
   const translate = useTranslations('trips.guides.list');
+  const translateStaff = useTranslations('trips.guides.staff');
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
   const [sortField, setSortField] = useState<string | null>(null);
@@ -257,13 +266,12 @@ export default function BegeleidersPage() {
 
   const { data: user, isPending: userPending } = useCurrentUser();
   const {
-    data: guidesData,
-    isPending: guidesPending,
-    error: guidesError,
-  } = useGuides(user?.organization_id);
-  const guides = (guidesData ?? []) as Guide[];
-  const loading = userPending || guidesPending;
-  const pageError = guidesError ? translate('loadFailed') : null;
+    data: staff,
+    isPending: staffPending,
+    error: staffError,
+  } = useStaff(user?.organization_id);
+  const loading = userPending || staffPending;
+  const pageError = staffError ? translate('loadFailed') : null;
 
   useDashboardGuard();
 
@@ -276,18 +284,18 @@ export default function BegeleidersPage() {
     }
   };
 
-  const filteredGuides = filterGuidesBySearch(guides, searchTerm);
+  const filteredStaff = filterStaffBySearch(staff, searchTerm);
 
-  const sortedGuides = sortField
-    ? [...filteredGuides].sort((guideLeft, guideRight) =>
-        compareGuides(guideLeft, guideRight, { field: sortField, direction: sortDirection }),
+  const sortedStaff = sortField
+    ? [...filteredStaff].sort((memberLeft, memberRight) =>
+        compareStaff(memberLeft, memberRight, { field: sortField, direction: sortDirection }),
       )
-    : filteredGuides;
+    : filteredStaff;
 
-  const columns = buildGuideColumns(translate);
+  const columns = buildStaffColumns(translate, (role) => translateStaff(`roles.${role}`));
 
-  const handleEditGuide = (guide: Guide) => {
-    router.push(`/dashboard/organisator/begeleiders/${guide.id}`);
+  const handleOpenMember = (member: StaffListRow) => {
+    router.push(`${DETAIL_PATHS[member.staff_role]}/${member.id}`);
   };
 
   if (loading) {
@@ -306,7 +314,7 @@ export default function BegeleidersPage() {
           <div>
             <PageTitle
               title={translate('title')}
-              subtitle={translate('count', { count: guides.length })}
+              subtitle={translate('count', { count: staff.length })}
             />
           </div>
 
@@ -349,20 +357,20 @@ export default function BegeleidersPage() {
 
         <DashboardTable
           maskRows
-          data={sortedGuides}
+          data={sortedStaff}
           columns={columns}
           onSort={handleSort}
           sortField={sortField}
           sortDirection={sortDirection}
-          onRowClick={handleEditGuide}
+          onRowClick={handleOpenMember}
           loading={false}
         />
 
-        <BegeleidersEmptyState
-          sortedGuides={sortedGuides}
+        <StaffEmptyState
+          sortedStaff={sortedStaff}
           loading={loading}
           searchTerm={searchTerm}
-          guides={guides}
+          staff={staff}
         />
       </div>
     </div>
