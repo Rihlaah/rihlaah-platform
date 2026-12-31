@@ -65,6 +65,21 @@ describe('buildPublicHajjSeasonView', () => {
     expect(JSON.stringify(build())).not.toMatch(/season-id|org-id/);
   });
 
+  it('carries the packages overview it is given, and none without one', () => {
+    const packages = { currency: 'SAR' as const, roomTypes: [], items: [] };
+    const given = buildPublicHajjSeasonView({
+      organization: ORGANIZATION,
+      settings: null,
+      season: SEASON,
+      basePath: '/hadj/test-org/2027',
+      isPreview: false,
+      packages,
+    });
+
+    expect(given.packages).toBe(packages);
+    expect(build().packages).toBeNull();
+  });
+
   it('passes the cover picture of the booking page to the public view', () => {
     const settings = {
       checkout_template: null,

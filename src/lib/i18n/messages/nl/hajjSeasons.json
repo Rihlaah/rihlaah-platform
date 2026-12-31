@@ -58,7 +58,8 @@
       "edit": "Bewerken",
       "deactivate": "Deactiveren",
       "activate": "Activeren",
-      "delete": "Verwijderen"
+      "delete": "Verwijderen",
+      "overview": "Hotels, vluchten en prijzen"
     },
     "form": {
       "titleNew": "Nieuw pakket",
@@ -85,6 +86,75 @@
       "noPermission": "U heeft geen rechten om pakketten te wijzigen.",
       "tripInvalid": "Deze reis is geen hadj-reis van uw organisatie. Kies een andere reis.",
       "inUse": "Dit pakket kan niet worden verwijderd, omdat er aanmeldingen voor zijn. Deactiveer het pakket."
+    },
+    "overview": {
+      "title": "Hotels, vluchten en prijzen: {name}",
+      "intro": "Dit staat op de Hadj-pagina bij de Hadjpakketten. Alle prijzen zijn in Saoedische riyal (SAR).",
+      "visibility": "Het pakket staat op de pagina als het actief is, een hotel of vlucht heeft en bij het seizoen ‘Pakkettenoverzicht op de pagina’ aan staat.",
+      "loading": "Laden…",
+      "loadError": "De hotels en vluchten van dit pakket konden niet worden geladen.",
+      "retry": "Opnieuw proberen",
+      "close": "Sluiten",
+      "period": {
+        "title": "Periode",
+        "start": "Begindatum",
+        "end": "Einddatum"
+      },
+      "stays": {
+        "title": "Hotels",
+        "help": "In de volgorde van de reis.",
+        "add": "Hotel toevoegen",
+        "item": "Verblijf {number}",
+        "city": "Stad",
+        "chooseCity": "Kies een stad",
+        "hotel": "Hotel",
+        "chooseHotel": "Kies een hotel",
+        "checkIn": "Inchecken",
+        "checkOut": "Uitchecken"
+      },
+      "flights": {
+        "title": "Vluchten en prijzen",
+        "help": "Elke vluchtoptie heeft eigen kamerprijzen.",
+        "add": "Vluchtoptie toevoegen",
+        "item": "Vluchtoptie {number}",
+        "airline": "Luchtvaartmaatschappij",
+        "chooseAirline": "Kies een luchtvaartmaatschappij",
+        "flightPrice": "Vluchtprijs in SAR (optioneel)",
+        "flightPriceHelp": "Staat alleen op de pagina als het pakket meer dan één vluchtoptie heeft.",
+        "note": "Notitie (optioneel)",
+        "noteHelp": "Staat op de pagina onder de vluchttijden.",
+        "prices": "Prijs per kamertype (SAR)",
+        "outbound": "Heenvlucht",
+        "return": "Terugvlucht",
+        "from": "Vertrek uit",
+        "to": "Aankomst in",
+        "departureTime": "Vertrektijd",
+        "arrivalTime": "Aankomsttijd",
+        "noAirport": "Niet ingevuld",
+        "dayOffset": "Aankomstdag",
+        "sameDay": "Zelfde dag",
+        "nextDay": "1 dag later",
+        "twoDays": "2 dagen later"
+      },
+      "validation": {
+        "hotel": "Kies een hotel.",
+        "airline": "Kies een luchtvaartmaatschappij.",
+        "airport": "Kies een luchthaven uit de lijst.",
+        "date": "Vul een geldige datum in.",
+        "dateOrder": "De einddatum mag niet vóór de begindatum liggen.",
+        "time": "Vul een tijd in als uu:mm.",
+        "dayOffset": "Kies hoeveel dagen later de aankomst is: 0, 1 of 2.",
+        "amount": "Vul een bedrag in, bijvoorbeeld 36.503,74.",
+        "note": "De notitie mag niet langer zijn dan 200 tekens.",
+        "tooManyStays": "Een pakket heeft maximaal 6 hotelverblijven.",
+        "tooManyFlights": "Een pakket heeft maximaal 4 vluchtopties."
+      },
+      "api": {
+        "hotelGone": "Een gekozen hotel bestaat niet meer. Kies een ander hotel.",
+        "airlineGone": "Een gekozen luchtvaartmaatschappij bestaat niet meer. Kies een andere.",
+        "airportGone": "Een gekozen luchthaven bestaat niet meer. Kies een andere.",
+        "invalid": "Opslaan is niet gelukt: de gegevens zijn niet geldig. Laad de pagina opnieuw en probeer het nog eens."
+      }
     }
   },
   "delete": {

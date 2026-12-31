@@ -18,14 +18,49 @@ const OUTLINED = `${BUTTON_BASE} border border-[var(--hajj-ink)] px-6 py-[15px] 
 const BUTTON_ROW =
   'mt-[30px] flex flex-wrap gap-[15px] md:mt-11 min-[1440px]:[[data-hajj-skin=celebrity]_&]:-mr-[90px]';
 
-// "Aanmelden" (opens guide step 1), the WhatsApp community and the recorded webinars; each hidden
-// without its value.
+// Jumps to the packages overview further down the page.
+function PackagesLink() {
+  const translate = useTranslations('hajj.public.landing');
+  return (
+    <a
+      href="#pakketten"
+      className={OUTLINED}
+      data-hajj-event="hero_click"
+      data-hajj-target="packages"
+    >
+      {translate('packages')}
+    </a>
+  );
+}
+
+function CommunityLink({ url }: { url: string }) {
+  const translate = useTranslations('hajj.public.landing');
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={OUTLINED}
+      data-hajj-event="hero_click"
+      data-hajj-target="community"
+    >
+      <WhatsAppIcon className="h-5 w-5" />
+      {url.startsWith('https://whatsapp.com/channel/')
+        ? translate('followChannel')
+        : translate('community')}
+    </a>
+  );
+}
+
+// "Aanmelden" (opens guide step 1), the packages overview, the WhatsApp community and the recorded
+// webinars; each hidden without its value.
 export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
   const translate = useTranslations('hajj.public.landing');
   const canRegister = view.registrationState === 'open';
   const communityUrl = view.season.communityUrl;
   const webinarPageUrl = findWebinarPageUrl(view.organization.slug, view.season.slug);
-  if (!canRegister && !communityUrl && !webinarPageUrl) {
+  const hasPackages = Boolean(view.packages);
+  if (!canRegister && !hasPackages && !communityUrl && !webinarPageUrl) {
     return null;
   }
   return (
@@ -40,21 +75,8 @@ export default function HeroActions({ view }: { view: PublicHajjSeasonView }) {
           {translate('register')}
         </a>
       )}
-      {communityUrl && (
-        <a
-          href={communityUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={OUTLINED}
-          data-hajj-event="hero_click"
-          data-hajj-target="community"
-        >
-          <WhatsAppIcon className="h-5 w-5" />
-          {communityUrl.startsWith('https://whatsapp.com/channel/')
-            ? translate('followChannel')
-            : translate('community')}
-        </a>
-      )}
+      {hasPackages && <PackagesLink />}
+      {communityUrl && <CommunityLink url={communityUrl} />}
       {webinarPageUrl && (
         <a
           href={webinarPageUrl}

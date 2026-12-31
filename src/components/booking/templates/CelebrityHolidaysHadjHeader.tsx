@@ -5,6 +5,8 @@ import Image from 'next/image';
 
 import { Menu, X } from 'lucide-react';
 
+import { REGISTER_ANCHOR } from '@/lib/utils/hajj-landing-styles';
+
 import {
   CHH_COLORS,
   CHH_CONTAINER,
@@ -34,7 +36,20 @@ const UMRAH_DROPDOWN_LINKS: NavLinkItem[] = [
   { label: 'Umrah reizen', href: 'https://celebrityhajj.nl/umrah-reizen/' },
 ];
 const HADJ_PAGE_LINK = 'https://celebrityhajj.nl/hadj/hadj-2027';
-const HADJ_NAV_LINK: NavLinkItem = { label: 'Hadj', href: HADJ_PAGE_LINK };
+// The parts of the Hajj season page under "Hadj", which like "Umrah" is a dropdown.
+const HADJ_PAGE_SECTIONS: NavLinkItem[] = [
+  { label: 'Aanmelden', href: REGISTER_ANCHOR },
+  { label: 'Pakketten', href: '#pakketten' },
+  { label: 'FAQ', href: '#faq' },
+];
+
+// On the Hajj season page itself the sections are in-page links; elsewhere they open that page.
+function hadjDropdownLinks(isHajjSeasonPage: boolean): NavLinkItem[] {
+  if (isHajjSeasonPage) {
+    return HADJ_PAGE_SECTIONS;
+  }
+  return HADJ_PAGE_SECTIONS.map(({ label, href }) => ({ label, href: `${HADJ_PAGE_LINK}${href}` }));
+}
 const SECONDARY_NAV_LINKS: NavLinkItem[] = [
   { label: 'Informatie', href: 'https://celebrityhajj.nl/blog/' },
   { label: 'Budgetpakketten', href: 'https://celebrityhajj.nl/umrah-budgetpakketten/' },
@@ -55,6 +70,32 @@ function ExternalNavLink({
     <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
       {children}
     </a>
+  );
+}
+
+// A hash stays on this page (same tab); every other menu link opens a new tab.
+function MenuLink({
+  href,
+  className,
+  onInPageClick,
+  children,
+}: {
+  href: string;
+  className?: string;
+  onInPageClick?: () => void;
+  children: React.ReactNode;
+}) {
+  if (href.startsWith('#')) {
+    return (
+      <a href={href} onClick={onInPageClick} className={className}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <ExternalNavLink href={href} className={className}>
+      {children}
+    </ExternalNavLink>
   );
 }
 
@@ -157,36 +198,37 @@ function PhonePill({ phone }: { phone: string | null }) {
 const NAV_UNDERLINE_CLASS =
   "relative after:absolute after:bottom-0 after:left-full after:z-[2] after:h-[3px] after:w-[10px] after:bg-[#231F20] after:opacity-0 after:transition-all after:duration-300 after:ease-[cubic-bezier(.58,.3,.005,1)] after:content-[''] hover:after:left-0 hover:after:w-full hover:after:opacity-100 focus-visible:after:left-0 focus-visible:after:w-full focus-visible:after:opacity-100";
 const NAV_LINK_CLASS = `${NAV_UNDERLINE_CLASS} py-[10px] text-[18px] leading-[20px] font-medium tracking-[-0.02em] whitespace-nowrap text-[#6A6965] transition-colors hover:text-[#231F20]`;
-// The Umrah parent stays highlighted while its dropdown is open.
-const UMRAH_OPEN_CLASS =
+// A dropdown's parent stays highlighted while its dropdown is open.
+const DROPDOWN_OPEN_CLASS =
   'group-hover:text-[#231F20] group-hover:after:left-0 group-hover:after:w-full group-hover:after:opacity-100';
 
-function UmrahDropdown() {
+function NavDropdown({ label, links }: { label: string; links: NavLinkItem[] }) {
   return (
     <div className="group relative">
       {/* Color lives entirely in Tailwind classes (not inline style) so the
           hover state can actually take effect -- an inline style on the same
           property always wins over a class, hover included. */}
-      <button type="button" className={`flex items-center ${NAV_LINK_CLASS} ${UMRAH_OPEN_CLASS}`}>
-        Umrah
+      <button
+        type="button"
+        className={`flex items-center ${NAV_LINK_CLASS} ${DROPDOWN_OPEN_CLASS}`}
+      >
+        {label}
         <CaretDownIcon />
       </button>
       {/* The 14px reference submenu offset is padding, not margin, so the
           transparent gap stays inside the hover area. */}
       <div className="invisible absolute top-full left-0 z-10 pt-[14px] opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
         <div className="min-w-[200px] rounded-[5px] bg-white shadow-[5px_5px_14px_0px_rgba(0,0,0,0.15)]">
-          {UMRAH_DROPDOWN_LINKS.map((item, index) => (
-            <a
+          {links.map((item, index) => (
+            <MenuLink
               key={item.href}
               href={item.href}
-              target="_blank"
-              rel="noopener noreferrer"
               className={`block px-4 py-3 text-[18px] font-medium text-[#6A6965] hover:bg-[#F2ECD7] hover:text-[#231F20] ${
                 index > 0 ? 'border-t border-[#231F201A]' : ''
               }`}
             >
               {item.label}
-            </a>
+            </MenuLink>
           ))}
         </div>
       </div>
@@ -197,16 +239,14 @@ function UmrahDropdown() {
 const DESKTOP_NAV_CLASS =
   'hidden flex-wrap items-center md:flex [&>*:not(:first-child)]:ms-[12.5px] [&>*:not(:last-child)]:me-[12.5px] lg:[&>*:not(:first-child)]:ms-[17.5px] lg:[&>*:not(:last-child)]:me-[17.5px]';
 
-function DesktopNav() {
+function DesktopNav({ hadjLinks }: { hadjLinks: NavLinkItem[] }) {
   return (
     <nav className={DESKTOP_NAV_CLASS} aria-label="Hoofdmenu">
       <ExternalNavLink href={HOME_LINK.href} className={NAV_LINK_CLASS}>
         {HOME_LINK.label}
       </ExternalNavLink>
-      <UmrahDropdown />
-      <ExternalNavLink href={HADJ_NAV_LINK.href} className={NAV_LINK_CLASS}>
-        {HADJ_NAV_LINK.label}
-      </ExternalNavLink>
+      <NavDropdown label="Umrah" links={UMRAH_DROPDOWN_LINKS} />
+      <NavDropdown label="Hadj" links={hadjLinks} />
       {SECONDARY_NAV_LINKS.map((item) => (
         <ExternalNavLink key={item.href} href={item.href} className={NAV_LINK_CLASS}>
           {item.label}
@@ -219,9 +259,9 @@ function DesktopNav() {
 // Reference mobile menu (card #231): a white, full-width dropdown that lies
 // over the page right under the header row -- 5px radius, the desktop
 // dropdown's shadow, one 50px row per link (18px / 500 muted text, 15px 20px
-// padding) with a 1px hairline between rows. "Umrah" carries the solid caret
+// padding) with a 1px hairline between rows. "Umrah" and "Hadj" carry the solid caret
 // (Font Awesome caret-down, 10px from the label, as on desktop) and
-// toggles its two sub-links inline (creamDeep row while open); the sub-links
+// toggle their sub-links inline (creamDeep row while open); the sub-links
 // are indented by an 8px transparent left border.
 const MOBILE_ROW_CLASS =
   'flex w-full items-center px-5 py-[15px] text-left text-[18px] leading-[20px] font-medium text-[#6A6965]';
@@ -235,7 +275,15 @@ function CaretDownIcon() {
   );
 }
 
-function MobileUmrahItem() {
+function MobileDropdownItem({
+  label,
+  links,
+  onInPageClick,
+}: {
+  label: string;
+  links: NavLinkItem[];
+  onInPageClick?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <li className={MOBILE_DIVIDER_CLASS}>
@@ -245,19 +293,20 @@ function MobileUmrahItem() {
         onClick={() => setOpen((isOpen) => !isOpen)}
         className={`${MOBILE_ROW_CLASS} ${open ? 'bg-[#F2ECD7] text-[#231F20]' : ''}`}
       >
-        Umrah
+        {label}
         <CaretDownIcon />
       </button>
       {open && (
         <ul>
-          {UMRAH_DROPDOWN_LINKS.map((item, index) => (
-            <li key={item.href} className={index === 0 ? MOBILE_DIVIDER_CLASS : ''}>
-              <ExternalNavLink
+          {links.map((item, index) => (
+            <li key={item.href} className={index < links.length - 1 ? MOBILE_DIVIDER_CLASS : ''}>
+              <MenuLink
                 href={item.href}
+                onInPageClick={onInPageClick}
                 className={`${MOBILE_ROW_CLASS} border-l-8 border-transparent`}
               >
                 {item.label}
-              </ExternalNavLink>
+              </MenuLink>
             </li>
           ))}
         </ul>
@@ -266,7 +315,15 @@ function MobileUmrahItem() {
   );
 }
 
-function MobileMenu({ open }: { open: boolean }) {
+function MobileMenu({
+  open,
+  hadjLinks,
+  onInPageClick,
+}: {
+  open: boolean;
+  hadjLinks: NavLinkItem[];
+  onInPageClick: () => void;
+}) {
   if (!open) {
     return null;
   }
@@ -282,12 +339,8 @@ function MobileMenu({ open }: { open: boolean }) {
             {HOME_LINK.label}
           </ExternalNavLink>
         </li>
-        <MobileUmrahItem />
-        <li className={MOBILE_DIVIDER_CLASS}>
-          <ExternalNavLink href={HADJ_NAV_LINK.href} className={MOBILE_ROW_CLASS}>
-            {HADJ_NAV_LINK.label}
-          </ExternalNavLink>
-        </li>
+        <MobileDropdownItem label="Umrah" links={UMRAH_DROPDOWN_LINKS} />
+        <MobileDropdownItem label="Hadj" links={hadjLinks} onInPageClick={onInPageClick} />
         {SECONDARY_NAV_LINKS.map((item, index) => (
           <li key={item.href} className={index < lastIndex ? MOBILE_DIVIDER_CLASS : ''}>
             <ExternalNavLink href={item.href} className={MOBILE_ROW_CLASS}>
@@ -302,10 +355,13 @@ function MobileMenu({ open }: { open: boolean }) {
 
 export default function CelebrityHolidaysHadjHeader({
   org,
+  isHajjSeasonPage = false,
 }: {
   org: CelebrityHolidaysHadjOrgInfo;
+  isHajjSeasonPage?: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const hadjLinks = hadjDropdownLinks(isHajjSeasonPage);
 
   return (
     <header>
@@ -318,7 +374,7 @@ export default function CelebrityHolidaysHadjHeader({
           <div className="shrink-0 grow">
             <OrgLogo org={org} />
           </div>
-          <DesktopNav />
+          <DesktopNav hadjLinks={hadjLinks} />
           <div className="hidden lg:block">
             <PhonePill phone={org.phone} />
           </div>
@@ -335,7 +391,11 @@ export default function CelebrityHolidaysHadjHeader({
             )}
           </button>
         </div>
-        <MobileMenu open={menuOpen} />
+        <MobileMenu
+          open={menuOpen}
+          hadjLinks={hadjLinks}
+          onInPageClick={() => setMenuOpen(false)}
+        />
       </div>
     </header>
   );

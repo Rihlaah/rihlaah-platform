@@ -771,7 +771,16 @@ Response `200`:
     "community_url": null,
     "saudi_partner_names": ["Partner A"],
     "passport_copy_requirement": "required",
-    "photo_requirement": "required"
+    "photo_requirement": "required",
+    "features": {
+      "dates": true,
+      "other": false,
+      "updates": false,
+      "device": false,
+      "team": true,
+      "packages": true,
+      "questions": []
+    }
   },
   "content": {
     "hero_title": "Hadj 1448 met Demo Travel",
@@ -809,7 +818,50 @@ Response `200`:
     }
   ],
   "base_path": "/hadj/2027",
-  "season_url": "https://www.demotravel.nl/hadj/2027"
+  "season_url": "https://www.demotravel.nl/hadj/2027",
+  "packages": {
+    "currency": "SAR",
+    "room_types": ["4-persoons", "3-persoons", "2-persoons"],
+    "items": [
+      {
+        "id": "4a1f0f8e-0000-4000-8000-000000000201",
+        "name": "Pakket 201",
+        "category": "Premium",
+        "start_date": "2027-05-05",
+        "end_date": "2027-05-23",
+        "stays": [
+          {
+            "city": "Medina",
+            "hotel_name": "Novotel Madinah",
+            "stars": 5,
+            "image_url": null,
+            "distance_to_mosque_meters": 300,
+            "check_in_date": "2027-05-05",
+            "check_out_date": "2027-05-09"
+          }
+        ],
+        "flights": [
+          {
+            "airline": "Emirates",
+            "airline_iata": "EK",
+            "flight_price": 6208,
+            "note": null,
+            "outbound": {
+              "departure_city": "Amsterdam",
+              "departure_iata": "AMS",
+              "departure_time": "15:25",
+              "arrival_city": "Medina",
+              "arrival_iata": "MED",
+              "arrival_time": "03:00",
+              "arrival_day_offset": 1
+            },
+            "return": null,
+            "prices": { "4-persoons": 37903.18, "3-persoons": 42917.64, "2-persoons": 52936.62 }
+          }
+        ]
+      }
+    ]
+  }
 }
 ```
 
@@ -820,6 +872,21 @@ Response `200`:
   `companion_count` ≤ `max_persons - 1`. Every `season` field shown as `null` above is nullable.
 - Texts are plain text, not HTML. They may contain `[[Chip label]]` markers, which the platform page renders as a
   Nusuk button label.
+- `season.features`: the optional parts of the season page, `true` when switched on; `questions` lists the
+  optional registration questions that are asked.
+- `packages`: the Nusuk packages with their hotels, flights and prices. `null` unless
+  `season.features.packages` is on and at least one active package has a hotel or a flight; also `null` when the
+  overview cannot be read, so a site treats `null` as "show no section". All prices are in Saudi riyal.
+  - `room_types`: every room type with a price in any listed package, largest first.
+  - `items`: in the organizer's order, then by name. `id` is the only database id in this API; use it for anchors,
+    do not store it.
+  - `items[].stays`: in visiting order; hotel fields come from the platform's hotel catalogue. Dates are
+    `YYYY-MM-DD`.
+  - `items[].flights`: one per airline option. `outbound` / `return` are `null` when nothing is known. Times are
+    `HH:MM`, the clock time at the airport; `arrival_day_offset` is the number of days after departure (0 to 2).
+    `prices` has only the room types with a price.
+  - Every field that can be unknown (`category`, the dates, `stars`, `image_url`, `distance_to_mosque_meters`,
+    `airline_iata`, `flight_price`, `note` and the members of a flight way) is nullable.
 - `content.team`: shown while `season.features.team` is on; both lists are empty when nothing is filled in.
 - `steps[].place`: `organization` | `nusuk` | `wait`. `steps[].cta.target`: `photo_tool` (link to
   `{base_path}#<photo step anchor>` on the site), `status` or `url` (then `url` is set). `cta` and every field

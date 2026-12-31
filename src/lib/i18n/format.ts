@@ -66,6 +66,27 @@ export function formatCalendarDateRange(
 }
 
 /**
+ * A span of calendar dates as one phrase: "7–21 mei 2027", "5 mei – 9 juni 2027". One date when
+ * only one end is known. `impliedYear` is left out: the reader has it from a title.
+ */
+export function formatCalendarSpan(
+  span: { start: string | null; end: string | null },
+  locale: EnabledLocale,
+  impliedYear?: string | null,
+): string {
+  const [first, last = first] = [span.start, span.end]
+    .map((isoDate) => (isoDate ? calendarDateOf(isoDate) : null))
+    .filter((date) => date !== null);
+  if (!first) {
+    return '';
+  }
+  const needsYear = [first, last].some((date) => String(date.getUTCFullYear()) !== impliedYear);
+  const year = needsYear ? ('numeric' as const) : undefined;
+  const options = { day: 'numeric', month: 'long', year, timeZone: 'UTC' } as const;
+  return new Intl.DateTimeFormat(intlTagOf(locale), options).formatRange(first, last);
+}
+
+/**
  * Two already formatted dates as one range: "13-01-2027 t/m 23-01-2027". The
  * word between them comes from `common.dateRange` (`translate` is the `common`
  * translator); in Arabic each date is isolated, so the digits keep their order

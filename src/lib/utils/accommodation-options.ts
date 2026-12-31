@@ -72,6 +72,42 @@ export function hotelOptions(params: HotelOptionsParams): SelectOption[] {
   return sortOptionsAlphabetically(withCurrentValue(options, currentHotelName));
 }
 
+interface CurrentChoice {
+  id: string;
+  label: string;
+}
+
+/** Keeps what is chosen now in the list, also when the catalogue no longer offers it. */
+function withCurrentChoice(options: SelectOption[], current?: CurrentChoice): SelectOption[] {
+  const sorted = sortOptionsAlphabetically(options);
+  if (!current?.id || sorted.some((option) => option.value === current.id)) {
+    return sorted;
+  }
+  return [...sorted, { value: current.id, label: current.label }];
+}
+
+/** City select options keyed on the id, for screens that filter hotels by city. */
+export function cityIdOptions(cities: City[], current?: CurrentChoice): SelectOption[] {
+  const options = cities.map((city) => ({ value: city.id, label: city.name }));
+  return withCurrentChoice(options, current);
+}
+
+interface HotelIdOptionsParams {
+  accommodations: Accommodation[];
+  cityId: string;
+  /** The hotel the stay holds now. */
+  current?: CurrentChoice;
+}
+
+/** Hotel select options of one city, keyed on the id, for screens that store the hotel itself. */
+export function hotelIdOptions(params: HotelIdOptionsParams): SelectOption[] {
+  const { accommodations, cityId, current } = params;
+  const options = accommodations
+    .filter((accommodation) => accommodation.city_id === cityId)
+    .map((accommodation) => ({ value: accommodation.id, label: accommodation.name }));
+  return withCurrentChoice(options, current);
+}
+
 interface StayPlace {
   city: string | null | undefined;
   hotel_name: string | null | undefined;

@@ -132,6 +132,10 @@
         "label": "Begeleiders en ervaringen",
         "help": "Toont de begeleiders en ervaringen van pelgrims."
       },
+      "packages": {
+        "label": "Pakkettenoverzicht op de pagina",
+        "help": "Toont op de Hadj-pagina per pakket de hotels, vluchten en kamerprijzen. Vul die in op het tabblad Pakketten."
+      },
       "questionList": {
         "nusuk": "Staat u al op Nusuk?",
         "wheelchair": "Rolstoel nodig?",
@@ -1450,6 +1454,7 @@
       "eyebrow": "{label} · {year} AH",
       "coverAlt": "Omslagfoto",
       "register": "Aanmelden",
+      "packages": "Pakketten bekijken",
       "followChannel": "Volg ons WhatsApp-kanaal",
       "community": "WhatsApp-community",
       "webinar": "Webinar terugkijken",
@@ -2039,6 +2044,45 @@
       "keep": "Tussentijds opslaan",
       "submitHint": "Nog niet klaar? Sla tussentijds op en ga later via deze link verder. Je kunt ook indienen als nog niet alles compleet is.",
       "kept": "Je gegevens zijn bewaard, maar nog niet ingediend."
+    },
+    "packagesOverview": {
+      "title": "Hadjpakketten",
+      "intro": "Overzicht van de hotels, vluchten en kamerprijzen per Nusuk-pakket. Alle prijzen in Saoedische riyal (SAR).",
+      "roomType": "Kamertype",
+      "sortBy": "Sorteren op",
+      "sortPackage": "Pakket",
+      "sortPrice": "Prijs",
+      "package": "Pakket",
+      "period": "Periode",
+      "flight": "Vlucht",
+      "price": "Prijs (SAR)",
+      "priceFor": "Prijs {room} in SAR:",
+      "from": "vanaf",
+      "unavailable": "Niet beschikbaar",
+      "times": "Vluchttijden",
+      "outbound": "Heen",
+      "return": "Terug",
+      "to": "naar",
+      "airlinePrice": "Prijs {airline}",
+      "flightPrice": "vlucht {amount} SAR",
+      "rooms": {
+        "single": {
+          "short": "1-persoons",
+          "long": "1-persoonskamer"
+        },
+        "double": {
+          "short": "2-persoons",
+          "long": "2-persoonskamer"
+        },
+        "triple": {
+          "short": "3-persoons",
+          "long": "3-persoonskamer"
+        },
+        "quad": {
+          "short": "4-persoons",
+          "long": "4-persoonskamer"
+        }
+      }
     }
   },
   "trips": {

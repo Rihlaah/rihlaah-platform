@@ -28,6 +28,7 @@ import type {
   PublicHajjSeason,
   PublicHajjSeasonView,
 } from '@/lib/types/hajj';
+import type { HajjPackagesOverview } from '@/lib/types/hajj-packages-overview';
 
 export interface PublicSeasonViewInput {
   organization: HajjOrganizationRow;
@@ -39,6 +40,8 @@ export interface PublicSeasonViewInput {
   // The language of the default texts; Dutch without it. An organization with its own Hajj
   // template always gets Dutch, whatever is passed (card #703).
   language?: SeasonLanguage;
+  // Read by the caller; without it the page has no packages overview.
+  packages?: HajjPackagesOverview | null;
 }
 
 const NO_SETTINGS: HajjOrganizationSettingsRow = {
@@ -154,5 +157,6 @@ export function buildPublicHajjSeasonView(input: PublicSeasonViewInput): PublicH
     ),
     basePath: input.basePath,
     isPreview: input.isPreview,
+    packages: input.packages ?? null,
   };
 }
