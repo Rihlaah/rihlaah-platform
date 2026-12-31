@@ -34,7 +34,7 @@ export function PassportWarning({ prefix, stored }: PersonFieldsProps) {
   return <p className={FIELD_WARNING}>{copy('passportWarning')}</p>;
 }
 
-export function PersonRoomType({ prefix }: PersonFieldsProps) {
+function PersonRoomType({ prefix }: PersonFieldsProps) {
   const { view, form } = usePackageForm();
   const copy = useHajjPackageCopy();
   const chosen = view.packages.find((option) => option.id === view.registration.package_id);

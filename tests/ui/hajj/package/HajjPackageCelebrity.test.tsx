@@ -104,6 +104,75 @@ describe('step 1', () => {
   });
 });
 
+const box = (name: string) => screen.getAllByRole('textbox', { name })[0]!;
+const before = (first: HTMLElement, second: HTMLElement) =>
+  Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe('the details form', () => {
+  it('has the sections of the site in its order', async () => {
+    await open(detailsView());
+
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual(
+      expect.arrayContaining(['Jouw pakket', 'Je Nusuk-boeking', 'Jouw gegevens', 'Nog nodig']),
+    );
+    expect(screen.getByText(/Vul de namen in zoals in het paspoort/)).toBeInTheDocument();
+    expect(screen.getByText('Al bekend uit je vooraanmelding')).toBeInTheDocument();
+    expect(screen.getByText(/maximaal 4 MB/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bestand kiezen' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Land' })).toHaveValue('NL');
+  });
+
+  it('takes dates as dd-mm-jjjj and nationality as a word, and sends what it sent before', async () => {
+    await open(detailsView());
+    const birth = box('Geboortedatum');
+    expect(birth).toHaveAttribute('placeholder', 'dd-mm-jjjj');
+    await userEvent.clear(birth);
+    await userEvent.type(birth, '14031984');
+    expect(birth).toHaveValue('14-03-1984');
+    await userEvent.selectOptions(
+      screen.getAllByRole('combobox', { name: 'Nationaliteit' })[0]!,
+      screen.getAllByRole('option', { name: 'Marokkaanse' })[0]!,
+    );
+    await press('Tussentijds opslaan');
+
+    expect(api.bodyOf('save').main_applicant).toMatchObject({
+      date_of_birth: '1984-03-14',
+      nationality: 'MA',
+    });
+  });
+
+  it('refuses a date that does not exist', async () => {
+    await open(detailsView());
+    await userEvent.clear(box('Geboortedatum'));
+    await userEvent.type(box('Geboortedatum'), '31022000');
+    await press('Tussentijds opslaan');
+
+    expect(screen.getAllByText('Vul een bestaande datum in.').length).toBeGreaterThan(0);
+    expect(api.callsOf('save')).toHaveLength(0);
+  });
+
+  it('asks for the passport photo before the passport copy', async () => {
+    await open(detailsView());
+
+    const photo = screen.getByTestId('hajj-photo-slot-pasfoto');
+    expect(before(photo, screen.getByTestId('hajj-photo-slot-passport'))).toBe(true);
+  });
+
+  it('lists what is still needed by person', async () => {
+    await open(detailsView({ missing: [{ code: 'NUSUK_REFERENCE_MISSING' }] }));
+
+    expect(screen.getAllByText('Pakket en Nusuk')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('Nusuk-boekingsnummer').length).toBeGreaterThan(1);
+    expect(screen.getAllByText('Deze lijst wordt bijgewerkt als je opslaat.')[0]).toBeVisible();
+  });
+
+  it('has "Annuleren" only when there is a screen to go back to', async () => {
+    await open(detailsView());
+    expect(screen.queryByRole('button', { name: 'Annuleren' })).not.toBeInTheDocument();
+  });
+});
+
 describe('the other screens', () => {
   it('says which trip the registration became', async () => {
     const view = convertedView();

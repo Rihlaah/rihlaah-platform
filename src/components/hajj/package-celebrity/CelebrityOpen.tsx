@@ -5,8 +5,8 @@ import { useState } from 'react';
 import { CH_BADGE, CH_TITLE } from '@/lib/utils/celebrity-package-styles';
 import { useHajjPackageCopy } from '@/hooks/useHajjPackageCopy';
 
-import PackageDetailsStep from '../package/PackageDetailsStep';
 import CelebrityCheckStep from './CelebrityCheckStep';
+import CelebrityDetails from './CelebrityDetails';
 import CelebrityNowOrLater from './CelebrityNowOrLater';
 import CelebrityNumber from './CelebrityNumber';
 
@@ -62,7 +62,7 @@ export default function CelebrityOpen(props: PackageStepProps) {
   return (
     <div className="flex flex-col gap-8">
       <CelebrityHead view={props.view} />
-      <PackageDetailsStep {...props} onBack={onBack} />
+      <CelebrityDetails {...props} onBack={onBack} />
     </div>
   );
 }

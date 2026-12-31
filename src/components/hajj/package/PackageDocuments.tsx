@@ -18,7 +18,7 @@ import { usePackageForm } from '@/hooks/useHajjPackageForm';
 
 import type { HajjPackagePerson } from '@/lib/services/hajj-package/package-types';
 
-interface PackageDocumentsProps {
+export interface PackageDocumentsProps {
   /** "main_applicant" or "companions.N". */
   prefix: string;
   /** The folder of this person's files: the person id, or the key of a new traveller. */
