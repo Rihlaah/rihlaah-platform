@@ -3,7 +3,7 @@
 // The state of the registration form in the hero card: typed answers (kept on this device until they
 // are sent), errors, the open part and the photos that were uploaded.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { clearDevicePhotos, saveDevicePhoto } from '@/lib/hajj-photo/device-photo-store';
@@ -27,9 +27,14 @@ import {
   toPayload,
   withWhoDefault,
 } from '@/lib/services/hajj-demo-travel/hajj-form-values';
+import { hajjPotentialStorageKey } from '@/lib/services/hajj-potential-capture/potential-token-store';
 
+import { usePhotoBlock } from './hajj-photo/usePhotoBlock';
+import { useUnsavedPhotos } from './hajj-photo/useUnsavedPhotos';
 import { scrollToElement } from './useHajjGuide';
+import { useHajjPotentialSender } from './useHajjPotentialSender';
 
+import type { PhotoToolStep } from './hajj-photo/useNusukPhotoFlow';
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
 import type { DeviceRegistration } from '@/lib/services/hajj/guide-state';
 import type {
@@ -42,6 +47,7 @@ const PHOTOS_EXPIRED =
   'Uw ingevulde gegevens staan nog klaar, maar uw foto’s waren verlopen. Voeg ze opnieuw toe.';
 const NO_PHOTOS = { photo_path: null, passport_path: null };
 const ALL_FIELDS = Object.keys(EMPTY_FORM) as HajjFieldKey[];
+const PHOTO_FIELDS: HajjFieldKey[] = ['photo_path', 'passport_path'];
 
 export interface SentRegistration {
   /** The traveller, when somebody else sent the registration. */
@@ -88,7 +94,7 @@ function useStoredValues(data: HajjPageData) {
     }
   }, [isRestored, storageKey, values]);
 
-  return [values, setValues] as const;
+  return { stored: values, setValues, isRestored };
 }
 
 function sentRegistrationOf(values: HajjFormValues, data: HajjPageData): SentRegistration {
@@ -102,7 +108,7 @@ function sentRegistrationOf(values: HajjFormValues, data: HajjPageData): SentReg
 
 /** The answers with their errors. */
 function useAnswers(data: HajjPageData, isAnother: boolean) {
-  const [stored, setValues] = useStoredValues(data);
+  const { stored, setValues, isRestored } = useStoredValues(data);
   const values = withWhoDefault(stored, isAnother);
   const [errors, setErrors] = useState<HajjFormErrors>({});
 
@@ -124,13 +130,13 @@ function useAnswers(data: HajjPageData, isAnother: boolean) {
       validate([field]);
     }
   };
-  return { values, setValues, errors, setErrors, validate, change, leave };
+  return { values, setValues, isRestored, errors, setErrors, validate, change, leave };
 }
 
 type Answers = ReturnType<typeof useAnswers>;
 
 /** Which of the three parts is open. */
-function useParts({ validate }: Answers) {
+function useParts({ validate }: Answers, openPhotos: () => void) {
   const [part, setPartState] = useState<HajjFormPart>(0);
   const setPart = (next: HajjFormPart) => {
     flushSync(() => setPartState(next));
@@ -140,6 +146,9 @@ function useParts({ validate }: Answers) {
     }
   };
   const showProblem = (field: HajjFieldKey) => {
+    if (PHOTO_FIELDS.includes(field)) {
+      openPhotos();
+    }
     setPart(partOf(field));
     focusField(field);
   };
@@ -231,31 +240,142 @@ interface HajjFormOptions {
   onRegistered: (registration: DeviceRegistration) => void;
 }
 
+/** Card #860: what the visitor typed so far, on the server. */
+function usePotential({ data, transport }: HajjFormOptions, answers: Answers) {
+  const [website, setWebsite] = useState('');
+  const { savePotential, beaconPotential } = transport;
+  const isSaved = data.state === 'open' && !data.isPreview;
+  const potentialTransport = useMemo(
+    () => (savePotential && isSaved ? { save: savePotential, beacon: beaconPotential } : null),
+    [savePotential, beaconPotential, isSaved],
+  );
+  const potential = useHajjPotentialSender({
+    storageKey: hajjPotentialStorageKey(data.orgSlug, data.seasonSlug),
+    transport: potentialTransport,
+    registration: toPayload(answers.values, data, website),
+    isRestored: answers.isRestored,
+  });
+  return { potential, setWebsite };
+}
+
+type Potential = ReturnType<typeof usePotential>['potential'];
+
+/** Sends the registration; saves of the potential wait for the answer. */
+async function sendRegistration(
+  transport: HajjTransport,
+  potential: Potential,
+  payload: Record<string, unknown>,
+) {
+  potential?.pause();
+  const token = potential?.token;
+  const result = await transport.submit({ ...payload, ...(token && { potential_token: token }) });
+  if (result.ok) {
+    potential?.finish();
+  } else {
+    potential?.resume();
+  }
+  return result;
+}
+
+interface SubmitParts {
+  answers: Answers;
+  photos: PhotoSection;
+  parts: ReturnType<typeof useParts>;
+  potential: Potential;
+}
+
+/** The block with the optional photos (card #861) and the question about an unsaved one. */
+function usePhotoSection(answers: Answers) {
+  const { values, errors, isRestored } = answers;
+  const [isExpired, setIsExpired] = useState(false);
+  const [refusals, setRefusals] = useState(0);
+  const block = usePhotoBlock({
+    isRestored,
+    hasRestoredPhoto:
+      !!(values.photo_path || values.passport_path) || unsentPhotosOf(values).length > 0,
+    needsAttention: !!(errors.photo_path || errors.passport_path) || isExpired,
+    attempt: refusals,
+  });
+  const unsaved = useUnsavedPhotos();
+  const { noteStep } = unsaved;
+  const photoSteps = useMemo(
+    () => ({
+      pasfoto: (step: PhotoToolStep) => noteStep('pasfoto', step),
+      passport: (step: PhotoToolStep) => noteStep('passport', step),
+    }),
+    [noteStep],
+  );
+  const noteExpired = () => {
+    setIsExpired(true);
+    setRefusals((count) => count + 1);
+  };
+  return { block, unsaved, photoSteps, noteExpired };
+}
+
+type PhotoSection = ReturnType<typeof usePhotoSection>;
+
+/** The open question about a photo that was not saved, and its two answers. */
+function unsavedQuestion(
+  { block, unsaved }: PhotoSection,
+  setPart: (next: HajjFormPart) => void,
+  send: (website: string) => unknown,
+) {
+  const kind = unsaved.askedFor;
+  if (!kind) {
+    return null;
+  }
+  return {
+    back: () => {
+      setPart(1);
+      block.open();
+      unsaved.close();
+      const slot = document.getElementById(`f-${PATH_FIELD[kind]}`);
+      scrollToElement(slot, 'center');
+      slot?.focus({ preventScroll: true });
+    },
+    send: (website: string) => {
+      unsaved.close();
+      void send(website);
+    },
+  };
+}
+
+/** Puts a refusal of the server where the visitor can fix it. */
+function showRefusal(
+  failure: HajjFailure,
+  { transport, answers, photos, parts }: SubmitParts & { transport: HajjTransport },
+  setNotice: (notice: string) => void,
+) {
+  transport.track?.('submit_error', { target: failure.code ?? 'server' });
+  if (failure.code === 'DRAFT_EXPIRED') {
+    answers.setValues((current) => ({ ...current, ...NO_PHOTOS }));
+    setNotice(PHOTOS_EXPIRED);
+    photos.noteExpired();
+    return parts.setPart(1);
+  }
+  const refused = toFormErrors(failure.fields ?? {});
+  const field = ALL_FIELDS.find((name) => refused[name]);
+  if (!field) {
+    return setNotice(failure.message);
+  }
+  answers.setErrors((current) => ({ ...current, ...refused }));
+  return parts.showProblem(field);
+}
+
 /** Sends the registration and puts every refusal where the visitor can fix it. */
-function useSubmit(options: HajjFormOptions, answers: Answers, parts: ReturnType<typeof useParts>) {
+function useSubmit(options: HajjFormOptions, context: SubmitParts) {
+  const { answers, photos, parts, potential } = context;
   const { data, transport, onRegistered } = options;
-  const { values, setValues, setErrors, validate } = answers;
+  const { values, setValues, validate } = answers;
   const [notice, setNotice] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [sent, setSent] = useState<SentRegistration | null>(null);
 
-  const refuse = (failure: HajjFailure) => {
-    transport.track?.('submit_error', { target: failure.code ?? 'server' });
-    if (failure.code === 'DRAFT_EXPIRED') {
-      setValues((current) => ({ ...current, ...NO_PHOTOS }));
-      setNotice(PHOTOS_EXPIRED);
-      return parts.setPart(1);
-    }
-    const refused = toFormErrors(failure.fields ?? {});
-    const field = ALL_FIELDS.find((name) => refused[name]);
-    if (!field) {
-      return setNotice(failure.message);
-    }
-    setErrors((current) => ({ ...current, ...refused }));
-    return parts.showProblem(field);
-  };
+  const refuse = (failure: HajjFailure) =>
+    showRefusal(failure, { ...context, transport }, setNotice);
 
-  const submit = async (website: string) => {
+  // `isConfirmed`: the visitor chose to send without the photo they have not saved (card #861).
+  const submit = async (website: string, isConfirmed = false) => {
     setNotice(null);
     if (parts.part < 2) {
       return parts.nextPart();
@@ -264,9 +384,13 @@ function useSubmit(options: HajjFormOptions, answers: Answers, parts: ReturnType
     if (problem) {
       return parts.showProblem(problem);
     }
+    if (!isConfirmed && photos.unsaved.ask(values)) {
+      return;
+    }
     setIsSending(true);
     transport.track?.('submit_attempt');
-    const result = await transport.submit(toPayload(values, data, website));
+    const payload = toPayload(values, data, website);
+    const result = await sendRegistration(transport, potential, payload);
     setIsSending(false);
     if (!result.ok) {
       return refuse(result);
@@ -275,9 +399,8 @@ function useSubmit(options: HajjFormOptions, answers: Answers, parts: ReturnType
     const missingPhotos = unsentPhotosOf(values);
     setValues(EMPTY_FORM);
     parts.setPartState(0);
-    const { registrationNumber } = result;
     return onRegistered({
-      registrationNumber,
+      registrationNumber: result.registrationNumber,
       companionCount: values.mates,
       ...(missingPhotos.length ? { missingPhotos } : {}),
     });
@@ -288,17 +411,23 @@ function useSubmit(options: HajjFormOptions, answers: Answers, parts: ReturnType
 export function useHajjForm(options: HajjFormOptions) {
   const { isAnother, onRegistered } = options;
   const answers = useAnswers(options.data, isAnother);
-  const parts = useParts(answers);
+  const photoSection = usePhotoSection(answers);
+  const parts = useParts(answers, photoSection.block.open);
   const copies = usePhotoCopies(options.data, isAnother);
   const takePhoto = usePhotoUpload(options.transport, answers, copies);
   const finish: HajjFormOptions['onRegistered'] = (registration) => {
     copies.forget();
     onRegistered(registration);
   };
-  const { setNotice, ...sending } = useSubmit({ ...options, onRegistered: finish }, answers, parts);
+  const { potential, setWebsite } = usePotential(options, answers);
+  const { setNotice, ...sending } = useSubmit(
+    { ...options, onRegistered: finish },
+    { answers, photos: photoSection, parts, potential },
+  );
 
   const wipe = async () => {
     answers.setValues(EMPTY_FORM);
+    potential?.erase();
     answers.setErrors({});
     setNotice(null);
     parts.setPartState(0);
@@ -308,7 +437,27 @@ export function useHajjForm(options: HajjFormOptions) {
   const { part, setPart, nextPart } = parts;
   const { visitFiles } = copies;
   const photos = { isAnother, visitFiles, takePhoto, wipe };
-  return { values, errors, change, leave, part, setPart, nextPart, ...photos, ...sending };
+  const leaveField = () => potential?.flush();
+  const saving = { setWebsite, leaveField };
+  const question = unsavedQuestion(photoSection, setPart, (website) =>
+    sending.submit(website, true),
+  );
+  const { block: photoBlock, photoSteps } = photoSection;
+  return {
+    values,
+    errors,
+    change,
+    leave,
+    part,
+    setPart,
+    nextPart,
+    ...photos,
+    ...sending,
+    ...saving,
+    photoBlock,
+    photoSteps,
+    question,
+  };
 }
 
 export type HajjFormController = ReturnType<typeof useHajjForm>;

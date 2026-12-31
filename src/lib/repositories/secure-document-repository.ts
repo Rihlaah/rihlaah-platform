@@ -11,8 +11,9 @@
 
 import { withFunctionRegion } from '@/lib/supabase/function-region';
 
-export type SecureDocumentSource = 'pilgrim_documents' | 'guide_documents' | 'hajj_registrations';
-/** Which file of a Hajj registration's main booker (card #683). */
+export type SecureDocumentSource =
+  'pilgrim_documents' | 'guide_documents' | 'hajj_registrations' | 'hajj_potentials';
+/** Which file of a Hajj registration's main booker (card #683) or of a potential (card #860). */
 export type HajjDocumentKind = 'passport' | 'photo' | 'nusuk_confirmation';
 export type SecureDocumentBucket = 'pilgrim-documents' | 'guide-documents';
 
@@ -128,7 +129,7 @@ export function parseContentDispositionFilename(header: string | null): string {
 export interface ViewDocumentParams {
   source: SecureDocumentSource;
   documentId: string;
-  /** Required for `hajj_registrations`: which of its documents. */
+  /** Required for `hajj_registrations` and `hajj_potentials`: which of its documents. */
   documentKind?: HajjDocumentKind;
   /** Only for `hajj_registrations`: a traveller; the main applicant when left out. */
   personId?: string;

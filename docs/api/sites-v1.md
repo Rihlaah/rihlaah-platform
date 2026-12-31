@@ -712,6 +712,7 @@ the season is matched by its **exact** slug within that organisation (old slugs 
 | `POST /hajj/seasons/{seasonSlug}/drafts/{draftId}/upload` | 60 |
 | `POST /hajj/seasons/{seasonSlug}/registrations` | 5 |
 | `POST /hajj/seasons/{seasonSlug}/events` | 3000 |
+| `POST /hajj/seasons/{seasonSlug}/potentials` | 600 saves, of which 20 may start a new entry |
 | `POST /hajj/seasons/{seasonSlug}/progress-link` | 5 |
 | `POST /hajj/seasons/{seasonSlug}/price-updates` | 5 |
 | `GET` Hajj endpoints | no per-visitor limit |
@@ -914,6 +915,7 @@ Request:
 | `consent` | must be `true` |
 | `draft_id`, `draft_token` | the draft of the uploads (required when a path is sent). A draft of another season or organisation: `404 NOT_FOUND` |
 | `website` | honeypot: render it as a hidden field and send what the visitor's browser sent. Non-empty → a fake `201` with a made-up number; nothing is stored or mailed. Checked before the registration window |
+| `potential_token` | optional: the token of the half-filled form (see `/potentials` below). The entry leaves the organiser's list of potentials; a wrong or unknown token never refuses the registration |
 | `base_url` | optional (§11): the season page on the site. The confirmation mail's "next step" link goes to `{base_url}#stap-2-documenten-klaarzetten`. Without it the link goes to the platform's own season page |
 
 Unknown fields are ignored (as on the public route).
@@ -928,6 +930,40 @@ The visitor gets the confirmation mail and the organiser a dashboard alert; a fa
 
 Errors: `400 VALIDATION_FAILED` (`base_url`), `404 NOT_FOUND`, `422 CLOSED`, `422 INVALID` + `fields` (one sentence
 per wrong field, in the request language), `422 DRAFT_EXPIRED`, `409 DUPLICATE`, `429`, `500 INTERNAL`.
+
+### `POST /hajj/seasons/{seasonSlug}/potentials`
+
+What a visitor typed in the Hajj form before sending it (card #860), for the organiser's list of potentials. One
+browser is one entry: the site's page makes a random token and sends the **whole form** with it after each pause.
+
+```json
+{
+  "token": "<48 lowercase hex characters>",
+  "revision": 1767132000000,
+  "fields": { "first_name": "Anass", "companion_count": 2 },
+  "photo_path": "drafts/hajj/7d0f3c1e-…/0/pasfoto_1765900000000.png",
+  "passport_path": null,
+  "draft_id": "7d0f3c1e-1b2a-4c3d-8e9f-0a1b2c3d4e5f",
+  "draft_token": "<48 lowercase hex characters>",
+  "website": ""
+}
+```
+
+| Field | Rules |
+|---|---|
+| `token` | made by the browser, 48 lowercase hex characters (24 random bytes), one per season, kept until the form is sent or cleared |
+| `revision` | a whole number that rises with every save of this token: `max(last + 1, Date.now())`. A lower or equal one is ignored |
+| `fields` | the field names of the registration (§16), all optional. A text that is too long is cut; a value of a wrong type and an unknown name are dropped; the rest is saved |
+| `photo_path`, `passport_path`, `draft_id`, `draft_token` | the uploads (§14, §15). Add the draft on the site server when a path is sent. Without a valid draft the text is saved and the stored photos stay as they are |
+| `website` | the honeypot of §16. Non-empty: `204`, nothing is stored |
+
+`{ "token": "…", "erase": true }` deletes the entry; so does a save without a filled-in field or photo. Erasing also
+works after the registration closed.
+
+The body is read as JSON whatever its `Content-Type` is, so a site may pass on a `navigator.sendBeacon` body.
+Response `204` without a body, also when the save was old or the token already became a registration. Errors:
+`404 NOT_FOUND`, `422 CLOSED`, `400 INVALID`, `429` with `Retry-After`, `500 INTERNAL`. On `404` and `422` the page
+stops saving; on `429` it waits. An entry is deleted 90 days after its last activity.
 
 ## 17. `POST /hajj/seasons/{seasonSlug}/events`
 
@@ -1344,8 +1380,8 @@ removed; use `report` first and leave `package_id` out.
   "room_type": "4-persoons",
   "nusuk_reference": "NSK-55012",
   "nusuk_confirmation_path": "0c8b1f62-3f43-4e0e-8d0e-2a4a4f9e7a11/nusuk_confirmation_1799000000000.pdf",
-  "main_applicant": { "date_of_birth": "1980-03-02", "nationality": "NL", "passport_expiry_date": "2031-08-02",
-                      "nusuk_account_email": "yusuf@example.com", "room_type": null },
+  "main_applicant": { "passport_number": "NX0000001", "date_of_birth": "1980-03-02", "nationality": "NL",
+                      "passport_expiry_date": "2031-08-02", "nusuk_account_email": "yusuf@example.com", "room_type": null },
   "address": { "street": "Voorbeeldstraat", "house_number": "8", "postal_code": "1012 AB", "city": "Amsterdam",
                "country_code": "NL" },
   "emergency": { "name": "Karim El Amrani", "phone": "0698765432", "relationship": "Broer" },
@@ -1371,7 +1407,8 @@ removed; use `report` first and leave `package_id` out.
 | `companions[].first_name`, `last_name`, `gender`, `passport_number` | required when handing in, empty or left out with `"submit": false`. Passport number: 5–20 letters and digits (spaces are removed) |
 | `companions[].email` | leave it out or empty for a child or an elderly person without own e-mail. **Never copy the main applicant's** |
 | `companions[].phone` | may be empty |
-| `main_applicant` | only `date_of_birth`, `nationality`, `passport_expiry_date`, `nusuk_account_email`, `room_type`, `passport_path`, `photo_path`. Name, gender, passport number, e-mail and phone of the main applicant cannot be changed here |
+| `main_applicant` | only `passport_number`, `date_of_birth`, `nationality`, `passport_expiry_date`, `nusuk_account_email`, `room_type`, `passport_path`, `photo_path`. Name, gender, e-mail and phone of the main applicant cannot be changed here |
+| `main_applicant.passport_number` | can be `null` in the answer: the organisation may register someone before the number is known. Show it as a field, filled with what is known. Sent when handing in, it must be a passport number; with `"submit": false` it may be empty |
 | dates | `YYYY-MM-DD` |
 | `room_type` | one for everybody: `room_type`, and `room_type: null` on the persons. Per person: `room_type: null` and one on `main_applicant` and each companion. Every value must be offered by the package |
 | `…_path` | a reference answered by `upload` |
@@ -1382,7 +1419,8 @@ address for an adult traveller, or an explicit "no own e-mail address" choice, a
 without one.
 
 **Keep or clear:** a field that is left out keeps its stored value; `null` or `""` clears it. A file is never cleared:
-leaving its reference out (or sending `""`) keeps the stored file.
+leaving its reference out (or sending `""`) keeps the stored file. A stored passport number of the main applicant is
+never cleared either.
 
 `400 VALIDATION_FAILED` `details[].path`: a body path (`companions.0.first_name`, `main_applicant.date_of_birth`), or
 for checks against the stored data `package_id` (no longer offered), `room_type` (not part of the package),

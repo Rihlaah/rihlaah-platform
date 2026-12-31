@@ -31,7 +31,22 @@ interface PhotoChooseStepProps {
   error: string | null;
   isBusy: boolean;
   onPick: (file: File) => void;
+  /** Card #861: inside the photo block of the registration form (HajjPhotoTool). */
+  isEmbedded?: boolean;
 }
+
+// Side by side in the block, both "Foto kiezen" buttons are outlined and sit at the bottom of their
+// card, so they line up whatever the texts above them need; the camera button goes under it.
+const EMBEDDED_LAYOUT = {
+  step: 'flex flex-1 flex-col gap-4',
+  actions: 'mt-auto flex flex-col items-start gap-3',
+  pick: SECONDARY_BUTTON,
+};
+const LAYOUT = {
+  step: 'flex flex-col gap-4',
+  actions: 'flex flex-wrap gap-3',
+  pick: PRIMARY_BUTTON,
+};
 
 function PhotoGuidance({ kind }: { kind: NusukPhotoKind }) {
   const copy = usePhotoCopy();
@@ -50,18 +65,20 @@ function PhotoGuidance({ kind }: { kind: NusukPhotoKind }) {
   );
 }
 
-export default function PhotoChooseStep({ kind, error, isBusy, onPick }: PhotoChooseStepProps) {
+export default function PhotoChooseStep(props: PhotoChooseStepProps) {
+  const { kind, error, isBusy, onPick } = props;
+  const layout = props.isEmbedded ? EMBEDDED_LAYOUT : LAYOUT;
   const pickInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const copy = usePhotoCopy();
   const translate = usePhotoCopy();
   return (
-    <div className="flex flex-col gap-4">
+    <div className={layout.step}>
       <PhotoGuidance kind={kind} />
-      <div className="flex flex-wrap gap-3">
+      <div className={layout.actions}>
         <button
           type="button"
-          className={PRIMARY_BUTTON}
+          className={layout.pick}
           disabled={isBusy}
           onClick={() => pickInput.current?.click()}
         >

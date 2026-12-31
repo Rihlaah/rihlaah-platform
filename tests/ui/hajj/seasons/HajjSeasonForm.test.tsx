@@ -62,6 +62,20 @@ describe('HajjSeasonForm', () => {
     expect(screen.queryByLabelText(/slug|status|leeftijd/i)).toBeNull();
   });
 
+  // Card #861: a photo can no longer be required.
+  it('offers only optional or not asked for the two documents, optional by default', () => {
+    renderForm();
+
+    for (const label of ['Paspoortkopie', 'Pasfoto']) {
+      const select = screen.getByLabelText<HTMLSelectElement>(label);
+      expect([...select.options].map((option) => option.textContent)).toEqual([
+        'Optioneel',
+        'Niet vragen',
+      ]);
+      expect(select.value).toBe('optional');
+    }
+  });
+
   it('shows the name as the public page will show it, with the month', () => {
     renderForm();
 
@@ -78,20 +92,6 @@ describe('HajjSeasonForm', () => {
     renderForm();
 
     expect(screen.getByText(/hoofdboeker telt mee/i)).toBeInTheDocument();
-  });
-
-  it('offers verplicht, optioneel and niet vragen for the documents', () => {
-    renderForm();
-
-    const options = screen.getAllByRole('option', { name: /Verplicht|Optioneel|Niet vragen/ });
-    expect(options.map((option) => option.textContent)).toEqual([
-      'Verplicht',
-      'Optioneel',
-      'Niet vragen',
-      'Verplicht',
-      'Optioneel',
-      'Niet vragen',
-    ]);
   });
 
   it('stops a wrong form and shows the Dutch message next to the field', async () => {

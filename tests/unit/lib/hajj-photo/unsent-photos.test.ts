@@ -17,8 +17,8 @@ import { hajjShortPayload } from '../../../stubs/hajj-registration-payload';
 
 const RULES: HajjRegistrationRules = {
   maxPersons: 10,
-  photoRequirement: 'required',
-  passportCopyRequirement: 'required',
+  photoRequirement: 'optional',
+  passportCopyRequirement: 'optional',
 };
 const NO_PHOTOS = { photo_path: null, passport_path: null };
 
@@ -28,25 +28,15 @@ function refusedFields(body: Record<string, unknown>): string[] {
 }
 
 describe('a registration without a photo', () => {
-  it('is refused for a slot the visitor left empty', () => {
-    expect(refusedFields(hajjShortPayload(NO_PHOTOS))).toEqual(['photo_path', 'passport_path']);
-  });
-
-  it('is accepted only for the photo that is named as failed', () => {
-    const body = hajjShortPayload({ ...NO_PHOTOS, photos_failed: ['photo_path'] });
-    expect(refusedFields(body)).toEqual(['passport_path']);
-    expect(
-      refusedFields(
-        hajjShortPayload({ ...NO_PHOTOS, photos_failed: ['photo_path', 'passport_path'] }),
-      ),
-    ).toEqual([]);
+  it('is accepted for slots the visitor left empty', () => {
+    expect(refusedFields(hajjShortPayload(NO_PHOTOS))).toEqual([]);
   });
 
   it('refuses a field name that is not a photo', () => {
     expect(refusedFields(hajjShortPayload({ photos_failed: ['consent'] }))).not.toEqual([]);
   });
 
-  it('counts a named photo as waived only when it is required and still missing', () => {
+  it('counts a named photo as waived only when it is asked and still missing', () => {
     const input = {
       companion_count: 0,
       photo_path: null,
@@ -54,7 +44,11 @@ describe('a registration without a photo', () => {
       photos_failed: ['photo_path', 'passport_path'] as ('photo_path' | 'passport_path')[],
     };
     expect(waivedPhotosOf(input, RULES)).toEqual(['photo_path']);
-    expect(waivedPhotosOf(input, { ...RULES, photoRequirement: 'optional' })).toEqual([]);
+    expect(waivedPhotosOf(input, { ...RULES, photoRequirement: 'hidden' })).toEqual([]);
+  });
+
+  it('counts no empty slot as waived', () => {
+    expect(waivedPhotosOf({ companion_count: 0, ...NO_PHOTOS }, RULES)).toEqual([]);
   });
 });
 

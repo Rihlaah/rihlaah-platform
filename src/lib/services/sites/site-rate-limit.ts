@@ -28,6 +28,8 @@ export const SITE_RATE_LIMITS = {
   hajjDrafts: { name: 'hajj-drafts', limit: 20 },
   hajjUpload: { name: 'hajj-upload', limit: 60 },
   hajjRegistrations: { name: 'hajj-registrations', limit: 5 },
+  hajjPotentials: { name: 'hajj-potentials', limit: 600 },
+  hajjPotentialsNew: { name: 'hajj-potentials-new', limit: 20 },
   hajjProgressLink: { name: 'hajj-progress-link', limit: 5 },
   hajjPriceUpdates: { name: 'hajj-price-updates', limit: 5 },
   hajjPackageOpen: { name: 'hajj-package-open', limit: 60 },

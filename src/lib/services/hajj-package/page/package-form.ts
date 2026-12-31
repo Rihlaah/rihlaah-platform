@@ -38,6 +38,7 @@ export interface PackagePersonFields extends Fields<typeof PERSON_FIELDS> {
 }
 
 export interface PackageMainFields extends PackagePersonFields {
+  passport_number: string;
   nusuk_account_email: string;
 }
 
@@ -167,6 +168,7 @@ export function packageFormOf(view: HajjPackageOpenView): PackageForm {
     nusuk_confirmation_path: '',
     main_applicant: {
       ...personFields(main ?? {}),
+      passport_number: main?.passport_number ?? '',
       nusuk_account_email: main?.nusuk_account_email ?? '',
     },
     address: { ...address, country_code: address.country_code || DEFAULT_COUNTRY },

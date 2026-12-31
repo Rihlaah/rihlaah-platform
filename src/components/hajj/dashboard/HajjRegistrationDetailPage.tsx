@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { HajjDashboardHttpError } from '@/lib/repositories/hajj-dashboard-http-error';
 import { buildHajjListHref } from '@/lib/utils/hajj-dashboard-paths';
+import HajjPotentialCommentsBlock from '@/components/hajj/potentials/HajjPotentialCommentsBlock';
 import HajjRegistrationEditor from '@/components/hajj/registration-edit/HajjRegistrationEditor';
 import HajjStatusPanel from '@/components/hajj/registration-status/HajjStatusPanel';
 import { useHajjRegistration } from '@/hooks/queries/useHajjDashboard';
@@ -67,6 +68,7 @@ export default function HajjRegistrationDetailPage({
         <HajjRegistrationFacts registration={data} />
         <HajjRegistrationEditor key={data.id} registration={data} />
         <HajjDocumentsBlock registration={data} />
+        <HajjPotentialCommentsBlock comments={data.potentialComments} />
       </div>
     </Shell>
   );

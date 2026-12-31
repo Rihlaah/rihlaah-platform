@@ -77,9 +77,12 @@ function hasOneMainApplicantFirst(persons: Person[]): boolean {
   return persons.every((person, index) => person.isMainApplicant === (index === 0));
 }
 
-const MAIN_APPLICANT_FIELDS = ['firstName', 'lastName', 'gender', 'passportNumber'] as const;
+const MAIN_APPLICANT_FIELDS = ['firstName', 'lastName', 'gender'] as const;
 
-/** Card #764: only a companion may still be unknown. */
+/**
+ * Card #764: only a companion may still be unknown. Card #860: the passport number may follow later;
+ * the database refuses to empty a stored one.
+ */
 function requireMainApplicant(persons: Person[], context: z.RefinementCtx): void {
   for (const field of MAIN_APPLICANT_FIELDS) {
     if (!persons[0]?.[field]) {

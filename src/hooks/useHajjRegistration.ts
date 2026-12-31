@@ -5,6 +5,8 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { trackGaEvent } from '@/lib/analytics/ga';
 import { unsentPhotosOf } from '@/lib/hajj-photo/unsent-photos';
 import { trackHajjEvent } from '@/lib/services/hajj-analytics/hajj-tracker';
+import { hajjPotentialStorageKey } from '@/lib/services/hajj-potential-capture/potential-token-store';
+import { createPotentialTransport } from '@/lib/services/hajj-potential-capture/potential-transport';
 import { hajjApiBasePath } from '@/lib/services/hajj-registration-form/registration-api-client';
 import {
   type HajjRegistrationFormConfig,
@@ -14,6 +16,7 @@ import {
   clampCompanionCount,
   type EditableField,
   type HajjRegistrationForm,
+  toRegistrationPayload,
   withAnswer,
   withField,
   withOnlyOwnDraftDocuments,
@@ -27,7 +30,9 @@ import {
 } from '@/lib/services/hajj-registration-form/registration-form-validation';
 import { maxCompanionsOf } from '@/lib/validations/hajj-registration-rules';
 
+import { useUnsavedPhotos } from './hajj-photo/useUnsavedPhotos';
 import { useHajjDocumentUpload } from './useHajjDocumentUpload';
+import { useHajjPotentialSender } from './useHajjPotentialSender';
 import { type HajjRegistrationFormState } from './useHajjRegistrationForm';
 import { useHajjRegistrationSubmit } from './useHajjRegistrationSubmit';
 
@@ -178,6 +183,58 @@ function useSubmitTarget(
   );
 }
 
+/** Card #860: what the visitor typed so far, on the server. Null in a preview or a closed season. */
+function usePotential(
+  config: HajjRegistrationFormConfig,
+  form: HajjRegistrationForm,
+  { honeypot, isRestored }: { honeypot: string; isRestored: boolean },
+) {
+  const { orgSlug, seasonSlug, isOpen, isPreview } = config;
+  const transport = useMemo(
+    () =>
+      isOpen && !isPreview
+        ? createPotentialTransport(`${hajjApiBasePath(orgSlug, seasonSlug)}/potentials`)
+        : null,
+    [orgSlug, seasonSlug, isOpen, isPreview],
+  );
+  return useHajjPotentialSender({
+    storageKey: hajjPotentialStorageKey(orgSlug, seasonSlug),
+    transport,
+    registration: toRegistrationPayload(form, honeypot, config),
+    isRestored,
+  });
+}
+
+type Potential = ReturnType<typeof usePotential>;
+
+/** Sends the registration; saves of the potential wait for the answer. */
+function useSend(
+  { config, state, onRegistered, honeypot }: HajjRegistrationInput,
+  potential: Potential,
+) {
+  const finish = useCallback(
+    (registration: DeviceRegistration) => {
+      potential?.finish();
+      onRegistered(registration);
+    },
+    [potential, onRegistered],
+  );
+  const submission = useHajjRegistrationSubmit(useSubmitTarget(config, state, finish));
+  const { submit } = submission;
+  const send = useCallback(
+    async (form: HajjRegistrationForm) => {
+      potential?.pause();
+      const failure = await submit(form, honeypot, potential?.token ?? null);
+      if (failure) {
+        potential?.resume();
+      }
+      return failure;
+    },
+    [honeypot, potential, submit],
+  );
+  return { submission, send };
+}
+
 function useFormErrors() {
   const [errors, setErrorState] = useState<FieldErrors>({});
   // Counts the sends that ended in field errors: each one moves the focus to the summary again.
@@ -198,30 +255,27 @@ interface HajjRegistrationInput {
   translate: Translate;
   // "Nog iemand aanmelden": the person is not preselected.
   isAnother: boolean;
+  // The hidden `website` field.
+  honeypot: string;
 }
 
-export function useHajjRegistration({
-  config,
-  state,
-  onRegistered,
-  translate,
-  isAnother,
-}: HajjRegistrationInput) {
-  const { update } = state;
-  const form = withRegisteredForDefault(state.form, isAnother);
-  const { errors, failedAttempts, setErrors, showErrors } = useFormErrors();
-  const setField = useFieldSetter(config, update, setErrors);
-  const setAnswer = useAnswerSetter(config, update, setErrors);
-  const uploads = useHajjDocumentUpload({
-    apiBase: hajjApiBasePath(config.orgSlug, config.seasonSlug),
-    form,
-    update,
-  });
-  const submission = useHajjRegistrationSubmit(useSubmitTarget(config, state, onRegistered));
-  const showRefused = useRefusedFields(update, showErrors);
+interface CheckedSubmitInput {
+  config: HajjRegistrationFormConfig;
+  form: HajjRegistrationForm;
+  translate: Translate;
+  update: HajjRegistrationFormState['update'];
+  showErrors: (found: FieldErrors) => void;
+  showRefused: (fields: Record<string, string>) => void;
+  send: ReturnType<typeof useSend>['send'];
+  askAboutUnsaved: (form: HajjRegistrationForm) => boolean;
+}
 
-  const submit = useCallback(
-    async (honeypot: string) => {
+/** Checks the form and sends it. */
+function useCheckedSubmit(input: CheckedSubmitInput) {
+  const { config, form, translate, update, showErrors, showRefused, send, askAboutUnsaved } = input;
+  // `isConfirmed`: the visitor chose to send without the photo they have not saved (card #861).
+  return useCallback(
+    async (isConfirmed = false) => {
       const checked = withOnlyOwnDraftDocuments(form);
       if (checked !== form) {
         update(() => checked);
@@ -231,13 +285,45 @@ export function useHajjRegistration({
         showErrors(found);
         return;
       }
-      const failure = await submission.submit(checked, honeypot);
+      if (!isConfirmed && askAboutUnsaved(checked)) {
+        return;
+      }
+      const failure = await send(checked);
       if (failure?.kind === 'invalid') {
         showRefused(failure.fields);
       }
     },
-    [config, form, showErrors, showRefused, submission, translate, update],
+    [askAboutUnsaved, config, form, showErrors, showRefused, send, translate, update],
   );
+}
+
+export function useHajjRegistration(input: HajjRegistrationInput) {
+  const { config, state, translate, isAnother, honeypot } = input;
+  const { update, isRestored } = state;
+  const form = withRegisteredForDefault(state.form, isAnother);
+  const { errors, failedAttempts, setErrors, showErrors } = useFormErrors();
+  const setField = useFieldSetter(config, update, setErrors);
+  const setAnswer = useAnswerSetter(config, update, setErrors);
+  const uploads = useHajjDocumentUpload({
+    apiBase: hajjApiBasePath(config.orgSlug, config.seasonSlug),
+    form,
+    update,
+  });
+  const potential = usePotential(config, form, { honeypot, isRestored });
+  const { submission, send } = useSend(input, potential);
+  const showRefused = useRefusedFields(update, showErrors);
+  const unsaved = useUnsavedPhotos();
+
+  const submit = useCheckedSubmit({
+    config,
+    form,
+    translate,
+    update,
+    showErrors,
+    showRefused,
+    send,
+    askAboutUnsaved: unsaved.ask,
+  });
 
   const setCompanionCount = useCompanionCountSetter(config, setField);
   return {
@@ -250,6 +336,8 @@ export function useHajjRegistration({
     submit,
     submission,
     uploads,
+    unsaved,
+    potential,
   };
 }
 

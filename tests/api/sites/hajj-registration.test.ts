@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   submitHajjRegistration: vi.fn(),
   notifyHajjRegistration: vi.fn(),
   recordHajjAnalyticsBatch: vi.fn(),
+  linkHajjPotential: vi.fn(),
 }));
 
 vi.mock('@/lib/supabase/admin', () => ({
@@ -48,6 +49,9 @@ vi.mock('@/lib/services/hajj-registration/registration-submit-service', () => ({
 }));
 vi.mock('@/lib/services/hajj-registration/registration-notifications', () => ({
   notifyHajjRegistration: mocks.notifyHajjRegistration,
+}));
+vi.mock('@/lib/repositories/hajj-potential-capture-repository', () => ({
+  linkHajjPotential: mocks.linkHajjPotential,
 }));
 vi.mock('@/lib/services/hajj-analytics/hajj-event-ingest', () => ({
   recordHajjAnalyticsBatch: mocks.recordHajjAnalyticsBatch,
@@ -304,6 +308,17 @@ describe('POST /hajj/seasons/{seasonSlug}/registrations', () => {
     );
   });
 
+  it('links the potential it came from (card #860)', async () => {
+    mocks.linkHajjPotential.mockResolvedValue(undefined);
+    const response = await register(hajjShortPayload({ potential_token: 'a1'.repeat(24) }));
+
+    expect(response.status).toBe(201);
+    expect(mocks.linkHajjPotential).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ seasonId: SEASON_ID }),
+      'reg-1',
+    );
+  });
+
   it('takes a registration without the photo that is named as failed', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const response = await register(
@@ -315,11 +330,11 @@ describe('POST /hajj/seasons/{seasonSlug}/registrations', () => {
     expect(registration.photos_failed).toEqual(['photo_path']);
   });
 
-  it('refuses a missing photo that is not named', async () => {
-    const response = await register(hajjShortPayload({ photo_path: null }));
+  it('takes a registration without photos although the season says required', async () => {
+    const response = await register(hajjShortPayload({ photo_path: null, passport_path: null }));
 
-    expect(response.status).toBe(422);
-    expect(mocks.submitHajjRegistration).not.toHaveBeenCalled();
+    expect(response.status).toBe(201);
+    expect(mocks.submitHajjRegistration).toHaveBeenCalledTimes(1);
   });
 
   it('mails links to the platform season page without base_url', async () => {

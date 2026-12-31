@@ -10,6 +10,8 @@ import {
   fetchOrganizationHasHajjTrips,
   listHajjRegistrationRows,
 } from '@/lib/repositories/hajj-dashboard-repository';
+import { fetchRegistrationPotentialComments } from '@/lib/repositories/hajj-potential-repository';
+import { toPotentialComment } from '@/lib/services/hajj-potentials/potential-mappers';
 import { authenticateOrganizer } from '@/lib/services/organizer/organizer-auth';
 import { OrganizerNotFoundError } from '@/lib/services/organizer/organizer-service-errors';
 import { createBearerUserClient } from '@/lib/supabase/bearer';
@@ -22,6 +24,7 @@ import { DEFAULT_LIST_VIEW } from './list-filters';
 import type { HajjSeasonRow } from './hajj-dashboard-rows';
 import type { HajjRegistrationDetail, HajjRegistrationListResult } from './hajj-dashboard-types';
 import type { HajjListFilter } from './list-filters';
+import type { HajjPotentialComment } from '@/lib/services/hajj-potentials/potential-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Card #683: the organiser's Hajj dashboard. Every read runs as the SIGNED-IN user (their bearer
@@ -178,6 +181,21 @@ async function markSeen(registrationId: string, organizationId: string): Promise
   }
 }
 
+/** Card #860: what was noted while it was still a potential; a failure never blocks the page. */
+async function earlierComments(
+  client: SupabaseClient,
+  organizationId: string,
+  registrationId: string,
+): Promise<HajjPotentialComment[]> {
+  try {
+    const rows = await fetchRegistrationPotentialComments(client, organizationId, registrationId);
+    return rows.map(toPotentialComment);
+  } catch (error: unknown) {
+    console.error('[hajj-dashboard] reading the comments of the potential failed', error);
+    return [];
+  }
+}
+
 export async function getHajjRegistrationDetail(
   request: HajjDetailRequest,
 ): Promise<HajjRegistrationDetail> {
@@ -193,7 +211,13 @@ export async function getHajjRegistrationDetail(
   if (!row || !season) {
     throw new OrganizerNotFoundError(NOT_FOUND_MESSAGE);
   }
-  const listed = await fetchListedRegistration(client, season.id, row.id);
+  const [listed, potentialComments] = await Promise.all([
+    fetchListedRegistration(client, season.id, row.id),
+    earlierComments(client, organizationId, row.id),
+  ]);
   await markSeen(row.id, organizationId);
-  return toRegistrationDetail(row, { seasonName: toDashboardSeason(season).name, listed });
+  return {
+    ...toRegistrationDetail(row, { seasonName: toDashboardSeason(season).name, listed }),
+    potentialComments,
+  };
 }

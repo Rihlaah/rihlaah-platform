@@ -19,7 +19,8 @@ export function travellerPassportProblems(
   const main = view.persons.find((person) => person.is_main_applicant);
   const holders = new Map<string, string>();
   if (main) {
-    holders.set(compared(main.passport_number), personName(main, copy('summary.you')));
+    const number = compared(form.main_applicant.passport_number);
+    holders.set(number, personName(main, copy('summary.you')));
   }
   const problems: Record<string, string> = {};
   form.companions.forEach((traveller, index) => {

@@ -3,6 +3,7 @@
 // HajjPageData and HajjTransport differ.
 
 import type { NusukPhotoKind } from '@/lib/hajj-photo/nusuk-photo-rules';
+import type { PotentialTransport } from '@/lib/services/hajj-potential-capture/potential-sender';
 
 export type HajjQuestion = 'nusuk' | 'wheelchair' | 'nationality' | 'valid_until' | 'call_me';
 export type HajjRequirement = 'required' | 'optional' | 'hidden';
@@ -107,5 +108,9 @@ export interface HajjTransport {
   submit: (payload: Record<string, unknown>) => Promise<HajjResult<{ registrationNumber: string }>>;
   sendDeviceLink: (email: string, progress: string) => Promise<HajjResult>;
   followPrices: (email: string) => Promise<HajjResult>;
+  /** Card #860: saves the form while the visitor types; without it nothing is saved. */
+  savePotential?: PotentialTransport['save'];
+  /** The same for a page that goes away. */
+  beaconPotential?: PotentialTransport['beacon'];
   track?: (type: string, detail?: { stepKey?: string | null; target?: string | null }) => void;
 }

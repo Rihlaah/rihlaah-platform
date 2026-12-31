@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   fetchListedRegistration: vi.fn(),
   fetchHajjRegistrationRow: vi.fn(),
   markHajjRegistrationSeen: vi.fn(),
+  fetchRegistrationPotentialComments: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -35,6 +36,9 @@ vi.mock('@/lib/services/organizer/organizer-auth', () => ({
 }));
 vi.mock('@/lib/repositories/hajj-dashboard-action-repository', () => ({
   markHajjRegistrationSeen: mocks.markHajjRegistrationSeen,
+}));
+vi.mock('@/lib/repositories/hajj-potential-repository', () => ({
+  fetchRegistrationPotentialComments: mocks.fetchRegistrationPotentialComments,
 }));
 vi.mock('@/lib/supabase/bearer', () => ({ createBearerUserClient: mocks.createBearerUserClient }));
 vi.mock('@/lib/repositories/hajj-dashboard-repository', () => ({
@@ -272,6 +276,32 @@ describe('getHajjRegistrationDetail', () => {
       'season-2',
       REGISTRATION_ID,
     );
+  });
+
+  it('adds the comments of the potential it came from (card #860)', async () => {
+    mocks.fetchHajjRegistrationRow.mockResolvedValue(registrationRow('season-2'));
+    mocks.fetchRegistrationPotentialComments.mockResolvedValue([
+      { id: 'c1', author_name: 'Sara', body: 'Gebeld', created_at: '2026-12-01T10:00:00Z' },
+    ]);
+
+    const detail = await getHajjRegistrationDetail(input);
+
+    expect(detail.potentialComments).toEqual([
+      { id: 'c1', authorName: 'Sara', body: 'Gebeld', createdAt: '2026-12-01T10:00:00Z' },
+    ]);
+    expect(mocks.fetchRegistrationPotentialComments).toHaveBeenCalledWith(
+      USER_CLIENT,
+      ORG_ID,
+      REGISTRATION_ID,
+    );
+  });
+
+  it('still shows the registration when those comments cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mocks.fetchHajjRegistrationRow.mockResolvedValue(registrationRow('season-2'));
+    mocks.fetchRegistrationPotentialComments.mockRejectedValue(new Error('down'));
+
+    expect((await getHajjRegistrationDetail(input)).potentialComments).toEqual([]);
   });
 
   it('marks the registration as seen for the organisation after reading it', async () => {

@@ -2,7 +2,9 @@ import 'server-only';
 
 import { NextResponse } from 'next/server';
 
+import { documentRequirementOf } from '@/lib/services/hajj/document-requirement';
 import { mergeSeasonContent } from '@/lib/services/hajj/resolve-season-content';
+import { linkPotentialQuietly } from '@/lib/services/hajj-potential-capture/link-potential';
 import { normalizeHajjFeatures } from '@/lib/types/hajj-season-features';
 import {
   parseHajjRegistration,
@@ -95,16 +97,20 @@ async function notifyQuietly(
   }
 }
 
+function documentRulesOf(season: PublicHajjApiSeason['season']) {
+  return {
+    photoRequirement: documentRequirementOf(season.photo_requirement),
+    passportCopyRequirement: documentRequirementOf(season.passport_copy_requirement),
+  };
+}
+
 function warnAboutWaivedPhotos(
   { gate, host }: HajjRegistrationRequest,
   registration: HajjRegistrationInput,
 ): void {
-  const fields = waivedPhotosOf(registration, {
-    photoRequirement: gate.season.photo_requirement,
-    passportCopyRequirement: gate.season.passport_copy_requirement,
-  });
+  const fields = waivedPhotosOf(registration, documentRulesOf(gate.season));
   if (fields.length) {
-    console.warn('[hajj-registration] accepted without a required photo', {
+    console.warn('[hajj-registration] accepted without a photo that failed to upload', {
       organization: gate.organization.slug,
       season: gate.season.slug,
       fields,
@@ -122,8 +128,7 @@ async function register(request: HajjRegistrationRequest): Promise<NextResponse>
     request.body,
     {
       maxPersons: gate.season.max_persons,
-      passportCopyRequirement: gate.season.passport_copy_requirement,
-      photoRequirement: gate.season.photo_requirement,
+      ...documentRulesOf(gate.season),
       features: normalizeHajjFeatures(gate.season.features),
       customQuestions: mergeSeasonContent(gate.season.content).customQuestions,
     },
@@ -141,7 +146,14 @@ async function register(request: HajjRegistrationRequest): Promise<NextResponse>
     return failureResponse(outcome, language);
   }
   warnAboutWaivedPhotos(request, parsed.data);
-  await notifyQuietly(request, parsed.data, outcome);
+  await Promise.all([
+    linkPotentialQuietly({
+      seasonId: gate.season.id,
+      body: request.body,
+      registrationId: outcome.registrationId,
+    }),
+    notifyQuietly(request, parsed.data, outcome),
+  ]);
   return NextResponse.json(
     { registration_number: outcome.registrationNumber },
     { status: HTTP_CREATED },

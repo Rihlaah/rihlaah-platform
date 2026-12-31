@@ -32,7 +32,7 @@ describe('HajjSectionNav', () => {
     render(<HajjSectionNav />);
 
     const tabs = screen.getAllByRole('link');
-    expect(tabs).toHaveLength(4);
+    expect(tabs).toHaveLength(5);
     expect(tabs[0]!.parentElement).toHaveClass('overflow-x-auto');
     tabs.forEach((tab) => expect(tab).toHaveClass('shrink-0', 'whitespace-nowrap'));
   });

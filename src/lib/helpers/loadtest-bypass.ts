@@ -4,9 +4,13 @@
 // limiter would otherwise throttle within seconds. A request only bypasses
 // the limiter when it carries the `x-loadtest-key` header matching the
 // LOADTEST_BYPASS_KEY environment variable, AND the deployment is not
-// production (VERCEL_ENV !== 'production'). Trello #268 (staging load
-// testing) — this can never be active in a production deployment.
+// production (VERCEL_ENV !== 'production'), AND it uses a develop, staging or
+// local database. The last one is for `hotfix/*` previews, which run against
+// the production database. Trello #268 (staging load testing) — this can never
+// be active in a production deployment.
 import { timingSafeEqual } from 'crypto';
+
+import { isNonProductionDatabase } from '@/lib/supabase/non-production-database';
 
 const LOADTEST_HEADER_NAME = 'x-loadtest-key';
 const LOADTEST_BYPASS_ENV_VAR = 'LOADTEST_BYPASS_KEY';
@@ -19,7 +23,10 @@ function readBypassKey(): string | undefined {
 }
 
 function isNonProductionDeployment(): boolean {
-  return process.env[VERCEL_ENV_VAR] !== PRODUCTION_VERCEL_ENV;
+  return (
+    process.env[VERCEL_ENV_VAR] !== PRODUCTION_VERCEL_ENV &&
+    isNonProductionDatabase(process.env.NEXT_PUBLIC_SUPABASE_URL)
+  );
 }
 
 function timingSafeEqualStrings(providedValue: string, expectedValue: string): boolean {

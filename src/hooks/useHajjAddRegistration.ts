@@ -59,7 +59,7 @@ function useRefusalTexts() {
   return { ofForm, ofAnswer };
 }
 
-async function askForPackage(registrationId: string): Promise<HajjAdded['question']> {
+export async function askForPackage(registrationId: string): Promise<HajjAdded['question']> {
   const path = `${REGISTRATIONS}/${encodeURIComponent(registrationId)}/package-link`;
   const result = await sendHajjRequest(path, 'POST', { step: 'package_check' }).catch(() => null);
   return result?.ok ? 'sent' : 'failed';

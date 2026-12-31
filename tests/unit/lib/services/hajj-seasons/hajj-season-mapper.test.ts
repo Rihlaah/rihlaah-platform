@@ -125,7 +125,7 @@ describe('toSeasonPayload', () => {
       registration_closes_at: null,
       saudi_partner_names: ['Al Safwa'],
       privacy_url: 'https://example.org/privacy',
-      passport_copy_requirement: 'required',
+      passport_copy_requirement: 'optional',
       photo_requirement: 'optional',
       max_persons: 10,
     });
@@ -133,6 +133,13 @@ describe('toSeasonPayload', () => {
 });
 
 describe('toSeasonDetail and toSeasonListItem', () => {
+  it('shows a stored required as optional in the form', () => {
+    const addresses = { rihlaahPath: '/hadj/umrah/hadj-mei-2027', rihlaahUrl: null, ownUrl: null };
+    const { values } = toSeasonDetail(ROW, { addresses, waitingForPrices: 0 });
+
+    expect(values.passportCopyRequirement).toBe('optional');
+  });
+
   const addresses = { rihlaahPath: '/hadj/umrah/hadj-mei-2027', rihlaahUrl: null, ownUrl: null };
 
   it('turns a row into form values with empty strings for what is not set', () => {
@@ -140,6 +147,7 @@ describe('toSeasonDetail and toSeasonListItem', () => {
 
     expect(detail.values).toEqual({
       ...FORM,
+      passportCopyRequirement: 'optional',
       features: NO_HAJJ_FEATURES,
       content: { guides: [], reviews: [], days: [], questions: [] },
       registrationOpensAt: '2027-04-10T18:00',
