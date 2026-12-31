@@ -147,6 +147,8 @@ function makeRoomTypeCountsTable() {
 }
 
 const TABLES: Record<string, () => unknown> = {
+  // Card #865: nobody chose a room.
+  booking_pilgrims: () => ({ select: () => ({ eq: () => ok([]) }) }),
   // Card #803: no hotel of the trip is an upgrade hotel, so nothing is filtered.
   trip_accommodations: () => ({ select: () => ({ eq: () => ok([]) }) }),
   room_availability: makeRoomAvailabilityTable,

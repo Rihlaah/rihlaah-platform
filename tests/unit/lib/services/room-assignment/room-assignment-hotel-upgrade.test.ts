@@ -189,6 +189,8 @@ function makeTripPilgrimsTable() {
 }
 
 const TABLES: Record<string, () => unknown> = {
+  // Card #865: nobody chose a room.
+  booking_pilgrims: () => ({ select: () => ({ eq: () => ok([]) }) }),
   room_availability: makeRoomAvailabilityTable,
   room_assignments: makeRoomAssignmentsTable,
   room_guide_assignments: makeRoomGuideAssignmentsTable,

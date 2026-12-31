@@ -111,6 +111,10 @@ const fromMock = vi.fn((table: string) => {
   if (table === 'room_type_counts') {
     return makeRoomTypeCountsBuilder();
   }
+  // Card #865: nobody chose a room.
+  if (table === 'booking_pilgrims') {
+    return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
+  }
   // Card #803: no hotel of the trip is an upgrade hotel, so nothing is filtered.
   if (table === 'trip_accommodations') {
     return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
@@ -141,6 +145,33 @@ afterEach(() => {
 });
 
 describe('performAutomaticRoomAssignment', () => {
+  it('clears nothing when the plan cannot be made', async () => {
+    fromMock.mockImplementationOnce(() => {
+      throw new Error('connection lost');
+    });
+
+    await expect(
+      performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1'),
+    ).rejects.toThrow('connection lost');
+
+    expect(deleteInMock).not.toHaveBeenCalled();
+    expect(insertAssignmentsMock).not.toHaveBeenCalled();
+  });
+
+  it('reads everything before it clears the hotel', async () => {
+    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+
+    const readTables = ['room_availability', 'trip_pilgrims', 'booking_pilgrims'];
+    const firstReads = readTables.map(
+      (table) =>
+        fromMock.mock.invocationCallOrder[
+          fromMock.mock.calls.findIndex(([called]) => called === table)
+        ],
+    );
+    const clearOrder = deleteInMock.mock.invocationCallOrder[0];
+    expect(firstReads.every((order) => order < clearOrder)).toBe(true);
+  });
+
   it('TC-ROOM-06: wipes existing assignments for the accommodation before reassigning', async () => {
     await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
 
