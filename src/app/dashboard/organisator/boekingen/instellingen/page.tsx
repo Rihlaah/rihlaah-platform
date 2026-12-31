@@ -18,6 +18,11 @@ import {
   withExplicitMaxPerPerson,
 } from '@/lib/booking-settings/booking-categories';
 import {
+  organizationDialogConfig,
+  withUpdatedOrganizationDialog,
+} from '@/lib/booking-settings/organization-dialog-config';
+import { faqGroupsIn, toSavedFaqItems } from '@/lib/booking-settings/trip-faq-items';
+import {
   editableTextItems,
   findTextItemsProblem,
   MAX_TEXT_ITEMS,
@@ -48,7 +53,12 @@ import SectionTitle from '@/components/layout/SectionTitle';
 import ExtraCategorySelect from '@/components/organizer/booking-settings/ExtraCategorySelect';
 import ExtraMaxPerPersonSelect from '@/components/organizer/booking-settings/ExtraMaxPerPersonSelect';
 import ExtraMaxPerPersonValue from '@/components/organizer/booking-settings/ExtraMaxPerPersonValue';
+import FaqGroupInput, {
+  FaqGroupOptions,
+} from '@/components/organizer/booking-settings/FaqGroupInput';
 import { OrgSpokenLanguagesSection } from '@/components/organizer/booking-settings/SpokenLanguagesSettingsSections';
+import TripCoverPhotosField from '@/components/organizer/booking-settings/TripCoverPhotosField';
+import TripGalleryPhotosCard from '@/components/organizer/booking-settings/TripGalleryPhotosCard';
 import TripTextsField from '@/components/organizer/booking-settings/TripTextsField';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
@@ -104,6 +114,7 @@ interface FaqItem {
   order?: number;
   question: string;
   answer: string;
+  category?: string | null;
 }
 
 interface ModalConfig {
@@ -167,12 +178,19 @@ const ARRAY_KEYS_NEEDING_ID_STRIP: (keyof OrganizationBookingSettings)[] = [
   'default_room_config',
   'extras_config',
   'persons_config',
-  'faq_default',
 ];
 
 // Card #576: an admin sets these on the admin portal. The GET still returns
 // them with the rest of the row, so an organizer save drops them explicitly.
 const ADMIN_ONLY_SETTING_KEYS = new Set(['checkout_template', 'favicon_url']);
+
+const MODAL_SECTION = 'modal';
+const GALLERY_SECTION = 'gallery';
+
+/** The sections that edit the default cover photos, video and gallery of the trips. */
+function isPhotoSection(section: string | null): boolean {
+  return section === MODAL_SECTION || section === GALLERY_SECTION;
+}
 
 // Card #757: the organisation's texts as rows to edit (legacy fields become "Text field n" rows).
 function withEditableTexts(settings: OrganizationBookingSettings): OrganizationBookingSettings {
@@ -185,6 +203,16 @@ function withEditableTexts(settings: OrganizationBookingSettings): OrganizationB
   };
 }
 
+// An organisation without dialog settings starts with an empty config, so photos can be added.
+function withDialogConfig(
+  settings: OrganizationBookingSettings,
+  section: string,
+): OrganizationBookingSettings {
+  return settings.modal_config || !isPhotoSection(section)
+    ? settings
+    : { ...settings, modal_config: { text_items: [] } };
+}
+
 // Card #757: the labelled texts are cleaned and the legacy text fields derived from them.
 function withSavedModalTexts(
   payload: Partial<OrganizationBookingSettings>,
@@ -193,6 +221,15 @@ function withSavedModalTexts(
     return payload;
   }
   return { ...payload, modal_config: withLegacyTextFields(payload.modal_config) as ModalConfig };
+}
+
+// The rows without their temporary id, with a trimmed group or none.
+function withSavedFaq(
+  payload: Partial<OrganizationBookingSettings>,
+): Partial<OrganizationBookingSettings> {
+  return Array.isArray(payload.faq_default)
+    ? { ...payload, faq_default: toSavedFaqItems(payload.faq_default) as FaqItem[] }
+    : payload;
 }
 
 export function buildPayload(
@@ -218,7 +255,7 @@ export function buildPayload(
     }
   }
 
-  return withSavedModalTexts(payload);
+  return withSavedFaq(withSavedModalTexts(payload));
 }
 
 function resolvePersonOrder(person: PersonTypeConfigInput, fallbackIndex: number): number {
@@ -280,12 +317,13 @@ function normalizeRooms(rooms: DefaultRoomConfigItem[]): DefaultRoomConfigItem[]
   }));
 }
 
-function normalizeFaqs(faqs: FaqItem[]): FaqItem[] {
+export function normalizeFaqs(faqs: FaqItem[]): FaqItem[] {
   return faqs.map((faq, index) => ({
     id: faq.id ?? generateId('faq'),
     order: faq.order !== undefined ? faq.order : index + 1,
     question: faq.question ?? '',
     answer: faq.answer ?? '',
+    category: faq.category ?? '',
   }));
 }
 
@@ -1286,6 +1324,7 @@ interface FaqEditTableProps {
 
 function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
   const translate = useTranslations('bookings.settings');
+  const groupTranslate = useTranslations('trips.detail.bookingSettings.headers');
   function updateFaq(index: number, patch: Partial<FaqItem>) {
     const updated = [...faqs];
     updated[index] = { ...updated[index], ...patch };
@@ -1312,6 +1351,9 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
               </th>
               <th className="px-4 py-2 text-start font-bold text-gray-800">
                 {translate('faq.answer')}
+              </th>
+              <th className="px-4 py-2 text-start font-bold text-gray-800">
+                {groupTranslate('group')}
               </th>
               <th className="px-4 py-2 text-start font-bold text-gray-800">
                 {translate('col.actions')}
@@ -1346,6 +1388,12 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
                     />
                   </td>
                   <td className="px-4 py-2">
+                    <FaqGroupInput
+                      value={faq.category ?? ''}
+                      onChange={(category) => updateFaq(index, { category })}
+                    />
+                  </td>
+                  <td className="px-4 py-2">
                     <button
                       type="button"
                       onClick={() => removeFaq(index)}
@@ -1359,7 +1407,7 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
               ))
             ) : (
               <tr>
-                <td colSpan={4} className="px-4 py-4 text-center text-gray-500">
+                <td colSpan={5} className="px-4 py-4 text-center text-gray-500">
                   {translate('faq.empty')}
                 </td>
               </tr>
@@ -1367,6 +1415,7 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
           </tbody>
         </table>
       </ScrollRegion>
+      <FaqGroupOptions groups={faqGroupsIn(faqs)} />
       <button
         type="button"
         onClick={onAdd}
@@ -1385,6 +1434,7 @@ interface FaqReadTableProps {
 
 function FaqReadTable({ faqs }: FaqReadTableProps) {
   const translate = useTranslations('bookings.settings');
+  const groupTranslate = useTranslations('trips.detail.bookingSettings.headers');
   return (
     <ScrollRegion label={translate('faq.title')}>
       <table className="min-w-full">
@@ -1399,6 +1449,9 @@ function FaqReadTable({ faqs }: FaqReadTableProps) {
             <th className="px-4 py-2 text-start font-bold text-gray-800">
               {translate('faq.answer')}
             </th>
+            <th className="px-4 py-2 text-start font-bold text-gray-800">
+              {groupTranslate('group')}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -1408,11 +1461,12 @@ function FaqReadTable({ faqs }: FaqReadTableProps) {
                 <td className="px-4 py-2 text-gray-600">{faq.order ?? index + 1}</td>
                 <td className="px-4 py-2 text-gray-600">{faq.question || '-'}</td>
                 <td className="px-4 py-2 text-gray-600">{faq.answer || '-'}</td>
+                <td className="px-4 py-2 text-gray-600">{faq.category || '-'}</td>
               </tr>
             ))
           ) : (
             <tr>
-              <td colSpan={3} className="px-4 py-4 text-center text-gray-500">
+              <td colSpan={4} className="px-4 py-4 text-center text-gray-500">
                 {translate('faq.empty')}
               </td>
             </tr>
@@ -1504,7 +1558,6 @@ function WelcomeSection({
 
 interface BrandingSectionProps extends SectionProps {
   uploadingLogo: boolean;
-  uploadingHeaderImage: boolean;
   currentLogoUrl: string | null | undefined;
   onLogoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onLogoRemove: () => void;
@@ -1832,10 +1885,15 @@ function BrandingIconField({
   );
 }
 
-interface ModalSectionProps extends SectionProps {
-  uploadingHeaderImage: boolean;
-  currentHeaderImageUrl: string | null | undefined;
-  onHeaderImageUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+interface PhotoSectionProps extends SectionProps {
+  organizationId: string | null;
+  /** Changes the dialog config being edited; the update gets the latest config. */
+  onDialogChange: (update: (config: unknown) => unknown) => void;
+  onError: (message: string | null) => void;
+}
+
+function photoOwnerOf(organizationId: string | null) {
+  return organizationId ? { organizationId } : undefined;
 }
 
 function ModalSection({
@@ -1847,16 +1905,16 @@ function ModalSection({
   onCancel,
   onSave,
   onInputChange,
-  uploadingHeaderImage,
-  currentHeaderImageUrl,
-  onHeaderImageUpload,
-}: ModalSectionProps) {
+  organizationId,
+  onDialogChange,
+  onError,
+}: PhotoSectionProps) {
   const translate = useTranslations('bookings.settings');
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
       <SectionHeader
         title={translate('modal.title')}
-        sectionKey="modal"
+        sectionKey={MODAL_SECTION}
         editingSection={editingSection}
         saving={saving}
         onEdit={onEdit}
@@ -1864,16 +1922,18 @@ function ModalSection({
         onSave={onSave}
       />
       <div className="space-y-4">
-        <ModalHeaderImageField
-          editingSection={editingSection}
-          settings={settings}
-          currentHeaderImageUrl={currentHeaderImageUrl}
-          uploadingHeaderImage={uploadingHeaderImage}
-          onHeaderImageUpload={onHeaderImageUpload}
+        <TripCoverPhotosField
+          owner={photoOwnerOf(organizationId)}
+          isEditing={editingSection === MODAL_SECTION}
+          savedConfig={organizationDialogConfig(settings)}
+          editConfig={organizationDialogConfig(editFormData)}
+          fallbackUrl={null}
+          onConfigChange={onDialogChange}
+          onError={onError}
         />
         <div>
           <p className="mb-1 font-bold text-gray-800">{translate('modal.promoLabel')}</p>
-          {editingSection === 'modal' ? (
+          {editingSection === MODAL_SECTION ? (
             <InputField
               type="text"
               value={editFormData.modal_config?.promotion_label ?? ''}
@@ -1892,7 +1952,7 @@ function ModalSection({
           )}
         </div>
         <TripTextsField
-          isEditing={editingSection === 'modal'}
+          isEditing={editingSection === MODAL_SECTION}
           editConfig={editFormData.modal_config}
           savedConfig={settings?.modal_config}
           onItemsChange={(items) =>
@@ -1907,79 +1967,32 @@ function ModalSection({
   );
 }
 
-interface ModalHeaderImageFieldProps {
-  editingSection: string | null;
-  settings: OrganizationBookingSettings | null;
-  currentHeaderImageUrl: string | null | undefined;
-  uploadingHeaderImage: boolean;
-  onHeaderImageUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
-}
-
-function ModalHeaderImageField({
-  editingSection,
+function GallerySection({
   settings,
-  currentHeaderImageUrl,
-  uploadingHeaderImage,
-  onHeaderImageUpload,
-}: ModalHeaderImageFieldProps) {
-  const translate = useTranslations('bookings.settings');
+  editFormData,
+  editingSection,
+  saving,
+  onEdit,
+  onCancel,
+  onSave,
+  organizationId,
+  onDialogChange,
+  onError,
+}: PhotoSectionProps) {
   return (
-    <div>
-      <p className="mb-1 font-bold text-gray-800">{translate('modal.coverPhoto')}</p>
-      {editingSection === 'modal' ? (
-        <div className="space-y-3">
-          {currentHeaderImageUrl ? (
-            <Image
-              src={currentHeaderImageUrl}
-              alt={translate('modal.currentCoverPhoto')}
-              width={300}
-              height={150}
-              className="mb-3 max-h-[150px] max-w-[300px] rounded border border-gray-200 bg-white object-cover p-2"
-            />
-          ) : null}
-          <div className="relative">
-            <input
-              type="file"
-              accept="image/jpeg,image/jpg,image/png,image/webp,image/svg+xml"
-              onChange={onHeaderImageUpload}
-              disabled={uploadingHeaderImage}
-              aria-label={translate('modal.uploadCoverPhotoLabel')}
-              className="hidden"
-              id="header-image-upload-input"
-            />
-            <UploadButton
-              uploading={uploadingHeaderImage}
-              hasExisting={!!currentHeaderImageUrl}
-              labelFor="header-image-upload-input"
-              uploadingLabel={translate('uploading')}
-              replaceLabel={translate('modal.replaceCoverPhoto')}
-              uploadLabel={translate('modal.uploadCoverPhotoLabel')}
-            />
-          </div>
-          {currentHeaderImageUrl ? (
-            <p className="text-xs text-gray-500">
-              Klik op &quot;Omslagfoto vervangen&quot; om een nieuwe omslagfoto te uploaden
-            </p>
-          ) : null}
-        </div>
-      ) : (
-        <div>
-          {settings?.branding_header_image_url ? (
-            <Image
-              src={settings.branding_header_image_url}
-              alt={translate('modal.coverPhoto')}
-              width={300}
-              height={150}
-              className="mb-2 max-h-[150px] max-w-[300px] rounded border border-gray-200 bg-white object-cover p-2"
-            />
-          ) : (
-            <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-              {translate('modal.noCoverPhoto')}
-            </p>
-          )}
-        </div>
-      )}
-    </div>
+    <TripGalleryPhotosCard
+      owner={photoOwnerOf(organizationId)}
+      isEditing={editingSection === GALLERY_SECTION}
+      canEdit
+      isSaving={saving}
+      savedConfig={settings?.modal_config}
+      editConfig={editFormData.modal_config}
+      onStartEdit={() => onEdit(GALLERY_SECTION)}
+      onCancel={onCancel}
+      onSave={onSave}
+      onConfigChange={onDialogChange}
+      onError={onError}
+    />
   );
 }
 
@@ -2218,12 +2231,16 @@ export default function BoekingenInstellingenPage() {
   const [editFormData, setEditFormData] = useState<OrganizationBookingSettings>({});
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingIcon, setUploadingIcon] = useState(false);
-  const [uploadingHeaderImage, setUploadingHeaderImage] = useState(false);
   const [uploadingRoomTypeImages, setUploadingRoomTypeImages] = useState<Record<string, boolean>>(
     {},
   );
   const [uploadingExtraImages, setUploadingExtraImages] = useState<Record<string, boolean>>({});
   const reisinformatieEditorRef = useRef<RichTextEditorRef>(null);
+  const editingSectionRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    editingSectionRef.current = editingSection;
+  }, [editingSection]);
 
   useEffect(() => {
     if (settingsError) {
@@ -2286,7 +2303,7 @@ export default function BoekingenInstellingenPage() {
     } else if (section === 'faq' && Array.isArray(settings.faq_default)) {
       setEditFormData({ ...settings, faq_default: normalizeFaqs(settings.faq_default) });
     } else {
-      setEditFormData(withEditableTexts(settings));
+      setEditFormData(withEditableTexts(withDialogConfig(settings, section)));
     }
   };
 
@@ -2375,32 +2392,13 @@ export default function BoekingenInstellingenPage() {
     setEditFormData((prev) => ({ ...prev, branding_icon_url: null }));
   };
 
-  const handleHeaderImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !user?.organization_id) {
+  // A photo upload that finishes after the section was closed must not end up in the
+  // save of another section, so the change only applies while a photo section is open.
+  const handleDialogChange = (update: (config: unknown) => unknown) => {
+    if (!isPhotoSection(editingSectionRef.current)) {
       return;
     }
-    const validationError = validateImageFile(file, translate);
-    if (validationError) {
-      setPageError(validationError);
-      return;
-    }
-    try {
-      setUploadingHeaderImage(true);
-      setPageError(null);
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('organizationId', user.organization_id as string);
-      const headerUrl = await uploadBrandingMutation.mutateAsync({
-        apiPath: '/api/upload/organization-header-image',
-        formData,
-      });
-      setEditFormData((prev) => ({ ...prev, branding_header_image_url: headerUrl }));
-    } catch (err: unknown) {
-      setPageError(err instanceof Error ? err.message : translate('errorUploadCover'));
-    } finally {
-      setUploadingHeaderImage(false);
-    }
+    setEditFormData((prev) => withUpdatedOrganizationDialog(prev, update));
   };
 
   const reportGuardError = (file: File | undefined): boolean => {
@@ -2532,8 +2530,6 @@ export default function BoekingenInstellingenPage() {
     'branding_icon_url' in editFormData
       ? editFormData.branding_icon_url
       : settings?.branding_icon_url;
-  const currentHeaderImageUrl =
-    editFormData.branding_header_image_url ?? settings?.branding_header_image_url;
 
   const sharedSectionProps: SectionProps = {
     settings,
@@ -2567,7 +2563,6 @@ export default function BoekingenInstellingenPage() {
             <BrandingSection
               {...sharedSectionProps}
               uploadingLogo={uploadingLogo}
-              uploadingHeaderImage={uploadingHeaderImage}
               currentLogoUrl={currentLogoUrl}
               onLogoUpload={handleLogoUpload}
               onLogoRemove={handleLogoRemove}
@@ -2578,9 +2573,9 @@ export default function BoekingenInstellingenPage() {
             />
             <ModalSection
               {...sharedSectionProps}
-              uploadingHeaderImage={uploadingHeaderImage}
-              currentHeaderImageUrl={currentHeaderImageUrl}
-              onHeaderImageUpload={handleHeaderImageUpload}
+              organizationId={organizationId}
+              onDialogChange={handleDialogChange}
+              onError={setPageError}
             />
             <PersonenSection {...sharedSectionProps} />
             <OrgSpokenLanguagesSection {...sharedSectionProps} />
@@ -2602,6 +2597,12 @@ export default function BoekingenInstellingenPage() {
               onInsertTemplateVariable={handleInsertTemplateVariable}
             />
             <FaqSection {...sharedSectionProps} />
+            <GallerySection
+              {...sharedSectionProps}
+              organizationId={organizationId}
+              onDialogChange={handleDialogChange}
+              onError={setPageError}
+            />
           </div>
         </div>
       </PageContainer>
@@ -2816,7 +2817,7 @@ function FaqSection({
                 : currentConfig.length + 1;
             onInputChange('faq_default', [
               ...currentConfig,
-              { id: generateId('faq'), order: nextOrder, question: '', answer: '' },
+              { id: generateId('faq'), order: nextOrder, question: '', answer: '', category: '' },
             ]);
           }}
         />

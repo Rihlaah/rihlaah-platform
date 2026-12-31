@@ -33,6 +33,8 @@ export type HajjOverviewPrices = Partial<Record<HajjRoomType, number>>;
 export interface HajjOverviewFlight {
   airline: string;
   airlineIata: string | null;
+  /** The airline's logo, a small square image. */
+  airlineImageUrl: string | null;
   flightPrice: number | null;
   note: string | null;
   outbound: HajjOverviewLeg | null;

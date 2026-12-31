@@ -11,6 +11,7 @@ import {
 } from '@/lib/booking-settings/trip-photo-lists';
 import {
   type TripPhotoKind,
+  type TripPhotoOwner,
   type TripPhotoProblem,
   uploadTripPhotos,
 } from '@/lib/booking-settings/trip-photo-upload';
@@ -22,7 +23,7 @@ import {
 type UrlListUpdate = (urls: string[]) => string[];
 
 interface TripPhotoListOptions {
-  tripId: string | undefined;
+  owner: TripPhotoOwner | undefined;
   kind: TripPhotoKind;
   urls: string[];
   max: number;
@@ -52,20 +53,20 @@ function useProblemMessage(max: number): (problem: TripPhotoProblem) => string {
 }
 
 export function useTripPhotoList(options: TripPhotoListOptions) {
-  const { tripId, kind, urls, max, onChange, onError, onRemoved } = options;
+  const { owner, kind, urls, max, onChange, onError, onRemoved } = options;
   const describeProblem = useProblemMessage(max);
   const [busy, setBusy] = useState(false);
 
   const addFiles = useCallback(
     async (files: File[]) => {
-      if (!tripId) {
+      if (!owner) {
         return;
       }
       setBusy(true);
       onError(null);
       try {
         const outcome = await uploadTripPhotos({
-          tripId,
+          owner,
           kind,
           files,
           slots: slotsLeft(urls, max),
@@ -80,7 +81,7 @@ export function useTripPhotoList(options: TripPhotoListOptions) {
         setBusy(false);
       }
     },
-    [tripId, kind, urls, max, onChange, onError, describeProblem],
+    [owner, kind, urls, max, onChange, onError, describeProblem],
   );
 
   const remove = useCallback(

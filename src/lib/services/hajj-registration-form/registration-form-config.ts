@@ -1,3 +1,5 @@
+import { isCelebrityHajjTemplate } from '@/lib/utils/checkout-templates';
+
 import type {
   HajjCustomQuestion,
   HajjDocumentRequirement,
@@ -29,6 +31,8 @@ export interface HajjRegistrationFormConfig {
   features: HajjSeasonFeatures;
   // The organiser's own questions.
   customQuestions: HajjCustomQuestion[];
+  // The form of the Celebrity Hajj page, which behaves like the one on celebrityhajj.nl.
+  isCelebrityStyle?: boolean;
 }
 
 export function toHajjRegistrationFormConfig(
@@ -50,6 +54,7 @@ export function toHajjRegistrationFormConfig(
     isPreview: view.isPreview,
     features: season.features,
     customQuestions: view.content.customQuestions,
+    isCelebrityStyle: isCelebrityHajjTemplate(organization.checkoutTemplate),
   };
 }
 

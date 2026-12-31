@@ -1,6 +1,6 @@
 // Card #757: the organizer picks several cover or gallery photos at once. They
 // are checked together first (so a refused file leaves no orphan upload behind),
-// then uploaded one by one, in order, to the trip photo route.
+// then uploaded one by one, in order, to the photo route of the trip or the organisation.
 
 export type TripPhotoKind = 'cover' | 'gallery';
 
@@ -16,7 +16,11 @@ const TRIP_PHOTO_MAX_MB = 5;
 /** The limit of the upload route. */
 export const TRIP_PHOTO_MAX_BYTES = TRIP_PHOTO_MAX_MB * BYTES_PER_MB;
 
-const UPLOAD_ROUTE = '/api/upload/trip-header-image';
+/** Whose photos these are: one trip's, or the organisation's defaults for every trip. */
+export type TripPhotoOwner = { tripId: string } | { organizationId: string };
+
+const TRIP_UPLOAD_ROUTE = '/api/upload/trip-header-image';
+const ORGANIZATION_UPLOAD_ROUTE = '/api/upload/organization-header-image';
 
 export type TripPhotoFileProblem = 'imageType' | 'imageTooLarge';
 
@@ -31,7 +35,7 @@ export interface TripPhotoUploadOutcome {
 }
 
 interface TripPhotoUploadInput {
-  tripId: string;
+  owner: TripPhotoOwner;
   kind: TripPhotoKind;
   files: File[];
   /** How many more photos the list can take. */
@@ -66,17 +70,30 @@ async function errorMessageOf(response: Response): Promise<string | null> {
   }
 }
 
+function uploadRouteOf(owner: TripPhotoOwner): string {
+  return 'tripId' in owner ? TRIP_UPLOAD_ROUTE : ORGANIZATION_UPLOAD_ROUTE;
+}
+
+function uploadFormOf(owner: TripPhotoOwner, kind: TripPhotoKind, file: File): FormData {
+  const form = new FormData();
+  form.append('file', file);
+  for (const [field, id] of Object.entries(owner)) {
+    form.append(field, id);
+  }
+  form.append('kind', kind);
+  return form;
+}
+
 async function uploadOnePhoto(
-  tripId: string,
+  owner: TripPhotoOwner,
   kind: TripPhotoKind,
   file: File,
 ): Promise<SingleUpload> {
-  const form = new FormData();
-  form.append('file', file);
-  form.append('tripId', tripId);
-  form.append('kind', kind);
   try {
-    const response = await fetch(UPLOAD_ROUTE, { method: 'POST', body: form });
+    const response = await fetch(uploadRouteOf(owner), {
+      method: 'POST',
+      body: uploadFormOf(owner, kind, file),
+    });
     if (!response.ok) {
       return { problem: { kind: 'server', message: await errorMessageOf(response) } };
     }
@@ -90,13 +107,13 @@ async function uploadOnePhoto(
 }
 
 async function uploadInOrder(
-  tripId: string,
+  owner: TripPhotoOwner,
   kind: TripPhotoKind,
   files: File[],
 ): Promise<TripPhotoUploadOutcome> {
   const urls: string[] = [];
   for (const file of files) {
-    const stored = await uploadOnePhoto(tripId, kind, file);
+    const stored = await uploadOnePhoto(owner, kind, file);
     if ('problem' in stored) {
       return { urls, problem: stored.problem };
     }
@@ -113,13 +130,13 @@ async function uploadInOrder(
 export async function uploadTripPhotos(
   input: TripPhotoUploadInput,
 ): Promise<TripPhotoUploadOutcome> {
-  const { tripId, kind, files, slots } = input;
+  const { owner, kind, files, slots } = input;
   const fitting = files.slice(0, Math.max(0, slots));
   const fileProblem = firstFileProblem(fitting);
   if (fileProblem) {
     return { urls: [], problem: { kind: fileProblem } };
   }
-  const outcome = await uploadInOrder(tripId, kind, fitting);
+  const outcome = await uploadInOrder(owner, kind, fitting);
   const cutOff = files.length > fitting.length;
   return outcome.problem || !cutOff
     ? outcome

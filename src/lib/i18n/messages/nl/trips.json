@@ -11,25 +11,39 @@
       "empty": "Er zijn nog geen begeleiders in deze organisatie"
     },
     "list": {
-      "title": "Begeleiders",
-      "count": "{count} begeleiders",
+      "title": "Medewerkers",
+      "count": "{count, plural, one {{count} medewerker} other {{count} medewerkers}}",
       "search": "Zoeken",
-      "add": "Nieuwe begeleider toevoegen",
-      "emptySearch": "Geen begeleiders gevonden die beginnen met \"{searchTerm}\"",
-      "empty": "Geen begeleiders gevonden",
-      "loadFailed": "Er is een fout opgetreden bij het ophalen van de begeleiders.",
+      "add": "Nieuwe medewerker toevoegen",
+      "emptySearch": "Geen medewerkers gevonden die beginnen met \"{searchTerm}\"",
+      "empty": "Geen medewerkers gevonden",
+      "loadFailed": "Er is een fout opgetreden bij het ophalen van de medewerkers.",
       "notLinked": "Niet gekoppeld aan een actieve reisgroep",
       "columns": {
         "firstName": "Voornaam",
         "lastName": "Achternaam",
+        "role": "Rol",
         "email": "E-mailadres",
         "mobile": "Mobiel",
         "group": "Groep"
       }
     },
+    "staff": {
+      "roleField": "Rol *",
+      "rolePlaceholder": "Selecteer een rol",
+      "roles": {
+        "guide": "Begeleider",
+        "pilgrim": "Pelgrim"
+      },
+      "roleHints": {
+        "none": "Kies eerst een rol. Daarna vul je de gegevens in.",
+        "guide": "Begeleidt een groep en gebruikt de app als begeleider.",
+        "pilgrim": "Reist mee als pelgrim namens jouw organisatie. Je betaalt geen pelgrimkosten als je deze persoon zelf aan een reis toevoegt."
+      }
+    },
     "new": {
-      "title": "Nieuwe begeleider",
-      "subtitle": "Voeg een nieuwe begeleider toe aan jouw organisatie",
+      "title": "Nieuwe medewerker",
+      "subtitle": "Voeg een nieuwe medewerker toe aan jouw organisatie",
       "errors": {
         "photoType": "Alleen JPEG, PNG en WebP bestanden zijn toegestaan",
         "photoSize": "Bestand is te groot. Maximum grootte is 5MB",
@@ -73,7 +87,7 @@
       },
       "actions": {
         "create": "Aanmaken",
-        "toList": "Naar begeleiders",
+        "toList": "Naar medewerkers",
         "creating": "Aanmaken..."
       }
     },
@@ -231,7 +245,7 @@
         "documentOverwriteFailed": "Er is een fout opgetreden bij het overschrijven van het document",
         "documentDeleteFailed": "Er is een fout opgetreden bij het verwijderen van het document"
       },
-      "back": "Terug naar Begeleiders"
+      "back": "Terug naar Medewerkers"
     },
     "serverMessages": {
       "accountFailed": "Het account van de begeleider kon niet worden aangemaakt. Probeer het later opnieuw.",
@@ -641,7 +655,8 @@
         "adding": "Toevoegen...",
         "allLinked": "Alle pelgrims zijn al gekoppeld aan een reis.",
         "searchByName": "Zoeken op naam...",
-        "noAccountPages": "De pelgrim is aan de reis toegevoegd. Er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app."
+        "noAccountPages": "De pelgrim is aan de reis toegevoegd. Er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
+        "staff": "Medewerker"
       },
       "refreshGroups": {
         "message": "Weet je zeker dat je alle groepen opnieuw wilt indelen? Alle bestaande groepen worden verwijderd en pelgrims worden opnieuw ingedeeld op basis van de huidige maximale groepsgrootte.",

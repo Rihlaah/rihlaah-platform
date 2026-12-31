@@ -140,6 +140,7 @@ function OrgLogo({ org }: { org: CelebrityHolidaysHadjOrgInfo }) {
         {/* Header logo: 220px desktop, 151px mobile (spec §5). */}
         <Image
           src={org.logoUrl}
+          unoptimized
           alt={org.companyName}
           width={220}
           height={51}

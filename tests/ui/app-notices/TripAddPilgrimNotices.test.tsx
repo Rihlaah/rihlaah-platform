@@ -162,4 +162,17 @@ describe('adding a pilgrim on the trip page', () => {
 
     expect(await screen.findByText(NOTICE)).toBeInTheDocument();
   });
+
+  it('marks a staff pilgrim in the list (card #869)', async () => {
+    mocks.available.mockResolvedValue([
+      { id: 'p-1', first_name: 'Yassin', last_name: 'Bakkali', email: 'y@example.test' },
+      { id: 'p-2', first_name: 'Amina', last_name: 'Idrissi', email: 'a@x.test', is_staff: true },
+    ]);
+    answerAdd({ success: true });
+    await addPilgrim();
+    fireEvent.click(screen.getByRole('button', { name: 'Terug' }));
+
+    expect(await screen.findByText(/Amina Idrissi/)).toHaveTextContent('Medewerker');
+    expect(screen.getByText(/Yassin Bakkali/)).not.toHaveTextContent('Medewerker');
+  });
 });

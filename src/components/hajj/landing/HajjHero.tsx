@@ -39,7 +39,7 @@ export default function HajjHero({ view, photos }: HajjHeroProps) {
   }
   return (
     <section
-      className={`${PAGE_CONTAINER} grid gap-x-5 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[1fr_auto_auto_1fr] xl:grid-cols-[643px_630px]`}
+      className={`${PAGE_CONTAINER} grid gap-x-5 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[1fr_auto_auto_1fr] xl:grid-cols-[minmax(0,643px)_minmax(0,630px)]`}
     >
       <div className="lg:col-start-2 lg:row-start-2">
         <p className="mb-4 inline-block rounded-[7px] bg-[var(--hajj-accent)] px-[13px] py-[7px] text-sm font-medium text-[var(--hajj-accent-text)] md:text-[18px]">

@@ -58,6 +58,8 @@ export type NewPilgrimInput = z.infer<typeof newPilgrimSchema>;
 
 export const addPilgrimSchema = z.object({
   organization_id: uuidSchema,
+  /** Card #869: the person works for the organization ("Medewerkers"). */
+  is_staff: z.boolean().default(false),
   pilgrim: newPilgrimSchema,
 });
 

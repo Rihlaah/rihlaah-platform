@@ -11,25 +11,39 @@
       "empty": "There are no guides in this company yet"
     },
     "list": {
-      "title": "Guides",
-      "count": "{count, plural, one {{count} guide} other {{count} guides}}",
+      "title": "Staff",
+      "count": "{count, plural, one {{count} staff member} other {{count} staff members}}",
       "search": "Search",
-      "add": "Add new guide",
-      "emptySearch": "No guides found that start with \"{searchTerm}\"",
-      "empty": "No guides found",
-      "loadFailed": "An error occurred while loading the guides.",
+      "add": "Add new staff member",
+      "emptySearch": "No staff members found that start with \"{searchTerm}\"",
+      "empty": "No staff members found",
+      "loadFailed": "An error occurred while loading the staff members.",
       "notLinked": "Not linked to an active trip group",
       "columns": {
         "firstName": "First name",
         "lastName": "Last name",
+        "role": "Role",
         "email": "Email address",
         "mobile": "Mobile",
         "group": "Group"
       }
     },
+    "staff": {
+      "roleField": "Role *",
+      "rolePlaceholder": "Select a role",
+      "roles": {
+        "guide": "Guide",
+        "pilgrim": "Pilgrim"
+      },
+      "roleHints": {
+        "none": "Choose a role first. Then fill in the details.",
+        "guide": "Guides a group and uses the app as a guide.",
+        "pilgrim": "Travels as a pilgrim on behalf of your organisation. You pay no pilgrim fee when you add this person to a trip yourself."
+      }
+    },
     "new": {
-      "title": "New guide",
-      "subtitle": "Add a new guide to your organisation",
+      "title": "New staff member",
+      "subtitle": "Add a new staff member to your organisation",
       "errors": {
         "photoType": "Only JPEG, PNG and WebP files are allowed",
         "photoSize": "The file is too large. The maximum size is 5MB",
@@ -73,7 +87,7 @@
       },
       "actions": {
         "create": "Create",
-        "toList": "Back to guides",
+        "toList": "Back to staff",
         "creating": "Creating..."
       }
     },
@@ -231,7 +245,7 @@
         "documentOverwriteFailed": "An error occurred while replacing the document",
         "documentDeleteFailed": "An error occurred while deleting the document"
       },
-      "back": "Back to Guides"
+      "back": "Back to Staff"
     },
     "serverMessages": {
       "accountFailed": "The guide's account could not be created. Try again later.",
@@ -641,7 +655,8 @@
         "adding": "Adding...",
         "allLinked": "All pilgrims are already linked to a trip.",
         "searchByName": "Search by name...",
-        "noAccountPages": "The pilgrim was added to the trip, but no activation e-mail was sent: no account pages are set up for this app."
+        "noAccountPages": "The pilgrim was added to the trip, but no activation e-mail was sent: no account pages are set up for this app.",
+        "staff": "Staff"
       },
       "refreshGroups": {
         "message": "Are you sure you want to rearrange all groups? All existing groups will be deleted and pilgrims will be reassigned based on the current maximum group size.",

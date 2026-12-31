@@ -35,7 +35,7 @@ export interface OverviewFlightRow {
   return_departure_time: string | null;
   return_arrival_time: string | null;
   return_arrival_day_offset: number;
-  airlines: { name: string; iata_code: string | null } | null;
+  airlines: { id: string; name: string; iata_code: string | null } | null;
   outbound_departure_airport: OverviewAirportRow | null;
   outbound_arrival_airport: OverviewAirportRow | null;
   return_departure_airport: OverviewAirportRow | null;

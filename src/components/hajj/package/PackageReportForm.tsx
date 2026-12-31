@@ -51,7 +51,7 @@ export interface PackageReportFormProps {
 
 const SCHEMA_PREFIX = 'package.';
 
-function useReport({ orgSlug, token, onReported, onRefused }: PackageReportFormProps) {
+export function useReport({ orgSlug, token, onReported, onRefused }: PackageReportFormProps) {
   const copy = useHajjPackageCopy();
   const [packageId, setPackageId] = useState('');
   const [persons, setPersons] = useState('');

@@ -36,6 +36,7 @@ const staySchema = z.object({
 const flightSchema = z.object({
   airline: text,
   airline_iata: nullableText,
+  airline_image_url: nullableText,
   flight_price: nullableNumber,
   note: nullableText,
   outbound: legSchema,
