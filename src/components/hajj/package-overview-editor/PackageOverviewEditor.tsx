@@ -44,11 +44,15 @@ function LoadFailure({ onRetry, onClose }: { onRetry: () => void; onClose: () =>
   );
 }
 
-// An amount as the reader types it, without grouping: "37903,18".
+// An amount as the reader types it, without grouping: "37903,18", "41513,20", "6208".
 function useAmountText() {
   const locale = useAppLocale();
   return (amount: number) =>
-    formatNumber(amount, locale, { useGrouping: false, maximumFractionDigits: 2 });
+    formatNumber(amount, locale, {
+      useGrouping: false,
+      minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+      maximumFractionDigits: 2,
+    });
 }
 
 function EditorContent({ seasonId, item, onClose }: EditorProps) {
