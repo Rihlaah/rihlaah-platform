@@ -392,22 +392,15 @@ function applyInterCityTransportStep(
   }
 }
 
-interface LastCityCheckOutInput {
-  newData: TripCreationData;
-  lastCityIndex: number;
-  finalDepartureTime: string;
-  finalDepartureDate: string;
-}
-
-function updateLastCityCheckOut(input: LastCityCheckOutInput): void {
-  const { newData, lastCityIndex, finalDepartureTime, finalDepartureDate } = input;
+// The time only: the check-out date stays the first hotel night plus the entered nights.
+function updateLastCityCheckOut(
+  newData: TripCreationData,
+  lastCityIndex: number,
+  finalDepartureTime: string,
+): void {
   const lastCityEntry = newData.cities[lastCityIndex];
-  if (!lastCityEntry || lastCityEntry.check_out_time_override) {
-    return;
-  }
-  lastCityEntry.check_out_time = finalDepartureTime;
-  if (lastCityEntry.check_out_date !== finalDepartureDate) {
-    lastCityEntry.check_out_date = finalDepartureDate;
+  if (lastCityEntry && !lastCityEntry.check_out_time_override) {
+    lastCityEntry.check_out_time = finalDepartureTime;
   }
 }
 
@@ -461,7 +454,7 @@ function applyDepartureTransferStep(
     transport_time: finalDepartureTime,
   });
 
-  updateLastCityCheckOut({ newData, lastCityIndex, finalDepartureTime, finalDepartureDate });
+  updateLastCityCheckOut(newData, lastCityIndex, finalDepartureTime);
 }
 
 /** The organizer's choice, else the proposal from the landing and the organization's limit. */
