@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { type ExportAccommodation } from '@/lib/exports/export-rows';
 import { formatDateRangeText } from '@/lib/i18n/format';
 import { DEFAULT_ORGANIZATION_TIME_ZONE, formatDateNumeric } from '@/lib/utils/date-time';
+import { hotelNightStart } from '@/lib/utils/hotel-night';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useExportText } from '@/hooks/useExportText';
 
@@ -27,7 +28,7 @@ function stayDateRange(
   const dateOf = (isoDate: string) =>
     formatDateNumeric(isoDate, DEFAULT_ORGANIZATION_TIME_ZONE, locale);
   const range = {
-    start: dateOf(accommodation.check_in_date),
+    start: dateOf(hotelNightStart(accommodation)),
     end: dateOf(accommodation.check_out_date),
   };
   return formatDateRangeText(range, locale, translateCommon);

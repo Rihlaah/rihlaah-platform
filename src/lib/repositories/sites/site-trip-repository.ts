@@ -30,6 +30,8 @@ export interface SiteAccommodationRow {
   city: string | null;
   hotel_name: string | null;
   check_in_date: string | null;
+  /** Card #854: read for the night counts of the texts; not part of the public API. */
+  first_night_date?: string | null;
   check_out_date: string | null;
   check_in_time: string | null;
   check_out_time: string | null;
@@ -49,7 +51,7 @@ const TRIP_SETTINGS_COLUMNS =
 const ORG_SETTINGS_COLUMNS =
   'branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_providers_default';
 const ACCOMMODATION_COLUMNS =
-  'id, city, hotel_name, check_in_date, check_out_date, check_in_time, check_out_time, time_zone, upgrade_of_id';
+  'id, city, hotel_name, check_in_date, first_night_date, check_out_date, check_in_time, check_out_time, time_zone, upgrade_of_id';
 const ROOM_TYPE_COLUMNS =
   'id, accommodation_id, room_type, price_per_person, is_bookable, places, price_label, description_1, description_2, description_3';
 

@@ -148,6 +148,8 @@ export interface TripAccommodation {
   city: string;
   hotel_name: string;
   check_in_date: string;
+  /** Card #854: first night the room is needed; null or absent = `check_in_date`. */
+  first_night_date?: string | null;
   check_out_date: string;
   check_in_time?: string;
   check_out_time?: string;
@@ -268,6 +270,8 @@ export interface TripSettings {
   auto_deactivate_pilgrims_days_after_trip: number;
   /** Card #608: organization default copied onto new trips (1–60, null = 21). */
   payment_reminder_days_before_departure: number | null;
+  /** Card #854: a landing before this time starts the hotel nights the day before (HH:MM[:SS]). */
+  first_night_cutoff_time?: string;
   created_at: string;
   updated_at: string;
 }

@@ -340,7 +340,9 @@
     "paymentReminder": "تذكير الدفع (بالأيام قبل المغادرة)",
     "paymentReminderShort": "تذكير الدفع",
     "decrease": "تقليل {label}",
-    "increase": "زيادة {label}"
+    "increase": "زيادة {label}",
+    "firstNightCutoff": "ليلة الفندق الأولى عند الهبوط قبل",
+    "firstNightCutoffHint": "إذا هبطت رحلة الذهاب قبل هذا الوقت، تحتسب الليلة السابقة ليلة الفندق الأولى. يظهر هذا كاقتراح للرحلات الجديدة ويمكن تعديله لكل رحلة."
   },
   "detail": {
     "errors": {
@@ -530,7 +532,10 @@
       "selectHotel": "اختر الفندق",
       "noHotels": "لم يتم إدخال أي فنادق لمدينة {city} بعد.",
       "none": "لا توجد معلومات عن الإقامة",
-      "imageAlt": "صورة مكان الإقامة"
+      "imageAlt": "صورة مكان الإقامة",
+      "firstNight": "ليلة الفندق الأولى: {date}",
+      "firstNightLabel": "ليلة الفندق الأولى",
+      "firstNightHint": "أول ليلة تكون فيها الغرفة مطلوبة. إذا ترك الحقل فارغا فهي يوم الوصول."
     },
     "transport": {
       "route": "المسار",
@@ -980,6 +985,17 @@
       "stepBusToStation": "1. حافلة: الفندق ← المحطة ({time})",
       "stepTrain": "2. قطار: المحطة ← المحطة ({time})",
       "stepBusToHotel": "3. حافلة: المحطة ← الفندق ({time})"
+    },
+    "firstNight": {
+      "label": "ليلة الفندق الأولى",
+      "reason": "الهبوط يوم {day} الساعة {time}. عند الهبوط قبل الساعة {limit} تحتسب الليلة السابقة ليلة فندقية.",
+      "chosen": "تم اختيارها يدويا. الاقتراح هو {day}.",
+      "useProposal": "استخدام الاقتراح",
+      "following": "ليلة الفندق الأولى: {day}. وهي تلي الإقامة في المدينة السابقة."
+    },
+    "nightsWarning": {
+      "missing": "{count, plural, zero {{count} ليلة غير موزعة} one {ليلة واحدة غير موزعة} two {ليلتان غير موزعتين} few {{count} ليال غير موزعة} many {{count} ليلة غير موزعة} other {{count} ليلة غير موزعة}}",
+      "extra": "{count, plural, zero {{count} ليلة زائدة} one {ليلة واحدة زائدة} two {ليلتان زائدتان} few {{count} ليال زائدة} many {{count} ليلة زائدة} other {{count} ليلة زائدة}}"
     }
   },
   "rooms": {
@@ -1024,7 +1040,8 @@
       "back": "رجوع",
       "notFilledIn": "غير مدخل",
       "checkIn": "الوصول",
-      "checkOut": "المغادرة"
+      "checkOut": "المغادرة",
+      "firstNight": "ليلة الفندق الأولى"
     },
     "availability": {
       "title": "توفر الغرف",

@@ -1024,3 +1024,30 @@ describe('linked bookings (card #867)', () => {
     expect(screen.queryAllByRole('img', linkBadge)).toEqual([]);
   });
 });
+
+describe('the dates of a stay (card #854)', () => {
+  function stayDates(firstNight: string | null) {
+    mocks.states.voco = {
+      ...(mocks.states.voco as object),
+      accommodation: {
+        hotel_name: 'VOCO',
+        check_in_date: '2027-05-01',
+        first_night_date: firstNight,
+        check_out_date: '2027-05-04',
+      },
+    };
+    renderPage();
+    return column('VOCO');
+  }
+
+  it('name the first hotel night when the room is needed before the check-in', () => {
+    const voco = stayDates('2027-04-30');
+
+    expect(voco.getByText('Eerste hotelnacht')).toBeInTheDocument();
+    expect(voco.getByText('30-04-2027')).toBeInTheDocument();
+  });
+
+  it.each([null, '2027-05-01'])('show no extra date for a first night of %s', (firstNight) => {
+    expect(stayDates(firstNight).queryByText('Eerste hotelnacht')).not.toBeInTheDocument();
+  });
+});

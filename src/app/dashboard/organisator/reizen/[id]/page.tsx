@@ -340,6 +340,8 @@ interface AccommodationDisplay {
   city: string;
   hotel_name: string;
   check_in_date?: string;
+  /** Card #854: first night the room is needed; null = the check-in date. */
+  first_night_date?: string | null;
   check_out_date?: string;
   check_in_time?: string;
   check_out_time?: string;
@@ -2008,6 +2010,7 @@ function TripDetailContent() {
     check_out_date: acc.check_out_date,
     check_in_time: acc.check_in_time || '',
     check_out_time: acc.check_out_time || '',
+    first_night_date: acc.first_night_date ?? '',
     time_zone: resolveAccommodationFormZone({
       storedZone: acc.time_zone,
       city: acc.city,
@@ -2109,6 +2112,11 @@ function TripDetailContent() {
       stored: trip?.accommodations?.find((stay) => stay.id === accommodation.id),
     });
 
+  // Card #854: an empty first night is stored as NULL, so the stay starts on its check-in date.
+  const firstNightPayload = (accommodation: AccommodationDisplay) => ({
+    first_night_date: accommodation.first_night_date || null,
+  });
+
   const buildNewAccommodationPayload = (
     accommodation: AccommodationDisplay,
     fallbackStartDate: string | undefined,
@@ -2135,6 +2143,7 @@ function TripDetailContent() {
 
     return {
       ...payload,
+      ...firstNightPayload(accommodation),
       ...zoneFieldPayload(accommodation.time_zone),
       ...accommodationLinkFor(accommodation),
     };
@@ -2164,6 +2173,7 @@ function TripDetailContent() {
     }
     return {
       ...updatePayload,
+      ...firstNightPayload(accommodation),
       ...zoneFieldPayload(accommodation.time_zone),
       ...accommodationLinkFor(accommodation),
     };
@@ -2301,6 +2311,7 @@ function TripDetailContent() {
             check_out_date: accommodation.check_out_date as string,
             check_in_time: accommodation.check_in_time || undefined,
             check_out_time: accommodation.check_out_time || undefined,
+            ...firstNightPayload(accommodation),
             ...zoneFieldPayload(accommodation.time_zone),
             ...accommodationLinkFor(accommodation),
           });
@@ -2308,6 +2319,7 @@ function TripDetailContent() {
         }
         await tripService.updateAccommodation(accommodation.id, {
           ...withStorableZone(accommodation),
+          ...firstNightPayload(accommodation),
           ...accommodationLinkFor(accommodation),
         });
         return accommodation.id;
@@ -3090,6 +3102,38 @@ function TripDetailContent() {
     );
   };
 
+  // Card #854: editable in the form; otherwise named only when the stay has an own first night.
+  const renderAccommodationFirstNight = (accommodation: AccommodationDisplay, index: number) => {
+    if (isAccommodationEditMode) {
+      const inputId = `accommodation-first-night-${index}`;
+      return (
+        <div className="mt-2">
+          <label htmlFor={inputId} className="block text-base font-bold text-gray-900">
+            {translate('accommodation.firstNightLabel')}
+          </label>
+          <input
+            id={inputId}
+            type="date"
+            value={editData.accommodations?.[index]?.first_night_date ?? ''}
+            onChange={(e) => updateAccommodationField(index, 'first_night_date', e.target.value)}
+            aria-describedby={`${inputId}-hint`}
+            className="h-9 w-full rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
+          />
+          <p id={`${inputId}-hint`} className="mt-1 text-sm text-gray-500">
+            {translate('accommodation.firstNightHint')}
+          </p>
+        </div>
+      );
+    }
+    return accommodation.first_night_date ? (
+      <p className="mt-1 text-base text-gray-600">
+        {translate('accommodation.firstNight', {
+          date: formatDate(accommodation.first_night_date),
+        })}
+      </p>
+    ) : null;
+  };
+
   // The stay as the form holds it, else as stored.
   const shownStay = (accommodation: AccommodationDisplay): AccommodationDisplay =>
     (isAccommodationEditMode &&
@@ -3144,6 +3188,7 @@ function TripDetailContent() {
                 {translate('accommodation.checkIn')}
               </p>
               {renderAccommodationCheckinField(accommodation, index)}
+              {renderAccommodationFirstNight(accommodation, index)}
             </div>
             {isAccommodationEditMode && renderAccommodationZoneField(accommodation, index)}
           </div>
@@ -5659,6 +5704,7 @@ function TripDetailContent() {
                       hotel_name: accommodation.hotel_name,
                       city: accommodation.city,
                       check_in_date: accommodation.check_in_date,
+                      first_night_date: accommodation.first_night_date,
                       check_out_date: accommodation.check_out_date,
                       hasRoomAssignment:
                         (accommodationData[accommodation.id]?.roomAssignments.length ?? 0) > 0,

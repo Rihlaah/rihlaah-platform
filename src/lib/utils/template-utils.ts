@@ -1,4 +1,5 @@
 import { calculateDaysAndNights, calculateNights, formatDateDutch } from './date-utils';
+import { hotelNightStart } from './hotel-night';
 import { standardHotels } from './upgrade-hotels';
 
 interface FlightSegment {
@@ -16,6 +17,7 @@ interface Accommodation {
   city?: string;
   hotel_name?: string;
   check_in_date?: string;
+  first_night_date?: string | null;
   check_out_date?: string;
   upgrade_of_id?: string | null;
 }
@@ -146,7 +148,7 @@ function calculateNightsByCity(accommodations: Accommodation[], cityNames: strin
   });
 
   return cityAccommodations.reduce((sum, acc) => {
-    return sum + calculateNights(acc.check_in_date, acc.check_out_date);
+    return sum + calculateNights(hotelNightStart(acc) ?? undefined, acc.check_out_date);
   }, 0);
 }
 

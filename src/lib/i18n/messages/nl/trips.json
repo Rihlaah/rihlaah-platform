@@ -340,7 +340,9 @@
     "paymentReminder": "Betaalherinnering (dagen voor vertrek)",
     "paymentReminderShort": "Betaalherinnering",
     "decrease": "{label} verlagen",
-    "increase": "{label} verhogen"
+    "increase": "{label} verhogen",
+    "firstNightCutoff": "Eerste hotelnacht bij landing vóór",
+    "firstNightCutoffHint": "Landt de heenreis vóór deze tijd, dan is de nacht ervoor de eerste hotelnacht. Dit is het voorstel voor nieuwe reizen en is per reis aan te passen."
   },
   "detail": {
     "errors": {
@@ -530,7 +532,10 @@
       "selectHotel": "Selecteer hotel",
       "noHotels": "Er zijn nog geen hotels ingevoerd voor {city}.",
       "none": "Geen verblijfinformatie beschikbaar",
-      "imageAlt": "Afbeelding van de accommodatie"
+      "imageAlt": "Afbeelding van de accommodatie",
+      "firstNight": "Eerste hotelnacht: {date}",
+      "firstNightLabel": "Eerste hotelnacht",
+      "firstNightHint": "De eerste nacht dat de kamer nodig is. Leeg = de dag van inchecken."
     },
     "transport": {
       "route": "Route",
@@ -980,6 +985,17 @@
       "stepBusToStation": "1. Bus: Hotel → Station ({time})",
       "stepTrain": "2. Trein: Station → Station ({time})",
       "stepBusToHotel": "3. Bus: Station → Hotel ({time})"
+    },
+    "firstNight": {
+      "label": "Eerste hotelnacht",
+      "reason": "Landing op {day} om {time}. Bij een landing vóór {limit} telt de nacht ervoor al als hotelnacht.",
+      "chosen": "Zelf gekozen. Het voorstel is {day}.",
+      "useProposal": "Voorstel overnemen",
+      "following": "Eerste hotelnacht: {day}. Die sluit aan op de vorige stad."
+    },
+    "nightsWarning": {
+      "missing": "{count, plural, one {{count} nacht niet toegewezen} other {{count} nachten niet toegewezen}}",
+      "extra": "{count, plural, one {{count} nacht te veel} other {{count} nachten te veel}}"
     }
   },
   "rooms": {
@@ -1024,7 +1040,8 @@
       "back": "Terug",
       "notFilledIn": "Niet ingevuld",
       "checkIn": "Check-in",
-      "checkOut": "Check-out"
+      "checkOut": "Check-out",
+      "firstNight": "Eerste hotelnacht"
     },
     "availability": {
       "title": "Kamerbeschikbaarheid",

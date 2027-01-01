@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -146,5 +146,50 @@ describe('TripSettingsModal app access for new trips (card #825)', () => {
         show_schedule_days_before_departure: 7,
       }),
     ]);
+  });
+});
+
+describe('TripSettingsModal first hotel night limit (card #854)', () => {
+  const limitField = () => screen.getByLabelText('Eerste hotelnacht bij landing vóór');
+  const save = () => userEvent.click(screen.getByRole('button', { name: 'Opslaan' }));
+  const savedLimit = (limit: string) =>
+    expect(mutateAsync).toHaveBeenCalledWith([
+      'settings-1',
+      expect.objectContaining({ first_night_cutoff_time: limit }),
+    ]);
+
+  it('shows 12:00 without a stored limit and explains it', () => {
+    renderModal();
+
+    expect(limitField()).toHaveValue('12:00');
+    expect(screen.getByText(/dan is de nacht ervoor de eerste hotelnacht/)).toBeInTheDocument();
+  });
+
+  it('shows a stored limit without its seconds and saves it unchanged', async () => {
+    settingsData = buildSettings({ first_night_cutoff_time: '09:30:00' });
+    renderModal();
+
+    expect(limitField()).toHaveValue('09:30');
+    await save();
+
+    savedLimit('09:30');
+  });
+
+  it('saves a changed limit', async () => {
+    renderModal();
+
+    fireEvent.change(limitField(), { target: { value: '10:00' } });
+    await save();
+
+    savedLimit('10:00');
+  });
+
+  it('saves 12:00 for an emptied field', async () => {
+    renderModal();
+
+    fireEvent.change(limitField(), { target: { value: '' } });
+    await save();
+
+    savedLimit('12:00');
   });
 });

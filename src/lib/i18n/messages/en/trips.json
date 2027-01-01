@@ -340,7 +340,9 @@
     "paymentReminder": "Payment reminder (days before departure)",
     "paymentReminderShort": "Payment reminder",
     "decrease": "Decrease {label}",
-    "increase": "Increase {label}"
+    "increase": "Increase {label}",
+    "firstNightCutoff": "First hotel night for a landing before",
+    "firstNightCutoffHint": "When the outbound journey lands before this time, the night before is the first hotel night. New trips propose this, and it can be changed per trip."
   },
   "detail": {
     "errors": {
@@ -530,7 +532,10 @@
       "selectHotel": "Select hotel",
       "noHotels": "No hotels have been entered for {city} yet.",
       "none": "No accommodation information available",
-      "imageAlt": "Accommodation image"
+      "imageAlt": "Accommodation image",
+      "firstNight": "First hotel night: {date}",
+      "firstNightLabel": "First hotel night",
+      "firstNightHint": "The first night the room is needed. Empty = the check-in day."
     },
     "transport": {
       "route": "Route",
@@ -980,6 +985,17 @@
       "stepBusToStation": "1. Bus: Hotel → Station ({time})",
       "stepTrain": "2. Train: Station → Station ({time})",
       "stepBusToHotel": "3. Bus: Station → Hotel ({time})"
+    },
+    "firstNight": {
+      "label": "First hotel night",
+      "reason": "Landing on {day} at {time}. A landing before {limit} counts the night before as a hotel night.",
+      "chosen": "Chosen by hand. The proposal is {day}.",
+      "useProposal": "Use the proposal",
+      "following": "First hotel night: {day}. It follows on from the previous city."
+    },
+    "nightsWarning": {
+      "missing": "{count, plural, one {{count} night not assigned} other {{count} nights not assigned}}",
+      "extra": "{count, plural, one {{count} night too many} other {{count} nights too many}}"
     }
   },
   "rooms": {
@@ -1024,7 +1040,8 @@
       "back": "Back",
       "notFilledIn": "Not filled in",
       "checkIn": "Check-in",
-      "checkOut": "Check-out"
+      "checkOut": "Check-out",
+      "firstNight": "First hotel night"
     },
     "availability": {
       "title": "Room availability",

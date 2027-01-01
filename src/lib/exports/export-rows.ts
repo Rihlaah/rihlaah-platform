@@ -76,6 +76,8 @@ export interface ExportAccommodation {
   hotel_name: string;
   city: string;
   check_in_date: string;
+  /** Card #854: first night the room is needed; null or absent = the check-in date. */
+  first_night_date?: string | null;
   check_out_date: string;
   /** True once at least one pilgrim sits in a room of this accommodation. */
   hasRoomAssignment: boolean;

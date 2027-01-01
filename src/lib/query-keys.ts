@@ -150,6 +150,8 @@ export const queryKeys = {
   settings: {
     root: ['settings'] as const,
     trip: (organizationId: string) => ['settings', 'trip', organizationId] as const,
+    firstNightCutoff: (organizationId: string) =>
+      ['settings', 'trip', organizationId, 'first-night-cutoff'] as const,
     orgBooking: (organizationId: string) => ['settings', 'org-booking', organizationId] as const,
   },
 

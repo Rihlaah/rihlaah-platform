@@ -48,6 +48,7 @@ vi.mock('@/hooks/useSessionGuard', async () => {
 vi.mock('@/hooks/queries/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: { organization_id: 'org-1' }, isPending: false }),
 }));
+vi.mock('@/hooks/queries/useSettings', () => ({ useFirstNightCutoff: () => '12:00' }));
 vi.mock('@/hooks/queries/useTrips', () => ({
   useCreateTrip: () => ({ mutateAsync: mocks.mutateAsync }),
 }));

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { formatCalendarDate } from '@/lib/i18n/format';
 import { isDeliberatelyElsewhere } from '@/lib/services/room-assignment/hotel-stays';
+import { hotelNightStart } from '@/lib/utils/hotel-night';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
 import RoomAvailabilitySection from '../room-availability-section';
@@ -86,7 +87,12 @@ function StayDates({ accommodation }: { accommodation: TripAccommodation }) {
   const locale = useAppLocale();
   const textOf = (date: string | null | undefined) =>
     date ? formatCalendarDate(date, locale, 'numeric') : translate('notFilledIn');
+  // Card #854: after an early landing the rooms are needed from the night before the check-in.
+  const firstNight = hotelNightStart(accommodation);
   const dates = [
+    ...(firstNight === accommodation.check_in_date
+      ? []
+      : [{ label: translate('firstNight'), text: textOf(firstNight) }]),
     { label: translate('checkIn'), text: textOf(accommodation.check_in_date) },
     { label: translate('checkOut'), text: textOf(accommodation.check_out_date) },
   ];

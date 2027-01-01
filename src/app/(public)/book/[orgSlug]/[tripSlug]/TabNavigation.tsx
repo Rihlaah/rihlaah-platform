@@ -8,6 +8,7 @@ import DOMPurify from 'dompurify';
 import { buildTripEventValues } from '@/lib/analytics/booking-event-values';
 import { countExtraPersons } from '@/lib/booking-extras/extra-limits';
 import { DEFAULT_PERSON_TYPES, type PersonTypeConfig } from '@/lib/types/person-type';
+import { hotelNightStart } from '@/lib/utils/hotel-night';
 import { type EventType, useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 
 import BookingFormSection from './BookingFormSection';
@@ -35,6 +36,7 @@ interface FlightItem {
 
 interface AccommodationItem {
   check_in_date?: string;
+  first_night_date?: string | null;
   check_out_date?: string;
   hotel_name?: string;
   city?: string;
@@ -197,9 +199,12 @@ function buildImportantDates(params: {
   }
 
   accommodations.forEach((acc) => {
-    if (acc.check_in_date) {
-      importantDates.add(toYMD(acc.check_in_date));
-    }
+    // The block starts on the first hotel night; the guests arrive on the check-in date.
+    [hotelNightStart(acc), acc.check_in_date].forEach((date) => {
+      if (date) {
+        importantDates.add(toYMD(date));
+      }
+    });
   });
 
   activities.forEach((act) => {

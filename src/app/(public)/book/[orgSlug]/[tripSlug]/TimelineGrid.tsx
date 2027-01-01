@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { formatDayMonthShort } from '@/lib/i18n/format';
 import { formatBookingDateRange } from '@/lib/utils/booking-date-text';
+import { destinationStayOn, hotelNightStart } from '@/lib/utils/hotel-night';
 import UpgradeHotelBadge from '@/components/booking/UpgradeHotelBadge';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useLeftToRight } from '@/hooks/useMoney';
@@ -19,6 +20,7 @@ interface FlightItem {
 
 interface AccommodationItem {
   check_in_date?: string;
+  first_night_date?: string | null;
   check_out_date?: string;
   hotel_name?: string;
   city?: string;
@@ -288,6 +290,21 @@ interface AccommodationCellProps {
   getGridPosition: TimelineGridProps['getGridPosition'];
 }
 
+// The grid columns of a stay. An early landing can put the first night before the trip starts, and
+// the grid begins on that day.
+function stayPosition(
+  acc: AccommodationItem,
+  startDate: string,
+  getGridPosition: TimelineGridProps['getGridPosition'],
+): GridPosition {
+  if (!startDate) {
+    return { colStart: 1, colSpan: 1 };
+  }
+  const firstNight = hotelNightStart(acc) as string;
+  const from = firstNight < startDate ? startDate : firstNight;
+  return getGridPosition(startDate, from, acc.check_out_date);
+}
+
 function AccommodationCell({
   acc,
   index,
@@ -297,15 +314,14 @@ function AccommodationCell({
 }: AccommodationCellProps) {
   const translate = useTranslations('public.booking.timeline');
   const isolate = useLeftToRight();
-  if (!acc.check_in_date) {
+  const firstNight = hotelNightStart(acc);
+  if (!firstNight) {
     return null;
   }
-  const pos = startDate
-    ? getGridPosition(startDate, acc.check_in_date, acc.check_out_date)
-    : { colStart: 1, colSpan: 1 };
+  const pos = stayPosition(acc, startDate, getGridPosition);
 
-  const start = new Date(acc.check_in_date);
-  const end = new Date(acc.check_out_date || acc.check_in_date);
+  const start = new Date(firstNight);
+  const end = new Date(acc.check_out_date || firstNight);
   const nights = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
 
   return (
@@ -369,9 +385,7 @@ function buildTransportRouteLabel(
   const originAcc = accommodations.find(
     (acc) => acc.check_out_date && String(acc.check_out_date).substring(0, 10) === transDateStr,
   );
-  const destAcc = accommodations.find(
-    (acc) => acc.check_in_date && String(acc.check_in_date).substring(0, 10) === transDateStr,
-  );
+  const destAcc = destinationStayOn(accommodations, transDateStr);
 
   const fromCity = resolveAccCity(originAcc);
   const toCity = resolveAccCity(destAcc);

@@ -7,6 +7,7 @@ import { formatDayMonthShort } from '@/lib/i18n/format';
 import { directionOf, type EnabledLocale } from '@/lib/i18n/locale-registry';
 import { formatBookingDateRange } from '@/lib/utils/booking-date-text';
 import { isIntercityTransport, toYMD } from '@/lib/utils/booking-transport-utils';
+import { destinationStayOn, hotelNightStart } from '@/lib/utils/hotel-night';
 import UpgradeHotelBadge from '@/components/booking/UpgradeHotelBadge';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
@@ -139,9 +140,7 @@ function buildTransportLabel(
   const originAccommodation = accommodations?.find(
     (acc) => toYMD(acc.check_out_date as string) === transDateStr,
   );
-  const destinationAccommodation = accommodations?.find(
-    (acc) => toYMD(acc.check_in_date as string) === transDateStr,
-  );
+  const destinationAccommodation = destinationStayOn(accommodations ?? [], transDateStr);
 
   const cities = {
     from: extractCity(originAccommodation, wording.unknownCity),
@@ -405,7 +404,7 @@ interface AccommodationItemInput {
 function nightsOf(accommodation: BookingAccommodation): number {
   return Math.round(
     (new Date(accommodation.check_out_date as string).getTime() -
-      new Date(accommodation.check_in_date as string).getTime()) /
+      new Date(hotelNightStart(accommodation) as string).getTime()) /
       DAY_MS,
   );
 }
@@ -418,7 +417,7 @@ function rowShiftFor(accommodations: BookingAccommodation[]): number {
 
 function AccommodationItem({ accommodation, getPosition, itemStyle }: AccommodationItemInput) {
   const translate = useTranslations('public.booking.timeline');
-  const startPos = getPosition(accommodation.check_in_date as string);
+  const startPos = getPosition(hotelNightStart(accommodation) as string);
   const endPos = getPosition(accommodation.check_out_date as string);
   const width = Math.max(endPos - startPos, COLUMN_WIDTH);
   const nights = nightsOf(accommodation);
