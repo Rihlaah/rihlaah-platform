@@ -88,3 +88,8 @@ export const mobileOrganizerStatusSchema = z.object({
 });
 
 export type MobileOrganizerStatusInput = z.infer<typeof mobileOrganizerStatusSchema>;
+
+/** Card #869: a guide becomes a travel companion. The room type is for the upcoming trips. */
+export const guideToCompanionSchema = z.object({
+  room_type: z.enum(['1-persoons', '2-persoons', '3-persoons', '4-persoons']).nullable(),
+});

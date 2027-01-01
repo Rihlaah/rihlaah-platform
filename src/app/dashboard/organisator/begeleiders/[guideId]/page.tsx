@@ -29,6 +29,7 @@ import ReauthDialog from '@/components/modals/ReauthDialog';
 import StaffPasswordResetModal from '@/components/modals/StaffPasswordResetModal';
 import AccountActivationResendButton from '@/components/organizer/AccountActivationResendButton';
 import OwnAppSignInNotice from '@/components/organizer/OwnAppSignInNotice';
+import MakeCompanionModal from '@/components/organizer/staff/MakeCompanionModal';
 import LocalDateTime from '@/components/time-zone/LocalDateTime';
 import EditButton from '@/components/ui/EditButton';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
@@ -1403,6 +1404,7 @@ interface BeheerSectionProps {
   saving: boolean;
   onResetPassword: () => void;
   onToggleStatus: () => void;
+  onMakeCompanion: () => void;
   onDeleteConfirm: (guideId: string) => void;
 }
 
@@ -1412,6 +1414,7 @@ function BeheerSection({
   saving,
   onResetPassword,
   onToggleStatus,
+  onMakeCompanion,
   onDeleteConfirm,
 }: BeheerSectionProps) {
   const translate = useTranslations('trips.guides.detail');
@@ -1441,6 +1444,12 @@ function BeheerSection({
             className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {toggleLabel}
+          </button>
+          <button
+            onClick={onMakeCompanion}
+            className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
+          >
+            {translate('manage.makeCompanion')}
           </button>
           <button className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500">
             {translate('manage.anonymize')}
@@ -1762,6 +1771,7 @@ export default function GuideProfilePage() {
   const passwordReset = useStaffPasswordReset(guide ? { table: 'guides', id: guide.id } : null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null);
+  const [showCompanionModal, setShowCompanionModal] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [showDocumentUpload, setShowDocumentUpload] = useState(false);
   const [overwritingDocument, setOverwritingDocument] = useState<string | null>(null);
@@ -2160,6 +2170,7 @@ export default function GuideProfilePage() {
           saving={saving}
           onResetPassword={passwordReset.open}
           onToggleStatus={handleToggleStatus}
+          onMakeCompanion={() => setShowCompanionModal(true)}
           onDeleteConfirm={(guideIdToDelete) => setDeleteConfirmation(guideIdToDelete)}
         />
 
@@ -2187,6 +2198,17 @@ export default function GuideProfilePage() {
           cancelButtonText={commonActions('cancel')}
           isLoading={deleting}
         />
+
+        {showCompanionModal && (
+          <MakeCompanionModal
+            guide={guide}
+            travels={travels}
+            onClose={() => setShowCompanionModal(false)}
+            onConverted={(pilgrimId) =>
+              router.replace(`/dashboard/organisator/pelgrims/${pilgrimId}`)
+            }
+          />
+        )}
 
         <ReauthDialog {...loginEmailChange.dialogProps} />
         <StaffPasswordResetModal

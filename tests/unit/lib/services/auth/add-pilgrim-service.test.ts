@@ -13,6 +13,7 @@ interface Row {
   id: string;
   auth_user_id: string;
   organization_id: string;
+  role?: string[];
 }
 
 const db = vi.hoisted(() => ({
@@ -74,6 +75,12 @@ function fakeAdmin() {
             },
           }),
         }),
+        update: (values: Partial<Row>) => ({
+          eq: async (_key: string, id: string) => {
+            Object.assign(table.find((row) => row.id === id) ?? {}, values);
+            return { error: null };
+          },
+        }),
         delete: () => ({
           eq: async (_key: string, id: string) => {
             const index = table.findIndex((row) => row.id === id);
@@ -122,6 +129,36 @@ describe('addPilgrim race safety', () => {
       expect(db.pilgrims).toEqual([expect.objectContaining({ is_staff: isStaff })]);
     },
   );
+
+  describe('an account that already works for the company (card #869)', () => {
+    const guideAccount = () => {
+      db.provision.mockResolvedValue({
+        authUserId: 'login-1',
+        created: false,
+        neverSignedIn: false,
+      });
+      db.users.push({
+        id: 'u-1',
+        auth_user_id: 'login-1',
+        organization_id: 'org-1',
+        role: ['guide'],
+      });
+    };
+
+    it('also gets the pilgrim role, so the app shows the trip', async () => {
+      guideAccount();
+      await addPilgrim(input, actor);
+      expect(db.users.map((row) => row.role)).toEqual([['guide', 'pilgrim']]);
+      expect(db.pilgrims).toHaveLength(1);
+    });
+
+    it('keeps its old roles when the pilgrim cannot be stored', async () => {
+      guideAccount();
+      db.failPilgrimInsert = true;
+      await expect(addPilgrim(input, actor)).rejects.toThrow();
+      expect(db.users.map((row) => row.role)).toEqual([['guide']]);
+    });
+  });
 
   it('stores one pilgrim and keeps the login when a racer already stored the pilgrim', async () => {
     db.provision.mockResolvedValue({ authUserId: 'login-1', created: true, neverSignedIn: true });

@@ -11,6 +11,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
   AccountRowConflictError,
+  type ExistingUserRow,
   findOrganizationUserRow,
   isUniqueViolation,
   withLoginRollback,
@@ -93,6 +94,38 @@ async function insertPilgrimRow(command: PilgrimRowsCommand): Promise<string> {
   return (data as { id: string }).id;
 }
 
+async function writeRoles(userId: string, role: string[]): Promise<void> {
+  const { error } = await getSupabaseAdmin().from('users').update({ role }).eq('id', userId);
+  if (error) {
+    throwIfAppDisabled(error);
+    throw new Error(`Failed to update the roles: ${error.message}`);
+  }
+}
+
+// Card #869: a guide or organizer who is added as a pilgrim keeps their roles. Without the
+// pilgrim role the app would not show them the trip.
+async function addPilgrimRole({
+  id,
+  role,
+}: ExistingUserRow): Promise<(() => Promise<void>) | null> {
+  const roles = role ?? [];
+  if (roles.includes('pilgrim')) {
+    return null;
+  }
+  await writeRoles(id, [...roles, 'pilgrim']);
+  return () => writeRoles(id, roles);
+}
+
+/** Gives the login a users row with the pilgrim role; the answer undoes what this request did. */
+async function ensurePilgrimUserRow(command: PilgrimRowsCommand) {
+  const existing = await findOrganizationUserRow(command.authUserId, command.input.organization_id);
+  if (existing) {
+    return addPilgrimRole(existing);
+  }
+  const createdUserId = await insertPilgrimUserRow(command);
+  return () => removeUserRow(createdUserId);
+}
+
 async function removeUserRow(userId: string | null): Promise<void> {
   if (userId) {
     await getSupabaseAdmin().from('users').delete().eq('id', userId);
@@ -120,14 +153,13 @@ async function asLostRace(command: PilgrimRowsCommand, error: unknown): Promise<
 }
 
 async function insertPilgrimWithUser(command: PilgrimRowsCommand): Promise<string> {
-  const existing = await findOrganizationUserRow(command.authUserId, command.input.organization_id);
-  const createdUserId = existing ? null : await insertPilgrimUserRow(command);
+  const undoUserRow = await ensurePilgrimUserRow(command);
   try {
     return await insertPilgrimRow(command);
   } catch (error) {
     // The users row stays when a stored pilgrim (the racer's) relies on it.
     if (!(await pilgrimRowStored(command))) {
-      await removeUserRow(createdUserId);
+      await undoUserRow?.();
     }
     throw await asLostRace(command, error);
   }
