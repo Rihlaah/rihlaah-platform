@@ -847,3 +847,52 @@ describe('GET /api/sites/v1/trips/{tripSlug} with an upgrade hotel (card #802)',
     expect(mocks.findOfferedRoomTypes).toHaveBeenCalledWith(['acc-1']);
   });
 });
+
+describe('GET /api/sites/v1/trips/{tripSlug} hotel nights (card #854)', () => {
+  const STAY = {
+    id: 'acc-1',
+    city: 'Makkah',
+    hotel_name: 'Hotel',
+    check_in_date: '2099-03-02',
+    check_out_date: '2099-03-08',
+    check_in_time: '16:00:00',
+    check_out_time: '12:00:00',
+    time_zone: 'Asia/Riyadh',
+  };
+
+  async function stayOf(overrides: Record<string, unknown>) {
+    mocks.findAccommodations.mockResolvedValue([{ ...STAY, ...overrides }]);
+    const request = siteRequest('/trips/umrah-maart');
+    const response = await getTrip(request, segment({ tripSlug: 'umrah-maart' }));
+    expect(response.status).toBe(200);
+    return (await response.json()).accommodations[0];
+  }
+
+  it('returns the first night and counts the nights from it, keeping the other fields', async () => {
+    expect(await stayOf({ first_night_date: '2099-03-01' })).toEqual({
+      city: 'Makkah',
+      hotel_name: 'Hotel',
+      check_in_date: '2099-03-02',
+      first_night_date: '2099-03-01',
+      check_out_date: '2099-03-08',
+      nights: 7,
+      check_in_time: '16:00:00',
+      check_out_time: '12:00:00',
+      time_zone: 'Asia/Riyadh',
+    });
+  });
+
+  it.each([
+    ['a stay whose first night is not set', { first_night_date: null }],
+    ['a stay row without the column', {}],
+  ])('returns null and counts from the arrival date for %s', async (_label, overrides) => {
+    expect(await stayOf(overrides)).toMatchObject({ first_night_date: null, nights: 6 });
+  });
+
+  it.each([
+    ['check-out date', { first_night_date: '2099-03-01', check_out_date: null }],
+    ['first night and arrival date', { first_night_date: null, check_in_date: null }],
+  ])('answers no night count for a stay without a %s', async (_label, overrides) => {
+    expect(await stayOf(overrides)).toMatchObject({ nights: null });
+  });
+});
