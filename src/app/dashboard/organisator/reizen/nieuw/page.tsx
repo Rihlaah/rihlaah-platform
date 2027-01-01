@@ -59,7 +59,7 @@ import { NightsWarning } from './NightsWarning';
 import { isStep1Complete, toLeadGuideId } from './step1-fields';
 import { resolveSubmitError } from './submit-error';
 import { resolveTripDateError } from './trip-date-error';
-import { applyLogisticsToFormData } from './wizard-logistics';
+import { applyLogisticsToFormData, nextSegmentDate } from './wizard-logistics';
 
 import type { TripCreationData } from './wizard-logistics';
 import type { StayRow } from '@/components/organizer/upgrade-hotel/StayUpgradeHotels';
@@ -1023,7 +1023,7 @@ export default function NieuweReisPage() {
         departure_time: '',
         arrival_airport: '',
         arrival_time: '',
-        flight_date: lastFlight?.flight_date || (type === 'heen' ? prev.start_date : prev.end_date),
+        flight_date: nextSegmentDate(flights, defaultFlightDate(prev, type)),
       };
 
       return {

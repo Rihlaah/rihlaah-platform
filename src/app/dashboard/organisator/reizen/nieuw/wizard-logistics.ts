@@ -243,6 +243,12 @@ function landingDateOf(segment: FlightSegmentData, tripDate: string): string {
   return arrivalDateOf({ ...segment, departure_date: departureDate }) ?? departureDate;
 }
 
+/** The day a newly added segment departs: when the previous one lands, else the trip date. */
+export function nextSegmentDate(flights: FlightSegmentData[], tripDate: string): string {
+  const lastFlight = flights[flights.length - 1];
+  return lastFlight ? landingDateOf(lastFlight, tripDate) : tripDate;
+}
+
 /** When the outbound journey lands, on the local clock of the arrival airport. */
 export function outboundLandingOf(data: TripCreationData): Landing {
   const lastSegment = data.heenvlucht[data.heenvlucht.length - 1];
