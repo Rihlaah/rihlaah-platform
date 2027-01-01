@@ -118,6 +118,18 @@ describe('checkUnpricedRooms across the hotels of a trip (card #871)', () => {
     expect(result).toMatchObject({ notificationsCreated: 0, notificationsSkipped: 1 });
   });
 
+  it('finds a price beyond the first response of the priced rooms', async () => {
+    db.unpriced = [unpricedRoom('2-persoons')];
+    db.priced = [
+      ...Array.from({ length: 1000 }, () => pricedRoom('4-persoons')),
+      pricedRoom('2-persoons'),
+    ];
+
+    await checkUnpricedRooms();
+
+    expect(raiseOrgAlert).not.toHaveBeenCalled();
+  });
+
   it('raises nothing and fails when the priced rooms cannot be read', async () => {
     db.unpriced = [unpricedRoom('2-persoons')];
     db.pricedError = { message: 'boom' };
