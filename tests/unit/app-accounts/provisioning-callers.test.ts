@@ -244,9 +244,12 @@ describe.each(FLOWS)('%s for the address of an organizer', (flow) => {
     expect(db().users(PLAIN)).toHaveLength(1);
     expect(authUserId).toBe(before.auth_user_id);
     expect(organizerRow()?.auth_user_id).toBe(before.auth_user_id);
-    expect(organizerRow()?.role).toEqual(
-      flow === 'create begeleider' ? ['organizer', 'guide'] : ['organizer'],
-    );
+    // Card #869: someone the organizer adds as a pilgrim gets that role too: the app goes by it.
+    const addedRoles: Record<string, string[]> = {
+      'create begeleider': ['guide'],
+      'add pilgrim': ['pilgrim'],
+    };
+    expect(organizerRow()?.role).toEqual(['organizer', ...(addedRoles[flow] ?? [])]);
   });
 });
 
