@@ -324,7 +324,9 @@
     "paymentReminder": "تذكير الدفع (بالأيام قبل المغادرة)",
     "paymentReminderShort": "تذكير الدفع",
     "decrease": "تقليل {label}",
-    "increase": "زيادة {label}"
+    "increase": "زيادة {label}",
+    "firstNightCutoff": "ليلة الفندق الأولى عند الهبوط قبل",
+    "firstNightCutoffHint": "إذا هبطت رحلة الذهاب قبل هذا الوقت، تحتسب الليلة السابقة ليلة الفندق الأولى. يظهر هذا كاقتراح للرحلات الجديدة ويمكن تعديله لكل رحلة."
   },
   "detail": {
     "errors": {

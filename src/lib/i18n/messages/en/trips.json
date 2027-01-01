@@ -324,7 +324,9 @@
     "paymentReminder": "Payment reminder (days before departure)",
     "paymentReminderShort": "Payment reminder",
     "decrease": "Decrease {label}",
-    "increase": "Increase {label}"
+    "increase": "Increase {label}",
+    "firstNightCutoff": "First hotel night for a landing before",
+    "firstNightCutoffHint": "When the outbound journey lands before this time, the night before is the first hotel night. New trips propose this, and it can be changed per trip."
   },
   "detail": {
     "errors": {

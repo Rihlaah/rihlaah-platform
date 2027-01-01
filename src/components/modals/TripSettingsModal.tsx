@@ -14,6 +14,7 @@ import {
   stepPaymentReminderDays,
   validatePaymentReminderDays,
 } from '@/lib/helpers/payment-reminder-days';
+import { DEFAULT_FIRST_NIGHT_CUTOFF, firstNightCutoff } from '@/lib/utils/hotel-night';
 import AppAccessFields from '@/components/app-access/AppAccessFields';
 import { useTripSettings, useUpdateTripSettings } from '@/hooks/queries/useSettings';
 
@@ -45,6 +46,7 @@ interface TripSettingsStateResult {
   handleToggleChange: (field: keyof TripSettings) => void;
   handleDaysChange: (field: keyof TripSettings, delta: number) => void;
   handlePaymentReminderDaysChange: (delta: number) => void;
+  handleFirstNightCutoffChange: (cutoff: string) => void;
 }
 
 interface UseTripSettingsStateParams {
@@ -110,6 +112,7 @@ function buildSaveHandler({
           auto_deactivate_pilgrims_days_after_trip:
             settings.auto_deactivate_pilgrims_days_after_trip,
           payment_reminder_days_before_departure: paymentReminderDays,
+          first_night_cutoff_time: firstNightCutoff(settings.first_night_cutoff_time),
         },
       ]);
       onSettingsUpdated?.();
@@ -125,6 +128,7 @@ interface SettingsMutators {
   handleToggleChange: (field: keyof TripSettings) => void;
   handleDaysChange: (field: keyof TripSettings, delta: number) => void;
   handlePaymentReminderDaysChange: (delta: number) => void;
+  handleFirstNightCutoffChange: (cutoff: string) => void;
 }
 
 function buildSettingsMutators(
@@ -163,11 +167,19 @@ function buildSettingsMutators(
     setSettings({ ...settings, payment_reminder_days_before_departure: next });
   };
 
+  const handleFirstNightCutoffChange = (cutoff: string) => {
+    if (!settings) {
+      return;
+    }
+    setSettings({ ...settings, first_night_cutoff_time: cutoff });
+  };
+
   return {
     handleMaxGroepsgrootteChange,
     handleToggleChange,
     handleDaysChange,
     handlePaymentReminderDaysChange,
+    handleFirstNightCutoffChange,
   };
 }
 
@@ -298,13 +310,19 @@ function NumberStepper({ value, onDecrement, onIncrement, disabled, label }: Num
 interface SettingRowProps {
   label: string;
   hint?: string;
+  /** The id of the row's input, so that the label names it. */
+  htmlFor?: string;
   hasBorder: boolean;
   children: React.ReactNode;
 }
 
-function SettingRow({ label, hint, hasBorder, children }: SettingRowProps) {
+function SettingRow({ label, hint, htmlFor, hasBorder, children }: SettingRowProps) {
   const borderClass = hasBorder ? 'border-b border-[#c2c2c2]' : '';
-  const labelElement = <label className="text-sm font-medium text-gray-700">{label}</label>;
+  const labelElement = (
+    <label htmlFor={htmlFor} className="text-sm font-medium text-gray-700">
+      {label}
+    </label>
+  );
   return (
     <div className={`flex items-center justify-between gap-4 pb-4 ${borderClass}`}>
       {hint ? (
@@ -341,6 +359,36 @@ function ToggleButton({ isActive, onToggle, disabled }: ToggleButtonProps) {
 }
 
 // --- Composed settings rows ---
+
+interface FirstNightCutoffRowProps {
+  settings: TripSettings;
+  saving: boolean;
+  onChange: (cutoff: string) => void;
+}
+
+// Card #854: a landing before this time starts the hotel nights the day before.
+function FirstNightCutoffRow({ settings, saving, onChange }: FirstNightCutoffRowProps) {
+  const translate = useTranslations('trips.settings');
+  // Postgres answers HH:MM:SS; the field works in minutes.
+  const cutoff = settings.first_night_cutoff_time?.slice(0, DEFAULT_FIRST_NIGHT_CUTOFF.length);
+  return (
+    <SettingRow
+      label={translate('firstNightCutoff')}
+      hint={translate('firstNightCutoffHint')}
+      htmlFor="first-night-cutoff"
+      hasBorder
+    >
+      <input
+        id="first-night-cutoff"
+        type="time"
+        value={cutoff ?? DEFAULT_FIRST_NIGHT_CUTOFF}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={saving}
+        className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+      />
+    </SettingRow>
+  );
+}
 
 interface DaysSettingRowsProps {
   settings: TripSettings;
@@ -434,6 +482,7 @@ interface SettingsFormProps {
   onToggleChange: (field: keyof TripSettings) => void;
   onDaysChange: (field: keyof TripSettings, delta: number) => void;
   onPaymentReminderDaysChange: (delta: number) => void;
+  onFirstNightCutoffChange: (cutoff: string) => void;
 }
 
 const DEFAULT_ACCESS_MODES: readonly DefaultAppAccessMode[] = ['after_deposit', 'days_before'];
@@ -447,6 +496,7 @@ function SettingsForm({
   onToggleChange,
   onDaysChange,
   onPaymentReminderDaysChange,
+  onFirstNightCutoffChange,
 }: SettingsFormProps) {
   const translate = useTranslations('trips.settings');
   return (
@@ -456,6 +506,12 @@ function SettingsForm({
         saving={saving}
         onMaxGroepsgrootteChange={onMaxGroepsgrootteChange}
         onToggleChange={onToggleChange}
+      />
+
+      <FirstNightCutoffRow
+        settings={settings}
+        saving={saving}
+        onChange={onFirstNightCutoffChange}
       />
 
       <div className="border-b border-[#c2c2c2] pb-4 text-sm">
@@ -558,6 +614,7 @@ interface ModalBodyProps {
   onToggleChange: (field: keyof TripSettings) => void;
   onDaysChange: (field: keyof TripSettings, delta: number) => void;
   onPaymentReminderDaysChange: (delta: number) => void;
+  onFirstNightCutoffChange: (cutoff: string) => void;
 }
 
 function ModalBody({
@@ -571,6 +628,7 @@ function ModalBody({
   onToggleChange,
   onDaysChange,
   onPaymentReminderDaysChange,
+  onFirstNightCutoffChange,
 }: ModalBodyProps) {
   if (loading) {
     return <LoadingIndicator />;
@@ -591,6 +649,7 @@ function ModalBody({
       onToggleChange={onToggleChange}
       onDaysChange={onDaysChange}
       onPaymentReminderDaysChange={onPaymentReminderDaysChange}
+      onFirstNightCutoffChange={onFirstNightCutoffChange}
     />
   );
 }
@@ -638,6 +697,7 @@ export default function TripSettingsModal({
     handleToggleChange,
     handleDaysChange,
     handlePaymentReminderDaysChange,
+    handleFirstNightCutoffChange,
   } = useTripSettingsState({ isOpen, organizationId, onClose, onSettingsUpdated });
 
   if (!isOpen) {
@@ -658,6 +718,7 @@ export default function TripSettingsModal({
         onToggleChange={handleToggleChange}
         onDaysChange={handleDaysChange}
         onPaymentReminderDaysChange={handlePaymentReminderDaysChange}
+        onFirstNightCutoffChange={handleFirstNightCutoffChange}
       />
       <ModalFooter onSave={handleSave} saving={saving} canSave={canSave} />
     </ModalShell>

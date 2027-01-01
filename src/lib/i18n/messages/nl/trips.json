@@ -324,7 +324,9 @@
     "paymentReminder": "Betaalherinnering (dagen voor vertrek)",
     "paymentReminderShort": "Betaalherinnering",
     "decrease": "{label} verlagen",
-    "increase": "{label} verhogen"
+    "increase": "{label} verhogen",
+    "firstNightCutoff": "Eerste hotelnacht bij landing vóór",
+    "firstNightCutoffHint": "Landt de heenreis vóór deze tijd, dan is de nacht ervoor de eerste hotelnacht. Dit is het voorstel voor nieuwe reizen en is per reis aan te passen."
   },
   "detail": {
     "errors": {
