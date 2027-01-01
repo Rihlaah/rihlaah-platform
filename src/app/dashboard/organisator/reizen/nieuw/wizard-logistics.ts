@@ -419,6 +419,17 @@ function lastPickupDate(departureDate: string, departureTime: string, pickupTime
   return addDaysToDateOnly(departureDate, -1) ?? departureDate;
 }
 
+const PICKUP_HOURS_BEFORE_DEPARTURE = 7;
+
+/** The first return segment, the day it leaves and the automatic pickup for it. */
+export function returnJourneyOf(data: TripCreationData) {
+  const flight = data.terugvlucht[0];
+  const departureDate = flight.flight_date || data.end_date;
+  const hours = -PICKUP_HOURS_BEFORE_DEPARTURE;
+  const pickup = calculateDateTime(departureDate, flight.departure_time, hours);
+  return { flight, departureDate, pickup };
+}
+
 function applyDepartureTransferStep(
   prev: TripCreationData,
   newData: TripCreationData,
@@ -430,18 +441,16 @@ function applyDepartureTransferStep(
     return;
   }
 
-  const firstTerugvlucht = prev.terugvlucht[0];
-  const departureDate = firstTerugvlucht.flight_date || prev.end_date;
-  const pickupResult = calculateDateTime(departureDate, firstTerugvlucht.departure_time, -7);
+  const { flight: firstTerugvlucht, departureDate, pickup } = returnJourneyOf(prev);
   const finalDepartureTime = prev.departureTransferOverride
     ? prev.departureTransferTime
-    : pickupResult.time;
+    : pickup.time;
   const finalDepartureDate = prev.departureTransferOverride
     ? lastPickupDate(departureDate, firstTerugvlucht.departure_time, finalDepartureTime)
-    : pickupResult.date;
+    : pickup.date;
 
   if (!prev.departureTransferOverride) {
-    newData.departureTransferTime = pickupResult.time;
+    newData.departureTransferTime = pickup.time;
   }
 
   const lastCityLabel = stayRouteName(lastCity, `Hotel Stad ${lastCityIndex + 1}`);
@@ -455,13 +464,15 @@ function applyDepartureTransferStep(
   updateLastCityCheckOut({ newData, lastCityIndex, finalDepartureTime, finalDepartureDate });
 }
 
-// The organizer's choice, else the proposal from the landing and the organization's limit.
+/** The organizer's choice, else the proposal from the landing and the organization's limit. */
+export function firstHotelNightOf(data: TripCreationData, cutoff: string | undefined): string {
+  return data.firstNightChoice || proposedFirstNight(outboundLandingOf(data), cutoff);
+}
+
 function applyFirstHotelNight(newData: TripCreationData, cutoff: string | undefined): void {
-  if (!newData.cities[0]) {
-    return;
+  if (newData.cities[0]) {
+    newData.cities[0].first_night_date = firstHotelNightOf(newData, cutoff);
   }
-  newData.cities[0].first_night_date =
-    newData.firstNightChoice || proposedFirstNight(outboundLandingOf(newData), cutoff);
 }
 
 export function applyLogisticsToFormData(
