@@ -1018,7 +1018,8 @@
       "back": "Terug",
       "notFilledIn": "Niet ingevuld",
       "checkIn": "Check-in",
-      "checkOut": "Check-out"
+      "checkOut": "Check-out",
+      "firstNight": "Eerste hotelnacht"
     },
     "availability": {
       "title": "Kamerbeschikbaarheid",

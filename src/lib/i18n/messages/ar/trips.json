@@ -1018,7 +1018,8 @@
       "back": "رجوع",
       "notFilledIn": "غير مدخل",
       "checkIn": "الوصول",
-      "checkOut": "المغادرة"
+      "checkOut": "المغادرة",
+      "firstNight": "ليلة الفندق الأولى"
     },
     "availability": {
       "title": "توفر الغرف",

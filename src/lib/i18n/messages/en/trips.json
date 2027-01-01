@@ -1018,7 +1018,8 @@
       "back": "Back",
       "notFilledIn": "Not filled in",
       "checkIn": "Check-in",
-      "checkOut": "Check-out"
+      "checkOut": "Check-out",
+      "firstNight": "First hotel night"
     },
     "availability": {
       "title": "Room availability",
