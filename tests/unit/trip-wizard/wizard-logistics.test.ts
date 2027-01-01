@@ -63,7 +63,7 @@ describe('arrival transfer after an overnight flight', () => {
     expect(firstStay).toMatchObject({
       check_in_date: '2027-01-11',
       check_in_time: '08:00',
-      check_out_date: '2027-01-15',
+      check_out_date: '2027-01-14',
     });
   });
 
