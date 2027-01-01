@@ -1,3 +1,6 @@
+import { calculateNights } from '@/lib/utils/date-utils';
+import { hotelNightStart } from '@/lib/utils/hotel-night';
+
 import type {
   SiteActivityRow,
   SiteFlightRow,
@@ -94,12 +97,21 @@ export function toSiteItinerary(rows: SiteItineraryRows) {
   };
 }
 
+/** Hotel nights of a stay (card #854), `null` while its start or check-out date is unknown. */
+function hotelNightsOf(accommodation: SiteAccommodationRow): number | null {
+  const firstNight = hotelNightStart(accommodation);
+  const checkOut = accommodation.check_out_date;
+  return firstNight && checkOut ? calculateNights(firstNight, checkOut) : null;
+}
+
 export function toSiteAccommodation(accommodation: SiteAccommodationRow) {
   return {
     city: accommodation.city ?? null,
     hotel_name: accommodation.hotel_name ?? null,
     check_in_date: accommodation.check_in_date ?? null,
+    first_night_date: accommodation.first_night_date ?? null,
     check_out_date: accommodation.check_out_date ?? null,
+    nights: hotelNightsOf(accommodation),
     check_in_time: accommodation.check_in_time ?? null,
     check_out_time: accommodation.check_out_time ?? null,
     time_zone: accommodation.time_zone ?? null,
