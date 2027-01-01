@@ -61,12 +61,7 @@ export interface TripCreationData {
 }
 
 function addDaysToDate(dateStr: string, days: number): string {
-  if (!dateStr) {
-    return '';
-  }
-  const date = new Date(dateStr);
-  date.setDate(date.getDate() + days);
-  return date.toISOString().split('T')[0];
+  return addDaysToDateOnly(dateStr, days) ?? '';
 }
 
 function calculateDateTime(

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { TripCreationData } from '@/app/dashboard/organisator/reizen/nieuw/wizard-logistics';
 import type { FlightSegmentData } from '@/lib/types';
@@ -217,5 +217,32 @@ describe('edited departure transfer', () => {
     const afterClockChange = { ...EARLY_RETURN, flight_date: '2027-11-01' };
     const { departure } = logisticsFor({ terugvlucht: [afterClockChange], ...edited('17:30') });
     expect(departure).toMatchObject(at('2027-10-31', '17:30'));
+  });
+});
+
+// The wizard runs in the organizer's browser, whose clock changes; the flight times do not.
+describe('nights across the spring clock change', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('checks out two calendar days after checking in on 27 March', () => {
+    vi.stubEnv('TZ', 'Europe/Amsterdam');
+    const landing = flight({
+      flight_date: '2027-03-27',
+      departure_time: '08:00',
+      arrival_time: '13:00',
+    });
+    const { firstStay } = logisticsFor({
+      start_date: '2027-03-27',
+      end_date: '2027-04-03',
+      cities: [stay('Medina', 2), stay('Mekka', 5)],
+      heenvlucht: [landing],
+      terugvlucht: [flight({ flight_date: '2027-04-03', departure_time: '18:00' })],
+    });
+    expect(firstStay).toMatchObject({
+      check_in_date: '2027-03-27',
+      check_out_date: '2027-03-29',
+    });
   });
 });
