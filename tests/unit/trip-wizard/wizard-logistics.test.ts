@@ -107,6 +107,69 @@ describe('arrival transfer', () => {
   });
 });
 
+const OVERNIGHT_LANDING = flight({
+  flight_date: '2027-01-10',
+  departure_time: '22:00',
+  arrival_time: '05:00',
+});
+
+describe('arrival transfer after an overnight flight', () => {
+  it('leaves on the landing date and checks in on that date', () => {
+    const { arrival, firstStay } = logisticsFor({ heenvlucht: [OVERNIGHT_LANDING] });
+    expect(arrival).toMatchObject(at('2027-01-11', '06:00'));
+    expect(firstStay).toMatchObject({
+      check_in_date: '2027-01-11',
+      check_in_time: '08:00',
+      check_out_date: '2027-01-15',
+    });
+  });
+
+  it('counts from the trip start date for a flight without its own date', () => {
+    const undated = { ...OVERNIGHT_LANDING, flight_date: '' };
+    const { arrival } = logisticsFor({ heenvlucht: [undated] });
+    expect(arrival).toMatchObject(at('2027-01-11', '06:00'));
+  });
+
+  it('takes the landing of the last segment', () => {
+    const toStopover = flight({
+      flight_date: '2027-01-10',
+      departure_time: '12:00',
+      arrival_time: '16:00',
+    });
+    const overnight = flight({
+      flight_date: '2027-01-10',
+      departure_time: '23:00',
+      arrival_time: '02:00',
+    });
+    const { arrival } = logisticsFor({ heenvlucht: [toStopover, overnight] });
+    expect(arrival).toMatchObject(at('2027-01-11', '03:00'));
+  });
+
+  it('follows the airport time zones where the clock times would mislead', () => {
+    const fromFarWest = flight({
+      flight_date: '2027-01-10',
+      departure_time: '10:00',
+      departure_time_zone: 'America/Los_Angeles',
+      arrival_time: '18:00',
+      arrival_time_zone: 'Asia/Riyadh',
+    });
+    const { arrival } = logisticsFor({ heenvlucht: [fromFarWest] });
+    expect(arrival).toMatchObject(at('2027-01-11', '19:00'));
+  });
+
+  it.each([
+    ['07:00', '2027-01-11'],
+    ['04:00', '2027-01-12'],
+  ])('dates an edited time of %s from the real landing', (time, date) => {
+    const { arrival } = logisticsFor({
+      heenvlucht: [OVERNIGHT_LANDING],
+      arrivalTransferOverride: true,
+      arrivalTransferTime: time,
+    });
+    expect(arrival).toMatchObject(at(date, time));
+  });
+});
+
 describe('automatic departure transfer', () => {
   it('leaves seven hours before the return flight, also on the day before', () => {
     const { departure, lastStay } = logisticsFor({});

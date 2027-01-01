@@ -1,6 +1,7 @@
 // Dates and times the trip wizard fills in from the flights, the nights and the transport legs:
 // transfers, hotel check-ins and check-outs. Pure functions of the wizard's form data.
 
+import { arrivalDateOf } from '@/lib/utils/flight-dates';
 import { stayRouteName } from '@/lib/utils/upgrade-hotels';
 
 import type { FlightSegmentData } from '@/lib/types';
@@ -229,6 +230,12 @@ function buildTrainTransportSegment(input: TrainTransportInput): CityBuildResult
   return { transportRecords, updatedFromCity, updatedToCity };
 }
 
+/** The local day a segment lands; a segment without its own date departs on the trip date. */
+function landingDateOf(segment: FlightSegmentData, tripDate: string): string {
+  const departureDate = segment.flight_date || tripDate;
+  return arrivalDateOf({ ...segment, departure_date: departureDate }) ?? departureDate;
+}
+
 function resolveArrivalTransferDateTime(
   arrivalTime: string,
   arrivalDate: string,
@@ -273,7 +280,7 @@ function applyArrivalTransferStep(
 ): void {
   const lastSegment = prev.heenvlucht[prev.heenvlucht.length - 1];
   const arrivalTime = lastSegment.arrival_time;
-  const arrivalDate = lastSegment.flight_date || prev.start_date;
+  const arrivalDate = landingDateOf(lastSegment, prev.start_date);
   const autoTransfer = calculateDateTime(arrivalDate, arrivalTime, 1);
 
   const hasOverride = prev.arrivalTransferOverride && prev.arrivalTransferTime;
