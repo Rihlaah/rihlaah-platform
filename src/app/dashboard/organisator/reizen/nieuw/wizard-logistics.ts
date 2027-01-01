@@ -74,13 +74,13 @@ function calculateDateTime(
   }
   const [year, month, day] = baseDate.split('-').map(Number);
   const [hours, minutes] = baseTime.split(':').map(Number);
-  const dateObj = new Date(year, month - 1, day, hours, minutes, 0, 0);
-  dateObj.setHours(dateObj.getHours() + hoursToAdd);
-  const newYear = dateObj.getFullYear();
-  const newMonth = String(dateObj.getMonth() + 1).padStart(2, '0');
-  const newDay = String(dateObj.getDate()).padStart(2, '0');
-  const newHours = String(dateObj.getHours()).padStart(2, '0');
-  const newMinutes = String(dateObj.getMinutes()).padStart(2, '0');
+  // Flight times are airport times: UTC has no clock change that could move them.
+  const dateObj = new Date(Date.UTC(year, month - 1, day, hours + hoursToAdd, minutes));
+  const newYear = dateObj.getUTCFullYear();
+  const newMonth = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+  const newDay = String(dateObj.getUTCDate()).padStart(2, '0');
+  const newHours = String(dateObj.getUTCHours()).padStart(2, '0');
+  const newMinutes = String(dateObj.getUTCMinutes()).padStart(2, '0');
   return {
     date: `${newYear}-${newMonth}-${newDay}`,
     time: `${newHours}:${newMinutes}`,

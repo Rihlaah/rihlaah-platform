@@ -221,7 +221,7 @@ describe('edited departure transfer', () => {
 });
 
 // The wizard runs in the organizer's browser, whose clock changes; the flight times do not.
-describe('nights across the spring clock change', () => {
+describe('dates and times across the spring clock change', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
@@ -244,5 +244,12 @@ describe('nights across the spring clock change', () => {
       check_in_date: '2027-03-27',
       check_out_date: '2027-03-29',
     });
+  });
+
+  it('picks up seven hours before a flight on the night the clock changes', () => {
+    vi.stubEnv('TZ', 'Europe/Amsterdam');
+    const morning = flight({ flight_date: '2027-03-28', departure_time: '09:00' });
+    const { departure } = logisticsFor({ terugvlucht: [morning] });
+    expect(departure).toMatchObject(at('2027-03-28', '02:00'));
   });
 });
