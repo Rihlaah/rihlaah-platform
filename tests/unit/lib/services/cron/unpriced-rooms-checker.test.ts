@@ -14,6 +14,7 @@ const db = vi.hoisted(() => ({
   priced: [] as { trip_accommodations: { trip_id: string } }[],
   openAlerts: [] as { message: string }[],
   pricedError: null as { message: string } | null,
+  pricedTripIdReads: [] as string[][],
 }));
 
 vi.mock('@/lib/supabase/admin', () => {
@@ -28,6 +29,7 @@ vi.mock('@/lib/supabase/admin', () => {
       or: () => answer(db.unpriced),
       in: (_column: string, ids: string[]) => {
         tripIds = ids;
+        db.pricedTripIdReads.push(ids);
         return chain;
       },
       // The priced rooms read ends here.
@@ -61,21 +63,25 @@ const trip = {
   type: 'umrah',
 };
 
-const unpricedRoom = (roomType: string) => ({
+const TRIPS_PER_READ = 100;
+const TRIPS_IN_LAST_READ = 50;
+
+const unpricedRoom = (roomType: string, tripId = trip.id) => ({
   room_type: roomType,
   price_per_person: null,
-  trip_accommodations: { trip_id: trip.id, upgrade_of_id: null, trips: trip },
+  trip_accommodations: { trip_id: tripId, upgrade_of_id: null, trips: { ...trip, id: tripId } },
 });
 
-const pricedRoom = (roomType: string) => ({
+const pricedRoom = (roomType: string, tripId = trip.id) => ({
   room_type: roomType,
   price_per_person: 500,
-  trip_accommodations: { trip_id: trip.id, upgrade_of_id: null },
+  trip_accommodations: { trip_id: tripId, upgrade_of_id: null },
 });
 
 beforeEach(() => {
   raiseOrgAlert.mockReset().mockResolvedValue('created');
   Object.assign(db, { unpriced: [], priced: [], openAlerts: [], pricedError: null });
+  db.pricedTripIdReads = [];
 });
 
 describe('checkUnpricedRooms across the hotels of a trip (card #871)', () => {
@@ -128,6 +134,26 @@ describe('checkUnpricedRooms across the hotels of a trip (card #871)', () => {
     await checkUnpricedRooms();
 
     expect(raiseOrgAlert).not.toHaveBeenCalled();
+  });
+
+  it('reads the priced rooms of more than 100 trips in chunks', async () => {
+    const tripIds = Array.from(
+      { length: 2 * TRIPS_PER_READ + TRIPS_IN_LAST_READ },
+      (_, index) => `trip-${index}`,
+    );
+    db.unpriced = tripIds.map((tripId) => unpricedRoom('2-persoons', tripId));
+    db.priced = [pricedRoom('2-persoons', 'trip-150'), pricedRoom('2-persoons', 'trip-249')];
+
+    const result = await checkUnpricedRooms();
+
+    const chunkSizes = db.pricedTripIdReads.map((ids) => ids.length);
+    expect(chunkSizes).toEqual([TRIPS_PER_READ, TRIPS_PER_READ, TRIPS_IN_LAST_READ]);
+    expect(db.pricedTripIdReads.flat()).toEqual(tripIds);
+    const alertedTripIds = raiseOrgAlert.mock.calls.map(([, alert]) => alert.tripId);
+    expect(alertedTripIds).toEqual(
+      tripIds.filter((tripId) => tripId !== 'trip-150' && tripId !== 'trip-249'),
+    );
+    expect(result).toMatchObject({ success: true, notificationsCreated: 248 });
   });
 
   it('raises nothing and fails when the priced rooms cannot be read', async () => {

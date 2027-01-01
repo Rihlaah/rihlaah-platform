@@ -13,6 +13,8 @@ import type { CheckerResult } from './overdue-payments-checker';
 
 // PostgREST caps a response; a cut-off read would raise alerts for priced room types.
 const PRICED_ROOMS_PAGE_SIZE = 1000;
+// The trip ids travel in the request URL, which is limited in length.
+const PRICED_ROOMS_TRIPS_PER_READ = 100;
 
 interface UnpricedRoomCheckerResult {
   success: boolean;
@@ -51,7 +53,7 @@ function fetchPricedRoomsPage(tripIds: string[], from: number) {
   );
 }
 
-async function fetchPricedRooms(tripIds: string[]): Promise<PricedRoomRecord[] | null> {
+async function fetchPricedRoomsChunk(tripIds: string[]): Promise<PricedRoomRecord[] | null> {
   const rooms: PricedRoomRecord[] = [];
   for (let from = 0; ; from += PRICED_ROOMS_PAGE_SIZE) {
     const { data, error } = await fetchPricedRoomsPage(tripIds, from);
@@ -64,6 +66,25 @@ async function fetchPricedRooms(tripIds: string[]): Promise<PricedRoomRecord[] |
       return rooms;
     }
   }
+}
+
+function chunkTripIds(tripIds: string[]): string[][] {
+  const size = PRICED_ROOMS_TRIPS_PER_READ;
+  return Array.from({ length: Math.ceil(tripIds.length / size) }, (_, index) =>
+    tripIds.slice(index * size, (index + 1) * size),
+  );
+}
+
+async function fetchPricedRooms(tripIds: string[]): Promise<PricedRoomRecord[] | null> {
+  const rooms: PricedRoomRecord[] = [];
+  for (const chunk of chunkTripIds(tripIds)) {
+    const chunkRooms = await fetchPricedRoomsChunk(chunk);
+    if (chunkRooms === null) {
+      return null;
+    }
+    rooms.push(...chunkRooms);
+  }
+  return rooms;
 }
 
 async function hasExistingUnpricedRoomAlert(tripId: string, roomType: string): Promise<boolean> {
