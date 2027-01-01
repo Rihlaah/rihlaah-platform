@@ -976,6 +976,10 @@
       "chosen": "تم اختيارها يدويا. الاقتراح هو {day}.",
       "useProposal": "استخدام الاقتراح",
       "following": "ليلة الفندق الأولى: {day}. وهي تلي الإقامة في المدينة السابقة."
+    },
+    "nightsWarning": {
+      "missing": "{count, plural, zero {{count} ليلة غير موزعة} one {ليلة واحدة غير موزعة} two {ليلتان غير موزعتين} few {{count} ليال غير موزعة} many {{count} ليلة غير موزعة} other {{count} ليلة غير موزعة}}",
+      "extra": "{count, plural, zero {{count} ليلة زائدة} one {ليلة واحدة زائدة} two {ليلتان زائدتان} few {{count} ليال زائدة} many {{count} ليلة زائدة} other {{count} ليلة زائدة}}"
     }
   },
   "rooms": {

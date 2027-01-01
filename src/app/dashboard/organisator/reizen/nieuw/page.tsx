@@ -55,6 +55,7 @@ import { useLeftToRight } from '@/hooks/useMoney';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 
 import { CityFirstNight } from './FirstNightField';
+import { NightsWarning } from './NightsWarning';
 import { isStep1Complete, toLeadGuideId } from './step1-fields';
 import { resolveSubmitError } from './submit-error';
 import { resolveTripDateError } from './trip-date-error';
@@ -2053,6 +2054,7 @@ export default function NieuweReisPage() {
       formData.terugvlucht.length > 0 && formData.terugvlucht[0]?.departure_time;
     return (
       <div className="space-y-6">
+        <NightsWarning data={formData} limit={firstNightLimit} />
         <div className="relative">
           <div className="absolute top-0 bottom-0 left-8 w-0.5 bg-yellow-400"></div>
           <div className="space-y-8">
@@ -2178,6 +2180,7 @@ export default function NieuweReisPage() {
             </div>
           );
         })}
+        <NightsWarning data={formData} limit={firstNightLimit} />
       </div>
     );
   }

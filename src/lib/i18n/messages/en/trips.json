@@ -976,6 +976,10 @@
       "chosen": "Chosen by hand. The proposal is {day}.",
       "useProposal": "Use the proposal",
       "following": "First hotel night: {day}. It follows on from the previous city."
+    },
+    "nightsWarning": {
+      "missing": "{count, plural, one {{count} night not assigned} other {{count} nights not assigned}}",
+      "extra": "{count, plural, one {{count} night too many} other {{count} nights too many}}"
     }
   },
   "rooms": {

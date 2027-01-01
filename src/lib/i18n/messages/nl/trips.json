@@ -976,6 +976,10 @@
       "chosen": "Zelf gekozen. Het voorstel is {day}.",
       "useProposal": "Voorstel overnemen",
       "following": "Eerste hotelnacht: {day}. Die sluit aan op de vorige stad."
+    },
+    "nightsWarning": {
+      "missing": "{count, plural, one {{count} nacht niet toegewezen} other {{count} nachten niet toegewezen}}",
+      "extra": "{count, plural, one {{count} nacht te veel} other {{count} nachten te veel}}"
     }
   },
   "rooms": {
