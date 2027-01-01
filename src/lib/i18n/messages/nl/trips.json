@@ -516,7 +516,8 @@
       "selectHotel": "Selecteer hotel",
       "noHotels": "Er zijn nog geen hotels ingevoerd voor {city}.",
       "none": "Geen verblijfinformatie beschikbaar",
-      "imageAlt": "Afbeelding van de accommodatie"
+      "imageAlt": "Afbeelding van de accommodatie",
+      "firstNight": "Eerste hotelnacht: {date}"
     },
     "transport": {
       "route": "Route",

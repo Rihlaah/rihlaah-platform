@@ -516,7 +516,8 @@
       "selectHotel": "Select hotel",
       "noHotels": "No hotels have been entered for {city} yet.",
       "none": "No accommodation information available",
-      "imageAlt": "Accommodation image"
+      "imageAlt": "Accommodation image",
+      "firstNight": "First hotel night: {date}"
     },
     "transport": {
       "route": "Route",

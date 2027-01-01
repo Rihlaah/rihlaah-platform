@@ -340,6 +340,8 @@ interface AccommodationDisplay {
   city: string;
   hotel_name: string;
   check_in_date?: string;
+  /** Card #854: first night the room is needed; null = the check-in date. */
+  first_night_date?: string | null;
   check_out_date?: string;
   check_in_time?: string;
   check_out_time?: string;
@@ -3144,6 +3146,13 @@ function TripDetailContent() {
                 {translate('accommodation.checkIn')}
               </p>
               {renderAccommodationCheckinField(accommodation, index)}
+              {accommodation.first_night_date && (
+                <p className="mt-1 text-base text-gray-600">
+                  {translate('accommodation.firstNight', {
+                    date: formatDate(accommodation.first_night_date),
+                  })}
+                </p>
+              )}
             </div>
             {isAccommodationEditMode && renderAccommodationZoneField(accommodation, index)}
           </div>
@@ -5659,6 +5668,7 @@ function TripDetailContent() {
                       hotel_name: accommodation.hotel_name,
                       city: accommodation.city,
                       check_in_date: accommodation.check_in_date,
+                      first_night_date: accommodation.first_night_date,
                       check_out_date: accommodation.check_out_date,
                       hasRoomAssignment:
                         (accommodationData[accommodation.id]?.roomAssignments.length ?? 0) > 0,
