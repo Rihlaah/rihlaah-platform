@@ -237,14 +237,17 @@ function landingDateOf(segment: FlightSegmentData, tripDate: string): string {
   return arrivalDateOf({ ...segment, departure_date: departureDate }) ?? departureDate;
 }
 
+function minutesOfDay(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
 function resolveArrivalTransferDateTime(
   arrivalTime: string,
   arrivalDate: string,
   overrideTime: string,
 ): { time: string; date: string } {
-  const [flightH, flightM] = arrivalTime.split(':').map(Number);
-  const [transH, transM] = overrideTime.split(':').map(Number);
-  const isNextDay = transH * 60 + transM < flightH * 60 + flightM;
+  const isNextDay = minutesOfDay(overrideTime) < minutesOfDay(arrivalTime);
   return {
     time: overrideTime,
     date: isNextDay ? addDaysToDate(arrivalDate, 1) : arrivalDate,
@@ -393,11 +396,6 @@ function updateLastCityCheckOut(input: LastCityCheckOutInput): void {
   if (lastCityEntry.check_out_date !== finalDepartureDate) {
     lastCityEntry.check_out_date = finalDepartureDate;
   }
-}
-
-function minutesOfDay(time: string): number {
-  const [hours, minutes] = time.split(':').map(Number);
-  return hours * 60 + minutes;
 }
 
 /** The last day on which the chosen clock time still falls before the flight leaves. */
