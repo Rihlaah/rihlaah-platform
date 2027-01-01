@@ -1,11 +1,13 @@
 // Dates and times the trip wizard fills in from the flights, the nights and the transport legs:
-// transfers, hotel check-ins and check-outs. Pure functions of the wizard's form data.
+// transfers, first hotel nights, check-ins and check-outs. Pure functions of the wizard's form data.
 
 import { arrivalDateOf } from '@/lib/utils/flight-dates';
+import { hotelNightStart, proposedFirstNight } from '@/lib/utils/hotel-night';
 import { addDaysToDateOnly } from '@/lib/utils/time-zone/date-only';
 import { stayRouteName } from '@/lib/utils/upgrade-hotels';
 
 import type { FlightSegmentData } from '@/lib/types';
+import type { Landing } from '@/lib/utils/hotel-night';
 import type { TripType } from '@/lib/utils/trip-type';
 
 export interface TripCreationData {
@@ -16,6 +18,8 @@ export interface TripCreationData {
   end_date: string;
   lead_guide_id: string;
   city_count: number;
+  /** Card #854: first hotel night the organizer chose for the first city; empty = the proposal. */
+  firstNightChoice?: string;
 
   // Step 2: Cities and hotels (now part of timeline)
   cities: Array<{
@@ -23,6 +27,8 @@ export interface TripCreationData {
     hotel_name: string;
     /** Card #801: undefined = no upgrade hotel row; '' = the row has no hotel yet. */
     upgrade_hotel_name?: string;
+    /** Card #854: first night the room is needed; the day before an early landing. */
+    first_night_date?: string;
     check_in_date: string;
     check_out_date: string;
     check_in_time: string;
@@ -87,6 +93,14 @@ function calculateDateTime(
   };
 }
 
+const DEFAULT_NIGHTS = 3;
+
+/** A stay ends the entered nights after its first hotel night. */
+function withCheckOutDate(city: CityData): CityData {
+  const nights = city.nights > 0 ? city.nights : DEFAULT_NIGHTS;
+  return { ...city, check_out_date: addDaysToDate(hotelNightStart(city), nights) };
+}
+
 // --- Transport record helpers ---
 
 interface TransportRecord {
@@ -99,6 +113,7 @@ interface TransportRecord {
 interface CityData {
   city: string;
   hotel_name: string;
+  first_night_date?: string;
   check_in_date: string;
   check_out_date: string;
   check_in_time: string;
@@ -145,12 +160,10 @@ function buildBusTransportSegment(input: BusTransportInput): CityBuildResult {
   });
 
   const hotel2CheckInResult = calculateDateTime(busDate, busDepartureTime, 8);
-  const nights = toCity.nights > 0 ? toCity.nights : 3;
   const updatedToCity: CityData = {
     ...toCity,
     check_in_date: hotel2CheckInResult.date,
     check_in_time: toCity.check_in_time_override ? toCity.check_in_time : hotel2CheckInResult.time,
-    check_out_date: addDaysToDate(hotel2CheckInResult.date, nights),
     check_out_time: toCity.check_out_time_override ? toCity.check_out_time : '',
   };
 
@@ -199,12 +212,10 @@ function buildUpdatedToCityForTrain(
   trainDepartureTime: string,
 ): CityData {
   const hotel2CheckIn = calculateDateTime(busDate, trainDepartureTime, 4);
-  const nights = toCity.nights > 0 ? toCity.nights : 3;
   return {
     ...toCity,
     check_in_date: hotel2CheckIn.date,
     check_in_time: toCity.check_in_time_override ? toCity.check_in_time : hotel2CheckIn.time,
-    check_out_date: addDaysToDate(hotel2CheckIn.date, nights),
     check_out_time: toCity.check_out_time_override ? toCity.check_out_time : '',
   };
 }
@@ -230,6 +241,12 @@ function buildTrainTransportSegment(input: TrainTransportInput): CityBuildResult
 function landingDateOf(segment: FlightSegmentData, tripDate: string): string {
   const departureDate = segment.flight_date || tripDate;
   return arrivalDateOf({ ...segment, departure_date: departureDate }) ?? departureDate;
+}
+
+/** When the outbound journey lands, on the local clock of the arrival airport. */
+export function outboundLandingOf(data: TripCreationData): Landing {
+  const lastSegment = data.heenvlucht[data.heenvlucht.length - 1];
+  return { date: landingDateOf(lastSegment, data.start_date), time: lastSegment.arrival_time };
 }
 
 function minutesOfDay(time: string): number {
@@ -258,18 +275,16 @@ function applyFirstHotelCheckIn(
     return;
   }
   const hotel1CheckIn = calculateDateTime(transferDate, transferTime, 2);
-  const nights = newData.cities[0].nights > 0 ? newData.cities[0].nights : 3;
-  newData.cities[0] = {
+  newData.cities[0] = withCheckOutDate({
     ...newData.cities[0],
     check_in_date: hotel1CheckIn.date,
     check_in_time: newData.cities[0].check_in_time_override
       ? newData.cities[0].check_in_time
       : hotel1CheckIn.time,
-    check_out_date: addDaysToDate(hotel1CheckIn.date, nights),
     check_out_time: newData.cities[0].check_out_time_override
       ? newData.cities[0].check_out_time
       : '',
-  };
+  });
 }
 
 function applyArrivalTransferStep(
@@ -278,8 +293,7 @@ function applyArrivalTransferStep(
   transportRecords: TransportRecord[],
 ): void {
   const lastSegment = prev.heenvlucht[prev.heenvlucht.length - 1];
-  const arrivalTime = lastSegment.arrival_time;
-  const arrivalDate = landingDateOf(lastSegment, prev.start_date);
+  const { date: arrivalDate, time: arrivalTime } = outboundLandingOf(prev);
   const autoTransfer = calculateDateTime(arrivalDate, arrivalTime, 1);
 
   const hasOverride = prev.arrivalTransferOverride && prev.arrivalTransferTime;
@@ -343,7 +357,11 @@ function applyTransportModeForCityPair(input: CityPairTransportInput): void {
     newData.cities[cityIndex] = { ...newData.cities[cityIndex], ...result.updatedFromCity };
   }
   if (result.updatedToCity) {
-    newData.cities[cityIndex + 1] = result.updatedToCity;
+    // The next city's first hotel night is the day the guests leave the previous one.
+    newData.cities[cityIndex + 1] = withCheckOutDate({
+      ...result.updatedToCity,
+      first_night_date: fromCity.check_out_date,
+    });
   }
 }
 
@@ -437,10 +455,23 @@ function applyDepartureTransferStep(
   updateLastCityCheckOut({ newData, lastCityIndex, finalDepartureTime, finalDepartureDate });
 }
 
-export function applyLogisticsToFormData(prev: TripCreationData): TripCreationData {
+// The organizer's choice, else the proposal from the landing and the organization's limit.
+function applyFirstHotelNight(newData: TripCreationData, cutoff: string | undefined): void {
+  if (!newData.cities[0]) {
+    return;
+  }
+  newData.cities[0].first_night_date =
+    newData.firstNightChoice || proposedFirstNight(outboundLandingOf(newData), cutoff);
+}
+
+export function applyLogisticsToFormData(
+  prev: TripCreationData,
+  firstNightCutoff?: string,
+): TripCreationData {
   const newData: TripCreationData = { ...prev, cities: prev.cities.map((city) => ({ ...city })) };
   const transportRecords: TransportRecord[] = [];
 
+  applyFirstHotelNight(newData, firstNightCutoff);
   applyArrivalTransferStep(prev, newData, transportRecords);
   applyInterCityTransportStep(prev, newData, transportRecords);
   applyDepartureTransferStep(prev, newData, transportRecords);
