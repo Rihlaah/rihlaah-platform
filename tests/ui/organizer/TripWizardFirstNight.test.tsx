@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -153,5 +153,49 @@ describe('first hotel night of a new trip', () => {
     await createTrip(user);
 
     expect(savedStay('Medina')).toMatchObject({ first_night_date: '2099-05-02' });
+  });
+});
+
+describe('first hotel night on the wizard timeline', () => {
+  const firstNightField = () => screen.getByLabelText('Eerste hotelnacht');
+
+  async function openProposal() {
+    const user = await openTimeline();
+    await waitFor(() => expect(firstNightField()).toHaveValue('2099-05-01'));
+    return user;
+  }
+
+  it('shows the proposal with the landing and the limit', async () => {
+    await openProposal();
+
+    expect(screen.getByText(/Landing op 2 mei 2099 om 04:00/)).toHaveTextContent('vóór 12:00');
+    expect(screen.queryByRole('button', { name: 'Voorstel overnemen' })).not.toBeInTheDocument();
+  });
+
+  it('says when a later city starts a night before the guests arrive there', async () => {
+    await openProposal();
+
+    expect(screen.getByText(/^Eerste hotelnacht: 5 mei 2099\./)).toBeInTheDocument();
+  });
+
+  it('saves a chosen date and offers the proposal next to it', async () => {
+    const user = await openProposal();
+
+    fireEvent.change(firstNightField(), { target: { value: '2099-05-02' } });
+
+    expect(screen.getByText(/Het voorstel is 1 mei 2099/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByDisplayValue('2099-05-07')).toBeInTheDocument());
+    await createTrip(user);
+    expect(savedStay('Medina')).toMatchObject({ first_night_date: '2099-05-02' });
+  });
+
+  it('takes the proposal over again', async () => {
+    const user = await openProposal();
+    fireEvent.change(firstNightField(), { target: { value: '2099-05-02' } });
+
+    await user.click(screen.getByRole('button', { name: 'Voorstel overnemen' }));
+
+    await waitFor(() => expect(firstNightField()).toHaveValue('2099-05-01'));
+    expect(screen.queryByRole('button', { name: 'Voorstel overnemen' })).not.toBeInTheDocument();
   });
 });
