@@ -6,6 +6,7 @@ import { tripSettingsService } from '@/lib/database';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
+import { firstNightCutoff } from '@/lib/utils/hotel-night';
 
 type QueryClientInstance = ReturnType<typeof useQueryClient>;
 
@@ -25,6 +26,20 @@ export function useTripSettings(organizationId: string) {
     staleTime: staleTimes.static,
     enabled: !!organizationId,
   });
+}
+
+/**
+ * The organization's limit for the first hotel night (card #854), 12:00 when it has none. A pure
+ * read, keyed under the trip settings so that saving those refreshes it.
+ */
+export function useFirstNightCutoff(organizationId: string | undefined): string {
+  const { data } = useQuery({
+    queryKey: queryKeys.settings.firstNightCutoff(organizationId ?? ''),
+    queryFn: () => tripSettingsService.findByOrganizationId(organizationId as string),
+    staleTime: staleTimes.static,
+    enabled: !!organizationId,
+  });
+  return firstNightCutoff(data?.first_night_cutoff_time);
 }
 
 /** Save trip settings (tripSettingsService.update). */

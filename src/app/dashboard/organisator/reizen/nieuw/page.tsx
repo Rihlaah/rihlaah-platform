@@ -48,6 +48,7 @@ import {
   useActiveAirports,
   useActiveCities,
 } from '@/hooks/queries/useReferenceData';
+import { useFirstNightCutoff } from '@/hooks/queries/useSettings';
 import { useCreateTrip } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useLeftToRight } from '@/hooks/useMoney';
@@ -631,6 +632,7 @@ export default function NieuweReisPage() {
   const [error, setError] = useState<string | null>(null);
 
   const organizationId = user?.organization_id;
+  const firstNightLimit = useFirstNightCutoff(organizationId);
   const loading = isPageLoading(userPending, organizationId, guidesLoaded);
 
   const [formData, setFormData] = useState<TripCreationData>({
@@ -1141,9 +1143,9 @@ export default function NieuweReisPage() {
         return prev;
       }
 
-      return applyLogisticsToFormData(prev);
+      return applyLogisticsToFormData(prev, firstNightLimit);
     });
-  }, []);
+  }, [firstNightLimit]);
 
   // Auto-calculate logistics when relevant data changes (only in Step 5)
   const heenvluchtLength = formData.heenvlucht.length;
@@ -1265,6 +1267,7 @@ export default function NieuweReisPage() {
         city: city.city,
         hotel_name: city.hotel_name,
         check_in_date: city.check_in_date,
+        first_night_date: city.first_night_date || null,
         check_out_date: city.check_out_date,
         check_in_time: city.check_in_time,
         check_out_time: city.check_out_time,
