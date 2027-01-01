@@ -102,7 +102,7 @@ beforeEach(() => {
   mocks.createAccommodation.mockReset().mockResolvedValue({ id: 'stay-1' });
 });
 
-async function openTimeline() {
+async function openStep(target: number) {
   const wrapper = await intlWrapper('nl');
   const client = new QueryClient();
   const user = userEvent.setup();
@@ -113,11 +113,13 @@ async function openTimeline() {
     { wrapper },
   );
   await screen.findByRole('heading', { name: 'Nieuwe reis aanmaken' });
-  for (let step = 1; step < 5; step += 1) {
+  for (let step = 1; step < target; step += 1) {
     await user.click(screen.getByRole('button', { name: 'Verder' }));
   }
   return user;
 }
+
+const openTimeline = () => openStep(5);
 
 const savedStay = (city: string) =>
   mocks.createAccommodation.mock.calls.map((call) => call[1]).find((saved) => saved.city === city);
@@ -197,5 +199,59 @@ describe('first hotel night on the wizard timeline', () => {
 
     await waitFor(() => expect(firstNightField()).toHaveValue('2099-05-01'));
     expect(screen.queryByRole('button', { name: 'Voorstel overnemen' })).not.toBeInTheDocument();
+  });
+});
+
+// Card #855: nine nights fit this trip, from 1 May to the check-out on 10 May.
+describe('nights that do not match the return flight', () => {
+  const WARNING = /nacht(en)? (niet toegewezen|te veel)/;
+  const enterMekkaNights = (nights: string) =>
+    fireEvent.change(screen.getAllByPlaceholderText('Aantal nachten')[1], {
+      target: { value: nights },
+    });
+
+  it('are not mentioned while they match', async () => {
+    const user = await openStep(4);
+    expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Verder' }));
+
+    await waitFor(() => expect(screen.getByDisplayValue('2099-05-06')).toBeInTheDocument());
+    expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+  });
+
+  it('are counted on the stays step while they are entered', async () => {
+    await openStep(4);
+
+    enterMekkaNights('4');
+    expect(screen.getByText('1 nacht niet toegewezen')).toBeInTheDocument();
+    enterMekkaNights('2');
+    expect(screen.getByText('3 nachten niet toegewezen')).toBeInTheDocument();
+    enterMekkaNights('7');
+    expect(screen.getByText('2 nachten te veel')).toBeInTheDocument();
+    enterMekkaNights('5');
+    expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+  });
+
+  it('stay on the timeline without blocking the trip', async () => {
+    const user = await openStep(4);
+    enterMekkaNights('4');
+
+    await user.click(screen.getByRole('button', { name: 'Verder' }));
+    expect(screen.getByText('1 nacht niet toegewezen')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByDisplayValue('2099-05-09')).toBeInTheDocument());
+    await createTrip(user);
+
+    expect(savedStay('Mekka')).toMatchObject({ check_out_date: '2099-05-09' });
+  });
+
+  it('follow the first night chosen on the timeline', async () => {
+    await openTimeline();
+
+    fireEvent.change(screen.getByLabelText('Eerste hotelnacht'), {
+      target: { value: '2099-05-02' },
+    });
+
+    expect(screen.getByText('1 nacht te veel')).toBeInTheDocument();
   });
 });
