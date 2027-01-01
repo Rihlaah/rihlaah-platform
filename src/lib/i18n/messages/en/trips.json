@@ -964,6 +964,13 @@
       "stepBusToStation": "1. Bus: Hotel → Station ({time})",
       "stepTrain": "2. Train: Station → Station ({time})",
       "stepBusToHotel": "3. Bus: Station → Hotel ({time})"
+    },
+    "firstNight": {
+      "label": "First hotel night",
+      "reason": "Landing on {day} at {time}. A landing before {limit} counts the night before as a hotel night.",
+      "chosen": "Chosen by hand. The proposal is {day}.",
+      "useProposal": "Use the proposal",
+      "following": "First hotel night: {day}. It follows on from the previous city."
     }
   },
   "rooms": {

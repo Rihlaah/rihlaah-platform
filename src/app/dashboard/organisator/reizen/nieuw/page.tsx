@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
@@ -54,6 +54,7 @@ import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useLeftToRight } from '@/hooks/useMoney';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 
+import { CityFirstNight } from './FirstNightField';
 import { isStep1Complete, toLeadGuideId } from './step1-fields';
 import { resolveSubmitError } from './submit-error';
 import { resolveTripDateError } from './trip-date-error';
@@ -465,6 +466,8 @@ interface CityTimelineEntryProps {
   aantalSteden: number;
   nextCity: TripCreationData['cities'][number] | undefined;
   transportMode: TripCreationData['transportModes'][number];
+  /** Card #854: the first hotel night of this city. */
+  firstNight: ReactNode;
   onTimeOverride: (
     cityIndex: number,
     field: 'check_in_time' | 'check_out_time',
@@ -481,6 +484,7 @@ function CityTimelineEntry(props: CityTimelineEntryProps) {
     aantalSteden,
     nextCity,
     transportMode,
+    firstNight,
     onTimeOverride,
     onModeChange,
     onEditStep,
@@ -536,6 +540,7 @@ function CityTimelineEntry(props: CityTimelineEntryProps) {
                 <p className="text-lg text-gray-900">{nightsLabel}</p>
               </div>
             </div>
+            {firstNight}
             <div className="mt-4 grid grid-cols-2 gap-4">
               <div>
                 <label className="mb-2 block text-lg text-gray-700">{translate('checkIn')}</label>
@@ -1188,6 +1193,7 @@ export default function NieuweReisPage() {
     formData.end_date,
     formData.city_count,
     formData.transportModes,
+    formData.firstNightChoice,
     cityNightsKey,
     formData.arrivalTransferTime,
     formData.arrivalTransferOverride,
@@ -2060,6 +2066,14 @@ export default function NieuweReisPage() {
                 aantalSteden={formData.city_count}
                 nextCity={formData.cities[index + 1]}
                 transportMode={formData.transportModes[index]}
+                firstNight={
+                  <CityFirstNight
+                    data={formData}
+                    cityIndex={index}
+                    limit={firstNightLimit}
+                    onChoose={(date) => handleInputChange('firstNightChoice', date)}
+                  />
+                }
                 onTimeOverride={handleTimeOverride}
                 onModeChange={handleTransportModeChange}
                 onEditStep={() => setCurrentStep(4)}

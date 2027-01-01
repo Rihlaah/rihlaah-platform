@@ -964,6 +964,13 @@
       "stepBusToStation": "1. Bus: Hotel → Station ({time})",
       "stepTrain": "2. Trein: Station → Station ({time})",
       "stepBusToHotel": "3. Bus: Station → Hotel ({time})"
+    },
+    "firstNight": {
+      "label": "Eerste hotelnacht",
+      "reason": "Landing op {day} om {time}. Bij een landing vóór {limit} telt de nacht ervoor al als hotelnacht.",
+      "chosen": "Zelf gekozen. Het voorstel is {day}.",
+      "useProposal": "Voorstel overnemen",
+      "following": "Eerste hotelnacht: {day}. Die sluit aan op de vorige stad."
     }
   },
   "rooms": {
