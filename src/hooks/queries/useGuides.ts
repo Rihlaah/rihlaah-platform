@@ -177,6 +177,26 @@ async function deleteGuideById(guideId: string): Promise<void> {
   }
 }
 
+interface ConvertGuideVars {
+  guideId: string;
+  /** Null when the guide is not on an upcoming trip. */
+  roomType: string | null;
+}
+
+/** Answers the id of the new pilgrim; throws with the server's text, or an empty one. */
+async function convertGuideToCompanion({ guideId, roomType }: ConvertGuideVars): Promise<string> {
+  const response = await fetch(`/api/guides/${guideId}/travel-companion`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ room_type: roomType }),
+  });
+  const body = (await response.json().catch(() => ({}))) as { pilgrim_id?: string; error?: string };
+  if (!response.ok || !body.pilgrim_id) {
+    throw new Error(body.error ?? '');
+  }
+  return body.pilgrim_id;
+}
+
 async function uploadGuideDocument(params: GuideDocumentUpload): Promise<void> {
   const formData = new FormData();
   formData.append('file', params.file);
@@ -236,6 +256,15 @@ export function useDeleteGuide() {
         queryClient.invalidateQueries({ queryKey: queryKeys.guides.root }),
         queryClient.invalidateQueries({ queryKey: queryKeys.groups.root }),
       ]),
+  });
+}
+
+/** Card #869: a guide becomes a travel companion; touches pilgrims, staff, groups and trips too. */
+export function useConvertGuideToCompanion() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: ConvertGuideVars) => convertGuideToCompanion(vars),
+    onSuccess: () => queryClient.invalidateQueries(),
   });
 }
 
