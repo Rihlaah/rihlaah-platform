@@ -27,6 +27,23 @@ export function hotelNightStart(stay: StayDates): string | null | undefined {
   return stay.first_night_date || stay.check_in_date;
 }
 
+const DATE_LENGTH = 10;
+
+function dayOf(date: string | null | undefined): string {
+  return String(date ?? '').slice(0, DATE_LENGTH);
+}
+
+/** The stay a transfer on `date` goes to: the one checked into then, else whose nights start then. */
+export function destinationStayOn<Stay extends StayDates>(
+  stays: Stay[],
+  date: string,
+): Stay | undefined {
+  return (
+    stays.find((stay) => dayOf(stay.check_in_date) === date) ??
+    stays.find((stay) => dayOf(hotelNightStart(stay)) === date)
+  );
+}
+
 /** The limit as HH:MM; Postgres returns HH:MM:SS, and an unset limit is 12:00. */
 export function firstNightCutoff(stored: string | null | undefined): string {
   return stored && CLOCK_TIME_PATTERN.test(stored)

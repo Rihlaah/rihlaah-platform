@@ -94,6 +94,7 @@ interface AccommodationRecord {
   city: string;
   hotel_name: string;
   check_in_date: string;
+  first_night_date?: string | null;
   check_out_date: string;
   /** Card #801: set on an upgrade hotel. */
   upgrade_of_id?: string | null;
