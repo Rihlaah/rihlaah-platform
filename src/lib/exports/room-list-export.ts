@@ -2,22 +2,16 @@ import { parseContentDispositionFileName } from './content-disposition';
 import { downloadBlob } from './download-blob';
 import { ExportError } from './export-errors';
 import { postExportRequest } from './export-request';
+import { normalizeSection, type RawRoomListSection, type RoomListSection } from './room-list-cards';
 
 import type { ExportCheckWarnings, ExportWarning } from './export-warnings';
+
+export type { RoomListCard, RoomListCardOccupant, RoomListSection } from './room-list-cards';
 
 const ROOM_LIST_FUNCTION = 'export-room-list';
 
 /** `'hotel_xml'` is the hotel's own rooming list (Excel); only some hotels have it. */
 export type RoomListFormat = 'pdf' | 'hotel_xml';
-
-export interface RoomListSection {
-  label: string;
-  places: number;
-  room_count: number;
-  pilgrim_count: number;
-  /** Guides in these rooms; missing when an older backend does not report them. */
-  guide_count?: number;
-}
 
 export interface RoomListCheck extends ExportCheckWarnings {
   title: string;
@@ -47,7 +41,9 @@ function requestBody({ tripId, accommodationId, format }: RoomListRequest, mode:
   return format ? { ...body, format } : body;
 }
 
-type RawRoomListCheck = Partial<RoomListCheck>;
+type RawRoomListCheck = Partial<Omit<RoomListCheck, 'sections'>> & {
+  sections?: RawRoomListSection[];
+};
 
 const EMPTY_CHECK: RoomListCheck = {
   title: '',
@@ -72,7 +68,7 @@ function normalizeCheck(raw: RawRoomListCheck): RoomListCheck {
   return {
     ...EMPTY_CHECK,
     ...raw,
-    sections: raw.sections ?? [],
+    sections: (raw.sections ?? []).map(normalizeSection),
     pilgrim_warnings: raw.pilgrim_warnings ?? [],
     room_type_warnings: roomTypeWarnings,
     trip_warnings: roomTypeWarnings,

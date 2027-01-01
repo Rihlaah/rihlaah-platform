@@ -17,6 +17,7 @@ import {
 } from './room-edits';
 import { announceRoomChange, useInvalidateStay } from './use-stay-moves';
 
+import type { MirrorMoves } from './use-mirror-moves';
 import type { RoomAvailability, User } from '@/lib/types';
 
 type ErrorKey = 'renameRoom' | 'removeRoom' | 'removePilgrim' | 'addGuide' | 'removeGuide';
@@ -25,6 +26,15 @@ interface EditRequest {
   hotelId: string;
   errorKey: ErrorKey;
   write: () => Promise<void>;
+  /** Runs after the write succeeded. */
+  onSaved?: () => void;
+}
+
+/** A pilgrim in a room, with the row that places them there. */
+interface SeatedPilgrim {
+  hotelId: string;
+  assignmentId: string;
+  pilgrimId: string;
 }
 
 function useErrorText() {
@@ -49,13 +59,14 @@ function useEditQueue(tripId: string) {
   const queue = useRef({ tail: Promise.resolve(), waiting: 0 });
   const [error, setError] = useState<string | null>(null);
 
-  const run = ({ hotelId, errorKey, write }: EditRequest): Promise<void> => {
+  const run = ({ hotelId, errorKey, write, onSaved }: EditRequest): Promise<void> => {
     const current = queue.current;
     current.waiting += 1;
     setError(null);
     current.tail = current.tail.then(async () => {
       try {
         await write();
+        onSaved?.();
       } catch (failure) {
         setError(errorText(failure, errorKey));
       } finally {
@@ -72,17 +83,20 @@ function useEditQueue(tripId: string) {
   return { run, error };
 }
 
-export function useRoomEdits(tripId: string, user: User | null) {
+export function useRoomEdits(tripId: string, user: User | null, mirror: MirrorMoves) {
   const { run, error } = useEditQueue(tripId);
   const editor = editorName(user);
   return {
     error,
-    removePilgrim: (hotelId: string, assignmentId: string) =>
-      run({
+    removePilgrim: ({ hotelId, assignmentId, pilgrimId }: SeatedPilgrim) => {
+      mirror.forget();
+      return run({
         hotelId,
         errorKey: 'removePilgrim',
         write: () => takePilgrimOut(assignmentId, editor),
-      }),
+        onSaved: () => void mirror.follow({ pilgrimId, hotelId }),
+      });
+    },
     removeGuide: (hotelId: string, assignmentId: string) =>
       run({ hotelId, errorKey: 'removeGuide', write: () => takeGuideOut(assignmentId) }),
     moveGuide: (move: GuideMove) =>

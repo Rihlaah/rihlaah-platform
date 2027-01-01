@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
 
@@ -14,6 +14,8 @@ const TRIP_ID = '00000000-0000-4000-8000-000000000001';
 const mocks = vi.hoisted(() => ({
   trip: null as Record<string, unknown> | null,
   reads: [] as string[],
+  overview: vi.fn(),
+  runTrip: vi.fn(),
   hajj: vi.fn(),
   converted: vi.fn(),
 }));
@@ -57,6 +59,10 @@ vi.mock('@/lib/supabase/client', () => {
   };
   return { supabase: client };
 });
+vi.mock('@/lib/actions/trip-room-assignment', () => ({
+  getTripRunOverviewAction: mocks.overview,
+  runTripRoomAssignment: mocks.runTrip,
+}));
 vi.mock('@/lib/actions/app-access', () => ({ getTripAppStatuses: async () => [] }));
 vi.mock('next/navigation', () => ({
   useParams: () => ({ id: TRIP_ID }),
@@ -257,6 +263,60 @@ describe('upgrade hotels on the trip page', () => {
     await editStays();
 
     expect(screen.queryByRole('button', { name: ADD_UPGRADE })).not.toBeInTheDocument();
+  });
+});
+
+// Card #866: one automatic run for all hotels of the trip.
+describe('assigning the rooms on the trip page', () => {
+  const ASSIGN = { name: 'Automatisch indelen' };
+
+  /** The room endpoints of a hotel: one room type, nobody in a room. */
+  function serveRoomTypes() {
+    const answer = async (url: string) =>
+      Response.json(url.endsWith('/room-type-counts') ? [{ room_type: '2-persoons' }] : []);
+    const read = vi.fn(answer);
+    vi.stubGlobal('fetch', read);
+    return () => read.mock.calls.filter(([url]) => url.endsWith('/room-assignments')).length;
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('runs all hotels and reads the rooms again', async () => {
+    const roomReads = serveRoomTypes();
+    const hotels = [
+      {
+        accommodationId: 'stay-1',
+        hotelName: 'Voco',
+        hasAvailability: true,
+        hasAssignments: false,
+      },
+    ];
+    mocks.overview.mockResolvedValue({ hotels, kept: [] });
+    mocks.runTrip.mockResolvedValue({ success: true, hotels: [], errors: [] });
+    renderTrip('umrah', { accommodations: STAYS });
+    await vi.waitFor(() => expect(screen.getByRole('button', ASSIGN)).toBeEnabled());
+    const readsBefore = roomReads();
+
+    fireEvent.click(screen.getByRole('button', ASSIGN));
+    fireEvent.click(await screen.findByRole('button', { name: 'Indelen' }));
+
+    expect(await screen.findByText('Resultaat van de kamerindeling')).toBeInTheDocument();
+    expect(mocks.runTrip).toHaveBeenCalledWith(TRIP_ID, 'rebuild');
+    await vi.waitFor(() => expect(roomReads()).toBe(readsBefore + STAYS.length));
+  });
+
+  it('gives a hint instead when no hotel has room availability', async () => {
+    renderTrip('umrah', { accommodations: STAYS });
+
+    expect(await screen.findByText(/Vul eerst bij een hotel/)).toBeInTheDocument();
+    expect(screen.getByRole('button', ASSIGN)).toBeDisabled();
+  });
+
+  it('offers no run on an archived trip', async () => {
+    renderTrip('umrah', { accommodations: STAYS, status: 'archived' });
+
+    await screen.findByText('Bakkali');
+    expect(screen.queryByRole('button', ASSIGN)).not.toBeInTheDocument();
   });
 });
 

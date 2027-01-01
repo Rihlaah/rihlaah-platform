@@ -147,6 +147,8 @@ function makeRoomAssignmentsTable() {
       return ok(null);
     },
     select: () => ({
+      eq: (_column: string, hotel: string) =>
+        ok(assignmentRows((entry) => hotelOfRoom(entry.room) === hotel)),
       in: (_column: string, roomIds: string[]) =>
         ok(assignmentRows((entry) => roomIds.includes(entry.room))),
     }),
@@ -189,6 +191,8 @@ function makeTripPilgrimsTable() {
 }
 
 const TABLES: Record<string, () => unknown> = {
+  // Card #865: nobody chose a room.
+  booking_pilgrims: () => ({ select: () => ({ eq: () => ok([]) }) }),
   room_availability: makeRoomAvailabilityTable,
   room_assignments: makeRoomAssignmentsTable,
   room_guide_assignments: makeRoomGuideAssignmentsTable,
@@ -241,7 +245,8 @@ function setup(overrides: Partial<World>): void {
   });
 }
 
-const run = (hotel: string) => performAutomaticRoomAssignment(hotel, TRIP_ID, 'user-1');
+const run = (hotel: string) =>
+  performAutomaticRoomAssignment({ accommodationId: hotel, tripId: TRIP_ID, assignedBy: 'user-1' });
 
 async function runBoth(): Promise<void> {
   await run(VOCO);

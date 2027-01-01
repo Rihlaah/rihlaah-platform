@@ -13,6 +13,7 @@ import {
 import GuideBadge from '@/components/organizer/room-guides/GuideBadge';
 
 import { useOccupancyPersonTypes } from '../use-occupancy-person-types';
+import BookingLinkBadge from './booking-links';
 import DeleteRoomDialog from './delete-room-dialog';
 import DragPerson from './drag-person';
 import RoomHeading from './room-heading';
@@ -56,12 +57,13 @@ function usePersonTypeName(assignment: RoomAssignment): string | null {
 function PilgrimRow({ assignment, card }: { assignment: RoomAssignment; card: StayRoomCardProps }) {
   const translate = useTranslations('trips.rooms.stay');
   const { hotelId, disabled, edits } = card;
+  const { id: assignmentId, pilgrim_id: pilgrimId } = assignment;
   const typeName = usePersonTypeName(assignment);
   const name =
     `${assignment.pilgrim?.first_name ?? ''} ${assignment.pilgrim?.last_name ?? ''}`.trim();
   return (
     <DragPerson
-      person={{ kind: 'pilgrim', pilgrimId: assignment.pilgrim_id }}
+      person={{ kind: 'pilgrim', pilgrimId }}
       hotelId={hotelId}
       disabled={disabled}
       className={OCCUPANT}
@@ -69,18 +71,19 @@ function PilgrimRow({ assignment, card }: { assignment: RoomAssignment; card: St
         !disabled && (
           <TakeOutButton
             name={name}
-            onClick={() => void edits.removePilgrim(hotelId, assignment.id)}
+            onClick={() => void edits.removePilgrim({ hotelId, assignmentId, pilgrimId })}
           />
         )
       }
     >
       <bdi data-ph-mask>{name}</bdi>
       {typeName && <span> · {typeName.toLowerCase()}</span>}
-      {card.isBookedElsewhere(assignment.pilgrim_id) && (
+      {card.isBookedElsewhere(pilgrimId) && (
         <span className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
           {translate('otherHotelBooked')}
         </span>
       )}
+      <BookingLinkBadge pilgrimId={pilgrimId} />
     </DragPerson>
   );
 }

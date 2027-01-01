@@ -10,6 +10,7 @@ import { RoomAssignmentRefusedError } from '@/lib/repositories/room-repository';
 import { OTHER_HOTEL_CODE } from '@/lib/services/room-assignment/manual-assignment-rules';
 import { planDrop } from '@/lib/services/room-assignment/stay-board';
 
+import type { MirrorMoves } from './use-mirror-moves';
 import type { UpgradeStay } from '@/lib/services/room-assignment/hotel-stays';
 import type { OtherHotelNames } from '@/lib/services/room-assignment/manual-assignment-rules';
 import type { RoomAvailability } from '@/lib/types';
@@ -81,15 +82,28 @@ interface StayMovesInput {
   columns: Columns;
   upgradeStay: UpgradeStay | null;
   fallbackError: string;
+  /** Card #866: what a move within one hotel also does in the other cities. */
+  mirror: MirrorMoves;
 }
 
-function usePlaceMove(tripId: string, fallbackError: string) {
+interface PlaceOptions {
+  /** The organizer agreed to another hotel than booked. */
+  confirmed: boolean;
+  /** False for a move between the two hotels of a stay: that is for this city only. */
+  mirrored: boolean;
+}
+
+type PlaceMoveInput = Pick<StayMovesInput, 'tripId' | 'fallbackError' | 'mirror'>;
+
+function usePlaceMove({ tripId, fallbackError, mirror }: PlaceMoveInput) {
   const invalidate = useInvalidateStay(tripId);
   const [pending, setPending] = useState<PendingMove | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const place = async (move: Move, confirmed: boolean) => {
+  const place = async (move: Move, { confirmed, mirrored }: PlaceOptions) => {
+    let isPlaced = false;
+    mirror.forget();
     setSaving(true);
     setError(null);
     try {
@@ -98,6 +112,7 @@ function usePlaceMove(tripId: string, fallbackError: string) {
         pilgrim_id: move.pilgrimId,
         ...(confirmed ? { other_hotel_confirmed: true } : {}),
       });
+      isPlaced = true;
       setPending(null);
     } catch (failure) {
       const names = confirmed ? null : otherHotelNamesOf(failure);
@@ -110,13 +125,16 @@ function usePlaceMove(tripId: string, fallbackError: string) {
       invalidate(move.hotelId);
       announceRoomChange();
     }
+    if (isPlaced && mirrored) {
+      await mirror.follow(move);
+    }
   };
 
   return { pending, setPending, error, saving, place };
 }
 
-export function useStayMoves({ tripId, columns, upgradeStay, fallbackError }: StayMovesInput) {
-  const { pending, setPending, error, saving, place } = usePlaceMove(tripId, fallbackError);
+export function useStayMoves({ columns, upgradeStay, ...input }: StayMovesInput) {
+  const { pending, setPending, error, saving, place } = usePlaceMove(input);
 
   const requestMove = (move: Move) => {
     const placement = placementOf(columns, move.pilgrimId);
@@ -124,7 +142,8 @@ export function useStayMoves({ tripId, columns, upgradeStay, fallbackError }: St
     if (plan.kind === 'confirm') {
       setPending(move);
     } else if (plan.kind === 'assign') {
-      void place(move, plan.confirmed);
+      const mirrored = !placement || placement.hotelId === move.hotelId;
+      void place(move, { confirmed: plan.confirmed, mirrored });
     }
   };
 
@@ -133,7 +152,8 @@ export function useStayMoves({ tripId, columns, upgradeStay, fallbackError }: St
     error,
     saving,
     requestMove,
-    confirmMove: () => (pending ? place(pending, true) : Promise.resolve()),
+    confirmMove: () =>
+      pending ? place(pending, { confirmed: true, mirrored: false }) : Promise.resolve(),
     cancelMove: () => setPending(null),
   };
 }

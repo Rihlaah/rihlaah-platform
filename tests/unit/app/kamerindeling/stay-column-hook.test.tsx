@@ -10,7 +10,6 @@ import { useRoomManagement } from '@/app/dashboard/organisator/reizen/[id]/kamer
  */
 
 const mocks = vi.hoisted(() => ({
-  run: vi.fn(),
   getCounts: vi.fn(async (): Promise<unknown[]> => []),
   upsert: vi.fn(),
   stays: [
@@ -40,7 +39,6 @@ vi.mock('@/hooks/queries/useCurrentUser', () => {
 });
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/queries/useRooms', () => ({
-  useAutomaticRoomAssignment: () => ({ mutateAsync: mocks.run }),
   useConfirmRoomChanges: () => ({}),
   useCopyRoomData: () => ({}),
   useUpsertRoomTypeCounts: () => ({ mutateAsync: mocks.upsert }),
@@ -77,17 +75,19 @@ describe('useRoomManagement for one hotel of a stay', () => {
     expect(result.current.state.upgradeStay?.stayId).toBe('voco');
   });
 
-  it('keeps the error of a failed run when the rooms reload', async () => {
-    mocks.run.mockResolvedValue({ success: false, errors: ['Kapot.'] });
+  it('keeps its error when the rooms reload', async () => {
     const result = await renderHotel('addr');
-    await act(() => result.current.handlers.handleStartRoomAssignment());
+    // Nothing is chosen to copy from.
+    act(() => result.current.handlers.handleConfirmCopy());
+    const error = 'Selecteer een accommodatie om van te kopiëren';
+    expect(result.current.state.error).toBe(error);
 
     await act(async () => {
       window.dispatchEvent(new CustomEvent('roomDataChanged'));
     });
     await waitFor(() => expect(result.current.state.loading).toBe(false));
 
-    expect(result.current.state.error).toContain('Kapot.');
+    expect(result.current.state.error).toBe(error);
   });
 });
 

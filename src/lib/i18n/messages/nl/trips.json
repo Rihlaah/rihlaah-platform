@@ -589,7 +589,9 @@
     "rooms": {
       "availability": "Kamerbeschikbaarheid",
       "entered": "Ingevoerd",
-      "notEntered": "Niet ingevoerd"
+      "notEntered": "Niet ingevoerd",
+      "assign": "Automatisch indelen",
+      "assignHint": "Vul eerst bij een hotel de kamerbeschikbaarheid in."
     },
     "schedule": {
       "creating": "Schema aanmaken...",
@@ -987,15 +989,6 @@
         "unchanged": "De boeking en de prijs veranderen niet.",
         "place": "Toch plaatsen"
       },
-      "rerun": {
-        "title": "Automatische indeling opnieuw uitvoeren?",
-        "intro": "De huidige indeling van <strong>{hotel}</strong> wordt gewist.",
-        "kept": "{count, plural, one {Deze pelgrim is bewust in een ander hotel geplaatst dan geboekt en blijft staan; het bed telt als bezet:} other {Deze pelgrims zijn bewust in een ander hotel geplaatst dan geboekt en blijven staan; de bedden tellen als bezet:}}",
-        "keptRoom": "{name} · geboekt {booked} · kamer {room} in {hotel}",
-        "keptHotel": "{name} · geboekt {booked} · in {hotel}",
-        "rest": "Andere handmatige plaatsingen vervallen. Kamers met een begeleider blijven staan.",
-        "start": "Opnieuw indelen"
-      },
       "picker": {
         "title": "Pelgrim uit ander hotel",
         "pilgrim": "Pelgrim",
@@ -1045,8 +1038,7 @@
     "modals": {
       "removeTitle": "Kamers verwijderen?",
       "startTitle": "Kamerindeling starten?",
-      "startTitleHotel": "Kamerindeling voor {hotel} starten?",
-      "startMessage": "De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Kamers waar een begeleider in staat blijven ongewijzigd. Wil je nu de automatische kamerverdeling starten op basis van deze gegevens?",
+      "startMessage": "De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Kamers waar een begeleider in staat blijven ongewijzigd. Wil je nu de automatische kamerverdeling starten voor alle hotels van deze reis?",
       "startConfirm": "Start",
       "startLater": "Later",
       "copyConfirmTitle": "Kamerdata overnemen?",
@@ -1076,7 +1068,6 @@
       "saveAvailability": "Er is een fout opgetreden bij het opslaan van de kamerbeschikbaarheid",
       "userNotFound": "Gebruiker niet gevonden",
       "archivedAllocation": "Kamerindeling van gearchiveerde reizen kan niet worden bewerkt",
-      "autoFailed": "Automatische kamerindeling mislukt: {errors}",
       "autoError": "Er is een fout opgetreden bij de automatische kamerindeling",
       "removeRooms": "Er is een fout opgetreden bij het verwijderen van de kamers",
       "loadAccommodations": "Fout bij het laden van accommodaties",
@@ -1103,6 +1094,36 @@
         "removeLabel": "{name} uit kamer verwijderen",
         "unknownName": "Begeleider"
       }
+    },
+    "mirror": {
+      "label": "Ook in de andere hotels",
+      "done": "Deze wijziging geldt nu ook in de andere hotels.",
+      "incomplete": "{name} is niet in elk ander hotel verplaatst:",
+      "failed": "De wijziging is in dit hotel opgeslagen, maar niet in de andere hotels."
+    },
+    "links": {
+      "badge": "Gekoppeld {number}",
+      "description": "Gekoppeld met boeking {bookings}. Deze kamers komen dicht bij elkaar, de boekingen delen geen kamer.",
+      "label": "{badge}. {description}"
+    },
+    "tripRun": {
+      "title": "Hoe wil je indelen?",
+      "hotels": "Deze hotels worden ingedeeld:",
+      "skipped": "Deze hotels worden overgeslagen, want ze hebben geen kamerbeschikbaarheid:",
+      "unplacedOnly": "Alleen pelgrims zonder kamer",
+      "unplacedOnlyHelp": "Iedereen die al een kamer heeft, blijft waar die is. Ook wat je met de hand hebt verplaatst.",
+      "rebuild": "Alles opnieuw",
+      "rebuildHelp": "De kamerindeling van alle hotels wordt gewist en opnieuw opgebouwd. Ook wat je met de hand hebt verplaatst, verdwijnt. Kamers van begeleiders blijven staan.",
+      "kept": "{count, plural, one {Deze pelgrim is bewust in een ander hotel geplaatst dan geboekt en blijft staan; het bed telt als bezet:} other {Deze pelgrims zijn bewust in een ander hotel geplaatst dan geboekt en blijven staan; de bedden tellen als bezet:}}",
+      "keptRoom": "{name} · geboekt {booked} · kamer {room} in {hotel}",
+      "keptHotel": "{name} · geboekt {booked} · in {hotel}",
+      "start": "Indelen",
+      "resultTitle": "Resultaat van de kamerindeling",
+      "placed": "Geplaatst: {count}",
+      "notPlaced": "Niet geplaatst: {count}",
+      "hotelSkipped": "Overgeslagen: geen kamerbeschikbaarheid",
+      "hotelFailed": "Mislukt: de oude indeling is behouden",
+      "hotelNotRestored": "Mislukt: de oude indeling kon niet worden teruggezet. Controleer de kamers van dit hotel."
     }
   },
   "groupDetail": {
@@ -1337,6 +1358,9 @@
     "roomMenOnly": "Deze kamer is voor mannen.",
     "roomWomenOnly": "Deze kamer is voor vrouwen.",
     "otherHotelBooked": "Deze pelgrim heeft een ander hotel geboekt. Bevestig eerst de plaatsing.",
+    "roommatesApart": "De kamergenoten liggen hier niet samen in één kamer.",
+    "roommatesWithoutRoom": "De kamergenoten hebben hier geen kamer.",
+    "noEmptyRoomOfType": "Er is hier geen lege kamer van hetzelfde type.",
     "guideNotOnTrip": "Deze begeleider hoort niet bij deze reis.",
     "guideAlreadyInRoom": "Deze begeleider staat al in een kamer van dit hotel.",
     "guideGenderUnknown": "Het geslacht van deze begeleider is niet ingevuld. Vul dit in bij de begeleider of kies een kamer zonder geslacht.",

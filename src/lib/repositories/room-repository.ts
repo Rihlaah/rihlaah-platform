@@ -1049,21 +1049,6 @@ export const roomAssignmentService = {
         .filter((pilgrim) => pilgrim && !assignedPilgrimIds.has(pilgrim.id)) ?? []
     );
   },
-
-  async performAutomaticAssignment(accommodationId: string, tripId: string) {
-    try {
-      // Call the server action so the underlying admin-client logic
-      // executes on the server. A dynamic import from this client-bound
-      // repository previously bundled the service into the browser,
-      // where SUPABASE_SERVICE_ROLE_KEY is undefined. The action resolves
-      // the caller (and `assigned_by`) from the session itself (card #283).
-      const { runAutomaticRoomAssignment } = await import('@/lib/actions/room-assignment');
-      return await runAutomaticRoomAssignment(accommodationId, tripId);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new Error(`Automatic room assignment failed: ${message}`, { cause: error });
-    }
-  },
 };
 
 // ============================================

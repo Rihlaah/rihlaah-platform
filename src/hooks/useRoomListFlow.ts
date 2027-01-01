@@ -32,6 +32,8 @@ export interface RoomListEntry {
   errorMessage: string | null;
   selectedFormats: RoomListFormat[];
   files: Partial<Record<RoomListFormat, RoomListFileOutcome>>;
+  /** A change is being stored and checked again; the export waits for it. */
+  isUpdating?: boolean;
 }
 
 type EntryPatch = Partial<Omit<RoomListEntry, 'accommodationId'>>;
@@ -120,27 +122,44 @@ function useEntries() {
   return { entries, setEntries, patchEntry, toggleEntryFormat };
 }
 
-/** State machine of the modal: choose accommodations -> check each -> export one by one. */
-export function useRoomListFlow({
-  tripId,
-  accommodations,
-}: {
+/** The patch of a check that follows a stored change. The chosen formats stay. */
+async function recheckEntry(tripId: string, accommodationId: string): Promise<EntryPatch> {
+  const { status, check = null, errorMessage = null } = await checkEntry(tripId, accommodationId);
+  // A file downloaded before the change is out of date.
+  return { status, check, errorMessage, files: {}, isUpdating: false };
+}
+
+/** Card #867: a stored choice counts for the whole trip, so every checked hotel is checked again. */
+function useRecheckAfterChange(
+  tripId: string,
+  entries: RoomListEntry[],
+  patchEntry: (accommodationId: string, patch: EntryPatch) => void,
+) {
+  return useCallback(
+    async <Outcome>(change: () => Promise<Outcome>): Promise<Outcome> => {
+      const checked = entries.filter((entry) => entry.check);
+      const checkedIds = checked.map((entry) => entry.accommodationId);
+      checkedIds.forEach((id) => patchEntry(id, { isUpdating: true }));
+      const outcome = await change();
+      await Promise.all(
+        checkedIds.map(async (id) => patchEntry(id, await recheckEntry(tripId, id))),
+      );
+      return outcome;
+    },
+    [tripId, entries, patchEntry],
+  );
+}
+
+interface RunExportInput {
   tripId: string;
-  accommodations: ExportAccommodation[];
-}) {
-  const { selectedIds, toggle } = useSelection(accommodations);
-  const { entries, setEntries, patchEntry, toggleEntryFormat } = useEntries();
-  const [phase, setPhase] = useState<RoomListPhase>('choose');
-  const [acknowledged, setAcknowledged] = useState(false);
+  entries: RoomListEntry[];
+  patchEntry: (accommodationId: string, patch: EntryPatch) => void;
+  setPhase: (phase: RoomListPhase) => void;
+}
 
-  const runCheck = useCallback(async () => {
-    setEntries(selectedIds.map(newEntry));
-    setAcknowledged(false);
-    setPhase('review');
-    await Promise.all(selectedIds.map(async (id) => patchEntry(id, await checkEntry(tripId, id))));
-  }, [tripId, selectedIds, setEntries, patchEntry]);
-
-  const runExport = useCallback(async () => {
+/** Exports the ready accommodations one by one. */
+function useRunExport({ tripId, entries, patchEntry, setPhase }: RunExportInput) {
+  return useCallback(async () => {
     setPhase('exporting');
     const toExport = entries.filter((entry) => entry.status === 'ready');
     let anyFailed = false;
@@ -151,7 +170,31 @@ export function useRoomListFlow({
       patchEntry(entry.accommodationId, outcome);
     }
     setPhase(anyFailed ? 'review' : 'done');
-  }, [tripId, entries, patchEntry]);
+  }, [tripId, entries, patchEntry, setPhase]);
+}
+
+/** State machine of the modal: choose accommodations -> check each -> export one by one. */
+export function useRoomListFlow({
+  tripId,
+  accommodations,
+}: {
+  tripId: string;
+  accommodations: ExportAccommodation[];
+}) {
+  const { selectedIds, toggle } = useSelection(accommodations);
+  const { entries, setEntries, patchEntry, toggleEntryFormat } = useEntries();
+  const recheckAfterChange = useRecheckAfterChange(tripId, entries, patchEntry);
+  const [phase, setPhase] = useState<RoomListPhase>('choose');
+  const [acknowledged, setAcknowledged] = useState(false);
+
+  const runCheck = useCallback(async () => {
+    setEntries(selectedIds.map(newEntry));
+    setAcknowledged(false);
+    setPhase('review');
+    await Promise.all(selectedIds.map(async (id) => patchEntry(id, await checkEntry(tripId, id))));
+  }, [tripId, selectedIds, setEntries, patchEntry]);
+
+  const runExport = useRunExport({ tripId, entries, patchEntry, setPhase });
 
   const backToChoose = useCallback(() => {
     setEntries([]);
@@ -160,14 +203,16 @@ export function useRoomListFlow({
 
   const hasWarnings = entries.some((entry) => entry.check && hasExportWarnings(entry.check));
   return {
+    tripId,
     phase,
+    recheckAfterChange,
     selectedIds,
     toggleAccommodation: toggle,
     entries,
     hasWarnings,
     acknowledged,
     setAcknowledged,
-    isChecking: entries.some((entry) => entry.status === 'checking'),
+    isChecking: entries.some((entry) => entry.status === 'checking' || entry.isUpdating),
     readyCount: entries.filter((entry) => entry.status === 'ready').length,
     runCheck,
     runExport,

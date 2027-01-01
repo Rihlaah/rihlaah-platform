@@ -25,8 +25,6 @@ export interface FrozenRoomOccupant {
 
 export interface FrozenRoomsPlan {
   roomIds: Set<string>;
-  /** Pilgrims that already sit in a frozen room: not in the pool, no unplaced reason. */
-  occupantIds: Set<string>;
   genderUpdates: RoomGenderUpdate[];
 }
 
@@ -142,7 +140,6 @@ export function planFrozenRooms({
 }: FrozenRoomsInput): FrozenRoomsPlan {
   return {
     roomIds: new Set(frozenRooms.map((room) => room.roomId)),
-    occupantIds: new Set(occupants.map((occupant) => occupant.pilgrim_id)),
     genderUpdates: buildGenderUpdates(frozenRooms, occupants, pilgrims),
   };
 }

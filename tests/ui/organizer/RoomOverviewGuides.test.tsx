@@ -105,7 +105,6 @@ function renderOverview(overrides: Partial<RoomManagementState> = {}) {
     showRoomRemovalModal: false,
     pendingRoomChanges: null,
     isSavingAvailability: false,
-    isAssigningRooms: false,
     isConfirmingRemoval: false,
     showCopyModal: false,
     showCopyConfirmationModal: false,
@@ -169,12 +168,12 @@ describe('Kamerindeling overview: starting the automatic assignment', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps the original question', () => {
+  it('asks to start it for all hotels of the trip (card #866)', () => {
     renderOverview({ showConfirmationModal: true });
 
     expect(
       screen.getByText(
-        /Wil je nu de automatische kamerverdeling starten op basis van deze gegevens\?/,
+        /Wil je nu de automatische kamerverdeling starten voor alle hotels van deze reis\?/,
       ),
     ).toBeInTheDocument();
   });

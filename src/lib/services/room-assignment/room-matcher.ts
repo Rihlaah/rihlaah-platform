@@ -420,6 +420,145 @@ export function fillBetweenBookings(
   return stillUnplaced;
 }
 
+/** What the roommates (card #865) are placed in and written to. */
+type RoommatePlacement = Omit<PlacementInput, 'units'>;
+
+interface RoommateOutcome {
+  /** Groups that fit in a room of their type, but found none: never split over other rooms. */
+  refusedGroups: CohesionUnit[];
+  /** What is left of the groups that are larger than every room of their type. */
+  unplacedChunks: CohesionUnit[];
+}
+
+/** One group of roommates: placed whole, with the real mix of its members as its gender. */
+function makeRoommateUnit(roommates: PilgrimForAssignment[]): CohesionUnit {
+  return {
+    booking_number: bookingKey(roommates[0]),
+    co_bookers_together: roommates.some((pilgrim) => pilgrim.co_bookers_together),
+    booked_type: normalizeRoomType(roommates[0].room_type_booked),
+    gender: deriveUnitGender(roommates, true),
+    pilgrims: [...roommates].sort(comparePilgrimsByName),
+  };
+}
+
+function isSameRoommateGroup(left: PilgrimForAssignment, right: PilgrimForAssignment): boolean {
+  return left.roommate_group === right.roommate_group;
+}
+
+/** Men and women share a room as roommates, or as one booking that travels together. */
+function mayMixWithOccupants(room: RoomDefinition, pilgrim: PilgrimForAssignment): boolean {
+  return room.occupants.every(
+    (occupant) =>
+      isSameRoommateGroup(occupant, pilgrim) ||
+      (occupant.co_bookers_together && pilgrim.co_bookers_together),
+  );
+}
+
+function canJoinRoommate(room: RoomDefinition, pilgrim: PilgrimForAssignment): boolean {
+  if (!room.occupants.some((occupant) => isSameRoommateGroup(occupant, pilgrim))) {
+    return false;
+  }
+  const candidate = mayMixWithOccupants(room, pilgrim) ? { ...room, gender_type: null } : room;
+  return isRoomCompatibleForUnit(candidate, pilgrimToSingletonUnit(pilgrim));
+}
+
+/** Seats everybody beside a roommate who already has a room; returns who is still waiting. */
+function joinSeatedRoommates(
+  pilgrims: PilgrimForAssignment[],
+  { rooms, results }: RoommatePlacement,
+): PilgrimForAssignment[] {
+  return [...pilgrims].sort(comparePilgrimsByName).filter((pilgrim) => {
+    const room = rooms.find((candidate) => canJoinRoommate(candidate, pilgrim));
+    if (!room) {
+      return true;
+    }
+    commitUnit(pilgrimToSingletonUnit(pilgrim), room, results);
+    return false;
+  });
+}
+
+function holdsOtherRoommatesOfBooking(room: RoomDefinition, unit: CohesionUnit): boolean {
+  return room.occupants.some(
+    (occupant) =>
+      occupant.booking_number === unit.booking_number &&
+      occupant.roommate_group !== null &&
+      !isSameRoommateGroup(occupant, unit.pilgrims[0]),
+  );
+}
+
+/** Two rooms of one booking stay two rooms, unless there is nowhere else to go. */
+function findRoomForRoommates(unit: CohesionUnit, rooms: RoomDefinition[]): RoomDefinition | null {
+  const separateRooms = rooms.filter((room) => !holdsOtherRoommatesOfBooking(room, unit));
+  return findBestFitRoom(unit, separateRooms) ?? findBestFitRoom(unit, rooms);
+}
+
+function placeWholeGroups(
+  groups: CohesionUnit[],
+  { rooms, results }: RoommatePlacement,
+): CohesionUnit[] {
+  return groups.filter((group) => {
+    const room = findRoomForRoommates(group, rooms);
+    if (!room) {
+      return true;
+    }
+    commitUnit(group, room, results);
+    return false;
+  });
+}
+
+function placeRoommates(
+  pilgrims: PilgrimForAssignment[],
+  placement: RoommatePlacement,
+): RoommateOutcome {
+  const waiting = joinSeatedRoommates(pilgrims, placement);
+  const byGroup = groupBy(waiting, (pilgrim) => String(pilgrim.roommate_group));
+  const groups = sortUnitsForPlacement([...byGroup.values()].map(makeRoommateUnit));
+  const fitsInARoom = (group: CohesionUnit) =>
+    group.pilgrims.length <= maxCapacityAmongMatchingRooms(group.booked_type, placement.rooms);
+  const unplacedChunks = groups
+    .filter((group) => !fitsInARoom(group))
+    .flatMap((group) => placeUnits({ ...placement, units: buildCohesionUnits(group.pilgrims) }));
+  return {
+    refusedGroups: placeWholeGroups(groups.filter(fitsInARoom), placement),
+    unplacedChunks,
+  };
+}
+
+/**
+ * A chosen room of the own booking with a free place of the booked type. The sharing rule already
+ * limits who travels together to rooms of their own booking; the gender of the room only counts
+ * when somebody in it does not travel together.
+ */
+function canJoinChosenRoom(room: RoomDefinition, pilgrim: PilgrimForAssignment): boolean {
+  if (!room.occupants.some((occupant) => occupant.roommate_group !== null)) {
+    return false;
+  }
+  const travelsTogether = room.occupants.every((occupant) => occupant.co_bookers_together);
+  const candidate = travelsTogether ? { ...room, gender_type: null } : room;
+  return isRoomCompatibleForUnit(candidate, pilgrimToSingletonUnit(pilgrim));
+}
+
+/** Seats who made no choice in a chosen room of their booking; returns who is still waiting. */
+function joinChosenRooms(
+  pilgrims: PilgrimForAssignment[],
+  { rooms, results }: RoommatePlacement,
+): PilgrimForAssignment[] {
+  const joined = new Set(
+    pilgrims
+      .filter((pilgrim) => pilgrim.co_bookers_together)
+      .sort(comparePilgrimsByName)
+      .filter((pilgrim) =>
+        placePilgrimWithPredicate({
+          pilgrim,
+          rooms,
+          results,
+          predicate: (room) => canJoinChosenRoom(room, pilgrim),
+        }),
+      ),
+  );
+  return pilgrims.filter((pilgrim) => !joined.has(pilgrim));
+}
+
 function classifyUnassignedReason(
   pilgrim: PilgrimForAssignment,
   rooms: RoomDefinition[],
@@ -464,17 +603,40 @@ function buildUnassignedReasons(
   return unplaced.map((pilgrim) => buildUnassignedReason(pilgrim, rooms));
 }
 
+/** A group is not split, so "no room for this gender" can mean: no room with places for all. */
+function buildRefusedGroupReasons(
+  group: CohesionUnit,
+  rooms: RoomDefinition[],
+): UnassignedReason[] {
+  const placesForAll = rooms.some(
+    (room) =>
+      roomTypeMatches(room, group.booked_type) && roomHasCapacity(room, group.pilgrims.length),
+  );
+  return buildUnassignedReasons(group.pilgrims, rooms).map((reason) =>
+    reason.reason_code === 'NO_ROOM_FOR_GENDER' && !placesForAll
+      ? { ...reason, reason_code: 'BOOKING_EXCLUSIVITY_CONFLICT' }
+      : reason,
+  );
+}
+
 export function allocate(input: AllocationInput): AllocationOutcome {
-  const { rooms, roomTypePlaces } = input;
+  const { pilgrims, rooms, roomTypePlaces } = input;
   const assignments: AssignmentResult[] = [];
-  const units = buildCohesionUnits(input.pilgrims);
-  const unplacedUnits = placeUnits({ units, rooms, results: assignments, roomTypePlaces });
-  const phase1Remainders = flattenUnitsToPilgrims(unplacedUnits);
+  const placement = { rooms, results: assignments, roomTypePlaces };
+  const roommates = pilgrims.filter((pilgrim) => pilgrim.roommate_group !== null);
+  const { refusedGroups, unplacedChunks } = placeRoommates(roommates, placement);
+  const withoutChoice = pilgrims.filter((pilgrim) => pilgrim.roommate_group === null);
+  const units = buildCohesionUnits(joinChosenRooms(withoutChoice, placement));
+  const unplacedUnits = placeUnits({ ...placement, units });
+  const phase1Remainders = flattenUnitsToPilgrims([...unplacedChunks, ...unplacedUnits]);
   const afterPhase1 = fillWithinBooking(phase1Remainders, rooms, assignments);
   const afterPhase2 = fillBetweenBookings(afterPhase1, rooms, assignments);
   return {
     assignments,
-    unassigned: buildUnassignedReasons(afterPhase2, rooms),
+    unassigned: [
+      ...refusedGroups.flatMap((group) => buildRefusedGroupReasons(group, rooms)),
+      ...buildUnassignedReasons(afterPhase2, rooms),
+    ],
     roomGenderUpdates: captureRoomGenderUpdates(rooms),
   };
 }
@@ -494,6 +656,7 @@ export function attachBabiesToBookingRooms(
   }
 }
 
+/** The room of the main booker, or the first room of the booking when they have none here. */
 function mapBookingsToRooms(
   assignments: AssignmentResult[],
   pilgrimsById: Map<string, PilgrimForAssignment>,
@@ -501,7 +664,7 @@ function mapBookingsToRooms(
   const map = new Map<string, string>();
   for (const assignment of assignments) {
     const pilgrim = pilgrimsById.get(assignment.pilgrim_id);
-    if (pilgrim && !map.has(pilgrim.booking_number)) {
+    if (pilgrim && (pilgrim.is_main_booker || !map.has(pilgrim.booking_number))) {
       map.set(pilgrim.booking_number, assignment.room_availability_id);
     }
   }

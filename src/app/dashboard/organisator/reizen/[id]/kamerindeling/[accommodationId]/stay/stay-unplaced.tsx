@@ -6,6 +6,7 @@ import { formatGuideName } from '@/lib/helpers/group-guides';
 import { missingRoomType, type StayHotel } from '@/lib/services/room-assignment/stay-board';
 import GuideBadge from '@/components/organizer/room-guides/GuideBadge';
 
+import BookingLinkBadge from './booking-links';
 import DragPerson, { type DraggedPerson } from './drag-person';
 
 import type { UnassignedPilgrimWithReason } from '../use-room-management';
@@ -85,6 +86,7 @@ function UnplacedPeople(props: StayUnplacedProps) {
             <bdi data-ph-mask>
               {pilgrim.first_name} {pilgrim.last_name}
             </bdi>
+            <BookingLinkBadge pilgrimId={pilgrim.id} />
             {reason && <span className="mt-1 block text-sm text-red-600">{reason}</span>}
           </UnplacedRow>
         );

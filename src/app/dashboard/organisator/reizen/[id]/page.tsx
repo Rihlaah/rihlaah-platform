@@ -162,6 +162,7 @@ import OnlineBookableToggle from '@/components/organizer/OnlineBookableToggle';
 import PaymentReminderDaysRow from '@/components/organizer/PaymentReminderDaysRow';
 import PersonTypeEditRow from '@/components/organizer/person-type/PersonTypeEditRow';
 import PersonTypeReadRow from '@/components/organizer/person-type/PersonTypeReadRow';
+import TripRoomRunButton from '@/components/organizer/trip-room-run/TripRoomRunButton';
 import TripCreatedByLabel from '@/components/organizer/TripCreatedByLabel';
 import TripLeadGuideField from '@/components/organizer/TripLeadGuideField';
 import { UpgradeWholeBookingHint } from '@/components/organizer/upgrade-hotel/ExtraTemplateStatus';
@@ -512,6 +513,14 @@ function collectBookableRoomTypes(
   return matched.length > 0 ? matched : [...ROOM_TYPES_BOOKED_ALLOWED];
 }
 
+// Card #866: whether a hotel of the trip can be assigned; null until the room types are read.
+function hasRoomAvailability(
+  accommodationData: Record<string, { roomTypeCounts: RoomTypeCount[] }>,
+): boolean | null {
+  const hotels = Object.values(accommodationData);
+  return hotels.length > 0 ? hotels.some((hotel) => hotel.roomTypeCounts.length > 0) : null;
+}
+
 function resolveTripPersonSortOrder(person: PersonTypeConfigInput, fallback: number): number {
   if (person.sortOrder !== undefined) {
     return person.sortOrder;
@@ -669,6 +678,9 @@ function TripDetailContent() {
   const [accommodationData, setAccommodationData] = useState<
     Record<string, { roomTypeCounts: RoomTypeCount[]; roomAssignments: RoomAssignment[] }>
   >({});
+  // Raised after an automatic run: the trip itself is unchanged, its rooms are not.
+  const [roomDataVersion, setRoomDataVersion] = useState(0);
+  const reloadRoomData = () => setRoomDataVersion((version) => version + 1);
   const bookableRoomTypeOptions = useMemo(
     () => collectBookableRoomTypes(accommodationData),
     [accommodationData],
@@ -990,7 +1002,7 @@ function TripDetailContent() {
     };
 
     loadAccommodationData();
-  }, [trip]);
+  }, [trip, roomDataVersion]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -4863,8 +4875,15 @@ function TripDetailContent() {
 
             {/* Kamerindeling Section */}
             <div className="rounded-lg bg-white p-6 shadow">
-              <div className="mb-6">
-                <SectionTitle title={translate('sections.rooms')} className="mb-6" />
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <SectionTitle title={translate('sections.rooms')} className="mb-0" />
+                {!tripIsArchived && (
+                  <TripRoomRunButton
+                    tripId={trip.id}
+                    hasAvailability={hasRoomAvailability(accommodationData)}
+                    onRoomsChanged={reloadRoomData}
+                  />
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-6">

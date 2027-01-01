@@ -589,7 +589,9 @@
     "rooms": {
       "availability": "Room availability",
       "entered": "Entered",
-      "notEntered": "Not entered"
+      "notEntered": "Not entered",
+      "assign": "Assign automatically",
+      "assignHint": "First enter the room availability of a hotel."
     },
     "schedule": {
       "creating": "Creating schedule...",
@@ -987,15 +989,6 @@
         "unchanged": "The booking and the price do not change.",
         "place": "Place anyway"
       },
-      "rerun": {
-        "title": "Run the automatic allocation again?",
-        "intro": "The current allocation of <strong>{hotel}</strong> is cleared.",
-        "kept": "{count, plural, one {This pilgrim was placed on purpose in another hotel than booked and stays; the bed counts as taken:} other {These pilgrims were placed on purpose in another hotel than booked and stay; the beds count as taken:}}",
-        "keptRoom": "{name} · booked {booked} · room {room} in {hotel}",
-        "keptHotel": "{name} · booked {booked} · in {hotel}",
-        "rest": "Other manual placements are cleared. Rooms with a guide stay as they are.",
-        "start": "Assign again"
-      },
       "picker": {
         "title": "Pilgrim from another hotel",
         "pilgrim": "Pilgrim",
@@ -1045,8 +1038,7 @@
     "modals": {
       "removeTitle": "Remove rooms?",
       "startTitle": "Start the room allocation?",
-      "startTitleHotel": "Start the room allocation for {hotel}?",
-      "startMessage": "The travellers have already been added and the room availability has been entered. Rooms with a guide in them stay unchanged. Do you want to start the automatic room allocation now, based on this data?",
+      "startMessage": "The travellers have already been added and the room availability has been entered. Rooms with a guide in them stay unchanged. Do you want to start the automatic room allocation now for all hotels of this trip?",
       "startConfirm": "Start",
       "startLater": "Later",
       "copyConfirmTitle": "Copy room data?",
@@ -1076,7 +1068,6 @@
       "saveAvailability": "An error occurred while saving the room availability",
       "userNotFound": "User not found",
       "archivedAllocation": "The room allocation of archived trips cannot be edited",
-      "autoFailed": "The automatic room allocation failed: {errors}",
       "autoError": "An error occurred during the automatic room allocation",
       "removeRooms": "An error occurred while removing the rooms",
       "loadAccommodations": "Error loading accommodations",
@@ -1103,6 +1094,36 @@
         "removeLabel": "Remove {name} from the room",
         "unknownName": "Guide"
       }
+    },
+    "mirror": {
+      "label": "Also in the other hotels",
+      "done": "This change now also applies in the other hotels.",
+      "incomplete": "{name} was not moved in every other hotel:",
+      "failed": "The change was saved in this hotel, but not in the other hotels."
+    },
+    "links": {
+      "badge": "Linked {number}",
+      "description": "Linked with booking {bookings}. These rooms will be close together; the bookings do not share a room.",
+      "label": "{badge}. {description}"
+    },
+    "tripRun": {
+      "title": "How do you want to assign the rooms?",
+      "hotels": "These hotels will be assigned:",
+      "skipped": "These hotels are skipped, because they have no room availability:",
+      "unplacedOnly": "Only pilgrims without a room",
+      "unplacedOnlyHelp": "Everyone who already has a room stays where they are. This includes anyone you moved by hand.",
+      "rebuild": "Everything again",
+      "rebuildHelp": "The room allocation of all hotels is cleared and built again. Anything you moved by hand is cleared too. Rooms of guides stay as they are.",
+      "kept": "{count, plural, one {This pilgrim was placed on purpose in another hotel than booked and stays; the bed counts as taken:} other {These pilgrims were placed on purpose in another hotel than booked and stay; the beds count as taken:}}",
+      "keptRoom": "{name} · booked {booked} · room {room} in {hotel}",
+      "keptHotel": "{name} · booked {booked} · in {hotel}",
+      "start": "Assign",
+      "resultTitle": "Result of the room allocation",
+      "placed": "Placed: {count}",
+      "notPlaced": "Not placed: {count}",
+      "hotelSkipped": "Skipped: no room availability",
+      "hotelFailed": "Failed: the old allocation was kept",
+      "hotelNotRestored": "Failed: the old allocation could not be put back. Check the rooms of this hotel."
     }
   },
   "groupDetail": {
@@ -1337,6 +1358,9 @@
     "roomMenOnly": "This room is for men.",
     "roomWomenOnly": "This room is for women.",
     "otherHotelBooked": "This pilgrim booked another hotel. Confirm the placement first.",
+    "roommatesApart": "The roommates are not together in one room here.",
+    "roommatesWithoutRoom": "The roommates have no room here.",
+    "noEmptyRoomOfType": "There is no empty room of the same type here.",
     "guideNotOnTrip": "This guide does not belong to this trip.",
     "guideAlreadyInRoom": "This guide is already in a room of this hotel.",
     "guideGenderUnknown": "This guide's gender is not filled in. Fill it in on the guide or choose a room without a gender.",

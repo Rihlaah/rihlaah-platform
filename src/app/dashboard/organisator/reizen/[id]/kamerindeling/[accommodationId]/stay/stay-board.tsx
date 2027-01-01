@@ -19,13 +19,24 @@ import { standardHotels, upgradeHotelsOf } from '@/lib/utils/upgrade-hotels';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
+import TripRoomRunDialogs from '@/components/organizer/trip-room-run/TripRoomRunDialogs';
+import { useTripRoomRun } from '@/hooks/useTripRoomRun';
 
 import RoomSearchField from '../room-search';
+import { BookingLinksProvider } from './booking-links';
+import { MirrorMovesCheckbox, MirrorMovesOutcome } from './mirror-moves';
 import MoveConfirmDialog from './move-confirm-dialog';
 import OtherHotelPicker from './other-hotel-picker';
 import StayColumn from './stay-column';
+import { useMirrorMoves } from './use-mirror-moves';
 import { useRoomEdits } from './use-room-edits';
-import { type ColumnData, type Columns, placementOf, useStayMoves } from './use-stay-moves';
+import {
+  announceRoomChange,
+  type ColumnData,
+  type Columns,
+  placementOf,
+  useStayMoves,
+} from './use-stay-moves';
 
 import type { DraggedPerson, DropTarget } from './drag-person';
 import type { GroupGuide, Pilgrim, TripAccommodation, TripWithDetails, User } from '@/lib/types';
@@ -104,21 +115,26 @@ function useBoard({ tripId, user, trip, hotels }: StayBoardProps) {
   const { columns, report } = useColumns();
   const upgradeStay =
     hotels.map((hotel) => columns[hotel.id]?.upgradeStay).find((stay) => stay) ?? null;
+  const mirror = useMirrorMoves(tripId, trip);
   const moves = useStayMoves({
     tripId,
     columns,
     upgradeStay,
+    mirror,
     fallbackError: translateErrors('addPilgrim'),
   });
-  const edits = useRoomEdits(tripId, user);
+  const edits = useRoomEdits(tripId, user, mirror);
+  const run = useTripRoomRun({ tripId, onRoomsChanged: announceRoomChange });
   const unplacedGuides = guidesWithoutRoom(trip, hotels, columns);
   const [pickerHotelId, setPickerHotelId] = useState<string | null>(null);
   return {
     columns,
     report,
     upgradeStay,
+    mirror,
     moves,
     edits,
+    run,
     unplacedGuides,
     pickerHotelId,
     setPickerHotelId,
@@ -134,7 +150,7 @@ function dropPilgrim(board: Board, pilgrimId: string, { hotelId, roomId }: DropT
   }
   const placement = placementOf(board.columns, pilgrimId);
   if (placement) {
-    void board.edits.removePilgrim(placement.hotelId, placement.assignmentId);
+    void board.edits.removePilgrim({ ...placement, pilgrimId });
   }
 }
 
@@ -185,13 +201,12 @@ function StayColumns({ board, props, searchQuery }: StayColumnsProps) {
         {props.hotels.map((hotel) => (
           <StayColumn
             key={hotel.id}
-            tripId={props.tripId}
             hotel={hotel}
             hotels={props.hotels}
             upgradeStay={board.upgradeStay}
             unplacedGuides={hotel.isUpgrade ? [] : board.unplacedGuides}
             edits={board.edits}
-            placementOf={(pilgrimId) => placementOf(board.columns, pilgrimId)}
+            run={board.run}
             searchQuery={searchQuery}
             onReport={board.report}
             onOtherHotel={board.setPickerHotelId}
@@ -233,6 +248,7 @@ function BoardDialogs({ board, props }: { board: Board; props: StayBoardProps })
           onCancel={moves.cancelMove}
         />
       )}
+      <TripRoomRunDialogs run={board.run} />
     </>
   );
 }
@@ -256,8 +272,11 @@ export default function StayBoard(props: StayBoardProps) {
             accommodations={props.trip.accommodations}
             currentStayId={stayId}
           />
-          <div className="relative ms-auto mb-6">
-            <RoomSearchField value={searchQuery} onChange={setSearchQuery} />
+          <div className="ms-auto flex flex-wrap items-start gap-x-6">
+            <MirrorMovesCheckbox mirror={board.mirror} />
+            <div className="relative mb-6">
+              <RoomSearchField value={searchQuery} onChange={setSearchQuery} />
+            </div>
           </div>
         </div>
         {error && (
@@ -265,7 +284,10 @@ export default function StayBoard(props: StayBoardProps) {
             {error}
           </p>
         )}
-        <StayColumns board={board} props={props} searchQuery={searchQuery} />
+        <MirrorMovesOutcome mirror={board.mirror} pilgrims={props.trip.pilgrims ?? []} />
+        <BookingLinksProvider tripId={props.tripId}>
+          <StayColumns board={board} props={props} searchQuery={searchQuery} />
+        </BookingLinksProvider>
         <BoardDialogs board={board} props={props} />
       </PageContainer>
     </div>

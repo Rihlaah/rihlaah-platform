@@ -11,7 +11,17 @@ export interface PilgrimForAssignment {
   room_type_booked: string;
   trip_id: string;
   co_bookers_together: boolean;
+  /**
+   * Card #865: pilgrims with the same non-null value share one hotel room. The matcher does not
+   * know where the value comes from.
+   */
+  roommate_group: string | null;
+  /** A person without a bed follows the room of the main booker. */
+  is_main_booker: boolean;
 }
+
+/** `rebuild` clears the hotel first; `unplaced_only` deletes nothing and places who has no room. */
+export type RoomAssignmentRunMode = 'unplaced_only' | 'rebuild';
 
 export interface RoomDefinition {
   id: string;

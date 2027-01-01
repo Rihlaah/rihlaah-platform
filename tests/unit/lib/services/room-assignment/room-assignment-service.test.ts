@@ -52,6 +52,10 @@ function makeRoomAvailabilityBuilder() {
 
 function makeRoomAssignmentsBuilder() {
   return {
+    select: () => ({
+      eq: () => Promise.resolve({ data: [], error: null }),
+      in: () => Promise.resolve({ data: [], error: null }),
+    }),
     delete: () => ({
       in: (column: string, ids: string[]) => {
         deleteInMock(ids);
@@ -111,6 +115,10 @@ const fromMock = vi.fn((table: string) => {
   if (table === 'room_type_counts') {
     return makeRoomTypeCountsBuilder();
   }
+  // Card #865: nobody chose a room.
+  if (table === 'booking_pilgrims') {
+    return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
+  }
   // Card #803: no hotel of the trip is an upgrade hotel, so nothing is filtered.
   if (table === 'trip_accommodations') {
     return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
@@ -127,6 +135,13 @@ vi.mock('@/lib/supabase/admin', () => ({
 const { performAutomaticRoomAssignment } =
   await import('@/lib/services/room-assignment/room-assignment-service');
 
+const run = (assignedBy: string | null = 'user-1') =>
+  performAutomaticRoomAssignment({
+    accommodationId: ACCOMMODATION_ID,
+    tripId: TRIP_ID,
+    assignedBy,
+  });
+
 beforeEach(() => {
   deleteInMock.mockClear();
   insertAssignmentsMock.mockClear();
@@ -141,8 +156,33 @@ afterEach(() => {
 });
 
 describe('performAutomaticRoomAssignment', () => {
+  it('clears nothing when the plan cannot be made', async () => {
+    fromMock.mockImplementationOnce(() => {
+      throw new Error('connection lost');
+    });
+
+    await expect(run()).rejects.toThrow('connection lost');
+
+    expect(deleteInMock).not.toHaveBeenCalled();
+    expect(insertAssignmentsMock).not.toHaveBeenCalled();
+  });
+
+  it('reads everything before it clears the hotel', async () => {
+    await run();
+
+    const readTables = ['room_availability', 'trip_pilgrims', 'booking_pilgrims'];
+    const firstReads = readTables.map(
+      (table) =>
+        fromMock.mock.invocationCallOrder[
+          fromMock.mock.calls.findIndex(([called]) => called === table)
+        ],
+    );
+    const clearOrder = deleteInMock.mock.invocationCallOrder[0];
+    expect(firstReads.every((order) => order < clearOrder)).toBe(true);
+  });
+
   it('TC-ROOM-06: wipes existing assignments for the accommodation before reassigning', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(deleteInMock).toHaveBeenCalledWith(['room-1']);
     const wipeOrder = deleteInMock.mock.invocationCallOrder[0];
@@ -151,7 +191,7 @@ describe('performAutomaticRoomAssignment', () => {
   });
 
   it('TC-ROOM-06: persists the newly computed assignments without duplicates', async () => {
-    const outcome = await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    const outcome = await run();
 
     expect(insertAssignmentsMock).toHaveBeenCalledTimes(1);
     const inserted = insertAssignmentsMock.mock.calls[0][0] as Array<{ pilgrim_id: string }>;
@@ -162,13 +202,13 @@ describe('performAutomaticRoomAssignment', () => {
   });
 
   it('TC-ROOM-06: updates the room gender_type after reassignment', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(updateGenderTypeMock).toHaveBeenCalledWith({ gender_type: 'Female' }, 'room-1');
   });
 
   it('stores the given assigned_by on every assignment', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     const inserted = insertAssignmentsMock.mock.calls[0][0] as Array<{ assigned_by: unknown }>;
     expect(inserted.every((row) => row.assigned_by === 'user-1')).toBe(true);
@@ -176,7 +216,7 @@ describe('performAutomaticRoomAssignment', () => {
 
   // Card #281: an admin acting through an org grant is never stored as actor.
   it('stores a null assigned_by when no actor may be recorded', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, null);
+    await run(null);
 
     const inserted = insertAssignmentsMock.mock.calls[0][0] as Array<{ assigned_by: unknown }>;
     expect(inserted.length).toBeGreaterThan(0);
@@ -184,13 +224,13 @@ describe('performAutomaticRoomAssignment', () => {
   });
 
   it('reads the stored places per room type instead of parsing room type names', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(roomTypeCountsSelectMock).toHaveBeenCalledWith('room_type, places');
   });
 
   it('replaces the stored unplaced reasons of the accommodation after the run', async () => {
-    await performAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, 'user-1');
+    await run();
 
     expect(rpcMock).toHaveBeenCalledWith('rpc_replace_unassigned_pilgrim_reasons', {
       p_accommodation_id: ACCOMMODATION_ID,

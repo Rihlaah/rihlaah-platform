@@ -20,6 +20,8 @@ function pilgrim(
     room_type_booked: bookedType,
     trip_id: TRIP_ID,
     co_bookers_together: together,
+    roommate_group: null,
+    is_main_booker: false,
   };
 }
 

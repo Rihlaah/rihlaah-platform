@@ -118,11 +118,12 @@ describe('runAutomaticRoomAssignment', () => {
 
     const outcome = await runAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID);
 
-    expect(performAutomaticRoomAssignment).toHaveBeenCalledWith(
-      ACCOMMODATION_ID,
-      TRIP_ID,
-      'user-1',
-    );
+    expect(performAutomaticRoomAssignment).toHaveBeenCalledWith({
+      accommodationId: ACCOMMODATION_ID,
+      tripId: TRIP_ID,
+      assignedBy: 'user-1',
+      mode: 'rebuild',
+    });
     expect(outcome).toEqual(SUCCESS_OUTCOME);
   });
 
@@ -131,8 +132,42 @@ describe('runAutomaticRoomAssignment', () => {
 
     await runAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID);
 
-    expect(performAutomaticRoomAssignment).toHaveBeenCalledWith(ACCOMMODATION_ID, TRIP_ID, null);
+    expect(performAutomaticRoomAssignment).toHaveBeenCalledWith({
+      accommodationId: ACCOMMODATION_ID,
+      tripId: TRIP_ID,
+      assignedBy: null,
+      mode: 'rebuild',
+    });
   });
+
+  it.each(['unplaced_only', 'rebuild'] as const)('passes the mode %s on', async (mode) => {
+    assertAccommodationOwnership.mockResolvedValue(ORGANIZER);
+
+    await runAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, mode);
+
+    expect(performAutomaticRoomAssignment).toHaveBeenCalledWith({
+      accommodationId: ACCOMMODATION_ID,
+      tripId: TRIP_ID,
+      assignedBy: 'user-1',
+      mode,
+    });
+  });
+
+  it.each(['everything', '', null, { mode: 'rebuild' }])(
+    'refuses the mode %j before anything is read or written',
+    async (mode) => {
+      const outcome = await runAutomaticRoomAssignment(ACCOMMODATION_ID, TRIP_ID, mode as never);
+
+      expect(assertAccommodationOwnership).not.toHaveBeenCalled();
+      expect(fetchTripArchiveFields).not.toHaveBeenCalled();
+      expect(performAutomaticRoomAssignment).not.toHaveBeenCalled();
+      expect(outcome).toMatchObject({
+        success: false,
+        assignedPilgrims: 0,
+        errors: ['Er is een fout opgetreden. Probeer het later opnieuw.'],
+      });
+    },
+  );
 
   it.each([
     ['Unauthorized', HTTP_UNAUTHORIZED],

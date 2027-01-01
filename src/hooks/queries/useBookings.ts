@@ -14,7 +14,9 @@ import { withFunctionRegion } from '@/lib/supabase/function-region';
 import { readBackendErrorMessage } from '@/lib/utils/backend-error-message';
 import { isUuid } from '@/lib/utils/uuid';
 
+import type { BookedRoom } from '@/lib/types/booked-room';
 import type { PersonTypeConfigInput } from '@/lib/types/person-type';
+import type { RoomLinks } from '@/lib/types/room-links';
 import type { QueryClient } from '@tanstack/react-query';
 
 interface BookingListItem {
@@ -59,6 +61,10 @@ interface OrganizerBookingDetailResponse {
     // until that backend deploy lands; the page falls back to
     // DEFAULT_PERSON_TYPES via resolvePersonTypes(null, null) until then.
     person_types?: PersonTypeConfigInput[] | null;
+    // Card #865: every booked room of the booking (additive in the same edge function).
+    room_inventory?: BookedRoom[] | null;
+    // Card #867: the other bookings of the link group; absent on an older backend.
+    room_links?: RoomLinks | null;
     persons_amount?: number;
     persons_discount_amount?: number;
     // Card #242: promo/discount-code line, mirroring the invoice page.

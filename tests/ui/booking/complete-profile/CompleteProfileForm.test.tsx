@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { buildRoomOffer } from '@/lib/services/booking/complete-profile-rooms';
 import { DEFAULT_PERSON_TYPES, type PersonTypeConfig } from '@/lib/types/person-type';
 
 import { intlWrapper } from '../../../stubs/intl-wrapper';
@@ -137,6 +138,13 @@ const baby = buildPilgrim({
   person_type_label: "Baby's",
 });
 
+/** Card #865: the booked rooms the form offers. */
+const ROOM_OFFER = buildRoomOffer({
+  rooms: [{ room_type: 'Eenpersoonskamer', room_number: 1, places: 1, display_number: 1 }],
+  roomSelection: [{ room_type_label: 'Eenpersoonskamer', quantity: 1 }],
+  outsiders: [],
+});
+
 function buildBooking(pilgrims: BookingPilgrim[]) {
   return {
     id: 'booking-1',
@@ -201,6 +209,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         settings={SETTINGS}
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
+        roomOffer={ROOM_OFFER}
       />,
       { wrapper },
     );
@@ -222,6 +231,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         settings={SETTINGS}
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
+        roomOffer={ROOM_OFFER}
       />,
       { wrapper },
     );
@@ -229,7 +239,9 @@ describe('CompleteProfileForm with a 4-type person config', () => {
     const mainControl = roomRowControl('Amina Booker');
     expect(mainControl?.tagName).toBe('SELECT');
     expect(
-      within(mainControl as HTMLElement).getByRole('option', { name: 'Eenpersoonskamer' }),
+      within(mainControl as HTMLElement).getByRole('option', {
+        name: 'Kamer 1 (Eenpersoonskamer)',
+      }),
     ).toBeInTheDocument();
   });
 
@@ -244,6 +256,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
         settings={SETTINGS}
         organization={ORGANIZATION}
         personTypes={FOUR_TYPE_CONFIG}
+        roomOffer={ROOM_OFFER}
       />,
       { wrapper },
     );
@@ -251,7 +264,7 @@ describe('CompleteProfileForm with a 4-type person config', () => {
     const mainControl = roomRowControl('Amina Booker') as HTMLElement;
     expect(mainControl.tagName).toBe('SELECT');
     expect(
-      within(mainControl).getByRole('option', { name: 'Eenpersoonskamer' }),
+      within(mainControl).getByRole('option', { name: 'Kamer 1 (Eenpersoonskamer)' }),
     ).toBeInTheDocument();
   });
 
@@ -341,6 +354,7 @@ describe('CompleteProfileForm with a legacy booking (DEFAULT_PERSON_TYPES)', () 
         settings={SETTINGS}
         organization={ORGANIZATION}
         personTypes={DEFAULT_PERSON_TYPES}
+        roomOffer={ROOM_OFFER}
       />,
       { wrapper },
     );
