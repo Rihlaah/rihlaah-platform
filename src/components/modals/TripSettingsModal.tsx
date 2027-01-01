@@ -389,6 +389,42 @@ function DaysSettingRows({
   );
 }
 
+interface GroupSettingRowsProps {
+  settings: TripSettings;
+  saving: boolean;
+  onMaxGroepsgrootteChange: (delta: number) => void;
+  onToggleChange: (field: keyof TripSettings) => void;
+}
+
+function GroupSettingRows({
+  settings,
+  saving,
+  onMaxGroepsgrootteChange,
+  onToggleChange,
+}: GroupSettingRowsProps) {
+  const translate = useTranslations('trips.settings');
+  return (
+    <>
+      <SettingRow label={translate('maxGroupSize')} hasBorder>
+        <NumberStepper
+          value={settings.max_group_size}
+          onDecrement={() => onMaxGroepsgrootteChange(-1)}
+          onIncrement={() => onMaxGroepsgrootteChange(1)}
+          disabled={saving}
+        />
+      </SettingRow>
+
+      <SettingRow label={translate('notifyOnScheduleChange')} hasBorder>
+        <ToggleButton
+          isActive={settings.notify_on_schedule_change}
+          onToggle={() => onToggleChange('notify_on_schedule_change')}
+          disabled={saving}
+        />
+      </SettingRow>
+    </>
+  );
+}
+
 interface SettingsFormProps {
   settings: TripSettings;
   accessDraft: DefaultAccessDraft;
@@ -415,22 +451,12 @@ function SettingsForm({
   const translate = useTranslations('trips.settings');
   return (
     <div className="space-y-6">
-      <SettingRow label={translate('maxGroupSize')} hasBorder>
-        <NumberStepper
-          value={settings.max_group_size}
-          onDecrement={() => onMaxGroepsgrootteChange(-1)}
-          onIncrement={() => onMaxGroepsgrootteChange(1)}
-          disabled={saving}
-        />
-      </SettingRow>
-
-      <SettingRow label={translate('notifyOnScheduleChange')} hasBorder>
-        <ToggleButton
-          isActive={settings.notify_on_schedule_change}
-          onToggle={() => onToggleChange('notify_on_schedule_change')}
-          disabled={saving}
-        />
-      </SettingRow>
+      <GroupSettingRows
+        settings={settings}
+        saving={saving}
+        onMaxGroepsgrootteChange={onMaxGroepsgrootteChange}
+        onToggleChange={onToggleChange}
+      />
 
       <div className="border-b border-[#c2c2c2] pb-4 text-sm">
         <AppAccessFields
@@ -569,6 +595,28 @@ function ModalBody({
   );
 }
 
+interface ModalShellProps {
+  onClose: () => void;
+  children: React.ReactNode;
+}
+
+// The dimmed backdrop, which closes the modal, and the card on it.
+function ModalShell({ onClose, children }: ModalShellProps) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20"
+      onClick={onClose}
+    >
+      <div
+        className="mx-4 w-full max-w-2xl rounded-lg bg-white p-8 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 // --- Main component ---
 
 export default function TripSettingsModal({
@@ -597,29 +645,21 @@ export default function TripSettingsModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20"
-      onClick={onClose}
-    >
-      <div
-        className="mx-4 w-full max-w-2xl rounded-lg bg-white p-8 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <ModalHeader onClose={onClose} saving={saving} />
-        <ModalBody
-          loading={loading}
-          error={error}
-          settings={settings}
-          accessDraft={accessDraft}
-          onAccessChange={setAccessDraft}
-          saving={saving}
-          onMaxGroepsgrootteChange={handleMaxGroepsgrootteChange}
-          onToggleChange={handleToggleChange}
-          onDaysChange={handleDaysChange}
-          onPaymentReminderDaysChange={handlePaymentReminderDaysChange}
-        />
-        <ModalFooter onSave={handleSave} saving={saving} canSave={canSave} />
-      </div>
-    </div>
+    <ModalShell onClose={onClose}>
+      <ModalHeader onClose={onClose} saving={saving} />
+      <ModalBody
+        loading={loading}
+        error={error}
+        settings={settings}
+        accessDraft={accessDraft}
+        onAccessChange={setAccessDraft}
+        saving={saving}
+        onMaxGroepsgrootteChange={handleMaxGroepsgrootteChange}
+        onToggleChange={handleToggleChange}
+        onDaysChange={handleDaysChange}
+        onPaymentReminderDaysChange={handlePaymentReminderDaysChange}
+      />
+      <ModalFooter onSave={handleSave} saving={saving} canSave={canSave} />
+    </ModalShell>
   );
 }
