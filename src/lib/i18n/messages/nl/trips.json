@@ -221,10 +221,22 @@
       },
       "manage": {
         "resetPassword": "Wachtwoord resetten",
+        "makeCompanion": "Medereiziger maken",
         "anonymize": "AVG anonimiseren",
         "delete": "Begeleider verwijderen",
         "deactivate": "Account deactiveren",
         "activate": "Account activeren"
+      },
+      "companionModal": {
+        "title": "{name} medereiziger maken",
+        "intro": "{name} is daarna geen begeleider meer en ziet in de app de reis als medereiziger. Je betaalt hiervoor geen pelgrimkosten.",
+        "trips": "Gaat als medereiziger mee op:",
+        "noTrips": "{name} staat nu niet op een komende reis. Voeg de medereiziger daarna zelf toe aan een reis.",
+        "access": "De app opent op het moment dat je per reis voor pelgrims hebt ingesteld. Is de app nog open als begeleider, dan moet {name} opnieuw inloggen.",
+        "roomType": "Kamertype *",
+        "roomTypePlaceholder": "Selecteer kamertype",
+        "confirm": "Medereiziger maken",
+        "failed": "De begeleider kon niet worden omgezet. Probeer het later opnieuw."
       },
       "deleteModal": {
         "title": "Begeleider Verwijderen",
@@ -262,7 +274,11 @@
       "addedWithoutAccountPages": "Begeleider toegevoegd, maar er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
       "leadGuideOf": "Deze begeleider is hoofdbegeleider van {trips}. Wijs eerst een andere hoofdbegeleider aan.",
       "unnamedTrip": "een reis",
-      "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd."
+      "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.",
+      "pilgrimExists": "Er bestaat al een pelgrim met dit e-mailadres. Deze begeleider kan daarom geen medereiziger worden.",
+      "dateOfBirthMissing": "Vul eerst de geboortedatum van deze begeleider in.",
+      "roomTypeMissing": "Kies een kamertype voor de komende reizen.",
+      "convertFailed": "De begeleider kon niet worden omgezet. Probeer het later opnieuw."
     },
     "profileErrors": {
       "checkUser": "Fout bij controleren gebruiker: {detail}",

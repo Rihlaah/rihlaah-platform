@@ -221,10 +221,22 @@
       },
       "manage": {
         "resetPassword": "Reset password",
+        "makeCompanion": "Make travel companion",
         "anonymize": "Anonymise (GDPR)",
         "delete": "Delete guide",
         "deactivate": "Deactivate account",
         "activate": "Activate account"
+      },
+      "companionModal": {
+        "title": "Make {name} a travel companion",
+        "intro": "{name} will no longer be a guide and will see the trip in the app as a travel companion. You pay no pilgrim fee for this.",
+        "trips": "Joins as a travel companion on:",
+        "noTrips": "{name} is not on an upcoming trip now. Add the travel companion to a trip yourself afterwards.",
+        "access": "The app opens at the moment you set for pilgrims on each trip. If the app is still open as a guide, {name} has to sign in again.",
+        "roomType": "Room type *",
+        "roomTypePlaceholder": "Select room type",
+        "confirm": "Make travel companion",
+        "failed": "The guide could not be changed. Please try again later."
       },
       "deleteModal": {
         "title": "Delete guide",
@@ -262,7 +274,11 @@
       "addedWithoutAccountPages": "Guide added, but no activation e-mail was sent: no account pages are set up for this app.",
       "leadGuideOf": "This guide is the lead guide of {trips}. Assign another lead guide first.",
       "unnamedTrip": "a trip",
-      "appDisabled": "This company's app is disabled: no people can be added."
+      "appDisabled": "This company's app is disabled: no people can be added.",
+      "pilgrimExists": "A pilgrim with this email address already exists, so this guide cannot become a travel companion.",
+      "dateOfBirthMissing": "First enter the date of birth of this guide.",
+      "roomTypeMissing": "Choose a room type for the upcoming trips.",
+      "convertFailed": "The guide could not be changed. Please try again later."
     },
     "profileErrors": {
       "checkUser": "Error checking the user: {detail}",

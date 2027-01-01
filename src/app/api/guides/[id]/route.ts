@@ -9,25 +9,12 @@ import {
   GuideIsLeadGuideError,
   GuideNotFoundError,
 } from '@/lib/services/guide/guide-manage-service';
-import { assertOrgMembership, OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
-import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { assertGuideOrgAccess } from '@/lib/services/guide/guide-org-access';
+import { OrgAccessError } from '@/lib/services/trip/trip-auth-guard';
 
 import type { NextRequest } from 'next/server';
 
 const HTTP_CONFLICT = 409;
-
-async function assertGuideOrgAccess(id: string): Promise<void> {
-  const { data } = await getSupabaseAdmin()
-    .from('guides')
-    .select('organization_id')
-    .eq('id', id)
-    .maybeSingle();
-
-  if (!data || !data.organization_id) {
-    throw new GuideNotFoundError(id);
-  }
-  await assertOrgMembership(data.organization_id);
-}
 
 async function handleDelete(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {

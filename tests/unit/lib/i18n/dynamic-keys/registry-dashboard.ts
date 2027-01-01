@@ -74,6 +74,15 @@ export const DASHBOARD_LOOKUPS: Lookup[] = [
     'trips.guides.staff',
   ),
   lookup(
+    'src/app/api/guides/[id]/travel-companion/route.ts',
+    'translate(error.messageKey)',
+    matchesIn(
+      ['src/lib/services/guide/guide-to-companion-service.ts'],
+      /code: '[A-Z_]+', messageKey: '(\w+)'/g,
+    ),
+    'trips.guides.serverMessages',
+  ),
+  lookup(
     GUIDE_PAGE,
     "translate(TRAVEL_STATUS_KEYS[status] ?? 'travelStatus.unknown')",
     [...valuesOf(GUIDE_PAGE, 'TRAVEL_STATUS_KEYS'), 'travelStatus.unknown'],

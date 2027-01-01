@@ -32,6 +32,9 @@ vi.mock('@/lib/supabase/admin', () => {
     gt: () => chain,
     eq: () => chain,
     or: () => Promise.resolve({ data: rooms, error: null }),
+    in: () => chain,
+    order: () => chain,
+    range: () => Promise.resolve({ data: [], error: null }),
     then: (resolve: (value: unknown) => unknown) => resolve({ data: [], error: null }),
   });
   return { getSupabaseAdmin: () => ({ from: () => chain }) };
