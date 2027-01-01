@@ -117,7 +117,7 @@ describe('automatic departure transfer', () => {
   it('leaves seven hours before the return flight, also on the day before', () => {
     const { departure, lastStay } = logisticsFor({});
     expect(departure).toMatchObject(at('2027-01-19', '18:00'));
-    expect(lastStay).toMatchObject({ check_out_date: '2027-01-19', check_out_time: '18:00' });
+    expect(lastStay).toMatchObject({ check_out_time: '18:00' });
   });
 
   it('dates a flight without its own date on the trip end date', () => {
@@ -136,7 +136,7 @@ describe('edited departure transfer', () => {
   it('leaves on the day before when the flight day would be too late', () => {
     const { departure, lastStay } = logisticsFor(edited('17:30'));
     expect(departure).toMatchObject(at('2027-01-19', '17:30'));
-    expect(lastStay).toMatchObject({ check_out_date: '2027-01-19', check_out_time: '17:30' });
+    expect(lastStay).toMatchObject({ check_out_time: '17:30' });
   });
 
   it('stays on the flight day for a time earlier than the departure', () => {
@@ -160,6 +160,20 @@ describe('edited departure transfer', () => {
     const afterClockChange = { ...EARLY_RETURN, flight_date: '2027-11-01' };
     const { departure } = logisticsFor({ terugvlucht: [afterClockChange], ...edited('17:30') });
     expect(departure).toMatchObject(at('2027-10-31', '17:30'));
+  });
+});
+
+// Card #855: the nights are the organizer's; the return flight no longer moves the check-out.
+describe('check-out of the last city', () => {
+  const oneNightShort = { cities: [stay('Medina', 4), stay('Mekka', 4)] };
+
+  it.each([
+    ['the automatic pickup', {}, '18:00'],
+    ['an edited pickup', edited('17:30'), '17:30'],
+  ])('keeps the date of the entered nights and takes the time of %s', (_case, values, time) => {
+    const { lastStay } = logisticsFor({ ...oneNightShort, ...values });
+
+    expect(lastStay).toMatchObject({ check_out_date: '2027-01-18', check_out_time: time });
   });
 });
 
