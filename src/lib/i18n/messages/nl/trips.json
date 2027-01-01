@@ -517,7 +517,9 @@
       "noHotels": "Er zijn nog geen hotels ingevoerd voor {city}.",
       "none": "Geen verblijfinformatie beschikbaar",
       "imageAlt": "Afbeelding van de accommodatie",
-      "firstNight": "Eerste hotelnacht: {date}"
+      "firstNight": "Eerste hotelnacht: {date}",
+      "firstNightLabel": "Eerste hotelnacht",
+      "firstNightHint": "De eerste nacht dat de kamer nodig is. Leeg = de dag van inchecken."
     },
     "transport": {
       "route": "Route",

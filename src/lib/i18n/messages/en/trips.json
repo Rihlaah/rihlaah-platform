@@ -517,7 +517,9 @@
       "noHotels": "No hotels have been entered for {city} yet.",
       "none": "No accommodation information available",
       "imageAlt": "Accommodation image",
-      "firstNight": "First hotel night: {date}"
+      "firstNight": "First hotel night: {date}",
+      "firstNightLabel": "First hotel night",
+      "firstNightHint": "The first night the room is needed. Empty = the check-in day."
     },
     "transport": {
       "route": "Route",
