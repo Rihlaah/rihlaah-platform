@@ -134,6 +134,9 @@ function renderAvatarCell(member: StaffListRow): React.ReactNode {
 }
 
 function renderGroepCell(member: StaffListRow, translate: Translate): React.ReactNode {
+  if (member.staff_role === 'organizer' || member.staff_role === 'mobile_organizer') {
+    return <span style={{ color: '#94a3b8' }}>-</span>;
+  }
   if (member.activeGroupInfo) {
     return (
       <span className="text-gray-900">
@@ -251,10 +254,19 @@ function StaffEmptyState({
   );
 }
 
-const DETAIL_PATHS: Record<StaffRole, string> = {
+const DETAIL_PATHS: Record<Exclude<StaffRole, 'mobile_organizer'>, string> = {
   guide: '/dashboard/organisator/begeleiders',
   pilgrim: '/dashboard/organisator/pelgrims',
+  organizer: '/dashboard/organisator/organisatoren',
 };
+
+// A mobile organizer has no page of their own: the actions are on "Mijn organisatie".
+function detailHref(member: StaffListRow): string {
+  if (member.staff_role === 'mobile_organizer') {
+    return '/dashboard/organisator/mijn-organisatie';
+  }
+  return `${DETAIL_PATHS[member.staff_role]}/${member.id}`;
+}
 
 export default function MedewerkersPage() {
   const translate = useTranslations('trips.guides.list');
@@ -295,7 +307,7 @@ export default function MedewerkersPage() {
   const columns = buildStaffColumns(translate, (role) => translateStaff(`roles.${role}`));
 
   const handleOpenMember = (member: StaffListRow) => {
-    router.push(`${DETAIL_PATHS[member.staff_role]}/${member.id}`);
+    router.push(detailHref(member));
   };
 
   if (loading) {

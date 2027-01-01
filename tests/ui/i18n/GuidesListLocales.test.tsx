@@ -20,6 +20,8 @@ const GUIDE = {
   staff_role: 'guide',
 };
 const STAFF_PILGRIM = { ...GUIDE, id: 'p-1', first_name: 'Amina', staff_role: 'pilgrim' };
+const ORGANIZER = { ...GUIDE, id: 'o-1', first_name: 'Idris', staff_role: 'organizer' };
+const MOBILE = { ...GUIDE, id: 'm-1', first_name: 'Salma', staff_role: 'mobile_organizer' };
 
 const mocks = vi.hoisted(() => ({ push: vi.fn(), useStaff: vi.fn() }));
 
@@ -61,17 +63,21 @@ describe('staff list', () => {
 
   it('shows the role of every member and opens the page of that role', async () => {
     mocks.useStaff.mockReturnValue({
-      data: [GUIDE, STAFF_PILGRIM],
+      data: [GUIDE, STAFF_PILGRIM, ORGANIZER, MOBILE],
       isPending: false,
       error: null,
     });
     render(<MedewerkersPage />, { wrapper: await intlWrapper('nl') });
 
-    expect(screen.getByText('2 medewerkers')).toBeInTheDocument();
+    expect(screen.getByText('4 medewerkers')).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Yusuf.*Begeleider/ })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('row', { name: /Amina.*Pelgrim/ }));
+    await userEvent.click(screen.getByRole('row', { name: /Amina.*Medereiziger/ }));
     expect(mocks.push).toHaveBeenLastCalledWith('/dashboard/organisator/pelgrims/p-1');
     await userEvent.click(screen.getByRole('row', { name: /Yusuf/ }));
     expect(mocks.push).toHaveBeenLastCalledWith('/dashboard/organisator/begeleiders/g-1');
+    await userEvent.click(screen.getByRole('row', { name: /Idris.*Organisator/ }));
+    expect(mocks.push).toHaveBeenLastCalledWith('/dashboard/organisator/organisatoren/o-1');
+    await userEvent.click(screen.getByRole('row', { name: /Salma.*Mobiele organisator/ }));
+    expect(mocks.push).toHaveBeenLastCalledWith('/dashboard/organisator/mijn-organisatie');
   });
 });

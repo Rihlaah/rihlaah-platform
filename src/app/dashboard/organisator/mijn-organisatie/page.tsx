@@ -10,7 +10,6 @@ import { toast } from 'sonner';
 
 import { isUnauthorizedFailure } from '@/lib/auth/session-guard';
 import { queryKeys } from '@/lib/query-keys';
-import { describeAccountCreationRefusal } from '@/lib/services/auth/account-creation-message';
 import { supabase } from '@/lib/supabase/client';
 import { formatDateNumeric } from '@/lib/utils/date-time';
 import { mollieConnectReasonKey } from '@/lib/utils/mollie-connect-error-copy';
@@ -33,6 +32,7 @@ import SectionTitle from '@/components/layout/SectionTitle';
 import MobileOrganizersSection from '@/components/organizer/mobile-organizers/MobileOrganizersSection';
 import MollieConnectSection from '@/components/organizer/MollieConnectSection';
 import OrganizationLanguageSection from '@/components/organizer/OrganizationLanguageSection';
+import AddOrganizerForm from '@/components/organizer/organizers/AddOrganizerForm';
 import OwnAppSignInNotice from '@/components/organizer/OwnAppSignInNotice';
 import ResendActivationButton from '@/components/organizer/ResendActivationButton';
 import StripeConnectSection from '@/components/organizer/StripeConnectSection';
@@ -51,6 +51,7 @@ import {
   usePlan,
   usePlanLimitsViaApi,
 } from '@/hooks/queries/useSubscriptions';
+import { type NewOrganizerFormData, useAddOrganizer } from '@/hooks/useAddOrganizer';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
@@ -84,25 +85,12 @@ interface EditFormData {
   coc_number?: string;
 }
 
-interface NewOrganizerFormData {
-  first_name: string;
-  last_name: string;
-  email: string;
-  mobile: string;
-  status: string;
-}
-
 interface OrganizerLimit {
   current: number;
   max: number | null;
 }
 
 const SAVE_TOAST_DURATION_MS = 3000;
-
-interface CanAddApiResponse {
-  canAdd: boolean;
-  reason?: string;
-}
 
 function buildMappedFormData(editFormData: EditFormData) {
   return {
@@ -172,37 +160,6 @@ function checkIsAtOrganizerLimit(limit: OrganizerLimit | null): boolean {
     return false;
   }
   return limit.current >= limit.max;
-}
-
-// Card #587: one server call adds the organizer (login, users row, activation
-// mail). The answer is the same whether or not the address had a login.
-async function requestAddOrganizer(
-  organizationId: string,
-  organizer: NewOrganizerFormData,
-  translate: Translate,
-): Promise<void> {
-  const response = await fetch('/api/organisatoren', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ organization_id: organizationId, ...organizer }),
-  });
-  if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as { code?: string; error?: string };
-    throw new Error(
-      describeAccountCreationRefusal(
-        { status: response.status, body },
-        translate('errors.addFailed'),
-        translate('errors.rateLimited'),
-      ),
-    );
-  }
-}
-
-function resolveErrorMessage(err: unknown, translate: Translate): string {
-  if (err instanceof Error) {
-    return err.message;
-  }
-  return translate('errors.addUnknown');
 }
 
 // --- Derived-state helpers (kept outside the component to stay out of its
@@ -742,95 +699,6 @@ function SubscriptionPlanSection({
   );
 }
 
-// --- Add organizer form ---
-
-interface AddOrganizerFormProps {
-  newOrganizerData: NewOrganizerFormData;
-  addingOrganizer: boolean;
-  onInputChange: (field: string, value: string) => void;
-  onCancel: () => void;
-  onSubmit: () => void;
-}
-
-function AddOrganizerForm({
-  newOrganizerData,
-  addingOrganizer,
-  onInputChange,
-  onCancel,
-  onSubmit,
-}: AddOrganizerFormProps) {
-  const translate = useTranslations('organization.page');
-  return (
-    <div className="mb-6 rounded-lg bg-gray-50 p-4">
-      <h3 className="text-md mb-4 font-medium text-gray-800">{translate('organizers.addTitle')}</h3>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
-        <input
-          type="text"
-          placeholder={translate('fields.firstName')}
-          value={newOrganizerData.first_name}
-          onChange={(e) => onInputChange('first_name', e.target.value)}
-          className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
-        />
-        <input
-          type="text"
-          placeholder={translate('fields.lastName')}
-          value={newOrganizerData.last_name}
-          onChange={(e) => onInputChange('last_name', e.target.value)}
-          className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
-        />
-        <input
-          type="email"
-          placeholder={translate('organizers.emailPlaceholder')}
-          dir="ltr"
-          value={newOrganizerData.email}
-          onChange={(e) => onInputChange('email', e.target.value)}
-          className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
-        />
-        <input
-          type="tel"
-          placeholder={translate('fields.mobile')}
-          dir="ltr"
-          value={newOrganizerData.mobile}
-          onChange={(e) => onInputChange('mobile', e.target.value)}
-          className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
-        />
-        <select
-          value={newOrganizerData.status}
-          onChange={(e) => onInputChange('status', e.target.value)}
-          aria-label={translate('organizers.statusLabel')}
-          className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
-        >
-          <option value="active">{translate('organizers.statusActive')}</option>
-          <option value="inactive">{translate('organizers.statusInactive')}</option>
-          <option value="pending">{translate('organizers.statusPending')}</option>
-        </select>
-      </div>
-      <div className="mt-4 flex justify-end space-x-2 rtl:space-x-reverse">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-md border border-gray-300 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50"
-        >
-          {translate('organizers.cancel')}
-        </button>
-        <button
-          type="button"
-          onClick={onSubmit}
-          disabled={
-            addingOrganizer ||
-            !newOrganizerData.first_name ||
-            !newOrganizerData.last_name ||
-            !newOrganizerData.email
-          }
-          className="rounded-md bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {addingOrganizer ? translate('organizers.adding') : translate('organizers.add')}
-        </button>
-      </div>
-    </div>
-  );
-}
-
 // --- Organizers section ---
 
 function ActiveOrganizerCount({ limit }: { limit: OrganizerLimit }) {
@@ -1116,14 +984,11 @@ function MijnOrganizationPageContent() {
   const saving = updateOrganizationMutation.isPending;
 
   const [showAddOrganizer, setShowAddOrganizer] = useState(false);
-  const [newOrganizerData, setNewOrganizerData] = useState<NewOrganizerFormData>({
-    first_name: '',
-    last_name: '',
-    email: '',
-    mobile: '',
-    status: 'active',
+  const addOrganizer = useAddOrganizer({
+    organizationId: resolveOrganizationRecordId(organization) && resolveOrganizationId(user),
+    onFailure: setPageError,
+    onAdded: () => setShowAddOrganizer(false),
   });
-  const [addingOrganizer, setAddingOrganizer] = useState(false);
 
   useDashboardGuard();
   const sessionGuard = useSessionGuard({
@@ -1329,74 +1194,6 @@ function MijnOrganizationPageContent() {
     }
   };
 
-  const checkCanAddOrganizer = async (organizationId: string, accessToken: string) => {
-    const response = await fetch(`/api/organisatoren/can-add?organization_id=${organizationId}`, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      const errorData = (await response.json()) as { error?: string };
-      throw new Error(errorData.error ?? translatePage('errors.limitCheck'));
-    }
-
-    return (await response.json()) as CanAddApiResponse;
-  };
-
-  const handleAddOrganizer = async () => {
-    if (!organization || !user?.organization_id) {
-      return;
-    }
-
-    setAddingOrganizer(true);
-    try {
-      const accessToken = await getSessionToken();
-      if (!accessToken) {
-        setPageError(translatePage('errors.notSignedIn'));
-        return;
-      }
-
-      const canAdd = await checkCanAddOrganizer(user.organization_id, accessToken);
-      if (!canAdd.canAdd) {
-        setPageError(canAdd.reason ?? translatePage('errors.limitReached'));
-        return;
-      }
-
-      await requestAddOrganizer(user.organization_id, newOrganizerData, translatePage);
-      void queryClient.invalidateQueries({ queryKey: ['organizers', 'awaiting-activation'] });
-
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.organizers.byOrganization(user.organization_id),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.organizations.detail(user.organization_id),
-        }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.plans.limits(user.organization_id) }),
-      ]);
-
-      setNewOrganizerData({
-        first_name: '',
-        last_name: '',
-        email: '',
-        mobile: '',
-        status: 'active',
-      });
-      setShowAddOrganizer(false);
-    } catch (err: unknown) {
-      setPageError(resolveErrorMessage(err, translatePage));
-    } finally {
-      setAddingOrganizer(false);
-    }
-  };
-
-  const handleNewOrganizerInputChange = (field: string, value: string) => {
-    setNewOrganizerData((prev) => ({ ...prev, [field]: value }));
-  };
-
   const isAtOrganizerLimit = checkIsAtOrganizerLimit(organizerLimit);
 
   if (loading) {
@@ -1480,13 +1277,13 @@ function MijnOrganizationPageContent() {
               organizerLimit={organizerLimit}
               isAtOrganizerLimit={isAtOrganizerLimit}
               showAddOrganizer={showAddOrganizer}
-              newOrganizerData={newOrganizerData}
-              addingOrganizer={addingOrganizer}
+              newOrganizerData={addOrganizer.data}
+              addingOrganizer={addOrganizer.adding}
               pageError={pageError}
               awaitingActivationIds={awaitingActivationIds}
               onToggleAdd={() => setShowAddOrganizer(!showAddOrganizer)}
-              onAddInputChange={handleNewOrganizerInputChange}
-              onAddSubmit={handleAddOrganizer}
+              onAddInputChange={addOrganizer.onInputChange}
+              onAddSubmit={addOrganizer.submit}
               onEditOrganizer={(id) => router.push(`/dashboard/organisator/organisatoren/${id}`)}
             />
 
