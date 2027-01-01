@@ -1,8 +1,18 @@
 import { checkerOutcomeFor, raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
-import { isHajjTrip } from '@/lib/utils/trip-type';
+
+import {
+  type PricedRoomRecord,
+  type RoomTypeAlert,
+  roomTypesToAlert,
+  selectAlertableRooms,
+  type UnpricedRoomRecord,
+} from './unpriced-room-types';
 
 import type { CheckerResult } from './overdue-payments-checker';
+
+// PostgREST caps a response; a cut-off read would raise alerts for priced room types.
+const PRICED_ROOMS_PAGE_SIZE = 1000;
 
 interface UnpricedRoomCheckerResult {
   success: boolean;
@@ -10,30 +20,6 @@ interface UnpricedRoomCheckerResult {
   notificationsSkipped?: number;
   checked?: number;
   error?: string;
-}
-
-interface TripInfo {
-  id: string;
-  trip_name: string;
-  organization_id: string;
-  status: string;
-  type?: string | null;
-}
-
-interface TripAccommodationRef {
-  id: string;
-  trip_id: string;
-  upgrade_of_id?: string | null;
-  trips: TripInfo | null;
-}
-
-interface UnpricedRoomRecord {
-  id: string;
-  room_type: string;
-  count: number;
-  price_per_person: number | null;
-  accommodation_id: string;
-  trip_accommodations: TripAccommodationRef | null;
 }
 
 async function fetchUnpricedRooms(): Promise<UnpricedRoomRecord[] | null> {
@@ -52,16 +38,32 @@ async function fetchUnpricedRooms(): Promise<UnpricedRoomRecord[] | null> {
   return (data as unknown as UnpricedRoomRecord[]) ?? [];
 }
 
-// Card #801: upgrade hotels are priced by their extra, not per room type.
-// Card #766: Hajj trips have no prices at all.
-function filterActiveRooms(rooms: UnpricedRoomRecord[]): UnpricedRoomRecord[] {
-  return rooms.filter((room) => {
-    if (room.trip_accommodations?.upgrade_of_id) {
-      return false;
+function fetchPricedRoomsPage(tripIds: string[], from: number) {
+  return (
+    getSupabaseAdmin()
+      .from('room_type_counts')
+      // `*` so the read keeps working on a database without the upgrade column.
+      .select('room_type, price_per_person, trip_accommodations!inner(*)')
+      .gt('price_per_person', 0)
+      .in('trip_accommodations.trip_id', tripIds)
+      .order('id')
+      .range(from, from + PRICED_ROOMS_PAGE_SIZE - 1)
+  );
+}
+
+async function fetchPricedRooms(tripIds: string[]): Promise<PricedRoomRecord[] | null> {
+  const rooms: PricedRoomRecord[] = [];
+  for (let from = 0; ; from += PRICED_ROOMS_PAGE_SIZE) {
+    const { data, error } = await fetchPricedRoomsPage(tripIds, from);
+    if (error) {
+      return null;
     }
-    const trip = room.trip_accommodations?.trips;
-    return trip && !isHajjTrip(trip) && trip.status !== 'archived' && trip.status !== 'cancelled';
-  });
+    const page = (data ?? []) as unknown as PricedRoomRecord[];
+    rooms.push(...page);
+    if (page.length < PRICED_ROOMS_PAGE_SIZE) {
+      return rooms;
+    }
+  }
 }
 
 async function hasExistingUnpricedRoomAlert(tripId: string, roomType: string): Promise<boolean> {
@@ -79,36 +81,29 @@ async function hasExistingUnpricedRoomAlert(tripId: string, roomType: string): P
   return (data ?? []).some((alert) => alert.message?.includes(`'${roomType}'`));
 }
 
-async function createUnpricedRoomAlert(
-  room: UnpricedRoomRecord,
-  trip: TripInfo,
-): Promise<'created' | 'skipped' | 'ignored'> {
+async function createUnpricedRoomAlert({
+  trip,
+  roomType,
+}: RoomTypeAlert): Promise<'created' | 'skipped' | 'ignored'> {
   const outcome = await raiseOrgAlert(getSupabaseAdmin(), {
     organizationId: trip.organization_id,
     tripId: trip.id,
     category: 'financial',
     urgency: 'medium',
     title: 'Kamertype mist prijs',
-    message: `Let op: Kamertype '${room.room_type}' bij reis '${trip.trip_name}' heeft voorraad maar geen prijs. Kamertype wordt nu niet getoond op boekingpagina.`,
+    message: `Let op: Kamertype '${roomType}' bij reis '${trip.trip_name}' heeft voorraad maar geen prijs. Kamertype wordt nu niet getoond op boekingpagina.`,
     actionLink: `/dashboard/organisator/reizen/${trip.id}`,
   });
   return checkerOutcomeFor(outcome);
 }
 
-async function processUnpricedRoom(
-  room: UnpricedRoomRecord,
-): Promise<'created' | 'skipped' | 'ignored'> {
-  const trip = room.trip_accommodations?.trips;
-  if (!trip) {
-    return 'ignored';
-  }
-
-  const alreadyAlerted = await hasExistingUnpricedRoomAlert(trip.id, room.room_type);
+async function processRoomType(alert: RoomTypeAlert): Promise<'created' | 'skipped' | 'ignored'> {
+  const alreadyAlerted = await hasExistingUnpricedRoomAlert(alert.trip.id, alert.roomType);
   if (alreadyAlerted) {
     return 'skipped';
   }
 
-  return createUnpricedRoomAlert(room, trip);
+  return createUnpricedRoomAlert(alert);
 }
 
 export async function checkUnpricedRooms(): Promise<UnpricedRoomCheckerResult> {
@@ -120,7 +115,7 @@ export async function checkUnpricedRooms(): Promise<UnpricedRoomCheckerResult> {
     return { success: true, notificationsCreated: 0, notificationsSkipped: 0, checked: 0 };
   }
 
-  const activeRooms = filterActiveRooms(allRooms);
+  const activeRooms = selectAlertableRooms(allRooms);
   if (activeRooms.length === 0) {
     return {
       success: true,
@@ -130,12 +125,18 @@ export async function checkUnpricedRooms(): Promise<UnpricedRoomCheckerResult> {
     };
   }
 
+  const tripIds = activeRooms.map((room) => room.trip_accommodations!.trip_id);
+  const pricedRooms = await fetchPricedRooms([...new Set(tripIds)]);
+  if (pricedRooms === null) {
+    return { success: false, error: 'Failed to fetch priced rooms', notificationsCreated: 0 };
+  }
+
   let notificationsCreated = 0;
   let notificationsSkipped = 0;
 
-  for (const room of activeRooms) {
+  for (const alert of roomTypesToAlert(activeRooms, pricedRooms)) {
     try {
-      const outcome = await processUnpricedRoom(room);
+      const outcome = await processRoomType(alert);
       if (outcome === 'created') {
         notificationsCreated++;
       }
