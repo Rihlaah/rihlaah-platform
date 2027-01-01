@@ -327,7 +327,9 @@ Response `200`:
       "city": "Makkah",
       "hotel_name": "Hotel",
       "check_in_date": "2027-03-01",
+      "first_night_date": null,
       "check_out_date": "2027-03-08",
+      "nights": 7,
       "check_in_time": null,
       "check_out_time": null,
       "time_zone": "Asia/Riyadh"
@@ -392,6 +394,12 @@ Response `200`:
   are none. Use them in the "photos" tab of the trip page (the same list is on every trip of `GET /trips`).
 - `faq[].category`: the group the organiser gave the question (free text, for example `Begeleiding`, `Betalen`,
   `Praktisch`), `null` when it has none. Build a group menu from the distinct values, in order of first use.
+- `accommodations[]`: one hotel stay each. `check_in_date` is the real arrival date. `first_night_date`
+  (`YYYY-MM-DD`) is the first night the room is needed, for example the day before `check_in_date` after an early
+  landing; it is `null` when the organizer set none, and the stay then starts on `check_in_date`. `nights` is the
+  number of hotel nights, counted from `first_night_date`, else from `check_in_date`, up to `check_out_date`; it is
+  `null` when the start date or `check_out_date` is missing. Show `nights` instead of subtracting the dates
+  yourself. Treat `first_night_date` and `nights` as optional: older platform builds lack them.
 - `itinerary.flights[].direction`: `outbound` or `return`; flights of another kind are left out. Only activities the
   organiser shows in the schedule are listed. `airline_iata` is the IATA code of the flight's airline (for picking
   a logo), `null` when the flight has no airline selected. `airline_image_url` is the airline's logo (a public URL
