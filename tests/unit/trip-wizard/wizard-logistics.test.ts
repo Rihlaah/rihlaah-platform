@@ -183,3 +183,39 @@ describe('automatic departure transfer', () => {
     expect(departure).toMatchObject(at('2027-01-20', '08:00'));
   });
 });
+
+const edited = (time: string) => ({
+  departureTransferOverride: true,
+  departureTransferTime: time,
+});
+
+describe('edited departure transfer', () => {
+  it('leaves on the day before when the flight day would be too late', () => {
+    const { departure, lastStay } = logisticsFor(edited('17:30'));
+    expect(departure).toMatchObject(at('2027-01-19', '17:30'));
+    expect(lastStay).toMatchObject({ check_out_date: '2027-01-19', check_out_time: '17:30' });
+  });
+
+  it('stays on the flight day for a time earlier than the departure', () => {
+    const evening = flight({ flight_date: '2027-01-20', departure_time: '18:00' });
+    const { departure } = logisticsFor({ terugvlucht: [evening], ...edited('09:00') });
+    expect(departure).toMatchObject(at('2027-01-20', '09:00'));
+  });
+
+  it('takes the day before for the departure time itself', () => {
+    const { departure } = logisticsFor(edited('01:00'));
+    expect(departure).toMatchObject(at('2027-01-19', '01:00'));
+  });
+
+  it('counts back from the trip end date for a flight without its own date', () => {
+    const undated = { ...EARLY_RETURN, flight_date: '' };
+    const { departure } = logisticsFor({ terugvlucht: [undated], ...edited('17:30') });
+    expect(departure).toMatchObject(at('2027-01-19', '17:30'));
+  });
+
+  it('goes back one calendar day across the end of summer time', () => {
+    const afterClockChange = { ...EARLY_RETURN, flight_date: '2027-11-01' };
+    const { departure } = logisticsFor({ terugvlucht: [afterClockChange], ...edited('17:30') });
+    expect(departure).toMatchObject(at('2027-10-31', '17:30'));
+  });
+});

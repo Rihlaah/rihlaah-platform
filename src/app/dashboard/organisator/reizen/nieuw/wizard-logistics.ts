@@ -2,6 +2,7 @@
 // transfers, hotel check-ins and check-outs. Pure functions of the wizard's form data.
 
 import { arrivalDateOf } from '@/lib/utils/flight-dates';
+import { addDaysToDateOnly } from '@/lib/utils/time-zone/date-only';
 import { stayRouteName } from '@/lib/utils/upgrade-hotels';
 
 import type { FlightSegmentData } from '@/lib/types';
@@ -394,6 +395,19 @@ function updateLastCityCheckOut(input: LastCityCheckOutInput): void {
   }
 }
 
+function minutesOfDay(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
+/** The last day on which the chosen clock time still falls before the flight leaves. */
+function lastPickupDate(departureDate: string, departureTime: string, pickupTime: string): string {
+  if (minutesOfDay(pickupTime) < minutesOfDay(departureTime)) {
+    return departureDate;
+  }
+  return addDaysToDateOnly(departureDate, -1) ?? departureDate;
+}
+
 function applyDepartureTransferStep(
   prev: TripCreationData,
   newData: TripCreationData,
@@ -411,7 +425,9 @@ function applyDepartureTransferStep(
   const finalDepartureTime = prev.departureTransferOverride
     ? prev.departureTransferTime
     : pickupResult.time;
-  const finalDepartureDate = prev.departureTransferOverride ? departureDate : pickupResult.date;
+  const finalDepartureDate = prev.departureTransferOverride
+    ? lastPickupDate(departureDate, firstTerugvlucht.departure_time, finalDepartureTime)
+    : pickupResult.date;
 
   if (!prev.departureTransferOverride) {
     newData.departureTransferTime = pickupResult.time;
