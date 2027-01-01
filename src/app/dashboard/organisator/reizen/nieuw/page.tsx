@@ -59,7 +59,11 @@ import { NightsWarning } from './NightsWarning';
 import { isStep1Complete, toLeadGuideId } from './step1-fields';
 import { resolveSubmitError } from './submit-error';
 import { resolveTripDateError } from './trip-date-error';
-import { applyLogisticsToFormData, nextSegmentDate } from './wizard-logistics';
+import {
+  applyLogisticsToFormData,
+  nextSegmentDate,
+  withFollowingSegmentDates,
+} from './wizard-logistics';
 
 import type { TripCreationData } from './wizard-logistics';
 import type { StayRow } from '@/components/organizer/upgrade-hotel/StayUpgradeHotels';
@@ -955,16 +959,6 @@ export default function NieuweReisPage() {
     value: string;
   }
 
-  const handleFlightChange = ({ type, index, field, value }: FlightChangeParams) => {
-    const flightKey = type === 'heen' ? 'heenvlucht' : 'terugvlucht';
-    setFormData((prev) => {
-      const newFlights = prev[flightKey].map((flight, segmentIndex) =>
-        segmentIndex === index ? { ...flight, [field]: value } : flight,
-      );
-      return { ...prev, [flightKey]: newFlights };
-    });
-  };
-
   const applyFlightSegmentPatch = (
     type: 'heen' | 'terug',
     index: number,
@@ -972,11 +966,16 @@ export default function NieuweReisPage() {
   ) => {
     const flightKey = type === 'heen' ? 'heenvlucht' : 'terugvlucht';
     setFormData((prev) => {
-      const newFlights = prev[flightKey].map((flight, segmentIndex) =>
+      const edited = prev[flightKey].map((flight, segmentIndex) =>
         segmentIndex === index ? { ...flight, ...patch } : flight,
       );
-      return { ...prev, [flightKey]: newFlights };
+      const tripDate = defaultFlightDate(prev, type);
+      return { ...prev, [flightKey]: withFollowingSegmentDates(prev[flightKey], edited, tripDate) };
     });
+  };
+
+  const handleFlightChange = ({ type, index, field, value }: FlightChangeParams) => {
+    applyFlightSegmentPatch(type, index, { [field]: value });
   };
 
   interface AirportChangeParams {

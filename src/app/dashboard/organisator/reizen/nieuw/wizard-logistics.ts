@@ -249,6 +249,26 @@ export function nextSegmentDate(flights: FlightSegmentData[], tripDate: string):
   return lastFlight ? landingDateOf(lastFlight, tripDate) : tripDate;
 }
 
+/**
+ * The segments of a journey after an edit. A segment that departed on the day the previous one
+ * landed keeps doing so; any other date is the organizer's own and stays.
+ */
+export function withFollowingSegmentDates(
+  before: FlightSegmentData[],
+  after: FlightSegmentData[],
+  tripDate: string,
+): FlightSegmentData[] {
+  const result: FlightSegmentData[] = [];
+  after.forEach((segment, index) => {
+    const previous = before[index - 1];
+    const isFollowing = previous && segment.flight_date === landingDateOf(previous, tripDate);
+    result.push(
+      isFollowing ? { ...segment, flight_date: nextSegmentDate(result, tripDate) } : segment,
+    );
+  });
+  return result;
+}
+
 /** When the outbound journey lands, on the local clock of the arrival airport. */
 export function outboundLandingOf(data: TripCreationData): Landing {
   const lastSegment = data.heenvlucht[data.heenvlucht.length - 1];
