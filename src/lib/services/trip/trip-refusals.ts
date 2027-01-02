@@ -31,6 +31,8 @@ const refusalMessages = knownMessages('trips.refusals', [
   'guideNotOnTrip',
   'guideAlreadyInRoom',
   'guideGenderUnknown',
+  'organizerNotOnTrip',
+  'organizerAlreadyInRoom',
   'forbidden',
   'generic',
   'noPilgrimsToAssign',

@@ -1576,7 +1576,9 @@
     "databaseError": "Database fout: {message}",
     "editConflict": "Dit item is intussen gewijzigd door een ander. Herlaad de pagina om de nieuwste versie te zien.",
     "pilgrimHajj": "Deze pelgrim komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw.",
-    "roomCountModeLocked": "Deze reis heeft al kamers. Je kunt daarom niet meer wijzigen hoe het aantal kamers wordt bepaald."
+    "roomCountModeLocked": "Deze reis heeft al kamers. Je kunt daarom niet meer wijzigen hoe het aantal kamers wordt bepaald.",
+    "organizerNotOnTrip": "Deze Organisator (app) hoort niet bij deze reis.",
+    "organizerAlreadyInRoom": "Deze Organisator (app) staat al in een kamer van dit hotel."
   },
   "apiMessages": {
     "activityCreated": "Activiteit succesvol aangemaakt",

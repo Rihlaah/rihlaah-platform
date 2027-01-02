@@ -93,7 +93,8 @@ describe('getRoomOccupancyForTrip', () => {
 
     const { accommodation, room } = await occupancyOfFirstRoom();
 
-    expect(room).toMatchObject({ current_occupancy: 3, is_fully_occupied: true });
+    expect(room.current_occupancy).toBe(room.places);
+    expect(room.is_fully_occupied).toBe(true);
     expect(accommodation.total_occupied).toBe(1);
   });
 
@@ -112,7 +113,8 @@ describe('getRoomOccupancyForTrip', () => {
 
     const { room } = await occupancyOfFirstRoom();
 
-    expect(room).toMatchObject({ current_occupancy: 3, is_fully_occupied: true });
+    expect(room.current_occupancy).toBe(room.places);
+    expect(room.is_fully_occupied).toBe(true);
   });
 
   it('reads the guide assignments of the same rooms as the pilgrim assignments', async () => {

@@ -1576,7 +1576,9 @@
     "databaseError": "Database error: {message}",
     "editConflict": "This item has been changed by someone else in the meantime. Reload the page to see the latest version.",
     "pilgrimHajj": "This pilgrim comes from a Hajj registration and can only be removed through the Hajj module. Refresh the page and try again.",
-    "roomCountModeLocked": "This trip already has rooms, so you can no longer change how the number of rooms is decided."
+    "roomCountModeLocked": "This trip already has rooms, so you can no longer change how the number of rooms is decided.",
+    "organizerNotOnTrip": "This organizer (app) does not belong to this trip.",
+    "organizerAlreadyInRoom": "This organizer (app) already has a room in this hotel."
   },
   "apiMessages": {
     "activityCreated": "Activity created successfully",

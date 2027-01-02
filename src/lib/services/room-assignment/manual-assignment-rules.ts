@@ -47,6 +47,16 @@ const GUIDE_GENDER_UNKNOWN_REFUSAL: TripRefusal = {
   error: REFUSAL_DUTCH_TEXT.guideGenderUnknown,
 };
 
+/** Card #869: the refusals of `rpc_assign_organizer_room`. */
+const ORGANIZER_NOT_ON_TRIP_REFUSAL: TripRefusal = {
+  code: 'ORGANIZER_NOT_ON_TRIP',
+  error: REFUSAL_DUTCH_TEXT.organizerNotOnTrip,
+};
+const ORGANIZER_ALREADY_IN_ROOM_REFUSAL: TripRefusal = {
+  code: 'ORGANIZER_ALREADY_IN_ROOM',
+  error: REFUSAL_DUTCH_TEXT.organizerAlreadyInRoom,
+};
+
 export interface ManualAssignmentContext {
   trip: ArchivableTrip;
   roomGenderType: RoomGenderType | null;
@@ -94,6 +104,8 @@ const REFUSAL_BY_RPC_MESSAGE: Record<string, TripRefusal> = {
   GUIDE_NOT_ON_TRIP: GUIDE_NOT_ON_TRIP_REFUSAL,
   GUIDE_ALREADY_IN_ROOM: GUIDE_ALREADY_IN_ROOM_REFUSAL,
   GUIDE_GENDER_UNKNOWN: GUIDE_GENDER_UNKNOWN_REFUSAL,
+  ORGANIZER_NOT_ON_TRIP: ORGANIZER_NOT_ON_TRIP_REFUSAL,
+  ORGANIZER_ALREADY_IN_ROOM: ORGANIZER_ALREADY_IN_ROOM_REFUSAL,
 };
 
 export const OTHER_HOTEL_CODE = 'PILGRIM_BOOKED_OTHER_HOTEL';
