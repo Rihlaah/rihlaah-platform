@@ -9,7 +9,7 @@ import { intlWrapper } from '../../stubs/intl-wrapper';
 
 import type { GuideTravel } from '@/lib/types';
 
-// Card #869: "Medereiziger maken" on the page of a guide.
+// Card #869: "Omzetten naar Reismedewerker" on the page of a guide.
 
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
 
@@ -21,11 +21,11 @@ function travel(name: string, status: GuideTravel['travel_status']): GuideTravel
   return { id: name, travel_name: name, travel_status: status } as GuideTravel;
 }
 
-async function renderModal(travels: GuideTravel[]) {
+async function renderModal(travels: GuideTravel[], gender?: string) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MakeCompanionModal
-        guide={guide}
+        guide={{ ...guide, gender }}
         travels={travels}
         onClose={vi.fn()}
         onConverted={onConverted}
@@ -39,7 +39,8 @@ function answer(status: number, body: unknown) {
   fetchMock.mockResolvedValue({ ok: status < 400, status, json: async () => body });
 }
 
-const confirm = () => userEvent.click(screen.getByRole('button', { name: 'Medereiziger maken' }));
+const confirm = () =>
+  userEvent.click(screen.getByRole('button', { name: 'Omzetten naar Reismedewerker' }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -72,10 +73,41 @@ describe('MakeCompanionModal', () => {
     await renderModal([]);
 
     expect(screen.queryByLabelText('Kamertype *')).not.toBeInTheDocument();
-    expect(screen.getByText(/staat nu niet op een komende reis/)).toBeInTheDocument();
+    expect(screen.getByText(/als de pelgrims van de reis\./)).toBeInTheDocument();
     await confirm();
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(JSON.parse(init.body as string)).toEqual({ room_type: null });
+  });
+
+  it('explains the change in three parts', async () => {
+    await renderModal([travel('Umrah mei', 'planned')]);
+
+    expect(screen.getByRole('heading')).toHaveTextContent(
+      'Begeleider omzetten naar Reismedewerker',
+    );
+    expect(
+      screen.getByText('Je wijzigt de rol van Sam Test van Begeleider naar Reismedewerker.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/als de pelgrims van deze reis\./)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['male', 'Hiermee verliest hij zijn begeleidersrechten', 'zijn eigen gegevens'],
+    ['female', 'Hiermee verliest zij haar begeleidersrechten', 'haar eigen gegevens'],
+    ['other', 'Hiermee vervallen de begeleidersrechten', 'Sam Test kan de app'],
+    [undefined, 'Hiermee vervallen de begeleidersrechten', 'Sam Test kan de app'],
+  ])('words the lost rights for gender %s', async (gender, rights, use) => {
+    await renderModal([], gender);
+
+    const text = screen.getByText(/begeleidersrechten/);
+    expect(text).toHaveTextContent(rights);
+    expect(text).toHaveTextContent(use);
+  });
+
+  it('closes with the X button', async () => {
+    await renderModal([]);
+
+    expect(screen.getByRole('button', { name: 'Sluiten' })).toBeInTheDocument();
   });
 
   it.each([

@@ -224,22 +224,22 @@
       },
       "manage": {
         "resetPassword": "Reset password",
-        "makeCompanion": "Make travel companion",
+        "makeCompanion": "Change to travel staff",
         "anonymize": "Anonymise (GDPR)",
         "delete": "Delete guide",
         "deactivate": "Deactivate account",
         "activate": "Activate account"
       },
       "companionModal": {
-        "title": "Make {name} a travel companion",
-        "intro": "{name} will no longer be a guide and will see the trip in the app as a travel companion. You pay no pilgrim fee for this.",
-        "trips": "Joins as a travel companion on:",
-        "noTrips": "{name} is not on an upcoming trip now. Add the travel companion to a trip yourself afterwards.",
-        "access": "The app opens at the moment you set for pilgrims on each trip. If the app is still open as a guide, {name} has to sign in again.",
+        "title": "Change guide to travel staff",
+        "trips": "Joins as travel staff on:",
+        "access": "{name} gets access to the app at the same moment as the pilgrims of {trip, select, listed {this} other {the}} trip.",
         "roomType": "Room type *",
         "roomTypePlaceholder": "Select room type",
-        "confirm": "Make travel companion",
-        "failed": "The guide could not be changed. Please try again later."
+        "confirm": "Change to travel staff",
+        "failed": "The guide could not be changed. Please try again later.",
+        "roleChange": "You are changing the role of {name} from Guide to Travel staff.",
+        "rights": "{gender, select, male {This removes his guide rights in the app. He can then use the app as travel staff: receive messages and view and manage his own details (such as profile and room assignment).} female {This removes her guide rights in the app. She can then use the app as travel staff: receive messages and view and manage her own details (such as profile and room assignment).} other {This removes the guide rights in the app. {name} can then use the app as travel staff: receive messages and view and manage personal details (such as profile and room assignment).}}"
       },
       "deleteModal": {
         "title": "Delete guide",

@@ -224,22 +224,22 @@
       },
       "manage": {
         "resetPassword": "Wachtwoord resetten",
-        "makeCompanion": "Medereiziger maken",
+        "makeCompanion": "Omzetten naar Reismedewerker",
         "anonymize": "AVG anonimiseren",
         "delete": "Begeleider verwijderen",
         "deactivate": "Account deactiveren",
         "activate": "Account activeren"
       },
       "companionModal": {
-        "title": "{name} medereiziger maken",
-        "intro": "{name} is daarna geen begeleider meer en ziet in de app de reis als medereiziger. Je betaalt hiervoor geen pelgrimkosten.",
-        "trips": "Gaat als medereiziger mee op:",
-        "noTrips": "{name} staat nu niet op een komende reis. Voeg de medereiziger daarna zelf toe aan een reis.",
-        "access": "De app opent op het moment dat je per reis voor pelgrims hebt ingesteld. Is de app nog open als begeleider, dan moet {name} opnieuw inloggen.",
+        "title": "Begeleider omzetten naar Reismedewerker",
+        "trips": "Gaat als reismedewerker mee op:",
+        "access": "{name} krijgt toegang tot de app op hetzelfde moment als de pelgrims van {trip, select, listed {deze} other {de}} reis.",
         "roomType": "Kamertype *",
         "roomTypePlaceholder": "Selecteer kamertype",
-        "confirm": "Medereiziger maken",
-        "failed": "De begeleider kon niet worden omgezet. Probeer het later opnieuw."
+        "confirm": "Omzetten naar Reismedewerker",
+        "failed": "De begeleider kon niet worden omgezet. Probeer het later opnieuw.",
+        "roleChange": "Je wijzigt de rol van {name} van Begeleider naar Reismedewerker.",
+        "rights": "{gender, select, male {Hiermee verliest hij zijn begeleidersrechten in de app. Hij kan de app daarna gebruiken als reismedewerker: berichten ontvangen, zijn eigen gegevens inzien en beheren (zoals profiel en kamerindeling).} female {Hiermee verliest zij haar begeleidersrechten in de app. Zij kan de app daarna gebruiken als reismedewerker: berichten ontvangen, haar eigen gegevens inzien en beheren (zoals profiel en kamerindeling).} other {Hiermee vervallen de begeleidersrechten in de app. {name} kan de app daarna gebruiken als reismedewerker: berichten ontvangen en eigen gegevens inzien en beheren (zoals profiel en kamerindeling).}}"
       },
       "deleteModal": {
         "title": "Begeleider Verwijderen",
