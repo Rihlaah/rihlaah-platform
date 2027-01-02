@@ -78,6 +78,8 @@ describe('staff list', () => {
     await userEvent.click(screen.getByRole('row', { name: /Idris.*Organisator/ }));
     expect(mocks.push).toHaveBeenLastCalledWith('/dashboard/organisator/organisatoren/o-1');
     await userEvent.click(screen.getByRole('row', { name: /Salma.*Organisator \(app\)/ }));
-    expect(mocks.push).toHaveBeenLastCalledWith('/dashboard/organisator/mijn-organisatie');
+    expect(mocks.push).toHaveBeenLastCalledWith(
+      '/dashboard/organisator/medewerkers/app-organisator/m-1',
+    );
   });
 });
