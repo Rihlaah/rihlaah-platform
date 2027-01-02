@@ -7,7 +7,9 @@ export interface ExportWarning {
 }
 
 export interface PilgrimWarningGroup {
-  pilgrim_id: string;
+  /** Null for a begeleider on the airline namelist; `guide_id` is then set. */
+  pilgrim_id: string | null;
+  guide_id?: string;
   name: string;
   warnings: ExportWarning[];
 }

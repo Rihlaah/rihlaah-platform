@@ -16,7 +16,7 @@ export default function ExportWarningsList({ check }: { check: ExportCheckWarnin
         </ul>
       )}
       {pilgrimWarnings.map((group) => (
-        <div key={group.pilgrim_id}>
+        <div key={group.pilgrim_id ?? group.guide_id}>
           <p className="text-sm font-semibold text-gray-900">
             <bdi>{group.name}</bdi>
           </p>
