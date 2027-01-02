@@ -123,7 +123,7 @@ function useBoard({ tripId, user, trip, hotels }: StayBoardProps) {
     mirror,
     fallbackError: translateErrors('addPilgrim'),
   });
-  const edits = useRoomEdits(tripId, user, mirror);
+  const edits = useRoomEdits({ tripId, user, mirror, roomCountMode: trip.room_count_mode });
   const run = useTripRoomRun({ tripId, onRoomsChanged: announceRoomChange });
   const unplacedGuides = guidesWithoutRoom(trip, hotels, columns);
   const [pickerHotelId, setPickerHotelId] = useState<string | null>(null);
