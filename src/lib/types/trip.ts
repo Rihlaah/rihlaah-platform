@@ -275,6 +275,18 @@ export interface TripSettings {
   payment_reminder_days_before_departure: number | null;
   /** Card #854: a landing before this time starts the hotel nights the day before (HH:MM[:SS]). */
   first_night_cutoff_time?: string;
+  // Card #853: the times of a new trip's schedule. Absent until the backend ships the columns.
+  arrival_transfer_after_landing_minutes?: number;
+  check_in_after_transfer_minutes?: number;
+  check_out_before_departure_minutes?: number;
+  /** HH:MM[:SS] */
+  intercity_departure_time?: string;
+  bus_to_check_in_minutes?: number;
+  train_station_transfer_before_minutes?: number;
+  train_to_hotel_transfer_minutes?: number;
+  station_to_check_in_minutes?: number;
+  airport_transfer_before_flight_minutes?: number;
+  room_count_mode?: RoomCountMode;
   created_at: string;
   updated_at: string;
 }
