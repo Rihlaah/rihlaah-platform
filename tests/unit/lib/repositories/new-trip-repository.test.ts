@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   answers: [] as unknown[],
   calls: [] as Array<[string, ...unknown[]]>,
   upsert: vi.fn(),
+  getByAccommodationId: vi.fn(),
 }));
 
 vi.mock('@/lib/supabase/client', () => {
@@ -32,7 +33,10 @@ vi.mock('@/lib/supabase/client', () => {
   return { supabase: query };
 });
 vi.mock('@/lib/repositories/room-repository', () => ({
-  roomTypeCountsService: { upsert: mocks.upsert },
+  roomTypeCountsService: {
+    upsert: mocks.upsert,
+    getByAccommodationId: mocks.getByAccommodationId,
+  },
 }));
 
 const { newTripService } = await import('@/lib/repositories/new-trip-repository');
@@ -131,5 +135,21 @@ describe('saveRoomTypes', () => {
     await expect(
       newTripService.saveRoomTypes('stay-1', [{ ...DOUBLE, price_per_person: 1950 }]),
     ).rejects.toThrow('no price saved');
+  });
+});
+
+describe('copyRoomTypes', () => {
+  it('copies the types and places, without rooms or prices', async () => {
+    mocks.getByAccommodationId.mockResolvedValue([
+      { room_type: '2-persoons', places: 2, count: 7, price_per_person: 1950 },
+    ]);
+
+    await newTripService.copyRoomTypes('stay-1', 'upgrade-1');
+
+    expect(mocks.getByAccommodationId).toHaveBeenCalledWith('stay-1');
+    expect(mocks.upsert).toHaveBeenCalledWith('upgrade-1', [
+      { room_type: '2-persoons', places: 2, count: 0 },
+    ]);
+    expect(argumentsOf('update')).toEqual([]);
   });
 });

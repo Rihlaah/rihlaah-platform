@@ -1,6 +1,7 @@
 // Creates the trip and then its parts one by one (card #853). Every finished part is remembered, so
 // a second attempt goes on where the first one stopped and never makes the trip twice.
 
+import { bookingsDecideRooms } from '@/lib/utils/room-count-mode';
 import { HAJJ_TRIP_TYPE } from '@/lib/utils/trip-type';
 
 import { roomTypeRowsOf } from './room-types';
@@ -44,6 +45,7 @@ interface CreationPart {
 
 const DONE = 'done';
 const stayKey = (index: number): string => `stay-${index}`;
+const upgradeKey = (index: number): string => `upgrade-${index}`;
 
 function flightParts({ trip }: TripToCreate, { trips }: CreationServices): CreationPart[] {
   const flights = [...flightPayloadsOf(trip, 'heen'), ...flightPayloadsOf(trip, 'terug')];
@@ -64,11 +66,10 @@ function stayParts(
         (await trips.createAccommodation(tripId, stayPayloadOf(stay, references))).id,
     };
     const upgrade: CreationPart = {
-      key: `upgrade-${index}`,
+      key: upgradeKey(index),
       save: async (tripId, saved) => {
         const payload = upgradePayloadOf(stay, saved[stayKey(index)], references);
-        await trips.createUpgradeHotel(tripId, payload);
-        return DONE;
+        return trips.createUpgradeHotel(tripId, payload);
       },
     };
     return stay.upgrade_hotel_name ? [standard, upgrade] : [standard];
@@ -82,17 +83,38 @@ function transportParts({ trip }: TripToCreate, { trips }: CreationServices): Cr
   }));
 }
 
-/** Upgrade hotels get no room types: their price is the extra of the booking. */
-function roomParts({ trip, mode }: TripToCreate, services: CreationServices): CreationPart[] {
-  const hasPrices = trip.trip_type !== HAJJ_TRIP_TYPE;
-  const rows = roomTypeRowsOf({ offers: trip.room_types, mode, hasPrices });
-  return trip.cities.map((_, index) => ({
-    key: `rooms-${index}`,
+/** The room types of the hotel that was made under `hotelKey`. */
+function roomPart(
+  hotelKey: string,
+  rows: RoomTypeRow[],
+  { saveRoomTypes }: CreationServices,
+): CreationPart {
+  return {
+    key: `rooms-${hotelKey}`,
     save: async (_tripId, saved) => {
-      await services.saveRoomTypes(saved[stayKey(index)], rows);
+      await saveRoomTypes(saved[hotelKey], rows);
       return DONE;
     },
-  }));
+  };
+}
+
+/**
+ * An upgrade hotel has no price per room type: its price is the extra of the booking. It gets the
+ * room types only when the bookings decide, because the automatic assignment skips a hotel without
+ * them. Otherwise nobody knows yet how many rooms it has.
+ */
+function roomParts({ trip, mode }: TripToCreate, services: CreationServices): CreationPart[] {
+  const hasPrices = trip.trip_type !== HAJJ_TRIP_TYPE;
+  const offers = trip.room_types;
+  const standardRows = roomTypeRowsOf({ offers, mode, hasPrices });
+  const upgradeRows = roomTypeRowsOf({ offers, mode, hasPrices: false });
+  return trip.cities.flatMap((stay, index) => {
+    const standard = roomPart(stayKey(index), standardRows, services);
+    const needsUpgradeRooms = Boolean(stay.upgrade_hotel_name) && bookingsDecideRooms(mode);
+    return needsUpgradeRooms
+      ? [standard, roomPart(upgradeKey(index), upgradeRows, services)]
+      : [standard];
+  });
 }
 
 interface CreationRun {

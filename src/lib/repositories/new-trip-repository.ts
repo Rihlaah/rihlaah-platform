@@ -100,4 +100,13 @@ export const newTripService = {
       }
     }
   },
+
+  /** Gives a new upgrade hotel the room types of its standard hotel, without rooms or prices. */
+  async copyRoomTypes(fromAccommodationId: string, toAccommodationId: string): Promise<void> {
+    const roomTypes = await roomTypeCountsService.getByAccommodationId(fromAccommodationId);
+    await this.saveRoomTypes(
+      toAccommodationId,
+      roomTypes.map(({ room_type, places }) => ({ room_type, places: places ?? 1, count: 0 })),
+    );
+  },
 };

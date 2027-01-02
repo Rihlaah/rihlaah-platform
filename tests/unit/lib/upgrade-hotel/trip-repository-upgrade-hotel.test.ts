@@ -122,10 +122,12 @@ describe('transport routes of a stay with an upgrade hotel', () => {
     hotels = [hotel('voco', 'VOCO')];
     routes = [{ id: 'r1', route_name: 'Jayden Hotel > VOCO' }];
 
-    await tripService.createUpgradeHotel('trip', {
+    const id = await tripService.createUpgradeHotel('trip', {
       upgrade_of_id: 'voco',
       hotel_name: 'The Address',
     });
+
+    expect(id).toBe('new');
 
     expect(Object.keys(inserted[0]).sort()).toEqual([
       'created_at',

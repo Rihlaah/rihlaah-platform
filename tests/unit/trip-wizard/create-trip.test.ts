@@ -9,6 +9,7 @@ import type {
   CreationServices,
 } from '@/app/dashboard/organisator/reizen/nieuw/domain/create-trip';
 import type { TripCreationData } from '@/app/dashboard/organisator/reizen/nieuw/domain/wizard-data';
+import type { RoomCountMode } from '@/lib/utils/room-count-mode';
 
 import {
   createTripInParts,
@@ -40,6 +41,10 @@ beforeEach(() => {
   Object.entries(trips).forEach(([name, mock]) =>
     mock.mockReset().mockImplementation(answering(name)),
   );
+  trips.createUpgradeHotel.mockImplementation(async () => {
+    calls.push('createUpgradeHotel');
+    return 'upgrade-1';
+  });
   createTrip.mockReset().mockImplementation(async () => {
     calls.push('createTrip');
     return 'trip-1';
@@ -52,7 +57,11 @@ const TWO_FLIGHTS = [
   flight({ departure_time: '05:00', arrival_time: '06:00' }),
 ];
 
-function run(values: Partial<TripCreationData> = {}, progress: CreationProgress = NOTHING_CREATED) {
+function run(
+  values: Partial<TripCreationData> = {},
+  progress: CreationProgress = NOTHING_CREATED,
+  mode: RoomCountMode = 'from_bookings',
+) {
   const latest = { progress };
   const trip = plannedTrip(
     wizard({
@@ -62,7 +71,7 @@ function run(values: Partial<TripCreationData> = {}, progress: CreationProgress 
     DEFAULT_TRIP_SCHEDULE_SETTINGS,
   );
   const result = createTripInParts({
-    toCreate: { trip, mode: 'from_bookings', references: { accommodations: [], cities: [] } },
+    toCreate: { trip, mode, references: { accommodations: [], cities: [] } },
     services,
     progress,
     onProgress: (next) => {
@@ -89,6 +98,7 @@ describe('createTripInParts', () => {
       'createTransport',
       'saveRoomTypes',
       'saveRoomTypes',
+      'saveRoomTypes',
     ]);
     expect(
       trips.createFlight.mock.calls.map(([, sent]) => [
@@ -113,7 +123,7 @@ describe('createTripInParts', () => {
       'trip-1',
       expect.objectContaining({ upgrade_of_id: stayIds[1], hotel_name: 'The Address' }),
     );
-    expect(saveRoomTypes.mock.calls.map(([id]) => id)).toEqual(stayIds);
+    expect(saveRoomTypes.mock.calls.map(([id]) => id)).toEqual([...stayIds, 'upgrade-1']);
   });
 
   it('makes no second trip and no second part after a failure halfway', async () => {
@@ -129,7 +139,7 @@ describe('createTripInParts', () => {
     expect(trips.createAccommodation).toHaveBeenCalledTimes(2);
     expect(trips.createUpgradeHotel).toHaveBeenCalledTimes(1);
     expect(trips.createTransport).toHaveBeenCalledTimes(4);
-    expect(saveRoomTypes).toHaveBeenCalledTimes(2);
+    expect(saveRoomTypes).toHaveBeenCalledTimes(3);
   });
 
   it('can start again after the trip itself was refused', async () => {
@@ -154,6 +164,22 @@ describe('room types saved with every stay', () => {
       { room_type: '1-persoons', places: 1, count: 0, price_per_person: 2450 },
       { room_type: '2-persoons', places: 2, count: 0, price_per_person: null },
     ]);
+  });
+
+  it('have no price in the upgrade hotel, which is sold as an extra', async () => {
+    await run({ room_types }).result;
+    expect(saveRoomTypes.mock.calls[2]).toEqual([
+      'upgrade-1',
+      [
+        { room_type: '1-persoons', places: 1, count: 0 },
+        { room_type: '2-persoons', places: 2, count: 0 },
+      ],
+    ]);
+  });
+
+  it('are left to the organizer in the upgrade hotel when the numbers are fixed', async () => {
+    await run({ room_types }, NOTHING_CREATED, 'fixed').result;
+    expect(saveRoomTypes).toHaveBeenCalledTimes(2);
   });
 
   it('have no price on a Hajj trip', async () => {

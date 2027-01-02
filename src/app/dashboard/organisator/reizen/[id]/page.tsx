@@ -39,6 +39,7 @@ import {
 } from '@/lib/booking-settings/trip-text-items';
 import { findVideoUrlProblem, withSavedVideoUrl } from '@/lib/booking-settings/trip-video';
 import {
+  newTripService,
   pilgrimService,
   roomAssignmentService,
   roomTypeCountsService,
@@ -97,6 +98,7 @@ import {
   withPlaceholderOption,
 } from '@/lib/utils/flight-options';
 import { flightZonePayload, zonePatchForAirport } from '@/lib/utils/flight-zones';
+import { bookingsDecideRooms } from '@/lib/utils/room-count-mode';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import { readDeviceTimeZone } from '@/lib/utils/time-zone/device-time-zone';
 import {
@@ -2186,7 +2188,13 @@ function TripDetailContent() {
   ): StayWriter<AccommodationDisplay> => ({
     remove: (id) => tripService.deleteAccommodation(id),
     saveStandard,
-    createUpgrade: (hotel) => tripService.createUpgradeHotel(tripId, hotel),
+    createUpgrade: async (hotel) => {
+      const upgradeId = await tripService.createUpgradeHotel(tripId, hotel);
+      // Card #853: the automatic assignment makes rooms only for the room types of a hotel.
+      if (bookingsDecideRooms(trip?.room_count_mode)) {
+        await newTripService.copyRoomTypes(hotel.upgrade_of_id, upgradeId);
+      }
+    },
     updateUpgrade: async (id, hotel) => {
       await tripService.updateAccommodation(id, hotel);
     },
