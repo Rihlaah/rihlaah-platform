@@ -1,6 +1,7 @@
 import type { AppAccessMode, DefaultAppAccessMode } from './app-access';
 import type { Guide } from './guide';
 import type { Pilgrim, PilgrimWithGroup } from './pilgrim';
+import type { RoomCountMode } from '@/lib/utils/room-count-mode';
 import type { TripType } from '@/lib/utils/trip-type';
 
 export interface Trip {
@@ -35,6 +36,8 @@ export interface Trip {
   auto_deactivate_pilgrims_days_after_trip?: number;
   /** Card #608: payment reminder this many days before departure (1–60, null = 21). */
   payment_reminder_days_before_departure?: number | null;
+  /** Card #853: absent until the backend ships the column, which means `fixed`. */
+  room_count_mode?: RoomCountMode;
 
   slug?: string | null;
 
