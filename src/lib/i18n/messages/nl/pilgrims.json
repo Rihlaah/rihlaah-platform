@@ -283,7 +283,7 @@
     }
   },
   "detail": {
-    "appOrganizerStatusConfirm": "Deze persoon is ook mobiele organisator. De status geldt ook voor die toegang. Doorgaan?",
+    "appOrganizerStatusConfirm": "Deze persoon is ook Organisator (app). De status geldt ook voor die toegang. Doorgaan?",
     "dependent": {
       "notice": "Deze pelgrim reist als afhankelijke van {name}.",
       "mainBooker": "de hoofdboeker"

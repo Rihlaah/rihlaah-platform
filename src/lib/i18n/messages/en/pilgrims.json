@@ -283,7 +283,7 @@
     }
   },
   "detail": {
-    "appOrganizerStatusConfirm": "This person is also a mobile organizer. The status applies to that access too. Continue?",
+    "appOrganizerStatusConfirm": "This person is also an Organizer (app). The status applies to that access too. Continue?",
     "dependent": {
       "notice": "This pilgrim travels as a dependant of {name}.",
       "mainBooker": "the main booker"

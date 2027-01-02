@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { chooseRole } from '../../stubs/choose-role';
 import { intlWrapper } from '../../stubs/intl-wrapper';
 
 import NieuweMedewerkerPage from '@/app/dashboard/organisator/medewerkers/nieuw/page';
@@ -33,7 +34,7 @@ const LIST = '/dashboard/organisator/medewerkers';
 
 async function submitForm() {
   const view = render(<NieuweMedewerkerPage />, { wrapper: await intlWrapper('nl') });
-  await userEvent.selectOptions(screen.getByLabelText('Rol *'), 'guide');
+  await chooseRole('Begeleider');
   fireEvent.submit(view.container.querySelector('form') as HTMLFormElement);
 }
 

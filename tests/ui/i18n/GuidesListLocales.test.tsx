@@ -71,13 +71,13 @@ describe('staff list', () => {
 
     expect(screen.getByText('4 medewerkers')).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Yusuf.*Begeleider/ })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('row', { name: /Amina.*Medereiziger/ }));
+    await userEvent.click(screen.getByRole('row', { name: /Amina.*Reismedewerker/ }));
     expect(mocks.push).toHaveBeenLastCalledWith('/dashboard/organisator/pelgrims/p-1');
     await userEvent.click(screen.getByRole('row', { name: /Yusuf/ }));
     expect(mocks.push).toHaveBeenLastCalledWith('/dashboard/organisator/medewerkers/g-1');
     await userEvent.click(screen.getByRole('row', { name: /Idris.*Organisator/ }));
     expect(mocks.push).toHaveBeenLastCalledWith('/dashboard/organisator/organisatoren/o-1');
-    await userEvent.click(screen.getByRole('row', { name: /Salma.*Mobiele organisator/ }));
+    await userEvent.click(screen.getByRole('row', { name: /Salma.*Organisator \(app\)/ }));
     expect(mocks.push).toHaveBeenLastCalledWith('/dashboard/organisator/mijn-organisatie');
   });
 });

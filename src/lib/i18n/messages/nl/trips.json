@@ -33,16 +33,19 @@
       "rolePlaceholder": "Selecteer een rol",
       "roles": {
         "guide": "Begeleider",
-        "pilgrim": "Medereiziger",
+        "pilgrim": "Reismedewerker",
         "organizer": "Organisator",
-        "mobile_organizer": "Mobiele organisator"
+        "mobile_organizer": "Organisator (app)"
       },
       "roleHints": {
         "none": "Kies eerst een rol. Daarna vul je de gegevens in.",
-        "guide": "Begeleidt een groep en gebruikt de app als begeleider.",
-        "pilgrim": "Reist mee als medereiziger namens jouw organisatie. Je betaalt geen pelgrimkosten als je deze persoon zelf aan een reis toevoegt.",
-        "organizer": "Beheert jouw organisatie in dit portaal.",
-        "mobile_organizer": "Ziet in de app alle reizen van jouw organisatie. Heeft geen toegang tot dit portaal."
+        "pilgrim": "Je betaalt geen pelgrimkosten als je deze persoon zelf aan een reis toevoegt."
+      },
+      "roleDescriptions": {
+        "guide": "Begeleidt de pelgrims tijdens de reis en heeft begeleidingsrechten in de app.",
+        "pilgrim": "Medewerker die meereist en dezelfde toegang heeft als een pelgrim (bijv. chat, eigen kamerindeling, reisinfo), zonder begeleidings- of beheerrechten.",
+        "organizer": "Beheert alle reizen en de organisatie, via het platform (web) en de mobiele app.",
+        "mobile_organizer": "Heeft dezelfde beheerrechten als de Organisator (alle reizen bekijken en beheren), maar kan alleen in de mobiele app inloggen (niet via het webplatform)."
       }
     },
     "new": {
@@ -134,7 +137,7 @@
       }
     },
     "detail": {
-      "appOrganizerStatusConfirm": "Deze persoon is ook mobiele organisator. De status geldt ook voor die toegang. Doorgaan?",
+      "appOrganizerStatusConfirm": "Deze persoon is ook Organisator (app). De status geldt ook voor die toegang. Doorgaan?",
       "travelStatus": {
         "planned": "Gepland",
         "on_trip": "Op reis",
@@ -275,7 +278,7 @@
       "leadGuideOf": "Deze begeleider is hoofdbegeleider van {trips}. Wijs eerst een andere hoofdbegeleider aan.",
       "unnamedTrip": "een reis",
       "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.",
-      "pilgrimExists": "Er bestaat al een pelgrim met dit e-mailadres. Deze begeleider kan daarom geen medereiziger worden.",
+      "pilgrimExists": "Er bestaat al een pelgrim met dit e-mailadres. Deze begeleider kan daarom geen reismedewerker worden.",
       "dateOfBirthMissing": "Vul eerst de geboortedatum van deze begeleider in.",
       "roomTypeMissing": "Kies een kamertype voor de komende reizen.",
       "convertFailed": "De begeleider kon niet worden omgezet. Probeer het later opnieuw."

@@ -11,6 +11,7 @@ const D = 'src/app/dashboard/organisator';
 const GUIDE_PAGE = `${D}/medewerkers/[guideId]/page.tsx`;
 const STAFF_PAGE = `${D}/medewerkers/page.tsx`;
 const STAFF_ROLE_FIELD = 'src/components/organizer/staff/StaffRoleField.tsx';
+const STAFF_ROLE_OPTION = 'src/components/organizer/staff/StaffRoleOption.tsx';
 const BOOKING_PAGE = `${D}/boekingen/[id]/page.tsx`;
 const ANALYTICS = `${D}/boekingen/analytics/page.tsx`;
 const SETTINGS = `${D}/boekingen/instellingen/page.tsx`;
@@ -62,14 +63,20 @@ export const DASHBOARD_LOOKUPS: Lookup[] = [
   ),
   lookup(
     STAFF_ROLE_FIELD,
+    'translate(`roles.${value}`)',
+    under('roles.', [...STAFF_ROLES]),
+    'trips.guides.staff',
+  ),
+  lookup(
+    STAFF_ROLE_OPTION,
     'translate(`roles.${role}`)',
     under('roles.', [...STAFF_ROLES]),
     'trips.guides.staff',
   ),
   lookup(
-    STAFF_ROLE_FIELD,
-    "translate(value ? `roleHints.${value}` : 'roleHints.none')",
-    ['roleHints.none', ...under('roleHints.', [...STAFF_ROLES])],
+    STAFF_ROLE_OPTION,
+    'translate(`roleDescriptions.${role}`)',
+    under('roleDescriptions.', [...STAFF_ROLES]),
     'trips.guides.staff',
   ),
   lookup(

@@ -26,7 +26,8 @@ vi.mock('@/hooks/queries/useCurrentUser', () => ({
 
 async function renderGuideForm(locale: 'nl' | 'en' | 'ar') {
   render(<NieuweMedewerkerPage />, { wrapper: await intlWrapper(locale) });
-  await userEvent.selectOptions(screen.getByRole('combobox'), 'guide');
+  await userEvent.click(screen.getByRole('combobox'));
+  await userEvent.click(screen.getAllByRole('option')[0]);
 }
 
 describe('new guide form', () => {

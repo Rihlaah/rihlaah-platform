@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { chooseRole } from '../../stubs/choose-role';
 import { intlWrapper } from '../../stubs/intl-wrapper';
 
 import NieuweMedewerkerPage from '@/app/dashboard/organisator/medewerkers/nieuw/page';
@@ -71,8 +72,9 @@ describe('new staff member', () => {
     const { container } = await renderPage(<NieuweMedewerkerPage />);
 
     expect(screen.getByRole('heading', { name: 'Nieuwe medewerker' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Rol *')).toHaveValue('');
-    expect(screen.getByLabelText('Rol *')).toBeRequired();
+    const role = screen.getByRole('combobox', { name: 'Rol *' });
+    expect(role).toHaveTextContent('Selecteer een rol');
+    expect(role).toHaveAttribute('aria-required', 'true');
     expect(screen.getByText(/Kies eerst een rol/)).toBeInTheDocument();
     expect(container.querySelector('form')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Aanmaken' })).not.toBeInTheDocument();
@@ -80,7 +82,7 @@ describe('new staff member', () => {
 
   it('creates a staff pilgrim and returns to the staff list', async () => {
     const { container } = await renderPage(<NieuweMedewerkerPage />);
-    await userEvent.selectOptions(screen.getByLabelText('Rol *'), 'Medereiziger');
+    await chooseRole('Reismedewerker');
     submitForm(container);
 
     await waitFor(() =>
@@ -94,7 +96,7 @@ describe('new staff member', () => {
   it('creates a guide through the guide action', async () => {
     mocks.createGuide.mockResolvedValue({ success: true, message: 'ok', guideId: 'guide-1' });
     const { container } = await renderPage(<NieuweMedewerkerPage />);
-    await userEvent.selectOptions(screen.getByLabelText('Rol *'), 'Begeleider');
+    await chooseRole('Begeleider');
     submitForm(container);
 
     await waitFor(() => expect(mocks.createGuide).toHaveBeenCalled());
@@ -104,7 +106,7 @@ describe('new staff member', () => {
   it('stays on the form when the address is already a pilgrim', async () => {
     answer(409, { error: 'Er bestaat al een pelgrim met dit e-mailadres.' });
     const { container } = await renderPage(<NieuweMedewerkerPage />);
-    await userEvent.selectOptions(screen.getByLabelText('Rol *'), 'Medereiziger');
+    await chooseRole('Reismedewerker');
     submitForm(container);
 
     await waitFor(() => expect(container.querySelector('.text-red-800')).not.toBeNull());
@@ -127,7 +129,7 @@ describe('new pilgrim', () => {
 describe('organizer roles on "Nieuwe medewerker" (#870)', () => {
   async function fill(role: string) {
     await renderPage(<NieuweMedewerkerPage />);
-    await userEvent.selectOptions(screen.getByLabelText('Rol *'), role);
+    await chooseRole(role);
   }
 
   function posted(path: string): Record<string, unknown> {
@@ -158,7 +160,7 @@ describe('organizer roles on "Nieuwe medewerker" (#870)', () => {
 
   it('adds a mobile organizer with the data of "Mijn organisatie"', async () => {
     answer(201, {});
-    await fill('Mobiele organisator');
+    await fill('Organisator (app)');
     await userEvent.type(screen.getByLabelText('Voornaam'), 'Salma');
     await userEvent.type(screen.getByLabelText('Achternaam'), 'Nur');
     await userEvent.type(screen.getByLabelText('E-mailadres'), 'salma@example.com');
