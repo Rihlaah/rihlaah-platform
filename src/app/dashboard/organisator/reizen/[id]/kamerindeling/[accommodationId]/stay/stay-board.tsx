@@ -28,6 +28,7 @@ import { MirrorMovesCheckbox, MirrorMovesOutcome } from './mirror-moves';
 import MoveConfirmDialog from './move-confirm-dialog';
 import OtherHotelPicker from './other-hotel-picker';
 import RoomCountModeSection from './room-count-mode-section';
+import StaffRoomDialog, { type StaffPick } from './staff-room-dialog';
 import StayColumn from './stay-column';
 import { useMirrorMoves } from './use-mirror-moves';
 import { useRoomEdits } from './use-room-edits';
@@ -128,6 +129,7 @@ function useBoard({ tripId, user, trip, hotels }: StayBoardProps) {
   const run = useTripRoomRun({ tripId, onRoomsChanged: announceRoomChange });
   const unplacedGuides = guidesWithoutRoom(trip, hotels, columns);
   const [pickerHotelId, setPickerHotelId] = useState<string | null>(null);
+  const [staffHotelId, setStaffHotelId] = useState<string | null>(null);
   return {
     columns,
     report,
@@ -139,6 +141,8 @@ function useBoard({ tripId, user, trip, hotels }: StayBoardProps) {
     unplacedGuides,
     pickerHotelId,
     setPickerHotelId,
+    staffHotelId,
+    setStaffHotelId,
   };
 }
 
@@ -166,6 +170,27 @@ function dropGuide(board: Board, { guideId, from }: DraggedGuide, target: DropTa
   }
 }
 
+type DraggedOrganizer = Extract<DraggedPerson, { kind: 'organizer' }>;
+
+function dropOrganizer(board: Board, { userId, from }: DraggedOrganizer, target: DropTarget) {
+  const { hotelId, roomId } = target;
+  if (!roomId) {
+    void board.edits.removeOrganizer(from.hotelId, from.assignmentId);
+  } else if (roomId !== from.roomId) {
+    void board.edits.moveOrganizer({ userId, hotelId, roomId, from });
+  }
+}
+
+function dropPerson(board: Board, person: DraggedPerson, target: DropTarget): void {
+  if (person.kind === 'pilgrim') {
+    dropPilgrim(board, person.pilgrimId, target);
+  } else if (person.kind === 'guide') {
+    dropGuide(board, person, target);
+  } else {
+    dropOrganizer(board, person, target);
+  }
+}
+
 interface StayColumnsProps {
   board: Board;
   props: StayBoardProps;
@@ -183,13 +208,8 @@ function StayColumns({ board, props, searchQuery }: StayColumnsProps) {
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     const person = active.data.current?.person as DraggedPerson | undefined;
     const target = over?.data.current as DropTarget | undefined;
-    if (!person || !target) {
-      return;
-    }
-    if (person.kind === 'pilgrim') {
-      dropPilgrim(board, person.pilgrimId, target);
-    } else {
-      dropGuide(board, person, target);
+    if (person && target) {
+      dropPerson(board, person, target);
     }
   };
   return (
@@ -211,10 +231,33 @@ function StayColumns({ board, props, searchQuery }: StayColumnsProps) {
             searchQuery={searchQuery}
             onReport={board.report}
             onOtherHotel={board.setPickerHotelId}
+            onAddStaff={board.setStaffHotelId}
           />
         ))}
       </div>
     </DndContext>
+  );
+}
+
+function StaffDialog({ board, props }: { board: Board; props: StayBoardProps }) {
+  const hotel = props.hotels.find((entry) => entry.id === board.staffHotelId);
+  if (!hotel) {
+    return null;
+  }
+  const close = () => board.setStaffHotelId(null);
+  const place = (pick: StaffPick) => {
+    close();
+    void board.edits.moveOrganizer({ ...pick, hotelId: hotel.id });
+  };
+  return (
+    <StaffRoomDialog
+      hotel={hotel}
+      hotels={props.hotels}
+      columns={board.columns}
+      organizationId={props.trip.organization_id}
+      onPick={place}
+      onClose={close}
+    />
   );
 }
 
@@ -249,6 +292,7 @@ function BoardDialogs({ board, props }: { board: Board; props: StayBoardProps })
           onCancel={moves.cancelMove}
         />
       )}
+      <StaffDialog board={board} props={props} />
       <TripRoomRunDialogs run={board.run} />
     </>
   );

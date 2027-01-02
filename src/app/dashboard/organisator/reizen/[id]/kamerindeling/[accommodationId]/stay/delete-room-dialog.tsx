@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 
 import { guideAssignmentName } from '@/lib/helpers/room-guides';
+import { roomOrganizerNames } from '@/lib/helpers/room-organizers';
 import { formatList } from '@/lib/i18n/format';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import { useAppLocale } from '@/hooks/useAppLocale';
@@ -15,13 +16,14 @@ interface DeleteRoomDialogProps {
 
 function useOccupantNames(room: RoomAvailability): string[] {
   const translate = useTranslations('trips.rooms.edit.guides');
+  const translateStaff = useTranslations('trips.rooms.edit.staff');
   const pilgrims = (room.assignments ?? []).map(({ pilgrim }) =>
     `${pilgrim?.first_name ?? ''} ${pilgrim?.last_name ?? ''}`.trim(),
   );
   const guides = (room.guide_assignments ?? []).map((guide) =>
     guideAssignmentName(guide, [], translate('unknownName')),
   );
-  return [...pilgrims, ...guides];
+  return [...pilgrims, ...guides, ...roomOrganizerNames(room, translateStaff('unknownName'))];
 }
 
 /** Asks before a room goes, and names who loses it. */

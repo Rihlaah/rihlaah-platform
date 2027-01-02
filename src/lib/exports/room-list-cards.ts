@@ -1,7 +1,7 @@
 /** The sections and room cards of the check report of `export-room-list`: what the PDF shows. */
 
 export interface RoomListCardOccupant {
-  /** Null for a guide. */
+  /** Null for a guide and for an "Organisator (app)". */
   pilgrim_id: string | null;
   name: string;
   /** The letter behind the name, when the card carries none. */
@@ -11,6 +11,10 @@ export interface RoomListCardOccupant {
   bedless_label: string | null;
   guide_id?: string;
   is_guide?: boolean;
+  /** Card #869: an app organizer, who has no pilgrim row. */
+  user_id?: string;
+  /** Card #869: staff, marked "(MEDEWERKER)" in the file. */
+  is_staff?: boolean;
   // Card #867. Null and false for a guide, and on an older backend.
   booking_id: string | null;
   booking_number: string | null;
@@ -37,6 +41,8 @@ export interface RoomListSection {
   pilgrim_count: number;
   /** Guides in these rooms; missing when an older backend does not report them. */
   guide_count?: number;
+  /** App organizers in these rooms; missing on an older backend. */
+  organizer_count?: number;
   /** Missing when an older backend does not report them. */
   cards?: RoomListCard[];
 }

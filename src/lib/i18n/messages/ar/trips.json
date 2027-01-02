@@ -1182,6 +1182,22 @@
         "roomOption": "غرفة {number} ({type}، {taken}/{places})",
         "none": "لا يوجد من فندق آخر من يمكن تسكينه هنا.",
         "next": "متابعة"
+      },
+      "staffDialog": {
+        "add": "إضافة موظف",
+        "person": "منظم (التطبيق)",
+        "choosePerson": "اختر منظما (التطبيق)",
+        "room": "الغرفة في {hotel}",
+        "chooseRoom": "اختر غرفة",
+        "withRoom": "{name} (الغرفة {number})",
+        "withRoomElsewhere": "{name} (الغرفة {number}، {hotel})",
+        "none": "لا يوجد منظم (التطبيق) نشط بعد.",
+        "noneLink": "الانتقال إلى الموظفين",
+        "noRooms": "لا توجد غرفة فيها سرير شاغر.",
+        "submit": "إضافة",
+        "move": "نقل",
+        "loading": "جار التحميل",
+        "loadFailed": "تعذر تحميل الموظفين."
       }
     },
     "page": {
@@ -1239,7 +1255,10 @@
       "pilgrimsRemoved": "{count, plural, one {سيتم إخراج مسافر واحد من غرفته.} two {سيتم إخراج مسافرين من غرفتهما.} other {سيتم إخراج {count} من المسافرين من غرفهم.}}",
       "oneGuide": "يوجد المرشد {names} في الغرفة {number}. إذا حذفت الغرفة، يسقط هذا التوزيع.",
       "manyGuides": "يوجد المرشدون {names} في الغرفة {number}. إذا حذفت الغرفة، تسقط هذه التوزيعات.",
-      "unknownGuide": "مرشد"
+      "unknownGuide": "مرشد",
+      "oneStaff": "في الغرفة {number} الموظف {names}. إذا حذفت الغرفة، يلغى هذا التسكين.",
+      "manyStaff": "في الغرفة {number} الموظفون {names}. إذا حذفت الغرفة، تلغى عمليات التسكين هذه.",
+      "unknownStaff": "موظف"
     },
     "occupancy": {
       "unlabeledSingular": "شخص بدون سرير",
@@ -1265,7 +1284,9 @@
       "removePilgrim": "خطأ في إزالة المسافر",
       "addPilgrim": "خطأ في إضافة المسافر",
       "addGuide": "خطأ في إضافة المرشد",
-      "removeGuide": "خطأ في إزالة المرشد"
+      "removeGuide": "خطأ في إزالة المرشد",
+      "addStaff": "خطأ أثناء إضافة الموظف",
+      "removeStaff": "خطأ أثناء إزالة الموظف"
     },
     "edit": {
       "roomNamePlaceholder": "اسم الغرفة",
@@ -1282,7 +1303,8 @@
         "unknownName": "مرشد"
       },
       "staff": {
-        "badge": "موظف"
+        "badge": "موظف",
+        "unknownName": "موظف"
       }
     },
     "mirror": {
@@ -1572,7 +1594,9 @@
     "databaseError": "خطأ في قاعدة البيانات: {message}",
     "editConflict": "تم تعديل هذا العنصر من قبل شخص آخر. أعد تحميل الصفحة لرؤية أحدث نسخة.",
     "pilgrimHajj": "هذا المسافر من تسجيل حج ولا يمكن إزالته إلا عبر وحدة الحج. حدث الصفحة وحاول مرة أخرى.",
-    "roomCountModeLocked": "توجد غرف في هذه الرحلة بالفعل، لذلك لم يعد بإمكانك تغيير طريقة تحديد عدد الغرف."
+    "roomCountModeLocked": "توجد غرف في هذه الرحلة بالفعل، لذلك لم يعد بإمكانك تغيير طريقة تحديد عدد الغرف.",
+    "organizerNotOnTrip": "المنظم (التطبيق) هذا لا ينتمي إلى هذه الرحلة.",
+    "organizerAlreadyInRoom": "المنظم (التطبيق) هذا لديه غرفة في هذا الفندق بالفعل."
   },
   "apiMessages": {
     "activityCreated": "تم إنشاء النشاط بنجاح",

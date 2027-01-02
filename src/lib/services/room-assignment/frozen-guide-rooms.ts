@@ -7,6 +7,8 @@ import type { Gender, PilgrimForAssignment, RoomGenderType, RoomGenderUpdate } f
  * neither wipes its pilgrim assignments nor offers the room to the matcher, and its pilgrims
  * count as placed. Its `gender_type` is derived from the guides and the bed-taking pilgrims in
  * it together, so the lock keeps matching the people who sleep there.
+ *
+ * Card #869: a room with an app organizer is frozen the same way. That person has no gender.
  */
 
 const GUIDE_ROOMS_SELECT =
@@ -33,8 +35,13 @@ interface GuideRoomRow {
   guide: { gender: string | null } | null;
 }
 
-function groupGuideGendersByRoom(rows: GuideRoomRow[]): FrozenGuideRoom[] {
-  const gendersByRoom = new Map<string, Array<string | null>>();
+function groupGuideGendersByRoom(
+  rows: GuideRoomRow[],
+  organizerRoomIds: string[],
+): FrozenGuideRoom[] {
+  const gendersByRoom = new Map<string, Array<string | null>>(
+    organizerRoomIds.map((roomId) => [roomId, []]),
+  );
   for (const row of rows) {
     const genders = gendersByRoom.get(row.room_availability_id) ?? [];
     genders.push(row.guide?.gender ?? null);
@@ -43,16 +50,31 @@ function groupGuideGendersByRoom(rows: GuideRoomRow[]): FrozenGuideRoom[] {
   return [...gendersByRoom].map(([roomId, guideGenders]) => ({ roomId, guideGenders }));
 }
 
-/** The rooms of the accommodation that hold at least one guide. */
-export async function fetchFrozenGuideRooms(accommodationId: string): Promise<FrozenGuideRoom[]> {
+async function fetchOrganizerRoomIds(accommodationId: string): Promise<string[]> {
   const { data, error } = await getSupabaseAdmin()
-    .from('room_guide_assignments')
-    .select(GUIDE_ROOMS_SELECT)
+    .from('room_organizer_assignments')
+    .select('room_availability_id, room_availability!inner(accommodation_id)')
     .eq('room_availability.accommodation_id', accommodationId);
+  if (error) {
+    throw new Error(`Fetch Organizer Rooms Error: ${error.message}`);
+  }
+  const rows = (data ?? []) as unknown as Array<{ room_availability_id: string }>;
+  return rows.map((row) => row.room_availability_id);
+}
+
+/** The rooms of the accommodation that hold at least one guide or app organizer. */
+export async function fetchFrozenGuideRooms(accommodationId: string): Promise<FrozenGuideRoom[]> {
+  const [{ data, error }, organizerRoomIds] = await Promise.all([
+    getSupabaseAdmin()
+      .from('room_guide_assignments')
+      .select(GUIDE_ROOMS_SELECT)
+      .eq('room_availability.accommodation_id', accommodationId),
+    fetchOrganizerRoomIds(accommodationId),
+  ]);
   if (error) {
     throw new Error(`Fetch Guide Rooms Error: ${error.message}`);
   }
-  return groupGuideGendersByRoom((data ?? []) as unknown as GuideRoomRow[]);
+  return groupGuideGendersByRoom((data ?? []) as unknown as GuideRoomRow[], organizerRoomIds);
 }
 
 /** The pilgrims that sit in the frozen rooms; no query when no room is frozen. */

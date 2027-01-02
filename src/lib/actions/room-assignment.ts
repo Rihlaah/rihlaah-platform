@@ -5,6 +5,7 @@ import {
   assignGuideToRoom,
   loadGuideRoomContext,
 } from '@/lib/services/room-assignment/manual-guide-room-service';
+import { assignOrganizerToRoom } from '@/lib/services/room-assignment/manual-organizer-room-service';
 import {
   assignPilgrimToRoom,
   FORBIDDEN_REFUSAL,
@@ -24,6 +25,7 @@ import { localizeRefusal, localizeRefusalText } from '@/lib/services/trip/trip-r
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import type { GuideRoomResult } from '@/lib/services/room-assignment/manual-guide-room-service';
+import type { OrganizerRoomResult } from '@/lib/services/room-assignment/manual-organizer-room-service';
 import type { ManualAssignmentResult } from '@/lib/services/room-assignment/manual-room-assignment-service';
 import type {
   RoomAssignmentOutcome,
@@ -143,6 +145,32 @@ export async function assignGuideToRoomAction(
     const userClient = await createSupabaseServerClient();
     const request = { roomAvailabilityId, guideId, move: move === true, userClient };
     return await localizeResult(await assignGuideToRoom(request, context));
+  } catch (error) {
+    if (error instanceof OrgAccessError) {
+      return await localizeResult({ ok: false, ...FORBIDDEN_REFUSAL });
+    }
+    throw error;
+  }
+}
+
+/**
+ * Gives an "Organisator (app)" a bed in one room, or moves them from another room of the same
+ * hotel (card #869). Same ownership rules and refusals as `assignGuideToRoomAction`.
+ */
+export async function assignOrganizerToRoomAction(
+  roomAvailabilityId: string,
+  userId: string,
+  move: boolean = false,
+): Promise<OrganizerRoomResult> {
+  const context = await loadGuideRoomContext(roomAvailabilityId);
+  if (!context) {
+    return await localizeResult({ ok: false, ...FORBIDDEN_REFUSAL });
+  }
+  try {
+    await assertAccommodationOwnership(context.room.accommodation_id, context.tripId);
+    const userClient = await createSupabaseServerClient();
+    const request = { roomAvailabilityId, userId, move: move === true, userClient };
+    return await localizeResult(await assignOrganizerToRoom(request, context));
   } catch (error) {
     if (error instanceof OrgAccessError) {
       return await localizeResult({ ok: false, ...FORBIDDEN_REFUSAL });

@@ -5,6 +5,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { X } from 'lucide-react';
 
 import { guideAssignmentName } from '@/lib/helpers/room-guides';
+import { organizerAssignmentName } from '@/lib/helpers/room-organizers';
 import {
   bedlessPersonTypeLabels,
   countBedsTaken,
@@ -20,7 +21,12 @@ import DragPerson from './drag-person';
 import RoomHeading from './room-heading';
 
 import type { RoomEdits } from './use-room-edits';
-import type { RoomAssignment, RoomAvailability, RoomGuideAssignment } from '@/lib/types';
+import type {
+  RoomAssignment,
+  RoomAvailability,
+  RoomGuideAssignment,
+  RoomOrganizerAssignment,
+} from '@/lib/types';
 
 const OCCUPANT = 'items-center rounded-md bg-gray-100 py-1.5 ps-3 pe-1.5 text-gray-800';
 
@@ -113,6 +119,38 @@ function GuideRow({ guide, card }: { guide: RoomGuideAssignment; card: StayRoomC
   );
 }
 
+function OrganizerRow({
+  entry,
+  card,
+}: {
+  entry: RoomOrganizerAssignment;
+  card: StayRoomCardProps;
+}) {
+  const translate = useTranslations('trips.rooms.edit.staff');
+  const { hotelId, room, disabled, edits } = card;
+  const name = organizerAssignmentName(entry, translate('unknownName'));
+  const from = { hotelId, roomId: room.id, assignmentId: entry.id };
+  return (
+    <DragPerson
+      person={{ kind: 'organizer', userId: entry.user_id, from }}
+      hotelId={hotelId}
+      disabled={disabled}
+      className={OCCUPANT}
+      action={
+        !disabled && (
+          <TakeOutButton
+            name={name}
+            onClick={() => void edits.removeOrganizer(hotelId, entry.id)}
+          />
+        )
+      }
+    >
+      <bdi data-ph-mask>{name}</bdi>
+      <StaffBadge />
+    </DragPerson>
+  );
+}
+
 function FreeBeds({ room }: { room: RoomAvailability }) {
   const translate = useTranslations('trips.rooms.stay');
   const count = room.places - countBedsTaken(room);
@@ -155,6 +193,9 @@ export default function StayRoomCard(props: StayRoomCardProps) {
       ))}
       {(room.guide_assignments ?? []).map((guide) => (
         <GuideRow key={guide.id} guide={guide} card={props} />
+      ))}
+      {(room.organizer_assignments ?? []).map((entry) => (
+        <OrganizerRow key={entry.id} entry={entry} card={props} />
       ))}
       <FreeBeds room={room} />
       {deleting && (

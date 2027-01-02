@@ -131,10 +131,13 @@ async function fetchRoomAssignmentsForRooms(roomIds: string[]): Promise<RoomAssi
   return data as RoomAssignmentRow[];
 }
 
-/** Card #680: a guide placed in a room takes a place, like a pilgrim does. */
-async function fetchRoomGuideAssignmentsForRooms(roomIds: string[]): Promise<RoomAssignmentRow[]> {
+/** Cards #680 and #869: a guide or app organizer in a room takes a place, like a pilgrim does. */
+async function fetchPlacementsForRooms(
+  table: 'room_guide_assignments' | 'room_organizer_assignments',
+  roomIds: string[],
+): Promise<RoomAssignmentRow[]> {
   const { data, error } = await getSupabaseAdmin()
-    .from('room_guide_assignments')
+    .from(table)
     .select('room_availability_id')
     .in('room_availability_id', roomIds);
 
@@ -146,11 +149,12 @@ async function fetchRoomGuideAssignmentsForRooms(roomIds: string[]): Promise<Roo
 }
 
 async function fetchPlacesTakenForRooms(roomIds: string[]): Promise<RoomAssignmentRow[]> {
-  const [pilgrimAssignments, guideAssignments] = await Promise.all([
+  const taken = await Promise.all([
     fetchRoomAssignmentsForRooms(roomIds),
-    fetchRoomGuideAssignmentsForRooms(roomIds),
+    fetchPlacementsForRooms('room_guide_assignments', roomIds),
+    fetchPlacementsForRooms('room_organizer_assignments', roomIds),
   ]);
-  return [...pilgrimAssignments, ...guideAssignments];
+  return taken.flat();
 }
 
 function countAssignmentsForRoom(roomId: string, assignments: RoomAssignmentRow[]): number {

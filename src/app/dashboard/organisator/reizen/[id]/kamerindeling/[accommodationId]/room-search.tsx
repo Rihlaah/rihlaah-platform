@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { guideAssignmentName } from '@/lib/helpers/room-guides';
+import { roomOrganizerNames } from '@/lib/helpers/room-organizers';
 import InputField from '@/components/forms/InputField';
 
 import type { RoomAvailability } from '@/lib/types';
@@ -14,8 +15,9 @@ function matchesRoomSearch(room: RoomAvailability, searchTerm: string): boolean 
   if (room.room_type.toLowerCase().includes(searchTerm)) {
     return true;
   }
-  const guides = room.guide_assignments ?? [];
-  if (guides.some((guide) => guideAssignmentName(guide, []).toLowerCase().includes(searchTerm))) {
+  const guides = (room.guide_assignments ?? []).map((guide) => guideAssignmentName(guide, []));
+  const others = [...guides, ...roomOrganizerNames(room)];
+  if (others.some((name) => name.toLowerCase().includes(searchTerm))) {
     return true;
   }
   return (room.assignments ?? []).some((assignment) => {

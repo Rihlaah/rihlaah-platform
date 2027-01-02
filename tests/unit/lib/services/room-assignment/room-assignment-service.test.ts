@@ -108,7 +108,7 @@ const fromMock = vi.fn((table: string) => {
   if (table === 'room_assignments') {
     return makeRoomAssignmentsBuilder();
   }
-  if (table === 'room_guide_assignments') {
+  if (table === 'room_guide_assignments' || table === 'room_organizer_assignments') {
     return makeRoomGuideAssignmentsBuilder();
   }
   if (table === 'trips') {

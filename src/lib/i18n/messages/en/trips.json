@@ -1182,6 +1182,22 @@
         "roomOption": "Room {number} ({type}, {taken}/{places})",
         "none": "Nobody from another hotel can be placed here.",
         "next": "Continue"
+      },
+      "staffDialog": {
+        "add": "Add staff member",
+        "person": "Organizer (app)",
+        "choosePerson": "Choose an organizer (app)",
+        "room": "Room in {hotel}",
+        "chooseRoom": "Choose a room",
+        "withRoom": "{name} (room {number})",
+        "withRoomElsewhere": "{name} (room {number}, {hotel})",
+        "none": "There is no active organizer (app) yet.",
+        "noneLink": "Go to staff",
+        "noRooms": "No room has a free bed.",
+        "submit": "Add",
+        "move": "Move",
+        "loading": "Loading",
+        "loadFailed": "The staff could not be loaded."
       }
     },
     "page": {
@@ -1239,7 +1255,10 @@
       "pilgrimsRemoved": "{count, plural, one {{count} traveller will be taken out of their room.} other {{count} travellers will be taken out of their room.}}",
       "oneGuide": "Guide {names} is placed in room {number}. If you remove the room, this placement lapses.",
       "manyGuides": "Guides {names} are placed in room {number}. If you remove the room, these placements lapse.",
-      "unknownGuide": "Guide"
+      "unknownGuide": "Guide",
+      "oneStaff": "{names} (staff) is in room {number}. If you delete the room, this placement is removed.",
+      "manyStaff": "{names} (staff) are in room {number}. If you delete the room, these placements are removed.",
+      "unknownStaff": "Staff"
     },
     "occupancy": {
       "unlabeledSingular": "Person without a bed",
@@ -1265,7 +1284,9 @@
       "removePilgrim": "Error removing the pilgrim",
       "addPilgrim": "Error adding the pilgrim",
       "addGuide": "Error adding the guide",
-      "removeGuide": "Error removing the guide"
+      "removeGuide": "Error removing the guide",
+      "addStaff": "The staff member could not be added",
+      "removeStaff": "The staff member could not be removed"
     },
     "edit": {
       "roomNamePlaceholder": "Room name",
@@ -1282,7 +1303,8 @@
         "unknownName": "Guide"
       },
       "staff": {
-        "badge": "Staff"
+        "badge": "Staff",
+        "unknownName": "Staff"
       }
     },
     "mirror": {
@@ -1572,7 +1594,9 @@
     "databaseError": "Database error: {message}",
     "editConflict": "This item has been changed by someone else in the meantime. Reload the page to see the latest version.",
     "pilgrimHajj": "This pilgrim comes from a Hajj registration and can only be removed through the Hajj module. Refresh the page and try again.",
-    "roomCountModeLocked": "This trip already has rooms, so you can no longer change how the number of rooms is decided."
+    "roomCountModeLocked": "This trip already has rooms, so you can no longer change how the number of rooms is decided.",
+    "organizerNotOnTrip": "This organizer (app) does not belong to this trip.",
+    "organizerAlreadyInRoom": "This organizer (app) already has a room in this hotel."
   },
   "apiMessages": {
     "activityCreated": "Activity created successfully",

@@ -1182,6 +1182,22 @@
         "roomOption": "Kamer {number} ({type}, {taken}/{places})",
         "none": "Niemand uit een ander hotel kan hier worden geplaatst.",
         "next": "Verder"
+      },
+      "staffDialog": {
+        "add": "Medewerker toevoegen",
+        "person": "Organisator (app)",
+        "choosePerson": "Kies een Organisator (app)",
+        "room": "Kamer in {hotel}",
+        "chooseRoom": "Kies een kamer",
+        "withRoom": "{name} (kamer {number})",
+        "withRoomElsewhere": "{name} (kamer {number}, {hotel})",
+        "none": "Er is nog geen actieve Organisator (app).",
+        "noneLink": "Ga naar Medewerkers",
+        "noRooms": "Er is geen kamer met een vrije plek.",
+        "submit": "Toevoegen",
+        "move": "Verplaatsen",
+        "loading": "Bezig met laden",
+        "loadFailed": "De medewerkers konden niet worden geladen."
       }
     },
     "page": {
@@ -1239,7 +1255,10 @@
       "pilgrimsRemoved": "{count, plural, one {{count} pelgrim wordt uit de kamer gehaald.} other {{count} pelgrims worden uit hun kamer gehaald.}}",
       "oneGuide": "In kamer {number} staat begeleider {names}. Als je de kamer verwijdert, vervalt deze plaatsing.",
       "manyGuides": "In kamer {number} staan begeleiders {names}. Als je de kamer verwijdert, vervallen deze plaatsingen.",
-      "unknownGuide": "Begeleider"
+      "unknownGuide": "Begeleider",
+      "oneStaff": "In kamer {number} staat medewerker {names}. Als je de kamer verwijdert, vervalt deze plaatsing.",
+      "manyStaff": "In kamer {number} staan medewerkers {names}. Als je de kamer verwijdert, vervallen deze plaatsingen.",
+      "unknownStaff": "Medewerker"
     },
     "occupancy": {
       "unlabeledSingular": "Persoon zonder bed",
@@ -1265,7 +1284,9 @@
       "removePilgrim": "Fout bij het verwijderen van pelgrim",
       "addPilgrim": "Fout bij het toevoegen van pelgrim",
       "addGuide": "Fout bij het toevoegen van begeleider",
-      "removeGuide": "Fout bij het verwijderen van begeleider"
+      "removeGuide": "Fout bij het verwijderen van begeleider",
+      "addStaff": "Fout bij het toevoegen van medewerker",
+      "removeStaff": "Fout bij het verwijderen van medewerker"
     },
     "edit": {
       "roomNamePlaceholder": "Kamernaam",
@@ -1282,7 +1303,8 @@
         "unknownName": "Begeleider"
       },
       "staff": {
-        "badge": "Medewerker"
+        "badge": "Medewerker",
+        "unknownName": "Medewerker"
       }
     },
     "mirror": {
@@ -1572,7 +1594,9 @@
     "databaseError": "Database fout: {message}",
     "editConflict": "Dit item is intussen gewijzigd door een ander. Herlaad de pagina om de nieuwste versie te zien.",
     "pilgrimHajj": "Deze pelgrim komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw.",
-    "roomCountModeLocked": "Deze reis heeft al kamers. Je kunt daarom niet meer wijzigen hoe het aantal kamers wordt bepaald."
+    "roomCountModeLocked": "Deze reis heeft al kamers. Je kunt daarom niet meer wijzigen hoe het aantal kamers wordt bepaald.",
+    "organizerNotOnTrip": "Deze Organisator (app) hoort niet bij deze reis.",
+    "organizerAlreadyInRoom": "Deze Organisator (app) staat al in een kamer van dit hotel."
   },
   "apiMessages": {
     "activityCreated": "Activiteit succesvol aangemaakt",

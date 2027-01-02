@@ -23,6 +23,8 @@ export interface RoomListCheck extends ExportCheckWarnings {
   pilgrim_count: number;
   /** Guides on the room list; `pilgrim_count` counts pilgrims only. Missing on older backends. */
   guide_count?: number;
+  /** Card #869: app organizers on the room list, counted as the guides are. */
+  organizer_count?: number;
   dinner_count: number;
   bedless_count: number;
   warning_count: number;
@@ -53,6 +55,7 @@ const EMPTY_CHECK: RoomListCheck = {
   room_count: 0,
   pilgrim_count: 0,
   guide_count: 0,
+  organizer_count: 0,
   dinner_count: 0,
   bedless_count: 0,
   warning_count: 0,

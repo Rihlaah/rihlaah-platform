@@ -4,10 +4,11 @@ import { CSS } from '@dnd-kit/utilities';
 import type { GuideSeat } from './room-edits';
 import type { ReactNode } from 'react';
 
-/** Who is dragged. A pilgrim's own room is looked up; a guide brings the room they leave. */
+/** Who is dragged. A pilgrim's own room is looked up; the others bring the room they leave. */
 export type DraggedPerson =
   | { kind: 'pilgrim'; pilgrimId: string }
-  | { kind: 'guide'; guideId: string; from: GuideSeat | null };
+  | { kind: 'guide'; guideId: string; from: GuideSeat | null }
+  | { kind: 'organizer'; userId: string; from: GuideSeat };
 
 /** Where somebody is dropped; no room is "Niet geplaatst". */
 export interface DropTarget {
@@ -16,9 +17,11 @@ export interface DropTarget {
 }
 
 function dragId(person: DraggedPerson, hotelId: string): string {
-  return person.kind === 'pilgrim'
-    ? `pilgrim:${hotelId}:${person.pilgrimId}`
-    : `guide:${hotelId}:${person.guideId}`;
+  if (person.kind === 'pilgrim') {
+    return `pilgrim:${hotelId}:${person.pilgrimId}`;
+  }
+  const id = person.kind === 'guide' ? person.guideId : person.userId;
+  return `${person.kind}:${hotelId}:${id}`;
 }
 
 interface DragPersonProps {

@@ -229,6 +229,17 @@ describe('RoomListModal check and export', () => {
     expect(screen.queryByText('Begeleiders')).not.toBeInTheDocument();
   });
 
+  it('counts the Organisator (app) persons apart, as the guides (#869)', async () => {
+    const withStaff = { ...cleanCheck('Medina'), organizer_count: 1 };
+    checkMock.mockImplementation(checkByAccommodation({ 'acc-medina': withStaff }));
+    renderModal([medina]);
+    await userEvent.click(screen.getByRole('button', { name: 'Controleren' }));
+
+    const card = await screen.findByTestId('room-list-entry-acc-medina');
+    await within(card).findByText('Organisator (app)');
+    expect(within(card).getByText('Organisator (app)').nextSibling).toHaveTextContent('1');
+  });
+
   it('exports only the accommodation that stays checked', async () => {
     checkMock.mockImplementation(checkByAccommodation({ 'acc-mekka': cleanCheck('Mekka') }));
     renderModal([medina, mekka]);

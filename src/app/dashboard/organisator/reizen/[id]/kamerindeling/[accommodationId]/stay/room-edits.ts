@@ -2,6 +2,7 @@ import {
   roomAssignmentService,
   roomAvailabilityService,
   roomGuideAssignmentService,
+  roomOrganizerAssignmentService,
   roomTypeCountsService,
 } from '@/lib/database';
 import { keepsEmptyRoomType } from '@/lib/helpers/empty-room-types';
@@ -39,6 +40,30 @@ export async function takePilgrimOut(assignmentId: string, editor: string): Prom
 
 export async function takeGuideOut(assignmentId: string): Promise<void> {
   await roomGuideAssignmentService.removeGuide(assignmentId);
+}
+
+/** Where an "Organisator (app)" is put, and the room of the stay they leave (card #869). */
+export interface OrganizerMove {
+  userId: string;
+  hotelId: string;
+  roomId: string;
+  from: GuideSeat | null;
+}
+
+export async function takeOrganizerOut(assignmentId: string): Promise<void> {
+  await roomOrganizerAssignmentService.removeOrganizer(assignmentId);
+}
+
+/** As `moveGuide`: the room in the other hotel of the stay is freed here. */
+export async function moveOrganizer({ userId, hotelId, roomId, from }: OrganizerMove) {
+  await roomOrganizerAssignmentService.assignOrganizer({
+    room_availability_id: roomId,
+    user_id: userId,
+    move: true,
+  });
+  if (from && from.hotelId !== hotelId) {
+    await roomOrganizerAssignmentService.removeOrganizer(from.assignmentId);
+  }
 }
 
 /** The database frees only a room of the same hotel, so the one in the other hotel goes here. */

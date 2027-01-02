@@ -36,6 +36,8 @@ export interface StayColumnProps {
   searchQuery: string;
   onReport: (hotelId: string, data: ColumnData) => void;
   onOtherHotel: (hotelId: string) => void;
+  /** Card #869: opens "Medewerker toevoegen" for a hotel. */
+  onAddStaff: (hotelId: string) => void;
 }
 
 /** A pilgrim in this hotel who booked another one, on purpose or not. */
@@ -144,10 +146,12 @@ interface ColumnActionsProps {
   run: TripRoomRun;
   /** Absent for a city with one hotel: there is no other hotel to take somebody from. */
   onOtherHotel?: () => void;
+  onAddStaff: () => void;
 }
 
-function ColumnActions({ column, run, onOtherHotel }: ColumnActionsProps) {
+function ColumnActions({ column, run, onOtherHotel, onAddStaff }: ColumnActionsProps) {
   const translate = useTranslations('trips.rooms.stay');
+  const translateStaff = useTranslations('trips.rooms.stay.staffDialog');
   const commonStatus = useTranslations('common.status');
   const busy = run.step.kind === 'loading';
   return (
@@ -170,6 +174,13 @@ function ColumnActions({ column, run, onOtherHotel }: ColumnActionsProps) {
           {translate('otherHotel')}
         </button>
       )}
+      <button
+        type="button"
+        onClick={onAddStaff}
+        className="rounded-lg border border-yellow-500 px-4 py-2 text-yellow-600 hover:bg-yellow-50"
+      >
+        {translateStaff('add')}
+      </button>
     </div>
   );
 }
@@ -189,6 +200,7 @@ function ColumnToolbar({ column, props }: ColumnPartProps) {
         <ColumnActions
           column={column}
           run={props.run}
+          onAddStaff={() => props.onAddStaff(props.hotel.id)}
           onOtherHotel={hasOtherHotel ? () => props.onOtherHotel(props.hotel.id) : undefined}
         />
       )}

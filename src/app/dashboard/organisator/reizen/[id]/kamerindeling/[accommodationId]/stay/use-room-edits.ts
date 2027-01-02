@@ -11,8 +11,11 @@ import {
   editorName,
   type GuideMove,
   moveGuide,
+  moveOrganizer,
+  type OrganizerMove,
   renameRoom,
   takeGuideOut,
+  takeOrganizerOut,
   takePilgrimOut,
 } from './room-edits';
 import { announceRoomChange, useInvalidateStay } from './use-stay-moves';
@@ -21,7 +24,14 @@ import type { MirrorMoves } from './use-mirror-moves';
 import type { RoomAvailability, User } from '@/lib/types';
 import type { RoomCountMode } from '@/lib/utils/room-count-mode';
 
-type ErrorKey = 'renameRoom' | 'removeRoom' | 'removePilgrim' | 'addGuide' | 'removeGuide';
+type ErrorKey =
+  | 'renameRoom'
+  | 'removeRoom'
+  | 'removePilgrim'
+  | 'addGuide'
+  | 'removeGuide'
+  | 'addStaff'
+  | 'removeStaff';
 
 interface EditRequest {
   hotelId: string;
@@ -109,6 +119,10 @@ export function useRoomEdits({ tripId, user, mirror, roomCountMode }: RoomEditsI
       run({ hotelId, errorKey: 'removeGuide', write: () => takeGuideOut(assignmentId) }),
     moveGuide: (move: GuideMove) =>
       run({ hotelId: move.hotelId, errorKey: 'addGuide', write: () => moveGuide(move) }),
+    removeOrganizer: (hotelId: string, assignmentId: string) =>
+      run({ hotelId, errorKey: 'removeStaff', write: () => takeOrganizerOut(assignmentId) }),
+    moveOrganizer: (move: OrganizerMove) =>
+      run({ hotelId: move.hotelId, errorKey: 'addStaff', write: () => moveOrganizer(move) }),
     renameRoom: (hotelId: string, roomId: string, name: string) =>
       run({ hotelId, errorKey: 'renameRoom', write: () => renameRoom(roomId, name) }),
     deleteRoom: (hotelId: string, room: RoomAvailability) =>

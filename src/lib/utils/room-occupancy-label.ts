@@ -28,11 +28,12 @@ export function countRoomGuides(room: Pick<RoomAvailability, 'guide_assignments'
   return (room.guide_assignments ?? []).length;
 }
 
-/** Beds taken in a room: the bed-taking pilgrims plus the guides (each guide takes a bed). */
+/** Beds taken in a room: the bed-taking pilgrims, and each guide and app organizer. */
 export function countBedsTaken(
-  room: Pick<RoomAvailability, 'assignments' | 'guide_assignments'>,
+  room: Pick<RoomAvailability, 'assignments' | 'guide_assignments' | 'organizer_assignments'>,
 ): number {
-  return countBedOccupants(room.assignments ?? []) + countRoomGuides(room);
+  const organizers = (room.organizer_assignments ?? []).length;
+  return countBedOccupants(room.assignments ?? []) + countRoomGuides(room) + organizers;
 }
 
 /**

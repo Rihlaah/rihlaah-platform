@@ -300,6 +300,12 @@ export const DASHBOARD_LOOKUPS: Lookup[] = [
   ),
   lookup(`${D}/reizen/page.tsx`, 'translateStatus(status)', TRIP_STATUSES, 'trips.status'),
   lookup(
+    `${D}/reizen/[id]/kamerindeling/[accommodationId]/stay/staff-room-dialog.tsx`,
+    'translate(key)',
+    ['withRoom', 'withRoomElsewhere'],
+    'trips.rooms.stay.staffDialog',
+  ),
+  lookup(
     `${NEW_TRIP}/WizardStepper.tsx`,
     'translate(`steps.${step}`)',
     under('steps.', valuesOf(NEW_TRIP_STEPS, 'WIZARD_STEPS')),
