@@ -63,6 +63,9 @@ vi.mock('@/lib/supabase/admin', () => ({
 
 const { getRoomOccupancyForTrip } = await import('@/lib/services/trip/trip-room-occupancy-service');
 
+/** room_assignments, room_guide_assignments and room_organizer_assignments. */
+const PLACEMENT_TABLES = 3;
+
 async function occupancyOfFirstRoom() {
   const accommodations = await getRoomOccupancyForTrip(TRIP_ID);
   const [accommodation] = accommodations ?? [];
@@ -122,7 +125,7 @@ describe('getRoomOccupancyForTrip', () => {
     const roomScopedReads = inMock.mock.calls.filter(
       ([column]) => column === 'room_availability_id',
     );
-    expect(roomScopedReads).toHaveLength(3);
+    expect(roomScopedReads).toHaveLength(PLACEMENT_TABLES);
     expect(roomScopedReads.every(([, ids]) => ids.join() === 'room-1')).toBe(true);
   });
 });
