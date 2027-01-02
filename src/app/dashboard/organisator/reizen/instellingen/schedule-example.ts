@@ -10,14 +10,30 @@ const RETURN_FLIGHT_TIME = '08:00';
 
 export type ExampleTransport = 'bus' | 'train';
 
+type ExampleHeading = 'arrival' | 'between' | 'return';
+
+type ExampleLabel =
+  | 'landing'
+  | 'busToHotel'
+  | 'checkIn'
+  | 'checkInNightBefore'
+  | 'checkOutMedina'
+  | 'busToMecca'
+  | 'busToStation'
+  | 'trainToMecca'
+  | 'checkInMecca'
+  | 'checkOutMecca'
+  | 'busToAirport'
+  | 'flightHome';
+
 export interface ExampleLine {
   time: string;
   /** Key under `trips.settings.defaults.preview`. */
-  label: string;
+  label: ExampleLabel;
 }
 
 export interface ExampleSection {
-  heading: 'arrival' | 'between' | 'return';
+  heading: ExampleHeading;
   lines: ExampleLine[];
 }
 

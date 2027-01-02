@@ -5,8 +5,10 @@ import { useTranslations } from 'next-intl';
 
 import SettingRow from './SettingRow';
 
+type ClockField = 'firstNightCutoff' | 'intercityDepartureTime';
+
 interface ClockRowProps {
-  field: 'firstNightCutoff' | 'intercityDepartureTime';
+  field: ClockField;
   value: string;
   disabled: boolean;
   onChange: (value: string) => void;

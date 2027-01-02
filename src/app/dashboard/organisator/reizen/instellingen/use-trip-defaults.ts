@@ -11,6 +11,8 @@ import { useTripSettings, useUpdateTripSettings } from '@/hooks/queries/useSetti
 
 import { type SettingsDraft, settingsDraftOf, settingsUpdateOf } from './settings-draft';
 
+type SaveErrorKey = 'saveError' | 'paymentReminderInvalid';
+
 export type SaveState = { kind: 'saved' } | { kind: 'error'; message: string } | null;
 
 /** The organization's settings, the edited copy of them and the save. */
@@ -30,8 +32,7 @@ export function useTripDefaults(organizationId: string) {
     }
   };
 
-  const fail = (key: 'saveError' | 'paymentReminderInvalid') =>
-    setSaveState({ kind: 'error', message: translate(key) });
+  const fail = (key: SaveErrorKey) => setSaveState({ kind: 'error', message: translate(key) });
 
   const save = async () => {
     const values = row && draft ? settingsUpdateOf(draft, row) : null;
