@@ -16,6 +16,8 @@ interface TripSummaryCardProps {
   mode: RoomCountMode;
 }
 
+const NO_BREAK_SPACE = '\u00a0';
+
 /** "1p € 2.450, 2p € 1.950": whole euros without decimals, as the organizer typed them. */
 function usePriceLine({ trip }: TripSummaryCardProps): string {
   const translate = useTranslations('trips.create.schedule');
@@ -31,7 +33,8 @@ function usePriceLine({ trip }: TripSummaryCardProps): string {
       minimumFractionDigits: Number.isInteger(price) ? 0 : 2,
     });
     const isolated = isolateLeftToRight(amount, locale);
-    return [translate('priceShort', { places: offer.places, price: isolated })];
+    const text = translate('priceShort', { places: offer.places, price: isolated });
+    return [text.replaceAll(' ', NO_BREAK_SPACE)];
   });
   return prices.length > 0 ? joinNames(prices, locale) : translate('noPrices');
 }
@@ -51,7 +54,7 @@ export function TripSummaryCard(props: TripSummaryCardProps) {
   const roomCountLine = useRoomCountLine(props);
   const stays = trip.cities.map((stay) =>
     translate('stay', {
-      city: stay.city,
+      city: isolateLeftToRight(stay.city, locale),
       nights: translateStays('nightCount', { count: stay.nights }),
     }),
   );

@@ -196,6 +196,24 @@ describe('trip type sent on creation (card #766)', () => {
   });
 });
 
+describe('prices of the room types (card #853)', () => {
+  const PRICE = { name: /^Prijs per persoon/ };
+
+  it.each([
+    ['umrah', 4],
+    ['hajj', 0],
+  ] as const)('asks them for an %s trip: %i', async (tripType, count) => {
+    mocks.hajjEnabled.value = true;
+    mocks.draft.value = completeDraft(tripType);
+    const user = await goToStays();
+
+    await user.click(screen.getByRole('button', { name: NEXT_STEPS[1] }));
+
+    expect(screen.getAllByRole('checkbox')).toHaveLength(4);
+    expect(screen.queryAllByRole('textbox', PRICE)).toHaveLength(count);
+  });
+});
+
 // Card #766: an upgrade hotel is a paid booking extra, so the wizard offers none for a Hajj trip.
 const ADD_UPGRADE = '+ Upgradehotel';
 

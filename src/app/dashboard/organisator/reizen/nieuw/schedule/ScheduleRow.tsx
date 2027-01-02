@@ -27,7 +27,7 @@ export function ScheduleRow({ row, onChangeTime }: ScheduleRowProps) {
     }
   };
   return (
-    <li className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 text-gray-900">
+    <li className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 py-1.5 text-gray-900 sm:py-0">
       {isEditing ? (
         <TimeEditor
           what={what}

@@ -68,7 +68,7 @@ export function CityCard({ trip, index, update }: CityCardProps) {
     <WizardCard label={name}>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className={CARD_TITLE}>{name}</h2>
-        <StayPeriod stay={stay} />
+        <StayPeriod stay={stay} isFirst={index === 0} />
       </div>
       <div className="grid items-start gap-4 md:grid-cols-[17fr_30fr_11.4fr]">
         <HotelFields trip={trip} index={index} update={update} />

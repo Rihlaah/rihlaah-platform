@@ -35,7 +35,7 @@ export function WizardStepper({ current }: { current: WizardStep }) {
   const translate = useTranslations('trips.create');
   const currentIndex = WIZARD_STEPS.indexOf(current);
   return (
-    <ol aria-label={translate('progress')} className="mb-6 grid grid-cols-4 gap-2">
+    <ol aria-label={translate('progress')} className="mb-6 flex gap-2 sm:grid sm:grid-cols-4">
       {WIZARD_STEPS.map((step, index) => {
         const isCurrent = index === currentIndex;
         const isDone = index < currentIndex;
@@ -45,7 +45,7 @@ export function WizardStepper({ current }: { current: WizardStep }) {
             key={step}
             aria-current={isCurrent ? 'step' : undefined}
             aria-label={isDone ? translate('stepDone', { step: name }) : name}
-            className={`flex items-center gap-2.5 border-b-3 pb-2.5 sm:ps-3.5 ${isCurrent ? 'border-yellow-400' : 'border-gray-200'}`}
+            className={`flex items-center gap-2.5 border-b-3 pb-2.5 sm:ps-3.5 ${isCurrent ? 'flex-auto border-yellow-400' : 'w-12 border-gray-200 sm:w-auto'}`}
           >
             <StepNumber number={index + 1} isReached={index <= currentIndex} isDone={isDone} />
             <span className={nameClass(isCurrent, isDone)}>{name}</span>

@@ -35,9 +35,9 @@ export function ScheduleStep({ wizard, canEdit }: ScheduleStepProps) {
         {scheduleDaysOf(trip).map(({ date, rows }) => (
           <div
             key={date}
-            className="grid gap-2 border-t border-gray-200 py-6 sm:grid-cols-[11rem_1fr]"
+            className="grid gap-2 border-t border-gray-200 py-4.5 sm:grid-cols-[11rem_1fr]"
           >
-            <h3 className="font-bold text-gray-900 sm:pt-1.5">{dayLabel(date)}</h3>
+            <h3 className="font-bold text-gray-900 sm:pt-3">{dayLabel(date)}</h3>
             <ul>
               {rows.map((row, index) => (
                 <ScheduleRow

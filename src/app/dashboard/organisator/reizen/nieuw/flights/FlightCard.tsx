@@ -48,7 +48,7 @@ export function FlightCard({ card, isOpen, onToggle }: FlightCardProps) {
   const isolate = useLeftToRight();
   const { segment } = card;
   return (
-    <div className="grid items-center gap-3 sm:grid-cols-[3fr_5.5fr_6.5fr_auto]">
+    <div className="grid items-center gap-3 sm:grid-cols-[3fr_5.5fr_6.5fr_6.5rem]">
       <div>
         <p className="font-bold text-gray-900">{isolate(segment.flight_number)}</p>
         <p className="text-sm text-gray-600">{segment.airline}</p>
@@ -72,7 +72,7 @@ export function FlightCard({ card, isOpen, onToggle }: FlightCardProps) {
         onClick={onToggle}
         aria-expanded={isOpen}
         aria-label={isOpen ? undefined : translate('editFlight', { number: segment.flight_number })}
-        className={`justify-self-start sm:me-3 ${LINK_BUTTON}`}
+        className={`justify-self-start sm:me-3 sm:justify-self-end ${LINK_BUTTON}`}
       >
         {isOpen ? translate('close') : translate('edit')}
       </button>

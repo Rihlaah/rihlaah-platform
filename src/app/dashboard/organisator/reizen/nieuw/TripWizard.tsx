@@ -78,7 +78,7 @@ function WizardHeading({ isDraftSaved }: { isDraftSaved: boolean }) {
   const translate = useTranslations('trips.create');
   return (
     <div className="mb-8 flex flex-wrap items-baseline justify-between gap-2">
-      <h1 className="text-3xl font-bold text-gray-900">{translate('title')}</h1>
+      <h1 className="text-[28px] leading-9 font-bold text-gray-900">{translate('title')}</h1>
       {isDraftSaved && <p className="text-sm text-gray-600">{translate('draftSaved')}</p>}
     </div>
   );
