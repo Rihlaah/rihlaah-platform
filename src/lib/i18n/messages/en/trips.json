@@ -1280,6 +1280,9 @@
         "badge": "Guide",
         "removeLabel": "Remove {name} from the room",
         "unknownName": "Guide"
+      },
+      "staff": {
+        "badge": "Staff"
       }
     },
     "mirror": {

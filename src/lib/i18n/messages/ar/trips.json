@@ -1280,6 +1280,9 @@
         "badge": "مرشد",
         "removeLabel": "إزالة {name} من الغرفة",
         "unknownName": "مرشد"
+      },
+      "staff": {
+        "badge": "موظف"
       }
     },
     "mirror": {

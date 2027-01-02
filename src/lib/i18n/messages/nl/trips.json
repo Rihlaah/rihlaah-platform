@@ -1280,6 +1280,9 @@
         "badge": "Begeleider",
         "removeLabel": "{name} uit kamer verwijderen",
         "unknownName": "Begeleider"
+      },
+      "staff": {
+        "badge": "Medewerker"
       }
     },
     "mirror": {

@@ -11,6 +11,7 @@ import {
   personTypeSingularName,
 } from '@/lib/utils/room-occupancy-label';
 import GuideBadge from '@/components/organizer/room-guides/GuideBadge';
+import StaffBadge from '@/components/organizer/room-guides/StaffBadge';
 
 import { useOccupancyPersonTypes } from '../use-occupancy-person-types';
 import BookingLinkBadge from './booking-links';
@@ -77,6 +78,7 @@ function PilgrimRow({ assignment, card }: { assignment: RoomAssignment; card: St
       }
     >
       <bdi data-ph-mask>{name}</bdi>
+      {assignment.pilgrim?.is_staff && <StaffBadge />}
       {typeName && <span> · {typeName.toLowerCase()}</span>}
       {card.isBookedElsewhere(pilgrimId) && (
         <span className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">

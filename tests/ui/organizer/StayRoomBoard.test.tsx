@@ -325,6 +325,21 @@ describe('both hotels of a stay', () => {
   });
 });
 
+describe('staff pilgrims (#869)', () => {
+  it('carry "Medewerker" in a room and under "Niet geplaatst"', () => {
+    const inRoom = { ...ADAM, is_staff: true };
+    const unplaced = { ...BILAL, is_staff: true };
+    mocks.states.voco = hotelState('voco', [room('v412', '412', [inRoom, FATIMA])], [unplaced]);
+    renderPage();
+
+    const voco = column('VOCO');
+    expect(voco.getAllByText('Medewerker')).toHaveLength(2);
+    expect(voco.getByText('Bilal Aydin').parentElement).toHaveTextContent('Medewerker');
+    expect(voco.getByText('Fatima el Amrani').parentElement).not.toHaveTextContent('Medewerker');
+    expect(column('The Address').queryByText('Medewerker')).not.toBeInTheDocument();
+  });
+});
+
 describe('moving a pilgrim', () => {
   it('places without a question in the booked hotel', async () => {
     renderPage();

@@ -13,7 +13,8 @@ const ASSIGNMENT_DASHBOARD_QUERY = `
     last_name,
     email,
     mobile,
-    profile_photo_url
+    profile_photo_url,
+    is_staff
   )
 `;
 
