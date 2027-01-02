@@ -60,7 +60,12 @@ function useSavedDraft(owner: DraftOwner, { view, data, progress }: WizardState)
   const [isFinished, setIsFinished] = useState(false);
   const { userId, organizationId } = owner;
   useEffect(() => {
-    if (view === 'start' || isFinished || isUntouched(data)) {
+    if (view === 'start' || isFinished) {
+      return;
+    }
+    // A fresh start replaces the earlier draft.
+    if (isUntouched(data)) {
+      removeTripDraft({ userId, organizationId });
       return;
     }
     saveTripDraft({ userId, organizationId }, { data, step: view, progress });
