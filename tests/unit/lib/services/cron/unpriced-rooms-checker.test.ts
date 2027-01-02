@@ -11,6 +11,8 @@ vi.mock('@/lib/services/alerts/raise-org-alert', async (importOriginal) => ({
 
 const db = vi.hoisted(() => ({
   unpriced: [] as unknown[],
+  unpricedWithoutRooms: [] as unknown[],
+  withoutRoomsError: null as { code?: string; message: string } | null,
   priced: [] as { trip_accommodations: { trip_id: string } }[],
   openAlerts: [] as { message: string }[],
   pricedError: null as { message: string } | null,
@@ -21,12 +23,18 @@ vi.mock('@/lib/supabase/admin', () => {
   const answer = (data: unknown, error: unknown = null) => Promise.resolve({ data, error });
   const roomQuery = () => {
     let tripIds: string[] = [];
+    let fromBookings = false;
     const chain = {
       select: () => chain,
       gt: () => chain,
       order: () => chain,
-      // The unpriced rooms read ends here.
-      or: () => answer(db.unpriced),
+      eq: (column: string) => {
+        fromBookings ||= column === 'trip_accommodations.trips.room_count_mode';
+        return chain;
+      },
+      // The unpriced rooms reads end here.
+      or: () =>
+        fromBookings ? answer(db.unpricedWithoutRooms, db.withoutRoomsError) : answer(db.unpriced),
       in: (_column: string, ids: string[]) => {
         tripIds = ids;
         db.pricedTripIdReads.push(ids);
@@ -68,6 +76,7 @@ const TRIPS_IN_LAST_READ = 50;
 
 const unpricedRoom = (roomType: string, tripId = trip.id) => ({
   room_type: roomType,
+  count: 1,
   price_per_person: null,
   trip_accommodations: { trip_id: tripId, upgrade_of_id: null, trips: { ...trip, id: tripId } },
 });
@@ -80,7 +89,14 @@ const pricedRoom = (roomType: string, tripId = trip.id) => ({
 
 beforeEach(() => {
   raiseOrgAlert.mockReset().mockResolvedValue('created');
-  Object.assign(db, { unpriced: [], priced: [], openAlerts: [], pricedError: null });
+  Object.assign(db, {
+    unpriced: [],
+    unpricedWithoutRooms: [],
+    withoutRoomsError: null,
+    priced: [],
+    openAlerts: [],
+    pricedError: null,
+  });
   db.pricedTripIdReads = [];
 });
 
@@ -164,5 +180,42 @@ describe('checkUnpricedRooms across the hotels of a trip (card #871)', () => {
 
     expect(raiseOrgAlert).not.toHaveBeenCalled();
     expect(result).toMatchObject({ success: false, notificationsCreated: 0 });
+  });
+});
+
+describe('checkUnpricedRooms while the bookings decide the rooms (card #853)', () => {
+  const withoutRooms = { ...unpricedRoom('2-persoons'), count: 0 };
+
+  it('also warns about a room type that has no rooms yet', async () => {
+    db.unpricedWithoutRooms = [withoutRooms];
+
+    await checkUnpricedRooms();
+
+    expect(raiseOrgAlert).toHaveBeenCalledTimes(1);
+    expect(raiseOrgAlert.mock.calls[0][1].message).toBe(
+      "Let op: Kamertype '2-persoons' bij reis 'Umrah' heeft geen prijs. Kamertype wordt nu niet getoond op boekingpagina.",
+    );
+  });
+
+  it('raises nothing once another standard hotel has the price', async () => {
+    db.unpricedWithoutRooms = [withoutRooms];
+    db.priced = [pricedRoom('2-persoons')];
+
+    await checkUnpricedRooms();
+
+    expect(raiseOrgAlert).not.toHaveBeenCalled();
+  });
+
+  it('keeps checking the other trips while the column does not exist yet', async () => {
+    db.unpriced = [unpricedRoom('2-persoons')];
+    db.withoutRoomsError = { code: '42703', message: 'column does not exist' };
+
+    expect(await checkUnpricedRooms()).toMatchObject({ success: true, notificationsCreated: 1 });
+  });
+
+  it('fails when the room types cannot be read', async () => {
+    db.withoutRoomsError = { code: '57014', message: 'timeout' };
+
+    expect(await checkUnpricedRooms()).toMatchObject({ success: false });
   });
 });

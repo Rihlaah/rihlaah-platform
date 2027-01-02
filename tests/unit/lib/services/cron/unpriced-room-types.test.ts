@@ -27,6 +27,7 @@ const unpriced = (
   { upgradeOf, price = null }: HotelOptions = {},
 ): UnpricedRoomRecord => ({
   room_type: roomType,
+  count: 1,
   price_per_person: price,
   trip_accommodations: { trip_id: trips.id, upgrade_of_id: upgradeOf ?? null, trips },
 });
