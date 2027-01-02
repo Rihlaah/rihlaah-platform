@@ -20,14 +20,14 @@ import type { AuthenticatedUser } from '@/lib/services/trip/trip-auth-guard';
 import type { AddOrganizerInput } from '@/lib/validations/account.schema';
 
 /**
- * Card #587: "add organizer" on Mijn organisatie, server side. The route has
+ * Card #587: "add organizer", server side. The route has
  * authorized the actor for `input.organization_id`. The login comes from
  * provision-account, the users row is written with the service client, and
  * the outcome never tells the caller whether the address had a login.
  */
 
 const MOBILE_ORGANIZER_MESSAGE =
-  'Deze persoon is al mobiele organisator van je organisatie. Verwijder eerst die rol en voeg de persoon daarna toe als organisator.';
+  'Deze persoon is al Organisator (app) van je organisatie. Verwijder eerst die rol en voeg de persoon daarna toe als organisator.';
 
 const DUPLICATE_ORGANIZER_MESSAGE =
   'Er bestaat al een organisator met dit e-mailadres. Update het profiel van de huidige organisator, of gebruik een nieuw e-mailadres.';

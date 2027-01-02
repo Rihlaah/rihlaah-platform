@@ -18,7 +18,7 @@ import { guideToCompanionSchema } from '@/lib/validations/account.schema';
 
 import type { NextRequest } from 'next/server';
 
-// Card #869: "Medereiziger maken" on the page of a guide.
+// Card #869: "Omzetten naar Reismedewerker" on the page of a guide.
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;

@@ -5,7 +5,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { deleteStorageFiles, extractStoragePath } from '../storage/storage-path-extractor';
 import { GuideIsLeadGuideError, GuideNotFoundError } from './guide-manage-service';
 
-// Card #869: a guide becomes a travel companion ("Medereiziger"). The database does it in one
+// Card #869: a guide becomes a travel companion ("Reismedewerker"). The database does it in one
 // step (rpc_guide_to_staff_pilgrim); only the document files are moved here, because pilgrim
 // documents are read from another bucket.
 
