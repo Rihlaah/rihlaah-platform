@@ -29,7 +29,7 @@ const TRIP_TRANSPORT_DASHBOARD_COLUMNS =
   'id, trip_id, route_name, transport_type, transport_date, transport_time, time_zone';
 
 const TRIP_PILGRIM_DASHBOARD_COLUMNS =
-  '*, pilgrim:pilgrims(id, first_name, last_name, email, mobile, profile_photo_url)';
+  '*, pilgrim:pilgrims(id, first_name, last_name, email, mobile, profile_photo_url, is_staff)';
 
 type DashboardClient = SupabaseClient;
 

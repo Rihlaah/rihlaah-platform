@@ -172,7 +172,7 @@ describe('adding a pilgrim on the trip page', () => {
     await addPilgrim();
     fireEvent.click(screen.getByRole('button', { name: 'Terug' }));
 
-    expect(await screen.findByText(/Amina Idrissi/)).toHaveTextContent('Medewerker');
-    expect(screen.getByText(/Yassin Bakkali/)).not.toHaveTextContent('Medewerker');
+    expect(await screen.findByText(/Amina Idrissi/)).toHaveTextContent('Reismedewerker');
+    expect(screen.getByText(/Yassin Bakkali/)).not.toHaveTextContent('Reismedewerker');
   });
 });

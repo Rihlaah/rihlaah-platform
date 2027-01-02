@@ -30,6 +30,20 @@ describe('TripPilgrimBookingCell', () => {
     expect(screen.getByText('zonder boeking')).toHaveClass('text-gray-500');
   });
 
+  it('names a staff pilgrim without a booking "Reismedewerker" (#869)', () => {
+    render(<TripPilgrimBookingCell pilgrim={{ ...UNBOOKED, is_staff: true }} />, { wrapper });
+
+    expect(screen.getByText('Reismedewerker')).toBeInTheDocument();
+    expect(screen.queryByText('zonder boeking')).not.toBeInTheDocument();
+  });
+
+  it('keeps the booking link of a staff pilgrim with a booking (#869)', () => {
+    render(<TripPilgrimBookingCell pilgrim={{ ...BOOKED, is_staff: true }} />, { wrapper });
+
+    expect(screen.getByRole('link', { name: 'RIH-1001' })).toBeInTheDocument();
+    expect(screen.queryByText('Reismedewerker')).not.toBeInTheDocument();
+  });
+
   it('links to the booking for a booked pilgrim', () => {
     render(<TripPilgrimBookingCell pilgrim={BOOKED} />, { wrapper });
 

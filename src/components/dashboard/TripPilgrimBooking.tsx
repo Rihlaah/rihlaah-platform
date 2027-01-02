@@ -8,7 +8,7 @@ import type { PilgrimWithGroup } from '@/lib/types/pilgrim';
 
 type TripPilgrimBookingFields = Pick<
   PilgrimWithGroup,
-  'booking_pilgrim_id' | 'booking_number' | 'booking_id'
+  'booking_pilgrim_id' | 'booking_number' | 'booking_id' | 'is_staff'
 >;
 
 function bookingHref(bookingId: string): string {
@@ -30,11 +30,15 @@ function BookingLink({ pilgrim, label }: { pilgrim: TripPilgrimBookingFields; la
   );
 }
 
-/** Booking column: the booking a pilgrim is on the trip through, or a grey "zonder boeking". */
+/**
+ * Booking column: the booking a pilgrim is on the trip through. Without one, a grey
+ * "Reismedewerker" for staff and "zonder boeking" for anyone else.
+ */
 export function TripPilgrimBookingCell({ pilgrim }: { pilgrim: TripPilgrimBookingFields }) {
   const translate = useTranslations('trips.detail.pilgrims');
   if (!pilgrim.booking_pilgrim_id) {
-    return <span className="text-gray-500">{translate('withoutBooking')}</span>;
+    const label = pilgrim.is_staff ? translate('travelStaff') : translate('withoutBooking');
+    return <span className="text-gray-500">{label}</span>;
   }
   return (
     <BookingLink pilgrim={pilgrim} label={pilgrim.booking_number ?? translate('bookingFallback')} />

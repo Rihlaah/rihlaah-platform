@@ -697,7 +697,8 @@
       "bookingFallback": "Boeking",
       "bookedTooltip": "Het is niet mogelijk de pelgrim van deze reis te verwijderen, omdat de pelgrim in een bevestigde boeking zit. Wijzig in plaats daarvan de boeking van de pelgrim.",
       "remove": "Verwijder",
-      "removing": "Verwijderen..."
+      "removing": "Verwijderen...",
+      "travelStaff": "Reismedewerker"
     },
     "groups": {
       "creating": "Aanmaken...",
@@ -777,7 +778,7 @@
         "allLinked": "Alle pelgrims zijn al gekoppeld aan een reis.",
         "searchByName": "Zoeken op naam...",
         "noAccountPages": "De pelgrim is aan de reis toegevoegd. Er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
-        "staff": "Medewerker"
+        "staff": "Reismedewerker"
       },
       "refreshGroups": {
         "message": "Weet je zeker dat je alle groepen opnieuw wilt indelen? Alle bestaande groepen worden verwijderd en pelgrims worden opnieuw ingedeeld op basis van de huidige maximale groepsgrootte.",
