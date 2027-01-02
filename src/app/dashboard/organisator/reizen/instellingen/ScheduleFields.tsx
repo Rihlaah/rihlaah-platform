@@ -32,7 +32,7 @@ function useDurationRow({ draft, locked, disabled, onChange }: FieldsProps) {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="mb-6 min-w-0 last:mb-0">
-      <legend className="text-title mb-2 font-bold">{title}</legend>
+      <legend className="mb-2 font-bold text-gray-900">{title}</legend>
       {children}
     </fieldset>
   );

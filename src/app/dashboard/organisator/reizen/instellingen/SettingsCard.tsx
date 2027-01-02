@@ -15,7 +15,7 @@ export default function SettingsCard({ title, action, children }: SettingsCardPr
       className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-9"
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 id={titleId} className="text-title text-xl font-bold">
+        <h2 id={titleId} className="text-xl font-bold text-gray-900">
           {title}
         </h2>
         {action}

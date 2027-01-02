@@ -64,7 +64,7 @@ export default function SchedulePreview({ settings }: { settings: TripScheduleSe
       aria-labelledby={titleId}
       className="self-start rounded-2xl border border-yellow-200 bg-yellow-50 p-6"
     >
-      <h3 id={titleId} className="text-title text-lg font-bold">
+      <h3 id={titleId} className="text-lg font-bold text-gray-900">
         {translate('title')}
       </h3>
       <p className="text-sm text-gray-600">{translate('intro')}</p>

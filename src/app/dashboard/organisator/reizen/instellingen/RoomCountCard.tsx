@@ -46,7 +46,7 @@ export default function RoomCountCard({ value, disabled, onChange }: RoomCountCa
               aria-describedby={`${id}-${mode}-help`}
               className="sr-only"
             />
-            <span id={`${id}-${mode}`} className="text-title block font-bold">
+            <span id={`${id}-${mode}`} className="block font-bold text-gray-900">
               {translate(`rooms.${key}.label`)}
             </span>
             <span id={`${id}-${mode}-help`} className="block text-sm text-gray-600">

@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 
 import LoadErrorPanel from '@/components/dashboard/LoadErrorPanel';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
-import PageTitle from '@/components/layout/PageTitle';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
@@ -45,7 +44,10 @@ export default function TripDefaultSettingsPage() {
     <div className="min-h-screen bg-gray-50">
       <OrganizerHeader currentPage="reizen" />
       <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <PageTitle title={translate('title')} subtitle={translate('defaults.subtitle')} />
+        <h1 className="text-3xl font-bold tracking-tight break-words text-gray-900">
+          {translate('title')}
+        </h1>
+        <p className="mt-2 mb-8 text-lg text-gray-600">{translate('defaults.subtitle')}</p>
         {error ? (
           <LoadErrorPanel message={translate('loadError')} onRetry={() => void refetch()} />
         ) : (
