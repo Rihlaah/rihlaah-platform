@@ -10,7 +10,7 @@ interface NewMobileOrganizerPanelProps {
   listHref: string;
 }
 
-/** Card #870: "Mobiele organisator", with the form and rules of "Mijn organisatie" (card #817). */
+/** Card #870: "Organisator (app)" on "Nieuwe medewerker", with the rules of card #817. */
 export default function NewMobileOrganizerPanel({
   organizationId,
   listHref,
