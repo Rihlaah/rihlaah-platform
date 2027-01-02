@@ -840,7 +840,8 @@
         "saving": "Opslaan...",
         "saved": "Opgeslagen. De letters zijn bijgewerkt.",
         "saveFailed": "Opslaan is mislukt. Probeer het opnieuw."
-      }
+      },
+      "organizers": "Organisator (app)"
     }
   },
   "notes": {

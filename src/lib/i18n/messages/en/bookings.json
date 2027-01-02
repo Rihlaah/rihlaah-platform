@@ -840,7 +840,8 @@
         "saving": "Saving...",
         "saved": "Saved. The letters are updated.",
         "saveFailed": "Saving failed. Try again."
-      }
+      },
+      "organizers": "Organizer (app)"
     }
   },
   "notes": {

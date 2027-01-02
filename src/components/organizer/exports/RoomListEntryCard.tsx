@@ -22,10 +22,14 @@ function Stat({ label, value }: { label: string; value: number }) {
 function CheckStats({ check }: { check: RoomListCheck }) {
   const { translate } = useExportText();
   const guideCount = check.guide_count ?? 0;
+  const organizerCount = check.organizer_count ?? 0;
   return (
     <dl className="space-y-1 text-sm text-gray-800">
       <Stat label={translate('common.pilgrimCount')} value={check.pilgrim_count} />
       {guideCount > 0 && <Stat label={translate('roomList.guides')} value={guideCount} />}
+      {organizerCount > 0 && (
+        <Stat label={translate('roomList.organizers')} value={organizerCount} />
+      )}
       <Stat label={translate('roomList.dinner')} value={check.dinner_count} />
       <Stat label={translate('roomList.bedless')} value={check.bedless_count} />
     </dl>

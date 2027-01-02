@@ -30,7 +30,8 @@ interface SectionCard {
   card: RoomListCard;
 }
 
-const isPilgrim = (occupant: RoomListCardOccupant) => !occupant.is_guide;
+/** Guides and app organizers have no booking, so they can never be linked. */
+const isPilgrim = (occupant: RoomListCardOccupant) => !occupant.is_guide && !occupant.user_id;
 const hasBed = (occupant: RoomListCardOccupant) =>
   isPilgrim(occupant) && occupant.bedless_label === null;
 

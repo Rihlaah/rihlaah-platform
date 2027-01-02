@@ -33,6 +33,13 @@ const guide = person('gids', null, {
   booking_pilgrim_id: null,
 });
 
+const staff = person('medewerker', null, {
+  pilgrim_id: null,
+  user_id: 'u',
+  is_staff: true,
+  booking_pilgrim_id: null,
+});
+
 function card(
   roomId: string,
   letter: string | null,
@@ -50,7 +57,7 @@ describe('letterGroups', () => {
   it('lists the rooms of a letter with all pilgrims of the card, not the guide', () => {
     const groups = letterGroups(
       sections(
-        card('r1', 'A', [person('a', 'b1'), person('b', 'b1'), guide]),
+        card('r1', 'A', [person('a', 'b1'), person('b', 'b1'), guide, staff]),
         card('r2', 'A', [person('c', 'b2')]),
       ),
     );
