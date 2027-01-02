@@ -145,4 +145,13 @@ describe('findBestFitRoom', () => {
     const chosen = findBestFitRoom(unit, [a, b]);
     expect(chosen?.room_number).toBe('001');
   });
+
+  it('prefers a room of the hotel over an equally good spare room, whatever the number', () => {
+    const unit = singletonUnit();
+    const own = makeRoom({ capacity: 2, room_type: '2-persoons', room_number: '002' });
+    const spare = makeRoom({ capacity: 2, room_type: '2-persoons', room_number: '001' });
+    spare.is_spare = true;
+    expect(findBestFitRoom(unit, [spare, own])?.id).toBe(own.id);
+    expect(findBestFitRoom(unit, [own, spare])?.id).toBe(own.id);
+  });
 });
