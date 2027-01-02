@@ -5,12 +5,14 @@ import { flight, SAME_DAY_LANDING } from './wizard-fixtures';
 import type { FlightSegmentData } from '@/lib/types';
 
 import {
-  nextSegmentDate,
+  connectionDateOf,
+  layoverMinutes,
   withFollowingSegmentDates,
-} from '@/app/dashboard/organisator/reizen/nieuw/wizard-logistics';
+} from '@/app/dashboard/organisator/reizen/nieuw/domain/flight-journey';
 
 // Card #853: a connecting flight starts on the day the previous flight lands.
 
+const UNTIMED = { departure_time: '' };
 const OUTBOUND_DATE = '2027-01-10';
 const RETURN_DATE = '2027-01-20';
 
@@ -22,11 +24,11 @@ const NIGHT_FLIGHT = flight({
 
 describe('date of a newly added connecting flight', () => {
   it('takes the departure date after a day flight', () => {
-    expect(nextSegmentDate([SAME_DAY_LANDING], OUTBOUND_DATE)).toBe('2027-01-11');
+    expect(connectionDateOf(SAME_DAY_LANDING, UNTIMED, OUTBOUND_DATE)).toBe('2027-01-11');
   });
 
   it('takes the landing date after a night flight', () => {
-    expect(nextSegmentDate([NIGHT_FLIGHT], OUTBOUND_DATE)).toBe('2027-01-11');
+    expect(connectionDateOf(NIGHT_FLIGHT, UNTIMED, OUTBOUND_DATE)).toBe('2027-01-11');
   });
 
   it('follows the airport time zones where the clock times would mislead', () => {
@@ -37,26 +39,31 @@ describe('date of a newly added connecting flight', () => {
       arrival_time: '18:00',
       arrival_time_zone: 'Asia/Riyadh',
     });
-    expect(nextSegmentDate([fromFarWest], OUTBOUND_DATE)).toBe('2027-01-11');
+    expect(connectionDateOf(fromFarWest, UNTIMED, OUTBOUND_DATE)).toBe('2027-01-11');
   });
 
-  it('counts from the last of the previous flights', () => {
-    const later = { ...NIGHT_FLIGHT, flight_date: '2027-01-11' };
-    expect(nextSegmentDate([NIGHT_FLIGHT, later], OUTBOUND_DATE)).toBe('2027-01-12');
+  it('leaves the next day when its clock time has passed at the landing', () => {
+    const evening = flight({
+      flight_date: '2027-01-16',
+      departure_time: '15:40',
+      arrival_time: '23:25',
+    });
+    expect(connectionDateOf(evening, { departure_time: '01:40' }, OUTBOUND_DATE)).toBe(
+      '2027-01-17',
+    );
+    expect(connectionDateOf(evening, { departure_time: '23:55' }, OUTBOUND_DATE)).toBe(
+      '2027-01-16',
+    );
   });
 
   it('takes the departure date of a previous flight without times', () => {
     const untimed = flight({ flight_date: '2027-01-12' });
-    expect(nextSegmentDate([untimed], OUTBOUND_DATE)).toBe('2027-01-12');
+    expect(connectionDateOf(untimed, UNTIMED, OUTBOUND_DATE)).toBe('2027-01-12');
   });
 
   it('counts from the trip date for a previous flight without its own date', () => {
     const undated = { ...NIGHT_FLIGHT, flight_date: '' };
-    expect(nextSegmentDate([undated], RETURN_DATE)).toBe('2027-01-21');
-  });
-
-  it.each([OUTBOUND_DATE, RETURN_DATE])('takes the trip date %s without a flight', (tripDate) => {
-    expect(nextSegmentDate([], tripDate)).toBe(tripDate);
+    expect(connectionDateOf(undated, UNTIMED, RETURN_DATE)).toBe('2027-01-21');
   });
 });
 
@@ -134,5 +141,31 @@ describe('dates of the following connecting flights after an edit', () => {
     const journey = addedFirst('', '2027-01-20', '2027-01-20');
     const edited = edit(journey, { index: 0, patch: OVERNIGHT_TIMES }, RETURN_DATE);
     expect(datesOf(edited)).toEqual(['', '2027-01-21', '2027-01-21']);
+  });
+});
+
+describe('time between two flights', () => {
+  const toJeddah = flight({
+    flight_date: '2027-01-16',
+    departure_time: '15:40',
+    arrival_time: '23:25',
+    arrival_time_zone: 'Asia/Riyadh',
+  });
+  const onward = flight({ flight_date: '2027-01-17', departure_time: '01:40' });
+
+  it('counts over midnight', () => {
+    expect(layoverMinutes(toJeddah, onward, OUTBOUND_DATE)).toBe(135);
+  });
+
+  it('counts in the zones of the airports', () => {
+    const fromIstanbul = { ...onward, departure_time_zone: 'Asia/Dubai' };
+    expect(layoverMinutes(toJeddah, fromIstanbul, OUTBOUND_DATE)).toBe(75);
+  });
+
+  it.each([
+    ['a flight that leaves before the landing', { ...onward, flight_date: '2027-01-16' }],
+    ['a flight without a time', { ...onward, departure_time: '' }],
+  ])('is unknown for %s', (_case, next) => {
+    expect(layoverMinutes(toJeddah, next, OUTBOUND_DATE)).toBeNull();
   });
 });

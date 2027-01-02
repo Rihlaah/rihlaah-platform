@@ -1,20 +1,30 @@
 import { describe, expect, it } from 'vitest';
 
+import {
+  DEFAULT_TRIP_SCHEDULE_SETTINGS,
+  tripScheduleSettingsOf,
+} from '@/lib/utils/trip-schedule-settings';
+
 import { EARLY_RETURN, flight, SAME_DAY_LANDING, stay, wizard } from './wizard-fixtures';
 
-import type { TripCreationData } from '@/app/dashboard/organisator/reizen/nieuw/wizard-logistics';
+import type { TripCreationData } from '@/app/dashboard/organisator/reizen/nieuw/domain/wizard-data';
 
 import {
-  applyLogisticsToFormData,
   outboundLandingOf,
-} from '@/app/dashboard/organisator/reizen/nieuw/wizard-logistics';
+  plannedTrip,
+} from '@/app/dashboard/organisator/reizen/nieuw/domain/wizard-logistics';
 
 // Card #854: the night of arrival counts as the first hotel night.
 
 function staysFor(values: Partial<TripCreationData>, cutoff?: string) {
-  const result = applyLogisticsToFormData(wizard(values), cutoff);
+  const result = plannedTrip(
+    wizard(values),
+    tripScheduleSettingsOf({ first_night_cutoff_time: cutoff }),
+  );
   return { medina: result.cities[0], mekka: result.cities[1], transport: result.transport };
 }
+
+const plan = (data: TripCreationData) => plannedTrip(data, DEFAULT_TRIP_SCHEDULE_SETTINGS);
 
 const landingAt = (time: string) =>
   flight({ flight_date: '2027-01-11', departure_time: '00:30', arrival_time: time });
@@ -58,7 +68,7 @@ describe('first hotel night of the first city', () => {
 
 describe('first hotel night chosen by the organizer', () => {
   it('replaces the proposal, and every later date follows it', () => {
-    const { medina, mekka } = staysFor({ firstNightChoice: '2027-01-11' });
+    const { medina, mekka } = staysFor({ countNightBefore: false });
     expect(medina).toMatchObject({
       first_night_date: '2027-01-11',
       check_in_date: '2027-01-11',
@@ -68,14 +78,19 @@ describe('first hotel night chosen by the organizer', () => {
   });
 
   it('is kept when the flight changes', () => {
-    const chosen = applyLogisticsToFormData(wizard({ firstNightChoice: '2027-01-11' }));
-    const changed = applyLogisticsToFormData({ ...chosen, heenvlucht: [landingAt('03:00')] });
+    const chosen = plan(wizard({ countNightBefore: false }));
+    const changed = plan({ ...chosen, heenvlucht: [landingAt('03:00')] });
     expect(changed.cities[0]).toMatchObject({ first_night_date: '2027-01-11' });
   });
 
+  it('can count the night before a landing after the limit', () => {
+    const { medina } = staysFor({ countNightBefore: true, heenvlucht: [landingAt('14:00')] });
+    expect(medina).toMatchObject({ first_night_date: '2027-01-10', check_in_date: '2027-01-11' });
+  });
+
   it('gives way to the proposal once the choice is taken back', () => {
-    const chosen = applyLogisticsToFormData(wizard({ firstNightChoice: '2027-01-11' }));
-    const followed = applyLogisticsToFormData({ ...chosen, firstNightChoice: '' });
+    const chosen = plan(wizard({ countNightBefore: false }));
+    const followed = plan({ ...chosen, countNightBefore: undefined });
     expect(followed.cities[0]).toMatchObject({ first_night_date: '2027-01-10' });
   });
 });
@@ -103,9 +118,8 @@ describe('first hotel night of a later city', () => {
   });
 
   it('counts the entered nights from that date for a city in the middle', () => {
-    const result = applyLogisticsToFormData(
+    const result = plan(
       wizard({
-        city_count: 3,
         cities: [stay('Medina', 3), stay('Mekka', 3), stay('Taif', 2)],
         transportModes: [
           { mode: 'bus', busDepartureTime: '20:00' },

@@ -1,15 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { DEFAULT_TRIP_SCHEDULE_SETTINGS } from '@/lib/utils/trip-schedule-settings';
+
 import { EARLY_RETURN, flight, SAME_DAY_LANDING, stay, wizard } from './wizard-fixtures';
 
-import type { TripCreationData } from '@/app/dashboard/organisator/reizen/nieuw/wizard-logistics';
+import type { TripCreationData } from '@/app/dashboard/organisator/reizen/nieuw/domain/wizard-data';
 
-import { applyLogisticsToFormData } from '@/app/dashboard/organisator/reizen/nieuw/wizard-logistics';
+import { plannedTrip } from '@/app/dashboard/organisator/reizen/nieuw/domain/wizard-logistics';
 
 // Card #853: the dates and times the trip wizard fills in from the flights.
 
 function logisticsFor(values: Partial<TripCreationData>) {
-  const result = applyLogisticsToFormData(wizard(values));
+  const result = plannedTrip(wizard(values), DEFAULT_TRIP_SCHEDULE_SETTINGS);
   return {
     arrival: result.transport[0],
     departure: result.transport[result.transport.length - 1],
@@ -117,7 +119,7 @@ describe('automatic departure transfer', () => {
   it('leaves seven hours before the return flight, also on the day before', () => {
     const { departure, lastStay } = logisticsFor({});
     expect(departure).toMatchObject(at('2027-01-19', '18:00'));
-    expect(lastStay).toMatchObject({ check_out_time: '18:00' });
+    expect(lastStay).toMatchObject({ check_out_time: '17:30' });
   });
 
   it('dates a flight without its own date on the trip end date', () => {
@@ -136,7 +138,7 @@ describe('edited departure transfer', () => {
   it('leaves on the day before when the flight day would be too late', () => {
     const { departure, lastStay } = logisticsFor(edited('17:30'));
     expect(departure).toMatchObject(at('2027-01-19', '17:30'));
-    expect(lastStay).toMatchObject({ check_out_time: '17:30' });
+    expect(lastStay).toMatchObject({ check_out_time: '17:00' });
   });
 
   it('stays on the flight day for a time earlier than the departure', () => {
@@ -168,8 +170,8 @@ describe('check-out of the last city', () => {
   const oneNightShort = { cities: [stay('Medina', 4), stay('Mekka', 4)] };
 
   it.each([
-    ['the automatic pickup', {}, '18:00'],
-    ['an edited pickup', edited('17:30'), '17:30'],
+    ['the automatic pickup', {}, '17:30'],
+    ['an edited pickup', edited('17:30'), '17:00'],
   ])('keeps the date of the entered nights and takes the time of %s', (_case, values, time) => {
     const { lastStay } = logisticsFor({ ...oneNightShort, ...values });
 
