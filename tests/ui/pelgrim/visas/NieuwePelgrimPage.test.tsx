@@ -13,6 +13,7 @@ beforeAll(async () => {
 });
 
 const fetchMock = vi.fn();
+vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
 vi.mock('@/hooks/queries/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: { id: 'user-1', organization_id: 'org-1' }, isPending: false }),
 }));
