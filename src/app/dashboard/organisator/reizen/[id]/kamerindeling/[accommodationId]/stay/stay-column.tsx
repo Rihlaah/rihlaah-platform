@@ -201,9 +201,9 @@ function ColumnRooms({ column, props }: ColumnPartProps) {
   const { state } = column;
   const rooms = filterRoomsBySearch(state.roomAvailability, props.searchQuery);
   const noRoomsText = bookingsDecideRooms(state.trip?.room_count_mode)
-    ? 'emptyFromBookings'
-    : 'empty';
-  const emptyText = translate(state.roomAvailability.length === 0 ? noRoomsText : 'noMatches');
+    ? translate('emptyFromBookings')
+    : translate('empty');
+  const emptyText = state.roomAvailability.length === 0 ? noRoomsText : translate('noMatches');
   return (
     <div
       className={`grid content-start gap-3 ${props.hotels.length === 1 ? 'lg:grid-cols-2' : ''}`}
