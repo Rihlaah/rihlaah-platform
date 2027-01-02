@@ -309,7 +309,7 @@
     "noSubscription": "Geen actief abonnement gevonden. Neem contact op met uw accountmanager."
   },
   "settings": {
-    "title": "Standaard instellingen voor reizen",
+    "title": "Standaardinstellingen voor reizen",
     "loadError": "Er is een fout opgetreden bij het laden van de instellingen",
     "saveError": "Er is een fout opgetreden bij het opslaan van de instellingen",
     "paymentReminderInvalid": "Betaalherinnering: kies een geheel aantal dagen tussen 1 en 60.",
@@ -342,7 +342,103 @@
     "decrease": "{label} verlagen",
     "increase": "{label} verhogen",
     "firstNightCutoff": "Eerste hotelnacht bij landing vóór",
-    "firstNightCutoffHint": "Landt de heenreis vóór deze tijd, dan is de nacht ervoor de eerste hotelnacht. Dit is het voorstel voor nieuwe reizen en is per reis aan te passen."
+    "firstNightCutoffHint": "Landt de heenreis vóór deze tijd, dan is de nacht ervoor de eerste hotelnacht. Dit is het voorstel voor nieuwe reizen en is per reis aan te passen.",
+    "defaults": {
+      "subtitle": "Deze instellingen gelden voor nieuwe reizen. Bestaande reizen veranderen niet.",
+      "unavailable": "De tijden in het reisschema en het aantal kamers kun je nog niet aanpassen.",
+      "scheduleTitle": "Tijden in het reisschema",
+      "scheduleIntro": "Rihlaah vult hiermee het schema van een nieuwe reis in. Per reis kun je elke tijd nog aanpassen. Typ een duur als 1:30, of gebruik + en − voor stappen van een kwartier.",
+      "reset": "Terug naar Rihlaah-standaard",
+      "unit": "uur",
+      "durationInvalid": "Vul een duur in van 0:00 tot 24:00, bijvoorbeeld 1:30.",
+      "sections": {
+        "arrival": "Aankomst",
+        "checkOut": "Uitchecken, bij elk hotel",
+        "intercity": "Van stad naar stad",
+        "return": "Terugreis"
+      },
+      "fields": {
+        "arrivalTransferAfterLandingMinutes": {
+          "label": "Bus vertrekt na de landing",
+          "hint": "Tijd voor douane en bagage"
+        },
+        "checkInAfterTransferMinutes": {
+          "label": "Inchecken na vertrek van de bus",
+          "hint": "Rit naar het eerste hotel"
+        },
+        "firstNightCutoff": {
+          "label": "Nacht ervoor telt mee bij landing vóór",
+          "hint": "De groep heeft dan direct bij aankomst een kamer"
+        },
+        "checkOutBeforeDepartureMinutes": {
+          "label": "Uitchecken vóór vertrek van de bus",
+          "hint": "Ook bij vertrek midden in de nacht"
+        },
+        "intercityDepartureTime": {
+          "label": "Vertrektijd van de bus of trein",
+          "hint": "Voorstel, zodra je bus of trein kiest"
+        },
+        "busToCheckInMinutes": {
+          "label": "Met de bus: tot inchecken",
+          "hint": "Reistijd inclusief stops"
+        },
+        "trainStationTransferBeforeMinutes": {
+          "label": "Met de trein: bus naar het station",
+          "hint": "Zoveel eerder dan de trein"
+        },
+        "trainToHotelTransferMinutes": {
+          "label": "Met de trein: tot de bus naar het hotel",
+          "hint": "Treinreis en uitstappen"
+        },
+        "stationToCheckInMinutes": {
+          "label": "Met de trein: van station tot inchecken",
+          "hint": "Rit naar het hotel"
+        },
+        "airportTransferBeforeFlightMinutes": {
+          "label": "Bus naar de luchthaven",
+          "hint": "Zoveel eerder dan de vlucht"
+        }
+      },
+      "preview": {
+        "title": "Zo ziet dat eruit",
+        "intro": "Voorbeeldreis, past zich direct aan.",
+        "transport": "Vervoer in het voorbeeld",
+        "bus": "Bus",
+        "train": "Trein",
+        "arrival": "Aankomst",
+        "between": "Van Medina naar Mekka",
+        "return": "Terugreis",
+        "landing": "Landing in Medina",
+        "busToHotel": "Bus naar hotel",
+        "checkIn": "Inchecken",
+        "checkInNightBefore": "Inchecken, nacht ervoor telt mee",
+        "checkOutMedina": "Uitchecken in Medina",
+        "busToMecca": "Bus naar Mekka",
+        "busToStation": "Bus naar het station",
+        "trainToMecca": "Trein naar Mekka",
+        "checkInMecca": "Inchecken in Mekka",
+        "checkOutMecca": "Uitchecken in Mekka",
+        "busToAirport": "Bus naar luchthaven",
+        "flightHome": "Vlucht naar Amsterdam"
+      },
+      "roomsTitle": "Aantal kamers",
+      "roomsIntro": "Je kunt dit per reis wijzigen zolang er nog geen kamers zijn.",
+      "rooms": {
+        "fromBookings": {
+          "label": "Boekingen bepalen de kamers",
+          "help": "Rihlaah maakt de kamers aan zodra je automatisch indeelt."
+        },
+        "fixed": {
+          "label": "Ik geef vooraf aantallen op",
+          "help": "Je vult per kamertype in hoeveel kamers je hebt."
+        }
+      },
+      "generalTitle": "Groepen, app en berichten",
+      "paymentReminder": "Betaalherinnering, dagen voor vertrek",
+      "surveyDays": "Survey sturen, dagen na de reis",
+      "appStopDays": "App-toegang stopt, dagen na de reis",
+      "saved": "De instellingen zijn opgeslagen."
+    }
   },
   "detail": {
     "errors": {

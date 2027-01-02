@@ -342,7 +342,103 @@
     "decrease": "Decrease {label}",
     "increase": "Increase {label}",
     "firstNightCutoff": "First hotel night for a landing before",
-    "firstNightCutoffHint": "When the outbound journey lands before this time, the night before is the first hotel night. New trips propose this, and it can be changed per trip."
+    "firstNightCutoffHint": "When the outbound journey lands before this time, the night before is the first hotel night. New trips propose this, and it can be changed per trip.",
+    "defaults": {
+      "subtitle": "These settings apply to new trips. Existing trips do not change.",
+      "unavailable": "The times of the schedule and the number of rooms cannot be changed yet.",
+      "scheduleTitle": "Times in the trip schedule",
+      "scheduleIntro": "Rihlaah fills in the schedule of a new trip with these. You can still change every time per trip. Type a duration like 1:30, or use + and − for steps of a quarter of an hour.",
+      "reset": "Back to the Rihlaah defaults",
+      "unit": "h",
+      "durationInvalid": "Enter a duration from 0:00 to 24:00, for example 1:30.",
+      "sections": {
+        "arrival": "Arrival",
+        "checkOut": "Check-out, at every hotel",
+        "intercity": "From city to city",
+        "return": "Return journey"
+      },
+      "fields": {
+        "arrivalTransferAfterLandingMinutes": {
+          "label": "Bus leaves after the landing",
+          "hint": "Time for customs and baggage"
+        },
+        "checkInAfterTransferMinutes": {
+          "label": "Check-in after the bus leaves",
+          "hint": "Ride to the first hotel"
+        },
+        "firstNightCutoff": {
+          "label": "The night before counts for a landing before",
+          "hint": "The group then has a room on arrival"
+        },
+        "checkOutBeforeDepartureMinutes": {
+          "label": "Check-out before the bus leaves",
+          "hint": "Also when leaving in the middle of the night"
+        },
+        "intercityDepartureTime": {
+          "label": "Departure time of the bus or train",
+          "hint": "Proposed once you choose bus or train"
+        },
+        "busToCheckInMinutes": {
+          "label": "By bus: until check-in",
+          "hint": "Travel time including stops"
+        },
+        "trainStationTransferBeforeMinutes": {
+          "label": "By train: bus to the station",
+          "hint": "This long before the train"
+        },
+        "trainToHotelTransferMinutes": {
+          "label": "By train: until the bus to the hotel",
+          "hint": "Train ride and getting off"
+        },
+        "stationToCheckInMinutes": {
+          "label": "By train: from station to check-in",
+          "hint": "Ride to the hotel"
+        },
+        "airportTransferBeforeFlightMinutes": {
+          "label": "Bus to the airport",
+          "hint": "This long before the flight"
+        }
+      },
+      "preview": {
+        "title": "What that looks like",
+        "intro": "Example trip, updates as you go.",
+        "transport": "Transport in the example",
+        "bus": "Bus",
+        "train": "Train",
+        "arrival": "Arrival",
+        "between": "From Medina to Mecca",
+        "return": "Return journey",
+        "landing": "Landing in Medina",
+        "busToHotel": "Bus to hotel",
+        "checkIn": "Check-in",
+        "checkInNightBefore": "Check-in, the night before counts",
+        "checkOutMedina": "Check-out in Medina",
+        "busToMecca": "Bus to Mecca",
+        "busToStation": "Bus to the station",
+        "trainToMecca": "Train to Mecca",
+        "checkInMecca": "Check-in in Mecca",
+        "checkOutMecca": "Check-out in Mecca",
+        "busToAirport": "Bus to airport",
+        "flightHome": "Flight to Amsterdam"
+      },
+      "roomsTitle": "Number of rooms",
+      "roomsIntro": "You can change this per trip as long as there are no rooms yet.",
+      "rooms": {
+        "fromBookings": {
+          "label": "Bookings decide the rooms",
+          "help": "Rihlaah creates the rooms as soon as you assign automatically."
+        },
+        "fixed": {
+          "label": "I enter the numbers in advance",
+          "help": "You enter how many rooms you have of each room type."
+        }
+      },
+      "generalTitle": "Groups, app and messages",
+      "paymentReminder": "Payment reminder, days before departure",
+      "surveyDays": "Send survey, days after the trip",
+      "appStopDays": "App access ends, days after the trip",
+      "saved": "The settings have been saved."
+    }
   },
   "detail": {
     "errors": {
