@@ -1182,6 +1182,22 @@
         "roomOption": "Room {number} ({type}, {taken}/{places})",
         "none": "Nobody from another hotel can be placed here.",
         "next": "Continue"
+      },
+      "staffDialog": {
+        "add": "Add staff member",
+        "person": "Organizer (app)",
+        "choosePerson": "Choose an organizer (app)",
+        "room": "Room in {hotel}",
+        "chooseRoom": "Choose a room",
+        "withRoom": "{name} (room {number})",
+        "withRoomElsewhere": "{name} (room {number}, {hotel})",
+        "none": "There is no active organizer (app) yet.",
+        "noneLink": "Go to staff",
+        "noRooms": "No room has a free bed.",
+        "submit": "Add",
+        "move": "Move",
+        "loading": "Loading",
+        "loadFailed": "The staff could not be loaded."
       }
     },
     "page": {
@@ -1268,7 +1284,9 @@
       "removePilgrim": "Error removing the pilgrim",
       "addPilgrim": "Error adding the pilgrim",
       "addGuide": "Error adding the guide",
-      "removeGuide": "Error removing the guide"
+      "removeGuide": "Error removing the guide",
+      "addStaff": "The staff member could not be added",
+      "removeStaff": "The staff member could not be removed"
     },
     "edit": {
       "roomNamePlaceholder": "Room name",

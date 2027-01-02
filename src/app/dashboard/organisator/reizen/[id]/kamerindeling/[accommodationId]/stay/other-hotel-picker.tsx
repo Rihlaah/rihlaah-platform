@@ -6,47 +6,12 @@ import { useTranslations } from 'next-intl';
 import { otherHotelCandidates, type StayHotel } from '@/lib/services/room-assignment/stay-board';
 import { countBedsTaken } from '@/lib/utils/room-occupancy-label';
 
+import PickerField, { type PickerFieldProps } from './picker-field';
 import StayDialog from './stay-dialog';
 
 import type { Move } from './use-stay-moves';
 import type { UpgradeStay } from '@/lib/services/room-assignment/hotel-stays';
 import type { Pilgrim, RoomAvailability } from '@/lib/types';
-
-interface PickerFieldProps {
-  label: string;
-  placeholder: string;
-  value: string;
-  options: Array<{ value: string; label: string; disabled?: boolean }>;
-  onChange: (value: string) => void;
-  /** The options name people: hidden in session replays. */
-  isPersonal?: boolean;
-}
-
-function PickerField(props: PickerFieldProps) {
-  const { label, placeholder, value, options, onChange, isPersonal } = props;
-  return (
-    <label className="block">
-      <span className="mb-1 block font-medium">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-lg border border-gray-300 px-3 py-2"
-      >
-        <option value="">{placeholder}</option>
-        {options.map((option) => (
-          <option
-            key={option.value}
-            value={option.value}
-            disabled={option.disabled}
-            data-ph-mask={isPersonal || undefined}
-          >
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
 
 function useRoomOptions(rooms: RoomAvailability[], needsBed: boolean) {
   const translate = useTranslations('trips.rooms.stay.picker');

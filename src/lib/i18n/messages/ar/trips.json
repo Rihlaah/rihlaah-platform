@@ -1182,6 +1182,22 @@
         "roomOption": "غرفة {number} ({type}، {taken}/{places})",
         "none": "لا يوجد من فندق آخر من يمكن تسكينه هنا.",
         "next": "متابعة"
+      },
+      "staffDialog": {
+        "add": "إضافة موظف",
+        "person": "منظم (التطبيق)",
+        "choosePerson": "اختر منظما (التطبيق)",
+        "room": "الغرفة في {hotel}",
+        "chooseRoom": "اختر غرفة",
+        "withRoom": "{name} (الغرفة {number})",
+        "withRoomElsewhere": "{name} (الغرفة {number}، {hotel})",
+        "none": "لا يوجد منظم (التطبيق) نشط بعد.",
+        "noneLink": "الانتقال إلى الموظفين",
+        "noRooms": "لا توجد غرفة فيها سرير شاغر.",
+        "submit": "إضافة",
+        "move": "نقل",
+        "loading": "جار التحميل",
+        "loadFailed": "تعذر تحميل الموظفين."
       }
     },
     "page": {
@@ -1268,7 +1284,9 @@
       "removePilgrim": "خطأ في إزالة المسافر",
       "addPilgrim": "خطأ في إضافة المسافر",
       "addGuide": "خطأ في إضافة المرشد",
-      "removeGuide": "خطأ في إزالة المرشد"
+      "removeGuide": "خطأ في إزالة المرشد",
+      "addStaff": "خطأ أثناء إضافة الموظف",
+      "removeStaff": "خطأ أثناء إزالة الموظف"
     },
     "edit": {
       "roomNamePlaceholder": "اسم الغرفة",

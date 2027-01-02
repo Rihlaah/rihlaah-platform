@@ -16,6 +16,9 @@ import RoomManagementPage from '@/app/dashboard/organisator/reizen/[id]/kamerind
 
 const mocks = vi.hoisted(() => ({
   assignPilgrim: vi.fn(),
+  assignOrganizer: vi.fn(),
+  removeOrganizer: vi.fn(),
+  organizers: [] as unknown[],
   removePilgrim: vi.fn(),
   assignGuide: vi.fn(),
   removeGuide: vi.fn(),
@@ -37,7 +40,14 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
+vi.mock('@/hooks/queries/useMobileOrganizers', () => ({
+  useMobileOrganizers: () => ({ data: mocks.organizers, isPending: false, isError: false }),
+}));
 vi.mock('@/lib/database', () => ({
+  roomOrganizerAssignmentService: {
+    assignOrganizer: mocks.assignOrganizer,
+    removeOrganizer: mocks.removeOrganizer,
+  },
   roomAssignmentService: {
     assignPilgrim: mocks.assignPilgrim,
     removePilgrimWithReason: mocks.removePilgrim,
@@ -219,11 +229,17 @@ beforeEach(() => {
     mocks.updateRoom,
     mocks.deleteRoom,
     mocks.syncCounts,
+    mocks.assignOrganizer,
+    mocks.removeOrganizer,
   ].forEach((write) => write.mockReset().mockResolvedValue(undefined));
   mocks.overview.mockReset().mockResolvedValue({ hotels: [MEDINA_RUN, VOCO_RUN], kept: [] });
   mocks.runTrip.mockReset().mockResolvedValue({ success: true, hotels: [], errors: [] });
   mocks.mirror.mockReset().mockResolvedValue({ hotels: [] });
   mocks.cancelStartQuestion.mockReset();
+  mocks.organizers = [
+    { id: 'u-nora', firstName: 'Nora', lastName: 'Said', status: 'active' },
+    { id: 'u-omar', firstName: 'Omar', lastName: 'Aziz', status: 'inactive' },
+  ];
   mocks.changeCountMode.mockReset().mockResolvedValue({ ok: true });
   mocks.tripHasRooms.mockReset().mockResolvedValue(true);
   mocks.links.mockReset().mockResolvedValue({});
@@ -337,6 +353,125 @@ describe('staff pilgrims (#869)', () => {
     expect(voco.getByText('Bilal Aydin').parentElement).toHaveTextContent('Medewerker');
     expect(voco.getByText('Fatima el Amrani').parentElement).not.toHaveTextContent('Medewerker');
     expect(column('The Address').queryByText('Medewerker')).not.toBeInTheDocument();
+  });
+});
+
+const NORA_SEAT = {
+  id: 'roa-nora',
+  user_id: 'u-nora',
+  organizer: { id: 'u-nora', first_name: 'Nora', last_name: 'Said' },
+};
+
+function seatNora(hotelId: 'voco' | 'addr', roomId: string, number: string) {
+  const rooms = [{ ...room(roomId, number), organizer_assignments: [NORA_SEAT] }];
+  if (hotelId === 'voco') {
+    rooms.push({ ...room('v500', '500'), organizer_assignments: [] });
+  }
+  mocks.states[hotelId] = hotelState(hotelId, rooms, []);
+}
+
+describe('an Organisator (app) in a room (#869)', () => {
+  const openDialog = async (hotel = 'VOCO') => {
+    renderPage();
+    await userEvent.click(column(hotel).getByRole('button', { name: 'Medewerker toevoegen' }));
+    return within(screen.getByRole('heading', { name: 'Medewerker toevoegen' }).parentElement!);
+  };
+
+  it('places the chosen active person in a room with a free bed', async () => {
+    mocks.states.voco = hotelState(
+      'voco',
+      [room('v412', '412', [ADAM, FATIMA, BILAL]), room('v413', '413')],
+      [],
+    );
+    const dialog = await openDialog();
+
+    const person = dialog.getByLabelText('Organisator (app)');
+    expect(within(person).queryByText(/Omar/)).not.toBeInTheDocument();
+    const rooms = dialog.getByLabelText('Kamer in VOCO');
+    expect(within(rooms).getByRole('option', { name: /Kamer 412/ })).toBeDisabled();
+    await userEvent.selectOptions(person, 'u-nora');
+    await userEvent.selectOptions(rooms, 'v413');
+    await userEvent.click(dialog.getByRole('button', { name: 'Toevoegen' }));
+
+    await waitFor(() =>
+      expect(mocks.assignOrganizer).toHaveBeenCalledWith({
+        room_availability_id: 'v413',
+        user_id: 'u-nora',
+        move: true,
+      }),
+    );
+  });
+
+  it('shows who has a room already and moves that person', async () => {
+    seatNora('voco', 'v412', '412');
+    const dialog = await openDialog();
+
+    expect(dialog.getByRole('option', { name: 'Nora Said (kamer 412)' })).toBeInTheDocument();
+    await userEvent.selectOptions(dialog.getByLabelText('Organisator (app)'), 'u-nora');
+    await userEvent.selectOptions(dialog.getByLabelText('Kamer in VOCO'), 'v500');
+    await userEvent.click(dialog.getByRole('button', { name: 'Verplaatsen' }));
+
+    await waitFor(() => expect(mocks.assignOrganizer).toHaveBeenCalled());
+    expect(mocks.removeOrganizer).not.toHaveBeenCalled();
+  });
+
+  it('frees the room in the other hotel of the stay', async () => {
+    seatNora('addr', 'a901', '901');
+    const dialog = await openDialog();
+
+    await userEvent.selectOptions(dialog.getByLabelText('Organisator (app)'), 'u-nora');
+    await userEvent.selectOptions(dialog.getByLabelText('Kamer in VOCO'), 'v412');
+    await userEvent.click(dialog.getByRole('button', { name: 'Toevoegen' }));
+
+    await waitFor(() => expect(mocks.removeOrganizer).toHaveBeenCalledWith('roa-nora'));
+  });
+
+  it('points to Medewerkers when the organization has none', async () => {
+    mocks.organizers = [];
+    const dialog = await openDialog();
+
+    expect(dialog.getByText('Er is nog geen actieve Organisator (app).')).toBeInTheDocument();
+    expect(dialog.getByRole('link', { name: 'Ga naar Medewerkers' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/medewerkers',
+    );
+  });
+
+  it('is on the room card with the badge, takes a bed and can be taken out', async () => {
+    seatNora('voco', 'v412', '412');
+    renderPage();
+
+    const card = within(column('VOCO').getByRole('group', { name: '412' }));
+    expect(card.getByText('Nora Said').parentElement).toHaveTextContent('Medewerker');
+    expect(card.getByText('2 plekken vrij')).toBeInTheDocument();
+    await userEvent.click(card.getByRole('button', { name: 'Nora Said uit kamer verwijderen' }));
+
+    await waitFor(() => expect(mocks.removeOrganizer).toHaveBeenCalledWith('roa-nora'));
+  });
+
+  it('is dragged to another room like a guide', async () => {
+    seatNora('voco', 'v412', '412');
+    renderPage();
+
+    const from = { hotelId: 'voco', roomId: 'v412', assignmentId: 'roa-nora' };
+    await drop({ kind: 'organizer', userId: 'u-nora', from }, 'voco', 'v500');
+
+    await waitFor(() =>
+      expect(mocks.assignOrganizer).toHaveBeenCalledWith({
+        room_availability_id: 'v500',
+        user_id: 'u-nora',
+        move: true,
+      }),
+    );
+  });
+
+  it('is not offered on an archived trip', () => {
+    const state = mocks.states.voco as { trip: object };
+    mocks.states.voco = { ...state, trip: { ...state.trip, status: 'archived' } };
+    mocks.states.addr = mocks.states.voco;
+    renderPage();
+
+    expect(screen.queryByRole('button', { name: 'Medewerker toevoegen' })).not.toBeInTheDocument();
   });
 });
 

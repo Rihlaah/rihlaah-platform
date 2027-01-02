@@ -1182,6 +1182,22 @@
         "roomOption": "Kamer {number} ({type}, {taken}/{places})",
         "none": "Niemand uit een ander hotel kan hier worden geplaatst.",
         "next": "Verder"
+      },
+      "staffDialog": {
+        "add": "Medewerker toevoegen",
+        "person": "Organisator (app)",
+        "choosePerson": "Kies een Organisator (app)",
+        "room": "Kamer in {hotel}",
+        "chooseRoom": "Kies een kamer",
+        "withRoom": "{name} (kamer {number})",
+        "withRoomElsewhere": "{name} (kamer {number}, {hotel})",
+        "none": "Er is nog geen actieve Organisator (app).",
+        "noneLink": "Ga naar Medewerkers",
+        "noRooms": "Er is geen kamer met een vrije plek.",
+        "submit": "Toevoegen",
+        "move": "Verplaatsen",
+        "loading": "Bezig met laden",
+        "loadFailed": "De medewerkers konden niet worden geladen."
       }
     },
     "page": {
@@ -1268,7 +1284,9 @@
       "removePilgrim": "Fout bij het verwijderen van pelgrim",
       "addPilgrim": "Fout bij het toevoegen van pelgrim",
       "addGuide": "Fout bij het toevoegen van begeleider",
-      "removeGuide": "Fout bij het verwijderen van begeleider"
+      "removeGuide": "Fout bij het verwijderen van begeleider",
+      "addStaff": "Fout bij het toevoegen van medewerker",
+      "removeStaff": "Fout bij het verwijderen van medewerker"
     },
     "edit": {
       "roomNamePlaceholder": "Kamernaam",
