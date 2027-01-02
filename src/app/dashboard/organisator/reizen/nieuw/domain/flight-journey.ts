@@ -76,6 +76,27 @@ export function withFollowingSegmentDates(
   return result;
 }
 
+/** The journey on another departure day; the days between its flights stay the same. */
+export function withDepartureDate(
+  journey: FlightSegmentData[],
+  departureDate: string,
+): FlightSegmentData[] {
+  const days = diffDateOnlyDays(journey[0]?.flight_date, departureDate);
+  if (days !== null) {
+    return journey.map((segment) => ({
+      ...segment,
+      flight_date: segment.flight_date ? addDays(segment.flight_date, days) : '',
+    }));
+  }
+  const dated: FlightSegmentData[] = [];
+  for (const segment of journey) {
+    const previous = dated.at(-1);
+    const date = previous ? connectionDateOf(previous, segment, departureDate) : departureDate;
+    dated.push({ ...segment, flight_date: date });
+  }
+  return dated;
+}
+
 /** Minutes on the ground between two flights; null when a time is missing or they overlap. */
 export function layoverMinutes(
   previous: FlightSegmentData,
@@ -139,6 +160,11 @@ export function isFlightSegmentComplete(segment: FlightSegmentData): boolean {
 /** "Jeddah - King Abdulaziz International Airport" -> "Jeddah". */
 export function airportCity(airportText: string): string {
   return airportText.split(' - ')[0];
+}
+
+/** False while the organizer has neither looked up nor filled in a flight. */
+export function hasFlights(journey: FlightSegmentData[]): boolean {
+  return journey.some((segment) => segment.flight_number || segment.departure_time);
 }
 
 /** True when the typed numbers are not (all) the flights of the journey. */

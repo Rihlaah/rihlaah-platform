@@ -27,11 +27,19 @@ export interface RoomTypeRow {
   room_type: string;
   places: number;
   count: number;
-  price_per_person: number | null;
+  /** Null = no price yet; absent on a Hajj trip, which is not sold through the booking page. */
+  price_per_person?: number | null;
 }
 
 export function defaultRoomTypes(): RoomTypeOffer[] {
   return ROOM_TYPES.map((type) => ({ ...type, offered: true, price: '', count: 0 }));
+}
+
+/** Copied trips can have room types of their own, such as a family room. */
+export function isStandardRoomType(offer: RoomTypeOffer): boolean {
+  return ROOM_TYPES.some(
+    (type) => type.room_type === offer.room_type && type.places === offer.places,
+  );
 }
 
 export function offeredRoomTypes(offers: RoomTypeOffer[]): RoomTypeOffer[] {
@@ -56,7 +64,6 @@ export function lacksCount(offer: RoomTypeOffer, mode: RoomCountMode): boolean {
 interface RoomTypeRowsInput {
   offers: RoomTypeOffer[];
   mode: RoomCountMode;
-  /** A Hajj trip is not sold through the booking page. */
   hasPrices: boolean;
 }
 
@@ -65,6 +72,6 @@ export function roomTypeRowsOf({ offers, mode, hasPrices }: RoomTypeRowsInput): 
     room_type: offer.room_type,
     places: offer.places,
     count: mode === 'fixed' ? offer.count : 0,
-    price_per_person: hasPrices ? priceOf(offer) : null,
+    ...(hasPrices ? { price_per_person: priceOf(offer) } : {}),
   }));
 }

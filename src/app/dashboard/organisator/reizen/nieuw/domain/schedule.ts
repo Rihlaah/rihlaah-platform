@@ -2,6 +2,7 @@
 // edit of one of its times.
 
 import { airportCity, landingDateOf } from './flight-journey';
+import { withStayPatch } from './stays';
 
 import type {
   CityStay,
@@ -13,7 +14,8 @@ import type {
 } from './wizard-data';
 import type { FlightSegmentData } from '@/lib/types';
 
-export type ScheduleTime = TransportLeg | { kind: 'checkIn' | 'checkOut'; index: number };
+export type ScheduleTime =
+  TransportLeg | { kind: 'checkIn'; index: number } | { kind: 'checkOut'; index: number };
 
 export type ScheduleText =
   | { key: 'departure'; place: string; flightNumber: string }
@@ -132,15 +134,6 @@ export function scheduleDaysOf(trip: TripCreationData): ScheduleDay[] {
     .map(([date, rows]) => ({ date, rows }));
 }
 
-const withStay = (
-  data: TripCreationData,
-  index: number,
-  patch: Partial<CityStay>,
-): TripCreationData => ({
-  ...data,
-  cities: data.cities.map((stay, position) => (position === index ? { ...stay, ...patch } : stay)),
-});
-
 export const withTransportMode = (
   data: TripCreationData,
   index: number,
@@ -152,6 +145,27 @@ export const withTransportMode = (
   ),
 });
 
+// A moved transfer takes the times that depend on it along, so an earlier edit of those ends.
+const AUTOMATIC_CHECK_IN = { check_in_time: '', check_in_time_override: false };
+const AUTOMATIC_CHECK_OUT = { check_out_time: '', check_out_time_override: false };
+
+/** Another way to travel starts on its own default times. */
+export function withTransportChoice(
+  data: TripCreationData,
+  index: number,
+  mode: TransportMode['mode'],
+): TripCreationData {
+  const transportModes = data.transportModes.map((current, position) =>
+    position === index ? { mode } : current,
+  );
+  const changed = { ...data, transportModes };
+  return withStayPatch(
+    withStayPatch(changed, index, AUTOMATIC_CHECK_OUT),
+    index + 1,
+    AUTOMATIC_CHECK_IN,
+  );
+}
+
 const LEG_TIME_FIELDS = {
   bus: 'busDepartureTime',
   train: 'trainDepartureTime',
@@ -159,22 +173,20 @@ const LEG_TIME_FIELDS = {
   toHotel: 'hotelTransferTime',
 } as const;
 
-// A moved transfer takes the times that depend on it along, so an earlier edit of those ends.
-const AUTOMATIC_CHECK_IN = { check_in_time: '', check_in_time_override: false };
-const AUTOMATIC_CHECK_OUT = { check_out_time: '', check_out_time_override: false };
-
 function withLegTime(data: TripCreationData, leg: TransportLeg, time: string): TripCreationData {
   if (leg.kind === 'arrival') {
     const moved = { ...data, arrivalTransferTime: time, arrivalTransferOverride: true };
-    return withStay(moved, 0, AUTOMATIC_CHECK_IN);
+    return withStayPatch(moved, 0, AUTOMATIC_CHECK_IN);
   }
   if (leg.kind === 'departure') {
     const moved = { ...data, departureTransferTime: time, departureTransferOverride: true };
-    return withStay(moved, data.cities.length - 1, AUTOMATIC_CHECK_OUT);
+    return withStayPatch(moved, data.cities.length - 1, AUTOMATIC_CHECK_OUT);
   }
   const moved = withTransportMode(data, leg.index, { [LEG_TIME_FIELDS[leg.kind]]: time });
-  const followed = withStay(moved, leg.index + 1, AUTOMATIC_CHECK_IN);
-  return leg.kind === 'toHotel' ? followed : withStay(followed, leg.index, AUTOMATIC_CHECK_OUT);
+  const followed = withStayPatch(moved, leg.index + 1, AUTOMATIC_CHECK_IN);
+  return leg.kind === 'toHotel'
+    ? followed
+    : withStayPatch(followed, leg.index, AUTOMATIC_CHECK_OUT);
 }
 
 export function withScheduleTime(
@@ -183,10 +195,10 @@ export function withScheduleTime(
   time: string,
 ): TripCreationData {
   if (edit.kind === 'checkIn') {
-    return withStay(data, edit.index, { check_in_time: time, check_in_time_override: true });
+    return withStayPatch(data, edit.index, { check_in_time: time, check_in_time_override: true });
   }
   if (edit.kind === 'checkOut') {
-    return withStay(data, edit.index, { check_out_time: time, check_out_time_override: true });
+    return withStayPatch(data, edit.index, { check_out_time: time, check_out_time_override: true });
   }
   return withLegTime(data, edit, time);
 }

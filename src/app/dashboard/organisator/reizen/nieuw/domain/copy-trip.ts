@@ -6,6 +6,7 @@ import { diffDateOnlyDays } from '@/lib/utils/time-zone/date-only';
 import { requestedTripType } from '@/lib/utils/trip-type';
 import { standardHotels, upgradeHotelsOf } from '@/lib/utils/upgrade-hotels';
 
+import { withDepartureDate } from './flight-journey';
 import { withNumbersOfJourney } from './flight-lookup';
 import { addDays, addMinutes } from './moment';
 import { defaultRoomTypes } from './room-types';
@@ -218,19 +219,16 @@ export function copiedRoomTypes(rows: RoomTypeCount[]): RoomTypeOffer[] {
   });
 }
 
-const movedBy =
-  (days: number) =>
-  (segment: FlightSegmentData): FlightSegmentData => ({
-    ...segment,
-    flight_date: segment.flight_date ? addDays(segment.flight_date, days) : '',
-  });
-
+/** The return journey moves as many days as the outbound one. */
 function withDeparture(data: TripCreationData, departureDate: string): TripCreationData {
-  const days = diffDateOnlyDays(data.heenvlucht[0].flight_date ?? '', departureDate) ?? 0;
+  const days = diffDateOnlyDays(data.heenvlucht[0].flight_date, departureDate) ?? 0;
+  const returnDate = data.terugvlucht[0].flight_date;
   return {
     ...data,
-    heenvlucht: data.heenvlucht.map(movedBy(days)),
-    terugvlucht: data.terugvlucht.map(movedBy(days)),
+    heenvlucht: withDepartureDate(data.heenvlucht, departureDate),
+    terugvlucht: returnDate
+      ? withDepartureDate(data.terugvlucht, addDays(returnDate, days))
+      : data.terugvlucht,
   };
 }
 

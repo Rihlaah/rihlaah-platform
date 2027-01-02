@@ -158,7 +158,7 @@ describe('room types saved with every stay', () => {
 
   it('have no price on a Hajj trip', async () => {
     await run({ room_types, trip_type: 'hajj' }).result;
-    expect(saveRoomTypes.mock.calls[0][1][0]).toMatchObject({ price_per_person: null });
+    expect(saveRoomTypes.mock.calls[0][1][0]).not.toHaveProperty('price_per_person');
   });
 });
 
