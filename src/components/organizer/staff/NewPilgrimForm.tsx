@@ -25,11 +25,14 @@ import { firstContactError, normalizePilgrimContactFields } from '@/lib/utils/pi
 import { validatePilgrimIdentity } from '@/lib/validations/pilgrim-form';
 import MobileWithCountryField from '@/components/forms/MobileWithCountryField';
 import SectionTitle from '@/components/layout/SectionTitle';
+import StaffVisaFields from '@/components/organizer/staff/StaffVisaFields';
+import VisaNotSavedNotice from '@/components/organizer/staff/VisaNotSavedNotice';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useOptionLabel } from '@/hooks/useOptionLabel';
 import { useOrganizationSpokenLanguages } from '@/hooks/useOrganizationSpokenLanguages';
 import { useSessionGuard } from '@/hooks/useSessionGuard';
 import { useSpokenLanguageNames } from '@/hooks/useSpokenLanguageNames';
+import { useStaffVisaSave } from '@/hooks/useStaffVisaSave';
 
 import type { Pilgrim } from '@/lib/types';
 
@@ -52,6 +55,8 @@ interface PilgrimFormData {
   emergency_contact_mobile: string;
   passport_number: string;
   passport_expiry_date: string;
+  visa_number: string;
+  visa_expiry_date: string;
   medical_conditions: string;
   wheelchair: boolean;
   preferred_contact_method: string;
@@ -77,6 +82,8 @@ const INITIAL_FORM_DATA: PilgrimFormData = {
   emergency_contact_mobile: '',
   passport_number: '',
   passport_expiry_date: '',
+  visa_number: '',
+  visa_expiry_date: '',
   medical_conditions: '',
   wheelchair: false,
   preferred_contact_method: '',
@@ -137,6 +144,19 @@ async function uploadProfilePhoto(
   }
 }
 
+/** Runs on after the form is left; the pilgrim page shows how it went. */
+function startPhotoUpload(pilgrimId: string, photo: File | null, failedMessage: string): void {
+  if (!photo) {
+    return;
+  }
+  markPilgrimPhotoUploading(pilgrimId);
+  uploadProfilePhoto(pilgrimId, photo, failedMessage)
+    .then(() => clearPilgrimPhotoUpload(pilgrimId))
+    .catch((_uploadErr: unknown) => {
+      markPilgrimPhotoFailed(pilgrimId);
+    });
+}
+
 function describeCreateFailure(err: unknown, createFailedMessage: string): string {
   return err instanceof Error ? err.message : createFailedMessage;
 }
@@ -190,6 +210,7 @@ export default function NewPilgrimForm({ isStaff = false, listHref }: NewPilgrim
   const spokenLanguageName = useSpokenLanguageNames();
   const showMessage = (message: string) => translatePilgrimMessage(message, translateMessage);
   const router = useRouter();
+  const staffVisa = useStaffVisaSave();
   const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
   const offeredLanguages = useOrganizationSpokenLanguages(user?.organization_id);
@@ -283,16 +304,13 @@ export default function NewPilgrimForm({ isStaff = false, listHref }: NewPilgrim
         createFailedMessage: translate('errors.createFailed'),
       });
 
-      if (profilePhoto) {
-        markPilgrimPhotoUploading(pilgrimId);
-        uploadProfilePhoto(pilgrimId, profilePhoto, translate('errors.photoUploadFailed'))
-          .then(() => clearPilgrimPhotoUpload(pilgrimId))
-          .catch((_uploadErr: unknown) => {
-            markPilgrimPhotoFailed(pilgrimId);
-          });
-      }
+      startPhotoUpload(pilgrimId, profilePhoto, translate('errors.photoUploadFailed'));
 
       await queryClient.invalidateQueries({ queryKey: queryKeys.pilgrims.root });
+      const visa = { number: formData.visa_number, expiryDate: formData.visa_expiry_date };
+      if (!(await staffVisa.save(pilgrimId, visa))) {
+        return;
+      }
       router.push(isStaff ? listHref : `/dashboard/organisator/pelgrims/${pilgrimId}`);
     } catch (err: unknown) {
       if (isUnauthorizedFailure(err)) {
@@ -304,6 +322,10 @@ export default function NewPilgrimForm({ isStaff = false, listHref }: NewPilgrim
       setSaving(false);
     }
   };
+
+  if (staffVisa.failure) {
+    return <VisaNotSavedNotice {...staffVisa.failure} listHref={listHref} />;
+  }
 
   return (
     <div className="rounded-lg bg-white p-8 shadow">
@@ -592,6 +614,13 @@ export default function NewPilgrimForm({ isStaff = false, listHref }: NewPilgrim
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
               />
             </div>
+            {isStaff && (
+              <StaffVisaFields
+                visaNumber={formData.visa_number}
+                expiryDate={formData.visa_expiry_date}
+                onChange={handleInputChange}
+              />
+            )}
           </div>
         </div>
 

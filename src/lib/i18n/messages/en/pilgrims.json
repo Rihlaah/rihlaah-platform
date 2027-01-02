@@ -146,7 +146,13 @@
       "inactive": "Inactive"
     },
     "submit": "Create",
-    "submitting": "Creating..."
+    "submitting": "Creating...",
+    "visaNotSaved": {
+      "title": "The staff member was created, but the visa was not saved.",
+      "next": "Do not add this person again. Enter the visa on the staff member’s page.",
+      "openPerson": "Open the staff member",
+      "toList": "Back to staff"
+    }
   },
   "documents": {
     "uploadFailed": "An error occurred while uploading the document",

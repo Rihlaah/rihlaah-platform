@@ -11,8 +11,16 @@ import NieuwePelgrimPage from '@/app/dashboard/organisator/pelgrims/nieuw/page';
 
 // Card #869: "Nieuwe medewerker" asks for the role first; a staff pilgrim is created as staff.
 
-const mocks = vi.hoisted(() => ({ createGuide: vi.fn(), push: vi.fn(), fetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  createGuide: vi.fn(),
+  push: vi.fn(),
+  fetch: vi.fn(),
+  saveVisa: vi.fn(),
+}));
 
+vi.mock('@/lib/repositories/visa-repository', () => ({
+  visaService: { savePilgrimVisa: mocks.saveVisa },
+}));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock('@/lib/actions/guides', () => ({ createGuide: mocks.createGuide }));
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
@@ -200,5 +208,72 @@ describe('the plan limit for organizers (#869)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Je abonnement is vol.');
     expect(screen.queryByPlaceholderText('Voornaam')).not.toBeInTheDocument();
     Object.assign(limit, { canAdd: true, active: 1 });
+  });
+});
+
+describe('visa of a new Reismedewerker (#869)', () => {
+  const LIST = '/dashboard/organisator/medewerkers';
+  const FAILED = /De medewerker is aangemaakt, maar het visum is niet opgeslagen/;
+
+  async function fillStaffForm(visa: { number?: string; expiry?: string }) {
+    const { container } = await renderPage(<NieuweMedewerkerPage />);
+    await chooseRole('Reismedewerker');
+    if (visa.number) {
+      await userEvent.type(screen.getByLabelText('Visumnummer'), visa.number);
+    }
+    if (visa.expiry) {
+      fireEvent.change(screen.getByLabelText('Vervaldatum (optioneel)'), {
+        target: { value: visa.expiry },
+      });
+    }
+    submitForm(container);
+  }
+
+  it('saves it as the visa of the pilgrim', async () => {
+    mocks.saveVisa.mockResolvedValue({});
+    await fillStaffForm({ number: 'V-123', expiry: '2028-03-01' });
+
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(LIST));
+    expect(mocks.saveVisa).toHaveBeenCalledWith({
+      pilgrimId: 'pilgrim-1',
+      visaNumber: 'V-123',
+      expiryDate: '2028-03-01',
+      documentId: null,
+      visaId: null,
+    });
+  });
+
+  it('leaves the date to the server when only the number is known', async () => {
+    mocks.saveVisa.mockResolvedValue({});
+    await fillStaffForm({ number: 'V-123' });
+
+    await waitFor(() => expect(mocks.saveVisa).toHaveBeenCalled());
+    expect(mocks.saveVisa.mock.calls[0][0]).toMatchObject({ expiryDate: null });
+  });
+
+  it('saves no visa when both fields stay empty', async () => {
+    await fillStaffForm({});
+
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(LIST));
+    expect(mocks.saveVisa).not.toHaveBeenCalled();
+  });
+
+  it('says the person exists when only the visa failed, without a second submit', async () => {
+    mocks.saveVisa.mockRejectedValue(new Error('geen verbinding'));
+    await fillStaffForm({ number: 'V-123' });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(FAILED);
+    expect(screen.queryByRole('button', { name: 'Aanmaken' })).not.toBeInTheDocument();
+    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open de medewerker' }));
+    expect(mocks.push).toHaveBeenCalledWith('/dashboard/organisator/pelgrims/pilgrim-1');
+  });
+
+  it('is not asked on a normal new pilgrim', async () => {
+    await renderPage(<NieuwePelgrimPage />);
+
+    expect(screen.queryByLabelText('Visumnummer')).not.toBeInTheDocument();
   });
 });
