@@ -29,7 +29,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 const ASSIGN_ROOM_RPC = 'rpc_assign_pilgrim_room';
 const FUNCTION_NOT_FOUND_CODE = 'PGRST202';
-const ASSIGNMENT_WITH_PILGRIM = `*, pilgrim:pilgrims(id, first_name, last_name, email, mobile, profile_photo_url)`;
+const ASSIGNMENT_WITH_PILGRIM = `*, pilgrim:pilgrims(id, first_name, last_name, email, mobile, profile_photo_url, is_staff)`;
 
 export const FORBIDDEN_REFUSAL: TripRefusal = {
   code: 'FORBIDDEN',

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { STAFF_LIST_PATH } from '@/lib/routing/staff-pages';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
@@ -17,20 +18,18 @@ import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { StaffRole } from '@/lib/types/staff';
 
-const STAFF_LIST_HREF = '/dashboard/organisator/begeleiders';
-
 function RoleForm({ role, organizationId }: { role: StaffRole; organizationId?: string | null }) {
   if (role === 'guide') {
-    return <NewGuideForm listHref={STAFF_LIST_HREF} />;
+    return <NewGuideForm listHref={STAFF_LIST_PATH} />;
   }
   if (role === 'pilgrim') {
-    return <NewPilgrimForm isStaff listHref={STAFF_LIST_HREF} />;
+    return <NewPilgrimForm isStaff listHref={STAFF_LIST_PATH} />;
   }
   if (!organizationId) {
     return null;
   }
   const Panel = role === 'organizer' ? NewOrganizerPanel : NewMobileOrganizerPanel;
-  return <Panel organizationId={organizationId} listHref={STAFF_LIST_HREF} />;
+  return <Panel organizationId={organizationId} listHref={STAFF_LIST_PATH} />;
 }
 
 /** Card #869: "Nieuwe medewerker". The role decides which form is shown. */
@@ -45,7 +44,7 @@ export default function NieuweMedewerkerPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganizerHeader currentPage="begeleiders" />
+        <OrganizerHeader currentPage="medewerkers" />
         <PageContainer>
           <div className="flex h-64 items-center justify-center">
             <div className="text-lg text-gray-600">{commonStatus('loading')}</div>
@@ -57,7 +56,7 @@ export default function NieuweMedewerkerPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganizerHeader currentPage="begeleiders" />
+      <OrganizerHeader currentPage="medewerkers" />
 
       <PageContainer>
         <div className="mb-8">

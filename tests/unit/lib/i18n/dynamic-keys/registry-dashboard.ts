@@ -8,9 +8,10 @@ import { type Exemption, type Lookup, lookup, under } from './registry';
 // Card #703: the dynamic lookups of the organizer dashboard pages.
 
 const D = 'src/app/dashboard/organisator';
-const GUIDE_PAGE = `${D}/begeleiders/[guideId]/page.tsx`;
-const STAFF_PAGE = `${D}/begeleiders/page.tsx`;
+const GUIDE_PAGE = `${D}/medewerkers/[guideId]/page.tsx`;
+const STAFF_PAGE = `${D}/medewerkers/page.tsx`;
 const STAFF_ROLE_FIELD = 'src/components/organizer/staff/StaffRoleField.tsx';
+const STAFF_ROLE_OPTION = 'src/components/organizer/staff/StaffRoleOption.tsx';
 const BOOKING_PAGE = `${D}/boekingen/[id]/page.tsx`;
 const ANALYTICS = `${D}/boekingen/analytics/page.tsx`;
 const SETTINGS = `${D}/boekingen/instellingen/page.tsx`;
@@ -62,14 +63,20 @@ export const DASHBOARD_LOOKUPS: Lookup[] = [
   ),
   lookup(
     STAFF_ROLE_FIELD,
+    'translate(`roles.${value}`)',
+    under('roles.', [...STAFF_ROLES]),
+    'trips.guides.staff',
+  ),
+  lookup(
+    STAFF_ROLE_OPTION,
     'translate(`roles.${role}`)',
     under('roles.', [...STAFF_ROLES]),
     'trips.guides.staff',
   ),
   lookup(
-    STAFF_ROLE_FIELD,
-    "translate(value ? `roleHints.${value}` : 'roleHints.none')",
-    ['roleHints.none', ...under('roleHints.', [...STAFF_ROLES])],
+    STAFF_ROLE_OPTION,
+    'translate(`roleDescriptions.${role}`)',
+    under('roleDescriptions.', [...STAFF_ROLES]),
     'trips.guides.staff',
   ),
   lookup(
@@ -218,20 +225,15 @@ export const DASHBOARD_LOOKUPS: Lookup[] = [
     under('categories.', valuesOf('src/lib/utils/alert-category-filter.ts', 'VALID_CATEGORIES')),
     'trips.notifications',
   ),
-  ...['supportLevelKey', 'entityStatusKey', 'stripeConnectErrorKey', 'mollieConnectReasonKey'].map(
-    (name) => {
-      const calls: Record<string, string> = {
-        supportLevelKey: 'translate(supportLevelKey(subscriptionPlan.email_support))',
-        entityStatusKey: 'translate(entityStatusKey(organizer.status))',
-        stripeConnectErrorKey: 'translate(stripeConnectErrorKey(stripeError))',
-        mollieConnectReasonKey: "translate(mollieConnectReasonKey(searchParams.get('reason')))",
-      };
-      const namespace = ['supportLevelKey', 'entityStatusKey'].includes(name)
-        ? ORGANIZATION_LABEL_NAMESPACE
-        : 'organization';
-      return lookup(`${D}/mijn-organisatie/page.tsx`, calls[name], helper(name), namespace);
-    },
-  ),
+  ...['supportLevelKey', 'stripeConnectErrorKey', 'mollieConnectReasonKey'].map((name) => {
+    const calls: Record<string, string> = {
+      supportLevelKey: 'translate(supportLevelKey(subscriptionPlan.email_support))',
+      stripeConnectErrorKey: 'translate(stripeConnectErrorKey(stripeError))',
+      mollieConnectReasonKey: "translate(mollieConnectReasonKey(searchParams.get('reason')))",
+    };
+    const namespace = name === 'supportLevelKey' ? ORGANIZATION_LABEL_NAMESPACE : 'organization';
+    return lookup(`${D}/mijn-organisatie/page.tsx`, calls[name], helper(name), namespace);
+  }),
   lookup(
     `${D}/pelgrims/[id]/PilgrimVisaTripStatusBlock.tsx`,
     'translate(`column.${row.board_column}`)',

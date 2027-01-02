@@ -99,7 +99,7 @@ async function fetchPilgrimPage(options: PilgrimListOptions): Promise<PilgrimWit
 
   let dataQuery = supabase
     .from('pilgrims')
-    .select('id, first_name, last_name, email, mobile, profile_photo_url, created_at')
+    .select('id, first_name, last_name, email, mobile, profile_photo_url, created_at, is_staff')
     .eq('organization_id', organizationId!)
     .range(page * PILGRIM_PAGE_SIZE, page * PILGRIM_PAGE_SIZE + PILGRIM_PAGE_SIZE - 1);
 

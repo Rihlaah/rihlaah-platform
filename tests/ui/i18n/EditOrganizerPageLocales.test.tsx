@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { intlWrapper } from '../../stubs/intl-wrapper';
@@ -17,10 +18,15 @@ const ORGANIZER = {
   status: 'active',
 };
 
+const mocks = vi.hoisted(() => ({ push: vi.fn(), awaiting: [] as string[] }));
+
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
 vi.mock('next/navigation', () => ({
   useParams: () => ({ organizerId: 'o1' }),
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: mocks.push }),
+}));
+vi.mock('@/hooks/queries/useOrganizersAwaitingActivation', () => ({
+  useOrganizersAwaitingActivation: () => ({ data: mocks.awaiting }),
 }));
 vi.mock('@/hooks/queries/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: { organization_id: 'org1' }, isPending: false }),
@@ -49,5 +55,28 @@ describe('EditOrganizerPage', () => {
     expect(screen.getByText(firstName)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: remove })).toBeInTheDocument();
     expect(screen.getByDisplayValue('ali@example.nl')).toHaveAttribute('dir', 'ltr');
+  });
+
+  it('offers a new activation mail while the account waits for activation', async () => {
+    mocks.awaiting = ['o1'];
+    render(<EditOrganizerPage />, { wrapper: await intlWrapper('nl') });
+
+    expect(
+      screen.getByRole('button', { name: 'Activatiemail opnieuw sturen' }),
+    ).toBeInTheDocument();
+    mocks.awaiting = [];
+  });
+
+  it('offers no activation mail to an organizer who signed in', async () => {
+    render(<EditOrganizerPage />, { wrapper: await intlWrapper('nl') });
+
+    expect(screen.queryByRole('button', { name: /Activatiemail/ })).not.toBeInTheDocument();
+  });
+
+  it('goes back to the staff list', async () => {
+    render(<EditOrganizerPage />, { wrapper: await intlWrapper('nl') });
+    await userEvent.click(screen.getByRole('button', { name: 'Annuleer' }));
+
+    expect(mocks.push).toHaveBeenCalledWith('/dashboard/organisator/medewerkers');
   });
 });

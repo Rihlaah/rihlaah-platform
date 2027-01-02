@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
+import ActiveOrganizerCount from '@/components/organizer/organizers/ActiveOrganizerCount';
 import AddOrganizerForm from '@/components/organizer/organizers/AddOrganizerForm';
 import { useCanAddOrganizer } from '@/hooks/queries/useOrganizations';
 import { useAddOrganizer } from '@/hooks/useAddOrganizer';
@@ -13,7 +14,7 @@ interface NewOrganizerPanelProps {
   listHref: string;
 }
 
-/** Card #870: "Organisator" on the "Medewerkers" page, with the form of "Mijn organisatie". */
+/** Card #870: "Organisator" on "Nieuwe medewerker", with the count and limit of the plan. */
 export default function NewOrganizerPanel({ organizationId, listHref }: NewOrganizerPanelProps) {
   const router = useRouter();
   const translate = useTranslations('organization.page.errors');
@@ -29,6 +30,7 @@ export default function NewOrganizerPanel({ organizationId, listHref }: NewOrgan
 
   return (
     <>
+      <ActiveOrganizerCount organizationId={organizationId} />
       {(failure ?? refusal) && (
         <div role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 p-4">
           <div className="text-red-700">{failure ?? refusal}</div>

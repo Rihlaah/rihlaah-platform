@@ -33,16 +33,19 @@
       "rolePlaceholder": "Select a role",
       "roles": {
         "guide": "Guide",
-        "pilgrim": "Travel companion",
+        "pilgrim": "Travel staff",
         "organizer": "Organizer",
-        "mobile_organizer": "Mobile organizer"
+        "mobile_organizer": "Organizer (app)"
       },
       "roleHints": {
         "none": "Choose a role first. Then fill in the details.",
-        "guide": "Guides a group and uses the app as a guide.",
-        "pilgrim": "Travels along on behalf of your organisation. You pay no pilgrim fee when you add this person to a trip yourself.",
-        "organizer": "Manages your organisation in this portal.",
-        "mobile_organizer": "Sees all trips of your organisation in the app. Has no access to this portal."
+        "pilgrim": "You pay no pilgrim fee when you add this person to a trip yourself."
+      },
+      "roleDescriptions": {
+        "guide": "Guides the pilgrims during the trip and has guide rights in the app.",
+        "pilgrim": "Staff member who travels along and has the same access as a pilgrim (for example chat, own room allocation, trip information), without guide or management rights.",
+        "organizer": "Manages all trips and the organisation, through the platform (web) and the mobile app.",
+        "mobile_organizer": "Has the same management rights as the Organizer (view and manage all trips), but can only sign in to the mobile app (not on the web platform)."
       }
     },
     "new": {
@@ -134,7 +137,7 @@
       }
     },
     "detail": {
-      "appOrganizerStatusConfirm": "This person is also a mobile organizer. The status applies to that access too. Continue?",
+      "appOrganizerStatusConfirm": "This person is also an Organizer (app). The status applies to that access too. Continue?",
       "travelStatus": {
         "planned": "Planned",
         "on_trip": "On trip",
@@ -221,22 +224,22 @@
       },
       "manage": {
         "resetPassword": "Reset password",
-        "makeCompanion": "Make travel companion",
+        "makeCompanion": "Change to travel staff",
         "anonymize": "Anonymise (GDPR)",
         "delete": "Delete guide",
         "deactivate": "Deactivate account",
         "activate": "Activate account"
       },
       "companionModal": {
-        "title": "Make {name} a travel companion",
-        "intro": "{name} will no longer be a guide and will see the trip in the app as a travel companion. You pay no pilgrim fee for this.",
-        "trips": "Joins as a travel companion on:",
-        "noTrips": "{name} is not on an upcoming trip now. Add the travel companion to a trip yourself afterwards.",
-        "access": "The app opens at the moment you set for pilgrims on each trip. If the app is still open as a guide, {name} has to sign in again.",
+        "title": "Change guide to travel staff",
+        "trips": "Joins as travel staff on:",
+        "access": "{name} gets access to the app at the same moment as the pilgrims of {trip, select, listed {this} other {the}} trip.",
         "roomType": "Room type *",
         "roomTypePlaceholder": "Select room type",
-        "confirm": "Make travel companion",
-        "failed": "The guide could not be changed. Please try again later."
+        "confirm": "Change to travel staff",
+        "failed": "The guide could not be changed. Please try again later.",
+        "roleChange": "You are changing the role of {name} from Guide to Travel staff.",
+        "rights": "{gender, select, male {This removes his guide rights in the app. He can then use the app as travel staff: receive messages and view and manage his own details (such as profile and room assignment).} female {This removes her guide rights in the app. She can then use the app as travel staff: receive messages and view and manage her own details (such as profile and room assignment).} other {This removes the guide rights in the app. {name} can then use the app as travel staff: receive messages and view and manage personal details (such as profile and room assignment).}}"
       },
       "deleteModal": {
         "title": "Delete guide",
@@ -275,7 +278,7 @@
       "leadGuideOf": "This guide is the lead guide of {trips}. Assign another lead guide first.",
       "unnamedTrip": "a trip",
       "appDisabled": "This company's app is disabled: no people can be added.",
-      "pilgrimExists": "A pilgrim with this email address already exists, so this guide cannot become a travel companion.",
+      "pilgrimExists": "A pilgrim with this email address already exists, so this guide cannot become travel staff.",
       "dateOfBirthMissing": "First enter the date of birth of this guide.",
       "roomTypeMissing": "Choose a room type for the upcoming trips.",
       "convertFailed": "The guide could not be changed. Please try again later."
@@ -694,7 +697,8 @@
       "bookingFallback": "Booking",
       "bookedTooltip": "You cannot remove this pilgrim from this trip, because the pilgrim is in a confirmed booking. Change the pilgrim's booking instead.",
       "remove": "Remove",
-      "removing": "Removing..."
+      "removing": "Removing...",
+      "travelStaff": "Travel staff"
     },
     "groups": {
       "creating": "Creating...",
@@ -774,7 +778,7 @@
         "allLinked": "All pilgrims are already linked to a trip.",
         "searchByName": "Search by name...",
         "noAccountPages": "The pilgrim was added to the trip, but no activation e-mail was sent: no account pages are set up for this app.",
-        "staff": "Staff"
+        "staff": "Travel staff"
       },
       "refreshGroups": {
         "message": "Are you sure you want to rearrange all groups? All existing groups will be deleted and pilgrims will be reassigned based on the current maximum group size.",
@@ -1276,6 +1280,9 @@
         "badge": "Guide",
         "removeLabel": "Remove {name} from the room",
         "unknownName": "Guide"
+      },
+      "staff": {
+        "badge": "Staff"
       }
     },
     "mirror": {

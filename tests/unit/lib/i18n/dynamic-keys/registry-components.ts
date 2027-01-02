@@ -12,7 +12,7 @@ const NOTE_FIELDS = `${C}/modals/NoteFormFields.tsx`;
 const REAUTH = `${C}/modals/ReauthDialog.tsx`;
 const MOLLIE = `${C}/organizer/MollieConnectSection.tsx`;
 const APP_ORGANIZERS = `${C}/organizer/mobile-organizers`;
-const APP_ORGANIZER_TABLE = `${APP_ORGANIZERS}/MobileOrganizerTable.tsx`;
+const APP_ORGANIZER_DETAILS = `${APP_ORGANIZERS}/MobileOrganizerDetails.tsx`;
 const ROOM_COUNT_MODE = `${C}/organizer/room-count-mode/RoomCountModeChoice.tsx`;
 const CATEGORIES = 'trips.categories';
 const STATE = 'src/lib/booking-amendment/amendment-wizard-state.ts';
@@ -41,13 +41,13 @@ export const COMPONENT_LOOKUPS: Lookup[] = [
     'organizerUsers.mobileOrganizers',
   ),
   lookup(
-    APP_ORGANIZER_TABLE,
-    'translate(STATUS_KEYS[status])',
-    valuesOf(APP_ORGANIZER_TABLE, 'STATUS_KEYS'),
+    APP_ORGANIZER_DETAILS,
+    'translate(STATUS_KEYS[person.status])',
+    valuesOf(APP_ORGANIZER_DETAILS, 'STATUS_KEYS'),
     'organizerUsers.mobileOrganizers',
   ),
   lookup(
-    `${APP_ORGANIZERS}/MobileOrganizersSection.tsx`,
+    'src/hooks/useMobileOrganizerActions.ts',
     'translate(question)',
     ['confirmSharedBlock', 'confirmSharedUnblock'],
     'organizerUsers.mobileOrganizers',

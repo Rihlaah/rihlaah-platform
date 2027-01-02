@@ -16,13 +16,14 @@
     "title": "Edit organizer",
     "errorTitle": "Error",
     "section": "Details",
-    "back": "Back to My organisation",
+    "back": "Back to staff",
     "fields": {
       "firstName": "First name",
       "lastName": "Last name",
       "email": "Email address",
       "mobile": "Mobile",
-      "status": "Status"
+      "status": "Status",
+      "activation": "Activation"
     },
     "status": {
       "active": "Active",
@@ -47,11 +48,9 @@
     }
   },
   "mobileOrganizers": {
-    "title": "Mobile organizers",
-    "label": "Mobile organizer",
-    "intro": "A mobile organizer sees all trips of your organization in the app and can do everything a guide can do there, under their own name. A mobile organizer has no access to this portal.",
+    "title": "Organizer (app)",
     "add": "Add",
-    "addTitle": "Add a new mobile organizer",
+    "addTitle": "Add a new Organizer (app)",
     "adding": "Adding...",
     "cancel": "Cancel",
     "firstName": "First name",
@@ -62,31 +61,30 @@
     "signedIn": "Signed in",
     "invited": "Invited",
     "resendNotice": "If this person has no password yet, a new activation link has been sent. Otherwise they can sign in with their existing password.",
-    "noAccountPages": "The mobile organizer was added, but no activation e-mail was sent: no account pages are set up for this app.",
-    "actions": "Actions",
+    "noAccountPages": "The Organizer (app) was added, but no activation e-mail was sent: no account pages are set up for this app.",
     "statusActive": "Active",
     "statusInactive": "Blocked",
     "statusPending": "Pending",
     "block": "Block",
     "unblock": "Unblock",
     "remove": "Remove",
-    "empty": "No mobile organizers found",
-    "loadFailed": "The mobile organizers could not be loaded.",
-    "confirmRemove": "Are you sure you want to remove {name} as a mobile organizer? Other roles of this person stay.",
+    "loadFailed": "The organizers (app) could not be loaded.",
+    "confirmRemove": "Are you sure you want to remove {name} as an Organizer (app)? Other roles of this person stay.",
     "confirmSharedBlock": "{name} also has another role in your organization (for example guide or pilgrim). Blocking also blocks that access. Continue?",
     "confirmSharedUnblock": "{name} also has another role in your organization (for example guide or pilgrim). Unblocking also restores that access. Continue?",
-    "confirmInactiveAdd": "{name} is already in your organization, but that account is not active (blocked or outside the trip period). Adding them as a mobile organizer makes a pilgrim account active again. A blocked guide stays blocked until you unblock them. Continue?",
+    "confirmInactiveAdd": "{name} is already in your organization, but that account is not active (blocked or outside the trip period). Adding them as an Organizer (app) makes a pilgrim account active again. A blocked guide stays blocked until you unblock them. Continue?",
     "errors": {
       "alreadyOrganizer": "This person is already an organizer of your organization.",
-      "alreadyMobileOrganizer": "This person is already a mobile organizer.",
+      "alreadyMobileOrganizer": "This person is already an Organizer (app).",
       "duplicate": "An account with this email address already exists in your organization.",
       "conflict": "This person was changed in the meantime. Please try again.",
       "sharedAccess": "This person has another role too. Confirm that the status applies to it as well.",
-      "notFound": "Mobile organizer not found.",
+      "notFound": "Organizer (app) not found.",
       "invalidRequest": "Invalid request.",
       "failed": "Something went wrong. Please try again later.",
       "rateLimited": "Too many attempts. Try again in 15 minutes.",
       "appDisabled": "This company's app is disabled: no people can be added."
-    }
+    },
+    "back": "Back to staff"
   }
 }

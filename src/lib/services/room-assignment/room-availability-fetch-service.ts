@@ -25,7 +25,8 @@ const ROOM_AVAILABILITY_DASHBOARD_QUERY = `
       last_name,
       email,
       mobile,
-      profile_photo_url
+      profile_photo_url,
+      is_staff
     )
   ),
   ${ROOM_GUIDE_ASSIGNMENTS_EMBED}

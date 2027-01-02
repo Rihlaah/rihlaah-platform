@@ -16,13 +16,14 @@
     "title": "Organisator bewerken",
     "errorTitle": "Fout",
     "section": "Gegevens",
-    "back": "Terug naar Mijn Organisatie",
+    "back": "Terug naar Medewerkers",
     "fields": {
       "firstName": "Voornaam",
       "lastName": "Achternaam",
       "email": "E-mailadres",
       "mobile": "Mobiel",
-      "status": "Status"
+      "status": "Status",
+      "activation": "Activatie"
     },
     "status": {
       "active": "Actief",
@@ -47,11 +48,9 @@
     }
   },
   "mobileOrganizers": {
-    "title": "Mobiele organisatoren",
-    "label": "Mobiele organisator",
-    "intro": "Een mobiele organisator ziet in de app alle reizen van je organisatie en kan daar alles wat een begeleider kan, onder de eigen naam. Een mobiele organisator heeft geen toegang tot dit portaal.",
+    "title": "Organisator (app)",
     "add": "Toevoegen",
-    "addTitle": "Nieuwe mobiele organisator toevoegen",
+    "addTitle": "Nieuwe Organisator (app) toevoegen",
     "adding": "Toevoegen...",
     "cancel": "Annuleren",
     "firstName": "Voornaam",
@@ -62,31 +61,30 @@
     "signedIn": "Ingelogd",
     "invited": "Uitgenodigd",
     "resendNotice": "Als deze persoon nog geen wachtwoord heeft, is een nieuwe activatielink verstuurd. Anders kan die met het bestaande wachtwoord inloggen.",
-    "noAccountPages": "De mobiele organisator is toegevoegd, maar er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
-    "actions": "Acties",
+    "noAccountPages": "De Organisator (app) is toegevoegd, maar er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
     "statusActive": "Actief",
     "statusInactive": "Geblokkeerd",
     "statusPending": "In behandeling",
     "block": "Blokkeren",
     "unblock": "Deblokkeren",
     "remove": "Verwijderen",
-    "empty": "Geen mobiele organisatoren gevonden",
-    "loadFailed": "De mobiele organisatoren konden niet worden geladen.",
-    "confirmRemove": "Weet je zeker dat je {name} wilt verwijderen als mobiele organisator? Andere rollen van deze persoon blijven bestaan.",
+    "loadFailed": "De organisatoren (app) konden niet worden geladen.",
+    "confirmRemove": "Weet je zeker dat je {name} wilt verwijderen als Organisator (app)? Andere rollen van deze persoon blijven bestaan.",
     "confirmSharedBlock": "{name} heeft ook een andere rol in je organisatie (bijvoorbeeld begeleider of pelgrim). Blokkeren blokkeert ook die toegang. Doorgaan?",
     "confirmSharedUnblock": "{name} heeft ook een andere rol in je organisatie (bijvoorbeeld begeleider of pelgrim). Deblokkeren geeft ook die toegang weer. Doorgaan?",
-    "confirmInactiveAdd": "{name} staat al in je organisatie, maar dat account is niet actief (geblokkeerd of buiten de reisperiode). Toevoegen als mobiele organisator maakt een pelgrimaccount weer actief. Een geblokkeerde begeleider blijft geblokkeerd tot je die deblokkeert. Doorgaan?",
+    "confirmInactiveAdd": "{name} staat al in je organisatie, maar dat account is niet actief (geblokkeerd of buiten de reisperiode). Toevoegen als Organisator (app) maakt een pelgrimaccount weer actief. Een geblokkeerde begeleider blijft geblokkeerd tot je die deblokkeert. Doorgaan?",
     "errors": {
       "alreadyOrganizer": "Deze persoon is al organisator van je organisatie.",
-      "alreadyMobileOrganizer": "Deze persoon is al mobiele organisator.",
+      "alreadyMobileOrganizer": "Deze persoon is al Organisator (app).",
       "duplicate": "Er bestaat al een account met dit e-mailadres in je organisatie.",
       "conflict": "De gegevens van deze persoon zijn intussen gewijzigd. Probeer het opnieuw.",
       "sharedAccess": "Deze persoon heeft nog een andere rol. Bevestig dat de status ook daarvoor geldt.",
-      "notFound": "Mobiele organisator niet gevonden.",
+      "notFound": "Organisator (app) niet gevonden.",
       "invalidRequest": "Ongeldige aanvraag.",
       "failed": "Er is een fout opgetreden. Probeer het later opnieuw.",
       "rateLimited": "Te veel pogingen. Probeer het over 15 minuten opnieuw.",
       "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd."
-    }
+    },
+    "back": "Terug naar Medewerkers"
   }
 }

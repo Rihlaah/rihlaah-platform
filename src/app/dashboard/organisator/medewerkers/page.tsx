@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
+import { NEW_STAFF_PATH, STAFF_LIST_PATH } from '@/lib/routing/staff-pages';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
@@ -192,7 +193,7 @@ function buildStaffColumns(
 function LoadingView(): React.ReactNode {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganizerHeader currentPage="begeleiders" />
+      <OrganizerHeader currentPage="medewerkers" />
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="animate-pulse">
           <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
@@ -212,7 +213,7 @@ function LoadingView(): React.ReactNode {
 function ErrorView({ message }: { message: string }): React.ReactNode {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganizerHeader currentPage="begeleiders" />
+      <OrganizerHeader currentPage="medewerkers" />
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="rounded-lg border border-red-200 bg-red-50 p-4">
           <p className="text-red-800">{message}</p>
@@ -254,17 +255,14 @@ function StaffEmptyState({
   );
 }
 
-const DETAIL_PATHS: Record<Exclude<StaffRole, 'mobile_organizer'>, string> = {
-  guide: '/dashboard/organisator/begeleiders',
+const DETAIL_PATHS: Record<StaffRole, string> = {
+  guide: STAFF_LIST_PATH,
   pilgrim: '/dashboard/organisator/pelgrims',
   organizer: '/dashboard/organisator/organisatoren',
+  mobile_organizer: `${STAFF_LIST_PATH}/app-organisator`,
 };
 
-// A mobile organizer has no page of their own: the actions are on "Mijn organisatie".
 function detailHref(member: StaffListRow): string {
-  if (member.staff_role === 'mobile_organizer') {
-    return '/dashboard/organisator/mijn-organisatie';
-  }
   return `${DETAIL_PATHS[member.staff_role]}/${member.id}`;
 }
 
@@ -319,7 +317,7 @@ export default function MedewerkersPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganizerHeader currentPage="begeleiders" />
+      <OrganizerHeader currentPage="medewerkers" />
 
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-8 flex items-center justify-between">
@@ -357,7 +355,7 @@ export default function MedewerkersPage() {
             </div>
 
             <button
-              onClick={() => router.push('/dashboard/organisator/begeleiders/nieuw')}
+              onClick={() => router.push(NEW_STAFF_PATH)}
               className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-white transition-colors hover:bg-yellow-500"
             >
               {translate('add')}

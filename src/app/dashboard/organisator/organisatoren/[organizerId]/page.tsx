@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
+import { STAFF_LIST_PATH } from '@/lib/routing/staff-pages';
 import { needsLoginEmailChange } from '@/lib/services/auth/account-email-change';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ReauthDialog from '@/components/modals/ReauthDialog';
+import OrganizerActivation from '@/components/organizer/organizers/OrganizerActivation';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import {
   DeleteRefusedError,
@@ -216,7 +218,7 @@ export default function EditOrganizerPage() {
         formData: rowData,
       });
       setSuccess(translate('messages.saved'));
-      router.push('/dashboard/organisator/mijn-organisatie?reload=' + Date.now());
+      router.push(STAFF_LIST_PATH);
     } catch (err: unknown) {
       setActionError(extractErrorMessage(err, translate('messages.saveFailed')));
     }
@@ -261,7 +263,7 @@ export default function EditOrganizerPage() {
         organizationId: organizer.organization_id,
       });
       setSuccess(translate('messages.deleted'));
-      router.push('/dashboard/organisator/mijn-organisatie?reload=' + Date.now());
+      router.push(STAFF_LIST_PATH);
     } catch (err: unknown) {
       setActionError(
         err instanceof DeleteRefusedError ? err.message : translate('messages.deleteFailed'),
@@ -270,13 +272,13 @@ export default function EditOrganizerPage() {
   };
 
   const handleCancel = () => {
-    router.push('/dashboard/organisator/mijn-organisatie');
+    router.push(STAFF_LIST_PATH);
   };
 
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganizerHeader />
+        <OrganizerHeader currentPage="medewerkers" />
         <div className="mx-auto max-w-4xl px-4 py-8">
           <div className="rounded-lg bg-white p-8 shadow">
             <div className="animate-pulse">
@@ -297,7 +299,7 @@ export default function EditOrganizerPage() {
   if (shouldBlockOnLoadError(pageError, organizer)) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganizerHeader />
+        <OrganizerHeader currentPage="medewerkers" />
         <PageContainer className="max-w-4xl">
           <div className="rounded-lg bg-white p-8 shadow">
             <div className="text-center">
@@ -305,7 +307,7 @@ export default function EditOrganizerPage() {
               <p className="mb-6 text-red-600">{pageError}</p>
               <button
                 type="button"
-                onClick={() => router.push('/dashboard/organisator/mijn-organisatie')}
+                onClick={() => router.push(STAFF_LIST_PATH)}
                 className="rounded-lg bg-yellow-400 px-6 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
               >
                 {translate('back')}
@@ -319,7 +321,7 @@ export default function EditOrganizerPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganizerHeader />
+      <OrganizerHeader currentPage="medewerkers" />
 
       <PageContainer className="max-w-4xl">
         <PageTitle title={translate('title')} className="mb-8" />
@@ -402,6 +404,8 @@ export default function EditOrganizerPage() {
               </select>
             </div>
           </div>
+
+          <OrganizerActivation organizer={organizer} />
 
           <div className="mt-8 flex items-center justify-between">
             <button

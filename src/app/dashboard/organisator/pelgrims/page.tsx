@@ -82,6 +82,16 @@ function DependentBadge({ personTypeLabel }: { personTypeLabel: string | null | 
   );
 }
 
+/** Card #869: someone who works for the organization and travels along. */
+function StaffLabel() {
+  const translate = useTranslations('pilgrims.list');
+  return (
+    <span className="ms-2 inline-flex rounded-full bg-blue-100 px-2 text-xs leading-5 font-semibold text-blue-800">
+      {translate('travelStaff')}
+    </span>
+  );
+}
+
 // Long names wrap inside their cell instead of stretching the table.
 const LONG_TEXT_COLUMN_CLASS = 'max-w-xs whitespace-normal break-words';
 
@@ -179,7 +189,12 @@ export default function PelgrimsPage() {
     },
     {
       header: translate('columns.lastName'),
-      render: (pilgrim) => pilgrim.last_name,
+      render: (pilgrim) => (
+        <>
+          {pilgrim.last_name}
+          {pilgrim.is_staff && <StaffLabel />}
+        </>
+      ),
       className: LONG_TEXT_COLUMN_CLASS,
       sortable: true,
       field: 'last_name',

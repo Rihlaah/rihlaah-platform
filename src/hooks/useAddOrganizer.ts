@@ -102,7 +102,7 @@ interface UseAddOrganizerOptions {
   onAdded: () => void;
 }
 
-/** The "add organizer" form of "Mijn organisatie" and "Medewerkers". */
+/** The "add organizer" form of "Nieuwe medewerker". */
 export function useAddOrganizer({ organizationId, onFailure, onAdded }: UseAddOrganizerOptions) {
   const translate = useTranslations('organization.page');
   const invalidateOrganizers = useInvalidateOrganizers();

@@ -8,9 +8,9 @@ import { intlWrapper } from '../stubs/intl-wrapper';
 // Card #817: the role is never offered, but a raw role id must never show.
 describe('RoleSelectModal', () => {
   it.each([
-    ['nl', 'Mobiele organisator'],
-    ['en', 'Mobile organizer'],
-    ['ar', 'المنظِّم عبر التطبيق'],
+    ['nl', 'Organisator (app)'],
+    ['en', 'Organizer (app)'],
+    ['ar', 'منظم (التطبيق)'],
   ] as const)('names the app organizer role in %s', async (locale, label) => {
     const wrapper = await intlWrapper(locale);
 

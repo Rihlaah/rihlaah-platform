@@ -3,27 +3,65 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { Calendar, ShieldX, UserX } from 'lucide-react';
+
 import StandardModal from '@/components/modals/StandardModal';
 import { useConvertGuideToCompanion } from '@/hooks/queries/useGuides';
 
 import type { GuideTravel } from '@/lib/types';
+import type { ReactNode } from 'react';
 
 const ROOM_TYPES = ['1-persoons', '2-persoons', '3-persoons', '4-persoons'] as const;
 const UPCOMING_STATUSES: ReadonlySet<string> = new Set(['planned', 'on_trip']);
 
 interface MakeCompanionModalProps {
-  guide: { id: string; first_name: string; last_name: string };
+  guide: { id: string; first_name: string; last_name: string; gender?: string | null };
   travels: GuideTravel[];
   onClose: () => void;
   /** Gets the id of the new pilgrim. */
   onConverted: (pilgrimId: string) => void;
 }
 
-function UpcomingTrips({ trips, name }: { trips: GuideTravel[]; name: string }) {
+function Explanation({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-4">
+      <span aria-hidden="true" className="shrink-0 rounded-lg bg-yellow-100 p-3 text-yellow-700">
+        {icon}
+      </span>
+      <p data-ph-mask className="self-center">
+        {children}
+      </p>
+    </li>
+  );
+}
+
+interface ExplanationsProps {
+  name: string;
+  gender: string | null | undefined;
+  hasTrips: boolean;
+}
+
+/** What changes: the role, the rights in the app and when the app opens again. */
+function Explanations({ name, gender, hasTrips }: ExplanationsProps) {
   const translate = useTranslations('trips.guides.detail.companionModal');
-  if (trips.length === 0) {
-    return <p data-ph-mask>{translate('noTrips', { name })}</p>;
-  }
+  const pronoun = gender === 'male' || gender === 'female' ? gender : 'other';
+  return (
+    <ul className="space-y-5">
+      <Explanation icon={<UserX className="h-6 w-6" />}>
+        {translate('roleChange', { name })}
+      </Explanation>
+      <Explanation icon={<ShieldX className="h-6 w-6" />}>
+        {translate('rights', { name, gender: pronoun })}
+      </Explanation>
+      <Explanation icon={<Calendar className="h-6 w-6" />}>
+        {translate('access', { name, trip: hasTrips ? 'listed' : 'none' })}
+      </Explanation>
+    </ul>
+  );
+}
+
+function UpcomingTrips({ trips }: { trips: GuideTravel[] }) {
+  const translate = useTranslations('trips.guides.detail.companionModal');
   return (
     <div>
       <p>{translate('trips')}</p>
@@ -85,7 +123,7 @@ function ModalButtons({ isPending, onCancel }: { isPending: boolean; onCancel: (
   );
 }
 
-/** Card #869: explains what changes when a guide becomes a travel companion, and does it. */
+/** Card #869: explains what changes when a guide becomes a Reismedewerker, and does it. */
 export default function MakeCompanionModal({
   guide,
   travels,
@@ -107,17 +145,15 @@ export default function MakeCompanionModal({
   };
 
   return (
-    <StandardModal
-      isOpen
-      title={translate('title', { name })}
-      onClose={onClose}
-      showCloseButton={false}
-    >
+    <StandardModal isOpen title={translate('title')} onClose={onClose} showCloseButton={false}>
       <form onSubmit={submit} className="space-y-4 text-gray-800">
-        <p data-ph-mask>{translate('intro', { name })}</p>
-        <UpcomingTrips trips={trips} name={name} />
-        {trips.length > 0 && <RoomTypeField value={roomType} onChange={setRoomType} />}
-        <p data-ph-mask>{translate('access', { name })}</p>
+        <Explanations name={name} gender={guide.gender} hasTrips={trips.length > 0} />
+        {trips.length > 0 && (
+          <>
+            <UpcomingTrips trips={trips} />
+            <RoomTypeField value={roomType} onChange={setRoomType} />
+          </>
+        )}
         {conversion.isError && (
           <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-4 text-red-700">
             {conversion.error.message || translate('failed')}

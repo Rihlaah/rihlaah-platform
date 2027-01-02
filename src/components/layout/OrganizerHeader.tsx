@@ -86,7 +86,7 @@ function navigationAfterLoadError(): NavigationVariant {
 function isBeheerPageActive(currentPage: string): boolean {
   return (
     currentPage === 'beheer' ||
-    currentPage === 'begeleiders' ||
+    currentPage === 'medewerkers' ||
     currentPage === 'pelgrims' ||
     currentPage === 'visumbord'
   );
@@ -819,8 +819,8 @@ function BeheerDropdownMenu({
   return (
     <div className="ring-opacity-5 absolute start-0 top-full z-50 mt-2 w-64 rounded-xl bg-white py-2 shadow-xl ring-1 ring-black">
       <Link
-        href="/dashboard/organisator/begeleiders"
-        className={dropdownItemClass(currentPage === 'begeleiders')}
+        href="/dashboard/organisator/medewerkers"
+        className={dropdownItemClass(currentPage === 'medewerkers')}
         onClick={onClose}
       >
         <svg className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

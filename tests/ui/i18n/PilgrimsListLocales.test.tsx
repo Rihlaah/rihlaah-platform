@@ -20,6 +20,10 @@ const PILGRIM = {
   trip_pilgrims: [{ pilgrim_id: 'p-1', trips: { trip_name: LONG_TRIP_NAME, status: 'active' } }],
 };
 
+const STAFF = { ...PILGRIM, id: 'p-2', first_name: 'Nora', last_name: 'Said', is_staff: true };
+
+let pilgrimRows: unknown[] = [PILGRIM];
+
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/components/layout/OrganizerHeader', () => ({ default: () => null }));
 vi.mock('@/components/organizer/OwnAppSignInNotice', () => ({ default: () => null }));
@@ -28,7 +32,7 @@ vi.mock('@/hooks/queries/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: { organization_id: 'org-1' } }),
 }));
 vi.mock('@/hooks/queries/usePilgrims', () => ({
-  usePilgrims: () => ({ data: [PILGRIM], isPending: false, isError: false }),
+  usePilgrims: () => ({ data: pilgrimRows, isPending: false, isError: false }),
   usePilgrimsCount: () => ({ data: 1 }),
 }));
 
@@ -40,5 +44,19 @@ describe('pilgrims list trip column', () => {
     expect(tripName.tagName).toBe('BDI');
     const cell = tripName.closest('td');
     expect(cell).toHaveClass('whitespace-normal', 'break-words');
+  });
+});
+
+describe('pilgrims list staff label (#869)', () => {
+  it.each([
+    ['nl', 'Reismedewerker'],
+    ['en', 'Travel staff'],
+    ['ar', 'موظف سفر'],
+  ] as const)('labels only the staff pilgrim in %s', async (locale, label) => {
+    pilgrimRows = [PILGRIM, STAFF];
+    render(<PelgrimsPage />, { wrapper: await intlWrapper(locale) });
+
+    expect(screen.getAllByText(label)).toHaveLength(1);
+    expect(screen.getByText(label).closest('tr')).toHaveTextContent('Said');
   });
 });

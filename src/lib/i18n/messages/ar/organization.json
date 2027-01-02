@@ -85,8 +85,7 @@
       "contact": "جهة الاتصال",
       "billing": "بيانات الفوترة",
       "subscription": "خطة الاشتراك",
-      "planDetails": "تفاصيل الخطة",
-      "organizers": "المنظِّمون"
+      "planDetails": "تفاصيل الخطة"
     },
     "fields": {
       "companyName": "اسم الشركة",
@@ -144,12 +143,9 @@
       "cancel": "إلغاء",
       "add": "إضافة",
       "adding": "جار الإضافة...",
-      "status": "الحالة",
-      "activation": "التفعيل",
       "activeCountUnlimited": "المنظِّمون النشطون: {current} (غير محدود)",
       "activeCount": "المنظِّمون النشطون: {current}/{max}",
-      "limitReached": "تم الوصول إلى الحد الأقصى لعدد المنظِّمين ({max}) في هذا الاشتراك.",
-      "empty": "لم يتم العثور على منظمين"
+      "limitReached": "تم الوصول إلى الحد الأقصى لعدد المنظِّمين ({max}) في هذا الاشتراك."
     },
     "noOrganization": "لا توجد شركة مرتبطة بحسابك.",
     "errors": {

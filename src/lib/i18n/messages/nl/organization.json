@@ -85,8 +85,7 @@
       "contact": "Contactpersoon",
       "billing": "Facturatiegegevens",
       "subscription": "Abonnementsplan",
-      "planDetails": "Plan details",
-      "organizers": "Organisatoren"
+      "planDetails": "Plan details"
     },
     "fields": {
       "companyName": "Bedrijfsnaam",
@@ -144,12 +143,9 @@
       "cancel": "Annuleren",
       "add": "Toevoegen",
       "adding": "Toevoegen...",
-      "status": "Status",
-      "activation": "Activatie",
       "activeCountUnlimited": "Actieve organisatoren: {current} (onbeperkt)",
       "activeCount": "Actieve organisatoren: {current}/{max}",
-      "limitReached": "Het maximum aantal organisatoren ({max}) voor dit abonnement is bereikt.",
-      "empty": "Geen organisatoren gevonden"
+      "limitReached": "Het maximum aantal organisatoren ({max}) voor dit abonnement is bereikt."
     },
     "noOrganization": "Geen organisatie gekoppeld aan uw account.",
     "errors": {

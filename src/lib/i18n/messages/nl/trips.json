@@ -33,16 +33,19 @@
       "rolePlaceholder": "Selecteer een rol",
       "roles": {
         "guide": "Begeleider",
-        "pilgrim": "Medereiziger",
+        "pilgrim": "Reismedewerker",
         "organizer": "Organisator",
-        "mobile_organizer": "Mobiele organisator"
+        "mobile_organizer": "Organisator (app)"
       },
       "roleHints": {
         "none": "Kies eerst een rol. Daarna vul je de gegevens in.",
-        "guide": "Begeleidt een groep en gebruikt de app als begeleider.",
-        "pilgrim": "Reist mee als medereiziger namens jouw organisatie. Je betaalt geen pelgrimkosten als je deze persoon zelf aan een reis toevoegt.",
-        "organizer": "Beheert jouw organisatie in dit portaal.",
-        "mobile_organizer": "Ziet in de app alle reizen van jouw organisatie. Heeft geen toegang tot dit portaal."
+        "pilgrim": "Je betaalt geen pelgrimkosten als je deze persoon zelf aan een reis toevoegt."
+      },
+      "roleDescriptions": {
+        "guide": "Begeleidt de pelgrims tijdens de reis en heeft begeleidingsrechten in de app.",
+        "pilgrim": "Medewerker die meereist en dezelfde toegang heeft als een pelgrim (bijv. chat, eigen kamerindeling, reisinfo), zonder begeleidings- of beheerrechten.",
+        "organizer": "Beheert alle reizen en de organisatie, via het platform (web) en de mobiele app.",
+        "mobile_organizer": "Heeft dezelfde beheerrechten als de Organisator (alle reizen bekijken en beheren), maar kan alleen in de mobiele app inloggen (niet via het webplatform)."
       }
     },
     "new": {
@@ -134,7 +137,7 @@
       }
     },
     "detail": {
-      "appOrganizerStatusConfirm": "Deze persoon is ook mobiele organisator. De status geldt ook voor die toegang. Doorgaan?",
+      "appOrganizerStatusConfirm": "Deze persoon is ook Organisator (app). De status geldt ook voor die toegang. Doorgaan?",
       "travelStatus": {
         "planned": "Gepland",
         "on_trip": "Op reis",
@@ -221,22 +224,22 @@
       },
       "manage": {
         "resetPassword": "Wachtwoord resetten",
-        "makeCompanion": "Medereiziger maken",
+        "makeCompanion": "Omzetten naar Reismedewerker",
         "anonymize": "AVG anonimiseren",
         "delete": "Begeleider verwijderen",
         "deactivate": "Account deactiveren",
         "activate": "Account activeren"
       },
       "companionModal": {
-        "title": "{name} medereiziger maken",
-        "intro": "{name} is daarna geen begeleider meer en ziet in de app de reis als medereiziger. Je betaalt hiervoor geen pelgrimkosten.",
-        "trips": "Gaat als medereiziger mee op:",
-        "noTrips": "{name} staat nu niet op een komende reis. Voeg de medereiziger daarna zelf toe aan een reis.",
-        "access": "De app opent op het moment dat je per reis voor pelgrims hebt ingesteld. Is de app nog open als begeleider, dan moet {name} opnieuw inloggen.",
+        "title": "Begeleider omzetten naar Reismedewerker",
+        "trips": "Gaat als reismedewerker mee op:",
+        "access": "{name} krijgt toegang tot de app op hetzelfde moment als de pelgrims van {trip, select, listed {deze} other {de}} reis.",
         "roomType": "Kamertype *",
         "roomTypePlaceholder": "Selecteer kamertype",
-        "confirm": "Medereiziger maken",
-        "failed": "De begeleider kon niet worden omgezet. Probeer het later opnieuw."
+        "confirm": "Omzetten naar Reismedewerker",
+        "failed": "De begeleider kon niet worden omgezet. Probeer het later opnieuw.",
+        "roleChange": "Je wijzigt de rol van {name} van Begeleider naar Reismedewerker.",
+        "rights": "{gender, select, male {Hiermee verliest hij zijn begeleidersrechten in de app. Hij kan de app daarna gebruiken als reismedewerker: berichten ontvangen, zijn eigen gegevens inzien en beheren (zoals profiel en kamerindeling).} female {Hiermee verliest zij haar begeleidersrechten in de app. Zij kan de app daarna gebruiken als reismedewerker: berichten ontvangen, haar eigen gegevens inzien en beheren (zoals profiel en kamerindeling).} other {Hiermee vervallen de begeleidersrechten in de app. {name} kan de app daarna gebruiken als reismedewerker: berichten ontvangen en eigen gegevens inzien en beheren (zoals profiel en kamerindeling).}}"
       },
       "deleteModal": {
         "title": "Begeleider Verwijderen",
@@ -275,7 +278,7 @@
       "leadGuideOf": "Deze begeleider is hoofdbegeleider van {trips}. Wijs eerst een andere hoofdbegeleider aan.",
       "unnamedTrip": "een reis",
       "appDisabled": "De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.",
-      "pilgrimExists": "Er bestaat al een pelgrim met dit e-mailadres. Deze begeleider kan daarom geen medereiziger worden.",
+      "pilgrimExists": "Er bestaat al een pelgrim met dit e-mailadres. Deze begeleider kan daarom geen reismedewerker worden.",
       "dateOfBirthMissing": "Vul eerst de geboortedatum van deze begeleider in.",
       "roomTypeMissing": "Kies een kamertype voor de komende reizen.",
       "convertFailed": "De begeleider kon niet worden omgezet. Probeer het later opnieuw."
@@ -694,7 +697,8 @@
       "bookingFallback": "Boeking",
       "bookedTooltip": "Het is niet mogelijk de pelgrim van deze reis te verwijderen, omdat de pelgrim in een bevestigde boeking zit. Wijzig in plaats daarvan de boeking van de pelgrim.",
       "remove": "Verwijder",
-      "removing": "Verwijderen..."
+      "removing": "Verwijderen...",
+      "travelStaff": "Reismedewerker"
     },
     "groups": {
       "creating": "Aanmaken...",
@@ -774,7 +778,7 @@
         "allLinked": "Alle pelgrims zijn al gekoppeld aan een reis.",
         "searchByName": "Zoeken op naam...",
         "noAccountPages": "De pelgrim is aan de reis toegevoegd. Er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.",
-        "staff": "Medewerker"
+        "staff": "Reismedewerker"
       },
       "refreshGroups": {
         "message": "Weet je zeker dat je alle groepen opnieuw wilt indelen? Alle bestaande groepen worden verwijderd en pelgrims worden opnieuw ingedeeld op basis van de huidige maximale groepsgrootte.",
@@ -1276,6 +1280,9 @@
         "badge": "Begeleider",
         "removeLabel": "{name} uit kamer verwijderen",
         "unknownName": "Begeleider"
+      },
+      "staff": {
+        "badge": "Medewerker"
       }
     },
     "mirror": {

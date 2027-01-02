@@ -43,12 +43,7 @@ vi.mock('@/hooks/queries/useCurrentUser', () => ({
 }));
 vi.mock('@/hooks/queries/useOrganizations', () => ({
   useOrganization: () => ({ data: ORGANIZATION, isPending: false }),
-  useOrganizers: () => ({ data: [], isPending: false }),
-  useActiveOrganizerCount: () => ({ data: 1, isPending: false }),
   useUpdateOrganization: () => ({ isPending: false, mutateAsync: vi.fn() }),
-}));
-vi.mock('@/hooks/queries/useOrganizersAwaitingActivation', () => ({
-  useOrganizersAwaitingActivation: () => ({ data: [] }),
 }));
 vi.mock('@/hooks/queries/useStripeConnectStatus', () => ({
   useStripeConnectStatus: () => 'not-connected',
@@ -56,7 +51,6 @@ vi.mock('@/hooks/queries/useStripeConnectStatus', () => ({
 vi.mock('@/hooks/queries/useSubscriptions', () => ({
   useOrganizationSubscriptionByOrg: () => NO_DATA,
   usePlan: () => NO_DATA,
-  usePlanLimitsViaApi: () => ({ data: { maxOrganizers: 3 }, isPending: false }),
 }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/useSessionGuard', () => ({
@@ -67,16 +61,10 @@ vi.mock('@/components/organizer/OrganizationLanguageSection', () => ({ default: 
 
 describe('Mijn organisatie page', () => {
   it.each([
-    [
-      'nl',
-      'Organisatiegegevens',
-      'Bedrijfsnaam',
-      'Geen plan gevonden',
-      'Geen organisatoren gevonden',
-    ],
-    ['en', 'Organisation details', 'Company name', 'No plan found', 'No organizers found'],
-    ['ar', 'بيانات الشركة', 'اسم الشركة', 'لم يتم العثور على خطة', 'لم يتم العثور على منظمين'],
-  ] as const)('shows the %s texts', async (locale, section, field, noPlan, noOrganizers) => {
+    ['nl', 'Organisatiegegevens', 'Bedrijfsnaam', 'Geen plan gevonden'],
+    ['en', 'Organisation details', 'Company name', 'No plan found'],
+    ['ar', 'بيانات الشركة', 'اسم الشركة', 'لم يتم العثور على خطة'],
+  ] as const)('shows the %s texts', async (locale, section, field, noPlan) => {
     const Intl = await intlWrapper(locale);
     const client = new QueryClient();
     render(
@@ -88,7 +76,9 @@ describe('Mijn organisatie page', () => {
     expect(await screen.findByText(section)).toBeInTheDocument();
     expect(screen.getByText(field)).toBeInTheDocument();
     expect(screen.getByText(noPlan)).toBeInTheDocument();
-    expect(screen.getByText(noOrganizers)).toBeInTheDocument();
+    // Card #869: organizers are managed on "Medewerkers".
+    expect(screen.queryByRole('heading', { name: /rganisator|rganizer|منظم/ })).toBeNull();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Reisbureau Noor' })).toBeInTheDocument();
   });
 });

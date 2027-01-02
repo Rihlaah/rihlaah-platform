@@ -6,6 +6,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 import { adminAreaRedirects } from '@/lib/auth/admin-app-redirect';
 import { resolveBuildInfo } from '@/lib/build-info';
 import { posthogProxyRewrites } from '@/lib/observability/posthog/posthog-proxy';
+import { staffPageRedirects } from '@/lib/routing/staff-pages';
 import { hostPinnedCorsHeaderRule } from '@/lib/security/host-pinned-cors';
 import { bookingServerActionOrigins } from '@/lib/utils/booking-domain-utils';
 
@@ -118,7 +119,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // Card #279: the admin area lives in rihlaah-admin now.
-    return adminAreaRedirects(process.env.NEXT_PUBLIC_ADMIN_URL);
+    // Card #869: the staff pages moved to /medewerkers.
+    return [...adminAreaRedirects(process.env.NEXT_PUBLIC_ADMIN_URL), ...staffPageRedirects()];
   },
   async rewrites() {
     // Card #667: same-origin proxy to PostHog Cloud EU. src/proxy.ts leaves

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { intlWrapper } from '../../stubs/intl-wrapper';
 
-import GuideProfilePage from '@/app/dashboard/organisator/begeleiders/[guideId]/page';
+import GuideProfilePage from '@/app/dashboard/organisator/medewerkers/[guideId]/page';
 
 // Card #703: the guide detail page in Dutch, English and Arabic. Names, e-mail
 // addresses and phone numbers are data; stored values stay as they are.

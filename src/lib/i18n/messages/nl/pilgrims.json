@@ -14,7 +14,8 @@
       "email": "E-mailadres",
       "mobile": "Mobiel",
       "trips": "Reizen"
-    }
+    },
+    "travelStaff": "Reismedewerker"
   },
   "dependent": {
     "Baby": "Baby",
@@ -146,7 +147,13 @@
       "inactive": "Inactief"
     },
     "submit": "Aanmaken",
-    "submitting": "Aanmaken..."
+    "submitting": "Aanmaken...",
+    "visaNotSaved": {
+      "title": "De medewerker is aangemaakt, maar het visum is niet opgeslagen.",
+      "next": "Voeg deze persoon niet opnieuw toe. Vul het visum in op de pagina van de medewerker.",
+      "openPerson": "Open de medewerker",
+      "toList": "Naar medewerkers"
+    }
   },
   "documents": {
     "uploadFailed": "Er is een fout opgetreden bij het uploaden van het document",
@@ -283,7 +290,7 @@
     }
   },
   "detail": {
-    "appOrganizerStatusConfirm": "Deze persoon is ook mobiele organisator. De status geldt ook voor die toegang. Doorgaan?",
+    "appOrganizerStatusConfirm": "Deze persoon is ook Organisator (app). De status geldt ook voor die toegang. Doorgaan?",
     "dependent": {
       "notice": "Deze pelgrim reist als afhankelijke van {name}.",
       "mainBooker": "de hoofdboeker"

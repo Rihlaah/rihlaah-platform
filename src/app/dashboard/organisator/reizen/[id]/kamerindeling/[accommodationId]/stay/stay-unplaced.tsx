@@ -5,6 +5,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { formatGuideName } from '@/lib/helpers/group-guides';
 import { missingRoomType, type StayHotel } from '@/lib/services/room-assignment/stay-board';
 import GuideBadge from '@/components/organizer/room-guides/GuideBadge';
+import StaffBadge from '@/components/organizer/room-guides/StaffBadge';
 
 import BookingLinkBadge from './booking-links';
 import DragPerson, { type DraggedPerson } from './drag-person';
@@ -86,6 +87,7 @@ function UnplacedPeople(props: StayUnplacedProps) {
             <bdi data-ph-mask>
               {pilgrim.first_name} {pilgrim.last_name}
             </bdi>
+            {pilgrim.is_staff && <StaffBadge />}
             <BookingLinkBadge pilgrimId={pilgrim.id} />
             {reason && <span className="mt-1 block text-sm text-red-600">{reason}</span>}
           </UnplacedRow>

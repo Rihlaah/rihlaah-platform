@@ -46,7 +46,7 @@ function useConfirmedAdd(
   };
 }
 
-/** Adding a mobile organizer, on "Mijn organisatie" and "Medewerkers" (card #817 rules). */
+/** Adding an "Organisator (app)" on "Nieuwe medewerker" (card #817 rules). */
 export function useMobileOrganizerAdd(
   organizationId: string,
   onAdded: (accountPagesMissing: boolean) => void,

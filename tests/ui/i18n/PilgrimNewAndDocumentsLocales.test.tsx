@@ -11,6 +11,7 @@ import NieuwePelgrimPage from '@/app/dashboard/organisator/pelgrims/nieuw/page';
 
 // Card #703: the new pilgrim form and the document upload form in nl, en, ar.
 
+vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/queries/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: { id: 'user-1', organization_id: 'org-1' }, isPending: false }),

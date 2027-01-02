@@ -12,7 +12,7 @@ interface AddOrganizerFormProps {
   onSubmit: () => void;
 }
 
-// eslint-disable-next-line max-lines-per-function -- five plain fields, moved as they were from the Mijn organisatie page
+// eslint-disable-next-line max-lines-per-function -- five plain fields, moved unchanged (card #869)
 export default function AddOrganizerForm({
   newOrganizerData,
   addingOrganizer,
