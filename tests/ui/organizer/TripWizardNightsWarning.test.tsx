@@ -1,10 +1,12 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { DEFAULT_TRIP_SCHEDULE_SETTINGS } from '@/lib/utils/trip-schedule-settings';
+
 import { intlWrapper } from '../../stubs/intl-wrapper';
 import { stay, wizard } from '../../unit/trip-wizard/wizard-fixtures';
 
-import { NightsWarning } from '@/app/dashboard/organisator/reizen/nieuw/NightsWarning';
+import { NightsWarning } from '@/app/dashboard/organisator/reizen/nieuw/stays/NightsWarning';
 
 // Card #855: the warning reads correctly for one and for more nights in every language.
 // The fixture trip has room for nine nights, four of them entered for Medina.
@@ -12,7 +14,9 @@ import { NightsWarning } from '@/app/dashboard/organisator/reizen/nieuw/NightsWa
 async function warningFor(locale: 'nl' | 'en' | 'ar', mekkaNights: number) {
   const data = wizard({ cities: [stay('Medina', 4), stay('Mekka', mekkaNights)] });
   const wrapper = await intlWrapper(locale);
-  return render(<NightsWarning data={data} limit="12:00" />, { wrapper }).container;
+  return render(<NightsWarning data={data} settings={DEFAULT_TRIP_SCHEDULE_SETTINGS} />, {
+    wrapper,
+  }).container;
 }
 
 describe('NightsWarning', () => {

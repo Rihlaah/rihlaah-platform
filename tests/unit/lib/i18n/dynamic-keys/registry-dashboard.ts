@@ -1,7 +1,7 @@
 import { STAFF_ROLES } from '@/lib/types/staff';
 import { ORGANIZATION_LABEL_NAMESPACE } from '@/lib/utils/organization-labels';
 
-import { matchesIn, positions, unionOf, valuesOf } from './domains';
+import { matchesIn, unionOf, valuesOf } from './domains';
 import { answersOf, KEY_HELPERS } from './helper-keys';
 import { type Exemption, type Lookup, lookup, under } from './registry';
 
@@ -17,11 +17,10 @@ const SETTINGS = `${D}/boekingen/instellingen/page.tsx`;
 const PILGRIM_PAGE = `${D}/pelgrims/[id]/page.tsx`;
 const TRIP_PAGE = `${D}/reizen/[id]/page.tsx`;
 const ROOM_EDITS = `${D}/reizen/[id]/kamerindeling/[accommodationId]/stay/use-room-edits.ts`;
-const NEW_TRIP = `${D}/reizen/nieuw/page.tsx`;
+const NEW_TRIP = `${D}/reizen/nieuw`;
+const NEW_TRIP_STEPS = `${NEW_TRIP}/domain/step-problem.ts`;
 const BOARD_TYPES = 'src/lib/types/visa-board.ts';
 const BOARD_COLUMNS = valuesOf(BOARD_TYPES, 'BOARD_COLUMNS');
-// The new-trip wizard has five steps (`currentStep < 5`).
-const WIZARD_STEP_COUNT = 5;
 const TRIP_STATUSES = ['planned', 'on_trip', 'archived'];
 const TEXT_ITEMS_PROBLEMS = unionOf(
   'src/lib/booking-settings/trip-text-items.ts',
@@ -299,16 +298,46 @@ export const DASHBOARD_LOOKUPS: Lookup[] = [
   ),
   lookup(`${D}/reizen/page.tsx`, 'translateStatus(status)', TRIP_STATUSES, 'trips.status'),
   lookup(
-    NEW_TRIP,
+    `${NEW_TRIP}/WizardStepper.tsx`,
     'translate(`steps.${step}`)',
-    under('steps.', positions(WIZARD_STEP_COUNT)),
+    under('steps.', valuesOf(NEW_TRIP_STEPS, 'WIZARD_STEPS')),
     'trips.create',
   ),
   lookup(
-    NEW_TRIP,
-    'translate(`steps.${currentStep}`)',
-    under('steps.', positions(WIZARD_STEP_COUNT)),
+    `${NEW_TRIP}/WizardFooter.tsx`,
+    'translate(NEXT_LABELS[step])',
+    valuesOf(`${NEW_TRIP}/WizardFooter.tsx`, 'NEXT_LABELS'),
     'trips.create',
+  ),
+  lookup(
+    `${NEW_TRIP}/hooks/use-step-navigation.ts`,
+    'translate(found.problem)',
+    unionOf(NEW_TRIP_STEPS, 'StepProblem'),
+    'trips.create.problems',
+  ),
+  lookup(
+    `${NEW_TRIP}/flights/LookupMessage.tsx`,
+    'translate(message.key)',
+    ['needNumberAndDate', 'lookupFailed'],
+    'trips.create.flights',
+  ),
+  lookup(
+    `${NEW_TRIP}/start/CopyTripCard.tsx`,
+    'translate(failure)',
+    ['chooseTripAndDate', 'copyFailed'],
+    'trips.create.start',
+  ),
+  lookup(
+    `${NEW_TRIP}/schedule/ScheduleRow.tsx`,
+    'translate(`kinds.${row.kind}`)',
+    under('kinds.', ['flight', 'bus', 'train', 'hotel']),
+    'trips.create.schedule',
+  ),
+  lookup(
+    `${NEW_TRIP}/schedule/schedule-text.ts`,
+    'translate(text.key)',
+    ['landing', 'toHotel', 'checkIn', 'checkOut', 'toStation', 'toAirport'],
+    'trips.create.schedule.texts',
   ),
   lookup(
     `${D}/visumbord/TripSectionHeader.tsx`,
