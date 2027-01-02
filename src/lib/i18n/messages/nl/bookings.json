@@ -814,6 +814,7 @@
       "outbound": "Heenvlucht",
       "inbound": "Terugvlucht",
       "route": "{airline} - {from} naar {to}",
+      "guideCount": "Aantal begeleiders",
       "extraBaggage": "Met extra bagage (geel)",
       "fileName": "Bestandsnaam",
       "ready": "Geen waarschuwingen. De namelist is klaar."

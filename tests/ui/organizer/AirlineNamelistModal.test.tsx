@@ -55,6 +55,7 @@ const cleanCheck = {
   file_name: '5 december - Mekka.xlsx',
   city: 'Mekka',
   pilgrim_count: 4,
+  guide_count: 2,
   extra_baggage_count: 1,
   warning_count: 0,
   pilgrim_warnings: [],
@@ -130,6 +131,25 @@ describe('AirlineNamelistModal', () => {
       { tripId: 'trip-1', tripFlightId: 'flight-heen' },
       '5 december - Mekka.xlsx',
     );
+  });
+
+  it('counts the begeleiders apart and names the ones with a warning (card #876)', async () => {
+    const warnings = [{ type: 'missing_passport_number', message: 'Paspoortnummer ontbreekt.' }];
+    checkMock.mockResolvedValue({
+      ...cleanCheck,
+      warning_count: 2,
+      pilgrim_warnings: [
+        { pilgrim_id: null, guide_id: 'g1', name: 'Yassin Bakkali', warnings },
+        { pilgrim_id: null, guide_id: 'g2', name: 'Bilal Amrani', warnings },
+      ],
+    });
+    renderModal([outbound]);
+    await userEvent.click(screen.getByRole('button', { name: 'Controleren' }));
+
+    expect((await screen.findByText('Aantal pelgrims')).nextSibling).toHaveTextContent('4');
+    expect(screen.getByText('Aantal begeleiders').nextSibling).toHaveTextContent('2');
+    expect(screen.getByText('Yassin Bakkali')).toBeInTheDocument();
+    expect(screen.getByText('Bilal Amrani')).toBeInTheDocument();
   });
 
   it('groups warnings per pilgrim and gates export on the checkbox', async () => {

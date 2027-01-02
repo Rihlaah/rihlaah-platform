@@ -814,6 +814,7 @@
       "outbound": "Outbound flight",
       "inbound": "Return flight",
       "route": "{airline} - {from} to {to}",
+      "guideCount": "Number of guides",
       "extraBaggage": "With extra baggage (yellow)",
       "fileName": "File name",
       "ready": "No warnings. The name list is ready."

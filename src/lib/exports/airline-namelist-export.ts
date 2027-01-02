@@ -11,6 +11,8 @@ export interface AirlineNamelistCheck extends ExportCheckWarnings {
   file_name: string;
   city: string | null;
   pilgrim_count: number;
+  /** Begeleiders of the trip, on the list below the pilgrims (card #876). */
+  guide_count: number;
   extra_baggage_count: number;
   warning_count: number;
 }
@@ -35,6 +37,7 @@ export async function checkAirlineNamelist(
     const check = (await response.json()) as AirlineNamelistCheck;
     return {
       ...check,
+      guide_count: check.guide_count ?? 0,
       pilgrim_warnings: check.pilgrim_warnings ?? [],
       trip_warnings: check.trip_warnings ?? [],
     };

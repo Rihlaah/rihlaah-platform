@@ -49,6 +49,7 @@ describe('checkAirlineNamelist', () => {
       mode: 'check',
     });
     expect(check.pilgrim_warnings).toEqual([]);
+    expect(check.guide_count, 'a backend from before card #876').toBe(0);
     expect(check.trip_warnings).toEqual([]);
   });
 

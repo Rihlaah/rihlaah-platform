@@ -83,32 +83,30 @@ function ErrorBanner({ message }: { message: string | null }) {
   );
 }
 
-function CheckSummary({ pilgrimCount, extraBaggageCount, fileName }: CheckSummaryProps) {
+function CheckSummary({ check }: { check: AirlineNamelistCheck }) {
   const { translate } = useExportText();
   return (
     <dl className="mb-4 space-y-1 text-sm text-gray-800">
       <div className="flex justify-between">
         <dt>{translate('common.pilgrimCount')}</dt>
-        <dd className="font-semibold">{pilgrimCount}</dd>
+        <dd className="font-semibold">{check.pilgrim_count}</dd>
+      </div>
+      <div className="flex justify-between">
+        <dt>{translate('namelist.guideCount')}</dt>
+        <dd className="font-semibold">{check.guide_count}</dd>
       </div>
       <div className="flex justify-between">
         <dt>{translate('namelist.extraBaggage')}</dt>
-        <dd className="font-semibold">{extraBaggageCount}</dd>
+        <dd className="font-semibold">{check.extra_baggage_count}</dd>
       </div>
       <div className="flex justify-between">
         <dt>{translate('namelist.fileName')}</dt>
         <dd className="font-semibold">
-          <bdi>{fileName}</bdi>
+          <bdi>{check.file_name}</bdi>
         </dd>
       </div>
     </dl>
   );
-}
-
-interface CheckSummaryProps {
-  pilgrimCount: number;
-  extraBaggageCount: number;
-  fileName: string;
 }
 
 type NamelistFlow = ReturnType<typeof useAirlineNamelistFlow>;
@@ -156,11 +154,7 @@ function ReviewStep({ flow, check }: { flow: NamelistFlow; check: AirlineNamelis
   const { translate } = useExportText();
   return (
     <div className="space-y-4">
-      <CheckSummary
-        pilgrimCount={check.pilgrim_count}
-        extraBaggageCount={check.extra_baggage_count}
-        fileName={check.file_name}
-      />
+      <CheckSummary check={check} />
       {flow.hasWarnings ? (
         <ExportWarningsList check={check} />
       ) : (
