@@ -15,6 +15,7 @@ export const tripFormDataSchema = z.object({
   description: z.string().optional(),
   lead_guide_id: uuidSchema.nullable().optional(),
   city_count: z.number().int().positive().optional(),
+  room_count_mode: z.enum(['from_bookings', 'fixed']).optional(),
 });
 
 export type TripFormDataInput = z.infer<typeof tripFormDataSchema>;
