@@ -20,8 +20,15 @@ vi.mock('@/components/organizer/OwnAppSignInNotice', () => ({ default: () => nul
 vi.mock('@/lib/supabase/client', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 't' } } }) } },
 }));
+const limit = vi.hoisted(() => ({ canAdd: true, active: 1 }));
 vi.mock('@/hooks/queries/useOrganizations', () => ({
-  useCanAddOrganizer: () => ({ data: { canAdd: true } }),
+  useCanAddOrganizer: () => ({
+    data: limit.canAdd ? { canAdd: true } : { canAdd: false, reason: 'Je abonnement is vol.' },
+  }),
+  useActiveOrganizerCount: () => ({ data: limit.active }),
+}));
+vi.mock('@/hooks/queries/useSubscriptions', () => ({
+  usePlanLimitsViaApi: () => ({ data: { maxOrganizers: 3 } }),
 }));
 vi.mock('@/hooks/useDashboardGuard', () => ({ useDashboardGuard: () => undefined }));
 vi.mock('@/hooks/useOrganizationSpokenLanguages', () => ({
@@ -173,5 +180,25 @@ describe('organizer roles on "Nieuwe medewerker" (#870)', () => {
       first_name: 'Salma',
       email: 'salma@example.com',
     });
+  });
+});
+
+describe('the plan limit for organizers (#869)', () => {
+  it('shows the number of organizers of the plan', async () => {
+    await renderPage(<NieuweMedewerkerPage />);
+    await chooseRole('Organisator');
+
+    expect(screen.getByText('Actieve organisatoren: 1/3')).toBeInTheDocument();
+  });
+
+  it('says why no organizer can be added when the plan is full', async () => {
+    Object.assign(limit, { canAdd: false, active: 3 });
+    await renderPage(<NieuweMedewerkerPage />);
+    await chooseRole('Organisator');
+
+    expect(screen.getByText('Actieve organisatoren: 3/3')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Je abonnement is vol.');
+    expect(screen.queryByPlaceholderText('Voornaam')).not.toBeInTheDocument();
+    Object.assign(limit, { canAdd: true, active: 1 });
   });
 });
