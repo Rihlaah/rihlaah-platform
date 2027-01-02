@@ -317,7 +317,6 @@
     "notifyOnScheduleChange": "Pushbericht bij wijziging in reisschema",
     "appAccess": {
       "title": "App-toegang voor pelgrims",
-      "defaultHint": "Dit geldt voor nieuwe reizen. Bestaande reizen veranderen niet.",
       "mode": {
         "after_deposit": "Direct na aanbetaling",
         "days_before": "Vanaf een aantal dagen voor vertrek, na aanbetaling",
@@ -341,8 +340,6 @@
     "paymentReminderShort": "Betaalherinnering",
     "decrease": "{label} verlagen",
     "increase": "{label} verhogen",
-    "firstNightCutoff": "Eerste hotelnacht bij landing vóór",
-    "firstNightCutoffHint": "Landt de heenreis vóór deze tijd, dan is de nacht ervoor de eerste hotelnacht. Dit is het voorstel voor nieuwe reizen en is per reis aan te passen.",
     "defaults": {
       "subtitle": "Deze instellingen gelden voor nieuwe reizen. Bestaande reizen veranderen niet.",
       "unavailable": "De tijden in het reisschema en het aantal kamers kun je nog niet aanpassen.",
