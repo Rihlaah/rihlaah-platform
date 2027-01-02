@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,6 +17,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/lib/database', () => ({
+  newTripService: {
+    getCopyableTrips: vi.fn(() => Promise.resolve([])),
+    saveRoomTypes: vi.fn(() => Promise.resolve()),
+  },
   guideService: { getByOrganizationId: vi.fn(() => Promise.resolve([])) },
   tripSettingsService: {
     findByOrganizationId: vi.fn(() => Promise.resolve(mocks.settings.value)),
@@ -44,7 +48,7 @@ vi.mock('@/hooks/useSessionGuard', async () => {
   };
 });
 vi.mock('@/hooks/queries/useCurrentUser', () => ({
-  useCurrentUser: () => ({ data: { organization_id: 'org-1' }, isPending: false }),
+  useCurrentUser: () => ({ data: { id: 'user-1', organization_id: 'org-1' }, isPending: false }),
 }));
 vi.mock('@/hooks/queries/useTrips', () => ({
   useCreateTrip: () => ({ mutateAsync: vi.fn(() => Promise.resolve({ id: 'trip-1' })) }),
@@ -97,12 +101,15 @@ const DRAFT = {
 };
 
 beforeEach(() => {
+  window.localStorage.clear();
   mocks.settings.value = null;
   mocks.draft.value = DRAFT;
   mocks.createAccommodation.mockReset().mockResolvedValue({ id: 'stay-1' });
 });
 
-async function openStep(target: number) {
+const NEXT_STEPS = ['Verder naar verblijf', 'Verder naar kamertypes', 'Verder naar reisschema'];
+
+async function openStep(step: 'stays' | 'schedule') {
   const wrapper = await intlWrapper('nl');
   const client = new QueryClient();
   const user = userEvent.setup();
@@ -112,28 +119,34 @@ async function openStep(target: number) {
     </QueryClientProvider>,
     { wrapper },
   );
-  await screen.findByRole('heading', { name: 'Nieuwe reis aanmaken' });
-  for (let step = 1; step < target; step += 1) {
-    await user.click(screen.getByRole('button', { name: 'Verder' }));
+  await screen.findByRole('heading', { name: 'Heenreis' });
+  for (const name of NEXT_STEPS.slice(0, step === 'stays' ? 1 : undefined)) {
+    await user.click(screen.getByRole('button', { name }));
   }
   return user;
 }
 
-const openTimeline = () => openStep(5);
+const openSchedule = () => openStep('schedule');
+
+/** The rows of one day of the schedule. */
+function daySchedule(day: string): string {
+  const heading = screen.queryByRole('heading', { name: day });
+  return heading?.parentElement?.textContent ?? '';
+}
 
 const savedStay = (city: string) =>
   mocks.createAccommodation.mock.calls.map((call) => call[1]).find((saved) => saved.city === city);
 
 async function createTrip(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'Aanmaken' }));
+  await user.click(screen.getByRole('button', { name: 'Reis aanmaken' }));
   await waitFor(() => expect(mocks.createAccommodation).toHaveBeenCalledTimes(2));
 }
 
 describe('first hotel night of a new trip', () => {
   it('is saved on every stay, with 12:00 for an organization without settings', async () => {
-    const user = await openTimeline();
+    const user = await openSchedule();
 
-    await waitFor(() => expect(screen.getByDisplayValue('2099-05-06')).toBeInTheDocument());
+    await waitFor(() => expect(daySchedule('wo 6 mei')).toContain('Inchecken bij Hotel Mekka'));
     await createTrip(user);
 
     expect(savedStay('Medina')).toMatchObject({
@@ -149,109 +162,122 @@ describe('first hotel night of a new trip', () => {
 
   it('follows the limit of the organization', async () => {
     mocks.settings.value = { first_night_cutoff_time: '03:00:00' };
-    const user = await openTimeline();
+    const user = await openSchedule();
 
-    await waitFor(() => expect(screen.getByDisplayValue('2099-05-07')).toBeInTheDocument());
+    await waitFor(() => expect(daySchedule('do 7 mei')).toContain('Inchecken bij Hotel Mekka'));
     await createTrip(user);
 
     expect(savedStay('Medina')).toMatchObject({ first_night_date: '2099-05-02' });
   });
 });
 
-describe('first hotel night on the wizard timeline', () => {
-  const firstNightField = () => screen.getByLabelText('Eerste hotelnacht');
+const city = (name: string) => within(screen.getByRole('region', { name }));
 
-  async function openProposal() {
-    const user = await openTimeline();
-    await waitFor(() => expect(firstNightField()).toHaveValue('2099-05-01'));
-    return user;
-  }
+describe('the night before the landing on the stay step', () => {
+  const nightBefore = () =>
+    screen.getByRole('checkbox', {
+      name: 'De groep landt om 04:00. Tel de nacht ervoor mee als hotelnacht.',
+    });
 
-  it('shows the proposal with the landing and the limit', async () => {
-    await openProposal();
+  it('is counted for a landing before the limit', async () => {
+    await openStep('stays');
 
-    expect(screen.getByText(/Landing op 2 mei 2099 om 04:00/)).toHaveTextContent('vóór 12:00');
-    expect(screen.queryByRole('button', { name: 'Voorstel overnemen' })).not.toBeInTheDocument();
+    expect(nightBefore()).toBeChecked();
+    expect(screen.getByText('9 nachten te verdelen')).toBeInTheDocument();
+    expect(city('Medina').getByText('vr 1 mei tot di 5 mei')).toBeInTheDocument();
+  });
+
+  it('is not counted for a landing after the limit of the organization', async () => {
+    mocks.settings.value = { first_night_cutoff_time: '03:00:00' };
+    await openStep('stays');
+
+    await waitFor(() => expect(nightBefore()).not.toBeChecked());
+    expect(screen.getByText('8 nachten te verdelen')).toBeInTheDocument();
   });
 
   it('says when a later city starts a night before the guests arrive there', async () => {
-    await openProposal();
+    await openStep('stays');
 
-    expect(screen.getByText(/^Eerste hotelnacht: 5 mei 2099\./)).toBeInTheDocument();
+    expect(
+      city('Mekka').getByText(
+        'De eerste nacht is di 5 mei, ook al komt de groep pas op wo 6 mei aan.',
+      ),
+    ).toBeInTheDocument();
   });
 
-  it('saves a chosen date and offers the proposal next to it', async () => {
-    const user = await openProposal();
+  it('can be left out by the organizer, which moves every stay', async () => {
+    const user = await openStep('stays');
 
-    fireEvent.change(firstNightField(), { target: { value: '2099-05-02' } });
+    await user.click(nightBefore());
 
-    expect(screen.getByText(/Het voorstel is 1 mei 2099/)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByDisplayValue('2099-05-07')).toBeInTheDocument());
+    expect(screen.getByText('8 nachten te verdelen')).toBeInTheDocument();
+    expect(screen.getByText('1 nacht te veel')).toBeInTheDocument();
+    for (const name of NEXT_STEPS.slice(1)) {
+      await user.click(screen.getByRole('button', { name }));
+    }
     await createTrip(user);
     expect(savedStay('Medina')).toMatchObject({ first_night_date: '2099-05-02' });
   });
 
-  it('takes the proposal over again', async () => {
-    const user = await openProposal();
-    fireEvent.change(firstNightField(), { target: { value: '2099-05-02' } });
+  it('takes the proposal over again when it is checked again', async () => {
+    const user = await openStep('stays');
+    await user.click(nightBefore());
 
-    await user.click(screen.getByRole('button', { name: 'Voorstel overnemen' }));
+    await user.click(nightBefore());
 
-    await waitFor(() => expect(firstNightField()).toHaveValue('2099-05-01'));
-    expect(screen.queryByRole('button', { name: 'Voorstel overnemen' })).not.toBeInTheDocument();
+    expect(nightBefore()).toBeChecked();
+    expect(city('Medina').getByText('vr 1 mei tot di 5 mei')).toBeInTheDocument();
   });
 });
 
 // Card #855: nine nights fit this trip, from 1 May to the check-out on 10 May.
 describe('nights that do not match the return flight', () => {
   const WARNING = /nacht(en)? (niet toegewezen|te veel)/;
-  const enterMekkaNights = (nights: string) =>
-    fireEvent.change(screen.getAllByPlaceholderText('Aantal nachten')[1], {
-      target: { value: nights },
-    });
+
+  async function changeMekka(user: ReturnType<typeof userEvent.setup>, difference: number) {
+    const name = difference < 0 ? 'Een nacht minder in Mekka' : 'Een nacht meer in Mekka';
+    for (let night = 0; night < Math.abs(difference); night += 1) {
+      await user.click(screen.getByRole('button', { name }));
+    }
+  }
 
   it('are not mentioned while they match', async () => {
-    const user = await openStep(4);
+    const user = await openStep('stays');
     expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+    expect(screen.getByText('Alles verdeeld')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Verder' }));
+    for (const name of NEXT_STEPS.slice(1)) {
+      await user.click(screen.getByRole('button', { name }));
+    }
 
-    await waitFor(() => expect(screen.getByDisplayValue('2099-05-06')).toBeInTheDocument());
+    await waitFor(() => expect(daySchedule('wo 6 mei')).toContain('Inchecken'));
     expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
   });
 
-  it('are counted on the stays step while they are entered', async () => {
-    await openStep(4);
+  it('are counted on the stay step while they are entered', async () => {
+    const user = await openStep('stays');
 
-    enterMekkaNights('4');
+    await changeMekka(user, -1);
     expect(screen.getByText('1 nacht niet toegewezen')).toBeInTheDocument();
-    enterMekkaNights('2');
+    expect(screen.queryByText('Alles verdeeld')).not.toBeInTheDocument();
+    await changeMekka(user, -2);
     expect(screen.getByText('3 nachten niet toegewezen')).toBeInTheDocument();
-    enterMekkaNights('7');
+    await changeMekka(user, 5);
     expect(screen.getByText('2 nachten te veel')).toBeInTheDocument();
-    enterMekkaNights('5');
+    await changeMekka(user, -2);
     expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
   });
 
-  it('stay on the timeline without blocking the trip', async () => {
-    const user = await openStep(4);
-    enterMekkaNights('4');
+  it('stay on the schedule without blocking the trip', async () => {
+    const user = await openStep('stays');
+    await changeMekka(user, -1);
 
-    await user.click(screen.getByRole('button', { name: 'Verder' }));
+    for (const name of NEXT_STEPS.slice(1)) {
+      await user.click(screen.getByRole('button', { name }));
+    }
     expect(screen.getByText('1 nacht niet toegewezen')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByDisplayValue('2099-05-09')).toBeInTheDocument());
     await createTrip(user);
 
     expect(savedStay('Mekka')).toMatchObject({ check_out_date: '2099-05-09' });
-  });
-
-  it('follow the first night chosen on the timeline', async () => {
-    await openTimeline();
-
-    fireEvent.change(screen.getByLabelText('Eerste hotelnacht'), {
-      target: { value: '2099-05-02' },
-    });
-
-    expect(screen.getByText('1 nacht te veel')).toBeInTheDocument();
   });
 });

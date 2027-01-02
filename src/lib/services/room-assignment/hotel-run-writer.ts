@@ -6,6 +6,7 @@ import {
   removeInsertedAssignments,
   undoWrites,
 } from './hotel-run-restore';
+import { addRooms } from './hotel-run-rooms';
 import { planHotelRun } from './hotel-stays';
 import { readPilgrimIdsInHotel } from './placed-pilgrims';
 import { replaceUnplacedReasons } from './unplaced-reasons-store';
@@ -147,6 +148,7 @@ async function writePlan(
   assignedBy: string | null,
   undo: UndoStep[],
 ): Promise<number> {
+  await addRooms(plan, undo);
   if (plan.clearance) {
     await clearRooms(plan.clearance, undo);
   }

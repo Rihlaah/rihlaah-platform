@@ -15,6 +15,9 @@ interface TripTypeFieldProps {
   onChange: (type: TripType) => void;
 }
 
+const CHOICE =
+  'flex h-[46px] flex-1 cursor-pointer items-center justify-center rounded-lg border-2 text-gray-900 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-yellow-700 hover:bg-yellow-50';
+
 export default function TripTypeField({ value, onChange }: TripTypeFieldProps) {
   const translate = useTranslations('trips.create.tripType');
   const hajjEnabled = useHajjModuleEnabled(true);
@@ -27,23 +30,26 @@ export default function TripTypeField({ value, onChange }: TripTypeFieldProps) {
   ];
   return (
     <fieldset aria-describedby="trip_type_help">
-      <legend className="mb-2 block text-lg text-gray-700">{translate('label')}</legend>
-      <div className="flex gap-8">
-        {choices.map((choice) => (
-          <label key={choice.type} className="flex items-center gap-2 text-lg text-gray-700">
+      <legend className="mb-1.5 block text-sm text-gray-700">{translate('label')}</legend>
+      <div className="flex gap-2">
+        {choices.map(({ type, label }) => (
+          <label
+            key={type}
+            className={`${CHOICE} ${value === type ? 'border-yellow-400 bg-yellow-50' : 'border-gray-300 bg-white'}`}
+          >
             <input
               type="radio"
               name="trip_type"
-              value={choice.type}
-              checked={value === choice.type}
-              onChange={() => onChange(choice.type)}
-              className="h-4 w-4 accent-yellow-400"
+              value={type}
+              checked={value === type}
+              onChange={() => onChange(type)}
+              className="sr-only"
             />
-            {choice.label}
+            {label}
           </label>
         ))}
       </div>
-      <p id="trip_type_help" className="mt-1 text-sm text-gray-500">
+      <p id="trip_type_help" className="mt-1.5 text-sm text-gray-600">
         {translate('help')}
       </p>
     </fieldset>

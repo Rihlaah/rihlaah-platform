@@ -79,6 +79,9 @@ describe('buildRoomTypesFromCounts', () => {
   });
 });
 
+const FIXED = { roomCountMode: 'fixed' as const, storedCounts: [] };
+const FROM_BOOKINGS = { roomCountMode: 'from_bookings' as const, storedCounts: [] };
+
 describe('toRoomTypeCountInputs', () => {
   it('sends the places of every requested room type', () => {
     const entries = [
@@ -86,7 +89,7 @@ describe('toRoomTypeCountInputs', () => {
       { type: '2-persoons', quantity: '4', places: '2', remarks: '' },
       { type: '', quantity: '', places: '', remarks: '' },
     ];
-    expect(toRoomTypeCountInputs(entries)).toEqual([
+    expect(toRoomTypeCountInputs(entries, FIXED)).toEqual([
       { room_type: 'Familiekamer', count: 2, places: 5, remarks: 'begane grond' },
       { room_type: '2-persoons', count: 4, places: 2, remarks: undefined },
     ]);
@@ -96,21 +99,47 @@ describe('toRoomTypeCountInputs', () => {
 describe('hasRoomTypeWithoutPlaces', () => {
   it('flags a requested room type with no places', () => {
     const entries = [{ type: 'Familiekamer', quantity: '2', places: '', remarks: '' }];
-    expect(hasRoomTypeWithoutPlaces(entries)).toBe(true);
+    expect(hasRoomTypeWithoutPlaces(entries, FIXED)).toBe(true);
   });
 
   it('flags places below one', () => {
     const entries = [{ type: 'Familiekamer', quantity: '2', places: '0', remarks: '' }];
-    expect(hasRoomTypeWithoutPlaces(entries)).toBe(true);
+    expect(hasRoomTypeWithoutPlaces(entries, FIXED)).toBe(true);
   });
 
   it('ignores rows the organizer left blank', () => {
     const entries = [{ type: '', quantity: '', places: '', remarks: '' }];
-    expect(hasRoomTypeWithoutPlaces(entries)).toBe(false);
+    expect(hasRoomTypeWithoutPlaces(entries, FIXED)).toBe(false);
   });
 
   it('accepts a fully filled row', () => {
     const entries = [{ type: 'Familiekamer', quantity: '2', places: '5', remarks: '' }];
-    expect(hasRoomTypeWithoutPlaces(entries)).toBe(false);
+    expect(hasRoomTypeWithoutPlaces(entries, FIXED)).toBe(false);
+  });
+});
+
+/** Card #853: a room type without rooms keeps its row, which also holds the price. */
+describe('room types without a number of rooms', () => {
+  const entry = (quantity: string, places = '3') => [
+    { type: '3-persoons', quantity, places, remarks: '' },
+  ];
+  const saved = [{ room_type: '3-persoons', count: 0, places: 3, remarks: undefined }];
+
+  it.each(['', '0', '-2'])('are saved when the bookings decide (%j)', (quantity) => {
+    expect(toRoomTypeCountInputs(entry(quantity), FROM_BOOKINGS)).toEqual(saved);
+  });
+
+  it('need their places then', () => {
+    expect(hasRoomTypeWithoutPlaces(entry('', ''), FROM_BOOKINGS)).toBe(true);
+  });
+
+  it('are left out with fixed numbers, unless they were stored without rooms', () => {
+    const stored = (count: number) => ({
+      ...FIXED,
+      storedCounts: [{ room_type: '3-persoons', count }],
+    });
+    expect(toRoomTypeCountInputs(entry('0'), FIXED)).toEqual([]);
+    expect(toRoomTypeCountInputs(entry('0'), stored(2))).toEqual([]);
+    expect(toRoomTypeCountInputs(entry('0'), stored(0))).toEqual(saved);
   });
 });

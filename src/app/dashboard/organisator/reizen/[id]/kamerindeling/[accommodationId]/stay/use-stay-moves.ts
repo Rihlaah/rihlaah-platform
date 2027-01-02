@@ -57,8 +57,10 @@ export function placementOf(columns: Columns, pilgrimId: string): RoomPlacement 
 }
 
 /** Reloads every column: a placement also frees the pilgrim's room in the other hotel. */
+export const ROOM_DATA_CHANGED = 'roomDataChanged';
+
 export function announceRoomChange(): void {
-  window.dispatchEvent(new CustomEvent('roomDataChanged'));
+  window.dispatchEvent(new CustomEvent(ROOM_DATA_CHANGED));
 }
 
 export function useInvalidateStay(tripId: string): (hotelId: string) => void {

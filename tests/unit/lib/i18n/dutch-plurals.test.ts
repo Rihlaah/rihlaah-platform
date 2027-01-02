@@ -16,9 +16,9 @@ describe('Dutch plurals', () => {
   });
 
   it('writes the nights of a city as "1 nacht" and "2 nachten"', () => {
-    const translate = dutchText('trips.create.timeline');
-    expect(translate('nights', { count: 1 })).toBe('1 nacht');
-    expect(translate('nights', { count: 2 })).toBe('2 nachten');
+    const translate = dutchText('trips.create.stays');
+    expect(translate('nightCount', { count: 1 })).toBe('1 nacht');
+    expect(translate('nightCount', { count: 2 })).toBe('2 nachten');
   });
 });
 

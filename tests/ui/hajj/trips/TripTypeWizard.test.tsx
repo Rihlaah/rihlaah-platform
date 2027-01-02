@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,6 +18,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock('@/lib/database', () => ({
+  newTripService: {
+    getCopyableTrips: vi.fn(() => Promise.resolve([])),
+    saveRoomTypes: vi.fn(() => Promise.resolve()),
+  },
   guideService: { getByOrganizationId: vi.fn(() => Promise.resolve([])) },
   tripService: {
     createFlight: vi.fn(() => Promise.resolve({})),
@@ -46,9 +51,13 @@ vi.mock('@/hooks/useSessionGuard', async () => {
   };
 });
 vi.mock('@/hooks/queries/useCurrentUser', () => ({
-  useCurrentUser: () => ({ data: { organization_id: 'org-1' }, isPending: false }),
+  useCurrentUser: () => ({ data: { id: 'user-1', organization_id: 'org-1' }, isPending: false }),
 }));
-vi.mock('@/hooks/queries/useSettings', () => ({ useFirstNightCutoff: () => '12:00' }));
+vi.mock('@/hooks/queries/useSettings', async () => {
+  const { DEFAULT_TRIP_SCHEDULE_SETTINGS: schedule } =
+    await import('@/lib/utils/trip-schedule-settings');
+  return { useNewTripSettings: () => ({ schedule, roomCountMode: 'from_bookings' }) };
+});
 vi.mock('@/hooks/queries/useTrips', () => ({
   useCreateTrip: () => ({ mutateAsync: mocks.mutateAsync }),
 }));
@@ -60,6 +69,7 @@ vi.mock('@/hooks/queries/useReferenceData', () => ({
 }));
 
 beforeEach(() => {
+  window.localStorage.clear();
   mocks.hajjEnabled.value = false;
   mocks.draft.value = null;
   mocks.mutateAsync.mockReset().mockResolvedValue({ id: 'trip-1' });
@@ -67,9 +77,29 @@ beforeEach(() => {
   window.history.pushState({}, '', '/dashboard/organisator/reizen/nieuw');
 });
 
+const NEXT_STEPS = ['Verder naar verblijf', 'Verder naar kamertypes', 'Verder naar reisschema'];
+
+/** Opens step 1: an empty trip, or the draft of this test. */
 async function renderWizard() {
-  render(<NieuweReisPage />, { wrapper: await intlWrapper('nl') });
+  const wrapper = await intlWrapper('nl');
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NieuweReisPage />
+    </QueryClientProvider>,
+    { wrapper },
+  );
   await screen.findByRole('heading', { name: 'Nieuwe reis aanmaken' });
+  if (!mocks.draft.value) {
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Leeg beginnen' }));
+  }
+  await screen.findByRole('heading', { name: 'Heenreis' });
+}
+
+async function createTrip(user: ReturnType<typeof userEvent.setup>) {
+  for (const name of [...NEXT_STEPS, 'Reis aanmaken']) {
+    await user.click(screen.getByRole('button', { name }));
+  }
+  await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(1));
 }
 
 const radio = (name: string) => screen.getByRole('radio', { name });
@@ -160,25 +190,37 @@ describe('trip type sent on creation (card #766)', () => {
     const user = userEvent.setup();
 
     await renderWizard();
-    for (let step = 1; step < 5; step += 1) {
-      await user.click(screen.getByRole('button', { name: 'Verder' }));
-    }
-    await user.click(screen.getByRole('button', { name: 'Aanmaken' }));
+    await createTrip(user);
 
-    await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(1));
     expect(mocks.mutateAsync.mock.calls[0]?.[0].formData.type).toBe(tripType);
   });
 });
 
+describe('prices of the room types (card #853)', () => {
+  const PRICE = { name: /^Prijs per persoon/ };
+
+  it.each([
+    ['umrah', 4],
+    ['hajj', 0],
+  ] as const)('asks them for an %s trip: %i', async (tripType, count) => {
+    mocks.hajjEnabled.value = true;
+    mocks.draft.value = completeDraft(tripType);
+    const user = await goToStays();
+
+    await user.click(screen.getByRole('button', { name: NEXT_STEPS[1] }));
+
+    expect(screen.getAllByRole('checkbox')).toHaveLength(4);
+    expect(screen.queryAllByRole('textbox', PRICE)).toHaveLength(count);
+  });
+});
+
 // Card #766: an upgrade hotel is a paid booking extra, so the wizard offers none for a Hajj trip.
-const ADD_UPGRADE = /Upgradehotel toevoegen/;
+const ADD_UPGRADE = '+ Upgradehotel';
 
 async function goToStays() {
   const user = userEvent.setup();
   await renderWizard();
-  await user.click(screen.getByRole('button', { name: 'Verder' }));
-  await user.click(screen.getByRole('button', { name: 'Verder' }));
-  await user.click(screen.getByRole('button', { name: 'Verder' }));
+  await user.click(screen.getByRole('button', { name: NEXT_STEPS[0] }));
   return user;
 }
 
@@ -211,11 +253,6 @@ describe('upgrade hotels in the new-trip wizard', () => {
 
     await renderWizard();
     await user.click(radio('Hadj'));
-    for (let step = 1; step < 5; step += 1) {
-      await user.click(screen.getByRole('button', { name: 'Verder' }));
-    }
-    await user.click(screen.getByRole('button', { name: 'Aanmaken' }));
-
-    await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(1));
+    await createTrip(user);
   });
 });

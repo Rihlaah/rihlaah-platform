@@ -24,6 +24,7 @@ export interface PricedRoomRecord {
 
 export interface UnpricedRoomRecord {
   room_type: string;
+  count: number;
   price_per_person: number | null;
   trip_accommodations: (HotelOfRoom & { trips: TripInfo | null }) | null;
 }
@@ -31,6 +32,8 @@ export interface UnpricedRoomRecord {
 export interface RoomTypeAlert {
   trip: TripInfo;
   roomType: string;
+  /** False while the bookings still have to decide the rooms (card #853). */
+  hasRooms: boolean;
 }
 
 // Card #801: upgrade hotels are priced by their extra, not per room type.
@@ -72,7 +75,8 @@ export function roomTypesToAlert(
     const trip = room.trip_accommodations!.trips!;
     const key = tripRoomTypeKey(trip.id, room.room_type);
     if (!priced.has(key)) {
-      alerts.set(key, { trip, roomType: room.room_type });
+      const hasRooms = room.count > 0 || alerts.get(key)?.hasRooms === true;
+      alerts.set(key, { trip, roomType: room.room_type, hasRooms });
     }
   }
   return [...alerts.values()];

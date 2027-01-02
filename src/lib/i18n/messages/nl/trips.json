@@ -309,7 +309,7 @@
     "noSubscription": "Geen actief abonnement gevonden. Neem contact op met uw accountmanager."
   },
   "settings": {
-    "title": "Standaard instellingen voor reizen",
+    "title": "Standaardinstellingen voor reizen",
     "loadError": "Er is een fout opgetreden bij het laden van de instellingen",
     "saveError": "Er is een fout opgetreden bij het opslaan van de instellingen",
     "paymentReminderInvalid": "Betaalherinnering: kies een geheel aantal dagen tussen 1 en 60.",
@@ -317,7 +317,6 @@
     "notifyOnScheduleChange": "Pushbericht bij wijziging in reisschema",
     "appAccess": {
       "title": "App-toegang voor pelgrims",
-      "defaultHint": "Dit geldt voor nieuwe reizen. Bestaande reizen veranderen niet.",
       "mode": {
         "after_deposit": "Direct na aanbetaling",
         "days_before": "Vanaf een aantal dagen voor vertrek, na aanbetaling",
@@ -341,8 +340,102 @@
     "paymentReminderShort": "Betaalherinnering",
     "decrease": "{label} verlagen",
     "increase": "{label} verhogen",
-    "firstNightCutoff": "Eerste hotelnacht bij landing vóór",
-    "firstNightCutoffHint": "Landt de heenreis vóór deze tijd, dan is de nacht ervoor de eerste hotelnacht. Dit is het voorstel voor nieuwe reizen en is per reis aan te passen."
+    "defaults": {
+      "subtitle": "Deze instellingen gelden voor nieuwe reizen. Bestaande reizen veranderen niet.",
+      "unavailable": "De tijden in het reisschema en het aantal kamers kun je nog niet aanpassen.",
+      "scheduleTitle": "Tijden in het reisschema",
+      "scheduleIntro": "Rihlaah vult hiermee het schema van een nieuwe reis in. Per reis kun je elke tijd nog aanpassen. Typ een duur als 1:30, of gebruik + en − voor stappen van een kwartier.",
+      "reset": "Terug naar Rihlaah-standaard",
+      "unit": "uur",
+      "durationInvalid": "Vul een duur in van 0:00 tot 24:00, bijvoorbeeld 1:30.",
+      "sections": {
+        "arrival": "Aankomst",
+        "checkOut": "Uitchecken, bij elk hotel",
+        "intercity": "Van stad naar stad",
+        "return": "Terugreis"
+      },
+      "fields": {
+        "arrivalTransferAfterLandingMinutes": {
+          "label": "Bus vertrekt na de landing",
+          "hint": "Tijd voor douane en bagage"
+        },
+        "checkInAfterTransferMinutes": {
+          "label": "Inchecken na vertrek van de bus",
+          "hint": "Rit naar het eerste hotel"
+        },
+        "firstNightCutoff": {
+          "label": "Nacht ervoor telt mee bij landing vóór",
+          "hint": "De groep heeft dan direct bij aankomst een kamer"
+        },
+        "checkOutBeforeDepartureMinutes": {
+          "label": "Uitchecken vóór vertrek van de bus",
+          "hint": "Ook bij vertrek midden in de nacht"
+        },
+        "intercityDepartureTime": {
+          "label": "Vertrektijd van de bus of trein",
+          "hint": "Voorstel, zodra je bus of trein kiest"
+        },
+        "busToCheckInMinutes": {
+          "label": "Met de bus: tot inchecken",
+          "hint": "Reistijd inclusief stops"
+        },
+        "trainStationTransferBeforeMinutes": {
+          "label": "Met de trein: bus naar het station",
+          "hint": "Zoveel eerder dan de trein"
+        },
+        "trainToHotelTransferMinutes": {
+          "label": "Met de trein: tot de bus naar het hotel",
+          "hint": "Treinreis en uitstappen"
+        },
+        "stationToCheckInMinutes": {
+          "label": "Met de trein: van station tot inchecken",
+          "hint": "Rit naar het hotel"
+        },
+        "airportTransferBeforeFlightMinutes": {
+          "label": "Bus naar de luchthaven",
+          "hint": "Zoveel eerder dan de vlucht"
+        }
+      },
+      "preview": {
+        "title": "Zo ziet dat eruit",
+        "intro": "Voorbeeldreis, past zich direct aan.",
+        "transport": "Vervoer in het voorbeeld",
+        "bus": "Bus",
+        "train": "Trein",
+        "arrival": "Aankomst",
+        "between": "Van Medina naar Mekka",
+        "return": "Terugreis",
+        "landing": "Landing in Medina",
+        "busToHotel": "Bus naar hotel",
+        "checkIn": "Inchecken",
+        "checkInNightBefore": "Inchecken, nacht ervoor telt mee",
+        "checkOutMedina": "Uitchecken in Medina",
+        "busToMecca": "Bus naar Mekka",
+        "busToStation": "Bus naar het station",
+        "trainToMecca": "Trein naar Mekka",
+        "checkInMecca": "Inchecken in Mekka",
+        "checkOutMecca": "Uitchecken in Mekka",
+        "busToAirport": "Bus naar luchthaven",
+        "flightHome": "Vlucht naar Amsterdam"
+      },
+      "roomsTitle": "Aantal kamers",
+      "roomsIntro": "Je kunt dit per reis wijzigen zolang er nog geen kamers zijn.",
+      "rooms": {
+        "fromBookings": {
+          "label": "Boekingen bepalen de kamers",
+          "help": "Rihlaah maakt de kamers aan zodra je automatisch indeelt."
+        },
+        "fixed": {
+          "label": "Ik geef vooraf aantallen op",
+          "help": "Je vult per kamertype in hoeveel kamers je hebt."
+        }
+      },
+      "generalTitle": "Groepen, app en berichten",
+      "paymentReminder": "Betaalherinnering, dagen voor vertrek",
+      "surveyDays": "Survey sturen, dagen na de reis",
+      "appStopDays": "App-toegang stopt, dagen na de reis",
+      "saved": "De instellingen zijn opgeslagen."
+    }
   },
   "detail": {
     "errors": {
@@ -871,131 +964,182 @@
   },
   "create": {
     "title": "Nieuwe reis aanmaken",
-    "subtitle": "Stap {step} van 5 - {stepName}",
+    "draftSaved": "Concept automatisch opgeslagen",
+    "progress": "Stappen",
     "steps": {
-      "1": "Reisgegevens",
-      "2": "Heenvlucht",
-      "3": "Terugvlucht",
-      "4": "Verblijf & Route",
-      "5": "Logistieke Tijdlijn"
+      "flights": "Vluchten",
+      "stays": "Verblijf",
+      "rooms": "Kamertypes",
+      "schedule": "Reisschema"
     },
-    "incompleteStep": "Vul alle velden in stap {step} ({stepName}) in voordat u verdergaat.",
+    "stepDone": "{step}, afgerond",
+    "nav": {
+      "previous": "Vorige",
+      "toStays": "Verder naar verblijf",
+      "toRooms": "Verder naar kamertypes",
+      "toSchedule": "Verder naar reisschema",
+      "create": "Reis aanmaken",
+      "creating": "Reis aanmaken..."
+    },
+    "problems": {
+      "unfetchedFlights": "Haal eerst de vluchten op, of vul ze zelf in.",
+      "incompleteFlights": "Vul bij elke vlucht het nummer, de datum, de luchthavens, de tijden en de maatschappij in.",
+      "returnBeforeLanding": "De terugreis vertrekt voordat de heenreis is geland. Controleer de datums.",
+      "missingName": "Geef de reis een naam.",
+      "incompleteStays": "Kies bij elke stad een hotel en minstens 1 nacht. Kies ook een hotel bij elk upgradehotel, of verwijder het.",
+      "missingTransport": "Kies hoe de groep tussen de steden reist.",
+      "noRoomType": "Kies minstens één kamertype.",
+      "invalidPrice": "Een prijs is geen geldig bedrag. Vul een bedrag boven 0 in, bijvoorbeeld 1950.",
+      "missingRoomCount": "Vul bij elk gekozen kamertype het aantal kamers in."
+    },
+    "start": {
+      "newTitle": "Nieuwe reis",
+      "newText": "Vul je vluchtnummers in. Rihlaah haalt de tijden, luchthavens en datums op.",
+      "newAction": "Leeg beginnen",
+      "copyTitle": "Eerdere reis kopiëren",
+      "copyText": "Vluchten, hotels, kamertypes en vervoer gaan mee. Prijzen vul je opnieuw in.",
+      "copyTrips": "Te kopiëren reis",
+      "tripLine": "{cities}, {flights, plural, =0 {geen vluchten} one {{flights} vlucht} other {{flights} vluchten}}",
+      "noCities": "Geen hotels",
+      "newDeparture": "Nieuwe vertrekdatum",
+      "copyAction": "Reis kopiëren",
+      "copying": "Reis kopiëren...",
+      "loadingTrips": "Reizen laden...",
+      "noTrips": "Je hebt nog geen reis om te kopiëren.",
+      "tripsFailed": "De eerdere reizen konden niet worden geladen.",
+      "retry": "Opnieuw proberen",
+      "copyFailed": "De reis kon niet worden gekopieerd. Probeer het opnieuw.",
+      "chooseTripAndDate": "Kies een reis en de nieuwe vertrekdatum.",
+      "draftText": "Je hebt nog een concept dat niet af is.",
+      "continueDraft": "Verder met je concept"
+    },
+    "flights": {
+      "outbound": "Heenreis",
+      "return": "Terugreis",
+      "departureDate": "Vertrekdatum",
+      "numbers": "Vluchtnummers, bij overstap met een komma ertussen",
+      "fetch": "Ophalen",
+      "fetchAgain": "Opnieuw ophalen",
+      "fetching": "Ophalen...",
+      "needNumberAndDate": "Vul eerst de vertrekdatum en een vluchtnummer in.",
+      "notFound": "{count, plural, one {Vlucht {numbers} is niet gevonden. Vul deze vlucht hieronder zelf in.} other {Vluchten {numbers} zijn niet gevonden. Vul deze vluchten hieronder zelf in.}}",
+      "lookupFailed": "De vluchtgegevens konden niet worden opgehaald. Probeer het opnieuw of vul de vlucht zelf in.",
+      "incomplete": "Nog niet compleet",
+      "edit": "Aanpassen",
+      "editFlight": "Vlucht {number} aanpassen",
+      "close": "Klaar",
+      "layover": "Overstap in {city}: {duration}",
+      "hoursAndMinutes": "{hours} uur en {minutes, plural, one {{minutes} minuut} other {{minutes} minuten}}",
+      "hours": "{hours} uur",
+      "minutes": "{minutes, plural, one {{minutes} minuut} other {{minutes} minuten}}",
+      "flightNumber": "Vluchtnummer",
+      "date": "Datum",
+      "departureAirport": "Luchthaven van vertrek",
+      "arrivalAirport": "Luchthaven van aankomst",
+      "departureTime": "Vertrektijd",
+      "arrivalTime": "Aankomsttijd",
+      "airline": "Maatschappij",
+      "selectAirport": "Kies een luchthaven",
+      "selectAirline": "Kies een maatschappij",
+      "loading": "Laden…"
+    },
+    "tripName": {
+      "label": "Reisnaam",
+      "help": "Voorgesteld op basis van je vluchten. Je kunt hem aanpassen.",
+      "period": "{from} t/m {until}",
+      "periodWithAirline": "{period} ({airline})"
+    },
     "tripType": {
       "label": "Soort reis",
       "umrah": "Umrah",
       "hajj": "Hadj",
       "help": "Dit kan na het aanmaken niet meer worden gewijzigd."
     },
-    "nav": {
-      "previous": "Vorige",
-      "cancel": "Annuleer",
-      "next": "Verder",
-      "create": "Aanmaken",
-      "creating": "Aanmaken..."
-    },
-    "step1": {
-      "tripName": "Reisnaam",
-      "tripNamePlaceholder": "Bijv. Umrah december 2025",
-      "startDate": "Startdatum",
-      "endDate": "Einddatum",
-      "guide": "Hoofdbegeleider",
-      "guideHelp": "Deze begeleider leidt de reis, kan de hele reis in de app zien en wordt aan de pelgrims getoond als hoofdbegeleider. Kies je niemand, dan is de eerste begeleider van de eerste groep de hoofdbegeleider.",
-      "optional": "(optioneel)",
-      "selectGuide": "Selecteer begeleider",
-      "cityCount": "Aantal steden"
-    },
-    "flights": {
-      "addFlight": "+ Vlucht toevoegen",
-      "outbound": "Heenvlucht",
-      "return": "Terugvlucht",
-      "flightN": "Vlucht {number}",
-      "loading": "Laden…",
-      "selectAirport": "Selecteer luchthaven",
-      "selectAirline": "Selecteer airline",
-      "remove": "Verwijder",
-      "flightNumber": "Vluchtnummer",
-      "date": "Datum",
-      "lookup": "Haal op",
-      "flightType": "Vluchttype",
-      "selectFlightType": "Selecteer vluchttype",
-      "types": {
-        "Direct": "Direct",
-        "withStopover": "Met overstap"
-      },
-      "departureAirport": "Vertrek luchthaven",
-      "arrivalAirport": "Aankomst luchthaven",
-      "departureTime": "Vertrektijd",
-      "arrivalTime": "Aankomsttijd",
-      "timePlaceholder": "uu:mm",
-      "airline": "Airline",
-      "lookupUnknownError": "Onbekende fout bij ophalen vluchtgegevens.",
-      "lookupFailed": "Er is een fout opgetreden bij het ophalen van de vluchtgegevens.",
-      "segmentNotFound": "Vlucht segment niet gevonden",
-      "needNumberAndDate": "Vul eerst het vluchtnummer en de datum in"
+    "guide": {
+      "label": "Hoofdbegeleider (optioneel)",
+      "later": "Later kiezen",
+      "help": "Deze begeleider leidt de reis, kan de hele reis in de app zien en wordt aan de pelgrims getoond als hoofdbegeleider. Kies je niemand, dan is de eerste begeleider van de eerste groep de hoofdbegeleider."
     },
     "stays": {
-      "intro": "Bepaal de structuur van uw reis. Selecteer voor elke stad het hotel en het aantal nachten.",
-      "stayCity": "Verblijf Stad {number}",
+      "nightsToDivide": "{count, plural, one {{count} nacht te verdelen} other {{count} nachten te verdelen}}",
+      "allDivided": "Alles verdeeld",
+      "nightCount": "{count, plural, one {{count} nacht} other {{count} nachten}}",
+      "countNightBefore": "De groep landt om {time}. Tel de nacht ervoor mee als hotelnacht.",
+      "following": "De eerste nacht is {day}, ook al komt de groep pas op {arrival} aan.",
+      "cityNumber": "Stad {number}",
+      "period": "{from} tot {until}",
       "city": "Stad",
-      "selectCity": "Selecteer stad",
+      "selectCity": "Kies een stad",
       "hotel": "Hotel",
-      "selectHotel": "Selecteer hotel",
+      "selectHotel": "Kies een hotel",
       "noHotels": "Er zijn nog geen hotels ingevoerd voor {city}.",
-      "nights": "Aantal nachten"
-    },
-    "timeline": {
-      "notFilledIn": "Niet ingevuld",
-      "notSelected": "Niet geselecteerd",
-      "nights": "{count, plural, one {{count} nacht} other {{count} nachten}}",
-      "cityHeading": "Stad {number}",
-      "edit": "Wijzig",
-      "checkIn": "Check-in",
-      "checkOut": "Check-out",
-      "checkOutNeedsTransport": "Selecteer eerst het transport hieronder om de tijd te berekenen",
-      "adjustToOverride": "Pas aan om te overrulen",
-      "outboundHeading": "Heenvlucht",
-      "returnHeading": "Terugvlucht",
-      "departureLine": "Vertrek: {time}",
-      "arrivalLine": "Aankomst: {time}",
-      "arrivalAirportLabel": "Aankomst luchthaven:",
-      "departureAirportLabel": "Vertrek luchthaven:",
-      "transportTo": "Transport naar {place}",
-      "transportToAirport": "Transport naar {airport}{from}",
-      "fromHotel": " (van {hotel})",
-      "airportFallback": "Luchthaven",
-      "hotelFallback": "Hotel Stad 1",
-      "busTransfer": "Bus Transfer",
-      "arrivalDeparture": "Vertrektijd (Na douane & bagage)",
-      "beforeFlightDeparture": "Vertrektijd (Voor vlucht)",
-      "resetArrival": "Reset naar automatische berekening (+1u)",
-      "resetDeparture": "Reset naar automatische berekening (-7u)",
-      "manual": "Handmatig aangepast",
-      "autoArrival": "Automatisch berekend (+1u na landing)",
-      "autoDeparture": "Automatisch berekend (-7u voor vlucht vertrek)"
+      "nights": "Nachten",
+      "fewerNights": "Een nacht minder in {city}",
+      "moreNights": "Een nacht meer in {city}",
+      "addUpgrade": "+ Upgradehotel",
+      "upgradeHotel": "Upgradehotel",
+      "removeUpgrade": "Upgradehotel verwijderen",
+      "addCity": "+ Stad toevoegen",
+      "removeCity": "Stad verwijderen"
     },
     "transport": {
-      "between": "Transport tussen {from} en {to}",
-      "cityFallback": "Stad {number}",
+      "question": "Hoe reist de groep van {from} naar {to}?",
       "bus": "Bus",
-      "train": "Trein",
-      "busDeparture": "Vertrektijd Bus",
-      "trainDeparture": "Vertrektijd Trein",
-      "trainGenerator": "Trein Generator - 3 stappen:",
-      "fillDepartureFirst": "Vul eerst de vertrektijd in om de stappen te zien",
-      "stepBusToStation": "1. Bus: Hotel → Station ({time})",
-      "stepTrain": "2. Trein: Station → Station ({time})",
-      "stepBusToHotel": "3. Bus: Station → Hotel ({time})"
-    },
-    "firstNight": {
-      "label": "Eerste hotelnacht",
-      "reason": "Landing op {day} om {time}. Bij een landing vóór {limit} telt de nacht ervoor al als hotelnacht.",
-      "chosen": "Zelf gekozen. Het voorstel is {day}.",
-      "useProposal": "Voorstel overnemen",
-      "following": "Eerste hotelnacht: {day}. Die sluit aan op de vorige stad."
+      "train": "Trein"
     },
     "nightsWarning": {
       "missing": "{count, plural, one {{count} nacht niet toegewezen} other {{count} nachten niet toegewezen}}",
       "extra": "{count, plural, one {{count} nacht te veel} other {{count} nachten te veel}}"
+    },
+    "rooms": {
+      "title": "Welke kamertypes bied je aan?",
+      "priceHelp": "De prijs geldt per persoon, voor de hele reis.",
+      "type": "{places}-persoonskamer",
+      "price": "Prijs",
+      "priceFor": "Prijs per persoon, {type}",
+      "count": "Aantal",
+      "countFor": "Aantal kamers per hotel, {type}",
+      "modeTitle": "Aantal kamers",
+      "fromBookings": "Boekingen bepalen de kamers",
+      "fixed": "Ik geef vooraf aantallen op",
+      "fromBookingsHelp": "Je hoeft nu niets in te vullen. Rihlaah maakt de kamers aan zodra je automatisch indeelt.",
+      "fixedHelp": "Vul bij elk kamertype het aantal kamers per hotel in. Rihlaah maakt deze kamers meteen aan."
+    },
+    "schedule": {
+      "stay": "{city}, {nights}",
+      "priceShort": "{places}p {price}",
+      "countFromBookings": "Aantal kamers volgt uit de boekingen",
+      "roomCount": "{count, plural, one {{count} kamer per hotel} other {{count} kamers per hotel}}",
+      "noPrices": "Nog geen prijzen",
+      "title": "Klopt dit schema?",
+      "help": "Alle tijden zijn lokaal en vooraf ingevuld. Pas alleen aan wat anders is.",
+      "kinds": {
+        "flight": "Vlucht",
+        "bus": "Bus",
+        "train": "Trein",
+        "hotel": "Hotel"
+      },
+      "texts": {
+        "departure": "Vertrek uit {place} ({flightNumber})",
+        "landing": "Landing in {place}",
+        "toHotel": "Naar {place}",
+        "checkIn": "Inchecken bij {place}",
+        "checkOut": "Uitchecken bij {place}",
+        "toStation": "Naar het station van {place}",
+        "toAirport": "Naar de luchthaven van {place}",
+        "between": "Van {from} naar {to}"
+      },
+      "edit": "Wijzig",
+      "editTime": "Wijzig tijd: {what}",
+      "newTime": "Nieuwe tijd: {what}",
+      "save": "Opslaan",
+      "cancel": "Annuleer"
+    },
+    "partial": {
+      "title": "De reis is aangemaakt, maar nog niet compleet",
+      "text": "Niet alle vluchten, hotels, vervoer of kamers zijn opgeslagen. Probeer het opnieuw: Rihlaah gaat verder waar het stopte en maakt de reis niet nog een keer aan.",
+      "retry": "Verder met opslaan",
+      "open": "Reis openen en zelf aanvullen"
     }
   },
   "rooms": {
@@ -1056,12 +1200,14 @@
       "roomTypeOption": "{count}-persoons",
       "empty": "Er is nog geen kamerbeschikbaarheid ingevoerd.",
       "copyFromOther": "Overnemen van andere accommodatie",
-      "enterManually": "Handmatig invoeren"
+      "enterManually": "Handmatig invoeren",
+      "emptyFromBookings": "Dit hotel heeft nog geen kamertypes. Voeg ze toe met hun capaciteit. Het aantal kamers hoef je niet in te vullen."
     },
     "allocation": {
       "title": "Kamerindeling",
       "empty": "Er is nog geen kamerindeling uitgevoerd. Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten.",
-      "noMatches": "Geen kamers gevonden die overeenkomen met je zoekopdracht."
+      "noMatches": "Geen kamers gevonden die overeenkomen met je zoekopdracht.",
+      "emptyFromBookings": "Er zijn nog geen kamers. Kies Automatisch indelen, dan maakt Rihlaah de kamers aan die de boekingen nodig hebben."
     },
     "unassigned": {
       "fallbackReason": "Niet toegewezen"
@@ -1161,6 +1307,15 @@
       "hotelSkipped": "Overgeslagen: geen kamerbeschikbaarheid",
       "hotelFailed": "Mislukt: de oude indeling is behouden",
       "hotelNotRestored": "Mislukt: de oude indeling kon niet worden teruggezet. Controleer de kamers van dit hotel."
+    },
+    "countMode": {
+      "title": "Aantal kamers",
+      "fromBookings": "Boekingen bepalen de kamers",
+      "fixed": "Ik geef vooraf aantallen op",
+      "fromBookingsHelp": "Je hoeft nu niets in te vullen. Rihlaah maakt de kamers aan zodra je automatisch indeelt.",
+      "fixedHelp": "Vul per hotel het aantal kamers in bij Kamerbeschikbaarheid.",
+      "scope": "Dit geldt voor alle hotels van deze reis. Je kunt dit per reis wijzigen zolang er nog geen kamers zijn.",
+      "saveFailed": "De keuze kon niet worden opgeslagen. Probeer het opnieuw."
     }
   },
   "groupDetail": {
@@ -1409,7 +1564,8 @@
     "duplicateTripCode": "Er bestaat al een reis met deze trip_code. Probeer het opnieuw.",
     "databaseError": "Database fout: {message}",
     "editConflict": "Dit item is intussen gewijzigd door een ander. Herlaad de pagina om de nieuwste versie te zien.",
-    "pilgrimHajj": "Deze pelgrim komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw."
+    "pilgrimHajj": "Deze pelgrim komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw.",
+    "roomCountModeLocked": "Deze reis heeft al kamers. Je kunt daarom niet meer wijzigen hoe het aantal kamers wordt bepaald."
   },
   "apiMessages": {
     "activityCreated": "Activiteit succesvol aangemaakt",

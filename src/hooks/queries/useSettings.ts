@@ -1,12 +1,16 @@
 'use client';
 
+import { useMemo } from 'react';
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { tripSettingsService } from '@/lib/database';
 import { queryKeys, staleTimes } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase/client';
 import { withFunctionRegion } from '@/lib/supabase/function-region';
-import { firstNightCutoff } from '@/lib/utils/hotel-night';
+import { tripScheduleSettingsOf } from '@/lib/utils/trip-schedule-settings';
+
+import type { RoomCountMode, TripScheduleSettings } from '@/lib/utils/trip-schedule-settings';
 
 type QueryClientInstance = ReturnType<typeof useQueryClient>;
 
@@ -16,7 +20,7 @@ type QueryClientInstance = ReturnType<typeof useQueryClient>;
 
 /**
  * Trip settings for an organization. Wraps `getOrCreate` to match the
- * TripSettingsModal consumer (it lazily creates a default row when missing);
+ * trip default settings page (it lazily creates a default row when missing);
  * `getByOrganizationId` is the pure-read alternative that throws when absent.
  */
 export function useTripSettings(organizationId: string) {
@@ -28,18 +32,30 @@ export function useTripSettings(organizationId: string) {
   });
 }
 
+export interface NewTripSettings {
+  schedule: TripScheduleSettings;
+  roomCountMode: RoomCountMode;
+}
+
 /**
- * The organization's limit for the first hotel night (card #854), 12:00 when it has none. A pure
- * read, keyed under the trip settings so that saving those refreshes it.
+ * What a new trip starts from (cards #853, #854): the organization's times and who decides the
+ * number of rooms. A pure read, keyed under the trip settings so that saving those refreshes it;
+ * an organization without settings gets the defaults.
  */
-export function useFirstNightCutoff(organizationId: string | undefined): string {
+export function useNewTripSettings(organizationId: string | undefined): NewTripSettings {
   const { data } = useQuery({
-    queryKey: queryKeys.settings.firstNightCutoff(organizationId ?? ''),
+    queryKey: queryKeys.settings.newTrip(organizationId ?? ''),
     queryFn: () => tripSettingsService.findByOrganizationId(organizationId as string),
     staleTime: staleTimes.static,
     enabled: !!organizationId,
   });
-  return firstNightCutoff(data?.first_night_cutoff_time);
+  return useMemo(
+    () => ({
+      schedule: tripScheduleSettingsOf(data),
+      roomCountMode: data?.room_count_mode === 'fixed' ? 'fixed' : 'from_bookings',
+    }),
+    [data],
+  );
 }
 
 /** Save trip settings (tripSettingsService.update). */

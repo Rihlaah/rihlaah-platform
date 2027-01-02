@@ -317,7 +317,6 @@
     "notifyOnScheduleChange": "إشعار فوري عند تغيير جدول الرحلة",
     "appAccess": {
       "title": "وصول المعتمرين إلى التطبيق",
-      "defaultHint": "ينطبق هذا على الرحلات الجديدة. الرحلات الحالية لا تتغير.",
       "mode": {
         "after_deposit": "مباشرة بعد الدفعة المقدمة",
         "days_before": "قبل المغادرة بعدد من الأيام، بعد الدفعة المقدمة",
@@ -341,8 +340,102 @@
     "paymentReminderShort": "تذكير الدفع",
     "decrease": "تقليل {label}",
     "increase": "زيادة {label}",
-    "firstNightCutoff": "ليلة الفندق الأولى عند الهبوط قبل",
-    "firstNightCutoffHint": "إذا هبطت رحلة الذهاب قبل هذا الوقت، تحتسب الليلة السابقة ليلة الفندق الأولى. يظهر هذا كاقتراح للرحلات الجديدة ويمكن تعديله لكل رحلة."
+    "defaults": {
+      "subtitle": "تنطبق هذه الإعدادات على الرحلات الجديدة. الرحلات الحالية لا تتغير.",
+      "unavailable": "لا يمكن بعد تغيير أوقات جدول الرحلة وعدد الغرف.",
+      "scheduleTitle": "الأوقات في جدول الرحلة",
+      "scheduleIntro": "يملأ Rihlaah بها جدول الرحلة الجديدة. يمكنك تعديل كل وقت لكل رحلة. اكتب المدة مثل 1:30 أو استخدم + و − بخطوات ربع ساعة.",
+      "reset": "العودة إلى إعدادات Rihlaah الافتراضية",
+      "unit": "ساعة",
+      "durationInvalid": "أدخل مدة من 0:00 إلى 24:00، مثلا 1:30.",
+      "sections": {
+        "arrival": "الوصول",
+        "checkOut": "تسجيل المغادرة، في كل فندق",
+        "intercity": "من مدينة إلى مدينة",
+        "return": "رحلة العودة"
+      },
+      "fields": {
+        "arrivalTransferAfterLandingMinutes": {
+          "label": "تغادر الحافلة بعد الهبوط",
+          "hint": "وقت للجمارك والأمتعة"
+        },
+        "checkInAfterTransferMinutes": {
+          "label": "تسجيل الوصول بعد مغادرة الحافلة",
+          "hint": "الطريق إلى الفندق الأول"
+        },
+        "firstNightCutoff": {
+          "label": "تحتسب الليلة السابقة عند الهبوط قبل",
+          "hint": "عندها يكون للمجموعة غرفة فور الوصول"
+        },
+        "checkOutBeforeDepartureMinutes": {
+          "label": "تسجيل المغادرة قبل انطلاق الحافلة",
+          "hint": "حتى عند المغادرة في منتصف الليل"
+        },
+        "intercityDepartureTime": {
+          "label": "وقت انطلاق الحافلة أو القطار",
+          "hint": "يقترح عند اختيار الحافلة أو القطار"
+        },
+        "busToCheckInMinutes": {
+          "label": "بالحافلة: حتى تسجيل الوصول",
+          "hint": "وقت السفر مع التوقفات"
+        },
+        "trainStationTransferBeforeMinutes": {
+          "label": "بالقطار: الحافلة إلى المحطة",
+          "hint": "قبل القطار بهذه المدة"
+        },
+        "trainToHotelTransferMinutes": {
+          "label": "بالقطار: حتى حافلة الفندق",
+          "hint": "رحلة القطار والنزول"
+        },
+        "stationToCheckInMinutes": {
+          "label": "بالقطار: من المحطة حتى تسجيل الوصول",
+          "hint": "الطريق إلى الفندق"
+        },
+        "airportTransferBeforeFlightMinutes": {
+          "label": "الحافلة إلى المطار",
+          "hint": "قبل الرحلة الجوية بهذه المدة"
+        }
+      },
+      "preview": {
+        "title": "هكذا يبدو ذلك",
+        "intro": "رحلة تجريبية تتحدث فورا.",
+        "transport": "وسيلة النقل في المثال",
+        "bus": "حافلة",
+        "train": "قطار",
+        "arrival": "الوصول",
+        "between": "من المدينة المنورة إلى مكة",
+        "return": "رحلة العودة",
+        "landing": "الهبوط في المدينة المنورة",
+        "busToHotel": "الحافلة إلى الفندق",
+        "checkIn": "تسجيل الوصول",
+        "checkInNightBefore": "تسجيل الوصول، تحتسب الليلة السابقة",
+        "checkOutMedina": "تسجيل المغادرة في المدينة المنورة",
+        "busToMecca": "الحافلة إلى مكة",
+        "busToStation": "الحافلة إلى المحطة",
+        "trainToMecca": "القطار إلى مكة",
+        "checkInMecca": "تسجيل الوصول في مكة",
+        "checkOutMecca": "تسجيل المغادرة في مكة",
+        "busToAirport": "الحافلة إلى المطار",
+        "flightHome": "الرحلة الجوية إلى أمستردام"
+      },
+      "roomsTitle": "عدد الغرف",
+      "roomsIntro": "يمكنك تغيير هذا لكل رحلة ما دامت لا توجد غرف بعد.",
+      "rooms": {
+        "fromBookings": {
+          "label": "الحجوزات تحدد الغرف",
+          "help": "ينشئ Rihlaah الغرف عندما تبدأ التوزيع التلقائي."
+        },
+        "fixed": {
+          "label": "أدخل الأعداد مسبقا",
+          "help": "تدخل عدد الغرف التي لديك من كل نوع."
+        }
+      },
+      "generalTitle": "المجموعات والتطبيق والرسائل",
+      "paymentReminder": "تذكير الدفع، بالأيام قبل المغادرة",
+      "surveyDays": "إرسال الاستبيان، بالأيام بعد الرحلة",
+      "appStopDays": "انتهاء الوصول إلى التطبيق، بالأيام بعد الرحلة",
+      "saved": "تم حفظ الإعدادات."
+    }
   },
   "detail": {
     "errors": {
@@ -871,131 +964,182 @@
   },
   "create": {
     "title": "إنشاء رحلة جديدة",
-    "subtitle": "الخطوة {step} من 5 - {stepName}",
+    "draftSaved": "تم حفظ المسودة تلقائيا",
+    "progress": "الخطوات",
     "steps": {
-      "1": "بيانات الرحلة",
-      "2": "رحلة الذهاب",
-      "3": "رحلة العودة",
-      "4": "الإقامة والمسار",
-      "5": "الجدول اللوجستي"
+      "flights": "رحلات الطيران",
+      "stays": "الإقامة",
+      "rooms": "أنواع الغرف",
+      "schedule": "جدول الرحلة"
     },
-    "incompleteStep": "املأ جميع الحقول في الخطوة {step} ({stepName}) قبل المتابعة.",
+    "stepDone": "{step}، مكتملة",
+    "nav": {
+      "previous": "السابق",
+      "toStays": "المتابعة إلى الإقامة",
+      "toRooms": "المتابعة إلى أنواع الغرف",
+      "toSchedule": "المتابعة إلى جدول الرحلة",
+      "create": "إنشاء الرحلة",
+      "creating": "جار إنشاء الرحلة..."
+    },
+    "problems": {
+      "unfetchedFlights": "اجلب بيانات رحلات الطيران أولا، أو أدخلها بنفسك.",
+      "incompleteFlights": "أدخل رقم كل رحلة طيران وتاريخها والمطارين والأوقات وشركة الطيران.",
+      "returnBeforeLanding": "تغادر رحلة العودة قبل هبوط رحلة الذهاب. تحقق من التواريخ.",
+      "missingName": "أدخل اسما للرحلة.",
+      "incompleteStays": "اختر لكل مدينة فندقا وليلة واحدة على الأقل. واختر أيضا فندقا لكل فندق ترقية أو أزله.",
+      "missingTransport": "اختر كيف تنتقل المجموعة بين المدن.",
+      "noRoomType": "اختر نوع غرفة واحدا على الأقل.",
+      "invalidPrice": "أحد الأسعار ليس مبلغا صالحا. أدخل مبلغا أكبر من 0، مثلا 1950.",
+      "missingRoomCount": "أدخل عدد الغرف لكل نوع غرفة مختار."
+    },
+    "start": {
+      "newTitle": "رحلة جديدة",
+      "newText": "أدخل أرقام رحلات الطيران. يجلب Rihlaah الأوقات والمطارات والتواريخ.",
+      "newAction": "البدء من الصفر",
+      "copyTitle": "نسخ رحلة سابقة",
+      "copyText": "تنسخ رحلات الطيران والفنادق وأنواع الغرف ووسائل النقل. أما الأسعار فتدخلها من جديد.",
+      "copyTrips": "الرحلة المراد نسخها",
+      "tripLine": "{cities}، {flights, plural, zero {بدون رحلات طيران} one {رحلة طيران واحدة} two {رحلتا طيران} few {{flights} رحلات طيران} many {{flights} رحلة طيران} other {{flights} رحلة طيران}}",
+      "noCities": "بدون فنادق",
+      "newDeparture": "تاريخ المغادرة الجديد",
+      "copyAction": "نسخ الرحلة",
+      "copying": "جار نسخ الرحلة...",
+      "loadingTrips": "جار تحميل الرحلات...",
+      "noTrips": "ليس لديك رحلة لنسخها بعد.",
+      "tripsFailed": "تعذر تحميل الرحلات السابقة.",
+      "retry": "إعادة المحاولة",
+      "copyFailed": "تعذر نسخ الرحلة. حاول مرة أخرى.",
+      "chooseTripAndDate": "اختر رحلة وتاريخ المغادرة الجديد.",
+      "draftText": "لا تزال لديك مسودة غير مكتملة.",
+      "continueDraft": "متابعة المسودة"
+    },
+    "flights": {
+      "outbound": "الذهاب",
+      "return": "العودة",
+      "departureDate": "تاريخ المغادرة",
+      "numbers": "أرقام رحلات الطيران، مفصولة بفاصلة عند وجود توقف",
+      "fetch": "جلب البيانات",
+      "fetchAgain": "جلب البيانات مجددا",
+      "fetching": "جار جلب البيانات...",
+      "needNumberAndDate": "أدخل تاريخ المغادرة ورقم رحلة الطيران أولا.",
+      "notFound": "{count, plural, one {لم يتم العثور على رحلة الطيران {numbers}. أدخل بياناتها أدناه بنفسك.} other {لم يتم العثور على رحلات الطيران {numbers}. أدخل بياناتها أدناه بنفسك.}}",
+      "lookupFailed": "تعذر جلب بيانات رحلة الطيران. حاول مرة أخرى أو أدخلها بنفسك.",
+      "incomplete": "غير مكتملة بعد",
+      "edit": "تعديل",
+      "editFlight": "تعديل رحلة الطيران {number}",
+      "close": "تم",
+      "layover": "توقف في {city}: {duration}",
+      "hoursAndMinutes": "{hours, plural, zero {{hours} ساعة} one {ساعة واحدة} two {ساعتان} few {{hours} ساعات} many {{hours} ساعة} other {{hours} ساعة}} و{minutes, plural, zero {{minutes} دقيقة} one {دقيقة واحدة} two {دقيقتان} few {{minutes} دقائق} many {{minutes} دقيقة} other {{minutes} دقيقة}}",
+      "hours": "{hours, plural, zero {{hours} ساعة} one {ساعة واحدة} two {ساعتان} few {{hours} ساعات} many {{hours} ساعة} other {{hours} ساعة}}",
+      "minutes": "{minutes, plural, zero {{minutes} دقيقة} one {دقيقة واحدة} two {دقيقتان} few {{minutes} دقائق} many {{minutes} دقيقة} other {{minutes} دقيقة}}",
+      "flightNumber": "رقم رحلة الطيران",
+      "date": "التاريخ",
+      "departureAirport": "مطار المغادرة",
+      "arrivalAirport": "مطار الوصول",
+      "departureTime": "وقت المغادرة",
+      "arrivalTime": "وقت الوصول",
+      "airline": "شركة الطيران",
+      "selectAirport": "اختر المطار",
+      "selectAirline": "اختر شركة الطيران",
+      "loading": "جار التحميل…"
+    },
+    "tripName": {
+      "label": "اسم الرحلة",
+      "help": "مقترح بناء على رحلات الطيران. يمكنك تغييره.",
+      "period": "{from} إلى {until}",
+      "periodWithAirline": "{period} ({airline})"
+    },
     "tripType": {
       "label": "نوع الرحلة",
       "umrah": "العمرة",
       "hajj": "الحج",
       "help": "لا يمكن تغيير هذا بعد إنشاء الرحلة."
     },
-    "nav": {
-      "previous": "السابق",
-      "cancel": "إلغاء",
-      "next": "التالي",
-      "create": "إنشاء",
-      "creating": "جار الإنشاء..."
-    },
-    "step1": {
-      "tripName": "اسم الرحلة",
-      "tripNamePlaceholder": "مثال: عمرة ديسمبر 2025",
-      "startDate": "تاريخ البدء",
-      "endDate": "تاريخ الانتهاء",
-      "guide": "المرشد الرئيسي",
-      "guideHelp": "هذا المرشد يقود الرحلة، ويمكنه رؤية الرحلة كاملة في التطبيق، ويظهر للمعتمرين بصفته المرشد الرئيسي. إذا لم تختر أحدا، فسيكون أول مرشد في المجموعة الأولى هو المرشد الرئيسي.",
-      "optional": "(اختياري)",
-      "selectGuide": "اختر المرشد",
-      "cityCount": "عدد المدن"
-    },
-    "flights": {
-      "addFlight": "+ إضافة رحلة طيران",
-      "outbound": "رحلة الذهاب",
-      "return": "رحلة العودة",
-      "flightN": "رحلة الطيران {number}",
-      "loading": "جار التحميل…",
-      "selectAirport": "اختر المطار",
-      "selectAirline": "اختر شركة الطيران",
-      "remove": "إزالة",
-      "flightNumber": "رقم الرحلة",
-      "date": "التاريخ",
-      "lookup": "جلب البيانات",
-      "flightType": "نوع الرحلة",
-      "selectFlightType": "اختر نوع الرحلة",
-      "types": {
-        "Direct": "مباشرة",
-        "withStopover": "مع توقف"
-      },
-      "departureAirport": "مطار المغادرة",
-      "arrivalAirport": "مطار الوصول",
-      "departureTime": "وقت المغادرة",
-      "arrivalTime": "وقت الوصول",
-      "timePlaceholder": "ss:dd",
-      "airline": "شركة الطيران",
-      "lookupUnknownError": "خطأ غير معروف أثناء جلب بيانات الرحلة.",
-      "lookupFailed": "حدث خطأ أثناء جلب بيانات الرحلة.",
-      "segmentNotFound": "لم يتم العثور على مقطع الرحلة",
-      "needNumberAndDate": "أدخل رقم الرحلة والتاريخ أولا"
+    "guide": {
+      "label": "المرشد الرئيسي (اختياري)",
+      "later": "الاختيار لاحقا",
+      "help": "هذا المرشد يقود الرحلة، ويمكنه رؤية الرحلة كاملة في التطبيق، ويظهر للمعتمرين بصفته المرشد الرئيسي. إذا لم تختر أحدا، فسيكون أول مرشد في المجموعة الأولى هو المرشد الرئيسي."
     },
     "stays": {
-      "intro": "قم بتحديد هيكل رحلتك. اختر الفندق وعدد الليالي لكل مدينة.",
-      "stayCity": "الإقامة في المدينة {number}",
+      "nightsToDivide": "{count, plural, zero {{count} ليلة للتوزيع} one {ليلة واحدة للتوزيع} two {ليلتان للتوزيع} few {{count} ليال للتوزيع} many {{count} ليلة للتوزيع} other {{count} ليلة للتوزيع}}",
+      "allDivided": "تم توزيع الكل",
+      "nightCount": "{count, plural, zero {{count} ليلة} one {ليلة واحدة} two {ليلتان} few {{count} ليال} many {{count} ليلة} other {{count} ليلة}}",
+      "countNightBefore": "تهبط المجموعة الساعة {time}. احتسب الليلة السابقة ليلة فندقية.",
+      "following": "الليلة الأولى هي {day}، رغم أن المجموعة لا تصل إلا في {arrival}.",
+      "cityNumber": "المدينة {number}",
+      "period": "{from} إلى {until}",
       "city": "المدينة",
       "selectCity": "اختر المدينة",
       "hotel": "الفندق",
       "selectHotel": "اختر الفندق",
       "noHotels": "لم يتم إدخال أي فنادق لـ {city} بعد.",
-      "nights": "عدد الليالي"
-    },
-    "timeline": {
-      "notFilledIn": "غير مدخل",
-      "notSelected": "غير محدد",
-      "nights": "{count, plural, zero {{count} ليلة} one {ليلة واحدة} two {ليلتان} few {{count} ليال} many {{count} ليلة} other {{count} ليلة}}",
-      "cityHeading": "المدينة {number}",
-      "edit": "تعديل",
-      "checkIn": "الوصول",
-      "checkOut": "المغادرة",
-      "checkOutNeedsTransport": "اختر وسيلة النقل أدناه أولا لحساب الوقت",
-      "adjustToOverride": "اضبط الوقت يدويا للتجاوز",
-      "outboundHeading": "رحلة الذهاب",
-      "returnHeading": "رحلة العودة",
-      "departureLine": "المغادرة: {time}",
-      "arrivalLine": "الوصول: {time}",
-      "arrivalAirportLabel": "مطار الوصول:",
-      "departureAirportLabel": "مطار المغادرة:",
-      "transportTo": "النقل إلى {place}",
-      "transportToAirport": "النقل إلى {airport}{from}",
-      "fromHotel": " (من {hotel})",
-      "airportFallback": "المطار",
-      "hotelFallback": "فندق المدينة 1",
-      "busTransfer": "نقل بالحافلة",
-      "arrivalDeparture": "وقت المغادرة (بعد الجمارك والأمتعة)",
-      "beforeFlightDeparture": "وقت المغادرة (قبل الرحلة)",
-      "resetArrival": "إعادة التعيين إلى الحساب التلقائي (+1 ساعة)",
-      "resetDeparture": "إعادة التعيين إلى الحساب التلقائي (-7 ساعات)",
-      "manual": "تم التعديل يدويا",
-      "autoArrival": "محسوب تلقائيا (+1 ساعة بعد الهبوط)",
-      "autoDeparture": "محسوب تلقائيا (-7 ساعات قبل إقلاع الرحلة)"
+      "nights": "الليالي",
+      "fewerNights": "تقليل ليلة في {city}",
+      "moreNights": "زيادة ليلة في {city}",
+      "addUpgrade": "+ فندق ترقية",
+      "upgradeHotel": "فندق الترقية",
+      "removeUpgrade": "إزالة فندق الترقية",
+      "addCity": "+ إضافة مدينة",
+      "removeCity": "إزالة المدينة"
     },
     "transport": {
-      "between": "النقل بين {from} و{to}",
-      "cityFallback": "المدينة {number}",
+      "question": "كيف تنتقل المجموعة من {from} إلى {to}؟",
       "bus": "حافلة",
-      "train": "قطار",
-      "busDeparture": "وقت مغادرة الحافلة",
-      "trainDeparture": "وقت مغادرة القطار",
-      "trainGenerator": "منشئ رحلة القطار - 3 خطوات:",
-      "fillDepartureFirst": "أدخل وقت المغادرة أولا لعرض الخطوات",
-      "stepBusToStation": "1. حافلة: الفندق ← المحطة ({time})",
-      "stepTrain": "2. قطار: المحطة ← المحطة ({time})",
-      "stepBusToHotel": "3. حافلة: المحطة ← الفندق ({time})"
-    },
-    "firstNight": {
-      "label": "ليلة الفندق الأولى",
-      "reason": "الهبوط يوم {day} الساعة {time}. عند الهبوط قبل الساعة {limit} تحتسب الليلة السابقة ليلة فندقية.",
-      "chosen": "تم اختيارها يدويا. الاقتراح هو {day}.",
-      "useProposal": "استخدام الاقتراح",
-      "following": "ليلة الفندق الأولى: {day}. وهي تلي الإقامة في المدينة السابقة."
+      "train": "قطار"
     },
     "nightsWarning": {
       "missing": "{count, plural, zero {{count} ليلة غير موزعة} one {ليلة واحدة غير موزعة} two {ليلتان غير موزعتين} few {{count} ليال غير موزعة} many {{count} ليلة غير موزعة} other {{count} ليلة غير موزعة}}",
       "extra": "{count, plural, zero {{count} ليلة زائدة} one {ليلة واحدة زائدة} two {ليلتان زائدتان} few {{count} ليال زائدة} many {{count} ليلة زائدة} other {{count} ليلة زائدة}}"
+    },
+    "rooms": {
+      "title": "ما أنواع الغرف التي تقدمها؟",
+      "priceHelp": "السعر للشخص الواحد، عن الرحلة كاملة.",
+      "type": "{places, plural, zero {غرفة لـ {places} شخص} one {غرفة لشخص واحد} two {غرفة لشخصين} few {غرفة لـ {places} أشخاص} many {غرفة لـ {places} شخصا} other {غرفة لـ {places} شخص}}",
+      "price": "السعر",
+      "priceFor": "السعر للشخص، {type}",
+      "count": "العدد",
+      "countFor": "عدد الغرف في كل فندق، {type}",
+      "modeTitle": "عدد الغرف",
+      "fromBookings": "الحجوزات تحدد الغرف",
+      "fixed": "أحدد الأعداد مسبقا",
+      "fromBookingsHelp": "لا حاجة إلى إدخال شيء الآن. ينشئ Rihlaah الغرف عند التوزيع التلقائي.",
+      "fixedHelp": "أدخل عدد الغرف في كل فندق لكل نوع غرفة. ينشئ Rihlaah هذه الغرف فورا."
+    },
+    "schedule": {
+      "stay": "{city}، {nights}",
+      "priceShort": "{places}ش {price}",
+      "countFromBookings": "عدد الغرف يتبع الحجوزات",
+      "roomCount": "{count, plural, zero {{count} غرفة في كل فندق} one {غرفة واحدة في كل فندق} two {غرفتان في كل فندق} few {{count} غرف في كل فندق} many {{count} غرفة في كل فندق} other {{count} غرفة في كل فندق}}",
+      "noPrices": "لا توجد أسعار بعد",
+      "title": "هل هذا الجدول صحيح؟",
+      "help": "جميع الأوقات محلية ومعبأة مسبقا. غير فقط ما هو مختلف.",
+      "kinds": {
+        "flight": "طيران",
+        "bus": "حافلة",
+        "train": "قطار",
+        "hotel": "فندق"
+      },
+      "texts": {
+        "departure": "المغادرة من {place} ({flightNumber})",
+        "landing": "الهبوط في {place}",
+        "toHotel": "إلى {place}",
+        "checkIn": "تسجيل الوصول في {place}",
+        "checkOut": "تسجيل المغادرة من {place}",
+        "toStation": "إلى محطة {place}",
+        "toAirport": "إلى مطار {place}",
+        "between": "من {from} إلى {to}"
+      },
+      "edit": "تعديل",
+      "editTime": "تعديل الوقت: {what}",
+      "newTime": "الوقت الجديد: {what}",
+      "save": "حفظ",
+      "cancel": "إلغاء"
+    },
+    "partial": {
+      "title": "تم إنشاء الرحلة، لكنها غير مكتملة بعد",
+      "text": "لم يتم حفظ كل رحلات الطيران أو الفنادق أو وسائل النقل أو الغرف. حاول مرة أخرى: يتابع Rihlaah من حيث توقف ولا ينشئ الرحلة مرة ثانية.",
+      "retry": "متابعة الحفظ",
+      "open": "فتح الرحلة وإكمالها بنفسك"
     }
   },
   "rooms": {
@@ -1056,12 +1200,14 @@
       "roomTypeOption": "لـ {count} أشخاص",
       "empty": "لم يتم إدخال توفر الغرف بعد.",
       "copyFromOther": "النسخ من إقامة أخرى",
-      "enterManually": "الإدخال يدويا"
+      "enterManually": "الإدخال يدويا",
+      "emptyFromBookings": "لا توجد أنواع غرف في هذا الفندق بعد. أضفها مع سعتها. لا تحتاج إلى إدخال عدد الغرف."
     },
     "allocation": {
       "title": "توزيع الغرف",
       "empty": "لم يتم توزيع الغرف بعد. أدخل توفر الغرف ثم ابدأ توزيع الغرف.",
-      "noMatches": "لم يتم العثور على غرف تطابق بحثك."
+      "noMatches": "لم يتم العثور على غرف تطابق بحثك.",
+      "emptyFromBookings": "لا توجد غرف بعد. اختر التوزيع التلقائي لينشئ Rihlaah الغرف التي تحتاجها الحجوزات."
     },
     "unassigned": {
       "fallbackReason": "غير معين"
@@ -1161,6 +1307,15 @@
       "hotelSkipped": "تم التخطي: لم يتم إدخال توفر الغرف",
       "hotelFailed": "فشل التوزيع: تم الاحتفاظ بالتوزيع القديم",
       "hotelNotRestored": "فشل التوزيع: تعذرت استعادة التوزيع القديم. تحقق من غرف هذا الفندق."
+    },
+    "countMode": {
+      "title": "عدد الغرف",
+      "fromBookings": "الحجوزات تحدد الغرف",
+      "fixed": "أدخل الأعداد مسبقا",
+      "fromBookingsHelp": "لا تحتاج إلى إدخال أي شيء الآن. ينشئ Rihlaah الغرف عندما تبدأ التوزيع التلقائي.",
+      "fixedHelp": "أدخل عدد الغرف لكل فندق في قسم توفر الغرف.",
+      "scope": "ينطبق هذا على جميع فنادق هذه الرحلة. يمكنك تغييره لكل رحلة ما دامت لا توجد غرف بعد.",
+      "saveFailed": "تعذر حفظ الاختيار. حاول مرة أخرى."
     }
   },
   "groupDetail": {
@@ -1409,7 +1564,8 @@
     "duplicateTripCode": "توجد رحلة بهذا trip_code بالفعل. حاول مرة أخرى.",
     "databaseError": "خطأ في قاعدة البيانات: {message}",
     "editConflict": "تم تعديل هذا العنصر من قبل شخص آخر. أعد تحميل الصفحة لرؤية أحدث نسخة.",
-    "pilgrimHajj": "هذا المسافر من تسجيل حج ولا يمكن إزالته إلا عبر وحدة الحج. حدث الصفحة وحاول مرة أخرى."
+    "pilgrimHajj": "هذا المسافر من تسجيل حج ولا يمكن إزالته إلا عبر وحدة الحج. حدث الصفحة وحاول مرة أخرى.",
+    "roomCountModeLocked": "توجد غرف في هذه الرحلة بالفعل، لذلك لم يعد بإمكانك تغيير طريقة تحديد عدد الغرف."
   },
   "apiMessages": {
     "activityCreated": "تم إنشاء النشاط بنجاح",

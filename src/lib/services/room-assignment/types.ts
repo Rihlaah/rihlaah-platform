@@ -30,6 +30,8 @@ export interface RoomDefinition {
   capacity: number;
   gender_type: RoomGenderType | null;
   occupants: PilgrimForAssignment[];
+  /** Card #853: a room the hotel does not have yet; an equally good existing room goes first. */
+  is_spare?: true;
 }
 
 export type UnitGender = Gender | 'mixed';

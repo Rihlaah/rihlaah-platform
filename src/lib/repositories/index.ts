@@ -1,5 +1,6 @@
 export { groupService } from './group-repository';
 export { guideService } from './guide-repository';
+export { newTripService } from './new-trip-repository';
 export { organizationService } from './organization-repository';
 export { organizerService } from './organizer-repository';
 export { findMainBookerEmailForPilgrim } from './passport/main-booker-repository';

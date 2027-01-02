@@ -511,6 +511,49 @@ describe('trip creator columns (card #511)', () => {
   });
 });
 
+describe('room count mode of a new trip (card #853)', () => {
+  const MISSING = "Could not find the 'room_count_mode' column of 'trips' in the schema cache";
+
+  async function create(mode?: 'from_bookings' | 'fixed') {
+    const { createTrip } = await importService();
+    const result = await createTrip({
+      authHeader: 'Bearer test-token',
+      organizationId: ORG_ID,
+      formData: { ...baseFormData(), ...(mode ? { room_count_mode: mode } : {}) },
+    });
+    const inserts = calls.filter((c) => c.table === 'trips' && c.op === 'insert');
+    return { result, payloads: inserts.map((insert) => insert.payload ?? {}) };
+  }
+
+  beforeEach(() => {
+    responses[TRIPS_INSERT] = (call) => ({ data: { id: 'trip-1', ...call.payload }, error: null });
+  });
+
+  it.each(['from_bookings', 'fixed'] as const)('stores %s', async (mode) => {
+    const { payloads } = await create(mode);
+    expect(payloads).toEqual([expect.objectContaining({ room_count_mode: mode })]);
+  });
+
+  it('leaves the column to the database when the request has no mode', async () => {
+    const { payloads } = await create();
+    expect(payloads[0]).not.toHaveProperty('room_count_mode');
+  });
+
+  it('creates the trip without the mode while the backend has no such column', async () => {
+    responses[TRIPS_INSERT] = (call) =>
+      'room_count_mode' in (call.payload ?? {})
+        ? { data: null, error: { message: MISSING } }
+        : { data: { id: 'trip-1', ...call.payload }, error: null };
+
+    const { result, payloads } = await create('from_bookings');
+
+    expect(result.trip?.id).toBe('trip-1');
+    expect(payloads).toHaveLength(2);
+    expect(payloads[1]).not.toHaveProperty('room_count_mode');
+    expect(payloads[1]).toHaveProperty('created_by_auth_user_id');
+  });
+});
+
 // Card #562: a trip whose end date already passed would be archived (read-only)
 // from the start, so creating it is refused.
 describe('TC-TRIP-562: past end date', () => {

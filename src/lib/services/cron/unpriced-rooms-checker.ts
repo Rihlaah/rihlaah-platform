@@ -1,4 +1,5 @@
 import { checkerOutcomeFor, raiseOrgAlert } from '@/lib/services/alerts/raise-org-alert';
+import { isMissingColumn } from '@/lib/services/room-assignment/room-count-mode-fetch-service';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import {
@@ -24,20 +25,39 @@ interface UnpricedRoomCheckerResult {
   error?: string;
 }
 
-async function fetchUnpricedRooms(): Promise<UnpricedRoomRecord[] | null> {
+const UNPRICED_ROOM_COLUMNS = `id, room_type, count, price_per_person, accommodation_id,
+  trip_accommodations!inner(*, trips!inner(id, trip_name, organization_id, status, type))`;
+const WITHOUT_PRICE = 'price_per_person.is.null,price_per_person.lte.0';
+
+async function fetchUnpricedTypesWithRooms(): Promise<UnpricedRoomRecord[] | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('room_type_counts')
-    .select(
-      `id, room_type, count, price_per_person, accommodation_id,
-       trip_accommodations!inner(*, trips!inner(id, trip_name, organization_id, status, type))`,
-    )
+    .select(UNPRICED_ROOM_COLUMNS)
     .gt('count', 0)
-    .or('price_per_person.is.null,price_per_person.lte.0');
+    .or(WITHOUT_PRICE);
+  return error ? null : ((data as unknown as UnpricedRoomRecord[]) ?? []);
+}
 
+/** Card #853: while the bookings decide the rooms, a room type is on sale before it has any. */
+async function fetchUnpricedTypesWithoutRooms(): Promise<UnpricedRoomRecord[] | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('room_type_counts')
+    .select(UNPRICED_ROOM_COLUMNS)
+    .eq('count', 0)
+    .eq('trip_accommodations.trips.room_count_mode', 'from_bookings')
+    .or(WITHOUT_PRICE);
   if (error) {
-    return null;
+    return isMissingColumn(error) ? [] : null;
   }
   return (data as unknown as UnpricedRoomRecord[]) ?? [];
+}
+
+async function fetchUnpricedRooms(): Promise<UnpricedRoomRecord[] | null> {
+  const [withRooms, withoutRooms] = await Promise.all([
+    fetchUnpricedTypesWithRooms(),
+    fetchUnpricedTypesWithoutRooms(),
+  ]);
+  return withRooms && withoutRooms ? [...withRooms, ...withoutRooms] : null;
 }
 
 function fetchPricedRoomsPage(tripIds: string[], from: number) {
@@ -105,6 +125,7 @@ async function hasExistingUnpricedRoomAlert(tripId: string, roomType: string): P
 async function createUnpricedRoomAlert({
   trip,
   roomType,
+  hasRooms,
 }: RoomTypeAlert): Promise<'created' | 'skipped' | 'ignored'> {
   const outcome = await raiseOrgAlert(getSupabaseAdmin(), {
     organizationId: trip.organization_id,
@@ -112,7 +133,7 @@ async function createUnpricedRoomAlert({
     category: 'financial',
     urgency: 'medium',
     title: 'Kamertype mist prijs',
-    message: `Let op: Kamertype '${roomType}' bij reis '${trip.trip_name}' heeft voorraad maar geen prijs. Kamertype wordt nu niet getoond op boekingpagina.`,
+    message: `Let op: Kamertype '${roomType}' bij reis '${trip.trip_name}' ${hasRooms ? 'heeft voorraad maar geen prijs' : 'heeft geen prijs'}. Kamertype wordt nu niet getoond op boekingpagina.`,
     actionLink: `/dashboard/organisator/reizen/${trip.id}`,
   });
   return checkerOutcomeFor(outcome);

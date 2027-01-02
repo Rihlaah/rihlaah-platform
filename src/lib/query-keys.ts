@@ -42,6 +42,7 @@ export const queryKeys = {
     root: ['trips'] as const,
     list: (organizationId: string) => ['trips', organizationId, 'list'] as const,
     activeCount: (organizationId: string) => ['trips', organizationId, 'count-active'] as const,
+    copyable: (organizationId: string) => ['trips', organizationId, 'copyable'] as const,
     detail: (tripId: string) => ['trips', 'detail', tripId] as const,
     schedule: (tripId: string) => ['trips', 'detail', tripId, 'schedule'] as const,
     occupancy: (tripId: string) => ['trips', 'detail', tripId, 'occupancy'] as const,
@@ -79,6 +80,7 @@ export const queryKeys = {
   guides: {
     root: ['guides'] as const,
     list: (organizationId: string) => ['guides', organizationId, 'list'] as const,
+    options: (organizationId: string) => ['guides', organizationId, 'options'] as const,
     detail: (guideId: string) => ['guides', 'detail', guideId] as const,
     documents: (guideId: string) => ['guides', 'detail', guideId, 'documents'] as const,
     trips: (guideId: string) => ['guides', 'detail', guideId, 'trips'] as const,
@@ -150,8 +152,7 @@ export const queryKeys = {
   settings: {
     root: ['settings'] as const,
     trip: (organizationId: string) => ['settings', 'trip', organizationId] as const,
-    firstNightCutoff: (organizationId: string) =>
-      ['settings', 'trip', organizationId, 'first-night-cutoff'] as const,
+    newTrip: (organizationId: string) => ['settings', 'trip', organizationId, 'new-trip'] as const,
     orgBooking: (organizationId: string) => ['settings', 'org-booking', organizationId] as const,
   },
 

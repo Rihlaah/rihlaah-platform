@@ -243,29 +243,38 @@ async function insertTripWithRetry(
   throw new Error('Failed to create trip after multiple attempts');
 }
 
-const CREATOR_COLUMN_NAMES = ['created_by_auth_user_id', 'created_on_behalf_by_admin'];
+// Columns that land with a backend migration, grouped as the migrations add them: who created the
+// trip (card #511) and the room count mode (card #853).
+const LATER_COLUMN_GROUPS = [
+  ['created_by_auth_user_id', 'created_on_behalf_by_admin'],
+  ['room_count_mode'],
+];
 
-// Postgres 42703 / PostgREST PGRST204: the creator columns are not deployed yet.
-function isMissingCreatorColumnError(error: unknown): boolean {
+/** The group a "column does not exist" error names (Postgres 42703 / PostgREST PGRST204). */
+function missingColumnsIn(error: unknown, sent: Record<string, unknown>): string[] | undefined {
   const message = error instanceof Error ? error.message : '';
-  return CREATOR_COLUMN_NAMES.some((column) => message.includes(column));
+  return LATER_COLUMN_GROUPS.find((group) =>
+    group.some((column) => column in sent && message.includes(column)),
+  );
 }
 
-// The creator columns land with a backend migration. Until it is deployed the
-// insert falls back to the old shape so trip creation keeps working.
-async function insertTripWithCreator(
+// Until such a migration is deployed the insert falls back to the old shape, so trip creation
+// keeps working.
+async function insertTripWithLaterColumns(
   tripData: Record<string, unknown>,
-  creatorColumns: Record<string, unknown>,
+  laterColumns: Record<string, unknown>,
   initialTripCode: string,
 ): Promise<Trip> {
   try {
-    return await insertTripWithRetry({ ...tripData, ...creatorColumns }, initialTripCode);
+    return await insertTripWithRetry({ ...tripData, ...laterColumns }, initialTripCode);
   } catch (error: unknown) {
-    if (!isMissingCreatorColumnError(error)) {
+    const missing = missingColumnsIn(error, laterColumns);
+    if (!missing) {
       throw error;
     }
-    console.error('[trip-create] creator columns missing, inserting without them');
-    return insertTripWithRetry(tripData, initialTripCode);
+    console.error(`[trip-create] columns missing, inserting without them: ${missing.join(', ')}`);
+    const known = Object.entries(laterColumns).filter(([column]) => !missing.includes(column));
+    return insertTripWithLaterColumns(tripData, Object.fromEntries(known), initialTripCode);
   }
 }
 
@@ -334,11 +343,11 @@ async function findCreateTripRefusal(
 /** Inserts the trip; a duplicate trip name or a Hajj module refusal becomes a validation result. */
 async function insertOrReportNameConflict(
   tripData: Record<string, unknown>,
-  creatorColumns: Record<string, unknown>,
+  laterColumns: Record<string, unknown>,
   initialTripCode: string,
 ): Promise<CreateTripResult> {
   try {
-    return { trip: await insertTripWithCreator(tripData, creatorColumns, initialTripCode) };
+    return { trip: await insertTripWithLaterColumns(tripData, laterColumns, initialTripCode) };
   } catch (error: unknown) {
     if (error instanceof TripSlugConflictError) {
       return { validationError: error.message, validationStatus: HTTP_CONFLICT };
@@ -409,9 +418,10 @@ export async function createTrip(params: {
 
   const tripData = buildTripRow(organizationId, formData, defaultSettings);
 
-  const creatorColumns = {
+  const laterColumns = {
     created_by_auth_user_id: authResult.user.authUserId,
     created_on_behalf_by_admin: authResult.user.actingAsAdmin === true,
+    ...(formData.room_count_mode ? { room_count_mode: formData.room_count_mode } : {}),
   };
-  return insertOrReportNameConflict(tripData, creatorColumns, formData.trip_code);
+  return insertOrReportNameConflict(tripData, laterColumns, formData.trip_code);
 }

@@ -1,7 +1,12 @@
 // The trip the wizard tests start from: a same-day landing, Medina and Mekka and an early return.
 
-import type { TripCreationData } from '@/app/dashboard/organisator/reizen/nieuw/wizard-logistics';
+import type {
+  CityStay,
+  TripCreationData,
+} from '@/app/dashboard/organisator/reizen/nieuw/domain/wizard-data';
 import type { FlightSegmentData } from '@/lib/types';
+
+import { emptyTripData } from '@/app/dashboard/organisator/reizen/nieuw/domain/wizard-data';
 
 export function flight(values: Partial<FlightSegmentData>): FlightSegmentData {
   return {
@@ -20,7 +25,7 @@ export function flight(values: Partial<FlightSegmentData>): FlightSegmentData {
   };
 }
 
-export function stay(city: string, nights: number): TripCreationData['cities'][number] {
+export function stay(city: string, nights: number): CityStay {
   return {
     city,
     hotel_name: `Hotel ${city}`,
@@ -42,21 +47,15 @@ export const EARLY_RETURN = flight({ flight_date: '2027-01-20', departure_time: 
 
 export function wizard(values: Partial<TripCreationData>): TripCreationData {
   return {
+    ...emptyTripData(),
     trip_type: 'umrah',
     trip_name: 'Umrah',
     start_date: '2027-01-10',
     end_date: '2027-01-20',
-    lead_guide_id: '',
-    city_count: 2,
     cities: [stay('Medina', 4), stay('Mekka', 5)],
     heenvlucht: [SAME_DAY_LANDING],
     terugvlucht: [EARLY_RETURN],
-    transport: [],
     transportModes: [{ mode: 'bus', busDepartureTime: '10:00' }],
-    arrivalTransferTime: '',
-    arrivalTransferOverride: false,
-    departureTransferTime: '',
-    departureTransferOverride: false,
     ...values,
   };
 }

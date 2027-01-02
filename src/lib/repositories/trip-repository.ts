@@ -793,16 +793,18 @@ export const tripService = {
   async createUpgradeHotel(
     tripId: string,
     hotel: { upgrade_of_id: string; hotel_name: string; accommodation_id?: string | null },
-  ): Promise<void> {
+  ): Promise<string> {
     if (await this.isArchived(tripId)) {
       throw new TripArchivedError();
     }
 
     const before = await fetchTripStayHotels(tripId);
     const now = new Date().toISOString();
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('trip_accommodations')
-      .insert({ trip_id: tripId, ...hotel, created_at: now, updated_at: now });
+      .insert({ trip_id: tripId, ...hotel, created_at: now, updated_at: now })
+      .select('id')
+      .single();
     if (error) {
       throw new Error(`Database error: ${error.message}`);
     }
@@ -811,6 +813,7 @@ export const tripService = {
     await renameInTransportRoutes(tripId, [
       [stayLabelOf(before, hotel.upgrade_of_id), stayLabelOf(after, hotel.upgrade_of_id)],
     ]);
+    return data.id;
   },
 
   async deleteAccommodation(accommodationId: string): Promise<void> {
