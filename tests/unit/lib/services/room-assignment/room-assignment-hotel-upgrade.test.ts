@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { fixedRoomsTrips } from './trips-table';
+
 /**
  * Card #803: a stay with an upgrade hotel. The fake database below keeps the room assignments
  * between runs and derives `trip_pilgrim_stays` from them the way the backend does, so runs of
@@ -197,6 +199,7 @@ const TABLES: Record<string, () => unknown> = {
   room_assignments: makeRoomAssignmentsTable,
   room_guide_assignments: makeRoomGuideAssignmentsTable,
   trip_pilgrims: makeTripPilgrimsTable,
+  trips: () => fixedRoomsTrips,
   trip_accommodations: () => ({ select: () => ({ eq: () => ok(world.hotels) }) }),
   room_type_counts: () => ({
     select: () => ({

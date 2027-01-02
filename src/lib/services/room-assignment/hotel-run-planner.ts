@@ -43,6 +43,8 @@ export interface HotelRunPlan {
   hasPilgrims: boolean;
   /** The stay has an upgrade hotel, so the booked hotels are read again before the insert. */
   hasUpgradeStay: boolean;
+  /** Card #853: the rooms to create before anybody is placed in them. */
+  roomsToAdd: RoomRow[];
   /** Null when the run deletes nothing. */
   clearance: HotelClearance | null;
   assignments: AssignmentResult[];
@@ -62,6 +64,7 @@ function buildRoomDefinitions(rows: RoomRow[], placesByType: RoomTypePlaces): Ro
     capacity: placesByType[row.room_type] ?? 1,
     gender_type: null,
     occupants: [],
+    ...(row.is_spare ? { is_spare: row.is_spare } : {}),
   }));
 }
 
@@ -189,6 +192,7 @@ export function planHotelAssignment(inputs: HotelRunInputs): HotelRunPlan {
     tripId,
     hasPilgrims: pilgrims.length > 0,
     hasUpgradeStay: upgradeStay !== null,
+    roomsToAdd: [],
     clearance: clearanceOf(inputs, offeredRoomIds),
     assignments: allocation.assignments,
     roomGenderUpdates: genderUpdatesOf(inputs.mode, allocation, frozen.genderUpdates),

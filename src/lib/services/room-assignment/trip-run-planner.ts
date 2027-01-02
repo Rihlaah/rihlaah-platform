@@ -1,4 +1,5 @@
-import { hotelPopulation, planHotelAssignment, survivingPlacements } from './hotel-run-planner';
+import { planHotel } from './hotel-run-plan';
+import { hotelPopulation, survivingPlacements } from './hotel-run-planner';
 import { followTripRoommates, type HotelPlacements } from './trip-roommates';
 
 import type { HotelRunInputs } from './hotel-run-loader';
@@ -19,7 +20,7 @@ function planWithTripRoommates(inputs: HotelRunInputs, placed: PlacementsByHotel
     .map(([, placements]) => placements);
   const { pilgrims, roomTypePlaces } = inputs;
   const population = hotelPopulation(inputs);
-  return planHotelAssignment({
+  return planHotel({
     ...inputs,
     pilgrims: followTripRoommates({ ...population, pilgrims, roomTypePlaces, otherHotels }),
   });

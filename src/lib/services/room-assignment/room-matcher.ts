@@ -244,6 +244,9 @@ function compareRoomsForBestFit(left: RoomDefinition, right: RoomDefinition): nu
   if (leftFree !== rightFree) {
     return leftFree - rightFree;
   }
+  if (left.is_spare !== right.is_spare) {
+    return left.is_spare ? 1 : -1;
+  }
   return left.room_number.localeCompare(right.room_number);
 }
 

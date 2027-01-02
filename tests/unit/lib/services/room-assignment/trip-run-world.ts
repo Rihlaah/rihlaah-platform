@@ -30,12 +30,16 @@ export interface HotelFixture {
   checkIn: string | null;
   upgradeOf?: string;
   hasAvailability?: boolean;
+  /** The room types of this hotel; every type of `places` when absent. */
+  types?: string[];
 }
 
 export interface RoomFixture {
   id: string;
   hotel: string;
   type?: string;
+  /** The id when absent. */
+  number?: string;
   /** The gender lock of the room. */
   gender?: 'Male' | 'Female';
 }
@@ -49,6 +53,15 @@ interface AssignmentRow {
 
 type Row = Record<string, unknown>;
 
+/** A stored room type of a hotel, with what a run may never change. */
+export interface RoomTypeRow {
+  accommodation_id: string;
+  room_type: string;
+  count: number;
+  price_per_person: number;
+  is_bookable: boolean;
+}
+
 export const world = {
   hotels: [] as HotelFixture[],
   rooms: [] as RoomFixture[],
@@ -59,6 +72,14 @@ export const world = {
   reasons: {} as Record<string, string[]>,
   /** Hotels where an insert of assignments fails. */
   refusedHotels: [] as string[],
+  /** Card #853: undefined = the backend has no such column yet. */
+  roomCountMode: 'fixed' as string | null | undefined,
+  /** The stored counts; a hotel and type that is not here counts as 0 rooms. */
+  counts: [] as RoomTypeRow[],
+  /** Writes that fail, as `<write>:<table>`. */
+  refusedWrites: [] as string[],
+  /** Runs when a failed run looks who is in the rooms it added: what somebody did meanwhile. */
+  beforeReadOccupied: null as null | (() => void),
   /** Card #867: booking number -> the link group of that booking. */
   links: {} as Record<string, string>,
   /** Every read and write, in order: `read:<table>` or `delete` / `insert`. */
@@ -109,6 +130,10 @@ export function roommatesIn(hotelId: string): string[][] {
 const roomTypeOf = (pilgrim: PilgrimFixture) =>
   pilgrim.roomType === undefined ? DOUBLE : pilgrim.roomType;
 
+export const countOf = (hotelId: string, roomType: string = DOUBLE) =>
+  world.counts.find((row) => row.accommodation_id === hotelId && row.room_type === roomType)
+    ?.count ?? 0;
+
 const TABLES: Record<string, () => Row[]> = {
   trip_accommodations: () =>
     world.hotels.map((hotel) => ({
@@ -119,21 +144,25 @@ const TABLES: Record<string, () => Row[]> = {
       check_in_date: hotel.checkIn,
       upgrade_of_id: hotel.upgradeOf ?? null,
     })),
+  trips: () => [{ id: TRIP_ID, room_count_mode: world.roomCountMode }],
   room_type_counts: () =>
     world.hotels
       .filter((hotel) => hotel.hasAvailability !== false)
       .flatMap((hotel) =>
-        Object.entries(world.places).map(([room_type, places]) => ({
-          accommodation_id: hotel.id,
-          room_type,
-          places,
-        })),
+        Object.entries(world.places)
+          .filter(([room_type]) => hotel.types?.includes(room_type) ?? true)
+          .map(([room_type, places]) => ({
+            accommodation_id: hotel.id,
+            room_type,
+            places,
+            count: countOf(hotel.id, room_type),
+          })),
       ),
   room_availability: () =>
     world.rooms.map((room) => ({
       id: room.id,
       accommodation_id: room.hotel,
-      room_number: room.id,
+      room_number: room.number ?? room.id,
       room_type: room.type ?? DOUBLE,
       gender_type: room.gender ?? null,
     })),
@@ -214,7 +243,7 @@ const valueAt = (row: Row, path: string): unknown =>
   path.split('.').reduce<unknown>((value, key) => (value as Row | undefined)?.[key], row);
 
 type Filter = (row: Row) => boolean;
-type Answer = { data: unknown; error: { message: string } | null };
+type Answer = { data: unknown; error: { message: string; code?: string } | null };
 
 /** Collects the filters and runs when it is awaited, like the real query builder. */
 function query(execute: (matches: Filter) => Answer, filters: Filter[] = []): unknown {
@@ -231,6 +260,10 @@ function query(execute: (matches: Filter) => Answer, filters: Filter[] = []): un
             .includes(String(valueAt(row, path))),
       ),
     limit: () => query(execute, filters),
+    maybeSingle: () => {
+      const { data, error } = execute((row) => filters.every((filter) => filter(row)));
+      return Promise.resolve({ data: (data as Row[] | null)?.[0] ?? null, error });
+    },
     then: (resolve: (answer: Answer) => unknown) =>
       Promise.resolve(execute((row) => filters.every((filter) => filter(row)))).then(resolve),
   };
@@ -270,19 +303,82 @@ function putBack(rows: AssignmentRow[]): Promise<Answer> {
   return Promise.resolve({ data: null, error: null });
 }
 
+const refusedWrite = (write: string): Answer | null =>
+  world.refusedWrites.includes(write) ? { data: null, error: { message: write } } : null;
+
+interface NewRoomRow {
+  id: string;
+  accommodation_id: string;
+  room_number: string;
+  room_type: string;
+}
+
+/** Like the table: one number per hotel, and the whole insert or nothing. */
+function insertRooms(rows: NewRoomRow[]): Promise<Answer> {
+  const numbers = new Set(world.rooms.map((room) => `${room.hotel}/${room.number ?? room.id}`));
+  const duplicate = rows.some((row) => numbers.has(`${row.accommodation_id}/${row.room_number}`));
+  const refused = duplicate
+    ? { data: null, error: { message: 'duplicate room number' } }
+    : refusedWrite('insert:room_availability');
+  if (!refused) {
+    world.log.push('insert:room_availability');
+    world.rooms.push(
+      ...rows.map(({ id, accommodation_id: hotel, room_number: number, room_type: type }) => ({
+        id,
+        hotel,
+        number,
+        type,
+      })),
+    );
+  }
+  return Promise.resolve(refused ?? { data: null, error: null });
+}
+
+function deleteRooms(): unknown {
+  return query((matches) => {
+    world.log.push('delete:room_availability');
+    const removed = new Set(world.rooms.filter((room) => matches({ ...room })).map(({ id }) => id));
+    world.rooms = world.rooms.filter((room) => !removed.has(room.id));
+    // ON DELETE CASCADE
+    world.assignments = world.assignments.filter((row) => !removed.has(row.room_availability_id));
+    return { data: null, error: null };
+  });
+}
+
+/** The gender of a room is written too, but no case here reads it back. */
+function updateTable(table: string, patch: Row): unknown {
+  return query((matches) => {
+    const refused = refusedWrite(`update:${table}`);
+    if (!refused && table === 'room_type_counts') {
+      world.counts.filter((row) => matches({ ...row })).forEach((row) => Object.assign(row, patch));
+    }
+    return refused ?? { data: null, error: null };
+  });
+}
+
+function readTable(table: string): unknown {
+  return query((matches) => {
+    world.log.push(`read:${table}`);
+    return table === 'trips' && world.roomCountMode === undefined
+      ? { data: null, error: { message: 'column does not exist', code: '42703' } }
+      : { data: TABLES[table]().filter(matches), error: null };
+  });
+}
+
 export const sendAlert = vi.fn();
 
 export const supabaseFake = {
   from: (table: string) => ({
-    select: () =>
-      query((matches) => {
-        world.log.push(`read:${table}`);
-        return { data: TABLES[table]().filter(matches), error: null };
-      }),
-    insert: insertAssignments,
+    select: (columns?: string) => {
+      if (columns === 'room_availability_id') {
+        world.beforeReadOccupied?.();
+      }
+      return readTable(table);
+    },
+    insert: table === 'room_availability' ? insertRooms : insertAssignments,
     upsert: putBack,
-    delete: deleteAssignments,
-    update: () => query(() => ({ data: null, error: null })),
+    delete: table === 'room_availability' ? deleteRooms : deleteAssignments,
+    update: (patch: Row) => updateTable(table, patch),
   }),
   rpc: (name: string, args: { p_accommodation_id: string; p_reasons: Row[] }) => {
     if (name === 'trip_pilgrim_stays') {
@@ -315,6 +411,10 @@ export function resetWorld(pilgrims: PilgrimFixture[], rooms = { medina: 4, mekk
     assignments: [],
     reasons: {},
     refusedHotels: [],
+    roomCountMode: 'fixed',
+    counts: [],
+    refusedWrites: [],
+    beforeReadOccupied: null,
     links: {},
     log: [],
   });

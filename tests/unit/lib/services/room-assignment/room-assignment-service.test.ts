@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { fixedRoomsTrips } from './trips-table';
+
 const ACCOMMODATION_ID = 'accom-1';
 const TRIP_ID = 'trip-1';
 
@@ -108,6 +110,9 @@ const fromMock = vi.fn((table: string) => {
   }
   if (table === 'room_guide_assignments') {
     return makeRoomGuideAssignmentsBuilder();
+  }
+  if (table === 'trips') {
+    return fixedRoomsTrips;
   }
   if (table === 'trip_pilgrims') {
     return makeTripPilgrimsBuilder();
