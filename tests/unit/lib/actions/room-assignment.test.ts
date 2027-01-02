@@ -80,13 +80,22 @@ vi.mock('@/lib/services/room-assignment/manual-guide-room-service', async (impor
   assignGuideToRoom: (...args: unknown[]) => assignGuideToRoom(...args),
 }));
 
+const assignOrganizerToRoom = vi.fn();
+vi.mock('@/lib/services/room-assignment/manual-organizer-room-service', () => ({
+  assignOrganizerToRoom: (...args: unknown[]) => assignOrganizerToRoom(...args),
+}));
+
 vi.mock('@/lib/supabase/server', () => ({
   createSupabaseServerClient: () => Promise.resolve(USER_CLIENT),
 }));
 
 const { OrgAccessError } = await import('@/lib/services/trip/trip-auth-guard');
-const { assignGuideToRoomAction, assignPilgrimToRoomAction, runAutomaticRoomAssignment } =
-  await import('@/lib/actions/room-assignment');
+const {
+  assignGuideToRoomAction,
+  assignOrganizerToRoomAction,
+  assignPilgrimToRoomAction,
+  runAutomaticRoomAssignment,
+} = await import('@/lib/actions/room-assignment');
 
 const RUNNING_TRIP = { status: 'planned', end_date: '2099-12-31' };
 
@@ -282,18 +291,18 @@ describe('assignPilgrimToRoomAction', () => {
   });
 });
 
-describe('assignGuideToRoomAction', () => {
-  const GUIDE_CONTEXT = {
-    trip: RUNNING_TRIP,
-    tripId: TRIP_ID,
-    room: {
-      id: 'room-1',
-      room_type: '2-persoons',
-      gender_type: null,
-      accommodation_id: ACCOMMODATION_ID,
-    },
-  };
+const GUIDE_CONTEXT = {
+  trip: RUNNING_TRIP,
+  tripId: TRIP_ID,
+  room: {
+    id: 'room-1',
+    room_type: '2-persoons',
+    gender_type: null,
+    accommodation_id: ACCOMMODATION_ID,
+  },
+};
 
+describe('assignGuideToRoomAction', () => {
   it('refuses with FORBIDDEN when the room is not part of a trip', async () => {
     loadGuideRoomContext.mockResolvedValue(null);
 
@@ -344,5 +353,45 @@ describe('assignGuideToRoomAction', () => {
     await assignGuideToRoomAction('room-1', 'guide-1');
 
     expect(assignGuideToRoom.mock.calls[0][0]).toMatchObject({ move: false });
+  });
+});
+
+describe('assignOrganizerToRoomAction (#869)', () => {
+  beforeEach(() => {
+    assignOrganizerToRoom.mockReset();
+    assertAccommodationOwnership.mockReset();
+    loadGuideRoomContext.mockResolvedValue(GUIDE_CONTEXT);
+  });
+
+  it('places the person through the server path with the session client', async () => {
+    assertAccommodationOwnership.mockResolvedValue(ORGANIZER);
+    assignOrganizerToRoom.mockResolvedValue({ ok: true });
+
+    const result = await assignOrganizerToRoomAction('room-1', 'user-1', true);
+
+    expect(result).toEqual({ ok: true });
+    expect(assertAccommodationOwnership).toHaveBeenCalledWith(ACCOMMODATION_ID, TRIP_ID);
+    expect(assignOrganizerToRoom).toHaveBeenCalledWith(
+      { roomAvailabilityId: 'room-1', userId: 'user-1', move: true, userClient: USER_CLIENT },
+      GUIDE_CONTEXT,
+    );
+  });
+
+  it('refuses a caller who does not own the accommodation', async () => {
+    assertAccommodationOwnership.mockRejectedValue(new OrgAccessError('Forbidden', HTTP_FORBIDDEN));
+
+    const result = await assignOrganizerToRoomAction('room-1', 'user-1');
+
+    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(assignOrganizerToRoom).not.toHaveBeenCalled();
+  });
+
+  it('refuses a room it cannot load', async () => {
+    loadGuideRoomContext.mockResolvedValue(null);
+
+    const result = await assignOrganizerToRoomAction('room-1', 'user-1');
+
+    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(assignOrganizerToRoom).not.toHaveBeenCalled();
   });
 });
