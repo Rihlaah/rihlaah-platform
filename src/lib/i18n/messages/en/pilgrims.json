@@ -14,7 +14,8 @@
       "email": "Email address",
       "mobile": "Mobile",
       "trips": "Trips"
-    }
+    },
+    "travelStaff": "Travel staff"
   },
   "dependent": {
     "Baby": "Baby",

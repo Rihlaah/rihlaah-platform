@@ -14,7 +14,8 @@
       "email": "E-mailadres",
       "mobile": "Mobiel",
       "trips": "Reizen"
-    }
+    },
+    "travelStaff": "Reismedewerker"
   },
   "dependent": {
     "Baby": "Baby",
