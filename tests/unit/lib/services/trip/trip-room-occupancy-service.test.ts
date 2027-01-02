@@ -93,8 +93,7 @@ describe('getRoomOccupancyForTrip', () => {
 
     const { accommodation, room } = await occupancyOfFirstRoom();
 
-    expect(room.current_occupancy).toBe(room.places);
-    expect(room.is_fully_occupied).toBe(true);
+    expect(room).toMatchObject({ current_occupancy: 3, is_fully_occupied: true });
     expect(accommodation.total_occupied).toBe(1);
   });
 
