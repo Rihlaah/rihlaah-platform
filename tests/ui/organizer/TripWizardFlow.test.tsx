@@ -94,7 +94,7 @@ beforeEach(() => {
   mocks.createFlight.mockResolvedValue({});
   mocks.createTransport.mockResolvedValue({});
   mocks.saveRoomTypes.mockResolvedValue(undefined);
-  mocks.createUpgradeHotel.mockResolvedValue({ id: 'upgrade-1' });
+  mocks.createUpgradeHotel.mockResolvedValue('upgrade-1');
   mocks.createAccommodation.mockImplementation(async (_tripId: string, saved: { city: string }) => {
     return { id: `stay-${saved.city}` };
   });
@@ -360,6 +360,7 @@ describe('creating in parts', () => {
     expect(
       await screen.findByText('De reis is aangemaakt, maar nog niet compleet'),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/Database/)).not.toBeInTheDocument();
     expect(mocks.push).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Reis aanmaken' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Wijzig tijd/ })).not.toBeInTheDocument();

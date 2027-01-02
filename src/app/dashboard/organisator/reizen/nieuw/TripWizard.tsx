@@ -30,7 +30,9 @@ function StepScreen({ wizard, step, organizationId, sessionGuard }: StepScreenPr
   const navigation = useStepNavigation(wizard, step);
   const creation = useTripCreation({ wizard, organizationId, sessionGuard });
   const { tripId } = wizard.progress;
-  const error = navigation.error ?? (step === 'schedule' ? creation.error : null);
+  // Once the trip exists the panel below says what to do; the server's own text adds nothing.
+  const creationError = step === 'schedule' && !tripId ? creation.error : null;
+  const error = navigation.error ?? creationError;
   const handleNext = () => {
     if (step !== 'schedule') {
       navigation.goNext();
