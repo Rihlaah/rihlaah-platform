@@ -354,6 +354,20 @@ describe('a run that fails half way', () => {
     expect(roomTypesIn(MAKKAH)).toEqual({ [DOUBLE]: 2 });
   });
 
+  it('removes every added room of a large trip', async () => {
+    const everybody = Array.from({ length: 230 }, (_, i) => booking(`B${i}`, [`p${i}`])).flat();
+    startFromBookings(everybody);
+    world.refusedHotels = [MEDINA];
+
+    const outcome = await run();
+
+    expect(outcome.hotels[0]).toMatchObject({ status: 'failed' });
+    expect(roomTypesIn(MEDINA)).toEqual({});
+    expect(roomTypesIn(MAKKAH)).toEqual({ [DOUBLE]: 230 });
+    expect(world.log.filter((entry) => entry === 'delete:room_availability')).toHaveLength(3);
+    expectCountsToMatch();
+  });
+
   it('leaves the hotel as it was when the rooms cannot be created', async () => {
     const before = startWithOneRoom();
     world.refusedWrites = ['insert:room_availability'];

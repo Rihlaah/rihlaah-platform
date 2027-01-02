@@ -12,6 +12,16 @@ import type { UndoStep } from './hotel-run-restore';
 /** Room type -> number of rooms. */
 type RoomCounts = Map<string, number>;
 
+/** The ids travel in the request URL, which is limited in length. */
+const ROOM_IDS_PER_REQUEST = 100;
+
+function inRequests(roomIds: string[]): string[][] {
+  const size = ROOM_IDS_PER_REQUEST;
+  return Array.from({ length: Math.ceil(roomIds.length / size) }, (_, index) =>
+    roomIds.slice(index * size, (index + 1) * size),
+  );
+}
+
 function addTo(counts: RoomCounts, roomTypes: string[]): RoomCounts {
   const total = new Map(counts);
   roomTypes.forEach((roomType) => total.set(roomType, (total.get(roomType) ?? 0) + 1));
@@ -76,10 +86,22 @@ async function readRoomIdsIn(
 }
 
 async function deleteRooms(roomIds: string[]): Promise<void> {
-  const { error } = await getSupabaseAdmin().from('room_availability').delete().in('id', roomIds);
-  if (error) {
-    throw new Error(`Remove Added Rooms Error: ${error.message}`);
+  for (const ids of inRequests(roomIds)) {
+    const { error } = await getSupabaseAdmin().from('room_availability').delete().in('id', ids);
+    if (error) {
+      throw new Error(`Remove Added Rooms Error: ${error.message}`);
+    }
   }
+}
+
+/** The rooms of `roomIds` with a pilgrim or a guide. */
+async function readOccupiedRooms(roomIds: string[]): Promise<Set<string>> {
+  const occupied: string[] = [];
+  for (const ids of inRequests(roomIds)) {
+    occupied.push(...(await readRoomIdsIn('room_assignments', ids)));
+    occupied.push(...(await readRoomIdsIn('room_guide_assignments', ids)));
+  }
+  return new Set(occupied);
 }
 
 /** A room somebody was placed in by hand meanwhile stays: deleting it would delete that too. */
@@ -88,10 +110,7 @@ async function removeAddedRooms(
   storedCounts: RoomCounts,
 ): Promise<void> {
   const roomIds = roomsToAdd.map((room) => room.id);
-  const occupied = new Set([
-    ...(await readRoomIdsIn('room_assignments', roomIds)),
-    ...(await readRoomIdsIn('room_guide_assignments', roomIds)),
-  ]);
+  const occupied = await readOccupiedRooms(roomIds);
   await deleteRooms(roomIds.filter((roomId) => !occupied.has(roomId)));
   const kept = roomsToAdd.filter((room) => occupied.has(room.id)).map((room) => room.room_type);
   await writeCounts(accommodationId, addTo(storedCounts, kept));
