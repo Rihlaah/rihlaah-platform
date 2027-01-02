@@ -16,13 +16,14 @@
     "title": "تعديل المنظِّم",
     "errorTitle": "خطأ",
     "section": "البيانات",
-    "back": "العودة إلى شركتي",
+    "back": "العودة إلى الموظفين",
     "fields": {
       "firstName": "الاسم الأول",
       "lastName": "اسم العائلة",
       "email": "البريد الإلكتروني",
       "mobile": "الجوال",
-      "status": "الحالة"
+      "status": "الحالة",
+      "activation": "التفعيل"
     },
     "status": {
       "active": "نشط",

@@ -16,13 +16,14 @@
     "title": "Organisator bewerken",
     "errorTitle": "Fout",
     "section": "Gegevens",
-    "back": "Terug naar Mijn Organisatie",
+    "back": "Terug naar Medewerkers",
     "fields": {
       "firstName": "Voornaam",
       "lastName": "Achternaam",
       "email": "E-mailadres",
       "mobile": "Mobiel",
-      "status": "Status"
+      "status": "Status",
+      "activation": "Activatie"
     },
     "status": {
       "active": "Actief",

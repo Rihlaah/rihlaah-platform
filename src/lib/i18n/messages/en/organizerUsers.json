@@ -16,13 +16,14 @@
     "title": "Edit organizer",
     "errorTitle": "Error",
     "section": "Details",
-    "back": "Back to My organisation",
+    "back": "Back to staff",
     "fields": {
       "firstName": "First name",
       "lastName": "Last name",
       "email": "Email address",
       "mobile": "Mobile",
-      "status": "Status"
+      "status": "Status",
+      "activation": "Activation"
     },
     "status": {
       "active": "Active",
