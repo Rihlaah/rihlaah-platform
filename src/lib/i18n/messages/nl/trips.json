@@ -1056,12 +1056,14 @@
       "roomTypeOption": "{count}-persoons",
       "empty": "Er is nog geen kamerbeschikbaarheid ingevoerd.",
       "copyFromOther": "Overnemen van andere accommodatie",
-      "enterManually": "Handmatig invoeren"
+      "enterManually": "Handmatig invoeren",
+      "emptyFromBookings": "Dit hotel heeft nog geen kamertypes. Voeg ze toe met hun capaciteit. Het aantal kamers hoef je niet in te vullen."
     },
     "allocation": {
       "title": "Kamerindeling",
       "empty": "Er is nog geen kamerindeling uitgevoerd. Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten.",
-      "noMatches": "Geen kamers gevonden die overeenkomen met je zoekopdracht."
+      "noMatches": "Geen kamers gevonden die overeenkomen met je zoekopdracht.",
+      "emptyFromBookings": "Er zijn nog geen kamers. Kies Automatisch indelen, dan maakt Rihlaah de kamers aan die de boekingen nodig hebben."
     },
     "unassigned": {
       "fallbackReason": "Niet toegewezen"
@@ -1161,6 +1163,15 @@
       "hotelSkipped": "Overgeslagen: geen kamerbeschikbaarheid",
       "hotelFailed": "Mislukt: de oude indeling is behouden",
       "hotelNotRestored": "Mislukt: de oude indeling kon niet worden teruggezet. Controleer de kamers van dit hotel."
+    },
+    "countMode": {
+      "title": "Aantal kamers",
+      "fromBookings": "Boekingen bepalen de kamers",
+      "fixed": "Ik geef vooraf aantallen op",
+      "fromBookingsHelp": "Je hoeft nu niets in te vullen. Rihlaah maakt de kamers aan zodra je automatisch indeelt.",
+      "fixedHelp": "Vul per hotel het aantal kamers in bij Kamerbeschikbaarheid.",
+      "scope": "Dit geldt voor alle hotels van deze reis. Je kunt dit per reis wijzigen zolang er nog geen kamers zijn.",
+      "saveFailed": "De keuze kon niet worden opgeslagen. Probeer het opnieuw."
     }
   },
   "groupDetail": {
@@ -1409,7 +1420,8 @@
     "duplicateTripCode": "Er bestaat al een reis met deze trip_code. Probeer het opnieuw.",
     "databaseError": "Database fout: {message}",
     "editConflict": "Dit item is intussen gewijzigd door een ander. Herlaad de pagina om de nieuwste versie te zien.",
-    "pilgrimHajj": "Deze pelgrim komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw."
+    "pilgrimHajj": "Deze pelgrim komt uit een hadjaanmelding en kan alleen via de hadjmodule worden verwijderd. Ververs de pagina en probeer het opnieuw.",
+    "roomCountModeLocked": "Deze reis heeft al kamers. Je kunt daarom niet meer wijzigen hoe het aantal kamers wordt bepaald."
   },
   "apiMessages": {
     "activityCreated": "Activiteit succesvol aangemaakt",

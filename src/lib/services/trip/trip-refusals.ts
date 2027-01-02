@@ -38,6 +38,7 @@ const refusalMessages = knownMessages('trips.refusals', [
   'reconcileFailed',
   'editConflict',
   'pilgrimHajj',
+  'roomCountModeLocked',
 ]);
 
 /** A known refusal text in the language of `translate` (namespace trips.refusals); unknown text unchanged. */
