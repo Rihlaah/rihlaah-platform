@@ -1,6 +1,7 @@
 import type { AppAccessMode, DefaultAppAccessMode } from './app-access';
 import type { Guide } from './guide';
 import type { Pilgrim, PilgrimWithGroup } from './pilgrim';
+import type { RoomCountMode } from '@/lib/utils/trip-schedule-settings';
 import type { TripType } from '@/lib/utils/trip-type';
 
 export interface Trip {
@@ -35,6 +36,8 @@ export interface Trip {
   auto_deactivate_pilgrims_days_after_trip?: number;
   /** Card #608: payment reminder this many days before departure (1–60, null = 21). */
   payment_reminder_days_before_departure?: number | null;
+  /** Card #853: whether the bookings or the organizer decide the number of rooms. */
+  room_count_mode?: RoomCountMode;
 
   slug?: string | null;
 
@@ -57,6 +60,8 @@ export interface TripFormData {
   guides_info?: string;
   lead_guide_id?: string | null;
   city_count?: number;
+  /** Card #853: absent = the database default. */
+  room_count_mode?: RoomCountMode;
 }
 
 export interface TripFlight {
@@ -272,6 +277,18 @@ export interface TripSettings {
   payment_reminder_days_before_departure: number | null;
   /** Card #854: a landing before this time starts the hotel nights the day before (HH:MM[:SS]). */
   first_night_cutoff_time?: string;
+  /** Card #853: the times a new trip starts from; absent until the backend has the columns. */
+  arrival_transfer_after_landing_minutes?: number;
+  check_in_after_transfer_minutes?: number;
+  check_out_before_departure_minutes?: number;
+  /** HH:MM[:SS] */
+  intercity_departure_time?: string;
+  bus_to_check_in_minutes?: number;
+  train_station_transfer_before_minutes?: number;
+  train_to_hotel_transfer_minutes?: number;
+  station_to_check_in_minutes?: number;
+  airport_transfer_before_flight_minutes?: number;
+  room_count_mode?: RoomCountMode;
   created_at: string;
   updated_at: string;
 }
