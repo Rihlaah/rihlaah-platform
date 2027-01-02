@@ -4,8 +4,8 @@ import { getRequestTranslator } from '@/lib/i18n/server/translator';
 import { isRoomAssignmentRunMode } from '@/lib/services/room-assignment/run-mode';
 import { fetchTripRunOverview } from '@/lib/services/room-assignment/trip-run-overview';
 import { performTripRoomAssignment } from '@/lib/services/room-assignment/trip-run-service';
+import { findTripOrganizer } from '@/lib/services/trip/find-trip-organizer';
 import { isTripArchivedById } from '@/lib/services/trip/trip-archive-guard';
-import { assertTripOwnership, TripNotFoundOrForbidden } from '@/lib/services/trip/trip-auth-guard';
 import {
   localizeRefusalText,
   REFUSAL_DUTCH_TEXT,
@@ -17,21 +17,8 @@ import type {
   TripRunOverview,
 } from '@/lib/services/room-assignment/trip-run-types';
 import type { RoomAssignmentRunMode } from '@/lib/services/room-assignment/types';
-import type { AuthenticatedUser } from '@/lib/services/trip/trip-auth-guard';
 
 /** Card #866: the automatic assignment of all hotels of a trip. */
-
-/** Null for an unknown or foreign trip: a server action that throws here would answer 500. */
-async function findTripOrganizer(tripId: string): Promise<AuthenticatedUser | null> {
-  try {
-    return await assertTripOwnership(tripId);
-  } catch (error) {
-    if (error instanceof TripNotFoundOrForbidden) {
-      return null;
-    }
-    throw error;
-  }
-}
 
 /** Nothing was read or written; the text is in the language of the request. */
 async function refusedRun(dutchText: string): Promise<TripRunOutcome> {
