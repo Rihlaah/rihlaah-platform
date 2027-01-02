@@ -8,8 +8,8 @@ import { type Exemption, type Lookup, lookup, under } from './registry';
 // Card #703: the dynamic lookups of the organizer dashboard pages.
 
 const D = 'src/app/dashboard/organisator';
-const GUIDE_PAGE = `${D}/begeleiders/[guideId]/page.tsx`;
-const STAFF_PAGE = `${D}/begeleiders/page.tsx`;
+const GUIDE_PAGE = `${D}/medewerkers/[guideId]/page.tsx`;
+const STAFF_PAGE = `${D}/medewerkers/page.tsx`;
 const STAFF_ROLE_FIELD = 'src/components/organizer/staff/StaffRoleField.tsx';
 const BOOKING_PAGE = `${D}/boekingen/[id]/page.tsx`;
 const ANALYTICS = `${D}/boekingen/analytics/page.tsx`;

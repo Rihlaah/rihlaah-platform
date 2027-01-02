@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { intlWrapper } from '../../stubs/intl-wrapper';
 
-import NieuweMedewerkerPage from '@/app/dashboard/organisator/begeleiders/nieuw/page';
+import NieuweMedewerkerPage from '@/app/dashboard/organisator/medewerkers/nieuw/page';
 
 // Card #819: adding a begeleider must say that no mail went out, and keep saying it.
 
@@ -29,7 +29,7 @@ const NOTICE =
   "Begeleider toegevoegd, maar er is geen activatiemail verstuurd: geen accountpagina's ingesteld voor deze app.";
 const DISABLED =
   'De app van dit bedrijf is uitgeschakeld: er kunnen geen personen worden toegevoegd.';
-const LIST = '/dashboard/organisator/begeleiders';
+const LIST = '/dashboard/organisator/medewerkers';
 
 async function submitForm() {
   const view = render(<NieuweMedewerkerPage />, { wrapper: await intlWrapper('nl') });

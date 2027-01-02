@@ -17,7 +17,7 @@ import { useDashboardGuard } from '@/hooks/useDashboardGuard';
 
 import type { StaffRole } from '@/lib/types/staff';
 
-const STAFF_LIST_HREF = '/dashboard/organisator/begeleiders';
+const STAFF_LIST_HREF = '/dashboard/organisator/medewerkers';
 
 function RoleForm({ role, organizationId }: { role: StaffRole; organizationId?: string | null }) {
   if (role === 'guide') {
@@ -45,7 +45,7 @@ export default function NieuweMedewerkerPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganizerHeader currentPage="begeleiders" />
+        <OrganizerHeader currentPage="medewerkers" />
         <PageContainer>
           <div className="flex h-64 items-center justify-center">
             <div className="text-lg text-gray-600">{commonStatus('loading')}</div>
@@ -57,7 +57,7 @@ export default function NieuweMedewerkerPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganizerHeader currentPage="begeleiders" />
+      <OrganizerHeader currentPage="medewerkers" />
 
       <PageContainer>
         <div className="mb-8">

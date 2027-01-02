@@ -1861,7 +1861,7 @@ export default function GuideProfilePage() {
     try {
       setActionError(null);
       await deleteGuideMutation.mutateAsync(guide.id);
-      router.push('/dashboard/organisator/begeleiders');
+      router.push('/dashboard/organisator/medewerkers');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : translate('errors.deleteFailed');
       setActionError(message);
@@ -2040,7 +2040,7 @@ export default function GuideProfilePage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganizerHeader currentPage="begeleiders" />
+        <OrganizerHeader currentPage="medewerkers" />
         <PageContainer>
           <div className="animate-pulse">
             <div className="mb-6 h-8 w-48 rounded bg-gray-200"></div>
@@ -2056,14 +2056,14 @@ export default function GuideProfilePage() {
   if (pageError || !guide) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganizerHeader currentPage="begeleiders" />
+        <OrganizerHeader currentPage="medewerkers" />
         <PageContainer>
           <div className="rounded-lg bg-white p-6 shadow">
             <div className="text-center">
               <h1 className="mb-4 text-2xl font-bold text-gray-900">{translate('errors.title')}</h1>
               <p className="mb-6 text-gray-600">{pageError || translate('errors.notFound')}</p>
               <button
-                onClick={() => router.push('/dashboard/organisator/begeleiders')}
+                onClick={() => router.push('/dashboard/organisator/medewerkers')}
                 className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
               >
                 {translate('back')}
@@ -2077,7 +2077,7 @@ export default function GuideProfilePage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganizerHeader currentPage="begeleiders" />
+      <OrganizerHeader currentPage="medewerkers" />
 
       <PageContainer>
         <PageTitle isPersonal title={`${guide.first_name} ${guide.last_name}`} />
@@ -2176,7 +2176,7 @@ export default function GuideProfilePage() {
 
         <div className="flex justify-start">
           <button
-            onClick={() => router.push('/dashboard/organisator/begeleiders')}
+            onClick={() => router.push('/dashboard/organisator/medewerkers')}
             className="px-4 py-2 text-gray-600 transition-colors hover:text-gray-800"
           >
             <span aria-hidden="true" className="inline-block rtl:rotate-180">

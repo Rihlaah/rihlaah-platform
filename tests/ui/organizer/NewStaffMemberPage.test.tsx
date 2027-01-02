@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { intlWrapper } from '../../stubs/intl-wrapper';
 
-import NieuweMedewerkerPage from '@/app/dashboard/organisator/begeleiders/nieuw/page';
+import NieuweMedewerkerPage from '@/app/dashboard/organisator/medewerkers/nieuw/page';
 import NieuwePelgrimPage from '@/app/dashboard/organisator/pelgrims/nieuw/page';
 
 // Card #869: "Nieuwe medewerker" asks for the role first; a staff pilgrim is created as staff.
@@ -84,7 +84,7 @@ describe('new staff member', () => {
     submitForm(container);
 
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith('/dashboard/organisator/begeleiders'),
+      expect(mocks.push).toHaveBeenCalledWith('/dashboard/organisator/medewerkers'),
     );
     expect(mocks.fetch.mock.calls[0][0]).toBe('/api/pilgrims');
     expect(sentBody()).toMatchObject({ organization_id: 'org-1', is_staff: true });
@@ -144,7 +144,7 @@ describe('organizer roles on "Nieuwe medewerker" (#870)', () => {
     await userEvent.type(screen.getByPlaceholderText('Mobiel'), '0612345678');
     await userEvent.click(screen.getByRole('button', { name: 'Toevoegen' }));
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith('/dashboard/organisator/begeleiders'),
+      expect(mocks.push).toHaveBeenCalledWith('/dashboard/organisator/medewerkers'),
     );
     expect(posted('/api/organisatoren')).toEqual({
       organization_id: 'org-1',
@@ -164,7 +164,7 @@ describe('organizer roles on "Nieuwe medewerker" (#870)', () => {
     await userEvent.type(screen.getByLabelText('E-mailadres'), 'salma@example.com');
     await userEvent.click(screen.getByRole('button', { name: 'Toevoegen' }));
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith('/dashboard/organisator/begeleiders'),
+      expect(mocks.push).toHaveBeenCalledWith('/dashboard/organisator/medewerkers'),
     );
     expect(posted('/api/organizer/mobile-organizers')).toMatchObject({
       organization_id: 'org-1',

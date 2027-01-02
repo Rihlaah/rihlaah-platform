@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { intlWrapper } from '../../stubs/intl-wrapper';
 
-import MedewerkersPage from '@/app/dashboard/organisator/begeleiders/page';
+import MedewerkersPage from '@/app/dashboard/organisator/medewerkers/page';
 
 // Card #703: the staff list in Dutch, English and Arabic. Names are data.
 // Card #869: guides and staff pilgrims in one list.
@@ -74,7 +74,7 @@ describe('staff list', () => {
     await userEvent.click(screen.getByRole('row', { name: /Amina.*Medereiziger/ }));
     expect(mocks.push).toHaveBeenLastCalledWith('/dashboard/organisator/pelgrims/p-1');
     await userEvent.click(screen.getByRole('row', { name: /Yusuf/ }));
-    expect(mocks.push).toHaveBeenLastCalledWith('/dashboard/organisator/begeleiders/g-1');
+    expect(mocks.push).toHaveBeenLastCalledWith('/dashboard/organisator/medewerkers/g-1');
     await userEvent.click(screen.getByRole('row', { name: /Idris.*Organisator/ }));
     expect(mocks.push).toHaveBeenLastCalledWith('/dashboard/organisator/organisatoren/o-1');
     await userEvent.click(screen.getByRole('row', { name: /Salma.*Mobiele organisator/ }));

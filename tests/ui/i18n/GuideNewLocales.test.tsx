@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { intlWrapper } from '../../stubs/intl-wrapper';
 
-import NieuweMedewerkerPage from '@/app/dashboard/organisator/begeleiders/nieuw/page';
+import NieuweMedewerkerPage from '@/app/dashboard/organisator/medewerkers/nieuw/page';
 
 // Card #703: the new guide form in Dutch, English and Arabic.
 // Card #869: it is one of the two forms of "Nieuwe medewerker".

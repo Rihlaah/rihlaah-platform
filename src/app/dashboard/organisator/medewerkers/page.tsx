@@ -192,7 +192,7 @@ function buildStaffColumns(
 function LoadingView(): React.ReactNode {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganizerHeader currentPage="begeleiders" />
+      <OrganizerHeader currentPage="medewerkers" />
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="animate-pulse">
           <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
@@ -212,7 +212,7 @@ function LoadingView(): React.ReactNode {
 function ErrorView({ message }: { message: string }): React.ReactNode {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganizerHeader currentPage="begeleiders" />
+      <OrganizerHeader currentPage="medewerkers" />
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="rounded-lg border border-red-200 bg-red-50 p-4">
           <p className="text-red-800">{message}</p>
@@ -255,7 +255,7 @@ function StaffEmptyState({
 }
 
 const DETAIL_PATHS: Record<Exclude<StaffRole, 'mobile_organizer'>, string> = {
-  guide: '/dashboard/organisator/begeleiders',
+  guide: '/dashboard/organisator/medewerkers',
   pilgrim: '/dashboard/organisator/pelgrims',
   organizer: '/dashboard/organisator/organisatoren',
 };
@@ -319,7 +319,7 @@ export default function MedewerkersPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganizerHeader currentPage="begeleiders" />
+      <OrganizerHeader currentPage="medewerkers" />
 
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-8 flex items-center justify-between">
@@ -357,7 +357,7 @@ export default function MedewerkersPage() {
             </div>
 
             <button
-              onClick={() => router.push('/dashboard/organisator/begeleiders/nieuw')}
+              onClick={() => router.push('/dashboard/organisator/medewerkers/nieuw')}
               className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-white transition-colors hover:bg-yellow-500"
             >
               {translate('add')}
