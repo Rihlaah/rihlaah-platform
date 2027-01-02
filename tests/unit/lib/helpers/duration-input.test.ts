@@ -1,3 +1,4 @@
+/* eslint-disable no-magic-numbers */
 import { describe, expect, it } from 'vitest';
 
 import { formatDuration, parseDuration, stepDuration } from '@/lib/helpers/duration-input';

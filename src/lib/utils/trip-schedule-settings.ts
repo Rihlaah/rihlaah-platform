@@ -2,7 +2,7 @@
 // backend deploys separately) or invalid reads as the Rihlaah default.
 
 import { DEFAULT_FIRST_NIGHT_CUTOFF, firstNightCutoff } from '@/lib/utils/hotel-night';
-import { MINUTES_PER_HOUR } from '@/lib/utils/time-zone/time-constants';
+import { MINUTES_PER_DAY } from '@/lib/utils/time-zone/time-constants';
 
 import type { TripSettings } from '@/lib/types';
 
@@ -36,7 +36,7 @@ export const DEFAULT_TRIP_SCHEDULE_SETTINGS: TripScheduleSettings = {
   firstNightCutoff: DEFAULT_FIRST_NIGHT_CUTOFF,
 };
 
-export const MAX_SCHEDULE_MINUTES = 24 * MINUTES_PER_HOUR;
+export const MAX_SCHEDULE_MINUTES = MINUTES_PER_DAY;
 
 const DURATION_COLUMNS = {
   arrivalTransferAfterLandingMinutes: 'arrival_transfer_after_landing_minutes',

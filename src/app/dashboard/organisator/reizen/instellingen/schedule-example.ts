@@ -1,13 +1,12 @@
 // The example trip next to the times: lands 02:40 in Medina and flies home at 08:00.
 
 import { proposedFirstNight } from '@/lib/utils/hotel-night';
-import { MINUTES_PER_HOUR } from '@/lib/utils/time-zone/time-constants';
+import { MINUTES_PER_DAY, MINUTES_PER_HOUR } from '@/lib/utils/time-zone/time-constants';
 
 import type { TripScheduleSettings } from '@/lib/utils/trip-schedule-settings';
 
 const LANDING = { date: '2000-01-02', time: '02:40' };
 const RETURN_FLIGHT_TIME = '08:00';
-const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 
 export type ExampleTransport = 'bus' | 'train';
 
