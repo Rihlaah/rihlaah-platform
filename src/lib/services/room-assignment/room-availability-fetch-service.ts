@@ -1,4 +1,5 @@
 import { ROOM_GUIDE_ASSIGNMENTS_EMBED } from '@/lib/helpers/room-guides';
+import { ROOM_ORGANIZER_ASSIGNMENTS_EMBED } from '@/lib/helpers/room-organizers';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
@@ -29,7 +30,8 @@ const ROOM_AVAILABILITY_DASHBOARD_QUERY = `
       is_staff
     )
   ),
-  ${ROOM_GUIDE_ASSIGNMENTS_EMBED}
+  ${ROOM_GUIDE_ASSIGNMENTS_EMBED},
+  ${ROOM_ORGANIZER_ASSIGNMENTS_EMBED}
 `;
 
 type RoomAvailabilityRow = Omit<RoomAvailability, 'places'>;

@@ -11,9 +11,15 @@ interface Rows {
   occupantIds: string[];
   bookedRoomTypes: Array<string | null>;
   guideAssignmentIds: string[];
+  organizerAssignmentIds: string[];
 }
 
-const rows: Rows = { occupantIds: [], bookedRoomTypes: [], guideAssignmentIds: [] };
+const rows: Rows = {
+  occupantIds: [],
+  bookedRoomTypes: [],
+  guideAssignmentIds: [],
+  organizerAssignmentIds: [],
+};
 
 function makeRoomAssignmentsTable() {
   return {
@@ -49,7 +55,16 @@ function makeRoomGuideAssignmentsTable() {
   };
 }
 
+function makeRoomOrganizerAssignmentsTable() {
+  return {
+    select: () => ({
+      eq: () => Promise.resolve({ data: rows.organizerAssignmentIds.map((id) => ({ id })) }),
+    }),
+  };
+}
+
 const TABLES: Record<string, () => unknown> = {
+  room_organizer_assignments: makeRoomOrganizerAssignmentsTable,
   room_assignments: makeRoomAssignmentsTable,
   trip_pilgrims: makeTripPilgrimsTable,
   room_guide_assignments: makeRoomGuideAssignmentsTable,
@@ -69,7 +84,8 @@ const { evaluateManualAssignment } =
   await import('@/lib/services/room-assignment/manual-assignment-rules');
 
 function setRoom(next: Partial<Rows>): void {
-  Object.assign(rows, { occupantIds: [], bookedRoomTypes: [], guideAssignmentIds: [] }, next);
+  const empty = { occupantIds: [], bookedRoomTypes: [], guideAssignmentIds: [] };
+  Object.assign(rows, empty, { organizerAssignmentIds: [] }, next);
 }
 
 beforeEach(() => {
@@ -105,6 +121,17 @@ describe('countBedUsersInRoom', () => {
     setRoom({ occupantIds: ['baby'], bookedRoomTypes: [null], guideAssignmentIds: ['g1'] });
 
     expect(await countBedUsersInRoom(TRIP_ID, ROOM_ID)).toBe(1);
+  });
+
+  it('counts every Organisator (app) in the room as one more bed (#869)', async () => {
+    setRoom({
+      occupantIds: ['p1'],
+      bookedRoomTypes: [TRIPLE],
+      guideAssignmentIds: ['g1'],
+      organizerAssignmentIds: ['o1'],
+    });
+
+    expect(await countBedUsersInRoom(TRIP_ID, ROOM_ID)).toBe(TRIPLE_PLACES);
   });
 
   it('is zero for an empty room', async () => {

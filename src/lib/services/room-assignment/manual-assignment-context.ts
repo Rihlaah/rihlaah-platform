@@ -85,10 +85,13 @@ async function fetchRoomOccupantIds(roomAvailabilityId: string): Promise<string[
   return ((data as { pilgrim_id: string }[] | null) ?? []).map((row) => row.pilgrim_id);
 }
 
-/** Card #680: every guide placed in the room takes one bed. */
-async function countGuidesInRoom(roomAvailabilityId: string): Promise<number> {
+/** Cards #680 and #869: every guide and app organizer placed in the room takes one bed. */
+async function countPlacementsInRoom(
+  table: 'room_guide_assignments' | 'room_organizer_assignments',
+  roomAvailabilityId: string,
+): Promise<number> {
   const { data } = await getSupabaseAdmin()
-    .from('room_guide_assignments')
+    .from(table)
     .select('id')
     .eq('room_availability_id', roomAvailabilityId);
   return ((data as { id: string }[] | null) ?? []).length;
@@ -111,16 +114,17 @@ async function countBedUsingPilgrimsInRoom(
   return rows.filter((row) => needsBed(row.room_type_booked)).length;
 }
 
-/** Beds taken in the room: the bed-taking pilgrims plus the guides. */
+/** Beds taken in the room: the bed-taking pilgrims, the guides and the app organizers. */
 export async function countBedUsersInRoom(
   tripId: string,
   roomAvailabilityId: string,
 ): Promise<number> {
-  const [pilgrimBeds, guideBeds] = await Promise.all([
+  const beds = await Promise.all([
     countBedUsingPilgrimsInRoom(tripId, roomAvailabilityId),
-    countGuidesInRoom(roomAvailabilityId),
+    countPlacementsInRoom('room_guide_assignments', roomAvailabilityId),
+    countPlacementsInRoom('room_organizer_assignments', roomAvailabilityId),
   ]);
-  return pilgrimBeds + guideBeds;
+  return beds.reduce((total, taken) => total + taken, 0);
 }
 
 export interface ContextSources {

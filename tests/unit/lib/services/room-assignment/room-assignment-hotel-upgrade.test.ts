@@ -198,6 +198,7 @@ const TABLES: Record<string, () => unknown> = {
   room_availability: makeRoomAvailabilityTable,
   room_assignments: makeRoomAssignmentsTable,
   room_guide_assignments: makeRoomGuideAssignmentsTable,
+  room_organizer_assignments: makeRoomGuideAssignmentsTable,
   trip_pilgrims: makeTripPilgrimsTable,
   trips: () => fixedRoomsTrips,
   trip_accommodations: () => ({ select: () => ({ eq: () => ok(world.hotels) }) }),

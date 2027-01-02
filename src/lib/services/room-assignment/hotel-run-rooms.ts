@@ -71,7 +71,7 @@ async function writeCounts(accommodationId: string, counts: RoomCounts): Promise
 }
 
 async function readRoomIdsIn(
-  table: 'room_assignments' | 'room_guide_assignments',
+  table: 'room_assignments' | 'room_guide_assignments' | 'room_organizer_assignments',
   roomIds: string[],
 ): Promise<string[]> {
   const { data, error } = await getSupabaseAdmin()
@@ -94,12 +94,13 @@ async function deleteRooms(roomIds: string[]): Promise<void> {
   }
 }
 
-/** The rooms of `roomIds` with a pilgrim or a guide. */
+/** The rooms of `roomIds` with a pilgrim, a guide or an app organizer. */
 async function readOccupiedRooms(roomIds: string[]): Promise<Set<string>> {
   const occupied: string[] = [];
   for (const ids of inRequests(roomIds)) {
     occupied.push(...(await readRoomIdsIn('room_assignments', ids)));
     occupied.push(...(await readRoomIdsIn('room_guide_assignments', ids)));
+    occupied.push(...(await readRoomIdsIn('room_organizer_assignments', ids)));
   }
   return new Set(occupied);
 }

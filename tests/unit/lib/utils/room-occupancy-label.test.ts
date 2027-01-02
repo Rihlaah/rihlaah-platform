@@ -120,6 +120,13 @@ describe('countBedsTaken', () => {
     expect(countBedsTaken({ guide_assignments: [guideAssignment('g1')] })).toBe(1);
   });
 
+  it('counts an Organisator (app) in the room as a bed (#869)', () => {
+    const staff = { id: 'roa-1', user_id: 'u-1', assigned_at: '' };
+    const room = { guide_assignments: [guideAssignment('g1')], organizer_assignments: [staff] };
+
+    expect(countBedsTaken(room)).toBe(2);
+  });
+
   it('is zero for an empty room', () => {
     expect(countBedsTaken({})).toBe(0);
   });

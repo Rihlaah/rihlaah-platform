@@ -36,11 +36,13 @@ interface World {
   rooms: RoomFixture[];
   pilgrims: PilgrimFixture[];
   guideRooms: GuideRoomFixture[];
+  /** Rooms with an Organisator (app). */
+  organizerRooms: string[];
   /** pilgrim id -> room id, the assignments that exist before the run */
   placed: Record<string, string>;
 }
 
-const world: World = { rooms: [], pilgrims: [], guideRooms: [], placed: {} };
+const world: World = { rooms: [], pilgrims: [], guideRooms: [], organizerRooms: [], placed: {} };
 
 const deleteInMock = vi.fn();
 const insertAssignmentsMock = vi.fn();
@@ -159,7 +161,16 @@ function makeRoomTypeCountsTable() {
   };
 }
 
+function makeRoomOrganizerAssignmentsTable() {
+  return {
+    select: () => ({
+      eq: () => ok(world.organizerRooms.map((room_availability_id) => ({ room_availability_id }))),
+    }),
+  };
+}
+
 const TABLES: Record<string, () => unknown> = {
+  room_organizer_assignments: makeRoomOrganizerAssignmentsTable,
   // Card #865: nobody chose a room.
   booking_pilgrims: () => ({ select: () => ({ eq: () => ok([]) }) }),
   // Card #803: no hotel of the trip is an upgrade hotel, so nothing is filtered.
@@ -244,6 +255,7 @@ beforeEach(() => {
   world.rooms = [];
   world.pilgrims = [];
   world.guideRooms = [];
+  world.organizerRooms = [];
   world.placed = {};
   deleteInMock.mockClear();
   insertAssignmentsMock.mockClear();
@@ -347,6 +359,22 @@ describe('automatic assignment with a guide in a room', () => {
 
     expect(occupantsInMock).toHaveBeenCalledTimes(1);
     expect(occupantsInMock).toHaveBeenCalledWith(['r1']);
+  });
+});
+
+describe('automatic assignment with an Organisator (app) in a room (#869)', () => {
+  beforeEach(() => {
+    guideRoomWorld();
+    world.guideRooms = [];
+    world.organizerRooms = ['r1'];
+  });
+
+  it('neither wipes nor refills the room of that person', async () => {
+    await run();
+
+    expect(deleteInMock).toHaveBeenCalledWith(['r2', 'r3']);
+    expect(insertedRows().filter((row) => row.room_availability_id === 'r1')).toEqual([]);
+    expect(insertedRows().map((row) => row.pilgrim_id)).not.toContain('p1');
   });
 });
 

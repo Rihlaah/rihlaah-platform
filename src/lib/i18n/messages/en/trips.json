@@ -1239,7 +1239,10 @@
       "pilgrimsRemoved": "{count, plural, one {{count} traveller will be taken out of their room.} other {{count} travellers will be taken out of their room.}}",
       "oneGuide": "Guide {names} is placed in room {number}. If you remove the room, this placement lapses.",
       "manyGuides": "Guides {names} are placed in room {number}. If you remove the room, these placements lapse.",
-      "unknownGuide": "Guide"
+      "unknownGuide": "Guide",
+      "oneStaff": "{names} (staff) is in room {number}. If you delete the room, this placement is removed.",
+      "manyStaff": "{names} (staff) are in room {number}. If you delete the room, these placements are removed.",
+      "unknownStaff": "Staff"
     },
     "occupancy": {
       "unlabeledSingular": "Person without a bed",
@@ -1282,7 +1285,8 @@
         "unknownName": "Guide"
       },
       "staff": {
-        "badge": "Staff"
+        "badge": "Staff",
+        "unknownName": "Staff"
       }
     },
     "mirror": {

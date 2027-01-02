@@ -141,6 +141,7 @@ const TABLES: Record<string, unknown> = {
   booking_pilgrims: rowsByColumn(() => world.pilgrims.map(bookingPilgrimRow)),
   trip_accommodations: rowsByColumn(() => world.hotels),
   room_type_counts: rowsByColumn(() => [{ room_type: DOUBLE, places: 2 }]),
+  room_organizer_assignments: rowsByColumn(() => []),
   room_guide_assignments: rowsByColumn(() =>
     world.guideRooms.map((room) => ({ room_availability_id: room, guide: { gender: 'male' } })),
   ),

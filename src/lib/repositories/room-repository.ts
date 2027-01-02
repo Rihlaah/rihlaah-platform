@@ -254,9 +254,10 @@ async function bulkInsertRooms(newRooms: NewRoomRecord[]): Promise<void> {
   }
 }
 
-/** Card #680: a guide in a room lapses with the room, so it needs the same warning as a pilgrim. */
+/** Cards #680 and #869: a guide or app organizer lapses with the room, so warn as for a pilgrim. */
 function holdsPilgrimsOrGuides(room: RoomAvailability): boolean {
-  return (room.assignments ?? []).length > 0 || (room.guide_assignments ?? []).length > 0;
+  const people = [room.assignments, room.guide_assignments, room.organizer_assignments];
+  return people.some((entries) => (entries ?? []).length > 0);
 }
 
 async function processRoomRemovals(removals: RoomAvailability[]): Promise<void> {

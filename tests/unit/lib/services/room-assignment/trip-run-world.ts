@@ -68,6 +68,7 @@ export const world = {
   places: {} as Record<string, number>,
   pilgrims: [] as PilgrimFixture[],
   guideRooms: [] as string[],
+  organizerRooms: [] as string[],
   assignments: [] as AssignmentRow[],
   reasons: {} as Record<string, string[]>,
   /** Hotels where an insert of assignments fails. */
@@ -170,6 +171,11 @@ const TABLES: Record<string, () => Row[]> = {
     world.guideRooms.map((roomId) => ({
       room_availability_id: roomId,
       guide: { gender: 'male' },
+      room_availability: { accommodation_id: hotelOf(roomId) },
+    })),
+  room_organizer_assignments: () =>
+    world.organizerRooms.map((roomId) => ({
+      room_availability_id: roomId,
       room_availability: { accommodation_id: hotelOf(roomId) },
     })),
   room_assignments: () =>
@@ -408,6 +414,7 @@ export function resetWorld(pilgrims: PilgrimFixture[], rooms = { medina: 4, mekk
     places: { [DOUBLE]: 2 },
     pilgrims: [...pilgrims],
     guideRooms: [],
+    organizerRooms: [],
     assignments: [],
     reasons: {},
     refusedHotels: [],

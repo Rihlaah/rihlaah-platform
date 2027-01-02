@@ -107,3 +107,22 @@ describe('buildRoomRemovalMessage', () => {
     expect(message).toContain('In kamer 106 staat begeleider Begeleider.');
   });
 });
+
+describe('a room with an Organisator (app) (#869)', () => {
+  const staff = {
+    id: 'roa-1',
+    user_id: 'u-1',
+    assigned_at: '',
+    organizer: { id: 'u-1', first_name: 'Nora', last_name: 'Said' },
+  };
+  const room = { room_number: '103', room_type: '2-persoons', organizer_assignments: [staff] };
+
+  it('warns that the placement lapses, without a pelgrims sentence', () => {
+    const message = buildRoomRemovalMessage({ affectedRooms: [room], totalAffectedPilgrims: 0 });
+
+    expect(message).toContain(
+      'In kamer 103 staat medewerker Nora Said. Als je de kamer verwijdert, vervalt deze plaatsing.',
+    );
+    expect(message).not.toContain('pelgrim');
+  });
+});

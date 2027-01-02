@@ -1239,7 +1239,10 @@
       "pilgrimsRemoved": "{count, plural, one {{count} pelgrim wordt uit de kamer gehaald.} other {{count} pelgrims worden uit hun kamer gehaald.}}",
       "oneGuide": "In kamer {number} staat begeleider {names}. Als je de kamer verwijdert, vervalt deze plaatsing.",
       "manyGuides": "In kamer {number} staan begeleiders {names}. Als je de kamer verwijdert, vervallen deze plaatsingen.",
-      "unknownGuide": "Begeleider"
+      "unknownGuide": "Begeleider",
+      "oneStaff": "In kamer {number} staat medewerker {names}. Als je de kamer verwijdert, vervalt deze plaatsing.",
+      "manyStaff": "In kamer {number} staan medewerkers {names}. Als je de kamer verwijdert, vervallen deze plaatsingen.",
+      "unknownStaff": "Medewerker"
     },
     "occupancy": {
       "unlabeledSingular": "Persoon zonder bed",
@@ -1282,7 +1285,8 @@
         "unknownName": "Begeleider"
       },
       "staff": {
-        "badge": "Medewerker"
+        "badge": "Medewerker",
+        "unknownName": "Medewerker"
       }
     },
     "mirror": {

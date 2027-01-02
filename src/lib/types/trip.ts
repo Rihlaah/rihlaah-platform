@@ -211,6 +211,16 @@ export interface RoomAvailability {
   assignments?: RoomAssignment[];
   /** Card #680: guides placed in this room; each one takes a bed. */
   guide_assignments?: RoomGuideAssignment[];
+  /** Card #869: app organizers placed in this room; each one takes a bed. */
+  organizer_assignments?: RoomOrganizerAssignment[];
+}
+
+/** An "Organisator (app)" placed in a hotel room (card #869). */
+export interface RoomOrganizerAssignment {
+  id: string;
+  user_id: string;
+  assigned_at: string;
+  organizer?: { id: string; first_name: string; last_name: string } | null;
 }
 
 /** A guide of the trip placed in a hotel room (card #680). */
