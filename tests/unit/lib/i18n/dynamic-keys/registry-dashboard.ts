@@ -225,20 +225,15 @@ export const DASHBOARD_LOOKUPS: Lookup[] = [
     under('categories.', valuesOf('src/lib/utils/alert-category-filter.ts', 'VALID_CATEGORIES')),
     'trips.notifications',
   ),
-  ...['supportLevelKey', 'entityStatusKey', 'stripeConnectErrorKey', 'mollieConnectReasonKey'].map(
-    (name) => {
-      const calls: Record<string, string> = {
-        supportLevelKey: 'translate(supportLevelKey(subscriptionPlan.email_support))',
-        entityStatusKey: 'translate(entityStatusKey(organizer.status))',
-        stripeConnectErrorKey: 'translate(stripeConnectErrorKey(stripeError))',
-        mollieConnectReasonKey: "translate(mollieConnectReasonKey(searchParams.get('reason')))",
-      };
-      const namespace = ['supportLevelKey', 'entityStatusKey'].includes(name)
-        ? ORGANIZATION_LABEL_NAMESPACE
-        : 'organization';
-      return lookup(`${D}/mijn-organisatie/page.tsx`, calls[name], helper(name), namespace);
-    },
-  ),
+  ...['supportLevelKey', 'stripeConnectErrorKey', 'mollieConnectReasonKey'].map((name) => {
+    const calls: Record<string, string> = {
+      supportLevelKey: 'translate(supportLevelKey(subscriptionPlan.email_support))',
+      stripeConnectErrorKey: 'translate(stripeConnectErrorKey(stripeError))',
+      mollieConnectReasonKey: "translate(mollieConnectReasonKey(searchParams.get('reason')))",
+    };
+    const namespace = name === 'supportLevelKey' ? ORGANIZATION_LABEL_NAMESPACE : 'organization';
+    return lookup(`${D}/mijn-organisatie/page.tsx`, calls[name], helper(name), namespace);
+  }),
   lookup(
     `${D}/pelgrims/[id]/PilgrimVisaTripStatusBlock.tsx`,
     'translate(`column.${row.board_column}`)',

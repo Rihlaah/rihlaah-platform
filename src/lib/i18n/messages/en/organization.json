@@ -85,8 +85,7 @@
       "contact": "Contact person",
       "billing": "Billing details",
       "subscription": "Subscription plan",
-      "planDetails": "Plan details",
-      "organizers": "Organizers"
+      "planDetails": "Plan details"
     },
     "fields": {
       "companyName": "Company name",
@@ -144,12 +143,9 @@
       "cancel": "Cancel",
       "add": "Add",
       "adding": "Adding...",
-      "status": "Status",
-      "activation": "Activation",
       "activeCountUnlimited": "Active organizers: {current} (unlimited)",
       "activeCount": "Active organizers: {current}/{max}",
-      "limitReached": "The maximum number of organizers ({max}) for this subscription has been reached.",
-      "empty": "No organizers found"
+      "limitReached": "The maximum number of organizers ({max}) for this subscription has been reached."
     },
     "noOrganization": "No organisation is linked to your account.",
     "errors": {
