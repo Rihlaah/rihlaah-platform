@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
@@ -14,7 +15,6 @@ import TripGuidesCell from '@/components/dashboard/TripGuidesCell';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import StandardModal from '@/components/modals/StandardModal';
-import TripSettingsModal from '@/components/modals/TripSettingsModal';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
 import { useTripSummaries } from '@/hooks/queries/useTrips';
 import { useDashboardGuard } from '@/hooks/useDashboardGuard';
@@ -58,8 +58,7 @@ function getLimitModalMessage(maxActieveReizen: number | null, translate: Transl
 
 // Reads the organization id off the current user with a safe fallback.
 // Extracted so the optional-chaining/nullish-coalescing lookup lives in one
-// place instead of being duplicated (once for the query hook, once for the
-// settings modal) directly inside ReizenPage.
+// place instead of being duplicated directly inside ReizenPage.
 function resolveOrganizationId(user: { organization_id?: string } | null | undefined): string {
   return user?.organization_id ?? '';
 }
@@ -219,7 +218,6 @@ export default function ReizenPage() {
   };
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [maxActieveReizen, setMaxActieveReizen] = useState<number | null>(null);
   const [sortField, setSortField] = useState<string | null>(null);
@@ -387,8 +385,8 @@ export default function ReizenPage() {
             </button>
 
             {/* Settings Icon */}
-            <button
-              onClick={() => setShowSettingsModal(true)}
+            <Link
+              href="/dashboard/organisator/reizen/instellingen"
               className="p-2 text-yellow-400 transition-colors hover:text-yellow-500"
               aria-label={translateSettings('title')}
             >
@@ -406,7 +404,7 @@ export default function ReizenPage() {
                   d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
                 />
               </svg>
-            </button>
+            </Link>
           </div>
         </div>
 
@@ -428,16 +426,6 @@ export default function ReizenPage() {
           loading={loading}
         />
       </div>
-
-      {/* Trip Settings Modal */}
-      <TripSettingsModal
-        isOpen={showSettingsModal}
-        onClose={() => setShowSettingsModal(false)}
-        organizationId={organizationId}
-        onSettingsUpdated={() => {
-          // Settings updated — no action needed currently
-        }}
-      />
 
       {/* Trip Limit Modal */}
       <StandardModal

@@ -1,13 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import TripSettingsModal from '@/components/modals/TripSettingsModal';
-
 import { intlWrapper } from '../../stubs/intl-wrapper';
 
 import ReizenPage from '@/app/dashboard/organisator/reizen/page';
 
-// Card #703: the trips list and its default settings in English and Arabic.
+// Card #703: the trips list in English and Arabic.
 // The Dutch copy is covered by the tests of each component.
 
 const TRIP = {
@@ -32,10 +30,6 @@ vi.mock('@/hooks/queries/useCurrentUser', () => ({
 vi.mock('@/hooks/queries/useTrips', () => ({
   useTripSummaries: () => ({ data: [TRIP], isPending: false, error: null }),
 }));
-vi.mock('@/hooks/queries/useSettings', () => ({
-  useTripSettings: () => ({ data: undefined, isLoading: true, error: null }),
-  useUpdateTripSettings: () => ({ mutateAsync: vi.fn(), isPending: false }),
-}));
 
 describe('trips list', () => {
   it('speaks English', async () => {
@@ -46,7 +40,10 @@ describe('trips list', () => {
     expect(screen.getByRole('columnheader', { name: 'Start date' })).toBeInTheDocument();
     expect(screen.getByText('Planned')).toBeInTheDocument();
     expect(screen.getByText('Not assigned yet')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Default settings for trips' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Default settings for trips' })).toHaveAttribute(
+      'href',
+      '/dashboard/organisator/reizen/instellingen',
+    );
   });
 
   it('speaks Arabic', async () => {
@@ -57,15 +54,5 @@ describe('trips list', () => {
     expect(screen.getByRole('columnheader', { name: 'تاريخ البدء' })).toBeInTheDocument();
     expect(screen.getByText('مخطط لها')).toBeInTheDocument();
     expect(screen.getByText('لم يتم التعيين بعد')).toBeInTheDocument();
-  });
-});
-
-describe('trip settings modal', () => {
-  it('shows the loading text in Arabic', async () => {
-    render(<TripSettingsModal isOpen onClose={vi.fn()} organizationId="org-1" />, {
-      wrapper: await intlWrapper('ar'),
-    });
-
-    expect(screen.getByText('الإعدادات الافتراضية للرحلات')).toBeInTheDocument();
   });
 });

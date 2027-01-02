@@ -1,10 +1,12 @@
-// Card #853: the times the trip wizard fills in, as the organization set them in `trip_settings`.
+// Card #853: the organization's times for the schedule of a new trip. A value that is missing (the
+// backend deploys separately) or invalid reads as the Rihlaah default.
 
-import { DEFAULT_FIRST_NIGHT_CUTOFF, firstNightCutoff } from './hotel-night';
+import { DEFAULT_FIRST_NIGHT_CUTOFF, firstNightCutoff } from '@/lib/utils/hotel-night';
+import { MINUTES_PER_DAY } from '@/lib/utils/time-zone/time-constants';
 
 import type { TripSettings } from '@/lib/types';
 
-export type { RoomCountMode } from './room-count-mode';
+export type { RoomCountMode } from '@/lib/utils/room-count-mode';
 
 export interface TripScheduleSettings {
   arrivalTransferAfterLandingMinutes: number;
@@ -34,61 +36,58 @@ export const DEFAULT_TRIP_SCHEDULE_SETTINGS: TripScheduleSettings = {
   firstNightCutoff: DEFAULT_FIRST_NIGHT_CUTOFF,
 };
 
-const MAX_MINUTES = 1440;
-const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
-const HOURS_AND_MINUTES_LENGTH = 5;
+export const MAX_SCHEDULE_MINUTES = MINUTES_PER_DAY;
 
-function minutesOr(value: unknown, fallback: number): number {
-  const isUsable = Number.isInteger(value) && Number(value) >= 0 && Number(value) <= MAX_MINUTES;
-  return isUsable ? Number(value) : fallback;
+const DURATION_COLUMNS = {
+  arrivalTransferAfterLandingMinutes: 'arrival_transfer_after_landing_minutes',
+  checkInAfterTransferMinutes: 'check_in_after_transfer_minutes',
+  checkOutBeforeDepartureMinutes: 'check_out_before_departure_minutes',
+  busToCheckInMinutes: 'bus_to_check_in_minutes',
+  trainStationTransferBeforeMinutes: 'train_station_transfer_before_minutes',
+  trainToHotelTransferMinutes: 'train_to_hotel_transfer_minutes',
+  stationToCheckInMinutes: 'station_to_check_in_minutes',
+  airportTransferBeforeFlightMinutes: 'airport_transfer_before_flight_minutes',
+} as const;
+
+export type ScheduleDurationKey = keyof typeof DURATION_COLUMNS;
+
+const DURATION_KEYS = Object.keys(DURATION_COLUMNS) as ScheduleDurationKey[];
+
+const CLOCK_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+
+function isScheduleMinutes(value: unknown): value is number {
+  return Number.isInteger(value) && Number(value) >= 0 && Number(value) <= MAX_SCHEDULE_MINUTES;
 }
 
-function clockTimeOr(value: unknown, fallback: string): string {
-  return typeof value === 'string' && CLOCK_TIME.test(value)
-    ? value.slice(0, HOURS_AND_MINUTES_LENGTH)
-    : fallback;
+function clockTimeOr(value: string | undefined, fallback: string): string {
+  return value && CLOCK_TIME_PATTERN.test(value) ? value.slice(0, fallback.length) : fallback;
 }
 
-/** The settings of an organization; a missing or unusable field gets its default. */
 export function tripScheduleSettingsOf(
   row: Partial<TripSettings> | null | undefined,
 ): TripScheduleSettings {
-  const stored = row ?? {};
-  const defaults = DEFAULT_TRIP_SCHEDULE_SETTINGS;
-  return {
-    arrivalTransferAfterLandingMinutes: minutesOr(
-      stored.arrival_transfer_after_landing_minutes,
-      defaults.arrivalTransferAfterLandingMinutes,
-    ),
-    checkInAfterTransferMinutes: minutesOr(
-      stored.check_in_after_transfer_minutes,
-      defaults.checkInAfterTransferMinutes,
-    ),
-    checkOutBeforeDepartureMinutes: minutesOr(
-      stored.check_out_before_departure_minutes,
-      defaults.checkOutBeforeDepartureMinutes,
-    ),
-    intercityDepartureTime: clockTimeOr(
-      stored.intercity_departure_time,
-      defaults.intercityDepartureTime,
-    ),
-    busToCheckInMinutes: minutesOr(stored.bus_to_check_in_minutes, defaults.busToCheckInMinutes),
-    trainStationTransferBeforeMinutes: minutesOr(
-      stored.train_station_transfer_before_minutes,
-      defaults.trainStationTransferBeforeMinutes,
-    ),
-    trainToHotelTransferMinutes: minutesOr(
-      stored.train_to_hotel_transfer_minutes,
-      defaults.trainToHotelTransferMinutes,
-    ),
-    stationToCheckInMinutes: minutesOr(
-      stored.station_to_check_in_minutes,
-      defaults.stationToCheckInMinutes,
-    ),
-    airportTransferBeforeFlightMinutes: minutesOr(
-      stored.airport_transfer_before_flight_minutes,
-      defaults.airportTransferBeforeFlightMinutes,
-    ),
-    firstNightCutoff: firstNightCutoff(stored.first_night_cutoff_time),
+  const settings = { ...DEFAULT_TRIP_SCHEDULE_SETTINGS };
+  DURATION_KEYS.forEach((key) => {
+    const stored = row?.[DURATION_COLUMNS[key]];
+    if (isScheduleMinutes(stored)) {
+      settings[key] = stored;
+    }
+  });
+  settings.intercityDepartureTime = clockTimeOr(
+    row?.intercity_departure_time,
+    DEFAULT_TRIP_SCHEDULE_SETTINGS.intercityDepartureTime,
+  );
+  settings.firstNightCutoff = firstNightCutoff(row?.first_night_cutoff_time);
+  return settings;
+}
+
+/** The `trip_settings` columns of the times, without the first night limit of card #854. */
+export function tripScheduleColumnsOf(settings: TripScheduleSettings): Partial<TripSettings> {
+  const columns: Partial<TripSettings> = {
+    intercity_departure_time: settings.intercityDepartureTime,
   };
+  DURATION_KEYS.forEach((key) => {
+    columns[DURATION_COLUMNS[key]] = settings[key];
+  });
+  return columns;
 }

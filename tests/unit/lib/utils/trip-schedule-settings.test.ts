@@ -1,56 +1,77 @@
+/* eslint-disable no-magic-numbers */
 import { describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_TRIP_SCHEDULE_SETTINGS,
+  tripScheduleColumnsOf,
   tripScheduleSettingsOf,
 } from '@/lib/utils/trip-schedule-settings';
 
-// Card #853: the organization's times for the trip wizard.
-
-describe('tripScheduleSettingsOf', () => {
-  it.each([
-    ['no row', null],
-    ['no answer yet', undefined],
-    ['a backend without the columns', {}],
-  ])('gives the defaults for %s', (_case, row) => {
+describe('tripScheduleSettingsOf (card #853)', () => {
+  it.each([null, undefined, {}])('reads %s as the Rihlaah defaults', (row) => {
     expect(tripScheduleSettingsOf(row)).toEqual(DEFAULT_TRIP_SCHEDULE_SETTINGS);
   });
 
-  it('reads every column and cuts the seconds off a time', () => {
-    expect(
-      tripScheduleSettingsOf({
-        arrival_transfer_after_landing_minutes: 90,
-        check_in_after_transfer_minutes: 0,
-        check_out_before_departure_minutes: 45,
-        intercity_departure_time: '14:30:00',
-        bus_to_check_in_minutes: 360,
-        train_station_transfer_before_minutes: 120,
-        train_to_hotel_transfer_minutes: 150,
-        station_to_check_in_minutes: 30,
-        airport_transfer_before_flight_minutes: 300,
-        first_night_cutoff_time: '06:00:00',
-      }),
-    ).toEqual({
-      arrivalTransferAfterLandingMinutes: 90,
-      checkInAfterTransferMinutes: 0,
-      checkOutBeforeDepartureMinutes: 45,
-      intercityDepartureTime: '14:30',
-      busToCheckInMinutes: 360,
-      trainStationTransferBeforeMinutes: 120,
-      trainToHotelTransferMinutes: 150,
-      stationToCheckInMinutes: 30,
-      airportTransferBeforeFlightMinutes: 300,
-      firstNightCutoff: '06:00',
+  it('has the defaults of the design', () => {
+    expect(DEFAULT_TRIP_SCHEDULE_SETTINGS).toEqual({
+      arrivalTransferAfterLandingMinutes: 60,
+      checkInAfterTransferMinutes: 120,
+      checkOutBeforeDepartureMinutes: 30,
+      intercityDepartureTime: '10:00',
+      busToCheckInMinutes: 480,
+      trainStationTransferBeforeMinutes: 180,
+      trainToHotelTransferMinutes: 180,
+      stationToCheckInMinutes: 60,
+      airportTransferBeforeFlightMinutes: 420,
+      firstNightCutoff: '12:00',
     });
   });
 
-  it('falls back per field for a value that cannot be used', () => {
+  it('reads stored values, also 0, 1440 and times with seconds', () => {
     const settings = tripScheduleSettingsOf({
-      bus_to_check_in_minutes: -5,
-      check_in_after_transfer_minutes: 1441,
-      intercity_departure_time: 'morning',
-      station_to_check_in_minutes: 15,
+      arrival_transfer_after_landing_minutes: 0,
+      airport_transfer_before_flight_minutes: 1440,
+      intercity_departure_time: '08:15:00',
+      first_night_cutoff_time: '09:30:00',
     });
-    expect(settings).toEqual({ ...DEFAULT_TRIP_SCHEDULE_SETTINGS, stationToCheckInMinutes: 15 });
+
+    expect(settings).toMatchObject({
+      arrivalTransferAfterLandingMinutes: 0,
+      airportTransferBeforeFlightMinutes: 1440,
+      intercityDepartureTime: '08:15',
+      firstNightCutoff: '09:30',
+      busToCheckInMinutes: 480,
+    });
+  });
+
+  it.each([-1, 1441, 1.5, Number.NaN])('falls back to the default for %s minutes', (minutes) => {
+    const settings = tripScheduleSettingsOf({ bus_to_check_in_minutes: minutes });
+
+    expect(settings.busToCheckInMinutes).toBe(480);
+  });
+
+  it('falls back to the default for an unreadable time', () => {
+    const settings = tripScheduleSettingsOf({ intercity_departure_time: '25:00' });
+
+    expect(settings.intercityDepartureTime).toBe('10:00');
+  });
+});
+
+describe('tripScheduleColumnsOf', () => {
+  it('writes the columns that read back as the same times', () => {
+    const settings = {
+      ...DEFAULT_TRIP_SCHEDULE_SETTINGS,
+      stationToCheckInMinutes: 45,
+      intercityDepartureTime: '11:00',
+    };
+
+    expect(tripScheduleSettingsOf(tripScheduleColumnsOf(settings))).toEqual(settings);
+  });
+
+  it('leaves the first night limit to its own column', () => {
+    const columns = tripScheduleColumnsOf(DEFAULT_TRIP_SCHEDULE_SETTINGS);
+
+    expect(columns).not.toHaveProperty('first_night_cutoff_time');
+    expect(Object.keys(columns)).toHaveLength(9);
   });
 });

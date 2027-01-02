@@ -277,7 +277,7 @@ export interface TripSettings {
   payment_reminder_days_before_departure: number | null;
   /** Card #854: a landing before this time starts the hotel nights the day before (HH:MM[:SS]). */
   first_night_cutoff_time?: string;
-  /** Card #853: the times a new trip starts from; absent until the backend has the columns. */
+  // Card #853: the times of a new trip's schedule. Absent until the backend ships the columns.
   arrival_transfer_after_landing_minutes?: number;
   check_in_after_transfer_minutes?: number;
   check_out_before_departure_minutes?: number;

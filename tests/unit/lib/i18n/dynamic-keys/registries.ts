@@ -5,6 +5,7 @@ import { HAJJ_EXEMPTIONS, HAJJ_LOOKUPS } from './registry-hajj';
 import { LIB_EXEMPTIONS, LIB_LOOKUPS } from './registry-lib';
 import { MESSAGE_LOOKUPS } from './registry-messages';
 import { PUBLIC_EXEMPTIONS, PUBLIC_LOOKUPS } from './registry-public';
+import { TRIP_DEFAULTS_LOOKUPS } from './registry-trip-defaults';
 
 import type { Exemption, Lookup } from './registry';
 
@@ -13,6 +14,7 @@ import type { Exemption, Lookup } from './registry';
 export const ALL_LOOKUPS: Lookup[] = [
   ...AUTH_LOOKUPS,
   ...DASHBOARD_LOOKUPS,
+  ...TRIP_DEFAULTS_LOOKUPS,
   ...MESSAGE_LOOKUPS,
   ...LIB_LOOKUPS,
   ...COMPONENT_LOOKUPS,

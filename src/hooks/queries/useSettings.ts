@@ -20,7 +20,7 @@ type QueryClientInstance = ReturnType<typeof useQueryClient>;
 
 /**
  * Trip settings for an organization. Wraps `getOrCreate` to match the
- * TripSettingsModal consumer (it lazily creates a default row when missing);
+ * trip default settings page (it lazily creates a default row when missing);
  * `getByOrganizationId` is the pure-read alternative that throws when absent.
  */
 export function useTripSettings(organizationId: string) {
