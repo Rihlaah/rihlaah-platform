@@ -19,6 +19,7 @@ import { announceRoomChange, useInvalidateStay } from './use-stay-moves';
 
 import type { MirrorMoves } from './use-mirror-moves';
 import type { RoomAvailability, User } from '@/lib/types';
+import type { RoomCountMode } from '@/lib/utils/room-count-mode';
 
 type ErrorKey = 'renameRoom' | 'removeRoom' | 'removePilgrim' | 'addGuide' | 'removeGuide';
 
@@ -83,7 +84,14 @@ function useEditQueue(tripId: string) {
   return { run, error };
 }
 
-export function useRoomEdits(tripId: string, user: User | null, mirror: MirrorMoves) {
+interface RoomEditsInput {
+  tripId: string;
+  user: User | null;
+  mirror: MirrorMoves;
+  roomCountMode: RoomCountMode | null | undefined;
+}
+
+export function useRoomEdits({ tripId, user, mirror, roomCountMode }: RoomEditsInput) {
   const { run, error } = useEditQueue(tripId);
   const editor = editorName(user);
   return {
@@ -104,7 +112,11 @@ export function useRoomEdits(tripId: string, user: User | null, mirror: MirrorMo
     renameRoom: (hotelId: string, roomId: string, name: string) =>
       run({ hotelId, errorKey: 'renameRoom', write: () => renameRoom(roomId, name) }),
     deleteRoom: (hotelId: string, room: RoomAvailability) =>
-      run({ hotelId, errorKey: 'removeRoom', write: () => deleteRoom(hotelId, room, editor) }),
+      run({
+        hotelId,
+        errorKey: 'removeRoom',
+        write: () => deleteRoom({ hotelId, room, editor, roomCountMode }),
+      }),
   };
 }
 

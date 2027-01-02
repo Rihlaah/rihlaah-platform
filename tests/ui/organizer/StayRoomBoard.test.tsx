@@ -27,6 +27,8 @@ const mocks = vi.hoisted(() => ({
   mirror: vi.fn(),
   links: vi.fn(),
   cancelStartQuestion: vi.fn(),
+  changeCountMode: vi.fn(),
+  tripHasRooms: vi.fn(),
   states: {} as Record<string, unknown>,
   /** The hotel in the address of the page. */
   pageHotelId: 'voco',
@@ -54,6 +56,10 @@ vi.mock('@/lib/database', () => ({
 vi.mock('@/lib/actions/trip-room-assignment', () => ({
   getTripRunOverviewAction: mocks.overview,
   runTripRoomAssignment: mocks.runTrip,
+}));
+vi.mock('@/lib/actions/trip-room-count-mode', () => ({
+  changeRoomCountModeAction: mocks.changeCountMode,
+  tripHasRoomsAction: mocks.tripHasRooms,
 }));
 vi.mock('@/lib/actions/room-booking-links', () => ({ getRoomBookingLinksAction: mocks.links }));
 vi.mock('@/lib/actions/mirror-pilgrim-move', () => ({ mirrorPilgrimMoveAction: mocks.mirror }));
@@ -218,6 +224,8 @@ beforeEach(() => {
   mocks.runTrip.mockReset().mockResolvedValue({ success: true, hotels: [], errors: [] });
   mocks.mirror.mockReset().mockResolvedValue({ hotels: [] });
   mocks.cancelStartQuestion.mockReset();
+  mocks.changeCountMode.mockReset().mockResolvedValue({ ok: true });
+  mocks.tripHasRooms.mockReset().mockResolvedValue(true);
   mocks.links.mockReset().mockResolvedValue({});
   queryClient.clear();
   mocks.pageHotelId = 'voco';
@@ -1049,5 +1057,103 @@ describe('the dates of a stay (card #854)', () => {
 
   it.each([null, '2027-05-01'])('show no extra date for a first night of %s', (firstNight) => {
     expect(stayDates(firstNight).queryByText('Eerste hotelnacht')).not.toBeInTheDocument();
+  });
+});
+
+/** Card #853, design 3: who decides the number of rooms. */
+describe('the number of rooms', () => {
+  const FROM_BOOKINGS = 'Boekingen bepalen de kamers';
+  const FIXED = 'Ik geef vooraf aantallen op';
+  const NO_ROOMS = /^Er zijn nog geen kamers\. Kies Automatisch indelen/;
+
+  const withoutRooms = (trip: object) => {
+    for (const hotelId of ['voco', 'addr']) {
+      const state = hotelState(hotelId, [], []);
+      mocks.states[hotelId] = {
+        ...state,
+        roomTypeCounts: state.roomTypeCounts.map((count) => ({ ...count, count: 0 })),
+        trip: { ...state.trip, ...trip },
+      };
+    }
+    mocks.tripHasRooms.mockResolvedValue(false);
+  };
+
+  const settled = () => waitFor(() => expect(mocks.tripHasRooms).toHaveBeenCalled());
+
+  it('explains the empty list and keeps the automatic run available', async () => {
+    withoutRooms({ room_count_mode: 'from_bookings' });
+    renderPage();
+
+    const group = within(await screen.findByRole('group', { name: 'Aantal kamers' }));
+    expect(group.getByRole('radio', { name: FROM_BOOKINGS })).toBeChecked();
+    expect(
+      group.getByText(
+        'Je hoeft nu niets in te vullen. Rihlaah maakt de kamers aan zodra je automatisch indeelt.',
+      ),
+    ).toBeInTheDocument();
+    expect(column('VOCO').getByText(NO_ROOMS)).toBeInTheDocument();
+    expect(column('VOCO').getByRole('button', { name: 'Automatisch indelen' })).toBeEnabled();
+  });
+
+  it('changes the choice and reloads the page', async () => {
+    withoutRooms({ room_count_mode: 'from_bookings' });
+    const reload = vi.fn();
+    window.addEventListener('roomDataChanged', reload);
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('radio', { name: FIXED }));
+
+    expect(mocks.changeCountMode).toHaveBeenCalledWith('trip-1', 'fixed');
+    expect(reload).toHaveBeenCalledOnce();
+    window.removeEventListener('roomDataChanged', reload);
+  });
+
+  it('shows why a change was refused, and locks the choice when rooms came meanwhile', async () => {
+    withoutRooms({ room_count_mode: 'from_bookings' });
+    mocks.changeCountMode.mockImplementation(async () => {
+      mocks.tripHasRooms.mockResolvedValue(true);
+      return { ok: false, error: 'Deze reis heeft al kamers.' };
+    });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('radio', { name: FIXED }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Deze reis heeft al kamers.');
+    await waitFor(() => expect(screen.queryByRole('radio')).not.toBeInTheDocument());
+  });
+
+  it('says so when the choice could not be saved', async () => {
+    withoutRooms({ room_count_mode: 'from_bookings' });
+    mocks.changeCountMode.mockRejectedValue(new Error('offline'));
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('radio', { name: FIXED }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'De keuze kon niet worden opgeslagen. Probeer het opnieuw.',
+    );
+    expect(screen.getByRole('radio', { name: FROM_BOOKINGS })).toBeChecked();
+  });
+
+  it.each([
+    ['a hotel of the trip has rooms', { room_count_mode: 'from_bookings' }, true],
+    ['it is unknown whether there are rooms', { room_count_mode: 'from_bookings' }, null],
+    ['the trip is archived', { room_count_mode: 'from_bookings', status: 'archived' }, false],
+    ['the backend does not store the choice', {}, false],
+  ])('cannot change when %s', async (_reason, trip, hasRooms) => {
+    withoutRooms(trip);
+    mocks.tripHasRooms.mockResolvedValue(hasRooms);
+    renderPage();
+    await settled();
+
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
+  it('keeps the usual text for a trip with fixed numbers', async () => {
+    withoutRooms({ room_count_mode: 'fixed' });
+    renderPage();
+
+    expect(await screen.findByRole('radio', { name: FIXED })).toBeChecked();
+    expect(screen.queryByText(NO_ROOMS)).not.toBeInTheDocument();
   });
 });

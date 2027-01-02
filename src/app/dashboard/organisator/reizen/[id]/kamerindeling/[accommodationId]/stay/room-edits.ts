@@ -4,8 +4,12 @@ import {
   roomGuideAssignmentService,
   roomTypeCountsService,
 } from '@/lib/database';
+import { keepsEmptyRoomType } from '@/lib/helpers/empty-room-types';
 
 import type { RoomAvailability, RoomTypeCount, User } from '@/lib/types';
+import type { RoomCountMode } from '@/lib/utils/room-count-mode';
+
+type TripRoomCountMode = RoomCountMode | null | undefined;
 
 /** Card #793: the writes on one room or person of the room allocation screen. */
 
@@ -55,10 +59,15 @@ export async function renameRoom(roomId: string, name: string): Promise<void> {
 
 export function countRoomTypes(
   rooms: Pick<RoomAvailability, 'room_type'>[],
-  existingCounts: Pick<RoomTypeCount, 'room_type' | 'remarks'>[],
+  existingCounts: Pick<RoomTypeCount, 'room_type' | 'remarks' | 'count'>[],
+  roomCountMode: TripRoomCountMode,
 ): Array<{ room_type: string; count: number; remarks: string }> {
   const remarks = new Map(existingCounts.map((entry) => [entry.room_type, entry.remarks ?? '']));
-  const tallies = new Map<string, number>();
+  const tallies = new Map<string, number>(
+    existingCounts
+      .filter((entry) => keepsEmptyRoomType(roomCountMode, entry))
+      .map((entry) => [entry.room_type, 0]),
+  );
   rooms.forEach(({ room_type: type }) => tallies.set(type, (tallies.get(type) ?? 0) + 1));
   return [...tallies].map(([type, count]) => ({
     room_type: type,
@@ -69,19 +78,31 @@ export function countRoomTypes(
 
 // `places` is deliberately not part of these items: see roomTypeCountsService.syncCountsFromRooms
 // for why leaving it out keeps the capacity the organiser set.
-async function syncRoomTypeCounts(hotelId: string): Promise<void> {
+async function syncRoomTypeCounts(
+  hotelId: string,
+  roomCountMode: TripRoomCountMode,
+): Promise<void> {
   const [rooms, counts] = await Promise.all([
     roomAvailabilityService.getByAccommodationId(hotelId),
     roomTypeCountsService.getByAccommodationId(hotelId),
   ]);
-  await roomTypeCountsService.syncCountsFromRooms(hotelId, countRoomTypes(rooms, counts));
+  const tallied = countRoomTypes(rooms, counts, roomCountMode);
+  await roomTypeCountsService.syncCountsFromRooms(hotelId, tallied);
 }
 
-export async function deleteRoom(
-  hotelId: string,
-  room: RoomAvailability,
-  editor: string,
-): Promise<void> {
+interface RoomDeletion {
+  hotelId: string;
+  room: RoomAvailability;
+  editor: string;
+  roomCountMode: TripRoomCountMode;
+}
+
+export async function deleteRoom({
+  hotelId,
+  room,
+  editor,
+  roomCountMode,
+}: RoomDeletion): Promise<void> {
   for (const assignment of room.assignments ?? []) {
     await roomAssignmentService.removePilgrimWithReason(
       assignment.id,
@@ -89,5 +110,5 @@ export async function deleteRoom(
     );
   }
   await roomAvailabilityService.delete(room.id);
-  await syncRoomTypeCounts(hotelId);
+  await syncRoomTypeCounts(hotelId, roomCountMode);
 }

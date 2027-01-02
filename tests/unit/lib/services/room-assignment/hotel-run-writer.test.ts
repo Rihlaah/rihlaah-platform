@@ -117,6 +117,7 @@ const PLAN: HotelRunPlan = {
   tripId: 'trip-1',
   hasPilgrims: true,
   hasUpgradeStay: false,
+  roomsToAdd: [],
   clearance: { roomIds: ['r1', 'r2'], keptPilgrimIds: ['kept'] },
   assignments: [
     { pilgrim_id: 'ahmed', room_availability_id: 'r1' },

@@ -11,6 +11,7 @@ import {
   tripService,
   unassignedPilgrimReasonsService,
 } from '@/lib/database';
+import { keepsEmptyRoomType } from '@/lib/helpers/empty-room-types';
 import { dutchText } from '@/lib/i18n/dutch-text';
 import { supabase } from '@/lib/supabase/client';
 import { useCurrentUser } from '@/hooks/queries/useCurrentUser';
@@ -33,6 +34,7 @@ import type {
   TripWithDetails,
   User,
 } from '@/lib/types';
+import type { RoomCountMode } from '@/lib/utils/room-count-mode';
 
 export interface PendingRoomChanges {
   needsConfirmation: true;
@@ -149,25 +151,43 @@ export function applyRoomTypeField(
   return updated;
 }
 
-function isRequestedRoomType(entry: RoomTypeEntry): boolean {
-  return Boolean(entry.type) && parseInt(entry.quantity) > 0;
+/** Which room types without a number of rooms are saved too, with 0 rooms (card #853). */
+export interface EmptyRoomTypeRule {
+  roomCountMode: RoomCountMode | null | undefined;
+  storedCounts: Pick<RoomTypeCount, 'room_type' | 'count'>[];
+}
+
+function roomCountOf(entry: RoomTypeEntry): number {
+  return Math.max(0, parseInt(entry.quantity) || 0);
+}
+
+function isRequestedRoomType(entry: RoomTypeEntry, rule: EmptyRoomTypeRule): boolean {
+  const stored = rule.storedCounts.find((count) => count.room_type === entry.type);
+  return (
+    Boolean(entry.type) &&
+    (roomCountOf(entry) > 0 || keepsEmptyRoomType(rule.roomCountMode, stored))
+  );
 }
 
 export function hasValidPlaces(entry: RoomTypeEntry): boolean {
   return parseInt(entry.places) >= MINIMUM_ROOM_PLACES;
 }
 
-export function toRoomTypeCountInputs(entries: RoomTypeEntry[]) {
-  return entries.filter(isRequestedRoomType).map((entry) => ({
+export function toRoomTypeCountInputs(entries: RoomTypeEntry[], rule: EmptyRoomTypeRule) {
+  const requested = entries.filter((entry) => isRequestedRoomType(entry, rule));
+  return requested.map((entry) => ({
     room_type: entry.type,
-    count: parseInt(entry.quantity),
+    count: roomCountOf(entry),
     places: parseInt(entry.places),
     remarks: entry.remarks || undefined,
   }));
 }
 
-export function hasRoomTypeWithoutPlaces(entries: RoomTypeEntry[]): boolean {
-  return entries.some((entry) => isRequestedRoomType(entry) && !hasValidPlaces(entry));
+export function hasRoomTypeWithoutPlaces(
+  entries: RoomTypeEntry[],
+  rule: EmptyRoomTypeRule,
+): boolean {
+  return entries.some((entry) => isRequestedRoomType(entry, rule) && !hasValidPlaces(entry));
 }
 
 interface BuildCombinedReasonsParams {
@@ -573,13 +593,14 @@ export function useRoomManagement(
       setEditingAvailability(false);
       return;
     }
-    if (hasRoomTypeWithoutPlaces(roomTypes)) {
+    const emptyTypes = { roomCountMode: trip?.room_count_mode, storedCounts: roomTypeCounts };
+    if (hasRoomTypeWithoutPlaces(roomTypes, emptyTypes)) {
       setError(translate('capacityRequired'));
       return;
     }
     setIsSavingAvailability(true);
     try {
-      const roomTypeCountsData = toRoomTypeCountInputs(roomTypes);
+      const roomTypeCountsData = toRoomTypeCountInputs(roomTypes, emptyTypes);
       const result = await upsertRoomTypeCounts.mutateAsync([accommodationId, roomTypeCountsData]);
       if (result && typeof result === 'object' && 'needsConfirmation' in result) {
         setIsSavingAvailability(false);

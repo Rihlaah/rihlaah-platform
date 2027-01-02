@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { fixedRoomsTrips } from './trips-table';
+
 /**
  * Card #680: the automatic assignment wipes and rewrites real room assignments, so a room that
  * holds a guide is frozen: not wiped, not offered to the matcher, its pilgrims not re-placed, and
@@ -166,6 +168,7 @@ const TABLES: Record<string, () => unknown> = {
   room_assignments: makeRoomAssignmentsTable,
   room_guide_assignments: makeRoomGuideAssignmentsTable,
   trip_pilgrims: makeTripPilgrimsTable,
+  trips: () => fixedRoomsTrips,
   room_type_counts: makeRoomTypeCountsTable,
 };
 

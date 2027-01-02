@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { fixedRoomsTrips } from './trips-table';
+
 import type { RoomAssignmentRunMode } from '@/lib/services/room-assignment/types';
 
 /**
@@ -132,6 +134,7 @@ function bookingPilgrimRow(pilgrim: PilgrimFixture) {
 const rowsByColumn = (rows: () => unknown) => ({ select: () => ({ eq: () => ok(rows()) }) });
 
 const TABLES: Record<string, unknown> = {
+  trips: fixedRoomsTrips,
   room_assignments: roomAssignments,
   room_availability: roomAvailability,
   trip_pilgrims: rowsByColumn(() => world.pilgrims.map(tripPilgrimRow)),

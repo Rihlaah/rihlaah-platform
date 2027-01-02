@@ -4,8 +4,7 @@ import { DEFAULT_FIRST_NIGHT_CUTOFF, firstNightCutoff } from './hotel-night';
 
 import type { TripSettings } from '@/lib/types';
 
-/** Who decides how many rooms a trip has: the bookings, or the organizer beforehand. */
-export type RoomCountMode = 'from_bookings' | 'fixed';
+export type { RoomCountMode } from './room-count-mode';
 
 export interface TripScheduleSettings {
   arrivalTransferAfterLandingMinutes: number;

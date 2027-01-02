@@ -1,15 +1,15 @@
+import { generateNewRoomRecords } from '@/lib/helpers/new-room-records';
 import { isTripArchived } from '@/lib/helpers/trip-archive';
 import { TripArchivedError } from '@/lib/services/trip/trip-refusals';
 import { supabase } from '@/lib/supabase/client';
 
+import type { NewRoomRecord } from '@/lib/helpers/new-room-records';
 import type { RoomAssignment, RoomAvailability, RoomTypeCount } from '@/lib/types';
 
 // ============================================
 // Constants
 // ============================================
 
-const ROOM_NUMBER_PADDING = 3;
-const ROOM_NUMBER_RADIX = 10;
 /** `room_type_counts.places` is NOT NULL; legacy reads still guard for null. */
 const DEFAULT_ROOM_PLACES = 1;
 
@@ -43,13 +43,6 @@ interface RoomUpsertResult {
   roomTypeCounts: RoomTypeCountInput[];
   affectedRooms: RoomAvailability[];
   totalAffectedPilgrims: number;
-}
-
-interface NewRoomRecord {
-  accommodation_id: string;
-  room_number: string;
-  room_type: string;
-  is_available: boolean;
 }
 
 interface BulkUpsertCountRecord {
@@ -223,61 +216,6 @@ function calculateRoomChanges(
   );
 
   return { additions, removals: [...removals, ...orphanedRemovals], updates: [] };
-}
-
-// ============================================
-// Private helpers — room creation
-// ============================================
-
-function findNextAvailableRoomNumber(usedRoomNumbers: Set<number>, startFrom: number): number {
-  let candidate = startFrom;
-
-  while (usedRoomNumbers.has(candidate)) {
-    candidate++;
-  }
-
-  return candidate;
-}
-
-function buildUsedRoomNumberSet(existingRooms: RoomAvailability[]): Set<number> {
-  const usedNumbers = new Set<number>();
-
-  for (const room of existingRooms) {
-    const parsed = parseInt(room.room_number, ROOM_NUMBER_RADIX);
-    if (!isNaN(parsed)) {
-      usedNumbers.add(parsed);
-    }
-  }
-
-  return usedNumbers;
-}
-
-function generateNewRoomRecords(
-  accommodationId: string,
-  additions: RoomChange[],
-  existingRooms: RoomAvailability[],
-): NewRoomRecord[] {
-  const usedRoomNumbers = buildUsedRoomNumberSet(existingRooms);
-  const newRooms: NewRoomRecord[] = [];
-  let currentRoomNumber = 1;
-
-  for (const addition of additions) {
-    for (let roomIndex = 0; roomIndex < addition.count; roomIndex++) {
-      currentRoomNumber = findNextAvailableRoomNumber(usedRoomNumbers, currentRoomNumber);
-
-      newRooms.push({
-        accommodation_id: accommodationId,
-        room_number: currentRoomNumber.toString().padStart(ROOM_NUMBER_PADDING, '0'),
-        room_type: addition.room_type,
-        is_available: true,
-      });
-
-      usedRoomNumbers.add(currentRoomNumber);
-      currentRoomNumber++;
-    }
-  }
-
-  return newRooms;
 }
 
 // ============================================

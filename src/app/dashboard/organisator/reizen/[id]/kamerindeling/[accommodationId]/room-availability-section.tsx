@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { bookingsDecideRooms } from '@/lib/utils/room-count-mode';
 import InputField from '@/components/forms/InputField';
 import SelectField from '@/components/forms/SelectField';
 import SectionTitle from '@/components/layout/SectionTitle';
@@ -15,6 +16,7 @@ import {
 } from './use-room-management';
 
 import type { RoomTypeCount } from '@/lib/types';
+import type { RoomCountMode } from '@/lib/utils/room-count-mode';
 
 /** Stored room types ("2-persoons") with the number of beds they stand for. */
 const ROOM_TYPE_CAPACITIES = [1, 2, 3, 4];
@@ -175,17 +177,25 @@ function RoomAvailabilityEditForm({
 interface RoomTypeSummaryProps {
   roomTypeCounts: RoomTypeCount[];
   hasAccommodationsWithRoomData: boolean;
+  roomCountMode: RoomCountMode | null | undefined;
   onCopy: () => void;
   onEdit: () => void;
 }
 
 type NoRoomTypesProps = Omit<RoomTypeSummaryProps, 'roomTypeCounts'>;
 
-function NoRoomTypes({ hasAccommodationsWithRoomData, onCopy, onEdit }: NoRoomTypesProps) {
+function NoRoomTypes({
+  hasAccommodationsWithRoomData,
+  roomCountMode,
+  onCopy,
+  onEdit,
+}: NoRoomTypesProps) {
   const translate = useTranslations('trips.rooms.availability');
   return (
     <div className="py-12 text-center">
-      <p className="mb-6 text-lg text-gray-500">{translate('empty')}</p>
+      <p className="mb-6 text-lg text-gray-500">
+        {translate(bookingsDecideRooms(roomCountMode) ? 'emptyFromBookings' : 'empty')}
+      </p>
       {hasAccommodationsWithRoomData && (
         <div className="flex justify-center space-x-4 rtl:space-x-reverse">
           <button
@@ -229,6 +239,7 @@ function RoomTypeHeadings() {
 function RoomTypeSummary({
   roomTypeCounts,
   hasAccommodationsWithRoomData,
+  roomCountMode,
   onCopy,
   onEdit,
 }: RoomTypeSummaryProps) {
@@ -236,6 +247,7 @@ function RoomTypeSummary({
     return (
       <NoRoomTypes
         hasAccommodationsWithRoomData={hasAccommodationsWithRoomData}
+        roomCountMode={roomCountMode}
         onCopy={onCopy}
         onEdit={onEdit}
       />
@@ -269,6 +281,7 @@ interface RoomAvailabilitySectionProps {
   roomTypeCounts: RoomTypeCount[];
   hasAccommodationsWithRoomData: boolean;
   tripStatus: string | undefined;
+  roomCountMode: RoomCountMode | null | undefined;
   handlers: RoomManagementHandlers;
 }
 
@@ -279,6 +292,7 @@ export default function RoomAvailabilitySection({
   roomTypeCounts,
   hasAccommodationsWithRoomData,
   tripStatus,
+  roomCountMode,
   handlers,
 }: RoomAvailabilitySectionProps) {
   const translate = useTranslations('trips.rooms.availability');
@@ -301,6 +315,7 @@ export default function RoomAvailabilitySection({
         <RoomTypeSummary
           roomTypeCounts={roomTypeCounts}
           hasAccommodationsWithRoomData={hasAccommodationsWithRoomData}
+          roomCountMode={roomCountMode}
           onCopy={handlers.handleShowCopyModal}
           onEdit={handlers.handleEditAvailability}
         />

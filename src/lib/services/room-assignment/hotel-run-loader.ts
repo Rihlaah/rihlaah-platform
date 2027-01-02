@@ -1,8 +1,10 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { bookingsDecideRooms } from '@/lib/utils/room-count-mode';
 
 import { fetchFrozenGuideRooms, fetchFrozenRoomOccupants } from './frozen-guide-rooms';
 import { keptPilgrimIds } from './hotel-stays';
 import { applyRoomChoices, fetchRoomChoices } from './room-choices';
+import { fetchRoomCountMode } from './room-count-mode-fetch-service';
 import { getRoomTypePlacesForAccommodation } from './room-type-counts-fetch-service';
 import { fetchUpgradeStay } from './upgrade-stay-fetch-service';
 
@@ -14,6 +16,7 @@ import type {
   RoomGenderType,
   RoomTypePlaces,
 } from './types';
+import type { RoomCountMode } from '@/lib/utils/room-count-mode';
 
 /** Step 1 of an automatic run (card #865): read everything one hotel needs, write nothing. */
 
@@ -23,6 +26,8 @@ export interface RoomRow {
   room_type: string;
   gender_type: RoomGenderType | null;
   accommodation_id: string;
+  /** Card #853: see `RoomDefinition`. */
+  is_spare?: true;
 }
 
 interface TripPilgrimRow {
@@ -37,6 +42,8 @@ export interface HotelRunInputs {
   accommodationId: string;
   tripId: string;
   mode: RoomAssignmentRunMode;
+  /** Card #853: with `from_bookings` the run adds the rooms that are missing. */
+  roomCountMode: RoomCountMode;
   upgradeStay: UpgradeStay | null;
   roomRows: RoomRow[];
   /** Every pilgrim of the trip, with the room they chose. */
@@ -111,18 +118,25 @@ function openRoomIds(roomRows: RoomRow[], frozenRooms: FrozenGuideRoom[]): strin
   return roomRows.map((row) => row.id).filter((roomId) => !frozenRoomIds.has(roomId));
 }
 
+/** The order of the rows decides between equal bookings: a second run has to count the same rooms. */
+function inStableOrder(pilgrims: PilgrimForAssignment[]): PilgrimForAssignment[] {
+  return [...pilgrims].sort((left, right) => left.id.localeCompare(right.id));
+}
+
 export async function loadHotelRunInputs(
   accommodationId: string,
   tripId: string,
   mode: RoomAssignmentRunMode,
 ): Promise<HotelRunInputs> {
-  const [upgradeStay, frozenRooms, roomRows, pilgrims, roomTypePlaces] = await Promise.all([
-    fetchUpgradeStay(accommodationId, tripId),
-    fetchFrozenGuideRooms(accommodationId),
-    fetchRooms(accommodationId),
-    fetchPilgrimsWithChoices(tripId),
-    getRoomTypePlacesForAccommodation(accommodationId),
-  ]);
+  const [roomCountMode, upgradeStay, frozenRooms, roomRows, pilgrims, roomTypePlaces] =
+    await Promise.all([
+      fetchRoomCountMode(tripId),
+      fetchUpgradeStay(accommodationId, tripId),
+      fetchFrozenGuideRooms(accommodationId),
+      fetchRooms(accommodationId),
+      fetchPilgrimsWithChoices(tripId),
+      getRoomTypePlacesForAccommodation(accommodationId),
+    ]);
   const keepsSomebody =
     mode === 'unplaced_only' || keptPilgrimIds(upgradeStay, accommodationId).length > 0;
   const [frozenOccupants, openRoomOccupants] = await Promise.all([
@@ -133,9 +147,10 @@ export async function loadHotelRunInputs(
     accommodationId,
     tripId,
     mode,
+    roomCountMode,
     upgradeStay,
     roomRows,
-    pilgrims,
+    pilgrims: bookingsDecideRooms(roomCountMode) ? inStableOrder(pilgrims) : pilgrims,
     roomTypePlaces,
     frozenRooms,
     frozenOccupants,

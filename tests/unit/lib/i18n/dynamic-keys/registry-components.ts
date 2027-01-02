@@ -1,6 +1,6 @@
 import { SPOKEN_LANGUAGE_CODES } from '@/lib/spoken-languages';
 
-import { matchesIn, pairKeysOf, unionOf, valuesOf } from './domains';
+import { matchesIn, pairKeysOf, propertyValuesOf, unionOf, valuesOf } from './domains';
 import { type Exemption, type Lookup, lookup, under } from './registry';
 
 // Card #703: the dynamic lookups of src/components and src/hooks.
@@ -13,6 +13,7 @@ const REAUTH = `${C}/modals/ReauthDialog.tsx`;
 const MOLLIE = `${C}/organizer/MollieConnectSection.tsx`;
 const APP_ORGANIZERS = `${C}/organizer/mobile-organizers`;
 const APP_ORGANIZER_TABLE = `${APP_ORGANIZERS}/MobileOrganizerTable.tsx`;
+const ROOM_COUNT_MODE = `${C}/organizer/room-count-mode/RoomCountModeChoice.tsx`;
 const CATEGORIES = 'trips.categories';
 const STATE = 'src/lib/booking-amendment/amendment-wizard-state.ts';
 const REFUND_STATUS_KEYS = ['status.done', 'status.inProgress', 'status.waiting', 'status.failed'];
@@ -21,6 +22,18 @@ const PERSON_CATEGORIES = ['adult', 'child', 'infant'];
 const EXTRA_CATEGORIES = unionOf('src/lib/booking-settings/booking-categories.ts', 'ExtraCategory');
 
 export const COMPONENT_LOOKUPS: Lookup[] = [
+  lookup(
+    ROOM_COUNT_MODE,
+    'translate(label)',
+    propertyValuesOf(ROOM_COUNT_MODE, 'OPTIONS', 'label'),
+    'trips.rooms.countMode',
+  ),
+  lookup(
+    ROOM_COUNT_MODE,
+    'translate(selected.help)',
+    propertyValuesOf(ROOM_COUNT_MODE, 'OPTIONS', 'help'),
+    'trips.rooms.countMode',
+  ),
   lookup(
     `${APP_ORGANIZERS}/AddMobileOrganizerForm.tsx`,
     'translate(field.name)',

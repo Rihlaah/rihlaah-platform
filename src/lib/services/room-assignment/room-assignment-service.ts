@@ -6,7 +6,7 @@ import {
 } from '@/lib/services/trip/trip-refusals';
 
 import { fetchPilgrims, loadHotelRunInputs } from './hotel-run-loader';
-import { planHotelAssignment } from './hotel-run-planner';
+import { planHotel } from './hotel-run-plan';
 import { applyHotelRunPlan } from './hotel-run-writer';
 import { listKeptPilgrims } from './hotel-stays';
 import { fetchUpgradeStay } from './upgrade-stay-fetch-service';
@@ -110,7 +110,7 @@ export async function performAutomaticRoomAssignment({
   mode = 'rebuild',
 }: AutomaticRoomAssignmentRequest): Promise<RoomAssignmentOutcome> {
   try {
-    const plan = planHotelAssignment(await loadHotelRunInputs(accommodationId, tripId, mode));
+    const plan = planHotel(await loadHotelRunInputs(accommodationId, tripId, mode));
     await applyHotelRunPlan(plan, assignedBy);
     return plan.hasPilgrims ? buildSuccessOutcome(plan) : buildEmptyOutcome();
   } catch (error) {

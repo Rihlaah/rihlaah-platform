@@ -1107,12 +1107,14 @@
       "roomTypeOption": "{count}-person",
       "empty": "No room availability has been entered yet.",
       "copyFromOther": "Copy from another accommodation",
-      "enterManually": "Enter manually"
+      "enterManually": "Enter manually",
+      "emptyFromBookings": "This hotel has no room types yet. Add them with their capacity. You do not need to enter the number of rooms."
     },
     "allocation": {
       "title": "Room allocation",
       "empty": "No room allocation has been done yet. Enter the room availability and then start the room allocation.",
-      "noMatches": "No rooms found that match your search."
+      "noMatches": "No rooms found that match your search.",
+      "emptyFromBookings": "There are no rooms yet. Choose Assign automatically and Rihlaah creates the rooms the bookings need."
     },
     "unassigned": {
       "fallbackReason": "Not assigned"
@@ -1212,6 +1214,15 @@
       "hotelSkipped": "Skipped: no room availability",
       "hotelFailed": "Failed: the old allocation was kept",
       "hotelNotRestored": "Failed: the old allocation could not be put back. Check the rooms of this hotel."
+    },
+    "countMode": {
+      "title": "Number of rooms",
+      "fromBookings": "Bookings decide the rooms",
+      "fixed": "I enter the numbers in advance",
+      "fromBookingsHelp": "You do not need to enter anything now. Rihlaah creates the rooms as soon as you assign automatically.",
+      "fixedHelp": "Enter the number of rooms of each hotel under Room availability.",
+      "scope": "This applies to all hotels of this trip. You can change this per trip as long as there are no rooms yet.",
+      "saveFailed": "The choice could not be saved. Try again."
     }
   },
   "groupDetail": {
@@ -1460,7 +1471,8 @@
     "duplicateTripCode": "A trip with this trip_code already exists. Try again.",
     "databaseError": "Database error: {message}",
     "editConflict": "This item has been changed by someone else in the meantime. Reload the page to see the latest version.",
-    "pilgrimHajj": "This pilgrim comes from a Hajj registration and can only be removed through the Hajj module. Refresh the page and try again."
+    "pilgrimHajj": "This pilgrim comes from a Hajj registration and can only be removed through the Hajj module. Refresh the page and try again.",
+    "roomCountModeLocked": "This trip already has rooms, so you can no longer change how the number of rooms is decided."
   },
   "apiMessages": {
     "activityCreated": "Activity created successfully",
