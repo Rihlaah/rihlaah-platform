@@ -27,6 +27,7 @@ import { BookingLinksProvider } from './booking-links';
 import { MirrorMovesCheckbox, MirrorMovesOutcome } from './mirror-moves';
 import MoveConfirmDialog from './move-confirm-dialog';
 import OtherHotelPicker from './other-hotel-picker';
+import RoomCountModeSection from './room-count-mode-section';
 import StayColumn from './stay-column';
 import { useMirrorMoves } from './use-mirror-moves';
 import { useRoomEdits } from './use-room-edits';
@@ -285,6 +286,7 @@ export default function StayBoard(props: StayBoardProps) {
           </p>
         )}
         <MirrorMovesOutcome mirror={board.mirror} pilgrims={props.trip.pilgrims ?? []} />
+        <RoomCountModeSection tripId={props.tripId} trip={props.trip} />
         <BookingLinksProvider tripId={props.tripId}>
           <StayColumns board={board} props={props} searchQuery={searchQuery} />
         </BookingLinksProvider>

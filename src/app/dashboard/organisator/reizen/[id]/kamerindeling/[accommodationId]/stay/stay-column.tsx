@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { formatCalendarDate } from '@/lib/i18n/format';
 import { isDeliberatelyElsewhere } from '@/lib/services/room-assignment/hotel-stays';
 import { hotelNightStart } from '@/lib/utils/hotel-night';
+import { bookingsDecideRooms } from '@/lib/utils/room-count-mode';
 import { useAppLocale } from '@/hooks/useAppLocale';
 
 import RoomAvailabilitySection from '../room-availability-section';
@@ -199,7 +200,10 @@ function ColumnRooms({ column, props }: ColumnPartProps) {
   const translate = useTranslations('trips.rooms.allocation');
   const { state } = column;
   const rooms = filterRoomsBySearch(state.roomAvailability, props.searchQuery);
-  const emptyText = translate(state.roomAvailability.length === 0 ? 'empty' : 'noMatches');
+  const noRoomsText = bookingsDecideRooms(state.trip?.room_count_mode)
+    ? 'emptyFromBookings'
+    : 'empty';
+  const emptyText = translate(state.roomAvailability.length === 0 ? noRoomsText : 'noMatches');
   return (
     <div
       className={`grid content-start gap-3 ${props.hotels.length === 1 ? 'lg:grid-cols-2' : ''}`}
@@ -230,6 +234,7 @@ function ColumnBody({ column, props }: ColumnPartProps) {
         roomTypeCounts={state.roomTypeCounts}
         hasAccommodationsWithRoomData={state.hasAccommodationsWithRoomData}
         tripStatus={state.trip?.status}
+        roomCountMode={state.trip?.room_count_mode}
         handlers={handlers}
       />
       <ColumnToolbar column={column} props={props} />
